@@ -60,3 +60,18 @@ same open, read-only workbook before the catalog verifies the source hash again.
 ### Complementary split selection
 
 The default single-analysis classifier remains strict. Gravity opts into `split_analysis=True`: distinct worksheet owners are allowed, overlap except Program Control is rejected, and the unique Joint Reactions owner is routed to the existing gravity field. The full `analysis_files` selection remains available for the combined importer. Selection alone cannot establish EDB identity.
+
+## Lot-wise analysis picker (2026-11-28)
+
+`select_analysis_lots(paths)` lets the dedicated analysis-Excel picker take
+one workbook, a Joint Reactions CSV, or several analysis lots (Ctrl/Shift),
+the same way the beam-force parts already work. One path keeps the original
+full-table rules. Two or more paths must all be analysis workbooks; an
+Assignment Export or a Beam Forces Element file in the same selection is
+rejected with a pointer to the combined picker. The unique Joint Reactions
+owner is resolved through the worksheet-owner catalog, and two lots that both
+carry that sheet are rejected, not merged. The GUI stores the owner in the
+full-table field and every chosen lot in `etabs_analysis_paths`.
+
+This is routing only. It does not prove that the lots belong to one ETABS
+model or load case; the source-EDB hash and case checks stay independent.

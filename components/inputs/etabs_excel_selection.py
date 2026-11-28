@@ -137,6 +137,32 @@ def validate_full_table_selection(path):
     return source
 
 
+def select_analysis_lots(paths):
+    """Resolve one analysis workbook or several analysis lots, lot-wise.
+
+    [REF docs/source/components/inputs/etabs_excel_selection.py.md]
+    One path keeps the original full-table rules (a CSV is allowed). Two or
+    more paths must all be analysis workbooks; assignment and beam-force
+    files belong to the combined picker. The unique Joint Reactions owner is
+    resolved without merging worksheets. This is routing only, not proof
+    that every lot comes from the same ETABS model or case.
+    """
+    selected=[Path(p).expanduser().resolve() for p in paths]
+    if not selected:
+        raise ValueError("Select one analysis workbook or several analysis lots")
+    if len(selected)==1:
+        owner=validate_full_table_selection(selected[0])
+        files=[owner] if owner.suffix.lower() in (".xlsx",".xlsm") else []
+        return {"analysis":owner,"analysis_files":files}
+    grouped=classify_etabs_excel_selection(selected, split_analysis=True)
+    if grouped["beam"] or grouped["assignment"] is not None:
+        raise ValueError(
+            "This picker takes only analysis lots; use the combined picker "
+            "for Assignment Export and Beam Forces Element files.")
+    owner=validate_full_table_selection(grouped["analysis"])
+    return {"analysis":owner,"analysis_files":list(grouped["analysis_files"])}
+
+
 def _catalog_sha256(path):
     with Path(path).open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()

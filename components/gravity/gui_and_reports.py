@@ -239,18 +239,23 @@ class GravityAnalysisGUI:
             self.status_var.set('Optional ETABS workbook evidence needs review: '+str(exc))
 
     def _choose_etabs_full_table(self):
-        """Pick an analysed full table or joint reactions CSV, never beam-only."""
+        """Pick an analysed full table, Joint Reactions CSV or several analysis lots."""
         try:
-            from components.inputs.etabs_excel_selection import validate_full_table_selection
-            selected=filedialog.askopenfilename(
+            from components.inputs.etabs_excel_selection import select_analysis_lots
+            selected=filedialog.askopenfilenames(
                 parent=self.win,
-                title="Choose analyzed ETABS full table (NOT Beam Forces Element)",
+                title="Choose analyzed ETABS Analysis Export (one file, or Ctrl/Shift "
+                      "select several lots; NOT Beam Forces Element)",
                 filetypes=[("ETABS analyzed Excel / Joint Reactions CSV",
                             "*.xlsx *.xlsm *.csv")])
             if selected:
-                source=validate_full_table_selection(selected)
-                self.etabs_full_table_var.set(str(source))
-                self.etabs_analysis_paths=[source] if source.suffix.lower() in (".xlsx", ".xlsm") else []
+                chosen=select_analysis_lots(selected)
+                self.etabs_full_table_var.set(str(chosen["analysis"]))
+                self.etabs_analysis_paths=list(chosen["analysis_files"])
+                if len(chosen["analysis_files"])>1:
+                    self.status_var.set(
+                        f"Analysis lots selected: {len(chosen['analysis_files'])}; "
+                        f"Joint Reactions owner: {chosen['analysis'].name}.")
         except Exception as exc:
             messagebox.showerror("Wrong ETABS source role",str(exc),parent=self.win)
 

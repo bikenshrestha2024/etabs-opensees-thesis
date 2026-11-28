@@ -8,6 +8,7 @@ from openpyxl import Workbook
 from components.inputs.etabs_excel_selection import (
     classify_etabs_excel_selection, validate_full_table_selection,
     discover_beam_force_parts, build_analysis_table_catalog, resolve_analysis_table,
+    select_analysis_lots,
 )
 
 
@@ -140,6 +141,51 @@ class EtabsExcelRoleSelectionTests(unittest.TestCase):
             main(args)
         with self.assertRaises(SystemExit):
             main(args+["--audit-output",str(self.root/"audit.private.json")])
+
+    def test_lot_wise_analysis_selection_without_beam_files(self):
+        first=self.workbook("Analysis Export FIRST LOT.xlsx", ["Story Forces"])
+        third=self.workbook("Analysis Export THIRD LOT.xlsx", ["Joint Reactions"])
+        chosen=select_analysis_lots([third, first])
+        self.assertEqual(chosen["analysis"], third)
+        self.assertEqual(sorted(p.name for p in chosen["analysis_files"]),
+                         ["Analysis Export FIRST LOT.xlsx", "Analysis Export THIRD LOT.xlsx"])
+
+    def test_lot_wise_selection_single_file_keeps_full_table_rules(self):
+        whole=self.workbook("Analysis Export whole.xlsx", ["Joint Reactions", "Story Forces"])
+        chosen=select_analysis_lots([whole])
+        self.assertEqual((chosen["analysis"], chosen["analysis_files"]), (whole, [whole]))
+        beam=self.workbook("Beam Forces Element 1 latest.xlsx", ["Element Forces - Beams"])
+        with self.assertRaisesRegex(ValueError, "BEAM-FORCE-ONLY"):
+            select_analysis_lots([beam])
+
+    def test_lot_wise_selection_rejects_other_roles_and_missing_owner(self):
+        first=self.workbook("Analysis Export FIRST LOT.xlsx", ["Story Forces"])
+        second=self.workbook("Analysis Export SECOND LOT.xlsx", ["Modal Participating Mass Ratios"])
+        beam=self.workbook("Beam Forces Element 1 latest.xlsx", ["Element Forces - Beams"])
+        assign=self.workbook("Assignment Export latest.xlsx",
+                             ["Frame Assigns - Summary", "Material List by Object Type"])
+        with self.assertRaisesRegex(ValueError, "Joint Reactions"):
+            select_analysis_lots([first, second])
+        third=self.workbook("Analysis Export THIRD LOT.xlsx", ["Joint Reactions"])
+        for extra in (beam, assign):
+            with self.assertRaisesRegex(ValueError, "only analysis"):
+                select_analysis_lots([first, third, extra])
+        with self.assertRaisesRegex(ValueError, "Select"):
+            select_analysis_lots([])
+
+    def test_lot_wise_selection_rejects_two_joint_reaction_owners(self):
+        a=self.workbook("Analysis Export A.xlsx", ["Joint Reactions"])
+        b=self.workbook("Analysis Export B.xlsx", ["Joint Reactions", "Story Forces"])
+        with self.assertRaises(ValueError):
+            select_analysis_lots([a, b])
+
+    def test_full_table_picker_is_lot_wise_in_gui(self):
+        code=(Path(__file__).resolve().parents[1]/"components"/"gravity"/
+              "gui_and_reports.py").read_text(encoding="utf-8-sig")
+        body=code.split("def _choose_etabs_full_table(self):",1)[1].split("\n    def ",1)[0]
+        self.assertIn("filedialog.askopenfilenames(", body)
+        self.assertIn("select_analysis_lots(", body)
+        self.assertNotIn("askopenfilename(", body)
 
     def test_combined_selection_is_wired_into_gravity_gui(self):
         code=(Path(__file__).resolve().parents[1]/"components"/"gravity"/
