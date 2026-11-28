@@ -10,7 +10,7 @@
   "engineering_acceptance": "NOT_VERIFIED",
   "ingested_files": {
     "audit_workbook": {
-      "file_name": "edb807c5-OpenSees_Property_Element_Load_Audit_V125.xlsx",
+      "file_name": "OpenSees_Property_Element_Load_Audit_V125.xlsx",
       "sha256": "2325fe6fad890869d3dbdd5638a37f3b428df733c874cdb60b9e23ea4b287b49"
     },
     "etabs_workbook": {
