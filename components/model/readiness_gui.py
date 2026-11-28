@@ -166,6 +166,38 @@ def evidence_inventory(model_script):
             "checks":output}
 
 
+def readiness_status_summary(checks, evidence, config, approved):
+    """[REF docs/source/components/model/readiness_gui.py.md]
+    Status chips for the readiness window: ``[(label, text, state)]``, state ok/warn/bad.
+
+    Pure display logic from the values on screen and the model config; it never
+    approves anything. A USER_DECLARED parameter review is shown as a warning
+    (trial only), and placeholder evidence text does not count as a reference.
+    """
+    from components.model.readiness import READINESS_CHECK_KEYS
+    total=len(READINESS_CHECK_KEYS)
+    confirmed=sum(1 for k in READINESS_CHECK_KEYS if checks.get(k) is True)
+    cited=sum(1 for k in READINESS_CHECK_KEYS if _is_reviewed_evidence_reference(evidence.get(k,'')))
+    def level(n):
+        return 'ok' if n==total else ('warn' if n else 'bad')
+    material=str(config.get('nonlinear_materials_file') or '').strip()
+    tags=config.get('nonlinear_wall_fsam_tags') or {}
+    reviewed=config.get('nonlinear_parameters_reviewed') is True
+    basis=config.get('nonlinear_parameters_review_basis')
+    declared=isinstance(basis,dict) and basis.get('status')=='USER_DECLARED'
+    if not reviewed:review=('Parameter review','not reviewed','bad')
+    elif declared:review=('Parameter review','declared, trial only','warn')
+    else:review=('Parameter review','reviewed','ok')
+    return [
+        ('Checks confirmed',str(confirmed)+' / '+str(total),level(confirmed)),
+        ('Evidence references',str(cited)+' / '+str(total),level(cited)),
+        ('Material file',material or 'not configured','ok' if material else 'bad'),
+        ('Wall FSAM tags',str(len(tags)) if tags else '0','ok' if tags else 'bad'),
+        review,
+        ('Approval','approved' if approved else 'not approved','ok' if approved else 'warn'),
+    ]
+
+
 def launch(parent,model_script,readiness_variable):
     import tkinter as tk
     from tkinter import ttk,messagebox
@@ -180,7 +212,9 @@ def launch(parent,model_script,readiness_variable):
     ttk.Label(win,text='Selected nonlinear builder: '+str(model)+'\nChecklist: '+str(path)+'\nThis is a draft, not automatic approval. A source/material model must exist and checks require real evidence.',wraplength=1120).pack(anchor='w')
     cfg=model.with_name('OpenSees_Complete_Model_Config_V118.json')
     if cfg.exists():
-        config=json.loads(cfg.read_text(encoding='utf-8-sig'));ttk.Label(win,text='PRODUCTION MODEL: nonlinear_parameters_reviewed='+str(config.get('nonlinear_parameters_reviewed'))+'; approved model-bound materials file='+str(config.get('nonlinear_materials_file') or 'NOT CONFIGURED')+'; wall FSAM property mappings='+str(len(config.get('nonlinear_wall_fsam_tags',{})))+'. Exploratory PEER materials are assigned dynamically in a separate model and cannot be treated as approved source reinforcement.',wraplength=1100,foreground='#9a3e1d').pack(anchor='w')
+        config=json.loads(cfg.read_text(encoding='utf-8-sig'))
+    ttk.Label(win,text='Exploratory PEER materials are research transfers, not approved source reinforcement.',foreground='#6b7280').pack(anchor='w',padx=8)
+    status_bar=ttk.Frame(win);status_bar.pack(fill='x',padx=8,pady=(6,2))
     from components.model.readiness import diagnose_nonlinear_readiness,material_prerequisite_notice
     notice=material_prerequisite_notice(diagnose_nonlinear_readiness({'model_script':str(model),'model_readiness_json':str(path)}))
     if notice:ttk.Label(win,text=notice,wraplength=1100,foreground='#9a3e1d').pack(anchor='w')
@@ -191,6 +225,13 @@ def launch(parent,model_script,readiness_variable):
     if stale_notice:ttk.Label(win,text=stale_notice,wraplength=1100,foreground='#b00020').pack(anchor='w')
     from OpenSees_Research_UI_V123 import scrollable_form
     footer=ttk.Frame(win);footer.pack(side='bottom',fill='x',padx=8,pady=8)
+    def _group(title,note):
+        frame=ttk.LabelFrame(footer,text=title,padding=6);frame.pack(side='left',fill='both',expand=True,padx=4)
+        ttk.Label(frame,text=note,foreground='#6b7280').pack(anchor='w',pady=(0,4))
+        return frame
+    grp_ev=_group('1 · Evidence','Suggestions only; nothing is approved.')
+    grp_mat=_group('2 · Material model','Research transfer, not calibration.')
+    grp_rev=_group('3 · Review and approval','Only you can confirm these.')
     body=ttk.Frame(win);body.pack(fill='both',expand=True);form=scrollable_form(body,min_width=850)
     checks={};evidence={};reviewers={};review_dates={};hints={}
     from components.model.readiness import READINESS_CHECK_KEYS
@@ -203,16 +244,17 @@ def launch(parent,model_script,readiness_variable):
         reviewers[key]=tk.StringVar(value=record.get('reviewer',''))
         review_dates[key]=tk.StringVar(value=record.get('reviewed_on',''))
         hints[key]=tk.StringVar(value='No evidence indexed; refresh discovery.')
-        ttk.Checkbutton(form,text=key.replace('_',' '),variable=checks[key]).pack(anchor='w',pady=(5,0))
-        ttk.Label(form,text='Available evidence (not reviewed, does not fill sign-off):').pack(anchor='w')
-        ttk.Entry(form,textvariable=hints[key],state='readonly').pack(fill='x')
-        ttk.Label(form,text='Reviewer-cited source / calculation / evidence reference:').pack(anchor='w')
-        ttk.Entry(form,textvariable=evidence[key]).pack(fill='x')
-        person=ttk.Frame(form);person.pack(fill='x')
-        ttk.Label(person,text='Reviewer').pack(side='left',padx=(0,4))
-        ttk.Entry(person,textvariable=reviewers[key],width=35).pack(side='left',padx=(0,18))
-        ttk.Label(person,text='Review date (YYYY-MM-DD)').pack(side='left',padx=(0,4))
-        ttk.Entry(person,textvariable=review_dates[key],width=16).pack(side='left')
+        block=ttk.Frame(form);block.pack(fill='x',pady=(8,0));block.columnconfigure(1,weight=1)
+        ttk.Checkbutton(block,text=key.replace('_',' ').capitalize(),variable=checks[key]).grid(row=0,column=0,columnspan=6,sticky='w')
+        ttk.Label(block,text='Evidence found',foreground='#6b7280').grid(row=1,column=0,sticky='w',padx=(22,6))
+        ttk.Entry(block,textvariable=hints[key],state='readonly').grid(row=1,column=1,columnspan=5,sticky='ew')
+        ttk.Label(block,text='Your reference').grid(row=2,column=0,sticky='w',padx=(22,6),pady=(2,0))
+        ttk.Entry(block,textvariable=evidence[key]).grid(row=2,column=1,sticky='ew',pady=(2,0))
+        ttk.Label(block,text='Reviewer').grid(row=2,column=2,sticky='e',padx=(10,4),pady=(2,0))
+        ttk.Entry(block,textvariable=reviewers[key],width=18).grid(row=2,column=3,pady=(2,0))
+        ttk.Label(block,text='Date').grid(row=2,column=4,sticky='e',padx=(10,4),pady=(2,0))
+        ttk.Entry(block,textvariable=review_dates[key],width=12).grid(row=2,column=5,pady=(2,0))
+        ttk.Separator(block).grid(row=3,column=0,columnspan=6,sticky='ew',pady=(8,0))
     def refresh_evidence():
         # Discovery is not sign-off: NEVER set editable evidence/reviewer fields.
         available=available_evidence(model)
@@ -220,7 +262,7 @@ def launch(parent,model_script,readiness_variable):
             var.set(available.get(key,'INPUT / REVIEW REQUIRED: No source-specific evidence discovered.'))
         win._available_evidence=available
         return len(available)
-    ttk.Button(footer,text='Refresh evidence suggestions (does not change review)',command=refresh_evidence).pack(anchor='w')
+    ttk.Button(grp_ev,text='Refresh evidence suggestions',command=refresh_evidence).pack(anchor='w')
     def export_evidence_index():
         from tkinter import filedialog
         try:
@@ -234,7 +276,7 @@ def launch(parent,model_script,readiness_variable):
                 'Discovery only: source hashes and model identity recorded; no check approved.\\n'+str(target),parent=win)
         except Exception as exc:
             messagebox.showerror('Evidence index export',str(exc),parent=win)
-    ttk.Button(footer,text='Export local evidence index JSON (unapproved)',
+    ttk.Button(grp_ev,text='Export evidence index (JSON)',
                command=export_evidence_index).pack(anchor='w')
 
     def load_available_project_values():
@@ -269,12 +311,25 @@ def launch(parent,model_script,readiness_variable):
                        command=save_values).pack(anchor='w',padx=9,pady=9)
         except Exception as exc:
             messagebox.showerror("Source values unavailable",str(exc),parent=win)
-    ttk.Button(footer,text='Load existing project + PEER research values (no manual re-entry)',
+    ttk.Button(grp_ev,text='Load project + PEER values',
                command=load_available_project_values).pack(anchor='w')
 
-    ttk.Button(footer,text='Available parameter values + how to obtain missing inputs',command=lambda:__import__('OpenSees_Workflow_V144').launch(win,model.parent)).pack(anchor='w')
+    ttk.Button(grp_ev,text='Parameter values / missing inputs',command=lambda:__import__('OpenSees_Workflow_V144').launch(win,model.parent)).pack(anchor='w')
     refresh_evidence()
-    approved=tk.BooleanVar(value=data.get('approved_for_nltha') is True);ttk.Checkbutton(footer,text='I have reviewed the evidence and approve this specific nonlinear model for NLTHA',variable=approved).pack(anchor='w')
+    approved=tk.BooleanVar(value=data.get('approved_for_nltha') is True);ttk.Checkbutton(grp_rev,text='I approve this model for NLTHA',variable=approved).pack(anchor='w')
+    chip_colours={'ok':('#166534','#dcfce7'),'warn':('#92400e','#fef3c7'),'bad':('#991b1b','#fee2e2')}
+    def refresh_status(*_):
+        """Redraw the status chips from the screen values and the current model config."""
+        try:cfg_now=json.loads(cfg.read_text(encoding='utf-8-sig')) if cfg.exists() else {}
+        except (OSError,ValueError):cfg_now={}
+        for child in status_bar.winfo_children():child.destroy()
+        for label,text,state in readiness_status_summary({k:v.get() for k,v in checks.items()},
+                {k:v.get() for k,v in evidence.items()},cfg_now,approved.get()):
+            fg,bg=chip_colours[state]
+            tk.Label(status_bar,text=label+': '+text,fg=fg,bg=bg,padx=8,pady=3).pack(side='left',padx=(0,6))
+    for var in list(checks.values())+list(evidence.values())+[approved]:var.trace_add('write',refresh_status)
+    win._refresh_status=refresh_status
+    refresh_status()
     def bulk_accept():
         """Record one explicit human attestation for all checklist items."""
         from datetime import date
@@ -314,7 +369,7 @@ def launch(parent,model_script,readiness_variable):
             approved.set(messagebox.askyesno('Approve bound model',
                 'Also approve this specific model for NLTHA? Your attestation will be saved.',parent=win))
         save()
-    ttk.Button(footer,text='Accept all reviewed checks (single sign-off)',command=bulk_accept).pack(anchor='w')
+    ttk.Button(grp_rev,text='Accept all reviewed checks',command=bulk_accept).pack(anchor='w')
     def rebind_draft():
         data.update(model_script_sha256=hashlib.sha256(model.read_bytes()).hexdigest(),approved_for_nltha=False,checks={k:False for k in checks})
         from components.model.readiness import record_binding
@@ -323,7 +378,7 @@ def launch(parent,model_script,readiness_variable):
         approved.set(False)
         path.write_text(json.dumps(data,indent=2),encoding='utf8')
         messagebox.showinfo('Draft rebound','Current script fingerprint saved. Existing evidence retained; approvals reset because the model changed.',parent=win)
-    ttk.Button(footer,text='Rebind changed model as UNAPPROVED draft',command=rebind_draft).pack(anchor='w')
+    ttk.Button(grp_rev,text='Rebind changed model (unapproved)',command=rebind_draft).pack(anchor='w')
     def save():
         try:
             issues=review_metadata_problems(
@@ -346,7 +401,7 @@ def launch(parent,model_script,readiness_variable):
             from components.model.readiness import record_binding
             record_binding(data,model);path.write_text(json.dumps(data,indent=2),encoding='utf-8');readiness_variable.set(str(path));messagebox.showinfo('Readiness saved','Draft saved. Missing model/material prerequisites are not bypassed.',parent=win)
         except Exception as e:messagebox.showerror('Readiness input',str(e),parent=win)
-    ttk.Button(footer,text='Save model-bound checklist',command=save).pack(anchor='w')
+    ttk.Button(grp_rev,text='Save model-bound checklist',command=save).pack(anchor='w')
     def prepare_peer_draft():
         """[REF R01 PEER 2015/12; docs/source/components/nonlinear_time_history/material_draft.py.md]
         Create research-only PEER wall material and FSAM mappings as a copy.
@@ -375,7 +430,7 @@ def launch(parent,model_script,readiness_variable):
         except Exception as exc:
             messagebox.showerror('Cannot create PEER research material draft',
                                  str(exc),parent=win)
-    ttk.Button(footer,text='Create isolated PEER 2015/12 material/FSAM draft (not approval)',
+    ttk.Button(grp_mat,text='Create isolated PEER draft (copy)',
                command=prepare_peer_draft).pack(anchor='w')
     def apply_peer_in_place():
         """[REF R01 PEER 2015/12; docs/source/components/nonlinear_time_history/material_draft.py.md]
@@ -398,10 +453,14 @@ def launch(parent,model_script,readiness_variable):
             messagebox.showinfo('PEER research material applied',
                 'Backup: '+out['backup_dir']+'\nFSAM tags: '+str(out['fsam_tags'])+
                 '\n\nClose and reopen this checklist, complete the evidence with real references, then save.',parent=win)
+            refresh_status()
         except Exception as exc:
             messagebox.showerror('Cannot apply PEER research material',str(exc),parent=win)
-    ttk.Button(footer,text='Apply PEER research material to this model (in place, backup, trial only)',
+    ttk.Button(grp_mat,text='Apply PEER material in place (trial)',
                command=apply_peer_in_place).pack(anchor='w')
-    ttk.Button(footer,text='Open separate literature demo / material cards',command=lambda:__import__('OpenSees_Literature_Demo_GUI_V137').launch(win)).pack(anchor='w')
+    ttk.Button(grp_mat,text='Literature demo / material cards',command=lambda:__import__('OpenSees_Literature_Demo_GUI_V137').launch(win)).pack(anchor='w')
+    for _grp in (grp_ev,grp_mat,grp_rev):
+        for _w in _grp.winfo_children():
+            if isinstance(_w,(ttk.Button,ttk.Checkbutton)):_w.pack_configure(fill='x',pady=1)
     win._readiness_checks=checks;win._readiness_evidence=evidence
     return win
