@@ -81,3 +81,5 @@ python LITERATURE/tools/audit_private_pdf_uploads.py "D:\\Thesis\\PRIVATE_LITERA
 ```
 
 The private hash JSON must not be committed to public GitHub. File equality is established by identical SHA256 values; publication identity by title/DOI, potentially with different editions or bytes. The current intake's repeated titles are duplicate **candidates**, not proven byte-for-byte duplicates. For each public reference record, DOI and landing page can be committed; a PDF download or user-upload alone never implies public redistribution rights.
+
+- [NLTHA readiness reference map (2026-11-28)](../docs/NLTHA_READINESS_REFERENCE_MAP_20261128.md): 16 readiness checks mapped to NBC 105:2025 clauses and the indexed uploads.

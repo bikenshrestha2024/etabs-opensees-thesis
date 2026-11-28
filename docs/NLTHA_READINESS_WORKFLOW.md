@@ -200,3 +200,5 @@ Select **Load existing project + PEER research values (no manual re-entry)** in 
 ## Run with no readiness file chosen (2026-11-28)
 
 Run now creates (or reuses) the UNAPPROVED model-bound draft and then shows the blocker list, instead of stopping at "Select or enter model readiness json". Still human decisions: approval of the 16 checks, the reviewed project material file, wall FSAM mappings and `nonlinear_parameters_reviewed`. The 2026-11-28 supplied evidence config has an empty material file, empty wall FSAM tags and parameters not reviewed.
+
+Reference map for each of the 16 checks (NBC 105:2025 clauses, indexed literature, evidence pointers): [NLTHA_READINESS_REFERENCE_MAP_20261128.md](NLTHA_READINESS_REFERENCE_MAP_20261128.md).
