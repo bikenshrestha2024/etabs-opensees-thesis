@@ -25,3 +25,7 @@ Review source syntax and imports, create a focused unit test, then run an isolat
 ## 2026-11-23 — exact-source selection of a readiness draft
 
 `select_model_bound_readiness(model_script, candidates)` chooses the first valid existing JSON file in caller priority order with an exact resolved nonlinear-builder path and matching `model_script_sha256`. A generic V116 template, wrong project, changed Python source, unreadable document and absent file are not selectable. It does **not** create a replacement, reset a checklist, validate engineering approval, or modify source materials. The main model auto-selector chooses the bound V134 draft before any legacy V116 manifest. Regression: `tests/test_readiness_model_selection_20261123.py`.
+
+## ensure_readiness_draft (2026-11-28)
+
+`ensure_readiness_draft(model_script, explicit_path)` returns the readiness file to diagnose. A chosen file is returned unchanged. With a blank choice it reuses a model-bound draft or writes an UNAPPROVED one beside the model script (every check False, `approved_for_nltha` False). A missing model writes nothing. The NLTHA Run button calls it so a blank readiness field leads to the specific blocker list. It never approves a check, creates a material file, FSAM mapping or parameter review.

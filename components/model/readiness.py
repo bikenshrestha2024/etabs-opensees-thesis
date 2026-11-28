@@ -830,3 +830,30 @@ def bind_readiness_draft(template_path: Union[str, Path], model_script: Union[st
     tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
     tmp.replace(out)
     return out
+
+
+def ensure_readiness_draft(model_script: Union[str, Path],
+                           explicit_path: Union[str, Path, None] = None) -> Optional[Path]:
+    """Return the readiness file to diagnose, creating an UNAPPROVED draft if none was chosen.
+
+    [REF docs/NLTHA_READINESS_WORKFLOW.md section 3 (selected model binding)]
+    A non-blank ``explicit_path`` is returned unchanged (resolved) and never
+    replaced. With a blank selection, an existing model-bound draft is reused;
+    otherwise ``bind_readiness_draft`` writes one beside the model script with
+    every check False and ``approved_for_nltha`` False. A missing model script
+    returns None and writes nothing. Nothing is ever approved here: this only
+    lets the run reach the readiness blocker list instead of a bare error.
+    """
+    if explicit_path and str(explicit_path).strip():
+        return Path(explicit_path).expanduser().resolve()
+    model = Path(model_script).expanduser().resolve() if model_script else None
+    if model is None or not model.is_file():
+        return None
+    existing = readiness_manifest_for_run(model)
+    if existing.is_file() and select_model_bound_readiness(model, (existing,)):
+        return existing
+    for root in (Path(__file__).resolve().parents[2], model.parent, Path.cwd()):
+        template = root / "OpenSees_Model_Readiness_Template_V116.json"
+        if template.is_file():
+            return bind_readiness_draft(template, model)
+    raise FileNotFoundError("OpenSees_Model_Readiness_Template_V116.json not found")

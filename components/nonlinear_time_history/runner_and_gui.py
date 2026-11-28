@@ -1332,6 +1332,15 @@ class NonlinearTimeHistoryGUI:
             values["convergence_tolerance"] = (STRICT_CONVERGENCE_TOLERANCE if self.strict_tolerance.get()
                                                else DEFAULT_CONVERGENCE_TOLERANCE)
             values["inherent_damping_five_percent"]=bool(self.damping_five_percent.get())
+            if values["model_script"] and not values["model_readiness_json"]:
+                # No file chosen: make the UNAPPROVED model-bound draft so the run reaches the
+                # real blocker list; this never approves anything.
+                from components.model.readiness import ensure_readiness_draft
+                prepared = ensure_readiness_draft(values["model_script"], "")
+                if prepared:
+                    values["model_readiness_json"] = str(prepared)
+                    self.readiness.set(str(prepared))
+                    self.log.insert("end", "[NLTHA READINESS DRAFT] Created or reused an UNAPPROVED draft: " + str(prepared) + "\n")
             required = ["model_script", "python", "story_nodes_csv", "output_dir", "model_readiness_json"]
             if not x_only and not use_preloaded_pairs: required.append("motion_manifest")
             for k in required:
