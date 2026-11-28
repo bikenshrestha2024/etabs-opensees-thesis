@@ -20,8 +20,9 @@ from pathlib import Path
 SITE_FILE_NAME = "NBC105_Project_Site.json"
 SITE_SCHEMA = "NBC105_PROJECT_SITE_V1"
 SOIL_TYPES = ("A", "B", "C", "D", "E")
-_SOIL_NOTE = ("entered by the user; not a site classification: NBC 105:2025 "
-              "4.1.3.1 requires Vs,30 for buildings higher than 40 m")
+_SOIL_NOTE = ("soil type adopted by the user for this research project; Vs,30 is "
+              "optional here (USER_DECLARED 2026-11-21), although NBC 105:2025 4.1.3.1 "
+              "requires it for design of buildings higher than 40 m")
 
 
 def _clean_text(value):
@@ -99,6 +100,25 @@ def read_project_site(folder):
     return _validated(document)
 
 
+def _table_4_3_note(site):
+    """Report the Table 4-3 Soil D listing for the site; never override the entry."""
+    from components.nbc105.clause_04_seismic_hazard import default_soil_type_d
+    district, municipality = site.get("district"), site["municipality"]
+    if not district:
+        return ""
+    ward = site.get("ward") or None
+    try:
+        ward_number = int(ward) if ward is not None else None
+        listed = default_soil_type_d(district, municipality, ward_number)
+    except ValueError:
+        return ("; Table 4-3 lists some wards of this municipality as Soil Type D: "
+                "enter the ward to check")
+    if listed and site["soil"] != "D":
+        return ("; Table 4-3 assigns Soil Type D by default to this site (4.1.3.3); "
+                "the entered soil type is kept as the user's research adoption")
+    return ""
+
+
 def site_context(site, folder=None):
     """Context entries (as in ``project_prefill``) for the saved site values.
 
@@ -106,10 +126,13 @@ def site_context(site, folder=None):
     Blank district or ward are left out rather than invented.
     """
     source = SITE_FILE_NAME + " (user-entered)"
+    z_note = "zoning factor as entered (4.1.4, Annex C)"
+    if site.get("z_source"):
+        z_note += "; source: " + site["z_source"]
     entries = {
         "municipality": (site["municipality"], "project site as entered"),
-        "z": (site["z"], "zoning factor as entered (4.1.4, Annex C); not re-verified here"),
-        "soil": (site["soil"], _SOIL_NOTE),
+        "z": (site["z"], z_note + "; not re-verified here"),
+        "soil": (site["soil"], _SOIL_NOTE + _table_4_3_note(site)),
         "importance_factor_i": (site["importance_factor_i"],
                                 "importance factor as entered (4.1.5, Table 4-4)"),
     }
@@ -119,3 +142,38 @@ def site_context(site, folder=None):
         entries["ward"] = (site["ward"], "project site as entered")
     return {name: {"value": value, "source": source, "note": note}
             for name, (value, note) in entries.items()}
+
+
+def main(argv=None):
+    """Write the site file from the command line (no GUI needed); 0 on success.
+
+    [REF docs/source/components/nbc105/project_site.py.md]
+    Invalid values print the reason and return 2 without writing anything.
+    """
+    import argparse
+    parser = argparse.ArgumentParser(
+        prog="python -m components.nbc105.project_site",
+        description="Save the NBC 105:2025 project site in an output folder.")
+    parser.add_argument("--folder", required=True)
+    parser.add_argument("--district", default="")
+    parser.add_argument("--municipality", required=True)
+    parser.add_argument("--ward", default="")
+    parser.add_argument("--z", required=True)
+    parser.add_argument("--soil", required=True)
+    parser.add_argument("--importance", required=True)
+    parser.add_argument("--z-source", default="")
+    args = parser.parse_args(argv)
+    try:
+        path = save_project_site(
+            args.folder, district=args.district, municipality=args.municipality,
+            ward=args.ward, z=args.z, soil=args.soil,
+            importance_factor_i=args.importance, z_source=args.z_source)
+    except (ValueError, OSError) as exc:
+        print("Project site not saved: " + str(exc))
+        return 2
+    print("Saved " + str(path))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

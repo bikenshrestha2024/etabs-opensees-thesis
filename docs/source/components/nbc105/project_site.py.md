@@ -14,6 +14,10 @@ District, municipality, zoning factor Z, soil type and importance factor I are p
 - The NBC clause dialog (`components/ui/nbc105_settings_panel.py`): "Project site..." opens the entry form; saved values prefill `district`, `municipality`, `ward`, `z`, `soil` and `importance_factor_i` in the operation templates. Blank district or ward stay null and are never invented.
 - The ESM tool (`components/equivalent_static/calculation_and_gui.py`): at start it fills empty Location, Z, soil and I from the file, and after a successful run it saves the values entered there (keeping any saved district and ward).
 
-**What it does not do.** The saved soil type is the user's entry, not a site classification: NBC 105:2025 4.1.3.1 requires Vs,30 for buildings higher than 40 m, and the context note says so. Z is not re-verified against Annex C. Nothing here is a code acceptance, and it never edits the ETABS or OpenSees model.
+**Research adoption, Vs,30 optional.** The project declares Vs,30 optional (USER_DECLARED 2026-11-21). The saved soil type is the user's adoption, never blocked and never replaced. The context note records that clause 4.1.3.1 would require Vs,30 for design of buildings above 40 m, and the ESM summary words a missing Vs,30 as an adoption, not a blocker. The Table 4-3 Kathmandu Valley Soil D listing (clause 4.1.3.3) is still reported when the district, municipality and ward match, or asks for the ward when only some wards are listed, but it never overrides the entry.
+
+**What it does not do.** It does not classify the site, and Z is not re-verified against Annex C; the optional `z_source` text (for example the Annex C row) is stored and echoed beside Z.
+
+**Command line.** `python -m components.nbc105.project_site --folder <output folder> --district ... --municipality ... --ward ... --z ... --soil ... --importance ... --z-source ...` writes the same validated file without the GUI; invalid values print the reason, return 2 and write nothing. Nothing here is a code acceptance, and it never edits the ETABS or OpenSees model.
 
 **Tests:** `tests/test_nbc105_project_site.py`.
