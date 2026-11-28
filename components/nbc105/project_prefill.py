@@ -84,13 +84,32 @@ def _read_ledger(path):
     return rows or None
 
 
+def _site_entries(export_root):
+    """Site values the user saved in the output folder (invalid file ignored)."""
+    from components.nbc105.project_site import read_project_site, site_context
+    try:
+        site = read_project_site(export_root)
+    except ValueError:
+        return {}
+    return site_context(site, export_root) if site else {}
+
+
 def build_project_context(export_root):
     """Return ``{name: {"value", "source", "note"}}`` for derivable inputs.
 
     [REF docs/source/components/nbc105/project_prefill.py.md]
-    An empty dict means no usable story ledger was found. Nothing is guessed:
-    a malformed ledger or non-uniform storey height yields no value.
+    Story-ledger values plus any site values the user saved with the project
+    site form. An empty dict means neither was found. Nothing is guessed: a
+    malformed ledger, a non-uniform storey height or an invalid site file
+    yields no value.
     """
+    context = _site_entries(export_root)
+    context.update(_ledger_entries(export_root))
+    return context
+
+
+def _ledger_entries(export_root):
+    """Height, storey height and Table 5-1 weights from the story ledger."""
     ledger = _find_ledger(export_root)
     if ledger is None:
         return {}

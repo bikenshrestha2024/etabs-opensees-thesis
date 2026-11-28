@@ -554,6 +554,8 @@ def launch(parent,export_dir):
         from components.nbc105.project_prefill import (
             build_project_context, prefill_template, null_required,
             missing_value_help)
+        from components.nbc105.project_site import (
+            read_project_site, save_project_site, SOIL_TYPES)
         all_ops=available_operations()
         all_ops.update(available_annex_operations())
         dialog=tk.Toplevel(win)
@@ -742,6 +744,54 @@ def launch(parent,export_dir):
             active_key[0]=None
             load_operation_template()
         ttk.Button(controls,text="Reload values from output folder",command=reload_project_values).pack(side="left")
+
+        def open_site_form():
+            """Enter district, municipality, Z, soil and I once; saved in the output folder."""
+            folder=export_var.get().strip()
+            if not folder:
+                messagebox.showerror("Project site","Choose the output folder first.",parent=dialog)
+                return
+            try:
+                existing=read_project_site(folder) or {}
+            except ValueError as exc:
+                messagebox.showwarning("Project site",str(exc)+"\nSaving will replace it.",parent=dialog)
+                existing={}
+            form=tk.Toplevel(dialog)
+            form.title("Project site (saved in the output folder)")
+            form.transient(dialog)
+            frame=ttk.Frame(form,padding=12)
+            frame.pack(fill="both",expand=True)
+            ttk.Label(frame,text=("Your project decisions, typed once and reused by this dialog and the ESM tool. "
+                                  "Nothing is looked up or guessed. Soil is your entry, not a classification "
+                                  "(4.1.3.1 needs Vs,30 above 40 m)."),wraplength=480).grid(row=0,column=0,columnspan=2,sticky="w",pady=(0,8))
+            rows=(("District","district"),("Municipality (required)","municipality"),
+                  ("Ward (optional)","ward"),("Zoning factor Z (0 < Z <= 0.4, Annex C)","z"),
+                  ("Importance factor I (Table 4-4)","importance_factor_i"),
+                  ("Source of Z","z_source"))
+            variables={}
+            for index,(label,name) in enumerate(rows,1):
+                ttk.Label(frame,text=label).grid(row=index,column=0,sticky="w",padx=(0,8),pady=3)
+                current=existing.get(name,"")
+                variables[name]=tk.StringVar(value="" if current in (None,"") else str(current))
+                ttk.Entry(frame,textvariable=variables[name],width=34).grid(row=index,column=1,sticky="we",pady=3)
+            ttk.Label(frame,text="Soil type (Table 4-2)").grid(row=len(rows)+1,column=0,sticky="w",pady=3)
+            variables["soil"]=tk.StringVar(value=existing.get("soil",""))
+            ttk.Combobox(frame,textvariable=variables["soil"],values=list(SOIL_TYPES),
+                         state="readonly",width=6).grid(row=len(rows)+1,column=1,sticky="w",pady=3)
+            def save_site():
+                try:
+                    path=save_project_site(folder,**{k:v.get() for k,v in variables.items()})
+                except (ValueError,OSError) as exc:
+                    messagebox.showerror("Project site not saved",str(exc),parent=form)
+                    return
+                messagebox.showinfo("Project site saved","Saved "+str(path),parent=form)
+                form.destroy()
+                reload_project_values()
+            buttons=ttk.Frame(frame)
+            buttons.grid(row=len(rows)+2,column=0,columnspan=2,sticky="e",pady=(10,0))
+            ttk.Button(buttons,text="Save to output folder",command=save_site).pack(side="left")
+            ttk.Button(buttons,text="Cancel",command=form.destroy).pack(side="left",padx=8)
+        ttk.Button(controls,text="Project site...",command=open_site_form).pack(side="left",padx=10)
         ttk.Button(controls,text="Close",command=dialog.destroy).pack(side="right")
         clause_box.bind("<<ComboboxSelected>>",refresh_operations)
         op_box.bind("<<ComboboxSelected>>",load_operation_template)

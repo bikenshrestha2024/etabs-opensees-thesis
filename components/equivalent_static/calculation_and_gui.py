@@ -19,8 +19,10 @@ from tkinter import ttk, filedialog, messagebox
 
 HERE=Path(__file__).resolve().parent
 from components.inputs.project_workbooks import analysis_output_folder
-from components.nbc105.clause_05_dynamic_characteristics import (
-    adopted_period_s, amplified_period_s, empirical_period_s, period_factor_deviation
+from components.nbc105.clause_05_dynamic_characteristics import (
+
+    adopted_period_s, amplified_period_s, empirical_period_s, period_factor_deviation
+
 )
 try:
     from NBC105_Analysis_Settings_V109 import (
@@ -651,6 +653,16 @@ class ESMGui:
         self.T=tk.StringVar(value=""); self.Z=tk.StringVar(value="")
         self.location=tk.StringVar(value=""); self.z_source=tk.StringVar(value="Annex C municipality table")
         self.I=tk.StringVar(value=""); self.vs30=tk.StringVar(value=""); self.n_spt=tk.StringVar(value=""); self.system=tk.StringVar(value="Select / determine from Table 5-2")
+        # Reuse the project site the user already saved for this output folder.
+        try:
+            from components.nbc105.project_site import read_project_site
+            saved_site=read_project_site(export_dir)
+        except (ImportError,OSError,ValueError):
+            saved_site=None
+        if saved_site:
+            self.Z.set(f"{saved_site['z']:g}"); self.location.set(saved_site['municipality'])
+            self.soil.set(saved_site['soil']); self.I.set(f"{saved_site['importance_factor_i']:g}")
+            if saved_site['z_source']: self.z_source.set(saved_site['z_source'])
         self.rmu=tk.StringVar(value=""); self.omegau=tk.StringVar(value=""); self.omegas=tk.StringVar(value="")
         self.irregular=tk.StringVar(value="Unknown — confirm")
         self.use_workbook_periods=tk.BooleanVar(value=False); self.period_sources={}; self.awx=tk.StringVar(); self.awy=tk.StringVar(); self.period_factor=tk.StringVar(value="1.25")
@@ -2163,6 +2175,15 @@ class ESMGui:
                 str(len(self.last_runners))+" ESM case scripts generated | "+
                 str(len(failures))+" blocked state cases")
             self.status.set(f"Completed in {elapsed:.2f} s | Location={self.location.get()} | soil={self.soil.get()} | Z={self.Z.get()} ({self.z_source.get()})\n"+"\n".join(summaries)+note+f"\nCreated: {files}")
+            try:  # keep the entered site so it need not be typed again
+                from components.nbc105.project_site import read_project_site, save_project_site
+                previous=read_project_site(self.export_dir) or {}
+                save_project_site(self.export_dir,district=previous.get('district',''),
+                    municipality=self.location.get(),ward=previous.get('ward',''),
+                    z=self.Z.get(),soil=self.soil.get(),
+                    importance_factor_i=self.I.get(),z_source=self.z_source.get())
+            except (ImportError,OSError,ValueError):
+                pass
             self.run_button.configure(state="normal" if Path(self.model_script.get()).is_file() else "disabled")
             if announce:
                 self._auto_bundle_seismic_review()

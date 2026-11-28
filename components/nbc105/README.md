@@ -36,5 +36,6 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [annex_c_zoning.py](annex_c_zoning.py)
 - [dispatch.py](dispatch.py)
 - [project_prefill.py](project_prefill.py)
+- [project_site.py](project_site.py)
 
 > This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/nbc105/` where available.
