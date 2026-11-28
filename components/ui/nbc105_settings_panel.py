@@ -551,11 +551,14 @@ def launch(parent,export_dir):
             available_operations, run_operation,
             available_annex_operations, run_annex_operation,
             operation_input_spec, annex_operation_input_spec)
+        from components.nbc105.project_prefill import (
+            build_project_context, prefill_template, null_required,
+            missing_value_help)
         all_ops=available_operations()
         all_ops.update(available_annex_operations())
         dialog=tk.Toplevel(win)
         dialog.title("NBC 105:2025 | clauses 1–10 and Annexes A/B")
-        dialog.geometry("840x610")
+        dialog.geometry("860x720")
         dialog.transient(win)
         box=ttk.Frame(dialog,padding=12)
         box.pack(fill="both",expand=True)
@@ -582,7 +585,7 @@ def launch(parent,export_dir):
         payload=ScrolledText(box,height=7,wrap="none",font=("Consolas",10))
         payload.pack(fill="x",pady=(3,8))
         ttk.Label(box,text="Result (local calculation only)").pack(anchor="w")
-        output=ScrolledText(box,height=13,wrap="word",font=("Consolas",10))
+        output=ScrolledText(box,height=11,wrap="word",font=("Consolas",10))
         output.pack(fill="both",expand=True,pady=(3,8))
         output.configure(state="disabled")
         status_var=tk.StringVar(value="Code calculation only; native ETABS acceptance remains open.")
@@ -604,21 +607,59 @@ def launch(parent,export_dir):
                     if isinstance(clause,int) else
                     annex_operation_input_spec(clause,operation))
 
+        context_holder={"context":None,"note":""}
+
+        def project_context(reload=False):
+            """Story-ledger values from the chosen output folder, read once."""
+            if context_holder["context"] is None or reload:
+                try:
+                    folder=export_var.get().strip()
+                    found=build_project_context(folder) if folder else {}
+                except Exception as exc:
+                    found={}
+                    context_holder["note"]="Output folder could not be read: "+str(exc)
+                else:
+                    context_holder["note"]=("" if found else
+                        "No story ledger found under the output folder, so numeric "
+                        "project values stay null until you enter them.")
+                context_holder["context"]=found
+            return context_holder["context"]
+
+        def show_result(text):
+            output.configure(state="normal")
+            output.delete("1.0","end")
+            output.insert("1.0",text)
+            output.configure(state="disabled")
+
         def load_operation_template(*unused):
             key=selected_key()
             if active_key[0] is not None:
                 entry_cache[active_key[0]]=payload.get("1.0","end").strip()
+            # A result belongs to the operation that produced it.
+            show_result("Result appears here after Calculate. null = a required "
+                        "project value that this tool will not guess.")
             if not key[1]:
                 return
             spec=schema_for_selected()
-            template=json.dumps(spec["template"],indent=2,allow_nan=False)
+            filled,provenance,unresolved=prefill_template(
+                spec["template"],project_context())
+            template=json.dumps(filled,indent=2,allow_nan=False)
             payload.delete("1.0","end")
             payload.insert("1.0",entry_cache.get(key,template))
             active_key[0]=key
             required=", ".join(spec["required"]) or "(none)"
             optional=", ".join(spec["optional"]) or "(none)"
-            status_var.set("Required: "+required+" | optional: "+optional+
-                           ". Replace null with verified values; no structural approval.")
+            lines=["Required: "+required+" | optional: "+optional+"."]
+            if provenance:
+                lines.append("Prefilled from output folder: "+
+                             ", ".join(p.split(" <- ")[0] for p in provenance)+".")
+            still=[n for n in unresolved if n in spec["required"]]
+            if still:
+                lines.append("Still null, enter your value:")
+                lines.extend("  "+h for h in missing_value_help(still))
+            elif context_holder["note"] and spec["required"]:
+                lines.append(context_holder["note"])
+            status_var.set("\n".join(lines))
 
         def refresh_operations(*unused):
             if active_key[0] is not None:
@@ -636,18 +677,20 @@ def launch(parent,export_dir):
             try:
                 arguments=json.loads(payload.get("1.0","end").strip())
                 selection=clause_var.get()
+                spec=schema_for_selected()
+                gaps=null_required(arguments,spec)
+                if gaps:
+                    raise ValueError("these required values are still null:\n  "+
+                                     "\n  ".join(missing_value_help(gaps)))
                 result=(run_operation(int(selection),operation_var.get(),arguments)
                         if selection.isdigit() else
                         run_annex_operation(selection,operation_var.get(),arguments))
                 text=json.dumps(result,indent=2,allow_nan=False)
                 status_var.set(result["status"])
             except Exception as exc:
-                text="BLOCKED: "+str(exc)
+                text=("BLOCKED ("+clause_var.get()+" / "+operation_var.get()+"): "+str(exc))
                 status_var.set("Invalid/incomplete input; no result approved.")
-            output.configure(state="normal")
-            output.delete("1.0","end")
-            output.insert("1.0",text)
-            output.configure(state="disabled")
+            show_result(text)
         def show_source_coverage():
             """Read-only subsection index, clearly separate from engineering approval."""
             from components.nbc105.compliance_coverage import (
@@ -693,6 +736,12 @@ def launch(parent,export_dir):
 
         ttk.Button(controls,text="Calculate reference rule",command=evaluate).pack(side="left")
         ttk.Button(controls,text="Source coverage (open gates)",command=show_source_coverage).pack(side="left",padx=10)
+        def reload_project_values():
+            project_context(reload=True)
+            entry_cache.clear()
+            active_key[0]=None
+            load_operation_template()
+        ttk.Button(controls,text="Reload values from output folder",command=reload_project_values).pack(side="left")
         ttk.Button(controls,text="Close",command=dialog.destroy).pack(side="right")
         clause_box.bind("<<ComboboxSelected>>",refresh_operations)
         op_box.bind("<<ComboboxSelected>>",load_operation_template)
