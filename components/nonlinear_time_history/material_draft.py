@@ -94,3 +94,72 @@ def prepare(source, destination, basis='PEER_2015_12_SINGLE_SOURCE',
     data['config_sha256']=hashlib.sha256(cfgfile.read_bytes()).hexdigest()
     (destination/names[0]).write_text(json.dumps(data,separators=(',',':')),encoding='utf-8')
     return card
+
+
+_CFG_NAME = 'OpenSees_Complete_Model_Config_V118.json'
+_DATA_NAME = 'OpenSees_Complete_Model_Data_V118.json'
+_ADDED = ('Research_Wall_Materials.py', 'Research_Wall_Parameters.json')
+
+
+def apply_peer_research_material(folder, *, declared_by, declare_review):
+    """Apply the PEER 2015/12 research wall material to this model folder, in place, with backup.
+
+    [REF R01 PEER Report 2015/12 Appendix B.3; docs/source/components/nonlinear_time_history/material_draft.py.md]
+    Writes ``Research_Wall_Materials.py`` and ``Research_Wall_Parameters.json``
+    and sets ``nonlinear_materials_file`` and ``nonlinear_wall_fsam_tags`` in the
+    model config; ``config_sha256`` in the model data is updated to the new
+    config hash. With ``declare_review`` True the flag
+    ``nonlinear_parameters_reviewed`` is set and a USER_DECLARED basis (research
+    transfer, numerical trial only, not calibration) is recorded; otherwise it
+    stays False. Originals are copied to ``PEER_APPLY_BACKUP_<time>`` first.
+    Refuses (ValueError, nothing changed) when a project material file is already
+    configured. Never approves readiness. Existing modal and gravity evidence
+    tied to the old config hash no longer matches and must be re-run.
+    """
+    import tempfile
+    from datetime import datetime
+    folder = Path(folder).resolve()
+    cfg_path, data_path = folder / _CFG_NAME, folder / _DATA_NAME
+    for p in (cfg_path, data_path):
+        if not p.is_file(): raise FileNotFoundError(p)
+    read = lambda p: json.loads(p.read_text(encoding='utf-8-sig'))
+    cfg = read(cfg_path)
+    if str(cfg.get('nonlinear_materials_file') or '').strip():
+        raise ValueError('A nonlinear_materials_file is already configured; it is not replaced by the PEER research draft.')
+    with tempfile.TemporaryDirectory() as scratch:
+        card = prepare(folder, Path(scratch) / 'draft')
+        stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        backup = folder / ('PEER_APPLY_BACKUP_' + stamp)
+        backup.mkdir()
+        existing = [n for n in _ADDED if (folder / n).is_file()]
+        for n in (_CFG_NAME, _DATA_NAME, *existing): shutil.copy2(folder / n, backup / n)
+        (backup / 'RESTORE_INFO.json').write_text(json.dumps(dict(
+            created=stamp, previously_present=existing, added_files=list(_ADDED)), indent=2), encoding='utf-8')
+        for n in _ADDED: shutil.copy2(Path(scratch) / 'draft' / n, folder / n)
+    cfg['nonlinear_materials_file'] = _ADDED[0]
+    cfg['nonlinear_wall_fsam_tags'] = card['fsam_tags']
+    cfg['nonlinear_parameters_reviewed'] = bool(declare_review)
+    if declare_review:
+        cfg['nonlinear_parameters_review_basis'] = dict(
+            status='USER_DECLARED', declared_by=str(declared_by), date=datetime.now().date().isoformat(),
+            scope='research transfer of PEER 2015/12 Appendix B.3 specimen values; numerical trial only, not calibration',
+            limits=card['provenance_limits'])
+    cfg_path.write_text(json.dumps(cfg, indent=2), encoding='utf-8')
+    data = read(data_path)
+    data['config_sha256'] = hashlib.sha256(cfg_path.read_bytes()).hexdigest()
+    data_path.write_text(json.dumps(data, separators=(',', ':')), encoding='utf-8')
+    return dict(backup_dir=str(backup), fsam_tags=card['fsam_tags'], status=card['status'],
+                parameters_reviewed=bool(declare_review))
+
+
+def restore_peer_apply(backup_dir):
+    """Undo ``apply_peer_research_material`` from its backup folder (config, data, added files).
+
+    [REF docs/source/components/nonlinear_time_history/material_draft.py.md]
+    """
+    backup = Path(backup_dir).resolve()
+    info = json.loads((backup / 'RESTORE_INFO.json').read_text(encoding='utf-8'))
+    folder = backup.parent
+    for n in (_CFG_NAME, _DATA_NAME, *info['previously_present']): shutil.copy2(backup / n, folder / n)
+    for n in info['added_files']:
+        if n not in info['previously_present'] and (folder / n).exists(): (folder / n).unlink()

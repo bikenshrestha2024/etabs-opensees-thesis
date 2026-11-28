@@ -377,6 +377,31 @@ def launch(parent,model_script,readiness_variable):
                                  str(exc),parent=win)
     ttk.Button(footer,text='Create isolated PEER 2015/12 material/FSAM draft (not approval)',
                command=prepare_peer_draft).pack(anchor='w')
+    def apply_peer_in_place():
+        """[REF R01 PEER 2015/12; docs/source/components/nonlinear_time_history/material_draft.py.md]
+        Apply the PEER research material to this model folder after an explicit confirmation.
+        Sets the user-declared trial review only on confirmation; never approves readiness.
+        """
+        import getpass
+        from tkinter import messagebox
+        from components.nonlinear_time_history.material_draft import apply_peer_research_material
+        if not messagebox.askyesno('Apply PEER research material to this model',
+                'This edits the model config and model data IN PLACE (originals are backed up).\n\n'
+                'It sets the PEER 2015/12 Appendix B.3 wall material file and FSAM tags, and records '
+                'YOUR declaration that nonlinear_parameters_reviewed is true as a research transfer for a '
+                'NUMERICAL TRIAL only, not calibration.\n\n'
+                'Your existing modal and gravity results no longer match the new config hash and must be re-run. '
+                'Readiness approval is not set; save the checklist again afterwards.\n\nContinue?',parent=win):
+            return
+        try:
+            out=apply_peer_research_material(model.parent,declared_by=getpass.getuser(),declare_review=True)
+            messagebox.showinfo('PEER research material applied',
+                'Backup: '+out['backup_dir']+'\nFSAM tags: '+str(out['fsam_tags'])+
+                '\n\nClose and reopen this checklist, complete the evidence with real references, then save.',parent=win)
+        except Exception as exc:
+            messagebox.showerror('Cannot apply PEER research material',str(exc),parent=win)
+    ttk.Button(footer,text='Apply PEER research material to this model (in place, backup, trial only)',
+               command=apply_peer_in_place).pack(anchor='w')
     ttk.Button(footer,text='Open separate literature demo / material cards',command=lambda:__import__('OpenSees_Literature_Demo_GUI_V137').launch(win)).pack(anchor='w')
     win._readiness_checks=checks;win._readiness_evidence=evidence
     return win
