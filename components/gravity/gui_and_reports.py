@@ -256,6 +256,9 @@ class GravityAnalysisGUI:
                     self.status_var.set(
                         f"Analysis lots selected: {len(chosen['analysis_files'])}; "
                         f"Joint Reactions owner: {chosen['analysis'].name}.")
+                else:
+                    self.status_var.set(
+                        f"Single analysis file selected: {chosen['analysis'].name}.")
         except Exception as exc:
             messagebox.showerror("Wrong ETABS source role",str(exc),parent=self.win)
 

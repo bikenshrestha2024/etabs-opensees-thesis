@@ -179,6 +179,17 @@ class EtabsExcelRoleSelectionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             select_analysis_lots([a, b])
 
+    def test_underscore_named_exports_are_classified(self):
+        first=self.workbook("Analysis_Export_ULS_3_storey_latest_compressed_FIRST_LOT.xlsx", ["Story Forces"])
+        third=self.workbook("Analysis_Export_ULS_3_storey_latest_compressed_THIRD_LOT.xlsx", ["Joint Reactions"])
+        chosen=select_analysis_lots([third, first])
+        self.assertEqual(chosen["analysis"], third)
+        self.assertEqual(len(chosen["analysis_files"]), 2)
+        assign=self.workbook("Assignment_Export_latest.xlsx", ["Story Forces"])
+        grouped=classify_etabs_excel_selection([first, third, assign], split_analysis=True)
+        self.assertEqual(len(grouped["analysis_files"]), 2)
+        self.assertEqual(grouped["assignment"], assign)
+
     def test_full_table_picker_is_lot_wise_in_gui(self):
         code=(Path(__file__).resolve().parents[1]/"components"/"gravity"/
               "gui_and_reports.py").read_text(encoding="utf-8-sig")
@@ -186,6 +197,7 @@ class EtabsExcelRoleSelectionTests(unittest.TestCase):
         self.assertIn("filedialog.askopenfilenames(", body)
         self.assertIn("select_analysis_lots(", body)
         self.assertNotIn("askopenfilename(", body)
+        self.assertEqual(body.count("self.status_var.set("), 2)
 
     def test_combined_selection_is_wired_into_gravity_gui(self):
         code=(Path(__file__).resolve().parents[1]/"components"/"gravity"/

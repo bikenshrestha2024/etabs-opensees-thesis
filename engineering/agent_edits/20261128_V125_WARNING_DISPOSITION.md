@@ -11,3 +11,7 @@ Result: 11 warnings dispositioned. RESOLVED_WITH_EVIDENCE: rows 4 (aggregate onl
 Not established: native ETABS or OpenSees acceptance; per-support equivalence; NBC certification; nonlinear brace qualification; cause of the 768.045 kN redistribution.
 
 Gates run: `tools/audit_documentation_coverage.py` (status COMPONENT_GUIDE_PATHS_COMPLETE, no mention of these files); `tests/verify_ref_tags.py` (4 tests OK); `tools/audit_public_model_disclosure.py` (0 forbidden paths; 8 older model candidates and the history review flag are pre-existing, untouched). No unit tests apply to a documentation-only change.
+
+## Final-review fix wave (same day)
+
+Editor: Anthropic Claude (Claude Code, Sonnet 5.5; self-reported). Whole-branch review found no Critical items; fixed: analysis/assignment role match accepts underscore file names; zero-weight beam sections no longer fall back to 25 kN/m3; zero or missing ETABS Live total now fails as NOT_COMPUTABLE instead of writing NaN; the CLI exits with an error when Dead or Live matched no rows; finding and register wording no longer asserts ETABS behaviour beyond the numerical match; gamma used and fallback count recorded in new optional keys. Gates after the wave: full suite 2090 passed, 85 skipped, 0 failed; documentation coverage, REF tags, disclosure and JSON-documentation gates clean. The committed evidence JSON was not regenerated (needs the private workbooks). No native acceptance is claimed.

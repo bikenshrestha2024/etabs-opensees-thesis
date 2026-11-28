@@ -81,6 +81,26 @@ class OffsetWeightTests(unittest.TestCase):
         r = rec.beam_end_offset_weight(NODES, elems)
         self.assertAlmostEqual(r["weight_kN"], 2 * 0.48 * 20.0 * 0.5, places=9)  # 9.6, not 12
 
+    def test_zero_section_weight_does_not_fall_back(self):
+        elems = [col("FRAME:1", 1, 2), col("FRAME:2", 3, 4),
+                 dict(beam("FRAME:3", 2, 5), properties={"A": 0.48, "weight": 0}),
+                 dict(beam("FRAME:3", 5, 4), properties={"A": 0.48, "weight": 0})]
+        r = rec.beam_end_offset_weight(NODES, elems)
+        self.assertEqual(r["weight_kN"], 0.0)
+        self.assertEqual(r["gamma_kN_m3_used"], [0.0])
+        self.assertEqual(r["ends_using_fallback_unit_weight"], 0)
+
+    def test_gamma_values_and_fallback_count_recorded(self):
+        r = rec.beam_end_offset_weight(NODES, ELEMS)
+        self.assertEqual(r["gamma_kN_m3_used"], [25.0])
+        self.assertEqual(r["ends_using_fallback_unit_weight"], 2)
+        elems = [col("FRAME:1", 1, 2), col("FRAME:2", 3, 4),
+                 dict(beam("FRAME:3", 2, 5), properties={"A": 0.48, "weight": 20.0}),
+                 dict(beam("FRAME:3", 5, 4), properties={"A": 0.48, "weight": 20.0})]
+        r = rec.beam_end_offset_weight(NODES, elems)
+        self.assertEqual(r["gamma_kN_m3_used"], [20.0])
+        self.assertEqual(r["ends_using_fallback_unit_weight"], 0)
+
 
 LEDGER = {"Floor Finish": 18000.0, "Live": 14400.0, "Partition": 18000.0, "Wall": 26100.0, "Self Weight": 209919.758}
 ETABS = {"Dead": 263367.314, "Live": 48000.0, "1. DL + LL": 311367.314}
@@ -108,6 +128,19 @@ class LedgerTests(unittest.TestCase):
         r = rec.ledger_vs_etabs(LEDGER, ETABS, offset_weight_kN=4000.0)
         self.assertLess(r["gap_explained_fraction"], 1.0)
         self.assertNotIn("DEAD_GAP_EXPLAINED_BY_BEAM_END_OFFSETS", {f["id"] for f in r["findings"]})
+
+    def test_finding_text_does_not_claim_etabs_behaviour(self):
+        r = rec.ledger_vs_etabs(LEDGER, ETABS, offset_weight_kN=8652.444)
+        text = next(f["text"] for f in r["findings"] if f["id"] == "DEAD_GAP_EXPLAINED_BY_BEAM_END_OFFSETS")
+        self.assertNotIn("ETABS end offsets exclude", text)
+        self.assertIn("Self Weight Option is not verified", text)
+
+    def test_zero_or_missing_etabs_live_is_not_computable(self):
+        for live in (0.0, None):
+            with self.assertRaises(ValueError):
+                rec.ledger_vs_etabs(LEDGER, {"Dead": 1.0, "Live": live})
+        with self.assertRaises(ValueError):
+            rec.reconcile(audit_tables(), {"Dead": 1.0, "Live": 0.0})
 
     def test_missing_live_case_is_an_error(self):
         with self.assertRaises(ValueError):
@@ -207,6 +240,24 @@ class ReadersAndCliTests(unittest.TestCase):
         self.assertEqual(len(doc["ingested_files"]["etabs_workbook"]["sha256"]), 64)
         self.assertNotIn(str(self.dir), text)
         self.assertAlmostEqual(doc["beam_end_offsets"]["weight_kN"], 12.0, places=9)
+
+    def test_stream_counts_matched_rows_per_case(self):
+        _, counts = cli.stream_joint_reaction_totals(self.dir / "lot.xlsx", with_counts=True)
+        self.assertEqual((counts["Dead"], counts["Live"], counts["1. DL + LL"]), (2, 1, 1))
+
+    def test_cli_fails_when_live_case_matches_no_rows(self):
+        wb = openpyxl.load_workbook(self.dir / "lot.xlsx")
+        ws = wb["Joint Reactions"]
+        for row in ws.iter_rows(min_row=4):
+            if row[3].value == "Live":
+                row[3].value = "Other"
+        wb.save(self.dir / "nolive.xlsx")
+        out = self.dir / "r2.json"
+        with self.assertRaises(SystemExit) as ctx:
+            cli.main(["--audit-workbook", str(self.dir / "audit.xlsx"),
+                      "--etabs-workbook", str(self.dir / "nolive.xlsx"), "--output", str(out)])
+        self.assertNotEqual(ctx.exception.code, 0)
+        self.assertFalse(out.exists())
 
     def test_cli_refuses_to_overwrite(self):
         out = self.dir / "report.json"

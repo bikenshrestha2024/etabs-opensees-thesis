@@ -12,3 +12,10 @@ Compares the V125 OpenSees property/element/load audit workbook with ETABS `Join
 * `reconcile(audit_tables, etabs_totals)` returns the report with schema `ETABS_ASSEMBLY_LEDGER_RECONCILIATION_V1`, status `REFERENCE_ONLY_NOT_ENGINEERING_ACCEPTANCE`, `engineering_acceptance` and `native_self_weight_option` both `NOT_VERIFIED`.
 
 A ledger that equals ETABS dead plus 0.3 x ETABS live is the seismic profile, not full gravity (1.0D + 1.0L, [read-first contract](../../../../engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md)). Where several columns of different size meet at a joint the larger half side is used. A matching gap explains where the weight differs; it does not show that ETABS self-weight options were verified.
+
+## Behaviour notes
+
+- **Beam unit weight.** gamma is the beam section's own `weight` (kN/m3) whenever it is not `None`; a section weight of 0 is honoured and never replaced by the 25 kN/m3 fallback. The fallback applies only when the section carries no weight.
+- **Recorded in `beam_end_offsets`.** `gamma_kN_m3_used` (sorted set of gammas over the ends counted at a column joint) and `ends_using_fallback_unit_weight` (how many of those ends used the fallback). These are optional keys added to the existing `ETABS_ASSEMBLY_LEDGER_RECONCILIATION_V1` schema; the committed evidence JSON predates them and does not carry them until regenerated from the private workbooks.
+- **Finding text.** `DEAD_GAP_EXPLAINED_BY_BEAM_END_OFFSETS` states only that the dead gap numerically equals the weight of beam length inside column-joint end offsets; the native ETABS Self Weight Option is not verified. The committed evidence JSON still carries the older wording until regenerated.
+- **Live ratio.** If the ETABS Live total is zero, missing or not finite, `ledger_vs_etabs` and `reconcile` raise `ValueError` (`NOT_COMPUTABLE`); NaN is never written to the report.

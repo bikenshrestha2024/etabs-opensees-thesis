@@ -28,11 +28,15 @@ def _sha256(path):
     return h.hexdigest()
 
 
-def stream_joint_reaction_totals(path, cases=CASES):
-    """Sum FZ (kN, upward positive) per case over rows with a blank Step Type."""
+def stream_joint_reaction_totals(path, cases=CASES, with_counts=False):
+    """Sum FZ (kN, upward positive) per case over rows with a blank Step Type.
+
+    With ``with_counts`` returns ``(totals, matched_row_counts)``.
+    """
     import openpyxl
     workbook = openpyxl.load_workbook(path, read_only=True, data_only=True)
     totals = {c: 0.0 for c in cases}
+    counts = {c: 0 for c in cases}
     try:
         worksheet = workbook[REACTION_SHEET]
         worksheet.reset_dimensions()
@@ -50,14 +54,21 @@ def stream_joint_reaction_totals(path, cases=CASES):
                 fz = row[index["FZ"]]
                 if fz is not None:
                     totals[case] += float(fz)
+                    counts[case] += 1
     finally:
         workbook.close()
-    return totals
+    return (totals, counts) if with_counts else totals
 
 
 def build_document(audit_path, etabs_path):
     from components.validation.etabs_assembly_ledger_reconciliation import read_audit_tables, reconcile
-    doc = reconcile(read_audit_tables(audit_path), stream_joint_reaction_totals(etabs_path))
+    totals, counts = stream_joint_reaction_totals(etabs_path, with_counts=True)
+    for case in ("Dead", "Live"):
+        if counts[case] == 0:
+            raise ValueError(f"Joint Reactions matched 0 rows for case {case!r}; wrong lot or case name")
+    if totals["Live"] == 0:
+        raise ValueError("Joint Reactions Live total is 0; live ratio is not computable")
+    doc = reconcile(read_audit_tables(audit_path), totals)
     doc["ingested_files"] = {
         "audit_workbook": {"file_name": Path(audit_path).name, "sha256": _sha256(audit_path)},
         "etabs_workbook": {"file_name": Path(etabs_path).name, "sha256": _sha256(etabs_path),
@@ -73,7 +84,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.output.exists():
         parser.error("--output exists; refusing to overwrite")
-    doc = build_document(args.audit_workbook, args.etabs_workbook)
+    try:
+        doc = build_document(args.audit_workbook, args.etabs_workbook)
+    except ValueError as exc:
+        parser.error(str(exc))
     args.output.write_text(json.dumps(doc, indent=2, sort_keys=True), encoding="utf-8")
     print(f"Wrote {args.output.name}: {len(doc['ledger_vs_etabs']['findings'])} findings")
     return 0

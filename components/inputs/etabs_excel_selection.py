@@ -26,11 +26,11 @@ def _role(path):
     beam_sheets=[x for x in sheets if "element forces" in x and "beam" in x]
     if re.search(r"beam[ _-]*forces?[ _-]*element(?:[ _-]*\d+)?",name):
         return "beam"
-    if "assignment export" in name or (
+    if re.search(r"assignment[ _-]*export",name) or (
             "frame assigns - summary" in sheets and
             "material list by object type" in sheets):
         return "assignment"
-    if "analysis export" in name or any(
+    if re.search(r"analysis[ _-]*export",name) or any(
             "joint reactions" in x or "base reactions" in x for x in sheets):
         return "analysis"
     if beam_sheets and len(beam_sheets)==len(sheets):

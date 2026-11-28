@@ -80,8 +80,9 @@ def beam_end_offset_weight(nodes, solver_elements, *, unit_weight_kN_m3=UNIT_WEI
     once. An end sits at a column joint when its coordinates (rounded to 4 dp) equal a
     ``COLUMN`` element end node. The offset is the column half side, sqrt(A)/2, divided
     by max(|dx|, |dy|) of the unit beam direction, and the weight is A x gamma x offset.
-    gamma is the beam section's own ``weight`` property (kN/m3) when present, else
-    ``unit_weight_kN_m3``. At a joint with columns of different sizes the larger half
+    gamma is the beam section's own ``weight`` property (kN/m3) when it is not None
+    (a weight of 0 is honoured), else ``unit_weight_kN_m3``. The gammas used and the
+    number of counted ends on the fallback are returned. At a joint with columns of different sizes the larger half
     side is used.
     """
     half_side = {}
@@ -95,7 +96,8 @@ def beam_end_offset_weight(nodes, solver_elements, *, unit_weight_kN_m3=UNIT_WEI
     for element in solver_elements:
         if element["category"] == "BEAM":
             objects.setdefault(element["key"], []).append(element)
-    ends = at_column = 0
+    ends = at_column = fallback_ends = 0
+    gammas = set()
     total_offset = weight = 0.0
     for segments in objects.values():
         use = Counter(tag for s in segments for tag in s["node_tags"])
@@ -103,7 +105,9 @@ def beam_end_offset_weight(nodes, solver_elements, *, unit_weight_kN_m3=UNIT_WEI
         if len(end_tags) != 2:
             continue
         area = float(segments[0]["properties"]["A"])
-        gamma = float(segments[0]["properties"].get("weight") or unit_weight_kN_m3)
+        section_weight = segments[0]["properties"].get("weight")
+        uses_fallback = section_weight is None
+        gamma = unit_weight_kN_m3 if uses_fallback else float(section_weight)
         a, b = (nodes[t] for t in end_tags)
         length = math.dist(a, b)
         if length <= 0.0:
@@ -119,10 +123,13 @@ def beam_end_offset_weight(nodes, solver_elements, *, unit_weight_kN_m3=UNIT_WEI
                 continue
             offset = half / longest
             at_column += 1
+            gammas.add(gamma)
+            fallback_ends += uses_fallback
             total_offset += offset
             weight += area * gamma * offset
     return {"beam_objects": len(objects), "beam_ends": ends, "ends_at_column_joint": at_column,
-            "total_offset_m": total_offset, "weight_kN": weight, "fallback_unit_weight_kN_m3": unit_weight_kN_m3}
+            "total_offset_m": total_offset, "weight_kN": weight, "fallback_unit_weight_kN_m3": unit_weight_kN_m3,
+            "gamma_kN_m3_used": sorted(gammas), "ends_using_fallback_unit_weight": fallback_ends}
 
 
 def ledger_vs_etabs(pattern_ledger, etabs_totals, offset_weight_kN=None):
@@ -140,9 +147,13 @@ def ledger_vs_etabs(pattern_ledger, etabs_totals, offset_weight_kN=None):
     live = float(pattern_ledger["Live"])
     total = float(sum(pattern_ledger.values()))
     dead = total - live
+    if etabs_totals["Dead"] is None or etabs_totals["Live"] is None:
+        raise ValueError("ETABS Dead/Live totals are missing")
     etabs_dead, etabs_live = float(etabs_totals["Dead"]), float(etabs_totals["Live"])
+    if not etabs_live or not math.isfinite(etabs_live):
+        raise ValueError("NOT_COMPUTABLE: ETABS Live total is zero or not finite, live ratio undefined")
     gap = dead - etabs_dead
-    ratio = live / etabs_live if etabs_live else float("nan")
+    ratio = live / etabs_live
     findings = []
     if abs(ratio - SEISMIC_LIVE_FRACTION) <= TOLERANCE:
         findings.append({"id": "LEDGER_IS_SEISMIC_PROFILE_NOT_FULL_GRAVITY", "severity": "INFO",
@@ -156,7 +167,7 @@ def ledger_vs_etabs(pattern_ledger, etabs_totals, offset_weight_kN=None):
         doc["gap_explained_fraction"] = fraction
         if abs(fraction - 1.0) <= TOLERANCE:
             findings.append({"id": "DEAD_GAP_EXPLAINED_BY_BEAM_END_OFFSETS", "severity": "INFO",
-                             "text": "dead gap equals the weight of beam length inside column joints: ETABS end offsets exclude it, the assembly does not"})
+                             "text": "dead gap numerically equals the weight of beam length inside column-joint end offsets; the native ETABS Self Weight Option is not verified"})
     doc["findings"] = findings
     return doc
 
