@@ -1,0 +1,65 @@
+{
+  "beam_end_offsets": {
+    "beam_ends": 1500,
+    "beam_objects": 750,
+    "ends_at_column_joint": 1250,
+    "fallback_unit_weight_kN_m3": 25.0,
+    "total_offset_m": 721.2499999999873,
+    "weight_kN": 8652.44435160001
+  },
+  "engineering_acceptance": "NOT_VERIFIED",
+  "ingested_files": {
+    "audit_workbook": {
+      "file_name": "edb807c5-OpenSees_Property_Element_Load_Audit_V125.xlsx",
+      "sha256": "2325fe6fad890869d3dbdd5638a37f3b428df733c874cdb60b9e23ea4b287b49"
+    },
+    "etabs_workbook": {
+      "file_name": "Analysis_Export_ULS_3_storey_latest_compressed_THIRD_LOT.xlsx",
+      "sha256": "ac06c9d1a64815d072cdedc2d0124e798062c10e55535b453b7486ceab91a1ae",
+      "sheet": "Joint Reactions"
+    }
+  },
+  "ledger_vs_etabs": {
+    "dead_gap_kN": 8652.444631131657,
+    "etabs_totals_kN": {
+      "1. DL + LL": 311367.31359999994,
+      "Dead": 263367.3136,
+      "Live": 48000.00000000001
+    },
+    "findings": [
+      {
+        "id": "LEDGER_IS_SEISMIC_PROFILE_NOT_FULL_GRAVITY",
+        "severity": "INFO",
+        "text": "ledger Live is 0.3 x ETABS Live: the as-configured seismic profile, not 1.0D + 1.0L"
+      },
+      {
+        "id": "DEAD_GAP_EXPLAINED_BY_BEAM_END_OFFSETS",
+        "severity": "INFO",
+        "text": "dead gap equals the weight of beam length inside column joints: ETABS end offsets exclude it, the assembly does not"
+      }
+    ],
+    "gap_explained_fraction": 0.9999999676933331,
+    "ledger_total_downward_kN": 286419.7582311328,
+    "live_ratio": 0.30000000000002414,
+    "offset_weight_kN": 8652.44435160001,
+    "opensees_dead_kN": 272019.75823113165,
+    "opensees_live_kN": 14400.00000000116,
+    "pattern_ledger_kN": {
+      "Floor Finish": 18000.00000000012,
+      "Live": 14400.00000000116,
+      "Partition": 18000.00000000012,
+      "Self Weight": 209919.7582311314,
+      "Wall": 26100.00000000001
+    }
+  },
+  "native_self_weight_option": "NOT_VERIFIED",
+  "schema": "ETABS_ASSEMBLY_LEDGER_RECONCILIATION_V1",
+  "solver_elements_by_category": {
+    "BEAM": 3300,
+    "BRACE": 112,
+    "COLUMN": 450,
+    "FLOOR": 7000,
+    "SHEAR WALL": 3400
+  },
+  "status": "REFERENCE_ONLY_NOT_ENGINEERING_ACCEPTANCE"
+}
