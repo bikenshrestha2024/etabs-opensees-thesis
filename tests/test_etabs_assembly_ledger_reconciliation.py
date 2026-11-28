@@ -60,10 +60,26 @@ class OffsetWeightTests(unittest.TestCase):
         self.assertEqual(r["beam_objects"], 1)
 
     def test_coordinates_match_after_four_decimal_rounding(self):
+        # beam end node 6 is distinct from column node 4: 6.00001 vs 6.0 match at 4 dp
         nodes = dict(NODES)
-        nodes[4] = (6.00001, 0.0, 3.0)
-        r = rec.beam_end_offset_weight(nodes, ELEMS)
+        nodes[6] = (6.00001, 0.0, 3.0)
+        elems = [col("FRAME:1", 1, 2), col("FRAME:2", 3, 4), beam("FRAME:3", 2, 5), beam("FRAME:3", 5, 6)]
+        r = rec.beam_end_offset_weight(nodes, elems)
         self.assertEqual(r["ends_at_column_joint"], 2)
+
+    def test_coordinates_differing_beyond_four_decimals_do_not_match(self):
+        nodes = dict(NODES)
+        nodes[6] = (6.001, 0.0, 3.0)
+        elems = [col("FRAME:1", 1, 2), col("FRAME:2", 3, 4), beam("FRAME:3", 2, 5), beam("FRAME:3", 5, 6)]
+        r = rec.beam_end_offset_weight(nodes, elems)
+        self.assertEqual(r["ends_at_column_joint"], 1)
+
+    def test_section_weight_property_is_the_unit_weight(self):
+        elems = [col("FRAME:1", 1, 2), col("FRAME:2", 3, 4),
+                 dict(beam("FRAME:3", 2, 5), properties={"A": 0.48, "weight": 20.0}),
+                 dict(beam("FRAME:3", 5, 4), properties={"A": 0.48, "weight": 20.0})]
+        r = rec.beam_end_offset_weight(NODES, elems)
+        self.assertAlmostEqual(r["weight_kN"], 2 * 0.48 * 20.0 * 0.5, places=9)  # 9.6, not 12
 
 
 LEDGER = {"Floor Finish": 18000.0, "Live": 14400.0, "Partition": 18000.0, "Wall": 26100.0, "Self Weight": 209919.758}
