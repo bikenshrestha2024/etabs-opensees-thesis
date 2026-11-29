@@ -7,24 +7,16 @@ REF docs/source/components/inputs/export_mirror.py.md
 from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
-from hashlib import sha256
 import json
 import os
 import shutil
 import tempfile
 
+from components.inputs.project_output_layout import sha256_file as _digest
+
 EXTS = {".json", ".csv", ".xlsx", ".xlsm", ".html", ".py", ".txt"}
 PRIVATE_NAMES = {"project_sources.private.json", "gravity_evidence_manifest.json"}
 LIVE_CONVERSION_LOG = "etabs_opensees_conversion_log.txt"
-
-
-def _digest(path):
-    """Stream SHA256 without loading large model JSON into RAM."""
-    h = sha256()
-    with Path(path).open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def classification(name):

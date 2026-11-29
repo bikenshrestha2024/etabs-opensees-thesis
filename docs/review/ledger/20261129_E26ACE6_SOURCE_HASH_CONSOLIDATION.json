@@ -1,0 +1,58 @@
+{
+  "baseline_commit": "e26ace6cbb77f98c71c196ab100872edde6998b9",
+  "scope": "Consolidate two equivalent streaming file byte digest loops without modifying source evidence.",
+  "files": [
+    {
+      "path": "components/inputs/export_mirror.py",
+      "original_blob": "56d86e3437c31c1ac03156f32fc0cca009f4bab1",
+      "final_blob": "19ac41e5e27edba05cb45ef5d1a7bff9c61f9235",
+      "original_lines": 158,
+      "final_lines": 150,
+      "reviewed_scope": "hash helper, callers, file-copy preflight and publication boundary",
+      "review_status": "PARTIALLY VERIFIED",
+      "canonical_replacement": "components.inputs.project_output_layout.sha256_file",
+      "alias": "_digest"
+    },
+    {
+      "path": "components/inputs/gravity_evidence_stage.py",
+      "original_blob": "234b1c89585da9068f4d178896756c1cd4914bb0",
+      "final_blob": "e4449a56c7d2c1be5c2c6bbda1ab39c32fc1c7cc",
+      "original_lines": 148,
+      "final_lines": 139,
+      "reviewed_scope": "hash helper, staging and fingerprint consumers",
+      "review_status": "PARTIALLY VERIFIED",
+      "canonical_replacement": "components.inputs.project_output_layout.sha256_file",
+      "alias": "file_sha256"
+    },
+    {
+      "path": "components/inputs/project_output_layout.py",
+      "git_blob_sha": "880edbf106c1dbeff3563c3db0cc94f1e9bf2b60",
+      "reviewed_scope": "existing sha256_file and provenance owner, no change"
+    },
+    {
+      "path": "tests/test_project_output_layout_v171.py",
+      "original_blob": "9362d91355820a453effb5808e9577b09148a340",
+      "final_blob": "b6747955ece876d307f114f5e77f241ceb29448c",
+      "final_lines": 148,
+      "reviewed_scope": "new real bytes and identity regression"
+    }
+  ],
+  "measured": {
+    "production_lines_removed": 17,
+    "duplicate_function_implementations_removed": 2
+  },
+  "tests": {
+    "baseline_existing": "20 passed, 2 subtests passed",
+    "red": "New architecture identity test failed; existing implementations produced equivalent hashes",
+    "green": "32 passed, 2 subtests passed (including folder_audit); py_compile passed; exact remote blobs match locally tested bytes",
+    "environment": "Linux Python 3.13.5, source-only archive",
+    "CI": "pending at checkpoint creation"
+  },
+  "caller_compatibility": "folder_audit imports _digest; gravity tests and stage readers use file_sha256. Both names remain aliases; project_output_layout imports output_layout, not either migrated module. No new dependency cycle identified in inspected paths.",
+  "engineering": "32 physical + 44 mesh points, 1D+1L gravity and separate NBC Table 5-1 factors unchanged. No actual workbook/EDB modified or inspected for content. No physics or solver change.",
+  "limitations": [
+    "Not repository-wide semantic review or physical validation",
+    "No native ETABS/full-building OpenSees/Windows display or independent reviewer available",
+    "Superpowers and Impeccable skills discovered and read during session; no independent reviewer or native rendering tool available; no visual UI edit in this batch."
+  ]
+}
