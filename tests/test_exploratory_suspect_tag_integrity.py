@@ -12,6 +12,14 @@ class ExploratorySuspectTagTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 _run({"diagnostic_suspect_tags": value, "limit_state": "Both"})
 
+    def test_focus_option_validation_precedes_native_imports(self):
+        for settings in ({"diagnostic_first_step_wall":"false"},
+                         {"diagnostic_first_step_wall":True,"first_step_focus_tags":[True]},
+                         {"diagnostic_first_step_wall":True,"first_step_focus_tags":[110280.5]},
+                         {"diagnostic_first_step_wall":True,"first_step_focus_tags":[]}):
+            with self.subTest(settings=settings), self.assertRaises(ValueError):
+                _run(dict(settings,limit_state="Both"))
+
     def test_exact_tag_identity_and_optional_empty_selection(self):
         for config, expected in (
                 ({}, []),

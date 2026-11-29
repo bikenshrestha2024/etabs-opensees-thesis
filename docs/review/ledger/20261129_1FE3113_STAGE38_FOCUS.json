@@ -1,0 +1,58 @@
+{
+  "baseline_commit": "1fe3113e8ff2c5561472b2dbd2de5bd3f1402810",
+  "scope": "Opt-in Stage 38 reuse of four-stage wall diagnostics",
+  "files": [
+    {
+      "path": "components/nonlinear_time_history/building_exploratory.py",
+      "blob": "fc45e27455069541e6e91cc36cbdf03ad76cc51a",
+      "original_lines": 1173,
+      "final_lines": 1206,
+      "reviewed_scope": "_run configuration, model staging, gravity/eigen/excitation boundaries, recorder and recovery; partial"
+    },
+    {
+      "path": "components/nonlinear_time_history/direct_existing_model.py",
+      "blob": "d6187de15966aec8f9328f620a1a2db207eb63e0",
+      "original_lines": 509,
+      "final_lines": 516,
+      "reviewed_scope": "CLI and existing preflight/runner call path; partial"
+    },
+    {
+      "path": "components/model/assembly.py",
+      "blob": "2ecfe283e7c2614747e52918d828dfab7aa0d794",
+      "reviewed_scope": "1817–1856 gravity call and report"
+    },
+    {
+      "path": "components/gravity/solver_stack.py",
+      "reviewed_scope": "gravity preload/freeze call locations"
+    },
+    {
+      "path": "components/nonlinear_time_history/first_step_transition.py",
+      "blob": "b58f3b00151db790bbcc8c57e440fec61afa9939",
+      "reviewed_scope": "existing shared functions reused; no change"
+    }
+  ],
+  "tests": {
+    "local": "Actual Python argparse declaration replay: exit 2 before, valid exact tags and default off after. Not full CLI or native integration.",
+    "production": [
+      "tests/test_direct_existing_nltha_20261122.py",
+      "tests/test_exploratory_suspect_tag_integrity.py"
+    ],
+    "CI": "pending"
+  },
+  "prior_CI": {
+    "pr": 266,
+    "run": 46226873113,
+    "passed": 2399,
+    "subtests": 1014,
+    "skipped": 7,
+    "warnings": 15,
+    "seconds": 94.91
+  },
+  "engineering_changes": "None",
+  "limitations": [
+    "Native full-building stage sequencing not exercised; no physical cause established",
+    "Existing first-step failed-attempt filename may be overwritten by later failure",
+    "Current model tag mapping remains user's local evidence",
+    "Fresh workbook inspection, full repository semantic review, independent reviewer and rendered GUI not verified"
+  ]
+}
