@@ -451,7 +451,8 @@ def _run(config):
         actual=hashlib.sha256((source/'OpenSees_Complete_Model_Data_V118.json').read_bytes()).hexdigest()
         if actual!=expected:
             raise ValueError('Selected model changed since job configuration; reselect and review model.')
-    stage_hashes=stage_existing_model_sources(source,model)
+    stage_hashes=stage_existing_model_sources(
+        source,model,expected_fingerprints=config.get('expected_source_fingerprints'))
     if expected and stage_hashes['OpenSees_Complete_Model_Data_V118.json']!=expected:
         raise ValueError('Model identity changed during staging.')
     # An explicitly selected source register must be copied into the isolated model

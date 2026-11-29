@@ -49,7 +49,17 @@ def required_source_files(source):
     return source
 
 
-def stage_existing_model_sources(source, destination):
+def source_file_fingerprints(source):
+    """[REF docs/source/components/nonlinear_time_history/source_model_handoff.py.md]
+    Bind the complete required and present optional source set to its bytes."""
+    source=required_source_files(source)
+    selected=[*REQUIRED_SOURCE_FILES]
+    selected.extend(filename for filename in OPTIONAL_SOURCE_FILES
+                    if (source/filename).is_file())
+    return {filename:source_sha256(source/filename) for filename in selected}
+
+
+def stage_existing_model_sources(source, destination, *, expected_fingerprints=None):
     """[REF docs/source/components/nonlinear_time_history/source_model_handoff.py.md]
     Copy exact source inputs into one isolated NLTHA run; verify byte hashes.
 
@@ -60,15 +70,17 @@ def stage_existing_model_sources(source, destination):
     destination=Path(destination).expanduser().resolve()
     if source==destination:
         raise ValueError("NLTHA model destination must differ from source")
-    fingerprints={}
-    selected=[*REQUIRED_SOURCE_FILES]
-    selected.extend(filename for filename in OPTIONAL_SOURCE_FILES
-                    if (source/filename).is_file())
-    for filename in selected:
-        current=source_sha256(source/filename)
+    fingerprints=source_file_fingerprints(source)
+    if expected_fingerprints is not None and fingerprints!=expected_fingerprints:
+        raise ValueError("NLTHA source file set or SHA changed since preflight")
+    selected=list(fingerprints)
+    for filename in OPTIONAL_SOURCE_FILES:
+        output=destination/filename
+        if filename not in fingerprints and (output.exists() or output.is_symlink()):
+            raise FileExistsError("Unselected optional staged source: "+str(output))
+    for filename,current in fingerprints.items():
         if (destination/filename).exists() and source_sha256(destination/filename)!=current:
             raise FileExistsError("Refusing to overwrite different staged source: "+str(destination/filename))
-        fingerprints[filename]=current
     destination.mkdir(parents=True, exist_ok=True)
     for filename in selected:
         output=destination/filename
