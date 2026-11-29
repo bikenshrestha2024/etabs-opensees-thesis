@@ -90,6 +90,14 @@ class CompactManifestedRunTests(unittest.TestCase):
                 ("original_case_id",NAME_B),
                 ("model_sha256","c"*64),
                 ("compact_source_basis","SOURCE_EDB_SHA256"),
+                ("compact_source_basis", []),
+                ("compact_source_basis", {}),
+                ("compact_source_basis", ["MODEL_SHA256"]),
+                ("compact_source_basis", {"basis": "MODEL_SHA256"}),
+                ("compact_source_basis", None),
+                ("compact_source_basis", 17),
+                ("compact_source_basis", True),
+                ("compact_source_basis", "UNKNOWN"),
                 ("case_label_mode","UNKNOWN"),
             ):
                 with self.subTest(key=key):

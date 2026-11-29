@@ -389,7 +389,7 @@ def inspect_case_manifest(run_dir, *, expected_stage=None):
                         "MODEL_SHA256": "model_sha256",
                         "SOURCE_EDB_SHA256": "source_edb_sha256",
                         "SOURCE_SCRIPT_SHA256": "source_script_sha256",
-                    }.get(basis)
+                    }.get(basis) if isinstance(basis, str) else None
                     stage_key = next(
                         (key for key, folder in ALL_STAGE_FOLDERS.items()
                          if folder == data.get("stage")), None)
