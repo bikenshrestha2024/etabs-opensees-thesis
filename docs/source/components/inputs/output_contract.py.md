@@ -141,3 +141,9 @@ This improves path lengths for source-hashed manifested runs across analysis sta
 `prepare_history_run` (LTHA/NLTHA) already fingerprints the source script to create a compact case name and previously stored that digest only in `HISTORY_INPUT_PROVENANCE.json`. Its new case manifest now records the same `source_script_sha256`, without replacing either absent `model_sha256` or `source_edb_sha256`. Its existing short case names, separate ULS/SLS, model length units, source script provenance and full-history gates are unchanged. For a preformatted short case name, `case_label_mode=EXACT` remains correct; a script SHA is identity metadata, not material/solver acceptance.
 
 Regressions: `tests/test_modal_script_case_provenance_20261124.py`, `tests/test_history_run_output_contract.py`, `tests/test_compact_manifested_runs_20261124.py`. No physical model, EDB, material, rebar, load or native ETABS/OpenSees solve was inspected or altered.
+
+## 2026-11-29 — malformed compact provenance values
+
+The central manifest inspector now rejects non-string compact source basis values as COMPACT_CASE_ID_MISMATCH rather than raising TypeError for a JSON array or object. The existing tampered-manifest regression now covers eight additional malformed basis values, checks the structured failure, and ensures record_case_status refuses invalid manifests. No run statuses, original manifests, or engineering equations are changed.
+
+Evidence at baseline `0ba95f47400d4e22c561630143671c375f3fe8c9`: isolated replay of the exact compact-basis branch (with boundary helper stubs) produced four TypeErrors across eight malformed JSON values; the one-line type guard produced eight expected rejection outcomes. Full-module regression is submitted to repository CI; native analyses are not implied.

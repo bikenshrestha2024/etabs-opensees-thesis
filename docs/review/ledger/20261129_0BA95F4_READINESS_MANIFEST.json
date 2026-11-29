@@ -1,0 +1,54 @@
+{
+  "baseline_commit": "0ba95f47400d4e22c561630143671c375f3fe8c9",
+  "scope": "Stage 02 input-readiness dependency and shared output contract",
+  "inventory": {
+    "tracked_blobs": 3746,
+    "python_files": 1013,
+    "root_python_files": 127,
+    "python_bytes": 8486731,
+    "exact_duplicate_blob_groups": 96,
+    "excess_identical_copies": 102
+  },
+  "review": [
+    {
+      "path": "02_INPUT_READINESS.py",
+      "blob": "5d0d0757b9299510a0f9ee4f7568672d82e51bfa",
+      "scope": "entire launcher; dependencies not fully reviewed",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "02_MODEL_INPUTS_AND_READINESS.py",
+      "blob": "329dd9f24c0f67ee35aab0fb07cb7dbe0eea3c07",
+      "scope": "entire compatibility wrapper",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "OpenSees_Workflow_V144.py",
+      "blob": "f29d5b5294e45376c8675ed2e036db1b00f5d72b",
+      "scope": "full source read; dependency contracts partially inspected",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/inputs/output_contract.py",
+      "blob": "3f1bcb15671b9b643f60606093d5123e018f92a1",
+      "scope": "manifest inspection, output provenance helpers; not all 494 lines independently verified",
+      "finding": "Unhashable JSON compact_source_basis raises TypeError",
+      "correction": "Only look up string basis values; others enter existing mismatch branch",
+      "verification": "isolated branch replay RED 4 TypeErrors / 8 subcases; GREEN 8/8; full module CI pending",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "tests/test_compact_manifested_runs_20261124.py",
+      "blob": "20a691cf395a862475f983237f6cc710ad2421e8",
+      "scope": "full existing tests read; extended tampered manifest cases",
+      "status": "PARTIALLY VERIFIED"
+    }
+  ],
+  "engineering_changes": "None",
+  "native_validation": "NOT VERIFIED",
+  "limitations": [
+    "No Windows ETABS or native model run in this session",
+    "No actual workbook read this session",
+    "No exhaustive repository semantic review or independent reviewer"
+  ]
+}

@@ -1,3 +1,7 @@
+## 2026-11-29 — input readiness and compact manifest audit
+
+[Checkpoint JSON](20261129_0BA95F4_READINESS_MANIFEST.json) records the pinned inventory, inspected scope and malformed compact provenance fix. Earlier ledgers remain intact.
+
 ## 2026-11-29 main GUI launcher migration
 
 User-selected canonical entry: `01_MAIN_GUI.py`. The [archive and exact source fingerprints](../../../archive/launchers/README.md) retain four retired main entry files. The startup implementation is copied byte-for-byte from the corrected runner at baseline `78b98668`. Earlier review ledgers and model evidence remain intact. Isolated real subprocess tests with controlled entry scripts: original GUI wrapper failed seven cases without its delegated runner; replacement passed seven cases (parent startup/log/project context and six child exit cases), and compilation passed. This is not native engineering or rendered GUI validation.
