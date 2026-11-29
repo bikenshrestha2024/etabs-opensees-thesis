@@ -5,12 +5,13 @@ The original ETABS-derived OpenSees export is immutable. No fabricated
 reinforcement, material parameters, MPC transfers, or physical acceptance.
 """
 from __future__ import annotations
-import hashlib
 import json
 import math
 import shutil
 from collections import Counter
 from pathlib import Path
+
+from components.inputs.project_output_layout import sha256_file as source_sha256
 
 REQUIRED_SOURCE_FILES = (
     "OpenSees_Complete_Model_Data_V118.json",
@@ -25,16 +26,6 @@ OPTIONAL_SOURCE_FILES = (
     "OpenSees_Element_Overrides_V125.json",
     "OpenSees_Complete_Element_Map_V118.json",
 )
-
-
-def source_sha256(path):
-    """[REF docs/source/components/nonlinear_time_history/source_model_handoff.py.md]
-    Hash local source bytes without uploading them to GitHub or a service."""
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def required_source_files(source):

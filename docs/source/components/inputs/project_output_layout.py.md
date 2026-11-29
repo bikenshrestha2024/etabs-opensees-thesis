@@ -33,3 +33,5 @@ The immutable clear-beam rebuild is not an import. The rebuild tool reserves a n
 ## Shared file fingerprint implementation
 
 Source-file byte fingerprints now use the existing `components.inputs.project_output_layout.sha256_file` streaming SHA-256 implementation. The export mirror's `_digest` and gravity staging's `file_sha256` remain compatibility aliases; all existing caller-side link, source identity, copy and atomic-publication checks remain in place. This change does not establish workbook contents or physical engineering acceptance. Regression: `tests/test_project_output_layout_v171.py`, `tests/test_export_mirror.py`, `tests/test_gravity_evidence_stage.py`, `tests/test_folder_audit.py`.
+
+The NLTHA source handoff also preserves `source_sha256` as a compatibility alias of this owner; see `tests/test_nltha_source_handoff_binding.py`. No source-set or structural settings changed.

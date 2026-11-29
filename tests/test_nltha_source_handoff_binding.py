@@ -1,7 +1,10 @@
 """Source handoff tests using actual local bytes; not a native building run."""
+import hashlib
 import tempfile
 import unittest
 from pathlib import Path
+
+from components.inputs.project_output_layout import sha256_file
 
 from components.nonlinear_time_history.source_model_handoff import (
     REQUIRED_SOURCE_FILES, OPTIONAL_SOURCE_FILES, source_sha256,
@@ -72,6 +75,34 @@ class HandoffBindingTests(unittest.TestCase):
             self.assertEqual(stage_existing_model_sources(src,dst,expected_fingerprints=expected),expected)
             self.assertEqual(stage_existing_model_sources(src,dst,expected_fingerprints=expected),expected)
             self.assertTrue(all((dst/name).is_file() and not (dst/name).is_symlink() for name in expected))
+
+    def test_shared_digest_owner(self):
+        self.assertIs(source_sha256, sha256_file)
+
+    def test_digest_bytes_and_missing_file(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / 'source.bin'
+            for data in (b'', b'\x00\xff\r\n', b'x' * 1048576 + b'\x00\xff'):
+                with self.subTest(size=len(data)):
+                    path.write_bytes(data)
+                    self.assertEqual(source_sha256(path), hashlib.sha256(data).hexdigest())
+                    self.assertEqual(source_sha256(str(path)), sha256_file(path))
+            path.unlink()
+            with self.assertRaises(FileNotFoundError):
+                source_sha256(path)
+
+    def test_source_set_and_stage_bytes(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td); src = root / 'source'; src.mkdir(); dst = root / 'stage'
+            expected = {}
+            for name in (*REQUIRED_SOURCE_FILES, *OPTIONAL_SOURCE_FILES):
+                data = name.encode() + b'\x00\xff' * 524289
+                (src / name).write_bytes(data)
+                expected[name] = hashlib.sha256(data).hexdigest()
+            self.assertEqual(source_file_fingerprints(src), expected)
+            self.assertEqual(stage_existing_model_sources(src, dst, expected_fingerprints=expected), expected)
+            self.assertEqual(stage_existing_model_sources(src, dst, expected_fingerprints=expected), expected)
+            self.assertEqual({n: sha256_file(dst / n) for n in expected}, expected)
 
 
 if __name__=='__main__':

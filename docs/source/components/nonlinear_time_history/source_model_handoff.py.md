@@ -35,3 +35,7 @@ Stage 38 preflight previously hashed four of six mandatory model source files, a
 ## 2026-11-29 — selected staged source link isolation
 
 Follow-up on PR #277 head `1387a47a059cb971f842af9924a35444fcd92c3d`. Selected required/optional destination symlinks could pass the matching-hash test if pointing to original sources, or cause copy2 to create a file outside the run folder if dangling. Reject selected destination symlinks before any copying. Preserve regular-file reuse and source hashes. Real temporary-file replay of copied pinned staging functions on Linux Python 3.13.5: two methods, four failing link subcases before (0.025 s), two methods passed after (0.020 s); compilation passed. Windows symlink privileges may require skipping the link test. Preexisting-link guard only, not atomic against races, hardlinks or ancestor redirection. No numerical or physical changes, native execution or independent review. Full repository CI pending.
+
+## 2026-11-29 — shared streaming digest owner
+
+`source_sha256` remains import-compatible as an alias of `components.inputs.project_output_layout.sha256_file`. Both previously read identical 1 MiB chunks; file bytes, missing-file exceptions and all source-set/copy/link checks remain unchanged. Tests exercise binary data, a chunk-boundary input, all selected staged source bytes and alias identity. Local function-excerpt replay passed; full CI and native validation remain separate.
