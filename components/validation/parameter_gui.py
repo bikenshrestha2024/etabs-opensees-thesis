@@ -66,6 +66,12 @@ def launch(parent,folder=None,initial_card=None):
     path=Path(out.get()).resolve()/p['model']/datetime.datetime.now().strftime('Run_%Y%m%d_%H%M%S_%f');path.mkdir(parents=True);cfg=path/'input.json';cfg.write_text(json.dumps(data,indent=2),encoding='utf8')
    except Exception as exc:messagebox.showerror('Parameter input',str(exc),parent=win);return
    p['busy']=True;p['state'].set('RUNNING isolated native analysis / tuning');p['tabs'].select(p['log'].master)
+   def finish(error=None):
+    try:
+     if error is not None:p['state'].set('FAILED: '+error+' | '+str(path))
+     else:display(path,p)
+    except Exception as exc:p['state'].set('RESULT DISPLAY FAILED: '+str(exc)+' | '+str(path))
+    finally:p['busy']=False
    def worker():
     try:
      proc=subprocess.Popen([sys.executable,'-u','-m','components.validation.parameter_studies',str(cfg),str(path)],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf8',errors='replace',env={**os.environ,'PYTHONIOENCODING':'utf-8'},creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
@@ -73,10 +79,10 @@ def launch(parent,folder=None,initial_card=None):
       for line in proc.stdout:stream.write(line);stream.flush();win.after(0,lambda s=line:(p['log'].insert('end',s),p['log'].see('end')))
      code=proc.wait()
      if code:raise RuntimeError('Native run failed; inspect '+str(path/'run.log'))
-     win.after(0,lambda:display(path,p))
-    except Exception as exc:win.after(0,lambda msg=str(exc):p['state'].set('FAILED: '+msg))
-    finally:p['busy']=False
-   threading.Thread(target=worker,daemon=True).start()
+    except Exception as exc:win.after(0,lambda msg=str(exc):finish(msg))
+    else:win.after(0,finish)
+   try:threading.Thread(target=worker,daemon=True).start()
+   except Exception as exc:finish('Worker start failed: '+str(exc))
   def animate(p=panel):
    if not p['latest']:return
    from components.validation.visual_workbench import playback
