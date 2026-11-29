@@ -1,6 +1,9 @@
 """Solver-free geometric regression checks, not physical wall-model validation."""
+import json
+import tempfile
 import unittest
-from components.nonlinear_time_history.wall_diagnostics import inspect_wall_geometry
+from pathlib import Path
+from components.nonlinear_time_history.wall_diagnostics import inspect_wall_geometry, write_wall_audit
 
 def quad(nodes, obj="354", thickness=0.4):
     return {"frames":[], "nodes":{str(i+1):list(p) for i,p in enumerate(nodes)},
@@ -56,6 +59,30 @@ class WallGeometryAuditTests(unittest.TestCase):
 
     def test_no_walls_is_not_a_pass(self):
         self.assertEqual(inspect_wall_geometry({"frames":[],"nodes":{},"shells":[]})["status"],"MISSING_WALLS")
+
+    def test_invalid_tolerance_rejected(self):
+        model=quad([(0,0,0),(2,0,1),(2,0,4),(0,0,3)])
+        for tolerance in (float('nan'), float('inf'), 0., -1., True):
+            with self.subTest(tolerance=tolerance):
+                with self.assertRaisesRegex(ValueError, 'tolerance_m'):
+                    inspect_wall_geometry(model,tolerance_m=tolerance)
+
+    def test_nonfinite_derived_geometry_records_invalid_panel(self):
+        model=quad([(0,0,0),(1e200,0,0),(1e200,0,1e200),(0,0,1e200)])
+        report=inspect_wall_geometry(model)
+        self.assertEqual(report['status'],'INVALID')
+        self.assertEqual(report['panels'][0]['status'],'INVALID_GEOMETRY')
+        json.dumps(report,allow_nan=False)
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'audit.json'
+            with self.assertRaisesRegex(ValueError,'Wall preflight INVALID'):
+                write_wall_audit(model,path)
+            self.assertEqual(json.loads(path.read_text())['status'],'INVALID')
+
+    def test_normal_geometry_preserved(self):
+        panel=inspect_wall_geometry(quad([(0,0,0),(2,0,0),(2,0,3),(0,0,3)]))['panels'][0]
+        self.assertEqual(panel['status'],'GEOMETRY_SCREEN_PASSED')
+        self.assertEqual((panel['area_m2'],panel['edge01_m'],panel['edge03_m']),(6.,2.,3.))
 
 if __name__=="__main__":
     unittest.main()

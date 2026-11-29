@@ -1,0 +1,22 @@
+{
+  "editor": "ChatGPT",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "branch": "refactor/20261129-nltha-shared-source-digest",
+  "base_sha": "5bf609a0d74173598d02847db5269438f5b90708",
+  "task": "EXTEND existing canonical digest consolidation #282; preserve green integration PR #280 by using a stacked review branch",
+  "changed_files": [
+    "components/nonlinear_time_history/source_model_handoff.py",
+    "tests/test_nltha_source_handoff_binding.py",
+    "docs/source/components/nonlinear_time_history/source_model_handoff.py.md",
+    "docs/source/components/inputs/project_output_layout.py.md",
+    "docs/review/ledger/20261129_5BF609A_NLTHA_SOURCE_DIGEST.json",
+    "engineering/agent_edits/2026-11-29/nltha-shared-source-digest.json"
+  ],
+  "tests": {
+    "red": "Local replay of pinned function/staging excerpts: 5 methods, 1 identity failure, other 4 passed in 0.139s",
+    "green": "5 methods passed in 0.124s, py_compile passed for excerpt modules and test; actual binary files including 1 MiB boundary, missing files, all 9 staged inputs, idempotence, symlinks",
+    "scope": "Linux Python 3.13.5, extracted source functions, not full checkout; remote full integration CI pending"
+  },
+  "limitations": "Independent review unavailable; full repository semantic review, native model and workbooks not verified."
+}

@@ -1,0 +1,17 @@
+{
+  "editor": "ChatGPT",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "branch": "fix/20261129-brb-driver-boundaries",
+  "base_sha": "b9d7210e1ebd81bb3d24ec8c4900de30dccc2331",
+  "task": "BRB component boundary and pinned inventory",
+  "changed_files": [
+    "components/validation/visual_materials.py",
+    "tests/test_native_component_driver_boundaries.py",
+    "docs/source/components/validation/visual_materials.py.md",
+    "docs/review/ledger/20261129_B9D7210_BRB_DRIVER_BOUNDARIES.json",
+    "docs/review/ledger/README.md"
+  ],
+  "tests": "Copied pinned steel() isolated controlled API replay; 4 methods, 6 red failures, 0 green failures; compilation passed.",
+  "deferred": "Full CI, independent review, native Windows/ETABS/OpenSees verification; no sensitive source data uploaded."
+}

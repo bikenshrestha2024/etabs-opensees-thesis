@@ -1,0 +1,98 @@
+{
+  "baseline_commit": "b9d7210e1ebd81bb3d24ec8c4900de30dccc2331",
+  "scope": "Stage 38 full source-set fingerprint binding and stale optional rejection",
+  "files": [
+    {
+      "path": "components/nonlinear_time_history/source_model_handoff.py",
+      "blob": "639a95cece084dbbfd603c69ae3d99d19ca91c23",
+      "original_lines": 183,
+      "final_lines": 195,
+      "reviewed_scope": "complete file read; exact source hashing and staging excerpts tested"
+    },
+    {
+      "path": "components/nonlinear_time_history/direct_existing_model.py",
+      "blob": "185ad538b5fe6cb188f26def226f29658de76ca4",
+      "original_lines": 516,
+      "final_lines": 515,
+      "reviewed_scope": "preflight and orchestration excerpts; integration source reviewed"
+    },
+    {
+      "path": "components/nonlinear_time_history/building_exploratory.py",
+      "blob": "ed80ed429981da2434d50c415b223ba9bfcff662",
+      "original_lines": 1206,
+      "final_lines": 1207,
+      "reviewed_scope": "source staging excerpt; integration source reviewed"
+    }
+  ],
+  "local_tests": {
+    "scope": "exact source handoff function copies and constants; real temporary files",
+    "before": {
+      "failures": 3,
+      "errors": 10
+    },
+    "after": {
+      "methods": 3,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 0.024
+    },
+    "compilation": "passed",
+    "production_tests": "tests/test_nltha_source_handoff_binding.py",
+    "CI": "pending"
+  },
+  "saved_candidate": {
+    "config_blob": "46d125f63b92fa24f18a5e7674c09c1334bfd7f8",
+    "manifest_blob": "acad242294b1c2c6f859968897e1066bc21c37ce",
+    "nonlinear_parameters_reviewed": false,
+    "nonlinear_materials_file_configured": false,
+    "fsam_mapping_configured": false,
+    "manifest_elastic_assembled": true,
+    "manifest_nonlinear_ready": false,
+    "applicability": "NOT VERIFIED; current full model data and actual registered motion bytes not inspected; historical configuration flags only"
+  },
+  "prior_CI": {
+    "pr": 276,
+    "run": 46242299739,
+    "passed": 2420,
+    "subtests": 1087,
+    "skipped": 7,
+    "warnings": 15,
+    "seconds": 96.99
+  },
+  "engineering_changes": "None",
+  "limitations": [
+    "No native full-building run or actual ETABS comparison; no fresh workbook inspection",
+    "No atomic filesystem snapshot or binding of all external registries",
+    "No independent review, rendered GUI, full semantic review or measured compaction"
+  ],
+  "impeccable": "Skill consulted; source-handoff backend batch only",
+  "followup_link_isolation": {
+    "base_pr_head": "1387a47a059cb971f842af9924a35444fcd92c3d",
+    "source_path": "components/nonlinear_time_history/source_model_handoff.py",
+    "source_blob": "4037a4b87bb61ad9e8c68ba4f8b996c677dbe36e",
+    "original_lines": 195,
+    "final_lines": 198,
+    "review_scope": "complete module retrieved; copied hashing, source discovery and staging functions exercised",
+    "tests": {
+      "path": "tests/test_nltha_source_handoff_binding.py",
+      "baseline": {
+        "methods": 2,
+        "failed_subcases": 4,
+        "seconds": 0.025
+      },
+      "corrected": {
+        "methods": 2,
+        "failed_subcases": 0,
+        "seconds": 0.02
+      },
+      "compilation": "passed",
+      "runtime": "Linux Python 3.13.5",
+      "CI": "pending"
+    },
+    "limitations": [
+      "No native model, original workbook or Windows execution",
+      "Preexisting selected destination symlinks only; not atomic against races, hardlinks or ancestor redirection",
+      "Independent review pending; no GUI changes"
+    ]
+  }
+}

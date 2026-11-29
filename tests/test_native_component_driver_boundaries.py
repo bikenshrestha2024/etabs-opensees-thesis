@@ -1,9 +1,11 @@
 """Controlled API-boundary tests; not native component or physical validation."""
 import sys
+from pathlib import Path
 import unittest
 from types import ModuleType
 from unittest.mock import Mock, patch
 
+from components.validation import visual_materials as vm
 from components.validation.visual_materials import uniaxial, damper_history
 
 
@@ -88,6 +90,55 @@ class DamperBoundaryTests(unittest.TestCase):
         self.assertEqual([r['time_s'] for r in rows],[0.,2.,4.])
         self.assertEqual(ops.wipe.call_count,2)
 
+
+
+class BRBBoundaryTests(unittest.TestCase):
+    def fake(self):
+        package=ModuleType('openseespy')
+        ops=package.opensees=ModuleType('openseespy.opensees')
+        for name in ('wipe','model','node','fix','uniaxialMaterial','element','timeSeries','pattern','load','constraints','numberer','system','test','algorithm','integrator','analysis','analyze','eleResponse','nodeDisp'):
+            setattr(ops,name,Mock())
+        ops.nodeDisp.return_value=0.
+        ops.analyze.return_value=0
+        ops.eleResponse.return_value=[0.,0.,100.]
+        return ops,patch.dict(sys.modules,{'openseespy':package,'openseespy.opensees':ops})
+
+    def run_case(self,env,write):
+        with env,patch.object(vm,'uniaxial',return_value=[dict(x=0.,y=0.),dict(x=.001,y=200.)]),patch.object(vm,'write',write):
+            return vm.steel(Path('.'),brb=True)
+
+    def test_native_failure_cleans_domain(self):
+        for channel in ('model','analyze','eleResponse'):
+            with self.subTest(channel=channel):
+                ops,env=self.fake();write=Mock()
+                if channel=='analyze':ops.analyze.return_value=-1
+                else:getattr(ops,channel).side_effect=RuntimeError('native failure')
+                with self.assertRaises(RuntimeError):self.run_case(env,write)
+                self.assertEqual(ops.wipe.call_count,2)
+                write.assert_not_called()
+
+    def test_nonfinite_response_rejected_and_cleaned(self):
+        for channel,value in (('nodeDisp',float('nan')),('eleResponse',[0.,0.,float('inf')])):
+            with self.subTest(channel=channel):
+                ops,env=self.fake();write=Mock();getattr(ops,channel).return_value=value
+                with self.assertRaisesRegex(ValueError,'Nonfinite native BRB'):
+                    self.run_case(env,write)
+                self.assertEqual(ops.wipe.call_count,2)
+                write.assert_not_called()
+
+    def test_nonfinite_final_displacement_rejected(self):
+        ops,env=self.fake();write=Mock()
+        ops.nodeDisp.side_effect=[0.,0.,float('nan')]
+        with self.assertRaisesRegex(ValueError,'Nonfinite native BRB displacement'):
+            self.run_case(env,write)
+        self.assertEqual(ops.wipe.call_count,2)
+        write.assert_not_called()
+
+    def test_finite_response_retains_numerical_result(self):
+        ops,env=self.fake();write=Mock();result=self.run_case(env,write)
+        self.assertEqual(ops.wipe.call_count,2)
+        self.assertEqual(result['checks']['coupon_vs_corotTruss_max_error_kN'],300.)
+        self.assertEqual([r['native_corotTruss_force_kN'] for r in write.call_args.args[1]],[100.,100.])
 
 if __name__=='__main__':
     unittest.main()
