@@ -210,3 +210,5 @@ Baseline `c38593935d8538c324937498c0f40441257e8c44`. Inspected all 22 lines of `
 
 
 [Windows workflow and native evidence checkpoint](20261129_0245F90_WINDOWS_WORKFLOW_AND_NATIVE_EVIDENCE.md).
+
+[Source-bound elastic gravity replay and readiness checkpoint](20261129_AF39D189_NATIVE_GRAVITY_REPLAY.md).

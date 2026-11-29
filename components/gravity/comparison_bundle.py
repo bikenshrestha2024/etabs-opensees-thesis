@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import tempfile
 import zipfile
@@ -195,6 +196,39 @@ def _selected_slab_workbook(export_dir):
         except (OSError, ValueError, TypeError, KeyError):
             continue
     return None
+
+
+def _current_native_quantity_files(directory):
+    from components.inputs.project_output_layout import sha256_file
+
+    manifest_path = directory / "ETABS_NATIVE_QUANTITY_MANIFEST.json"
+    if directory.is_symlink() or manifest_path.is_symlink():
+        return
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return
+    if not isinstance(manifest, dict) or manifest.get("schema") != "etabs-native-quantity-raw-v1":
+        return
+    yield manifest_path
+    entries = manifest.get("table_exports")
+    entries = entries if isinstance(entries, list) else []
+    metadata = ("table_catalog", "analytical_mesh_api", "analytical_mesh_comparison_file")
+    known = {"ETABS_NATIVE_ALL_TABLE_NAMES.json", "ETABS_NATIVE_ANALYTICAL_MESH.json",
+             "ETABS_OpenSees_Analytical_Mesh_Comparison.json"}
+    for entry in [*entries, *(manifest.get(key) for key in metadata)]:
+        if not isinstance(entry, dict):
+            continue
+        name, digest = entry.get("file"), entry.get("sha256")
+        if not isinstance(name, str) or (name not in known and
+                re.fullmatch(r"etabs_table_[0-9a-f]{16}\.csv", name) is None):
+            continue
+        path = directory / name
+        try:
+            if not path.is_symlink() and path.is_file() and sha256_file(path) == digest:
+                yield path
+        except OSError:
+            continue
 
 
 def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
@@ -470,7 +504,8 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
                     candidate.suffix.lower() not in allowed_run_suffixes):
                     continue
                 rel=candidate.relative_to(run_root)
-                if len(rel.parts)>5 or "Gravity_Evidence_Upload" in rel.parts:
+                if (len(rel.parts)>5 or "Gravity_Evidence_Upload" in rel.parts
+                        or "ETABS_Native_Quantity_Tables" in rel.parts):
                     continue
                 if str(candidate) in existing_sources:continue
                 add(candidate,"all_case_outputs/"+label+"/"+rel.as_posix())
@@ -506,15 +541,15 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
         # Preserve every native ETABS table rather than only a hard-coded
         # 'Material List' filename: ETABS versions use different keys.
         native_quantities=direct/"ETABS_Native_Quantity_Tables"
-        if native_quantities.is_dir():
-            for file in sorted(native_quantities.glob("*")):
-                if file.is_file():
-                    add(file, "direct_comparison/ETABS_Native_Quantity_Tables/"+file.name)
+        native_quantity_files = list(_current_native_quantity_files(native_quantities))
+        if native_quantity_files:
+            for file in native_quantity_files:
+                add(file, "direct_comparison/ETABS_Native_Quantity_Tables/"+file.name)
         else:
             missing.append({
                 "file":"direct_comparison/ETABS_Native_Quantity_Tables/",
                 "required":False,
-                "reason":"ETABS native per-object quantity API extraction not performed"
+                "reason":"Current ETABS native extraction manifest unavailable"
             })
         eq_native=direct/"ETABS_EQ_PDelta_Native"
         if eq_native.is_dir():

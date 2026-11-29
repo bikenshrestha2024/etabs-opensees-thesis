@@ -7,6 +7,7 @@ Use from existing gravity_etabs_direct.connect_and_compare only.
 from __future__ import annotations
 import csv
 import hashlib
+import io
 import json
 from pathlib import Path
 
@@ -31,7 +32,7 @@ KEYWORDS=("material list","material quantities","material quantity",
 EVIDENCE_FAMILIES={
     "beam_end_offsets":("end length offset","end len offset","material list","self weight option"),
     "wall_stiffness":("area property modifiers","area assign","shell assign","wall property","area section property"),
-    "analytical_mesh":("element connectivity","analysis model","analytical model","analysis element","auto mesh","automesh"),
+    "analytical_mesh":("element connectivity","objects and elements","analysis model","analytical model","analysis element","auto mesh","automesh"),
     "mesh_edge_constraints":("edge constraint","joint constraint","point constraint","constraint definition","constraint assignment","constraint force","joint assign"),
     "physical_supports":("joint reaction","joint restraint","point restraint","base reaction"),
     "rigid_end_zones":("end length offset","end len offset","insertion point","frame release","frame assign"),
@@ -112,7 +113,8 @@ def _get_native_table(sap,key):
     return fields,[flat[i*len(fields):(i+1)*len(fields)] for i in range(count)]
 
 
-def export_native_quantity_tables(sap,output_dir,*,log=None,gravity_combo=None):
+def export_native_quantity_tables(sap,output_dir,*,log=None,gravity_combo=None,
+                                  private_gravity_case_names=None):
     """[REF docs/source/components/validation/etabs_native_quantity_tables.py.md]
 
     Pin and restore native database display selection when requested.
@@ -120,29 +122,64 @@ def export_native_quantity_tables(sap,output_dir,*,log=None,gravity_combo=None):
     The existing EQ/PDelta adapter owns CSI selection snapshot/restore.
     If the API does not expose the combo selection, do not pretend a
     case-scoped extraction was performed.
+    Only a disposable working copy may initialize selection without
+    snapshotting. Its raw tables include both verified constituent cases.
     """
     if gravity_combo is None:
         return _export_tables(sap,output_dir,log=log,selection=None)
-    from components.validation.etabs_eq_pdelta_native_extract import (
-        _db_display_snapshot,_db_restore)
-    before=_db_display_snapshot(sap)
-    if not before["combos_available"]:
-        raise RuntimeError("Native database combination display selection unavailable")
-    db=sap.DatabaseTables
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    mesh = _export_analytical_mesh(sap, out, log=log)
     try:
-        for method,values in ((db.SetLoadCasesSelectedForDisplay,[]),
-                              (db.SetLoadCombinationsSelectedForDisplay,[gravity_combo])):
-            code=method(values)
-            if isinstance(code,(tuple,list)):
-                code=code[-1]
-            if code not in (0,None):
-                raise RuntimeError("Native database gravity selection failed: "+str(code))
-        selected=_db_display_snapshot(sap)
-        if selected["cases"] or selected["combos"]!=[gravity_combo]:
+        manifest = _export_gravity_tables(
+            sap, out, gravity_combo, mesh, log=log,
+            private_gravity_case_names=private_gravity_case_names)
+    except Exception as exc:
+        error = type(exc).__name__ + ": " + str(exc)
+        manifest = _quantity_manifest([], [], analytical_mesh=mesh, table_error=error)
+        _write_quantity_manifest(out, manifest)
+        if log:
+            log("ETABS_NATIVE_QUANTITY_BLOCKED",
+                "Case-scoped tables unavailable; analytical mesh queried independently",
+                error=error)
+        return manifest
+    _recover_frame_lines(sap, out, manifest, log=log)
+    return manifest
+
+
+def _set_quantity_table_selection(db, cases, combo):
+    for method, values in ((db.SetLoadCasesSelectedForDisplay, cases),
+                           (db.SetLoadCombinationsSelectedForDisplay, [combo])):
+        code = method(values)
+        if isinstance(code, (tuple, list)):
+            code = code[-1]
+        if code not in (0, None):
+            raise RuntimeError("Native database gravity selection failed: " + str(code))
+
+
+def _export_gravity_tables(sap, out, gravity_combo, mesh, *, log=None,
+                           private_gravity_case_names=None):
+    from components.validation.etabs_eq_pdelta_native_extract import (
+        _db_display_snapshot, _db_restore)
+    db = sap.DatabaseTables
+    before = None
+    cases = []
+    if private_gravity_case_names is None:
+        before = _db_display_snapshot(sap)
+        if not before["combos_available"]:
+            raise RuntimeError("Native database combination display selection unavailable")
+    else:
+        cases = list(private_gravity_case_names)
+        if len(cases) != 2 or {name.strip().casefold() for name in cases} != {"dead", "live"}:
+            raise ValueError("Private gravity selection requires native Dead and Live constituents")
+    try:
+        _set_quantity_table_selection(db, cases, gravity_combo)
+        selected = _db_display_snapshot(sap)
+        if set(selected["cases"]) != set(cases) or selected["combos"] != [gravity_combo]:
             raise RuntimeError("Native database display selection differs from requested gravity combination")
-        return _export_tables(sap,output_dir,log=log,selection=selected)
+        return _export_tables(sap, out, log=log, selection=selected, analytical_mesh=mesh)
     finally:
-        _db_restore(sap,before)
+        _db_restore(sap, before)
 
 
 def extract_analytical_mesh(sap, *, log=None):
@@ -161,9 +198,12 @@ def extract_analytical_mesh(sap, *, log=None):
         return raw[:-1]
     def names(api,label):
         count,values=get(api.GetNameList(),2,label+".GetNameList")
-        vals=[str(v) for v in (values or [])]
-        if int(count)!=len(vals) or len(set(vals))!=len(vals) or any(not n for n in vals):
-            raise ValueError(label+": invalid analytical names")
+        vals=list(values or [])
+        valid=[v for v in vals if isinstance(v,str) and v.strip()]
+        if int(count)!=len(vals) or len(set(valid))!=len(vals):
+            raise ValueError(
+                f"{label}: invalid analytical names (count={count}, returned={len(vals)}, "
+                f"valid={len(valid)}, unique={len(set(valid))})")
         return vals
     if int(sap.GetPresentUnits())!=6:
         raise ValueError("Analytical mesh extraction requires verified kN-m-C units")
@@ -239,17 +279,26 @@ def extract_analytical_mesh(sap, *, log=None):
             raise ValueError("Invalid analytical line parent")
         return dict(name=str(obj),object_type=int(kind),relative_distances_raw=[i,j])
     elements=[]
-    for kind,api,nodes_fn,parent_fn in (
-        ("AREA_ELM",sap.AreaElm,area_nodes,area_parent),
-        ("LINE_ELM",sap.LineElm,line_nodes,line_parent)):
-        for i,n in enumerate(names(api,kind),1):
+    incomplete_families=[]
+    for kind,attribute,nodes_fn,parent_fn in (
+        ("AREA_ELM","AreaElm",area_nodes,area_parent),
+        ("LINE_ELM","LineElm",line_nodes,line_parent)):
+        try:
+            api=getattr(sap,attribute)
+            element_names=names(api,kind)
+        except Exception as exc:
+            incomplete_families.append(kind)
+            errors.append(dict(kind=kind,id=None,field="name_list",
+                               error=type(exc).__name__+": "+str(exc)))
+            continue
+        for i,n in enumerate(element_names,1):
             row=dict(kind=kind,id=n)
             capture(row,"points",lambda:checked_nodes(nodes_fn(api,n)))
             capture(row,"source_object",lambda:parent_fn(api,n))
             elements.append(row)
             if log and i%1000==0:
                 log("ETABS_ANALYTICAL_MESH_PROGRESS","Read "+kind,count=i)
-    if not elements:
+    if not elements and not incomplete_families:
         raise ValueError("No generated analytical line/area elements")
     groups={}
     for row in points.values():
@@ -265,6 +314,7 @@ def extract_analytical_mesh(sap, *, log=None):
                 points=list(points.values()),elements=elements,
                 point_count=len(points),area_element_count=sum(e["kind"]=="AREA_ELM" for e in elements),
                 line_element_count=sum(e["kind"]=="LINE_ELM" for e in elements),
+                incomplete_element_families=incomplete_families,
                 base_elevation_m=base,base_analytical_point_ids=base_points,
                 named_constraint_membership=groups,errors=errors,
                 internal_mpc_coefficients="NOT_RECOVERED_BY_NAMED_CONSTRAINT_QUERY",
@@ -274,7 +324,7 @@ def extract_analytical_mesh(sap, *, log=None):
                              "Public CSI 2016 signatures require native ETABS v23 COM qualification."])
 
 
-def _export_tables(sap,output_dir,*,log=None,selection=None):
+def _export_tables(sap,output_dir,*,log=None,selection=None,analytical_mesh=None):
     """Capture selected native table records, no geometry/weight assumptions.
 
     This is diagnostic extraction, not a material list solver and does not
@@ -285,7 +335,8 @@ def _export_tables(sap,output_dir,*,log=None,selection=None):
     out=Path(output_dir)
     out.mkdir(parents=True,exist_ok=True)
     catalog=_table_catalog(sap)
-    (out/"ETABS_NATIVE_ALL_TABLE_NAMES.json").write_text(
+    catalog_path = out / "ETABS_NATIVE_ALL_TABLE_NAMES.json"
+    catalog_path.write_text(
         json.dumps(catalog,indent=2),encoding="utf-8")
     status=[]
     used=set()
@@ -322,6 +373,96 @@ def _export_tables(sap,output_dir,*,log=None,selection=None):
             log("ETABS_NATIVE_QUANTITY_TABLE",
                 source_key,status=entry["status"],
                 records=entry.get("records"),error=entry.get("error"))
+    manifest = _quantity_manifest(
+        catalog, status, selection=selection, analytical_mesh=analytical_mesh)
+    from components.inputs.project_output_layout import sha256_file
+    manifest["table_catalog"] = dict(file=catalog_path.name, sha256=sha256_file(catalog_path))
+    _write_quantity_manifest(out, manifest)
+    return manifest
+
+
+def _export_analytical_mesh(sap, out, *, log=None):
+    try:
+        mesh = extract_analytical_mesh(sap, log=log)
+    except Exception as exc:
+        mesh = dict(status="NATIVE_ANALYTICAL_MESH_UNAVAILABLE",
+                    engineering_acceptance="NOT_VERIFIED",
+                    error=type(exc).__name__ + ": " + str(exc))
+    return _write_analytical_mesh(out, mesh, log=log)
+
+
+def _write_analytical_mesh(out, mesh, *, log=None):
+    from components.inputs.output_contract import atomic_json
+    from components.inputs.project_output_layout import sha256_file
+
+    path = out / "ETABS_NATIVE_ANALYTICAL_MESH.json"
+    atomic_json(path, mesh)
+    analytical = {k: v for k, v in mesh.items() if k not in
+                  ("points", "elements", "named_constraint_membership",
+                   "base_analytical_point_ids", "errors")}
+    analytical.update(file=path.name, sha256=sha256_file(path),
+                      error_count=len(mesh.get("errors", [])))
+    if log:
+        log("ETABS_ANALYTICAL_MESH", analytical["status"],
+            point_count=mesh.get("point_count"), error_count=analytical["error_count"])
+    return analytical
+
+
+def _recover_frame_lines(sap, out, manifest, *, log=None):
+    summary = manifest["analytical_mesh_api"]
+    if summary.get("incomplete_element_families") != ["LINE_ELM"]:
+        return
+    table = next((row for row in manifest["table_exports"]
+                  if row["table_key"] == "Objects and Elements - Frames"
+                  and row["status"] == "EXPORTED_RAW_NOT_NORMALIZED"), None)
+    if table is None:
+        return
+    try:
+        encoded = (out / table["file"]).read_bytes()
+        raw_mesh = (out / summary["file"]).read_bytes()
+        if any(hashlib.sha256(data).hexdigest() != digest for data, digest in (
+                (encoded, table["sha256"]), (raw_mesh, summary["sha256"]))):
+            raise ValueError("Native frame table or API mesh hash changed")
+        mesh = json.loads(raw_mesh)
+        reader = csv.DictReader(io.StringIO(encoded.decode("utf-8-sig"), newline=""))
+        if not {"ElmName", "ObjType", "ObjName", "ElmJtI", "ElmJtJ"}.issubset(reader.fieldnames or []):
+            raise ValueError("Native frame table lacks explicit element, parent or joint fields")
+        rows = list(reader)
+        if len(rows) != table["records"] or any(row["ObjType"] not in {"Frame", "Shell"} for row in rows):
+            raise ValueError("Unexpected native frame table row count or object family")
+        frames = [row for row in rows if row["ObjType"] == "Frame"]
+        if not frames or len(frames) != sap.LineElm.Count():
+            raise ValueError("Frame row count differs from independent native line element count")
+        count, authors = _tuple_success(sap.FrameObj.GetNameList(), 3, "FrameObj.GetNameList")[:2]
+        parents = set(authors)
+        if len(authors) != count or len(parents) != count:
+            raise ValueError("Native frame object identities are incomplete or duplicated")
+        points = {row["id"] for row in mesh["points"]}
+        ids = set()
+        recovered = []
+        for row in frames:
+            name, parent = row["ElmName"], row["ObjName"]
+            i, j = row["ElmJtI"], row["ElmJtJ"]
+            if not name or name in ids or parent not in parents or i == j or not {i, j} <= points:
+                raise ValueError("Unresolved native frame element, endpoint or parent identity")
+            ids.add(name)
+            recovered.append(dict(kind="LINE_ELM", id=name, points=[i, j],
+                                  source_object={"name": parent}))
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError, AttributeError) as exc:
+        manifest["frame_line_recovery"] = dict(status="BLOCKED", error=str(exc))
+    else:
+        mesh["elements"].extend(recovered)
+        mesh.update(line_element_count=len(recovered), incomplete_element_families=[],
+                    status="NATIVE_FRAME_TABLE_AND_API_MESH_CAPTURED_NOT_EQUIVALENCE",
+                    frame_line_recovery=dict(
+                        status="RECOVERED_FROM_VERIFIED_NATIVE_TABLE",
+                        table_sha256=table["sha256"], line_element_count=len(recovered),
+                        excluded_shell_rows=len(rows)-len(recovered)))
+        manifest["analytical_mesh_api"] = _write_analytical_mesh(out, mesh, log=log)
+    _write_quantity_manifest(out, manifest)
+
+
+def _quantity_manifest(catalog, status, *, selection=None, analytical_mesh=None, table_error=None):
     coverage={}
     for family in EVIDENCE_FAMILIES:
         entries=[row for row in status if family in row["evidence_families"]]
@@ -333,32 +474,22 @@ def _export_tables(sap,output_dir,*,log=None,selection=None):
             catalog_candidates=[row["table_key"] for row in entries],
             nonempty_tables=nonempty,
             engineering_acceptance="NOT_VERIFIED")
-    analytical=dict(status="NOT_REQUESTED_UNSCOPED_EXPORT",engineering_acceptance="NOT_VERIFIED")
-    if selection is not None:
-        path=out/"ETABS_NATIVE_ANALYTICAL_MESH.json"
-        try:
-            mesh=extract_analytical_mesh(sap,log=log)
-        except Exception as exc:
-            mesh=dict(status="NATIVE_ANALYTICAL_MESH_UNAVAILABLE",
-                      engineering_acceptance="NOT_VERIFIED",
-                      error=type(exc).__name__+": "+str(exc))
-        from components.inputs.output_contract import atomic_json
-        atomic_json(path,mesh)
-        analytical={k:v for k,v in mesh.items() if k not in
-                    ("points","elements","named_constraint_membership","base_analytical_point_ids","errors")}
-        analytical.update(file=path.name,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-                          error_count=len(mesh.get("errors",[])))
-        if log:
-            log("ETABS_ANALYTICAL_MESH",analytical["status"],
-                point_count=mesh.get("point_count"),error_count=analytical["error_count"])
-    manifest={
+    display_status = "NOT_PINNED_RAW_TABLES_ONLY"
+    if table_error:
+        display_status = "GRAVITY_SCOPED_TABLES_UNAVAILABLE"
+    elif selection is not None:
+        display_status = ("GRAVITY_COMBO_AND_CONSTITUENT_CASES_READBACK_VERIFIED" if selection["cases"]
+                          else "GRAVITY_COMBO_READBACK_VERIFIED")
+    return {
         "schema":"etabs-native-quantity-raw-v1",
-        "analytical_mesh_api":analytical,
+        "analytical_mesh_api":analytical_mesh or dict(
+            status="NOT_REQUESTED_UNSCOPED_EXPORT", engineering_acceptance="NOT_VERIFIED"),
         "display_selection":selection,
-        "display_selection_status":("GRAVITY_COMBO_READBACK_VERIFIED" if selection is not None
-                                    else "NOT_PINNED_RAW_TABLES_ONLY"),
+        "display_selection_status":display_status,
+        "table_error":table_error,
         "engineering_evidence_coverage":coverage,
-        "status":"RAW_NATIVE_TABLES_NO_AUTOMATIC_SELF_WEIGHT_ACCEPTANCE",
+        "status":("NATIVE_QUANTITY_TABLES_BLOCKED" if table_error
+                  else "RAW_NATIVE_TABLES_NO_AUTOMATIC_SELF_WEIGHT_ACCEPTANCE"),
         "units":"As displayed in ETABS at time of extraction; inspect fields",
         "model_identity":"See matching direct ETABS gravity JSON and log",
         "available_table_count":len(catalog),
@@ -376,9 +507,28 @@ def _export_tables(sap,output_dir,*,log=None,selection=None):
             "Original NBC 105 Aw/T1 values must come from the authoritative original workbook, not reconstructed from these raw results.",
         ],
     }
-    (out/"ETABS_NATIVE_QUANTITY_MANIFEST.json").write_text(
-        json.dumps(manifest,indent=2),encoding="utf-8")
-    return manifest
+
+def _write_quantity_manifest(out, manifest):
+    from components.inputs.output_contract import atomic_json
+
+    atomic_json(out / "ETABS_NATIVE_QUANTITY_MANIFEST.json", manifest)
+
+
+def _start_native_quantity_attempt(out):
+    manifest = out / "ETABS_NATIVE_QUANTITY_MANIFEST.json"
+    if out.is_symlink() or manifest.is_symlink() or not manifest.is_file():
+        return
+    prior = manifest.read_bytes()
+    digest = hashlib.sha256(prior).hexdigest()[:16]
+    historical = manifest.with_name(f"ETABS_NATIVE_QUANTITY_MANIFEST_{digest}.json")
+    try:
+        with historical.open("xb") as stream:
+            stream.write(prior)
+    except FileExistsError:
+        if historical.is_symlink() or historical.read_bytes() != prior:
+            raise ValueError("Historical native quantity manifest identity conflict")
+    _write_quantity_manifest(out, _quantity_manifest(
+        [], [], table_error="Current comparison has not captured native quantities"))
 
 
 def compare_analytical_mesh(native, solved, domain, *, tolerance_m=1e-6):
@@ -398,6 +548,9 @@ def compare_analytical_mesh(native, solved, domain, *, tolerance_m=1e-6):
         raise ValueError("Positive finite coordinate tolerance required")
     if native.get("schema")!="etabs-analytical-mesh-native-v1" or native.get("units")!="kN,m,C":
         raise ValueError("Native analytical mesh unavailable or incompatible")
+    if native.get("incomplete_element_families"):
+        raise ValueError("Native analytical element enumeration incomplete: "
+                         + ", ".join(native["incomplete_element_families"]))
     if solved.get("ok") is not True:
         raise ValueError("Successful OpenSees solve required")
     def unique(rows,key):
