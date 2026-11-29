@@ -3,12 +3,33 @@ from pathlib import Path
 import json,csv,time,hashlib
 import numpy as np
 from scipy.optimize import least_squares
-import openseespy.opensees as ops
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 ROOT=Path(__file__).resolve().parent
 
+def load_coupon(data_dir):
+ """Read the pinned coupon histories and verify their declared Git blob identities.
+
+ [REF Calibration_Steel02/data/provenance.json]
+ Permit only CRLF checkout conversion that reconstructs the declared blob.
+ """
+ data_dir=Path(data_dir)
+ sources=json.loads((data_dir/'provenance.json').read_text(encoding='utf-8-sig'))
+ verified={}
+ for name in ('stress.1.coords','calDataField.csv','matTestAllParamsReadStrain.tcl'):
+  raw=(data_dir/name).read_bytes();expected=sources[name]['git_blob_sha']
+  def blob_sha(content):return hashlib.sha1(f'blob {len(content)}\0'.encode('ascii')+content).hexdigest()
+  canonical=raw if blob_sha(raw)==expected else raw.replace(b'\r\n',b'\n')
+  if blob_sha(canonical)!=expected:raise ValueError('Coupon source fingerprint mismatch: '+name)
+  verified[name]=canonical
+ def numeric(name):
+  values=np.array([float(token) for token in verified[name].decode('utf-8').replace(',',' ').split()])
+  if len(values)!=342 or not np.isfinite(values).all():raise ValueError('Expected 342 finite coupon samples: '+name)
+  return values
+ return numeric('stress.1.coords'),numeric('calDataField.csv'),sources
+
 def predict(p,strains):
+ import openseespy.opensees as ops
  fy,E,b,cr1,cr2,a1,a3=p
  ops.wipe();ops.uniaxialMaterial('Steel02',1,fy,E,b,20.,cr1,cr2,a1,1.,a3,1.,0.);ops.testUniaxialMaterial(1);ops.setStrain(0.)
  result=[]
@@ -17,9 +38,8 @@ def predict(p,strains):
 def metrics(pred,obs):
  r=pred-obs;return dict(RMSE_MPa=float(np.sqrt(np.mean(r*r))),MAE_MPa=float(np.mean(abs(r))),max_absolute_error_MPa=float(max(abs(r))),n=len(r))
 def run(output=None):
- start=time.perf_counter();out=Path(output) if output else ROOT/'results';out.mkdir(parents=True,exist_ok=True)
- strain=np.fromstring((ROOT/'data/stress.1.coords').read_text().replace(',',' '),sep=' ');stress=np.fromstring((ROOT/'data/calDataField.csv').read_text().replace(',',' '),sep=' ')
- if len(strain)!=len(stress) or len(strain)!=342:raise ValueError('Unexpected source protocol/data shape')
+ start=time.perf_counter();strain,stress,sources=load_coupon(ROOT/'data')
+ out=Path(output) if output else ROOT/'results';out.mkdir(parents=True,exist_ok=True)
  # Full history always propagated. Residuals use only first 75%; last quarter withheld from fitting.
  n=int(len(strain)*.75);low=np.array([300,150000,0,.001,.001,0,0]);high=np.array([700,250000,.2,.999,.2,.1,.1]);scale=np.array([500,200000,.02,1,.15,.02,.02]);initial=np.array([500,200000,.01,.925,.15,.01,.01]);fits=[]
  for b in [.01,.03]:
@@ -27,7 +47,7 @@ def run(output=None):
   fit=least_squares(lambda z:(predict(z*scale,strain)[:n]-stress[:n])/500,x/scale,bounds=(low/scale,high/scale),max_nfev=1200,ftol=1e-9,xtol=1e-9,gtol=1e-9)
   fits.append(fit);print('fit',fit.cost,fit.nfev,flush=True)
  fit=min(fits,key=lambda f:f.cost);params=fit.x*scale;pred=predict(params,strain)
- keys=['Fy_MPa','E_MPa','b','cR1','cR2','a1','a3'];card=dict(model='Steel02',specimen='SimCenter qfem-0019 published single coupon',status='EXPERIMENTAL DATA FIT - PROJECT TRANSFER NOT APPROVED',parameters=dict(zip(keys,map(float,params))),fixed_parameters=dict(R0=20.,a2=1.,a4=1.,sigInit=0.),training=metrics(pred[:n],stress[:n]),withheld_tail=metrics(pred[n:],stress[n:]),full_history=metrics(pred,stress),training_samples=n,withheld_samples=len(strain)-n,validation_scope='Withheld temporal tail of SAME coupon, conditioned on prior loading. Not independent specimen validation. No Fe415/Fe500/Fe550 grade equivalence established.',optimizer=dict(method='bounded nonlinear least squares, two starts',success=bool(fit.success),message=fit.message,nfev=fit.nfev),elapsed_s=time.perf_counter()-start,sources=json.loads((ROOT/'data/provenance.json').read_text()),documentation='https://nheri-simcenter.github.io/quoFEM-Documentation/common/user_manual/examples/desktop/qfem-0019/README.html',units='Stress MPa, strain dimensionless; structural stress kN/m2 = MPa * 1000')
+ keys=['Fy_MPa','E_MPa','b','cR1','cR2','a1','a3'];card=dict(model='Steel02',specimen='SimCenter qfem-0019 published single coupon',status='EXPERIMENTAL DATA FIT - PROJECT TRANSFER NOT APPROVED',parameters=dict(zip(keys,map(float,params))),fixed_parameters=dict(R0=20.,a2=1.,a4=1.,sigInit=0.),training=metrics(pred[:n],stress[:n]),withheld_tail=metrics(pred[n:],stress[n:]),full_history=metrics(pred,stress),training_samples=n,withheld_samples=len(strain)-n,validation_scope='Withheld temporal tail of SAME coupon, conditioned on prior loading. Not independent specimen validation. No Fe415/Fe500/Fe550 grade equivalence established.',optimizer=dict(method='bounded nonlinear least squares, two starts',success=bool(fit.success),message=fit.message,nfev=fit.nfev),elapsed_s=time.perf_counter()-start,sources=sources,documentation='https://nheri-simcenter.github.io/quoFEM-Documentation/common/user_manual/examples/desktop/qfem-0019/README.html',units='Stress MPa, strain dimensionless; structural stress kN/m2 = MPa * 1000')
  (out/'Steel02_Calibrated_Coupon.json').write_text(json.dumps(card,indent=2),encoding='utf8')
  with (out/'Steel02_Comparison.csv').open('w',newline='',encoding='utf-8-sig') as f:
   w=csv.writer(f);w.writerow(['step','strain','measured_MPa','predicted_MPa','residual_MPa','subset'])
