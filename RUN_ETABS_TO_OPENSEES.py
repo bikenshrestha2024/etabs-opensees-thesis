@@ -38,6 +38,9 @@ def main():
                 run_name="__main__",
             )
             return 0
+        except SystemExit:
+            # Preserve intentional process exit status, including successful exits.
+            raise
         except BaseException:
             traceback.print_exc()
             return 1

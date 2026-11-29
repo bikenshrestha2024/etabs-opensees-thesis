@@ -1,3 +1,9 @@
+## 2026-11-29 startup exit-status review (baseline `ba22c01`)
+
+[Additive pinned Python inventory](20261129_BA22C01_PYTHON_INVENTORY.json): 3,744 tracked files and 1,013 Python paths, including historical files. This is not a full semantic review. Previous source-attestation records remain unchanged.
+
+The fresh-child startup launcher formerly caught intentional `SystemExit` under `BaseException`, converting successful exits and distinct nonzero statuses into code 1. A real subprocess regression using a controlled target script reproduced three failures; the minimal fix preserved all six exit/exception cases. This verifies the launcher contract only; it does not establish GUI startup on Windows, physical engineering acceptance, or native full-record NLTHA convergence. Full repository CI and independent review must be checked on the changed commit before merging.
+
 ## Current branch source-review attestations (2026-11-17)
 
 The [2026-11-26 numbered workflow review](20261126_NUMBERED_WORKFLOW_REVIEW.md) records the ordered launcher inspection, component fixes, and outstanding implementation review.

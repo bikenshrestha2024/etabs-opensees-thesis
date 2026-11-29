@@ -3,6 +3,8 @@ import ast
 from contextlib import redirect_stderr
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import subprocess
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -30,6 +32,33 @@ class ShortLauncherTests(unittest.TestCase):
                 self.assertEqual(launcher.main(), 1)
             pointer = root / "Startup_Logs" / "LATEST.txt"
             self.assertIn("worker unavailable", Path(pointer.read_text()).read_text())
+
+    def test_fresh_child_preserves_intentional_exit_status(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            script = root / "RUN_ETABS_TO_OPENSEES.py"
+            script.write_bytes((ROOT / script.name).read_bytes())
+            target = root / "ETABS_to_OpenSeesPy_Section_Review_V116_NBC105_Area_NLTHA.py"
+            cases = (
+                ("pass", 0, ""),
+                ("raise SystemExit(None)", 0, ""),
+                ("raise SystemExit(0)", 0, ""),
+                ("raise SystemExit(7)", 7, ""),
+                ("raise SystemExit('startup denied')", 1, "startup denied"),
+                ("raise RuntimeError('startup failed')", 1, "RuntimeError: startup failed"),
+            )
+            for code, expected, diagnostic in cases:
+                with self.subTest(code=code):
+                    target.write_text(code + "\n", encoding="utf-8")
+                    completed = subprocess.run(
+                        [sys.executable, "-S", str(script), "--fresh-child"],
+                        capture_output=True, text=True, timeout=15,
+                    )
+                    self.assertEqual(completed.returncode, expected)
+                    if diagnostic:
+                        self.assertIn(diagnostic, completed.stderr)
+                    else:
+                        self.assertEqual(completed.stderr, "")
 
     def test_main_tk_callback_preserves_original_exception_in_startup_log(self):
         from components.ui import application
