@@ -36,3 +36,7 @@ Sources: OpenSees UniformExcitation official documentation https://opensees.gith
 
 ## 2026-11-25 default tolerance decision
 Stage 38 now uses explicit exploratory convergence_tolerance 1e-6, or 1e-7 with --strict-tolerance. The reviewed-production route is unchanged.
+
+## 2026-11-29 — paired completion metadata consistency
+
+Stage 38 now requires an actual integer accepted-state count (no truncation or numeric-string coercion), finite positive nonboolean durations in both saved summary and completion gate, and equal declared full-record durations for both XY/YX orientations of the same source pair. The independent result record includes the declared duration. The existing on-disk CSV sample count, strict time ordering, finite channels, matching source fingerprints and endpoint checks remain unchanged. A local Python replay of the exact numeric-gate excerpt reproduced four invalid metadata inputs accepted by the old excerpt and rejected all four after correction; the valid 0.01 s/three-state example was unchanged. This replay does not exercise full saved-summary checks, which may already reject some malformed values, or native analysis. Added full-function synthetic file regressions for counts, booleans and differing orientation duration; CI pending. No structural assumptions or convergence settings changed.

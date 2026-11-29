@@ -1,0 +1,56 @@
+{
+  "baseline_commit": "5faaf32cbedda984039fe089ae7646f912162611",
+  "scope": "Stage 38 paired completion evidence; Stage 06 production visual workbench source review",
+  "files": [
+    {
+      "path": "components/nonlinear_time_history/direct_existing_model.py",
+      "blob": "3b05b82b2ed6f1a445c05f2c598a8049584f3f85",
+      "original_lines": 487,
+      "final_lines": 494,
+      "reviewed_lines": "211–359",
+      "status": "PARTIALLY VERIFIED",
+      "finding": "Numeric accepted-state coercion and missing cross-orientation duration consistency"
+    },
+    {
+      "path": "components/nonlinear_time_history/full_record_gate.py",
+      "blob": "73ee6bb3920dab3e6ac4b29f6ac5b2b58c3d1d99",
+      "scope": "full source read; no change",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/validation/visual_workbench.py",
+      "blob": "9733f0008e10b1a774ae40e20c62c1d95ea59ba5",
+      "scope": "full source read; GUI render and downstream dependencies not verified",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/nonlinear_time_history/building_exploratory.py",
+      "blob": "85309aabce82b271a2426cfc7342e213076de0b5",
+      "scope": "record duration and gate/summary producer lines 568,1075–1106",
+      "status": "PARTIALLY VERIFIED"
+    }
+  ],
+  "tests": {
+    "path": "tests/test_nltha_full_duration_result_verification.py",
+    "local_scope": "exact numeric gate excerpt only",
+    "before": "0/4 invalid cases rejected",
+    "after": "4/4 rejected",
+    "valid": "unchanged; compile passed",
+    "full_function": "CI pending"
+  },
+  "prior_CI": {
+    "pr": 260,
+    "tests": 2381,
+    "subtests": 984,
+    "skipped": 7,
+    "warnings": 15,
+    "run": 46222902792
+  },
+  "engineering_changes": "None",
+  "limitations": [
+    "No native model or full record execution",
+    "No fresh workbook inspection",
+    "No rendered Windows GUI or independent reviewer",
+    "Source-derived record duration and gap limits still require separate checks"
+  ]
+}
