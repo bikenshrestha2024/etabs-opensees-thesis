@@ -1,3 +1,7 @@
+## 2026-11-29 — BRB truss response and domain boundary
+
+[Checkpoint JSON](20261129_B9D7210_BRB_DRIVER_BOUNDARIES.json) records the pinned tracked Python inventory, focused BRB red/green replay, and limitations. Earlier evidence retained.
+
 ## 2026-11-29 — component response and native-domain cleanup
 
 [Checkpoint JSON](20261129_D0C7BCF_COMPONENT_DRIVER_BOUNDARIES.json) records exact-source coupon and FVD red/green boundary replay, shared driver correction and limitations. Earlier evidence retained.
