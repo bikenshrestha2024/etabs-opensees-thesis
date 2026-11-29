@@ -311,8 +311,22 @@ def _run_material_sensitivity(config):
         'provenance_file': str(output / 'Sensitivity_Parameter_Provenance.json'),
     }
 
+def _diagnostic_suspect_tags(config):
+    """Validate optional focused tags using the shared exact element identity contract.
+
+    [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md]
+    An empty list disables focused snapshots; never coerce fractional or boolean tags.
+    """
+    from components.nonlinear_time_history.failure_evidence import _focus_tags
+    suspect_tags=config.get('diagnostic_suspect_tags',[])
+    if not isinstance(suspect_tags,list) or len(suspect_tags)>16:
+        raise ValueError('diagnostic_suspect_tags must be a list of <=16 element tags')
+    return _focus_tags(suspect_tags) if suspect_tags else []
+
+
 def _run(config):
     _set_run_stage('configuration_validation',output_dir=str(config.get('output_dir','')))
+    suspect_tags=_diagnostic_suspect_tags(config)
     if config.get('limit_state')=='Both':
         base=Path(config['output_dir']);base.mkdir(parents=True,exist_ok=True);results={}
         for state in ('ULS','SLS'):
@@ -757,12 +771,6 @@ def _run(config):
             ops.pattern('UniformExcitation',tag,direction,'-accel',tag)
         _configure_nonlinear_transient(ops,tolerance=convergence_tol,max_iterations=convergence_iters)
         configure_transient_system(ops,transient_system)
-        suspect_tags=config.get('diagnostic_suspect_tags',[])
-        if not isinstance(suspect_tags,list) or len(suspect_tags)>16:
-            raise ValueError('diagnostic_suspect_tags must be a list of <=16 element tags')
-        suspect_tags=[int(x) for x in suspect_tags]
-        if any(x<=0 for x in suspect_tags):
-            raise ValueError('diagnostic_suspect_tags must be positive')
         diag={
             'evidence_output_path':str(case/'First_Step_Failure_Evidence.json'),
             'element_map_path':str(model/'OpenSees_Complete_Element_Map_V118.json'),
