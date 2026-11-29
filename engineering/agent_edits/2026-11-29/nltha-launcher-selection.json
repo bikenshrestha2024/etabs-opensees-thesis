@@ -1,0 +1,26 @@
+{
+  "provider": "OpenAI",
+  "tool": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "bf840d33edc82ae2c7100718315789bbc588f2fe",
+  "branch": "review/20261129-nltha-launcher-selection",
+  "task": "Consolidate standalone NLTHA launcher selection and fix frame/Toplevel close binding",
+  "changed_paths": [
+    "15_BUILDING_NONLINEAR_TRIAL.py",
+    "17_BUILDING_FULL_NONLINEAR.py",
+    "docs/programs/15_BUILDING_NONLINEAR_TRIAL.md",
+    "docs/programs/17_BUILDING_FULL_NONLINEAR.md",
+    "docs/review/ledger/README.md",
+    "tests/test_nltha_launcher_selection.py"
+  ],
+  "tests": [
+    "python -m pytest -q tests/test_nltha_launcher_selection.py (isolated copies): before 3 failed/1 passed; after 4 passed",
+    "python -m py_compile both launchers and test: passed"
+  ],
+  "limitations": [
+    "Git clone DNS failure",
+    "Local sandbox Python 3.13; native Windows 3.12 Tk/ETABS/OpenSees not tested",
+    "Full repository CI pending"
+  ],
+  "engineering_contract": "Preserve 32 physical supports, 44 mesh points, separate gravity and seismic-weight purposes, all existing material and solver settings"
+}
