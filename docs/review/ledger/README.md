@@ -1,3 +1,7 @@
+## 2026-11-29 — component response and native-domain cleanup
+
+[Checkpoint JSON](20261129_D0C7BCF_COMPONENT_DRIVER_BOUNDARIES.json) records exact-source coupon and FVD red/green boundary replay, shared driver correction and limitations. Earlier evidence retained.
+
 ## 2026-11-29 — FVD response grid completion
 
 [Checkpoint JSON](20261129_1D499A0_FVD_RESPONSE_GRID.json) records exact-source red/green replay and response-grid verification. Earlier evidence retained.
