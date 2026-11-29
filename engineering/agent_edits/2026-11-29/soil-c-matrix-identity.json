@@ -1,0 +1,11 @@
+{
+  "baseline_commit": "c9ee7f9e5f5bb4e24e3cc76f09d3545b8aa662f4",
+  "editor": "OpenAI ChatGPT",
+  "scope": "EXTEND existing Stage 36 read-only matrix audit",
+  "source_blob_before": "bc60e90b990efb70be7036a0cb2e02a9516c718c",
+  "source_blob_after_expected": "cc28dee875c896caa78e0ee04641074e78032232",
+  "tests": "Local isolated exact baseline auditor blob plus copied accepted-history functions; 7 test methods, baseline 7 assertion failures across 6 methods, corrected 7 methods pass, py_compile passes. Temporary synthetic CSV/JSON histories only. Full repository CI pending.",
+  "engineering": "32 physical + 44 mesh unchanged; 1D+1L separate from NBC Table 5-1; no model/solver settings altered.",
+  "attestations": "Two previous source-blob attestations archived verbatim; no current attestation until full revalidation.",
+  "native": "NOT_VERIFIED: original models, records and native workstation inaccessible."
+}
