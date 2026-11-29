@@ -1,3 +1,7 @@
+## 2026-11-29 — FVD response grid completion
+
+[Checkpoint JSON](20261129_1D499A0_FVD_RESPONSE_GRID.json) records exact-source red/green replay and response-grid verification. Earlier evidence retained.
+
 ## 2026-11-29 — prescribed FVD time grid
 
 [Checkpoint JSON](20261129_BBA073E_FVD_TIME_GRID.json) records the actual isolated red/green replay and shared numerical input correction. Previous evidence retained.

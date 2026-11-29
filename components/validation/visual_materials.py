@@ -79,6 +79,19 @@ def _damper_time_grid(dt,duration):
   raise ValueError('Damper dt must divide the prescribed duration exactly')
  return dt,count
 
+def _check_damper_response_grid(rows,dt,duration):
+ """Verify recorded step identities and clock against the prescribed grid."""
+ dt,count=_damper_time_grid(dt,duration)
+ if len(rows)!=count+1:
+  raise ValueError('Native FVD response count does not match prescribed grid')
+ tolerance=min(1e-9,dt/4.)
+ for i,row in enumerate(rows):
+  step=row.get('step');t=row.get('time_s')
+  if (type(step) is not int or step!=i or isinstance(t,bool)
+      or not isinstance(t,(int,float)) or not math.isfinite(t)
+      or not math.isclose(t,i*dt,rel_tol=0.,abs_tol=tolerance)):
+   raise ValueError('Native FVD response clock or step mismatch at sample '+str(i))
+
 def damper_history(K,C,alpha,dt=.002,analytic=False):
  amplitudes=[.012] if analytic else [.012,.024,.036];duration=4.*len(amplitudes);dt,count=_damper_time_grid(dt,duration);w=math.pi
  import openseespy.opensees as o
@@ -103,7 +116,7 @@ def damper_history(K,C,alpha,dt=.002,analytic=False):
   if analytic:
    a=K/C;reference=K*.012*w/(a*a+w*w)*(a*math.sin(w*t)-w*math.cos(w*t)+w*math.exp(-a*t))
   rr.append(dict(step=i,time_s=t,x=o.nodeDisp(2,1),y=force,velocity_m_s=o.nodeVel(2,1),reference_kN=reference,prescribed_m=imposed(t)))
- o.wipe();return rr
+ o.wipe();_check_damper_response_grid(rr,dt,duration);return rr
 
 def fvd(out):
  K=300.*1000;C=280.3*1000**.3
