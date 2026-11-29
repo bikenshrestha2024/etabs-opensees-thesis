@@ -21,3 +21,7 @@ Relevant register IDs: R01 R04 R05 R10 R12 R13. Consult [research reference regi
 Review source syntax and imports, create a focused unit test, then run an isolated OpenSeesPy component or ETABS-comparison benchmark where applicable. For full-building NLTHA require all [thesis acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md).
 
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
+
+## 2026-11-29 — loading protocol validity
+
+Stage 03 material studies now reject empty CSV histories, empty target lists and nonfinite generated or CSV samples before native execution. Valid ordered CSV histories and cyclic ramp generation remain unchanged. No constitutive parameter or solver tolerance changed. Isolated local unittest replay of the exact protocol and ramp functions: 8 invalid cases failed to reject before the correction; 3 test methods passed after, covering 8 invalid inputs and 2 valid-history assertions. Compilation passed on the extracted functions and tests. Full-module and repository CI pending. This does not validate measured CSV coverage, native response finiteness, physical material calibration, or full-building analysis.
