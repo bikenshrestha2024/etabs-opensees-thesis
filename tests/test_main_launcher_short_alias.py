@@ -33,6 +33,36 @@ class ShortLauncherTests(unittest.TestCase):
             pointer = root / "Startup_Logs" / "LATEST.txt"
             self.assertIn("worker unavailable", Path(pointer.read_text()).read_text())
 
+    def test_blocked_latest_pointer_preserves_child_exit_and_log(self):
+        import importlib
+        from io import StringIO
+
+        launcher = importlib.import_module("01_MAIN_GUI")
+        for status in (0, 7):
+            with self.subTest(status=status), TemporaryDirectory() as directory:
+                root = Path(directory)
+                script = root / "01_MAIN_GUI.py"
+                script.write_bytes((ROOT / script.name).read_bytes())
+                target = root / "ETABS_to_OpenSeesPy_Section_Review_V116_NBC105_Area_NLTHA.py"
+                target.write_text(f'print("CHILD_MARKER", flush=True)\nraise SystemExit({status})\n', encoding="utf-8")
+                logs = root / "Startup_Logs"
+                (logs / "LATEST.txt").mkdir(parents=True)
+                stderr = StringIO()
+                with patch.object(launcher, "ROOT", root), \
+                     patch.object(launcher, "__file__", str(script)), \
+                     patch.object(launcher.sys, "argv", [str(script)]), \
+                     patch.object(launcher, "_show_startup_error") as show_error, \
+                     redirect_stderr(stderr):
+                    self.assertEqual(launcher.main(), status)
+                log, = logs.glob("startup_*.log")
+                self.assertIn("CHILD_MARKER", log.read_text(encoding="utf-8"))
+                self.assertIn("Cannot update LATEST.txt", stderr.getvalue())
+                self.assertIn(str(log), stderr.getvalue())
+                if status:
+                    show_error.assert_called_once_with(status, log)
+                else:
+                    show_error.assert_not_called()
+
     def test_fresh_child_preserves_intentional_exit_status(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
