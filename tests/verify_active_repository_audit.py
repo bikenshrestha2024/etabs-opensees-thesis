@@ -58,6 +58,34 @@ class NumberedLauncherTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(f"python {name} <export folder>", result.stderr)
 
+    def test_element_trace_cannot_replace_its_source_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            model = Path(folder)
+            (model / "OpenSees_Complete_Element_Map_V118.json").write_text('{"AREA:wall":[110280]}')
+            data = model / "OpenSees_Complete_Model_Data_V118.json"
+            data.write_text('{"shells":[]}')
+            original = data.read_bytes()
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "20_TRACE_FAILED_ELEMENT.py"), str(model),
+                 "--output", str(data)], capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(data.read_bytes(), original)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("overwrite input", result.stderr)
+
+    def test_element_trace_does_not_replace_existing_evidence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            model = Path(folder)
+            (model / "OpenSees_Complete_Element_Map_V118.json").write_text('{"AREA:wall":[110280]}')
+            report = model / "saved_result.json"
+            report.write_bytes(b"historical evidence")
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "20_TRACE_FAILED_ELEMENT.py"), str(model),
+                 "--output", str(report)], capture_output=True, text=True, check=False,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(report.read_bytes(), b"historical evidence")
+
     def test_explicit_execution_preserves_compatibility_facade_routes(self):
         facade_launchers = {
             "07_WALL_VALIDATION": "OpenSees_Wall_Validation_V147.py",

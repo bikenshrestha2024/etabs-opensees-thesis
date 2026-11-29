@@ -10,7 +10,7 @@ Run from Spyder-compatible repository root:
 
 The launcher checks both output paths before fitting. It rejects `FVD_Measured_vs_Maxwell.csv` or `FVD_Calibration_Report.json` if either path identifies the measured input file.
 
-The script solves the Maxwell equation dF/dt=K*(v-sign(F)*(|F|/Cd)^(1/alpha)) with scipy.integrate.solve_ivp Radau and fits K, Cd, alpha with scipy.optimize.least_squares. It evaluates both possible load-cell force sign conventions and chooses the smaller held-out RMSE, recording the choice.
+The script solves the Maxwell equation dF/dt=K*(v-sign(F)*(|F|/Cd)^(1/alpha)) with SciPy's Radau integrator and fits K, Cd and alpha by least squares. The training interval must contain measurable displacement and force variation. When velocities are inferred, the training derivatives use only training samples. The script selects the converged load-cell sign using training RMSE and then reports the error on the remaining samples.
 
 **Limitations:** The split is time-based within ONE test, not independent experimental validation. K/Cd/alpha are often non-identifiable from one frequency/amplitude; compare independent load cycles and mechanical capacities. The model fitted to actual displacement and total force may not represent connection flexibility, temperature, relief valves, air entrainment or actual high-rate device response. A fit is not authorization to use it in building NLTHA. No actual experimental CSV is supplied in the repository, so no experimental calibration is asserted or computed in this commit.
 

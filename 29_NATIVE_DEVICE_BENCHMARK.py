@@ -31,7 +31,7 @@ def _vector(raw):
 
 def _query(ops,element,response):
     try:
-        values=_vector(ops.eleResponse(element,response))
+        values=_vector(ops.eleResponse(element,*response.split()))
         return dict(response=response,values=values,
                     supported=bool(values) and all(math.isfinite(x) for x in values))
     except Exception as exc:
@@ -60,7 +60,7 @@ def _case(ops,kind,out,*,dt=0.002,duration=2.0):
         add_brb_corot_truss(ops,element_tag=20,i_node=1,j_node=2,
                             core_area=0.001,material_tag=10)
         amplitude=400.0
-        queries=("axialForce","deformations","material 1 stressStrain")
+        queries=("axialForce","deformations","material stressStrain")
     n=int(round(duration/dt))
     if n<10:raise ValueError("Too few integration points")
     force=[amplitude*math.sin(2*math.pi*1.0*i*dt) for i in range(n+1)]
@@ -75,7 +75,6 @@ def _case(ops,kind,out,*,dt=0.002,duration=2.0):
     ops.integrator("Newmark",.5,.25)
     ops.analysis("Transient")
     rows=[]
-    response_names=[s.split()[0] for s in queries]
     last_accepted=0.0
     for step in range(n):
         rc=int(ops.analyze(1,dt))
@@ -84,22 +83,27 @@ def _case(ops,kind,out,*,dt=0.002,duration=2.0):
                     "last_accepted_time_s":last_accepted,
                     "return_code":rc,"rows":len(rows),
                     "source_parameters":params}
-        last_accepted=float(ops.getTime())
+        reached = float(ops.getTime())
+        if not math.isclose(reached, (step + 1) * dt, rel_tol=0.0, abs_tol=1e-9):
+            return {"status": "FAILED_NATIVE_STEP", "kind": kind, "step": step + 1,
+                    "last_accepted_time_s": last_accepted, "return_code": rc,
+                    "reason": "Native clock did not reach the prescribed step time",
+                    "rows": len(rows), "source_parameters": params}
+        last_accepted = reached
         r={"time_s":last_accepted,
            "displacement_m":float(ops.nodeDisp(2,1)),
            "velocity_m_s":float(ops.nodeVel(2,1)),
            "applied_force_kN":amplitude*math.sin(2*math.pi*last_accepted)}
-        checks={}
         for name in queries:
-            response=name.split()
-            key=name.replace(" ","_")
-            q=_query(ops,20,response[0]) if len(response)==1 else (
-                 _query(ops,20,response[0]))
-            checks[key]=q
-            if q["supported"] and len(q["values"])==1:
-                r[key+"_value"]=q["values"][0]
+            q=_query(ops,20,name)
+            values = q["values"] if q["supported"] else []
+            scalar = values[0] if len(values) == 1 else None
+            if name.startswith("material "):
+                r["material_1_stressStrain_value"] = scalar
+                r["material_raw_response_1"], r["material_raw_response_2"] = (
+                    values if len(values) == 2 else (None, None))
             else:
-                r[key+"_value"]=None
+                r[name+"_value"] = scalar
         rows.append(r)
     out.mkdir(parents=True,exist_ok=True)
     csv_path=out/(kind+"_Accepted_History.csv")
@@ -146,6 +150,8 @@ def main(argv=None):
                 ops.wipe()
         if any(case["status"] == "FAILED_NATIVE_STEP" for case in report["cases"]):
             report["status"]="FAILED_NATIVE_STEP"
+        elif any(case["status"] == "RECORDER_UNSUPPORTED" for case in report["cases"]):
+            report["status"]="RECORDER_UNSUPPORTED"
         else:
             report["status"]="NATIVE_EXECUTED_REVIEW_REQUIRED"
     except Exception as exc:

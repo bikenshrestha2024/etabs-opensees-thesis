@@ -8,10 +8,12 @@ The script constructs independent 3D two-node FVD and corotTruss BRB models and 
 
 Supported documented recorders: twoNodeLink basicForce, basicDisplacement, localForce; corotTruss axialForce and deformations. Actual return shapes must be checked in the installed binary, especially for material stress/strain queries. The report includes raw force-velocity work but deliberately does NOT certify damping energy, sign convention, stiffness accuracy, BRB fatigue or physical specimen validation.
 
-A failed native analysis step makes the launcher exit with status `2`. `Native_Device_Benchmark_Report.json` records `FAILED_NATIVE_STEP` and the affected case's native return code, step number and last accepted time.
+A native step must return zero and land on its scheduled time. On failure the launcher exits with status `2`, and `Native_Device_Benchmark_Report.json` records `FAILED_NATIVE_STEP`, the native return code, the step number and the last accepted time.
+
+A missing required force query also exits with status `2` and reports `RECORDER_UNSUPPORTED`. The CSV retains all accepted samples. The optional two-value material query uses the element-specific argument order and preserves the returned values in `material_raw_response_1` and `material_raw_response_2`.
 
 **Required next experiment:** independently benchmark a real FVD under cyclic controlled displacement using its measured force, relative velocity and stroke data, and calibrate Maxwell K, Cd, alpha using an actual measured file. Verify balance F*(udot) = elastic spring storage rate + dashpot dissipation using a consistent resisting-force sign; inspect full hysteresis and peak forces. For BRB, use coupon/core cyclic loops, explicit plastic displacement, compressive/tensile strength factors and fatigue life.
 
-This test is not run by GitHub Actions because the current CI environment lacks a native OpenSeesPy binary. On this assistant's container the native package is also unavailable. Never report successful execution without generated Native_Device_Benchmark_Report.json and matching solver log.
+The Windows OpenSeesPy 3.8.0 replay produced 1,000 accepted samples for each isolated device. Both material queries returned two finite values at each sample. Laboratory calibration and force and energy sign checks remain open.
 
 References: [twoNodeLink](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/elements/TwoNodeLink.html); [corotTruss](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/elements/CorotationalTruss.html); [OpenSees element recorder](https://opensees.github.io/OpenSeesDocumentation/user/manual/output/ElementRecorder.html).

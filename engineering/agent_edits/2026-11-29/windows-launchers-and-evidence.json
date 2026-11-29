@@ -1,0 +1,20 @@
+{
+  "editor": "OpenAI Codex desktop",
+  "editor_model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline_before_workbench": "0245f900e71443d34a1670e4128a101e8203e061",
+  "workbench_commit": "e6b9876c68dc101a8b3c9be8f64965d260162cbc",
+  "workbench_merge": "c5f22011cbc9385126d4cd75a38561b84f6b347c",
+  "checkpoint": "docs/review/ledger/20261129_0245F90_WINDOWS_WORKFLOW_AND_NATIVE_EVIDENCE.md",
+  "followup": [
+    "20_TRACE_FAILED_ELEMENT.py refuses an existing or source-identical destination.",
+    "29_NATIVE_DEVICE_BENCHMARK.py retains per-element material queries and reports unavailable required recorders.",
+    "30_CALIBRATE_FVD_FROM_TEST.py fits and selects the load-cell orientation exclusively on training data."
+  ],
+  "native_replay": {
+    "wall_controls": "ZERO, X, Y and XY each accepted one 0.005-second step in separate zero-damping research domains.",
+    "device_recorders": "Each illustrative device recorded 1000 accepted samples and 1000 two-value material responses.",
+    "not_verified": ["full-record building NLTHA", "physical gravity equivalence", "laboratory device calibration"]
+  },
+  "private_inputs": "Retained on local workstation with source digests in local runtime manifests."
+}

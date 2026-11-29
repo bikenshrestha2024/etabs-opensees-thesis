@@ -1,5 +1,6 @@
 """Solver-free mock FVD and BRB response mapping tests."""
 import json
+import csv
 import runpy
 import sys
 import tempfile
@@ -50,4 +51,61 @@ class Tests(unittest.TestCase):
             self.assertNotEqual(status,0)
             self.assertEqual(report["status"],"FAILED_NATIVE_STEP")
             self.assertEqual([case["return_code"] for case in report["cases"]],[-4,-4])
+
+    def test_missing_required_recorder_keeps_report_and_returns_nonzero(self):
+        launcher = Path(__file__).resolve().parents[1] / "29_NATIVE_DEVICE_BENCHMARK.py"
+        openseespy = ModuleType("openseespy")
+        ops = ModuleType("openseespy.opensees")
+        ops.version = lambda: "synthetic"
+        time = 0.0
+        def analyze(steps, dt):
+            nonlocal time
+            time += steps * dt
+            return 0
+
+        def wipe():
+            nonlocal time
+            time = 0.0
+
+        ops.analyze = analyze
+        ops.getTime = lambda: time
+        ops.wipe = wipe
+        ops.nodeDisp = ops.nodeVel = lambda *_: 0.0
+        ops.eleResponse = lambda *_: []
+        ops.__getattr__ = lambda name: lambda *_: None
+        openseespy.opensees = ops
+        modules = {"openseespy": openseespy, "openseespy.opensees": ops}
+        with tempfile.TemporaryDirectory() as d, patch.dict(sys.modules, modules):
+            status = runpy.run_path(str(launcher))["main"](["--output", d])
+            report = json.loads((Path(d) / "Native_Device_Benchmark_Report.json").read_text())
+            self.assertEqual(report["status"], "RECORDER_UNSUPPORTED")
+            self.assertNotEqual(status, 0)
+            with Path(report["cases"][0]["history_csv"]).open(newline="") as stream:
+                self.assertEqual(len(list(csv.DictReader(stream))), 1000)
+
+    def test_material_query_reaches_element_with_all_arguments(self):
+        launcher = Path(__file__).resolve().parents[1] / "29_NATIVE_DEVICE_BENCHMARK.py"
+        class Recorder:
+            def eleResponse(self, tag, *query):
+                if (tag, query) == (20, ("material", "1", "stressStrain")):
+                    return [12.0, 0.004]
+                return []
+
+        query = runpy.run_path(str(launcher))["_query"]
+        self.assertEqual(query(Recorder(), 20, "material 1 stressStrain")["values"],
+                         [12.0, 0.004])
+
+    def test_zero_return_with_stationary_solver_clock_is_failed_step(self):
+        launcher = Path(__file__).resolve().parents[1] / "29_NATIVE_DEVICE_BENCHMARK.py"
+        ops = ModuleType("openseespy.opensees")
+        ops.analyze = lambda *_: 0
+        ops.getTime = lambda: 0.0
+        ops.nodeDisp = ops.nodeVel = lambda *_: 0.0
+        ops.eleResponse = lambda *_: [1.0]
+        ops.__getattr__ = lambda name: lambda *_: None
+        with tempfile.TemporaryDirectory() as d:
+            result = runpy.run_path(str(launcher))["_case"](ops, "FVD", Path(d))
+        self.assertEqual(result["status"], "FAILED_NATIVE_STEP")
+        self.assertEqual(result["reason"], "Native clock did not reach the prescribed step time")
+        self.assertEqual(result["rows"], 0)
 if __name__=="__main__":unittest.main()
