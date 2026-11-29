@@ -50,7 +50,8 @@ class ThesisNLTHAQualityTests(unittest.TestCase):
                         "x_path": str(a_path), "y_path": str(b_path),
                         "limit_state":"ULS", "dt_s":0.005,
                         "analysis_intent":"RESEARCH_DIAGNOSTIC",
-                        "nonlinear_walls": True}
+                        "nonlinear_walls": True,
+                        "nbc105_2025_design_evidence": {"t1_x_s": 2.1}}
             before = original.copy()
             paths = generate_isolation_configs(original, Path(d)/"probes")
             self.assertEqual(original, before)
@@ -61,6 +62,8 @@ class ThesisNLTHAQualityTests(unittest.TestCase):
                 data = json.loads(Path(file).read_text())
                 self.assertEqual(data["limit_state"], "ULS")
                 self.assertTrue(data["diagnostic_zero_damping"])
+                self.assertTrue(data["diagnostic_wall_probe"])
+                self.assertNotIn("nbc105_2025_design_evidence", data)
                 self.assertEqual(data["orientations"], ["XY"])
                 self.assertEqual(data["duration_s"], .005)
             with self.assertRaises(FileExistsError):
@@ -71,6 +74,18 @@ class ThesisNLTHAQualityTests(unittest.TestCase):
             result = review_isolation_runs(d)
             self.assertEqual(len(result["probe_results"]), 4)
             self.assertTrue(all(x["status"] == "NOT_RUN" for x in result["probe_results"]))
+
+    def test_input_failure_does_not_diagnose_the_native_wall(self):
+        with tempfile.TemporaryDirectory() as d:
+            failure = Path(d) / "ZERO" / "INCOMPLETE.json"
+            failure.parent.mkdir()
+            failure.write_text(json.dumps({
+                "stage": "reading_records_and_model_inputs", "error": "Incompatible input",
+            }))
+            result = review_isolation_runs(d)
+            self.assertEqual(result["probe_results"][0]["status"], "BLOCKED")
+            self.assertIn("preflight", result["interpretation"])
+            self.assertNotIn("effective tangent", result["interpretation"])
 
     def test_x_failure_is_classified_not_solved(self):
         with tempfile.TemporaryDirectory() as d:
@@ -95,6 +110,14 @@ class ThesisNLTHAQualityTests(unittest.TestCase):
             result = review_isolation_runs(root)
             self.assertIn("X-specific", result["interpretation"])
             self.assertEqual(result["thesis_validation"], "NOT_ESTABLISHED")
+            zero = root / "ZERO" / "XY" / "Case_Summary.json"
+            data = json.loads(zero.read_text())
+            for status in ("COMPLETED_EXPLORATORY_RECORD", "COMPLETED_TRUNCATED_TRIAL"):
+                data.update(status=status, full_record_duration_s=.005)
+                zero.write_text(json.dumps(data))
+                saved_probe = review_isolation_runs(root)["probe_results"][0]
+                self.assertEqual(saved_probe["status"], "INCOMPLETE")
+                self.assertFalse(saved_probe["full_record_completed"])
 
 
 if __name__ == "__main__":

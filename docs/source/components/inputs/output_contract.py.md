@@ -20,6 +20,8 @@ Auxiliary destinations remain distinct: `02_MODEL` (MESH_04/08/16 model assembly
 
 `refuse_source_overwrite(destination, sources)` rejects a derived-output filename that resolves to an input or refers to the same existing file through a hard link. Call it for every intended output before creating files.
 
+Manifest inspection returns the assembled-model SHA from the same validated read as the solver status. The presence of a source-script fingerprint is reported separately.
+
 ## One consistent new case run
 
 ```text

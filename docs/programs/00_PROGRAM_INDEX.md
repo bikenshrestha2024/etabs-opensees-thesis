@@ -38,7 +38,7 @@ The table lists the current canonical launchers. Numeric IDs are stable navigati
 | 37 | [`37_THESIS_EVIDENCE_DASHBOARD.py`](../../37_THESIS_EVIDENCE_DASHBOARD.py) | [Guide](37_THESIS_EVIDENCE_DASHBOARD.md) | Inspect evidence status and hashes; does not approve results |
 | 38 | [`38_DIRECT_EXISTING_NLTHA.py`](../../38_DIRECT_EXISTING_NLTHA.py) | [Guide](38_DIRECT_EXISTING_MODEL_NLTHA.md) | Launch the existing exported-model native NLTHA solver; only full source-verified XY/YX histories count as numerical screens |
 
-Other numbered analysis aliases remain functional; retired main launchers are preserved in the archive. Underlying components, external records and saved outputs have not been renamed. The nonlinear transient failure is still an open issue.
+[`01.py`](../../01.py) and [`01_WORKFLOW_START.py`](../../01_WORKFLOW_START.py) forward to the Stage 01 launcher. The archive retains the original implementations. The nonlinear transient failure is still an open issue.
 
 The machine-readable launcher list is `CANONICAL` in [the inventory tool](../../tools/audit_active_repository.py). The documentation regression checks this table against that list and checks its local links.
 

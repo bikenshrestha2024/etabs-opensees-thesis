@@ -902,17 +902,19 @@ class LinearTimeHistoryGUI:
             timer=StageTimer(cfg.parent,"Time-history configuration export")
             cfg.write_text(json.dumps(values, indent=2), encoding="utf-8");timer.finish("completed")
             self.log.delete("1.0", "end"); self.log.insert("end", f"[INFO] Configuration saved: {cfg}\n[INFO] Input mode: {values['motion_mode']}\n[INFO] Starting OpenSeesPy process…\n")
+            self.case_board.update(process=None, cancelled=False)
             self.running = True
             threading.Thread(target=self._worker, args=(values["python"], cfg), daemon=True).start()
         except Exception as exc: messagebox.showerror("Input needs review", str(exc), parent=self.win)
 
     def _worker(self, python, cfg):
-        from components.shared.case_status import update_history_case
+        from components.inputs.output_contract import log_history_presentation_warning
+        from components.shared.case_status import attach_history_process, update_history_case
         current_case=None
         ledger=self.case_board.get('ledger')
         try:
             proc = subprocess.Popen([python, str(Path(__file__).resolve()), "--run", str(cfg)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", bufsize=1, env={**dict(__import__('os').environ),'PYTHONIOENCODING':'utf-8','PYTHONUTF8':'1'})
-            self.case_board['process']=proc
+            attach_history_process(self.case_board, proc)
             result_folder=Path(json.loads(cfg.read_text(encoding="utf-8"))["output_dir"])
             contract_root=getattr(self,"_run_contract_root",None)
             log_path = (contract_root/"01_LOGS" if contract_root else result_folder) / "NBC105_Linear_Time_History_Run_V115.log"
@@ -936,22 +938,15 @@ class LinearTimeHistoryGUI:
                 from components.inputs.output_contract import record_case_status
                 record_case_status(contract_root,gate["status"],
                                    message=gate["reason"])
-                # Downstream older history viewers expect the run log beside
-                # their native result files. Preserve this compatibility copy.
-                import shutil
-                if log_path.is_file() and log_path != result_folder/log_path.name:
-                    shutil.copy2(log_path,result_folder/log_path.name)
-                if gate["complete"]:
-                    # Keep original solver outputs in 02_RESULTS. Small Excel
-                    # and figure copies are optional presentation aids only.
-                    import shutil
-                    for suffix,destination in ((".xlsx","03_EXCEL"),(".png","04_FIGURES"),
-                                               (".pdf","04_FIGURES")):
-                        for artifact in result_folder.glob("*"+suffix):
-                            if artifact.stat().st_size <= 25*1024*1024:
-                                shutil.copy2(artifact,contract_root/destination/artifact.name)
+                from components.inputs.output_contract import copy_history_presentation
+                for error in copy_history_presentation(contract_root, result_folder, log_path, gate["complete"]):
+                    warning = log_history_presentation_warning(log_path, error)
+                    self._log_queue.put(warning)
             if gate["complete"]:
-                self.win.after(0,lambda:__import__("OpenSees_History_Results_V134").launch(self.win,result_folder))
+                try:
+                    self.win.after(0, lambda: __import__("OpenSees_History_Results_V134").launch(self.win, result_folder))
+                except (RuntimeError, tk.TclError) as exc:
+                    log_history_presentation_warning(log_path, f"Could not open history results: {exc}")
         except Exception as exc:
             root=getattr(self,"_run_contract_root",None)
             if root:
@@ -989,18 +984,32 @@ class LinearTimeHistoryGUI:
         from OpenSees_Window_Manager_V129 import analysis_window
         analysis_window(self.win)
 
+    def _close_standalone(self):
+        if self.running:
+            from components.shared.case_status import cancel_history_batch
+
+            if not self.case_board.get("cancelled"):
+                cancel_history_batch(self.case_board)
+            self.win.after(100, self._close_standalone)
+        else:
+            self.win.destroy()
+
 
 def main():
     parser = argparse.ArgumentParser(); parser.add_argument("--run", help="Run an analysis config JSON"); args = parser.parse_args()
-    if args.run:
-        run_started = time.perf_counter()
-        try: _run_analysis(json.loads(Path(args.run).read_text(encoding="utf-8")))
-        except Exception as exc:
-            elapsed = time.perf_counter() - run_started
-            print(f"[FAILED after {elapsed:.2f}s] {exc}\n{traceback.format_exc()}", flush=True)
-            try: Path(args.run).with_name("NBC105_Linear_Time_History_Error_V115.txt").write_text(f"Elapsed seconds: {elapsed:.3f}\n{exc}\n{traceback.format_exc()}", encoding="utf-8")
-            except Exception: pass
-            sys.exit(1)
+    if not args.run:
+        gui = LinearTimeHistoryGUI()
+        gui.win.protocol("WM_DELETE_WINDOW", gui._close_standalone)
+        gui.win.mainloop()
+        return
+    run_started = time.perf_counter()
+    try: _run_analysis(json.loads(Path(args.run).read_text(encoding="utf-8")))
+    except Exception as exc:
+        elapsed = time.perf_counter() - run_started
+        print(f"[FAILED after {elapsed:.2f}s] {exc}\n{traceback.format_exc()}", flush=True)
+        try: Path(args.run).with_name("NBC105_Linear_Time_History_Error_V115.txt").write_text(f"Elapsed seconds: {elapsed:.3f}\n{exc}\n{traceback.format_exc()}", encoding="utf-8")
+        except Exception: pass
+        sys.exit(1)
 
 
 if __name__ == "__main__": main()

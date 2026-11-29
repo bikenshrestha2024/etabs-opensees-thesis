@@ -56,3 +56,6 @@ numeric results and original source-identity records. Historical ledgers
 without provenance remain readable but do not certify current-source cases.
 Synthetic regression: `tests/test_mrsm_reopen_source_gate.py` plus
 `tests/test_history_batch_completion_gate_v7.py`.
+
+
+The Stop control records cancellation before or after the solver child attaches. A child that attaches to a cancelled batch is terminated. New history batches clear the previous cancellation state.

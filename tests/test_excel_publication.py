@@ -33,11 +33,13 @@ def test_all_distributed_workbooks_are_catalogued_under_excel():
 def test_main_launcher_publication_has_single_entry_and_archive():
     from tools.audit_active_repository import CANONICAL
     assert CANONICAL[1] == "01_MAIN_GUI.py"
-    assert (ROOT / "01_MAIN_GUI.py").is_file()
+    for name in ("01_MAIN_GUI.py", "01.py", "01_WORKFLOW_START.py"):
+        assert (ROOT / name).is_file()
     for name in ("01.py", "01_WORKFLOW_START.py",
                  "01_START_ETABS_TO_OPENSEES.py", "RUN_ETABS_TO_OPENSEES.py"):
-        assert not (ROOT / name).exists()
         assert (ROOT / "archive" / "launchers" / name).is_file()
+    for name in ("01_START_ETABS_TO_OPENSEES.py", "RUN_ETABS_TO_OPENSEES.py"):
+        assert not (ROOT / name).exists()
 
 
 def test_restore_is_planned_then_byte_exact_and_never_overwrites(tmp_path):

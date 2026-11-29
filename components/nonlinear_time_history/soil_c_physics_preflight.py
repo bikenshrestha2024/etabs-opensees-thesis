@@ -47,7 +47,21 @@ def _positive(raw, name):
 def _close(value, expected, name):
     if not math.isclose(_positive(value, name), expected, rel_tol=1e-10, abs_tol=1e-10):
         raise ValueError(name + " conflicts with verified Soil C user target workbook")
-    
+
+
+def validate_wall_probe_config(config):
+    """Check wall-control shape. [REF docs/source/components/nonlinear_time_history/soil_c_physics_preflight.py.md]"""
+    if (config.get("analysis_intent") != "RESEARCH_DIAGNOSTIC"
+            or config.get("orientations") != ["XY"]
+            or config.get("diagnostic_excitation") not in ("ZERO", "X", "Y", "XY")
+            or config.get("diagnostic_zero_damping") is not True
+            or config.get("diagnostic_mass_damping") is not False
+            or config.get("nbc105_2025_design_evidence") is not None):
+        raise ValueError("Isolated wall probes require a single research orientation, explicit "
+                         "zero damping and no design evidence")
+    _positive(config.get("duration_s"), "wall probe duration_s")
+
+
 def audit_soil_c_analysis_config(config):
     """Check immutable analysis-input values without inferring code approval.
 
@@ -78,10 +92,14 @@ def audit_soil_c_analysis_config(config):
     if config.get("source_records_already_scaled") is not True:
         raise ValueError("Matched Acc(g) records must declare preprocessing")
     _close(config.get("scale"), 1., "extra spectral scale")
-    if config.get("diagnostic_excitation") != "XY":
-        raise ValueError("Production input requires BOTH simultaneous XY components")
-    if config.get("orientations") != ["XY", "YX"]:
-        raise ValueError("Separate XY and YX orientations required, in this exact order")
+    wall_probe = config.get("diagnostic_wall_probe") is True
+    if wall_probe:
+        validate_wall_probe_config(config)
+    else:
+        if config.get("diagnostic_excitation") != "XY":
+            raise ValueError("Production input requires BOTH simultaneous XY components")
+        if config.get("orientations") != ["XY", "YX"]:
+            raise ValueError("Separate XY and YX orientations required, in this exact order")
     state = config.get("limit_state")
     if state not in ("ULS", "SLS"):
         raise ValueError("Limit state must be ULS or SLS")
@@ -96,7 +114,8 @@ def audit_soil_c_analysis_config(config):
         if config.get("analysis_intent") == "THESIS_NLTHA":
             raise ValueError("Thesis runs may not use diagnostic damping overrides")
     return dict(
-        status="SOIL_C_CONFIG_NUMERICS_CONSISTENT_NOT_DESIGN_APPROVAL",
+        status=("SOIL_C_WALL_PROBE_RESEARCH_ONLY" if wall_probe
+                else "SOIL_C_CONFIG_NUMERICS_CONSISTENT_NOT_DESIGN_APPROVAL"),
         soil_target=SOIL_C_INPUT_BASIS,
         limit_state=state,
         target_is_uls_spectrum=True,

@@ -106,7 +106,7 @@ class ShortLauncherTests(unittest.TestCase):
             self.assertIn("ValueError: invalid model selection", log.read_text())
             self.assertIn(str(log), dialog.call_args.args[1])
 
-    def test_single_root_launcher_preserves_archive_blobs(self):
+    def test_canonical_launcher_and_archived_original_blobs(self):
         from tools.audit_active_repository import CANONICAL
         self.assertEqual(CANONICAL[1], "01_MAIN_GUI.py")
         self.assertTrue((ROOT / "01_MAIN_GUI.py").is_file())
@@ -118,10 +118,29 @@ class ShortLauncherTests(unittest.TestCase):
         }
         for name, expected in originals.items():
             with self.subTest(name=name):
-                self.assertFalse((ROOT / name).exists())
+                if name in {"01_START_ETABS_TO_OPENSEES.py", "RUN_ETABS_TO_OPENSEES.py"}:
+                    self.assertFalse((ROOT / name).exists())
                 data = (ROOT / "archive" / "launchers" / name).read_bytes()
                 blob = b"blob " + str(len(data)).encode("ascii") + b"\0" + data
                 self.assertEqual(hashlib.sha1(blob).hexdigest(), expected)
+
+    def test_requested_aliases_forward_to_canonical_child_launch(self):
+        for alias in ("01.py", "01_WORKFLOW_START.py"):
+            with self.subTest(alias=alias), TemporaryDirectory() as directory:
+                root = Path(directory)
+                for name in (alias, "01_MAIN_GUI.py"):
+                    (root / name).write_bytes((ROOT / name).read_bytes())
+                target = root / "ETABS_to_OpenSeesPy_Section_Review_V116_NBC105_Area_NLTHA.py"
+                target.write_text('print("WORKBENCH_ENTRY")\n', encoding="utf-8")
+                completed = subprocess.run(
+                    [sys.executable, str(root / alias)], cwd=root, capture_output=True,
+                    text=True, timeout=15,
+                )
+                self.assertEqual(completed.returncode, 0, completed.stderr)
+                logs = root / "Startup_Logs"
+                log, = logs.glob("startup_*.log")
+                self.assertIn("WORKBENCH_ENTRY", log.read_text(encoding="utf-8"))
+                self.assertEqual(Path((logs / "LATEST.txt").read_text()), log)
 
     def test_main_launcher_runs_without_legacy_files(self):
         with TemporaryDirectory() as directory:

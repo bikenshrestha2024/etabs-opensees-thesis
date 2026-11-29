@@ -294,6 +294,38 @@ def create_case_run(export_dir, stage, case_id, *,
 
 
 
+def copy_history_presentation(run, results, log, complete):
+    """Copy optional files. [REF docs/source/components/inputs/output_contract.py.md]"""
+    from shutil import copy2
+
+    copies = [(log, results / log.name, None)]
+    if complete:
+        folders = {".xlsx": "03_EXCEL", ".png": "04_FIGURES", ".pdf": "04_FIGURES"}
+        copies.extend(
+            (artifact, run / folder / artifact.name, 25 * 1024 * 1024)
+            for suffix, folder in folders.items() for artifact in results.glob("*" + suffix)
+        )
+    for source, destination, max_size in copies:
+        if source == destination:
+            continue
+        try:
+            if max_size is None or source.stat().st_size <= max_size:
+                copy2(source, destination)
+        except OSError as exc:
+            yield f"Could not copy {source.name} to {destination.parent.name}: {exc}"
+
+
+def log_history_presentation_warning(log, message):
+    """Log a presentation warning. [REF docs/source/components/inputs/output_contract.py.md]"""
+    warning = f"[WARNING] {message}\n"
+    try:
+        with log.open("a", encoding="utf-8") as stream:
+            stream.write(warning)
+    except OSError as exc:
+        print(f"{warning.rstrip()} (could not append to {log.name}: {exc})", flush=True)
+    return warning
+
+
 def inspect_case_manifest(run_dir, *, expected_stage=None):
     """[REF docs/source/components/inputs/output_contract.py.md]
     Read-only structural check shared by every producing module.
@@ -416,8 +448,10 @@ def inspect_case_manifest(run_dir, *, expected_stage=None):
             "case_id":data.get("case_id"),"run_id":data.get("run_id"),
             "solver_status":solver_status,
             "engineering_acceptance":acceptance,
+            "model_sha256":data.get("model_sha256") if not issues else None,
             "model_sha256_recorded":bool(data.get("model_sha256")),
             "source_edb_sha256_recorded":bool(data.get("source_edb_sha256")),
+            "source_script_sha256_recorded":bool(data.get("source_script_sha256")),
             "units":data.get("units")}
 
 

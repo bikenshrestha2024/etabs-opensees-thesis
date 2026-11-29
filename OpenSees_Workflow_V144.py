@@ -51,129 +51,142 @@ def inventory(folder):
             facts['direct_available_values_error']=str(exc)
     return facts
 
-def workflow_status(folder):
-    """[REF docs/source/OpenSees_Workflow_V144.py.md]
-    Candidate file presence only. Search legacy and model/state result trees.
-    """
-    root=Path(folder).expanduser().resolve()
+_RESULT_SEARCH = (
+    ("SOURCE", "OpenSees_Complete_Export_Report_V118.json",
+     "01_ETABS_EXPORT/**/OpenSees_Complete_Export_Report_V118.json"),
+    ("SOURCE", "OpenSees_Complete_Model_Config_V118.json",
+     "01_ETABS_EXPORT/**/OpenSees_Complete_Model_Config_V118.json"),
+    ("GRAVITY", "**/OpenSees_Complete_Gravity_Check_V118.json",
+     "**/*Gravity*Check*.json", "**/*Gravity*Result*.json"),
+    ("MODAL", "**/NBC105_Modal_V111.json", "**/*Modal*Summary*.json"),
+    ("ESM", "**/NBC105_ESM_Calculation_*.json", "**/*ESM*Summary*.json"),
+    ("MRSM", "**/*MRSM*Summary*.json", "**/*MRSM*Result*.json",
+     "**/MRSM_ULS/*.json", "**/MRSM_SLS/*.json"),
+    ("LTHA", "**/LTH_*/*Summary*.json", "**/LTH_*/*Performance*.json",
+     "**/NBC105_LTH_*_Case_Summary.json"),
+    ("NLTHA", "**/EXPLORATORY_*/*Summary*.json", "**/BUILDING_TRIAL*/*Summary*.json",
+     "**/DIRECT_EXISTING_NLTHA_STATUS.json"),
+    ("NLTHA", "**/NLTH_*/*Summary*.json", "**/*Nonlinear*Summary*.json"),
+)
+_NO_CANDIDATE = (
+    "NO FILE DISCOVERED IN SEARCHED LOCATIONS",
+    "Another export/model/state folder may contain results; absence does not prove no run.",
+)
+_COMPLETED_MANIFEST = "MANIFEST COMPLETED - NUMERICAL EVIDENCE UNVERIFIED"
+
+
+def _candidates(root, stage, *patterns):
     from components.inputs.output_layout import STAGE_FOLDERS
-    legacy=root/"OpenSees_Analysis_Results"
-    def find_candidate(stage, *patterns):
-        # Do not browse unrelated stage roots, generated processing sidecars,
-        # source symlinks or historical runtime snapshots.
-        bases=([root] if stage=="SOURCE" else
-               [root/STAGE_FOLDERS[stage],legacy])
-        for base in bases:
-            if not base.is_dir() or base.is_symlink():
+
+    bases = (root,) if stage == "SOURCE" else (
+        root / STAGE_FOLDERS[stage], root / "OpenSees_Analysis_Results")
+    seen = set()
+    for base in bases:
+        if not base.is_dir() or base.is_symlink():
+            continue
+        for pattern in patterns:
+            try:
+                matches = sorted(base.glob(pattern))
+            except (OSError, ValueError):
                 continue
-            for pattern in patterns:
-                try:
-                    matches=sorted(base.glob(pattern))
-                except (OSError,ValueError):
-                    continue
-                for match in matches:
-                    if (match.is_file() and not match.is_symlink() and
-                            not match.name.casefold().endswith(".processing.json")):
-                        return str(match)
-        return None
-    sources=[
-        find_candidate("SOURCE",'OpenSees_Complete_Export_Report_V118.json',
-                       '01_ETABS_EXPORT/**/OpenSees_Complete_Export_Report_V118.json'),
-        find_candidate("SOURCE",'OpenSees_Complete_Model_Config_V118.json',
-                       '01_ETABS_EXPORT/**/OpenSees_Complete_Model_Config_V118.json'),
-        find_candidate("GRAVITY",'**/OpenSees_Complete_Gravity_Check_V118.json',
-                       '**/*Gravity*Check*.json','**/*Gravity*Result*.json'),
-        find_candidate("MODAL",'**/NBC105_Modal_V111.json','**/*Modal*Summary*.json'),
-        find_candidate("ESM",'**/NBC105_ESM_Calculation_*.json','**/*ESM*Summary*.json'),
-        find_candidate("MRSM",'**/*MRSM*Summary*.json','**/*MRSM*Result*.json',
-                       '**/MRSM_ULS/*.json','**/MRSM_SLS/*.json'),
-        find_candidate("LTHA",'**/LTH_*/*Summary*.json','**/LTH_*/*Performance*.json'),
-        find_candidate("NLTHA",'**/EXPLORATORY_*/*Summary*.json',
-                       '**/BUILDING_TRIAL*/*Summary*.json'),
-        find_candidate("NLTHA",'**/NLTH_*/*Summary*.json',
-                       '**/*Nonlinear*Summary*.json')
-    ]
-    return [
-        ('CANDIDATE FILE FOUND - VALIDATION REQUIRED',
-         'Candidate: '+found+' | SHA, case status and completeness NOT checked.')
-        if found else
-        ('NO FILE DISCOVERED IN SEARCHED LOCATIONS',
-         'Another export/model/state folder may contain results; absence does not prove no run.')
-        for found in sources
-    ]
+            for path in matches:
+                if (path not in seen and path.is_file() and not path.is_symlink()
+                        and not path.name.casefold().endswith(".processing.json")):
+                    seen.add(path)
+                    yield path
+
+
+def _candidate_description(path):
+    return ("CANDIDATE FILE FOUND - VALIDATION REQUIRED",
+            f"Candidate: {path} | SHA, case status and completeness NOT checked.")
+
+
+def workflow_status(folder):
+    """[REF docs/source/OpenSees_Workflow_V144.py.md] Discover candidate filenames."""
+    root = Path(folder).expanduser().resolve()
+    results = []
+    for stage, *patterns in _RESULT_SEARCH:
+        path = next(_candidates(root, stage, *patterns), None)
+        results.append(_candidate_description(path) if path else _NO_CANDIDATE)
+    return results
+
+
+def _result_evidence(path, stage_dir, stage, source_sha):
+    from components.inputs.output_contract import inspect_case_manifest
+
+    state, description = _candidate_description(path)
+    if not path.is_relative_to(stage_dir):
+        return 0, state, description + " | LEGACY LOCATION: no run manifest verification"
+
+    relative = path.relative_to(stage_dir)
+    if "REVIEW_SNAPSHOTS" in relative.parts or "07_EXPORT_ZIP" in relative.parts:
+        return 0, "REVIEW SNAPSHOT ONLY - NOT EXECUTED", (
+            f"Candidate: {path} | This is review/export evidence, not a solver run. "
+            "Select completed stage RUNS evidence.")
+    parts = relative.parts
+    if len(parts) < 6 or parts[0] != "RUNS" or parts[4] != "02_RESULTS":
+        return 0, state, description + " | STAGE FILE NOT A CANONICAL SOLVER RESULT"
+    result_dir = stage_dir.joinpath(*parts[:5])
+    if any(item.is_symlink() for item in (path.parent, *path.parent.parents)
+           if item.is_relative_to(result_dir)):
+        return 0, state, description + " | LINKED RESULT PATH"
+
+    identity = inspect_case_manifest(stage_dir.joinpath(*parts[:4]), expected_stage=stage)
+    if not identity["valid"]:
+        return 0, "CANDIDATE - RUN MANIFEST INCOMPLETE", (
+            f"Candidate: {path} | Manifest issues: {', '.join(identity['issues'])}")
+    recorded = identity["model_sha256"]
+    solver_status = identity["solver_status"]
+    if not source_sha or not recorded:
+        detail = ("Model script SHA recorded. " if identity["source_script_sha256_recorded"]
+                  else "")
+        return 1, "CANDIDATE - ASSEMBLED MODEL IDENTITY UNVERIFIED", (
+            f"Candidate: {path} | {detail}Selected and recorded assembled model "
+            f"SHAs are both required. Manifest solver status={solver_status}.")
+    if recorded.lower() != source_sha:
+        return 0, "CANDIDATE - MODEL IDENTITY MISMATCH", (
+            f"Candidate: {path} | Assembled model SHA differs from the selected model.")
+    if solver_status != "COMPLETED_SOLVER_ONLY":
+        return 2, "CANDIDATE - SOLVER COMPLETION NOT VERIFIED", (
+            f"Candidate: {path} | MODEL SHA MATCHED. Manifest solver status={solver_status}. "
+            "Numerical completeness requires independent evidence.")
+    return 3, _COMPLETED_MANIFEST, (
+        f"Candidate: {path} | MODEL SHA MATCHED. Manifest records COMPLETED_SOLVER_ONLY. "
+        "Response completeness, convergence, structural equivalence and engineering "
+        "acceptance require independent evidence.")
+
+
 def workflow_evidence_status(folder):
     """[REF docs/source/OpenSees_Workflow_V144.py.md]
-    Surface saved-case provenance, without mislabeling file presence as approval.
-
-    Keep the original workflow_status() candidate lookup for compatibility.
-    This GUI-only layer checks canonical run manifests, current model bytes and
-    whether a selected file is a review snapshot rather than solver output.
-    A completed manifest is NOT proof that output data are complete/converged.
+    Prefer current-model run manifests while preserving weaker discovery evidence.
     """
-    import hashlib
-    from components.inputs.output_contract import inspect_case_manifest
     from components.inputs.output_layout import STAGE_FOLDERS
-    root=Path(folder).expanduser().resolve()
-    statuses=workflow_status(root)
-    model=root/"OpenSees_Complete_Model_Data_V118.json"
-    source_sha=(hashlib.sha256(model.read_bytes()).hexdigest()
-                if model.is_file() and not model.is_symlink() else None)
-    stages={2:"GRAVITY",3:"MODAL",4:"ESM",5:"MRSM",
-            6:"LTHA",7:"NLTHA",8:"NLTHA"}
-    reviewed=[]
-    for index,(state,description) in enumerate(statuses):
-        if index not in stages or not state.startswith("CANDIDATE"):
-            reviewed.append((state,description))
-            continue
-        label=stages[index]
-        # workflow_status returns a single selected path after "Candidate: ".
-        path=Path(description.split("Candidate: ",1)[1].split(" | SHA",1)[0])
-        stage_dir=root/STAGE_FOLDERS[label]
+    from components.inputs.project_output_layout import sha256_file
+
+    root = Path(folder).expanduser().resolve()
+    model = root / "OpenSees_Complete_Model_Data_V118.json"
+    source_sha = None
+    if model.is_file() and not model.is_symlink():
         try:
-            path.relative_to(stage_dir)
-        except ValueError:
-            reviewed.append((state,description+" | LEGACY LOCATION: no run manifest verification"))
+            source_sha = sha256_file(model)
+        except OSError:
+            pass  # Unreadable model bytes leave model identity unverified.
+    reviewed = []
+    for stage, *patterns in _RESULT_SEARCH:
+        candidates = _candidates(root, stage, *patterns)
+        if stage == "SOURCE":
+            path = next(candidates, None)
+            reviewed.append(_candidate_description(path) if path else _NO_CANDIDATE)
             continue
-        if "REVIEW_SNAPSHOTS" in path.parts or "07_EXPORT_ZIP" in path.parts:
-            reviewed.append(("REVIEW SNAPSHOT ONLY - NOT EXECUTED",
-                             "Candidate: "+str(path)+" | This is review/export evidence, "
-                             "not a solver run. Select completed stage RUNS evidence."))
-            continue
-        # Recognize only canonical <stage>/RUNS/<state>/<case>/<run-id>/02_RESULTS/file
-        try:
-            relative=path.relative_to(stage_dir)
-            parts=relative.parts
-            if len(parts)<6 or parts[0]!="RUNS" or parts[4]!="02_RESULTS":
-                raise ValueError("Not canonical result path")
-            run=stage_dir.joinpath(*parts[:4])
-        except ValueError:
-            reviewed.append((state,description+" | STAGE FILE NOT A CANONICAL SOLVER RESULT"))
-            continue
-        identity=inspect_case_manifest(run,expected_stage=label)
-        if not identity["valid"]:
-            reviewed.append(("CANDIDATE - RUN MANIFEST INCOMPLETE",
-                             "Candidate: "+str(path)+" | Manifest issues: "+
-                             ", ".join(identity["issues"])+" | NOT engineering approved"))
-            continue
-        manifest=json.loads((run/"00_INPUT_SOURCE"/"CASE_MANIFEST.json").read_text(encoding="utf-8-sig"))
-        recorded=manifest.get("model_sha256")
-        if not source_sha or not recorded or recorded.lower()!=source_sha:
-            reviewed.append(("CANDIDATE - MODEL IDENTITY MISMATCH",
-                             "Candidate: "+str(path)+
-                             " | Source/model SHA missing or differs from selected model; "
-                             "do not reuse this result."))
-            continue
-        if identity["solver_status"]!="COMPLETED_SOLVER_ONLY":
-            reviewed.append(("CANDIDATE - SOLVER COMPLETION NOT VERIFIED",
-                             "Candidate: "+str(path)+" | MODEL SHA MATCHED; manifest "
-                             "solver status="+str(identity["solver_status"])+
-                             ". No numeric completeness verified."))
-            continue
-        reviewed.append(("MANIFEST COMPLETED - NUMERICAL EVIDENCE UNVERIFIED",
-                         "Candidate: "+str(path)+" | MODEL SHA MATCHED; valid run "
-                         "manifest and COMPLETED_SOLVER_ONLY recorded. This does not "
-                         "validate response content, convergence, structural equivalence "
-                         "or engineering approval."))
+        best_rank, best_status, best_description = -1, *_NO_CANDIDATE
+        for path in candidates:
+            rank, state, description = _result_evidence(
+                path, root / STAGE_FOLDERS[stage], stage, source_sha)
+            if rank > best_rank:
+                best_rank, best_status, best_description = rank, state, description
+            if state == _COMPLETED_MANIFEST:
+                break
+        reviewed.append((best_status, best_description))
     return reviewed
 
 

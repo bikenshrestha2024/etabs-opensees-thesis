@@ -33,7 +33,7 @@ EDB-bound source registry, and saves the chosen path to the private
 `<export>/project_sources.private.json` (never to tracked registry JSON).
 A missing, changed, cancelled or mismatched source blocks conversion; the
 GUI never treats a pointer as a legitimate XLSX. Manual Git commands are
-optional, not prerequisites. Use `01_MAIN_GUI.py` as the sole main launcher.
+optional. Use `01.py` to open the canonical workbench.
 [GitHub's ordinary file limit](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)
 requires LFS for a file this large.
 
