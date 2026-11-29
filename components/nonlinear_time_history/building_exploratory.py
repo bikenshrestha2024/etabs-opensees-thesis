@@ -327,6 +327,15 @@ def _diagnostic_suspect_tags(config):
 def _run(config):
     _set_run_stage('configuration_validation',output_dir=str(config.get('output_dir','')))
     suspect_tags=_diagnostic_suspect_tags(config)
+    focused=config.get('diagnostic_first_step_wall',False)
+    if type(focused) is not bool:
+        raise ValueError('diagnostic_first_step_wall must be a boolean')
+    focus_tags=[]
+    if focused:
+        from components.nonlinear_time_history.first_step_transition import (
+            diagnostic_focus_tags, capture_transition, compare_first_step_stages,
+            require_accepted_focused_step)
+        focus_tags=diagnostic_focus_tags(config)
     if config.get('limit_state')=='Both':
         base=Path(config['output_dir']);base.mkdir(parents=True,exist_ok=True);results={}
         for state in ('ULS','SLS'):
@@ -614,12 +623,27 @@ def _run(config):
     for orientation in config.get('orientations',['XY','YX']):
         if orientation not in ('XY','YX'):raise ValueError('Orientation must be XY or YX')
         case=out/orientation;case.mkdir(exist_ok=True);_safe_print('[EXPLORATORY START]',orientation,'no calibration or design approval implied',flush=True)
+        if focus_tags:
+            focus_dir=case/'09_SOFTWARE_DIAGNOSTICS'/'NLTHA_FIRST_STEP'
+            focus_dir.mkdir(parents=True,exist_ok=False)
+            focus_files=[]
+            def write_focus(stage):
+                path=focus_dir/(stage+'.json')
+                evidence=capture_transition(
+                    ops,path,stage=stage,focus_tags=focus_tags,
+                    source_model_sha256=stage_hashes['OpenSees_Complete_Model_Data_V118.json'])
+                focus_files.append(path)
+                compare_first_step_stages(
+                    focus_files,focus_dir/'FIRST_STEP_TRANSITION_REVIEW.json')
+                return evidence
         _set_run_stage('model_build_and_gravity',orientation=orientation,case_output_dir=str(case))
         assembled_report=build_complete_model(
             model, mode='nonlinear', preload=True,
             limit_state=config.get('limit_state','ULS'),
             research_profile=profile, gravity_system=gravity_system)
         import openseespy.opensees as ops
+        if focus_tags:
+            write_focus('GRAVITY_FROZEN')
         if selected_support_case is not None:
             support_nodes=solver_reaction_support_tags(
                 assembled_report,selected_support_case)
@@ -672,6 +696,8 @@ def _run(config):
         eigenvalues,initial_modes,coverage_history=solve_eigen_until_coverage(
             ops,audit_initial,initial=config.get('initial_modes',40),
             maximum=config.get('maximum_initial_modes',80))
+        if focus_tags:
+            write_focus('AFTER_EIGEN')
         periods=initial_modes['periods_s']
         initial_modes['coverage_attempts']=coverage_history
         (case/'Nonlinear_Initial_Modal_Audit.json').write_text(
@@ -751,6 +777,8 @@ def _run(config):
         _set_run_stage('transient_setup',orientation=orientation,case_output_dir=str(case))
         from components.nonlinear_time_history.nbc105_horizontal_input import (
             write_manifest,unit_and_scale)
+        if focus_tags:
+            write_focus('BEFORE_EXCITATION')
         input_manifest=write_manifest(
             case/'OpenSees_Bidirectional_Input_Commands.json',
             orientation=orientation,record_a=config['x_path'],record_b=config['y_path'],
@@ -774,7 +802,8 @@ def _run(config):
         diag={
             'evidence_output_path':str(case/'First_Step_Failure_Evidence.json'),
             'element_map_path':str(model/'OpenSees_Complete_Element_Map_V118.json'),
-            'suspect_tags':suspect_tags if suspect_tags else None,
+            'suspect_tags':focus_tags or suspect_tags or None,
+            'preserve_first_step_failure_evidence':bool(focus_tags),
             'efficient_recovery':True,
             'early_algorithm_fallback':recovery_strategy=='EARLY_ALTERNATIVES',
             'report_recovery':True,
@@ -847,6 +876,10 @@ def _run(config):
         timing=dict(solver_and_recovery_s=0.,capture_s=0.,csv_s=0.,intervals=0,accepted_rows=0)
         def capture():
             capture_started=time.perf_counter()
+            # rows[0] is the pre-excitation baseline, not a transient increment.
+            # The recovery callback is invoked only after a committed clock check.
+            if focus_tags and len(rows)==1:
+                require_accepted_focused_step(write_focus('FIRST_ACCEPTED_STEP'))
             row={'time_s':ops.getTime()};previous=[0.]*6
             ground_xy=applied_ground_acceleration(
                 records,time_s=row['time_s'],orientation=orientation,

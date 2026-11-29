@@ -122,6 +122,24 @@ class ExistingModelNLTHATests(unittest.TestCase):
                 self.assertEqual(config["convergence_tolerance"], expected)
                 self.assertIsNone(config["final_relaxed_tolerance"])
 
+    def test_stage38_cli_focus_is_explicit_and_preserves_exact_tags(self):
+        argv = ["--model-folder", "model", "--x-path", "Kobe_A.txt", "--y-path", "Kobe_B.txt",
+                "--output-dir", "output", "--event", "Kobe", "--variant-id", "UNVERIFIED"]
+        with patch("components.nonlinear_time_history.direct_existing_model.run_existing_model_nltha",
+                   return_value={}) as execute:
+            main(argv)
+            self.assertFalse(execute.call_args.args[0].get("diagnostic_first_step_wall", False))
+            main(argv + ["--first-step-focus-tags", "112778", "110280", "110280"])
+            config=execute.call_args.args[0]
+            self.assertTrue(config["diagnostic_first_step_wall"])
+            self.assertEqual(config["first_step_focus_tags"], [110280,112778])
+            self.assertEqual(config["duration_s"],0.)
+            self.assertEqual(config["support_case"],"PHYSICAL_32")
+            execute.reset_mock()
+            with self.assertRaises(ValueError):
+                main(argv + ["--first-step-focus-tags", "0"])
+            execute.assert_not_called()
+
     def test_missing_waveforms_cannot_be_reported_as_run_completion(self):
         with tempfile.TemporaryDirectory() as td:
             p=Path(td);src=self._source(p/"source")

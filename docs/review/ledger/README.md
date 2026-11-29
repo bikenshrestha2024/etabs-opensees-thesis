@@ -1,3 +1,7 @@
+## 2026-11-29 — Stage 38 focused transitions
+
+[Checkpoint JSON](20261129_1FE3113_STAGE38_FOCUS.json) records opt-in shared diagnostic integration, CLI replay and limitations. Previous evidence retained.
+
 ## 2026-11-29 — exploratory focused element identity
 
 [Checkpoint JSON](20261129_1A2748B_EXPLORATORY_TAGS.json) records actual execution-path tracing, reproduced tag coercion and shared validation integration. Earlier evidence retained.
