@@ -1,3 +1,11 @@
+## 2026-11-29 — focused first-step clock classification
+
+[Checkpoint JSON](20261129_4F9BD2E_FIRST_STEP_CLOCK.json) records the source review, isolated red/green checks and diagnostic correction. Previous evidence retained.
+
+### CI follow-up — PR #265
+
+The first candidate head passed 2,397 tests and 1,001 subtests, but the integrated audit rejected two stale exact-blob attestations. The current source was reread in full, and the relevant focused-gate and stage-comparison tests passed in the integrated job before its static audit failed. The two superseded CSV rows are preserved verbatim in the checkpoint JSON, and only their current reviewed symbols are re-attested against the new blob and current test evidence. The audit and all tests remain unchanged. No native or independent engineering review is implied.
+
 ## 2026-11-29 — AT2 input integrity
 
 [Checkpoint JSON](20261129_452E312_AT2_INTEGRITY.json) records the actual benchmark inspection, isolated red/green replay, and shared production correction. Earlier evidence retained.
