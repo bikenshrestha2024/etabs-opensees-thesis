@@ -1,0 +1,61 @@
+{
+  "baseline_commit": "1f1f02922cf2d7f2cd02b67dbc6c3cc33a5c7617",
+  "scope": "Shared ground-motion parser consumed by linear time history, NLTHA, response-spectrum tools and history inspection",
+  "files": [
+    {
+      "path": "components/inputs/records.py",
+      "blob": "c05b0cf4590f2ce81507c2b1affbb7beb8659a5b",
+      "original_lines": 245,
+      "final_lines": 255,
+      "scope": "full file retrieved and inspected; isolated complete parser function replayed; other functions not dynamically tested",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/nonlinear_time_history/building_exploratory.py",
+      "blob": "85309aabce82b271a2426cfc7342e213076de0b5",
+      "scope": "motion input call site lines 493–525",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "tests/verify_matched_records_no_rescale.py",
+      "blob": "097a369d61423fca8bb7e7c9d82a301b42aa8961",
+      "scope": "full source inspection",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "tests/verify_seismomatch_audit.py",
+      "blob": "5006b8c2931c9ec4be74c2fd410de6346df23836",
+      "scope": "full source inspection",
+      "status": "PARTIALLY VERIFIED"
+    }
+  ],
+  "inventory": {
+    "tracked_blobs": 3756,
+    "python_blobs_including_archives": 1016,
+    "tree": "688014032b65b15c48772843cd3dc87bb33d7b12",
+    "truncated": false
+  },
+  "tests": {
+    "path": "tests/test_record_parser_strict_columns.py",
+    "local_scope": "copied exact retrieved function with imports, real temporary text inputs, no mocks; not full module",
+    "red": "5 failures, 1 error, valid format test passed",
+    "green": "3 test methods passed; compilation passed",
+    "CI": "pending"
+  },
+  "prior_CI": {
+    "pr": 262,
+    "passed": 2387,
+    "subtests": 988,
+    "skipped": 7,
+    "warnings": 15,
+    "run": 46223703968
+  },
+  "engineering_changes": "None",
+  "limitations": [
+    "Native full-record NLTHA and actual waveform source files unavailable",
+    "AT2 body parsing unchanged; NPTS and malformed AT2 data verification pending",
+    "Strict two-column whitespace contract; comma-delimited time-column compatibility not verified",
+    "Fresh workbooks and rendered GUI unavailable",
+    "Independent reviewer not available"
+  ]
+}

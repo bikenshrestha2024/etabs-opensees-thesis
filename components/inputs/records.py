@@ -54,24 +54,26 @@ def _read_peer_text_record(path):
     lines = Path(path).read_text(encoding="utf-8-sig", errors="replace").splitlines()
     dt = None
     for line in lines[:30]:
-        m = re.search(r"(?:Time\s*Step\s*:\s*|\bDT\s*=\s*)([0-9]*\.?[0-9]+)", line, re.I)
+        m = re.search(r"(?:Time\s*Step\s*:\s*|\bDT\s*=\s*)([-+]?(?:\d+\.?\d*|\.\d+)(?:[Ee][-+]?\d+)?)", line, re.I)
         if m:
             dt = float(m.group(1)); break
-    has_time_column = any("time(sec)" in line.lower() and "acc" in line.lower() for line in lines[:40])
+    column_header = next((i for i, line in enumerate(lines[:40])
+                          if "time(sec)" in line.lower() and "acc" in line.lower()), None)
     samples, times = [], []
-    numeric_rows = []
-    for line in lines:
-        parts = re.findall(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[Ee][-+]?\d+)?", line)
-        if not parts: continue
-        # Ignore metadata lines (NPTS, time step, PEER header, etc.).
-        if re.search(r"NPTS|DT\s*=|time\s*step|accelerogram|matched|time\(sec\)|acc\(", line, re.I):
-            continue
-        try: numeric_rows.append([float(x) for x in parts])
-        except ValueError: continue
-    if has_time_column:
-        for row in numeric_rows:
-            if len(row) >= 2:
-                times.append(row[0]); samples.append(row[1])
+    if column_header is not None:
+        for lineno, line in enumerate(lines[column_header + 1:], column_header + 2):
+            if not line.strip():
+                continue
+            fields = line.split()
+            if len(fields) != 2:
+                raise ValueError(f"Expected exactly two numeric fields at line {lineno} in {path}")
+            try:
+                t, a = map(float, fields)
+            except ValueError as exc:
+                raise ValueError(f"Invalid time/acceleration at line {lineno} in {path}") from exc
+            if not math.isfinite(t) or not math.isfinite(a):
+                raise ValueError(f"Nonfinite time/acceleration at line {lineno} in {path}")
+            times.append(t); samples.append(a)
         if len(times) < 2: raise ValueError(f"No time/acceleration rows found in {path}")
         inferred = times[1] - times[0]
         if dt is None: dt = inferred
@@ -83,9 +85,17 @@ def _read_peer_text_record(path):
     else:
         # Standard PEER AT2 files may have NPTS/DT metadata then one or more
         # acceleration values per line. Numeric rows are flattened in order.
+        numeric_rows = []
+        for line in lines:
+            parts = re.findall(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[Ee][-+]?\d+)?", line)
+            if not parts: continue
+            if re.search(r"NPTS|DT\s*=|time\s*step|accelerogram|matched|time\(sec\)|acc\(", line, re.I):
+                continue
+            try: numeric_rows.append([float(x) for x in parts])
+            except ValueError: continue
         samples = [value for row in numeric_rows for value in row]
         if dt is None: raise ValueError(f"No PEER DT / Time Step metadata found in {path}")
-    if not dt or dt <= 0 or len(samples) < 2 or not all(math.isfinite(x) for x in samples):
+    if dt is None or not math.isfinite(dt) or dt <= 0 or len(samples) < 2 or not all(math.isfinite(x) for x in samples):
         raise ValueError(f"Invalid time interval or acceleration data in {path}")
     if abs(samples[0]) > 1e-8:
         raise ValueError(f"OpenSees Path records must start at zero acceleration; first sample in {path} is {samples[0]:g} g")
