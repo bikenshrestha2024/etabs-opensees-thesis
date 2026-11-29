@@ -222,3 +222,11 @@ Baseline `c38593935d8538c324937498c0f40441257e8c44`. Inspected all 22 lines of `
 
 
 [Windows workflow and native evidence checkpoint](20261129_0245F90_WINDOWS_WORKFLOW_AND_NATIVE_EVIDENCE.md).
+
+## 2026-11-29 — coarse/fine duration gate checkpoint
+
+Baseline `ba22c01ddc698ae9dbdfeb580e78f9c007c79020`. Read complete `components/nonlinear_time_history/full_record_gate.py` (blob `73ee6bb3920dab3e6ac4b29f6ac5b2b58c3d1d99`), current `tests/verify_full_record_gate.py`, module guide and caller references. `compare_time_step_results` previously relied on the full-duration status label without validating three actual durations. The current correction requires matching positive finite source/requested/achieved time within the existing 1e-7 s history tolerance, and the same full duration in the two cases. Local tests of the copied complete comparison function using synthetic summary metadata: RED 7 failed/1 passed; GREEN 8 passed; compilation passed. Existing full-module test fixtures updated to include required duration evidence, preserving their assertions. Native model/workbook/motion files unavailable; local Git clone DNS failure reproduced. CI pending. No numerical physics change, no native run or physical verification claimed.
+
+## 2026-11-29 — exact-SHA attestation remediation for PR #253
+
+The integrated audit correctly rejected three stale source attestations after full_record_gate.py changed. Preserve all three original rows in [the immutable historical snapshot](20261129_FULL_RECORD_GATE_SUPERSEDED_ATTESTATIONS.csv). Renew only the two directly reviewed functions with explicitly observed passing full-module tests on the new blob; the clock function's current attestation is pending explicit revalidation. See [CI evidence](20261129_FULL_RECORD_GATE_CI_REVALIDATION.md). No changes to the audit enforcement, solver or physical model. Full CI on the follow-up commit remains pending.
