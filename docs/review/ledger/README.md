@@ -1,3 +1,7 @@
+## 2026-11-29 — focused first-step clock classification
+
+[Checkpoint JSON](20261129_4F9BD2E_FIRST_STEP_CLOCK.json) records the source review, isolated red/green checks and diagnostic correction. Previous evidence retained.
+
 ## 2026-11-29 — AT2 input integrity
 
 [Checkpoint JSON](20261129_452E312_AT2_INTEGRITY.json) records the actual benchmark inspection, isolated red/green replay, and shared production correction. Earlier evidence retained.

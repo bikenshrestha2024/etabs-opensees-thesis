@@ -96,7 +96,7 @@ def capture_transition(ops, path, *, stage, focus_tags,
                        for v in state["mass_audit"].values())
     if state.get("missing_tags"):
         state["status"] = "FOCUSED_ELEMENT_ABSENT"
-    elif nonfinite or invalid_mass:
+    elif nonfinite or invalid_mass or state["time_status"] != "FINITE":
         state["status"] = "NONFINITE_FOCUSED_RESPONSE"
     else:
         state["status"] = "FINITE_WITH_UNSUPPORTED_CHANNELS"
@@ -123,7 +123,7 @@ def require_accepted_focused_step(snapshot):
     status=snapshot.get("status")
     if status=="NONFINITE_FOCUSED_RESPONSE":
         raise RuntimeError(
-            "NONFINITE accepted-step RC wall or connected-node response detected; "
+            "NONFINITE accepted-step solver clock, RC wall or connected-node response detected; "
             "aborting history rather than recording corrupted wall results. "
             "Inspect FIRST_ACCEPTED_STEP and original source element mapping.")
     if status=="FOCUSED_ELEMENT_ABSENT":

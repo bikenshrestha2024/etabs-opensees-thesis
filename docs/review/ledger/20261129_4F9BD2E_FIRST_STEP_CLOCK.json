@@ -1,0 +1,59 @@
+{
+  "baseline_commit": "4f9bd2e02e30bf7f1168aaee3986273b4b2d8014",
+  "scope": "Opt-in first-step snapshot clock classification",
+  "files": [
+    {
+      "path": "components/nonlinear_time_history/first_step_transition.py",
+      "blob": "5b68b43ce61f2270f134870d9d12ad0c31e26a40",
+      "original_lines": 200,
+      "final_lines": 200,
+      "reviewed_scope": "complete source read; classification excerpt replay",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/nonlinear_time_history/failure_evidence.py",
+      "blob": "4a4e3bb335fbd681f63adddaf91ccbf23b2eab62",
+      "reviewed_scope": "_solver_time_evidence and snapshot_selected_state; failure mapping portion",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "tests/test_first_step_transition.py",
+      "blob": "a95c922e908a6419a437ae7993ad03048d0481da",
+      "reviewed_scope": "complete existing test file; new focused clock regression",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/nonlinear_time_history/runner_and_gui.py",
+      "reviewed_scope": "capture/comparison/gate call locations identified; not complete source review",
+      "status": "PARTIALLY VERIFIED"
+    }
+  ],
+  "local_tests": {
+    "scope": "exact existing classification excerpt, wrapped as pure function; five explicit state fixtures; compiled both versions",
+    "before": {
+      "passed": 3,
+      "failed": 2
+    },
+    "after": {
+      "passed": 5,
+      "failed": 0
+    },
+    "native_solver": false
+  },
+  "production_regression": "pending CI",
+  "previous_CI": {
+    "pr": 264,
+    "run": 46226028811,
+    "passed": 2396,
+    "skipped": 7,
+    "warnings": 15,
+    "subtests": 998
+  },
+  "engineering_changes": "None",
+  "limitations": [
+    "Actual native first-step failure not reproduced in this environment",
+    "No current source waveform or workbook inspection",
+    "Independent review and rendered GUI unavailable",
+    "Historical snapshots unchanged"
+  ]
+}

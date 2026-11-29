@@ -78,6 +78,22 @@ class FirstStepTransitionTests(unittest.TestCase):
                 evidence["elements"][0]["responses"]["localForce"]["status"],
                 "NONFINITE")
 
+    def test_nonfinite_clock_cannot_pass_focused_step_gate(self):
+        from components.nonlinear_time_history.first_step_transition import (
+            require_accepted_focused_step)
+        for clock in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(clock=clock), tempfile.TemporaryDirectory() as td:
+                ops=FakeWallOps()
+                ops.clock=clock
+                path=Path(td)/"first.json"
+                evidence=capture_transition(
+                    ops,path,stage="FIRST_ACCEPTED_STEP",focus_tags=[110280])
+                self.assertEqual(evidence["status"],"NONFINITE_FOCUSED_RESPONSE")
+                self.assertIsNone(evidence["time_s"])
+                self.assertEqual(json.loads(path.read_text()),evidence)
+                with self.assertRaisesRegex(RuntimeError,"NONFINITE"):
+                    require_accepted_focused_step(evidence)
+
     def test_optional_unsupported_mass_is_not_assumed_zero(self):
         with tempfile.TemporaryDirectory() as td:
             ops=FakeWallOps()
