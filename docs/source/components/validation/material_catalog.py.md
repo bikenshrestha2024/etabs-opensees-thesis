@@ -21,3 +21,7 @@ Relevant register IDs: R01 R04 R05 R10 R12 R13. Consult [research reference regi
 Review source syntax and imports, create a focused unit test, then run an isolated OpenSeesPy component or ETABS-comparison benchmark where applicable. For full-building NLTHA require all [thesis acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md).
 
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
+
+## 2026-11-29 — Stage 04 worker recovery
+
+The literature catalog's native-run worker previously let subprocess launch and run-log write exceptions escape before scheduling the UI completion callback. This left the busy flag true and the Run button disabled. Catch the worker exception, retain its type/message and output path, and schedule the existing window's failure-state update on the UI thread; reenable the Run button and give an explicit retry instruction. The existing process exit path and selected-card/native command are unchanged. Local test-first replay of the exact nested run callback (controlled UI/worker boundary, actual subprocess launch and log I/O): missing interpreter and directory-as-log reproduced stuck Running state; ordinary nonzero exit recovered. After the correction all three cases restored the Run controls, reported FAILED and had no escaped exception; extracted callback compilation passed. Production regression pending CI. This is not a native solver or rendered Windows GUI test. Other remaining GUI lifecycle issues (window closed during execution, thread startup failure, display failure) are outside this patch.

@@ -53,5 +53,67 @@ class MaterialCatalogValidationTests(unittest.TestCase):
         )
 
 
+class MaterialCatalogWorkerRecoveryTests(unittest.TestCase):
+    def test_launch_and_log_errors_restore_run_controls(self):
+        # Execute the real nested production callback with a controlled UI
+        # boundary. Subprocess launch and log I/O are real, not mocked.
+        import ast
+        import inspect
+        import subprocess
+        import sys
+        import tempfile
+        import textwrap
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from components.validation import material_catalog
+
+        tree = ast.parse(textwrap.dedent(inspect.getsource(material_catalog.launch)))
+        run = next(node for node in tree.body[0].body
+                   if isinstance(node, ast.FunctionDef) and node.name == "run")
+        code = compile(ast.Module(body=[run], type_ignores=[]), "<catalog callback>", "exec")
+        for scenario in ("launch", "log", "exit"):
+            with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as td:
+                out = Path(td)
+                if scenario == "log":
+                    (out / "run.log").mkdir()
+                state = {"card": {"model": "Concrete01"}, "busy": False}
+                button, status = Mock(), Mock()
+                callbacks, errors = [], []
+
+                def thread(target, daemon):
+                    def start():
+                        try:
+                            target()
+                        except Exception as exc:
+                            errors.append(type(exc).__name__)
+                    return SimpleNamespace(start=start)
+
+                def child(args, **kwargs):
+                    if scenario == "launch":
+                        return subprocess.run(args, **kwargs)
+                    return subprocess.run(
+                        [sys.executable, "-c", "print('native test process'); raise SystemExit(2)"],
+                        **kwargs)
+
+                env = dict(state=state, export=lambda: out, json=json, runbutton=button,
+                           status=status, subprocess=SimpleNamespace(run=child),
+                           sys=SimpleNamespace(executable=str(out / "missing-python.exe")),
+                           ROOT=out, win=SimpleNamespace(after=lambda ms, cb: callbacks.append(cb)),
+                           folder=None, threading=SimpleNamespace(Thread=thread))
+                exec(code, env)
+                env["run"]()
+                for callback in callbacks:
+                    callback()
+                self.assertFalse(state["busy"])
+                self.assertEqual(button.configure.call_args.kwargs["state"], "normal")
+                self.assertTrue(status.set.call_args.args[0].startswith("FAILED"))
+                self.assertFalse(errors)
+                if scenario == "exit":
+                    self.assertIn("native test process", (out / "run.log").read_text())
+                else:
+                    self.assertIn("Correct the problem and rerun", status.set.call_args.args[0])
+                    self.assertIn(str(out), status.set.call_args.args[0])
+
+
 if __name__ == "__main__":
     unittest.main()
