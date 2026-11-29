@@ -4,7 +4,7 @@ This V167 handoff identifies the current project baseline and validation status;
 
 ## Entry points
 
-- Main ETABS-to-OpenSeesPy workflow: `01_START_ETABS_TO_OPENSEES.py` and `RUN_ETABS_TO_OPENSEES.py`.
+- Main ETABS-to-OpenSeesPy workflow (updated 2026-11-29): `01_MAIN_GUI.py` only; prior launchers are archived.
 - Ordered launchers and the recommended analysis progression: `00_READ_FIRST_RUN_ORDER.md`.
 - Building exploratory nonlinear time-history GUI: `18_BUILDING_FULL_NONLINEAR.py`.
 - Independent literature component demonstration: `17_LITERATURE_COMPONENT_DEMO.py` (`RUN_LITERATURE_DEMO.py` remains a compatibility alias).

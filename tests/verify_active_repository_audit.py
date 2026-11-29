@@ -135,9 +135,9 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(result["kind"],"STATIC_REPOSITORY_REVIEW_NOT_NATIVE_ENGINEERING_VALIDATION")
     def test_legacy_number_collisions_are_exposed(self):
         result=inventory()
-        self.assertIn("01", result["numbered_alias_conflicts"])
+        self.assertNotIn("01", result["numbered_alias_conflicts"])
+        self.assertEqual(CANONICAL[1], "01_MAIN_GUI.py")
         self.assertIn("17", result["numbered_alias_conflicts"])
-        self.assertIn("01_WORKFLOW_START.py", result["numbered_alias_conflicts"]["01"])
     def test_syntax_error_is_evidence_not_silent_fallback(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
@@ -159,11 +159,11 @@ class AuditTests(unittest.TestCase):
     def test_inventory_checks_root_launchers_and_runtime_facades(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
-            (root/"01_WORKFLOW_START.py").write_text("break\n", encoding="utf8")
+            (root/"01_MAIN_GUI.py").write_text("break\n", encoding="utf8")
             (root/"OpenSees_Runtime.py").write_text("f(x=1,x=2)\n", encoding="utf8")
             result=inventory(root)
             self.assertEqual({e["path"] for e in result["syntax_errors"]},
-                             {"01_WORKFLOW_START.py", "OpenSees_Runtime.py"})
+                             {"01_MAIN_GUI.py", "OpenSees_Runtime.py"})
             self.assertIn("22_NBC105_INPUT_SYNC.py", result["canonical_missing"])
             self.assertIn("37_THESIS_EVIDENCE_DASHBOARD.py", result["canonical_missing"])
 

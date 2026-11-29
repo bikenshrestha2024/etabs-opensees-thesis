@@ -1,5 +1,5 @@
 """Verify numbered short main launcher preserves existing startup chain."""
-import ast
+import hashlib
 from contextlib import redirect_stderr
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,21 +12,21 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class ShortLauncherTests(unittest.TestCase):
-    def test_importing_workflow_launchers_does_not_start_the_gui(self):
-        for name in ("01.py", "01_MAIN_GUI.py", "01_WORKFLOW_START.py",
-                     "01_START_ETABS_TO_OPENSEES.py"):
-            with self.subTest(name=name), patch("runpy.run_path") as launch:
-                path = ROOT / name
-                exec(compile(path.read_text(encoding="utf-8"), str(path), "exec"),
-                     {"__name__": "review_import", "__file__": str(path)})
-                launch.assert_not_called()
+    def test_importing_main_launcher_does_not_start_gui(self):
+        path = ROOT / "01_MAIN_GUI.py"
+        with patch("runpy.run_path") as launch, patch("subprocess.Popen") as spawn:
+            exec(compile(path.read_text(encoding="utf-8"), str(path), "exec"),
+                 {"__name__": "review_import", "__file__": str(path)})
+            launch.assert_not_called()
+            spawn.assert_not_called()
 
     def test_failed_spawn_retains_startup_log_and_returns_error(self):
-        import RUN_ETABS_TO_OPENSEES as launcher
+        import importlib
+        launcher = importlib.import_module("01_MAIN_GUI")
         with TemporaryDirectory() as directory:
             root = Path(directory)
             with patch.object(launcher, "ROOT", root), \
-                 patch.object(launcher.sys, "argv", ["RUN_ETABS_TO_OPENSEES.py"]), \
+                 patch.object(launcher.sys, "argv", ["01_MAIN_GUI.py"]), \
                  patch.object(launcher.subprocess, "Popen", side_effect=OSError("worker unavailable")), \
                  patch("tkinter.Tk", side_effect=RuntimeError("display unavailable")):
                 self.assertEqual(launcher.main(), 1)
@@ -36,7 +36,7 @@ class ShortLauncherTests(unittest.TestCase):
     def test_fresh_child_preserves_intentional_exit_status(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
-            script = root / "RUN_ETABS_TO_OPENSEES.py"
+            script = root / "01_MAIN_GUI.py"
             script.write_bytes((ROOT / script.name).read_bytes())
             target = root / "ETABS_to_OpenSeesPy_Section_Review_V116_NBC105_Area_NLTHA.py"
             cases = (
@@ -76,19 +76,57 @@ class ShortLauncherTests(unittest.TestCase):
             self.assertIn("ValueError: invalid model selection", log.read_text())
             self.assertIn(str(log), dialog.call_args.args[1])
 
-    def test_main_alias_runs_numbered_entry_only(self):
-        src=(ROOT/"01_MAIN_GUI.py").read_text(encoding="utf-8")
-        ast.parse(src)
-        self.assertIn('with_name("01.py")',src)
-        self.assertIn('run_name="__main__"',src)
+    def test_single_root_launcher_preserves_archive_blobs(self):
+        from tools.audit_active_repository import CANONICAL
+        self.assertEqual(CANONICAL[1], "01_MAIN_GUI.py")
+        self.assertTrue((ROOT / "01_MAIN_GUI.py").is_file())
+        originals = {
+            "01.py": "f806dc039466be88fe117d9be43dca08b5640b65",
+            "01_WORKFLOW_START.py": "a24a59e98a8bb69263a1b956dd219586069425ca",
+            "01_START_ETABS_TO_OPENSEES.py": "eb729fe539857b6dd06fe5b87baeb0dc3a581c9b",
+            "RUN_ETABS_TO_OPENSEES.py": "e3a106e7e3e1c6aee12246f059d555967418de5b",
+        }
+        for name, expected in originals.items():
+            with self.subTest(name=name):
+                self.assertFalse((ROOT / name).exists())
+                data = (ROOT / "archive" / "launchers" / name).read_bytes()
+                blob = b"blob " + str(len(data)).encode("ascii") + b"\0" + data
+                self.assertEqual(hashlib.sha1(blob).hexdigest(), expected)
 
-    def test_original_startup_chain_unchanged(self):
-        self.assertIn("RUN_ETABS_TO_OPENSEES.py",(ROOT/"01.py").read_text(encoding="utf-8"))
-        startup=(ROOT/"RUN_ETABS_TO_OPENSEES.py").read_text(encoding="utf-8")
-        self.assertIn("ETABS_to_OpenSeesPy_Section_Review_V116_NBC105_Area_NLTHA.py",startup)
-        self.assertIn("Startup_Logs",startup)
-        self.assertTrue((ROOT/"01_WORKFLOW_START.py").is_file())
-        self.assertTrue((ROOT/"docs/programs/01_MAIN_GUI.md").is_file())
+    def test_main_launcher_runs_without_legacy_files(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            script = root / "01_MAIN_GUI.py"
+            script.write_bytes((ROOT / script.name).read_bytes())
+            target = root / "ETABS_to_OpenSeesPy_Section_Review_V116_NBC105_Area_NLTHA.py"
+            target.write_text('print("WORKBENCH_ENTRY")\n', encoding="utf-8")
+            completed = subprocess.run(
+                [sys.executable, str(script)], cwd=root, capture_output=True,
+                text=True, timeout=15,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            pointer = root / "Startup_Logs" / "LATEST.txt"
+            self.assertIn("WORKBENCH_ENTRY", Path(pointer.read_text()).read_text())
+
+    def test_runtime_repair_uses_canonical_launcher(self):
+        import OpenSees_Release_Health_V142 as health
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            release = root / "release"
+            release.mkdir()
+            (release / "components").mkdir()
+            (release / "01_MAIN_GUI.py").write_bytes((ROOT / "01_MAIN_GUI.py").read_bytes())
+            project = root / "project"
+            project.mkdir()
+            (project / "OpenSees_Complete_Model_Data_V118.json").write_text("{}", encoding="utf-8")
+            with patch.object(health, "regenerate_floor_view", return_value=0), patch("OpenSees_ID_Audit_V120.export_id_audit"):
+                health.repair(release, project)
+            runtime = project / "OpenSees_Runtime_V118"
+            self.assertEqual((runtime / "01_MAIN_GUI.py").read_bytes(), (ROOT / "01_MAIN_GUI.py").read_bytes())
+            wrapper = (project / "RUN_LATEST_V142.py").read_text(encoding="utf-8")
+            self.assertIn("OpenSees_Runtime_V118/01_MAIN_GUI.py", wrapper)
+            self.assertNotIn("RUN_ETABS_TO_OPENSEES.py", wrapper)
+            self.assertIn("OPENSEES_PROJECT_FOLDER", wrapper)
 
 
 if __name__=="__main__":

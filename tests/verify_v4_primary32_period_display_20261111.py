@@ -49,12 +49,14 @@ class V4PrimaryGravityAndESMDisplayTests(unittest.TestCase):
         self.assertIn("self.adopted_tx", s)
         self.assertIn("self.adopted_ty", s)
 
-    def test_ordered_launcher_is_primary_and_legacy_is_retained(self):
-        self.assertTrue((ROOT / "01_WORKFLOW_START.py").is_file())
-        self.assertTrue((ROOT / "01.py").is_file())
-        self.assertTrue((ROOT / "RUN_ETABS_TO_OPENSEES.py").is_file())
-        self.assertIn("01_WORKFLOW_START.py", read("00_READ_FIRST_RUN_ORDER.md"))
-        self.assertIn("01_WORKFLOW_START.py", read("docs/programs/00_PROGRAM_INDEX.md"))
+    def test_single_primary_launcher_and_archived_legacy(self):
+        self.assertTrue((ROOT / "01_MAIN_GUI.py").is_file())
+        for name in ("01.py", "01_WORKFLOW_START.py",
+                     "01_START_ETABS_TO_OPENSEES.py", "RUN_ETABS_TO_OPENSEES.py"):
+            self.assertFalse((ROOT / name).exists())
+            self.assertTrue((ROOT / "archive" / "launchers" / name).is_file())
+        self.assertIn("01_MAIN_GUI.py", read("00_READ_FIRST_RUN_ORDER.md"))
+        self.assertIn("01_MAIN_GUI.py", read("docs/programs/00_PROGRAM_INDEX.md"))
 
 
 if __name__ == "__main__":

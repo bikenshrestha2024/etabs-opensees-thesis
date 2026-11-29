@@ -1,8 +1,8 @@
 # 01 — Main GUI
 
-Open `01_WORKFLOW_START.py` in Spyder or run `python 01.py` from the repository. `01_MAIN_GUI.py` remains available for existing shortcuts.
+Open [`01_MAIN_GUI.py`](../../01_MAIN_GUI.py) in Spyder and run it, or execute `python 01_MAIN_GUI.py` from the complete repository. This is the sole supported main workbench launcher.
 
-The numbered entries delegate to `01.py`, then `RUN_ETABS_TO_OPENSEES.py`, the V116 facade, and `components/ui/application.py`. The launcher uses the same Python interpreter in a fresh process. Importing a numbered entry leaves the workbench closed.
+The launcher starts a fresh process using the current Python interpreter, preserves exit status, and dispatches the internal V116 facade to `components/ui/application.py`. Importing it does not open the workbench. Original startup entries are retained in the [archive](../../archive/launchers/README.md).
 
 The latest startup log is recorded in the local `Startup_Logs/LATEST.txt` pointer. A process-start failure or a Tk callback exception records its original traceback in the log. Opening the workbench is separate from running ETABS import or verifying a structural model.
 
@@ -10,4 +10,4 @@ The latest startup log is recorded in the local `Startup_Logs/LATEST.txt` pointe
 
 Import targets the original export root. Project-dependent tools use the selected export, including when the workbench also contains a previously opened case.
 
-Run `python -m pytest -q tests/test_main_launcher_short_alias.py` to check aliases and startup failure handling. On Windows, set `OPENSEES_STARTUP_SMOKE=1` before running `01.py` to open the Tk window briefly and verify the startup chain.
+Run `python -m pytest -q tests/test_main_launcher_short_alias.py` to check startup and archival integrity. On Windows, set `OPENSEES_STARTUP_SMOKE=1` before running `01_MAIN_GUI.py` to open the Tk window briefly and verify startup.

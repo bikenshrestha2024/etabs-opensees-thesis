@@ -2,7 +2,7 @@
 
 | Original root executable filename | New preferred filename |
 |---|---|
-| `01_START_ETABS_TO_OPENSEES.py` | `01_WORKFLOW_START.py` |
+| `01_START_ETABS_TO_OPENSEES.py` | `01_MAIN_GUI.py` (2026-11-29; main aliases archived) |
 | `02_MODEL_INPUTS_AND_READINESS.py` | `02_INPUT_READINESS.py` |
 | `14_MATERIAL_PARAMETER_SETUP.py` | `03_MATERIAL_PARAMETER_SETUP.py` |
 | `15_LITERATURE_MATERIAL_PROFILES.py` | `04_LITERATURE_MATERIAL_PROFILES.py` |
@@ -23,4 +23,4 @@
 | `20_AUDIT_LOAD_CONNECTIONS.py` | `19_AUDIT_LOAD_CONNECTIONS.py` |
 | `21_TRACE_FAILED_ELEMENT.py` | `20_TRACE_FAILED_ELEMENT.py` |
 
-Each new file uses the original file's Git blob unchanged; previous paths now contain a forwarding launcher. Preserved pre-change branch: [backup/pre-workorder-rename-20261103](https://github.com/bikenshrestha2024/opensees-nbc105-research/tree/backup/pre-workorder-rename-20261103). No internal modules, input histories or archived evidence were renamed. Native OpenSeesPy integration regression tests have not been run.
+The original migration retained forwarding launchers. Four former main entry files are now [archived](../archive/launchers/README.md); other numbered analysis aliases remain unchanged. Preserved pre-change branch: [backup/pre-workorder-rename-20261103](https://github.com/bikenshrestha2024/opensees-nbc105-research/tree/backup/pre-workorder-rename-20261103). No internal modules, input histories or archived evidence were renamed. Native OpenSeesPy integration regression tests have not been run.

@@ -20,7 +20,7 @@ Git LFS. After cloning, run:
 ```text
 git lfs install
 git lfs pull
-python 01.py
+python 01_MAIN_GUI.py
 ```
 
 A GitHub ZIP download can contain an LFS pointer instead of the workbook.
@@ -33,8 +33,7 @@ EDB-bound source registry, and saves the chosen path to the private
 `<export>/project_sources.private.json` (never to tracked registry JSON).
 A missing, changed, cancelled or mismatched source blocks conversion; the
 GUI never treats a pointer as a legitimate XLSX. Manual Git commands are
-optional, not prerequisites. The existing ordered `01_WORKFLOW_START.py`
-and `01.py` launchers remain unchanged.
+optional, not prerequisites. Use `01_MAIN_GUI.py` as the sole main launcher.
 [GitHub's ordinary file limit](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)
 requires LFS for a file this large.
 

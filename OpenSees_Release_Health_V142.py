@@ -23,7 +23,7 @@ def repair(release,folder):
     if release!=runtime:
         for path in release.glob('*.py'):shutil.copy2(path,runtime/path.name)
         shutil.copytree(release/'components',runtime/'components',dirs_exist_ok=True,ignore=shutil.ignore_patterns('__pycache__'))
-    launcher="from pathlib import Path\nimport runpy,os\nos.environ['OPENSEES_PROJECT_FOLDER']=str(Path(__file__).resolve().parent)\nrunpy.run_path(str(Path(__file__).resolve().parent/'OpenSees_Runtime_V118/RUN_ETABS_TO_OPENSEES.py'),run_name='__main__')\n"
+    launcher="from pathlib import Path\nimport runpy,os\nos.environ['OPENSEES_PROJECT_FOLDER']=str(Path(__file__).resolve().parent)\nrunpy.run_path(str(Path(__file__).resolve().parent/'OpenSees_Runtime_V118/01_MAIN_GUI.py'),run_name='__main__')\n"
     (folder/'RUN_LATEST_V142.py').write_text(launcher,encoding='utf-8')
     stamp=dict(release=RELEASE,release_path=str(release),runtime_path=str(runtime),updated_at=datetime.datetime.now().astimezone().isoformat(),model_sha256=hashlib.sha256((folder/'OpenSees_Complete_Model_Data_V118.json').read_bytes()).hexdigest())
     stamp['saved_area_components']=regenerate_floor_view(folder)
