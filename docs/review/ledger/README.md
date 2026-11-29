@@ -1,3 +1,7 @@
+## 2026-11-29 — Steel02 coupon source integrity
+
+[Checkpoint JSON](20261129_B5A6BFD_STEEL02_SOURCE.json) records actual source data inspection, fingerprint verification, source-loading correction, and Stage 06–09 launcher discovery. Earlier evidence is preserved.
+
 ## 2026-11-29 — material response integrity
 
 [Checkpoint JSON](20261129_70DE100_MATERIAL_RESPONSE.json) records Stage 03 response-boundary regression and Stage 04/05 dependency inspection. Earlier evidence remains intact.

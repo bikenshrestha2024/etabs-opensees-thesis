@@ -1,0 +1,75 @@
+{
+  "baseline_commit": "b5a6bfd58183cca5161bec968e4d79e3c357fa83",
+  "scope": "Stage 05 source integrity; Stage 06–09 launcher dependency discovery",
+  "files": [
+    {
+      "path": "Calibration_Steel02/01_CALIBRATE_STEEL02.py",
+      "blob": "89a602c8ceb620003bbfa510ba4aa4a3fa8c011d",
+      "original_lines": 52,
+      "final_lines": 72,
+      "scope": "full source read; source loading boundary corrected; no native calibration replay",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/validation/grade_cards.py",
+      "blob": "4300b5762b6e55502e416ce58b75ec6d3a6f3f76",
+      "scope": "full source read; downstream native curve export requires separate verification",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "06_MATERIAL_DEVICE_VALIDATION.py",
+      "blob": "40e7fb8b35fb94a32138ae172bfa26a0e66da9ac",
+      "scope": "full launcher; visual_workbench partial source",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "07_WALL_VALIDATION.py",
+      "blob": "4fe3a56edd792b1776cece594ffe56b1185186c6",
+      "scope": "full launcher and wall GUI source; native wall analysis pending",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "08_COMPONENT_RESULTS.py",
+      "blob": "08cd68fca1e4799ef925d55296d2a7734682d574",
+      "scope": "full launcher; research_results_gui partial source",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "09_LITERATURE_COMPONENT_DEMO.py",
+      "blob": "7c2cad49449e768f4da4f2995898460f005c97e8",
+      "scope": "full launcher and versioned wrapper; actual GUI implementation pending",
+      "status": "PARTIALLY VERIFIED"
+    }
+  ],
+  "actual_coupon": {
+    "strain": {
+      "sha": "40dab400a42d4d5c6788b88a185405d9c21b6fed",
+      "count": 342,
+      "finite": true,
+      "min": -0.047517199,
+      "max": 0.020355063
+    },
+    "stress": {
+      "sha": "3c81bc811345aa75e48a7c80c9253c3c86f33961",
+      "count": 342,
+      "finite": true,
+      "min": -714.4309411290128,
+      "max": 627.1170002736252
+    },
+    "tcl": {
+      "sha": "d9f9e7a6a11952113cc6e70bdb167dc63d9aa010",
+      "lines": 64
+    },
+    "method": "Retrieved all three source contents and provenance at prior main 70de100; declared blob hashes match; scanned both complete numeric histories"
+  },
+  "tests": {
+    "local": "Actual original input-read statements accepted two modified 342-sample fixture histories (finite and NaN). Corrected exact helper passed six checks: exact and CRLF accepted; modified finite/NaN histories and modified Tcl rejected; matching-digest NaN rejected. Extracted helper compiled.",
+    "path": "tests/test_steel02_coupon_source_integrity.py",
+    "CI": "pending"
+  },
+  "limitations": [
+    "Verification of local data against declared provenance is not authentication of a maliciously changed provenance register.",
+    "No native solver calibration, independent review, fresh workbook audit, or rendered GUI run."
+  ],
+  "engineering_changes": "None"
+}
