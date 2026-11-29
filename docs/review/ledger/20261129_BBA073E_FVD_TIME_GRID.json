@@ -1,0 +1,87 @@
+{
+  "baseline_commit": "bba073e3d732549c976d303c83d4bb952401913a",
+  "scope": "Stage 03/04/06 prescribed FVD benchmark time grid",
+  "files": [
+    {
+      "path": "components/validation/visual_materials.py",
+      "blob": "11b53e3654c7a62c9f333b4532a4d9b15dc30dbb",
+      "original_lines": 149,
+      "final_lines": 162,
+      "reviewed_scope": "complete source retrieved; damper_history replayed with native setup sentinel",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/validation/parameter_studies.py",
+      "blob": "efb79f713e83f0afa935e5a06511b01af5e672d4",
+      "original_lines": 185,
+      "final_lines": 188,
+      "reviewed_scope": "complete source retrieved; exact FVD check branch replayed",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "tests/test_material_response_integrity.py",
+      "blob": "c93fd0b918713146a5813517d21ecd5b88bc825b",
+      "reviewed_scope": "complete existing response boundary tests; no change"
+    }
+  ],
+  "tests": {
+    "driver": {
+      "scope": "exact retrieved driver, Python native setup sentinel; no native solver",
+      "before": {
+        "invalid_reached_native": 8,
+        "valid_reached_native": 3
+      },
+      "after": {
+        "invalid_rejected": 8,
+        "valid_reached_native": 3
+      }
+    },
+    "card": {
+      "scope": "isolated exact FVD check branch",
+      "before": {
+        "invalid_accepted": 5,
+        "invalid_rejected": 3,
+        "valid_accepted": 2
+      },
+      "after": {
+        "invalid_rejected": 8,
+        "valid_accepted": 2
+      }
+    },
+    "grid_counts": [
+      {
+        "dt_s": 0.005,
+        "duration_s": 12,
+        "count": 2400
+      },
+      {
+        "dt_s": 0.002,
+        "duration_s": 12,
+        "count": 6000
+      },
+      {
+        "dt_s": 0.001,
+        "duration_s": 4,
+        "count": 4000
+      }
+    ],
+    "production_test": "tests/test_fvd_prescribed_time_grid.py",
+    "CI": "pending"
+  },
+  "prior_CI": {
+    "pr": 273,
+    "run": 46240153297,
+    "passed": 2408,
+    "subtests": 1045,
+    "skipped": 7,
+    "warnings": 15,
+    "seconds": 77.01
+  },
+  "engineering_changes": "No model or constitutive parameter changes; reject time grids inconsistent with existing prescribed benchmark duration",
+  "limitations": [
+    "No native component or building execution; no actual clock verification",
+    "No rendered GUI or independent review",
+    "Historical parallel copies not modified; active inventory itself contains outdated launcher metadata",
+    "No fresh workbook inspection or full semantic review"
+  ]
+}

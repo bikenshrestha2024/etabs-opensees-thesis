@@ -66,7 +66,21 @@ def steel(out,brb=False):
  write(out/(name+'_cyclic.csv'),rr)
  return dict(parameters=params,checks=checks,status='IDEALIZED_CORE_RESPONSE' if brb else 'NUMERICAL_COUPON_RESPONSE',parameter_basis='Illustrative values; not manufacturer/test calibration',x_label='Core extension (m)' if brb else 'Strain',y_label='Axial force (kN)' if brb else 'Stress (MPa)',files=[name+'_cyclic.csv'])
 
+def _damper_time_grid(dt,duration):
+ """Require a finite positive interval that reaches the prescribed endpoint."""
+ if isinstance(dt,bool):raise ValueError('Damper dt must be positive finite seconds')
+ try:dt=float(dt)
+ except (TypeError,ValueError,OverflowError) as exc:raise ValueError('Damper dt must be positive finite seconds') from exc
+ if not math.isfinite(dt) or dt<=0:raise ValueError('Damper dt must be positive finite seconds')
+ ratio=duration/dt
+ if not math.isfinite(ratio):raise ValueError('Damper time grid is not finite')
+ count=round(ratio)
+ if count<1 or not math.isclose(count*dt,duration,rel_tol=0.,abs_tol=1e-9):
+  raise ValueError('Damper dt must divide the prescribed duration exactly')
+ return dt,count
+
 def damper_history(K,C,alpha,dt=.002,analytic=False):
+ amplitudes=[.012] if analytic else [.012,.024,.036];duration=4.*len(amplitudes);dt,count=_damper_time_grid(dt,duration);w=math.pi
  import openseespy.opensees as o
  o.wipe();o.model('basic','-ndm',1,'-ndf',1)
  for n in (1,2,3):o.node(n,0.)
@@ -74,7 +88,6 @@ def damper_history(K,C,alpha,dt=.002,analytic=False):
  o.uniaxialMaterial('ViscousDamper',1,K,C,alpha);o.uniaxialMaterial('Elastic',2,1.)
  o.element('zeroLength',1,1,2,'-mat',1,'-dir',1);o.element('zeroLength',2,1,3,'-mat',2,'-dir',1)
  # Dummy uncoupled oscillator keeps the equation system nonempty; its motion stays zero.
- amplitudes=[.012] if analytic else [.012,.024,.036];duration=4.*len(amplitudes);count=round(duration/dt);w=math.pi
  def imposed(t):
   if analytic:return amplitudes[0]*(1-math.cos(w*t))
   seg=min(int(t/4.),len(amplitudes)-1);return amplitudes[seg]*math.sin(w*(t-4*seg))

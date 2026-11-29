@@ -34,7 +34,10 @@ def check(d):
    raise ValueError('ConcreteCM requires positive Ec/shape/transition inputs and nonnegative tensile strength')
  if model in ('Steel02','BRB') and not(p['Fy_MPa']>0 and p['E_MPa']>0 and 0<=p['b']<1 and all(p[k]>0 for k in ('R0','cR1','cR2'))):raise ValueError('Require positive Fy/E/transition values and 0<=b<1')
  if model=='SteelMPF' and not(all(p[k]>0 for k in ('fyp','fyn','E0','R0','cR1','cR2')) and all(0<=p[k]<1 for k in ('bp','bn'))):raise ValueError('Invalid SteelMPF strength/modulus/hardening/transition values')
- if model=='FVD' and not(p['K_kN_m']>0 and p['Cd']>0 and 0<p['alpha']<=1 and float(d['dt_s'])>0):raise ValueError('FVD requires K>0, Cd>0, 0<alpha<=1 and dt>0')
+ if model=='FVD':
+  if not(p['K_kN_m']>0 and p['Cd']>0 and 0<p['alpha']<=1):raise ValueError('FVD requires K>0, Cd>0 and 0<alpha<=1')
+  from components.validation.visual_materials import _damper_time_grid
+  _damper_time_grid(d['dt_s'],12.)
  if model=='BRB' and not(p['core_area_m2']>0 and p['yielding_length_m']>0):raise ValueError('BRB area and yielding length must be positive')
  if model=='SFI_MVLEM_3D' and not(all(p[k]>0 for k in ('width_m','height_m','thickness_m','steel_Fy_MPa','steel_E_MPa')) and int(p['fibers'])==p['fibers'] and p['fibers']>=2 and 0<p['rho_x']<1 and 0<p['rho_y']<1 and p['axial_kN']>=0 and p['concrete_fc_MPa']<0):raise ValueError('Invalid panel geometry, reinforcement or material values')
 def protocol(d):

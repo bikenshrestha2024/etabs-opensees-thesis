@@ -1,3 +1,7 @@
+## 2026-11-29 — prescribed FVD time grid
+
+[Checkpoint JSON](20261129_BBA073E_FVD_TIME_GRID.json) records the actual isolated red/green replay and shared numerical input correction. Previous evidence retained.
+
 ## 2026-11-29 — material worker process ownership
 
 [Checkpoint JSON](20261129_9936482_MATERIAL_PROCESS_CLEANUP.json) records actual red/green worker replay, subprocess ownership correction and remaining limitations. Prior evidence retained.
