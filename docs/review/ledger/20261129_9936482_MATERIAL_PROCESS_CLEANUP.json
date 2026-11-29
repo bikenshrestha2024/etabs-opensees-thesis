@@ -1,0 +1,62 @@
+{
+  "baseline_commit": "99364828439df440f96df2b8396b480e116e4c95",
+  "scope": "Stage 03/04 material worker subprocess ownership",
+  "files": [
+    {
+      "path": "components/validation/parameter_gui.py",
+      "blob": "ae419d00505ba2b55fc19c6c84831102e50d6230",
+      "original_lines": 99,
+      "final_lines": 106,
+      "reviewed_scope": "complete source read; exact worker excerpt replayed",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "tests/test_material_result_display_recovery.py",
+      "blob": "6f17cda84bf0b319a29b945cdd92c55f4bc4b7a7",
+      "reviewed_scope": "existing completion tests and added worker lifecycle regression",
+      "status": "PARTIALLY VERIFIED"
+    }
+  ],
+  "local_tests": {
+    "scope": "exact worker function copied from pinned source; real child Python processes and temporary files, controlled UI delivery",
+    "before": {
+      "passed": 0,
+      "failed": 4,
+      "seconds": 2.262
+    },
+    "after": {
+      "passed": 4,
+      "failed": 0,
+      "seconds": 2.001
+    },
+    "compilation": "passed",
+    "cases": [
+      "success stdout closure",
+      "nonzero exit stdout closure",
+      "unwritable log prevents spawn",
+      "rejected streaming callback reaps live child"
+    ],
+    "production_test": "tests/test_material_result_display_recovery.py",
+    "CI": "pending"
+  },
+  "prior_CI": {
+    "pr": 272,
+    "run": 46237558474,
+    "passed": 2407,
+    "subtests": 1041,
+    "skipped": 7,
+    "warnings": 15,
+    "seconds": 77.67
+  },
+  "engineering_changes": "None",
+  "impeccable": {
+    "context": "Context launcher did not run; current untruncated Git tree contains no PRODUCT.md or DESIGN.md; direct source review",
+    "scope": "workbench failure resilience, no visual verification"
+  },
+  "limitations": [
+    "No native full-building analysis or actual workbook inspection",
+    "Permanent completion delivery failure and closed-window lifecycle remain",
+    "Process descendants and kill fallback not separately exercised",
+    "No independent code review or complete semantic inventory or measured compaction"
+  ]
+}
