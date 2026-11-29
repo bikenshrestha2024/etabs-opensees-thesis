@@ -1,3 +1,7 @@
+## 2026-11-29 — exploratory focused element identity
+
+[Checkpoint JSON](20261129_1A2748B_EXPLORATORY_TAGS.json) records actual execution-path tracing, reproduced tag coercion and shared validation integration. Earlier evidence retained.
+
 ## 2026-11-29 — focused first-step clock classification
 
 [Checkpoint JSON](20261129_4F9BD2E_FIRST_STEP_CLOCK.json) records the source review, isolated red/green checks and diagnostic correction. Previous evidence retained.

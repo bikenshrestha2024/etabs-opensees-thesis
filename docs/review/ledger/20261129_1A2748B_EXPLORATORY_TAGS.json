@@ -1,0 +1,95 @@
+{
+  "baseline_commit": "1a2748b391d71fc98944a560658132766ccd249a",
+  "scope": "Stage 38 exploratory focused element identity",
+  "files": [
+    {
+      "path": "components/nonlinear_time_history/building_exploratory.py",
+      "blob": "85309aabce82b271a2426cfc7342e213076de0b5",
+      "original_lines": 1165,
+      "final_lines": 1173,
+      "reviewed_scope": "imports, run/_run setup, transient configuration, snapshot capture and recovery call; partial",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/nonlinear_time_history/direct_existing_model.py",
+      "blob": "d6187de15966aec8f9328f620a1a2db207eb63e0",
+      "reviewed_scope": "config, preflight, executor and CLI",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/nonlinear_time_history/failure_evidence.py",
+      "blob": "4a4e3bb335fbd681f63adddaf91ccbf23b2eab62",
+      "reviewed_scope": "exact tag utility and committed snapshot producer",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/nonlinear_time_history/runner_and_gui.py",
+      "blob": "241dbe9a07c5084405878ac7c3eb48195936cce5",
+      "reviewed_scope": "four-stage focused diagnostic wiring and caller locations",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "38_DIRECT_EXISTING_NLTHA.py",
+      "blob": "1eb3b94fea4df937def167e21f63b1e29081c122",
+      "reviewed_scope": "complete alias",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "tools/run_existing_nltha.py",
+      "blob": "70472f3e657b3c728287edb96b9577f880ebba54",
+      "reviewed_scope": "complete alias",
+      "status": "PARTIALLY VERIFIED"
+    }
+  ],
+  "local_tests": {
+    "scope": "Exact old validation excerpt, proposed validation delegating copied exact existing _focus_tags, executed in Python",
+    "before": {
+      "boolean": [
+        1
+      ],
+      "fractional": [
+        110280
+      ],
+      "valid": [
+        110280,
+        112778
+      ],
+      "empty": []
+    },
+    "after": {
+      "boolean": "rejected",
+      "fractional": "rejected",
+      "zero": "rejected",
+      "fractional_string": "rejected",
+      "valid": [
+        110280,
+        112778
+      ],
+      "empty": [],
+      "decimal_string": [
+        110280
+      ],
+      "duplicate": [
+        110280
+      ]
+    },
+    "native_solver": false
+  },
+  "test": "tests/test_exploratory_suspect_tag_integrity.py",
+  "CI": "pending",
+  "previous_CI": {
+    "pr": 265,
+    "run": 46226579449,
+    "passed": 2397,
+    "skipped": 7,
+    "warnings": 15,
+    "subtests": 1001,
+    "seconds": 93.6
+  },
+  "engineering_changes": "None",
+  "remaining": [
+    "Four-stage focused diagnostic not wired to exploratory runner; current committed wall snapshots separate",
+    "Current native source tag mapping and actual first-step failure not reproduced",
+    "No fresh workbook inspection or rendered GUI or independent review"
+  ]
+}
