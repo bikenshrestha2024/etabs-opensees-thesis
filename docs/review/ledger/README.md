@@ -1,3 +1,7 @@
+## 2026-11-29 — shared record parser integrity
+
+[Checkpoint JSON](20261129_1F1F029_RECORD_PARSER.json) records the current tree inventory, shared input source review and actual isolated red/green regression. Earlier evidence retained.
+
 ## 2026-11-29 — source-bound NLTHA duration
 
 [Checkpoint JSON](20261129_6C27ACD_SOURCE_DURATION.json) records the actual Soil C register inspection, shared parser integration and paired completion timing guard; prior evidence is retained.
