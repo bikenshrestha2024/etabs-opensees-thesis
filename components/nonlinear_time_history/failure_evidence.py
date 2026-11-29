@@ -24,19 +24,22 @@ def _validate_capture_limits(maximum_findings, max_values=None):
         raise ValueError("max_values must be an integer from 1 to 10000")
 
 
+def _exact_element_tag(value):
+    """Validate one tag without applying the focused-selection size limit."""
+    if type(value) is int and value>0:
+        return value
+    if isinstance(value,str) and value.isdecimal() and int(value)>0:
+        return int(value)
+    raise ValueError("Focused element tag must be a positive integer")
+
+
 def _focus_tags(raw):
     """Do not coerce fractional/boolean element identities into other tags."""
     if raw is None:
         raise ValueError("Focused diagnostic requires explicitly selected element tags")
     tags=set()
     for value in raw:
-        if type(value) is int and value>0:
-            tag=value
-        elif isinstance(value,str) and value.isdecimal() and int(value)>0:
-            tag=int(value)
-        else:
-            raise ValueError("Focused element tag must be a positive integer")
-        tags.add(tag)
+        tags.add(_exact_element_tag(value))
         if len(tags)>16:
             raise ValueError("At most 16 focused element tags")
     if not tags:
@@ -141,9 +144,7 @@ def snapshot_failed_step(
                 if not isinstance(source,str) or not isinstance(tags,list):
                     raise ValueError("Invalid element source mapping record")
                 for raw in tags:
-                    tag=int(raw)
-                    if tag<=0:
-                        raise ValueError("Nonpositive element tag in source mapping")
+                    tag=_exact_element_tag(raw)
                     if tag in inverse and inverse[tag]!=source:
                         raise ValueError("Conflicting source mapping for element "+str(tag))
                     inverse[tag]=source
