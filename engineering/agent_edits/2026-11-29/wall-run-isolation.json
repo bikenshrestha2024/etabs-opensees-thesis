@@ -1,0 +1,17 @@
+{
+  "provider": "OpenAI",
+  "tool": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "3d1e4666203b983e65f5de02ca7eef5c7acfcc93",
+  "branch": "review/20261129-wall-run-isolation",
+  "task": "Protect wall-validation evidence from stale or concurrent output reuse",
+  "tests": [
+    "Isolated copied run function, mocked native route: baseline 3 failed/1 passed, revised 4 passed; py_compile passed"
+  ],
+  "limitations": [
+    "Git checkout DNS unavailable",
+    "Native wall and Windows GUI validation not executed",
+    "Full repository CI pending"
+  ],
+  "engineering_contract": "32 physical supports + 44 mesh points; full 1D+1L; separate NBC Table 5-1 unchanged"
+}

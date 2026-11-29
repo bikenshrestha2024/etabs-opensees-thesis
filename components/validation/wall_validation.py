@@ -104,8 +104,28 @@ def compare(reference,simulation,out):
  result={'reference':metrics(a),'simulation':metrics(b),'status':'METRICS_ONLY_NO_ACCEPTANCE','note':'Whole-path signed work is not dissipated cycle energy unless the path closes. Match protocol, sign, range and cycles before judging errors. No universal tolerance assumed.'}
  (out/'comparison.json').write_text(json.dumps(result,indent=2));return result
 
+def new_run_directory(root):
+ """Allocate an isolated local diagnostic run under the historical output root.
+
+ [REF docs/source/components/validation/wall_validation.py.md]
+ """
+ from tempfile import mkdtemp
+ parent=Path(root)/'RUNS';parent.mkdir(parents=True,exist_ok=True)
+ return Path(mkdtemp(prefix='Run_',dir=parent))
+
 def run(out,route='both',full=False):
- out=Path(out).resolve();out.mkdir(parents=True,exist_ok=True);start=time.perf_counter()
+ out=Path(out).resolve();out.mkdir(parents=True,exist_ok=True)
+ # A wall result directory belongs to exactly one attempt, including failures.
+ artifacts=('wall_validation.json','validation_matrix.csv','wall_diagnostics.png',
+            'esfi_numerical_history.csv','lu_numerical_history.csv')
+ for name in artifacts:
+  path=out/name
+  if path.exists() or path.is_symlink():
+   raise FileExistsError('Refusing to overwrite wall-validation evidence: '+str(path))
+ # Exclusive creation prevents concurrent callers from sharing a fresh directory.
+ with (out/'.wall_validation_run').open('x',encoding='utf8') as stream:
+  json.dump({'route':route,'full_lu_cyclic':full},stream)
+ start=time.perf_counter()
  report={'started_at':datetime.now().astimezone().isoformat(),'sources':SOURCES,'checks':{k:{'status':'NOT_EVALUATED','required_evidence':v} for k,v in CHECKS.items()},'routes':{},'project_design_approval':False}
  for name,func in [('kolozvari2023',esfi),('lu2015',lambda p:lu(p,full))]:
   if route not in ('both',name):continue
@@ -137,4 +157,4 @@ def run(out,route='both',full=False):
 
 if __name__=='__main__':
  sys.path.insert(0,str(ROOT))
- p=argparse.ArgumentParser();p.add_argument('--output',default=str(ROOT/'Wall_Validation_Results'));p.add_argument('--route',choices=['both','kolozvari2023','lu2015'],default='both');p.add_argument('--full-lu-cyclic',action='store_true');a=p.parse_args();run(a.output,a.route,a.full_lu_cyclic)
+ p=argparse.ArgumentParser();p.add_argument('--output',help='Fresh run directory (default: allocate under Wall_Validation_Results/RUNS)');p.add_argument('--route',choices=['both','kolozvari2023','lu2015'],default='both');p.add_argument('--full-lu-cyclic',action='store_true');a=p.parse_args();run(a.output or new_run_directory(ROOT/'Wall_Validation_Results'),a.route,a.full_lu_cyclic)
