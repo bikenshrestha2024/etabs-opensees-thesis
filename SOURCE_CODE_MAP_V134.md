@@ -1,6 +1,6 @@
 # Source code map - V134
 
-Root historical filenames are compatibility loaders. The complete source is under components/; use the main-window source-folder button or open these files directly for inspection. Launch RUN_ETABS_TO_OPENSEES.py from the package root so resource and helper imports resolve correctly.
+Root historical filenames are compatibility loaders. The complete source is under components/; use the main-window source-folder button or open these files directly for inspection. For the current repository, launch 01_MAIN_GUI.py from the package root so resource and helper imports resolve correctly.
 
 | Feature | Implementation |
 |---|---|

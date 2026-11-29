@@ -1,14 +1,14 @@
 # Numbered launch order
 
-Canonical workflow: **[01_WORKFLOW_START.py](../01_WORKFLOW_START.py)**. The short **[01.py](../01.py)** remains a supported Spyder compatibility alias. Run either with Python from the repository root.
+Canonical workflow: **[01_MAIN_GUI.py](../01_MAIN_GUI.py)**. Run this sole main launcher in Spyder or with Python from the repository root. [Retired main launchers](../archive/launchers/README.md) are historical evidence only.
 
 This list is generated from `tools/audit_active_repository.py::CANONICAL`.
-It provides one canonical entry per number; old root aliases remain for compatibility.
+It provides one canonical entry per number; other numbered analysis aliases remain for compatibility.
 Numbers locate modules; follow the engineering acceptance gates before execution.
 
 | Order | Canonical launcher |
 |---|---|
-| 01 | [01_WORKFLOW_START.py](../01_WORKFLOW_START.py) (alias: [01.py](../01.py)) |
+| 01 | [01_MAIN_GUI.py](../01_MAIN_GUI.py) |
 | 02 | [02_INPUT_READINESS.py](../02_INPUT_READINESS.py) |
 | 03 | [03_MATERIAL_PARAMETER_SETUP.py](../03_MATERIAL_PARAMETER_SETUP.py) |
 | 04 | [04_LITERATURE_MATERIAL_PROFILES.py](../04_LITERATURE_MATERIAL_PROFILES.py) |

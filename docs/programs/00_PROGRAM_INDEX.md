@@ -4,7 +4,7 @@ The table lists the current canonical launchers. Numeric IDs are stable navigati
 
 | Step | Launcher | Guide | Function |
 |---|---|---|---|
-| 01 | [`01_WORKFLOW_START.py`](../../01_WORKFLOW_START.py) | [Guide](01_WORKFLOW_START.md) | Open the ETABS-to-OpenSees workbench. [`01.py`](../../01.py) is the short command-line entry. |
+| 01 | [`01_MAIN_GUI.py`](../../01_MAIN_GUI.py) | [Guide](01_MAIN_GUI.md) | Sole main ETABS-to-OpenSees workbench launcher. |
 | 02 | [`02_INPUT_READINESS.py`](../../02_INPUT_READINESS.py) | [Guide](02_INPUT_READINESS.md) | Input and export reconciliation |
 | 03 | [`03_MATERIAL_PARAMETER_SETUP.py`](../../03_MATERIAL_PARAMETER_SETUP.py) | [Guide](03_MATERIAL_PARAMETER_SETUP.md) | Material parameter configuration |
 | 04 | [`04_LITERATURE_MATERIAL_PROFILES.py`](../../04_LITERATURE_MATERIAL_PROFILES.py) | [Guide](04_LITERATURE_MATERIAL_PROFILES.md) | Published specimen parameters |
@@ -38,7 +38,7 @@ The table lists the current canonical launchers. Numeric IDs are stable navigati
 | 37 | [`37_THESIS_EVIDENCE_DASHBOARD.py`](../../37_THESIS_EVIDENCE_DASHBOARD.py) | [Guide](37_THESIS_EVIDENCE_DASHBOARD.md) | Inspect evidence status and hashes; does not approve results |
 | 38 | [`38_DIRECT_EXISTING_NLTHA.py`](../../38_DIRECT_EXISTING_NLTHA.py) | [Guide](38_DIRECT_EXISTING_MODEL_NLTHA.md) | Launch the existing exported-model native NLTHA solver; only full source-verified XY/YX histories count as numerical screens |
 
-Legacy filenames remain functional as launch aliases. Underlying components, external records and saved outputs have not been renamed. The nonlinear transient failure is still an open issue.
+Other numbered analysis aliases remain functional; retired main launchers are preserved in the archive. Underlying components, external records and saved outputs have not been renamed. The nonlinear transient failure is still an open issue.
 
 The machine-readable launcher list is `CANONICAL` in [the inventory tool](../../tools/audit_active_repository.py). The documentation regression checks this table against that list and checks its local links.
 

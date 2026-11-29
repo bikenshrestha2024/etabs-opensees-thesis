@@ -12,7 +12,7 @@
 
 > **Thesis knowledge base (what / when / why / how / where / which / who):** [Open the organized knowledge base](KNOWLEDGE_BASE/README.md) · [15 source-linked workflow cards](KNOWLEDGE_BASE/01_WORKFLOWS/WORKFLOW_CARDS.csv) · [folder ownership](KNOWLEDGE_BASE/02_REPOSITORY_STRUCTURE/README.md) · [UI speed and accuracy](KNOWLEDGE_BASE/03_UI_PERFORMANCE/README.md). Canonical launchers/source paths are preserved; no engineer signoff or NLTHA acceptance is inferred.
 
-**Start: [`01_WORKFLOW_START.py`](01_WORKFLOW_START.py)** · [`01.py` compatibility alias](01.py) · [Ordered programs](launchers/README.md) · [All Excel workbooks](excel/README.md) · [Publication decisions](docs/review/EXCEL_AND_LAUNCHER_PUBLICATION_DECISIONS.md)
+**Start: [`01_MAIN_GUI.py`](01_MAIN_GUI.py)** · [Archived main launchers](archive/launchers/README.md) · [Ordered programs](launchers/README.md) · [All Excel workbooks](excel/README.md) · [Publication decisions](docs/review/EXCEL_AND_LAUNCHER_PUBLICATION_DECISIONS.md)
 
 > **Task-separated navigation (Phase 2):** [ETABS](01_ETABS/README.md) · [OpenSees](02_OPENSEES/README.md) · [Integration](03_INTEGRATION/README.md) · [Python](04_PYTHON/README.md) · [AI/Token saving](05_AI_TOKEN_SAVING/README.md) · [Research](06_RESEARCH/README.md) · [Thesis review](07_REVIEW_MAIN/README.md). [Python ownership and duplicate baseline](engineering/registry/INVENTORY_INTERPRETATION.md) · [Standalone benchmark scope](02_OPENSEES/README.md). The existing numerical launchers are **unchanged**; do not interpret a static inspection as ETABS/OpenSees solver validation.
 

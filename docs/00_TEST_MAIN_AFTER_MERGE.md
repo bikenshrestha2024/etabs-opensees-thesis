@@ -37,10 +37,10 @@ These are **source/fixture regressions**, not a real ETABS or nonlinear dynamic 
 ## 3. Open the current main GUI
 
 ```powershell
-python 01_WORKFLOW_START.py
+python 01_MAIN_GUI.py
 ```
 
-This launches `RUN_ETABS_TO_OPENSEES.py` through the documented compatibility facade.
+The single launcher starts a fresh child process and dispatches the internal GUI facade.
 
 If the ETABS project is already exported, you may open the source-input readiness panel:
 

@@ -5,8 +5,8 @@ on:
     paths:
       - "components/gravity/gui_and_reports.py"
       - "components/equivalent_static/calculation_and_gui.py"
-      - "01_WORKFLOW_START.py"
-      - "01.py"
+      - "01_MAIN_GUI.py"
+      - "archive/launchers/**"
       - "00_READ_FIRST_RUN_ORDER.md"
       - "docs/programs/00_PROGRAM_INDEX.md"
       - "tests/verify_v4_primary32_period_display_20261111.py"
@@ -31,5 +31,5 @@ jobs:
       - name: Compile modified GUI and test modules
         run: |
           python -m py_compile components/gravity/gui_and_reports.py components/equivalent_static/calculation_and_gui.py tests/verify_v4_primary32_period_display_20261111.py
-      - name: Verify GUI labels and backwards-compatible launcher paths offline
+      - name: Verify GUI labels and canonical launcher and archive offline
         run: python -m unittest discover -s tests -p 'verify_v4_primary32_period_display_20261111.py' -v
