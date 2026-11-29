@@ -41,4 +41,36 @@ class MaterialResponseIntegrityTests(unittest.TestCase):
         rows = [dict(step=0, x=0., y=0.), dict(step=1, x=.001, y=1.)]
         with patch.object(study, 'native', return_value=rows):
             self.assertIs(study.checked_native({'model':'Steel02'}, [0., .001]), rows)
-            self.assertIs(study.checked_native({'model':'FVD'}, [0.]), rows)
+        dt=.005
+        fvd=[dict(step=i,time_s=i*dt,x=0.,y=0.) for i in range(2401)]
+        with patch.object(study, 'native', return_value=fvd):
+            self.assertIs(study.checked_native({'model':'FVD','dt_s':dt}, [0.]), fvd)
+
+    def test_fvd_incomplete_or_inconsistent_grid_is_rejected(self):
+        from components.validation.visual_materials import _check_damper_response_grid
+        dt=.005
+        valid=[dict(step=i,time_s=i*dt,x=0.,y=0.) for i in range(2401)]
+        invalid=[valid[:1],valid[:-1],valid+[dict(valid[-1])],
+                 [*valid[:10],dict(valid[10],time_s=valid[9]['time_s']),*valid[11:]],
+                 [*valid[:-1],dict(valid[-1],time_s=11.999)],
+                 [*valid[:10],dict(valid[10],step=9),*valid[11:]],
+                 [dict(step=0,x=0.,y=0.),*valid[1:]]]
+        for i,rows in enumerate(invalid):
+            with self.subTest(i=i), patch.object(study,'native',return_value=rows):
+                with self.assertRaisesRegex(ValueError,'Native FVD response'):
+                    study.checked_native({'model':'FVD','dt_s':dt},[0.])
+                with self.assertRaisesRegex(ValueError,'Native FVD response'):
+                    _check_damper_response_grid(rows,dt,12.)
+
+    def test_analytic_and_nonlinear_response_grids(self):
+        from components.validation.visual_materials import _check_damper_response_grid
+        for dt,duration,count in ((.005,12.,2400),(.002,12.,6000),(.001,4.,4000)):
+            with self.subTest(dt=dt,duration=duration):
+                # Accumulated floating-point time, as opposed to exact multiplication.
+                time=0.
+                rows=[]
+                for i in range(count+1):
+                    rows.append(dict(step=i,time_s=time))
+                    time+=dt
+                _check_damper_response_grid(rows,dt,duration)
+

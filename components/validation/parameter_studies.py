@@ -112,6 +112,9 @@ def checked_native(d,x):
   raise ValueError('Native response is empty or incomplete')
  if any(not math.isfinite(v) for r in rows for v in r.values()):
   raise ValueError('Native response contains nonfinite samples')
+ if d['model']=='FVD':
+  from components.validation.visual_materials import _check_damper_response_grid
+  _check_damper_response_grid(rows,d['dt_s'],12.)
  return rows
 
 def run(d,out):

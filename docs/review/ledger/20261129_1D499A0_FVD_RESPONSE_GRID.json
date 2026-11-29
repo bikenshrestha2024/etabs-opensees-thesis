@@ -1,0 +1,57 @@
+{
+  "baseline_commit": "1d499a068e880aa5242aabe30f5055ea7e52ead2",
+  "scope": "Stage 03/04/06 FVD response completion",
+  "files": [
+    {
+      "path": "components/validation/visual_materials.py",
+      "blob": "f371dd3a51f456865c6e7ef9ca9fa9348200c98a",
+      "original_lines": 162,
+      "final_lines": 175,
+      "reviewed_scope": "damper_time_grid/damper_history from current source; prior full source retrieved",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/validation/parameter_studies.py",
+      "blob": "ce204b1b4630c6e90e8c95741121b4e956853901",
+      "original_lines": 188,
+      "final_lines": 191,
+      "reviewed_scope": "checked_native current function; prior complete source retrieved",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "tests/test_material_response_integrity.py",
+      "blob": "c93fd0b918713146a5813517d21ecd5b88bc825b",
+      "reviewed_scope": "complete source, existing fixture corrected and tests expanded",
+      "status": "PARTIALLY VERIFIED"
+    }
+  ],
+  "local_tests": {
+    "scope": "Exact copied pinned checked_native and grid functions with controlled native return; revised helper invoked directly in same replay module (production imports separate)",
+    "before": {
+      "invalid_accepted": 7,
+      "valid_accepted": 2
+    },
+    "after": {
+      "invalid_rejected": 7,
+      "valid_accepted": 2
+    },
+    "compilation": "passed",
+    "production_tests": "tests/test_material_response_integrity.py",
+    "CI": "pending"
+  },
+  "prior_CI": {
+    "pr": 274,
+    "run": 46240771336,
+    "passed": 2411,
+    "subtests": 1064,
+    "skipped": 7,
+    "warnings": 15,
+    "seconds": 86.69
+  },
+  "engineering_changes": "No physical model or solver setting changes; recorded grid acceptance only",
+  "limitations": [
+    "Native component and full building execution unavailable; direct driver integration not dynamically exercised locally",
+    "GUI rendering, independent review and workbook inspection not performed",
+    "Stale inventory generator and historical duplicate ownership remain separate"
+  ]
+}
