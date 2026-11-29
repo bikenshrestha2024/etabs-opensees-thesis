@@ -63,6 +63,42 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
                 w=csv.writer(h);w.writerow(["time_s","Storey_25_UX_m"])
                 w.writerows(((0.,0.),(.005,.002),(.01,.003)))
 
+    def _save_case_metadata(self, index):
+        summary = self.cases[index]
+        folder = self.root / summary["orientation"]
+        (folder/"Case_Summary.json").write_text(json.dumps(summary), encoding="utf8")
+        (folder/"Accepted_History_Completion_Gate.json").write_text(
+            json.dumps(summary["completion_gate"]), encoding="utf8")
+
+    def test_accepted_state_count_must_be_integer(self):
+        for count in (3.5, 3.0, "3", True):
+            with self.subTest(count=count):
+                self.cases[0]["completion_gate"]["accepted_states"] = count
+                self._save_case_metadata(0)
+                with self.assertRaisesRegex(ValueError, "invalid full-duration gate numbers"):
+                    native.verify_full_duration_pair_outputs(self.root,self.config,self.cases)
+
+    def test_boolean_durations_are_not_physical_seconds(self):
+        case = self.cases[0]
+        case.update(physical_time_s=True,full_record_duration_s=True)
+        case["completion_gate"].update(achieved_time_s=True,full_record_duration_s=True)
+        self._save_case_metadata(0)
+        (self.root/"XY"/"Building_Nonlinear_history.csv").write_text(
+            "time_s,Storey_25_UX_m\n0,0\n0.5,0.002\n1,0.003\n",encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "invalid full-duration gate numbers"):
+            native.verify_full_duration_pair_outputs(self.root,self.config,self.cases)
+
+    def test_same_pair_cannot_complete_at_different_record_durations(self):
+        case = self.cases[1]
+        case.update(physical_time_s=.015,full_record_duration_s=.015)
+        case["completion_gate"].update(accepted_states=4,achieved_time_s=.015,
+                                       full_record_duration_s=.015)
+        self._save_case_metadata(1)
+        (self.root/"YX"/"Building_Nonlinear_history.csv").write_text(
+            "time_s,Storey_25_UX_m\n0,0\n0.005,0.001\n0.01,0.002\n0.015,0.003\n",encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "XY/YX full-record durations differ"):
+            native.verify_full_duration_pair_outputs(self.root,self.config,self.cases)
+
     def test_valid_full_record_has_two_independently_verified_history_files(self):
         result=native.verify_full_duration_pair_outputs(self.root,self.config,self.cases)
         self.assertEqual(set(result),{"XY","YX"})

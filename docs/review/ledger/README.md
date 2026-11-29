@@ -1,3 +1,7 @@
+## 2026-11-29 — paired NLTHA completion metadata
+
+[Checkpoint JSON](20261129_5FAAF32_PAIR_COMPLETION.json) records source review, numeric-boundary replay and full-function regression scope. Earlier evidence remains intact.
+
 ## 2026-11-29 — upstream NLTHA comparison and requested-dt guard
 
 [Checkpoint JSON](20261129_36144FB_UPSTREAM_NLTHA.json) records exact upstream and local source review scope and targeted shared-solver correction. Earlier evidence remains intact.

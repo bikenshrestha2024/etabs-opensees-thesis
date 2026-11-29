@@ -301,18 +301,24 @@ def verify_full_duration_pair_outputs(output_dir, config, cases):
         if on_disk.get("completion_gate") != gate or disk_gate != gate:
             raise ValueError(direction + " saved completion gate differs from solver evidence")
         try:
-            end = float(gate["full_record_duration_s"])
-            last = float(gate["achieved_time_s"])
-            physical_end = float(saved["physical_time_s"])
-            count_expected = int(gate["accepted_states"])
+            raw_times = (gate["full_record_duration_s"], gate["achieved_time_s"],
+                         saved["physical_time_s"], saved["full_record_duration_s"])
+            if any(isinstance(v, bool) for v in raw_times):
+                raise ValueError("boolean duration")
+            end, last, physical_end, summary_end = map(float, raw_times)
+            count_expected = gate["accepted_states"]
+            if type(count_expected) is not int:
+                raise ValueError("accepted_states must be an integer")
         except (KeyError, ValueError, TypeError, OverflowError) as exc:
             raise ValueError(direction + " invalid full-duration gate numbers") from exc
-        if (not all(math.isfinite(v) and v > 0 for v in (end, last, physical_end))
+        if (not all(math.isfinite(v) and v > 0 for v in (end, last, physical_end, summary_end))
                 or count_expected < 2
                 or abs(last - end) > 1e-7
                 or abs(physical_end - end) > 1e-7
-                or abs(float(saved["full_record_duration_s"]) - end) > 1e-7):
+                or abs(summary_end - end) > 1e-7):
             raise ValueError(direction + " full-duration end/achieved time mismatch")
+        if direction == "YX" and abs(end - results["XY"]["full_record_duration_s"]) > 1e-7:
+            raise ValueError("XY/YX full-record durations differ for the same input pair")
         first = None
         previous = None
         count = 0
@@ -346,6 +352,7 @@ def verify_full_duration_pair_outputs(output_dir, config, cases):
         results[direction] = {
             "status": "FULL_DURATION_NUMERIC_SCREEN_NOT_DESIGN_APPROVAL",
             "accepted_states": count,
+            "full_record_duration_s": end,
             "first_time_s": first, "last_time_s": previous,
             "source_model_sha256": saved["model_sha256"],
             "record_pair_sha256": saved["record_sha256"],
