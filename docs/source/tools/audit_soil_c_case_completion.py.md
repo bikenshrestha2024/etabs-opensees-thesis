@@ -20,3 +20,7 @@ python tools/audit_soil_c_case_completion.py --matrix "<LOCAL_RUN_MATRIX.csv>" -
 ```
 
 Output must be a new destination (the command refuses overwrite). Keep private project file paths and actual response records out of public GitHub. Source of truth: `36_SOIL_C_NLTHA_RUN_MATRIX.py`, `components/nonlinear_time_history/full_record_gate.py` and `REVIEW_MAIN/06_NONLINEAR_TH`.
+
+## Matrix-wide identity screen
+
+After individual history checks, the 224-case count excludes conflicting records within each state/event, conflicting model hashes within each state/variant, and identical hashes reused under distinct event or variant labels within a state. All implicated locally complete rows are marked INCOMPLETE with reasons; no majority vote selects a preferred source. The compared durations are taken from the validated history gate and must agree within the existing 1e-7 s tolerance. ULS and SLS are kept separate. Boolean and negative peak response metrics are invalid. These checks compare reported identities only and do not replace checking the actual source bytes, engineering review, or executing the model.

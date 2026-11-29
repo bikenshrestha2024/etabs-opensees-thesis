@@ -16,7 +16,7 @@ from pathlib import Path
 from components.inputs.output_contract import compact_case_id, create_case_run, record_case_status
 from components.inputs.output_layout import owned_run_destination
 from components.nonlinear_time_history.source_model_handoff import (
-    required_source_files, source_sha256, literature_section_inventory
+    required_source_files, source_sha256, source_file_fingerprints, literature_section_inventory
 )
 from components.nonlinear_time_history.thesis_quality import (
     DEFAULT_CONVERGENCE_TOLERANCE, STRICT_CONVERGENCE_TOLERANCE,
@@ -108,6 +108,7 @@ def preflight_existing_model(config):
     # qualify the original scaling sessions or the model's spectral period range.
     config_path=source/"OpenSees_Complete_Model_Config_V118.json"
     data_path=source/"OpenSees_Complete_Model_Data_V118.json"
+    fingerprints=source_file_fingerprints(source)
     data=json.loads(data_path.read_text(encoding="utf-8-sig"))
     cfg=json.loads(config_path.read_text(encoding="utf-8-sig"))
     actual_sha=source_sha256(config_path)
@@ -121,11 +122,8 @@ def preflight_existing_model(config):
     if report.get("assembly_errors"):
         raise ValueError("Selected existing model export contains assembly_errors")
     schedule=literature_section_inventory(data,cfg)
-    fingerprints={key:source_sha256(source/key)
-                  for key in ("OpenSees_Complete_Model_Data_V118.json",
-                              "OpenSees_Complete_Model_Config_V118.json",
-                              "OpenSees_Element_Connectivity.json",
-                              "OpenSees_Complete_Export_Report_V118.json")}
+    if source_file_fingerprints(source)!=fingerprints:
+        raise ValueError("NLTHA source file set or SHA changed during preflight")
     return dict(
         status="LOCAL_SOURCE_CHECK_ONLY_NOT_SOLVER_RUN",
         checked_at=datetime.datetime.now().astimezone().isoformat(),
@@ -396,7 +394,8 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
         managed_run=create_case_run(config["model_folder"],"NLTHA",case_id,
                                     state=config["limit_state"],model_sha256=current_sha)
         output=managed_run/"02_RESULTS"
-    config=dict(config,expected_model_sha256=current_sha,output_dir=str(output))
+    config=dict(config,expected_model_sha256=current_sha,output_dir=str(output),
+                expected_source_fingerprints=preflight["model_files_sha256"])
     # An existing case may contain a successful XY/YX run or first-failure
     # snapshots. Never mix a rerun into those immutable scientific records.
     if output.exists():

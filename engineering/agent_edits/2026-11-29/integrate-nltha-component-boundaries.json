@@ -1,0 +1,117 @@
+{
+  "editor": "ChatGPT",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "task": "Combined integration candidate for PRs 277, 278 and 279",
+  "branch": "integration/20261129-nltha-component-boundaries",
+  "base_sha": "b9d7210e1ebd81bb3d24ec8c4900de30dccc2331",
+  "source_heads": [
+    "744df11cac704cccc2d4fc31b08173891015a015",
+    "96207f426c2a6126a6b75d5652f5568750010b61",
+    "46e10052fee2081851ed3f91127bfacf6b5b83a4"
+  ],
+  "source_prs": [
+    277,
+    278,
+    279
+  ],
+  "source_ci": "Each exact source head has 6/6 successful workflows; combined CI not yet executed.",
+  "changed_files": [
+    "components/nonlinear_time_history/building_exploratory.py",
+    "components/nonlinear_time_history/direct_existing_model.py",
+    "components/nonlinear_time_history/source_model_handoff.py",
+    "docs/review/ledger/20261129_B9D7210_SOURCE_SET_BINDING.json",
+    "docs/source/components/nonlinear_time_history/direct_existing_model.py.md",
+    "docs/source/components/nonlinear_time_history/source_model_handoff.py.md",
+    "engineering/agent_edits/2026-11-29/nltha-staging-link-isolation.json",
+    "tests/test_nltha_source_handoff_binding.py",
+    "components/validation/visual_materials.py",
+    "docs/review/ledger/20261129_B9D7210_BRB_DRIVER_BOUNDARIES.json",
+    "docs/source/components/validation/visual_materials.py.md",
+    "engineering/agent_edits/2026-11-29/brb-driver-boundaries.json",
+    "tests/test_native_component_driver_boundaries.py",
+    "components/nonlinear_time_history/wall_diagnostics.py",
+    "docs/review/ledger/20261129_B9D7210_WALL_GEOMETRY_NUMERIC_BOUNDARY.json",
+    "docs/source/components/nonlinear_time_history/wall_diagnostics.py.md",
+    "engineering/agent_edits/2026-11-29/wall-geometry-numeric-boundary.json",
+    "tests/verify_wall_geometry_preflight.py",
+    "docs/review/ledger/README.md",
+    "engineering/agent_edits/2026-11-29/integrate-nltha-component-boundaries.json"
+  ],
+  "source_blob_inventory": [
+    [
+      "components/nonlinear_time_history/building_exploratory.py",
+      "190f22f427196dc8a41f9bc3987907b4eeca5495"
+    ],
+    [
+      "components/nonlinear_time_history/direct_existing_model.py",
+      "107be2b7b8193754a4c6bb81511f1045b5250bb5"
+    ],
+    [
+      "components/nonlinear_time_history/source_model_handoff.py",
+      "ea64a0f886e0e659cbd9f908131e536ff6471614"
+    ],
+    [
+      "docs/review/ledger/20261129_B9D7210_SOURCE_SET_BINDING.json",
+      "e2dbce5142c06ccec890f5a8348ef625bb5653e0"
+    ],
+    [
+      "docs/source/components/nonlinear_time_history/direct_existing_model.py.md",
+      "20d4f54e26c0e9cfdbfbb72689849b40d2ce759d"
+    ],
+    [
+      "docs/source/components/nonlinear_time_history/source_model_handoff.py.md",
+      "6ed9515f7e32866dab983ddc52b9ff6996066fe2"
+    ],
+    [
+      "engineering/agent_edits/2026-11-29/nltha-staging-link-isolation.json",
+      "a3814acf45ac09fe6b534d4dfee541dc61460c78"
+    ],
+    [
+      "tests/test_nltha_source_handoff_binding.py",
+      "3f648db468b1a732f7200ff75ec6ff6e4fed4e27"
+    ],
+    [
+      "components/validation/visual_materials.py",
+      "b48c767c158bfd491b1a23ff035deadf9b3b67df"
+    ],
+    [
+      "docs/review/ledger/20261129_B9D7210_BRB_DRIVER_BOUNDARIES.json",
+      "aba62e1d0aa957b341e1763600f608b355aafdf2"
+    ],
+    [
+      "docs/source/components/validation/visual_materials.py.md",
+      "acac7a16a8c8a24e14f07a108dc7f44f47ae8a47"
+    ],
+    [
+      "engineering/agent_edits/2026-11-29/brb-driver-boundaries.json",
+      "f2d6261ff06734d845b97b3541a863d647ec4487"
+    ],
+    [
+      "tests/test_native_component_driver_boundaries.py",
+      "3ad1ff6a6ebb5f6b218df48dd9799133247f3c48"
+    ],
+    [
+      "components/nonlinear_time_history/wall_diagnostics.py",
+      "468b23b32bec2ed8c7027ef590b17e65d05cc0c7"
+    ],
+    [
+      "docs/review/ledger/20261129_B9D7210_WALL_GEOMETRY_NUMERIC_BOUNDARY.json",
+      "f1cb798ac146f4c6680dff07b7f7c6c0baac8d28"
+    ],
+    [
+      "docs/source/components/nonlinear_time_history/wall_diagnostics.py.md",
+      "62a5911c34fa70b285ae8bd4d8205f25ae05d2f2"
+    ],
+    [
+      "engineering/agent_edits/2026-11-29/wall-geometry-numeric-boundary.json",
+      "7c3c0e4108368879035a9f773f87463da3799c48"
+    ],
+    [
+      "tests/verify_wall_geometry_preflight.py",
+      "7e1753de7148f047113742816dc7341576680767"
+    ]
+  ],
+  "verification": "Compared full nontruncated source Git trees. No deletions; only shared index path, additive prefixes retained and missing wall checkpoint link added. Exact existing source blobs reused; no additional numerical changes.",
+  "deferred": "Combined CI, independent review, native Windows/ETABS/OpenSees, full NLTHA and GUI acceptance."
+}

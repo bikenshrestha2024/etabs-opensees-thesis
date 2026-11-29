@@ -1,0 +1,112 @@
+{
+  "baseline_commit": "6e3e3ea78c3b4eeec6ecbeb79a316fcbfb94b8ab",
+  "source_branch_head": "fe1866789c8aed923edb6c64fda4d78b2112f6ba",
+  "common_baseline": "0245f900e71443d34a1670e4128a101e8203e061",
+  "scope": "Integrate previously reviewed PRs #277, #278, #279, #280 and #283 without replacing newer main changes.",
+  "candidate_changed_paths": 23,
+  "exact_candidate_blob_paths": [
+    {
+      "path": "components/nonlinear_time_history/direct_existing_model.py",
+      "sha": "107be2b7b8193754a4c6bb81511f1045b5250bb5"
+    },
+    {
+      "path": "components/nonlinear_time_history/source_model_handoff.py",
+      "sha": "46d427906722d9d48050af7b3f0c20159696769c"
+    },
+    {
+      "path": "components/nonlinear_time_history/wall_diagnostics.py",
+      "sha": "468b23b32bec2ed8c7027ef590b17e65d05cc0c7"
+    },
+    {
+      "path": "components/validation/visual_materials.py",
+      "sha": "b48c767c158bfd491b1a23ff035deadf9b3b67df"
+    },
+    {
+      "path": "docs/review/ledger/20261129_5BF609A_NLTHA_SOURCE_DIGEST.json",
+      "sha": "09fe1207196dbd3a715db77d233d78af3d7a183b"
+    },
+    {
+      "path": "docs/review/ledger/20261129_B9D7210_BRB_DRIVER_BOUNDARIES.json",
+      "sha": "aba62e1d0aa957b341e1763600f608b355aafdf2"
+    },
+    {
+      "path": "docs/review/ledger/20261129_B9D7210_SOURCE_SET_BINDING.json",
+      "sha": "e2dbce5142c06ccec890f5a8348ef625bb5653e0"
+    },
+    {
+      "path": "docs/review/ledger/20261129_B9D7210_WALL_GEOMETRY_NUMERIC_BOUNDARY.json",
+      "sha": "f1cb798ac146f4c6680dff07b7f7c6c0baac8d28"
+    },
+    {
+      "path": "docs/source/components/inputs/project_output_layout.py.md",
+      "sha": "c01fc4ce0829301cf36de2a646e9183fa723bdb0"
+    },
+    {
+      "path": "docs/source/components/nonlinear_time_history/direct_existing_model.py.md",
+      "sha": "20d4f54e26c0e9cfdbfbb72689849b40d2ce759d"
+    },
+    {
+      "path": "docs/source/components/nonlinear_time_history/source_model_handoff.py.md",
+      "sha": "40a95629fc660db356e51b85dc0c683553d1f52e"
+    },
+    {
+      "path": "docs/source/components/nonlinear_time_history/wall_diagnostics.py.md",
+      "sha": "62a5911c34fa70b285ae8bd4d8205f25ae05d2f2"
+    },
+    {
+      "path": "docs/source/components/validation/visual_materials.py.md",
+      "sha": "acac7a16a8c8a24e14f07a108dc7f44f47ae8a47"
+    },
+    {
+      "path": "engineering/agent_edits/2026-11-29/brb-driver-boundaries.json",
+      "sha": "f2d6261ff06734d845b97b3541a863d647ec4487"
+    },
+    {
+      "path": "engineering/agent_edits/2026-11-29/integrate-nltha-component-boundaries.json",
+      "sha": "75b7a49f55d7d262b69dc8e998d7b0ffe4889537"
+    },
+    {
+      "path": "engineering/agent_edits/2026-11-29/nltha-shared-source-digest.json",
+      "sha": "371ff2b655a52bcc0205fe03baacbb5150765417"
+    },
+    {
+      "path": "engineering/agent_edits/2026-11-29/nltha-staging-link-isolation.json",
+      "sha": "a3814acf45ac09fe6b534d4dfee541dc61460c78"
+    },
+    {
+      "path": "engineering/agent_edits/2026-11-29/wall-geometry-numeric-boundary.json",
+      "sha": "7c3c0e4108368879035a9f773f87463da3799c48"
+    },
+    {
+      "path": "tests/test_native_component_driver_boundaries.py",
+      "sha": "3ad1ff6a6ebb5f6b218df48dd9799133247f3c48"
+    },
+    {
+      "path": "tests/test_nltha_source_handoff_binding.py",
+      "sha": "ca57ffec2578e647441c98bc3330b58cc7ac45ad"
+    },
+    {
+      "path": "tests/verify_wall_geometry_preflight.py",
+      "sha": "7e1753de7148f047113742816dc7341576680767"
+    }
+  ],
+  "reconciled": [
+    {
+      "path": "components/nonlinear_time_history/building_exploratory.py",
+      "base_sha": "ed80ed429981da2434d50c415b223ba9bfcff662",
+      "main_sha": "45f6da4044bf2c819200bdbf69342b634db8b9aa",
+      "candidate_sha": "190f22f427196dc8a41f9bc3987907b4eeca5495",
+      "method": "Exact one-line source handoff call replacement, all newer main wall-probe checks retained"
+    },
+    {
+      "path": "docs/review/ledger/README.md",
+      "base_sha": "4a29f7681ae61413ef8d57a2143f7a9bba0c433a",
+      "main_sha": "8668e1bc9cf10f05256286705206baef94e6c1a4",
+      "candidate_sha": "f6f56c5800cdb4831cd93932f3cb14cc37651f08",
+      "method": "Candidate prefix plus complete main README; both additions retained"
+    }
+  ],
+  "verification": "Full nontruncated tree comparison and exact source text reconciliation. Previous candidate CI success observed; combined CI must complete before merge. No native or workbook tests run.",
+  "engineering": "32 physical + 44 mesh; 1D+1L separate from NBC Table 5-1; no changes to engineering constants or model geometry.",
+  "editor": "ChatGPT GitHub connector"
+}

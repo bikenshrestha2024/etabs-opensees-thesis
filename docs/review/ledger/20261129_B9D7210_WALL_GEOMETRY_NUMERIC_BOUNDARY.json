@@ -1,0 +1,54 @@
+{
+  "baseline_commit": "b9d7210e1ebd81bb3d24ec8c4900de30dccc2331",
+  "scope": "Wall geometry diagnostic finite numeric inputs and derived norm boundary",
+  "files": [
+    {
+      "path": "components/nonlinear_time_history/wall_diagnostics.py",
+      "original_blob": "7ffc9d479c3d4717dcfa7ccff54077aa01d77580",
+      "corrected_blob_expected": "468b23b32bec2ed8c7027ef590b17e65d05cc0c7",
+      "original_lines": 117,
+      "final_lines": 123,
+      "reviewed_lines": "1-117 full pinned source",
+      "responsibility": "read-only E-SFI wall quad screen",
+      "caller": "components/nonlinear_time_history/building_exploratory.py (call site retrieved by search)",
+      "dependencies": [
+        "json",
+        "math",
+        "pathlib"
+      ]
+    },
+    {
+      "path": "tests/verify_wall_geometry_preflight.py",
+      "blob": "6cf78ccd5019f4adc7a5be75e7a67e2e5596a05e",
+      "reviewed_scope": "full existing test file; new local standalone test equivalents"
+    },
+    {
+      "path": "docs/source/components/nonlinear_time_history/wall_diagnostics.py.md",
+      "blob": "9428e428a5c3737cd9f9e4f6aa960655fb5733e8",
+      "reviewed_scope": "full guide"
+    }
+  ],
+  "tests": {
+    "scope": "complete exact baseline production module copied and verified using git hash-object; new solver-free test methods executed with unittest",
+    "before": {
+      "methods": 3,
+      "failures": 6,
+      "seconds": 0.002
+    },
+    "after": {
+      "methods": 3,
+      "failures": 0,
+      "seconds": 0.002
+    },
+    "compilation": "passed",
+    "runtime": "Linux Python 3.13.5",
+    "full_suite": "pending CI"
+  },
+  "engineering": "No change to source EDB, reinforcement, geometry, default geometric tolerance, 32 supports + 44 mesh points, gravity, NBC, or solver tolerance",
+  "limitations": [
+    "No native ETABS/OpenSees execution or original workbook inspection",
+    "No independent review or GUI validation",
+    "No full semantic review or resolved first-step diagnosis"
+  ],
+  "prior_evidence": "PR 277 head 744df11cac704cccc2d4fc31b08173891015a015 six workflows passed, 2425 tests and 1103 subtests passed; PR 278 head 96207f426c2a6126a6b75d5652f5568750010b61 six workflows passed; both open"
+}
