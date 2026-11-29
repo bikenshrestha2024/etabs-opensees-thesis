@@ -21,3 +21,18 @@ def test_unchecked_items_cannot_be_automatically_promoted():
     checked={"a":False}
     issues=review_metadata_problems(checked,{"a":"AVAILABLE FOR REVIEW: model.json"},{},{})
     assert issues==[]
+
+
+def test_exploratory_discovery_hint_is_not_a_review_reference():
+    checks = {"wall": True}
+    hint = ("AVAILABLE FOR REVIEW ONLY: exploratory research-material assignment, "
+            "not a calibrated production mapping | example.json")
+    issues = review_metadata_problems(checks, {"wall": hint},
+                                      {"wall": "Civil reviewer"}, {"wall": "2026-11-29"})
+    assert any("reference" in issue for issue in issues)
+
+
+def test_real_reference_remains_eligible():
+    assert review_metadata_problems(
+        {"wall": True}, {"wall": "Reviewed wall drawing and mesh report"},
+        {"wall": "Civil reviewer"}, {"wall": "2026-11-29"}) == []
