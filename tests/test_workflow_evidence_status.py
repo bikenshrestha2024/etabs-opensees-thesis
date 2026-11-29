@@ -102,3 +102,30 @@ def test_stage_38_result_is_visible_only_in_diagnostic_row(tmp_path):
     assert results[7][0] == "MANIFEST COMPLETED - NUMERICAL EVIDENCE UNVERIFIED"
     assert "DIRECT_EXISTING_NLTHA_STATUS.json" in results[7][1]
     assert results[8][0].startswith("NO FILE")
+
+
+def test_reads_running_manifest_before_the_current_model_has_a_result(tmp_path):
+    model = tmp_path / "OpenSees_Complete_Model_Data_V118.json"
+    model.write_text("{}", encoding="utf-8")
+    digest = hashlib.sha256(model.read_bytes()).hexdigest()
+    for stage, state, index in (("MRSM", "RUNNING", 5), ("MODAL", "COMPLETED_SOLVER_ONLY", 3)):
+        run = create_case_run(tmp_path, stage, "MODEL_CURRENT", state="ULS", model_sha256=digest)
+        record_case_status(run, state)
+        status, description = workflow_evidence_status(tmp_path)[index]
+        assert status == f"MANIFEST RECORDS {state} - RESULT FILE UNAVAILABLE"
+        assert "MODEL SHA MATCHED" in description
+        assert "CASE_MANIFEST.json" in description
+
+
+def test_reviewed_history_manifest_reports_failure_before_result_exists(tmp_path):
+    from components.inputs.output_contract import prepare_history_run
+
+    script = tmp_path / "active_model.py"
+    script.write_text("# Model fixture", encoding="utf-8")
+    run = prepare_history_run(script, "NLTHA", "ULS", "reviewed_history", model_length_unit="m")
+    record_case_status(run, "FAILED")
+
+    results = workflow_evidence_status(tmp_path)
+    assert results[7][0].startswith("NO FILE")
+    assert results[8][0] == "SAVED RUN - ASSEMBLED MODEL IDENTITY UNVERIFIED"
+    assert "FAILED" in results[8][1]

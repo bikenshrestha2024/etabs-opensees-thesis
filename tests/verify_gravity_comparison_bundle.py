@@ -73,6 +73,48 @@ class GravityBundleTests(unittest.TestCase):
                 "/opensees/OpenSees_Applied_Nodal_Gravity_Summary.json")
                 for key in keys))
 
+    def test_native_quantity_bundle_uses_current_manifest_and_hashes(self):
+        native = self.gravity / "Gravity_ETABS_OpenSees_Direct" / "ETABS_Native_Quantity_Tables"
+        native.mkdir(parents=True)
+        mesh = native / "ETABS_NATIVE_ANALYTICAL_MESH.json"
+        mesh.write_text('{"status":"PARTIAL_NATIVE_API_EVIDENCE"}', encoding="utf-8")
+        stale = native / ("etabs_table_" + "1" * 16 + ".csv")
+        stale.write_text("old response rows", encoding="utf-8")
+        tampered = native / ("etabs_table_" + "2" * 16 + ".csv")
+        tampered.write_text("changed response rows", encoding="utf-8")
+        (native / "ETABS_NATIVE_ALL_TABLE_NAMES.json").write_text("[]", encoding="utf-8")
+        manifest = {"schema": "etabs-native-quantity-raw-v1",
+                    "analytical_mesh_api": {"file": mesh.name,
+                        "sha256": hashlib.sha256(mesh.read_bytes()).hexdigest()},
+                    "table_exports": [{"file": tampered.name, "sha256": "0" * 64}]}
+        (native / "ETABS_NATIVE_QUANTITY_MANIFEST.json").write_text(
+            json.dumps(manifest), encoding="utf-8")
+
+        _, archive = export_bundle(self.export, self.gravity, self.root / "native_bundle")
+        with zipfile.ZipFile(archive) as reader:
+            names = reader.namelist()
+            self.assertTrue(any(name.endswith("/" + mesh.name) for name in names))
+            self.assertTrue(any(name.endswith("/ETABS_NATIVE_QUANTITY_MANIFEST.json") for name in names))
+            for filename in (stale.name, tampered.name, "ETABS_NATIVE_ALL_TABLE_NAMES.json"):
+                self.assertFalse(any(name.endswith("/" + filename) for name in names))
+        self.assertEqual(stale.read_text(encoding="utf-8"), "old response rows")
+
+    def test_failed_direct_rerun_does_not_publish_the_previous_manifest(self):
+        from components.validation.gravity_etabs_direct import connect_and_compare
+
+        direct = self.gravity / "Gravity_ETABS_OpenSees_Direct"
+        native = direct / "ETABS_Native_Quantity_Tables"
+        native.mkdir(parents=True)
+        prior = native / "ETABS_NATIVE_QUANTITY_MANIFEST.json"
+        old_bytes = b'{"schema":"etabs-native-quantity-raw-v1","status":"previous"}'
+        prior.write_bytes(old_bytes)
+        with self.assertRaisesRegex(ValueError, "source EDB identity"):
+            connect_and_compare(self.export, self.gravity / "Gravity_Result_V110.json",
+                                output_dir=direct)
+        self.assertEqual(json.loads(prior.read_bytes())["table_exports"], [])
+        previous, = native.glob("ETABS_NATIVE_QUANTITY_MANIFEST_*.json")
+        self.assertEqual(previous.read_bytes(), old_bytes)
+
     def test_dual_source_76_not_replaced_by_selected_32(self):
         # Regression: evidence selected from primary 32 cannot substitute
         # for source 76; ETABS zero vs OpenSees nonzero stays a mismatch.

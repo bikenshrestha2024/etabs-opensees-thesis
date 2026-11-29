@@ -41,22 +41,29 @@ def _find_actual(names):
         re.search(r"(?i)\bEQ[XY]\b",name)
         or re.search(r"(?i)^EQ[XY][+\-]",name))]
 
+def _db_selection_names(raw, kind):
+    label = f"CSI DatabaseTables {kind} selector mismatch"
+    if not isinstance(raw, (list, tuple)) or len(raw) < 3 or raw[-1] not in (0, None):
+        raise RuntimeError(f"{label}: {repr(raw)[:250]}")
+    count, values = raw[:2]
+    if not isinstance(count, int) or count < 0 or not isinstance(values, (tuple, list)):
+        raise RuntimeError(f"{label}: invalid count or names buffer")
+    names = list(values[:count])
+    # ETABS v23 COM may return a larger SAFEARRAY with unused null entries.
+    if (len(names) != count or any(not isinstance(name, str) or not name.strip() for name in names)
+            or len(set(names)) != count or any(value is not None for value in values[count:])):
+        raise RuntimeError(f"{label}: invalid names or padding")
+    return names
+
+
 def _db_display_snapshot(sap):
     """Snapshot DatabaseTables output selection; Results.Setup is separate."""
     db=sap.DatabaseTables
-    raw=db.GetLoadCasesSelectedForDisplay()
-    if not isinstance(raw,(list,tuple)) or len(raw)<3 or raw[-1] not in (0,None):
-        raise RuntimeError("CSI DatabaseTables case selector mismatch: "+repr(raw)[:250])
-    n=int(raw[0]);cases=list(raw[1])
-    if len(cases)!=n:raise RuntimeError("DatabaseTables case count mismatch")
+    cases=_db_selection_names(db.GetLoadCasesSelectedForDisplay(),"case")
     getcombos=getattr(db,"GetLoadCombinationsSelectedForDisplay",None)
     combos=[]
     if getcombos is not None:
-        other=getcombos()
-        if not isinstance(other,(list,tuple)) or len(other)<3 or other[-1] not in (0,None):
-            raise RuntimeError("CSI DatabaseTables combo selector mismatch")
-        combos=list(other[1])
-        if len(combos)!=int(other[0]):raise RuntimeError("DatabaseTables combo count mismatch")
+        combos=_db_selection_names(getcombos(),"combo")
     return dict(cases=cases,combos=combos,combos_available=getcombos is not None)
 
 

@@ -64,6 +64,15 @@ class EtabsNativeQuantityTests(unittest.TestCase):
         self.assertEqual(report["status"],"PARTIAL_NATIVE_API_EVIDENCE")
         self.assertEqual(len(report["errors"]),5)
         self.assertIsNone(report["elements"][1]["points"])
+        sap.LineElm.GetNameList=lambda:(2,["l1","l1"],0)
+        report=extract_analytical_mesh(sap)
+        self.assertEqual(report["status"],"PARTIAL_NATIVE_API_EVIDENCE")
+        self.assertEqual(report["incomplete_element_families"],["LINE_ELM"])
+        self.assertEqual(report["point_count"],4)
+        self.assertEqual(report["area_element_count"],1)
+        self.assertEqual(report["line_element_count"],0)
+        with self.assertRaisesRegex(ValueError, "Native analytical element enumeration incomplete"):
+            compare_analytical_mesh(report,{"ok":True},{})
         sap.GetPresentUnits=lambda:5
         with self.assertRaisesRegex(ValueError,"kN-m-C"):
             extract_analytical_mesh(sap)
@@ -157,7 +166,9 @@ class EtabsNativeQuantityTests(unittest.TestCase):
             def SetLoadCombinationsSelectedForDisplay(self,values):
                 self.combos=list(values);return 0
             def GetAvailableTables(self):
-                names=["Element Connectivity - Shells","Joint Assignments - Constraints",
+                names=["Element Connectivity - Shells","Objects and Elements - Areas",
+                       "Objects and Elements - Frames","Objects and Elements - Joints",
+                       "Joint Assignments - Constraints",
                        "Section Cut Forces","Element Joint Forces - Frames",
                        "Joint Reactions","Other"]
                 return (len(names),names,names,[0]*len(names),0)
@@ -170,12 +181,14 @@ class EtabsNativeQuantityTests(unittest.TestCase):
         sap=FakeSap();sap.DatabaseTables=Native()
         with tempfile.TemporaryDirectory() as root:
             result=export_native_quantity_tables(sap,root,gravity_combo="1. DL + LL")
-            self.assertEqual(result["selected_table_count"],5)
+            self.assertEqual(result["selected_table_count"],8)
             self.assertEqual(result["analytical_mesh_api"]["status"],"NATIVE_ANALYTICAL_MESH_UNAVAILABLE")
             self.assertTrue((Path(root)/"ETABS_NATIVE_ANALYTICAL_MESH.json").is_file())
             self.assertEqual(result["display_selection_status"],"GRAVITY_COMBO_READBACK_VERIFIED")
             self.assertEqual(result["engineering_evidence_coverage"]["analytical_mesh"]["status"],
                              "RAW_NONEMPTY_CANDIDATES_REQUIRE_REVIEW")
+            self.assertIn("Objects and Elements - Frames",
+                          result["engineering_evidence_coverage"]["analytical_mesh"]["nonempty_tables"])
             self.assertEqual(result["engineering_evidence_coverage"]["beam_end_offsets"]["status"],
                              "NO_CATALOG_CANDIDATES")
             cut=next(row for row in result["table_exports"] if row["table_key"]=="Section Cut Forces")
@@ -184,11 +197,109 @@ class EtabsNativeQuantityTests(unittest.TestCase):
             self.assertEqual(sap.DatabaseTables.cases,["EQX"])
             self.assertEqual(sap.DatabaseTables.combos,["Old"])
 
+    def test_failed_gravity_selection_retains_independent_mesh_evidence(self):
+        class SelectorFailure(FakeDatabase):
+            def GetLoadCasesSelectedForDisplay(self):
+                return (0, (None, None), 1)
+
+            def GetAvailableTables(self):
+                raise AssertionError("Do not query scoped response tables")
+
+        from unittest.mock import patch
+
+        sap = FakeSap()
+        sap.DatabaseTables = SelectorFailure()
+        mesh = {"status": "PARTIAL_NATIVE_API_EVIDENCE", "point_count": 1,
+                "engineering_acceptance": "NOT_VERIFIED", "points": [{"id": "P1"}],
+                "elements": [], "errors": []}
+        module = "components.validation.etabs_native_quantity_tables"
+        with tempfile.TemporaryDirectory() as root, \
+             patch(f"{module}.extract_analytical_mesh", return_value=mesh):
+            manifest = export_native_quantity_tables(sap, root, gravity_combo="1. DL + LL")
+            self.assertEqual(manifest["display_selection_status"], "GRAVITY_SCOPED_TABLES_UNAVAILABLE")
+            self.assertIsNone(manifest["display_selection"])
+            self.assertEqual(manifest["table_exports"], [])
+            self.assertIn("selector mismatch", manifest["table_error"])
+            analytical = manifest["analytical_mesh_api"]
+            self.assertEqual(analytical["point_count"], 1)
+            self.assertEqual(analytical["engineering_acceptance"], "NOT_VERIFIED")
+            path = Path(root) / analytical["file"]
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8")), mesh)
+
     def test_gravity_selection_unavailable_does_not_claim_scope(self):
         with tempfile.TemporaryDirectory() as root:
-            with self.assertRaises(AttributeError):
-                export_native_quantity_tables(FakeSap(),root,gravity_combo="1. DL + LL")
-            self.assertFalse((Path(root)/"ETABS_NATIVE_QUANTITY_MANIFEST.json").exists())
+            result = export_native_quantity_tables(FakeSap(), root, gravity_combo="1. DL + LL")
+            self.assertEqual(result["display_selection_status"], "GRAVITY_SCOPED_TABLES_UNAVAILABLE")
+            self.assertEqual(result["analytical_mesh_api"]["status"], "NATIVE_ANALYTICAL_MESH_UNAVAILABLE")
+            self.assertTrue((Path(root)/"ETABS_NATIVE_QUANTITY_MANIFEST.json").exists())
+
+    def test_private_gravity_copy_pins_explicit_cases_with_padded_native_readback(self):
+        class Native(FakeDatabase):
+            cases = []
+            combos = []
+
+            def GetLoadCasesSelectedForDisplay(self):
+                if not self.cases:
+                    return (0, (None, None), 1)
+                return (len(self.cases), self.cases, 0)
+
+            def GetLoadCombinationsSelectedForDisplay(self):
+                return (len(self.combos), [*self.combos, None, None], 0)
+
+            def SetLoadCasesSelectedForDisplay(self, values):
+                self.cases = list(values)
+                return (values, 0)
+
+            def SetLoadCombinationsSelectedForDisplay(self, values):
+                self.combos = list(values)
+                return (values, 0)
+
+        sap = FakeSap()
+        sap.DatabaseTables = Native()
+        with tempfile.TemporaryDirectory() as root:
+            manifest = export_native_quantity_tables(
+                sap, root, gravity_combo="1. DL + LL", private_gravity_case_names=("Dead", "Live"))
+            self.assertEqual(manifest["display_selection_status"],
+                             "GRAVITY_COMBO_AND_CONSTITUENT_CASES_READBACK_VERIFIED")
+            self.assertEqual(manifest["display_selection"]["cases"], ["Dead", "Live"])
+            self.assertEqual(manifest["display_selection"]["combos"], ["1. DL + LL"])
+            self.assertEqual(manifest["selected_table_count"], 1)
+            self.assertIsNone(manifest["table_error"])
+
+    def test_frame_table_recovers_unique_frames_without_merging_duplicate_shell_lines(self):
+        from hashlib import sha256
+        from components.validation.etabs_native_quantity_tables import _recover_frame_lines
+
+        with tempfile.TemporaryDirectory() as root:
+            out = Path(root)
+            table = out / ("etabs_table_" + "1" * 16 + ".csv")
+            table.write_text(
+                "ElmName,ObjType,ObjName,ElmJtI,ElmJtJ\n"
+                "F1,Frame,C1,J1,J2\n"
+                "S1,Shell,A1,J1,J2\n"
+                "S1,Shell,A1,J2,J1\n", encoding="utf-8")
+            mesh = {"points": [{"id": "J1"}, {"id": "J2"}], "elements": [],
+                    "line_element_count": 0, "incomplete_element_families": ["LINE_ELM"],
+                    "engineering_acceptance": "NOT_VERIFIED"}
+            path = out / "ETABS_NATIVE_ANALYTICAL_MESH.json"
+            path.write_text(json.dumps(mesh), encoding="utf-8")
+            digest = lambda item: sha256(item.read_bytes()).hexdigest()
+            manifest = {"analytical_mesh_api": {"file": path.name, "sha256": digest(path),
+                            "incomplete_element_families": ["LINE_ELM"]},
+                        "table_exports": [{"file": table.name, "sha256": digest(table),
+                            "table_key": "Objects and Elements - Frames", "records": 3,
+                            "status": "EXPORTED_RAW_NOT_NORMALIZED"}]}
+            sap = FakeSap()
+            sap.LineElm = type("LineElm", (), {"Count": lambda self: 1})()
+            sap.FrameObj = type("FrameObj", (), {"GetNameList": lambda self: (1, ["C1"], 0)})()
+            _recover_frame_lines(sap, out, manifest)
+            recovered = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(recovered["line_element_count"], 1)
+            self.assertEqual(recovered["incomplete_element_families"], [])
+            self.assertEqual(recovered["elements"][0]["source_object"]["name"], "C1")
+            self.assertEqual(recovered["elements"][0]["points"], ["J1", "J2"])
+            self.assertEqual(recovered["frame_line_recovery"]["excluded_shell_rows"], 2)
+            self.assertEqual(recovered["engineering_acceptance"], "NOT_VERIFIED")
 
     def test_rejects_nonzero_native_return(self):
         class Failed(FakeDatabase):

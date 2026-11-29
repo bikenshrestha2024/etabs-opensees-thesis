@@ -1,0 +1,19 @@
+{
+  "editor": "OpenAI Codex desktop",
+  "editor_model": "UNKNOWN",
+  "baseline": "af39d18908b2b22a2bbed21a5672ea8c520b2283",
+  "scope": "Source-bound native ETABS mesh, scoped raw tables and result-independent workbench evidence",
+  "checkpoint": "docs/review/ledger/20261129_AF39D189_NATIVE_GRAVITY_REPLAY.md",
+  "preserved": [
+    "32 physical supports",
+    "44 wall mesh transfer points",
+    "1.0D + 1.0L gravity",
+    "NBC Table 5-1 seismic weight"
+  ],
+  "open_gates": [
+    "same-source physical cuts",
+    "rigid-zone and shear-flexible validation",
+    "project material qualification",
+    "full-record NLTHA"
+  ]
+}

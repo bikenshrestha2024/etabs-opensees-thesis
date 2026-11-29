@@ -73,6 +73,7 @@ _NO_CANDIDATE = (
     "Another export/model/state folder may contain results; absence does not prove no run.",
 )
 _COMPLETED_MANIFEST = "MANIFEST COMPLETED - NUMERICAL EVIDENCE UNVERIFIED"
+_EXPLORATORY_ROW = 7
 
 
 def _candidates(root, stage, *patterns):
@@ -156,6 +157,41 @@ def _result_evidence(path, stage_dir, stage, source_sha):
         "acceptance require independent evidence.")
 
 
+def _manifest_only_evidence(stage_dir, stage, source_sha):
+    from components.inputs.output_contract import inspect_case_manifest
+
+    if stage_dir.is_symlink():
+        return None
+    try:
+        paths = sorted(stage_dir.glob("RUNS/*/*/*/00_INPUT_SOURCE/CASE_MANIFEST.json"),
+                       key=lambda path: (path.parents[1].name, str(path)), reverse=True)
+    except OSError:
+        return None
+    fallback = None
+    for manifest in paths:
+        if stage == "NLTHA":
+            # Stage 16 writes this provenance. Unlabelled NLTHA manifests
+            # cannot be assigned to the reviewed or research workflow row.
+            history = manifest.with_name("HISTORY_INPUT_PROVENANCE.json")
+            if not history.is_file() or history.is_symlink():
+                continue
+        identity = inspect_case_manifest(manifest.parents[1], expected_stage=stage)
+        if not identity["valid"]:
+            continue
+        recorded = identity["model_sha256"]
+        status = identity["solver_status"]
+        if source_sha and recorded:
+            if recorded.lower() == source_sha:
+                return (2, f"MANIFEST RECORDS {status} - RESULT FILE UNAVAILABLE",
+                        f"Manifest: {manifest} | MODEL SHA MATCHED. Check the case log "
+                        "for live progress or failure details.")
+        elif fallback is None:
+            fallback = (1, "SAVED RUN - ASSEMBLED MODEL IDENTITY UNVERIFIED",
+                        f"Manifest: {manifest} | Manifest solver status={status}. "
+                        "The assembled model identity and result file are unverified.")
+    return fallback
+
+
 def workflow_evidence_status(folder):
     """[REF docs/source/OpenSees_Workflow_V144.py.md]
     Prefer current-model run manifests while preserving weaker discovery evidence.
@@ -172,7 +208,7 @@ def workflow_evidence_status(folder):
         except OSError:
             pass  # Unreadable model bytes leave model identity unverified.
     reviewed = []
-    for stage, *patterns in _RESULT_SEARCH:
+    for index, (stage, *patterns) in enumerate(_RESULT_SEARCH):
         candidates = _candidates(root, stage, *patterns)
         if stage == "SOURCE":
             path = next(candidates, None)
@@ -186,6 +222,10 @@ def workflow_evidence_status(folder):
                 best_rank, best_status, best_description = rank, state, description
             if state == _COMPLETED_MANIFEST:
                 break
+        if best_rank < 2 and index != _EXPLORATORY_ROW:
+            manifest = _manifest_only_evidence(root / STAGE_FOLDERS[stage], stage, source_sha)
+            if manifest is not None and manifest[0] > best_rank:
+                _, best_status, best_description = manifest
         reviewed.append((best_status, best_description))
     return reviewed
 

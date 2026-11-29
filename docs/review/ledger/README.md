@@ -230,3 +230,5 @@ Baseline `ba22c01ddc698ae9dbdfeb580e78f9c007c79020`. Read complete `components/n
 ## 2026-11-29 — exact-SHA attestation remediation for PR #253
 
 The integrated audit correctly rejected three stale source attestations after full_record_gate.py changed. Preserve all three original rows in [the immutable historical snapshot](20261129_FULL_RECORD_GATE_SUPERSEDED_ATTESTATIONS.csv). Renew only the two directly reviewed functions with explicitly observed passing full-module tests on the new blob; the clock function's current attestation is pending explicit revalidation. See [CI evidence](20261129_FULL_RECORD_GATE_CI_REVALIDATION.md). No changes to the audit enforcement, solver or physical model. Full CI on the follow-up commit remains pending.
+
+[Source-bound elastic gravity replay and readiness checkpoint](20261129_AF39D189_NATIVE_GRAVITY_REPLAY.md).

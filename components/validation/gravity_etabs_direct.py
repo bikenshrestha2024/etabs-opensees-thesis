@@ -579,6 +579,8 @@ def connect_and_compare(export_dir,gravity_result_path,case='1. DL + LL',output_
            gravity_json=str(gravity),source_export_folder=str(folder))
     app=None;owned=False;working_copy=None;original_hash=None
     try:
+        from components.validation.etabs_native_quantity_tables import _start_native_quantity_attempt
+        _start_native_quantity_attempt(out / "ETABS_Native_Quantity_Tables")
         source=_source_edb_path(folder)
         if not source:raise ValueError('Export lacks source EDB identity; re-export rather than guessing')
         source=Path(source).resolve()
@@ -704,15 +706,18 @@ def connect_and_compare(export_dir,gravity_result_path,case='1. DL + LL',output_
                 _out((app.SapModel.SetPresentUnits(UNITS_KN_M_C),),
                      0,"Set ETABS quantity display units")
                 native_tables=export_native_quantity_tables(
-                    app.SapModel,out/"ETABS_Native_Quantity_Tables",log=report,gravity_combo=case)
+                    app.SapModel,out/"ETABS_Native_Quantity_Tables",log=report,gravity_combo=case,
+                    private_gravity_case_names=tuple(item["name"] for item in data["case_definition"])
+                    if working_copy is not None else None)
             finally:
                 _out((app.SapModel.SetPresentUnits(previous_units),),
                      0,"Restore native quantity display units")
-            report("ETABS_NATIVE_QUANTITY_EXTRACTION",
-                   "Captured source-model table inventory and available raw quantity tables",
-                   count=native_tables["selected_table_count"],
-                   directory=str(out/"ETABS_Native_Quantity_Tables"),
-                   warning="Native table quantities require per-object alignment before correction")
+            if not native_tables.get("table_error"):
+                report("ETABS_NATIVE_QUANTITY_EXTRACTION",
+                       "Captured source-model table inventory and available raw quantity tables",
+                       count=native_tables["selected_table_count"],
+                       directory=str(out/"ETABS_Native_Quantity_Tables"),
+                       warning="Native table quantities require per-object alignment before correction")
         except Exception as quantity_exc:
             report("ETABS_NATIVE_QUANTITY_BLOCKED",
                    "Native quantity extraction failed; gravity reaction comparison continues",
@@ -789,6 +794,16 @@ def connect_and_compare(export_dir,gravity_result_path,case='1. DL + LL',output_
                 engineering_acceptance="NOT_VERIFIED",reason=str(mesh_error))
             atomic_json(out/"ETABS_Native_Quantity_Tables"/"ETABS_OpenSees_Analytical_Mesh_Comparison.json",
                         comp["analytical_mesh_comparison"])
+        if native_tables:
+            mesh_dir = out / "ETABS_Native_Quantity_Tables"
+            comparison_file = mesh_dir / "ETABS_OpenSees_Analytical_Mesh_Comparison.json"
+            try:
+                native_tables["analytical_mesh_comparison_file"] = dict(
+                    file=comparison_file.name, sha256=_file_hash(comparison_file))
+                atomic_json(mesh_dir / "ETABS_NATIVE_QUANTITY_MANIFEST.json", native_tables)
+            except OSError as exc:
+                report("ANALYTICAL_MESH_BUNDLE_REGISTRATION_BLOCKED",
+                       "Comparison could not be registered for the evidence bundle", error=str(exc))
         report("ANALYTICAL_MESH_COMPARISON","Compared generated native connectivity to solved OpenSees mesh",
                **comp["analytical_mesh_comparison"])
         from components.validation.gravity_node_comparison import compare_support_nodes,write_node_comparison
