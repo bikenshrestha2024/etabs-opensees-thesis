@@ -100,6 +100,26 @@ class CompareTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"orientation.*record|record.*orientation"):
             compare_completed_cases(manifest(),data)
 
+    def test_reject_orientation_duration_mismatch_shared_by_all_variants(self):
+        data=suite()
+        for cases in data.values():
+            for case in cases:
+                if (case["limit_state"],case["pair_id"],case["orientation"]) == ("ULS","P1","YX"):
+                    for field in ("full_record_duration_s","requested_duration_s","achieved_time_s"):
+                        case["completion_gate"][field]=22.0
+        with self.assertRaisesRegex(ValueError,"orientation.*duration"):
+            compare_completed_cases(manifest(),data)
+
+    def test_orientation_duration_check_keeps_limit_states_independent(self):
+        data=suite()
+        for cases in data.values():
+            for case in cases:
+                if case["limit_state"]=="SLS":
+                    for field in ("full_record_duration_s","requested_duration_s","achieved_time_s"):
+                        case["completion_gate"][field]=40.0
+        result=compare_completed_cases(manifest(),data)
+        self.assertEqual(result["paired_case_keys"],12)
+
     def test_duplicate_canonical_variant_export_path_is_rejected(self):
         p=manifest()
         p["variants"][2]["model_export_path"]=p["variants"][1]["model_export_path"]
