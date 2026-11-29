@@ -1,3 +1,7 @@
+## 2026-11-29 — material response integrity
+
+[Checkpoint JSON](20261129_70DE100_MATERIAL_RESPONSE.json) records Stage 03 response-boundary regression and Stage 04/05 dependency inspection. Earlier evidence remains intact.
+
 ## 2026-11-29 — Stage 03 material loading protocol
 
 [Checkpoint JSON](20261129_21C053C_MATERIAL_PROTOCOL.json) records source inspection scope, defect and isolated protocol regression; previous evidence remains intact.

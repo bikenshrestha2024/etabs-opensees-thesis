@@ -1,0 +1,72 @@
+{
+  "baseline_commit": "70de100a3a0a6fc13ad6e65e87b108b2e53649f7",
+  "scope": "Stage 03 shared material response publication; stages 04 and 05 dependency review",
+  "files": [
+    {
+      "path": "components/validation/parameter_studies.py",
+      "blob": "337387fb61e03f3629573f4bbec3a41f0a0140c3",
+      "original_lines": 171,
+      "final_lines": 185,
+      "scope": "full source read; run prefix and response boundary replay",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/validation/material_catalog.py",
+      "blob": "4bf27d83eeff5a7b61e73d97d9ca7c7b40cf88d1",
+      "scope": "full source read; shared child process and export contract; GUI not rendered",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/validation/steel_calibration_gui.py",
+      "blob": "bef4d6387b108a49c104c28d221a378b4db76891",
+      "scope": "full source read; GUI not rendered",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "Calibration_Steel02/01_CALIBRATE_STEEL02.py",
+      "blob": "89a602c8ceb620003bbfa510ba4aa4a3fa8c011d",
+      "scope": "full source read; calibration data and native numerical behavior not replayed",
+      "status": "PARTIALLY VERIFIED"
+    }
+  ],
+  "test": {
+    "path": "tests/test_material_response_integrity.py",
+    "local_scope": "retrieved run prefix and controlled boundary stand-ins; not full module or native solver",
+    "red": "6 failures, 0 errors",
+    "green": "3 methods passed, 0 failures/errors",
+    "CI": "pending"
+  },
+  "prior_regression": {
+    "pr": 257,
+    "tests_passed": 2373,
+    "subtests_passed": 967,
+    "skipped": 7,
+    "warnings": 15,
+    "run": 46221667893
+  },
+  "engineering_changes": "None",
+  "remaining": [
+    "FVD duration verification",
+    "Steel02 native coupon calibration replay",
+    "Native Windows GUI validation",
+    "Original workbooks and full-building NLTHA not accessible",
+    "Independent code review pending"
+  ],
+  "ci_followup": {
+    "head": "0f2bcb9d90bdc791cbae7c4826ef8d752d3c5b3f",
+    "failed_workflows": [
+      46221992919,
+      46221992924
+    ],
+    "root_cause": "checked_native public docstring lacks mandatory REF tag",
+    "pytest": {
+      "passed": 2375,
+      "failed": 1,
+      "skipped": 7,
+      "subtests_passed": 972,
+      "warnings": 15
+    },
+    "correction": "Add actual source documentation reference to checked_native docstring; no change to tests or validation logic",
+    "status": "corrected candidate; rerun pending"
+  }
+}

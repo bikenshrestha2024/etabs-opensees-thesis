@@ -98,6 +98,19 @@ def wall(d,x):
   o.reactions();rows.append(dict(step=i,x=o.nodeDisp(3,1),y=-sum(o.nodeReaction(tag,1) for tag in (1,2))))
  o.wipe();return rows
 
+def checked_native(d,x):
+ """Reject invalid native numeric histories before fitting or publication.
+
+ [REF docs/source/components/validation/parameter_studies.py.md]
+ FVD uses a distinct prescribed history; generic coupon sample count does not apply.
+ """
+ rows=native(d,x)
+ if not rows or (d['model']!='FVD' and len(rows)!=len(x)):
+  raise ValueError('Native response is empty or incomplete')
+ if any(not math.isfinite(v) for r in rows for v in r.values()):
+  raise ValueError('Native response contains nonfinite samples')
+ return rows
+
 def run(d,out):
  import numpy as np
  from scipy.optimize import least_squares
@@ -106,6 +119,7 @@ def run(d,out):
  if d.get('measured_csv'):
   if not d.get('citation') or not d.get('specimen_id'):raise ValueError('Measured comparison requires citation and specimen ID')
   with Path(d['measured_csv']).open(encoding='utf-8-sig') as f:ref=list(csv.DictReader(f))
+  if not ref:raise ValueError('Measured history must contain samples')
   measured=np.array([float(r['y']) for r in ref]);xr=[float(r['x']) for r in ref]
   if not np.isfinite(measured).all() or not np.isfinite(xr).all():raise ValueError('Nonfinite measured data')
   if d['model']=='FVD':raise ValueError('Custom FVD experimental protocol alignment is not yet implemented; use numerical response only')
@@ -124,9 +138,9 @@ def run(d,out):
   if not 0<fraction<1 or cut<max(3,len(keys)+1) or len(x)-cut<2:raise ValueError('Need adequate training and withheld samples')
   def residual(values):
    trial=dict(d,parameters=dict(d['parameters']));trial['parameters'].update(zip(keys,map(float,values)))
-   return np.array([r['y'] for r in native(trial,x)])[:cut]-measured[:cut]
+   return np.array([r['y'] for r in checked_native(trial,x)])[:cut]-measured[:cut]
   opt=least_squares(residual,initial,bounds=(lo,hi),x_scale='jac',max_nfev=100);d['parameters'].update(zip(keys,map(float,opt.x)));fit=dict(success=bool(opt.success),message=opt.message,nfev=opt.nfev,training_samples=cut,withheld_samples=len(x)-cut,scope='Same ordered specimen temporal holdout; not independent validation')
- rows=native(d,x);y=np.array([r['y'] for r in rows]);metrics={}
+ rows=checked_native(d,x);y=np.array([r['y'] for r in rows]);metrics={}
  if measured is not None:
   if len(y)!=len(measured):raise ValueError('Protocol lengths differ')
   for r,v in zip(rows,measured):r['measured_y']=float(v);r['residual']=r['y']-float(v)
