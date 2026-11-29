@@ -24,7 +24,10 @@ def _cross(a, b):
 
 
 def _norm(v):
-    return math.sqrt(sum(x*x for x in v))
+    length = math.sqrt(sum(x*x for x in v))
+    if not math.isfinite(length):
+        raise ValueError("Nonfinite derived wall geometry")
+    return length
 
 
 def inspect_wall_geometry(model_data, *, tolerance_m=1e-7):
@@ -33,6 +36,9 @@ def inspect_wall_geometry(model_data, *, tolerance_m=1e-7):
     This audit expects the *assembled* model data with 3D nodal coordinates.
     Adjacent wall panels, openings and confinement are not validated here.
     """
+    if (isinstance(tolerance_m, bool) or not isinstance(tolerance_m, (int, float))
+            or not math.isfinite(tolerance_m) or tolerance_m <= 0):
+        raise ValueError("tolerance_m must be finite and positive")
     nodes = model_data.get("nodes", {})
     walls = [e for e in model_data.get("shells", [])
              if e.get("category") == "SHEAR WALL"]

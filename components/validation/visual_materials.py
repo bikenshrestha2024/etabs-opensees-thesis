@@ -59,17 +59,25 @@ def steel(out,brb=False):
   params=dict(Fy_MPa=fy,E_MPa=E,b=b,R0=20,cR1=.925,cR2=.15,a1=0,a2=1,a3=0,a4=1,core_area_m2=A,yielding_length_m=L)
   checks.update(yield_force_reference_kN=fy*1000*A,elastic_axial_stiffness_kN_m=E*1000*A/L)
   import openseespy.opensees as o
-  o.wipe();o.model('basic','-ndm',2,'-ndf',2);o.node(1,0.,0.);o.node(2,L,0.);o.fix(1,1,1);o.fix(2,0,1)
-  o.uniaxialMaterial('Steel02',1,fy*1000,E*1000,b,20.,.925,.15,0.,1.,0.,1.);o.element('corotTruss',1,1,2,A,1)
-  o.timeSeries('Linear',1);o.pattern('Plain',1,1);o.load(2,1.,0.);o.constraints('Plain');o.numberer('RCM');o.system('BandGeneral');o.test('NormDispIncr',1e-10,25);o.algorithm('Newton');o.integrator('DisplacementControl',2,1,1e-6);o.analysis('Static')
-  errors=[]
-  for row in rr:
-   delta=row['x']-o.nodeDisp(2,1)
-   if abs(delta)>1e-15:
-    o.integrator('DisplacementControl',2,1,delta)
-    if o.analyze(1):raise RuntimeError('BRB idealized core displacement increment failed')
-   force=float(o.eleResponse(1,'forces')[2]);errors.append(abs(force-row['y']));row['native_corotTruss_force_kN']=force
-  checks['coupon_vs_corotTruss_max_error_kN']=max(errors);o.wipe()
+  o.wipe()
+  try:
+   o.model('basic','-ndm',2,'-ndf',2);o.node(1,0.,0.);o.node(2,L,0.);o.fix(1,1,1);o.fix(2,0,1)
+   o.uniaxialMaterial('Steel02',1,fy*1000,E*1000,b,20.,.925,.15,0.,1.,0.,1.);o.element('corotTruss',1,1,2,A,1)
+   o.timeSeries('Linear',1);o.pattern('Plain',1,1);o.load(2,1.,0.);o.constraints('Plain');o.numberer('RCM');o.system('BandGeneral');o.test('NormDispIncr',1e-10,25);o.algorithm('Newton');o.integrator('DisplacementControl',2,1,1e-6);o.analysis('Static')
+   errors=[]
+   for row in rr:
+    displacement=float(o.nodeDisp(2,1))
+    if not math.isfinite(displacement):raise ValueError('Nonfinite native BRB displacement')
+    delta=row['x']-displacement
+    if abs(delta)>1e-15:
+     o.integrator('DisplacementControl',2,1,delta)
+     if o.analyze(1):raise RuntimeError('BRB idealized core displacement increment failed')
+     if not math.isfinite(float(o.nodeDisp(2,1))):raise ValueError('Nonfinite native BRB displacement')
+    force=float(o.eleResponse(1,'forces')[2])
+    if not math.isfinite(force):raise ValueError('Nonfinite native BRB force')
+    errors.append(abs(force-row['y']));row['native_corotTruss_force_kN']=force
+   checks['coupon_vs_corotTruss_max_error_kN']=max(errors)
+  finally:o.wipe()
 
  else:params=dict(Fy_MPa=fy,E_MPa=E,b=b,R0=20,cR1=.925,cR2=.15,a1=0,a2=1,a3=0,a4=1)
  write(out/(name+'_cyclic.csv'),rr)

@@ -1,0 +1,16 @@
+{
+  "editor": "ChatGPT",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "branch": "fix/20261129-nltha-source-set-binding",
+  "base_sha": "1387a47a059cb971f842af9924a35444fcd92c3d",
+  "task": "Reject preexisting selected staging destination symlinks",
+  "changed_files": [
+    "components/nonlinear_time_history/source_model_handoff.py",
+    "tests/test_nltha_source_handoff_binding.py",
+    "docs/source/components/nonlinear_time_history/source_model_handoff.py.md",
+    "docs/review/ledger/20261129_B9D7210_SOURCE_SET_BINDING.json"
+  ],
+  "tests": "Actual copied pinned function replay using temporary files; four red subcases, zero green failures, compilation passed",
+  "deferred": "Full CI, independent review, Windows/native ETABS and OpenSees; engineering settings unchanged."
+}

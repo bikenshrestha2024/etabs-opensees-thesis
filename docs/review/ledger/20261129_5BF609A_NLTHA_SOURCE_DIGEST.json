@@ -1,0 +1,38 @@
+{
+  "baseline_commit": "5bf609a0d74173598d02847db5269438f5b90708",
+  "baseline_main": "0245f900e71443d34a1670e4128a101e8203e061",
+  "scope": "EXTEND existing canonical digest consolidation #282; preserve green integration PR #280 by using a stacked review branch",
+  "files": [
+    {
+      "path": "components/nonlinear_time_history/source_model_handoff.py",
+      "original_blob": "ea64a0f886e0e659cbd9f908131e536ff6471614",
+      "reviewed_scope": "digest, required/optional source fingerprinting and staging; not full semantic attestation",
+      "original_lines": 198,
+      "final_lines": 189,
+      "duplicate_implementations_removed": 1
+    },
+    {
+      "path": "components/inputs/project_output_layout.py",
+      "blob": "880edbf106c1dbeff3563c3db0cc94f1e9bf2b60",
+      "reviewed_scope": "canonical digest function and imports"
+    },
+    {
+      "path": "components/inputs/output_layout.py",
+      "blob": "2ef4a928b24e1185bfb99f5f2395645a7c783e6e",
+      "reviewed_scope": "imports only"
+    },
+    {
+      "path": "tests/test_nltha_source_handoff_binding.py",
+      "original_blob": "3f648db468b1a732f7200ff75ec6ff6e4fed4e27",
+      "reviewed_scope": "existing staging and new real-byte tests"
+    }
+  ],
+  "callers": "direct_existing_model.py and batch_execution.py retain original source_sha256 import name; existing handoff fingerprint/staging uses alias. No solver or ETABS API imported by digest owner.",
+  "tests": {
+    "red": "Local replay of pinned function/staging excerpts: 5 methods, 1 identity failure, other 4 passed in 0.139s",
+    "green": "5 methods passed in 0.124s, py_compile passed for excerpt modules and test; actual binary files including 1 MiB boundary, missing files, all 9 staged inputs, idempotence, symlinks",
+    "scope": "Linux Python 3.13.5, extracted source functions, not full checkout; remote full integration CI pending"
+  },
+  "engineering": "No support, gravity, NBC, solver, material, motion or workbook changes; no native solver or GUI test.",
+  "limits": "Independent review unavailable; full repository semantic review, native model and workbooks not verified."
+}

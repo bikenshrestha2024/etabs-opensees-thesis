@@ -1,0 +1,37 @@
+{
+  "editor": "ChatGPT",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "branch": "fix/20261129-wall-geometry-numeric-boundary",
+  "base_sha": "b9d7210e1ebd81bb3d24ec8c4900de30dccc2331",
+  "changed_files": [
+    "components/nonlinear_time_history/wall_diagnostics.py",
+    "tests/verify_wall_geometry_preflight.py",
+    "docs/source/components/nonlinear_time_history/wall_diagnostics.py.md",
+    "docs/review/ledger/20261129_B9D7210_WALL_GEOMETRY_NUMERIC_BOUNDARY.json",
+    "engineering/agent_edits/2026-11-29/wall-geometry-numeric-boundary.json"
+  ],
+  "task": "Reject nonfinite wall geometry diagnostic tolerances and derived norms",
+  "prior_file_search": "inspect_wall_geometry / write_wall_audit; open PR titles checked; no current semantic attestation for owner",
+  "tests": {
+    "scope": "complete exact baseline production module copied and verified using git hash-object; new solver-free test methods executed with unittest",
+    "before": {
+      "methods": 3,
+      "failures": 6,
+      "seconds": 0.002
+    },
+    "after": {
+      "methods": 3,
+      "failures": 0,
+      "seconds": 0.002
+    },
+    "compilation": "passed",
+    "runtime": "Linux Python 3.13.5",
+    "full_suite": "pending CI"
+  },
+  "deferred": [
+    "No native ETABS/OpenSees execution or original workbook inspection",
+    "No independent review or GUI validation",
+    "No full semantic review or resolved first-step diagnosis"
+  ]
+}
