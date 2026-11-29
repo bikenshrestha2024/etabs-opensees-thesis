@@ -122,6 +122,39 @@ class FirstStepTransitionTests(unittest.TestCase):
             self.assertFalse(report["engineering_root_cause_proven"])
             self.assertEqual(report["last_finite_stage"],"GRAVITY_FROZEN")
 
+    def test_stage_comparison_requires_identical_complete_focus_identity(self):
+        # Same source hash alone cannot establish that the same wall was watched.
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            first={"stage":"GRAVITY_FROZEN","status":"FINITE_WITH_UNSUPPORTED_CHANNELS",
+                   "source_model_sha256":"a"*64,"elements":[{"tag":110280}],
+                   "missing_tags":[],"tag_count":1}
+            (root/"a.json").write_text(json.dumps(first))
+            for elements,missing,count in (
+                    ([{"tag":112778}],[],1),
+                    ([{"tag":110280},{"tag":110280}],[],2),
+                    ([],[],0),([{"tag":110280}],[],2)):
+                with self.subTest(elements=elements,missing=missing,count=count):
+                    later=dict(first,stage="AFTER_EIGEN",elements=elements,
+                               missing_tags=missing,tag_count=count,
+                               status="NONFINITE_FOCUSED_RESPONSE")
+                    (root/"b.json").write_text(json.dumps(later))
+                    with self.assertRaises(ValueError):
+                        compare_first_step_stages([root/"a.json",root/"b.json"],
+                                                  root/"comparison.json")
+                    self.assertFalse((root/"comparison.json").exists())
+            for elements,missing,status in (
+                    ([{"tag":110280}],[],"NONFINITE_FOCUSED_RESPONSE"),
+                    ([],[110280],"FOCUSED_ELEMENT_ABSENT")):
+                with self.subTest(status=status):
+                    later=dict(first,stage="AFTER_EIGEN",elements=elements,
+                               missing_tags=missing,status=status)
+                    (root/"b.json").write_text(json.dumps(later))
+                    report=compare_first_step_stages([root/"a.json",root/"b.json"],
+                                                     root/"comparison.json")
+                    self.assertEqual(report["focused_element_tags"],[110280])
+                    self.assertFalse(report["engineering_root_cause_proven"])
+
     def test_stage_comparison_rejects_mixed_source_model_hashes(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)

@@ -1,0 +1,67 @@
+{
+  "baseline_commit": "5a433bc001a3d56bc969e5c6452328f6483501fa",
+  "scope": "shared focused transition comparison identity",
+  "files": [
+    {
+      "path": "components/nonlinear_time_history/first_step_transition.py",
+      "blob_before": "b58f3b00151db790bbcc8c57e440fec61afa9939",
+      "blob_after": "92c6a5a6545142fe036ec8739df5e9ff43f0688b",
+      "original_lines": 200,
+      "final_lines": 220,
+      "reviewed_scope": "complete file reviewed; comparator isolated replay; unchanged gate prior regression",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/nonlinear_time_history/failure_evidence.py",
+      "reviewed_scope": "_focus_tags and snapshot_selected_state schema",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/nonlinear_time_history/building_exploratory.py",
+      "blob": "ed80ed429981da2434d50c415b223ba9bfcff662",
+      "reviewed_scope": "focused case setup and callback integration excerpts",
+      "status": "PARTIALLY VERIFIED"
+    }
+  ],
+  "tests": {
+    "local_scope": "retrieved comparator function with docstring omitted and JSON writer stand-in; temporary JSON inputs",
+    "red": {
+      "passed": 2,
+      "failed": 4
+    },
+    "green": {
+      "passed": 6,
+      "failed": 0
+    },
+    "compilation": "passed",
+    "production_test": "tests/test_first_step_transition.py",
+    "CI": "pending"
+  },
+  "attestations": {
+    "historical_rows": [
+      "components/nonlinear_time_history/first_step_transition.py,compare_first_step_stages,b58f3b00151db790bbcc8c57e440fec61afa9939,OpenAI_ChatGPT_20261129,docs/review/ledger/20261129_4F9BD2E_FIRST_STEP_CLOCK.json,tests/test_first_step_transition.py,SOURCE_INSPECTED_TESTED_NOT_NATIVE_VERIFIED",
+      "components/nonlinear_time_history/first_step_transition.py,require_accepted_focused_step,b58f3b00151db790bbcc8c57e440fec61afa9939,OpenAI_ChatGPT_20261129,docs/review/ledger/20261129_4F9BD2E_FIRST_STEP_CLOCK.json,tests/test_first_step_transition.py,SOURCE_INSPECTED_TESTED_NOT_NATIVE_VERIFIED"
+    ],
+    "replacement_rows": [
+      "components/nonlinear_time_history/first_step_transition.py,compare_first_step_stages,92c6a5a6545142fe036ec8739df5e9ff43f0688b,OpenAI_ChatGPT_20261129,docs/review/ledger/20261129_5A433BC_FOCUS_IDENTITY.json,tests/test_first_step_transition.py,SOURCE_INSPECTED_TESTED_NOT_NATIVE_VERIFIED",
+      "components/nonlinear_time_history/first_step_transition.py,require_accepted_focused_step,92c6a5a6545142fe036ec8739df5e9ff43f0688b,OpenAI_ChatGPT_20261129,docs/review/ledger/20261129_5A433BC_FOCUS_IDENTITY.json,tests/test_first_step_transition.py,SOURCE_INSPECTED_TESTED_NOT_NATIVE_VERIFIED"
+    ],
+    "qualification": "Source reread; comparator isolated tests, unchanged gate prior CI. Current full regression pending; no native or independent review."
+  },
+  "previous_CI": {
+    "pr": 267,
+    "run": 46233767763,
+    "passed": 2401,
+    "subtests": 1018,
+    "skipped": 7,
+    "warnings": 15,
+    "seconds": 95.26
+  },
+  "engineering_changes": "None",
+  "limitations": [
+    "No native building execution or fresh workbook inspection",
+    "Legacy identity-less snapshots rejected for new comparisons",
+    "First failed attempt retention across multiple failures remains separate",
+    "Full semantic review, independent review and rendered GUI pending"
+  ]
+}
