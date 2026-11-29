@@ -15,6 +15,7 @@ def _is_reviewed_evidence_reference(value):
     normalized=value.strip().casefold()
     return not normalized.startswith((
         "available for review:",
+        "available for review only:",
         "input / review required:",
         "review required:",
         "missing:",

@@ -93,3 +93,7 @@ Current review checkpoint: [2026-11-16 repository audit and inspected source spa
 ## 2026-11-29 current-tree checkpoint
 
 [Python inventory at d908092](20261129_D908092_PYTHON_INVENTORY.json) records all 1011 tracked Python paths, source blob IDs and the scope of this session's direct source inspection. It is additive, not a replacement for historical or exact-source attestations. Stage 36 source discovery is the targeted production correction in this batch; native engineering and exhaustive semantic review remain open.
+
+## 2026-11-29 — readiness evidence reference checkpoint
+
+Baseline `44a00a4cfd2da4d5eaf3452e0d81682c72b2db09`. Read the Stage 02 canonical/legacy launchers, `OpenSees_Workflow_V144.py`, readiness GUI facade, and `components/model/readiness_gui.py` (all 467 lines through two source reads), plus the existing review metadata tests and relevant guides. Source review of the readiness GUI is partial semantic verification; other dependencies and native UI remain unverified. Corrected the discovery-only prefix accepted by the shared review-reference guard. Isolated copied helper tests: red 1 failed/1 passed; green 2 passed; py_compile passed. Existing cumulative inventory is retained and no old blob attestation is promoted. See [module guide](../../source/components/model/readiness_gui.py.md).

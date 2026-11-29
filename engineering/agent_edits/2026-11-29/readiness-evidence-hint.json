@@ -1,0 +1,23 @@
+{
+  "provider": "OpenAI",
+  "tool": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "44a00a4cfd2da4d5eaf3452e0d81682c72b2db09",
+  "branch": "review/20261129-readiness-evidence-hint",
+  "task": "Reject exploratory discovery-only evidence hint in readiness GUI validation",
+  "changed_paths": [
+    "components/model/readiness_gui.py",
+    "tests/test_readiness_review_metadata_20261123.py",
+    "docs/source/components/model/readiness_gui.py.md",
+    "docs/review/ledger/README.md"
+  ],
+  "tests": [
+    "Isolated exact helper reproduction: 1 failed/1 passed before; 2 passed after; py_compile passed"
+  ],
+  "limitations": [
+    "Local Git DNS failure",
+    "Full PR CI pending",
+    "Native Tk, ETABS/OpenSees, workbook and full-record validation not executed"
+  ],
+  "engineering_contract": "32 physical supports + 44 wall mesh points, full 1D+1L and separate NBC Table 5-1 unchanged"
+}
