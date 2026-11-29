@@ -21,6 +21,8 @@ from pathlib import Path
 from components.inputs.output_contract import refuse_source_overwrite
 
 COLUMNS=("time_s","displacement_m","force_kN")
+MIN_DISPLACEMENT_SPAN_M = 1e-8
+MIN_FORCE_SPAN_KN = 1e-6
 
 def read_experiment(path):
     p=Path(path)
@@ -43,9 +45,9 @@ def read_experiment(path):
     t=data["time_s"]
     if abs(t[0])>1e-6 or any(b<=a for a,b in zip(t,t[1:])):
         raise ValueError("Time must begin at 0 and strictly increase")
-    if max(data["displacement_m"])-min(data["displacement_m"])<1e-8:
+    if max(data["displacement_m"])-min(data["displacement_m"])<MIN_DISPLACEMENT_SPAN_M:
         raise ValueError("Displacement excitation too small to calibrate")
-    if max(data["force_kN"])-min(data["force_kN"])<1e-6:
+    if max(data["force_kN"])-min(data["force_kN"])<MIN_FORCE_SPAN_KN:
         raise ValueError("Measured cyclic force range too small")
     return data
 
@@ -80,18 +82,27 @@ def fit_measured_fvd(data,train_fraction=0.75):
     t=np.asarray(data["time_s"],dtype=float)
     u=np.asarray(data["displacement_m"],dtype=float)
     fm=np.asarray(data["force_kN"],dtype=float)
-    v=np.asarray(data.get("velocity_m_s",np.gradient(u,t)),dtype=float)
     if not 0.5<=train_fraction<=0.85:
         raise ValueError("Training fraction must be 0.50 through 0.85")
-    if any(not np.isfinite(x) for x in v):
-        raise ValueError("Nonfinite derived velocity")
     n=len(t)
     cutoff=max(20,int(n*train_fraction))
+    displacement_span = float(np.ptp(u[:cutoff]))
+    if (displacement_span < MIN_DISPLACEMENT_SPAN_M
+            or np.ptp(fm[:cutoff]) < MIN_FORCE_SPAN_KN):
+        raise ValueError("Training interval needs measurable displacement and force variation")
+    if "velocity_m_s" in data:
+        v = np.asarray(data["velocity_m_s"], dtype=float)
+    else:
+        v = np.gradient(u, t)
+        # The last training derivative cannot read a holdout displacement.
+        v[:cutoff] = np.gradient(u[:cutoff], t[:cutoff])
+    if not np.isfinite(v).all():
+        raise ValueError("Nonfinite derived velocity")
     # Reference scale protects parameters from unrealistic unbounded values;
     # values are numerical fit bounds, NOT experimentally established priors.
-    displacement_scale=max(float(np.ptp(u)),1e-6)
-    force_scale=max(float(np.max(np.abs(fm))),1e-5)
-    velocity_scale=max(float(np.max(np.abs(v))),1e-5)
+    displacement_scale=max(displacement_span,1e-6)
+    force_scale=max(float(np.max(np.abs(fm[:cutoff]))),1e-5)
+    velocity_scale=max(float(np.max(np.abs(v[:cutoff]))),1e-5)
     stiffness_scale=force_scale/displacement_scale
     coeff_scale=force_scale/max(velocity_scale**0.5,1e-5)
     def params(x):
@@ -114,21 +125,26 @@ def fit_measured_fvd(data,train_fraction=0.75):
         try:
             solution=least_squares(residual,start,bounds=(low,high),
                                    max_nfev=120,ftol=1e-5,xtol=1e-5)
+            if not solution.success:
+                continue
             K,Cd,alpha=params(solution.x)
-            modeled=maxwell_force(t,v,f[0],K,Cd,alpha)
-            error=modeled-f
-            train_rmse=float(np.sqrt(np.mean(error[:cutoff]**2)))
-            holdout_rmse=float(np.sqrt(np.mean(error[cutoff:]**2)))
+            fitted_train=maxwell_force(t[:cutoff],v[:cutoff],f[0],K,Cd,alpha)
+            train_rmse=float(np.sqrt(np.mean((fitted_train-f[:cutoff])**2)))
             candidate=dict(K_kN_m=K,Cd_kN_s_per_m_power_alpha=Cd,
                            alpha=alpha,load_cell_sign_to_internal=int(sign),
-                           train_rmse_kN=train_rmse,holdout_rmse_kN=holdout_rmse,
-                           fitted_series=modeled.tolist(),nfev=int(solution.nfev),
-                           optimizer_success=bool(solution.success))
-            if best is None or candidate["holdout_rmse_kN"]<best["holdout_rmse_kN"]:
+                           train_rmse_kN=train_rmse,nfev=int(solution.nfev),
+                           optimizer_success=True)
+            if best is None or candidate["train_rmse_kN"]<best["train_rmse_kN"]:
                 best=candidate
         except (ValueError,RuntimeError,OverflowError):
             continue
     if best is None:raise RuntimeError("No converged candidate Maxwell fit")
+    measured_internal = best["load_cell_sign_to_internal"] * fm
+    modeled = maxwell_force(t, v, measured_internal[0], best["K_kN_m"],
+                           best["Cd_kN_s_per_m_power_alpha"], best["alpha"])
+    holdout_error = modeled[cutoff:] - measured_internal[cutoff:]
+    best["holdout_rmse_kN"] = float(np.sqrt(np.mean(holdout_error**2)))
+    best["fitted_series"] = modeled.tolist()
     return dict(status="MEASURED_DATA_FITTED_NOT_INDEPENDENTLY_VALIDATED",
                 n_samples=n,train_points=cutoff,holdout_points=n-cutoff,
                 measured_velocity_column="velocity_m_s" in data,
