@@ -61,6 +61,35 @@ class EvidenceDashboardChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.check(p)
 
+    def test_unknown_stage_rejected_even_with_complete_known_stages(self):
+        p=self.payload(len(STAGES))
+        p["stages"]["11_UNKNOWN"]={"status":"VERIFIED","evidence":[]}
+        with self.assertRaisesRegex(ValueError,"Unknown evidence stage"):
+            self.check(p)
+
+    def test_invalid_status_types_rejected(self):
+        for bad in ([], {}, None, 1, True):
+            with self.subTest(bad=bad):
+                p=self.payload()
+                p["stages"][STAGES[0][0]]["status"]=bad
+                with self.assertRaisesRegex(ValueError,"invalid declared status"):
+                    self.check(p)
+
+    def test_unknown_stage_evidence_cannot_be_overwritten(self):
+        evidence=self.root/"Thesis_Evidence_Dashboard.csv"
+        original=b"previous CSV evidence"
+        evidence.write_bytes(original)
+        payload=self.payload(len(STAGES))
+        payload["stages"]["11_UNKNOWN"]={"status":"VERIFIED","evidence":[{
+            "path":evidence.name,"sha256":hashlib.sha256(original).hexdigest(),
+        }]}
+        manifest=self.root/"manifest.json"
+        manifest.write_text(json.dumps(payload),encoding="utf-8")
+        with self.assertRaisesRegex(ValueError,"Unknown evidence stage"):
+            main(["--manifest",str(manifest),"--output-dir",str(self.root)])
+        self.assertEqual(evidence.read_bytes(),original)
+        self.assertFalse((self.root/"Thesis_Evidence_Dashboard.json").exists())
+
     def test_dashboard_cannot_replace_manifest(self):
         manifest=self.root/"Thesis_Evidence_Dashboard.json"
         original=json.dumps(self.payload()).encode()

@@ -1,0 +1,48 @@
+{
+  "baseline_commit": "af39d18908b2b22a2bbed21a5672ea8c520b2283",
+  "baseline_tree_entries": 4352,
+  "baseline_tracked_python_paths": 1024,
+  "scope": "Stage 37 fail-closed manifest stage and status validation",
+  "files": [
+    {
+      "path": "components/validation/thesis_evidence_dashboard.py",
+      "original_blob": "2d0ceddbd992051b612fdd83ab96087fb7e606ed",
+      "original_lines": 155,
+      "final_lines": 158,
+      "reviewed_scope": "Entire source; audit, output protections, CLI, optional PNG; no visual rendering",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "tests/verify_thesis_evidence_dashboard.py",
+      "original_blob": "6f9999c9167667b0ec379f22433bfdb5f671a8af",
+      "original_lines": 88,
+      "final_lines": 117,
+      "reviewed_scope": "Entire original test source and three new test methods"
+    },
+    {
+      "path": "37_THESIS_EVIDENCE_DASHBOARD.py",
+      "git_blob_sha": "a61a5ce3c55f1e5e12ee75b4944bc79f15ea4434",
+      "reviewed_scope": "Entire launcher, unchanged"
+    },
+    {
+      "path": "components/inputs/output_contract.py",
+      "reviewed_scope": "Source-overwrite guard and output ownership, unchanged"
+    }
+  ],
+  "tests": {
+    "isolated_replay_baseline": "5 methods run: 1 failure, 2 subtest errors",
+    "isolated_replay_corrected": "5 methods passed, including malformed status subtests",
+    "compilation": "Extracted replay passed py_compile",
+    "full_module": "Pending CI; local clone DNS unavailable",
+    "environment": "Linux sandbox; copied audit function and its hash helpers, no native model or UI"
+  },
+  "engineering": "32 supports + 44 mesh points, 1D+1L gravity, NBC Table 5-1 seismic weight unchanged; no physics, workbook, source EDB or native solver edit",
+  "limitations": [
+    "No full local checkout or actual Windows conda environment",
+    "No independent reviewer or native GUI rendering",
+    "No new actual workbook inspection or full-record NLTHA",
+    "No repository-wide semantic review claim"
+  ],
+  "editor": "OpenAI ChatGPT",
+  "overlap": "Checked open PRs 283, 280, 279, 278, 277 and 253; no dashboard-path overlaps."
+}
