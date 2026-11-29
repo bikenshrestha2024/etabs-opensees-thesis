@@ -1,3 +1,7 @@
+## 2026-11-29 — Stage 04 catalog worker recovery
+
+[Checkpoint JSON](20261129_412CC75_CATALOG_WORKER.json) records actual source review, isolated red/green callback replay and GUI hardening. Previous evidence retained.
+
 ## 2026-11-29 — failed-step source-map identity
 
 [Checkpoint JSON](20261129_6631280_FAILURE_MAP_IDENTITY.json) records the source-specific review, actual isolated Python red/green replay and production correction. Previous evidence retained.

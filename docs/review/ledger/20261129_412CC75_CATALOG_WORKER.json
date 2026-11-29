@@ -1,0 +1,74 @@
+{
+  "baseline_commit": "412cc7571024a40f461b1170755113ce403cd4ab",
+  "scope": "Stage 04 literature-material catalog native worker recovery",
+  "files": [
+    {
+      "path": "components/validation/material_catalog.py",
+      "blob": "4bf27d83eeff5a7b61e73d97d9ca7c7b40cf88d1",
+      "original_lines": 87,
+      "final_lines": 96,
+      "reviewed_scope": "complete source read; nested run callback replay",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "04_LITERATURE_MATERIAL_PROFILES.py",
+      "blob": "3eb4885943d6cea20ef4c94f603e78dfed8c0e0d",
+      "reviewed_scope": "complete launcher"
+    },
+    {
+      "path": "components/validation/steel_calibration_gui.py",
+      "blob": "bef4d6387b108a49c104c28d221a378b4db76891",
+      "reviewed_scope": "complete sibling source; worker try/except pattern"
+    },
+    {
+      "path": "components/validation/parameter_gui.py",
+      "blob": "8c5295d4909792d9f4f1f953d9209c55e096a99e",
+      "reviewed_scope": "complete consumer source; display and worker paths"
+    },
+    {
+      "path": "tests/verify_material_catalog_validation.py",
+      "blob": "6356a9e417aac220d25aa6c9a15b40bfab48f750",
+      "reviewed_scope": "complete source"
+    }
+  ],
+  "local_tests": {
+    "scope": "Exact retrieved nested run function, UI and thread boundary controlled, real subprocess and filesystem",
+    "before": {
+      "passed": 1,
+      "failed": 2
+    },
+    "after": {
+      "passed": 3,
+      "failed": 0
+    },
+    "compilation": "passed",
+    "cases": [
+      "missing executable",
+      "run.log is a directory",
+      "ordinary nonzero child exit"
+    ],
+    "production_test": "tests/verify_material_catalog_validation.py",
+    "CI": "pending"
+  },
+  "impeccable": {
+    "mode": "operate/harden",
+    "context": "No local checkout/launcher available; current Git tree contains no PRODUCT.md or DESIGN.md; direct source review; no visual render",
+    "scope": "error state and retry only"
+  },
+  "prior_CI": {
+    "pr": 269,
+    "run": 46235124645,
+    "passed": 2403,
+    "subtests": 1029,
+    "skipped": 7,
+    "warnings": 15,
+    "seconds": 63.61
+  },
+  "engineering_changes": "None",
+  "limitations": [
+    "Native full-building NLTHA and source workbooks unavailable",
+    "Rendered Windows GUI and independent reviewer unavailable",
+    "Thread startup, closed-window and graph display failure not addressed",
+    "Full review and compaction pending"
+  ]
+}

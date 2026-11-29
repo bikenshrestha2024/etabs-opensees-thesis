@@ -75,7 +75,16 @@ def launch(parent,folder=None):
   if state['busy']:return
   out=export();used_card=json.loads(json.dumps(state['card']));state['busy']=True;runbutton.configure(state='disabled');status.set('Running isolated native '+state['card']['model']+'; source values retained in Selected_Card.json')
   def worker():
-   proc=subprocess.run([sys.executable,'-u','-m','components.validation.parameter_studies',str(out/'Selected_Card.json'),str(out)],cwd=ROOT,capture_output=True,text=True,encoding='utf8',errors='replace',creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0));(out/'run.log').write_text(proc.stdout+proc.stderr,encoding='utf8')
+   try:
+    proc=subprocess.run([sys.executable,'-u','-m','components.validation.parameter_studies',str(out/'Selected_Card.json'),str(out)],cwd=ROOT,capture_output=True,text=True,encoding='utf8',errors='replace',creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+    (out/'run.log').write_text(proc.stdout+proc.stderr,encoding='utf8')
+   except Exception as exc:
+    error=f'{type(exc).__name__}: {exc}'
+    def failed():
+     state['busy']=False;runbutton.configure(state='normal')
+     status.set('FAILED: '+error+' | '+str(out)+' | Correct the problem and rerun.')
+    win.after(0,failed)
+    return
    def done():
     state['busy']=False;runbutton.configure(state='normal');status.set(('COMPLETED' if proc.returncode==0 else 'FAILED; inspect failure.json and run.log')+' | '+str(out))
     if proc.returncode==0:
