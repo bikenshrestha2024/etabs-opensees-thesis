@@ -99,6 +99,11 @@ def wall(d,x):
  o.wipe();return rows
 
 def checked_native(d,x):
+ """Reject invalid native numeric histories before fitting or publication.
+
+ [REF docs/source/components/validation/parameter_studies.py.md]
+ FVD uses a distinct prescribed history; generic coupon sample count does not apply.
+ """
  rows=native(d,x)
  if not rows or (d['model']!='FVD' and len(rows)!=len(x)):
   raise ValueError('Native response is empty or incomplete')

@@ -6,7 +6,7 @@
       "path": "components/validation/parameter_studies.py",
       "blob": "337387fb61e03f3629573f4bbec3a41f0a0140c3",
       "original_lines": 171,
-      "final_lines": 180,
+      "final_lines": 185,
       "scope": "full source read; run prefix and response boundary replay",
       "status": "PARTIALLY VERIFIED"
     },
@@ -51,5 +51,22 @@
     "Native Windows GUI validation",
     "Original workbooks and full-building NLTHA not accessible",
     "Independent code review pending"
-  ]
+  ],
+  "ci_followup": {
+    "head": "0f2bcb9d90bdc791cbae7c4826ef8d752d3c5b3f",
+    "failed_workflows": [
+      46221992919,
+      46221992924
+    ],
+    "root_cause": "checked_native public docstring lacks mandatory REF tag",
+    "pytest": {
+      "passed": 2375,
+      "failed": 1,
+      "skipped": 7,
+      "subtests_passed": 972,
+      "warnings": 15
+    },
+    "correction": "Add actual source documentation reference to checked_native docstring; no change to tests or validation logic",
+    "status": "corrected candidate; rerun pending"
+  }
 }

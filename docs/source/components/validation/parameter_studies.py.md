@@ -29,3 +29,7 @@ Stage 03 material studies now reject empty CSV histories, empty target lists and
 ## 2026-11-29 — response integrity before publication
 
 The shared material study now rejects empty measured histories before native execution, and rejects empty, incomplete (one response per requested sample for non-FVD studies), or nonfinite native numeric rows before metrics/export. FVD uses its separate built-in displacement-time protocol; its row count is not compared with generic coupon targets. Both optimizer residual evaluation and final response use the same checked native wrapper. Local Python boundary replay used the retrieved run prefix through the publication call, a real temporary measured CSV, and controlled check/protocol/native/write stand-ins: six failures before, three test methods passed after (six invalid subcases and one valid publication assertion). Full production module tests submitted to CI. No native solver results, constitutive values, engineering acceptance, or physical model configuration changed. FVD duration verification and independent native validation remain open.
+
+### CI follow-up
+
+PR #258's first head passed 2,375 pytest tests and 972 subtests but failed the reference-tag ratchet (`tests/verify_ref_tags.py`). The new public `checked_native` helper now cites this document in its docstring, as required by `docs/REF_TAG_CONVENTION.md`. The failed check and baseline remain unchanged; rerun required before integration.
