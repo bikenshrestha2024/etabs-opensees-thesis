@@ -1,0 +1,46 @@
+{
+  "baseline": "36144fb18a3874fb16fb28c5f391183b6c4e8f89",
+  "external_commit": "987f35687fb38e900e4121004fdf774cd64ab509",
+  "reviewed": [
+    {
+      "path": "components/nonlinear_time_history/runner_and_gui.py",
+      "blob": "460153826b9ee975e5fbe7a3569badfd978aea35",
+      "scope": "lines 159–329 shared configuration and recovery; other lines not fully reviewed",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/nonlinear_time_history/building_exploratory.py",
+      "blob": "85309aabce82b271a2426cfc7342e213076de0b5",
+      "scope": "recovery configuration and call sites",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/nonlinear_time_history/direct_existing_model.py",
+      "blob": "3b05b82b2ed6f1a445c05f2c598a8049584f3f85",
+      "scope": "preflight, full-record output gates and CLI inspected in part",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/nonlinear_time_history/batch_execution.py",
+      "blob": "d53697b792f3ed1e9a8bf7eaeabdffd0a055ce57",
+      "scope": "full source read; no native process execution",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/shared/transient_runtime.py",
+      "blob": "83879c65a613a81cd79c58165a1d5dbf28ebd55a",
+      "scope": "full source read; workload and stream",
+      "status": "PARTIALLY VERIFIED"
+    }
+  ],
+  "change": "Pre-native requested-dt validation in existing shared interval function",
+  "local_replay": {
+    "scope": "exact extracted prefix through ops.getTime(); no native solver",
+    "before": "0/9",
+    "after": "9/9",
+    "valid": "0.005 reaches solver clock as before"
+  },
+  "test": "tests/test_nltha_step_clock_contract_20261122.py",
+  "engineering_changes": "None",
+  "limits": "No native benchmark for Broyden, no model/full-record or GUI run, no independent review; CI pending"
+}

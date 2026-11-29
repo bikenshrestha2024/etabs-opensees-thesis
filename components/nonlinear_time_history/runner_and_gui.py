@@ -172,6 +172,14 @@ def _configure_nonlinear_transient(ops, algorithm="Newton", tolerance=DEFAULT_CO
 
 def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, diagnostics=None):
     """Advance with configured Newton fallbacks and bounded time-step bisection."""
+    if isinstance(dt, bool):
+        raise ValueError("Nonlinear interval dt must be positive finite seconds")
+    try:
+        dt = float(dt)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("Nonlinear interval dt must be positive finite seconds") from exc
+    if not math.isfinite(dt) or dt <= 0:
+        raise ValueError("Nonlinear interval dt must be positive finite seconds")
     failures = []
     diagnostics={} if diagnostics is None else diagnostics
     fallback_algorithms = ("Newton", "NewtonLineSearch", "KrylovNewton", "ModifiedNewton")
