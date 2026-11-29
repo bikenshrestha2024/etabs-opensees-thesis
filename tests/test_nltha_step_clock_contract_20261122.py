@@ -34,6 +34,18 @@ class TinySolver:
 
 
 class AcceptedTransientStepContract(unittest.TestCase):
+    def test_invalid_interval_rejected_before_any_native_call(self):
+        from unittest.mock import Mock
+        for value in (False, True, 0., -.005, float('nan'), float('inf'),
+                      float('-inf'), None, 'bad'):
+            with self.subTest(dt=value):
+                solver=Mock()
+                diagnostics={}
+                with self.assertRaisesRegex(ValueError, "positive finite seconds"):
+                    _advance_nonlinear_interval(solver,value,diagnostics=diagnostics)
+                self.assertEqual(solver.mock_calls,[])
+                self.assertEqual(diagnostics,{})
+
     def test_pure_clock_validator_rejects_false_zero_return_without_progress(self):
         with self.assertRaisesRegex(RuntimeError,"did not advance|advance.*time"):
             verify_committed_transient_increment(0.,0.,.005)
