@@ -1,0 +1,9 @@
+{
+  "baseline": "9d447219e098945c52b8b8697fc519b8d9d7088b",
+  "source_pr": 209,
+  "source_commit": "a3e66aaf9cb0a20d58d80fffeb9859b46d3de727",
+  "original_blob": "f82027ff3416cdc9a61cb11a38a8e05fb050c568",
+  "scope": "Same-state MRSM saved result provenance and missing-state reporting. Prior PR failed one regression due to error text, preserve original 'incompatible MRSM models' substring. Preserve current canonical drift-limit function and report drift columns; compare both available implementation digests separately and drift basis. Extend prior test fields. Native model and source workbook not run. Current CI required.",
+  "producer": "components/response_spectrum/model_analysis.py::run_model_spectrum computes implementation and numeric digests before axis loop.",
+  "engineering": "No solver, stiffness, mass, gravity, 32/44 supports or NBC calculation changes."
+}
