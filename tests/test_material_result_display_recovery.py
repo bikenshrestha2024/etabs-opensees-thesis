@@ -72,5 +72,65 @@ class MaterialResultDisplayTests(unittest.TestCase):
                     "COMPLETED" if displayed else "RESULT DISPLAY FAILED"))
 
 
+class MaterialRunCompletionTests(unittest.TestCase):
+    def test_run_remains_busy_until_ui_completion_and_recovers_errors(self):
+        import datetime
+        import json
+        import os
+        import subprocess
+
+        for scenario in ("success", "exit", "display", "start"):
+            with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                callbacks, starts = [], []
+                panel = dict(busy=False, model="Concrete01", edit=Mock(),
+                             state=Mock(), tabs=Mock(), log=Mock())
+                panel["edit"].get.return_value = '{"model":"Concrete01"}'
+
+                def display(path, p):
+                    if scenario == "display":
+                        raise RuntimeError("viewer broken")
+                    p["state"].set("Completed")
+                    return True
+
+                def thread(target, daemon):
+                    def start():
+                        starts.append(1)
+                        if scenario == "start":
+                            raise RuntimeError("thread start failed")
+                        target()
+                    return SimpleNamespace(start=start)
+
+                def popen(args, **kwargs):
+                    # Run a real minimal child; no structural-solver claim.
+                    code = 2 if scenario == "exit" else 0
+                    proc = subprocess.Popen([sys.executable, "-c",
+                                             f"raise SystemExit({code})"], **kwargs)
+                    self.addCleanup(proc.stdout.close)
+                    return proc
+
+                scope = dict(panel=panel, Path=Path, json=json, datetime=datetime,
+                             out=SimpleNamespace(get=lambda: td), messagebox=Mock(),
+                             win=SimpleNamespace(after=lambda ms, cb: callbacks.append(cb)),
+                             threading=SimpleNamespace(Thread=thread),
+                             subprocess=SimpleNamespace(Popen=popen, PIPE=subprocess.PIPE,
+                                                        STDOUT=subprocess.STDOUT),
+                             sys=sys, os=os, ROOT=root, display=display)
+                fake = ModuleType("components.validation.parameter_studies")
+                fake.check = lambda data: None
+                run = callback(parameter_gui.launch, "run", scope)
+                with patch.dict(sys.modules, {"components.validation.parameter_studies": fake}):
+                    run()
+                    if scenario != "start":
+                        self.assertTrue(panel["busy"], "Busy released before UI completion")
+                        run()
+                        self.assertEqual(len(starts), 1)
+                        for done in callbacks:
+                            done()
+                    self.assertFalse(panel["busy"])
+                    status = panel["state"].set.call_args.args[0]
+                    self.assertIn("Completed" if scenario == "success" else "FAILED", status)
+
+
 if __name__ == "__main__":
     unittest.main()

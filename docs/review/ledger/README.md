@@ -1,3 +1,7 @@
+## 2026-11-29 — material run completion ordering
+
+[Checkpoint JSON](20261129_C6AEF04_PARAMETER_COMPLETION.json) records actual callback red/green replay and remaining lifecycle limitations. Prior evidence retained.
+
 ## 2026-11-29 — material result display recovery
 
 [Checkpoint JSON](20261129_D5EDDBC_DISPLAY_RECOVERY.json) records actual callback replay and shared GUI correction. Previous evidence retained.

@@ -1,0 +1,59 @@
+{
+  "baseline_commit": "c6aef0439127261c4b31c4b42073d77632e0f965",
+  "scope": "Stage 03/04 material setup completion ordering",
+  "files": [
+    {
+      "path": "components/validation/parameter_gui.py",
+      "blob": "377ab558bc8d3ab55933dce7c97e3863f0656419",
+      "original_lines": 93,
+      "final_lines": 99,
+      "reviewed_scope": "complete source read, exact run callback replay",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "tests/test_material_result_display_recovery.py",
+      "blob": "f7d400c6349f4b88b3bfbcbcc3aa65efe8acd4c0",
+      "reviewed_scope": "complete existing display regression; extended callback test",
+      "status": "PARTIALLY VERIFIED"
+    }
+  ],
+  "local_tests": {
+    "scope": "exact retrieved run function; real Python child processes and temporary files; controlled UI scheduler, thread start, input validation and display",
+    "before": {
+      "passed": 0,
+      "failures": 3,
+      "errors": 1,
+      "seconds": 2.412
+    },
+    "after": {
+      "passed": 4,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 2.238
+    },
+    "compilation": "passed both",
+    "warning": "ResourceWarning unclosed subprocess stdout in both replays",
+    "production_test": "tests/test_material_result_display_recovery.py",
+    "CI": "pending"
+  },
+  "prior_CI": {
+    "pr": 271,
+    "run": 46236073542,
+    "passed": 2406,
+    "subtests": 1037,
+    "skipped": 7,
+    "warnings": 15,
+    "seconds": 87.34
+  },
+  "impeccable": {
+    "scope": "operate/harden completion/error states",
+    "context": "Context launcher did not run; Git tree contains no PRODUCT.md or DESIGN.md; direct source inspection, no render"
+  },
+  "engineering_changes": "None",
+  "limitations": [
+    "No native ETABS/OpenSees or actual GUI render",
+    "Closed-window lifecycle and subprocess stdout ownership remain",
+    "Run button still visually enabled; busy guard blocks same-tab duplicate invocation",
+    "No independent review, fresh workbook inspection or complete repository semantic review"
+  ]
+}
