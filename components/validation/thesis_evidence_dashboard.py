@@ -43,6 +43,9 @@ def audit(manifest, *, manifest_dir, base_dir=None, evidence_paths=None):
     """
     if not isinstance(manifest, dict) or not isinstance(manifest.get("stages"), dict):
         raise ValueError("Manifest must contain a stages object")
+    unknown = set(manifest["stages"]) - {stage_id for stage_id, _ in STAGES}
+    if unknown:
+        raise ValueError("Unknown evidence stage(s): " + ", ".join(sorted(map(repr, unknown))))
     base = Path(base_dir or manifest_dir).resolve()
     rows = []
     previous_verified = True
@@ -51,7 +54,7 @@ def audit(manifest, *, manifest_dir, base_dir=None, evidence_paths=None):
         if not isinstance(item, dict):
             raise ValueError(stage_id + ": stage must be an object")
         declared = item.get("status", "NOT_STARTED")
-        if declared not in VALID:
+        if not isinstance(declared, str) or declared not in VALID:
             raise ValueError(stage_id + ": invalid declared status " + repr(declared))
         evidence = item.get("evidence", [])
         if not isinstance(evidence, list):
