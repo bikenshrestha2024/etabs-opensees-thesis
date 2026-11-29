@@ -10,10 +10,11 @@ if __name__ == '__main__':
     sys.path.insert(0, str(ROOT))
     root = tk.Tk()
     root.withdraw()
-    folder = filedialog.askdirectory(title='Select your assembled export folder')
+    folder = filedialog.askdirectory(parent=root, title='Select your assembled export folder')
     if folder:
         from OpenSees_Building_Exploratory_GUI_V138 import launch
-        launch(root, folder)
+        body = launch(root, folder)
+        body.winfo_toplevel().protocol('WM_DELETE_WINDOW', root.destroy)
         root.mainloop()
     else:
         root.destroy()

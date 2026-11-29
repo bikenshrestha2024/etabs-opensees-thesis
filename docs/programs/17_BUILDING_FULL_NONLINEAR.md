@@ -4,7 +4,7 @@
 **Previous launcher:** [`18_BUILDING_FULL_NONLINEAR.py`](../../18_BUILDING_FULL_NONLINEAR.py) (compatibility alias)
 
 ## Goal
-Open the same exploratory nonlinear history GUI as [stage 15](15_BUILDING_NONLINEAR_TRIAL.md). It defaults to full record and allows short trials. This entry point initially selects the repository's historical `Saved_Project_V156` folder. Use the folder selector to choose the verified current export before starting a current-project run.
+Open the same exploratory nonlinear history GUI as [stage 15](15_BUILDING_NONLINEAR_TRIAL.md). It defaults to full record and allows short trials. This entry point delegates to Stage 15 and requires an explicit assembled-export selection before opening the GUI. It never automatically selects historical `Saved_Project_V156`; a historical export can still be selected intentionally. Cancelling closes the launcher. The close callback is registered on the containing Toplevel rather than the scrollable Frame.
 
 ## Input checklist
 Confirm the current export folder, validated geometry and section mapping, gravity and mass data, analysis units, selected material cards, and output destination as applicable to this subprogram. Do not mix old saved V156 exports with source modules from the new checkout.
