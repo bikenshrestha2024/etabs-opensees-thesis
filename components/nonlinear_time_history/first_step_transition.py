@@ -143,6 +143,7 @@ def compare_first_step_stages(files, output_path):
     if not isinstance(files, (list, tuple)) or not files:
         raise ValueError("At least one existing transition snapshot is required")
     seen = []
+    loaded = []
     first_model_sha = None
     source_identity_seen = False
     last_stage_index = -1
@@ -173,8 +174,26 @@ def compare_first_step_stages(files, output_path):
             source_identity_seen = True
         elif digest != first_model_sha:
             raise ValueError("Diagnostic snapshots refer to different source model hashes")
+        loaded.append((path, state))
         seen.append({"stage": stage, "status": state["status"],
                      "source": str(path)})
+    # Validate identity after chronology/hash checks so those diagnostics retain precedence.
+    first_tags = None
+    for file, state in loaded:
+        elements, missing = state.get("elements"), state.get("missing_tags")
+        if not isinstance(elements, list) or not isinstance(missing, list):
+            raise ValueError("Missing focused element identity in " + str(file))
+        if any(not isinstance(item, dict) or "tag" not in item for item in elements):
+            raise ValueError("Invalid focused element identity in " + str(file))
+        raw_tags = [item["tag"] for item in elements] + missing
+        tags = _focus_tags(raw_tags)
+        if (len(raw_tags) != len(tags) or type(state.get("tag_count")) is not int
+                or state["tag_count"] != len(tags)):
+            raise ValueError("Inconsistent focused element identity count in " + str(file))
+        if first_tags is None:
+            first_tags = tags
+        elif tags != first_tags:
+            raise ValueError("Diagnostic snapshots refer to different focused element tags")
     last_finite = None
     first_bad = None
     for item in seen:
@@ -192,6 +211,7 @@ def compare_first_step_stages(files, output_path):
         "last_finite_stage": last_finite,
         "first_nonfinite_stage": first_bad,
         "stages": seen,
+        "focused_element_tags": first_tags,
         "engineering_root_cause_proven": False,
         "native_solver_executed_by_comparison": False,
         "warning": "Stage-onset association is not causal identification.",

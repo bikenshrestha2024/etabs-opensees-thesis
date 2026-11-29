@@ -1,3 +1,7 @@
+## 2026-11-29 — focused transition identity
+
+[Checkpoint JSON](20261129_5A433BC_FOCUS_IDENTITY.json) records same-element comparison correction, isolated red/green evidence, and superseded attestations. Prior evidence retained.
+
 ## 2026-11-29 — Stage 38 focused transitions
 
 [Checkpoint JSON](20261129_1FE3113_STAGE38_FOCUS.json) records opt-in shared diagnostic integration, CLI replay and limitations. Previous evidence retained.
