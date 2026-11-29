@@ -1,0 +1,74 @@
+{
+  "baseline_commit": "6c27acd2966efe89154480f582209f6f64c8e48c",
+  "scope": "Stage 35/38 source-bound completion",
+  "review": [
+    {
+      "path": "components/nonlinear_time_history/soil_c_nltha_suite.py",
+      "blob": "f84c9b3e522539e89b3c280f8540b4af563b585b",
+      "scope": "full source read; verified source parsing integrated",
+      "original_lines": 286,
+      "final_lines": 304
+    },
+    {
+      "path": "components/nonlinear_time_history/direct_existing_model.py",
+      "blob": "e411db3c8c06781fce264da1a70780e593676bb9",
+      "scope": "preflight and full-record verifier/runner portions",
+      "original_lines": 494,
+      "final_lines": 509
+    },
+    {
+      "path": "tools/verify_matched_waveforms.py",
+      "blob": "8246b7ca869db0999b671c350a2248aa16f7a168",
+      "scope": "parse_matched/check_source and audit source read in part"
+    },
+    {
+      "path": "components/inputs/records.py",
+      "blob": "c05b0cf4590f2ce81507c2b1affbb7beb8659a5b",
+      "scope": "existing motion parser and associated input functions inspected in part"
+    },
+    {
+      "path": "components/nonlinear_time_history/nbc105_horizontal_input.py",
+      "blob": "e2f17a1e220bd316b9865fcda0c06ee43866b1dc",
+      "scope": "full source read"
+    }
+  ],
+  "register": {
+    "blob": "239772df60e1d8c96a39fc4517f4605b4a200ef7",
+    "rows": 16,
+    "Kobe": {
+      "dt_s": 0.01,
+      "end_s": 40.94
+    },
+    "Loma_Prieta": {
+      "dt_s": 0.005,
+      "ends_s": [
+        39.975,
+        39.98
+      ]
+    },
+    "scope": "actual register inspected, local raw waveform files not available"
+  },
+  "tests": {
+    "local": "Retrieved numeric gate excerpt accepted shortened metadata. New guard rejects shortened duration and wrong dt, accepts matching values. Full production tests pending CI.",
+    "paths": [
+      "tests/test_nltha_full_duration_result_verification.py",
+      "tests/verify_soil_c_nltha_suite.py"
+    ]
+  },
+  "engineering_changes": "None",
+  "limitations": [
+    "No actual local waveform files inspected in this session",
+    "No full-building native or GUI run",
+    "No independent review",
+    "Non-Soil-C duration binding remains outside patch",
+    "Pair digest derivation independently checking actual solver applied arrays remains pending"
+  ],
+  "previous_ci": {
+    "pr": 261,
+    "passed": 2384,
+    "subtests": 988,
+    "skipped": 7,
+    "warnings": 15,
+    "run": 46223324601
+  }
+}

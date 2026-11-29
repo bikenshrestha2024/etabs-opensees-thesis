@@ -1,3 +1,7 @@
+## 2026-11-29 — source-bound NLTHA duration
+
+[Checkpoint JSON](20261129_6C27ACD_SOURCE_DURATION.json) records the actual Soil C register inspection, shared parser integration and paired completion timing guard; prior evidence is retained.
+
 ## 2026-11-29 — paired NLTHA completion metadata
 
 [Checkpoint JSON](20261129_5FAAF32_PAIR_COMPLETION.json) records source review, numeric-boundary replay and full-function regression scope. Earlier evidence remains intact.

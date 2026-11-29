@@ -104,6 +104,19 @@ class SoilCPreflightTests(unittest.TestCase):
                 result=verify_runner_pair(px,py,registered_event="Kobe")
                 self.assertEqual(result["additional_spectral_scale"],1.)
                 self.assertEqual(result["acceleration_source_units"],"g")
+                self.assertEqual(result["source_sample_counts"],[3,3])
+                self.assertAlmostEqual(result["runtime_duration_s"],.01)
+                self.assertAlmostEqual(result["runtime_dt_s"],.005)
+                loma=verify_runner_pair(
+                    Path(d)/found["Loma Prieta","A"]["source_filename"],
+                    Path(d)/found["Loma Prieta","B"]["source_filename"],
+                    loma_end_policy="append_zero_reviewed",reviewer="source-reviewer")
+                self.assertEqual(loma["source_sample_counts"],[3,4])
+                self.assertAlmostEqual(loma["runtime_duration_s"],.015)
+                found["Kobe","A"]["matched_end_time_s"]="0.020"
+                with self.assertRaisesRegex(ValueError,"metadata differs"):
+                    verify_runner_pair(px,py,registered_event="Kobe")
+                found["Kobe","A"]["matched_end_time_s"]="0.010"
                 with self.assertRaisesRegex(ValueError,"A/B pair"):
                     verify_runner_pair(py,px)
                 with self.assertRaisesRegex(ValueError,"Gorkha"):
