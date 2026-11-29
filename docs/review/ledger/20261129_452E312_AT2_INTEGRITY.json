@@ -1,0 +1,60 @@
+{
+  "baseline_commit": "452e312fdc0f671292fe617213bd33a8339ded77",
+  "scope": "Shared PEER AT2 input branch; first-step diagnostic module source review",
+  "files": [
+    {
+      "path": "components/inputs/records.py",
+      "blob": "740ecb7c84c57043559f27d5918aa84ed0a3d669",
+      "original_lines": 255,
+      "final_lines": 269,
+      "scope": "complete parser function inspected/replayed; other functions not retested",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "tools/verify_original_matched_pairs.py",
+      "blob": "8d6edcd64d1c947beb9276ba5f3c2b8b88241a08",
+      "scope": "original AT2 lineage parser and caller inspected; nonzero initial ordinate allowed for audit",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/nonlinear_time_history/first_step_transition.py",
+      "blob": "5b68b43ce61f2270f134870d9d12ad0c31e26a40",
+      "scope": "complete source retrieved; no native diagnostic replay",
+      "status": "PARTIALLY VERIFIED"
+    }
+  ],
+  "benchmark": {
+    "path": "benchmarks/elCentro.at2",
+    "blob": "4f1d66dc4943695ffdc95dfa35c73469cfef4858",
+    "sample_count": 1559,
+    "finite": true,
+    "dt_s": 0.02,
+    "first_g": 0.0063,
+    "last_g": 0,
+    "pga_g": 0.31882,
+    "method": "read complete retrieved source body after NPTS descriptor and before explicit end marker; JavaScript numeric scan",
+    "qualification": "existing zero-start Path policy not met"
+  },
+  "tests": {
+    "path": "tests/test_record_parser_at2_integrity.py",
+    "local_scope": "exact retrieved full parser function copied into isolated Python module, real temporary files",
+    "red": "5 failures and 1 error, 2 methods pass",
+    "green": "5 methods pass, D/d and end marker checks pass, compilation passes",
+    "CI": "pending"
+  },
+  "previous_CI": {
+    "pr": 263,
+    "passed": 2390,
+    "subtests": 993,
+    "skipped": 7,
+    "warnings": 15,
+    "run": 46225545270
+  },
+  "engineering_changes": "None",
+  "limitations": [
+    "No native building run; actual local registered motions and workbooks unavailable",
+    "No original-vs-runtime parser consolidation yet: different zero-start contract",
+    "Undocumented legacy comma-separated AT2-body compatibility not verified",
+    "Independent review and rendered GUI unavailable"
+  ]
+}

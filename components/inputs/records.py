@@ -83,18 +83,32 @@ def _read_peer_text_record(path):
             if abs(step - dt) > max(1e-8, dt * 1e-5):
                 raise ValueError(f"Irregular time increment near sample {i + 1} in {path}; prepare/resample the record before analysis.")
     else:
-        # Standard PEER AT2 files may have NPTS/DT metadata then one or more
-        # acceleration values per line. Numeric rows are flattened in order.
-        numeric_rows = []
-        for line in lines:
-            parts = re.findall(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[Ee][-+]?\d+)?", line)
-            if not parts: continue
-            if re.search(r"NPTS|DT\s*=|time\s*step|accelerogram|matched|time\(sec\)|acc\(", line, re.I):
+        # The header is not acceleration data. Parse complete tokens only.
+        header = next((i for i, line in enumerate(lines[:30])
+                       if re.search(r"(?:Time\s*Step\s*:|\bDT\s*=)", line, re.I)), None)
+        if header is None or dt is None:
+            raise ValueError(f"No PEER DT / Time Step metadata found in {path}")
+        descriptor = " ".join(lines[:header + 1])
+        count = re.search(r"\bNPTS\s*=\s*(\d+)(?=\s|,|$)", descriptor, re.I)
+        if count is None and (Path(path).suffix.lower() == ".at2" or
+                              re.search(r"\bNPTS\b", descriptor, re.I)):
+            raise ValueError(f"Missing or invalid declared NPTS in {path}")
+        ended = False
+        for lineno, line in enumerate(lines[header + 1:], header + 2):
+            if not line.strip():
                 continue
-            try: numeric_rows.append([float(x) for x in parts])
-            except ValueError: continue
-        samples = [value for row in numeric_rows for value in row]
-        if dt is None: raise ValueError(f"No PEER DT / Time Step metadata found in {path}")
+            if not ended and line.strip().lower() == "*** end data ***":
+                ended = True
+                continue
+            if ended:
+                raise ValueError(f"Unexpected data after end marker at line {lineno} in {path}")
+            try:
+                samples.extend(float(token.replace("D", "E").replace("d", "e"))
+                               for token in line.split())
+            except ValueError as exc:
+                raise ValueError(f"Invalid acceleration at line {lineno} in {path}") from exc
+        if count is not None and len(samples) != int(count.group(1)):
+            raise ValueError(f"Declared NPTS={count.group(1)} but observed {len(samples)} in {path}")
     if dt is None or not math.isfinite(dt) or dt <= 0 or len(samples) < 2 or not all(math.isfinite(x) for x in samples):
         raise ValueError(f"Invalid time interval or acceleration data in {path}")
     if abs(samples[0]) > 1e-8:

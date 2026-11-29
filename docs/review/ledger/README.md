@@ -1,3 +1,7 @@
+## 2026-11-29 — AT2 input integrity
+
+[Checkpoint JSON](20261129_452E312_AT2_INTEGRITY.json) records the actual benchmark inspection, isolated red/green replay, and shared production correction. Earlier evidence retained.
+
 ## 2026-11-29 — shared record parser integrity
 
 [Checkpoint JSON](20261129_1F1F029_RECORD_PARSER.json) records the current tree inventory, shared input source review and actual isolated red/green regression. Earlier evidence retained.
