@@ -248,7 +248,25 @@ def verify_runner_pair(x_path, y_path, *, registered_event=None,
         raise ValueError("A named engineering reviewer is required for the Loma Prieta 0.005s reconciliation")
     if event == "Gorkha" and not reviewer:
         raise ValueError("A named engineering reviewer is required for Gorkha provenance approval")
+    # Reuse the strict source parser; duration is measured from the actual
+    # samples, not inferred from a filename or a saved solver summary.
+    from tools.verify_matched_waveforms import check_source
+    inspected = [check_source(path, entries[event, comp])
+                 for path, comp in zip(files, ("A", "B"))]
+    if any(row["status"] != "SOURCE_REGISTER_MATCH" for row in inspected):
+        raise ValueError("Matched waveform metadata differs from source register")
+    dt_a, dt_b = (row["dt_s"] for row in inspected)
+    if not math.isclose(dt_a, dt_b, rel_tol=0., abs_tol=1e-10):
+        raise ValueError("Registered pair has different digitization intervals")
+    counts = [row["samples"] for row in inspected]
+    difference = abs(counts[0] - counts[1])
+    if difference and not (event == "Loma Prieta" and difference == 1
+                           and loma_end_policy == "append_zero_reviewed" and reviewer):
+        raise ValueError("Registered pair has incompatible source sample counts")
     return {
+        "runtime_dt_s":dt_a,
+        "runtime_duration_s":(max(counts)-1)*dt_a,
+        "source_sample_counts":counts,
         "event":event, "target_soil":"C", "source_sha256_A":sha[0],
         "source_sha256_B":sha[1], "additional_spectral_scale":1.,
         "acceleration_source_units":"g", "opensees_path_unit_factor":GRAVITY_M_S2,

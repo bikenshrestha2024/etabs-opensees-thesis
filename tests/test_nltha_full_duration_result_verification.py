@@ -99,6 +99,33 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "XY/YX full-record durations differ"):
             native.verify_full_duration_pair_outputs(self.root,self.config,self.cases)
 
+    def test_source_duration_rejects_two_consistently_short_histories(self):
+        source_pair={"runtime_duration_s":40.94,"runtime_dt_s":.005}
+        with self.assertRaisesRegex(ValueError, "duration differs from verified input waveform"):
+            native.verify_full_duration_pair_outputs(
+                self.root,self.config,self.cases,source_pair=source_pair)
+
+    def test_source_digitization_interval_must_match_applied_commands(self):
+        source_pair={"runtime_duration_s":.01,"runtime_dt_s":.01}
+        with self.assertRaisesRegex(ValueError, "digitization interval differs"):
+            native.verify_full_duration_pair_outputs(
+                self.root,self.config,self.cases,source_pair=source_pair)
+
+    def test_source_bound_full_pair_and_postrun_hash_change(self):
+        import hashlib
+        pair={"runtime_duration_s":.01,"runtime_dt_s":.005}
+        for key,label in (("x_path","A"),("y_path","B")):
+            path=Path(self.config[key])
+            path.write_bytes(label.encode())
+            pair["source_sha256_"+label]=hashlib.sha256(path.read_bytes()).hexdigest()
+        result=native.verify_full_duration_pair_outputs(
+            self.root,self.config,self.cases,source_pair=pair)
+        self.assertEqual(set(result),{"XY","YX"})
+        Path(self.config["x_path"]).write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError,"changed after source preflight"):
+            native.verify_full_duration_pair_outputs(
+                self.root,self.config,self.cases,source_pair=pair)
+
     def test_valid_full_record_has_two_independently_verified_history_files(self):
         result=native.verify_full_duration_pair_outputs(self.root,self.config,self.cases)
         self.assertEqual(set(result),{"XY","YX"})

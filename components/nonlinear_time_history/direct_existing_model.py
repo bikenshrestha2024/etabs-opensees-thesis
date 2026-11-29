@@ -233,12 +233,14 @@ def _verify_bidirectional_input_manifest(path, config, orientation):
     )
 
 
-def verify_full_duration_pair_outputs(output_dir, config, cases):
+def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=None):
     """Verify both saved XY/YX full histories against actual solver summaries.
 
     [REF NBC105-2025 §9.3.2–9.3.3; components/nonlinear_time_history/full_record_gate.py]
     This is a numerical completion / source-identity screen, NEVER a claim
     of code compliance, project reinforcement or component calibration.
+    The direct runner supplies the verified Soil C source timing and hashes;
+    standalone metadata-only inspection without source_pair is a limited screen.
     """
     import csv
     import re
@@ -317,6 +319,12 @@ def verify_full_duration_pair_outputs(output_dir, config, cases):
                 or abs(physical_end - end) > 1e-7
                 or abs(summary_end - end) > 1e-7):
             raise ValueError(direction + " full-duration end/achieved time mismatch")
+        if source_pair is not None:
+            if abs(end - source_pair["runtime_duration_s"]) > 1e-7:
+                raise ValueError("Full-record duration differs from verified input waveform")
+            if not math.isclose(motion_evidence["digitization_interval_s"],
+                                source_pair["runtime_dt_s"], rel_tol=0., abs_tol=1e-10):
+                raise ValueError("Applied digitization interval differs from verified input waveform")
         if direction == "YX" and abs(end - results["XY"]["full_record_duration_s"]) > 1e-7:
             raise ValueError("XY/YX full-record durations differ for the same input pair")
         first = None
@@ -361,6 +369,10 @@ def verify_full_duration_pair_outputs(output_dir, config, cases):
             "case_summary_sha256": source_sha256(summary_path),
             "applied_input_command_evidence": motion_evidence,
         }
+    if source_pair is not None:
+        for key, label in (("x_path", "A"), ("y_path", "B")):
+            if source_sha256(Path(config[key])) != source_pair["source_sha256_" + label]:
+                raise ValueError("Input waveform changed after source preflight: " + label)
     return results
 
 
@@ -432,8 +444,11 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
             raise RuntimeError(
                 "Existing NLTHA engine returned no complete, independently identified XY/YX results")
         is_full=all(c["status"]=="COMPLETED_EXPLORATORY_RECORD" for c in cases)
-        verified_pair = (verify_full_duration_pair_outputs(output, config, cases)
-                         if is_full else {})
+        source_pair = preflight.get("matched_component_pair_source")
+        if is_full and config.get("soil_c_primary_nltha") is True and source_pair is None:
+            raise ValueError("Full Soil C run requires verified source waveform timing")
+        verified_pair = (verify_full_duration_pair_outputs(
+            output, config, cases, source_pair=source_pair) if is_full else {})
         if is_full and any(
                 c["source_model_sha256"] != preflight["model_files_sha256"]["OpenSees_Complete_Model_Data_V118.json"]
                 for c in verified_pair.values()):
