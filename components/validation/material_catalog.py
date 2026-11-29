@@ -86,10 +86,18 @@ def launch(parent,folder=None):
     win.after(0,failed)
     return
    def done():
-    state['busy']=False;runbutton.configure(state='normal');status.set(('COMPLETED' if proc.returncode==0 else 'FAILED; inspect failure.json and run.log')+' | '+str(out))
-    if proc.returncode==0:
+    state['busy']=False;runbutton.configure(state='normal')
+    if proc.returncode!=0:
+     status.set('FAILED; inspect failure.json and run.log | '+str(out))
+     return
+    try:
      from components.validation.parameter_gui import launch as setup
-     w=setup(win,folder,initial_card=used_card);panel=w._parameter_panels[used_card['model']];panel['display'](out)
+     w=setup(win,folder,initial_card=used_card);panel=w._parameter_panels[used_card['model']]
+     displayed=panel['display'](out)
+    except Exception as exc:
+     status.set('RESULT DISPLAY FAILED: '+str(exc)+' | '+str(out))
+     return
+    status.set(('COMPLETED' if displayed else 'RESULT DISPLAY FAILED; inspect output folder')+' | '+str(out))
    win.after(0,done)
   threading.Thread(target=worker,daemon=True).start()
  actions=ttk.Frame(win);actions.pack(fill='x');ttk.Button(actions,text='Export exact card / native definitions / provenance',command=export).pack(side='left');runbutton=ttk.Button(actions,text='Run selected native profile',command=run);runbutton.pack(side='left');ttk.Button(actions,text='Edit / tune selected card',command=tune).pack(side='left');ttk.Button(actions,text='Open last output',command=lambda:os.startfile(str(state['out'])) if state['out'] else None).pack(side='left');ttk.Button(actions,text='Open saved 8-component graphs',command=lambda:__import__('components.validation.research_results_gui',fromlist=['launch']).launch(win)).pack(side='left')

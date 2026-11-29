@@ -21,3 +21,7 @@ Relevant register IDs: R01 R04 R05 R10 R12 R13. Consult [research reference regi
 Review source syntax and imports, create a focused unit test, then run an isolated OpenSeesPy component or ETABS-comparison benchmark where applicable. For full-building NLTHA require all [thesis acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md).
 
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
+
+## 2026-11-29 — result image display recovery
+
+The material setup display callback destroyed the prior graph before loading response.png. Real missing and malformed PNG files reproduced uncaught errors and loss of the prior graph. Decode/resize/create the image before replacing prior widgets, close the image file, and return an explicit boolean result. On image preparation failure, report RESULT DISPLAY FAILED, include the attempted and previous output paths, preserve the prior graph and latest displayed path. The catalog completion callback now consumes that result and distinguishes subprocess failure from viewer failure rather than claiming completion first. Actual isolated Python execution of exact retrieved callbacks with real PNG files, controlled Tk boundary and simulated viewer return: display 1/3 before, 3/3 after; catalog 1/2 before, 2/2 after; extracted callbacks compiled. Full production regression pending CI. No native structural run, report provenance acceptance or rendered Tk validation is implied. Widget construction/packing errors after image preparation, busy-state race and closed-window lifecycle are separate remaining issues.

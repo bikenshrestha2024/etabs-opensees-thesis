@@ -1,3 +1,7 @@
+## 2026-11-29 — material result display recovery
+
+[Checkpoint JSON](20261129_D5EDDBC_DISPLAY_RECOVERY.json) records actual callback replay and shared GUI correction. Previous evidence retained.
+
 ## 2026-11-29 — Stage 04 catalog worker recovery
 
 [Checkpoint JSON](20261129_412CC75_CATALOG_WORKER.json) records actual source review, isolated red/green callback replay and GUI hardening. Previous evidence retained.
