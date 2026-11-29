@@ -65,5 +65,34 @@
     "No atomic filesystem snapshot or binding of all external registries",
     "No independent review, rendered GUI, full semantic review or measured compaction"
   ],
-  "impeccable": "Skill consulted; source-handoff backend batch only"
+  "impeccable": "Skill consulted; source-handoff backend batch only",
+  "followup_link_isolation": {
+    "base_pr_head": "1387a47a059cb971f842af9924a35444fcd92c3d",
+    "source_path": "components/nonlinear_time_history/source_model_handoff.py",
+    "source_blob": "4037a4b87bb61ad9e8c68ba4f8b996c677dbe36e",
+    "original_lines": 195,
+    "final_lines": 198,
+    "review_scope": "complete module retrieved; copied hashing, source discovery and staging functions exercised",
+    "tests": {
+      "path": "tests/test_nltha_source_handoff_binding.py",
+      "baseline": {
+        "methods": 2,
+        "failed_subcases": 4,
+        "seconds": 0.025
+      },
+      "corrected": {
+        "methods": 2,
+        "failed_subcases": 0,
+        "seconds": 0.02
+      },
+      "compilation": "passed",
+      "runtime": "Linux Python 3.13.5",
+      "CI": "pending"
+    },
+    "limitations": [
+      "No native model, original workbook or Windows execution",
+      "Preexisting selected destination symlinks only; not atomic against races, hardlinks or ancestor redirection",
+      "Independent review pending; no GUI changes"
+    ]
+  }
 }

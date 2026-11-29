@@ -44,5 +44,35 @@ class HandoffBindingTests(unittest.TestCase):
             self.assertFalse((root/'new').exists())
 
 
+    def test_selected_destination_symlink_rejected(self):
+        for name in (REQUIRED_SOURCE_FILES[0], OPTIONAL_SOURCE_FILES[0]):
+            for existing in (True, False):
+                with self.subTest(name=name, existing=existing), tempfile.TemporaryDirectory() as td:
+                    root=Path(td);src=root/'source';dst=root/'stage';src.mkdir();dst.mkdir()
+                    for filename in (*REQUIRED_SOURCE_FILES, name):
+                        (src/filename).write_text(filename)
+                    target=src/name if existing else root/'outside.json'
+                    try:
+                        (dst/name).symlink_to(target)
+                    except (OSError, NotImplementedError) as exc:
+                        self.skipTest(f'Symlink unavailable: {exc}')
+                    before=list(dst.iterdir())
+                    with self.assertRaisesRegex(FileExistsError, 'symlink'):
+                        stage_existing_model_sources(src,dst,expected_fingerprints=source_file_fingerprints(src))
+                    self.assertEqual(list(dst.iterdir()),before)
+                    self.assertTrue((dst/name).is_symlink())
+                    if not existing:self.assertFalse(target.exists())
+                    self.assertEqual((src/name).read_text(),name)
+
+    def test_regular_staging_still_idempotent(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);src=root/'source';dst=root/'stage';src.mkdir()
+            for name in (*REQUIRED_SOURCE_FILES,*OPTIONAL_SOURCE_FILES):(src/name).write_text(name)
+            expected=source_file_fingerprints(src)
+            self.assertEqual(stage_existing_model_sources(src,dst,expected_fingerprints=expected),expected)
+            self.assertEqual(stage_existing_model_sources(src,dst,expected_fingerprints=expected),expected)
+            self.assertTrue(all((dst/name).is_file() and not (dst/name).is_symlink() for name in expected))
+
+
 if __name__=='__main__':
     unittest.main()

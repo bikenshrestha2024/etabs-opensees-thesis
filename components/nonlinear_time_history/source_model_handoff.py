@@ -79,8 +79,11 @@ def stage_existing_model_sources(source, destination, *, expected_fingerprints=N
         if filename not in fingerprints and (output.exists() or output.is_symlink()):
             raise FileExistsError("Unselected optional staged source: "+str(output))
     for filename,current in fingerprints.items():
-        if (destination/filename).exists() and source_sha256(destination/filename)!=current:
-            raise FileExistsError("Refusing to overwrite different staged source: "+str(destination/filename))
+        output=destination/filename
+        if output.is_symlink():
+            raise FileExistsError("Refusing staged source symlink: "+str(output))
+        if output.exists() and source_sha256(output)!=current:
+            raise FileExistsError("Refusing to overwrite different staged source: "+str(output))
     destination.mkdir(parents=True, exist_ok=True)
     for filename in selected:
         output=destination/filename
