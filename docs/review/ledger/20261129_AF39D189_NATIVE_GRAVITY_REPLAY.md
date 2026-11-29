@@ -18,3 +18,5 @@ The direct ETABS working copy supports explicit selection of Dead, Live and the 
 ETABS exposed 171 native tables. The scoped export saved 74, including the frame, area and joint object-to-element crosswalks. At individual supports, the largest absolute global force differences were 284.036 kN in X, 1,723.758 kN in Y and 768.045 kN in Z. The evidence bundle reads only the current manifest's registered native files and verifies their digests. A prior manifest is retained separately when a comparison is restarted.
 
 The 32 physical foundations, the 44 wall mesh transfer points, the full gravity load factors and the independent NBC 105:2025 Table 5-1 seismic accounting remain governed by the [physical model contract](../../../engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md). Earlier raw evidence and the [preceding checkpoint](20261129_0245F90_WINDOWS_WORKFLOW_AND_NATIVE_EVIDENCE.md) are retained.
+
+[Follow-up rigid-end offset sensitivity](20261129_RIGID_END_OFFSET_SENSITIVITY.md) records the matched native offset trials and the residual that remains.
