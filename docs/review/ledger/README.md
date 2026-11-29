@@ -1,3 +1,7 @@
+## 2026-11-29 — Stage 03 material loading protocol
+
+[Checkpoint JSON](20261129_21C053C_MATERIAL_PROTOCOL.json) records source inspection scope, defect and isolated protocol regression; previous evidence remains intact.
+
 ## 2026-11-29 — input readiness and compact manifest audit
 
 [Checkpoint JSON](20261129_0BA95F4_READINESS_MANIFEST.json) records the pinned inventory, inspected scope and malformed compact provenance fix. Earlier ledgers remain intact.

@@ -41,8 +41,14 @@ def protocol(d):
  from components.validation.visual_materials import ramp
  if d.get('protocol_csv'):
   with Path(d['protocol_csv']).open(encoding='utf-8-sig') as f:r=list(csv.DictReader(f))
-  return [float(a['x']) for a in r]
- return ramp(d['targets'],int(d.get('samples_per_leg',30)))
+  values=[float(a['x']) for a in r]
+ else:
+  targets=d['targets']
+  if not targets:raise ValueError('Loading targets must not be empty')
+  values=ramp(targets,int(d.get('samples_per_leg',30)))
+ if not values or not all(math.isfinite(v) for v in values):
+  raise ValueError('Loading protocol must contain nonempty finite samples')
+ return values
 def native(d,x):
  check(d);p=d['parameters'];m=d['model']
  from components.validation.visual_materials import uniaxial,damper_history

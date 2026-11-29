@@ -1,0 +1,61 @@
+{
+  "baseline_commit": "21c053c977bd3a428e43bb37edc9202b9fc0ef15",
+  "scope": "Stage 03 material parameter studies",
+  "review": [
+    {
+      "path": "03_MATERIAL_PARAMETER_SETUP.py",
+      "blob": "8a11e64ad51c1f3f6a8976f23b9e50f307fea555",
+      "scope": "full launcher",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/validation/parameter_gui.py",
+      "blob": "8c5295d4909792d9f4f1f953d9209c55e096a99e",
+      "scope": "full source read; native GUI not rendered",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/validation/parameter_studies.py",
+      "blob": "66e4fb5ea58d24f291db7715f60bfa7c645489d5",
+      "original_lines": 165,
+      "final_lines": 171,
+      "scope": "full source read, protocol function regression only",
+      "finding": "Empty/nonfinite protocol passed to native analysis",
+      "correction": "Reject empty target lists and empty/nonfinite samples",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/validation/visual_materials.py",
+      "blob": "11b53e3654c7a62c9f333b4532a4d9b15dc30dbb",
+      "scope": "full source read, ramp function replay only",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "04_LITERATURE_MATERIAL_PROFILES.py",
+      "blob": "3eb4885943d6cea20ef4c94f603e78dfed8c0e0d",
+      "scope": "launcher read; catalog dependency partially inspected",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "05_STEEL02_CALIBRATION.py",
+      "blob": "33e812d15217fe84a44f825b7a98b537c84f15cc",
+      "scope": "launcher read only",
+      "status": "PARTIALLY VERIFIED"
+    }
+  ],
+  "tests": {
+    "path": "tests/test_material_loading_protocol.py",
+    "local_scope": "Exact extracted protocol and ramp functions, real temporary CSV files; not full module",
+    "red": "8 failed subcases",
+    "green": "3 methods passed, including 8 rejection cases and 2 valid assertions",
+    "compilation": "extracted source passed",
+    "CI": "pending"
+  },
+  "limitations": [
+    "No native ETABS or building analysis",
+    "No actual source workbook inspection",
+    "No independent review or rendered GUI test",
+    "Measured history and native output integrity still require review"
+  ],
+  "engineering_changes": "None"
+}
