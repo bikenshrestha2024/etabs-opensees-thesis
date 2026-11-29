@@ -1,3 +1,7 @@
+## 2026-11-29 — material worker process ownership
+
+[Checkpoint JSON](20261129_9936482_MATERIAL_PROCESS_CLEANUP.json) records actual red/green worker replay, subprocess ownership correction and remaining limitations. Prior evidence retained.
+
 ## 2026-11-29 — material run completion ordering
 
 [Checkpoint JSON](20261129_C6AEF04_PARAMETER_COMPLETION.json) records actual callback red/green replay and remaining lifecycle limitations. Prior evidence retained.

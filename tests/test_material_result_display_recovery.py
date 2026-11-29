@@ -132,5 +132,64 @@ class MaterialRunCompletionTests(unittest.TestCase):
                     self.assertIn("Completed" if scenario == "success" else "FAILED", status)
 
 
+
+class MaterialWorkerCleanupTests(unittest.TestCase):
+    def test_child_lifecycle(self):
+        import os
+        import subprocess
+        for scenario in ('success', 'exit', 'log_open', 'delivery'):
+            with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as td:
+                path = Path(td)
+                processes, callbacks, completions = [], [], []
+                rejected = False
+                if scenario == 'log_open':
+                    (path / 'run.log').mkdir()
+
+                def popen(args, **kwargs):
+                    program = ("import time; print('sample', flush=True); time.sleep(20)"
+                               if scenario == 'delivery' else
+                               f"print('sample'); raise SystemExit({2 if scenario == 'exit' else 0})")
+                    proc = subprocess.Popen([sys.executable, '-u', '-c', program], **kwargs)
+                    processes.append(proc)
+                    return proc
+
+                def after(ms, cb):
+                    nonlocal rejected
+                    if scenario == 'delivery' and not rejected:
+                        rejected = True
+                        raise RuntimeError('delivery rejected')
+                    callbacks.append(cb)
+
+                scope = dict(subprocess=SimpleNamespace(
+                    Popen=popen, PIPE=subprocess.PIPE, STDOUT=subprocess.STDOUT,
+                    TimeoutExpired=subprocess.TimeoutExpired),
+                    sys=sys, os=os, cfg=path / 'input.json', path=path, ROOT=path,
+                    p={'log': Mock()}, win=SimpleNamespace(after=after),
+                    finish=lambda error=None: completions.append(error))
+                worker = callback(parameter_gui.launch, "worker", scope)
+                try:
+                    worker()
+                    for cb in callbacks:
+                        cb()
+                    self.assertEqual(len(completions), 1)
+                    if scenario == 'log_open':
+                        self.assertFalse(processes, 'child launched before log opened')
+                    else:
+                        self.assertEqual(len(processes), 1)
+                        self.assertIsNotNone(processes[0].poll(), 'child still running')
+                        self.assertTrue(processes[0].stdout.closed, 'stdout left open')
+                    if scenario == 'success':
+                        self.assertIsNone(completions[0])
+                    else:
+                        self.assertIsInstance(completions[0], str)
+                finally:
+                    for proc in processes:
+                        if proc.poll() is None:
+                            proc.kill()
+                            proc.wait()
+                        proc.stdout.close()
+
+
+
 if __name__ == "__main__":
     unittest.main()

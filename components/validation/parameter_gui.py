@@ -74,10 +74,17 @@ def launch(parent,folder=None,initial_card=None):
     finally:p['busy']=False
    def worker():
     try:
-     proc=subprocess.Popen([sys.executable,'-u','-m','components.validation.parameter_studies',str(cfg),str(path)],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf8',errors='replace',env={**os.environ,'PYTHONIOENCODING':'utf-8'},creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
      with (path/'run.log').open('w',encoding='utf8') as stream:
-      for line in proc.stdout:stream.write(line);stream.flush();win.after(0,lambda s=line:(p['log'].insert('end',s),p['log'].see('end')))
-     code=proc.wait()
+      with subprocess.Popen([sys.executable,'-u','-m','components.validation.parameter_studies',str(cfg),str(path)],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf8',errors='replace',env={**os.environ,'PYTHONIOENCODING':'utf-8'},creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)) as proc:
+       try:
+        for line in proc.stdout:stream.write(line);stream.flush();win.after(0,lambda s=line:(p['log'].insert('end',s),p['log'].see('end')))
+        code=proc.wait()
+       except Exception:
+        if proc.poll() is None:
+         proc.terminate()
+         try:proc.wait(timeout=5)
+         except subprocess.TimeoutExpired:proc.kill();proc.wait()
+        raise
      if code:raise RuntimeError('Native run failed; inspect '+str(path/'run.log'))
     except Exception as exc:win.after(0,lambda msg=str(exc):finish(msg))
     else:win.after(0,finish)
