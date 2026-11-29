@@ -111,21 +111,61 @@ def inspect_case(output_dir, variant, state, earthquake, orientation):
         if a.get("diagnostic_excitation")!="XY":
             raise ValueError("X-only/Y-only diagnostic cannot count as a full paired record")
         for name in REQUIRED_METRICS:
+            if isinstance(a.get(name), bool):
+                raise ValueError("Boolean response metric: "+name)
             try:
                 value=float(a[name])
             except (KeyError,TypeError,ValueError,OverflowError) as exc:
                 raise ValueError("Missing/non-numeric response: "+name) from exc
-            if not math.isfinite(value):
-                raise ValueError("Nonfinite response metric: "+name)
+            if not math.isfinite(value) or value<0:
+                raise ValueError("Nonfinite/negative response metric: "+name)
         result.update(status="RESEARCH_ONLY_FULL_RECORD",
                       evidence=str(summary),
                       history=str(history),
                       model_sha256=a["model_sha256"],
-                      record_sha256=a["record_sha256"])
+                      record_sha256=a["record_sha256"],
+                      full_record_duration_s=trace["full_record_duration_s"])
         return result
     except (ValueError,TypeError,OSError,KeyError,csv.Error) as exc:
         result.update(status="INCOMPLETE",reason=str(exc))
         return result
+
+
+def _screen_matrix_identities(results):
+    """Do not count incompatible locally complete histories as a matrix."""
+    groups = {name: {} for name in ("motion", "model", "motion_alias", "model_alias")}
+    for row in results:
+        if row["status"] != "RESEARCH_ONLY_FULL_RECORD":
+            continue
+        state, event, variant = row["limit_state"], row["event"], row["variant"]
+        for name, key in (
+            ("motion", (state, event)), ("model", (state, variant)),
+            ("motion_alias", (state, row["record_sha256"].lower())),
+            ("model_alias", (state, row["model_sha256"].lower())),
+        ):
+            groups[name].setdefault(key, []).append(row)
+
+    def reject(rows, reason):
+        for row in rows:
+            row["status"] = "INCOMPLETE"
+            row["reason"] = "; ".join(filter(None, (row.get("reason"), reason)))
+
+    # Evaluate all groups from the original locally complete set so no
+    # ordering or majority vote can hide contradictory evidence.
+    for rows in groups["motion"].values():
+        digests = {r["record_sha256"].lower() for r in rows}
+        durations = [r["full_record_duration_s"] for r in rows]
+        if len(digests) != 1 or max(durations)-min(durations) > 1e-7:
+            reject(rows, "Inconsistent record hash or duration within state/event")
+    for rows in groups["model"].values():
+        if len({r["model_sha256"].lower() for r in rows}) != 1:
+            reject(rows, "Inconsistent model hash within variant/state")
+    for rows in groups["motion_alias"].values():
+        if len({r["event"] for r in rows}) > 1:
+            reject(rows, "Duplicate record hash under distinct events within state")
+    for rows in groups["model_alias"].values():
+        if len({r["variant"] for r in rows}) > 1:
+            reject(rows, "Duplicate model hash under distinct variants within state")
 
 
 def audit_matrix(csv_path):
@@ -150,6 +190,7 @@ def audit_matrix(csv_path):
     expected={(v,s,e) for v in VARIANTS for s in LIMITS for e in EVENTS}
     if seen!=expected:
         raise ValueError("Planned cases do not cover exact 7 x 2 x 8 cases")
+    _screen_matrix_identities(results)
     counts=dict(Counter(r["status"] for r in results))
     complete=counts.get("RESEARCH_ONLY_FULL_RECORD",0)
     return dict(
