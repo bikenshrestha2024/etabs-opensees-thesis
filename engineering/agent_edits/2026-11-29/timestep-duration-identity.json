@@ -1,0 +1,17 @@
+{
+  "provider": "OpenAI",
+  "tool": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "ba22c01ddc698ae9dbdfeb580e78f9c007c79020",
+  "branch": "review/20261129-timestep-duration-identity",
+  "task": "Require same complete source/requested/achieved physical duration before coarse/fine NLTHA convergence comparison",
+  "tests": [
+    "Copied complete compare_time_step_results function, synthetic metadata: baseline 7 failed/1 passed, revised 8 passed; py_compile passed",
+    "Full-module suite updated; CI pending"
+  ],
+  "limitations": [
+    "Local Git checkout DNS failure",
+    "Native model, workbook and waveform verification not executed"
+  ],
+  "engineering_contract": "32 physical supports + 44 mesh points; 1D+1L separate from NBC Table 5-1; no material, solver or analysis-setting changes"
+}

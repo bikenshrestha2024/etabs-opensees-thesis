@@ -172,6 +172,27 @@ def compare_time_step_results(coarse,fine,*,max_relative_difference=None):
             if (not isinstance(a,str) or not a.strip()
                     or not isinstance(b,str) or not b.strip() or a!=b):
                 raise ValueError("Time-step comparison case identity missing or differs: " + key)
+    # A status label alone cannot establish that both analyses covered
+    # the same complete physical record; use the existing history tolerance.
+    durations=[]
+    for name,report in (("coarse",coarse),("fine",fine)):
+        values_s=[]
+        for key in ("full_record_duration_s","requested_duration_s","achieved_time_s"):
+            raw=report.get(key)
+            if isinstance(raw,bool):
+                raise ValueError(f"{name} invalid duration evidence: {key}")
+            try:
+                value=float(raw)
+            except (TypeError,ValueError,OverflowError) as exc:
+                raise ValueError(f"{name} missing/invalid duration evidence: {key}") from exc
+            if not math.isfinite(value) or value<=0:
+                raise ValueError(f"{name} invalid duration evidence: {key}")
+            values_s.append(value)
+        if max(values_s)-min(values_s)>1e-7:
+            raise ValueError(f"{name} incomplete full-record duration")
+        durations.append(values_s[0])
+    if abs(durations[0]-durations[1])>1e-7:
+        raise ValueError("Time-step comparison source record duration differs")
     if max_relative_difference is not None:
         if isinstance(max_relative_difference, bool):
             raise ValueError("Invalid time-step comparison tolerance")
