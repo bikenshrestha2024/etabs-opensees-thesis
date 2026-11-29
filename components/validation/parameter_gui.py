@@ -45,9 +45,17 @@ def launch(parent,folder=None,initial_card=None):
     except Exception as exc:messagebox.showerror('Card',str(exc),parent=win)
   def display(path,p=panel):
    from PIL import Image,ImageTk
+   try:
+    with Image.open(path/'response.png') as im:
+     im.thumbnail((720,600));photo=ImageTk.PhotoImage(im)
+   except Exception as exc:
+    previous=' | Previous displayed output: '+str(p['latest']) if p['latest'] else ''
+    p['state'].set('RESULT DISPLAY FAILED: '+str(exc)+' | '+str(path)+previous)
+    return False
    for child in p['graph'].winfo_children():child.destroy()
-   im=Image.open(path/'response.png');im.thumbnail((720,600));photo=ImageTk.PhotoImage(im);label=ttk.Label(p['graph'],image=photo);label.image=photo;label.pack(fill='both',expand=True)
+   label=ttk.Label(p['graph'],image=photo);label.image=photo;label.pack(fill='both',expand=True)
    p['latest']=path;p['tabs'].select(p['graph']);p['state'].set('Completed: '+str(path)+' - see report for comparison scope')
+   return True
   def run(p=panel):
    if p['busy']:return
    try:

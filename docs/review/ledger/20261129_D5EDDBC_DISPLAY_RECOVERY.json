@@ -1,0 +1,61 @@
+{
+  "baseline_commit": "d5eddbc8222614a3428a957b930df39ad4ef37fc",
+  "scope": "Stage 03/04 shared material result image display recovery",
+  "files": [
+    {
+      "path": "components/validation/parameter_gui.py",
+      "blob": "8c5295d4909792d9f4f1f953d9209c55e096a99e",
+      "original_lines": 85,
+      "final_lines": 93,
+      "reviewed_scope": "complete current source; nested display callback replayed",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/validation/material_catalog.py",
+      "blob": "b18686e0d1e8f7ab05d055db1077d5489714fcad",
+      "original_lines": 96,
+      "final_lines": 104,
+      "reviewed_scope": "run completion callback and prior full source review; callback replay",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/validation/parameter_studies.py",
+      "blob": "efb79f713e83f0afa935e5a06511b01af5e672d4",
+      "reviewed_scope": "result publication tail (response.csv, PNG, workbook, report.json); partial"
+    }
+  ],
+  "local_tests": {
+    "display": {
+      "before": "1/3",
+      "after": "3/3",
+      "scope": "exact callback, actual Pillow missing/corrupt/valid PNG, controlled Tk image/widget boundary"
+    },
+    "catalog": {
+      "before": "1/2",
+      "after": "2/2",
+      "scope": "exact nested done callback, controlled viewer return and UI boundary"
+    },
+    "compilation": "passed",
+    "production_test": "tests/test_material_result_display_recovery.py",
+    "CI": "pending"
+  },
+  "prior_CI": {
+    "pr": 270,
+    "run": 46235547798,
+    "passed": 2404,
+    "skipped": 7,
+    "warnings": 15,
+    "subtests": 1032,
+    "seconds": 96.9
+  },
+  "impeccable": {
+    "scope": "operate/harden error states",
+    "context": "No local launcher/project checkout; current Git tree contains no PRODUCT.md or DESIGN.md; no rendered GUI"
+  },
+  "engineering_changes": "None",
+  "limitations": [
+    "Widget replacement errors after image preparation and thread busy-state race remain",
+    "No native full-duration run, actual workbook inspection, independent review or rendered Windows GUI",
+    "Report and source identity verification separate; image display is not engineering acceptance"
+  ]
+}
