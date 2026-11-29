@@ -1,11 +1,12 @@
 """Stage 36: seven model variants x eight events x two states configuration test."""
+import hashlib
 import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 from components.nonlinear_time_history.soil_c_run_matrix import (
-    create_configs, VARIANTS, STATES
+    create_configs, resolve_sources, VARIANTS, STATES
 )
 from components.nonlinear_time_history.soil_c_nltha_suite import EVENT_ORDER
 
@@ -122,5 +123,45 @@ class RunMatrixTests(unittest.TestCase):
           create_configs(models_json=model_file,matched_dir=root,
                          output_dir=output,source_map={})
       self.assertFalse(output.exists())
+
+
+class ResolveSourcesTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.rows = {}
+        self.expected = {}
+        for event in EVENT_ORDER:
+            for comp in ("A", "B"):
+                path = self.root / f"{event}_{comp}.txt"
+                data = f"{event}/{comp}".encode()
+                path.write_bytes(data)
+                self.rows[event, comp] = {
+                    "matched_sha256": hashlib.sha256(data).hexdigest()
+                }
+                self.expected[event, comp] = str(path.resolve())
+
+    def test_unrelated_duplicate_text_files_do_not_block_registered_waveforms(self):
+        (self.root / "notes1.txt").write_bytes(b"not a registered waveform")
+        (self.root / "notes2.txt").write_bytes(b"not a registered waveform")
+        with patch("components.nonlinear_time_history.soil_c_run_matrix.register_rows",
+                   return_value=self.rows):
+            self.assertEqual(resolve_sources(self.root), self.expected)
+
+    def test_duplicate_registered_waveform_is_rejected(self):
+        path = Path(self.expected[EVENT_ORDER[0], "A"])
+        (self.root / "copy.txt").write_bytes(path.read_bytes())
+        with patch("components.nonlinear_time_history.soil_c_run_matrix.register_rows",
+                   return_value=self.rows):
+            with self.assertRaisesRegex(ValueError, "Duplicate source bytes"):
+                resolve_sources(self.root)
+
+    def test_missing_registered_waveform_is_rejected(self):
+        Path(self.expected[EVENT_ORDER[0], "A"]).unlink()
+        with patch("components.nonlinear_time_history.soil_c_run_matrix.register_rows",
+                   return_value=self.rows):
+            with self.assertRaisesRegex(ValueError, "Missing original registered"):
+                resolve_sources(self.root)
 
 if __name__=="__main__": unittest.main()

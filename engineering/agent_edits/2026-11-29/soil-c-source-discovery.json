@@ -1,0 +1,23 @@
+{
+  "provider": "OpenAI",
+  "tool": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "d908092611faccbd42d61efaa0c8b7d1740dfbdc",
+  "branch": "review/20261129-soil-c-source-discovery",
+  "task": "Restrict Stage 36 duplicate detection to registered waveform hashes; stream SHA256 calculation; preserve cumulative review checkpoint.",
+  "changed_paths": [
+    "components/nonlinear_time_history/soil_c_run_matrix.py",
+    "tests/verify_soil_c_run_matrix.py",
+    "docs/source/components/nonlinear_time_history/soil_c_run_matrix.py.md",
+    "docs/review/ledger/README.md",
+    "docs/review/ledger/20261129_D908092_PYTHON_INVENTORY.json"
+  ],
+  "executed_tests": [
+    "Isolated copied function with temporary fixtures: baseline 2 pass / 1 expected error; patched 3 pass; py_compile passes for isolated files."
+  ],
+  "limitations": [
+    "No local Git checkout: DNS failure",
+    "Full repository CI pending",
+    "Native ETABS/OpenSees and real workbook/record inspection not executed"
+  ]
+}

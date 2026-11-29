@@ -30,9 +30,13 @@ def resolve_sources(folder, *, register=None):
         raise NotADirectoryError(src)
     rows=register_rows(register) if register else register_rows()
     # Only expected text exports; never scan/commit proprietary building files.
+    expected={row["matched_sha256"] for row in rows.values()}
     discovered={}
     for path in src.rglob("*.txt"):
-        digest=hashlib.sha256(path.read_bytes()).hexdigest()
+        with path.open("rb") as stream:
+            digest=hashlib.file_digest(stream,"sha256").hexdigest()
+        if digest not in expected:
+            continue
         if digest in discovered:
             raise ValueError("Duplicate source bytes / ambiguous waveform matching: "+digest)
         discovered[digest]=str(path.resolve())
