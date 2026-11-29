@@ -8,6 +8,25 @@ from components.inputs.project_output_layout import (
 
 
 class ProjectOutputLayoutTests(unittest.TestCase):
+    def test_input_provenance_uses_one_streaming_sha256(self):
+        import hashlib
+        from components.inputs.export_mirror import _digest
+        from components.inputs.gravity_evidence_stage import file_sha256
+
+        with tempfile.TemporaryDirectory() as d:
+            source = Path(d) / "binary.dat"
+            for content in (b"", b"abc", b"\x00\xff" * (1024 * 1024 + 1)):
+                source.write_bytes(content)
+                expected = hashlib.sha256(content).hexdigest()
+                for digest in (sha256_file, _digest, file_sha256):
+                    self.assertEqual(digest(source), expected)
+                    self.assertEqual(digest(str(source)), expected)
+            for digest in (sha256_file, _digest, file_sha256):
+                with self.assertRaises(FileNotFoundError):
+                    digest(Path(d) / "missing.dat")
+        self.assertIs(_digest, sha256_file)
+        self.assertIs(file_sha256, sha256_file)
+
     def test_import_cannot_overwrite_stage_or_rebuilt_model(self):
         from components.inputs.project_output_layout import require_import_root
         with tempfile.TemporaryDirectory() as d:

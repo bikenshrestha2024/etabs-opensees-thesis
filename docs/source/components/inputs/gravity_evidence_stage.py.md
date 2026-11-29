@@ -22,3 +22,8 @@
 Run python -m pytest tests/test_gravity_evidence_stage.py -q. Native tests are not claimed as executed.
 OpenSees ShellMITC4: https://openseespydoc.readthedocs.io/en/latest/src/ShellMITC4.html
 ETABS frame release documentation: https://docs.csiamerica.com/help-files/etabs/Menus/Assign/Frame/Frame_Releases_and_Partial_Fixity.htm
+
+
+## Shared file fingerprint implementation
+
+Source-file byte fingerprints now use the existing `components.inputs.project_output_layout.sha256_file` streaming SHA-256 implementation. The export mirror's `_digest` and gravity staging's `file_sha256` remain compatibility aliases; all existing caller-side link, source identity, copy and atomic-publication checks remain in place. This change does not establish workbook contents or physical engineering acceptance. Regression: `tests/test_project_output_layout_v171.py`, `tests/test_export_mirror.py`, `tests/test_gravity_evidence_stage.py`, `tests/test_folder_audit.py`.

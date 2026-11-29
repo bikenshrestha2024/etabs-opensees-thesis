@@ -29,3 +29,8 @@ The export UI now calls this existing fail-closed copier (default-on option) aft
 The conversion worker excludes `ETABS_OpenSees_Conversion_Log.txt` during automatic mirroring. The GUI appends to it until the worker exits. The manifest records the exclusion and the original live log remains at the export root. The completion dialog reports the categorized-copy outcome separately from the assembly outcome. A manual mirror run after the conversion can include the closed log.
 
 New files publish with a no-replacement operation after their SHA-256 check. A concurrent writer that creates the destination first retains its file, and this mirror attempt reports the conflict.
+
+
+## Shared file fingerprint implementation
+
+Source-file byte fingerprints now use the existing `components.inputs.project_output_layout.sha256_file` streaming SHA-256 implementation. The export mirror's `_digest` and gravity staging's `file_sha256` remain compatibility aliases; all existing caller-side link, source identity, copy and atomic-publication checks remain in place. This change does not establish workbook contents or physical engineering acceptance. Regression: `tests/test_project_output_layout_v171.py`, `tests/test_export_mirror.py`, `tests/test_gravity_evidence_stage.py`, `tests/test_folder_audit.py`.

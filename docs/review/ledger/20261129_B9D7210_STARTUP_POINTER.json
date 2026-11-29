@@ -1,0 +1,406 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "b9d7210e1ebd81bb3d24ec8c4900de30dccc2331",
+  "baseline_tree": "13cb777e4f0a2bce7d90a42c18b66031378d63fc",
+  "scope": "Targeted startup pointer error boundary and incremental tracked-Python inventory, not exhaustive semantic review.",
+  "inventory": {
+    "previous_checkpoint": "docs/review/ledger/20261129_BA22C01_PYTHON_INVENTORY.json",
+    "previous_baseline": "ba22c01ddc698ae9dbdfeb580e78f9c007c79020",
+    "tracked_files": 3776,
+    "tracked_python": 1022,
+    "tracked_xlsx": 68,
+    "unchanged_python": 981,
+    "added": [
+      {
+        "path": "archive/launchers/01.py",
+        "git_blob_sha": "f806dc039466be88fe117d9be43dca08b5640b65",
+        "bytes": 295,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "archive/launchers/01_START_ETABS_TO_OPENSEES.py",
+        "git_blob_sha": "eb729fe539857b6dd06fe5b87baeb0dc3a581c9b",
+        "bytes": 263,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "archive/launchers/01_WORKFLOW_START.py",
+        "git_blob_sha": "a24a59e98a8bb69263a1b956dd219586069425ca",
+        "bytes": 215,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "archive/launchers/RUN_ETABS_TO_OPENSEES.py",
+        "git_blob_sha": "e3a106e7e3e1c6aee12246f059d555967418de5b",
+        "bytes": 2486,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/test_exploratory_suspect_tag_integrity.py",
+        "git_blob_sha": "69ee56ed50f0850df1590756fb0b067e038aa7e2",
+        "bytes": 1771,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/test_fvd_prescribed_time_grid.py",
+        "git_blob_sha": "1993a997aaa724366a1f1a710eb0f030e463e7d4",
+        "bytes": 1770,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/test_material_loading_protocol.py",
+        "git_blob_sha": "7c9a6605101988437fa526f115cfe46e662bd139",
+        "bytes": 1556,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/test_material_response_integrity.py",
+        "git_blob_sha": "f5ebf5bac7e6d3ab0d2ca640d518ce7ca0475a7b",
+        "bytes": 4168,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/test_material_result_display_recovery.py",
+        "git_blob_sha": "879345b323a4f26c4988a7f3e3f8d4fdf569b23b",
+        "bytes": 9625,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/test_native_component_driver_boundaries.py",
+        "git_blob_sha": "5e8f83dcec804a42dec7bb4a2584dc4fb25063a6",
+        "bytes": 4592,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/test_record_parser_at2_integrity.py",
+        "git_blob_sha": "4a413e950576886881bb82c388f24d314ac5e6be",
+        "bytes": 1835,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/test_record_parser_strict_columns.py",
+        "git_blob_sha": "e4c7813504d01f5f967195251faeb5675ac348a3",
+        "bytes": 1383,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/test_steel02_coupon_source_integrity.py",
+        "git_blob_sha": "70c30554a693570f69c0ccb2597b781a7f4eb244",
+        "bytes": 3397,
+        "review_status": "NOT VERIFIED"
+      }
+    ],
+    "modified": [
+      {
+        "path": "01_MAIN_GUI.py",
+        "old_blob": "b6467c62697fe227a0bc856fd4cf94d39e03301f",
+        "git_blob_sha": "e3a106e7e3e1c6aee12246f059d555967418de5b",
+        "bytes": 2486,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "Calibration_Steel02/01_CALIBRATE_STEEL02.py",
+        "old_blob": "89a602c8ceb620003bbfa510ba4aa4a3fa8c011d",
+        "git_blob_sha": "c99defb5b74abc8b82ff4af6870e28102d3d4f23",
+        "bytes": 6306,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "OpenSees_Release_Health_V142.py",
+        "old_blob": "98500a7f9f30dc78e5402948d693f002a68c3483",
+        "git_blob_sha": "c8f4e5fe537fa392043d77f18ac1c7a339e20693",
+        "bytes": 3634,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "components/inputs/output_contract.py",
+        "old_blob": "3f1bcb15671b9b643f60606093d5123e018f92a1",
+        "git_blob_sha": "627ab71a2cd79a285fd21d9eb2f687e1b64f73ba",
+        "bytes": 23615,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "components/inputs/records.py",
+        "old_blob": "c05b0cf4590f2ce81507c2b1affbb7beb8659a5b",
+        "git_blob_sha": "ee84128526d7195b4a66e7d33d372298d30d7795",
+        "bytes": 17117,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "components/nonlinear_time_history/building_exploratory.py",
+        "old_blob": "85309aabce82b271a2426cfc7342e213076de0b5",
+        "git_blob_sha": "ed80ed429981da2434d50c415b223ba9bfcff662",
+        "bytes": 78683,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "components/nonlinear_time_history/direct_existing_model.py",
+        "old_blob": "3b05b82b2ed6f1a445c05f2c598a8049584f3f85",
+        "git_blob_sha": "185ad538b5fe6cb188f26def226f29658de76ca4",
+        "bytes": 30248,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "components/nonlinear_time_history/failure_evidence.py",
+        "old_blob": "4a4e3bb335fbd681f63adddaf91ccbf23b2eab62",
+        "git_blob_sha": "382e5c6c3e032732279ebd632b31d6b13ddb8a6d",
+        "bytes": 10733,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "components/nonlinear_time_history/first_step_transition.py",
+        "old_blob": "5b68b43ce61f2270f134870d9d12ad0c31e26a40",
+        "git_blob_sha": "92c6a5a6545142fe036ec8739df5e9ff43f0688b",
+        "bytes": 10184,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "components/nonlinear_time_history/runner_and_gui.py",
+        "old_blob": "460153826b9ee975e5fbe7a3569badfd978aea35",
+        "git_blob_sha": "241dbe9a07c5084405878ac7c3eb48195936cce5",
+        "bytes": 110786,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "components/nonlinear_time_history/soil_c_nltha_suite.py",
+        "old_blob": "f84c9b3e522539e89b3c280f8540b4af563b585b",
+        "git_blob_sha": "208228ebd7a5c9274b512526396d5fa90494eb3a",
+        "bytes": 15538,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "components/validation/material_catalog.py",
+        "old_blob": "4bf27d83eeff5a7b61e73d97d9ca7c7b40cf88d1",
+        "git_blob_sha": "d8a87818ec5a46fde7e6a83d2e17e358467a0b2d",
+        "bytes": 11446,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "components/validation/parameter_gui.py",
+        "old_blob": "8c5295d4909792d9f4f1f953d9209c55e096a99e",
+        "git_blob_sha": "352fa78ee5bfa4298d31c1553a95bbb9d34af1c6",
+        "bytes": 9034,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "components/validation/parameter_studies.py",
+        "old_blob": "66e4fb5ea58d24f291db7715f60bfa7c645489d5",
+        "git_blob_sha": "5a2c1c6fcf7c3e662654d79557ee6f84651c7d01",
+        "bytes": 14529,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "components/validation/visual_materials.py",
+        "old_blob": "11b53e3654c7a62c9f333b4532a4d9b15dc30dbb",
+        "git_blob_sha": "50524169e3fa30e8a35a83c307da29d96cfbc350",
+        "bytes": 16123,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/test_compact_manifested_runs_20261124.py",
+        "old_blob": "20a691cf395a862475f983237f6cc710ad2421e8",
+        "git_blob_sha": "78ad852c8bf1151449292a211da54f583c1c7faa",
+        "bytes": 6515,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/test_direct_existing_nltha_20261122.py",
+        "old_blob": "7986d940fd2f7a2e7de68439f38ec7cc5dd416bd",
+        "git_blob_sha": "112890f9525031ff7e89449dd02aa4ef162b04a6",
+        "bytes": 10269,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/test_excel_publication.py",
+        "old_blob": "9643635b7e5b37a116a8c10c7020fdd3a54b4bd1",
+        "git_blob_sha": "82ff4782ee7e8df12033fbccd93f51472febd8a8",
+        "bytes": 4175,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/test_first_step_transition.py",
+        "old_blob": "a95c922e908a6419a437ae7993ad03048d0481da",
+        "git_blob_sha": "08caf59c5e6878121c33e56819c312aa3d283fbd",
+        "bytes": 13451,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/test_main_launcher_short_alias.py",
+        "old_blob": "7e68db181d2d902d84a575d75a44c1be122001c2",
+        "git_blob_sha": "014dc719d97818e0ca2b820241216dd9100c66fa",
+        "bytes": 6836,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/test_nltha_full_duration_result_verification.py",
+        "old_blob": "d858c3ad209c2ba59bfc2d13927e7c8e3d668f8c",
+        "git_blob_sha": "6ffe726353124cd705953acaa509f75a0ea40769",
+        "bytes": 12510,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/test_nltha_step_clock_contract_20261122.py",
+        "old_blob": "2b7cfb9efff71aa405d7a937f135b5e61d78cee8",
+        "git_blob_sha": "876951f5ac8c8ddafe2a476cd8a27ea8d1edd808",
+        "bytes": 6089,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/verify_active_repository_audit.py",
+        "old_blob": "bd6f7e2f06efd52064d9c58ddc1afdebbb83e8bf",
+        "git_blob_sha": "095265823f33f7b137a797b22be25c8985f54282",
+        "bytes": 10297,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/verify_failure_evidence.py",
+        "old_blob": "54be97955e222ebea1d11500d0fd775b66066fe4",
+        "git_blob_sha": "9b0e0f8321b843611a63c84cf2f39e437601e808",
+        "bytes": 12914,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/verify_material_catalog_validation.py",
+        "old_blob": "6356a9e417aac220d25aa6c9a15b40bfab48f750",
+        "git_blob_sha": "674c4a0266c90021189fd774a6d6aab785b5d6e7",
+        "bytes": 5013,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/verify_soil_c_nltha_suite.py",
+        "old_blob": "acfeed23d93824ddbe0201c9a9ba54fd7f78fe5a",
+        "git_blob_sha": "06267723bb88f920273ad946916f5035a421cfd4",
+        "bytes": 7657,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tests/verify_v4_primary32_period_display_20261111.py",
+        "old_blob": "0b87860f8906f95713903d8d93b88dba6c3d6c63",
+        "git_blob_sha": "e247f57bda1ccd25f14dcb6adea0bd369275889e",
+        "bytes": 3149,
+        "review_status": "NOT VERIFIED"
+      },
+      {
+        "path": "tools/audit_active_repository.py",
+        "old_blob": "3b3b4b11dc1c2e4231caf8589e53dc873c53de62",
+        "git_blob_sha": "83a1fe43660d20cda16f666761600326d83e6eda",
+        "bytes": 8641,
+        "review_status": "NOT VERIFIED"
+      }
+    ],
+    "removed": [
+      {
+        "path": "01.py",
+        "old_blob": "f806dc039466be88fe117d9be43dca08b5640b65"
+      },
+      {
+        "path": "01_START_ETABS_TO_OPENSEES.py",
+        "old_blob": "eb729fe539857b6dd06fe5b87baeb0dc3a581c9b"
+      },
+      {
+        "path": "01_WORKFLOW_START.py",
+        "old_blob": "a24a59e98a8bb69263a1b956dd219586069425ca"
+      },
+      {
+        "path": "RUN_ETABS_TO_OPENSEES.py",
+        "old_blob": "08ed0b7f985a18597454cb3c9798a10180925008"
+      }
+    ],
+    "interpretation": "Apply removed/modified/added to previous exact-path inventory to reconstruct current baseline. Prior historical reviews are not promoted; changed blobs require fresh review."
+  },
+  "files": [
+    {
+      "path": "01_MAIN_GUI.py",
+      "original_blob": "e3a106e7e3e1c6aee12246f059d555967418de5b",
+      "final_blob": "bdff849b2b7ca4633f665b8212cd25a9da285ed4",
+      "original_lines": 76,
+      "final_lines": 80,
+      "reviewed_lines": [
+        1,
+        76
+      ],
+      "review_status": "PARTIALLY VERIFIED",
+      "responsibility": "Fresh process startup, log and exit status",
+      "correction": "Catch advisory latest-pointer OSError without abandoning child; report original filesystem error and unique log path.",
+      "dependencies": [
+        "datetime",
+        "os",
+        "pathlib",
+        "runpy",
+        "subprocess",
+        "sys",
+        "traceback",
+        "tkinter",
+        "ETABS_to_OpenSeesPy_Section_Review_V116_NBC105_Area_NLTHA.py"
+      ],
+      "commit": "40663ab921ea6cd9c3ca103ec8ff47a66119df61",
+      "native_validation": "NOT VERIFIED"
+    },
+    {
+      "path": "tests/test_main_launcher_short_alias.py",
+      "original_blob": "014dc719d97818e0ca2b820241216dd9100c66fa",
+      "final_blob": "5621db9901142d3c39cdd363cee83826dd3636d9",
+      "original_lines": 133,
+      "final_lines": 163,
+      "reviewed_lines": [
+        1,
+        133
+      ],
+      "review_status": "PARTIALLY VERIFIED",
+      "correction": "Real child exit 0 and 7 with blocked pointer; intercepted Tk dialog.",
+      "commit": "703138fc476c6cb5d87f489bce996b4e3291d4d1"
+    },
+    {
+      "path": "ETABS_to_OpenSeesPy_Section_Review_V116_NBC105_Area_NLTHA.py",
+      "git_blob_sha": "d8073af17bb68e6863af7a70f81a8493f912db4a",
+      "reviewed_lines": [
+        1,
+        8
+      ],
+      "review_status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/ui/application.py",
+      "git_blob_sha": "36708d61db4201bd60ac02036543ee9ae921b462",
+      "reviewed_lines": [
+        3817,
+        3853
+      ],
+      "review_status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "archive/launchers/01.py",
+      "git_blob_sha": "f806dc039466be88fe117d9be43dca08b5640b65",
+      "reviewed_lines": [
+        1,
+        9
+      ],
+      "review_status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "archive/launchers/01_WORKFLOW_START.py",
+      "git_blob_sha": "a24a59e98a8bb69263a1b956dd219586069425ca",
+      "reviewed_lines": [
+        1,
+        6
+      ],
+      "review_status": "PARTIALLY VERIFIED"
+    }
+  ],
+  "tests": {
+    "local_environment": "Linux Python 3.13.5, not requested Windows 3.12",
+    "red": "Exact baseline source hash verified via git hash-object. Isolated new test method: two errors for child 0 and 7 (IsADirectoryError).",
+    "green": "Same method on revised exact local source: one method passed, both subcases passed; separate subprocess replay also passed both; py_compile passed.",
+    "repository_CI": "pending at checkpoint creation",
+    "native": "NOT VERIFIED"
+  },
+  "engineering_contract": "32 physical + 44 mesh points; 1D+1L gravity separate from NBC Table 5-1; no changes to engineering inputs, solver, source workbooks or historical archives.",
+  "limitations": [
+    "No direct local Git checkout (DNS unavailable), native Windows ETABS, full-building OpenSees, new workbook cell scan, rendered GUI or independent reviewer.",
+    "Inventory metadata is not source inspection.",
+    "Root 01.py and 01_WORKFLOW_START.py were intentionally archived; existing tests require their absence; no restoration in this patch.",
+    "Historic G02/G03 note calls primary 32-support case sensitivity; authoritative current physical-model contract supersedes that description; not altered in this patch.",
+    "Superpowers/Impeccable connector actions unavailable in this session; manual red/green procedure used."
+  ],
+  "integration": "PR candidate; verify CI and final merge independently"
+}

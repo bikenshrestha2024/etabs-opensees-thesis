@@ -64,8 +64,12 @@ def main():
         except OSError:
             traceback.print_exc(file=stream)
     pointer = log.with_suffix(".latest.tmp")
-    pointer.write_text(str(log), encoding="utf-8")
-    pointer.replace(logs / "LATEST.txt")
+    try:
+        pointer.write_text(str(log), encoding="utf-8")
+        pointer.replace(logs / "LATEST.txt")
+    except OSError as exc:
+        # The pointer is advisory; the child and its unique log still exist.
+        print(f"Cannot update LATEST.txt: {exc}; startup log: {log}", file=sys.stderr)
     code = child.wait() if child is not None else 1
     if code:
         _show_startup_error(code, log)
