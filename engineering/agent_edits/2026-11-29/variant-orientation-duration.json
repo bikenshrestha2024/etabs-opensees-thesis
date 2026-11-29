@@ -1,0 +1,24 @@
+{
+  "provider": "OpenAI",
+  "tool": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "c38593935d8538c324937498c0f40441257e8c44",
+  "branch": "review/20261129-variant-orientation-duration",
+  "task": "Reject inconsistent XY/YX record duration in matched M0–M6 comparison",
+  "changed_paths": [
+    "components/nonlinear_time_history/variant_comparison.py",
+    "tests/verify_variant_comparison.py",
+    "docs/source/components/nonlinear_time_history/variant_comparison.py.md",
+    "docs/review/ledger/README.md"
+  ],
+  "tests": [
+    "Extracted orientation-check block: baseline 1 failed / 3 passed; revised 4 passed; py_compile passed",
+    "Full module regressions added; CI pending"
+  ],
+  "limitations": [
+    "Local Git clone DNS unavailable",
+    "Native models, original worksheets and raw histories not inspected",
+    "Full repository regression pending"
+  ],
+  "engineering_contract": "32 physical supports + 44 mesh points; 1D+1L separate from NBC Table 5-1; no solver or physical changes"
+}

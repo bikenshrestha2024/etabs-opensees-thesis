@@ -160,9 +160,13 @@ def compare_completed_cases(payload, summaries, *, require_pairs=3):
         if orientation != "XY":
             continue
         counterpart=reference.get((limit,pair,"YX"))
-        if counterpart is not None and (
-                reference[(limit,pair,"XY")]["record_sha256"] != counterpart["record_sha256"]):
-            raise ValueError(f"{limit} {pair}: XY/YX orientation record SHA differs")
+        if counterpart is not None:
+            original=reference[(limit,pair,"XY")]
+            if original["record_sha256"] != counterpart["record_sha256"]:
+                raise ValueError(f"{limit} {pair}: XY/YX orientation record SHA differs")
+            if abs(original["completion_gate"]["full_record_duration_s"]-
+                   counterpart["completion_gate"]["full_record_duration_s"])>duration_tolerance_s:
+                raise ValueError(f"{limit} {pair}: XY/YX orientation full record duration differs")
     # A distinct earthquake ID cannot be used to disguise the SAME raw
     # paired motion as an independent sample. Check source identity within
     # each limit state; ULS and SLS may have separately scaled sources.
