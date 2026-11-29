@@ -1409,17 +1409,19 @@ class NonlinearTimeHistoryGUI:
             timer=StageTimer(cfg.parent,"Time-history configuration export")
             cfg.write_text(json.dumps(values, indent=2), encoding="utf-8");timer.finish("completed")
             self.log.delete("1.0", "end"); self.log.insert("end", f"[INFO] Configuration saved: {cfg}\n[INFO] Input mode: {values['motion_mode']}\n[INFO] Starting OpenSeesPy process…\n")
+            self.case_board.update(process=None, cancelled=False)
             self.running = True
             threading.Thread(target=self._worker, args=(values["python"], cfg), daemon=True).start()
         except Exception as exc: messagebox.showerror("Input needs review", str(exc), parent=self.win)
 
     def _worker(self, python, cfg):
-        from components.shared.case_status import update_history_case
+        from components.inputs.output_contract import log_history_presentation_warning
+        from components.shared.case_status import attach_history_process, update_history_case
         current_case=None
         ledger=self.case_board.get('ledger')
         try:
             proc = subprocess.Popen([python, str(Path(__file__).resolve()), "--run", str(cfg)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", bufsize=1, env={**dict(__import__('os').environ),'PYTHONIOENCODING':'utf-8','PYTHONUTF8':'1'})
-            self.case_board['process']=proc
+            attach_history_process(self.case_board, proc)
             result_folder=Path(json.loads(cfg.read_text(encoding="utf-8"))["output_dir"])
             contract_root=getattr(self,"_run_contract_root",None)
             log_path = (contract_root/"01_LOGS" if contract_root else result_folder) / "NBC105_Nonlinear_Time_History_Run_V116.log"
@@ -1443,22 +1445,18 @@ class NonlinearTimeHistoryGUI:
                 from components.inputs.output_contract import record_case_status
                 record_case_status(contract_root,gate["status"],
                                    message=gate["reason"])
-                # Downstream older history viewers expect the run log beside
-                # their native result files. Preserve this compatibility copy.
-                import shutil
-                if log_path.is_file() and log_path != result_folder/log_path.name:
-                    shutil.copy2(log_path,result_folder/log_path.name)
-                if gate["complete"]:
-                    # Keep original solver outputs in 02_RESULTS. Small Excel
-                    # and figure copies are optional presentation aids only.
-                    import shutil
-                    for suffix,destination in ((".xlsx","03_EXCEL"),(".png","04_FIGURES"),
-                                               (".pdf","04_FIGURES")):
-                        for artifact in result_folder.glob("*"+suffix):
-                            if artifact.stat().st_size <= 25*1024*1024:
-                                shutil.copy2(artifact,contract_root/destination/artifact.name)
+                from components.inputs.output_contract import copy_history_presentation
+                for error in copy_history_presentation(contract_root, result_folder, log_path, gate["complete"]):
+                    warning = log_history_presentation_warning(log_path, error)
+                    try:
+                        self.win.after(0, self._append_log, warning)
+                    except (RuntimeError, tk.TclError):
+                        pass  # Warning is already in the persistent log.
             if gate["complete"]:
-                self.win.after(0,lambda:__import__("OpenSees_History_Results_V134").launch(self.win,result_folder))
+                try:
+                    self.win.after(0, lambda: __import__("OpenSees_History_Results_V134").launch(self.win, result_folder))
+                except (RuntimeError, tk.TclError) as exc:
+                    log_history_presentation_warning(log_path, f"Could not open history results: {exc}")
         except Exception as exc:
             root=getattr(self,"_run_contract_root",None)
             if root:

@@ -9,7 +9,6 @@ Source: components/nonlinear_time_history/thesis_quality.py.
 """
 from __future__ import annotations
 import argparse
-import hashlib
 import json
 import platform
 import subprocess
@@ -17,25 +16,21 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+REPO = Path(__file__).resolve().parents[1]
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
+
+from components.inputs.project_output_layout import sha256_file as sha256
 from components.nonlinear_time_history.thesis_quality import (
     generate_isolation_configs, review_isolation_runs,
 )
 
-REPO = Path(__file__).resolve().parents[1]
 PROBES = ("ZERO", "X", "Y", "XY")
 SOURCE_FILES = (
     "OpenSees_Complete_Model_Data_V118.json",
     "OpenSees_Complete_Element_Map_V118.json",
     "OpenSees_Complete_Model_Config_V118.json",
 )
-
-
-def sha256(path):
-    h = hashlib.sha256()
-    with Path(path).open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            h.update(block)
-    return h.hexdigest()
 
 
 def prepare(config_path, output):

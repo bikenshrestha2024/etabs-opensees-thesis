@@ -25,3 +25,6 @@ Relevant register IDs: R01 R02 R03 R04 R05 R06. Consult [research reference regi
 Review source syntax and imports, create a focused unit test, then run an isolated OpenSeesPy component or ETABS-comparison benchmark where applicable. For full-building NLTHA require all [thesis acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md).
 
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
+
+
+Saved wall controls must carry a truncated interval and match the manifest's model SHA, record hashes, state and excitation. Input and dependency failures block the control before a native step.

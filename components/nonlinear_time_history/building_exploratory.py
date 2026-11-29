@@ -326,6 +326,11 @@ def _diagnostic_suspect_tags(config):
 
 def _run(config):
     _set_run_stage('configuration_validation',output_dir=str(config.get('output_dir','')))
+    wall_probe = config.get("diagnostic_wall_probe") is True
+    if wall_probe:
+        from components.nonlinear_time_history.soil_c_physics_preflight import validate_wall_probe_config
+
+        validate_wall_probe_config(config)
     suspect_tags=_diagnostic_suspect_tags(config)
     focused=config.get('diagnostic_first_step_wall',False)
     if type(focused) is not bool:
@@ -588,7 +593,10 @@ def _run(config):
     (out/'NLTHA_Input_Quality.json').write_text(json.dumps(input_quality,indent=2,allow_nan=False),encoding='utf-8')
     _safe_print('[NLTHA INPUT QUALITY] finite records, matching sampling and file hashes verified',flush=True)
     if abs(records[0][1]-records[1][1])>1e-10 or len(records[0][0])!=len(records[1][0]):raise ValueError('Pair duration/digitization mismatch; reconcile records explicitly')
-    record_end=(len(records[0][0])-1)*records[0][1];end=record_end if not config.get('duration_s') else min(float(config['duration_s']),record_end)
+    record_end = (len(records[0][0]) - 1) * records[0][1]
+    end = record_end if not config.get("duration_s") else min(float(config["duration_s"]), record_end)
+    if wall_probe and end >= record_end:
+        raise ValueError("A wall probe must end before the full input record.")
     if end<=0:raise ValueError('Duration must be positive')
     dt=float(config.get('dt_s',.005))
     if not math.isfinite(dt) or dt<=0 or dt>min(.01,records[0][1]):raise ValueError('dt must be positive and no larger than record dt or 0.01 s')
@@ -607,7 +615,8 @@ def _run(config):
             orientations=config.get('orientations',['XY','YX']))
     else:
         (out/'NBC105_2025_NLTHA_Input_Screen.json').write_text(json.dumps(dict(
-            status='NOT_EVALUATED_DESIGN_EVIDENCE_NOT_SUPPLIED',
+            status=('NOT_APPLICABLE_ISOLATED_WALL_PROBE' if wall_probe
+                    else 'NOT_EVALUATED_DESIGN_EVIDENCE_NOT_SUPPLIED'),
             scope='Research exploratory run only; spectral scaling, Tn90 and source selection unverified'
         ),indent=2),encoding='utf-8')
     brace=brace_steel_parameters(material_overrides)

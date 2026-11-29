@@ -24,6 +24,24 @@ class Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"analysis_intent"):
             audit_soil_c_analysis_config(d)
 
+    def test_explicit_short_wall_probes_keep_the_registered_soil_c_input(self):
+        for excitation in ("ZERO", "X", "Y", "XY"):
+            probe = dict(cfg(), diagnostic_wall_probe=True, diagnostic_excitation=excitation,
+                         orientations=["XY"], duration_s=.005, diagnostic_zero_damping=True,
+                         diagnostic_mass_damping=False)
+            self.assertEqual(audit_soil_c_analysis_config(probe)["applied_path_acceleration_factor"], 9.81)
+            with self.assertRaises(ValueError):
+                audit_soil_c_analysis_config(dict(probe, analysis_intent="THESIS_NLTHA"))
+            with self.assertRaises(ValueError):
+                audit_soil_c_analysis_config(dict(probe, diagnostic_wall_probe=False))
+
+    def test_marked_probe_outside_soil_c_still_requires_research_control_shape(self):
+        from components.nonlinear_time_history.building_exploratory import _run
+
+        with self.assertRaisesRegex(ValueError, "wall probes require"):
+            _run({"diagnostic_wall_probe": True, "analysis_intent": "RESEARCH_DIAGNOSTIC",
+                  "orientations": ["XY", "YX"], "duration_s": .005})
+
     def test_wrong_spectrum_file_and_target_are_rejected(self):
         d=cfg()
         d["target_workbook_sha256"]="0"*64

@@ -207,3 +207,6 @@ Baseline `bf840d33edc82ae2c7100718315789bbc588f2fe`. Read complete numbered laun
 ## 2026-11-29 — Stage 27 paired orientation duration checkpoint
 
 Baseline `c38593935d8538c324937498c0f40441257e8c44`. Inspected all 22 lines of `27_COMPARE_OUTRIGGERS.py`, all 274 source lines of `components/nonlinear_time_history/variant_comparison.py` (blob `2f86f16565cb1642c581445a76c696ba68688230`), existing variant comparison regression tests, source guide and the output-overwrite helper in `components/inputs/output_contract.py`. Fixed orientation duration identity across all variants using the existing duration tolerance. Extracted exact orientation-check block with already-validated synthetic summaries: red 1 failed/3 passed; green 4 passed; compilation of extracted block/test passed. Full function regressions added to existing test suite; PR CI pending. This is a metadata comparison guard only, not raw waveform or native response verification. Current native model, workbook and records unavailable; local git DNS failure reproduced. No historical results removed. See [module guide](../../source/components/nonlinear_time_history/variant_comparison.py.md).
+
+
+[Windows workflow and native evidence checkpoint](20261129_0245F90_WINDOWS_WORKFLOW_AND_NATIVE_EVIDENCE.md).

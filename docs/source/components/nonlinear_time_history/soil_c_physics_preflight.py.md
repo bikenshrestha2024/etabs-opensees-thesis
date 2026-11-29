@@ -10,3 +10,6 @@ The following arguments are **new strict research data fields**, not automatic c
 - `soil_c_primary_nltha=true`, `source_records_already_scaled=true`, `soil_type=C`, `scale=1.0`, `orientations=[XY,YX]`, `diagnostic_excitation=XY`; validated using actual user's eight pairs and Soil C workbook.
 
 DO NOT call an exploratory model `THESIS_NLTHA` until current real building reinforcement, axial wall properties, openings, gravity/PDelta/torsion, and material/device experiments are verified and the first-step X-wall failure is resolved. Source checks are necessary but not sufficient.
+
+
+Generated ZERO, X, Y and XY wall controls use one orientation, explicit zero damping and an interval shorter than the source record. They retain registered motion and target provenance checks. The control path requires research intent.

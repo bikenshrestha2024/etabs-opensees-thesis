@@ -6,6 +6,8 @@
 **Priority:** P1 — verify with unit/integration tests
 
 ## Responsibilities and contracts
+Without arguments, the standalone entry opens the workbench's linear history window. The `--run` configuration route executes the existing batch runner.
+
 Part of the linear_time_history implementation subsystem. Check the exact classes/functions, argument names, return structures and imported callers in the linked source before altering its interface. This guide documents engineering verification obligations, not an already-completed API test.
 
 ## Source, inputs, units
@@ -32,3 +34,6 @@ No source-unverified Rayleigh/modal periods are invented. For ULS exported EDB s
 ## 2026-11-23 — policy-bound modal evidence for transient analysis
 
 Saved modal eigenperiods imported by Linear TH must match source model JSON SHA, ULS/SLS, runtime selected support profile (32/76/97), seismic mass policy, and numerical implementation. Missing policy evidence is not trusted. The Linear TH GUI refreshes on support/mass changes; unrelated source periods remain empty. This is software provenance, not native ETABS equivalence. Synthetic regression: `tests/test_modal_history_policy_handoff.py`.
+
+
+Closing the standalone window requests cancellation and waits for worker finalization. Optional presentation failures are recorded separately from the solver result.

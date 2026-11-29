@@ -169,10 +169,14 @@ def generate_isolation_configs(config, output_dir):
     probes=[]
     for label,path in zip(("ZERO","X","Y","XY"),paths):
         trial=dict(base)
+        # The parent config keeps the design evidence. The isolated controls
+        # cannot satisfy or inherit a two-orientation design screen.
+        trial.pop("nbc105_2025_design_evidence", None)
         trial.update(
             diagnostic_excitation=label,limit_state=state,
             orientations=["XY"],duration_s=period,
             diagnostic_zero_damping=True,diagnostic_mass_damping=False,
+            diagnostic_wall_probe=True,
             analysis_intent="RESEARCH_DIAGNOSTIC",
             expected_model_sha256=inputs["model_sha256"],
             output_dir=str(destination/label),
@@ -205,21 +209,23 @@ def review_isolation_runs(folder):
         if failure.exists() or orientation_failure.exists():
             p = orientation_failure if orientation_failure.exists() else failure
             data = json.loads(p.read_text(encoding="utf-8-sig"))
-            rows.append({"probe": label, "status": "FAILED",
-                         "stage": data.get("stage"), "error": data.get("error"),
+            stage = data.get("stage")
+            preflight_blocked = stage in ("configuration_validation", "loading_analysis_dependencies",
+                                          "reading_records_and_model_inputs")
+            rows.append({"probe": label, "status": "BLOCKED" if preflight_blocked else "FAILED",
+                         "stage": stage, "error": data.get("error"),
                          "evidence": str(p)})
         elif summary.exists():
             data = json.loads(summary.read_text(encoding="utf-8-sig"))
-            q = classify_case_result(data)
-            valid = manifest is not None and data.get("status") in (
-                "COMPLETED_TRUNCATED_TRIAL", "COMPLETED_EXPLORATORY_RECORD"
-            )
+            valid = manifest is not None and data.get("status") == "COMPLETED_TRUNCATED_TRIAL"
             if valid:
                 try:
                     inputs = manifest["input_fingerprints"]
                     quality = json.loads((directory / "NLTHA_Input_Quality.json")
                                          .read_text(encoding="utf-8-sig"))
                     digests = [row["sha256"] for row in quality["records"]]
+                    time_reached = float(data["physical_time_s"])
+                    record_end = float(data["full_record_duration_s"])
                     valid = (
                         digests == [inputs["record_A_sha256"], inputs["record_B_sha256"]]
                         and data.get("model_sha256") == inputs["model_sha256"]
@@ -228,21 +234,24 @@ def review_isolation_runs(folder):
                         and data.get("diagnostic_excitation") == label
                         and data.get("diagnostic_zero_damping") is True
                         and data.get("diagnostic_mass_damping") is False
-                        and math.isclose(float(data["physical_time_s"]),
+                        and math.isclose(time_reached,
                                          float(manifest["probe_duration_s"]),
                                          rel_tol=0, abs_tol=1e-8)
-                        and math.isfinite(float(data["physical_time_s"]))
+                        and math.isfinite(record_end)
+                        and 0 < time_reached < record_end - 1e-8
                     )
                 except (OSError, ValueError, TypeError, KeyError):
                     valid = False
             rows.append({"probe": label, "status": "PROBE_PASSED" if valid else "INCOMPLETE",
                          "evidence": str(summary),
                          "reason": "" if valid else "Saved time, model, motions or probe settings do not match the manifest",
-                         "full_record_completed": q["full_record_completed"]})
+                         "full_record_completed": False})
         else:
             rows.append({"probe": label, "status": "NOT_RUN", "evidence": None})
     states = {row["probe"]: row["status"] for row in rows}
-    if states["ZERO"] == "FAILED":
+    if "BLOCKED" in states.values():
+        diagnosis = "Probe preflight blocked execution. Check the recorded input error before diagnosing the model."
+    elif states["ZERO"] == "FAILED":
         diagnosis = "ZERO fails: investigate effective tangent/mass/constraint initialization; do not tune damping."
     elif states["ZERO"] == "PROBE_PASSED" and states["X"] == "FAILED":
         diagnosis = "X-specific trigger: inspect AREA:354/482 wall constitutive response, mapping and local stiffness."

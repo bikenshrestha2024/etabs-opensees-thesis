@@ -1,7 +1,10 @@
 """Regression tests for recorded LTHA/NLTHA completion, no native solver."""
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from queue import Queue
+from unittest.mock import Mock, patch
 
 from components.shared.case_status import (
     CaseLedger,update_history_case,history_batch_exit_gate,
@@ -49,6 +52,59 @@ class HistoryBatchGateTests(unittest.TestCase):
             self.assertEqual(history_batch_exit_gate(ledger,0,cancelled=True)["status"],
                              "INTERRUPTED")
             self.assertEqual(history_batch_exit_gate(None,0)["status"],"INCOMPLETE")
+
+    def test_cancel_before_child_attachment_terminates_new_process(self):
+        from components.shared.case_status import attach_history_process, cancel_history_batch
+
+        holder = {"ledger": None, "process": None, "cancelled": False}
+        cancel_history_batch(holder)
+        process = Mock()
+        process.poll.return_value = None
+        attach_history_process(holder, process)
+        process.terminate.assert_called_once_with()
+
+    def test_presentation_errors_preserve_both_workers_solver_outcome(self):
+        from components.inputs.output_contract import create_case_run, inspect_case_manifest
+        from components.linear_time_history.runner_and_gui import LinearTimeHistoryGUI
+        from components.nonlinear_time_history.runner_and_gui import NonlinearTimeHistoryGUI
+
+        cases = (("LTHA", LinearTimeHistoryGUI), ("NLTHA", NonlinearTimeHistoryGUI))
+        for stage, gui_class in cases:
+            for failure in ("copy", "window"):
+                with self.subTest(stage=stage, failure=failure):
+                    self._check_presentation_failure(create_case_run, inspect_case_manifest,
+                                                     stage, gui_class, failure)
+
+    def _check_presentation_failure(self, create_case_run, inspect_case_manifest,
+                                    stage, gui_class, failure):
+        from shutil import copy2
+
+        with tempfile.TemporaryDirectory() as td:
+            run = create_case_run(td, stage, "KOBE", state="ULS")
+            config = run / "00_INPUT_SOURCE" / "config.json"
+            config.write_text(json.dumps({"output_dir": str(run / "02_RESULTS")}), encoding="utf-8")
+            gui = object.__new__(gui_class)
+            gui._run_contract_root = run
+            gui.case_board = {"ledger": CaseLedger(run / "ledger.json", ["Kobe_XY"])}
+            gui._log_queue = Queue()
+            gui.win = Mock()
+            if failure == "window":
+                gui.win.after.side_effect = [None] * (0 if stage == "LTHA" else 3) + [
+                    RuntimeError("result window closed")]
+            gui.running = True
+            process = Mock()
+            process.stdout = iter(("[START] Kobe_XY: preparing\n", "[OK] Kobe_XY: complete\n"))
+            process.wait.return_value = 0
+            copy_error = PermissionError("presentation destination locked")
+            with patch("subprocess.Popen", return_value=process), \
+                 patch("shutil.copy2", side_effect=copy_error if failure == "copy" else copy2):
+                gui._worker("python", config)
+
+            self.assertEqual(inspect_case_manifest(run)["solver_status"], "COMPLETED_SOLVER_ONLY")
+            log, = (run / "01_LOGS").glob("*.log")
+            self.assertIn("[SUCCESS]", log.read_text(encoding="utf-8"))
+            detail = "presentation destination locked" if failure == "copy" else "result window closed"
+            self.assertIn(detail, log.read_text(encoding="utf-8"))
 
 
 if __name__=="__main__":

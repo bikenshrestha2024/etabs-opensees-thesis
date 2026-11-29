@@ -87,6 +87,31 @@ def update_history_case(ledger,line,current_case=None):
  return current_case
 
 
+def _terminate_history_process(process):
+ if process is None or process.poll() is not None:
+  return
+ try:
+  process.terminate()
+ except OSError:
+  if process.poll() is None:
+   raise
+
+
+def cancel_history_batch(holder):
+ """Request cancellation. [REF docs/source/components/shared/case_status.py.md]"""
+ holder['cancelled']=True
+ _terminate_history_process(holder.get('process'))
+ if holder.get('ledger'):
+  holder['ledger'].finish_pending('Stopped by user; no completion claimed')
+
+
+def attach_history_process(holder, process):
+ """Attach a child. [REF docs/source/components/shared/case_status.py.md]"""
+ holder['process']=process
+ if holder.get('cancelled'):
+  _terminate_history_process(process)
+
+
 def panel(parent):
  from tkinter import ttk
  box=ttk.LabelFrame(parent,text='Record / orientation completion (physical-step progress; elapsed is wall time)');box.pack(fill='x',pady=4)
@@ -95,12 +120,7 @@ def panel(parent):
  scrollbar=ttk.Scrollbar(box,orient='vertical',command=tree.yview);tree.configure(yscrollcommand=scrollbar.set)
  tree.pack(side='left',fill='x',expand=True);scrollbar.pack(side='right',fill='y')
  holder={'ledger':None,'process':None,'cancelled':False}
- def stop():
-  holder['cancelled']=True
-  proc=holder.get('process')
-  if proc is not None and proc.poll() is None:proc.terminate()
-  if holder.get('ledger'):holder['ledger'].finish_pending('Stopped by user; no completion claimed')
- ttk.Button(box,text='Stop selected batch',command=stop).pack(anchor='w')
+ ttk.Button(box,text='Stop selected batch',command=lambda:cancel_history_batch(holder)).pack(anchor='w')
  def tick():
   if not tree.winfo_exists():return
   ledger=holder['ledger']

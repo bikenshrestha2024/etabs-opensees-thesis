@@ -135,7 +135,8 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(result["kind"],"STATIC_REPOSITORY_REVIEW_NOT_NATIVE_ENGINEERING_VALIDATION")
     def test_legacy_number_collisions_are_exposed(self):
         result=inventory()
-        self.assertNotIn("01", result["numbered_alias_conflicts"])
+        self.assertEqual(result["numbered_alias_conflicts"]["01"],
+                         ["01_MAIN_GUI.py", "01_WORKFLOW_START.py"])
         self.assertEqual(CANONICAL[1], "01_MAIN_GUI.py")
         self.assertIn("17", result["numbered_alias_conflicts"])
     def test_syntax_error_is_evidence_not_silent_fallback(self):

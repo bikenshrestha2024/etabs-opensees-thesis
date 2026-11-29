@@ -5,7 +5,10 @@ No ETABS/COM/OpenSees imports or GUI display required.
 """
 import ast
 from pathlib import Path
+import subprocess
+import sys
 import unittest
+from unittest.mock import Mock, patch
 
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/"components/ui/application.py"
@@ -79,6 +82,45 @@ class LauncherWorkflowLayoutTests(unittest.TestCase):
                         "variable=self.include_live"):
             self.assertIn(snippet,self.code)
         self.assertIn("ETABS is closed without saving",self.code)
+
+    def test_stage_14_standalone_enters_the_existing_gui_loop(self):
+        from components.linear_time_history import runner_and_gui
+
+        window = Mock()
+        with patch.object(runner_and_gui.sys, "argv", ["14_LINEAR_TIME_HISTORY.py"]), \
+             patch.object(runner_and_gui, "LinearTimeHistoryGUI", return_value=window) as gui:
+            runner_and_gui.main()
+        gui.assert_called_once_with()
+        window.win.protocol.assert_called_once_with("WM_DELETE_WINDOW", window._close_standalone)
+        window.win.mainloop.assert_called_once_with()
+
+    def test_stage_14_close_keeps_window_alive_until_worker_finalizes(self):
+        from components.linear_time_history.runner_and_gui import LinearTimeHistoryGUI
+
+        gui = object.__new__(LinearTimeHistoryGUI)
+        gui.win = Mock()
+        gui.running = True
+        process = Mock()
+        process.poll.return_value = None
+        gui.case_board = {"process": process, "cancelled": False}
+        gui._close_standalone()
+        process.terminate.assert_called_once_with()
+        self.assertTrue(gui.case_board["cancelled"])
+        gui.win.destroy.assert_not_called()
+
+        gui.running = False
+        delay, finish = gui.win.after.call_args.args
+        self.assertGreater(delay, 0)
+        finish()
+        gui.win.destroy.assert_called_once_with()
+
+    def test_native_wall_probe_cli_resolves_imports_without_pythonpath(self):
+        result = subprocess.run(
+            [sys.executable, "-I", str(ROOT / "tools" / "run_native_wall_probes.py"), "--help"],
+            cwd=ROOT, capture_output=True, text=True, timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--execute", result.stdout)
 
 
 if __name__=="__main__":

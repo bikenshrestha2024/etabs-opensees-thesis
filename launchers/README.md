@@ -1,6 +1,6 @@
 # Numbered launch order
 
-Canonical workflow: **[01_MAIN_GUI.py](../01_MAIN_GUI.py)**. Run this sole main launcher in Spyder or with Python from the repository root. [Retired main launchers](../archive/launchers/README.md) are historical evidence only.
+Start the workbench in Spyder or Python from the repository root. [01.py](../01.py) and [01_WORKFLOW_START.py](../01_WORKFLOW_START.py) forward to [01_MAIN_GUI.py](../01_MAIN_GUI.py).
 
 This list is generated from `tools/audit_active_repository.py::CANONICAL`.
 It provides one canonical entry per number; other numbered analysis aliases remain for compatibility.

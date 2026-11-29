@@ -58,3 +58,47 @@ def test_legacy_candidate_remains_not_verified(tmp_path):
     result=workflow_evidence_status(tmp_path)
     assert "CANDIDATE" in result[3][0]
     assert "NOT checked" in result[3][1]
+
+
+def test_current_completed_mrsm_is_visible_behind_stale_and_malformed_results(tmp_path):
+    model = tmp_path / "OpenSees_Complete_Model_Data_V118.json"
+    model.write_text('{"project":"current"}', encoding="utf-8")
+    digest = hashlib.sha256(model.read_bytes()).hexdigest()
+    for case, recorded in (("AAA_STALE", "a" * 64), ("BBB_MALFORMED", digest), ("ZZZ_CURRENT", digest)):
+        run = create_case_run(tmp_path, "MRSM", case, state="ULS", model_sha256=recorded)
+        (run / "02_RESULTS" / "MRSM_Results_V132.json").write_text("{}", encoding="utf-8")
+        record_case_status(run, "COMPLETED_SOLVER_ONLY")
+        if case == "BBB_MALFORMED":
+            manifest = run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json"
+            payload = json.loads(manifest.read_text(encoding="utf-8"))
+            payload["model_sha256"] = []
+            manifest.write_text(json.dumps(payload), encoding="utf-8")
+
+    status, description = workflow_evidence_status(tmp_path)[5]
+    assert status == "MANIFEST COMPLETED - NUMERICAL EVIDENCE UNVERIFIED"
+    assert "ZZZ_CURRENT" in description
+
+
+def test_stage_14_discovers_canonical_summary_with_script_only_provenance(tmp_path):
+    run = create_case_run(tmp_path, "LTHA", "KOBE_XY", state="ULS", source_script_sha256="a" * 64)
+    (run / "02_RESULTS" / "NBC105_LTH_KOBE_XY_Case_Summary.json").write_text("{}", encoding="utf-8")
+    record_case_status(run, "COMPLETED_SOLVER_ONLY")
+
+    status, description = workflow_evidence_status(tmp_path)[6]
+    assert status == "CANDIDATE - ASSEMBLED MODEL IDENTITY UNVERIFIED"
+    assert "Model script SHA recorded" in description
+    assert "COMPLETED_SOLVER_ONLY" in description
+
+
+def test_stage_38_result_is_visible_only_in_diagnostic_row(tmp_path):
+    model = tmp_path / "OpenSees_Complete_Model_Data_V118.json"
+    model.write_text("{}", encoding="utf-8")
+    digest = hashlib.sha256(model.read_bytes()).hexdigest()
+    run = create_case_run(tmp_path, "NLTHA", "KOBE_DIAGNOSTIC", state="ULS", model_sha256=digest)
+    (run / "02_RESULTS" / "DIRECT_EXISTING_NLTHA_STATUS.json").write_text("{}", encoding="utf-8")
+    record_case_status(run, "COMPLETED_SOLVER_ONLY")
+
+    results = workflow_evidence_status(tmp_path)
+    assert results[7][0] == "MANIFEST COMPLETED - NUMERICAL EVIDENCE UNVERIFIED"
+    assert "DIRECT_EXISTING_NLTHA_STATUS.json" in results[7][1]
+    assert results[8][0].startswith("NO FILE")
