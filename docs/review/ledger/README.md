@@ -89,3 +89,7 @@ To advance this ledger: branch from the current latest revision, select a small 
 | Experimentally validated core/FVD/BRB material models | REQUIRES PROJECT EVIDENCE |
 
 Current review checkpoint: [2026-11-16 repository audit and inspected source spans](20261116_b8db900/README.md).
+
+## 2026-11-29 current-tree checkpoint
+
+[Python inventory at d908092](20261129_D908092_PYTHON_INVENTORY.json) records all 1011 tracked Python paths, source blob IDs and the scope of this session's direct source inspection. It is additive, not a replacement for historical or exact-source attestations. Stage 36 source discovery is the targeted production correction in this batch; native engineering and exhaustive semantic review remain open.
