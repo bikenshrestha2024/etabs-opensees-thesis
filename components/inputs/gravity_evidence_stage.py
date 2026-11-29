@@ -7,7 +7,6 @@ REF docs/source/components/inputs/gravity_evidence_stage.py.md
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from hashlib import sha256
 from pathlib import Path
 import json
 import os
@@ -15,19 +14,11 @@ import shutil
 import tempfile
 
 from components.inputs.output_contract import atomic_json
+from components.inputs.project_output_layout import sha256_file as file_sha256
 
 ROLES = ("etabs_assignment", "etabs_full_table")
 VALID_EXTENSIONS = {".xlsx", ".xlsm"}
 LFS_PREFIX = b"version https://git-lfs.github.com/spec/v1"
-
-
-def file_sha256(path):
-    """SHA256 of the exact bytes. [REF docs/source/components/inputs/gravity_evidence_stage.py.md]"""
-    h = sha256()
-    with Path(path).open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def _refuse_links(path):
