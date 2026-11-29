@@ -27,7 +27,7 @@ class GateTests(unittest.TestCase):
                         verify_accepted_history(rows,**kwargs)
 
     def test_timestep_rejects_inverted_step_bounds(self):
-        base=dict(status="FULL_DURATION_NUMERIC_SCREEN",
+        base=dict(status="FULL_DURATION_NUMERIC_SCREEN",full_record_duration_s=40.,requested_duration_s=40.,achieved_time_s=40.,
                   model_sha256="a"*64,record_sha256="b"*64,
                   limit_state="ULS",orientation="XY",diagnostic_excitation="XY",
                   min_accepted_step_s=.02,max_accepted_step_s=.01,
@@ -73,7 +73,7 @@ class GateTests(unittest.TestCase):
                                      dict(time_s=1,drift="FAILED")],1,1)
 
     def test_timestep_compare_requires_evidence(self):
-        fields=dict(status="FULL_DURATION_NUMERIC_SCREEN",
+        fields=dict(status="FULL_DURATION_NUMERIC_SCREEN",full_record_duration_s=40.,requested_duration_s=40.,achieved_time_s=40.,
             orientation="XY", limit_state="ULS", diagnostic_excitation="XY",
             peak_roof_UX_m=.1,peak_roof_UY_m=.1,
             max_story_drift_X=.01,max_story_drift_Y=.01,
@@ -90,13 +90,13 @@ class GateTests(unittest.TestCase):
             compare_time_step_results(coarse,fine,max_relative_difference=-.1)
 
     def test_reject_different_source(self):
-        a=dict(status="FULL_DURATION_NUMERIC_SCREEN",model_sha256="a",record_sha256="r")
+        a=dict(status="FULL_DURATION_NUMERIC_SCREEN",full_record_duration_s=40.,requested_duration_s=40.,achieved_time_s=40.,model_sha256="a",record_sha256="r")
         b=dict(a,model_sha256="b")
         with self.assertRaisesRegex(ValueError,"differ"):
             compare_time_step_results(a,b)
 
     def test_timestep_comparison_uses_numeric_not_string_order(self):
-        coarse=dict(status='FULL_DURATION_NUMERIC_SCREEN', model_sha256='a'*64,
+        coarse=dict(status='FULL_DURATION_NUMERIC_SCREEN',full_record_duration_s=40.,requested_duration_s=40.,achieved_time_s=40., model_sha256='a'*64,
                     orientation='XY', limit_state='ULS', diagnostic_excitation='XY',
                     record_sha256='b'*64, min_accepted_step_s='0.02',
                     max_accepted_step_s='0.1', peak_roof_UX_m=1, peak_roof_UY_m=1,
@@ -105,7 +105,7 @@ class GateTests(unittest.TestCase):
         self.assertIsNone(compare_time_step_results(coarse, fine)['within_user_supplied_tolerance'])
 
     def test_timestep_comparison_rejects_different_case_identity(self):
-        coarse=dict(status='FULL_DURATION_NUMERIC_SCREEN',model_sha256='a'*64,
+        coarse=dict(status='FULL_DURATION_NUMERIC_SCREEN',full_record_duration_s=40.,requested_duration_s=40.,achieved_time_s=40.,model_sha256='a'*64,
                     record_sha256='b'*64,orientation='XY',limit_state='ULS',
                     diagnostic_excitation='XY',min_accepted_step_s=.01,max_accepted_step_s=.02,
                     peak_roof_UX_m=1,peak_roof_UY_m=1,max_story_drift_X=.01,max_story_drift_Y=.01)
@@ -113,7 +113,7 @@ class GateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'case identity'):
             compare_time_step_results(coarse,fine)
     def test_timestep_rejects_different_variant_and_pair_identifiers(self):
-        base=dict(status="FULL_DURATION_NUMERIC_SCREEN",
+        base=dict(status="FULL_DURATION_NUMERIC_SCREEN",full_record_duration_s=40.,requested_duration_s=40.,achieved_time_s=40.,
                   model_sha256="a"*64, record_sha256="b"*64,
                   limit_state="ULS",orientation="XY",diagnostic_excitation="XY",
                   variant_id="M2",pair_id="Kobe",
@@ -135,7 +135,7 @@ class GateTests(unittest.TestCase):
                     compare_time_step_results(base,other)
 
     def test_timestep_rejects_boolean_and_negative_peak_demands(self):
-        base=dict(status="FULL_DURATION_NUMERIC_SCREEN",
+        base=dict(status="FULL_DURATION_NUMERIC_SCREEN",full_record_duration_s=40.,requested_duration_s=40.,achieved_time_s=40.,
                   model_sha256="a"*64,record_sha256="b"*64,
                   limit_state="ULS",orientation="XY",diagnostic_excitation="XY",
                   variant_id="M2",pair_id="Kobe",
@@ -152,7 +152,7 @@ class GateTests(unittest.TestCase):
                     compare_time_step_results(base,modified)
 
     def test_timestep_rejects_boolean_step_size_and_tolerance(self):
-        base=dict(status="FULL_DURATION_NUMERIC_SCREEN",
+        base=dict(status="FULL_DURATION_NUMERIC_SCREEN",full_record_duration_s=40.,requested_duration_s=40.,achieved_time_s=40.,
                   model_sha256="a"*64,record_sha256="b"*64,
                   limit_state="ULS",orientation="XY",diagnostic_excitation="XY",
                   min_accepted_step_s=.005,max_accepted_step_s=.01,
@@ -163,6 +163,28 @@ class GateTests(unittest.TestCase):
             compare_time_step_results(base,fine,max_relative_difference=True)
         with self.assertRaisesRegex(ValueError,"step evidence"):
             compare_time_step_results(base,dict(fine,min_accepted_step_s=True))
+
+    def test_timestep_requires_same_complete_physical_duration(self):
+        coarse=dict(status="FULL_DURATION_NUMERIC_SCREEN",model_sha256="a"*64,
+                    record_sha256="b"*64,limit_state="ULS",orientation="XY",
+                    diagnostic_excitation="XY",min_accepted_step_s=.005,max_accepted_step_s=.01,
+                    full_record_duration_s=40.,requested_duration_s=40.,achieved_time_s=40.,
+                    peak_roof_UX_m=.01,peak_roof_UY_m=.02,max_story_drift_X=.003,max_story_drift_Y=.004)
+        fine=dict(coarse,min_accepted_step_s=.0025,max_accepted_step_s=.005)
+        self.assertEqual(compare_time_step_results(coarse,fine)["status"],
+                         "COMPARISON_COMPLETE_NOT_PHYSICAL_VALIDATION")
+        for key,bad in (("achieved_time_s",20.),("requested_duration_s",20.),
+                        ("full_record_duration_s",True),("full_record_duration_s",float("nan")),
+                        ("achieved_time_s",None)):
+            with self.subTest(key=key,bad=bad),self.assertRaisesRegex(ValueError,"duration"):
+                compare_time_step_results(coarse,dict(fine,**{key:bad}))
+        missing=dict(coarse)
+        del missing["full_record_duration_s"]
+        with self.assertRaisesRegex(ValueError,"duration"):
+            compare_time_step_results(missing,fine)
+        different=dict(fine,full_record_duration_s=20.,requested_duration_s=20.,achieved_time_s=20.)
+        with self.assertRaisesRegex(ValueError,"duration"):
+            compare_time_step_results(coarse,different)
 
 if __name__=="__main__":unittest.main()
 

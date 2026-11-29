@@ -1,0 +1,42 @@
+{
+  "baseline_commit": "030af616b68bcd820ff16a360694eea5b7051862",
+  "source_commit": "cbaa45416d62256185ad80adb1d2292cf0a7c8f8",
+  "source_pr": 253,
+  "production_blob": "14edbfbb70199262cb8e6afc270cd21ccc7a6c2e",
+  "scope": "Current-main integration of previously CI-tested full physical duration comparison gate; no native acceptance claim.",
+  "retained_candidate_paths": [
+    {
+      "path": "components/nonlinear_time_history/full_record_gate.py",
+      "sha": "14edbfbb70199262cb8e6afc270cd21ccc7a6c2e"
+    },
+    {
+      "path": "docs/review/ledger/20261129_FULL_RECORD_GATE_CI_REVALIDATION.md",
+      "sha": "1500ca75122c73aa3ba7d53174f1ae71bae264f6"
+    },
+    {
+      "path": "docs/review/ledger/20261129_FULL_RECORD_GATE_SUPERSEDED_ATTESTATIONS.csv",
+      "sha": "5744ae5290154d0fac592ddccce0d5fbf76ba10c"
+    },
+    {
+      "path": "docs/source/components/nonlinear_time_history/full_record_gate.py.md",
+      "sha": "729306cd9c3ccda454cc613be009548193bc98a9"
+    },
+    {
+      "path": "engineering/agent_edits/2026-11-29/timestep-duration-identity.json",
+      "sha": "1ec3f6349f5c761f375916a264842cef8f00e3d5"
+    },
+    {
+      "path": "tests/verify_full_record_gate.py",
+      "sha": "e818472f11c7462c11323bbd357fa46486fe7a51"
+    }
+  ],
+  "reconciled": [
+    "docs/review/ledger/README.md",
+    "docs/review/ledger/semantic_review_attestations.csv"
+  ],
+  "attestation_policy": "Preserved current first_step_transition attestations; replaced only the three superseded full_record_gate rows with two exact-blob renewed rows; original three archived by prior PR.",
+  "verification": "Compared complete nontruncated Git trees, validated all resulting current attestation blob IDs, read back both reconciled texts. Combined CI required.",
+  "engineering": "32 physical supports +44 mesh; full gravity 1D+1L separate from NBC Table 5-1; no model physics or solver changes.",
+  "native_status": "NOT VERIFIED",
+  "editor": "ChatGPT GitHub connector"
+}
