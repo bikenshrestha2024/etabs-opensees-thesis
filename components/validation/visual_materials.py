@@ -19,11 +19,20 @@ def ramp(targets,n=80):
  return values
 
 def uniaxial(name,parameters,values):
+ values=[float(e) for e in values]
+ if not values or not all(math.isfinite(e) for e in values):
+  raise ValueError('Coupon protocol requires nonempty finite strain samples')
  import openseespy.opensees as o
- o.wipe();o.uniaxialMaterial(name,1,*parameters);o.testUniaxialMaterial(1);rows=[]
- for i,e in enumerate(values):
-  o.setStrain(float(e));rows.append(dict(step=i,x=float(e),y=float(o.getStress()),tangent=float(o.getTangent())))
- o.wipe();return rows
+ o.wipe()
+ try:
+  o.uniaxialMaterial(name,1,*parameters);o.testUniaxialMaterial(1);rows=[]
+  for i,e in enumerate(values):
+   o.setStrain(e);stress=float(o.getStress());tangent=float(o.getTangent())
+   if not (math.isfinite(stress) and math.isfinite(tangent)):
+    raise ValueError('Nonfinite native coupon response at sample '+str(i))
+   rows.append(dict(step=i,x=e,y=stress,tangent=tangent))
+  return rows
+ finally:o.wipe()
 
 def concrete(out):
  # Stress MPa in the material coupon only. Structural models use kN,m.
@@ -95,28 +104,34 @@ def _check_damper_response_grid(rows,dt,duration):
 def damper_history(K,C,alpha,dt=.002,analytic=False):
  amplitudes=[.012] if analytic else [.012,.024,.036];duration=4.*len(amplitudes);dt,count=_damper_time_grid(dt,duration);w=math.pi
  import openseespy.opensees as o
- o.wipe();o.model('basic','-ndm',1,'-ndf',1)
- for n in (1,2,3):o.node(n,0.)
- o.fix(1,1);o.mass(3,1.)
- o.uniaxialMaterial('ViscousDamper',1,K,C,alpha);o.uniaxialMaterial('Elastic',2,1.)
- o.element('zeroLength',1,1,2,'-mat',1,'-dir',1);o.element('zeroLength',2,1,3,'-mat',2,'-dir',1)
- # Dummy uncoupled oscillator keeps the equation system nonempty; its motion stays zero.
- def imposed(t):
-  if analytic:return amplitudes[0]*(1-math.cos(w*t))
-  seg=min(int(t/4.),len(amplitudes)-1);return amplitudes[seg]*math.sin(w*(t-4*seg))
- values=[imposed(i*dt) for i in range(count+1)]
- o.timeSeries('Path',1,'-dt',dt,'-values',*values);o.pattern('Plain',1,1);o.sp(2,1,1.)
- # Penalty enforces the prescribed motion while retaining consistent velocity at the device DOF.
- # Transformation SP eliminates this velocity in the tested build and is unsuitable for this driver.
- o.constraints('Penalty',1e12,1e12);o.numberer('RCM');o.system('BandGeneral');o.test('NormDispIncr',1e-10,25);o.algorithm('Newton');o.integrator('Newmark',.5,.25);o.analysis('Transient');rr=[dict(step=0,time_s=0.,x=0.,y=0.,velocity_m_s=0.,reference_kN=0.,prescribed_m=0.)]
- for i in range(1,count+1):
-  rc=o.analyze(1,dt)
-  if rc:raise RuntimeError('Damper transient failed at step '+str(i)+' code '+str(rc))
-  t=o.getTime();force=float(o.eleResponse(1,'force')[1]);reference=0.
-  if analytic:
-   a=K/C;reference=K*.012*w/(a*a+w*w)*(a*math.sin(w*t)-w*math.cos(w*t)+w*math.exp(-a*t))
-  rr.append(dict(step=i,time_s=t,x=o.nodeDisp(2,1),y=force,velocity_m_s=o.nodeVel(2,1),reference_kN=reference,prescribed_m=imposed(t)))
- o.wipe();_check_damper_response_grid(rr,dt,duration);return rr
+ o.wipe()
+ try:
+  o.model('basic','-ndm',1,'-ndf',1)
+  for n in (1,2,3):o.node(n,0.)
+  o.fix(1,1);o.mass(3,1.)
+  o.uniaxialMaterial('ViscousDamper',1,K,C,alpha);o.uniaxialMaterial('Elastic',2,1.)
+  o.element('zeroLength',1,1,2,'-mat',1,'-dir',1);o.element('zeroLength',2,1,3,'-mat',2,'-dir',1)
+  # Dummy uncoupled oscillator keeps the equation system nonempty; its motion stays zero.
+  def imposed(t):
+   if analytic:return amplitudes[0]*(1-math.cos(w*t))
+   seg=min(int(t/4.),len(amplitudes)-1);return amplitudes[seg]*math.sin(w*(t-4*seg))
+  values=[imposed(i*dt) for i in range(count+1)]
+  o.timeSeries('Path',1,'-dt',dt,'-values',*values);o.pattern('Plain',1,1);o.sp(2,1,1.)
+  # Penalty enforces the prescribed motion while retaining consistent velocity at the device DOF.
+  # Transformation SP eliminates this velocity in the tested build and is unsuitable for this driver.
+  o.constraints('Penalty',1e12,1e12);o.numberer('RCM');o.system('BandGeneral');o.test('NormDispIncr',1e-10,25);o.algorithm('Newton');o.integrator('Newmark',.5,.25);o.analysis('Transient');rr=[dict(step=0,time_s=0.,x=0.,y=0.,velocity_m_s=0.,reference_kN=0.,prescribed_m=0.)]
+  for i in range(1,count+1):
+   rc=o.analyze(1,dt)
+   if rc:raise RuntimeError('Damper transient failed at step '+str(i)+' code '+str(rc))
+   t=o.getTime();force=float(o.eleResponse(1,'force')[1]);reference=0.
+   if not math.isfinite(t):raise ValueError('Nonfinite native FVD response clock at sample '+str(i))
+   if analytic:
+    a=K/C;reference=K*.012*w/(a*a+w*w)*(a*math.sin(w*t)-w*math.cos(w*t)+w*math.exp(-a*t))
+   row=dict(step=i,time_s=t,x=o.nodeDisp(2,1),y=force,velocity_m_s=o.nodeVel(2,1),reference_kN=reference,prescribed_m=imposed(t))
+   if not all(math.isfinite(v) for v in row.values()):raise ValueError('Nonfinite native FVD response at sample '+str(i))
+   rr.append(row)
+  _check_damper_response_grid(rr,dt,duration);return rr
+ finally:o.wipe()
 
 def fvd(out):
  K=300.*1000;C=280.3*1000**.3

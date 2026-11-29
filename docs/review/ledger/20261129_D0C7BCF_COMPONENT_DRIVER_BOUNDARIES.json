@@ -1,0 +1,61 @@
+{
+  "baseline_commit": "d0c7bcf705cbba63bdada37a92302e2a39711f93",
+  "scope": "Shared uniaxial and FVD component driver boundaries",
+  "files": [
+    {
+      "path": "components/validation/visual_materials.py",
+      "blob": "28e4ee9f1e5b4d74d404e8a588503d1268fa9a11",
+      "original_lines": 175,
+      "final_lines": 190,
+      "reviewed_scope": "complete current source retrieved; uniaxial, damper_history, time-grid and response-grid helpers exact excerpts replayed",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "components/validation/parameter_studies.py",
+      "blob": "5a2c1c6fcf7c3e662654d79557ee6f84651c7d01",
+      "reviewed_scope": "native dispatch and wall response path inspected; no change"
+    },
+    {
+      "path": "components/validation/grade_cards.py",
+      "blob": "4300b5762b6e55502e416ce58b75ec6d3a6f3f76",
+      "reviewed_scope": "card and simulate excerpts; shared uniaxial call before output"
+    }
+  ],
+  "tests": {
+    "scope": "Exact copied pinned Python driver excerpts with controlled native API mocks; not native results",
+    "baseline": {
+      "coupon": {
+        "methods": 4,
+        "failing_subcases": 7
+      },
+      "fvd": {
+        "methods": 3,
+        "failing_subcases": 6
+      }
+    },
+    "after": {
+      "methods": 7,
+      "failures": 0,
+      "seconds": 0.009
+    },
+    "compilation": "passed",
+    "production_tests": "tests/test_native_component_driver_boundaries.py",
+    "CI": "pending"
+  },
+  "prior_CI": {
+    "pr": 275,
+    "run": 46241746451,
+    "passed": 2413,
+    "subtests": 1074,
+    "skipped": 7,
+    "warnings": 15,
+    "seconds": 82.42
+  },
+  "engineering_changes": "No material, solver, load or support changes; shared response and cleanup boundary only",
+  "limitations": [
+    "Local openseespy unavailable; no native component/full-building run",
+    "Initial and final wipe exceptions, BRB corotTruss and wall domain ownership remain",
+    "No rendered GUI, fresh workbook inspection, independent review, complete semantic review or compaction"
+  ],
+  "impeccable": "Skill consulted; backend-only batch, no interface redesign or render"
+}
