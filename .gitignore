@@ -67,3 +67,6 @@ REVIEW_MAIN/00_MODEL/20261116_MESH04_AND_ETABS23_VERIFICATION/MESH_04_Floor_and_
 # The workbench's current startup log and local pointer are machine-specific.
 /Startup_Logs/*.log
 /Startup_Logs/LATEST.txt
+
+# Isolated local wall diagnostic attempts; keep historical tracked results intact.
+/Wall_Validation_Results/RUNS/

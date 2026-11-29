@@ -34,3 +34,7 @@ The CSV comparison function accepts displacement_m/base_shear_kN. It reports sig
 - PEER 2015/12, Kolozvari, Orakcal and Wallace: existing FSAM reference card source. Separate from 2023 example.
 
 OpenSees element capability is not an NBC 105:2025 compliance certificate. Existing building nonlinear readiness remains unchanged. No live D: model or project material was overwritten. Missing project inputs remain explicit in Unconfined_Core_Input_Template.json.
+
+## 2026-11-29 — output isolation
+
+Each standalone GUI/default CLI attempt receives a fresh `Wall_Validation_Results/RUNS/Run_*` directory. Explicit `--output` and the combined materials workbench retain their specified directory contract, but wall validation now rejects an existing report, plot, history, matrix or previous attempt marker before calling a route. The exclusive marker prevents concurrent wall runs sharing an output directory. A preopened GUI log is permitted. Historical reports remain unchanged, and the GUI labels historical and current-run evidence separately. No route algorithms, material parameters, units, or structural assumptions change. Individual failed routes remain visible in the JSON; the process exit code is not proof of route success. Tests use stubbed native routes only; actual specimen and full-building qualification remain open.
