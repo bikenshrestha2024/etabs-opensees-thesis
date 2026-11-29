@@ -1,0 +1,66 @@
+{
+  "baseline_commit": "66312800581342b6ea90e0a20e812c880148359b",
+  "scope": "Failure evidence source-map identity and shared exact-tag utility",
+  "files": [
+    {
+      "path": "components/nonlinear_time_history/failure_evidence.py",
+      "blob": "4a4e3bb335fbd681f63adddaf91ccbf23b2eab62",
+      "original_lines": 241,
+      "final_lines": 242,
+      "reviewed_scope": "complete source read; exact mapping block replayed; other functions not dynamically verified in session",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "tests/verify_failure_evidence.py",
+      "blob": "54be97955e222ebea1d11500d0fd775b66066fe4",
+      "reviewed_scope": "first 10500 characters including mapping and focused recovery tests; partial",
+      "status": "PARTIALLY VERIFIED"
+    },
+    {
+      "path": "tests/verify_v169_wall_triage_evidence.py",
+      "blob": "8ce30d78ad7095e29006bbf7aaf613aed56071c4",
+      "reviewed_scope": "complete source read",
+      "status": "PARTIALLY VERIFIED"
+    }
+  ],
+  "local_tests": {
+    "scope": "Exact mapping ingestion block with real temporary JSON inputs; isolated wrapper returns inverse/error; both excerpts compiled",
+    "before": {
+      "passed": 4,
+      "failed": 3
+    },
+    "after": {
+      "passed": 7,
+      "failed": 0
+    },
+    "cases": [
+      "fractional tag",
+      "boolean tag",
+      "integral float tag",
+      "integer tag",
+      "decimal-string tag",
+      "20-element mapping",
+      "conflicting source mapping"
+    ]
+  },
+  "production_regression": {
+    "path": "tests/verify_failure_evidence.py",
+    "status": "CI pending"
+  },
+  "prior_CI": {
+    "pr": 268,
+    "run": 46234776856,
+    "passed": 2402,
+    "subtests": 1024,
+    "skipped": 7,
+    "warnings": 15,
+    "seconds": 87
+  },
+  "engineering_changes": "None",
+  "limitations": [
+    "No native analysis or current actual source map inspection",
+    "First failed-attempt retention remains separate",
+    "No fresh workbook inspection, independent review or rendered GUI",
+    "Full repository semantic review incomplete"
+  ]
+}

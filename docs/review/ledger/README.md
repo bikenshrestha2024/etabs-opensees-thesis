@@ -1,3 +1,7 @@
+## 2026-11-29 — failed-step source-map identity
+
+[Checkpoint JSON](20261129_6631280_FAILURE_MAP_IDENTITY.json) records the source-specific review, actual isolated Python red/green replay and production correction. Previous evidence retained.
+
 ## 2026-11-29 — focused transition identity
 
 [Checkpoint JSON](20261129_5A433BC_FOCUS_IDENTITY.json) records same-element comparison correction, isolated red/green evidence, and superseded attestations. Prior evidence retained.

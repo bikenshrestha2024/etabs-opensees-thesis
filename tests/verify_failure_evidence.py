@@ -177,6 +177,36 @@ class FailureEvidenceTests(unittest.TestCase):
             # Physical cause is NOT inferred from unsupported source mapping.
             self.assertIsNone(report["nonfinite_elements"][0]["source"])
 
+    def test_failed_step_source_mapping_requires_exact_element_identity(self):
+        from components.nonlinear_time_history.failure_evidence import snapshot_failed_step
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            mapping=root/"mapping.json"
+            output=root/"failure.json"
+            for raw in (110280.9, True, 110280.0):
+                with self.subTest(raw=raw):
+                    mapping.write_text(json.dumps({"AREA:354":[raw]}),encoding="utf-8")
+                    report=snapshot_failed_step(
+                        FakeOps([],nonfinite=True),output,algorithm="Newton",
+                        dt=.005,return_code=-3,element_map_path=mapping,
+                        suspect_tags=[110280])
+                    self.assertEqual(report["element_map_status"],"INVALID_SOURCE_MAPPING")
+                    self.assertTrue(report["element_map_error"])
+                    self.assertEqual(report["nonfinite_elements"][0]["tag"],110280)
+                    self.assertIsNone(report["nonfinite_elements"][0]["source"])
+                    self.assertEqual(json.loads(output.read_text()),report)
+            for raw in (110280,"110280"):
+                with self.subTest(raw=raw):
+                    mapping.write_text(json.dumps({"AREA:354":[raw]+list(range(1,21))}),
+                                       encoding="utf-8")
+                    report=snapshot_failed_step(
+                        FakeOps([],nonfinite=True),output,algorithm="Newton",
+                        dt=.005,return_code=-3,element_map_path=mapping,
+                        suspect_tags=[110280])
+                    self.assertEqual(report["element_map_status"],
+                                     "SOURCE_MAPPING_PARSED_NOT_PHYSICALLY_VERIFIED")
+                    self.assertEqual(report["nonfinite_elements"][0]["source"],"AREA:354")
+
     def test_invalid_capture_bounds_are_rejected_before_writing(self):
         from components.nonlinear_time_history.failure_evidence import (
             snapshot_failed_step, snapshot_selected_state)
