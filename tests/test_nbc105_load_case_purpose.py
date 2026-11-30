@@ -120,6 +120,65 @@ class LoadCasePurposeTests(unittest.TestCase):
         self.assertEqual(live["seismic_mass_factor"], 0.3)
         self.assertEqual(len(audit["issues"]), 0)
 
+    def test_strict_seismic_profile_cannot_use_full_gravity(self):
+        from components.model.load_case_purpose import require_seismic_profile
+        self.assertEqual(require_seismic_profile(None), "SEISMIC_SOURCE")
+        self.assertEqual(require_seismic_profile("AS_CONFIGURED"), "SEISMIC_SOURCE")
+        self.assertEqual(require_seismic_profile("SEISMIC_SOURCE"), "SEISMIC_SOURCE")
+        for profile in ("GRAVITY_1.0D_1.0L", "GRAVITY_1.2D_1.5L", "UPLIFT_0.9D", ""):
+            with self.subTest(profile=profile), self.assertRaises(ValueError):
+                require_seismic_profile(profile)
+
+    def test_strict_seismic_checks_actual_load_and_mass(self):
+        from copy import deepcopy
+        from components.model.load_case_purpose import require_nbc_seismic_basis
+        from components.nbc105.constants import GRAVITY_M_S2
+        patterns = {name: {"1": [0, 0, -100, 0, 0, 0]} for name in self.names}
+        cfg = {"gravity_factors": dict(self.mass), "mass_factors": dict(self.mass)}
+        gravity = {name: {"1": [0, 0, -100*factor, 0, 0, 0]}
+                   for name, factor in self.mass.items()}
+        weight = 100*sum(self.mass.values())
+        data = {"nodes": {"1": [0,0,3], "2": [0,0,0]},
+                "unfactored_patterns": patterns, "gravity": gravity,
+                "nodal_mass": {"1": weight/GRAVITY_M_S2, "2": 0.0},
+                "gravity_by_pattern_kN": {k: 100*v for k,v in self.mass.items()},
+                "total_downward_load_kN": weight}
+        before = deepcopy((data, cfg))
+        evidence = require_nbc_seismic_basis(data, cfg)
+        self.assertEqual(evidence["status"], "NBC_SEISMIC_FACTORS_AND_ASSEMBLED_LEDGER_VERIFIED")
+        self.assertAlmostEqual(evidence["seismic_weight_including_fixed_nodes_kN"], 290.)
+        self.assertEqual((data,cfg), before)
+        for pattern in ("Roof Live", "Storage Live", "Live"):
+            with self.subTest(pattern=pattern):
+                bad = deepcopy(cfg)
+                bad["mass_factors"][pattern] = 1.0
+                with self.assertRaisesRegex(ValueError, "Table 5-1"):
+                    require_nbc_seismic_basis(data, bad)
+        for field in ("gravity", "nodal_mass", "gravity_by_pattern_kN", "total_downward_load_kN"):
+            with self.subTest(field=field):
+                bad = deepcopy(data)
+                if field == "gravity":
+                    bad[field]["Roof Live"]["1"][2] = -100
+                elif field == "nodal_mass":
+                    bad[field]["1"] += 100/GRAVITY_M_S2
+                elif field == "gravity_by_pattern_kN":
+                    bad[field]["Roof Live"] = 100.
+                else:
+                    bad[field] += 100.
+                with self.assertRaisesRegex(ValueError, "assembled"):
+                    require_nbc_seismic_basis(bad, cfg)
+
+    def test_roof_dead_is_not_roof_live(self):
+        self.assertEqual(classify_load_pattern("Roof Dead"), "DEAD")
+        self.assertEqual(classify_load_pattern("Roof Dead Load"), "DEAD")
+        self.assertEqual(classify_load_pattern("Roof Load"), "UNCLASSIFIED")
+
+    def test_missing_or_legacy_runtime_basis_is_not_verified(self):
+        from components.model.load_case_purpose import require_seismic_build_report
+        for report in (None, {}, {"gravity_context":{"profile":"AS_CONFIGURED"}}):
+            with self.subTest(report=report), self.assertRaisesRegex(ValueError, "Rebuild"):
+                require_seismic_build_report(report)
+
 
 if __name__ == "__main__":
     unittest.main()
