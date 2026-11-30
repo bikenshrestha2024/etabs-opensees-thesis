@@ -59,6 +59,18 @@ class GravityComparisonProfileTests(unittest.TestCase):
         self.assertEqual(data['total_downward_load_kN'],120.)
         self.assertEqual(data['nodal_mass'],before)
 
+    def test_full_gravity_storage_and_permanent_roof_are_not_reduced(self):
+        names={"Dead":1.0,"Storage Live":.6,"Live":.3,"Roof Live":0.0,"Roof Dead":1.0}
+        data={"unfactored_patterns":{
+            p:{"1":[0,0,-100,0,0,0]} for p in names},
+            "nodal_mass":{"1":123.0}}
+        cfg={"gravity_factors":dict(names),"mass_factors":dict(names)}
+        ctx=apply_gravity_profile(data,cfg,"GRAVITY_1.0D_1.0L")
+        self.assertEqual(data["total_downward_load_kN"],500.)
+        self.assertEqual(ctx["factors"],{p:1.0 for p in names})
+        self.assertEqual(ctx["load_case_purpose_audit"]["issues"],[])
+        self.assertEqual(data["nodal_mass"],{"1":123.0})
+
     def test_no_roof_live_source_pattern_adds_no_roof_load(self):
         data={'unfactored_patterns':{
             'Dead':{'1':[0,0,-50,0,0,0]},

@@ -141,3 +141,5 @@ The opt-in compiler selects a forceBeamColumn with elastic shear section, source
 
 ## Explicit seismic load-purpose guard (2026-11-30)
 SEISMIC_SOURCE validates serialized pattern loads and nodal masses before construction and returns the audit in MODEL_REPORT. No stiffness or support changes. Refresh saved runtime exports and correct explicitly reviewed source categories if the guard blocks execution.
+
+Generated standalone gravity entry defaults to GRAVITY_1.0D_1.0L; generated linear/nonlinear entries default to SEISMIC_SOURCE. Explicit diagnostic environment selections remain possible, while production callers independently bind their intended profile. Full-gravity classification uses the same category names as the seismic audit before falling back to native pattern typing.

@@ -184,9 +184,7 @@ def launch(parent,folder):
     from matplotlib.figure import Figure
     from OpenSees_Research_UI_V123 import embed_figures
     win=tk.Toplevel(parent);win.title('V142 saved drift / deflection and combination coverage');win.geometry('1200x800');controls=ttk.Frame(win);controls.pack(fill='x')
-    profile=tk.StringVar(value=os.environ.get('OPENSEES_GRAVITY_PROFILE','AS_CONFIGURED'));ttk.Label(controls,text='Gravity preload for subsequent analysis runs:').pack(side='left');ttk.Combobox(controls,textvariable=profile,values=['AS_CONFIGURED','GRAVITY_1.0D_1.0L','GRAVITY_1.2D_1.5L','UPLIFT_0.9D'],state='readonly',width=28).pack(side='left')
-    def apply():os.environ['OPENSEES_GRAVITY_PROFILE']=profile.get();messagebox.showinfo('Preload selected','Subsequent fresh analysis processes inherit this preload, including modal and time-history runs. Existing results and assembly-time storey/formula ledgers are not recalculated. The standalone gravity expected-load input must match the selected profile. Mass factors remain unchanged. Restore AS_CONFIGURED after the comparison.',parent=win)
-    ttk.Button(controls,text='Apply to subsequent runs',command=apply).pack(side='left')
+    ttk.Label(controls,text='Full gravity: 100% D + all L. Seismic runs: NBC 105:2025 Table 5-1. Select other gravity combinations only in the Gravity window.').pack(side='left')
     text=tk.StringVar();ttk.Label(win,textvariable=text,wraplength=1150).pack(fill='x');body=ttk.Frame(win);body.pack(fill='both',expand=True)
     def refresh():
         try:
