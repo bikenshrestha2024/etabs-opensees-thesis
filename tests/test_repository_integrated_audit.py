@@ -110,7 +110,7 @@ class IntegratedAuditTests(unittest.TestCase):
             self.assertFalse((root/"09_SOFTWARE_DIAGNOSTICS").exists())
 
     def test_version_pinned_semantic_attestation_marks_only_exact_source(self):
-        from tools.audit_repository_integrated import apply_source_review_attestations
+        from tools.audit_repository_integrated import apply_source_review_attestations, indexed_git_objects
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
             source="components/gravity/study.py"
@@ -120,6 +120,10 @@ class IntegratedAuditTests(unittest.TestCase):
                 target=root/name
                 target.parent.mkdir(parents=True,exist_ok=True)
                 target.write_text("source review fixture",encoding="utf-8")
+            subprocess.run(["git","-C",str(root),"init","-q"],check=True)
+            subprocess.run(["git","-C",str(root),"add","."],check=True)
+            indexed=indexed_git_objects(root)
+            source_sha=indexed[source]["git_blob_sha"]
             folder=root/"docs/review/ledger"
             folder.mkdir(parents=True,exist_ok=True)
             with (folder/"semantic_review_attestations.csv").open(
@@ -129,16 +133,14 @@ class IntegratedAuditTests(unittest.TestCase):
                     "evidence","test","status"))
                 writer.writeheader()
                 writer.writerow(dict(
-                    path=source,symbol="export_gravity",git_blob_sha="a"*40,
+                    path=source,symbol="export_gravity",git_blob_sha=source_sha,
                     reviewer="AI_SOURCE_REVIEW_20261117",
                     evidence=proof,test=test,
                     status="SOURCE_INSPECTED_TESTED_NOT_NATIVE_VERIFIED"))
             original=[dict(path=source,symbol="export_gravity",
-                           git_blob_sha="a"*40,
+                           git_blob_sha=source_sha,
                            semantic_review_status="NOT_REVIEWED",
                            reviewer="",evidence="")]
-            indexed={name:{"git_blob_sha":"a"*40}
-                     for name in (source,proof,test)}
             updated,issues=apply_source_review_attestations(
                 root,original,indexed)
             self.assertEqual(issues,[])
@@ -146,6 +148,11 @@ class IntegratedAuditTests(unittest.TestCase):
                              "SOURCE_INSPECTED_TESTED_NOT_NATIVE_VERIFIED")
             self.assertEqual(updated[0]["reviewer"],"AI_SOURCE_REVIEW_20261117")
             self.assertEqual(updated[0]["evidence"],proof)
+            subprocess.run(["git","-C",str(root),"update-index","--assume-unchanged",source],check=True)
+            (root/source).write_text("changed source review fixture",encoding="utf-8")
+            changed,issues=apply_source_review_attestations(root,original,indexed)
+            self.assertEqual(changed[0]["semantic_review_status"],"NOT_REVIEWED")
+            self.assertIn("WORKTREE_SOURCE_MISMATCH",{row["code"] for row in issues})
 
     def test_attestation_does_not_survive_changed_source_sha_or_unsafe_path(self):
         from tools.audit_repository_integrated import apply_source_review_attestations
