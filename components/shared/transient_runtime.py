@@ -69,3 +69,56 @@ def acceleration_conversion(units,model_length_unit,scale):
     if not math.isfinite(scale) or scale<=0:raise ValueError('Motion scale must be finite and positive')
     unit=(GRAVITY_M_S2 if units=='g' else 1.)*(1000. if model_length_unit=='mm' else 1.)
     return dict(source_units=units,model_acceleration_units=model_length_unit+'/s2',record_scale_factor=scale,unit_conversion=unit,total_path_factor=unit*scale)
+
+
+def verify_post_start_history(rows, initial_time_s, requested_duration_s,
+                              full_record_duration_s, max_step_s, solver_time_s):
+    """Validate existing post-start samples without inventing an initial response.
+
+    [REF docs/source/components/shared/transient_runtime.py.md]
+    Time and increment bounds are seconds. This checks numerical recorder
+    completeness only, not native model equivalence or NBC design acceptance.
+    """
+    from components.nonlinear_time_history.full_record_gate import verify_numeric_accepted_row
+    def number(value):
+        if isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value):
+            raise ValueError("History time and bounds must be finite numerical seconds")
+        return float(value)
+    start,requested,record,step_limit,clock=map(number,(
+        initial_time_s,requested_duration_s,full_record_duration_s,max_step_s,solver_time_s))
+    if requested<=0 or record<=0 or step_limit<=0 or requested>record:
+        raise ValueError("Invalid requested/full history duration or step bound")
+    tolerance=min(1e-7,step_limit*1e-5,requested*1e-5)
+    if abs(start)>tolerance:
+        raise ValueError("Transient history did not start at the zero-time gravity-frozen state")
+    if not rows:
+        raise ValueError("No accepted post-start history samples")
+    previous=start
+    min_step=math.inf
+    max_step=0.
+    expected_columns=None
+    for index,row in enumerate(rows):
+        verify_numeric_accepted_row(row,row_index=index)
+        columns=set(row)
+        if expected_columns is None:
+            expected_columns=columns
+        elif columns!=expected_columns:
+            raise ValueError("Inconsistent accepted history response channels")
+        current=float(row["time_s"])
+        actual=current-previous
+        roundoff=min(.01*step_limit,max(1e-12,step_limit*1e-7,abs(previous)*1e-13))
+        if actual<=0 or actual>step_limit+roundoff:
+            raise ValueError("Accepted history increment is nonpositive or exceeds the integration bound")
+        min_step=min(min_step,actual)
+        max_step=max(max_step,actual)
+        previous=current
+    if abs(previous-requested)>tolerance or abs(clock-previous)>tolerance:
+        raise ValueError("Accepted history and solver clock do not reach the requested duration")
+    full=abs(previous-record)<=tolerance
+    return dict(status="FULL_DURATION_NUMERIC_SCREEN" if full else "TRUNCATED_DIAGNOSTIC",
+                initial_time_s=start,first_time_s=float(rows[0]["time_s"]),
+                achieved_time_s=previous,requested_duration_s=requested,
+                full_record_duration_s=record,accepted_states=len(rows),
+                min_accepted_step_s=min_step,max_accepted_step_s=max_step,
+                time_monotonic=True,accepted_channels_finite=True,
+                full_record_completed=full,physical_validation="NOT_VERIFIED")

@@ -1,0 +1,21 @@
+{
+  "editor": "OpenAI ChatGPT",
+  "baseline": "1250779316e9d34fba44948618f13bf8effe6b95",
+  "scope": "Extend shared transient runtime and both standard history runners",
+  "test_first_commit": "4eee48e7ce4447de975471287df23f323c491f6a",
+  "tests": "Three added methods with complete, incomplete, invalid, truncated and adaptive fixtures. Fresh CI required.",
+  "preserved": [
+    "32 physical supports",
+    "44 mesh points",
+    "full gravity 100% all assigned live",
+    "NBC Table 5-1",
+    "signed P-Delta",
+    "existing solver settings",
+    "history CSV schema"
+  ],
+  "limitations": [
+    "Current native EDB/workbooks/runtime unavailable",
+    "No native full-building solve",
+    "Exhaustive semantic review incomplete"
+  ]
+}

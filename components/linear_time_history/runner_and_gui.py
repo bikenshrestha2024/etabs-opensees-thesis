@@ -338,17 +338,22 @@ def _run_analysis(config):
                 history_metadata(csv_path,config['model_script'],stories,config['limit_state'],status='running')
                 next_progress_at=time.perf_counter()+10.
                 lines = []
+                from components.nonlinear_time_history.full_record_gate import (
+                    verify_committed_transient_increment, verify_numeric_accepted_row)
+                from components.shared.transient_runtime import verify_post_start_history
+                initial_time=float(ops.getTime())
                 profiler.solve_clock=time.perf_counter()
                 for step in range(nsteps):
-                    dt_this=min(dt,max(0.,duration-float(ops.getTime())))
+                    start_time=float(ops.getTime())
+                    dt_this=min(dt,max(0.,duration-start_time))
                     if dt_this<=1e-12:break
                     solve_step_started = time.perf_counter()
                     rc = ops.analyze(1, dt_this)
                     profiler.stages["native_transient_solve"] = (profiler.stages.get("native_transient_solve", 0.0) + time.perf_counter() - solve_step_started)
-                    profiler.internal_steps+=1
                     sample_clock=time.perf_counter()
                     if rc != 0: raise RuntimeError(f"Transient step {step + 1}/{nsteps} failed with OpenSees code {rc} at t={ops.getTime():.6f}s.")
-                    row = {"time_s": float(ops.getTime())}
+                    committed=verify_committed_transient_increment(start_time,ops.getTime(),dt_this)
+                    row = {"time_s": committed["end_time_s"]}
                     for story in stories:
                         disp = ops.nodeDisp(story["node"])
                         acceleration = ops.nodeAccel(story["node"])
@@ -365,12 +370,16 @@ def _run_analysis(config):
                     append_base_shear(
                         row, ops, support_nodes, base_reaction_reference,
                         vectorized=vectorized_reactions)
+                    verify_numeric_accepted_row(row,row_index=len(lines))
                     lines.append(row)
                     stream.append(row)
+                    profiler.internal_steps+=1
                     profiler.sample_seconds+=time.perf_counter()-sample_clock
                     if (step + 1) % max(1, nsteps // 20) == 0 or time.perf_counter()>=next_progress_at:
                         print(f"[PROGRESS] {case}: {step + 1}/{nsteps} steps, t={ops.getTime():.3f}s", flush=True)
                         profiler.progress(step+1,nsteps);stream.flush();next_progress_at=time.perf_counter()+10.
+                history_gate=verify_post_start_history(lines,initial_time,duration,
+                    full_record_duration,dt,ops.getTime())
                 profiler.add('transient_with_recording',profiler.solve_clock)
                 profiler.solver_diagnostics['linear_factor_once_experimental'] = factor_once_requested
                 profiler.solver_diagnostics['constant_dt'] = constant_steps
@@ -413,7 +422,8 @@ def _run_analysis(config):
                     "is_truncated_trial": is_truncated,
                     "acceptance_label": ("COMPLETED_TRUNCATED_TRIAL" if is_truncated
                                          else "FULL_RECORD_COMPLETION_REQUIRES_REVIEW"),
-                    "steps": nsteps,
+                    "steps": history_gate["accepted_states"],
+                    "requested_steps": nsteps, "history_completion_gate": history_gate,
                     "peak_roof_UX_m": max(abs(r[f"{stories[-1]['story_name']}_UX_m"]) for r in lines),
                     "peak_roof_UY_m": max(abs(r[f"{stories[-1]['story_name']}_UY_m"]) for r in lines),
                     "minimum_roof_UX_m": min(r[f"{stories[-1]['story_name']}_UX_m"] for r in lines),
