@@ -63,6 +63,47 @@ class SourceNodeIdentityTests(unittest.TestCase):
         self.assertEqual(unique["status"],
                          "SOURCE_NODE_IDENTITY_UNIQUE_NOT_NATIVE_VERIFIED")
 
+    def test_same_etabs_point_mapped_to_distinct_solver_nodes_requires_review(self):
+        rows = [
+            {"etabs_point_name": "A", "opensees_node_tag": 1,
+             "coordinates_m": [0., 0., 0.]},
+            {"etabs_point_name": "A", "opensees_node_tag": 2,
+             "coordinates_m": [3., 0., 0.]},
+        ]
+        audit = audit_node_map_identity(rows)
+        self.assertEqual(audit["status"],
+                         "NONUNIQUE_SOURCE_TO_SOLVER_TAGS_REQUIRE_NATIVE_REVIEW")
+        self.assertEqual(audit["duplicate_etabs_point_count"], 1)
+
+    def test_missing_or_invalid_source_identity_is_not_unique(self):
+        for tag, name in ((True, "A"), (1.25, "A"), (0, "A"),
+                          ("bad", "A"), (1, ""), (1, None)):
+            with self.subTest(tag=tag, name=name):
+                audit = audit_node_map_identity([
+                    {"etabs_point_name": name, "opensees_node_tag": tag,
+                     "coordinates_m": [0., 0., 0.]}])
+                self.assertEqual(audit["status"], "SOURCE_NODE_COORDINATES_INCOMPLETE")
+                self.assertEqual(audit["missing_rows"], 1)
+
+    def test_lookup_rejects_duplicate_normalized_tag_identity(self):
+        for nodes in ({1:[0.,0.,0.], "1":[3.,0.,0.]},
+                      {1:[0.,0.,0.], "01":[0.,0.,0.]},
+                      {True:[0.,0.,0.]}, {1.25:[0.,0.,0.]}):
+            with self.subTest(nodes=nodes), self.assertRaises(ValueError):
+                unique_coordinate_lookup(nodes)
+
+    def test_audit_normalizes_solver_tag_aliases(self):
+        rows = [
+            {"etabs_point_name": "A", "opensees_node_tag": 1,
+             "coordinates_m": [0., 0., 0.]},
+            {"etabs_point_name": "B", "opensees_node_tag": "01",
+             "coordinates_m": [3., 0., 0.]},
+        ]
+        audit = audit_node_map_identity(rows)
+        self.assertEqual(audit["status"],
+                         "NONUNIQUE_SOURCE_TO_SOLVER_TAGS_REQUIRE_NATIVE_REVIEW")
+        self.assertEqual(audit["duplicate_solver_tag_count"], 1)
+
     def test_audit_never_calls_missing_coordinates_unique(self):
         status = audit_node_map_identity([{
             "etabs_point_name": "A", "opensees_node_tag": 1

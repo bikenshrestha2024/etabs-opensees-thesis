@@ -17,3 +17,6 @@ This module protects the **physical identity** of distinct ETABS source point ob
 - Diagnostic status: `SOURCE_NODE_IDENTITY_UNIQUE_NOT_NATIVE_VERIFIED`, `COINCIDENT_DISTINCT_SOURCE_NODES_REQUIRE_NATIVE_REVIEW`, `NONUNIQUE_SOURCE_TO_SOLVER_TAGS_REQUIRE_NATIVE_REVIEW`, `SOURCE_NODE_COORDINATES_INCOMPLETE` or `SOURCE_NODE_MAP_UNAVAILABLE`.
 
 Use `python -m unittest -v tests.test_source_node_identity_conversion` locally for synthetic source/assembly verification. Native ETABS/OpenSees 3D joint connectivity, source node releases/MPCs and same-model reaction comparison must be checked independently.
+
+## 2026-11-30 — bidirectional point identity
+The coordinate lookup rejects duplicate normalized positive-integer solver IDs before meshing. The offline point-map audit now checks ETABS point name -> solver tag and solver tag -> ETABS name/coordinates, normalizes integer aliases and reports malformed/missing identities as incomplete. It retains exact repeated rows without treating them as distinct points. Existing non-unique and incomplete status codes continue to block native preflight. These are source-map software checks, not proof of native mesh equivalence.
