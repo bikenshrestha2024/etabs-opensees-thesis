@@ -1,0 +1,14 @@
+{
+  "editor": "OpenAI ChatGPT",
+  "baseline": "e0710de888550a05bf68df4246b5ff8e76f7f5ac",
+  "scope": "EXTEND current Rayleigh, centered irregularity, signed initial P-Delta paths",
+  "preserved": [
+    "32 supports",
+    "44 mesh points",
+    "full gravity 100% D and all L",
+    "NBC Table 5-1",
+    "IS 16700 signed initial combination"
+  ],
+  "verification": "CI pending; native current EDB and workbook unavailable; no native run performed",
+  "previous_main_ci": "12/12 success"
+}

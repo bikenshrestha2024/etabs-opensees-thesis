@@ -28,3 +28,5 @@ Review source syntax and imports, create a focused unit test, then run an isolat
 Irregularity response checker original workbook import and subprocess launch project root previously derived Path(__file__).parent (direct import sees components/validation, facade sees repository root). Source-aware project root fixes both without changing story force/mass formulas; do not claim source model validated.
 
 Scope of tests: synthetic direct-module import, exec-root facade, exported-runtime facade path consistency in `tests/test_facade_runtime_context.py`. No native ETABS/OpenSees, source workbook or full engineering model was executed in these path-only regressions.
+
+2026-11-30: Centered irregularity response explicitly selects SEISMIC_SOURCE, checks the assembled load report, and sums reactions at verified actual solver supports. Existing diagnostic force profile and thresholds are unchanged; native parity remains pending.

@@ -117,10 +117,16 @@ def _diaphragm_translation(ops, master, members, dof):
 @timed_outputs('Preliminary Rayleigh X-Y analysis','folder')
 def run(folder, awx, awy, reference_fraction=.01, limit_state='ULS',
         output_dir=None, *, empirical_settings=None):
-    gravity_profile = os.environ.get('OPENSEES_GRAVITY_PROFILE', 'AS_CONFIGURED')
-    if empirical_settings is not None and gravity_profile not in ('AS_CONFIGURED', 'SEISMIC_SOURCE'):
+    from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
+    from components.model.support_case_contract import normalize_support_case, solver_reaction_support_tags
+    gravity_profile = os.environ.get('OPENSEES_GRAVITY_PROFILE', 'SEISMIC_SOURCE')
+    if gravity_profile not in ('AS_CONFIGURED', 'SEISMIC_SOURCE'):
         raise ValueError('Empirical Rayleigh requires the assembled seismic preload. '
                          'Use AS_CONFIGURED or SEISMIC_SOURCE for OPENSEES_GRAVITY_PROFILE.')
+    gravity_profile=require_seismic_profile(gravity_profile)
+    os.environ['OPENSEES_GRAVITY_PROFILE']=gravity_profile
+    selected_case=normalize_support_case(os.environ.get('OPENSEES_SUPPORT_CASE','PHYSICAL_32'))
+    os.environ['OPENSEES_SUPPORT_CASE']=selected_case
     import openseespy.opensees as ops
     from OpenSees_Complete_Export_V118 import build_complete_model
     from OpenSees_Analysis_Stack_V110 import configure_nonlinear_static
@@ -210,9 +216,6 @@ def run(folder, awx, awy, reference_fraction=.01, limit_state='ULS',
         prefix=rayleigh_result_prefix(state)
         result['empirical_esm_settings'] = dict(empirical_settings)
     members_by_master={int(d['master_tag']): d['slave_node_tags'] for d in model_data['diaphragms']}
-    supports=tuple(map(int, model_data['supports']))
-    if not supports:
-        raise ValueError('Source support nodes are required for the Rayleigh reaction balance.')
     wb=Workbook();summary=wb.active;summary.title='Summary';summary.append(['Axis','Aw (m2)','Empirical T (s)','Amplified empirical T (s)','Rayleigh T (s)','Adopted T (s)'])
     fig=Figure(figsize=(11,6),layout='constrained');axes=fig.subplots(1,2)
     for axis,aw in [('X',awx),('Y',awy)]:
@@ -230,6 +233,9 @@ def run(folder, awx, awy, reference_fraction=.01, limit_state='ULS',
             k = seed['period_exponent_k']
             print(f'[EMPIRICAL ESM SEED] {state} {axis} {json.dumps(seed)}', flush=True)
         build = build_complete_model(folder,mode='elastic',preload=True,limit_state=state)
+        result['load_case_purpose_audit']=require_seismic_build_report(build)
+        supports=solver_reaction_support_tags(build,selected_case)
+        result['support_case']=selected_case
         dof=1 if axis=='X' else 2
         masters=[int(r['master_node_tag']) for r in rows]
         # Establish the torsion-suppressed gravity equilibrium BEFORE taking

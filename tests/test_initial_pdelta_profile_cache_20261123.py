@@ -37,6 +37,27 @@ class InitialPDeltaIdentityTests(unittest.TestCase):
         return initial_pdelta._initial_pdelta_fingerprint(
             inputs,sources,**cfg)
 
+    def test_signed_gravity_categories_not_mass_factors(self):
+        patterns=["Dead","Roof Dead","Storage Live","Live","Roof Live","Special A"]
+        self.assertEqual(initial_pdelta._signed_gravity_factors(
+            patterns,{"Special A":"ROOF_LIVE"}),
+            {"Dead":1.2,"Roof Dead":1.2,"Storage Live":.5,"Live":.5,
+             "Roof Live":.5,"Special A":.5})
+        with self.assertRaisesRegex(ValueError,"Classify"):
+            initial_pdelta._signed_gravity_factors(["Roof Load"])
+        with self.assertRaises(ValueError):
+            initial_pdelta._signed_gravity_factors([])
+
+    def test_fourth_dependency_is_fingerprinted(self):
+        with tempfile.TemporaryDirectory() as td:
+            inp,src=self._fixture(Path(td))
+            guard=Path(td)/"load_case_purpose.py"
+            guard.write_text("guard",encoding="utf-8")
+            self.assertNotEqual(self._digest(inp,src),self._digest(inp,src+[guard]))
+            before=self._digest(inp,src+[guard])
+            guard.write_text("changed guard",encoding="utf-8")
+            self.assertNotEqual(before,self._digest(inp,src+[guard]))
+
     def test_cache_key_is_isolated_by_support_mass_and_limit_state(self):
         with tempfile.TemporaryDirectory() as td:
             inp,src=self._fixture(Path(td))
