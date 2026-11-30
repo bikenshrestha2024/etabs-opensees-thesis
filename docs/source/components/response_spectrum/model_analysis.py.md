@@ -151,3 +151,6 @@ must carry the same rows. Existing inputs without a declaration retain their
 scalar fingerprints. Per-axis factor propagation and a GUI system declaration
 are outstanding. This software check does not establish an actual building's
 system classification or qualification for the selected factors.
+
+## 2026-11-30 — case-bound nodal envelopes
+Each newly saved MRSM case includes the SHA256 of its actual deformation JSON and the envelope records the assembled model SHA. The existing six-case numerical output gate checks any declared envelope digest with the shared report reader. Older numerical-only results are not retroactively rewritten or certified; their unbound deformation evidence is separately labeled by the report. No numerical solver or seismic load policy changes.

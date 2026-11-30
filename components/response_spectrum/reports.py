@@ -1,6 +1,6 @@
 """Saved MRSM reports; generation requires no new model/eigen solve."""
 from pathlib import Path
-import json,math
+import hashlib,json,math,re
 from components.nbc105.clause_05_dynamic_characteristics import drift_limit_ratio
 from OpenSees_Timing_V130 import timed_outputs
 
@@ -73,6 +73,35 @@ def saved_cases(folder):
                          'select a specific RUNS/.../02_RESULTS folder: '+repr(conflicts[:5]))
     return list(unique.values())
 
+def _case_deformation(path,key,case):
+    """Read the exact case-bound nodal envelope or explicitly label legacy data."""
+    state=case['limit_state']
+    if state not in ('ULS','SLS') or not re.fullmatch(r'[A-Za-z0-9_-]+',key):
+        raise ValueError('Invalid MRSM deformation case identifier')
+    target=path.parent/('Deformation_MRSM_'+state+'_'+key+'_V132.json')
+    bound='deformation_sha256' in case
+    digest=case.get('deformation_sha256')
+    if bound and (not isinstance(digest,str) or not re.fullmatch(r'[a-fA-F0-9]{64}',digest)):
+        raise ValueError('Invalid MRSM deformation SHA256 for '+key)
+    if target.is_symlink():
+        raise ValueError('Redirected MRSM deformation file: '+key)
+    if not target.is_file():
+        if bound:
+            raise ValueError('MRSM deformation file missing for '+key)
+        return None,'MISSING'
+    raw=target.read_bytes()
+    if bound and hashlib.sha256(raw).hexdigest()!=digest.lower():
+        raise ValueError('MRSM deformation SHA256 mismatch for '+key)
+    d=json.loads(raw.decode('utf-8-sig'))
+    if not isinstance(d,dict):
+        raise ValueError('Invalid MRSM deformation object: '+key)
+    for field,expected in (('limit_state',state),('response_case',key),
+                           ('model_sha256',case.get('model_sha256'))):
+        if (bound or field in d) and d.get(field)!=expected:
+            raise ValueError('MRSM deformation case identity mismatch: '+field+' '+key)
+    return d,'SHA256_BOUND' if bound else 'LEGACY_UNBOUND'
+
+
 def figures(cases):
     from matplotlib.figure import Figure
     items=[]
@@ -93,13 +122,16 @@ def figures(cases):
             z=[v['height_m'] for v in r['stories']];label=r['axis']+' '+key
             grid[0,col].plot([v['scaled_story_shear_kN'] for v in r['stories']],z,label=label)
             grid[1,col].plot([v['design_drift_ratio'] for v in r['stories']],z,label=label)
-            deformation=path.parent/('Deformation_MRSM_'+state+'_'+key+'_V132.json')
-            if deformation.is_file():
-                d=json.loads(deformation.read_text(encoding='utf-8-sig'));levels={};i=0 if r['axis']=='X' else 1
-                for tag,xyz in d['nodes'].items():
-                    u=d['displacements'].get(str(tag),[])
-                    if len(u)>i:levels[float(xyz[2])]=max(levels.get(float(xyz[2]),0.),abs(float(u[i]))*1000)
-                heights=sorted(levels);grid[2,col].plot([levels[z] for z in heights],heights,label=label)
+            d,evidence=_case_deformation(path,key,r)
+            if d is not None:
+                levels={};i=0 if r['axis']=='X' else 1
+                mask=d.get('dof_availability',[True]*6)
+                if i<len(mask) and mask[i] is True:
+                    for tag,xyz in d['nodes'].items():
+                        u=d['displacements'].get(str(tag),[])
+                        if len(u)>i:levels[float(xyz[2])]=max(levels.get(float(xyz[2]),0.),abs(float(u[i]))*1000)
+                if levels:
+                    heights=sorted(levels);grid[2,col].plot([levels[z] for z in heights],heights,label=label+' ['+evidence+']')
         for row,title,unit in [(0,'Storey shear','kN'),(1,'Design edge drift','ratio'),(2,'Nodal deflection envelope','mm')]:
             grid[row,col].set(title=state+' '+title,xlabel=unit,ylabel='Elevation / height (m)');grid[row,col].grid(alpha=.25)
             if grid[row,col].lines:
@@ -124,7 +156,7 @@ def export_reports(folder):
     from openpyxl.styles import Font,PatternFill,Alignment
     from openpyxl.chart import ScatterChart,Series,Reference
     wb=Workbook();summary=wb.active;summary.title='Case summary';summary.append(['MRSM saved analysis results — NBC 105:2025']);summary.append(['E0 = centered; Eplus/Eminus = signed 5% perpendicular breadth eccentric inertia. CQC envelopes are not concurrent physical states.']);summary.append(['Displacement/drift are not multiplied by the force-only section 7.5 base-shear scale.']);summary.append(['Saved cases: '+', '.join(f"{state}: {sum(r['limit_state']==state for _,_,r in cases)}" for state in ('ULS','SLS'))+' | Absent states have no saved evidence in this report.'])
-    headers=['State','Axis','Case','Eccentricity sign','Raw V (kN)','ESM reference V (kN)','Force scale','Scaled V (kN)','Max design drift','Drift limit','Modal mass (%)','Analysis status','Source JSON','Drift basis']
+    headers=['State','Axis','Case','Eccentricity sign','Raw V (kN)','ESM reference V (kN)','Force scale','Scaled V (kN)','Max design drift','Drift limit','Modal mass (%)','Analysis status','Source JSON','Drift basis','Nodal envelope evidence']
     summary.append(headers);storey=wb.create_sheet('Storey response');storey.append(['State','Case','Storey','Height (m)','Scaled shear (kN)','Elastic master drift','Design edge drift','Design master drift','Drift limit','Drift status','Drift basis'])
     modal=wb.create_sheet('Modal response');modal.append(['State','Case','Mode','Period (s)','Frequency (Hz)','Signed modal base shear (kN)','UX mode (%)','UY mode (%)','RZ mode (%)','UX cumulative (%)','UY cumulative (%)'])
     nodes=wb.create_sheet('Nodal 6DOF');nodes.append(['State','Case','OpenSees node','X (m)','Y (m)','Z (m)','Ux (m)','Uy (m)','Uz (m)','Rx (rad)','Ry (rad)','Rz (rad)','Scope'])
@@ -138,7 +170,8 @@ def export_reports(folder):
                        'Numerical drift status','Code acceptance status','Drift basis'])
     chart_index=0
     for path,key,r in cases:
-        limit=drift_limit_ratio(r['limit_state']);maxdrift=max(v['design_drift_ratio'] for v in r['stories']);summary.append([r['limit_state'],r['axis'],key,r.get('accidental_eccentricity_sign',0),r['unscaled_modal_base_shear_kN'],r['reference_ESM_base_shear_kN'],r['force_scale'],r['scaled_modal_base_shear_kN'],maxdrift,limit,r['mass_participation_percent'],r['status'],str(path),_drift_basis_of(r)])
+        d,evidence=_case_deformation(path,key,r)
+        limit=drift_limit_ratio(r['limit_state']);maxdrift=max(v['design_drift_ratio'] for v in r['stories']);summary.append([r['limit_state'],r['axis'],key,r.get('accidental_eccentricity_sign',0),r['unscaled_modal_base_shear_kN'],r['reference_ESM_base_shear_kN'],r['force_scale'],r['scaled_modal_base_shear_kN'],maxdrift,limit,r['mass_participation_percent'],r['status'],str(path),_drift_basis_of(r),evidence])
         first=storey.max_row+1
         for v in r['stories']:
             storey.append([r['limit_state'],key,v['story_number'],v['height_m'],
@@ -157,11 +190,10 @@ def export_reports(folder):
         if len(r['stories'])>1 and not r.get('accidental_eccentricity_sign',0):
             chart=ScatterChart();chart.title=r['limit_state']+' '+key+' storey shear';chart.x_axis.title='kN';chart.y_axis.title='Height (m)';chart.width=16;chart.height=10;chart.series.append(Series(Reference(storey,min_col=4,min_row=first,max_row=storey.max_row),Reference(storey,min_col=5,min_row=first,max_row=storey.max_row),title=key));summary.add_chart(chart,'O'+str(5+chart_index*20));chart_index+=1
         for i,v in enumerate(r['modal_rows']):modal.append([r['limit_state'],key,v['mode'],v['period_s'],v.get('frequency_Hz'),r['modal_base_shears_kN'][i],v.get('UX_participation_percent'),v.get('UY_participation_percent'),v.get('RZ_participation_percent'),v.get('UX_cumulative_percent'),v.get('UY_cumulative_percent')])
-        deformation=path.parent/('Deformation_MRSM_'+r['limit_state']+'_'+key+'_V132.json')
-        if deformation.is_file():
-            d=json.loads(deformation.read_text(encoding='utf-8-sig'));mask=d.get('dof_availability',[True]*6)
+        if d is not None:
+            mask=d.get('dof_availability',[True]*6)
             for tag,xyz in d['nodes'].items():
-                u=d['displacements'].get(tag,[]);nodes.append([r['limit_state'],key,int(tag),*xyz,*[u[i] if i<len(u) and i<len(mask) and mask[i] else None for i in range(6)],'Non-concurrent positive CQC design component envelopes; missing legacy rotations left blank'])
+                u=d['displacements'].get(tag,[]);nodes.append([r['limit_state'],key,int(tag),*xyz,*[u[i] if i<len(u) and i<len(mask) and mask[i] else None for i in range(6)],'Non-concurrent positive CQC design component envelopes; missing legacy rotations left blank; '+evidence])
     sources=wb.create_sheet('Sources and units');sources.append(['Source','Meaning']);sources.append(['https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf','NBC sections 4, 5.5.3 and 7']);sources.append(['https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/responseSpectrumAnalysis.html','Native modal responses combined with CQC']);sources.append(['kN-m-s; rotations rad','Dimensionless Cd converted to m/s2 using g = 9.81 m/s2 (NBC 105:2025 p. 7); displayed node translation envelopes are in metres.']);sources.append(['Case summary / Source JSON','Per-case numerical provenance; full member action and support diagnostics remain in sibling CSV files.'])
     for ws in wb:
         header=5 if ws==summary else 2 if ws==derivation else 1;ws.freeze_panes='A'+str(header+1);ws.auto_filter.ref=f'A{header}:{ws.cell(ws.max_row,ws.max_column).coordinate}'

@@ -1,0 +1,20 @@
+{
+  "editor": "OpenAI ChatGPT",
+  "baseline": "2f34cd97208b312af7d22806453f630a7a2da152",
+  "test_first_commit": "f8d948a42239668818b220283f662eafbbd3ff6b",
+  "scope": "Extend existing MRSM producer, saved numerical output gate and both report readers",
+  "tests": "Test-first regression fixtures for replaced/missing bound deformation, legacy labels and unavailable DOFs. Fresh CI required.",
+  "preserved": [
+    "32 physical supports",
+    "44 mesh points",
+    "100% full gravity",
+    "NBC Table 5-1",
+    "signed P-Delta",
+    "historical results"
+  ],
+  "limitations": [
+    "Current native EDB/workbook and native mass verification unavailable",
+    "No new native solve",
+    "Legacy files not hash bound"
+  ]
+}
