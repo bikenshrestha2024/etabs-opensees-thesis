@@ -20,3 +20,5 @@ ETABS exposed 171 native tables. The scoped export saved 74, including the frame
 The 32 physical foundations, the 44 wall mesh transfer points, the full gravity load factors and the independent NBC 105:2025 Table 5-1 seismic accounting remain governed by the [physical model contract](../../../engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md). Earlier raw evidence and the [preceding checkpoint](20261129_0245F90_WINDOWS_WORKFLOW_AND_NATIVE_EVIDENCE.md) are retained.
 
 [Follow-up rigid-end offset sensitivity](20261129_RIGID_END_OFFSET_SENSITIVITY.md) records the matched native offset trials and the residual that remains.
+
+[Follow-up common gravity base sections](20261130_7FE190C_COMMON_GRAVITY_SECTIONS.md) records 18 matched column sections and three wall support groups.
