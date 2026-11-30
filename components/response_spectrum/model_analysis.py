@@ -37,8 +37,41 @@ def design_cd(T,cfg):
             overstrength=float(cfg['omegau']) if cfg['limit_state']=='ULS' else float(cfg['omegas']),
             limit_state=cfg['limit_state'])
 
+
+def _validate_structural_system_rows(config):
+    """Check any declared X/Y Table 5-2 rows against the shared MRSM factors."""
+    if "structural_system_rows" not in config:
+        return None
+
+    from components.nbc105.clause_05_dynamic_characteristics import table_5_2_system_factors
+
+    rows = config["structural_system_rows"]
+    if not isinstance(rows, dict) or set(rows) != {"X", "Y"}:
+        raise ValueError("structural_system_rows must give exact NBC Table 5-2 row numbers for X and Y")
+    x_factors = table_5_2_system_factors(rows["X"])
+    y_factors = table_5_2_system_factors(rows["Y"])
+    if x_factors["row"] != y_factors["row"]:
+        raise ValueError(
+            "NBC 105:2025 §5.3.4 requires separate factors for different systems "
+            f"in X (Table 5-2 row {rows['X']}) and Y (row {rows['Y']}). "
+            "This MRSM runner uses shared factors and cannot run that configuration."
+        )
+
+    for config_key, table_key in (("rmu", "Rmu"), ("omegau", "Omega_u"), ("omegas", "Omega_s")):
+        expected = x_factors[table_key]
+        message = f"NBC Table 5-2 row {rows['X']} requires {config_key}={expected:g} for both axes"
+        try:
+            actual = float(config.get(config_key))
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(message) from exc
+        if actual != expected:
+            raise ValueError(message)
+    return dict(rows)
+
+
 @timed_outputs('Model modal response spectrum analysis','output_dir')
 def run_model_spectrum(folder,config,output_dir):
+    structural_system_rows = _validate_structural_system_rows(config)
     import openseespy.opensees as ops
     from OpenSees_Complete_Export_V118 import build_complete_model
     from components.model.support_case_contract import (normalize_support_case, require_runtime_support_case, solver_reaction_support_tags)
@@ -191,6 +224,8 @@ def run_model_spectrum(folder,config,output_dir):
             deformation=dict(nodes=display_nodes,limit_state=state,response_case=case_axis,dof_names=['Ux','Uy','Uz','Rx','Ry','Rz'],dof_availability=[True]*6,eccentricity_sign=ecc_sign,elements=[e['nodes'] for e in data['frames']+data['shells']],displacements={str(n):(u[j]*amp).tolist() for j,n in enumerate(display_ns)},note=state+' '+axis+' MRSM component-wise positive CQC envelope; not a simultaneous physical shape. Force base-shear scale is not applied.')
             (out/('Deformation_MRSM_'+state+'_'+case_axis+'_V132.json')).write_text(json.dumps(deformation),encoding='utf-8')
             result=dict(model_sha256=model_signature,implementation_sha256=source_signature,modal_numeric_sha256=numeric_signature, support_case=selected_support, seismic_mass_policy=selected_mass, support_case_evidence=support_evidence, gravity_profile=__import__('os').environ.get('OPENSEES_GRAVITY_PROFILE','AS_CONFIGURED'),limit_state=state,axis=axis,accidental_eccentricity_sign=ecc_sign,unscaled_modal_base_shear_kN=raw_V,reference_ESM_base_shear_kN=reference['base_shear_kN'],force_scale=scale,scaled_modal_base_shear_kN=raw_V*scale,displacement_scale_from_7_5=1.,drift_amplification=amp,drift_basis='ETABS_COMPARISON',combination='CQC, equal modal damping',mass_participation_percent=modal['cumulative_U'+axis+'_percent'],stories=story_result,modal_base_shears_kN=modal_V,modal_rows=rows,units='kN m s; dimensionless Cd converted to m/s2 using 9.81',scope='Elastic model with inherent torsion plus signed 5 percent per-floor eccentric inertia torque; lumped floor influence vector on unchanged eigenmodes. Orthogonal member design combinations require review; member design not performed.',status='ANALYSIS COMPLETE / DESIGN COMBINATIONS REQUIRE REVIEW')
+            if structural_system_rows is not None:
+                result['structural_system_rows'] = structural_system_rows
             relevant=[r['error_percent'] for r in force_checks if abs(r['modal_inertia_base_shear_kN'])>max(1.,max(abs(v) for v in modal_V)*1e-4)]
             result['stiffness_review']='Gross in-plane elastic wall stiffness: review NBC Table 3-1; no compliance certification.'
             result['modal_force_equilibrium_max_relevant_percent']=max(relevant or [0.])
@@ -234,7 +269,8 @@ def run_model_spectrum(folder,config,output_dir):
 
 
 def validate_mrsm_case_output(output, *, state, expected_model_sha256=None,
-                              expected_support_case=None, expected_mass_policy=None):
+                              expected_support_case=None, expected_mass_policy=None,
+                              expected_structural_system_rows=None):
     """[REF docs/source/components/response_spectrum/model_analysis.py.md]
     Verify exact, independently saved six-case MRSM output before solver-only
     completion status. This verifies *file completeness*, not physical validity.
@@ -275,6 +311,12 @@ def validate_mrsm_case_output(output, *, state, expected_model_sha256=None,
         if (expected_mass_policy is not None
                 and result.get("seismic_mass_policy")!=expected_mass_policy):
             raise ValueError("MRSM executed seismic mass operator mismatch: "+key)
+        if expected_structural_system_rows is not None:
+            saved_rows = result.get("structural_system_rows")
+            if (not isinstance(saved_rows, dict)
+                    or saved_rows != expected_structural_system_rows
+                    or any(type(row) is not int for row in saved_rows.values())):
+                raise ValueError("MRSM executed structural system rows mismatch: " + key)
         if not isinstance(result.get("stories"),list) or not result["stories"]:
             raise ValueError("MRSM case has no storey results: "+key)
         # A six-case JSON with only drift values is not a complete response.
@@ -444,12 +486,15 @@ def mrsm_input_signature(fields):
     import hashlib
     if not isinstance(fields, dict):
         raise ValueError("MRSM selected inputs must be a mapping")
+    structural_system_rows = _validate_structural_system_rows(fields)
     values = {}
     for key in _MRSM_INPUT_FIELDS:
         item = fields.get(key)
         if item is None or isinstance(item, bool) or not str(item).strip():
             raise ValueError("Missing selected MRSM input: " + key)
         values[key] = str(item).strip()
+    if structural_system_rows is not None:
+        values["structural_system_rows"] = structural_system_rows
     encoded = json.dumps(values, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
 
@@ -563,7 +608,8 @@ def review_saved_mrsm_batch(output_root, source_folder, selected_fields):
             run / "02_RESULTS", state=state,
             expected_model_sha256=model_sha,
             expected_support_case=selected_fields["support_case"],
-            expected_mass_policy=selected_fields["seismic_mass_policy"])
+            expected_mass_policy=selected_fields["seismic_mass_policy"],
+            expected_structural_system_rows=selected_fields.get("structural_system_rows"))
         if inspected.get("case_count") != len(required):
             return reviewed("NUMERIC_EVIDENCE_INCOMPLETE",
                             "Saved numeric case count differs from configured six cases")
@@ -783,7 +829,8 @@ def launch(parent,folder):
                                         out,state=state,
                                         expected_model_sha256=model_hash,
                                         expected_support_case=current["support_case"],
-                                        expected_mass_policy=current["seismic_mass_policy"])
+                                        expected_mass_policy=current["seismic_mass_policy"],
+                                        expected_structural_system_rows=current.get("structural_system_rows"))
                                     atomic_json(run_root/'06_REVIEW'/'SAVED_CASE_COMPLETENESS.json',gate)
                                     record_case_status(run_root,'COMPLETED_SOLVER_ONLY',
                                         message='Six saved MRSM cases found; physical equivalence unverified')
