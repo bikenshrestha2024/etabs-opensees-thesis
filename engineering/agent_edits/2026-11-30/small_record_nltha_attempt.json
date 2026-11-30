@@ -1,0 +1,45 @@
+{
+  "utc": "2026-11-30",
+  "task": "Reproduce NLTHA on current main with a rebuilt model; run a small test record to completion. Evidence only; no source change.",
+  "editor": "Claude Code (claude-sonnet-5-5), self-reported",
+  "base_sha": "2f9552a4dddc3cfd1347687a6fc4b74a796cb68f",
+  "branch": "claude/nltha-small-record-evidence-20261130",
+  "edited_paths": ["engineering/agent_edits/2026-11-30/small_record_nltha_attempt.json"],
+  "existing_code_search": "Read 38_DIRECT_EXISTING_NLTHA.py, direct_existing_model.py, building_exploratory.py, runner_and_gui.py (_advance_nonlinear_interval), load_case_purpose.py, assembly.py (prepare_complete_export).",
+  "model": "Saved_Project_V156 export REBUILT on a copy with current code (g = 9.81). The committed export was stale (built with g = 9.80665) and the nodal-mass guard rejected it correctly. Rebuilt model SHA256 87b1d859cda13429d71fe1716ef20779f59d65e56ae2c7316ad5971209b3460c. Original folder untouched.",
+  "setup": {
+    "material_basis": "PEER_2015_12_SINGLE_SOURCE (ConcreteCM/SteelMPF/FSAM E_SFI_MVLEM_3D walls; PEER 2015/12 App. B frame cards); RESEARCH_TEMPLATE_UNCALIBRATED, not project reinforcement",
+    "analysis_intent": "RESEARCH_DIAGNOSTIC; soil_c_primary_nltha=false (repo Kobe files do not match the registered Soil C A/B hashes; gate not bypassed)",
+    "support_case": "PHYSICAL_32",
+    "damping": "Rayleigh, inherent 2.5 percent, STRUCTURAL_REGION",
+    "tolerance": "NormDispIncr 1e-6, 40 iterations, UmfPack, Newmark 0.5/0.25, max_subdivision_depth 5",
+    "initial_modes": "T1 = 2.0357 s; 90 percent mass reached in X and Y within 40 modes"
+  },
+  "runs": [
+    {
+      "id": "A_truncated_trial",
+      "record": "Kobe TAK000/TAK090 (repo copy), first 0.1 s of 40.94 s, dt 0.005, XY",
+      "result": "20 accepted steps, 0 failed attempts, all channels finite. Status COMPLETED_TRUNCATED_TRIAL. NOT a full record."
+    },
+    {
+      "id": "B_small_test_record_XY",
+      "record": "TEST_KOBE_WINDOW: 1.0 s tapered window (cosine taper 0.15 s each end) around the Kobe resultant peak, 101 samples, dt 0.01, PGA X 0.21 g / Y 0.26 g. Solver-completion test only; not a thesis or Soil C record.",
+      "result": "INCOMPLETE. 91 accepted states to t = 0.900 s (finite, monotonic, no NaN). Roof Storey_25 peak UX 0.217 m, UY 0.148 m (plausibility not verified). First rejection at t = 0.86 s (Newton rc=-3), recovered by NewtonLineSearch at dt 0.01. At t = 0.90 s Newton, NewtonLineSearch and KrylovNewton all failed at dt 0.01; bisection reached depth 5/5 (dt 0.0003125) and advanced to only about t = 0.9010 s in about 30 min. Run stopped by the agent. YX not run (single process needs about 5 GB; a parallel YX was OOM-killed).",
+      "failure_evidence": "First_Rejected_Interval.json: scan_scope FULL_DOMAIN, 14262 elements, 11097 nodes, nonfinite_elements = [] and nonfinite_nodes = []. Pure non-convergence, not a singular or NaN state. Motion at the failure is the tapered tail of the window, so loading does not explain it; suspected nonlinear wall (FSAM) material-state non-convergence. NOT confirmed."
+    }
+  ],
+  "scientific_gates": {
+    "full_record_nltha": "NOT VERIFIED",
+    "full_duration_gate": "FAILED for run B (INCOMPLETE at 0.90 of 1.00 s)",
+    "native_etabs_equivalence": "NOT VERIFIED",
+    "nbc105_2025_acceptance": "NOT VERIFIED",
+    "m0_m6_matrix": "NOT VERIFIED"
+  },
+  "limitations": [
+    "Sandbox cost: about 14.5 s per step at the start, rising to minutes per step near the failure; the runner cannot resume from a checkpoint.",
+    "Run B was not repeated, so the failure is observed once; the cause is a hypothesis.",
+    "Headless runs need tkinter stubbed because the solver loads runner_and_gui.py via exec; a Windows/Spyder environment is unaffected."
+  ],
+  "tests": "No code changed; no repo tests run for this evidence-only entry.",
+  "linked_pr": "to be added on PR creation"
+}
