@@ -1,0 +1,10 @@
+{
+  "editor": "OpenAI Codex desktop",
+  "editor_model": "UNKNOWN",
+  "baseline": "e0710de888550a05bf68df4246b5ff8e76f7f5ac",
+  "scope": "Accept the native repeated directed parent-edge row pattern in the assignment geometry audit",
+  "checkpoint": "docs/review/ledger/20261130_GRAVITY_COLUMN_628_EDGE_INVESTIGATION.md",
+  "verification": ["Red/green geometry regression", "Actual project assignment workbook and ETABS native analytical rows", "Native ETABS and OpenSees controlled gravity diagnostics"],
+  "physical_model_changes": [],
+  "open_gates": ["Wall-edge six-component transfer and exact native equations", "Pointwise gravity equivalence"]
+}
