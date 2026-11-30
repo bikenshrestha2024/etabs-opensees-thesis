@@ -105,6 +105,33 @@ class DiscoveryTests(unittest.TestCase):
             self.assertEqual(result["tracked_files"],1)
             self.assertEqual(result["symbols"][0]["symbol"],"accepted")
 
+    def test_pinned_source_is_not_hidden_worktree_content(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)/"repo";root.mkdir()
+            def run(*args):
+                return subprocess.run(["git","-C",str(root),*args],
+                                      check=True,capture_output=True)
+            run("init","-q")
+            source=root/"analysis.py"
+            source.write_bytes(b"def original(): return 1\n")
+            run("add",".")
+            run("-c","user.email=audit@example.invalid",
+                "-c","user.name=Test","commit","-qm","fixture")
+            original=run("show","HEAD:analysis.py").stdout
+            for flag in ("--assume-unchanged","--skip-worktree"):
+                with self.subTest(flag=flag):
+                    source.write_bytes(original)
+                    run("update-index",flag,"analysis.py")
+                    source.write_bytes(b"def hidden_edit(): return 2\n")
+                    result=collect(root)
+                    self.assertEqual(result["symbols"][0]["symbol"],"original")
+                    self.assertEqual(result["files"][0]["sha256"],
+                                     hashlib.sha256(original).hexdigest())
+                    self.assertEqual(source.read_bytes(),b"def hidden_edit(): return 2\n")
+                    run("update-index","--no-"+flag[2:],"analysis.py")
+                    source.write_bytes(original)
+
     def test_invalid_python_is_not_silently_reviewed(self):
         with tempfile.TemporaryDirectory() as t:
             root=pathlib.Path(t)/"repo";root.mkdir()

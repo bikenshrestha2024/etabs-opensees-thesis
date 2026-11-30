@@ -387,6 +387,26 @@ def apply_source_review_attestations(root: Path, units: list[dict],
         return (raw in indexed and target.is_file() and
                 not any(p.is_symlink() for p in (target,*target.parents)
                         if p!=root and root in p.parents))
+    source_matches={}
+    def source_matches_index(raw, sha):
+        # The AST review queue reads the working tree. Index flags may hide
+        # edits from git diff, so verify the actual reviewed source separately.
+        # Git's normal clean conversion allows checkout CRLF normalization.
+        if raw not in source_matches:
+            path=Path(raw)
+            target=root/path
+            safe=(raw in indexed and not path.is_absolute() and ".." not in path.parts
+                  and target.is_file() and not any(
+                      p.is_symlink() for p in (target,*target.parents)
+                      if p!=root and root in p.parents))
+            if not safe:
+                source_matches[raw]=None
+            else:
+                result=subprocess.run(
+                    ["git","-C",str(root),"hash-object","--path="+raw,"--",raw],
+                    capture_output=True,text=True,check=False)
+                source_matches[raw]=result.stdout.strip() if result.returncode==0 else None
+        return source_matches[raw]==sha
     for row in entries:
         key=(row.get("path",""),row.get("symbol",""))
         if key in seen:
@@ -403,6 +423,8 @@ def apply_source_review_attestations(root: Path, units: list[dict],
                 sha!=current.get("git_blob_sha") or
                 sha!=indexed.get(key[0],{}).get("git_blob_sha")):
             issue("STALE_SOURCE_SHA",key)
+        elif not source_matches_index(key[0],sha):
+            issue("WORKTREE_SOURCE_MISMATCH",key)
         if not row.get("reviewer","").strip():
             issue("MISSING_REVIEWER",key)
         if not tracked_safe(row.get("evidence",""),"evidence"):
