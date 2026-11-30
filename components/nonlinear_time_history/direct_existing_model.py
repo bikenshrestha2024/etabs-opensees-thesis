@@ -523,6 +523,9 @@ def main(argv=None):
                    help="0 means full record; >0 is an explicit diagnostic trial")
     p.add_argument("--strict-tolerance",action="store_true",
                    help="Use strict NormDispIncr 1e-7 instead of exploratory default 1e-6")
+    p.add_argument("--recovery-strategy", choices=("EARLY_ALTERNATIVES", "BISECTION_FIRST"),
+                   default="EARLY_ALTERNATIVES",
+                   help="Choose whether to try alternate algorithms at the original step before subdivision")
     p.add_argument("--check-only",action="store_true",
                    help="Write input/section preflight only; no OpenSees solver call")
     p.add_argument("--first-step-focus-tags",nargs="+",type=int,default=None,
@@ -534,6 +537,7 @@ def main(argv=None):
         event=opts.event,variant_id=opts.variant_id,
         limit_state=opts.limit_state,dt_s=opts.dt_s,
         trial_duration_s=opts.trial_duration_s,strict_tolerance=opts.strict_tolerance)
+    config["recovery_strategy"] = opts.recovery_strategy
     if opts.first_step_focus_tags is not None:
         from components.nonlinear_time_history.first_step_transition import diagnostic_focus_tags
         config.update(diagnostic_first_step_wall=True,

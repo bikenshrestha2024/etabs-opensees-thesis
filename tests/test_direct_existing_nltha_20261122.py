@@ -122,6 +122,18 @@ class ExistingModelNLTHATests(unittest.TestCase):
                 self.assertEqual(config["convergence_tolerance"], expected)
                 self.assertIsNone(config["final_relaxed_tolerance"])
 
+    def test_stage38_cli_can_select_bisection_first_for_the_full_pair(self):
+        argv = ["--model-folder", "model", "--x-path", "Kobe_A.txt", "--y-path", "Kobe_B.txt",
+                "--output-dir", "output", "--event", "Kobe", "--variant-id", "UNVERIFIED"]
+        with patch("components.nonlinear_time_history.direct_existing_model.run_existing_model_nltha",
+                   return_value={}) as execute:
+            main(argv + ["--recovery-strategy", "BISECTION_FIRST"])
+            configuration = execute.call_args.args[0]
+            self.assertEqual(configuration["recovery_strategy"], "BISECTION_FIRST")
+            self.assertEqual(configuration["orientations"], ["XY", "YX"])
+            self.assertEqual(configuration["duration_s"], 0.)
+            self.assertIsNone(configuration["final_relaxed_tolerance"])
+
     def test_stage38_cli_focus_is_explicit_and_preserves_exact_tags(self):
         argv = ["--model-folder", "model", "--x-path", "Kobe_A.txt", "--y-path", "Kobe_B.txt",
                 "--output-dir", "output", "--event", "Kobe", "--variant-id", "UNVERIFIED"]
