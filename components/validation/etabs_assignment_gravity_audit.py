@@ -278,7 +278,7 @@ def thin_shell_edge_operators(start_m, end_m, fraction):
     ETABS 23.2 patch tests confirmed linear axial and twist interpolation and
     cubic Hermite transverse interpolation. Multiply endpoint displacements by
     these maps and intermediate joint actions by their transposes (virtual work).
-    See the source guide for the patch scope and building comparison.
+    [REF docs/source/components/validation/etabs_assignment_gravity_audit.py.md]
     """
     import numpy as np
 
