@@ -153,14 +153,20 @@ def audit_load_case_purpose(profile, gravity_factors, mass_factors,
 
 
 def require_seismic_profile(profile=None):
-    """Canonical production seismic profile; never inherit a gravity benchmark."""
+    """Canonical production seismic profile; never inherit a gravity benchmark.
+
+    [REF NBC105-2025 §5.2 Table 5-1; docs/source/components/model/load_case_purpose.py.md]
+    """
     if profile is not None and profile not in ("AS_CONFIGURED", "SEISMIC_SOURCE"):
         raise ValueError("Seismic analysis requires NBC 105:2025 Table 5-1, not "+str(profile))
     return "SEISMIC_SOURCE"
 
 
 def require_nbc_seismic_basis(data, cfg):
-    """Reconcile serialized gravity and mass with raw source patterns, read-only."""
+    """Reconcile serialized gravity and mass with raw source patterns, read-only.
+
+    [REF NBC105-2025 §5.2 Table 5-1; docs/source/components/model/load_case_purpose.py.md]
+    """
     from components.nbc105.constants import GRAVITY_M_S2
     patterns = data.get("unfactored_patterns", {})
     audit = audit_load_case_purpose(
@@ -220,7 +226,10 @@ def require_nbc_seismic_basis(data, cfg):
 
 
 def require_seismic_build_report(report):
-    """Reject stale generated runtimes that cannot attest the actual load basis."""
+    """Reject stale generated runtimes that cannot attest the actual load basis.
+
+    [REF docs/source/components/model/load_case_purpose.py.md]
+    """
     audit = report.get("load_case_purpose_audit", {}) if isinstance(report,dict) else {}
     if (audit.get("profile") != "SEISMIC_SOURCE"
             or audit.get("status") != "NBC_SEISMIC_FACTORS_AND_ASSEMBLED_LEDGER_VERIFIED"
