@@ -37,6 +37,44 @@ def normalize_support_case(value):
     return _ALIASES[key]
 
 
+def _positive_support_tag(value):
+    if isinstance(value, bool):
+        raise ValueError("Boolean solver support tag invalid")
+    if isinstance(value, int):
+        tag=value
+    elif isinstance(value, str) and value.isdecimal():
+        tag=int(value)
+    else:
+        raise ValueError("Invalid solver support tag: "+repr(value))
+    if tag<=0:
+        raise ValueError("Invalid nonpositive solver support tag")
+    return tag
+
+
+def _unique_support_tags(raw):
+    if not isinstance(raw,(list,tuple)) or not raw:
+        raise ValueError("Actual solver support tag list missing")
+    tags=[_positive_support_tag(value) for value in raw]
+    if len(set(tags))!=len(tags):
+        raise ValueError("Duplicate actual solver support tag")
+    return tags
+
+
+def _source_restraint_map(raw):
+    if not isinstance(raw,dict):
+        raise ValueError("Source exported restraint mapping is required")
+    result={}
+    for value,flags in raw.items():
+        tag=str(_positive_support_tag(value))
+        if tag in result:
+            raise ValueError("Duplicate normalized source restraint tag "+tag)
+        if (not isinstance(flags,(list,tuple)) or len(flags)!=6
+                or any(type(v) not in (int,bool) or v not in (0,1) for v in flags)):
+            raise ValueError("Invalid six-DOF source restraint at tag "+tag)
+        result[tag]=list(flags)
+    return result
+
+
 def select_support_case(data, topology, case=None, *, wall_base_extension=None):
     """Return reviewed support case without modifying the exported model.
 
@@ -48,16 +86,13 @@ def select_support_case(data, topology, case=None, *, wall_base_extension=None):
     profile=normalize_support_case(case)
     if not isinstance(data,dict) or not isinstance(data.get("supports"),dict):
         raise ValueError("Source exported restraint mapping is required")
-    original={str(tag): list(flags) for tag,flags in data["supports"].items()}
+    original=_source_restraint_map(data["supports"])
     primary={str(n) for n in PROJECT_PRIMARY_32}
     if len(primary)!=32:
         raise RuntimeError("Invalid 32 physical foundation tag contract")
     missing=sorted(primary-original.keys(), key=int)
     if missing:
         raise ValueError("Missing user-confirmed 32 physical foundation tags: "+",".join(missing))
-    for tag,flags in original.items():
-        if len(flags)!=6 or any(type(v) not in (int,bool) or v not in (0,1,False,True) for v in flags):
-            raise ValueError("Invalid six-DOF source restraint at tag "+tag)
     selected={}; added=[]
     if profile=="PHYSICAL_32":
         for tag in sorted(primary,key=int):
@@ -75,9 +110,17 @@ def select_support_case(data, topology, case=None, *, wall_base_extension=None):
             raise ValueError("97 diagnostic requires 76 source tags, native wall topology and explicit wall-base extension")
         selected,added=wall_base_extension(
             data,topology,"CONTINUOUS_WALL_BASE_FIXED")
-        selected={str(tag):list(flags) for tag,flags in selected.items()}
+        selected=_source_restraint_map(selected)
+        added=_unique_support_tags(added)
         if len(selected)!=97 or len(added)!=21:
             raise ValueError("97 extension must create exactly 21 geometric wall-base restraint points")
+        if any(selected.get(tag)!=flags for tag,flags in original.items()):
+            raise ValueError("97 diagnostic extension changed original source restraints")
+        if set(selected)-set(original)!={str(tag) for tag in added}:
+            raise ValueError("97 diagnostic extension added-node identities do not match")
+        if any(selected[str(tag)]!=[1]*6 for tag in added):
+            raise ValueError("97 diagnostic added points must have six fixed DOFs")
+        added=sorted(added)
         purpose="DIAGNOSTIC_97_ADDED_FIXED_WALL_BASE_IDEALIZATION"
     excluded=sorted(set(original)-set(selected),key=int)
     return dict(
@@ -104,10 +147,10 @@ def require_runtime_support_case(case, report):
     profile=normalize_support_case(case)
     if not isinstance(report,dict):
         raise ValueError("Model runtime report unavailable; refresh exported OpenSees_Runtime_V118")
-    actual=set()
-    for tag in report.get("gravity_base_support_tags",[]):
-        actual.add(int(tag))
+    actual=set(_unique_support_tags(report.get("gravity_base_support_tags")))
     details=report.get("support_case_evidence") or {}
+    if not isinstance(details,dict):
+        raise ValueError("Invalid runtime support case evidence")
     expected=32 if profile=="PHYSICAL_32" else 76 if profile=="SOURCE_76" else 97
     if not actual or len(actual)!=expected or details.get("profile")!=profile:
         raise ValueError(
@@ -132,24 +175,7 @@ def solver_reaction_support_tags(report, support_case=DEFAULT_SUPPORT_CASE):
     """
     if not isinstance(report, dict):
         raise ValueError("Actual solver model-build report is required")
-    raw = report.get("gravity_base_support_tags")
-    if not isinstance(raw, (list, tuple)) or not raw:
-        raise ValueError("Actual solver support tag list missing")
-    tags = []
-    for value in raw:
-        if isinstance(value, bool):
-            raise ValueError("Boolean solver support tag invalid")
-        if isinstance(value, int):
-            tag = value
-        elif isinstance(value, str) and value.isdecimal():
-            tag = int(value)
-        else:
-            raise ValueError("Invalid solver support tag: " + repr(value))
-        if tag <= 0:
-            raise ValueError("Invalid nonpositive solver support tag")
-        tags.append(tag)
-    if len(set(tags)) != len(tags):
-        raise ValueError("Duplicate actual solver support tag")
+    tags = _unique_support_tags(report.get("gravity_base_support_tags"))
     profile = normalize_support_case(support_case)
     require_runtime_support_case(profile, report)
     return sorted(tags)

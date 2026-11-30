@@ -1,0 +1,28 @@
+{
+  "editor": "OpenAI ChatGPT",
+  "baseline": "08f3a2430b2d1fa29aead6c897b3c2fb151e45e1",
+  "scope": "EXTEND canonical support-case owner; source and runtime identity validation only",
+  "source_review": [
+    "components/model/support_case_contract.py (complete source)",
+    "components/model/assembly.py (_gravity_wall_support_strategy, shared selector and report excerpts)",
+    "components/gravity/etabs_reaction_support_filter.py (primary tags and reaction mapping)",
+    "tests/test_shared_solver_support_recovery_20261123.py",
+    "tests/test_esm_support_case_and_export_recovery.py"
+  ],
+  "test_first_commit": "236c1658452eae889da19b2d7d847bcffa0021ac",
+  "tests": "Three added regression methods; fresh CI required. No native solve.",
+  "preserved": [
+    "32 exact physical support tags",
+    "44 connected mesh points",
+    "76/97 diagnostic scope",
+    "full gravity 1.0D+1.0L including roof live",
+    "NBC Table 5-1",
+    "signed P-Delta",
+    "original source restraint flags"
+  ],
+  "limitations": [
+    "Current native source and runtime unavailable",
+    "No geometry, stiffness or boundary-condition changes",
+    "No native equivalence or complete repository semantic review claimed"
+  ]
+}
