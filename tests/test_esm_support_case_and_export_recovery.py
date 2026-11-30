@@ -41,6 +41,58 @@ class CaseContractTests(unittest.TestCase):
         self.assertEqual(evidence["actual_supports"],32)
         self.assertEqual(evidence["status"],"MATCHED_SELECTED_CASE_NOT_NATIVE_EQUIVALENT")
 
+    def test_all_runtime_entrypoints_reject_malformed_support_identity(self):
+        from components.model.support_case_contract import solver_reaction_support_tags
+        for case, tags in (("PHYSICAL_32", list(PHYSICAL)),
+                           ("SOURCE_76", list(range(1,77))),
+                           ("WALL_BASE_97", list(range(1,98)))):
+            for invalid in (tags+[tags[0]], [True]+tags[1:],
+                            [1.25]+tags[1:], [0]+tags[1:],
+                            [str(tags[0])]+[tags[0]]+tags[1:]):
+                with self.subTest(case=case,invalid=invalid[:3]):
+                    report={"gravity_base_support_tags":invalid,
+                            "support_case_evidence":{"profile":case}}
+                    with self.assertRaises(ValueError):
+                        require_runtime_support_case(case,report)
+                    with self.assertRaises(ValueError):
+                        solver_reaction_support_tags(report,case)
+
+    def test_source_restraint_identity_rejects_normalized_duplicates(self):
+        for tag in (1,"01",True,1.25):
+            with self.subTest(tag=tag):
+                data={"supports":dict(self.original)}
+                data["supports"][tag]=[1]*6
+                with self.assertRaises(ValueError):
+                    select_support_case(data,{},"PHYSICAL_32")
+        for flags in (None,"111111",[],[1,1,1,1,1,2]):
+            with self.subTest(flags=flags):
+                data={"supports":dict(self.original)}
+                data["supports"]["1"]=flags
+                with self.assertRaises(ValueError):
+                    select_support_case(data,{},"PHYSICAL_32")
+
+    def test_97_extension_preserves_original_and_exact_added_identity(self):
+        extra=list(range(77,98))
+        def valid(data,topology,strategy):
+            return dict(self.original,**{str(n):[1]*6 for n in extra}),extra
+        result=select_support_case(self.data,{},"WALL_BASE_97",wall_base_extension=valid)
+        self.assertEqual(result["added_wall_mesh_support_tags"],extra)
+        self.assertEqual(len(result["supports"]),97)
+        def changed_source(data,topology,strategy):
+            selected,added=valid(data,topology,strategy)
+            selected["1"]=[0]*6
+            return selected,added
+        def wrong_added(data,topology,strategy):
+            selected,added=valid(data,topology,strategy)
+            return selected,[1]+added[1:]
+        def invalid_added_restraint(data,topology,strategy):
+            selected,added=valid(data,topology,strategy)
+            selected["77"]=[0]*6
+            return selected,added
+        for extend in (changed_source,wrong_added,invalid_added_restraint):
+            with self.subTest(extension=extend.__name__),self.assertRaises(ValueError):
+                select_support_case(self.data,{},"WALL_BASE_97",wall_base_extension=extend)
+
     def test_opt_in_diagnostic_76_source_supports(self):
         item=select_support_case(self.data,{},"SOURCE_76")
         self.assertEqual(item["profile"],"SOURCE_76")

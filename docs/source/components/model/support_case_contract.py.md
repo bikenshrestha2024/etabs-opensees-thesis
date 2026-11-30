@@ -55,3 +55,7 @@ combination equations.
 **Regression:** `tests/test_shared_solver_support_recovery_20261123.py`
 verifies primary and diagnostic profiles, rejects duplicate/bool/invalid
 tags, checks NLTHA public import and MRSM AST reaction-tag call site.
+
+## 2026-11-30 — strict support identity across all callers
+
+Source restraints and both runtime gates share one positive-integer tag parser. Duplicate normalized IDs (including integer/string aliases), fractional or Boolean tags and malformed six-DOF flags cannot silently become a different restraint set. The 97-node diagnostic extension must preserve each original source restraint exactly, report precisely its 21 newly added tags, and fix all six DOFs at the added idealized points. Existing primary 32 identity and diagnostic count policies remain unchanged. These are software identity checks; native edge/MPC transfer and pointwise reaction equivalence remain unverified.
