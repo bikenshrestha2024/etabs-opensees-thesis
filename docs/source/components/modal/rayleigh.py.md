@@ -74,3 +74,5 @@ The direct CLI/function entry invokes `components.inputs.project_workbooks.requi
 **Erratum:** The prior 2026-11-21 paragraph stating that a calculation with `g=9.81` produces a period 0.017% longer than the *printed `g=9.81`* is internally contradictory. The active shared constant is `9.81`; any historical comparison must name its **different** numerical `g` and full source model identity. This erratum supersedes that sentence.
 
 See [live Clause 5 matrix](../../../nbc105/clause_05_dynamic_characteristics_matrix.md) and [review of the current supplied ESM run](../../../../REVIEW_MAIN/02_ESM/20261122_RAYLEIGH_NBC_PERIOD_AND_LOG_SOURCE_AUDIT.md).
+
+2026-11-30: Both empirical and legacy reference routes require SEISMIC_SOURCE and the actual assembled Table 5-1 evidence. Reaction sums use the selected solver support tags rather than the raw exported restraint list. Native full-building revalidation remains pending.

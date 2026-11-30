@@ -70,3 +70,10 @@ def test_empirical_rayleigh_rejects_inherited_full_gravity(tmp_path, monkeypatch
     monkeypatch.setenv("OPENSEES_GRAVITY_PROFILE", "GRAVITY_1.0D_1.0L")
     with pytest.raises(ValueError, match="assembled seismic preload"):
         run(tmp_path, 2.0, 2.0, empirical_settings={})
+
+
+def test_legacy_rayleigh_also_rejects_full_gravity(tmp_path, monkeypatch):
+    from components.modal.rayleigh import run
+    monkeypatch.setenv("OPENSEES_GRAVITY_PROFILE", "GRAVITY_1.0D_1.0L")
+    with pytest.raises(ValueError, match="assembled seismic preload"):
+        run(tmp_path, 2.0, 2.0)

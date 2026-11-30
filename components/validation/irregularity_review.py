@@ -46,6 +46,12 @@ def plan_checks(data):
 
 @timed_outputs('NBC irregularity centered model response and plan review','output_dir')
 def run_model_review(folder,output_dir,states=('SLS','ULS'),review_file=None):
+    import os
+    from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
+    from components.model.support_case_contract import normalize_support_case, solver_reaction_support_tags
+    os.environ['OPENSEES_GRAVITY_PROFILE']=require_seismic_profile()
+    selected_case=normalize_support_case(os.environ.get('OPENSEES_SUPPORT_CASE','PHYSICAL_32'))
+    os.environ['OPENSEES_SUPPORT_CASE']=selected_case
     import openseespy.opensees as ops
     from OpenSees_Complete_Export_V118 import build_complete_model
     from OpenSees_Response_Checks_V132 import irregularity,write_csv
@@ -73,7 +79,10 @@ def run_model_review(folder,output_dir,states=('SLS','ULS'),review_file=None):
     for state in states:
         for axis,dof,perp in [('X',0,1),('Y',1,0)]:
             print('[IRREGULARITY START]',state,axis,'center-of-mass reference forces, no accidental eccentricity',flush=True)
-            build_complete_model(folder,mode='elastic',preload=True,limit_state=state);ops.loadConst('-time',0.);baseline={g['master_tag']:list(ops.nodeDisp(g['master_tag'])) for g in groups};supports=[int(n) for n,v in data['supports'].items() if any(v)];ops.reactions();r0=sum(ops.nodeReaction(n,dof+1) for n in supports)
+            built=build_complete_model(folder,mode='elastic',preload=True,limit_state=state)
+            load_basis=require_seismic_build_report(built)
+            supports=solver_reaction_support_tags(built,selected_case)
+            ops.loadConst('-time',0.);baseline={g['master_tag']:list(ops.nodeDisp(g['master_tag'])) for g in groups};ops.reactions();r0=sum(ops.nodeReaction(n,dof+1) for n in supports)
             masses=[];centers=[];heights=[]
             for i,g in enumerate(groups):
                 low=groups[i-1]['master_xyz'][2] if i else data['base_z_m'];members=[(data['nodes'][str(n)],float(m)) for n,m in data['nodal_mass'].items() if low+1e-7<data['nodes'][str(n)][2]<=g['master_xyz'][2]+1e-7];mass=sum(m for p,m in members)
@@ -91,7 +100,7 @@ def run_model_review(folder,output_dir,states=('SLS','ULS'),review_file=None):
             for i,g in enumerate(groups):
                 u=[a-b for a,b in zip(ops.nodeDisp(g['master_tag']),baseline[g['master_tag']])];delta=u[dof]-below_u;below_u=u[dof];shear=sum(forces[i:]);K=shear/abs(delta) if abs(delta)>1e-12 else None;story_rows.append(dict(story_number=g['storey_number'],story_stiffness_kN_per_m=K))
                 pts=[data['nodes'][str(n)] for n in g['slave_node_tags']];end=[abs(u[dof]+(-1 if axis=='X' else 1)*u[5]*(position-g['master_xyz'][perp])) for position in (min(p[perp] for p in pts),max(p[perp] for p in pts))];ratio=max(end)/min(end) if min(end)>1e-12 else math.inf if max(end)>1e-12 else None
-                responses.append(dict(limit_state=state,axis=axis,storey=g['storey_number'],master_displacement_m=u[dof],master_rotation_rad=u[5],interstorey_displacement_m=delta,story_stiffness_kN_per_m=K,reference_story_shear_kN=shear,end_min_m=min(end),end_max_m=max(end),torsion_ratio='UNBOUNDED' if ratio==math.inf else ratio,reference_base_shear_kN=base_force,equilibrium_relative_error=error))
+                responses.append(dict(limit_state=state,axis=axis,storey=g['storey_number'],gravity_profile=load_basis['profile'],support_case=selected_case,master_displacement_m=u[dof],master_rotation_rad=u[5],interstorey_displacement_m=delta,story_stiffness_kN_per_m=K,reference_story_shear_kN=shear,end_min_m=min(end),end_max_m=max(end),torsion_ratio='UNBOUNDED' if ratio==math.inf else ratio,reference_base_shear_kN=base_force,equilibrium_relative_error=error))
                 for clause,name,threshold in [('5.4.2.1','Torsion',1.5),('5.4.2.2','Extreme torsion',2.5)]:checks.append(dict(clause=clause,check=state+' '+axis+' '+name,storey=g['storey_number'],value='UNBOUNDED' if ratio==math.inf else ratio,threshold=threshold,status='IRREGULAR' if ratio is not None and ratio>threshold else 'PASS' if ratio is not None else 'NOT EVALUATED',note='Centered CM reference loading; end displacement ratio. Extreme torsion requires configuration revision.'))
             soft=[r for r in irregularity(data,story_rows)['checks'] if r['check'].startswith('Soft story')]
             for row in soft:row['check']=state+' '+axis+' '+row['check'];row['note']='V/interstorey displacement under 1% W height-distributed perturbation about gravity. Numerical stiffness screen; not a strength capacity.'

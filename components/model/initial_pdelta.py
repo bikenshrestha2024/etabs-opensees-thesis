@@ -1,7 +1,7 @@
 """Actual signed elastic stability checks; diagnostic EL profile, kN-m-s.
 
 The reference EL is explicitly not an eligible high-rise ULS ESM design case.
-Source hierarchy: NBC 105:2025 supplies the seismic coefficient/EL actions; IS 16700:2023 §7.2(d) supplies the compulsory project initial combination. NBC §§8.1.1.3/9.3.1.3 require P-Delta in time histories. This module solves initial checks only; it does not certify state transfer into a time-history solver. WARNING: current D/IL factor classification uses seismic mass_factors as a proxy: review explicit ETABS load categories before accepting results. [REF REVIEW_MAIN/00_MODEL/20261113_NBC_IS_INITIAL_PDELTA_CODE_HIERARCHY.md]
+Source hierarchy: NBC 105:2025 supplies the seismic coefficient/EL actions; IS 16700:2023 §7.2(d) supplies the compulsory project initial combination. NBC §§8.1.1.3/9.3.1.3 require P-Delta in time histories. This module solves initial checks only; it does not certify state transfer into a time-history solver. D/IL is classified independently of seismic mass coefficients; review named source categories and explicit overrides before accepting results. [REF REVIEW_MAIN/00_MODEL/20261113_NBC_IS_INITIAL_PDELTA_CODE_HIERARCHY.md]
 Every sign/direction builds a fresh domain; the caller rebuilds its final state.
 """
 
@@ -31,8 +31,8 @@ def _initial_pdelta_fingerprint(inputs, sources, *, support_case, mass_policy,
         raise ValueError("Unknown seismic mass operator policy")
     if limit_state not in ("ULS", "SLS"):
         raise ValueError("Initial P-Delta limit state must be ULS or SLS")
-    if len(inputs)!=3 or len(sources)!=3:
-        raise ValueError("Initial P-Delta fingerprint requires three inputs and three sources")
+    if len(inputs)!=3 or len(sources) not in (3,4):
+        raise ValueError("Initial P-Delta fingerprint requires three inputs and three or four sources")
     hasher=hashlib.sha256(b"initial-pdelta-evidence-v2\0")
     hasher.update(json.dumps(
         dict(support_case=case, seismic_mass_policy=mass_policy, limit_state=limit_state),
@@ -48,6 +48,21 @@ def _initial_pdelta_fingerprint(inputs, sources, *, support_case, mass_policy,
     return hasher.hexdigest()
 
 
+def _signed_gravity_factors(patterns, category_overrides=None):
+    """IS 16700:2023 §7.2(d), independently of NBC seismic mass fractions."""
+    from components.model.load_case_purpose import classify_load_pattern
+    if not patterns:
+        raise ValueError("No unfactored source loads for initial P-Delta")
+    overrides=category_overrides or {}
+    factors={}
+    for pattern in patterns:
+        category=classify_load_pattern(pattern,explicit_category=overrides.get(pattern))
+        if category=="UNCLASSIFIED":
+            raise ValueError(f"Classify {pattern!r} explicitly as dead or imposed load before initial P-Delta checks.")
+        factors[pattern]=1.2 if category=="DEAD" else .5
+    return factors
+
+
 @timed_outputs('Initial signed P-Delta checks','folder')
 def ensure_initial_checks(folder):
     folder=Path(folder)
@@ -56,6 +71,7 @@ def ensure_initial_checks(folder):
     import OpenSees_Analysis_Stack_V110 as analysis
     from components.model.support_case_contract import normalize_support_case
     from components.inputs.output_contract import atomic_json
+    from components.model import load_case_purpose
     selected_case=normalize_support_case(os.environ.get('OPENSEES_SUPPORT_CASE','PHYSICAL_32'))
     selected_mass_policy=os.environ.get('OPENSEES_SEISMIC_MASS_POLICY','SOURCE_DISTRIBUTED').strip().upper()
     # Initial signed IS16700 preflight is ULS by default, independent of
@@ -65,7 +81,8 @@ def ensure_initial_checks(folder):
         [folder/name for name in names],
         [Path(globals().get('_component_source',__file__)),
          Path(getattr(assembly,'_component_source',assembly.__file__)),
-         Path(getattr(analysis,'_component_source',analysis.__file__))],
+         Path(getattr(analysis,'_component_source',analysis.__file__)),
+         Path(load_case_purpose.__file__)],
         support_case=selected_case, mass_policy=selected_mass_policy, limit_state=selected_state)
     output=folder/'OpenSees_IS16700_Initial_PDelta_Results.json'
     if output.is_file():
@@ -85,12 +102,8 @@ def ensure_initial_checks(folder):
     reference=json.loads((folder/names[2]).read_text(encoding='utf-8-sig'))
     raw=data.get('unfactored_patterns')
     if not raw:raise ValueError('Rebuild the assembled export with V124 to retain unfactored D/IL pattern loads.')
-    factors={}
-    for pattern in raw:
-        mass=cfg['mass_factors'].get(pattern)
-        if mass==1:factors[pattern]=1.2
-        elif mass in (.3,.6) or 'live' in pattern.lower():factors[pattern]=.5
-        else:raise ValueError(f'Classify {pattern!r} explicitly as dead or imposed load before initial P-Delta checks.')
+    factors=_signed_gravity_factors(raw,cfg.get('seismic_load_categories'))
+    load_case_purpose.require_nbc_seismic_basis(data,cfg)
     import openseespy.opensees as ops
     from OpenSees_Complete_Export_V118 import build_complete_model
     from OpenSees_Analysis_Stack_V110 import run_gravity_stage
@@ -102,7 +115,16 @@ def ensure_initial_checks(folder):
             name=f'PD_INIT_EL_{axis}_{label}'
             print(name+': building 1.2D + 0.5IL '+('+' if sign>0 else '-')+' 1.5EL reference',flush=True)
             started=time.perf_counter()
-            built=build_complete_model(folder,preload=False,limit_state=selected_state)
+            old_profile=os.environ.get('OPENSEES_GRAVITY_PROFILE')
+            try:
+                os.environ['OPENSEES_GRAVITY_PROFILE']='SEISMIC_SOURCE'
+                built=build_complete_model(folder,preload=False,limit_state=selected_state)
+                load_case_purpose.require_seismic_build_report(built)
+            finally:
+                if old_profile is None:
+                    os.environ.pop('OPENSEES_GRAVITY_PROFILE',None)
+                else:
+                    os.environ['OPENSEES_GRAVITY_PROFILE']=old_profile
             build_elapsed_s=time.perf_counter()-started
             support_nodes=solver_reaction_support_tags(built, selected_case)
             for tag in range(700001,700001+len(data['gravity'])):ops.remove('loadPattern',tag)
