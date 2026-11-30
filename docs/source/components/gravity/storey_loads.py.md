@@ -53,3 +53,6 @@ The gravity source reconciliation and source-detail CSV/JSON are **unchanged**. 
 Excel's formula recalculation is a separate verification step (openpyxl does not evaluate formulas). The detailed workbook supports source-load-path comparison but does not directly solve ETABS/OpenSees 32/76/97 support reactions. No changes were made to structural loads, mass, finite-element mesh or boundary conditions.
 
 2026-11-26 — JSON ledger and Excel Read me now explicitly record configured gravity factors, full unfactored total, difference, beam-weight policy, configuration fingerprint and solver status NOT_ASSESSED_BY_LOAD_LEDGER. Existing rows, configured load and formula sheets retain their meanings. A generated ledger never represents a converged solve.
+
+## Shared load category reporting (2026-11-30)
+The storey load report respects the same classified names and explicit reviewed category overrides as the model assembly. Self-weight remains independently identified by its component provenance. Native pattern typing is a gravity-only fallback, not proof of storage occupancy or NBC classification. No applied load totals are altered by this reporting change.

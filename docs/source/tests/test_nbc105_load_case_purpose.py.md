@@ -13,3 +13,5 @@
 ## 2026-11-12 edge-case regression expansion
 
 Added tests reject explicitly empty source patterns, completely empty factor maps and Boolean factors. They test only factor-audit reporting, not the correctness of native OpenSees loads.
+
+2026-11-30: cover ambiguous storage/roof labels, permanent storage loads, independent ESM column/factor checks, and explicit category overrides in the gravity ledger.

@@ -180,5 +180,45 @@ class LoadCasePurposeTests(unittest.TestCase):
                 require_seismic_build_report(report)
 
 
+    def test_storage_permanent_is_not_storage_live(self):
+        for name in ("Storage Dead", "Warehouse DL", "Stock Permanent"):
+            with self.subTest(name=name):
+                self.assertEqual(classify_load_pattern(name), "DEAD")
+                self.assertEqual(storey_classify("area_load", name), ("other_dead_kN", "DEAD"))
+
+    def test_ambiguous_or_other_action_needs_review(self):
+        for name in ("Storage Wind", "Warehouse Seismic", "Roof Dead Live", "Storage Dead Live"):
+            with self.subTest(name=name):
+                self.assertEqual(classify_load_pattern(name), "UNCLASSIFIED")
+
+    def test_live_categories_preserved(self):
+        for name, category in (("Storage", "STORAGE_LIVE"), ("Storage Live", "STORAGE_LIVE"),
+                               ("Warehouse LL", "STORAGE_LIVE"), ("Roof Live", "ROOF_LIVE"),
+                               ("Live", "OTHER_LIVE")):
+            with self.subTest(name=name):
+                self.assertEqual(classify_load_pattern(name), category)
+
+    def test_story_column_is_classified_independently_of_factor(self):
+        from components.model.load_case_purpose import seismic_story_load_column
+        for name, factor, column in (("Roof Dead", 1., "dead_load_kN"),
+                                      ("Storage Live", .6, "storage_live_load_kN"),
+                                      ("Live", .3, "other_live_load_kN"),
+                                      ("Roof Live", 0., "roof_live_load_kN_ignored")):
+            with self.subTest(name=name):
+                self.assertEqual(seismic_story_load_column(name, factor), column)
+        for name, factor in (("Storage Live", .3), ("Roof Live", 1.), ("Dead", .6),
+                             ("Unknown", .3), ("Roof Live", False)):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                seismic_story_load_column(name, factor)
+        self.assertEqual(seismic_story_load_column("Special A", .6,
+                         explicit_category="STORAGE_LIVE"), "storage_live_load_kN")
+
+    def test_storey_gravity_uses_explicit_category(self):
+        self.assertEqual(storey_classify("area_load", "Special A",
+                         explicit_category="STORAGE_LIVE"), ("storage_live_kN", "LIVE"))
+        self.assertEqual(storey_classify("area_load", "Storage Live",
+                         explicit_category="DEAD"), ("other_dead_kN", "DEAD"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,18 @@
+{
+  "editor": "OpenAI ChatGPT",
+  "baseline": "ecaf07a49c5de80961dd20d8b3af4c86a7ad549e",
+  "scope": "EXTEND existing category owner, ESM writer and storey gravity reporting",
+  "source": "NBC 105:2025 §5.2 Table 5-1; existing reviewed source-category contract",
+  "evidence": "Isolated Python reproduction of copied classifier: seven failing subtests before correction; three methods passed after classifier correction. Full integration CI pending; no native solver or workbook validation.",
+  "preserved": [
+    "32 physical supports",
+    "44 mesh transfer points",
+    "100% all assigned gravity loads",
+    "NBC factors",
+    "signed initial P-Delta combinations"
+  ],
+  "limitations": [
+    "Current native source and occupancy not available",
+    "Complete semantic review and native mass validation not established"
+  ]
+}
