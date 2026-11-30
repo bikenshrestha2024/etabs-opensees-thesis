@@ -55,6 +55,60 @@ class TestMRSMReports(unittest.TestCase):
                 self.assertTrue(any('No saved SLS' in label.get_text() for label in ax.texts))
                 self.assertEqual(len(ax.lines),0)
 
+    def test_deformation_report_rejects_replaced_bound_file(self):
+        from hashlib import sha256
+        from components.response_spectrum.reports import figures
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            case={'limit_state':'ULS','axis':'X','model_sha256':'a'*64,
+                  'stories':[{'height_m':3.,'scaled_story_shear_kN':10.,
+                              'design_drift_ratio':.001}]}
+            d={'limit_state':'ULS','response_case':'X_E0','model_sha256':'a'*64,
+               'nodes':{'1':[0.,0.,3.]},'displacements':{'1':[.001,0.,0.,0.,0.,0.]}}
+            path=root/'Deformation_MRSM_ULS_X_E0_V132.json'
+            path.write_text(json.dumps(d),encoding='utf-8')
+            case['deformation_sha256']=sha256(path.read_bytes()).hexdigest()
+            rows=[(root/'MRSM_Results_V132.json','X_E0',case)]
+            good=figures(rows)[-1][1].axes[4]
+            self.assertEqual(len(good.lines),1)
+            self.assertIn('SHA256',good.lines[0].get_label())
+            d['displacements']['1'][0]=.02
+            path.write_text(json.dumps(d),encoding='utf-8')
+            with self.assertRaisesRegex(ValueError,'deformation.*SHA256|SHA256.*deformation'):
+                figures(rows)
+            path.unlink()
+            with self.assertRaisesRegex(ValueError,'deformation.*missing|Missing.*deformation'):
+                figures(rows)
+
+    def test_legacy_deformation_is_labeled_not_bound(self):
+        from components.response_spectrum.reports import figures
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            case={'limit_state':'ULS','axis':'X',
+                  'stories':[{'height_m':3.,'scaled_story_shear_kN':10.,
+                              'design_drift_ratio':.001}]}
+            path=root/'Deformation_MRSM_ULS_X_E0_V132.json'
+            path.write_text(json.dumps({'nodes':{'1':[0.,0.,3.]},
+                    'displacements':{'1':[.001,0.,0.]}}),encoding='utf-8')
+            rows=[(root/'MRSM_Results_V132.json','X_E0',case)]
+            ax=figures(rows)[-1][1].axes[4]
+            self.assertIn('UNBOUND',ax.lines[0].get_label())
+
+    def test_unavailable_dof_not_plotted_as_displacement(self):
+        from components.response_spectrum.reports import figures
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            case={'limit_state':'ULS','axis':'X',
+                  'stories':[{'height_m':3.,'scaled_story_shear_kN':10.,
+                              'design_drift_ratio':.001}]}
+            path=root/'Deformation_MRSM_ULS_X_E0_V132.json'
+            path.write_text(json.dumps({'nodes':{'1':[0.,0.,3.]},
+                    'displacements':{'1':[.001,0.,0.]},
+                    'dof_availability':[False,True,True,False,False,False]}),
+                    encoding='utf-8')
+            ax=figures([(root/'MRSM_Results_V132.json','X_E0',case)])[-1][1].axes[4]
+            self.assertEqual(len(ax.lines),0)
+
     def test_source_different_state_is_not_silently_merged(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)

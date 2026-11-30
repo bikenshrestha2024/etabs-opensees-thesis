@@ -222,8 +222,13 @@ def run_model_spectrum(folder,config,output_dir):
                 for r in story_result
             ])
             deformation=dict(nodes=display_nodes,limit_state=state,response_case=case_axis,dof_names=['Ux','Uy','Uz','Rx','Ry','Rz'],dof_availability=[True]*6,eccentricity_sign=ecc_sign,elements=[e['nodes'] for e in data['frames']+data['shells']],displacements={str(n):(u[j]*amp).tolist() for j,n in enumerate(display_ns)},note=state+' '+axis+' MRSM component-wise positive CQC envelope; not a simultaneous physical shape. Force base-shear scale is not applied.')
-            (out/('Deformation_MRSM_'+state+'_'+case_axis+'_V132.json')).write_text(json.dumps(deformation),encoding='utf-8')
+            from components.inputs.project_output_layout import sha256_file
+            deformation['model_sha256']=model_signature
+            deformation_path=out/('Deformation_MRSM_'+state+'_'+case_axis+'_V132.json')
+            deformation_path.write_text(json.dumps(deformation),encoding='utf-8')
+            deformation_digest=sha256_file(deformation_path)
             result=dict(model_sha256=model_signature,implementation_sha256=source_signature,modal_numeric_sha256=numeric_signature, support_case=selected_support, seismic_mass_policy=selected_mass, support_case_evidence=support_evidence, gravity_profile=__import__('os').environ.get('OPENSEES_GRAVITY_PROFILE','AS_CONFIGURED'),limit_state=state,axis=axis,accidental_eccentricity_sign=ecc_sign,unscaled_modal_base_shear_kN=raw_V,reference_ESM_base_shear_kN=reference['base_shear_kN'],force_scale=scale,scaled_modal_base_shear_kN=raw_V*scale,displacement_scale_from_7_5=1.,drift_amplification=amp,drift_basis='ETABS_COMPARISON',combination='CQC, equal modal damping',mass_participation_percent=modal['cumulative_U'+axis+'_percent'],stories=story_result,modal_base_shears_kN=modal_V,modal_rows=rows,units='kN m s; dimensionless Cd converted to m/s2 using 9.81',scope='Elastic model with inherent torsion plus signed 5 percent per-floor eccentric inertia torque; lumped floor influence vector on unchanged eigenmodes. Orthogonal member design combinations require review; member design not performed.',status='ANALYSIS COMPLETE / DESIGN COMBINATIONS REQUIRE REVIEW')
+            result['deformation_sha256']=deformation_digest
             if structural_system_rows is not None:
                 result['structural_system_rows'] = structural_system_rows
             relevant=[r['error_percent'] for r in force_checks if abs(r['modal_inertia_base_shear_kN'])>max(1.,max(abs(v) for v in modal_V)*1e-4)]
@@ -298,6 +303,9 @@ def validate_mrsm_case_output(output, *, state, expected_model_sha256=None,
             raise ValueError("MRSM state mismatch: "+key)
         if result.get("axis")!=key[0]:
             raise ValueError("MRSM response direction mismatch: "+key)
+        if 'deformation_sha256' in result:
+            from components.response_spectrum.reports import _case_deformation
+            _case_deformation(file,key,result)
         # A serialized model SHA does not encode the runtime-selected
         # foundation constraints or mass operator. Require those identities
         # whenever this is a saved current-run numerical-completeness gate.
