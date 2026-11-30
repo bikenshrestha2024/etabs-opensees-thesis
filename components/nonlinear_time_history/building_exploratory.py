@@ -646,11 +646,14 @@ def _run(config):
                 compare_first_step_stages(
                     focus_files,focus_dir/'FIRST_STEP_TRANSITION_REVIEW.json')
                 return evidence
+        from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
+        os.environ['OPENSEES_GRAVITY_PROFILE']=require_seismic_profile(config.get('gravity_profile'))
         _set_run_stage('model_build_and_gravity',orientation=orientation,case_output_dir=str(case))
         assembled_report=build_complete_model(
             model, mode='nonlinear', preload=True,
             limit_state=config.get('limit_state','ULS'),
             research_profile=profile, gravity_system=gravity_system)
+        require_seismic_build_report(assembled_report)
         import openseespy.opensees as ops
         if focus_tags:
             write_focus('GRAVITY_FROZEN')

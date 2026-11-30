@@ -465,9 +465,12 @@ def _run_analysis(config):
             if mass_policy not in ('SOURCE_DISTRIBUTED','STORY_LUMPED_NBC'):
                 raise ValueError('Unknown seismic mass policy')
             os.environ['OPENSEES_SEISMIC_MASS_POLICY']=mass_policy
+            from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
+            os.environ['OPENSEES_GRAVITY_PROFILE']=require_seismic_profile(config.get('gravity_profile'))
             os.environ['OPENSEES_LIMIT_STATE']=config['limit_state']
             try:
                 _model_scope=runpy.run_path(str(model), run_name="opensees_ltha_model")
+                require_seismic_build_report(_model_scope.get("MODEL_REPORT"))
                 from components.model.support_case_contract import solver_reaction_support_tags
                 support_nodes=solver_reaction_support_tags(
                     _model_scope.get('MODEL_REPORT'),os.environ['OPENSEES_SUPPORT_CASE'])

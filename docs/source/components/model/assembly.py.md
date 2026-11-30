@@ -138,3 +138,6 @@ The native-patch-qualified layered elastic candidate is selected only through th
 ## 2026-11-27 — force-based elastic rigid-zone candidate
 
 The opt-in compiler selects a forceBeamColumn with elastic shear section, source PDelta joint offsets and unchanged physical joint topology. No additional MPC nodes or loads/masses. The shared registration helper is exercised by a native Tcl adapter; the historic Timoshenko joint-offset guard remains unchanged. See [elastic comparison settings](elastic_conversion_settings.py.md). Distinct model/modal stiffness basis, including combined layered-shell and rigid-zone variant. Full building and CSI PDelta equivalence require matching source evidence.
+
+## Explicit seismic load-purpose guard (2026-11-30)
+SEISMIC_SOURCE validates serialized pattern loads and nodal masses before construction and returns the audit in MODEL_REPORT. No stiffness or support changes. Refresh saved runtime exports and correct explicitly reviewed source categories if the guard blocks execution.

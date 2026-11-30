@@ -1316,7 +1316,9 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         for pat,values in patterns.items():
             factor=float(cfg['mass_factors'][pat])
             if factor not in (0.,.3,.6,1.):raise ValueError(f'Unsupported story mass factor {factor} for {pat}')
-            if factor==0. and pat.casefold()!='roof live':continue
+            if factor==0.:
+                from components.model.load_case_purpose import classify_load_pattern
+                if classify_load_pattern(pat,explicit_category=cfg.get('seismic_load_categories',{}).get(pat))!='ROOF_LIVE':continue
             key='roof_live_load_kN_ignored' if factor==0. else 'other_live_load_kN' if factor==.3 else 'storage_live_load_kN' if factor==.6 else 'dead_load_kN'
             for node,vec in values.items():
                 if all(payload['supports'].get(str(node),[0]*6)[:2]):continue
@@ -1359,7 +1361,7 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
 def apply_gravity_profile(data,cfg,profile,pattern_types=None):
     """Rebuild gravity only from unfactored loads; seismic mass stays unchanged."""
     from OpenSees_Storey_Gravity_V131 import classify
-    from components.model.load_case_purpose import audit_load_case_purpose
+    from components.model.load_case_purpose import audit_load_case_purpose, require_nbc_seismic_basis
     category_overrides=cfg.get('seismic_load_categories',{})
     if profile in ('AS_CONFIGURED','SEISMIC_SOURCE'):
         factors=dict(cfg['gravity_factors'])
@@ -1367,6 +1369,8 @@ def apply_gravity_profile(data,cfg,profile,pattern_types=None):
             profile,factors,cfg['mass_factors'],
             category_overrides=category_overrides,
             present_patterns=data.get('unfactored_patterns',{}))
+        if profile=='SEISMIC_SOURCE':
+            purpose_audit=require_nbc_seismic_basis(data,cfg)
         return dict(profile=profile,factors=factors,
                     load_case_purpose_audit=purpose_audit,
                     scope='SEISMIC: configured gravity preload and independently configured seismic mass factors. NBC 105:2025 Clause 5.2 Table 5-1 requires D=1.0, storage live=0.6, other live=0.3, roof live=0.0 for seismic weight. This is intentionally not equal to gravity-only 1.0D+1.0L; inspect pattern-level audit and P-Delta purpose.')
@@ -1856,6 +1860,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                 gravity_added_support_nodes=added_gravity_supports,
                 stiffness_basis=stiffness_basis,
                 seismic_mass_policy=mass_policy,
+                load_case_purpose_audit=purpose_audit,
                 seismic_mass_plan_evidence={k:v for k,v in floor_mass_plan.items() if k!='horizontal_mass_by_master'},
                 model_config_sha256=data.get('config_sha256'),
                 research_profile=research_profile,

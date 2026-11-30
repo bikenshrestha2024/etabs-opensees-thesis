@@ -143,7 +143,8 @@ def parse_linear_gui_numeric_inputs(raw, *, source_state, selected_state, x_only
 
 
 def _run_analysis(config):
-    config.setdefault('gravity_profile',os.environ.get('OPENSEES_GRAVITY_PROFILE','AS_CONFIGURED'))
+    from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
+    config['gravity_profile']=require_seismic_profile(config.get('gravity_profile'))
     if not config.get("execute_linear_time_history", False):
         raise RuntimeError("Execution is OFF by default. Set RUN_LINEAR_TIME_HISTORY=True/enable the run checkbox after reviewing the model, inputs and code basis.")
     start = time.perf_counter()
@@ -186,7 +187,7 @@ def _run_analysis(config):
             sys.path.insert(0, str(model.parent))
             if "openseespy.opensees" in sys.modules:
                 del sys.modules["openseespy.opensees"]
-            os.environ['OPENSEES_GRAVITY_PROFILE']=config.get('gravity_profile',os.environ.get('OPENSEES_GRAVITY_PROFILE','AS_CONFIGURED'))
+            os.environ['OPENSEES_GRAVITY_PROFILE']=config['gravity_profile']
             from components.model.support_case_contract import normalize_support_case
             os.environ['OPENSEES_SUPPORT_CASE']=normalize_support_case(config.get('support_case','PHYSICAL_32'))
             mass_policy=str(config.get('seismic_mass_policy','SOURCE_DISTRIBUTED')).strip().upper()
@@ -196,6 +197,7 @@ def _run_analysis(config):
             os.environ['OPENSEES_LIMIT_STATE']=config['limit_state']
             try:
                 _model_scope=runpy.run_path(str(model), run_name="opensees_ltha_model")
+                require_seismic_build_report(_model_scope.get("MODEL_REPORT"))
                 from components.model.support_case_contract import solver_reaction_support_tags
                 support_nodes=solver_reaction_support_tags(
                     _model_scope.get('MODEL_REPORT'),os.environ['OPENSEES_SUPPORT_CASE'])

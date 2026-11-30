@@ -50,6 +50,8 @@ def classify_load_pattern(pattern, *, explicit_category=None):
         r"\b(live|ll|storage|warehouse|stock)\b", name
     ):
         return "STORAGE_LIVE"
+    if name in {"roof dead", "roof dead load", "roof dl", "roof permanent"}:
+        return "DEAD"
     if name in {"self weight", "dead", "dl", "sdead", "super dead", "superdead",
                 "floor finish", "floor finishes", "wall", "partition", "partitions",
                 "sdl", "permanent"}:
@@ -148,3 +150,80 @@ def audit_load_case_purpose(profile, gravity_factors, mass_factors,
             "with identical source patterns and coefficients."
         ),
     }
+
+
+def require_seismic_profile(profile=None):
+    """Canonical production seismic profile; never inherit a gravity benchmark."""
+    if profile is not None and profile not in ("AS_CONFIGURED", "SEISMIC_SOURCE"):
+        raise ValueError("Seismic analysis requires NBC 105:2025 Table 5-1, not "+str(profile))
+    return "SEISMIC_SOURCE"
+
+
+def require_nbc_seismic_basis(data, cfg):
+    """Reconcile serialized gravity and mass with raw source patterns, read-only."""
+    from components.nbc105.constants import GRAVITY_M_S2
+    patterns = data.get("unfactored_patterns", {})
+    audit = audit_load_case_purpose(
+        "SEISMIC_SOURCE", cfg.get("gravity_factors", {}), cfg.get("mass_factors", {}),
+        category_overrides=cfg.get("seismic_load_categories", {}),
+        present_patterns=patterns)
+    if audit["issues"]:
+        raise ValueError("NBC 105:2025 Table 5-1 factor/category review required: "
+                         + repr(audit["issues"]) + "; review source configuration and rebuild")
+
+    def number(value):
+        if isinstance(value, bool) or not isinstance(value, (int,float)) or not math.isfinite(value):
+            raise ValueError("Invalid assembled load/mass numeric value; rebuild source export")
+        return float(value)
+
+    def same(actual, expected, label):
+        if not math.isclose(number(actual), expected, rel_tol=1e-10, abs_tol=1e-8):
+            raise ValueError("Inconsistent assembled "+label+"; rebuild source export")
+
+    nodes = data.get("nodes", {})
+    saved_gravity = data.get("gravity", {})
+    saved_mass = data.get("nodal_mass", {})
+    saved_weights = data.get("gravity_by_pattern_kN", {})
+    if not nodes or set(saved_mass) != set(nodes):
+        raise ValueError("Missing or inconsistent assembled nodal mass ledger; rebuild source export")
+    if set(saved_gravity) != set(patterns) or set(saved_weights) != set(patterns):
+        raise ValueError("Inconsistent assembled gravity pattern ledger; rebuild source export")
+    expected_mass = {n:0.0 for n in nodes}
+    total = 0.0
+    for row in audit["rows"]:
+        pat, factor = row["pattern"], row["expected_seismic_mass_factor"]
+        values = patterns[pat]
+        if set(values) != set(saved_gravity[pat]):
+            raise ValueError("Inconsistent assembled gravity nodes for "+pat)
+        weight = 0.0
+        for node, vec in values.items():
+            actual = saved_gravity[pat][node]
+            if node not in expected_mass or len(vec)!=6 or len(actual)!=6:
+                raise ValueError("Invalid assembled load vector/node for "+pat)
+            for i, raw in enumerate(vec):
+                same(actual[i], number(raw)*factor, "gravity vector "+pat)
+            w = -number(vec[2])*factor
+            weight += w
+            expected_mass[node] += w/GRAVITY_M_S2
+        same(saved_weights[pat], weight, "gravity pattern "+pat)
+        total += weight
+    if total<=0:
+        raise ValueError("Nonpositive assembled seismic weight")
+    same(data.get("total_downward_load_kN"), total, "gravity total")
+    for node, expected in expected_mass.items():
+        if expected < -1e-8:
+            raise ValueError("Negative assembled nodal mass at "+str(node))
+        same(saved_mass[node], expected, "nodal mass "+str(node))
+    return {**audit, "status":"NBC_SEISMIC_FACTORS_AND_ASSEMBLED_LEDGER_VERIFIED",
+            "seismic_weight_including_fixed_nodes_kN":total,
+            "native_mass_equivalence":"NOT_VERIFIED"}
+
+
+def require_seismic_build_report(report):
+    """Reject stale generated runtimes that cannot attest the actual load basis."""
+    audit = report.get("load_case_purpose_audit", {}) if isinstance(report,dict) else {}
+    if (audit.get("profile") != "SEISMIC_SOURCE"
+            or audit.get("status") != "NBC_SEISMIC_FACTORS_AND_ASSEMBLED_LEDGER_VERIFIED"
+            or audit.get("issues") != []):
+        raise ValueError("Rebuild the selected export with the current runtime: NBC Table 5-1 assembled load/mass evidence missing")
+    return audit
