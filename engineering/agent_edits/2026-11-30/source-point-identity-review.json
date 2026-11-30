@@ -1,0 +1,21 @@
+{
+  "editor": "OpenAI ChatGPT",
+  "baseline": "a0f285cff39611819a910f270f78c477faca8d21",
+  "test_first_commit": "96beb005bc01c8c09dfa29030e37356178b434a7",
+  "scope": "Existing source-node lookup and bidirectional identity audit; three prior verified support function attestations",
+  "evidence": "docs/review/ledger/20261130_A0F285C_SUPPORT_SOURCE_IDENTITY.md",
+  "tests": "PR #304 main CI verified. Four new methods require fresh CI.",
+  "preserved": [
+    "32 physical supports",
+    "44 mesh points",
+    "full gravity",
+    "NBC Table 5-1",
+    "signed P-Delta",
+    "historical evidence"
+  ],
+  "limitations": [
+    "Current native sources unavailable",
+    "No native solve",
+    "No complete semantic review claimed"
+  ]
+}

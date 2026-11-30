@@ -32,6 +32,20 @@ def coordinate_key(xyz, *, decimals=8):
     return tuple(values)
 
 
+def _node_tag_key(tag):
+    if isinstance(tag, bool):
+        raise ValueError("Boolean solver node tag is invalid")
+    if isinstance(tag, int):
+        value = tag
+    elif isinstance(tag, str) and tag.isdecimal():
+        value = int(tag)
+    else:
+        raise ValueError("Invalid solver node tag")
+    if value <= 0:
+        raise ValueError("Nonpositive solver node tag")
+    return str(value)
+
+
 def unique_coordinate_lookup(source_nodes):
     """Map XYZ -> tag, rejecting ambiguous distinct source point identities.
 
@@ -41,9 +55,14 @@ def unique_coordinate_lookup(source_nodes):
     [REF docs/source/components/model/source_node_identity.py.md source tag identity]
     """
     lookup = {}
+    seen_tags = set()
     for tag, xyz in source_nodes.items():
+        normalized = _node_tag_key(tag)
+        if normalized in seen_tags:
+            raise ValueError("Duplicate normalized source node tag " + normalized)
+        seen_tags.add(normalized)
         key = coordinate_key(xyz)
-        if key in lookup and str(lookup[key]) != str(tag):
+        if key in lookup:
             raise ValueError(
                 "Ambiguous coincident ETABS source point tags at XYZ "
                 + repr(key) + ": " + str(lookup[key]) + " and " + str(tag)
@@ -62,9 +81,11 @@ def audit_node_map_identity(node_map):
     if not isinstance(node_map, list):
         return dict(status="SOURCE_NODE_MAP_UNAVAILABLE", records=0,
                     parsed=0, missing_rows=0, duplicate_coordinate_groups=[],
-                    duplicate_solver_tags=[], native_constraint_equivalence="NOT_VERIFIED")
+                    duplicate_solver_tags=[], duplicate_etabs_point_count=0,
+                    duplicate_etabs_points=[], native_constraint_equivalence="NOT_VERIFIED")
     coordinates = defaultdict(list)
     tags = defaultdict(list)
+    points = defaultdict(list)
     missing = []
     for index, row in enumerate(node_map):
         if not isinstance(row, dict):
@@ -72,17 +93,21 @@ def audit_node_map_identity(node_map):
             continue
         tag = row.get("opensees_node_tag")
         xyz = row.get("coordinates_m")
-        if tag is None or xyz is None:
+        raw_name = row.get("etabs_point_name")
+        if (type(raw_name) not in (str, int) or not str(raw_name).strip()
+                or tag is None or xyz is None):
             missing.append(index)
             continue
         try:
             key = coordinate_key(xyz)
+            normalized = _node_tag_key(tag)
         except ValueError:
             missing.append(index)
             continue
-        name = str(row.get("etabs_point_name", ""))
-        coordinates[key].append(dict(opensees_tag=str(tag), etabs_point=name))
-        tags[str(tag)].append(dict(coordinates=key, etabs_point=name))
+        name = str(raw_name).strip()
+        coordinates[key].append(dict(opensees_tag=normalized, etabs_point=name))
+        tags[normalized].append(dict(coordinates=key, etabs_point=name))
+        points[name].append(dict(opensees_tag=normalized, coordinates=key))
     duplicates = [
         dict(coordinates_m=list(key), identities=rows)
         for key, rows in sorted(coordinates.items())
@@ -94,10 +119,16 @@ def audit_node_map_identity(node_map):
         if len({v["etabs_point"] for v in rows}) > 1
         or len({v["coordinates"] for v in rows}) > 1
     ]
+    duplicate_points = [
+        dict(etabs_point=name, identities=rows)
+        for name, rows in sorted(points.items())
+        if len({v["opensees_tag"] for v in rows}) > 1
+        or len({v["coordinates"] for v in rows}) > 1
+    ]
     status = (
         "SOURCE_NODE_MAP_UNAVAILABLE" if not node_map else
         "COINCIDENT_DISTINCT_SOURCE_NODES_REQUIRE_NATIVE_REVIEW" if duplicates else
-        "NONUNIQUE_SOURCE_TO_SOLVER_TAGS_REQUIRE_NATIVE_REVIEW" if reused else
+        "NONUNIQUE_SOURCE_TO_SOLVER_TAGS_REQUIRE_NATIVE_REVIEW" if reused or duplicate_points else
         "SOURCE_NODE_COORDINATES_INCOMPLETE" if missing else
         "SOURCE_NODE_IDENTITY_UNIQUE_NOT_NATIVE_VERIFIED"
     )
@@ -111,6 +142,8 @@ def audit_node_map_identity(node_map):
         duplicate_coordinate_groups=duplicates[:20],
         duplicate_solver_tag_count=len(reused),
         duplicate_solver_tags=reused[:20],
+        duplicate_etabs_point_count=len(duplicate_points),
+        duplicate_etabs_points=duplicate_points[:20],
         native_constraint_equivalence="NOT_VERIFIED",
         note="Coordinate uniqueness does not prove ETABS shell auto-edge, frame split, diaphragm MPC, support or local-axis equivalence.",
     )
