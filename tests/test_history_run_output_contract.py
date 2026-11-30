@@ -81,5 +81,45 @@ class HistoryOutputContractTests(unittest.TestCase):
             self.assertFalse((root/"07_NONLINEAR_TIME_HISTORY").exists())
 
 
+    def test_post_start_history_endpoint_and_remainder(self):
+        from components.shared.transient_runtime import verify_post_start_history
+        rows=[{"time_s":.005,"roof_ux_m":.001},
+              {"time_s":.01,"roof_ux_m":.002},
+              {"time_s":.012,"roof_ux_m":.003}]
+        result=verify_post_start_history(rows,0.,.012,.012,.005,.012)
+        self.assertEqual(result["accepted_states"],3)
+        self.assertAlmostEqual(result["achieved_time_s"],.012)
+        self.assertAlmostEqual(result["min_accepted_step_s"],.002)
+        self.assertTrue(result["full_record_completed"])
+        self.assertEqual(len(rows),3)
+
+    def test_post_start_history_rejects_incomplete_and_invalid_samples(self):
+        from components.shared.transient_runtime import verify_post_start_history
+        rows=[{"time_s":.005,"roof_ux_m":.001},
+              {"time_s":.01,"roof_ux_m":.002}]
+        for history,start,requested,record,dt,clock in (
+            (rows,0.,.015,.015,.005,.01),
+            (rows,.001,.01,.01,.005,.01),
+            (rows,0.,.01,.01,.004,.01),
+            (rows,0.,.01,.01,.005,.005),
+            (rows,0.,.01,.005,.005,.01),
+            (rows,0.,.01,.01,float("nan"),.01),
+            ([],0.,.01,.01,.005,.01),
+            ([rows[0],dict(rows[1],roof_ux_m=float("nan"))],0.,.01,.01,.005,.01),
+            ([rows[0],dict(rows[1],time_s=.005)],0.,.01,.01,.005,.01),
+            ([rows[0],{"time_s":.01,"roof_uy_m":.002}],0.,.01,.01,.005,.01),
+        ):
+            with self.subTest(history=history,start=start,requested=requested,dt=dt,clock=clock):
+                with self.assertRaises((ValueError,RuntimeError)):
+                    verify_post_start_history(history,start,requested,record,dt,clock)
+
+    def test_post_start_history_truncated_and_adaptive(self):
+        from components.shared.transient_runtime import verify_post_start_history
+        rows=[{"time_s":t,"roof_ux_m":.001} for t in (.0025,.005,.0075,.01)]
+        result=verify_post_start_history(rows,0.,.01,.03,.005,.01)
+        self.assertFalse(result["full_record_completed"])
+        self.assertAlmostEqual(result["max_accepted_step_s"],.0025)
+
+
 if __name__=="__main__":
     unittest.main()

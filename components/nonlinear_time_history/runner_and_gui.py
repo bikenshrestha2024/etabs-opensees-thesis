@@ -670,6 +670,9 @@ def _run_analysis(config):
                     stream.append(row)
                     profiler.internal_steps+=1
                     profiler.sample_seconds+=time.perf_counter()-sample_clock
+                from components.shared.transient_runtime import (
+                    verify_post_start_history, history_completion_message)
+                initial_time=float(ops.getTime())
                 profiler.solve_clock=time.perf_counter()
                 for step in range(nsteps):
                     dt_this = min(dt, max(0.0, duration - float(ops.getTime())))
@@ -685,6 +688,10 @@ def _run_analysis(config):
                     if (step + 1) % max(1, nsteps // 20) == 0 or time.perf_counter()>=next_progress_at:
                         print(f"[PROGRESS] {case}: {step + 1}/{nsteps} steps, t={ops.getTime():.3f}s", flush=True)
                         profiler.progress(step+1,nsteps);stream.flush();next_progress_at=time.perf_counter()+10.
+                history_gate=verify_post_start_history(lines,initial_time,duration,
+                    full_record_duration,dt,ops.getTime())
+                if not history_gate['full_record_completed']:
+                    case_status = 'COMPLETED_TRUNCATED_TRIAL'
                 profiler.add('transient_with_recording',profiler.solve_clock)
                 phase_clock=time.perf_counter()
                 # SECTION 18.6 — Save case history and response/drift summary.
@@ -723,6 +730,7 @@ def _run_analysis(config):
                     "status": case_status, "full_record_duration_s": full_record_duration,
                     "scale_factor": motion["scale"], "acceleration_units": motion["units"], "record_dt_min_s": dt_record,
                     "analysis_dt_max_s": dt, "duration_s": duration, "requested_steps": nsteps,
+                    "history_completion_gate": history_gate,
                     "peak_roof_UX_m": max(abs(r[f"{stories[-1]['story_name']}_UX_m"]) for r in lines),
                     "peak_roof_UY_m": max(abs(r[f"{stories[-1]['story_name']}_UY_m"]) for r in lines),
                     "minimum_roof_UX_m": min(r[f"{stories[-1]['story_name']}_UX_m"] for r in lines),
@@ -771,10 +779,9 @@ def _run_analysis(config):
                 profiler.add('case_exports_and_drift',phase_clock)
                 peak['performance']=profiler.finish()
                 records.append(peak)
-                if case_status == "COMPLETED_TRUNCATED_TRIAL":
-                    print(f"[TRUNCATED] {case}: analyzed {duration:.6g}s of {full_record_duration:.6g}s; diagnostic only, not a full-record result", flush=True)
-                else:
-                    print(f"[OK] {case}: steps={nsteps}, dt={dt:.6g}s, full record={full_record_duration:.6g}s, peak drifts X/Y={peak['peak_story_drift_X']:.6g}/{peak['peak_story_drift_Y']:.6g}", flush=True)
+                print(history_completion_message(case,history_gate,
+                    f"steps={history_gate['accepted_states']}, dt={dt:.6g}s, full record={full_record_duration:.6g}s, peak drifts X/Y={peak['peak_story_drift_X']:.6g}/{peak['peak_story_drift_Y']:.6g}",
+                    declared_truncated=case_status=="COMPLETED_TRUNCATED_TRIAL"),flush=True)
             finally:
                 if stream is not None:stream.close()
                 if not profiler.complete:

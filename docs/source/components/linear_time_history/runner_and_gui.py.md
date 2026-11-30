@@ -37,3 +37,6 @@ Saved modal eigenperiods imported by Linear TH must match source model JSON SHA,
 
 
 Closing the standalone window requests cancellation and waits for worker finalization. Optional presentation failures are recorded separately from the solver result.
+
+## 2026-11-30 — common post-start numerical history gate
+The standard LTHA and NLTHA runners retain their positive-time accepted rows, without fabricating a zero-time response. Before publishing completed metadata or summaries, the shared gate independently checks the actual starting clock, all finite consistent response channels, strictly increasing accepted times, integration step bound (including legitimate adaptive subdivisions and final remainders), and agreement between the last recorded time, solver clock and requested endpoint. Linear steps also check committed clock progression and finite rows before recording. The per-case summary exposes `history_completion_gate`. Failure follows the existing incomplete-case path. This is numerical bookkeeping only: no solver, damping, loads, source models or native engineering acceptance changes.

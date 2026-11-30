@@ -32,6 +32,19 @@ class HistoryBatchGateTests(unittest.TestCase):
             self.assertEqual(result["status"],"INCOMPLETE")
             self.assertFalse(result["complete"])
 
+    def test_shared_runner_message_cannot_promote_truncated_history(self):
+        from components.shared.transient_runtime import history_completion_message
+        for full,declared,expected in ((False,False,"INCOMPLETE"),
+                                       (True,True,"INCOMPLETE"),
+                                       (True,False,"COMPLETED_SOLVER_ONLY")):
+            with self.subTest(full=full,declared=declared), tempfile.TemporaryDirectory() as td:
+                ledger=CaseLedger(Path(td)/"cases.json",["A_XY"])
+                gate={"full_record_completed":full,"achieved_time_s":1.,
+                      "full_record_duration_s":1. if full else 2.}
+                update_history_case(ledger,history_completion_message(
+                    "A_XY",gate,"case complete",declared_truncated=declared))
+                self.assertEqual(history_batch_exit_gate(ledger,0)["status"],expected)
+
     def test_all_structured_ok_is_solver_only_not_engineering_acceptance(self):
         with tempfile.TemporaryDirectory() as td:
             ledger=CaseLedger(Path(td)/"cases.json",["A_XY","A_YX"])
