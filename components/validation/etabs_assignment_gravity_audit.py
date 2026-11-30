@@ -300,7 +300,7 @@ def audit_analysis_edge_constraints(wb, joints, frames, areas, *, tolerance_m=1e
     for row in areas:
         shell_index[(row['Story'], row['Object Name'], row['Object Label'])].append(row)
     grouped = defaultdict(list)
-    seen = set()
+    occurrences = Counter()
     for row in frames:
         name = row['Element Name']
         if not name.startswith('@LC-'):
@@ -311,10 +311,11 @@ def audit_analysis_edge_constraints(wb, joints, frames, areas, *, tolerance_m=1e
         key = (row['Story'],row['Object Name'],row['Object Label'],match[1],int(match[2]))
         role = int(match[3]); i,j = row['Elm JtI'],row['Elm JtJ']
         signature = (key,role,i,j)
-        if i==j or signature in seen:
+        if i==j or (role!=3 and occurrences[signature]):
             raise ValueError('Duplicate or degenerate generated edge record: '+name)
-        seen.add(signature)
-        grouped[key].append((role,i,j))
+        occurrences[signature]+=1
+        if occurrences[signature]==1:
+            grouped[key].append((role,i,j))
     base = {row['point_id']:row for row in baseline['rows']}
     physical = {uid for uid,row in base.items() if row['role']=='PHYSICAL_LOCATION_CANDIDATE'}
     mesh = {uid for uid,row in base.items() if row['role']=='UNIQUE_WALL_EDGE_GEOMETRIC_CANDIDATE'}
@@ -347,6 +348,8 @@ def audit_analysis_edge_constraints(wb, joints, frames, areas, *, tolerance_m=1e
                 or any(a!=i for a,b in first) or any(b!=j for a,b in second)
                 or mids!={a for a,b in second}):
             raise ValueError('Incomplete or conflicting generated edge endpoint pairs: '+str(key))
+        if occurrences[key,3,i,j] not in (1,len(mids)):
+            raise ValueError('Unexpected repeated parent edge row count: '+str(key))
         a,b=coordinate(i),coordinate(j); d=tuple(y-x for x,y in zip(a,b)); L2=math.fsum(v*v for v in d)
         if L2<=tolerance_m**2:
             raise ValueError('Degenerate parent edge geometry: '+str(key))
@@ -376,7 +379,8 @@ def audit_analysis_edge_constraints(wb, joints, frames, areas, *, tolerance_m=1e
                             endpoint_i=i,endpoint_j=j,base_edge=on_base,intermediate=group_rows))
     return dict(status='SOURCE_EDGE_GEOMETRY_ONLY',engineering_acceptance='NOT_VERIFIED',
                 native_mpc_equivalence='NOT_VERIFIED',native_constraint_forces='NOT_VERIFIED',
-                source_model_identity='UNVERIFIED',generated_rows=len(seen),parent_edge_groups=len(results),
+                source_model_identity='UNVERIFIED',generated_rows=sum(occurrences.values()),
+                repeated_parent_rows=sum(occurrences.values())-len(occurrences),parent_edge_groups=len(results),
                 parent_shell_objects=len({(r['story'],r['owner']) for r in results}),
                 intermediate_occurrences=sum(intermediate.values()),distinct_intermediate_points=len(intermediate),
                 max_coordinate_residual_m=max_error,base_edge_groups=base_count,

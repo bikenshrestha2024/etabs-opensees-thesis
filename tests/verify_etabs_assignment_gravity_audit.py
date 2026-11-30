@@ -105,9 +105,27 @@ class NativeBeamQuantityTests(unittest.TestCase):
         for bad in (frames[:2],frames+frames[:1], [dict(frames[0],**{"Elm JtJ":"D"}),*frames[1:]]):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 audit_analysis_edge_constraints(book,joints,bad,[area])
+
+        # Native ETABS writes one identical parent row per intermediate point.
+        book["Point Object Connectivity"].append(["Q", 3, 0, 0])
+        null_lines = book["Null Line Object Connectivity"]
+        null_lines["C5"] = "Q"
+        null_lines.append(["L3", "Q", "B"])
+        joints.append({"Element Name": "Q", "Story": "Base", "Global X": 3,
+                       "Global Y": 0, "Global Z": 0})
+        repeated_parent = [*frames, dict(frames[0], **{"Elm JtJ": "Q"}),
+                           dict(frames[1], **{"Elm JtI": "Q"}), dict(frames[2])]
+        result = audit_analysis_edge_constraints(book, joints, repeated_parent, [area])
+        self.assertEqual(result["generated_rows"], 6)
+        self.assertEqual(result["repeated_parent_rows"], 1)
+        self.assertEqual(result["base_mesh_points_matched"], 2)
+        self.assertEqual([r["weight_j"] for r in result["groups"][0]["intermediate"]],
+                         [.25, .75])
+        with self.assertRaisesRegex(ValueError, "parent edge"):
+            audit_analysis_edge_constraints(book, joints, repeated_parent + [frames[2]], [area])
         book["Area Assigns - Edge Constraints"]["B4"]="No"
         result=audit_base_wall_edges(book)
-        self.assertEqual(result["role_counts"]["UNRESOLVED_BASE_POINT"],1)
+        self.assertEqual(result["role_counts"]["UNRESOLVED_BASE_POINT"],2)
 
     def test_exact_native_beam_match_without_weight_change(self):
         r=audit_native_assignment_workbook(
