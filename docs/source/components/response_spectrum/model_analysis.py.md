@@ -133,3 +133,21 @@ a source-matched native/generalized-mass audit is required before
 using those responses for engineering decisions.
 
 Synthetic regression: `tests/test_shared_solver_support_recovery_20261123.py`.
+
+### Declared structural systems by axis
+
+NBC 105:2025 §5.3.4 requires the factors appropriate to each resisting system
+when the systems differ by axis. Stage 13 still uses one scalar `rmu`, `omegau`
+and `omegas` set for the modal ordinates, ESM reference shear and ULS drift
+amplification. The current GUI and workbook input each supply a shared set.
+[Issued NBC 105:2025, printed pp. 31–32](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=54)
+
+Programmatic callers can declare exact Table 5-2 row numbers through
+`structural_system_rows`, for example `{"X": 19, "Y": 19}`. The runner stops
+before solver startup if the declared rows differ or the scalar factors do not
+match the shared row. A valid declaration is included in the input fingerprint
+and every case result. When reopening with a declaration, saved numeric cases
+must carry the same rows. Existing inputs without a declaration retain their
+scalar fingerprints. Per-axis factor propagation and a GUI system declaration
+are outstanding. This software check does not establish an actual building's
+system classification or qualification for the selected factors.

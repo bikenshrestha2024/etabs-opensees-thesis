@@ -1,0 +1,15 @@
+{
+  "editor": "OpenAI Codex desktop",
+  "editor_model": "UNKNOWN",
+  "baseline": "58da91c01ebad49540eb185a7c23e7f3b520eb34",
+  "scope": [
+    "Early Stage 13 rejection of explicitly declared mixed structural systems under the current scalar solver",
+    "Read-only audit of 18 common gravity column sections and three wall support groups"
+  ],
+  "engineering_contract": ["32 physical supports", "44 wall mesh points", "full 1.0D + 1.0L gravity", "separate NBC Table 5-1 seismic weight"],
+  "source_guides": [
+    "docs/source/components/response_spectrum/model_analysis.py.md",
+    "docs/review/ledger/20261130_7FE190C_COMMON_GRAVITY_SECTIONS.md"
+  ],
+  "open_gates": ["Directional MRSM factors and GUI inputs", "Independent wall traction or native physical section cuts", "Full-record NLTHA and model qualification"]
+}
