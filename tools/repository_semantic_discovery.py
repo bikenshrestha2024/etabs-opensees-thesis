@@ -177,8 +177,9 @@ def collect(root):
     if not (root / ".git").exists():
         raise ValueError("Repository root must be a Git checkout")
     head=git(root, "rev-parse", "HEAD").decode().strip()
-    # The Git index and working-tree source must both match HEAD. A checkout
-    # with local edits can otherwise mix a pinned HEAD with different bytes.
+    # Retain the existing visible-dirty-check guard. Git index flags can
+    # hide local edits, so this check alone cannot establish source identity.
+    # Parse committed object bytes rather than reading working-tree source.
     # Untracked local/private ETABS data is intentionally not inspected.
     dirty = subprocess.run(
         ["git", "-C", str(root), "diff", "--quiet", "HEAD", "--"],
@@ -191,15 +192,14 @@ def collect(root):
                 "tracked edits before generating an immutable audit."
             )
         raise RuntimeError("Cannot verify tracked source against Git HEAD")
-    raw=git(root, "ls-files", "-s", "-z").split(b"\0")
+    raw=git(root, "ls-tree", "-r", "-z", head).split(b"\0")
+    source_cache={}
     files=[]; symbols=[]; edges=[]; io_ops=[]; duplicate=defaultdict(list)
     failures=[]; patterns=[]; by_category=Counter()
     for entry in raw:
         if not entry: continue
         stat, rel=entry.split(b"\t", 1)
-        mode, blob, stage=stat.decode().split()
-        if stage != "0":
-            raise ValueError("Unmerged Git index entry cannot form an immutable audit")
+        mode, object_type, blob=stat.decode().split()
         path=rel.decode("utf-8", "surrogateescape")
         category=classify(path)
         by_category[category]+=1
@@ -210,10 +210,15 @@ def collect(root):
                      "exists":full.exists() or full.is_symlink(),
                      "semantic_status":"NOT_REVIEWED"}
         files.append(file_record)
-        if not path.endswith(".py") or full.is_symlink() or not full.is_file():
+        if not path.endswith(".py"):
+            continue
+        if object_type!="blob" or mode not in ("100644","100755"):
+            failures.append({"path":path,"type":"NonRegularPythonObject","line":None})
             continue
         try:
-            source=full.read_bytes()
+            if blob not in source_cache:
+                source_cache[blob]=git(root,"cat-file","blob",blob)
+            source=source_cache[blob]
             digest=hashlib.sha256(source).hexdigest()
             tree=ast.parse(source, filename=path)
             file_record["sha256"]=digest
@@ -305,7 +310,7 @@ def write_report(result, out):
            f"- Duplicate Git blob groups: {len(result['duplicate_blob_groups'])}",
            "",
            "## Acceptance boundaries", "",
-           "S1 source discovery completed. All symbols in the CSV are explicitly "
+           "S1 source discovery completed using committed Git blob bytes, not working-tree Python. All symbols in the CSV are explicitly "
            "DISCOVERED_NOT_SEMANTICALLY_REVIEWED. Automated AST discovery is "
            "not a function-by-function semantic audit. Native ETABS/OpenSees "
            "checks are not executed.", "", "## Classification"]

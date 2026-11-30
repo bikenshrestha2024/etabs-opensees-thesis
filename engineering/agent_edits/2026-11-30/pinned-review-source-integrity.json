@@ -1,0 +1,20 @@
+{
+  "editor": "OpenAI ChatGPT",
+  "baseline": "714c3926cf2ab485fa9bd0373d96f461a6a68311",
+  "scope": "EXTEND existing discovery and integrated attestation gates; no new scanner",
+  "test_first_commit": "44f8698dd4b60f31a741d4849d7ee070d9f42a79",
+  "evidence": "Actual local Git experiment: assume-unchanged edit yields git diff --quiet HEAD exit 0 and a different hash-object digest from HEAD. Regression tests committed first. Fresh CI required.",
+  "preserved": [
+    "32 physical supports",
+    "44 mesh points",
+    "100% full gravity",
+    "NBC Table 5-1",
+    "historical evidence",
+    "signed P-Delta"
+  ],
+  "limitations": [
+    "Native model and complete semantic review not verified",
+    "Integrated attestation evidence and test content not independently hashed",
+    "Ordinary Git clean conversion assumes trusted Git configuration"
+  ]
+}

@@ -27,3 +27,7 @@ The static audit becomes BLOCKED when attestation integrity fails; changes to a 
 **Tests:** tests/test_repository_integrated_audit.py validates correct SHA, stale SHA, unsafe path, duplicate and unknown symbols. Full CI validates actual tracked source/evidence paths and emits the integrated report.
 
 **Security/limits:** Relative tracked paths only, no source EDB/XLSX, private output or user-specific absolute paths committed. Source code content is not uploaded outside the existing public repository. Git history security assessment and native Windows ETABS/Spyder are distinct gates.
+
+## 2026-11-30 — working-tree attestation boundary
+
+Before carrying an indexed source attestation into a working-tree AST review, independently hash the actual regular, nonredirected source through Git's ordinary clean conversion and compare with the attested/indexed blob. A mismatch is WORKTREE_SOURCE_MISMATCH and blocks attestation even when assume-unchanged hides edits from git diff. Evidence and tests remain path-checked, not independently content-attested by this change. Static audit is not native engineering acceptance.
