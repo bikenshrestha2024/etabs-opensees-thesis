@@ -94,6 +94,29 @@ def build_synthetic_workspace(tmp):
 
 
 class MRSMReopenSourceGateTests(unittest.TestCase):
+    def test_mixed_structural_systems_stop_before_solver_output(self):
+        fields = dict(selected_fields(), structural_system_rows={"X": 9, "Y": 19})
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "unused-source"
+            output = Path(tmp) / "results"
+            with self.assertRaisesRegex(ValueError, r"5\.3\.4.*different.*X.*Y"):
+                mrsm.run_model_spectrum(source, fields, output)
+            self.assertFalse(output.exists())
+
+    def test_equal_structural_system_rows_validate_scalar_factors_and_bind_identity(self):
+        fields = selected_fields()
+        legacy = mrsm.mrsm_input_signature(fields)
+        self.assertEqual(legacy, "7383eac731aad09fd6031084dc08ec1c0f2bb39eeb169c86d979414410e3cd6d")
+        declared = dict(fields, structural_system_rows={"X": 19, "Y": 19})
+        self.assertNotEqual(mrsm.mrsm_input_signature(declared), legacy)
+        with self.assertRaisesRegex(ValueError, r"Table 5-2.*row 19.*rmu"):
+            mrsm.mrsm_input_signature(dict(declared, rmu="4.0"))
+
+    def test_structural_system_declaration_requires_two_exact_table_rows(self):
+        for rows in (None, {"X": 19}, {"X": 19, "Y": 99}, {"X": True, "Y": 19}):
+            with self.subTest(rows=rows), self.assertRaisesRegex(ValueError, "Table 5-2"):
+                mrsm.mrsm_input_signature(dict(selected_fields(), structural_system_rows=rows))
+
     def test_saved_numeric_readback_does_not_block_tk_launch_thread(self):
         """Reviewing potentially large MRSM JSON is worker work, not Tk init."""
         syntax = ast.parse(textwrap.dedent(inspect.getsource(mrsm.launch)))
@@ -151,6 +174,48 @@ class MRSMReopenSourceGateTests(unittest.TestCase):
             self.assertEqual(result["numerical_cases_verified"], 6)
             self.assertEqual(result["reported_completed"], 6)
             self.assertEqual(result["engineering_acceptance"], "NOT_VERIFIED")
+
+    def test_mixed_structural_system_declaration_cannot_reuse_scalar_saved_results(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, stage, run, digest = build_synthetic_workspace(tmp)
+            fields = selected_fields()
+            ledger = CaseLedger(
+                stage / "MRSM_Batch_Status_V151.json", IDS,
+                provenance={"model_sha256": digest, "state": "ULS",
+                            "input_sha256": mrsm.mrsm_input_signature(fields), "run_dir": str(run)})
+            for case in IDS:
+                ledger.set(case, "COMPLETED", "Synthetic solver-only result")
+            declared = dict(fields, structural_system_rows={"X": 9, "Y": 19})
+            result = mrsm.review_saved_mrsm_batch(stage, source, declared)
+            self.assertEqual(result["reported_completed"], 6)
+            self.assertEqual(result["numerical_cases_verified"], 0)
+            self.assertIn("5.3.4", result["reason"])
+
+    def test_saved_results_must_carry_the_declared_system_rows_in_every_case(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, stage, run, digest = build_synthetic_workspace(tmp)
+            declaration = {"X": 19, "Y": 19}
+            fields = dict(selected_fields(), structural_system_rows=declaration)
+            ledger = CaseLedger(
+                stage / "MRSM_Batch_Status_V151.json", IDS,
+                provenance={"model_sha256": digest, "state": "ULS",
+                            "input_sha256": mrsm.mrsm_input_signature(fields), "run_dir": str(run)})
+            for case in IDS:
+                ledger.set(case, "COMPLETED", "Synthetic solver-only result")
+            result_file = run / "02_RESULTS" / "MRSM_Results_V132.json"
+            rows = numeric_cases(digest)
+            for case in rows.values():
+                case["structural_system_rows"] = declaration
+            result_file.write_text(json.dumps(rows), encoding="utf-8")
+            self.assertEqual(mrsm.review_saved_mrsm_batch(stage, source, fields)["numerical_cases_verified"], 6)
+
+            for invalid in ({"X": 9, "Y": 19}, {"X": 19.0, "Y": 19}, None):
+                with self.subTest(rows=invalid):
+                    rows["Y_Eplus"]["structural_system_rows"] = invalid
+                    result_file.write_text(json.dumps(rows), encoding="utf-8")
+                    result = mrsm.review_saved_mrsm_batch(stage, source, fields)
+                    self.assertEqual(result["numerical_cases_verified"], 0)
+                    self.assertIn("structural system", result["reason"])
 
     def test_changed_model_or_input_or_state_cannot_reuse_saved_success(self):
         with tempfile.TemporaryDirectory() as tmp:
