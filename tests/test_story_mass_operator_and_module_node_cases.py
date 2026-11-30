@@ -81,6 +81,45 @@ class StoryMassOperatorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"identity"):
             compare_etabs_object_lumped_mass(model,bad,{"Dead":1.},ref,reference_g_m_s2=g)
 
+    def test_story_mass_plan_rejects_ambiguous_master_or_floor_identity(self):
+        import copy
+        model={"base_z_m":0., "nodes":{"1":[0.,0.,3.],"2":[0.,0.,6.]},
+               "nodal_mass":{"1":2.,"2":3.}, "supports":{},
+               "diaphragms":[{"master_tag":100,"master_xyz":[0.,0.,3.],"storey_number":1},
+                              {"master_tag":200,"master_xyz":[0.,0.,6.],"storey_number":2}]}
+        for field,value in (("master_tag",100),("master_tag","0100"),
+                            ("master_tag",True),("master_tag",200.25),
+                            ("storey_number",1),("storey_number","01"),
+                            ("storey_number",False)):
+            with self.subTest(field=field,value=value):
+                bad=copy.deepcopy(model)
+                bad["diaphragms"][1][field]=value
+                with self.assertRaises(ValueError):
+                    story_lumped_mass_plan(bad)
+        result=story_lumped_mass_plan(model)
+        self.assertEqual(result["unassigned_horizontal_mass"],0.)
+        self.assertEqual(len(result["horizontal_mass_by_master"]),2)
+
+    def test_story_mass_plan_rejects_nonfinite_geometry_and_derived_inertia(self):
+        import copy
+        model={"base_z_m":0., "nodes":{"1":[-1.,0.,3.],"2":[1.,0.,3.]},
+               "nodal_mass":{"1":2.,"2":2.}, "supports":{},
+               "diaphragms":[{"master_tag":100,"master_xyz":[0.,0.,3.],"storey_number":1}]}
+        for i in range(3):
+            for v in (float("nan"),float("inf"),True):
+                with self.subTest(coordinate=i,value=v):
+                    bad=copy.deepcopy(model)
+                    bad["diaphragms"][0]["master_xyz"][i]=v
+                    with self.assertRaises(ValueError):
+                        story_lumped_mass_plan(bad)
+        for bad in (dict(model,nodal_mass={"1":True,"2":1.}),
+                    dict(model,nodes={"1":[-1e200,0.,3.],"2":[1e200,0.,3.]}),
+                    dict(model,nodal_mass={"1":1e308,"2":1e308})):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):
+                story_lumped_mass_plan(bad)
+        with self.assertRaises(ValueError):
+            story_lumped_mass_plan(model,center_tolerance_m=True)
+
     def test_mass_centroid_not_matching_master_fails_closed(self):
         model={
             "base_z_m":0.,
