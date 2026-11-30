@@ -102,6 +102,9 @@ class NativeBeamQuantityTests(unittest.TestCase):
         self.assertEqual(result["base_mesh_points_unmatched"],[])
         self.assertEqual(result["groups"][0]["intermediate"][0]["weight_j"],.25)
         self.assertEqual(result["native_mpc_equivalence"],"NOT_VERIFIED")
+        self.assertEqual(result["thin_shell_edge_reference"]["scope"], "PATCH_VERIFIED")
+        self.assertEqual(result["groups"][0]["parent_start_m"], (0., 0., 0.))
+        self.assertEqual(result["groups"][0]["parent_end_m"], (4., 0., 0.))
         for bad in (frames[:2],frames+frames[:1], [dict(frames[0],**{"Elm JtJ":"D"}),*frames[1:]]):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 audit_analysis_edge_constraints(book,joints,bad,[area])
@@ -126,6 +129,37 @@ class NativeBeamQuantityTests(unittest.TestCase):
         book["Area Assigns - Edge Constraints"]["B4"]="No"
         result=audit_base_wall_edges(book)
         self.assertEqual(result["role_counts"]["UNRESOLVED_BASE_POINT"],2)
+
+    def test_thin_shell_edge_transfer_native_patch_and_rigid_motion(self):
+        import numpy as np
+
+        from components.validation.etabs_assignment_gravity_audit import (
+            thin_shell_edge_operators,
+        )
+
+        start, end, interior = (0., 0., 0.), (6., 0., 0.), (1.2, 0., 0.)
+        left, right = thin_shell_edge_operators(start, end, .2)
+        vertical = np.array([0., 0., 100., 0., 0., 0.])
+        np.testing.assert_allclose(left.T @ vertical, [0., 0., 89.6, 0., -76.8, 0.])
+        np.testing.assert_allclose(right.T @ vertical, [0., 0., 10.4, 0., 19.2, 0.])
+        bending = np.array([0., 0., 0., 0., 100., 0.])
+        np.testing.assert_allclose(left.T @ bending, [0., 0., 16., 0., 32., 0.])
+        np.testing.assert_allclose(right.T @ bending, [0., 0., -16., 0., -28., 0.])
+
+        rotation, translation = np.array([.1, .2, .3]), np.array([2., 3., 4.])
+        def rigid_dofs(x):
+            return np.r_[translation + np.cross(rotation, x), rotation]
+
+        np.testing.assert_allclose(left @ rigid_dofs(start) + right @ rigid_dofs(end),
+                                   rigid_dofs(interior))
+        reverse_left, reverse_right = thin_shell_edge_operators(end, start, .8)
+        np.testing.assert_allclose(reverse_left, right, atol=1e-14)
+        np.testing.assert_allclose(reverse_right, left, atol=1e-14)
+
+        with self.assertRaises(ValueError):
+            thin_shell_edge_operators(start, start, .2)
+        with self.assertRaises(ValueError):
+            thin_shell_edge_operators(start, end, 1.)
 
     def test_exact_native_beam_match_without_weight_change(self):
         r=audit_native_assignment_workbook(

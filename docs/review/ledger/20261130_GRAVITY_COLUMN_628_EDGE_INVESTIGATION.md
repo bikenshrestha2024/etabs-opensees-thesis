@@ -23,4 +23,14 @@ The passive base-edge diagnostics used exact source edge endpoints and OpenSees 
 
 The coarse native mesh diagnostics preserved per-pattern forces and moments under conservative load projection. Their geometric interpolation variants increased both residuals. With only native structural connectivity and no added constraints, the 32-support maximum remained above 1,000 kN for both tested shell formulations. The native displacement results also differ from simple linear interpolation at several above-base relations. [CSI automatic shell edge constraints](https://docs.csiamerica.com/help-files/etabs/Menus/Assign/Shell/Auto_Edge_Constraints.htm)
 
-The best tested column improvement is 61.5%, with a worse maximum discrepancy across all supports. The production model stays at the source-bound benchmark. The remaining physical acceptance requires native-compatible wall-edge kinematics and independent wall/column cut comparisons through the same load path, including the above-base transfer into the first storey. The audit correction resolves data ingestion only.
+## Six-degree-of-freedom edge transfer follow-up
+
+Two ETABS thin-shell patches used different edge directions, spans, and interior fractions. Six independent force and moment probes in each patch verified linear axial and twist interpolation and cubic Hermite transverse interpolation. For example, a 100 kN transverse edge action at 20% of a 6 m edge transfers 89.6 and 10.4 kN plus −76.8 and +19.2 kN·m in the tested orientation. The OpenSees diagnostic used `equationConstraint` for the six coupled equations and recovered corner reactions through the virtual-work transpose. [CSI analysis reference, shell edge constraints](https://docs.csiamerica.com/manuals/etabs/Analysis%20Reference.pdf) · [OpenSees equation constraint](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/mp_constraint/equationConstraint.html) · [Conservative load transfer, Farhat et al.](https://doi.org/10.1016/S0045-7825(97)00216-8)
+
+| OpenSees case | Max column section (kN) | Max support (kN) | Support RMS (kN) |
+| --- | ---: | ---: | ---: |
+| Production benchmark | 628.465 | 768.045 | 408.712 |
+| Exact six-DOF equations at the 44 mapped points, with source rigid-end lengths | 247.906 | 882.270 | 472.762 |
+| Native structural mesh with coupled edge equations and projected loads | 745.076 | 687.618 | 465.249 |
+
+The exact 44-point replay balanced 311,367.314 kN across all 32 foundations, while the largest point moment difference about global X reached 8,801.592 kN·m. The coarse mesh reduced the peak support force difference while worsening the column and RMS results. The production model stays at the source-bound benchmark. The audit now provides the tested reference operators, and whole-model six-component acceptance remains open.

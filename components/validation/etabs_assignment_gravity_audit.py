@@ -272,6 +272,40 @@ def audit_native_assignment_workbook(workbook_path, output_folder,
     return result
 
 
+def thin_shell_edge_operators(start_m, end_m, fraction):
+    """Return the two global six-DOF edge maps for a straight thin-shell patch.
+
+    ETABS 23.2 patch tests confirmed linear axial and twist interpolation and
+    cubic Hermite transverse interpolation. Multiply endpoint displacements by
+    these maps and intermediate joint actions by their transposes (virtual work).
+    See the source guide for the patch scope and building comparison.
+    """
+    import numpy as np
+
+    start = np.asarray(start_m, dtype=float)
+    end = np.asarray(end_m, dtype=float)
+    if start.shape != (3,) or end.shape != (3,):
+        raise ValueError('Edge endpoints must have three coordinates')
+    edge = end - start
+    length = np.linalg.norm(edge)
+    if not np.isfinite(length) or length <= 0:
+        raise ValueError('A finite, nonzero three-dimensional edge is required')
+    t = float(fraction)
+    if not 0 < t < 1:
+        raise ValueError('Edge fraction must be strictly between zero and one')
+    axis = edge / length
+    x, y, z = axis
+    cross = np.array(((0., -z, y), (z, 0., -x), (-y, x, 0.)))
+    axial = np.outer(axis, axis)
+    transverse = np.eye(3) - axial
+    return (
+        np.block([[(1-t)*axial + (1-t)**2*(1+2*t)*transverse, -length*t*(1-t)**2*cross],
+                  [(-6*t*(1-t)/length)*cross, (1-t)*axial + (1-t)*(1-3*t)*transverse]]),
+        np.block([[t*axial + t**2*(3-2*t)*transverse, length*t**2*(1-t)*cross],
+                  [(6*t*(1-t)/length)*cross, t*axial + t*(3*t-2)*transverse]]),
+    )
+
+
 def audit_analysis_edge_constraints(wb, joints, frames, areas, *, tolerance_m=1e-6):
     """Cross-check generated @LC topology against assignment geometry.
 
@@ -376,10 +410,15 @@ def audit_analysis_edge_constraints(wb, joints, frames, areas, *, tolerance_m=1e
             group_rows.append(dict(point_id=uid,weight_i=1-t,weight_j=t,coordinate_residual_m=error))
         results.append(dict(story=story,owner=owner,label=label,generated_parent_id=generated,
                             analysis_shell_element=candidates[0]['Element Name'],edge=edge,
-                            endpoint_i=i,endpoint_j=j,base_edge=on_base,intermediate=group_rows))
+                            endpoint_i=i,endpoint_j=j,parent_start_m=a,parent_end_m=b,
+                            base_edge=on_base,intermediate=group_rows))
     return dict(status='SOURCE_EDGE_GEOMETRY_ONLY',engineering_acceptance='NOT_VERIFIED',
                 native_mpc_equivalence='NOT_VERIFIED',native_constraint_forces='NOT_VERIFIED',
-                source_model_identity='UNVERIFIED',generated_rows=sum(occurrences.values()),
+                source_model_identity='UNVERIFIED',
+                thin_shell_edge_reference=dict(scope='PATCH_VERIFIED',etabs_version='23.2',
+                    kinematics='LINEAR_AXIAL_AND_TWIST_CUBIC_HERMITE_TRANSVERSE',
+                    force_transfer='TRANSPOSE_OF_DISPLACEMENT_OPERATOR'),
+                generated_rows=sum(occurrences.values()),
                 repeated_parent_rows=sum(occurrences.values())-len(occurrences),parent_edge_groups=len(results),
                 parent_shell_objects=len({(r['story'],r['owner']) for r in results}),
                 intermediate_occurrences=sum(intermediate.values()),distinct_intermediate_points=len(intermediate),
@@ -387,5 +426,5 @@ def audit_analysis_edge_constraints(wb, joints, frames, areas, *, tolerance_m=1e
                 physical_location_candidates=len(physical),base_mesh_points_expected=len(mesh),
                 base_mesh_points_matched=len(matched),base_mesh_points_unmatched=sorted(mesh-matched),
                 unresolved_assignment_base_points=sorted(set(base)-physical-mesh),groups=results,
-                limitations=['Geometric interpolation only; no native MPC coefficients or DOFs inferred.',
+                limitations=['Workbook geometry remains distinct from the thin-shell patch reference.',
                              'No constraint forces, solver restraints, stiffness or mass modified.'])
