@@ -1,0 +1,26 @@
+{
+  "editor": "OpenAI ChatGPT",
+  "baseline": "ba449d4f58efdfa7e54b7ee52b860e7140d0ff51",
+  "scope": "EXTEND Stage 38 independent saved-history verifier",
+  "source_review": [
+    "components/nonlinear_time_history/direct_existing_model.py:1-515",
+    "components/nonlinear_time_history/full_record_gate.py:1-148",
+    "components/nonlinear_time_history/building_exploratory.py:921-997,1120-1170",
+    "tests/test_nltha_full_duration_result_verification.py"
+  ],
+  "test_first_commit": "b713d10c067caeab09b9aa507dbd68d8497725d8",
+  "tests": "Fresh candidate CI required; test-only CI started before implementation. No native building run.",
+  "limitations": [
+    "Native EDB/workbooks and Windows runtime unavailable",
+    "Numerical metadata screening is not physical validation",
+    "Full semantic review remains incomplete"
+  ],
+  "preserved": [
+    "32 physical supports",
+    "44 wall mesh points",
+    "100% full gravity",
+    "NBC Table 5-1",
+    "separate signed P-Delta",
+    "solver settings"
+  ]
+}

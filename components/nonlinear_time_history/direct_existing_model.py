@@ -248,6 +248,10 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
         raise ValueError("A full XY/YX paired run requires bidirectional XY excitation")
     if config.get("duration_s") not in (None, 0, 0.0):
         raise ValueError("A truncated trial is not a full record")
+    configured_dt = config.get("dt_s", .005)
+    if (isinstance(configured_dt, bool) or not isinstance(configured_dt, (int, float))
+            or not math.isfinite(configured_dt) or not 0 < configured_dt <= .01):
+        raise ValueError("Invalid configured integration step for full-record evidence")
     if not isinstance(cases, list) or len(cases) != 2:
         raise ValueError("Full NLTHA evidence requires two independent XY/YX cases")
     by_orientation = {c.get("orientation"): c for c in cases if isinstance(c, dict)}
@@ -277,8 +281,10 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
         if (saved.get("status") != "COMPLETED_EXPLORATORY_RECORD"
                 or not isinstance(gate, dict)
                 or gate.get("status") != "FULL_DURATION_NUMERIC_SCREEN"
-                or gate.get("full_record_completed") is not True):
-            raise ValueError(direction + " is not a full-duration completed numerical case")
+                or gate.get("full_record_completed") is not True
+                or gate.get("time_monotonic") is not True
+                or gate.get("accepted_channels_finite") is not True):
+            raise ValueError(direction + " is not a full-duration completed numerical case with a finite monotonic history gate")
         folder = Path(output_dir) / direction
         summary_path = folder / "Case_Summary.json"
         gate_path = folder / "Accepted_History_Completion_Gate.json"
@@ -302,20 +308,22 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
             raise ValueError(direction + " saved completion gate differs from solver evidence")
         try:
             raw_times = (gate["full_record_duration_s"], gate["achieved_time_s"],
-                         saved["physical_time_s"], saved["full_record_duration_s"])
+                         saved["physical_time_s"], saved["full_record_duration_s"],
+                         gate["requested_duration_s"])
             if any(isinstance(v, bool) for v in raw_times):
                 raise ValueError("boolean duration")
-            end, last, physical_end, summary_end = map(float, raw_times)
+            end, last, physical_end, summary_end, requested = map(float, raw_times)
             count_expected = gate["accepted_states"]
             if type(count_expected) is not int:
                 raise ValueError("accepted_states must be an integer")
         except (KeyError, ValueError, TypeError, OverflowError) as exc:
             raise ValueError(direction + " invalid full-duration gate numbers") from exc
-        if (not all(math.isfinite(v) and v > 0 for v in (end, last, physical_end, summary_end))
+        if (not all(math.isfinite(v) and v > 0 for v in (end, last, physical_end, summary_end, requested))
                 or count_expected < 2
                 or abs(last - end) > 1e-7
                 or abs(physical_end - end) > 1e-7
-                or abs(summary_end - end) > 1e-7):
+                or abs(summary_end - end) > 1e-7
+                or abs(requested - end) > 1e-7):
             raise ValueError(direction + " full-duration end/achieved time mismatch")
         if source_pair is not None:
             if abs(end - source_pair["runtime_duration_s"]) > 1e-7:
@@ -328,6 +336,9 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
         first = None
         previous = None
         count = 0
+        min_step = math.inf
+        max_step = 0.
+        step_limit = min(configured_dt, motion_evidence["digitization_interval_s"])
         with history_path.open(encoding="utf-8-sig", newline="") as handle:
             reader = csv.DictReader(handle)
             if not reader.fieldnames or "time_s" not in reader.fieldnames or len(reader.fieldnames) < 2:
@@ -346,8 +357,17 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
                         raise ValueError(direction + " Nonfinite accepted history response: " + key)
                     if key == "time_s":
                         t = number
-                if previous is not None and t <= previous:
-                    raise ValueError(direction + " history must have strictly increasing accepted time")
+                if previous is not None:
+                    if t <= previous:
+                        raise ValueError(direction + " history must have strictly increasing accepted time")
+                    step = t - previous
+                    # Match the committed clock guard's roundoff allowance.
+                    clock_tolerance = min(.01 * step_limit,
+                                          max(1e-12, step_limit * 1e-7, abs(previous) * 1e-13))
+                    if step > step_limit + clock_tolerance:
+                        raise ValueError(direction + " accepted history step exceeds configured integration/digitization step")
+                    min_step = min(min_step, step)
+                    max_step = max(max_step, step)
                 if first is None:
                     first = t
                 previous = t
@@ -355,11 +375,24 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
         if (first is None or abs(first) > 1e-7 or count != count_expected
                 or previous is None or abs(previous - end) > 1e-7):
             raise ValueError(direction + " accepted states / recorded duration does not match completion gate")
+        # Independently compare the writer's complete numerical gate with the
+        # streamed CSV. Valid adaptive substeps need not be uniform.
+        for field, actual in (("first_time_s", first),
+                              ("min_accepted_step_s", min_step),
+                              ("max_accepted_step_s", max_step)):
+            raw = gate.get(field)
+            if (isinstance(raw, bool) or not isinstance(raw, (int, float))
+                    or not math.isfinite(raw)
+                    or (field != "first_time_s" and raw <= 0)
+                    or not math.isclose(raw, actual, rel_tol=1e-8, abs_tol=1e-12)):
+                raise ValueError(direction + " recorded history gate disagrees with " + field)
         results[direction] = {
             "status": "FULL_DURATION_NUMERIC_SCREEN_NOT_DESIGN_APPROVAL",
             "accepted_states": count,
             "full_record_duration_s": end,
             "first_time_s": first, "last_time_s": previous,
+            "requested_duration_s": requested,
+            "min_accepted_step_s": min_step, "max_accepted_step_s": max_step,
             "source_model_sha256": saved["model_sha256"],
             "record_pair_sha256": saved["record_sha256"],
             "history_sha256": source_sha256(history_path),

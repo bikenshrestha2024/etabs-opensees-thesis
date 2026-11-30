@@ -24,7 +24,7 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
         self.config={
             "pair_id":"Kobe","variant_id":"M0","limit_state":"ULS",
             "orientations":["XY","YX"],"diagnostic_excitation":"XY",
-            "duration_s":0.,"nonlinear_walls":True,
+            "duration_s":0.,"dt_s":.005,"nonlinear_walls":True,
             "soil_c_primary_nltha":True,"source_records_already_scaled":True,
             "scale":1.0,
             "x_path":str(self.root/"Kobe_A_Matched.txt"),
@@ -40,6 +40,12 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
                 "accepted_states":3,
                 "achieved_time_s":0.01,
                 "full_record_duration_s":0.01,
+                "requested_duration_s":0.01,
+                "first_time_s":0.0,
+                "min_accepted_step_s":0.005,
+                "max_accepted_step_s":0.005,
+                "time_monotonic":True,
+                "accepted_channels_finite":True,
             }
             summary={
                 "orientation":orientation, "status":"COMPLETED_EXPLORATORY_RECORD",
@@ -92,7 +98,7 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
         case = self.cases[1]
         case.update(physical_time_s=.015,full_record_duration_s=.015)
         case["completion_gate"].update(accepted_states=4,achieved_time_s=.015,
-                                       full_record_duration_s=.015)
+                                       full_record_duration_s=.015,requested_duration_s=.015)
         self._save_case_metadata(1)
         (self.root/"YX"/"Building_Nonlinear_history.csv").write_text(
             "time_s,Storey_25_UX_m\n0,0\n0.005,0.001\n0.01,0.002\n0.015,0.003\n",encoding="utf8")
@@ -125,6 +131,46 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"changed after source preflight"):
             native.verify_full_duration_pair_outputs(
                 self.root,self.config,self.cases,source_pair=pair)
+
+    def test_requested_duration_and_finite_monotonic_flags_required(self):
+        gate = self.cases[0]["completion_gate"]
+        original = dict(gate)
+        for key, value in (("requested_duration_s", .005), ("requested_duration_s", True),
+                           ("requested_duration_s", None), ("time_monotonic", False),
+                           ("accepted_channels_finite", False), ("first_time_s", .005)):
+            with self.subTest(key=key,value=value):
+                gate.clear()
+                gate.update(original)
+                gate[key] = value
+                self._save_case_metadata(0)
+                with self.assertRaisesRegex(ValueError, "duration|gate|history"):
+                    native.verify_full_duration_pair_outputs(self.root,self.config,self.cases)
+
+    def test_step_bounds_must_match_actual_csv(self):
+        gate = self.cases[0]["completion_gate"]
+        gate.update(min_accepted_step_s=.0025, max_accepted_step_s=.0075)
+        self._save_case_metadata(0)
+        with self.assertRaisesRegex(ValueError, "step"):
+            native.verify_full_duration_pair_outputs(self.root,self.config,self.cases)
+
+    def test_oversized_step_cannot_count_even_with_matching_metadata(self):
+        gate = self.cases[0]["completion_gate"]
+        gate.update(min_accepted_step_s=.0025, max_accepted_step_s=.0075)
+        self._save_case_metadata(0)
+        (self.root/"XY"/"Building_Nonlinear_history.csv").write_text(
+            "time_s,Storey_25_UX_m\n0,0\n0.0025,0.002\n0.01,0.003\n",encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "step"):
+            native.verify_full_duration_pair_outputs(self.root,self.config,self.cases)
+
+    def test_recovered_substeps_and_final_remainder_are_valid(self):
+        gate = self.cases[0]["completion_gate"]
+        gate.update(accepted_states=4, min_accepted_step_s=.0025, max_accepted_step_s=.005)
+        self._save_case_metadata(0)
+        (self.root/"XY"/"Building_Nonlinear_history.csv").write_text(
+            "time_s,Storey_25_UX_m\n0,0\n0.0025,0.001\n0.0075,0.002\n0.01,0.003\n",encoding="utf8")
+        result=native.verify_full_duration_pair_outputs(self.root,self.config,self.cases)
+        self.assertAlmostEqual(result["XY"]["min_accepted_step_s"], .0025)
+        self.assertAlmostEqual(result["XY"]["max_accepted_step_s"], .005)
 
     def test_valid_full_record_has_two_independently_verified_history_files(self):
         result=native.verify_full_duration_pair_outputs(self.root,self.config,self.cases)
