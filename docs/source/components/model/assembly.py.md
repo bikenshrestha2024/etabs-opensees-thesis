@@ -143,3 +143,6 @@ The opt-in compiler selects a forceBeamColumn with elastic shear section, source
 SEISMIC_SOURCE validates serialized pattern loads and nodal masses before construction and returns the audit in MODEL_REPORT. No stiffness or support changes. Refresh saved runtime exports and correct explicitly reviewed source categories if the guard blocks execution.
 
 Generated standalone gravity entry defaults to GRAVITY_1.0D_1.0L; generated linear/nonlinear entries default to SEISMIC_SOURCE. Explicit diagnostic environment selections remain possible, while production callers independently bind their intended profile. Full-gravity classification uses the same category names as the seismic audit before falling back to native pattern typing.
+
+## ESM unfactored source columns (2026-11-30)
+Validate each contributing pattern using the canonical source-category classifier and independent configured mass factor before publishing assembled model data; use the verified category to select the ESM ledger column. No column is inferred from the coefficient. Conflicts block the combined export and require review of the original assignments and factor configuration. Raw source loads and the full gravity benchmark remain unchanged.

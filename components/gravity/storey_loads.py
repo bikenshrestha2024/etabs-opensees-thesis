@@ -5,17 +5,25 @@ from OpenSees_Timing_V130 import timed_outputs
 
 COLUMNS=['beam_self_weight_kN','column_self_weight_kN','brace_self_weight_kN','shear_wall_self_weight_kN','slab_self_weight_kN','other_self_weight_kN','floor_finish_kN','partition_kN','other_dead_kN','live_kN','storage_live_kN','roof_live_kN','unclassified_kN']
 
-def classify(component,pattern,pattern_type=None):
+def classify(component,pattern,pattern_type=None,*,explicit_category=None):
     if component.startswith('self_weight_'):
         kind=component[len('self_weight_'):].replace(' ','_')
         return {'beam':'beam','column':'column','brace':'brace','shear_wall':'shear_wall','slab':'slab','floor':'slab'}.get(kind,'other')+'_self_weight_kN','DEAD'
+    from components.model.load_case_purpose import classify_load_pattern
+    category=classify_load_pattern(pattern,explicit_category=explicit_category)
     name=pattern.casefold().replace('_',' ').replace('-',' ')
-    if 'finish' in name:return 'floor_finish_kN','DEAD'
-    if 'partition' in name:return 'partition_kN','DEAD'
-    if 'roof' in name and ('live' in name or pattern_type==11):return 'roof_live_kN','LIVE'
-    if any(label in name.split() for label in ('storage','warehouse','stock')):return 'storage_live_kN','LIVE'
-    if 'live' in name or pattern_type in (3,4,11):return 'live_kN','LIVE'
-    if pattern_type in (1,2) or name in ('dead','dl','sdl','super dead','superdead'):return 'other_dead_kN','DEAD'
+    if category=='STORAGE_LIVE':return 'storage_live_kN','LIVE'
+    if category=='ROOF_LIVE':return 'roof_live_kN','LIVE'
+    if category=='OTHER_LIVE':return 'live_kN','LIVE'
+    if category=='DEAD':
+        if 'finish' in name:return 'floor_finish_kN','DEAD'
+        if 'partition' in name:return 'partition_kN','DEAD'
+        return 'other_dead_kN','DEAD'
+    # The full-gravity ledger may use native pattern types for unclassified
+    # names; that fallback does not certify a Table 5-1 occupancy category.
+    if 'roof' in name and pattern_type==11:return 'roof_live_kN','LIVE'
+    if pattern_type in (3,4,11):return 'live_kN','LIVE'
+    if pattern_type in (1,2):return 'other_dead_kN','DEAD'
     return 'unclassified_kN','UNCLASSIFIED'
 
 @timed_outputs('Storey gravity load classification and workbook','folder')
@@ -31,7 +39,7 @@ def export_storey_gravity(folder,data,config,pattern_types=None,*,generate_workb
         g=next((g for g in groups if g['master_xyz'][2]>=z-1e-7),None)
         label='BASE' if z<=base+1e-7 else ('Storey '+str(g['storey_number']) if g else 'UNASSIGNED ABOVE FLOORS')
         level=base if label=='BASE' else (g['master_xyz'][2] if g else z)
-        out=row(label,level);column,kind=classify(item.get('component','unknown'),item['pattern'],pattern_types.get(item['pattern']))
+        out=row(label,level);column,kind=classify(item.get('component','unknown'),item['pattern'],pattern_types.get(item['pattern']),explicit_category=config.get('seismic_load_categories',{}).get(item['pattern']))
         value=item['downward_kN'];factor=float(config['gravity_factors'][item['pattern']]);applied=value*factor
         out[column]+=value;out['unfactored_total_kN']+=value;out['applied_total_kN']+=applied
         if kind=='DEAD':out['dead_total_kN']+=value;out['applied_dead_kN']+=applied

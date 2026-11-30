@@ -44,14 +44,21 @@ def classify_load_pattern(pattern, *, explicit_category=None):
             raise ValueError(f"Invalid declared load category {explicit_category!r}")
         return category
     name = re.sub(r"[_\-]+", " ", str(pattern)).strip().casefold()
-    if re.search(r"\broof\b", name) and re.search(r"\b(live|ll|imposed)\b", name):
-        return "ROOF_LIVE"
-    if re.search(r"\b(storage|warehouse|stock)\b", name) and re.search(
-        r"\b(live|ll|storage|warehouse|stock)\b", name
-    ):
-        return "STORAGE_LIVE"
-    if name in {"roof dead", "roof dead load", "roof dl", "roof permanent"}:
-        return "DEAD"
+    words = set(name.split())
+    dead = bool(words & {"dead", "dl", "sdl", "permanent"})
+    live = bool(words & {"live", "ll", "imposed"})
+    if dead and live:
+        return "UNCLASSIFIED"
+    if words & {"wind", "seismic", "earthquake", "temperature", "snow"}:
+        return "UNCLASSIFIED"
+    if words & {"roof", "storage", "warehouse", "stock"}:
+        if dead:
+            return "DEAD"
+        if "roof" in words:
+            return "ROOF_LIVE" if live else "UNCLASSIFIED"
+        if live or name in {"storage", "warehouse", "stock"}:
+            return "STORAGE_LIVE"
+        return "UNCLASSIFIED"
     if name in {"self weight", "dead", "dl", "sdead", "super dead", "superdead",
                 "floor finish", "floor finishes", "wall", "partition", "partitions",
                 "sdl", "permanent"}:
@@ -59,6 +66,27 @@ def classify_load_pattern(pattern, *, explicit_category=None):
     if name in {"live", "ll", "other live", "other ll", "imposed", "live load"}:
         return "OTHER_LIVE"
     return "UNCLASSIFIED"
+
+
+def seismic_story_load_column(pattern, factor, *, explicit_category=None):
+    """Map a source category to its unfactored ESM ledger column.
+
+    [REF NBC105-2025 §5.2 Table 5-1; docs/source/components/model/load_case_purpose.py.md]
+    Reject ambiguous categories and inconsistent configured participation;
+    never infer a category from the numeric coefficient itself.
+    """
+    category = classify_load_pattern(pattern, explicit_category=explicit_category)
+    if (category not in SEISMIC_FACTORS or isinstance(factor, bool)
+            or not isinstance(factor, (int, float))
+            or not math.isfinite(factor)
+            or not math.isclose(factor, SEISMIC_FACTORS[category], rel_tol=0., abs_tol=1e-9)):
+        raise ValueError(f"NBC Table 5-1: review source category and mass factor for {pattern!r}: {category}, {factor!r}")
+    return {
+        "DEAD": "dead_load_kN",
+        "STORAGE_LIVE": "storage_live_load_kN",
+        "OTHER_LIVE": "other_live_load_kN",
+        "ROOF_LIVE": "roof_live_load_kN_ignored",
+    }[category]
 
 
 def audit_load_case_purpose(profile, gravity_factors, mass_factors,

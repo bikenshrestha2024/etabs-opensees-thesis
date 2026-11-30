@@ -1094,6 +1094,14 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
                 p=cell['properties']
                 surface(pat,cell,-float(mult)*p['thickness']*p['weight']*cell['area']*
                         shell_weight_ratios.get(idx,1.))
+        from components.model.load_case_purpose import seismic_story_load_column
+        # Validate source category separately from coefficient before publishing
+        # any model data or ESM ledger. A mislabeled factor must not become a
+        # different occupancy category in the exported story CSV.
+        story_columns={pat:seismic_story_load_column(
+            pat,cfg['mass_factors'][pat],
+            explicit_category=cfg.get('seismic_load_categories',{}).get(pat))
+            for pat in patterns}
         nodal_mass={n:0. for n in nodes}; gravity={}; total=0.; ledger={}
         for pat,values in patterns.items():
             gf=float(cfg['gravity_factors'][pat]); mf=float(cfg['mass_factors'][pat]); ledger[pat]=0.
@@ -1316,12 +1324,7 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
                 row['input_note']=('All active nodal source weights included; storey_mass_allocation_convention='
                                    +mass_convention+' (opt-in, see storey_mass_convention.py); fixed-base masses excluded.')
         for pat,values in patterns.items():
-            factor=float(cfg['mass_factors'][pat])
-            if factor not in (0.,.3,.6,1.):raise ValueError(f'Unsupported story mass factor {factor} for {pat}')
-            if factor==0.:
-                from components.model.load_case_purpose import classify_load_pattern
-                if classify_load_pattern(pat,explicit_category=cfg.get('seismic_load_categories',{}).get(pat))!='ROOF_LIVE':continue
-            key='roof_live_load_kN_ignored' if factor==0. else 'other_live_load_kN' if factor==.3 else 'storage_live_load_kN' if factor==.6 else 'dead_load_kN'
+            key=story_columns[pat]
             for node,vec in values.items():
                 if all(payload['supports'].get(str(node),[0]*6)[:2]):continue
                 z=payload['nodes'][int(node)][2] if int(node) in payload['nodes'] else payload['nodes'][str(node)][2]
