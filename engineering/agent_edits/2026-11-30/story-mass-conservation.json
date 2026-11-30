@@ -1,0 +1,28 @@
+{
+  "editor": "OpenAI ChatGPT",
+  "baseline": "4ba97a2fb1b700e4ffbd5148b4cf7a8acd10d3f7",
+  "test_first_commit": "90520ea0b98b431d3046f3304d12b25eae6d1bc1",
+  "scope": "EXTEND existing floor mass operator, common diaphragm validation for both reference comparisons; no new module",
+  "source_review": [
+    "components/model/story_mass_operator.py (complete)",
+    "tests/test_story_mass_operator_and_module_node_cases.py (complete)",
+    "components/modal/storey_mass_convention.py (complete)",
+    "components/model/assembly.py (mass-operator and ledger handoffs)",
+    "components/nbc105/clause_05_dynamic_characteristics.py (storey_index_for_elevation)"
+  ],
+  "tests": "Two new deterministic methods; candidate CI required.",
+  "preserved": [
+    "32 physical supports",
+    "44 mesh transfer points",
+    "100% assigned full gravity",
+    "NBC Table 5-1",
+    "signed P-Delta",
+    "SOURCE_DISTRIBUTED default",
+    "adopted floor allocation formulas",
+    "historical evidence"
+  ],
+  "limitations": [
+    "Current native EDB, workbook and solver unavailable",
+    "No native mass equivalence or exhaustive semantic review claimed"
+  ]
+}
