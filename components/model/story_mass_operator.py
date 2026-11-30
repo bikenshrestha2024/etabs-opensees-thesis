@@ -15,6 +15,55 @@ import math
 from components.nbc105.clause_05_dynamic_characteristics import storey_index_for_elevation
 
 
+def _finite_number(value):
+    if isinstance(value, bool):
+        raise ValueError("Boolean floor mass/geometry quantity")
+    try:
+        result = float(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("Invalid floor mass/geometry quantity") from exc
+    if not math.isfinite(result):
+        raise ValueError("Nonfinite floor mass/geometry quantity")
+    return result
+
+
+def _positive_identity(value):
+    if type(value) is int:
+        result = value
+    elif isinstance(value, str) and value.isdecimal():
+        result = int(value)
+    else:
+        raise ValueError("Invalid diaphragm master/storey identity")
+    if result <= 0:
+        raise ValueError("Nonpositive diaphragm master/storey identity")
+    return result
+
+
+def _validated_floor_groups(model):
+    """Normalize only a detached identity/geometry view, not source geometry."""
+    groups = []
+    masters, stories = set(), set()
+    for original in model["diaphragms"]:
+        tag = _positive_identity(original["master_tag"])
+        story = _positive_identity(original["storey_number"])
+        if tag in masters or story in stories:
+            raise ValueError("Duplicate diaphragm master or storey identity")
+        masters.add(tag)
+        stories.add(story)
+        xyz = original["master_xyz"]
+        if not isinstance(xyz, (list, tuple)) or len(xyz) != 3:
+            raise ValueError("Expected three diaphragm master coordinates")
+        groups.append(dict(original, master_tag=tag, storey_number=story,
+                           master_xyz=tuple(_finite_number(v) for v in xyz)))
+    groups.sort(key=lambda x: x["master_xyz"][2])
+    base = _finite_number(model["base_z_m"])
+    heights = [g["master_xyz"][2] for g in groups]
+    if not heights or heights[0] <= base or any(
+            v <= u for u, v in zip(heights, heights[1:])):
+        raise ValueError("Invalid floor heights or seismic base")
+    return groups, heights, base
+
+
 def story_lumped_mass_plan(model, *, center_tolerance_m=0.001):
     """Compute source-conservative horizontal floor mass and polar inertias.
 
@@ -23,15 +72,8 @@ def story_lumped_mass_plan(model, *, center_tolerance_m=0.001):
     """
     if not isinstance(model,dict):
         raise ValueError("Assembled model dictionary is required")
-    groups=sorted(model["diaphragms"],key=lambda x:float(x["master_xyz"][2]))
-    if not groups:
-        raise ValueError("At least one source rigid diaphragm is required")
-    heights=[float(d["master_xyz"][2]) for d in groups]
-    base=float(model["base_z_m"])
-    if not math.isfinite(base) or heights[0]<=base or any(
-        not math.isfinite(v) or v<=u for u,v in zip(heights,heights[1:])):
-        raise ValueError("Invalid floor heights or seismic base")
-    tol=float(center_tolerance_m)
+    groups,heights,base=_validated_floor_groups(model)
+    tol=_finite_number(center_tolerance_m)
     if not math.isfinite(tol) or tol<0:
         raise ValueError("Invalid mass center tolerance")
     stats=[dict(mass=0.,mass_x=0.,mass_y=0.,Jz=0.,source_nodes=0,
@@ -39,8 +81,8 @@ def story_lumped_mass_plan(model, *, center_tolerance_m=0.001):
     active=0.;intermediate=0.;active_nodes=0
     nodes=model["nodes"]
     for tag,mass_raw in model["nodal_mass"].items():
-        mass=float(mass_raw)
-        if not math.isfinite(mass) or mass<0:
+        mass=_finite_number(mass_raw)
+        if mass<0:
             raise ValueError("Nonfinite or negative model nodal mass")
         if not mass: continue
         flags=model["supports"].get(str(tag),[0]*6)
@@ -53,8 +95,8 @@ def story_lumped_mass_plan(model, *, center_tolerance_m=0.001):
         xyz=nodes.get(str(tag),nodes.get(int(tag)) if str(tag).isdecimal() else None)
         if xyz is None:
             raise ValueError("Source seismic mass node coordinates missing: "+str(tag))
-        x,y,z=map(float,xyz)
-        if not all(map(math.isfinite,(x,y,z))) or z<base-1e-7 or z>heights[-1]+1e-7:
+        x,y,z=map(_finite_number,xyz)
+        if z<base-1e-7 or z>heights[-1]+1e-7:
             raise ValueError("Source seismic mass outside the seismic diaphragm elevations")
         i=storey_index_for_elevation(z,heights)
         center=groups[i]["master_xyz"]
@@ -70,23 +112,31 @@ def story_lumped_mass_plan(model, *, center_tolerance_m=0.001):
         if abs(z-heights[i])>1e-7:
             intermediate+=mass
             rec["intermediate_nodes"]+=1
+    if not all(math.isfinite(v) for v in (active,intermediate)):
+        raise ValueError("Nonfinite accumulated horizontal source mass")
     plan={}
     for g,s in zip(groups,stats):
+        if not all(math.isfinite(s[k]) for k in ("mass","mass_x","mass_y","Jz")):
+            raise ValueError("Nonfinite derived floor mass, first moment or polar inertia")
         mass=s["mass"]
         if mass<=0:raise ValueError("Floor "+str(g["storey_number"])+" has no active seismic mass")
         x=s["mass_x"]/mass;y=s["mass_y"]/mass
         mx,my=map(float,g["master_xyz"][:2])
-        if math.hypot(x-mx,y-my)>tol:
+        if not all(math.isfinite(v) for v in (x,y)) or math.hypot(x-mx,y-my)>tol:
             raise ValueError("Floor mass center/centroid differs from diaphragm master: "+str(g["storey_number"]))
         plan[int(g["master_tag"])]=dict(
             mass=mass,Jz=s["Jz"],mass_center_x_m=x,mass_center_y_m=y,
             original_master_x_m=mx,original_master_y_m=my,
             source_nodes=s["source_nodes"],intermediate_nodes=s["intermediate_nodes"],
             storey_number=int(g["storey_number"]))
+    assigned=sum(rec["mass"] for rec in plan.values())
+    if (len(plan)!=len(groups) or not math.isfinite(assigned)
+            or not math.isclose(active,assigned,rel_tol=1e-10,abs_tol=1e-8)):
+        raise ValueError("Horizontal floor mass is not conserved")
     return dict(plan_status="STORY_LUMPING_NUMERICALLY_RECONCILED_NOT_NATIVE_ACCEPTED",
                 horizontal_mass_by_master=plan,active_source_horizontal_mass=active,
                 intermediate_mass=intermediate,active_source_node_count=active_nodes,
-                unassigned_horizontal_mass=active-sum(rec["mass"] for rec in plan.values()),
+                unassigned_horizontal_mass=active-assigned,
                 native_etabs_dynamic_mass_equivalence="NOT_VERIFIED")
 
 
@@ -99,12 +149,11 @@ def compare_etabs_story_mass(model, reference_rows, *, coordinate_tolerance_m=1e
     Source-distributed mass and geometry remain unchanged.
     """
     plan=story_lumped_mass_plan(model)
-    tol=float(coordinate_tolerance_m)
-    if not math.isfinite(tol) or tol<0:
+    tol=_finite_number(coordinate_tolerance_m)
+    if tol<0:
         raise ValueError("Invalid coordinate tolerance")
-    groups={int(g['storey_number']):g for g in model['diaphragms']}
-    if len(groups)!=len(model['diaphragms']):
-        raise ValueError("Duplicate diaphragm storey numbers")
+    validated,_,_=_validated_floor_groups(model)
+    groups={g['storey_number']:g for g in validated}
     expected={f'Story{i}':i for i in groups}
     by_story={}
     for row in reference_rows:
@@ -113,7 +162,7 @@ def compare_etabs_story_mass(model, reference_rows, *, coordinate_tolerance_m=1e
         story=row['Story']
         if story not in expected:
             raise ValueError("Unmatched reference story: "+str(story))
-        mx,my,jz,x,y,z=(float(row[k]) for k in ('UX','UY','RZ','X','Y','Z'))
+        mx,my,jz,x,y,z=(_finite_number(row[k]) for k in ('UX','UY','RZ','X','Y','Z'))
         if not all(math.isfinite(v) for v in (mx,my,jz,x,y,z)) or min(mx,my,jz)<0:
             raise ValueError("Invalid ETABS mass or coordinate")
         if mx==my==jz==0:
@@ -216,12 +265,7 @@ def compare_etabs_object_lumped_mass(model, connectivity, mass_factors, referenc
     for owner, weight in object_weights.items():
         for n in owners[owner]:
             coarse[n] += weight / (g * len(owners[owner]))
-    groups = sorted(model["diaphragms"], key=lambda row: xyz(row["master_xyz"])[2])
-    heights = [xyz(row["master_xyz"])[2] for row in groups]
-    base = finite(model["base_z_m"])
-    if (not groups or heights[0] <= base or any(a >= b for a,b in zip(heights, heights[1:]))
-            or len({row["storey_number"] for row in groups}) != len(groups)):
-        raise ValueError("Invalid original floor geometry")
+    groups, heights, base = _validated_floor_groups(model)
     expected = {f"Story{row['storey_number']}": i for i, row in enumerate(groups)}
     reference = {}
     base_ref = [0., 0.]
@@ -267,6 +311,8 @@ def compare_etabs_object_lumped_mass(model, connectivity, mass_factors, referenc
     for story, i in expected.items():
         mass, xr, yr, jz = terms[i]
         mx,my,jref = reference[story]
+        if not all(math.isfinite(v) for v in (mass,xr,yr,jz)):
+            raise ValueError("Nonfinite reconstructed floor mass or inertia")
         rows.append({"story":story,"reference_UX_t":mx,"reference_UY_t":my,
                      "reference_RZ_t_m2":jref,"mass_t":mass,"Jz_t_m2":jz,
                      "mass_residual_X_t":mass-mx,"mass_residual_Y_t":mass-my,
