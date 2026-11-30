@@ -1,0 +1,10 @@
+{
+  "editor": "OpenAI Codex desktop",
+  "editor_model": "UNKNOWN",
+  "baseline": "7fe190c085a3d74983944d8ebbbb1bb344d3d962",
+  "scope": "Archive the first rejected transient interval for each orientation",
+  "checkpoint": "docs/review/ledger/20261130_7FE190C_NLTHA_FIRST_REJECTION.md",
+  "verification": ["Windows focused tests", "OpenSeesPy 3.8.0 spring rejection and recovery"],
+  "physical_model_changes": [],
+  "open_gates": ["Kobe full-record convergence", "project material qualification", "M0–M6 completion"]
+}

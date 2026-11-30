@@ -61,3 +61,5 @@ One new concrete gap: the shared _advance_nonlinear_interval calls the native so
 
 
 Each batch starts with fresh cancellation state. Optional presentation copy and result-window errors warn without changing the recorded solver status.
+
+The shared interval runner archives the first rejected transient attempt separately for each reviewed or research orientation. The archive includes the pre-attempt time, attempted increment, retry depth, algorithm, tolerance and observed post-failure responses. Recovered steps still clear the rolling failure snapshot under the existing policy. The first rejection remains available after recovery or a later failure, and saved diagnostics identify its file. The snapshot may contain reverted responses, so it can locate an attempt without establishing the initiating material or element.

@@ -232,6 +232,54 @@ class FailureEvidenceTests(unittest.TestCase):
             self.assertEqual(result, 1)
             self.assertFalse(evidence_path.exists())
 
+    def test_first_rejection_survives_recovery_and_later_rejections(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            latest = root / "First_Step_Failure_Evidence.json"
+            first = root / "First_Rejected_Interval.json"
+            diagnostics = {
+                "evidence_output_path": str(latest),
+                "first_rejection_output_path": str(first),
+            }
+            ops = FakeOps([0, -3, -2, 0, -4, 0])
+            _advance_nonlinear_interval(ops, 0.005, diagnostics=diagnostics)
+            self.assertFalse(first.exists())
+            _advance_nonlinear_interval(ops, 0.005, diagnostics=diagnostics)
+            report = json.loads(first.read_text(encoding="utf-8"))
+            self.assertEqual(report["algorithm"], "Newton")
+            self.assertEqual(report["return_code"], -3)
+            self.assertEqual(report["attempt_index"], 2)
+            self.assertEqual(report["attempt_start_s"], 0.005)
+            self.assertEqual(report["attempt_dt_s"], 0.005)
+            self.assertEqual(report["analysis_time_s"], 0.005)
+            self.assertEqual(report["elements_scanned"], 1)
+            self.assertFalse(latest.exists())
+            original = first.read_bytes()
+            _advance_nonlinear_interval(ops, 0.005, diagnostics=diagnostics)
+            self.assertEqual(first.read_bytes(), original)
+            self.assertEqual(diagnostics["first_rejected_step"]["evidence_file"], str(first))
+            self.assertFalse(latest.exists())
+
+    def test_first_rejection_preserves_existing_run_evidence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            latest = root / "Failure.json"
+            first = root / "First_Rejected_Interval.json"
+            first.write_bytes(b'{"record": "previous run"}')
+            diagnostics = {
+                "evidence_output_path": str(latest),
+                "first_rejection_output_path": str(first),
+            }
+            with self.assertRaisesRegex(RuntimeError, "evidence saved to"):
+                _advance_nonlinear_interval(
+                    FakeOps([-3], nonfinite=True), 0.005, diagnostics=diagnostics)
+            self.assertEqual(first.read_bytes(), b'{"record": "previous run"}')
+            archived = Path(diagnostics["first_rejected_step"]["evidence_file"])
+            self.assertNotEqual(archived, first)
+            self.assertTrue(latest.is_file())
+            report = json.loads(archived.read_text(encoding="utf-8"))
+            self.assertEqual(report["nonfinite_elements"][0]["tag"], 110280)
+
     def test_efficient_recovery_subdivides_before_algorithm_fallbacks(self):
         ops = FakeOps([-3, 0, 0])
         diagnostics = {"efficient_recovery": True}
