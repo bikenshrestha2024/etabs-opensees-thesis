@@ -31,3 +31,5 @@ Review source syntax and imports, create a focused unit test, then run an isolat
 ## V24 legacy-compatible report publisher hardening
 
 `export()` explicitly refuses symlinked `09_SOFTWARE_DIAGNOSTICS` or `CASE_REVIEW_V142` output directories, writes the XLSX to a unique same-folder temporary workbook and atomically replaces the previous workbook only after a successful save. The existing JSON artifact already uses `atomic_json()`. The user-visible filenames `All_Case_Review_V142.xlsx` and `All_Case_Review_V142.json` remain exactly where the GUI expects them, so no historical reader is silently broken. Test: `tests/test_case_review_canonical_output.py`. The pair of Excel/JSON files is not a single transactional bundle; callers should inspect both timestamps and identity for full reproducibility.
+
+2026-11-30: Removed the saved-results review window's global environment profile setter. It describes the separate full-gravity and seismic policies instead; alternative gravity comparisons belong to the Gravity window. Saved results are not recalculated.

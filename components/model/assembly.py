@@ -1285,7 +1285,9 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         meta_inputs=dict(support_node_tags=[int(n) for n,v in (payload or {}).get('supports',{}).items() if v[2]],
                          total_downward_load_kN=(payload or {}).get('total_downward_load_kN'),load_steps=10,
                          coverage_note='Assembled frame/area distributed loads and self-weight; see V118 report for unsupported source actions and validation limits.')
-        _write(folder/filename,"# Generated complete-model entry; units kN, m, s.\nfrom pathlib import Path\nimport sys, json, os\nHERE=Path(__file__).resolve().parent\nsys.path.insert(0,str(HERE/'OpenSees_Runtime_V118'))\nGRAVITY_GUI_INPUTS = "+repr(meta_inputs)+"\nfrom OpenSees_Complete_Export_V118 import build_complete_model\nMODEL_REPORT = build_complete_model(HERE, mode="+repr(mode)+", preload="+repr(preload)+", limit_state=os.environ.get('OPENSEES_LIMIT_STATE','ULS'))\nPD_FILE=HERE/'OpenSees_IS16700_Initial_PDelta_Results.json'\nIS16700_INITIAL_PDELTA_RESULTS=json.loads(PD_FILE.read_text(encoding='utf-8-sig')) if PD_FILE.is_file() else {}\n")
+        # A standalone gravity entry must not default to a reduced seismic preload.
+        default_profile='GRAVITY_1.0D_1.0L' if role=='gravity_model_script' else 'SEISMIC_SOURCE'
+        _write(folder/filename,"# Generated complete-model entry; units kN, m, s.\nfrom pathlib import Path\nimport sys, json, os\nos.environ.setdefault('OPENSEES_GRAVITY_PROFILE',"+repr(default_profile)+")\nHERE=Path(__file__).resolve().parent\nsys.path.insert(0,str(HERE/'OpenSees_Runtime_V118'))\nGRAVITY_GUI_INPUTS = "+repr(meta_inputs)+"\nfrom OpenSees_Complete_Export_V118 import build_complete_model\nMODEL_REPORT = build_complete_model(HERE, mode="+repr(mode)+", preload="+repr(preload)+", limit_state=os.environ.get('OPENSEES_LIMIT_STATE','ULS'))\nPD_FILE=HERE/'OpenSees_IS16700_Initial_PDelta_Results.json'\nIS16700_INITIAL_PDELTA_RESULTS=json.loads(PD_FILE.read_text(encoding='utf-8-sig')) if PD_FILE.is_file() else {}\n")
     story_file=folder/'OpenSees_Complete_Story_Masters_V118.csv'
     if payload:
         with story_file.open('w',encoding='utf-8',newline='') as f:
@@ -1316,7 +1318,9 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         for pat,values in patterns.items():
             factor=float(cfg['mass_factors'][pat])
             if factor not in (0.,.3,.6,1.):raise ValueError(f'Unsupported story mass factor {factor} for {pat}')
-            if factor==0. and pat.casefold()!='roof live':continue
+            if factor==0.:
+                from components.model.load_case_purpose import classify_load_pattern
+                if classify_load_pattern(pat,explicit_category=cfg.get('seismic_load_categories',{}).get(pat))!='ROOF_LIVE':continue
             key='roof_live_load_kN_ignored' if factor==0. else 'other_live_load_kN' if factor==.3 else 'storage_live_load_kN' if factor==.6 else 'dead_load_kN'
             for node,vec in values.items():
                 if all(payload['supports'].get(str(node),[0]*6)[:2]):continue
@@ -1359,7 +1363,8 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
 def apply_gravity_profile(data,cfg,profile,pattern_types=None):
     """Rebuild gravity only from unfactored loads; seismic mass stays unchanged."""
     from OpenSees_Storey_Gravity_V131 import classify
-    from components.model.load_case_purpose import audit_load_case_purpose
+    from components.model.load_case_purpose import (
+        audit_load_case_purpose, require_nbc_seismic_basis, classify_load_pattern)
     category_overrides=cfg.get('seismic_load_categories',{})
     if profile in ('AS_CONFIGURED','SEISMIC_SOURCE'):
         factors=dict(cfg['gravity_factors'])
@@ -1367,6 +1372,8 @@ def apply_gravity_profile(data,cfg,profile,pattern_types=None):
             profile,factors,cfg['mass_factors'],
             category_overrides=category_overrides,
             present_patterns=data.get('unfactored_patterns',{}))
+        if profile=='SEISMIC_SOURCE':
+            purpose_audit=require_nbc_seismic_basis(data,cfg)
         return dict(profile=profile,factors=factors,
                     load_case_purpose_audit=purpose_audit,
                     scope='SEISMIC: configured gravity preload and independently configured seismic mass factors. NBC 105:2025 Clause 5.2 Table 5-1 requires D=1.0, storage live=0.6, other live=0.3, roof live=0.0 for seismic weight. This is intentionally not equal to gravity-only 1.0D+1.0L; inspect pattern-level audit and P-Delta purpose.')
@@ -1378,10 +1385,9 @@ def apply_gravity_profile(data,cfg,profile,pattern_types=None):
         # When a project-specific occupancy category was explicitly reviewed,
         # apply it consistently to the full-gravity comparison. An unknown
         # source pattern must still fail without a reviewed category.
-        if pattern in category_overrides:
-            from components.model.load_case_purpose import classify_load_pattern
-            source_category=classify_load_pattern(
-                pattern,explicit_category=category_overrides[pattern])
+        source_category=classify_load_pattern(
+            pattern,explicit_category=category_overrides.get(pattern))
+        if source_category!='UNCLASSIFIED':
             kind='DEAD' if source_category=='DEAD' else 'LIVE'
         else:
             kind=classify('area_load',pattern,(pattern_types or {}).get(pattern))[1]
@@ -1856,6 +1862,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                 gravity_added_support_nodes=added_gravity_supports,
                 stiffness_basis=stiffness_basis,
                 seismic_mass_policy=mass_policy,
+                load_case_purpose_audit=purpose_audit,
                 seismic_mass_plan_evidence={k:v for k,v in floor_mass_plan.items() if k!='horizontal_mass_by_master'},
                 model_config_sha256=data.get('config_sha256'),
                 research_profile=research_profile,

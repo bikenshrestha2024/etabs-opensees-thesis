@@ -1,0 +1,17 @@
+{
+  "editor": "OpenAI ChatGPT",
+  "baseline": "58da91c01ebad49540eb185a7c23e7f3b520eb34",
+  "scope": "Strict explicit seismic load basis; full gravity unchanged",
+  "source": "NBC 105:2025 5.2 Table 5-1 printed page 30; https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf",
+  "tests": "Tests committed first; fresh CI required. No native execution.",
+  "preserved": [
+    "32 physical supports",
+    "44 mesh points",
+    "100% full gravity including roof live",
+    "separate signed P-Delta initialization"
+  ],
+  "limitations": [
+    "Actual source occupancy and native mass-matrix equivalence require workstation verification",
+    "No native convergence or full code acceptance"
+  ]
+}

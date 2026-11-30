@@ -37,10 +37,13 @@ try:
     # This script must build the final model and assign the reviewed mass.
     # Include the intended gravity preload in the same script if P-Delta effects
     # are to be present in the eigenanalysis.
+    os.environ['OPENSEES_GRAVITY_PROFILE']='SEISMIC_SOURCE'
     os.environ['OPENSEES_LIMIT_STATE']={limit_state!r}
     os.environ['OPENSEES_SUPPORT_CASE']={support_case!r}
     os.environ['OPENSEES_SEISMIC_MASS_POLICY']={mass_policy!r}
     _MODEL_NAMESPACE=runpy.run_path(str(MODEL), run_name='opensees_modal_model')
+    from components.model.load_case_purpose import require_seismic_build_report
+    require_seismic_build_report(_MODEL_NAMESPACE.get('MODEL_REPORT'))
     from components.model.support_case_contract import require_runtime_support_case
     _SELECTED_CASE=require_runtime_support_case({support_case!r},_MODEL_NAMESPACE.get('MODEL_REPORT'))
     print('[MODAL SELECTED SUPPORT CASE VERIFIED]',_SELECTED_CASE,flush=True)

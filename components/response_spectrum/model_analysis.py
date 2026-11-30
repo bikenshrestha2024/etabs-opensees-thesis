@@ -99,7 +99,8 @@ def run_model_spectrum(folder,config,output_dir):
     results={}
     for axis,dof in [('X',1),('Y',2)]:
         if axis not in config.get('axes',['X','Y']):continue
-        __import__('os').environ['OPENSEES_GRAVITY_PROFILE']=config.get('gravity_profile',__import__('os').environ.get('OPENSEES_GRAVITY_PROFILE','AS_CONFIGURED'))
+        from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
+        __import__('os').environ['OPENSEES_GRAVITY_PROFILE']=require_seismic_profile(config.get('gravity_profile'))
         import os
         selected_support=normalize_support_case(config.get('support_case','PHYSICAL_32'))
         os.environ['OPENSEES_SUPPORT_CASE']=selected_support
@@ -109,6 +110,7 @@ def run_model_spectrum(folder,config,output_dir):
         os.environ['OPENSEES_SEISMIC_MASS_POLICY']=selected_mass
         print('[MRSM START]',state,axis,'support_case='+selected_support,'mass='+selected_mass,flush=True)
         built=build_complete_model(folder,mode='elastic',preload=True,limit_state=state)
+        require_seismic_build_report(built)
         support_evidence=require_runtime_support_case(selected_support,built)
         print('[MRSM SELECTED SUPPORT CASE VERIFIED]',support_evidence,flush=True)
         print('[MRSM STAGE]',state,axis,'gravity converged; solving eigenmodes, then CQC response and NBC force scaling. This is one state of the selected batch.',flush=True)
@@ -685,7 +687,7 @@ def launch(parent,folder):
     import os
     def current_inputs():
         return dict({key:value.get() for key,value in fields.items()},
-                    gravity_profile=os.environ.get('OPENSEES_GRAVITY_PROFILE','AS_CONFIGURED'))
+                    gravity_profile='SEISMIC_SOURCE')
 
     selected_gui_fields=current_inputs()
     previous_status=output/'MRSM_Batch_Status_V151.json'

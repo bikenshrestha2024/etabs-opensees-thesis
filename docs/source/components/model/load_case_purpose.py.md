@@ -25,3 +25,6 @@
 **When:** configured seismic or full-gravity profile inspection. **How:** emit `NO_LOAD_PATTERNS_TO_AUDIT` or `EMPTY_SOURCE_PATTERN_SET` in the source report; reject Boolean factors explicitly. **Where:** `components/model/load_case_purpose.py`; tests `tests/test_nbc105_load_case_purpose.py`. **Which:** actual source-pattern set and factor maps. **Who:** researcher classifies occupancy; structural reviewer validates NBC factor purposes; maintainer checks software.
 
 **Limitations:** this checks category/factor completeness only. It does not prove ETABS input identity, seismic mass distribution or that gravity preload factors are identical to NBC seismic-weight coefficients for every nonlinear method.
+
+## Production seismic firewall (2026-11-30)
+Explicit SEISMIC_SOURCE checks source gravity and mass factors, serialized six-component gravity vectors, per-pattern totals, total load and nodal masses against raw source patterns. ESM structural response, modal, MRSM, LTH and NLTHA drivers select this profile and reject stale runtime evidence. Legacy AS_CONFIGURED remains diagnostic. Rebuild old runtime exports before seismic execution. Full gravity comparison remains 1.0 for every assigned dead and live pattern including roof live. Separate signed initial P-Delta cases remain unchanged. Native ETABS mass-matrix equivalence is not established.
