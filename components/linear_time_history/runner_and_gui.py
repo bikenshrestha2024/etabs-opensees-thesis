@@ -340,7 +340,8 @@ def _run_analysis(config):
                 lines = []
                 from components.nonlinear_time_history.full_record_gate import (
                     verify_committed_transient_increment, verify_numeric_accepted_row)
-                from components.shared.transient_runtime import verify_post_start_history
+                from components.shared.transient_runtime import (
+                    verify_post_start_history, history_completion_message)
                 initial_time=float(ops.getTime())
                 profiler.solve_clock=time.perf_counter()
                 for step in range(nsteps):
@@ -380,6 +381,7 @@ def _run_analysis(config):
                         profiler.progress(step+1,nsteps);stream.flush();next_progress_at=time.perf_counter()+10.
                 history_gate=verify_post_start_history(lines,initial_time,duration,
                     full_record_duration,dt,ops.getTime())
+                is_truncated = is_truncated or not history_gate['full_record_completed']
                 profiler.add('transient_with_recording',profiler.solve_clock)
                 profiler.solver_diagnostics['linear_factor_once_experimental'] = factor_once_requested
                 profiler.solver_diagnostics['constant_dt'] = constant_steps
@@ -473,7 +475,9 @@ def _run_analysis(config):
                 }, indent=2), encoding="utf-8")
                 progress_tmp.replace(progress_path)
                 print(f"[CASE SUMMARY] {case}: {case_summary_path}", flush=True)
-                print(f"[OK] {case}: steps={nsteps}, dt={dt:.6g}s, peak drifts X/Y={peak['peak_story_drift_X']:.6g}/{peak['peak_story_drift_Y']:.6g}", flush=True)
+                print(history_completion_message(case,history_gate,
+                    f"steps={history_gate['accepted_states']}, dt={dt:.6g}s, peak drifts X/Y={peak['peak_story_drift_X']:.6g}/{peak['peak_story_drift_Y']:.6g}",
+                    declared_truncated=is_truncated),flush=True)
             finally:
                 if stream is not None:stream.close()
                 if not profiler.complete:

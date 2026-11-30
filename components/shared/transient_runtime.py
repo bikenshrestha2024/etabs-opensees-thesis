@@ -122,3 +122,15 @@ def verify_post_start_history(rows, initial_time_s, requested_duration_s,
                 min_accepted_step_s=min_step,max_accepted_step_s=max_step,
                 time_monotonic=True,accepted_channels_finite=True,
                 full_record_completed=full,physical_validation="NOT_VERIFIED")
+
+
+def history_completion_message(case, gate, details, *, declared_truncated=False):
+    """Return a structured batch-ledger status using verified recorded duration.
+
+    [REF docs/source/components/shared/transient_runtime.py.md]
+    A configured diagnostic interval must not be reported as a full-record OK.
+    """
+    if declared_truncated or gate.get("full_record_completed") is not True:
+        return (f"[TRUNCATED] {case}: analyzed {gate['achieved_time_s']:.12g}s "
+                f"of {gate['full_record_duration_s']:.12g}s; diagnostic only, not a full-record result")
+    return f"[OK] {case}: {details}"
