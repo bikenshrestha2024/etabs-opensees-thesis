@@ -280,6 +280,27 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
                 ops, evidence_path, algorithm=algorithm, dt=dt, return_code=rc,
                 element_map_path=diagnostics.get("element_map_path"),
                 suspect_tags=diagnostics.get("suspect_tags"),scan_all=True)
+            archive_path = diagnostics.get("first_rejection_output_path")
+            if archive_path and "first_rejected_step" not in diagnostics:
+                from components.inputs.output_contract import atomic_json
+
+                archive = Path(archive_path)
+                if archive.exists() or archive.is_symlink():
+                    from uuid import uuid4
+
+                    archive = archive.with_stem(f"{archive.stem}_{uuid4().hex}")
+                first_rejection = {
+                    "attempt_index": diagnostics["attempts"],
+                    "attempt_start_s": attempt_start,
+                    "attempt_dt_s": dt,
+                    "algorithm": algorithm,
+                    "return_code": rc,
+                    "subdivision_depth": depth,
+                    "convergence_tolerance": tolerance,
+                    "evidence_file": str(archive),
+                }
+                atomic_json(archive, {**report, **first_rejection})
+                diagnostics["first_rejected_step"] = first_rejection
             if report["nonfinite_nodes"] or report["nonfinite_elements"]:
                 raise RuntimeError(
                     "Non-finite trial response after nonlinear solver failure; "
@@ -387,6 +408,7 @@ def _run_analysis(config):
                 "convergence_tolerance": convergence_tol,
                 "convergence_max_iterations": max_iterations,
                 "evidence_output_path": str(out / f"{case}_First_Step_Failure_Evidence.json"),
+                "first_rejection_output_path": str(out / f"{case}_First_Rejected_Interval.json"),
                 "element_map_path": str(
                     model.parent / "OpenSees_Complete_Element_Map_V118.json"
                 ),

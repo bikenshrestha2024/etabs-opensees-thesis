@@ -811,6 +811,7 @@ def _run(config):
         configure_transient_system(ops,transient_system)
         diag={
             'evidence_output_path':str(case/'First_Step_Failure_Evidence.json'),
+            'first_rejection_output_path':str(case/'First_Rejected_Interval.json'),
             'element_map_path':str(model/'OpenSees_Complete_Element_Map_V118.json'),
             'suspect_tags':focus_tags or suspect_tags or None,
             'preserve_first_step_failure_evidence':bool(focus_tags),

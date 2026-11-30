@@ -23,6 +23,10 @@ Unit/metadata tests, isolated material or wall benchmarks, complete solver log, 
 [Source module index](../../00_SOURCE_GUIDE_INDEX.md) · [G00–G10 acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)
 
 
+## First rejected interval evidence
+
+Each XY or YX case saves `First_Rejected_Interval.json` when the shared transient solver first rejects an attempted increment. This archive survives recovery and further rejections. The rolling `First_Step_Failure_Evidence.json` and focused wall snapshots retain their existing roles. The first archive records pre-attempt time separately from the clock and responses observed after failure. A trial that accepts all attempted steps has no first rejection archive.
+
 ## Accepted-state early failure and source provenance (2026-11-04)
 
 During every accepted nonlinear step, `capture` validates each recorded numeric channel with `verify_numeric_accepted_row` before appending response rows. The full-duration history gate then checks timestamps, schema stability, provenance and completeness. A malformed/nonfinite row now stops a diagnostic immediately instead of being stored as a valid nonlinear result. The 0.005s X-only wall failure remains an independent native-model issue.
