@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-01",
+  "editor": "ChatGPT",
+  "base_sha": "d967d254e4ae15f24d36cd13fe1b92d87c4e50a5",
+  "source_blob_sha": "ee84128526d7195b4a66e7d33d372298d30d7795",
+  "scope": "Header-only text classification",
+  "environment": "CPython 3.13.5 GCC 14.2.0 Linux",
+  "fixture": {
+    "bytes": 14527673,
+    "lines": 500000,
+    "construction": "UTF-8 BOM + Time Series Matched Accelerogram CRLF + Time Step: 0.005 CRLF + Time(sec) Acc(g) CRLF; rows f'{i*0.005:.6f} {((i%601)-300)/10000:.9e}\\r\\n' for i in range(500000)"
+  },
+  "method": "Seven alternating pairs of two header reads (4000 and 4096 characters); assertions outside timed interval; local temporary file, warm OS cache not controlled; separate tracemalloc runs",
+  "legacy_seconds": [
+    0.06107114600001751,
+    0.056640243999993345,
+    0.05682267399998864,
+    0.0679521120000004,
+    0.05648396200001571,
+    0.053651491000039186,
+    0.0557855260000224
+  ],
+  "optimized_seconds": [
+    0.0006118179999816675,
+    0.00020768799998904797,
+    0.00028132699998195676,
+    0.00032661500000585875,
+    0.000662352999995619,
+    0.00022276999999348845,
+    0.0002374520000216762
+  ],
+  "legacy_median_seconds": 0.056640243999993345,
+  "optimized_median_seconds": 0.00028132699998195676,
+  "peak_traced_python_bytes": {
+    "legacy": 43592426,
+    "optimized": 33882
+  },
+  "output_sha256": "c2e071b45722384ea2eb3945eb0317bf2b0dc724f52d95ec74d84150b3751748",
+  "output_hash_encoding": "UTF-8 compact JSON of two decoded prefixes",
+  "exact_header_outputs": true,
+  "random_fixture_count": 120,
+  "seed": 1928,
+  "additional_prefix_comparisons": 600,
+  "limitations": [
+    "Header-only operation, not waveform parsing or native building analysis",
+    "Late I/O failures detected during full parsing",
+    "Large synthetic file, warm cache; not project dataset",
+    "Traced Python allocation not RSS"
+  ],
+  "ci": "PENDING"
+}
