@@ -1,0 +1,89 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "434400255d68de497c455ef304b424957a010b6c",
+  "source_blob": "4221e9502ddad232791f36e35bd9739d6e70feff",
+  "branch": "perf/20261201-six-dof-interface-candidate-filter",
+  "scope": "EXTEND saved six-component interface cut candidate filtering and normalize existing tagged docstrings",
+  "changed_files": [
+    "components/gravity/load_path_formulas.py",
+    "tests/test_gravity_loadpath_evidence_integrity.py",
+    "docs/source/components/gravity/load_path_formulas.py.md",
+    "engineering/agent_edits/2026-12-01/six-dof-interface-candidate-filter.json"
+  ],
+  "benchmark": {
+    "environment": "Linux CPython 3.13.5",
+    "scope": "executed manually copied original crossing-element loop, moment translation, sums and source grouping; includes index construction, excludes input validation and applied/reaction residuals, full report and solver",
+    "nodes": 11102,
+    "elements": 14262,
+    "levels": 25,
+    "cut_rows": 25,
+    "component_rows": 11575,
+    "seed": 7821,
+    "repetitions": 5,
+    "legacy_seconds": [
+      0.18024988399974973,
+      0.19051962300000014,
+      0.18431122799984223,
+      0.18189478200019948,
+      0.18174630400017122
+    ],
+    "optimized_seconds": [
+      0.11372005300017918,
+      0.09344648299975233,
+      0.14880784100023448,
+      0.09236927900019509,
+      0.09377403600001344
+    ],
+    "legacy_median_seconds": 0.18189478200019948,
+    "optimized_median_seconds": 0.09377403600001344,
+    "output_sha256": "5b7efa03cf8a28d5afb478fe274ecb2f7118230b6a32ca14d0883860915bc4c7",
+    "exact_output_each_iteration": true,
+    "randomized_fixtures": 200,
+    "single_cut": {
+      "legacy_seconds": [
+        0.008610729999873001,
+        0.006466263000220351,
+        0.006666048000170122,
+        0.0064628690001882205,
+        0.007338897999943583,
+        0.006477390999862109,
+        0.006547072000103071
+      ],
+      "optimized_seconds": [
+        0.006483398999989731,
+        0.006668922000244493,
+        0.0065099479998025345,
+        0.007449060999988433,
+        0.007415561000016169,
+        0.006800006000048597,
+        0.00668887200026802
+      ],
+      "legacy_median_seconds": 0.006547072000103071,
+      "optimized_median_seconds": 0.00668887200026802,
+      "index_built": false
+    },
+    "peak_python_bytes": [
+      5518560,
+      6524056
+    ],
+    "peak_measurement": "separate tracemalloc trial after rerunning fixture"
+  },
+  "tests": "Executed local copied-loop benchmark and 200 randomized equivalence checks. Added production multi-cut versus single-cut regression (80 fixtures); CI pending.",
+  "citation_exceptions_removed": 0,
+  "preserved": [
+    "32 physical supports + 44 mesh transfer nodes",
+    "full gravity including roof live separate from NBC Table 5-1 seismic mass",
+    "original moment translation, signed sums, cut tolerance and source crosswalk",
+    "all applied/reaction free-body terms and validation",
+    "all solver and physical settings"
+  ],
+  "limitations": [
+    "Single-cut median 2.17% slower, no index constructed",
+    "Peak tracked memory increased 1,005,496 bytes",
+    "No native source EDB/workbook or native Windows execution",
+    "Benchmark excludes input validation and free-body terms",
+    "Independent reviewer unavailable",
+    "Repository-wide optimization incomplete"
+  ]
+}

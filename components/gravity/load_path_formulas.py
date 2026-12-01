@@ -88,15 +88,31 @@ def recovered_vertical_transfers(payload, elevations_m):
 
 def recovered_interface_resultants(payload, elevations_m, applied_vectors, *,
                                   source_elements=None):
-    """Six global components from solved frame/shell ends at discrete interfaces.
+    """Recover six global components from solved frame/shell interface forces.
 
-    [REF docs/source/components/gravity/load_path_formulas.py.md]
-    Each moment is translated to (0,0,elevation) in ORIGINAL model axes.
-    Lower-side element resisting forces have the support-positive sign.
-    Applied loads are signed, fully factored nodal six-vectors, not mass.
-    A cut through an unsplit element is flagged, not claimed to be a
-    planar native section cut. Upper free-body and lower free-body
-    residuals are separate diagnostics (no fitted force redistribution).
+    Args:
+        payload: Successful saved gravity result with complete source geometry,
+            ordered element end forces and declared support reactions.
+        elevations_m: Requested interface elevations (m).
+        applied_vectors: Signed, fully factored nodal six-vectors (kN, kN m).
+        source_elements: Optional complete source-object connectivity crosswalk.
+
+    Returns:
+        Ordered interface resultants, lower/upper free-body residuals and
+        source-object contributions in original global axes (kN, kN m).
+
+    Raises:
+        ValueError: Missing, inconsistent or invalid saved force evidence,
+            geometry, support set, elevations or source crosswalk.
+
+    References:
+        [REF docs/source/components/gravity/load_path_formulas.py.md]
+
+    Limitations:
+        Moments are translated to (0, 0, elevation). Lower-side resisting
+        forces retain the support-positive sign. A cut through an unsplit
+        element is not a planar native section cut. Residuals are diagnostics,
+        not fitted force redistribution or evidence of native equivalence.
     """
     import math
     from collections import defaultdict
@@ -161,12 +177,25 @@ def recovered_interface_resultants(payload, elevations_m, applied_vectors, *,
         raise ValueError("Finite interface elevations required")
     tol=1e-7
     result=[]; components=[]
+    # Precompute exact bounds only for multiple cuts; the single-cut path
+    # retains the original traversal without an additional geometry index.
+    prepared = None
+    if len(levels) > 1:
+        prepared = []
+        for tag, ns in tags.items():
+            zs = [xyz[n][2] for n in ns]
+            prepared.append((tag, ns, min(zs), max(zs)))
     for level in levels:
         lower=lambda n: xyz[n][2]<=level+tol
         groups=defaultdict(list)
         counts=defaultdict(int)
         cut=[]; crossings=0; off=0
-        for tag,ns in tags.items():
+        upper = level + tol
+        candidates = tags.items() if prepared is None else (
+            (tag, ns) for tag, ns, z_min, z_max in prepared
+            if z_min <= upper < z_max
+        )
+        for tag, ns in candidates:
             low=[i for i,n in enumerate(ns) if lower(n)]
             if not low or len(low)==len(ns):
                 continue
@@ -211,11 +240,26 @@ def recovered_interface_resultants(payload, elevations_m, applied_vectors, *,
 
 
 def vertical_joint_balance(payload, applied_fz_kN):
-    """Signed static joint balance: element Fz minus applied Fz minus reaction.
+    """Calculate signed static joint balance from complete saved end forces.
 
-    Forces in kN, downward applied loads negative. Interior residuals are
-    equilibrium checks, not support reactions. Requires all frame/shell ends.
-    [REF docs/source/components/gravity/load_path_formulas.py.md]
+    Args:
+        payload: Saved node elevations, frame/shell forces and reactions.
+        applied_fz_kN: Signed nodal vertical applied forces (kN).
+
+    Returns:
+        Ordered node rows with resisting, applied and reaction Fz (kN) and
+        residual equal to resisting minus applied minus reaction.
+
+    Raises:
+        ValueError: Incomplete or invalid force evidence, duplicate IDs,
+            unknown load/reaction nodes or nonfinite values.
+
+    References:
+        [REF docs/source/components/gravity/load_path_formulas.py.md]
+
+    Limitations:
+        Downward applied forces are negative. Interior residuals are equilibrium
+        checks, not physical support reactions or native equivalence.
     """
     import math
     recovered_vertical_transfers(payload, [])  # completeness gate

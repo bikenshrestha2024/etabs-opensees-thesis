@@ -92,6 +92,44 @@ class GravityLoadPathIntegrityTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Nonfinite support"):
             recovered_interface_resultants(p,[0],{})
 
+    def test_multi_cut_matches_unfiltered_single_cut_results(self):
+        import random
+
+        rng = random.Random(7821)
+        for case in range(80):
+            nodes = [
+                dict(tag=n, x_m=rng.uniform(-5., 5.), y_m=rng.uniform(-5., 5.),
+                     z_m=rng.choice([0., 3.8, 3.8000001, 3.8000002, 7.6]))
+                for n in range(1, 9)
+            ]
+            elements, forces, labels = [], [], []
+            for tag in range(12):
+                ns = rng.sample(range(1, 9), rng.choice([2, 4]))
+                elements.append(dict(tag=tag, nodes=ns))
+                forces.append(dict(tag=tag, nodes=ns,
+                    forces=[rng.uniform(-1e16, 1e16) for _ in range(6*len(ns))]))
+                labels.append(dict(tag=tag, nodes=ns,
+                    category='WALL' if tag % 2 else 'FRAME', object=str(tag % 3)))
+            reaction_keys = ('rx_kN', 'ry_kN', 'rz_kN', 'mx_kNm', 'my_kNm', 'mz_kNm')
+            p = dict(ok=True, nodes=nodes, elements=elements,
+                     global_end_forces=forces, support_node_tags=[1, 2],
+                     reactions=[dict(node_tag=n, **{
+                         k: rng.uniform(-1e5, 1e5) for k in reaction_keys
+                     }) for n in (1, 2)])
+            applied = {n: [rng.uniform(-1e5, 1e5) for _ in range(6)]
+                       for n in (1, 3, 5, 8)}
+            levels = [7.6, 0., 3.8, 3.8000001, 3.8]
+            kwargs = {'source_elements': labels if case % 2 else None}
+            actual = recovered_interface_resultants(p, levels, applied, **kwargs)
+            # Single-cut calls use the original unfiltered traversal.
+            reference = [recovered_interface_resultants(p, [z], applied, **kwargs)
+                         for z in sorted(set(levels))]
+            expected = dict(reference[0])
+            for field in ('interfaces', 'source_object_contributions'):
+                expected[field] = [row for result in reference for row in result[field]]
+            with self.subTest(case=case):
+                self.assertEqual(actual, expected)
+
     def test_duplicate_nodes_cannot_silently_replace_geometry(self):
         p = valid_payload()
         p["nodes"].append({"tag": "1", "z_m": 100.0})
