@@ -9,7 +9,8 @@ from types import ModuleType
 from pathlib import Path
 from unittest.mock import patch
 from components.nonlinear_time_history.device_recording import (
-active_device_catalog,baseline_axial_projection,device_sample,summarize_device_demands)
+active_device_catalog,baseline_axial_projection,device_sample,prepare_device_sampler,
+summarize_device_demands)
 class Ops:
     def nodeDisp(self,n):return [0.1 if n==2 else 0.,0,0]
     def nodeVel(self,n):return [.02 if n==2 else 0.,0,0]
@@ -29,6 +30,66 @@ class Tests(unittest.TestCase):
         r=device_sample(Ops(),d,nodes,0)
         self.assertAlmostEqual(r["relative_velocity_m_s"],.02)
         self.assertFalse(summarize_device_demands([r])[0]["energy_sign_approved"])
+    def test_prepared_recorder_matches_live_samples_and_queries(self):
+        class LiveOps(Ops):
+            def __init__(self):
+                self.t = 0.0
+                self.calls = []
+            def getTime(self):
+                self.calls.append(("time",))
+                return self.t
+            def nodeDisp(self, n):
+                self.calls.append(("disp", n))
+                return [n*.01 + self.t*n*.02, -n*self.t*.03, n*.04]
+            def nodeVel(self, n):
+                self.calls.append(("vel", n))
+                return [n*.02, -n*.03, 0.]
+            def eleResponse(self, tag, response):
+                self.calls.append(("force", tag, response))
+                return [-25.0*self.t] if response == "basicForce" else 85.*self.t
+
+        nodes = {"1": [0., 1., 2.], "2": [3., -2., 5.]}
+        for kind in ("FVD", "BRB"):
+            with self.subTest(kind=kind):
+                d = dict(tag=100001, node_i=1, node_j=2, source_frame="B1", kind=kind)
+                a, b = LiveOps(), LiveOps()
+                baseline = baseline_axial_projection(a, d, nodes)
+                sampler = prepare_device_sampler(b, d, nodes)
+                self.assertEqual(a.calls, b.calls)
+                old, new = [], []
+                for time in (.005, .0125, .02, .035):
+                    a.t = b.t = time
+                    old.append(device_sample(a, d, nodes, baseline))
+                    new.append(sampler())
+                self.assertEqual(new, old)
+                self.assertEqual(a.calls, b.calls)
+                self.assertEqual(summarize_device_demands(new), summarize_device_demands(old))
+
+    def test_prepared_axis_is_case_local_and_checks_each_live_sample(self):
+        from unittest.mock import patch
+        from components.nonlinear_time_history import device_recording as recording
+        d = dict(tag=100001, node_i=1, node_j=2, source_frame="B1", kind="FVD")
+        nodes = {"1": [0.,0.,0.], "2": [1.,0.,0.]}
+        ops = Ops()
+        with patch.object(recording, "_axis", wraps=recording._axis) as axis:
+            old = prepare_device_sampler(ops, d, nodes)
+            self.assertEqual(old()["relative_velocity_m_s"], .02)
+            self.assertEqual(old()["relative_velocity_m_s"], .02)
+            self.assertEqual(axis.call_count, 1)
+            nodes["2"] = [0.,1.,0.]
+            fresh = prepare_device_sampler(ops, d, nodes)
+            self.assertEqual(fresh()["relative_velocity_m_s"], 0.)
+            self.assertEqual(old()["relative_velocity_m_s"], .02)
+            self.assertEqual(axis.call_count, 2)
+        with patch.object(ops, "eleResponse", return_value=[]):
+            with self.assertRaisesRegex(ValueError, "expected scalar"):
+                old()
+        with patch.object(ops, "nodeVel", return_value=[float("nan"),0.,0.]):
+            with self.assertRaisesRegex(ValueError, "Nonfinite"):
+                old()
+        with self.assertRaisesRegex(ValueError, "invalid initial length"):
+            prepare_device_sampler(ops, d, {"1": [0.,0.,0.], "2": [0.,0.,0.]})
+
     def test_missing_force_blocks(self):
         class Bad(Ops):
             def eleResponse(self,tag,response):return []

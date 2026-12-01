@@ -66,3 +66,8 @@ The shared interval runner archives the first rejected transient attempt separat
 
 ## 2026-11-30 — common post-start numerical history gate
 The standard LTHA and NLTHA runners retain their positive-time accepted rows, without fabricating a zero-time response. Before publishing completed metadata or summaries, the shared gate independently checks the actual starting clock, all finite consistent response channels, strictly increasing accepted times, integration step bound (including legitimate adaptive subdivisions and final remainders), and agreement between the last recorded time, solver clock and requested endpoint. Linear steps also check committed clock progression and finite rows before recording. The per-case summary exposes `history_completion_gate`. Failure follows the existing incomplete-case path. This is numerical bookkeeping only: no solver, damping, loads, source models or native engineering acceptance changes.
+
+
+## 2026-12-01 — prepare fixed device axes once per nonlinear case
+
+The accepted-step callback now invokes the case-local samplers prepared after the same verified device tag membership check and gravity-state projection. Source coordinates are loaded once per case; the sampler retains only initial axis, mapping and baseline, not current displacement/velocity/force/time. Every accepted step still queries the same device responses, checks scalar/finite channels and appends all device records in original order. See [device recorder source guide](device_recording.py.md) for mock-solver benchmark and verification limits. No change to reaction recovery, accepted-clock checks, integration, source model or completion gates. Native full-duration convergence and performance remain NOT_VERIFIED.

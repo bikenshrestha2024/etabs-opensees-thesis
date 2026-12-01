@@ -597,13 +597,13 @@ def _run_analysis(config):
                     append_base_shear, support_resultants,
                     write_base_shear_roof_curve, write_recorder_index, write_rows)
                 from components.nonlinear_time_history.device_recording import (
-                    active_device_catalog, baseline_axial_projection,
-                    device_sample, summarize_device_demands)
+                    active_device_catalog, prepare_device_sampler,
+                    summarize_device_demands)
                 source_model_data_path=model.parent/"OpenSees_Complete_Model_Data_V118.json"
                 if not set(support_nodes).issubset(node_tags):
                     raise ValueError("Verified reaction support tags are missing from the assembled model.")
                 devices=[]
-                device_baselines={}
+                device_samplers=[]
                 device_history=[]
                 missing_recorder_evidence=[]
                 if source_model_data_path.is_file():
@@ -612,8 +612,8 @@ def _run_analysis(config):
                     for device in devices:
                         if device["tag"] not in ops.getEleTags():
                             raise ValueError("Activated FVD/BRB tag missing from model: "+str(device["tag"]))
-                        device_baselines[device["tag"]]=baseline_axial_projection(
-                            ops,device,source_model_data["nodes"])
+                        device_samplers.append(prepare_device_sampler(
+                            ops,device,source_model_data["nodes"]))
                 else:
                     missing_recorder_evidence.append("OpenSees_Complete_Model_Data_V118.json unavailable: device channels not recorded")
                 base_reaction_reference=(support_resultants(ops,support_nodes)
@@ -644,8 +644,7 @@ def _run_analysis(config):
                     if devices:
                         # Recorder errors are explicit; never label incomplete
                         # force/stroke histories as completed device demands.
-                        sampled=[device_sample(ops,device,source_model_data["nodes"],
-                                 device_baselines[device["tag"]]) for device in devices]
+                        sampled=[sample() for sample in device_samplers]
                         device_history.extend(sampled)
                     row["accepted_internal_substeps"] = 1
                     # A successful Newton return code cannot by itself certify
