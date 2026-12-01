@@ -1,0 +1,59 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "79c13f8f6937c145ed6775375fdfcac305b80edd",
+  "source_blob": "a5e04d271d948731dca79efe59f47bcf3db1a787",
+  "branch": "perf/20261201-newmark-period-batching",
+  "scope": "Batch independent SDOF periods, keep original scalar recurrence and public validation",
+  "changed_files": [
+    "components/response_spectrum/site_spectrum_and_scaling.py",
+    "docs/source/components/response_spectrum/site_spectrum_and_scaling.py.md",
+    "tests/data/ref_tag_baseline.json",
+    "tests/test_site_spectrum_newmark_batch.py",
+    "engineering/agent_edits/2026-12-01/newmark-period-batching.json"
+  ],
+  "benchmark": {
+    "environment": "CPython 3.13.5 GCC 14.2.0; NumPy 2.3.5",
+    "scope": "Executed manually transcribed original and batched recurrence including shared tail construction; synthetic only",
+    "seed": 1928,
+    "accel_samples": 3000,
+    "accel_distribution": "default_rng(1928).normal(0,.15,3000)",
+    "dt_s": 0.01,
+    "periods": 100,
+    "period_range_s": [
+      0.36,
+      6
+    ],
+    "damping_ratio": 0.05,
+    "gravity_m_s2": 9.81,
+    "legacy_seconds": [
+      0.6683780620001016,
+      0.6833294739999474,
+      0.6495569310000064
+    ],
+    "optimized_seconds": [
+      0.07377070800021102,
+      0.07636118400023406,
+      0.05996250899988809
+    ],
+    "legacy_median_seconds": 0.6683780620001016,
+    "optimized_median_seconds": 0.07377070800021102,
+    "exact_bitwise_float64": true,
+    "output_sha256": "054635210933b41d7cbc3c2f52dea2e4e51099c0c808df54d1c5dbc7f5c784a0",
+    "additional_differential_cases": 60,
+    "peak_memory": "NOT_MEASURED"
+  },
+  "tests": "Local transcribed recurrence differential executed; production dispatcher tests added; CI pending",
+  "preserved": [
+    "Newmark average acceleration and arithmetic order",
+    "Full free-vibration tail, output order and duplicate periods",
+    "No rounding or solver changes",
+    "Existing validation and exceptional-input scalar path"
+  ],
+  "limitations": [
+    "Not native solver or entire GUI benchmark",
+    "No cross-platform bitwise claim before CI",
+    "Array batching allocates temporary period-sized vectors",
+    "Full project optimization incomplete"
+  ]
+}

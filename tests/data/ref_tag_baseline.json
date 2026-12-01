@@ -163,7 +163,6 @@
   "components/response_spectrum/site_spectrum_and_scaling.py::SpectrumScalingGUI",
   "components/response_spectrum/site_spectrum_and_scaling.py::candidate_scale_factor",
   "components/response_spectrum/site_spectrum_and_scaling.py::elastic_site_spectrum_g",
-  "components/response_spectrum/site_spectrum_and_scaling.py::response_spectrum_5pct",
   "components/response_spectrum/site_spectrum_and_scaling.py::spectral_shape_ch",
   "components/sections/area_elements.py::apply_etabs_area_uniform_loads",
   "components/sections/area_elements.py::calculate_area_seismic_mass_contribution",

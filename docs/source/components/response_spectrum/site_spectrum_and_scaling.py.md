@@ -34,3 +34,9 @@ Period semantics remain distinct:
 - No eigenperiod is substituted for adopted T1. Missing evidence leaves fields blank with diagnostic explanation; neither a successful modal run nor a ZIP proves ETABS physical equivalence.
 
 No building solver is run by this UI. Regression: tests/test_site_spectrum_period_autofill_20261123.py.
+
+## 2026-12-01 — period-batched Newmark oscillator diagnostic
+
+The independent linear SDOF periods can be advanced in parallel with NumPy array operations, without changing chronological integration, Newmark beta/gamma, damping, initial state, common free-vibration tail, force arithmetic or output period order. The ordinary one-dimensional path with at least 32 periods uses batching; original scalar recurrence remains for small sets, nonfinite or exceptional numerical ranges and custom NumPy error modes. Guards are implementation performance choices, not additional NBC eligibility limits. No new dependency. No change to candidate factor or source accelerograms. The calculation is not an MRSM building solver or a native validation.
+
+Executed local benchmark of the manually transcribed original and batched recurrence (CPython 3.13.5, NumPy 2.3.5, random default_rng(1928) normal acceleration, standard deviation 0.15 g, 3000 samples, dt=0.01 s, 100 periods from 0.36 to 6 s, damping 5%, gravity 9.81 m/s², same tail). Three timing pairs gave median 668.378 ms → 73.771 ms (9.06x). All ordinates were bitwise equal; 60 additional seeded differential cases (30 small sets and 30 batched-size sets) also matched. These are synthetic recurrence timings, not the full public function, native solver or GUI. Peak memory not measured. Production differential tests exercise the dispatcher, original fallback, invalid-input checks, order and duplicates. See the agent edit record for raw timings and digest. CI pending.

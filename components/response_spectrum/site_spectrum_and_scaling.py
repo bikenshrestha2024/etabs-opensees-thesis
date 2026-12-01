@@ -83,7 +83,25 @@ def _read_record(path):
 
 
 def response_spectrum_5pct(accel_g, dt_s, periods_s, damping_ratio=0.05):
-    """Compute 5%-damped pseudo-acceleration Sa in g by Newmark average accel."""
+    """Compute pseudo-acceleration Sa (g) using Newmark average acceleration.
+
+    Args:
+        accel_g: One-dimensional acceleration samples in g.
+        dt_s: Constant sample interval (s).
+        periods_s: Oscillator periods (s), in requested output order.
+        damping_ratio: Fraction of critical damping (default 0.05).
+
+    Returns:
+        NumPy float array of peak pseudo-accelerations in g.
+
+    References:
+        [REF docs/source/components/response_spectrum/site_spectrum_and_scaling.py.md]
+
+    Limitations:
+        Independent linear SDOF diagnostic, not building response or proof of
+        record matching. Preserve the common free-vibration tail and original
+        scalar route for small or exceptional inputs.
+    """
     a_g = np.asarray(accel_g, dtype=float)
     periods = np.asarray(periods_s, dtype=float)
     dt, zeta = float(dt_s), float(damping_ratio)
@@ -91,11 +109,25 @@ def response_spectrum_5pct(accel_g, dt_s, periods_s, damping_ratio=0.05):
         raise ValueError("Record must contain at least two finite acceleration samples.")
     if dt <= 0 or not 0 < zeta < 1 or np.any(periods <= 0):
         raise ValueError("dt, periods and damping ratio must be positive and valid.")
-    beta, gamma = 0.25, 0.5
     # Append free-vibration decay so the response peak after the last record
     # sample is not omitted from the pseudo-acceleration ordinate.
     tail_n = int(math.ceil(5.0 * float(np.max(periods)) / dt))
     ag = np.concatenate((a_g * GRAVITY_M_S2, np.zeros(tail_n, dtype=float)))
+    # Batch only ordinary one-dimensional oscillator sets. Keep the original
+    # scalar loop for unusual ranges and custom floating-point error handlers.
+    if (periods.ndim == 1 and periods.size >= 32
+            and 0.0001 <= dt <= 1.0
+            and np.all(np.isfinite(periods))
+            and np.min(periods) >= 0.01 and np.max(periods) <= 100.
+            and np.max(np.abs(ag)) <= 1e6
+            and all(mode in ("ignore", "warn") for mode in np.geterr().values())):
+        return _response_spectrum_batched(ag, periods, dt, zeta)
+    return _response_spectrum_scalar(ag, periods, dt, zeta)
+
+
+def _response_spectrum_scalar(ag, periods, dt, zeta):
+    """Retain original period-major Newmark recurrence for compatibility."""
+    beta, gamma = 0.25, 0.5
     out = []
     for T in periods:
         omega = 2.0 * math.pi / T
@@ -113,6 +145,28 @@ def response_spectrum_5pct(accel_g, dt_s, periods_s, damping_ratio=0.05):
             peak = max(peak, abs(k * u))
         out.append(peak / GRAVITY_M_S2)
     return np.asarray(out)
+
+
+def _response_spectrum_batched(ag, periods, dt, zeta):
+    """Advance independent oscillators with the unchanged per-step arithmetic."""
+    beta, gamma = 0.25, 0.5
+    omega = 2.0 * math.pi / periods
+    k, c = omega * omega, 2.0 * zeta * omega
+    u = np.zeros_like(periods)
+    v = np.zeros_like(periods)
+    acc = np.zeros_like(periods)
+    peak = np.zeros_like(periods)
+    den = 1.0 + c * gamma * dt + k * beta * dt * dt
+    for ground_acc in ag:
+        u_predict = u + dt * v + dt * dt * (0.5 - beta) * acc
+        v_predict = v + dt * (1.0 - gamma) * acc
+        acc_new = (-ground_acc - c * v_predict - k * u_predict) / den
+        u = u_predict + beta * dt * dt * acc_new
+        v = v_predict + gamma * dt * acc_new
+        acc = acc_new
+        # Match max(previous_peak, abs(k*u)), including its NaN handling.
+        np.fmax(peak, np.abs(k * u), out=peak)
+    return peak / GRAVITY_M_S2
 
 
 def candidate_scale_factor(record_path, *, soil_type, Z, I, omega_u,
