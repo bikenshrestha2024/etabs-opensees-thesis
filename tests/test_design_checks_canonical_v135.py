@@ -71,6 +71,36 @@ class DesignChecksCanonicalTests(unittest.TestCase):
                 {'member': 'FRAME:1'}, {'member': 'FRAME:1', 'status': 'FAIL'}
             ])
 
+    def test_combined_actions_preserve_order_and_original_component_sums(self):
+        from components.validation.design_checks import combine_actions, COMPONENTS
+        digest = 'a' * 64
+        vectors = {'DL': [1e16, -1e16, 1., -0., 1e-12, 3.],
+                   'LL': [1., -1., 3., -0., 2e-12, -4.],
+                   'EX': [-1e16, 1e16, -2., 0., -3e-12, 7.]}
+        rows = [dict(limit_state=state, member=member, station='end',
+                     axes='local', basis_case=basis, model_sha256=digest,
+                     response_kind='signed_first_order_linear_increment',
+                     **dict(zip(COMPONENTS, values)))
+                for state in ('ULS','SLS') for member in ('FRAME:2','FRAME:1')
+                for basis, values in vectors.items()
+                if not (member == 'FRAME:2' and basis == 'EX')]
+        cases = [{'case': 'U', 'limit_state': 'ULS',
+                  'factors': {'DL': 1., 'LL': 1., 'EX': 1.}},
+                 {'case': 'S', 'limit_state': 'SLS',
+                  'factors': {'EX': -.3, 'DL': 1.2, 'LL': .6}}]
+        result, issues = combine_actions(rows, cases, digest)
+        self.assertEqual([(r['case'], r['member']) for r in result],
+                         [('U','FRAME:1'),('S','FRAME:1')])
+        for row, case in zip(result, cases):
+            self.assertEqual([row[c] for c in COMPONENTS],
+                [sum(f * vectors[b][i] for b, f in case['factors'].items())
+                 for i in range(6)])
+        self.assertEqual([(r['case'],r['member'],r['reason']) for r in issues],
+                         [('U','FRAME:2','Missing basis: EX'),
+                          ('S','FRAME:2','Missing basis: EX')])
+        with self.assertRaisesRegex(ValueError, 'Duplicate action basis'):
+            combine_actions(rows+[rows[0]], cases, digest)
+
     def test_new_and_legacy_drift_are_discovered_once(self):
         with tempfile.TemporaryDirectory() as td:
             base=Path(td)

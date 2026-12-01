@@ -1,0 +1,81 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "09811dbed069a86f8b89c25beec708b188e029c8",
+  "branch": "perf/20261201-action-basis-and-solver-tag-index",
+  "scope": "EXTEND existing V135 action-basis reuse and case-local mapping lookup; normalize nine public mapping docstrings",
+  "changed_files": [
+    "components/validation/design_checks.py",
+    "components/sections/mapping_audit.py",
+    "tests/test_design_checks_canonical_v135.py",
+    "tests/test_postconversion_handoff_20261123.py",
+    "docs/source/components/validation/design_checks.py.md",
+    "docs/source/components/sections/mapping_audit.py.md",
+    "tests/data/ref_tag_baseline.json",
+    "KNOWLEDGE_BASE/03_UI_PERFORMANCE/README.md",
+    "engineering/agent_edits/2026-12-01/action-basis-and-solver-tag-index.json"
+  ],
+  "benchmarks": [
+    {
+      "operation": "signed action combination",
+      "environment": "Linux CPython 3.13.5",
+      "input_rows": 11972,
+      "cases": 16,
+      "combined_rows": 23776,
+      "missing_basis_issues": 224,
+      "legacy_seconds": [
+        0.17459307900026033,
+        0.17368843699978243,
+        0.17369637800038618,
+        0.2240528140000606,
+        0.17639789700024266
+      ],
+      "optimized_seconds": [
+        0.14555794799980504,
+        0.20423546900019574,
+        0.1381494549996205,
+        0.1393071190000228,
+        0.14137240099989867
+      ],
+      "legacy_median_seconds": 0.17459307900026033,
+      "optimized_median_seconds": 0.14137240099989867,
+      "exact_output_sha256": "22de17e00dd348ac15a44f991bc17a6982f7917387868b0fc226ec8eb0c8da90"
+    },
+    {
+      "operation": "batch solver owner lookup including index construction",
+      "environment": "Linux CPython 3.13.5",
+      "solver_rows": 14262,
+      "queries": 1001,
+      "legacy_seconds": [
+        0.8087607190000199,
+        0.8100337509999918,
+        0.8110992319998331
+      ],
+      "optimized_seconds": [
+        0.0009301869999944756,
+        0.0008547339998585812,
+        0.0009351349999633385
+      ],
+      "legacy_median_seconds": 0.8100337509999918,
+      "optimized_median_seconds": 0.0009301869999944756,
+      "exact_output_sha256": "6060bb2160b04a14f320bcd7c4a2452ed790e1938f20065ff556f4088d5d4cf5"
+    }
+  ],
+  "tests": "Executed local copied-body and expression benchmarks in container, checked exact output every repetition. Production regressions added; CI pending.",
+  "citation_exceptions_removed": 9,
+  "remaining_legacy_exceptions": 369,
+  "preserved": [
+    "32 physical supports + 44 mesh points",
+    "full gravity including assigned roof live separate from NBC Table 5-1 seismic weight",
+    "original action arithmetic and all existing validation",
+    "source tag identities and assignment keys",
+    "all solver settings"
+  ],
+  "limitations": [
+    "No peak-memory measurement",
+    "No native EDB or source workbook or native Windows execution",
+    "Batch lookup indexing may add overhead for a single selection",
+    "No independent engineering review",
+    "Repository-wide optimization incomplete"
+  ]
+}

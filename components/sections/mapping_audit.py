@@ -14,12 +14,41 @@ FVD_EXAMPLE='https://opensees.ist.berkeley.edu/wiki/index.php?title=Dynamic_Anal
 
 
 def read(folder,name,default=None):
+    """Read a named UTF-8-BOM-compatible export JSON or its existing default.
+
+    Args:
+        folder: Owning export directory.
+        name: Export artifact filename.
+        default: Optional value for an absent artifact.
+
+    Returns:
+        Parsed JSON or the supplied default (empty mapping by default).
+
+    References:
+        [REF docs/source/components/sections/mapping_audit.py.md]
+
+    Limitations:
+        Does not establish provenance or validate the contents.
+    """
     path=Path(folder)/name
     return json.loads(path.read_text(encoding='utf-8-sig')) if path.is_file() else ({} if default is None else default)
 
 
 def parameter_sources():
-    """Source of the formulation does not establish a project's parameters."""
+    """Collect existing parameter values and their formulation or source labels.
+
+    Args:
+        None.
+
+    Returns:
+        Ordered parameter inventory with value, unit, source and evidence status.
+
+    References:
+        [REF docs/source/components/sections/mapping_audit.py.md]
+
+    Limitations:
+        Published formulation or specimen values do not establish project calibration.
+    """
     rows=[]
     def add(family,parameter,value,unit,status,source):
         rows.append(dict(family=family,parameter=parameter,value=value,unit=unit,status=status,source=source))
@@ -61,6 +90,20 @@ def parameter_sources():
 
 
 def library():
+    """List the existing source-elastic and candidate nonlinear mappings.
+
+    Args:
+        None.
+
+    Returns:
+        Ordered mapping definitions with categories, descriptions and source labels.
+
+    References:
+        [REF docs/source/components/sections/mapping_audit.py.md]
+
+    Limitations:
+        A library entry is not an approved project material or device.
+    """
     return [
         dict(name='KEEP_SOURCE_ELASTIC',kind='ANY',description='Retain exported source geometry and elastic properties',source='Current ETABS audit'),
         dict(name='RC_BEAM_600x800_FIBER',kind='BEAM',description='Existing RC template; reinforcement/material calibration required',source=CONCRETE_REF),
@@ -73,6 +116,21 @@ def library():
 
 
 def source_parameter_inventory(folder,payload=None):
+    """List distinct exported property values without changing source precision.
+
+    Args:
+        folder: Owning export directory.
+        payload: Optional already-loaded assembled model mapping.
+
+    Returns:
+        Ordered property-value records with existing units and source labels.
+
+    References:
+        [REF docs/source/components/sections/mapping_audit.py.md]
+
+    Limitations:
+        Source identity and project nonlinear calibration remain unverified.
+    """
     payload=read(folder,'OpenSees_Complete_Model_Data_V118.json') if payload is None else payload;rows=[];seen=set()
     for e in payload.get('frames',[])+payload.get('shells',[]):
         prop=e.get('properties',{});family=prop.get('section',prop.get('property','UNKNOWN'))
@@ -85,6 +143,20 @@ def source_parameter_inventory(folder,payload=None):
 
 
 def validation_inventory():
+    """List the existing subsystem evidence and recorded qualification limits.
+
+    Args:
+        None.
+
+    Returns:
+        Historical evidence descriptions and validation limitations.
+
+    References:
+        [REF docs/source/components/sections/mapping_audit.py.md]
+
+    Limitations:
+        Historical diagnostics are not a current native run or engineering acceptance.
+    """
     return [dict(subsystem='Concrete01 / Steel02 RC templates',evidence='Existing illustrative M35/Fe550 inputs, published command formulations',validation='Project M45/rebar calibration NOT established'),
         dict(subsystem='PEER FSAM wall material card',evidence='PEER 2015/12 Appendix B.3; single-element capability checks in worked examples',validation='Published input provenance only; configured full-building gravity preload converged, but the Kobe first transient step failed (-3); not approved'),
         dict(subsystem='Exploratory building history',evidence='Recorded gravity/modal checks and transient diagnostics; nonlinear frames with either elastic or research FSAM walls',validation='Kobe first transient step failed (-3); no complete earthquake/design performance established'),
@@ -122,6 +194,21 @@ def summarize_assembly_warnings(warnings):
 
 
 def collect(folder):
+    """Collect the current source topology, properties and assembled mapping audit.
+
+    Args:
+        folder: Selected source export directory.
+
+    Returns:
+        Source, solver, node, property, parameter and load audit mappings.
+
+    References:
+        [REF docs/source/components/sections/mapping_audit.py.md]
+        [REF engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md]
+
+    Limitations:
+        Does not renumber tags or infer physical equivalence from source mapping.
+    """
     folder=Path(folder)
     topology=read(folder,'OpenSees_Element_Connectivity.json')
     sections=read(folder,'OpenSees_Section_Assignment_Audit.json')
@@ -196,13 +283,48 @@ def collect(folder):
                 load_audit=read(folder,'OpenSees_Load_Conversion_Audit.json'),assembly=read(folder,'OpenSees_Complete_Export_Report_V118.json'))
 
 
+def _solver_owner_index(rows):
+    """Index assembled solver tags with the original first-match precedence."""
+    owners = {}
+    for row in rows:
+        owners.setdefault(row['solver_tag'], row['key'])
+    return owners
+
+
 def save_assignment(folder, keys, target, parameters=None, citation='', active=False):
+    """Save selected existing mapping candidates and validate active devices.
+
+    Args:
+        folder: Owning export directory.
+        keys: Source or assembled solver selection identifiers.
+        target: Existing library mapping name.
+        parameters: Candidate device/material inputs in their declared units.
+        citation: Source of the candidate parameters.
+        active: Whether to activate the separately reviewed mapping.
+
+    Returns:
+        Existing override JSON mapping written to its owning export.
+
+    References:
+        [REF docs/source/components/sections/mapping_audit.py.md]
+
+    Limitations:
+        Activation checks do not substitute for native model and device qualification;
+        inactive candidates preserve the elastic baseline.
+    """
     data=collect(folder);bykey={r['key']:r for r in data['elements']}
     definitions={r['name']:r for r in library()}
     if target not in definitions:raise ValueError('Unknown library target')
     assignments=data['selections'].get('assignments',{})
+    # Build the index only for a solver-tag selection, and only for this
+    # fresh audit. Direct source-object selections do not need it.
+    solver_owners = None
     for key in keys:
-        owner=key if not key.startswith('SOLVER:') else next((r['key'] for r in data['solver_elements'] if r['solver_tag']==int(key.split(':')[1])),None)
+        owner = key
+        if key.startswith('SOLVER:'):
+            if solver_owners is None:
+                solver_owners = _solver_owner_index(data['solver_elements'])
+            owner = solver_owners.get(int(key.split(':')[1])) if solver_owners else None
         if owner not in bykey:raise ValueError('No current element for '+key)
         r=bykey[owner];kind=definitions[target]['kind']
         if (target!='KEEP_SOURCE_ELASTIC'
@@ -227,7 +349,24 @@ def save_assignment(folder, keys, target, parameters=None, citation='', active=F
 
 
 def add_device(ops, tag, e, selection):
-    """Called only inside a separately enabled nonlinear scenario."""
+    """Construct a validated FVD or BRB in a separately enabled nonlinear domain.
+
+    Args:
+        ops: Active OpenSees-compatible domain.
+        tag: Existing solver element tag.
+        e: Assembled element with ordered end nodes.
+        selection: Active candidate device and declared parameters.
+
+    Returns:
+        Existing device-builder result.
+
+    References:
+        [REF docs/source/components/sections/mapping_audit.py.md]
+
+    Limitations:
+        FVD Cd uses exponent-dependent units; supplied input qualification and
+        physical-weight review are required, not established by this call.
+    """
     from OpenSees_FVD_BRB_Devices_V115 import define_fvd_material,add_fvd_link,define_brb_core_material,add_brb_corot_truss
     validate_device(selection)
     p=selection.get('parameters',{});target=selection['target']
@@ -245,6 +384,21 @@ def add_device(ops, tag, e, selection):
 
 
 def validate_device(selection):
+    """Check existing required numeric device parameters and review declarations.
+
+    Args:
+        selection: Device target, source citation and parameter mapping.
+
+    Returns:
+        None on successful screening; raises ValueError on rejected inputs.
+
+    References:
+        [REF docs/source/components/sections/mapping_audit.py.md]
+
+    Limitations:
+        Checks are limited to the existing parameter and declaration gates;
+        actual device calibration and native response require verification.
+    """
     p=selection.get('parameters',{});target=selection.get('target')
     if p.get('reference_only'):raise ValueError('The published benchmark is reference-only. Supply project-calibrated parameters before activating a device scenario.')
     if not selection.get('citation') or not p.get('weight_reviewed'):
