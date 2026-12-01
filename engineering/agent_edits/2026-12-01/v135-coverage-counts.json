@@ -1,0 +1,52 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "146c7424465e14391ce3191604315d648b9dd663",
+  "branch": "perf/20261201-v135-coverage-counts",
+  "scope": "EXTEND existing V135 report coverage counting; no physical calculation changed",
+  "changed_files": [
+    "components/validation/design_checks.py",
+    "tests/test_design_checks_canonical_v135.py",
+    "docs/source/components/validation/design_checks.py.md",
+    "engineering/agent_edits/2026-12-01/v135-coverage-counts.json"
+  ],
+  "benchmark": {
+    "environment": "Linux CPython 3.13.5",
+    "scope": "local copied exact coverage loops, five alternating repetitions, fixture outside timing",
+    "rows": 117152,
+    "cases": 56,
+    "seed": 7821,
+    "legacy_seconds": [
+      0.3138754439996774,
+      0.3305492160002359,
+      0.31699396400017577,
+      0.31665142900010324,
+      0.30986224000025686
+    ],
+    "optimized_seconds": [
+      0.007674199000121007,
+      0.007843784000215237,
+      0.008541790999970544,
+      0.007626055999935488,
+      0.0072065250001287495
+    ],
+    "legacy_median_seconds": 0.31665142900010324,
+    "optimized_median_seconds": 0.007674199000121007,
+    "exact_output_sha256": "09edd25d267abddf22fde12db9b0020c0aed3d71d311cecb598fb7ba0d4a87f8",
+    "peak_memory": "NOT_MEASURED"
+  },
+  "tests": "Local benchmark exact equality on every measured iteration; repository deterministic regression added, CI pending.",
+  "preserved": [
+    "32 physical supports and 44 transfer nodes",
+    "full gravity including roof live and separate NBC Table 5-1 seismic weight",
+    "case order and multiplicity",
+    "all action values, validation and status",
+    "all numerical solver settings"
+  ],
+  "limitations": [
+    "Current native source EDB/workbook unavailable",
+    "No native Windows or full-report benchmark",
+    "Independent reviewer unavailable",
+    "Repository-wide optimization incomplete"
+  ]
+}

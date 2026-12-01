@@ -101,6 +101,30 @@ class DesignChecksCanonicalTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Duplicate action basis'):
             combine_actions(rows+[rows[0]], cases, digest)
 
+    def test_combination_coverage_counts_preserve_order_and_partial_status(self):
+        from components.validation.design_checks import _combination_coverage
+
+        cases = [
+            dict(case=name, limit_state=state, factors={'DL': 1., 'LL': .3},
+                 clause='fixture', note='fixture')
+            for name, state in [('B', 'SLS'), ('A', 'ULS'), ('C', 'ULS'), ('A', 'ULS')]
+        ]
+        combined = [{'case': name, 'member': 'FRAME:1'}
+                    for name in ('A', 'B', 'A', 'unlisted', 'A')]
+        expected = []
+        for c in cases:
+            n = sum(r['case'] == c['case'] for r in combined)
+            expected.append(dict(case=c['case'], limit_state=c['limit_state'],
+                expression=' + '.join(f'{f:g} {b}' for b, f in c['factors'].items()),
+                clause=c['clause'], action_rows=n,
+                status='PARTIAL FIRST ORDER ACTIONS' if n else 'NOT EVALUATED',
+                note=c['note']))
+        self.assertEqual(_combination_coverage(cases, combined), expected)
+        self.assertEqual([r['action_rows'] for r in expected], [1, 3, 0, 3])
+        self.assertEqual(_combination_coverage([], combined), [])
+        self.assertTrue(all(r['status'] == 'NOT EVALUATED'
+                            for r in _combination_coverage(cases, [])))
+
     def test_new_and_legacy_drift_are_discovered_once(self):
         with tempfile.TemporaryDirectory() as td:
             base=Path(td)

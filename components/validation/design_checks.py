@@ -432,6 +432,22 @@ def _section_inventory(data, criteria):
     return inventory
 
 
+def _combination_coverage(cases, combined):
+    """Count accepted action rows while preserving the declared case order.
+
+    Each action row counts separately, including repeated member/station rows.
+    A nonempty case remains partial evidence, never whole-section approval.
+    """
+    from collections import Counter
+
+    counts = Counter(r['case'] for r in combined)
+    coverage = []
+    for c in cases:
+        n = counts[c['case']]
+        coverage.append(dict(case=c['case'],limit_state=c['limit_state'],expression=' + '.join(f'{f:g} {b}' for b,f in c['factors'].items()),clause=c['clause'],action_rows=n,status='PARTIAL FIRST ORDER ACTIONS' if n else 'NOT EVALUATED',note=c['note']))
+    return coverage
+
+
 def run(folder,storage=False,nonparallel=False):
     """Build source-bound V135 design-check diagnostics from saved evidence.
 
@@ -538,10 +554,7 @@ def run(folder,storage=False,nonparallel=False):
         criteria=recorded_actions or [dict(status='CAPACITY REQUIRED',reason='No section capacities or recorded member actions found. Run analysis and supply actual reinforcement/design criteria.')]
     combined,missing=combine_actions(input_rows('Action_Basis_V135.csv'),cases,digest)
     inventory = _section_inventory(data, criteria)
-    coverage=[]
-    for c in cases:
-        n=sum(r['case']==c['case'] for r in combined)
-        coverage.append(dict(case=c['case'],limit_state=c['limit_state'],expression=' + '.join(f'{f:g} {b}' for b,f in c['factors'].items()),clause=c['clause'],action_rows=n,status='PARTIAL FIRST ORDER ACTIONS' if n else 'NOT EVALUATED',note=c['note']))
+    coverage = _combination_coverage(cases, combined)
     for name,note in [('Vertical earthquake','NBC 3.6.3 / 4.3 applicability and signed vertical actions must be reviewed'),('Wind','Applicable wind code and combinations require separate project basis'),('Long-term vertical deflection','Creep, shrinkage, construction stages, finishes/partitions and support-chord reference required'),('Nonlinear component acceptance','Force-controlled brittle actions and deformation-controlled ductile actions require calibrated acceptance limits, suite coverage and performance objective; no automatic IO/LS/CP thresholds'),('Linear reinforcement demand','Requires approved RC material strengths, actual bar layout, cover, transverse steel, concurrent axial/biaxial actions and material-code design engine; illustrative fiber templates are insufficient'),('ULS stability and capacity design','Buckling, P-Delta, joints, anchorage, ductile detailing and capacity-design checks are separate from drift')]:
         issues.append(dict(check=name,status='NOT EVALUATED',reason=note))
     if not drift:issues.append(dict(check='Seismic drift',status='NOT EVALUATED',reason='No saved drift results found; run ULS and SLS analysis cases'))
