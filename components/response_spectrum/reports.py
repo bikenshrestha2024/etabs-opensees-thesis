@@ -103,6 +103,23 @@ def _case_deformation(path,key,case):
 
 
 def figures(cases):
+    """Build saved MRSM response plots without rerunning the analysis.
+
+    Args:
+        cases: Ordered source path, response-case ID and case-result triples.
+
+    Returns:
+        Plot titles and Matplotlib figures containing saved shear, drift and
+        available nodal displacement envelopes.
+
+    References:
+        [REF docs/source/components/response_spectrum/reports.py.md]
+
+    Limitations:
+        CQC component envelopes are non-concurrent; plots are not design
+        acceptance. Missing or mismatched deformation evidence retains its
+        existing explicit status or failure.
+    """
     from matplotlib.figure import Figure
     items=[]
     for state in ('ULS','SLS'):
@@ -147,8 +164,35 @@ def figures(cases):
     return items
 
 
+def _set_report_column_widths(ws):
+    """Set the existing uniform widths without visiting every response cell."""
+    from openpyxl.utils import get_column_letter
+
+    # The width is constant, not a function of any cell value.
+    for index in range(1, ws.max_column + 1):
+        ws.column_dimensions[get_column_letter(index)].width = 22
+
+
 @timed_outputs('MRSM charts and Excel report','folder')
 def export_reports(folder):
+    """Export the authoritative saved MRSM cases to Excel and plots.
+
+    Args:
+        folder: Selected saved-result folder and derived report destination.
+
+    Returns:
+        Path string for the generated MRSM workbook.
+
+    Raises:
+        ValueError: No saved cases or invalid case/deformation evidence.
+
+    References:
+        [REF docs/source/components/response_spectrum/reports.py.md]
+
+    Limitations:
+        Reads existing responses; does not solve a new model or establish
+        native equivalence or code acceptance.
+    """
     folder=Path(folder);cases=saved_cases(folder)
     if not cases:raise ValueError('No saved MRSM_Results_V132.json in '+str(folder))
     # Application runtime uses its existing openpyxl dependency, as the gravity and history exporters do.
@@ -198,7 +242,7 @@ def export_reports(folder):
     for ws in wb:
         header=5 if ws==summary else 2 if ws==derivation else 1;ws.freeze_panes='A'+str(header+1);ws.auto_filter.ref=f'A{header}:{ws.cell(ws.max_row,ws.max_column).coordinate}'
         for c in ws[header]:c.font=Font(bold=True,color='FFFFFF');c.fill=PatternFill('solid',fgColor='16334C')
-        for col in ws.columns:ws.column_dimensions[col[0].column_letter].width=22
+        _set_report_column_widths(ws)
         if ws==summary:ws.column_dimensions['M'].width=65
     wb.save(folder/'MRSM_Results_V134.xlsx')
     for title,fig in figures(cases):
@@ -208,6 +252,21 @@ def export_reports(folder):
 
 
 def launch(parent,folder):
+    """Open the saved MRSM report viewer and existing export actions.
+
+    Args:
+        parent: Tk parent window.
+        folder: Selected saved-result scope.
+
+    Returns:
+        Viewer Toplevel window.
+
+    References:
+        [REF docs/source/components/response_spectrum/reports.py.md]
+
+    Limitations:
+        Displays saved evidence only; does not rerun analysis or approve cases.
+    """
     import tkinter as tk
     from tkinter import ttk,messagebox
     from OpenSees_Research_UI_V123 import embed_figures

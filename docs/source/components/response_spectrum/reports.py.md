@@ -36,3 +36,10 @@ Current-main reconciliation retains the canonical drift-limit function and exist
 
 ## 2026-11-30 — case-bound deformation evidence
 Both saved plots and Excel use the same deformation reader. A declared deformation SHA256 requires the exact same bytes and case/state/model identity; missing or replaced files block the report. Legacy files without the field remain readable, explicitly labeled LEGACY_UNBOUND, and missing legacy envelopes are labeled MISSING. Plotting respects declared unavailable DOFs. This is evidence binding, not physical validation.
+
+
+## 2026-12-01 — fixed-column-width report optimization
+
+The report previously iterated every cell in every worksheet through `ws.columns` merely to set a constant width of 22. The replacement enumerates the original maximum column count and resolves each letter using public openpyxl APIs. The existing summary M-column width of 65, filter, freeze pane, header styles, all data, charts, source-case validation and output names are unchanged. Generated sheets contain populated header and response rows; the new loop need not instantiate unused cells in shorter leading rows. No source model or saved responses are modified.
+
+Actual local isolated benchmark: Linux CPython 3.13.5 / openpyxl 3.1.5; 66,582 data rows (6 × 11,097) plus one 13-column header; each row `['ULS','X_E0',i,1.1,2.2,3.8*(i%25),i*1.23456789012345e-7,0.,0.,None,None,None,'Envelope']`. One preconstructed sheet, warm-up of both functions, seven alternating repetitions of width assignment only. Original median 456.007836 ms; new 24.257352 ms (18.799x). Worksheet construction, save, full reports and native solver not timed. Separate serialization test on a 1,000-data-row sheet plus summary with four short leading rows, header and data: all six internal xl/ ZIP members equal byte-for-byte. Whole ZIP metadata/timestamps not compared. Peak memory not measured. Deterministic regression in tests/test_mrsm_saved_report_deduplication.py compares xl/ members and forbids the optimized path from traversing Worksheet.columns. Three public reference-tag exceptions resolved, without weakening the checker.

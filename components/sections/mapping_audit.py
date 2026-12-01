@@ -257,15 +257,50 @@ def validate_device(selection):
 
 
 def export_excel(folder,path=None, *, write_library=True):
-    """[REF docs/source/components/sections/mapping_audit.py.md] Copy-safe audit; use timestamped sibling when original is locked."""
+    """Export a source property, element and load mapping audit workbook.
+
+    Args:
+        folder: Selected assembled export scope.
+        path: Optional derived workbook destination.
+        write_library: Existing library publication option.
+
+    Returns:
+        Actual saved path, including a timestamped sibling if locked.
+
+    References:
+        [REF docs/source/components/sections/mapping_audit.py.md]
+
+    Limitations:
+        The workbook reports source/solver mappings and is not native
+        equivalence, device qualification or structural acceptance.
+    """
     target = Path(path or Path(folder)/'OpenSees_Property_Element_Load_Audit_V125.xlsx')
     return _write_excel(folder, target, write_library=write_library)
+
+
+def _style_mapping_sheet(ws):
+    """Apply the existing mapping styles and display precision to one sheet."""
+    from openpyxl.styles import Font, PatternFill, Alignment
+
+    # Share immutable style values within this sheet; keep every cell's
+    # original value and the original first-80-row width calculation.
+    header_font = Font(bold=True, color='FFFFFF')
+    header_fill = PatternFill('solid', fgColor='17365D')
+    body_alignment = Alignment(vertical='top')
+    for c in ws[1]:
+        c.font = header_font
+        c.fill = header_fill
+    for column in ws.columns:
+        ws.column_dimensions[column[0].column_letter].width = min(
+            55, max(17, max(len(str(c.value or '')) for c in column[:80]) + 2))
+        for c in column:
+            c.alignment = body_alignment
+            c.number_format = '0.000000' if isinstance(c.value, float) else 'General'
 
 
 @timed_outputs('Mapping and load audit workbook', 'path')
 def _write_excel(folder, path, *, write_library):
     from openpyxl import Workbook
-    from openpyxl.styles import Font,PatternFill,Alignment
     data=collect(folder)
     wb=Workbook();wb.remove(wb.active)
     def sheet(name,records):
@@ -274,10 +309,7 @@ def _write_excel(folder, path, *, write_library):
         headers=list(records[0]);ws.append(headers)
         for r in records:ws.append([json.dumps(r.get(k),ensure_ascii=False) if isinstance(r.get(k),(list,dict)) else r.get(k) for k in headers])
         ws.freeze_panes='B2';ws.auto_filter.ref=ws.dimensions
-        for c in ws[1]:c.font=Font(bold=True,color='FFFFFF');c.fill=PatternFill('solid',fgColor='17365D')
-        for column in ws.columns:
-            ws.column_dimensions[column[0].column_letter].width=min(55,max(17,max(len(str(c.value or '')) for c in list(column)[:80])+2))
-            for c in column:c.alignment=Alignment(vertical='top');c.number_format='0.000000' if isinstance(c.value,float) else 'General'
+        _style_mapping_sheet(ws)
     sheet('Properties',data['properties']);sheet('Elements and mappings',data['elements'])
     sheet('Solver elements',data['solver_elements']);sheet('Nodes',data['nodes'])
     loads=data['load_audit']

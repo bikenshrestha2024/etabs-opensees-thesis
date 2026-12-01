@@ -18,6 +18,48 @@ class ImportOneTests(unittest.TestCase):
         self.assertIn("path=alternate",source)
         self.assertIn("return path",source)
 
+    def test_mapping_styles_match_original_internal_workbook_xml(self):
+        from io import BytesIO
+        from zipfile import ZipFile
+        from openpyxl import Workbook
+        from openpyxl.styles import Font, PatternFill, Alignment
+        from components.sections.mapping_audit import _style_mapping_sheet
+
+        def make():
+            book = Workbook()
+            ws = book.active
+            ws.append(['Tag', 'Coordinate', 'Flag', 'Note'])
+            for i in range(120):
+                ws.append([i, -i*.123456789012345, bool(i % 2),
+                           'a'*80 if i == 100 else None if i % 3 else 'Note'])
+            ws.freeze_panes = 'B2'
+            ws.auto_filter.ref = ws.dimensions
+            return book
+
+        old, new = make(), make()
+        ws = old.active
+        for c in ws[1]:
+            c.font = Font(bold=True, color='FFFFFF')
+            c.fill = PatternFill('solid', fgColor='17365D')
+        for column in ws.columns:
+            ws.column_dimensions[column[0].column_letter].width = min(
+                55, max(17, max(len(str(c.value or '')) for c in list(column)[:80])+2))
+            for c in column:
+                c.alignment = Alignment(vertical='top')
+                c.number_format = '0.000000' if isinstance(c.value, float) else 'General'
+        _style_mapping_sheet(new.active)
+        self.assertEqual(list(old.active.values), list(new.active.values))
+        a, b = BytesIO(), BytesIO()
+        old.save(a)
+        new.save(b)
+        old.close()
+        new.close()
+        with ZipFile(a) as original, ZipFile(b) as optimized:
+            members = [n for n in original.namelist() if n.startswith('xl/')]
+            self.assertEqual(members, [n for n in optimized.namelist() if n.startswith('xl/')])
+            for name in members:
+                self.assertEqual(original.read(name), optimized.read(name), name)
+
     def test_workflow_detects_nested_result_but_does_not_claim_pass(self):
         import importlib.util
         spec=importlib.util.spec_from_file_location(
