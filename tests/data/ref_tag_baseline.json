@@ -203,7 +203,6 @@
   "components/ui/case_selection.py::profiles",
   "components/ui/history_inspection.py::envelope_points",
   "components/ui/history_inspection.py::find_geometry",
-  "components/ui/history_inspection.py::floor_snapshot",
   "components/ui/history_inspection.py::launch",
   "components/ui/history_inspection.py::playback",
   "components/ui/history_results.py::launch",
