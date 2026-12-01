@@ -18,6 +18,38 @@ def _package_parts(source: str) -> tuple[str, ...]:
     return tuple(path.parent.parts)
 
 
+# Imports are statements, and a statement can only sit inside another
+# statement, an except handler or a match case; expressions never contain one.
+_STATEMENT_HOLDERS = (ast.stmt, ast.excepthandler, ast.match_case)
+
+
+def _import_nodes(tree: ast.AST):
+    """Yield every Import/ImportFrom node below ``tree`` without visiting expressions.
+
+    Purpose:
+        Replace ``ast.walk`` (which visits every expression node) in the hot
+        import-edge path. Result order is irrelevant because the caller
+        collects the targets into a set and sorts them.
+    Assumptions:
+        A well-formed AST never nests a statement inside an expression.
+    Validation:
+        tests/test_import_edge_single_parse.py pins this against ``ast.walk``.
+    """
+    stack = [tree]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            yield node
+            continue
+        for name in node._fields:
+            value = getattr(node, name, None)
+            if isinstance(value, list):
+                stack.extend(item for item in value
+                             if isinstance(item, _STATEMENT_HOLDERS))
+            elif isinstance(value, _STATEMENT_HOLDERS):
+                stack.append(value)
+
+
 def _has_module(root: Path, name: str) -> bool:
     if not name:
         return False
@@ -30,10 +62,14 @@ def import_targets(tree: ast.AST, source: str, *, root: Path | None = None) -> l
 
     These edges may be conditional or deferred. Computed dynamic imports are
     intentionally not guessed; invalid upward imports are omitted.
+
+    Validation:
+        Only statement nodes are visited (see ``_import_nodes``); the result
+        is byte-identical to the former full ``ast.walk`` traversal.
     """
     package = _package_parts(source)
     targets: set[str] = set()
-    for node in ast.walk(tree):
+    for node in _import_nodes(tree):
         if isinstance(node, ast.Import):
             targets.update(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom):

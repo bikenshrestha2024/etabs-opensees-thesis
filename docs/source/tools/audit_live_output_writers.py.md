@@ -79,3 +79,11 @@ The writer inventory now distinguishes **built-in** `open(path, mode)` from **pa
 ## 2026-11-22 code-versus-documentation classification
 
 Legacy path literals are now tagged `CODE_LITERAL_REVIEW` or `DOCSTRING_REFERENCE` using AST ownership rather than naive text grep. The active inventory contained 95 marker occurrences: 82 inside executable/configuration string expressions and 13 inside Python docstrings. Counts are **reference candidates**, not proved runtime writers, and the inventory still includes intentional legacy read aliases and scanner constants. A new two-part CSV matrix in `tools/audit_output_writer_reader_pairs.py` exports exact source/line/owner information for producer and consumer review. See `tests/test_deep_output_inventory_v16.py` and `tests/test_all_active_output_pair_matrix.py`.
+
+## 2026-12-01 single-traversal scan (performance only, output unchanged)
+
+`scan_source` is now a thin wrapper over the private `_scan_source`. Each file is parsed once and its nodes are materialised once, in exactly `ast.walk` breadth-first order (`_walk_nodes`), then shared by the docstring pass and the occurrence pass. The former two full traversals per file were the dominant cost in the pair-matrix test. Occurrence ties are stably sorted, so node order is preserved on purpose.
+
+`_scan_source(repo, import_nodes)` can also hand back, per parsed file, `(st_mtime_ns, st_size, [Import/ImportFrom nodes])`. The stat is taken before the read, so any later edit changes the key and the consumer (`tools/audit_output_writer_reader_pairs.py`) re-reads and re-parses. The dict is call-scoped and holds only import nodes, never trees. Files that fail to parse (`SyntaxError`, `UnicodeError`, `OSError`) are reported in `parse_errors` exactly as before and are never handed off.
+
+Invariant: the returned report (except `created_utc`) is byte-identical to the previous implementation. Measured effect and the golden comparison are in `.superpowers/sdd/plan/task-3-report.md`. Regression: `tests/test_import_edge_single_parse.py`.

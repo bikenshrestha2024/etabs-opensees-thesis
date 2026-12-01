@@ -19,7 +19,7 @@ _ROOT=Path(__file__).resolve().parents[1]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0,str(_ROOT))
 
-from tools.audit_live_output_writers import scan_source, source_files
+from tools.audit_live_output_writers import _scan_source, scan_source, source_files  # noqa: F401  (scan_source kept importable)
 from tools.module_import_edges import import_targets
 from components.inputs.output_contract import atomic_json
 
@@ -51,9 +51,29 @@ def _imports(tree, relative, root):
     return import_targets(tree, relative, root=root)
 
 
+def _deps_for(path, rel, root, handed):
+    """Return local import targets, reusing the scanner's parse when still valid.
+
+    Purpose:
+        ``_scan_source`` already parsed this file; reuse its import nodes only
+        if ``(st_mtime_ns, st_size)`` still match the pre-read stat, otherwise
+        (or if the scan never parsed it) re-read and re-parse exactly as before.
+    Raises:
+        SyntaxError, UnicodeError, OSError: unchanged from the direct parse.
+    """
+    entry=handed.get(rel)
+    if entry is not None:
+        stat=path.stat()
+        if (stat.st_mtime_ns,stat.st_size)==entry[:2]:
+            return _imports(ast.Module(body=entry[2],type_ignores=[]),rel,root)
+    tree=ast.parse(path.read_text(encoding="utf-8-sig"),filename=rel)
+    return _imports(tree,rel,root)
+
+
 def build_matrix(repo):
     root=Path(repo).expanduser().resolve(strict=True)
-    scan=scan_source(root)
+    handed={}
+    scan=_scan_source(root,handed)
     by_path={item["source"]:item for item in scan["reader_writer_files"]}
     rows=[]
     counts=Counter()
@@ -82,8 +102,7 @@ def build_matrix(repo):
         writings=item.get("write_calls",0)
         legacy=item.get("legacy_markers",0)
         try:
-            tree=ast.parse(path.read_text(encoding="utf-8-sig"),filename=rel)
-            deps=_imports(tree,rel,root)
+            deps=_deps_for(path,rel,root,handed)
         except (SyntaxError,UnicodeError,OSError) as exc:
             # Never silently omit one active source.
             deps=[]

@@ -79,8 +79,47 @@ def _text_literal(node):
     return ""
 
 
+def _walk_nodes(tree):
+    """Return all nodes of ``tree`` in exactly ``ast.walk`` (breadth-first) order.
+
+    Purpose:
+        Materialise the traversal once per file so the docstring pass and the
+        occurrence pass share it, with the generator layers of ``ast.walk``
+        inlined. Occurrence ties are sorted stably, so order must not change.
+    """
+    nodes = [tree]
+    index = 0
+    ast_type = ast.AST
+    while index < len(nodes):
+        node = nodes[index]
+        index += 1
+        for name in node._fields:
+            value = getattr(node, name, None)
+            if isinstance(value, ast_type):
+                nodes.append(value)
+            elif isinstance(value, list):
+                nodes.extend(item for item in value if isinstance(item, ast_type))
+    return nodes
+
+
 def scan_source(repo):
     """Parse potential writes and literal path markers, never execute the code."""
+    return _scan_source(repo, None)
+
+
+def _scan_source(repo, import_nodes):
+    """Implement ``scan_source``; optionally hand back each file's import nodes.
+
+    Purpose:
+        When ``import_nodes`` is a dict, record
+        ``rel -> (st_mtime_ns, st_size, [Import/ImportFrom nodes])`` for every
+        parsed file so a caller can derive import edges without re-reading or
+        re-parsing it. The stat is taken before the read, so any later edit
+        makes the entry differ and the caller must re-parse.
+    Assumptions:
+        The handed-back dict is call-scoped and holds only small import nodes,
+        never whole trees, so memory stays bounded.
+    """
     root = Path(repo).resolve(strict=True)
     if not root.is_dir():
         raise NotADirectoryError(root)
@@ -95,6 +134,7 @@ def scan_source(repo):
         rel = path.relative_to(root).as_posix()
         totals["files"] += 1
         try:
+            stat_before = path.stat() if import_nodes is not None else None
             source = path.read_text(encoding="utf-8-sig")
             tree = ast.parse(source, filename=rel)
         except (UnicodeError, OSError, SyntaxError) as exc:
@@ -104,8 +144,13 @@ def scan_source(repo):
         # Distinguish descriptive docstrings from literals present in code.
         # Neither proves an executed writer, but counting documentation as
         # an operational migration target hides the meaningful review queue.
+        nodes = _walk_nodes(tree)
+        if import_nodes is not None:
+            import_nodes[rel] = (
+                stat_before.st_mtime_ns, stat_before.st_size,
+                [n for n in nodes if isinstance(n, (ast.Import, ast.ImportFrom))])
         docstrings=set()
-        for owner in ast.walk(tree):
+        for owner in nodes:
             if isinstance(owner,(ast.Module,ast.ClassDef,
                                  ast.FunctionDef,ast.AsyncFunctionDef)):
                 if (owner.body and isinstance(owner.body[0],ast.Expr)
@@ -113,7 +158,7 @@ def scan_source(repo):
                     and isinstance(owner.body[0].value.value,str)):
                     docstrings.add(id(owner.body[0].value))
         occurrences = []
-        for node in ast.walk(tree):
+        for node in nodes:
             if isinstance(node, ast.Constant):
                 value = _text_literal(node).casefold()
                 if not value:
