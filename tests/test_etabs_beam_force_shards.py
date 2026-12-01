@@ -5,10 +5,13 @@ Logic tests use tiny hand-built shards. ``PinnedRealBeamEvidenceTests`` reads th
 audit produced from the real three beam workbooks. Neither is native acceptance.
 """
 import json
+import random
 import unittest
 from pathlib import Path
 
-from components.validation.etabs_beam_force_shards import audit_beam_force_shards
+from components.validation.etabs_beam_force_shards import (
+    audit_beam_force_shards, _incomplete_elements,
+)
 
 EVIDENCE = Path(__file__).resolve().parents[1] / "docs" / "validation" / "20261128_ETABS_BEAM_FORCE_SHARDS_AUDIT.json"
 
@@ -61,6 +64,27 @@ class ShardLogicTests(unittest.TestCase):
         doc = audit_beam_force_shards([("s", rows("1") + rows("2"))], frame_elements={"1": "Story9"})
         self.assertEqual(doc["frame_table_match"], {"beam_elements_missing_from_frame_table": 1, "story_disagreements": 1})
         self.assertEqual(doc["union_status"], "UNION_HAS_ERRORS")
+
+    def test_missing_entire_case_step_detected(self):
+        doc = audit_beam_force_shards([
+            ("s", rows("1") + rows("2", cases=("A",)))])
+        self.assertEqual(doc["union"]["incomplete_element_sample"], ["2"])
+        self.assertEqual(doc["union_status"], "UNION_HAS_ERRORS")
+
+    def test_coverage_matches_original_cartesian_check(self):
+        rng = random.Random(1928)
+        for _ in range(200):
+            ne, nc = rng.randrange(1, 30), rng.randrange(1, 50)
+            stations = {str(i): set(range(rng.randrange(1, 10))) for i in range(ne)}
+            cases = {("A", "Step", str(i)) for i in range(nc)}
+            cell = {(e, c): rng.choice([len(stations[e]), max(1, len(stations[e])-1)])
+                    for e in stations for c in sorted(cases) if rng.random() < .7}
+            expected = sorted(
+                {e for (e, c), n in cell.items() if n != len(stations[e])}
+                | {e for e in stations
+                   if sum(1 for c in cases if (e, c) in cell) != len(cases)})
+            self.assertEqual(_incomplete_elements(stations, cell, cases), expected)
+        self.assertEqual(_incomplete_elements({}, {}, set()), [])
 
     def test_numeric_text_and_float_station_keys_agree_across_shards(self):
         a = rows("7"); b = rows("7")

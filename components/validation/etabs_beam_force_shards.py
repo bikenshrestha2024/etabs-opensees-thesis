@@ -32,6 +32,35 @@ def _text(value) -> str:
     return str(value)
 
 
+def _incomplete_elements(stations, cell, case_steps):
+    """Find incomplete grids from observed unique element/case-step cells.
+
+    Args:
+        stations: Observed station set for each beam element.
+        cell: Counts of deduplicated rows per element and case-step.
+        case_steps: Global observed case-step set.
+
+    Returns:
+        Sorted element IDs with missing case-steps or wrong station counts.
+
+    References:
+        [REF docs/source/components/validation/etabs_beam_force_shards.py.md]
+
+    Limitations:
+        Each cell key is unique and belongs to the global case-step set by
+        construction of the caller. This preserves the existing hash-based
+        audit, not native force equivalence.
+    """
+    coverage = Counter()
+    incomplete = set()
+    for (e, cs), c in cell.items():
+        coverage[e] += 1
+        if c != len(stations[e]):
+            incomplete.add(e)
+    incomplete.update(e for e in stations if coverage[e] != len(case_steps))
+    return sorted(incomplete)
+
+
 def audit_beam_force_shards(shards, *, frame_elements=None, excel_row_limit=EXCEL_ROW_LIMIT):
     """[REF docs/source/components/validation/etabs_beam_force_shards.py.md]
 
@@ -92,9 +121,7 @@ def audit_beam_force_shards(shards, *, frame_elements=None, excel_row_limit=EXCE
             "duplicate_key_rows_inside_shard": sum(within.values()),
             "at_excel_row_limit": n + SHEET_HEADER_ROWS >= excel_row_limit})
         shard_elements.append(elements)
-    incomplete = sorted({e for (e, cs), c in cell.items() if c != len(stations[e])}
-                        | {e for e in stations
-                           if sum(1 for cs in case_steps if (e, cs) in cell) != len(case_steps)})
+    incomplete = _incomplete_elements(stations, cell, case_steps)
     pair_overlap = {}
     for i in range(len(shard_elements)):
         for j in range(i + 1, len(shard_elements)):

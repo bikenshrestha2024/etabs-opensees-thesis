@@ -13,3 +13,10 @@ Excel holds at most 1,048,576 rows, so the `Element Forces - Beams` table arrive
 * optionally, whether each beam element exists on the same story in `Objects and Elements - Frames`.
 
 Only 64-bit key and value hashes are kept in memory, so million-row shards stream. Result is `REFERENCE_ONLY_NOT_ENGINEERING_ACCEPTANCE`: complete shards say nothing about whether the forces match an OpenSees run.
+
+
+## 2026-12-01 — observed case-step coverage index
+
+The incomplete-grid check previously scanned the Cartesian product of every beam element and global case-step key after traversing all observed cells. Each unique observed cell now contributes one coverage count per element while retaining the existing station-count check. Because all observed cells belong to the global case-step set, equal cardinality proves complete observed case-step coverage. Complexity changes from O(observed cells + elements × case steps) to O(observed cells + elements), excluding the unchanged sort. No key/value hashing, force arithmetic, station identity, deduplication, findings, source workbook or acceptance status changes. The temporary coverage counter adds O(elements) memory.
+
+Local Python 3.13.5 benchmark of manually transcribed old and new completeness kernels only: 750 elements, 281 integer case-step labels, 210,750 dense cells: median 38.715 → 32.226 ms (1.20×). Sparse synthetic fixture: 750 elements, 2,810 global labels, 30,000 observed cells: 119.872 → 4.871 ms (24.61×). Five timing pairs per fixture, exact sorted lists on every pair; both timed fixtures deliberately contain incomplete elements. 200 additional randomized comparisons plus a complete-except-two dense grid reproduced the original result. Separate tracemalloc measurement on the latter: 1,064 → 61,232 bytes peak Python allocations excluding prebuilt inputs; not RSS. This is not full workbook scan speed or a reread of the actual three workbooks. Historical pinned workbook evidence remains untouched. Raw timings: `engineering/agent_edits/2026-12-01/beam-shard-coverage-index.json`. Production regression added; CI pending.
