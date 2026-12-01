@@ -28,12 +28,41 @@ def _xyz(nodes, tag):
 
 
 def build_mesh_lines(payload):
-    """[REF docs/source/components/ui/assembled_mesh_view.py.md] Build batched traces."""
+    """Build ordered category-wise edges from the assembled solver mesh.
+
+    Args:
+        payload: Saved assembled model with source coordinates (m), four-node
+            shells and two-node frames.
+
+    Returns:
+        Ordered edge lists by display category, with endpoint tuples in metres.
+
+    Raises:
+        ValueError: Missing or invalid connectivity or referenced coordinates.
+
+    References:
+        [REF docs/source/components/ui/assembled_mesh_view.py.md]
+
+    Limitations:
+        Display-only edge deduplication within each category. No change to
+        solver mesh density, connectivity, or structural acceptance.
+    """
     nodes = payload.get("nodes")
     shells = payload.get("shells")
     frames = payload.get("frames")
     if not isinstance(nodes, dict) or not isinstance(shells, list) or not isinstance(frames, list):
         raise ValueError("Actual assembled nodes, shells and frames are required")
+    # Reuse validated immutable coordinate tuples only within this build.
+    # Preserve first reference order and validate every referenced node.
+    coordinates = {}
+
+    def coordinate(tag):
+        xyz = coordinates.get(tag)
+        if xyz is None:
+            xyz = _xyz(nodes, tag)
+            coordinates[tag] = xyz
+        return xyz
+
     categories = {"FLOOR": [], "SHEAR WALL": [], "OTHER SHELL": [], "FRAME": []}
     seen = {name: set() for name in categories}
     for element in shells:
@@ -48,7 +77,7 @@ def build_mesh_lines(payload):
             key = tuple(sorted((a, b), key=lambda x: (len(x), x)))
             if key not in seen[kind]:
                 seen[kind].add(key)
-                categories[kind].append((_xyz(nodes, a), _xyz(nodes, b)))
+                categories[kind].append((coordinate(a), coordinate(b)))
     for element in frames:
         ends = element.get("nodes")
         if not isinstance(ends, list) or len(ends) != 2:
@@ -57,12 +86,31 @@ def build_mesh_lines(payload):
         key = tuple(sorted((a, b), key=lambda x: (len(x), x)))
         if key not in seen["FRAME"]:
             seen["FRAME"].add(key)
-            categories["FRAME"].append((_xyz(nodes, a), _xyz(nodes, b)))
+            categories["FRAME"].append((coordinate(a), coordinate(b)))
     return categories
 
 
 def render(export_root, *, output=None):
-    """[REF docs/source/components/ui/assembled_mesh_view.py.md] Render read-only local HTML."""
+    """Render the saved assembled mesh as an on-demand local HTML viewer.
+
+    Args:
+        export_root: Owning assembled export directory.
+        output: Optional derived HTML destination.
+
+    Returns:
+        Path to the saved local viewer.
+
+    Raises:
+        FileNotFoundError: Required assembled model or configuration is absent.
+        ValueError: Invalid source, recorded hash, subdivision, or output link.
+
+    References:
+        [REF docs/source/components/ui/assembled_mesh_view.py.md]
+
+    Limitations:
+        The configuration fingerprint gate and actual mesh are retained.
+        Viewing the mesh is not native ETABS equivalence or code acceptance.
+    """
     root = Path(export_root).expanduser().resolve()
     source = root / MODEL
     config = root / CONFIG
@@ -117,7 +165,20 @@ def render(export_root, *, output=None):
 
 
 def main(argv=None):
-    """[REF docs/source/components/ui/assembled_mesh_view.py.md] Local CLI."""
+    """Expose the existing on-demand mesh renderer through its local CLI.
+
+    Args:
+        argv: Optional command-line argument sequence.
+
+    Returns:
+        None; prints the generated HTML path.
+
+    References:
+        [REF docs/source/components/ui/assembled_mesh_view.py.md]
+
+    Limitations:
+        Does not invoke ETABS, remesh, or run a structural solver.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("export_root")
     parser.add_argument("--output")

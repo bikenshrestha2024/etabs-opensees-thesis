@@ -1,0 +1,68 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "046a1029f97ea85254c208fe9e00035c0aeaf6f5",
+  "source_blob": "d79e3a2a96d0f10dd9627403a93299beb08b805d",
+  "branch": "perf/20261201-assembled-mesh-coordinate-reuse",
+  "scope": "EXTEND display-only existing mesh edge builder with per-call validated coordinate reuse; normalize public docstrings",
+  "changed_files": [
+    "components/ui/assembled_mesh_view.py",
+    "tests/test_assembled_mesh_view.py",
+    "docs/source/components/ui/assembled_mesh_view.py.md",
+    "engineering/agent_edits/2026-12-01/assembled-mesh-coordinate-reuse.json"
+  ],
+  "benchmark": {
+    "environment": "Linux CPython 3.13.5",
+    "scope": "actual local copied executable function body versus same dictionary change, seven alternating repetitions, fixture outside timing",
+    "nodes": 14375,
+    "shells": 13200,
+    "frames": 1200,
+    "edges": {
+      "FLOOR": 27550,
+      "SHEAR WALL": 0,
+      "OTHER SHELL": 0,
+      "FRAME": 1200
+    },
+    "legacy_seconds": [
+      0.10899768100000529,
+      0.09268213699999706,
+      0.09270681299994976,
+      0.09166277700001046,
+      0.08993695900005605,
+      0.0891966090000551,
+      0.14537455999993654
+    ],
+    "optimized_seconds": [
+      0.06899860300006821,
+      0.06816910200006987,
+      0.07277377699995213,
+      0.06885588299996925,
+      0.07198959400000149,
+      0.06833927299999232,
+      0.06837167099990893
+    ],
+    "legacy_median_seconds": 0.09268213699999706,
+    "optimized_median_seconds": 0.06885588299996925,
+    "peak_python_bytes": [
+      11776315,
+      9431363
+    ],
+    "exact_output_sha256": "4cb9258bf2053f3c8466ff9826cd03f670960f3f30c79b1898e273ee8ea4144f",
+    "exact_outputs_each_trial": true
+  },
+  "tests": "Actual local copied-body timing and exact output comparison, separate tracemalloc checks; production deterministic regressions added; CI pending.",
+  "preserved": [
+    "32 physical supports and 44 mesh-transfer nodes",
+    "full gravity including roof live separate from NBC Table 5-1 seismic weight",
+    "all original source coordinates, edge ordering and category grouping",
+    "original validation and config hash gate",
+    "all physical solver settings"
+  ],
+  "citation_exceptions_removed": 0,
+  "limitations": [
+    "Only floor/frame synthetic benchmark; all-category coverage in proposed regression",
+    "No native source EDB/workbook or full GUI/browser/Windows/solver timing",
+    "Independent reviewer unavailable",
+    "Repository-wide optimization incomplete"
+  ]
+}
