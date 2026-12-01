@@ -9,6 +9,8 @@ from OpenSees_Timing_V130 import timed_outputs
 def audit(folder,data,topology,source_loads):
     folder=Path(folder);xyz={int(k):v for k,v in data['nodes'].items()};shells=data['shells'];frames=data['frames']
     frame_nodes={n for e in frames for n in e['nodes']};wall_nodes={n for e in shells if e['category']=='SHEAR WALL' for n in e['nodes']}
+    # Reuse the invariant connection set without changing membership or load sums.
+    connection_nodes = frame_nodes | wall_nodes
     groups=collections.defaultdict(list)
     for e in shells:groups[str(e['object'])].append(e)
     cfg=json.loads((folder/'OpenSees_Complete_Model_Config_V118.json').read_text(encoding='utf-8-sig'))
@@ -22,7 +24,7 @@ def audit(folder,data,topology,source_loads):
         actual=[sum(nodal.values()),sum(xyz[n][1]*f for n,f in nodal.items()),-sum(xyz[n][0]*f for n,f in nodal.items())]
         expected=[fz,fz*centroid[1],-fz*centroid[0]]
         error=max(abs(a-b) for a,b in zip(actual,expected));assert error<1e-7*max(1,abs(fz))
-        connected_nodes={n for e in cells for n in e['nodes']}&(frame_nodes|wall_nodes)
+        connected_nodes={n for e in cells for n in e['nodes']}&connection_nodes
         records.append(dict(object=obj,pattern=load['pattern'],area_m2=area,q_global_z_kN_m2=q,unfactored_vertical_force_kN=fz,resultant_and_moment_error=error,beam_wall_connection_nodes=len(connected_nodes),method='Consistent uniform-load nodal vector for supported parallelogram ShellMITC4 cells; one application only'))
         records[-1]['gravity_factor']=cfg['gravity_factors'][load['pattern']]
         records[-1]['seismic_mass_weight_factor']=cfg['mass_factors'][load['pattern']]
@@ -56,11 +58,22 @@ def check_kinematics(ops,data):
 
 
 def implementation_digest(root=None):
+    """Hash ordered relative paths and exact source bytes with bounded memory.
+
+    [REF docs/source/components/model/load_and_diaphragm_audit.py.md]
+    No caching or source normalization; preserve the legacy digest contract.
+    """
     import hashlib
     components_root=_find_components_root(root)
     project_root=components_root.parent
-    paths=sorted(components_root.rglob('*.py'))
-    return hashlib.sha256(b''.join(str(p.relative_to(project_root)).encode()+p.read_bytes() for p in paths)).hexdigest()
+    # Feed identical ordered path and file bytes into SHA-256 without buffering the tree.
+    digest = hashlib.sha256()
+    for path in sorted(components_root.rglob('*.py')):
+        digest.update(str(path.relative_to(project_root)).encode())
+        with path.open('rb') as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+                digest.update(chunk)
+    return digest.hexdigest()
 
 
 def modal_numeric_digest(root=None):

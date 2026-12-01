@@ -27,3 +27,26 @@ An elastic model assumption must be physically verified before `Linear -factorOn
 All analysis modules should eventually expose scroll, copy full log, ZIP export, stop/cancel child process, stage and full-record status, immutable file manifest, exact run path and troubleshooting entry point. Each change needs GUI regression plus real Windows test; do not replace stable controls wholesale.
 
 **Refresh backpressure:** The dashboard uses **one background audit worker per window** rather than a thread per Refresh click. Rapid project/model changes are coalesced; stale reports never overwrite newer selections. The worker exits after window destruction.
+
+## Repository-wide performance and documentation standard — 2026-12-01
+
+Apply to active production owners and tests. Retain archived evidence unchanged.
+
+| Stage | Profile separately | Safe candidates |
+| --- | --- | --- |
+| Startup / readiness | imports, reads, GUI latency | lazy imports, request-local reuse, worker backpressure |
+| ETABS / Excel | COM calls, rows, parsing, serialization | bulk retrieval, read-only streaming, exact identity indexes |
+| Assembly | topology, mesh, load mapping, mass, reports | invariant lookup reuse, preserve source identity and sum order |
+| Gravity / ESM / modal / MRSM | preparation, native solve, recovery, reporting | reuse immutable verified inputs; preserve independent cases, full modes and checks |
+| LTH / NLTHA | assembly, preload, eigen, native step, recovery, recording | profile native and Python overhead separately; retain required states, retries and channels |
+| Postprocessing / M0–M6 | parsing, reduction, output, memory | exact streaming, indexed joins, bounded workers and isolated solver domains |
+
+**Precision contract:** No reduced floating-point precision, geometry, mesh, duration, integration resolution, modal coverage, output channels or validation. Do not alter tolerances, solver algorithms, stiffness, damping, supports or loads for performance-only edits. Preserve 32 supports + 44 transfer points, full gravity including roof live, separate NBC Table 5-1 seismic mass, P-Delta and ULS/SLS. Preserve accumulation order; otherwise independently quantify numerical differences and obtain approval. Never reuse nonlinear state as another case.
+
+**Benchmark record:** before/after Git SHA, model/input hashes, case, environment, solver version, hardware, configuration, warm/cold cache, repeat count, median elapsed, peak process memory (or explicitly labelled Python allocation peak), output equivalence, tests and open native gates. No timing-dependent CI assertions. No extrapolation from microbenchmark to whole workflow.
+
+**Uniform comments and docstrings:** imperative one-line summary; as applicable add Purpose, Args, Returns, Raises, Units, Assumptions, References, Validation and Limitations. Four-space indentation, readable PEP 8 names, consistent English. Comments explain why, units, sign conventions, data ownership and invariants, not obvious syntax. Preserve public APIs and existing source guides. Do not assert unexecuted tests or unverified calibration.
+
+**Uniform citations:** retain existing `[REF ...]` convention and canonical research-register IDs. Engineering equations cite verified author/year, clause/equation/table/printed page or specimen, official URL or DOI in source guide, and applicability limits. Source contracts cite repository-relative path and symbol. Project evidence cites model/case ID and digest, not private paths. Software optimization cites owner guide and regression evidence, not unrelated literature. Never invent missing metadata or reinterpret a citation as calibration. Maintain one canonical scientific source register and existing IDs.
+
+**Acceptance:** record owner/callers, deterministic tests, measured scope, changed files, native checks and unresolved engineering gates. Separate implementation, regression, native execution and physical acceptance. No sensitive data upload.

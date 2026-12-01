@@ -21,3 +21,9 @@ Relevant register IDs: R01 R02 R10 R12. Consult [research reference register](..
 Review source syntax and imports, create a focused unit test, then run an isolated OpenSeesPy component or ETABS-comparison benchmark where applicable. For full-building NLTHA require all [thesis acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md).
 
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
+
+## 2026-12-01 — exact-output performance optimization
+
+Construct the invariant frame/wall node union once per audit. The same membership, iteration order for numeric sums, signs, factors and reported fields remain unchanged. Feed the same sorted relative paths and binary source bytes into SHA-256 incrementally in 1 MiB reads. No persistent cache or source normalization. A fixed tree retains its digest; source edits correctly change it.
+
+Controlled Linux Python operation benchmarks (five repeats, median elapsed; separate tracemalloc peak): 64 binary files of 524,291 bytes each, legacy 42.77 ms / 67,164,346 bytes, streamed 22.64 ms / 1,622,850 bytes; exact digest match. 6,000 connectivity intersections with 8,000 frame and 6,097 wall tags: 705.69 ms versus 3.11 ms; identical counts. Isolated operation timings only. New test: `tests/test_load_path_audit_performance.py`. Full CI and Windows native verification are separate.
