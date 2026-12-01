@@ -12,7 +12,7 @@ vertical mass remains. This changes dynamic physics and is not acceptance.
 from __future__ import annotations
 
 import math
-from components.nbc105.clause_05_dynamic_characteristics import storey_index_for_elevation
+from components.modal.storey_mass_convention import storey_index_lookup
 
 
 def _finite_number(value):
@@ -80,6 +80,8 @@ def story_lumped_mass_plan(model, *, center_tolerance_m=0.001):
                 intermediate_nodes=0) for _ in groups]
     active=0.;intermediate=0.;active_nodes=0
     nodes=model["nodes"]
+    # Cache only exact elevation indices, not masses, centers or inertia terms.
+    floor_index_at = storey_index_lookup(heights)
     for tag,mass_raw in model["nodal_mass"].items():
         mass=_finite_number(mass_raw)
         if mass<0:
@@ -98,7 +100,7 @@ def story_lumped_mass_plan(model, *, center_tolerance_m=0.001):
         x,y,z=map(_finite_number,xyz)
         if z<base-1e-7 or z>heights[-1]+1e-7:
             raise ValueError("Source seismic mass outside the seismic diaphragm elevations")
-        i=storey_index_for_elevation(z,heights)
+        i=floor_index_at(z)
         center=groups[i]["master_xyz"]
         dx=x-float(center[0]);dy=y-float(center[1])
         rec=stats[i]
@@ -207,7 +209,7 @@ def compare_etabs_object_lumped_mass(model, connectivity, mass_factors, referenc
     """
     from collections import defaultdict
     from components.modal.storey_mass_convention import (
-        BASE, ETABS_BASE_ROW_LINEAR_SPLIT, storey_shares)
+        BASE, ETABS_BASE_ROW_LINEAR_SPLIT, storey_share_lookup)
     from components.nbc105.constants import GRAVITY_M_S2
 
     def finite(value):
@@ -294,11 +296,13 @@ def compare_etabs_object_lumped_mass(model, connectivity, mass_factors, referenc
     # Generalized in-plane rigid-diaphragm kinetic energy matrix, about the
     # reported master: [[M,0,-sum(m dy)],[0,M,sum(m dx)],[...,Jz]].
     terms = defaultdict(lambda: [0., 0., 0., 0.])
+    # Keep the reference convention and per-object accumulation order unchanged.
+    floor_shares_at = storey_share_lookup(heights, base, ETABS_BASE_ROW_LINEAR_SPLIT)
     for n, mass in coarse.items():
         x,y,z = nodes[n]
         if z < base - 1e-7 or z > heights[-1] + 1e-7:
             raise ValueError("Source mass lies outside floor elevations")
-        for i, fraction in storey_shares(z, heights, base, ETABS_BASE_ROW_LINEAR_SPLIT):
+        for i, fraction in floor_shares_at(z):
             value = mass * fraction
             terms[i][0] += value
             if i != BASE:

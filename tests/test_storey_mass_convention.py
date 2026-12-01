@@ -80,3 +80,54 @@ def test_no_superseded_gravity_literal_in_root_production_modules():
     offenders = [p.name for p in root.glob("*.py")
                  if re.search(r"9\.80665|9806\.65", p.read_text(encoding="utf-8", errors="ignore"))]
     assert offenders == []
+
+
+
+def test_operation_local_lookups_match_canonical_boundary_rules():
+    from components.modal.storey_mass_convention import (
+        storey_index_lookup, storey_share_lookup)
+    from components.nbc105.clause_05_dynamic_characteristics import storey_index_for_elevation
+
+    elevations = [3.8 * i for i in range(1, 26)]
+    boundaries = [0.0, *elevations, *((a + b) / 2 for a, b in zip(elevations, elevations[1:]))]
+    probes = [z + delta for z in boundaries
+              for delta in (-1.1e-7, -1e-7, 0.0, 1e-7, 1.1e-7)]
+    index_at = storey_index_lookup(elevations)
+    assert [index_at(z) for z in probes] == [
+        storey_index_for_elevation(z, elevations) for z in probes]
+    for convention in (DEFAULT, ETABS_BASE_ROW, ETABS_BASE_ROW_LINEAR_SPLIT):
+        shares_at = storey_share_lookup(elevations, 0.0, convention)
+        assert [shares_at(z) for z in probes] == [
+            tuple(storey_shares(z, elevations, 0.0, convention)) for z in probes]
+        assert isinstance(shares_at(3.8), tuple)
+        before = shares_at.cache_info()
+        assert shares_at(3.8) == ((0, 1.0),)
+        assert shares_at.cache_info().hits == before.hits + 1
+        for z in (float("nan"), float("inf")):
+            with pytest.raises(ValueError):
+                shares_at(z)
+        assert shares_at.cache_info().currsize <= 256
+    for z in (float("nan"), float("inf")):
+        with pytest.raises(ValueError):
+            index_at(z)
+
+
+def test_lookup_is_bounded_and_snapshots_only_one_operation():
+    from components.modal.storey_mass_convention import (
+        storey_index_lookup, storey_share_lookup)
+
+    levels = [3.8, 7.6]
+    index_at = storey_index_lookup(levels)
+    shares_at = storey_share_lookup(levels, 0.0, ETABS_BASE_ROW_LINEAR_SPLIT)
+    old_index = index_at(6.1)
+    old_shares = shares_at(6.1)
+    for i in range(1000):
+        index_at(i * .01)
+        shares_at(i * .01)
+    assert index_at.cache_info().currsize == 256
+    assert shares_at.cache_info().currsize == 256
+    levels[1] = 10.0
+    assert index_at(6.1) == old_index
+    assert shares_at(6.1) == old_shares
+    assert storey_index_lookup(levels)(6.1) != old_index
+    assert storey_share_lookup(levels, 0.0, ETABS_BASE_ROW_LINEAR_SPLIT)(6.1) != old_shares

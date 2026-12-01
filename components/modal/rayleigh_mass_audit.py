@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 
 from components.nbc105.constants import GRAVITY_M_S2
-from components.modal.storey_mass_convention import BASE, CONFIG_KEY, storey_shares, validate_convention
+from components.modal.storey_mass_convention import BASE, CONFIG_KEY, storey_share_lookup, validate_convention
 
 
 def audit_rayleigh_mass_elevations(model, story_rows, *, g_mass=GRAVITY_M_S2,
@@ -47,6 +47,8 @@ def audit_rayleigh_mass_elevations(model, story_rows, *, g_mass=GRAVITY_M_S2,
     if not math.isfinite(base) or heights[0] <= base:
         raise ValueError("Invalid seismic base for mass audit")
     convention = validate_convention(convention if convention is not None else model.get(CONFIG_KEY))
+    # Reuse only exact elevations for this audit, never masses or moments.
+    floor_shares_at = storey_share_lookup(heights, base, convention)
     base_row_weight = 0.0
     nodal_mass = model["nodal_mass"]
     points = model["nodes"]
@@ -91,7 +93,7 @@ def audit_rayleigh_mass_elevations(model, story_rows, *, g_mass=GRAVITY_M_S2,
         w = mass*g_mass
         active_nodes += 1
         moved = False
-        for floor_index, share in storey_shares(z, heights, base, convention):
+        for floor_index, share in floor_shares_at(z):
             if floor_index == BASE:
                 base_row_weight += w*share
                 continue
