@@ -21,3 +21,10 @@ Relevant register IDs: R01 R04 R05 R10 R12 R13. Consult [research reference regi
 Review source syntax and imports, create a focused unit test, then run an isolated OpenSeesPy component or ETABS-comparison benchmark where applicable. For full-building NLTHA require all [thesis acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md).
 
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
+
+
+## 2026-12-01 — invariant floor-edge history channels and offsets
+
+The floor-edge history check now prepares displacement/rotation channel strings and the fixed perpendicular offsets once per edge, outside the accepted-history traversal. Original sign multiplication order, upper-minus-lower subtraction, absolute value, storey-height division, base zero, missing-rotation default, first-maximum tie order and output schema remain unchanged. Geometry is the stable source JSON mapping; no cross-run caching, tolerance changes, source editing, drift-screen change or native acceptance assertion. Invalid geometry may be detected before scanning the history rather than during its first row.
+
+Executed local Python 3.13.5 comparison of manually transcribed old and new edge-peak kernels: 5,000 accepted rows, 25 storeys, four edges per storey, 500,000 row/edge evaluations per timing run. Five alternating timing pairs: median 476.888 → 193.310 ms (2.467×). Exact serialized critical time/ratio pairs on every run; 200 additional seeded cases preserved the same critical row object and exact float.hex() output, including missing rotation and signed zero. Peak memory not measured. This is isolated synthetic response-reporting timing, not total LTHA/NLTHA speed or native model evidence. Raw timings and fixture specification: `engineering/agent_edits/2026-12-01/floor-edge-drift-keys.json`. Production regression: `tests/test_history_edge_drift_keys.py`; CI pending at creation.
