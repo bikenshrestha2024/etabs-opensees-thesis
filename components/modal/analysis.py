@@ -128,6 +128,32 @@ def nbc105_period_estimate(*, height_m, system_type, wall_aw_x_m2=None,
     NBC §5.1.3 amplifies the empirical estimate by 1.25. Where a separately
     calculated Rayleigh period is supplied, the adopted period for design action
     is the lesser of the Rayleigh period and amplified empirical estimate.
+
+    Args:
+        height_m: Building height H in metres, finite and positive.
+        system_type: Structural-system label (case-insensitive; a label
+            containing "concrete shear-wall" uses the Aw route).
+        wall_aw_x_m2: Direction-specific Aw in m2 (X).
+        wall_aw_y_m2: Direction-specific Aw in m2 (Y).
+        rayleigh_x_s: Separately calculated Rayleigh period in seconds (X).
+        rayleigh_y_s: Separately calculated Rayleigh period in seconds (Y).
+        The optional values may be None or an empty string; when supplied they
+        must be finite and positive.
+
+    Returns: a dict with the echoed inputs, empirical_X_s / empirical_Y_s,
+    amplified_empirical_X_s / amplified_empirical_Y_s,
+    adopted_design_period_X_s / adopted_design_period_Y_s and an
+    adopted_period_status_X / adopted_period_status_Y message. A value that
+    cannot be determined (missing Aw or Rayleigh period) is None with an
+    INCOMPLETE status, never a substituted empirical value.
+
+    Raises: ValueError for a non-finite or non-positive height or optional
+    input, and for an unsupported system_type (raised by empirical_period_s).
+
+    Units: metres, square metres, seconds.
+
+    [REF NBC105-2025 §5.1, printed p. 28; §5.1.2, printed p. 29;
+         §5.1.3, printed p. 30 (repo citation)]
     """
     h = float(height_m)
     if not math.isfinite(h) or h <= 0:
@@ -244,7 +270,7 @@ def export_story_mode_shapes(ops, eigvals, periods, story_nodes, output_dir):
 
     Args:
         ops: Active OpenSees-compatible domain with computed eigenvectors.
-        eigvals: Eigenvalues in s^-2.
+        eigvals: Eigenvalues as omega squared, (rad/s)^2 for the consistent kN-m-s model.
         periods: Corresponding modal periods (s).
         story_nodes: Ordered response-node catalog with coordinates (m).
         output_dir: Derived result directory.
@@ -301,6 +327,11 @@ def run_nbc105_modal_audit(ops, *, nmodes=30, output_dir=".",
                            fundamental_mode_y=None, story_nodes=()):
     """Run eigenanalysis and write CSV/JSON/text audit files.
 
+    Purpose: run the eigenanalysis, read the OpenSees modal participating-mass
+    ratios, check the directional mass target (default 90 percent) and flag modes
+    at or above the 33 Hz limit, optionally compare modal periods with the
+    NBC 105:2025 §5.1 period estimate, and write the CSV, JSON and text files.
+
     Args:
         ops: imported ``openseespy.opensees`` module with the model already built.
         nmodes: requested eigenpairs. Increase if either X or Y cumulative
@@ -311,9 +342,33 @@ def run_nbc105_modal_audit(ops, *, nmodes=30, output_dir=".",
             systems; fallback only occurs after a native call returns or raises.
         target_mass_percent: NBC target defaults to 90% in each horizontal axis.
         max_frequency_hz: NBC §7.3 modal-combination limit, 33 Hz.
+        report_prefix: file stem of the .json/.csv/.txt outputs.
+        period_inputs: optional dict of keyword arguments for
+            nbc105_period_estimate.
+        fundamental_mode_x, fundamental_mode_y: optional reviewed 1-based mode
+            numbers (otherwise the mode with the largest directional participation
+            is reported only as a candidate).
+        story_nodes: optionally requests the story mode-shape CSV.
 
     Returns a JSON-serializable result dictionary. This is a modal audit only;
     no response-spectrum forces or design actions are generated here.
+
+    Raises: ValueError for an invalid nmodes, target_mass_percent,
+    max_frequency_hz or fundamental mode number; RuntimeError when OpenSees
+    returns no eigenvalues or a non-finite or non-positive eigenvalue.
+
+    Units: periods in seconds, frequencies in Hz, participation in percent
+    (OpenSees modalProperties reports percent), eigenvalues as omega squared,
+    (rad/s)^2 for the consistent kN-m-s model.
+
+    Limitations: this is mass-coverage evidence only. Reaching the target is not
+    engineering acceptance; the result records native_etabs_opensees_equivalence
+    as NOT_VERIFIED. Modal combination (NBC 105:2025 §7.4), base-shear scaling
+    (§7.5) and the missing-mass correction are not performed here.
+
+    [REF NBC105-2025 §7.3 (repo citation)] 90 percent directional participation and 33 Hz limit.
+    [REF NBC105-2025 §5.1 (repo citation)] optional period check.
+    [REF OpenSees 'eigen' command; OpenSees 'modalProperties' command]
     """
     from components.shared.eigen_solver import validated_mode_count
     nmodes = validated_mode_count(nmodes, name="nmodes")

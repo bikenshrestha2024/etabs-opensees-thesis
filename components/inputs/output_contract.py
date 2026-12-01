@@ -106,9 +106,21 @@ def refuse_source_overwrite(destination, sources):
             raise ValueError("Refusing to overwrite input with derived output: " + str(source))
 
 
-def atomic_json(path, data):
+def atomic_json(path, data, *, durable=True):
     """[REF docs/source/components/inputs/output_contract.py.md]
-    Stable two-space UTF-8 JSON, replacing only the specified derived output.
+    Write stable two-space UTF-8 JSON, replacing only the specified derived output.
+
+    Args:
+        path: Derived output file to create or replace.
+        data: JSON-serialisable content; non-finite numbers are rejected.
+        durable: When true (default) flush and fsync the temporary file before
+            the atomic replace. When false only os.fsync is skipped (the stream
+            is still flushed); the temp file and os.replace are unchanged, so a
+            reader never sees a partial file.
+
+    Limitations:
+        With durable=False, after an operating-system crash the target may be
+        empty or stale. Use it only for a record that a durable file also holds.
     """
     target = Path(path)
     _refuse_linked_output_target(target)
@@ -124,7 +136,8 @@ def atomic_json(path, data):
                       sort_keys=True)
             stream.write("\n")
             stream.flush()
-            os.fsync(stream.fileno())
+            if durable:
+                os.fsync(stream.fileno())
         _refuse_linked_output_target(target)
         os.replace(tmp, target)
     finally:

@@ -1,0 +1,10 @@
+{
+  "editor": "ChatGPT",
+  "scope": "Reconcile prior optimization with newer main; preserve concurrent documentation and reference-ratchet changes",
+  "base_sha": "e1314418305cc7da94cec0e9e863498fa05df29d",
+  "prior_head": "78b95a640e7d9ac6801e88094ea2a568f70c0a68",
+  "source_blob": "3ec2cfe9b83c1bd644225e983a973e43430c276c",
+  "prior_benchmark": "Historical PR evidence retained; not independently rerun in this iteration",
+  "changes": "Port filter helper and refresh call; preserve current launch docstring and current reference baseline",
+  "verification": "Previous head CI passed; new integration CI pending. Native full-model equivalence not verified."
+}

@@ -256,6 +256,13 @@ def vertical_joint_balance(payload, applied_fz_kN):
 def add_formula_audit(wb,folder,data=None,cfg=None,progress=None):
     """Add derived load-path and material-unit formula sheets to a workbook.
 
+    Purpose:
+        Let a reviewer re-derive the applied shell loads in Excel. 'Surface
+        load formulas' is the full-gravity view (1.0 D + 1.0 L, including
+        assigned roof live, at gravity factor 1.0). 'Surface seismic preload'
+        is a separate copy that uses the model configuration's gravity_factors.
+        Both keep the independent mass-factor column.
+
     Args:
         wb: Existing openpyxl workbook to update in place.
         folder: Owning assembled export directory.
@@ -264,7 +271,12 @@ def add_formula_audit(wb,folder,data=None,cfg=None,progress=None):
         progress: Optional callback accepting a progress message.
 
     Returns:
-        None. The supplied workbook contains the derived formula audit.
+        None. The supplied workbook contains the derived formula audit. Nothing
+        is added when no model data can be read.
+
+    Raises:
+        ValueError: A surface pattern has no configured gravity factor for the
+            seismic preload view.
 
     References:
         [REF docs/source/components/gravity/load_path_formulas.py.md]

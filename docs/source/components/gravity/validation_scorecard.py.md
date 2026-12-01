@@ -47,7 +47,8 @@ a centered rectangular box.
 
 Check ALL potential contributors independently:
 1. Source load pattern multipliers and full gravity 1.0D+1.0L,
-   separate from 0.3 sustained seismic live preload.
+   separate from the NBC 105:2025 §5.2 Table 5-1 seismic-case load
+   (other live 0.30 where that classification applies).
 2. Whether source frame self weight uses full or ETABS effective
    clear length, per ETABS source object and `Self Weight Option`.
 3. Slab physical top/bottom placement and cast-in-place beam-slab,

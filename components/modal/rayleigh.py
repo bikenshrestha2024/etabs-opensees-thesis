@@ -117,6 +117,52 @@ def _diaphragm_translation(ops, master, members, dof):
 @timed_outputs('Preliminary Rayleigh X-Y analysis','folder')
 def run(folder, awx, awy, reference_fraction=.01, limit_state='ULS',
         output_dir=None, *, empirical_settings=None):
+    """Run the preliminary NBC 105:2025 Rayleigh-period diagnostic for X and Y.
+
+    Purpose: for each axis, build the elastic model with the assembled seismic
+    preload, apply one centered floor-force perturbation, record the incremental
+    floor translations d_i and compute T_R = 2*pi*sqrt(sum(Wi di^2)/(g sum(Fi di))).
+    The empirical, amplified-empirical, Rayleigh and adopted (lesser) periods are
+    written to a workbook, PNG/PDF figures and a JSON result.
+
+    Args:
+        folder: Exported OpenSees model folder (model data JSON, model
+            configuration JSON and the assembled story-weight CSV).
+        awx: Directional effective wall area Aw in m2 (X), finite and positive.
+        awy: Directional effective wall area Aw in m2 (Y), finite and positive.
+        reference_fraction: Legacy reference lateral-load fraction of the total
+            seismic weight, used only when empirical_settings is None.
+        limit_state: 'ULS' or 'SLS'.
+        output_dir: Optional override of the result folder.
+        empirical_settings: When given, selects the amplified empirical ESM
+            reference force (empirical_esm_reference).
+
+    Returns: the result dict, also saved as JSON beside the workbook and figures.
+
+    Raises: ValueError for an invalid limit state, Aw, reference fraction, story
+    ledger or non-finite quotient term; FileNotFoundError when the model
+    configuration or the story-weight CSV is missing; any failure raised by
+    require_source_state propagates unchanged; RuntimeError when an equilibration or lateral
+    analysis fails, the load factor is not 1, or the incremental base reaction
+    differs from the applied force by more than 0.1 percent.
+
+    Units: kN, m, s; Aw in m2; periods in seconds.
+
+    Assumptions: requires the seismic preload profile (OPENSEES_GRAVITY_PROFILE
+    AS_CONFIGURED or SEISMIC_SOURCE); the full 1.0D + 1.0L gravity comparison
+    case is a different load purpose and is not used here. Wi are the NBC 105:2025
+    Table 5-1 seismic weights from the reconciled story ledger, never a gravity
+    factor. The run sets OPENSEES_GRAVITY_PROFILE and OPENSEES_SUPPORT_CASE
+    (default PHYSICAL_32) in the process environment.
+
+    Limitations: diagnostic only. Independent ETABS verification, stiffness and
+    P-Delta equivalence remain open, so the periods are not code acceptance.
+
+    [REF NBC105-2025 §5.1.1, printed p. 28 (repo citation)] Rayleigh quotient.
+    [REF NBC105-2025 §5.1.2, printed p. 29;
+         §5.1.3, printed p. 30 (repo citation)] empirical and amplified period.
+    [REF docs/source/components/modal/rayleigh.py.md]
+    """
     from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
     from components.model.support_case_contract import normalize_support_case, solver_reaction_support_tags
     gravity_profile = os.environ.get('OPENSEES_GRAVITY_PROFILE', 'SEISMIC_SOURCE')

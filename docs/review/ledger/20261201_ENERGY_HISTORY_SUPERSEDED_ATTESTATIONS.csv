@@ -1,0 +1,2 @@
+path,symbol,git_blob_sha,reviewer,evidence,test,status
+components/nonlinear_time_history/building_exploratory.py,_capture_history_writer,91b61357e5b8b550d1a7d4b51b6d9628fc07451d,OpenAI_ChatGPT_20261201,docs/review/ledger/20261201_NATIVE_KOBE_AND_INTEGRATION_REVIEW.md,tests/verify_failure_evidence.py,SOURCE_INSPECTED_TESTED_NOT_NATIVE_VERIFIED
