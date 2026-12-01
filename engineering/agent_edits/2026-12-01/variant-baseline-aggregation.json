@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-01",
+  "editor": "ChatGPT",
+  "base_sha": "5020ab68b8a963aaf0f2e62493b5826408164ed6",
+  "source_blob_sha": "3937f97e91bc2d925f662aa9b9bd1742fbc03631",
+  "scope": "Manually transcribed validated aggregation kernels, not whole public function",
+  "environment": "CPython 3.13.5 GCC 14.2.0 Linux",
+  "fixture": {
+    "seed": 1928,
+    "variants": 7,
+    "states": [
+      "ULS",
+      "SLS"
+    ],
+    "pairs": 8,
+    "orientations": [
+      "XY",
+      "YX"
+    ],
+    "metrics": 7,
+    "construction": "random.Random(1928); keys initially ordered state, pair P000..P007, orientation XY/YX; for M0..M6 shuffle same key list in place; for each key, each metric in METRICS order, rng.choice([0., -0., 1., rng.random()*100]); both rules AVERAGE."
+  },
+  "method": "Seven alternating old/new timing pairs, 100 calls per timed batch, seconds per call, exact json.dumps result comparison outside timed regions. Extra 100 cases seed 8317, n chosen from 3,6,7,8,16,32 and same fixture generator; rule AVERAGE >7, MAXIMUM <7, otherwise review placeholder.",
+  "legacy_seconds": [
+    0.0011826416900021287,
+    0.001105573390000245,
+    0.001144122119999338,
+    0.0011021074400014185,
+    0.001092810139998619,
+    0.0011191092299986849,
+    0.0011394134300007864
+  ],
+  "optimized_seconds": [
+    0.00063572165000096,
+    0.000593106500000431,
+    0.0005924968899989836,
+    0.0006157354799961467,
+    0.0005878236499984268,
+    0.0005862674499985587,
+    0.00060970123000061
+  ],
+  "legacy_median_s": 0.0011191092299986849,
+  "optimized_median_s": 0.000593106500000431,
+  "exact_serialized_results": true,
+  "additional_cases": 100,
+  "output_sha256": "2a443fc25d3ff6ddfa1ef9247652c149022326a53c263b0356d986e6d3b79f89",
+  "hash_encoding": "UTF-8 default json.dumps of tuple (by_limit_state, results)",
+  "peak_traced_bytes": {
+    "old": 68400,
+    "new": 66928
+  },
+  "limitations": [
+    "Synthetic transcribed aggregation only",
+    "No full function or native solver runtime",
+    "No new engineering acceptance"
+  ],
+  "ci": "PENDING"
+}

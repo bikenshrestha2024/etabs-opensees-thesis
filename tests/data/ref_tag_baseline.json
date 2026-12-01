@@ -148,7 +148,6 @@
   "components/nonlinear_time_history/thesis_quality.py::generate_isolation_configs",
   "components/nonlinear_time_history/thesis_quality.py::review_isolation_runs",
   "components/nonlinear_time_history/thesis_quality.py::write_quality_report",
-  "components/nonlinear_time_history/variant_comparison.py::compare_completed_cases",
   "components/nonlinear_time_history/variant_comparison.py::load_case_manifest",
   "components/nonlinear_time_history/variant_comparison.py::validate_variant_manifest",
   "components/response_spectrum/model_analysis.py::launch",

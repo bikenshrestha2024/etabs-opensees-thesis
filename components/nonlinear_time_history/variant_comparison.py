@@ -71,9 +71,23 @@ def validate_variant_manifest(payload):
 def compare_completed_cases(payload, summaries, *, require_pairs=3):
     """Compare matched full-duration, finite research outcomes, not code approval.
 
-    summaries contains one list-of-dicts per variant, each with one row per
-    limit-state / pair-id / XY-or-YX. Requires equivalent sets and complete
-    numerical-screen evidence for every case; no omitted failures.
+    Args:
+        payload: M0–M6 manifest with matching source invariants.
+        summaries: One list of case mappings per variant; one row for each
+            limit-state, pair ID and orientation.
+        require_pairs: Minimum number of distinct pairs per limit state.
+
+    Returns:
+        Research-only pooled maxima and separate ULS/SLS aggregation reports.
+
+    References:
+        [REF docs/source/components/nonlinear_time_history/variant_comparison.py.md]
+        [REF NBC105-2025 §9.3.3]
+
+    Limitations:
+        Require equivalent case sets and complete numerical-screen evidence.
+        Conservative maximum-of-orientations is an engineering interpretation.
+        No omitted failures, native verification or automatic code approval.
     """
     validate_variant_manifest(payload)
     if set(summaries)!=set(VARIANTS):
@@ -195,34 +209,39 @@ def compare_completed_cases(payload, summaries, *, require_pairs=3):
     for limit in ("ULS","SLS"):
         count=len({key[1] for key in keys if key[0]==limit})
         aggregation_by_state[limit]=response_aggregation_rule(count)
+        # All variant case keys have already been verified equal to M0.
+        base_subset={key:case for key,case in reference.items() if key[0]==limit}
+        pair_ids=sorted({key[1] for key in base_subset})
+        rule=aggregation_by_state[limit]
+        reference_metrics={}
+        for metric in METRICS:
+            base=max(case[metric] for case in base_subset.values())
+            m0_pair_governing={
+                pair:max(base_subset[(limit,pair,orientation)][metric]
+                         for orientation in ("XY","YX"))
+                for pair in pair_ids}
+            m0_code_aggregate=(sum(m0_pair_governing.values())/len(pair_ids)
+                 if rule=="AVERAGE" else
+                 max(m0_pair_governing.values()) if rule=="MAXIMUM" else None)
+            reference_metrics[metric]=(base,m0_code_aggregate)
         for variant,by in grouped.items():
             subset={key:case for key,case in by.items() if key[0]==limit}
-            base_subset={key:case for key,case in reference.items() if key[0]==limit}
             by_limit_state[limit][variant]={}
             for metric in METRICS:
                 maximum=max(case[metric] for case in subset.values())
-                base=max(case[metric] for case in base_subset.values())
+                base,m0_code_aggregate=reference_metrics[metric]
                 # For 8 pairs the response aggregation rule is AVERAGE.
                 # Within each pair, report the larger XY/YX demand as a
                 # CONSERVATIVE ENGINEERING ORIENTATION RULE, explicitly
                 # distinguished from the wording of NBC §9.3.3.
                 # This never includes a failed or missing response-history case.
-                pair_ids=sorted({key[1] for key in subset})
                 pair_governing={
                     pair:max(subset[(limit,pair,orientation)][metric]
                              for orientation in ("XY","YX"))
                     for pair in pair_ids}
-                m0_pair_governing={
-                    pair:max(base_subset[(limit,pair,orientation)][metric]
-                             for orientation in ("XY","YX"))
-                    for pair in pair_ids}
-                rule=aggregation_by_state[limit]
                 code_aggregate=(sum(pair_governing.values())/len(pair_ids)
                      if rule=="AVERAGE" else
                      max(pair_governing.values()) if rule=="MAXIMUM" else None)
-                m0_code_aggregate=(sum(m0_pair_governing.values())/len(pair_ids)
-                     if rule=="AVERAGE" else
-                     max(m0_pair_governing.values()) if rule=="MAXIMUM" else None)
                 by_limit_state[limit][variant][metric]=dict(
                     maximum=maximum,M0_maximum=base,
                     reduction_percent=100*(base-maximum)/base if base>0 else None,
@@ -235,12 +254,14 @@ def compare_completed_cases(payload, summaries, *, require_pairs=3):
                       100*(m0_code_aggregate-code_aggregate)/m0_code_aggregate
                       if m0_code_aggregate and code_aggregate is not None else None),
                     aggregate_is_code_approval=False)
+    pooled_reference={metric:max(case[metric] for case in reference.values())
+                      for metric in METRICS}
     results={}
     for variant,by in grouped.items():
         results[variant]={}
         for metric in METRICS:
             worst=max(case[metric] for case in by.values())
-            base=max(case[metric] for case in reference.values())
+            base=pooled_reference[metric]
             results[variant][metric]={"maximum":worst,
                 "M0_maximum":base,
                 "reduction_percent":100*(base-worst)/base if base>0 else None}
