@@ -72,3 +72,8 @@ Snapshot from the frozen exception list at base `86bf235e9cb75fe7957eff7eefd5931
 | linear_time_history | 3 |
 
 **Completion gates still open:** same-model native Windows ETABS extraction, gravity source/mesh/rigid-zone force reconciliation, native modal and MRSM generalized mass, complete LTH/NLTHA accepted histories, M0–M6 matrix and same-input total-time comparisons. The historical 768.045-kN gravity residual remains unresolved. The software CI suite cannot replace these measurements. Treat operation-level benchmarks separately; do not multiply their speedups or represent a report-only change as an eigensolver acceleration. Use existing per-stage timing logs and one source/case-bound ledger for native comparisons. Review all remaining citation exceptions against the actual source before removal. This snapshot does not assert complete repository-wide optimization.
+
+
+## 2026-12-01 — V135 inventory and citation ratchet follow-up
+
+After the 388-exception snapshot above, the proposed design-check patch resolves the ten reference-tag exceptions in `components/validation/design_checks.py`, leaving 378 (validation owner: 101). See its source guide for the exact 2,092-member inventory replay; all measured records matched. This is an operation-only benchmark, not a whole-analysis speedup or physical certification. Existing native completion gates remain open.

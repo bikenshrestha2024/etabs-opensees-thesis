@@ -16,6 +16,61 @@ from components.validation.design_checks import (
 
 
 class DesignChecksCanonicalTests(unittest.TestCase):
+    def test_indexed_section_inventory_matches_legacy_order_and_status(self):
+        from components.validation.design_checks import _section_inventory, REQUIRED
+
+        data = {
+            "frames": [{"object": 1, "category": "BEAM", "properties": {"section": "A"}},
+                       {"object": "1", "category": "DUPLICATE", "properties": {"section": "B"}},
+                       {"object": 2, "category": "COLUMN"}, {"object": 3}],
+            "shells": [{"object": 1, "properties": {"property": "WALL"}},
+                       {"object": 1, "properties": {"property": "OTHER"}}],
+        }
+        criteria = [
+            {"member": "FRAME:1", "status": "PASS"},
+            {"member": "AREA:1", "status": "FAIL"},
+            {"member": "FRAME:1", "status": "FAIL"},
+            {"member": "FRAME:1", "status": "FAIL"},
+            {"member": "FRAME:2", "status": "PASS"},
+            {"status": "CAPACITY REQUIRED"},
+            {"member": ["unmatched"], "status": "FAIL"},
+            {"member": "AREA:999", "status": "FAIL"},
+        ]
+        expected = []
+        for kind, items in [('FRAME', data['frames']), ('AREA', data['shells'])]:
+            for item in items:
+                member = kind + ':' + str(item['object'])
+                if any(r['member'] == member for r in expected):
+                    continue
+                found = [r for r in criteria if r.get('member') == member]
+                failed = any(r['status'] == 'FAIL' for r in found)
+                expected.append(dict(member=member, category=item.get('category',''),
+                    section=item.get('properties',{}).get('section',item.get('properties',{}).get('property','')),
+                    status='FAIL' if failed else 'NOT EVALUATED',
+                    checks_supplied=len(found), required_checks=', '.join(REQUIRED),
+                    reason='A supplied criterion fails' if failed else
+                    'Whole-section design requires all governing combinations, stations, interactions, stability and detailing evidence; individual checks listed separately.'))
+        actual = _section_inventory(data, criteria)
+        self.assertEqual(actual, expected)
+        self.assertEqual([r['member'] for r in actual],
+                         ['FRAME:1','FRAME:2','FRAME:3','AREA:1'])
+        self.assertEqual([r['checks_supplied'] for r in actual], [3,1,0,1])
+        self.assertEqual([r['status'] for r in actual],
+                         ['FAIL','NOT EVALUATED','NOT EVALUATED','FAIL'])
+        self.assertEqual(_section_inventory({}, criteria), [])
+
+    def test_indexed_inventory_retains_first_failure_short_circuit(self):
+        from components.validation.design_checks import _section_inventory
+
+        data = {'frames': [{'object': 1}]}
+        self.assertEqual(_section_inventory(data, [
+            {'member': 'FRAME:1', 'status': 'FAIL'}, {'member': 'FRAME:1'}
+        ])[0]['checks_supplied'], 2)
+        with self.assertRaises(KeyError):
+            _section_inventory(data, [
+                {'member': 'FRAME:1'}, {'member': 'FRAME:1', 'status': 'FAIL'}
+            ])
+
     def test_new_and_legacy_drift_are_discovered_once(self):
         with tempfile.TemporaryDirectory() as td:
             base=Path(td)
