@@ -1,0 +1,54 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "7483ec04a0d40d6a941a1594e61874b536aa6f78",
+  "branch": "perf/20261201-design-inventory-index",
+  "scope": "EXTEND existing V135 design-check inventory; index exact member identity and normalize ten public docstrings",
+  "changed_files": [
+    "components/validation/design_checks.py",
+    "tests/test_design_checks_canonical_v135.py",
+    "docs/source/components/validation/design_checks.py.md",
+    "tests/data/ref_tag_baseline.json",
+    "KNOWLEDGE_BASE/03_UI_PERFORMANCE/README.md",
+    "engineering/agent_edits/2026-12-01/design-inventory-index.json"
+  ],
+  "benchmark": {
+    "environment": "Linux CPython 3.13.5",
+    "scope": "actual isolated copied original inventory loop versus proposed indexed helper; 3 alternating repetitions",
+    "frames": 1200,
+    "shell_records": 13062,
+    "criteria": 12554,
+    "unique_members": 2092,
+    "seed": 7821,
+    "legacy_seconds": [
+      1.926137479999852,
+      2.0087656519999655,
+      1.987763571999949
+    ],
+    "indexed_seconds": [
+      0.012545194999802334,
+      0.008632407000277453,
+      0.009226980999756051
+    ],
+    "legacy_median_seconds": 1.987763571999949,
+    "indexed_median_seconds": 0.009226980999756051,
+    "exact_record_agreement": true,
+    "output_sha256": "d22e00c81c54948bf07dfd67016b6aeebf9d8c0a9d2ad151ff539077e099c3d7",
+    "peak_memory": "NOT_MEASURED"
+  },
+  "citation_exceptions_removed": 10,
+  "remaining_legacy_exceptions": 378,
+  "tests": "Executed local copied-body equivalence benchmark; added deterministic exact-output and short-circuit regressions; CI pending.",
+  "preserved": [
+    "32 physical supports and 44 mesh points",
+    "full gravity including assigned roof live separate from NBC Table 5-1 seismic mass",
+    "source identity, order, duplicates, status and required criteria",
+    "all solver settings and numerical calculations"
+  ],
+  "limitations": [
+    "Current native EDB/workbook unavailable",
+    "Independent reviewer unavailable",
+    "No native/full-report/Windows speed measurement",
+    "Repository-wide optimization incomplete"
+  ]
+}

@@ -9,10 +9,40 @@ COMPONENTS=('N_kN','Vy_kN','Vz_kN','T_kNm','My_kNm','Mz_kNm')
 REQUIRED=('axial_biaxial_interaction','shear','torsion','stability','detailing_capacity_design')
 
 def read_rows(path):
+    """Read the complete UTF-8-BOM-compatible CSV as mappings.
+
+    Args:
+        path: CSV evidence or criteria file.
+
+    Returns:
+        Ordered list of source text-valued mappings.
+
+    References:
+        [REF docs/source/components/validation/design_checks.py.md]
+
+    Limitations:
+        Parsing alone does not validate numerical values or source provenance.
+    """
     with Path(path).open(encoding='utf-8-sig',newline='') as f:return list(csv.DictReader(f))
 
 def write_rows(path,rows):
-    """Publish derived V135 CSV without partial replacement of prior evidence."""
+    """Publish nonempty derived V135 CSV through the shared writer.
+
+    Args:
+        path: Derived output destination.
+        rows: Ordered report mappings.
+
+    Returns:
+        Shared writer result, or None for empty input.
+
+    References:
+        [REF docs/source/components/validation/design_checks.py.md]
+        [REF components/inputs/output_contract.py]
+
+    Limitations:
+        Legacy empty input does not replace a previous table; use the current-run
+        index to identify the authoritative evidence.
+    """
     if not rows:return
     from components.inputs.output_contract import write_table
     columns=list(dict.fromkeys(k for r in rows for k in r))
@@ -74,11 +104,42 @@ def publish_current_v135_tables(output, tables, model_sha256):
 
 
 def number(x):
+    """Convert a numeric input to a finite floating-point value.
+
+    Args:
+        x: Source numeric value or text.
+
+    Returns:
+        Finite float; invalid or nonfinite values raise.
+
+    References:
+        [REF docs/source/components/validation/design_checks.py.md]
+
+    Limitations:
+        No units conversion or rounding is performed.
+    """
     v=float(x)
     if not math.isfinite(v):raise ValueError('Non-finite numerical input')
     return v
 
 def combinations(storage=False,nonparallel=False):
+    """Enumerate the existing signed action-basis combination definitions.
+
+    Args:
+        storage: Select the existing storage live-load factor option.
+        nonparallel: Select the existing nonparallel direction definitions.
+
+    Returns:
+        Ordered case definitions with factors, state, clause and scope note.
+
+    References:
+        [REF docs/source/components/validation/design_checks.py.md]
+        [REF KNOWLEDGE_BASE/06_COORDINATED_RUNBOOK/NBC105_GOVERNING_CODE_MATRIX.md]
+
+    Limitations:
+        Preserves the implemented factors only; applicability and complete code
+        compliance require independent review.
+    """
     lam=.6 if storage else .3;out=[]
     for state in ('ULS','SLS'):
         def add(name,factors,clause='3.6.1',note=''):
@@ -102,9 +163,22 @@ def combinations(storage=False,nonparallel=False):
     return out
 
 def combine_actions(rows,cases,model_hash):
-    """Signed elastic action superposition only. Same end/station/axes required.
-    A second-order/nonlinear total response must be solved as a combination,
-    never linearly superposed here. CQC component maxima are not accepted.
+    """Superpose signed first-order elastic action increments.
+
+    Args:
+        rows: Source-bound, local-axis member action rows.
+        cases: Ordered combination definitions.
+        model_hash: Required assembled model SHA-256.
+
+    Returns:
+        Combined six-component actions (kN, kN m) and missing-basis issues.
+
+    References:
+        [REF docs/source/components/validation/design_checks.py.md]
+
+    Limitations:
+        Same end/station/axes required. Never superpose CQC envelopes, second-order
+        or nonlinear total responses; no whole-section capacity inferred.
     """
     basis={};issues=[]
     for r in rows:
@@ -132,6 +206,23 @@ def combine_actions(rows,cases,model_hash):
     return out,issues
 
 def evaluate_checks(rows,model_hash,kind):
+    """Evaluate supplied reviewed numerical demand-to-limit criteria.
+
+    Args:
+        rows: User-supplied criterion records.
+        model_hash: Required model SHA-256.
+        kind: Section, nonlinear or project deflection criterion scope.
+
+    Returns:
+        Ordered criteria with utilization, status, reason and scope.
+
+    References:
+        [REF docs/source/components/validation/design_checks.py.md]
+
+    Limitations:
+        Demand and limit must use compatible declared units. A criterion PASS
+        is not whole-member or whole-building acceptance.
+    """
     out=[]
     for r in rows:
         q=dict(r);reason='';ratio=None
@@ -157,6 +248,21 @@ def evaluate_checks(rows,model_hash,kind):
     return out
 
 def scan_drift(folder):
+    """Read saved drift evidence with all-or-nothing file validation.
+
+    Args:
+        folder: Selected result search scope.
+
+    Returns:
+        Parsed drift rows and rejected-file issues.
+
+    References:
+        [REF docs/source/components/validation/design_checks.py.md]
+
+    Limitations:
+        Ratios are dimensionless; a numerical comparison is not source identity,
+        solver completion or structural acceptance.
+    """
     out=[];issues=[]
     for p in sorted(Path(folder).rglob('*.csv')):
         if 'Design_Checks_V135' in p.parts:continue
@@ -197,6 +303,20 @@ def scan_drift(folder):
     return out,issues
 
 def templates(folder):
+    """Create only missing editable input criteria CSV templates.
+
+    Args:
+        folder: Canonical derived design-check directory.
+
+    Returns:
+        Path to the input directory.
+
+    References:
+        [REF docs/source/components/validation/design_checks.py.md]
+
+    Limitations:
+        Refuse linked destinations and preserve existing user-edited inputs.
+    """
     from components.inputs.output_contract import _refuse_linked_output_target
     folder=Path(folder)
     # Criteria templates are written into the canonical diagnostics tree,
@@ -283,7 +403,51 @@ def discover_design_drift(folder):
     return found,issues
 
 
+def _section_inventory(data, criteria):
+    """Index source member criteria for the existing conservative inventory.
+
+    Preserve first source occurrence, exact member namespaces, criteria row
+    order and multiplicity. Never infer whole-section capacity from a subset.
+    """
+    criteria_by_member = {}
+    for row in criteria:
+        member = row.get('member')
+        if isinstance(member, str):
+            criteria_by_member.setdefault(member, []).append(row)
+    seen = set()
+    inventory = []
+    for kind, items in [('FRAME', data.get('frames', [])), ('AREA', data.get('shells', []))]:
+        for item in items:
+            member = kind + ':' + str(item['object'])
+            if member in seen:
+                continue
+            seen.add(member)
+            found = criteria_by_member.get(member, ())
+            failed = any(r['status'] == 'FAIL' for r in found)
+            # Per-member summary never promotes a partial list to whole-section PASS.
+            inventory.append(dict(member=member,category=item.get('category',''),section=item.get('properties',{}).get('section',item.get('properties',{}).get('property','')),status='FAIL' if failed else 'NOT EVALUATED',checks_supplied=len(found),required_checks=', '.join(REQUIRED),reason='A supplied criterion fails' if failed else 'Whole-section design requires all governing combinations, stations, interactions, stability and detailing evidence; individual checks listed separately.'))
+    return inventory
+
+
 def run(folder,storage=False,nonparallel=False):
+    """Build source-bound V135 design-check diagnostics from saved evidence.
+
+    Args:
+        folder: Selected assembled export scope.
+        storage: Existing storage combination option.
+        nonparallel: Existing nonparallel combination option.
+
+    Returns:
+        Derived report mapping and owning output directory.
+
+    References:
+        [REF docs/source/components/validation/design_checks.py.md]
+        [REF engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md]
+
+    Limitations:
+        Does not rerun a solver or infer whole-section PASS. Current source and
+        completion gates are separate from numerical comparisons.
+    """
     from components.inputs.output_layout import export_root_for
     start=time.perf_counter();started=datetime.datetime.now().astimezone().isoformat()
     folder=export_root_for(folder)
@@ -370,15 +534,7 @@ def run(folder,storage=False,nonparallel=False):
     if not criteria:
         criteria=recorded_actions or [dict(status='CAPACITY REQUIRED',reason='No section capacities or recorded member actions found. Run analysis and supply actual reinforcement/design criteria.')]
     combined,missing=combine_actions(input_rows('Action_Basis_V135.csv'),cases,digest)
-    inventory=[]
-    for kind,items in [('FRAME',data.get('frames',[])),('AREA',data.get('shells',[]))]:
-        for item in items:
-            member=kind+':'+str(item['object'])
-            if any(r['member']==member for r in inventory):continue
-            found=[r for r in criteria if r.get('member')==member]
-            failed=any(r['status']=='FAIL' for r in found)
-            # Per-member summary never promotes a partial list to whole-section PASS.
-            inventory.append(dict(member=member,category=item.get('category',''),section=item.get('properties',{}).get('section',item.get('properties',{}).get('property','')),status='FAIL' if failed else 'NOT EVALUATED',checks_supplied=len(found),required_checks=', '.join(REQUIRED),reason='A supplied criterion fails' if failed else 'Whole-section design requires all governing combinations, stations, interactions, stability and detailing evidence; individual checks listed separately.'))
+    inventory = _section_inventory(data, criteria)
     coverage=[]
     for c in cases:
         n=sum(r['case']==c['case'] for r in combined)
@@ -483,6 +639,21 @@ def run(folder,storage=False,nonparallel=False):
     return report,output
 
 def launch(parent,folder):
+    """Open the V135 design-check viewer and report actions.
+
+    Args:
+        parent: Tk parent window.
+        folder: Selected assembled export scope.
+
+    Returns:
+        Viewer Toplevel window.
+
+    References:
+        [REF docs/source/components/validation/design_checks.py.md]
+
+    Limitations:
+        Displays derived saved evidence only; not a solver or design approval.
+    """
     import tkinter as tk
     from tkinter import ttk,messagebox
     import os
