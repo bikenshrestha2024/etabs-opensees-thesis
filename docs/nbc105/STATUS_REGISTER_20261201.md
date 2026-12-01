@@ -43,7 +43,7 @@ New regression files: `tests/test_native_device_laws_20261201.py`, `tests/test_m
 | §9.3.2.3(c) | two analyses per pair with the directions interchanged | `required_component_runs` (2 × pairs) | MATCH |
 | §9.3.2.4 time step | not above digitization step; ≤ T1/100, Tn, 0.01 s | `history_time_step_limit_s` | MATCH (minimum of all four) |
 
-**Interpretation note (§9.3.2.2(c) vs (d)):** the text says the factor for all ground motions shall be 0.33–3 and, for 3D, the lower of the two component factors scales both. `pair_scale_factor` rejects a pair if EITHER independent factor is outside 0.33–3, even when the lower (adopted) factor is inside. That is stricter than the printed text can be read to require (e.g. X = 3.5, Y = 1.0 adopts 1.0 but the repo discards the pair). It is conservative; keep it but record it as a project interpretation, not a printed requirement, and confirm with the supervisor before reporting that a pair was "discarded by NBC".
+**Applicability note (§9.3.2.2(c) vs (d)), corrected 2026-12-01 after the user's clarification:** the eight Soil-C pairs are already spectrally matched and scaled in SeismoMatch to the target spectrum and are used as-is for the nonlinear time history. The production loader (`components/inputs/records.py::_enforce_matched_scale`) rejects any extra scale other than 1.0 for SeismoMatch `Acc(g)` outputs, so the repo never re-applies a 0.33–3 factor to them. The stricter `pair_scale_factor` helper (rejects a pair if either independent factor is outside 0.33–3) is only reachable through the audit wrapper `paired_ground_motion_scale`, which is meant for ORIGINAL pre-matching factors. For the matched set it is therefore not a discard criterion. What remains unverified is the SeismoMatch session record of the original X/Y factors (§9.3.2.2(c)-(d)); it is not in the repo.
 
 Not re-read in this pass: Table 5-2 rows, Tables 10-1 to 10-3, §3.2.1 applicability, §7.5 scaling, Annex A/B/C text.
 
@@ -78,16 +78,22 @@ Not re-read in this pass: Table 5-2 rows, Tables 10-1 to 10-3, §3.2.1 applicabi
 ### 6. Nonlinear fibre sections
 - **Owner:** `research_building_materials.py`, `components/sections/`, `Material_Catalog/`.
 - **Finding:** the frame section builder assigns the SAME unconfined strength and strain parameters to cover and core (`core_fcc = cover fc`, `epsc0 = -0.002`, `fpcu = 0`). The file header says these are literature/assumption inputs, not project reinforcement. The repo had no confined-concrete calculation.
-- **Added:** `components/sections/mander_confinement.py` (Mander, Priestley & Park 1988): `ke`, effective lateral pressure (smaller of the two directions, conservative), `f'cc`, `εcc`, and an ultimate-strain estimate whose coefficient the caller must state. It is input-driven, NOT wired to any project section and NOT an Annex A detailing check.
-- **Open:** supply the real hoop/bar data from the verified source model; calibrate; decide the project's `εcu` coefficient and cap and record the source; wall fibre/FSAM calibration.
+- **Added (earlier):** `components/sections/mander_confinement.py` (Mander, Priestley & Park 1988): `ke`, effective lateral pressure (smaller of the two directions, conservative), `f'cc`, `εcc`, and an ultimate-strain estimate whose coefficient the caller must state. It is input-driven, NOT wired to any project section and NOT an Annex A detailing check.
+- **Added (literature route, user decision: no measured reinforcement exists):** Annex A §4.2.2/§4.2.3/§4.3 column minima as `rc_column_confinement_requirement` (equations 4.3.1 and 4.3.3 read from the printed page image), `column_confinement_from_detailing` (Mander), and `tools/build_literature_confinement_register.py`, which writes `docs/validation/20261201_LITERATURE_CONFINEMENT_REGISTER.{md,json}` for the two existing column templates. Status: `CODE_MINIMUM_DETAILING_ASSUMED_NOT_PROJECT_VERIFIED`.
+- **Result:** with Annex A minimum hoops (Ø12 at 100 mm, five legs each way) the 1100 mm column gives f'cc = 36.9 MPa (ratio 1.54), εcc = 0.00738, εcu = 0.0253 (coefficient 1.4) or 0.0131 (0.6); the 1250 mm column gives 35.5 MPa (1.48), 0.00680, 0.0232 / 0.0123. Both templates FAIL Annex A §4.2.2 on longitudinal ratio (0.65 % and 0.50 % against the 1 % minimum); transverse steel and spacing pass. The existing template values (44.1 MPa, -0.0046, -0.015) have no recorded origin.
+- **Not applied:** the research building path still uses unconfined cover and core. The candidate overrides are in the register for sensitivity runs; switching the baseline is a physics change left to the user. The repo's approved-register reader needs the status `APPROVED_FROM_ETABS_DRAWINGS`, which literature values cannot honestly carry, so that path was not used.
+- **Open:** project `εcu` coefficient/cap and hoop ultimate strain (assumed 0.10) are assumptions; beams, joints and walls are not covered; the template longitudinal ratios.
 
 ### 7. FVD
 - **Owner:** `components/sections/devices.py`, `30_CALIBRATE_FVD_FROM_TEST.py`.
-- **Status:** SOURCE_CHECKED + NUMERICALLY_CONVERGED for the constitutive law (above). No device is qualified: `Cd`, `alpha`, `K` must come from a datasheet or test.
+- **Status:** SOURCE_CHECKED + NUMERICALLY_CONVERGED for the constitutive law (above). No device is qualified.
+- **Literature values already in the repo (policy of 2026-11-22, `docs/engineering/20261122_DIRECT_PEER_LITERATURE_NLTHA_PARAMETERS.md`):** C = 700 kN/(mm/s)^0.3, alpha = 0.3 (Yang et al. 2021, initial trial) which is 5560.3 in kN-m-s; the OpenSees Maxwell example K = 300 kN/mm, Cd = 280.3 kN(s/mm)^0.3 (Akcelyan, Lignos, Hikino 2018), a different, smaller device.
+- **Gap:** no published K is attached to the C = 700 device. Using K = 300 kN/mm from the OpenSees example with C = 700 would mix two sources. A damper-stiffness value from a damped-outrigger study (for example the repo's R05) was NOT retrieved here: the web fetch was not approved in this session.
 - **Open:** measured-data calibration per device; connection stiffness; double-counting with Rayleigh damping (default off).
 
 ### 8. BRB
 - **Owner:** `components/sections/devices.py` (Steel02 + corotTruss).
+- **Literature values:** the repo's BRB card (`Material_Catalog/M30_Fe500_BRB.json`: Fy 355 MPa, E 200 GPa, b 0.01, core area 0.002 m2, 3 m yielding length) is a labelled hypothetical sizing assumption, NOT a published specimen. No published BRB parameter set was retrieved in this session (the fetch of R07, Guerrero Bobadilla et al. 2025, was not approved), so none is adopted here.
 - **Status:** SOURCE_CHECKED + NUMERICALLY_CONVERGED for yield force and hardening slope. Steel02 is a calibrated idealisation: compression overstrength, fatigue, casing and connection eccentricity are NOT represented.
 - **Open:** experimental calibration of `Fy`, `b`, `R0`, `cR1`, `cR2`, `a1–a4` per specimen; cumulative plastic ductility is a demand diagnostic only.
 
@@ -102,5 +108,5 @@ Not re-read in this pass: Table 5-2 rows, Tables 10-1 to 10-3, §3.2.1 applicabi
 1. ~~Official PDF re-read of Tables 4-1, 5-1, 6-1~~ DONE 2026-12-01 (see "Official PDF re-read"). Remaining PDF items: Table 5-2, Tables 10-1 to 10-3, §3.2.1, §7.5, annexes.
 2. ETABS vs OpenSees per-joint six-DOF reaction comparison at the 32 supports.
 3. Full-record NLTHA of the 8 Soil-C pairs with convergence logs.
-4. Device and wall experimental calibration.
-5. Project reinforcement register for confinement.
+4. Device values: a published damper stiffness K for the C = 700 device and a published BRB parameter set (needs the cited papers; web fetch was not approved). Wall values: the PEER Appendix B.3 set is already adopted; the remaining wall blocker is numerical convergence, not parameters.
+5. Confinement: literature/code-minimum values now exist (see fibre sections); applying them to the NLTHA baseline is the user's decision.

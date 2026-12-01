@@ -2,10 +2,12 @@
 
 **Python source:** [components/sections/mander_confinement.py](../../../../components/sections/mander_confinement.py)
 **Current Git blob SHA:** dc7b56d509bf895406e2ecd243f2fdf51c453e30
-**Review status:** Source written and unit-tested against hand arithmetic (`tests/test_mander_confinement.py`). Not validated against an experiment, not applied to any project section.
+**Review status:** Source written and unit-tested against hand arithmetic (the Git blob SHA above is for the first version; recompute with `git hash-object` after edits) (`tests/test_mander_confinement.py`). Not validated against an experiment, not applied to any project section.
 
 ## What this file currently implements
 Pure-Python functions: `confinement_effectiveness_rectangular` (ke from core width/depth, clear hoop spacing, every perimeter clear bar gap and the core longitudinal ratio), `effective_lateral_pressure` (the smaller of the two directional pressures, deliberately conservative), `confined_peak_strength` (f'cc from f'co and f'l), `confined_peak_strain` (eps_cc) and `ultimate_strain_energy_balance` (eps_cu with a REQUIRED, caller-stated coefficient).
+
+`column_confinement_from_detailing` (added 2026-12-01) composes these functions from a detailing description (mm, MPa) and assumes every longitudinal bar is engaged by a hoop leg or cross-tie.
 
 ## Explicit assumptions and known deficiencies
 - Inputs only: no project reinforcement, no defaults, no automatic use by `research_building_materials.py`.

@@ -10,7 +10,8 @@ import unittest
 
 from components.sections.mander_confinement import (
     confined_peak_strain, confined_peak_strength, confinement_effectiveness_rectangular,
-    effective_lateral_pressure, ultimate_strain_energy_balance,
+    column_confinement_from_detailing, effective_lateral_pressure,
+    ultimate_strain_energy_balance,
 )
 
 
@@ -58,6 +59,41 @@ class ManderConfinementTests(unittest.TestCase):
             confinement_effectiveness_rectangular(0.4, 0.4, 0.1, [0.12], 1.0)
         with self.assertRaises(ValueError):
             confined_peak_strength(True, 1.0)
+
+    def test_column_detailing_composition_matches_independent_hand_calculation(self):
+        # Independent arithmetic (see commit note): 1100 mm column, cover 40 to hoop face,
+        # 12 mm hoops at 100 mm, 16 x 25 mm bars (5 per side), 5 legs each way,
+        # fco 24, fyh 500, eps_co 0.002, hoop eps_su 0.10.
+        r = column_confinement_from_detailing(
+            width_mm=1100, depth_mm=1100, cover_mm=40, hoop_diameter_mm=12,
+            hoop_spacing_mm=100, longitudinal_bar_diameter_mm=25, bars_per_side=5,
+            legs_x=5, legs_y=5, fco_mpa=24.0, fyh_mpa=500.0, eps_co=0.002,
+            hoop_ultimate_strain=0.10, ecu_coefficients=(1.4, 0.6))
+        self.assertAlmostEqual(r["core_width_centreline_mm"], 1008.0, places=9)
+        self.assertAlmostEqual(r["clear_bar_gap_x_mm"], 217.75, places=9)
+        self.assertAlmostEqual(r["rho_cc"], 0.00772981, places=7)
+        self.assertAlmostEqual(r["ke"], 0.8070276, places=6)
+        self.assertAlmostEqual(r["rho_x"], 0.00560999, places=7)
+        self.assertAlmostEqual(r["effective_lateral_pressure_mpa"], 2.263707, places=5)
+        self.assertAlmostEqual(r["fcc_mpa"], 36.91657, places=4)
+        self.assertAlmostEqual(r["eps_cc"], 0.0073819, places=6)
+        self.assertAlmostEqual(r["eps_cu_by_coefficient"]["1.4"], 0.0252749, places=6)
+        self.assertAlmostEqual(r["eps_cu_by_coefficient"]["0.6"], 0.0131178, places=6)
+
+    def test_column_detailing_rejects_impossible_geometry(self):
+        base = dict(width_mm=400, depth_mm=400, cover_mm=40, hoop_diameter_mm=12,
+                    hoop_spacing_mm=100, longitudinal_bar_diameter_mm=25, bars_per_side=3,
+                    legs_x=3, legs_y=3, fco_mpa=24.0, fyh_mpa=500.0, eps_co=0.002,
+                    hoop_ultimate_strain=0.10, ecu_coefficients=(0.6,))
+        column_confinement_from_detailing(**base)
+        with self.assertRaises(ValueError):
+            column_confinement_from_detailing(**dict(base, hoop_spacing_mm=12))
+        with self.assertRaises(ValueError):
+            column_confinement_from_detailing(**dict(base, ecu_coefficients=()))
+        with self.assertRaises(ValueError):
+            column_confinement_from_detailing(**dict(base, bars_per_side=1))
+        with self.assertRaises(ValueError):
+            column_confinement_from_detailing(**dict(base, bars_per_side=20))
 
 
 if __name__ == "__main__":

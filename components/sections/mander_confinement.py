@@ -27,6 +27,7 @@ from typing import Sequence
 __all__ = [
     "confinement_effectiveness_rectangular", "effective_lateral_pressure",
     "confined_peak_strength", "confined_peak_strain", "ultimate_strain_energy_balance",
+    "column_confinement_from_detailing",
 ]
 
 
@@ -140,3 +141,64 @@ def ultimate_strain_energy_balance(volumetric_hoop_ratio, hoop_yield_strength,
     fcc = _pos(confined_strength, "confined_strength")
     c = _pos(coefficient, "coefficient")
     return 0.004 + c * rho_s * fyh * esu / fcc
+
+
+def column_confinement_from_detailing(*, width_mm, depth_mm, cover_mm, hoop_diameter_mm,
+                                      hoop_spacing_mm, longitudinal_bar_diameter_mm,
+                                      bars_per_side, legs_x, legs_y, fco_mpa, fyh_mpa,
+                                      eps_co, hoop_ultimate_strain, ecu_coefficients):
+    """Compose the Mander quantities for a rectangular column from a detailing description.
+
+    [REF Mander et al. (1988); composition of the functions in this module] Units: mm
+    and MPa. ``cover_mm`` is the CLEAR cover to the OUTER face of the hoop. Bars sit
+    on a regular perimeter grid of ``bars_per_side`` per face; EVERY bar is assumed
+    engaged by a hoop leg or cross-tie (so each clear bar gap counts as a restrained
+    gap) and ``legs_x``/``legs_y`` are the numbers of hoop legs crossing a section
+    plane in each direction. Strength and strain use the smaller directional
+    pressure (see module docstring). ``ecu_coefficients`` is a required tuple of the
+    explicit eps_cu coefficients to report; none is chosen here. Returns a dict of
+    inputs and results; the values are CANDIDATE inputs, never a calibration.
+    """
+    b = _pos(width_mm, "width_mm")
+    d = _pos(depth_mm, "depth_mm")
+    cover = _nonneg(cover_mm, "cover_mm")
+    dh = _pos(hoop_diameter_mm, "hoop_diameter_mm")
+    s = _pos(hoop_spacing_mm, "hoop_spacing_mm")
+    db = _pos(longitudinal_bar_diameter_mm, "longitudinal_bar_diameter_mm")
+    if isinstance(bars_per_side, bool) or int(bars_per_side) != bars_per_side or bars_per_side < 2:
+        raise ValueError("bars_per_side must be an integer >= 2")
+    n_side = int(bars_per_side)
+    lx = _pos(legs_x, "legs_x")
+    ly = _pos(legs_y, "legs_y")
+    fco = _pos(fco_mpa, "fco_mpa")
+    fyh = _pos(fyh_mpa, "fyh_mpa")
+    if not ecu_coefficients:
+        raise ValueError("ecu_coefficients must list at least one explicit coefficient")
+    bc = b - 2.0 * cover - dh          # hoop centreline width
+    dc = d - 2.0 * cover - dh
+    if bc <= 0.0 or dc <= 0.0 or s <= dh:
+        raise ValueError("cover/hoop geometry leaves no core or no clear hoop spacing")
+    inset = cover + dh + db / 2.0
+    gap_x = (b - 2.0 * inset) / (n_side - 1) - db
+    gap_y = (d - 2.0 * inset) / (n_side - 1) - db
+    if gap_x < 0.0 or gap_y < 0.0:
+        raise ValueError("longitudinal bars overlap")
+    gaps = [gap_x] * (2 * (n_side - 1)) + [gap_y] * (2 * (n_side - 1))
+    n_bars = 4 * (n_side - 1)
+    rho_cc = n_bars * math.pi * db * db / 4.0 / (bc * dc)
+    ke = confinement_effectiveness_rectangular(bc, dc, s - dh, gaps, rho_cc)
+    ah = math.pi * dh * dh / 4.0
+    rho_x = lx * ah / (s * dc)
+    rho_y = ly * ah / (s * bc)
+    fl = effective_lateral_pressure(ke, rho_x, rho_y, fyh)
+    fcc = confined_peak_strength(fco, fl)
+    ecc = confined_peak_strain(eps_co, fco, fcc)
+    ecu = {str(c): ultimate_strain_energy_balance(rho_x + rho_y, fyh, hoop_ultimate_strain,
+                                                  fcc, coefficient=c)
+           for c in ecu_coefficients}
+    return {"core_width_centreline_mm": bc, "core_depth_centreline_mm": dc,
+            "clear_bar_gap_x_mm": gap_x, "clear_bar_gap_y_mm": gap_y,
+            "bar_count": n_bars, "rho_cc": rho_cc, "ke": ke,
+            "rho_x": rho_x, "rho_y": rho_y, "effective_lateral_pressure_mpa": fl,
+            "fcc_mpa": fcc, "fcc_over_fco": fcc / fco, "eps_cc": ecc,
+            "eps_cu_by_coefficient": ecu}

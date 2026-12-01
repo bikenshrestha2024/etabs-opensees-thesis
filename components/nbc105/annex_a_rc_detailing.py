@@ -1,9 +1,14 @@
-"""NBC 105:2025 Annex A — strictly scoped RC shear-wall detailing helpers.
+"""NBC 105:2025 Annex A — strictly scoped RC shear-wall and column detailing helpers.
 
 [REF NBC105-2025 Annex A §§5.1,5.3,5.5, printed pp.76–79]
 These calculate only explicit, independently checkable geometric and material
 minima for the user's wall interpretation. They do not design the full wall,
 boundary zone, coupling beam, opening reinforcement, or verify demand/capacity.
+
+Column helper (added 2026-12-01): [REF NBC105-2025 Annex A §§4.2.2, 4.2.3, 4.3,
+printed pp.65-69, equations 4.3.1 and 4.3.3 read from the page image] geometric
+and material minima for rectangular-link columns only; no capacity design,
+no joint shear, no demand check.
 """
 from __future__ import annotations
 import math
@@ -11,6 +16,7 @@ import math
 __all__=[
     "rc_wall_detailing_minima","rc_wall_boundary_element_requirement",
     "coupling_beam_diagonal_required","rc_wall_opening_rebar_review",
+    "rc_column_confinement_requirement",
 ]
 
 def _positive(value,name):
@@ -169,4 +175,62 @@ def rc_wall_opening_rebar_review(*,interrupted_vertical_mm2,
         "required_vertical_each_side_mm2":inter_v/2.,
         "required_horizontal_each_side_mm2":inter_h/2.,
         "scope":"OPENING_DETAIL_CHECKLIST_NOT_COUPLED_WALL_DESIGN_CERTIFICATE",
+    }
+
+
+def rc_column_confinement_requirement(*,width_mm,depth_mm,clear_length_mm,
+        cover_mm,longitudinal_bar_diameter_mm,longitudinal_bar_count,
+        hoop_diameter_mm,hoop_spacing_mm,leg_spacing_mm,fck_mpa,fy_hoop_mpa):
+    """Annex A §4.2.2, §4.2.3 and §4.3 minima for a rectangular-link RC column.
+
+    [REF NBC105-2025 Annex A §§4.2.2, 4.2.3, 4.3, printed pp.65-69]
+    Computed (all lengths mm, strengths MPa):
+    * l_o = max(Dc, l_cl/6, 450)                       (4.3.1)
+    * spacing limit = min(Bc/4, 8 d_b, 100)            (4.3 b)
+    * Ash,min = max(0.18 s h (fck/fy)(Ag/Acc - 1), 0.05 s h fck/fy)   (4.3.3)
+      with h = 300 mm (the printed upper bound for the longer link dimension, so
+      this is the most demanding value a single link can be required to meet) and
+      Acc the overall core area measured to the OUTER face of the hoops,
+      ``cover_mm`` being the clear cover to the hoop's outer face.
+    * Ash,provided is the area of the single bar forming a link (printed wording).
+    * 4.2.2: >= 8 bars, 0.01 <= rho <= 0.04, d_b >= 12; 4.2.3: hoop >= 8 mm, leg
+      spacing <= 300 mm, spacing <= half the least lateral dimension.
+    fck is the characteristic CUBE strength as printed. The result is a checklist
+    of printed minima, not a design, and says nothing about demand or capacity.
+    """
+    b=_positive(width_mm,"width_mm"); d=_positive(depth_mm,"depth_mm")
+    lcl=_positive(clear_length_mm,"clear_length_mm")
+    cover=_nonnegative(cover_mm,"cover_mm")
+    db=_positive(longitudinal_bar_diameter_mm,"longitudinal_bar_diameter_mm")
+    n=_positive(longitudinal_bar_count,"longitudinal_bar_count")
+    dh=_positive(hoop_diameter_mm,"hoop_diameter_mm")
+    sv=_positive(hoop_spacing_mm,"hoop_spacing_mm")
+    leg=_positive(leg_spacing_mm,"leg_spacing_mm")
+    fck=_positive(fck_mpa,"fck_mpa"); fy=_positive(fy_hoop_mpa,"fy_hoop_mpa")
+    if 2.*cover>=min(b,d):
+        raise ValueError("cover leaves no core")
+    ag=b*d; acc=(b-2.*cover)*(d-2.*cover)
+    dc=max(b,d); bc=min(b,d)
+    lo=max(dc,lcl/6.,450.)
+    spacing_limit=min(bc/4.,8.*db,100.)
+    h=300.
+    ash_min=max(.18*sv*h*(fck/fy)*(ag/acc-1.),.05*sv*h*fck/fy)
+    ash_provided=math.pi*dh*dh/4.
+    rho=n*math.pi*db*db/4./ag
+    checks={
+        "min_bar_count_8":n>=8,
+        "rho_between_0.01_and_0.04":.01<=rho<=.04,
+        "min_long_bar_diameter_12":db>=12.,
+        "min_hoop_diameter_8":dh>=8.,
+        "leg_spacing_le_300":leg<=300.,
+        "spacing_le_half_least_dimension":sv<=bc/2.,
+        "spacing_le_special_confinement_limit":sv<=spacing_limit,
+        "ash_provided_ge_required":ash_provided>=ash_min,
+    }
+    return {
+        "lo_mm":lo,"special_spacing_limit_mm":spacing_limit,
+        "ash_required_mm2":ash_min,"ash_provided_mm2":ash_provided,
+        "longitudinal_ratio":rho,"gross_area_mm2":ag,"core_area_outer_mm2":acc,
+        "checks":checks,"all_printed_minima_pass":all(checks.values()),
+        "scope":"PRINTED_MINIMA_CHECKLIST_NOT_COLUMN_DESIGN_OR_CAPACITY",
     }
