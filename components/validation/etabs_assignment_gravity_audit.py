@@ -12,6 +12,15 @@ import math
 
 
 def _rows(wb, name):
+    """Return the data rows of an ETABS database-table sheet as dicts.
+
+    Args:
+        wb: Open openpyxl workbook.
+        name: Sheet name. Its first row is the table title, the second the field names and the
+            third the source units; those three rows are skipped as data.
+    Returns:
+        List of dicts keyed by non-empty field name; fully empty rows are dropped.
+    """
     stream=wb[name].iter_rows(values_only=True)
     next(stream)  # table title
     fields=[str(v).strip() if v is not None else "" for v in next(stream)]
@@ -28,6 +37,16 @@ EDGE_TABLES=("Point Object Connectivity","Beam Object Connectivity",
 
 
 def _unique_rows(rows, field):
+    """Index rows by a required unique identifier field.
+
+    Args:
+        rows: Iterable of row dicts.
+        field: Field holding the identifier (surrounding whitespace is stripped).
+    Returns:
+        Dict mapping identifier to row.
+    Raises:
+        ValueError: when an identifier is missing or duplicated.
+    """
     result={}
     for row in rows:
         key=str(row.get(field) or "").strip()
@@ -38,6 +57,17 @@ def _unique_rows(rows, field):
 
 
 def _unit_scale(wb,name,fields):
+    """Read the length-unit row of a table and return one scale factor per length field.
+
+    Args:
+        wb: Open openpyxl workbook.
+        name: Sheet name; header names are on row 2 and units on row 3.
+        fields: Field names that must each appear exactly once with a supported unit.
+    Returns:
+        Dict mapping field to the factor converting that field to metres (m: 1.0, mm: 0.001).
+    Raises:
+        ValueError: when a field is missing, duplicated or has an unsupported unit.
+    """
     rows=wb[name].iter_rows(min_row=2,max_row=3,values_only=True)
     names=list(next(rows)); units=list(next(rows))
     scales={"m":1.0,"mm":0.001}
@@ -323,6 +353,17 @@ def audit_analysis_edge_constraints(wb, joints, frames, areas, *, tolerance_m=1e
     scale = _unit_scale(wb, EDGE_TABLES[0], ('X','Y','Z'))
     assignments = _unique_rows(_rows(wb, EDGE_TABLES[7]), 'UniqueName')
     def coordinate(uid):
+        """Return the checked global (x, y, z) of a generated edge point, in metres.
+
+        Args:
+            uid: Unique name of the point in both the generated rows and the original connectivity
+                table.
+        Returns:
+            Tuple of three floats (m) taken from the generated row.
+        Raises:
+            ValueError: when the point is missing in either table, or when the generated and
+                original coordinates differ by more than ``tolerance_m`` or are not finite.
+        """
         if uid not in point_rows or uid not in original:
             raise ValueError('Missing generated edge point identity: '+uid)
         p = tuple(float(point_rows[uid]['Global '+d]) for d in 'XYZ')

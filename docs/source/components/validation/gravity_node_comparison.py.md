@@ -115,3 +115,9 @@ These are metadata/axis and data-integrity checks. They are **not** actual ETABS
 ## 2026-11-27 — six-component support evidence
 
 The gravity runner now records all six global OpenSees reaction components (forces kN, moments kN m); old results without moments remain missing evidence. The existing coordinate/axis gate is reused to report component residuals and matched support resultants about the global origin, using M_origin = M_node + r cross F and each model's actual coordinates. Output is in existing JSON/CSV/XLSX and the Six DOF resultant worksheet. A subset of pairs cannot establish whole-foundation parity; neither summed nodal forces nor moments are independently recovered section-cut forces. No physical parameters, load factors or support restraints changed. Native analytical mesh/MPC transfer and matched cuts still require actual source evidence. Unit tests exercise the moment translation, missing moments and unmatched native nodes.
+
+## 2026-12-01 — docstring and citation pass
+
+Added docstrings to 3 previously undocumented definitions.
+Documentation only; behaviour unchanged (AST identical with docstrings stripped).
+Limitation: Nested helpers only; reaction comparisons are diagnostic and not structural equivalence.

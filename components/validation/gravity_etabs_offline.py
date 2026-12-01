@@ -20,6 +20,17 @@ FIELDS=("etabs_unique_name","etabs_label","opensees_node_tag",
         "delta_continuous_minus_etabs_kN","status")
 
 def _iter_joint_rows(path):
+    """Yield the rows of the ETABS Joint Reactions table from a CSV or Excel export.
+
+    Args:
+        path: Original ETABS ``.csv``, ``.xlsx`` or ``.xlsm`` export (path-like). A workbook needs
+            exactly one worksheet named Joint Reactions (case-insensitive); it is read read-only.
+    Returns:
+        Generator of row sequences.
+    Raises:
+        FileNotFoundError: when the file does not exist.
+        ValueError: for another file type or an ambiguous or missing worksheet.
+    """
     source=Path(path)
     if not source.is_file():
         raise FileNotFoundError("Original ETABS full-table export is missing: "+str(source))
@@ -45,9 +56,18 @@ def _iter_joint_rows(path):
         raise ValueError("Use original ETABS .xlsx/.xlsm or extracted Joint Reactions .csv")
 
 def _str(value):
+    """Return a cell value as stripped text; None becomes an empty string."""
     return "" if value is None else str(value).strip()
 
 def _number(value,label):
+    """Convert a value to a finite float.
+
+    Args:
+        value: Numeric value or string.
+        label: Field description used in the error text.
+    Raises:
+        ValueError: when the value is not numeric or not finite.
+    """
     try: n=float(value)
     except (ValueError,TypeError) as exc:raise ValueError(label+" must be numeric; got "+repr(value)) from exc
     if not math.isfinite(n):raise ValueError(label+" must be finite")
@@ -74,6 +94,11 @@ def read_etabs_joint_reactions(export,case=CASE):
                 header=lookup
             continue
         def cell(name):
+            """Return the current row's cell for a named header column, or None if the row is short.
+
+            Args:
+                name: Lower-case header name found in the table header.
+            """
             i=header[name]
             return row[i] if i<len(row) else None
         if _str(cell("output case"))!=case or _str(cell("story")).lower()!="base":

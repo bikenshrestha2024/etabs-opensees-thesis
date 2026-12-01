@@ -49,3 +49,9 @@ conditions require independent source audits.
 [REF docs/review/GRAVITY_ETABS_COMPARISON.md]
 [REF components/validation/gravity_etabs_offline.py]
 [REF components/gravity/comparison_bundle.py]
+
+## 2026-12-01 — docstring and citation pass
+
+Added docstrings to 4 previously undocumented definitions.
+Documentation only; behaviour unchanged (AST identical with docstrings stripped).
+Limitation: Private helpers only; the offline comparison is not engineering acceptance.

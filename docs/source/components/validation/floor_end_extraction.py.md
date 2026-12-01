@@ -11,3 +11,9 @@
 **Limitations:** Not a native ETABS v23 joint-extraction connector, automatic EDB geometry parser, robust polygon edge detector, continuum max search or proof that ETABS/OpenSees mesh and load cases correspond. Real Windows-model integration and physical comparison are unverified. A `centered_cm_load=true` marker documents the user's evidence claim; it cannot independently prove that loading geometry or stiffness matches.
 
 **Source:** [official NBC 105:2025 printed page 34](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf) and [workflow guide](../../../validation/floor_end_extraction/README.md). Tests: `tests/verify_floor_end_extraction.py`, plus `tests/verify_nbc105_torsion_check.py`.
+
+## 2026-12-01 — docstring and citation pass
+
+Added docstrings to 6 previously undocumented definitions and verified [REF] tags to 4 public symbols (`map_floor_ends`, `read_csv`, `sha256`, `write_outputs`).
+Documentation only; behaviour unchanged (AST identical with docstrings stripped).
+Limitation: The NBC 105:2025 section cited is the one named in the module source; it was not re-checked against the official text. Perimeter flags and centered cases remain caller assertions.

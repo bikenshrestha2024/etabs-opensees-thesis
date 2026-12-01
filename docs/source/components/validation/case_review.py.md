@@ -50,3 +50,8 @@ Each call creates a new `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/SAVED_CASE_REV
 Each plotted series uses one source file, case, direction and floor edge where available. Drift uses dimensionless ratios by storey. Floor-edge deflections use storey numbers, and nodal deflection envelopes use elevations in metres. Both deflection panels show displacement in millimetres. In the workbook and JSON, `position_basis` distinguishes the two coordinate types in the existing `storey` field. The `edge` field carries the saved floor-edge identity when available. [Saved curve review](../../../../engineering/agent_edits/2026-12-08/07-saved-review-curves.json)
 
 The shared writer stages both reports before publishing either, refuses linked paths or replacement, and preserves earlier runs. A rendering failure records `FAILED` and leaves any previous bundle intact. If a filesystem error interrupts publication after the workbook is published, check for the JSON index and consult the manifest before reusing the workbook. A successful report retains solver status `INCOMPLETE` and engineering acceptance `NOT_VERIFIED`. Historical `CASE_REVIEW_V142` files remain available in their original location. [Folder review and findings](../../../../engineering/agent_edits/2026-12-07/07-saved-review-output.json)
+## 2026-12-01 — docstring and citation pass
+
+Added docstrings to 4 previously undocumented definitions and verified [REF] tags to 3 public symbols (`collect`, `export`, `launch`).
+Documentation only; behaviour unchanged (AST identical with docstrings stripped).
+Limitation: Saved results are reviewed read-only; missing combination results are not PASS and the review is not solver acceptance.

@@ -53,3 +53,9 @@ Tests: `python tests/verify_gravity_etabs_direct.py`.
 ## Generated mesh crosswalk
 
 The current direct gravity extraction writes the native analytical mesh comparison JSON in the existing native table directory, binding source EDB, mesh, solved result and assembly hashes. Reports geometry/connectivity only, and blocks absent or incompatible evidence; it never changes support or mesh topology. See [native quantity guide](etabs_native_quantity_tables.py.md).
+
+## 2026-12-01 — docstring and citation pass
+
+Added docstrings to 16 previously undocumented definitions.
+Documentation only; behaviour unchanged (AST identical with docstrings stripped).
+Limitation: Private helpers only; the ETABS COM paths were not run here.

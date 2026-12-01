@@ -19,3 +19,9 @@ Case evidence: the November 15 project has 44 source-restrained zero ETABS FZ po
 The preflight output now labels original source-point roles as `PHYSICAL_FOUNDATION_SUPPORT_USER_CONFIRMED`, `SHEAR_WALL_MESH_POINT_USER_CONFIRMED_NATIVE_EDGE_PENDING` **only if assembled wall-shell incidence and zero frame incidence corroborate it**, or `NONPRIMARY_POINT_ROLE_NEEDS_NATIVE_TOPOLOGY_REVIEW` if the assembled graph cannot establish that role. The 44 user-confirmed extra base points are **not 44 independent physical foundation supports**. The older field `released_in_primary32` describes *an OpenSees scenario restraint operation*, not the physical count of ETABS foundations. The native analytical `@LC` edge constraints and correct force recovery still need ETABS evidence.
 
 `source_node_identity_audit` additionally reports duplicate source coordinate groups, reused solver tags and incomplete original joint coordinates. `SOURCE_NODE_IDENTITY_UNIQUE_NOT_NATIVE_VERIFIED` means this particular static check found no collisions; it is **not** a native stiffness/mesh agreement. [Source identity helper](../model/source_node_identity.py.md) · [full conversion audit](../../../../REVIEW_MAIN/02_MODEL/20261122_NATIVE_ETABS_OPENSEES_CONVERSION_AUDIT.md). `1.0D+1.0L` gravity and NBC 105:2025 §5.2 Table 5-1 seismic mass remain different purposes; this helper never changes their load factors.
+
+## 2026-12-01 — docstring and citation pass
+
+Added docstrings to 2 previously undocumented definitions.
+Documentation only; behaviour unchanged (AST identical with docstrings stripped).
+Limitation: Private helpers only; the preflight does not establish native equivalence.

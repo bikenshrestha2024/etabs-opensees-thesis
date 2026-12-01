@@ -18,6 +18,16 @@ ID_FIELD = "ETABS Unique Name"
 
 
 def _number(row, field):
+    """Read a finite float from a table row field.
+
+    Args:
+        row: Row dictionary.
+        field: Field name; the row's ETABS unique name is used in the error text.
+    Returns:
+        The value as float (kN for the reaction fields).
+    Raises:
+        ValueError: when the field is missing, not numeric or not finite.
+    """
     try:
         v = float(row[field])
     except (KeyError, TypeError, ValueError) as exc:
@@ -28,6 +38,13 @@ def _number(row, field):
 
 
 def _truth(v):
+    """Parse an explicit boolean flag.
+
+    Args:
+        v: Value; true is true, 1, yes or y and false is false, 0, no or n (case-insensitive).
+    Raises:
+        ValueError: for any other value.
+    """
     v = str(v).strip().casefold()
     if v in ("true", "1", "yes", "y"): return True
     if v in ("false", "0", "no", "n"): return False

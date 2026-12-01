@@ -19,6 +19,13 @@ REQUIRED=("etabs_case_name","etabs_analysis_type","etabs_pdelta_enabled",
           "pdelta_method","gravity_factors","lateral_action_factors")
 
 def _digest(p):
+    """Return the SHA-256 hex digest of a file, read in 1 MiB blocks.
+
+    Args:
+        p: File to hash (path-like).
+    Returns:
+        Lower-case hexadecimal digest string.
+    """
     h=hashlib.sha256()
     with Path(p).open("rb") as f:
         for block in iter(lambda:f.read(1024*1024),b""):
@@ -26,12 +33,31 @@ def _digest(p):
     return h.hexdigest()
 
 def _json(path):
+    """Load a UTF-8 JSON file that must contain an object.
+
+    Args:
+        path: JSON file (path-like, optional BOM).
+    Returns:
+        The decoded dictionary.
+    Raises:
+        ValueError: when the top-level JSON value is not an object.
+    """
     val=json.loads(Path(path).read_text(encoding="utf-8-sig"))
     if not isinstance(val,dict):
         raise ValueError("Expected JSON object: "+str(path))
     return val
 
 def _finite_positive(value, description):
+    """Convert a value to float and require it to be finite and strictly positive.
+
+    Args:
+        value: Number or numeric string.
+        description: Name used in the error message.
+    Returns:
+        The value as float (unit unchanged).
+    Raises:
+        ValueError: when the value is not finite or not greater than zero.
+    """
     n=float(value)
     if not math.isfinite(n) or n<=0:
         raise ValueError(description+" must be positive and finite")

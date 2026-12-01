@@ -34,3 +34,8 @@ leave companions without the completion card. Existing result files are
 refused before solving. The GUI input, process log, playback path, worksheet
 names, units, chart and conversion formulas keep their existing formats.
 [Calibration references and output guide](../../../../Calibration_References_V152/READ_FIRST.md)
+## 2026-12-01 — docstring and citation pass
+
+Added docstrings to 7 previously undocumented definitions and verified [REF] tags to 3 public symbols (`card`, `launch`, `simulate`).
+Documentation only; behaviour unchanged (AST identical with docstrings stripped).
+Limitation: The grade label is metadata; curves follow supplied parameters and calibration is not established.

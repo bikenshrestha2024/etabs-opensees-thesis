@@ -52,12 +52,34 @@ def evidence_families(table):
 
 
 def _tuple_success(raw, minimum, label):
+    """Check a CSI COM return tuple and return it unchanged.
+
+    Args:
+        raw: Value returned by the ETABS API call.
+        minimum: Minimum accepted tuple length.
+        label: Call description used in the error text.
+    Returns:
+        ``raw`` when it is a tuple or list of at least ``minimum`` items whose last item is the
+        return code 0 or None.
+    Raises:
+        RuntimeError: when the contract or the return code is violated.
+    """
     if not isinstance(raw,(tuple,list)) or len(raw)<minimum or raw[-1] not in (0,None):
         raise RuntimeError(f"{label}: unexpected CSI return contract/status {repr(raw)[:250]}")
     return raw
 
 
 def _table_catalog(sap):
+    """Return the catalog of native ETABS database tables.
+
+    Args:
+        sap: ETABS ``SapModel`` object.
+    Returns:
+        List of ``{"key", "name"}`` dicts in catalog order.
+    Raises:
+        RuntimeError: on an unexpected COM return contract.
+        ValueError: when the key or name list length differs from the reported count.
+    """
     raw=_tuple_success(sap.DatabaseTables.GetAvailableTables(),4,"GetAvailableTables")
     # CSI API contract: NumberTables, TableKey[], TableName[], ImportType[], ret.
     n=int(raw[0])
@@ -148,6 +170,15 @@ def export_native_quantity_tables(sap,output_dir,*,log=None,gravity_combo=None,
 
 
 def _set_quantity_table_selection(db, cases, combo):
+    """Select the load cases and the single gravity combination for native table display.
+
+    Args:
+        db: ETABS ``DatabaseTables`` object.
+        cases: Load case names to display (may be empty).
+        combo: Gravity combination name.
+    Raises:
+        RuntimeError: when ETABS returns a non-zero code for either selection.
+    """
     for method, values in ((db.SetLoadCasesSelectedForDisplay, cases),
                            (db.SetLoadCombinationsSelectedForDisplay, [combo])):
         code = method(values)
@@ -159,6 +190,23 @@ def _set_quantity_table_selection(db, cases, combo):
 
 def _export_gravity_tables(sap, out, gravity_combo, mesh, *, log=None,
                            private_gravity_case_names=None):
+    """Export native tables with the gravity combination pinned, restoring the previous selection.
+
+    Args:
+        sap: ETABS ``SapModel`` object.
+        out: Output folder (``Path``).
+        gravity_combo: Native gravity combination name.
+        mesh: Summary returned by ``_export_analytical_mesh``.
+        log: Optional logging callable.
+        private_gravity_case_names: Optional pair of native Dead and Live case names for a
+            disposable working copy; when None the existing display selection is snapshotted.
+    Returns:
+        The quantity manifest dictionary written by ``_export_tables``.
+    Raises:
+        RuntimeError: when the combination display selection is unavailable or the read-back
+            selection differs from the request.
+        ValueError: when the private case names are not exactly Dead and Live.
+    """
     from components.validation.etabs_eq_pdelta_native_extract import (
         _db_display_snapshot, _db_restore)
     db = sap.DatabaseTables
@@ -246,11 +294,29 @@ def extract_analytical_mesh(sap, *, log=None):
     """
     import math
     def get(raw, n, label):
+        """Return the output items of a CSI call that ended with return code 0.
+
+        Args:
+            raw: COM return value.
+            n: Expected number of output items before the return code.
+            label: Call description used in the error text.
+        Raises:
+            ValueError: on an unexpected tuple length or a non-zero return code.
+        """
         if (not isinstance(raw,(list,tuple)) or len(raw)!=n+1
                 or raw[-1]!=0):
             raise ValueError(label+": unexpected native return "+repr(raw)[:200])
         return raw[:-1]
     def names(api,label):
+        """Return the validated name list of an analytical element collection.
+
+        Args:
+            api: Collection object exposing ``GetNameList``.
+            label: Collection label used in error messages.
+        Raises:
+            ValueError: when the count differs from the returned names, or names are blank or
+                duplicated.
+        """
         count,values=get(api.GetNameList(),2,label+".GetNameList")
         vals=list(values or [])
         valid=[v for v in vals if isinstance(v,str) and v.strip()]
@@ -264,6 +330,13 @@ def extract_analytical_mesh(sap, *, log=None):
     point_api=sap.PointElm
     points={}; errors=[]
     def capture(row,key,fn):
+        """Store ``fn()`` in ``row[key]`` or record the error and store None.
+
+        Args:
+            row: Row dict with ``kind`` and ``id``.
+            key: Field name to fill.
+            fn: Zero-argument callable reading the field.
+        """
         try:
             row[key]=fn()
         except Exception as exc:
@@ -271,16 +344,39 @@ def extract_analytical_mesh(sap, *, log=None):
             errors.append(dict(kind=row["kind"],id=row["id"],field=key,
                                error=type(exc).__name__+": "+str(exc)))
     def point_xyz(n):
+        """Return the finite analytical point coordinates [x, y, z] in metres.
+
+        Args:
+            n: Analytical point name.
+        Raises:
+            ValueError: when a coordinate is not finite.
+        """
         vals=list(map(float,get(point_api.GetCoordCartesian(n),3,"PointElm.GetCoordCartesian")))
         if not all(math.isfinite(v) for v in vals):
             raise ValueError("Nonfinite analytical coordinates")
         return vals
     def restraint(n):
+        """Return the six restraint flags of an analytical point as booleans.
+
+        Args:
+            n: Analytical point name.
+        Raises:
+            ValueError: when the flags are not six values of 0, 1 or bool.
+        """
         flags,=get(point_api.GetRestraint(n),1,"PointElm.GetRestraint")
         if len(flags)!=6 or any(x not in (0,1,False,True) for x in flags):
             raise ValueError("Expected six analytical restraint flags")
         return [bool(x) for x in flags]
     def constraints(n):
+        """Return the named constraints assigned to an analytical point.
+
+        Args:
+            n: Analytical point name.
+        Returns:
+            List of constraint names.
+        Raises:
+            ValueError: on array length mismatch, a different point name or a blank constraint name.
+        """
         count,point_names,labels=get(point_api.GetConstraint(n),3,"PointElm.GetConstraint")
         point_names=list(point_names or []); labels=list(labels or [])
         if int(count)!=len(point_names) or len(labels)!=len(point_names):
@@ -289,9 +385,21 @@ def extract_analytical_mesh(sap, *, log=None):
             raise ValueError("Unexpected analytical constraint point or name")
         return [str(c) for c in labels]
     def point_object(n):
+        """Return the parent object name and object type of an analytical point.
+
+        Args:
+            n: Analytical point name.
+        """
         obj,kind=get(point_api.GetObj(n),2,"PointElm.GetObj")
         return dict(name=str(obj),object_type=int(kind))
     def axes(n):
+        """Return the nine raw transformation-matrix values of an analytical point.
+
+        Args:
+            n: Analytical point name.
+        Raises:
+            ValueError: when the matrix does not have nine finite values.
+        """
         raw,=get(point_api.GetTransformationMatrix(n),1,"PointElm.GetTransformationMatrix")
         vals=list(map(float,raw))
         if len(vals)!=9 or not all(math.isfinite(v) for v in vals):
@@ -311,22 +419,59 @@ def extract_analytical_mesh(sap, *, log=None):
         raise ValueError("No generated analytical point elements; analyze source first")
 
     def area_nodes(api,n):
+        """Return the point names of an analytical area element.
+
+        Args:
+            api: ``AreaElm`` object.
+            n: Area element name.
+        Raises:
+            ValueError: when the element does not have 3 or 4 points matching the reported count.
+        """
         count,raw=get(api.GetPoints(n),2,"AreaElm.GetPoints")
         ns=list(map(str,raw or []))
         if int(count)!=len(ns) or len(ns) not in (3,4):
             raise ValueError("Unsupported analytical area connectivity")
         return ns
     def line_nodes(api,n):
+        """Return the two point names of an analytical line element.
+
+        Args:
+            api: ``LineElm`` object.
+            n: Line element name.
+        """
         return list(map(str,get(api.GetPoints(n),2,"LineElm.GetPoints")))
     def checked_nodes(ns):
+        """Return the node names after checking they are distinct and among the captured points.
+
+        Args:
+            ns: List of analytical point names.
+        Raises:
+            ValueError: when a name is duplicated or not a captured point.
+        """
         if len(set(ns))!=len(ns) or any(n not in points for n in ns):
             raise ValueError("Missing or duplicate analytical endpoint")
         return ns
     def area_parent(api,n):
+        """Return the parent object of an analytical area element.
+
+        Args:
+            api: ``AreaElm`` object.
+            n: Area element name.
+        Raises:
+            ValueError: when the parent name is empty.
+        """
         obj,=get(api.GetObj(n),1,"AreaElm.GetObj")
         if not str(obj):raise ValueError("Missing analytical area parent")
         return dict(name=str(obj))
     def line_parent(api,n):
+        """Return the parent object, type and raw end distances of an analytical line element.
+
+        Args:
+            api: ``LineElm`` object.
+            n: Line element name.
+        Raises:
+            ValueError: when the parent name is empty or a distance is not finite.
+        """
         obj,kind,i,j=get(api.GetObj(n),4,"LineElm.GetObj")
         i,j=float(i),float(j)
         if not str(obj) or not all(math.isfinite(x) for x in (i,j)):
@@ -441,6 +586,17 @@ def _export_tables(sap,output_dir,*,log=None,selection=None,analytical_mesh=None
 
 
 def _export_analytical_mesh(sap, out, *, log=None):
+    """Query the native analytical mesh and write it, even when the query fails.
+
+    Args:
+        sap: ETABS ``SapModel`` object.
+        out: Output folder (``Path``).
+        log: Optional logging callable.
+    Returns:
+        Summary dictionary from ``_write_analytical_mesh``. A failed query is written as
+        NATIVE_ANALYTICAL_MESH_UNAVAILABLE with the error text and engineering acceptance
+        NOT_VERIFIED.
+    """
     try:
         mesh = extract_analytical_mesh(sap, log=log)
     except Exception as exc:
@@ -451,6 +607,15 @@ def _export_analytical_mesh(sap, out, *, log=None):
 
 
 def _write_analytical_mesh(out, mesh, *, log=None):
+    """Write the mesh JSON atomically and return its manifest summary.
+
+    Args:
+        out: Output folder (``Path``).
+        mesh: Mesh dictionary from ``extract_analytical_mesh`` or an unavailable-status record.
+        log: Optional logging callable.
+    Returns:
+        The mesh dictionary without bulk fields, plus file name, SHA-256 and error count.
+    """
     from components.inputs.output_contract import atomic_json
     from components.inputs.project_output_layout import sha256_file
 
@@ -468,6 +633,18 @@ def _write_analytical_mesh(out, mesh, *, log=None):
 
 
 def _recover_frame_lines(sap, out, manifest, *, log=None):
+    """Try to recover the line elements from the native frame table when the API listing failed.
+
+    Applies only when LINE_ELM is the single incomplete family. The table and mesh file hashes
+    are re-checked, the table is validated against independent native counts, and the result is
+    recorded in the manifest as recovered or BLOCKED. The manifest is rewritten in both cases.
+
+    Args:
+        sap: ETABS ``SapModel`` object.
+        out: Output folder (``Path``).
+        manifest: Quantity manifest dictionary, updated in place.
+        log: Optional logging callable.
+    """
     summary = manifest["analytical_mesh_api"]
     if summary.get("incomplete_element_families") != ["LINE_ELM"]:
         return
@@ -523,6 +700,18 @@ def _recover_frame_lines(sap, out, manifest, *, log=None):
 
 
 def _quantity_manifest(catalog, status, *, selection=None, analytical_mesh=None, table_error=None):
+    """Build the raw native quantity manifest, with per-family coverage and fixed limitations.
+
+    Args:
+        catalog: Table catalog entries.
+        status: Per-table export status dictionaries.
+        selection: Display-selection read-back snapshot, or None when not pinned.
+        analytical_mesh: Mesh summary, or None when not requested.
+        table_error: Error text when gravity-scoped tables were unavailable.
+    Returns:
+        Manifest dictionary; every family coverage entry carries engineering_acceptance
+        NOT_VERIFIED.
+    """
     coverage={}
     for family in EVIDENCE_FAMILIES:
         entries=[row for row in status if family in row["evidence_families"]]
@@ -569,12 +758,27 @@ def _quantity_manifest(catalog, status, *, selection=None, analytical_mesh=None,
     }
 
 def _write_quantity_manifest(out, manifest):
+    """Write the quantity manifest JSON atomically into ``out``.
+
+    Args:
+        out: Output folder (``Path``).
+        manifest: Manifest dictionary.
+    """
     from components.inputs.output_contract import atomic_json
 
     atomic_json(out / "ETABS_NATIVE_QUANTITY_MANIFEST.json", manifest)
 
 
 def _start_native_quantity_attempt(out):
+    """Preserve any prior manifest under a content-hash name and reset the current one.
+
+    Does nothing when the folder or manifest is a symbolic link or the manifest does not exist.
+
+    Args:
+        out: Output folder (``Path``).
+    Raises:
+        ValueError: when a historical file of the same hash name has different content.
+    """
     manifest = out / "ETABS_NATIVE_QUANTITY_MANIFEST.json"
     if out.is_symlink() or manifest.is_symlink() or not manifest.is_file():
         return
@@ -614,6 +818,14 @@ def compare_analytical_mesh(native, solved, domain, *, tolerance_m=1e-6):
     if solved.get("ok") is not True:
         raise ValueError("Successful OpenSees solve required")
     def unique(rows,key):
+        """Index rows by a key and reject duplicate identities.
+
+        Args:
+            rows: Iterable of row dicts.
+            key: Callable returning the identity of a row.
+        Raises:
+            ValueError: on a duplicate identity.
+        """
         out={}
         for row in rows:
             k=key(row)
@@ -621,6 +833,13 @@ def compare_analytical_mesh(native, solved, domain, *, tolerance_m=1e-6):
             out[k]=row
         return out
     def xyz(v):
+        """Return a finite coordinate triple as floats.
+
+        Args:
+            v: Sequence of three coordinates (m).
+        Raises:
+            ValueError: when missing, not three values or not finite.
+        """
         if v is None or len(v)!=3:raise ValueError("Missing mesh coordinates")
         v=tuple(map(float,v))
         if not all(math.isfinite(x) for x in v):raise ValueError("Nonfinite mesh coordinates")
@@ -670,8 +889,22 @@ def compare_analytical_mesh(native, solved, domain, *, tolerance_m=1e-6):
     pairs={n:ms[0] for n,ms in candidates.items()
            if len(ms)==1 and len(reverse[ms[0]])==1}
     def cycles(ns):
+        """Return all cyclic rotations of a node sequence.
+
+        Args:
+            ns: Tuple of node identifiers.
+        """
         return [ns[i:]+ns[:i] for i in range(len(ns))]
     def signature(kind,parent,ns):
+        """Return an orientation-independent signature of an element boundary.
+
+        Args:
+            kind: LINE_ELM or AREA_ELM.
+            parent: Parent object name.
+            ns: Boundary node identifiers in order.
+        Returns:
+            Tuple of kind, parent and the smallest rotation of the sequence or its reverse.
+        """
         return (kind,parent,min(cycles(ns)+cycles(ns[::-1])))
     index=defaultdict(list)
     for tag,(kind,parent,ns) in mapping.items():
@@ -764,11 +997,24 @@ def _mesh_coverage(kind, native_cells, solved_cells, tol):
     from itertools import combinations
     if not native_cells or not solved_cells:
         return dict(status="MISSING_SOURCE_OBJECT_ON_ONE_SIDE")
-    def sub(a,b):return tuple(x-y for x,y in zip(a,b))
-    def dot(a,b):return math.fsum(x*y for x,y in zip(a,b))
-    def cross(a,b):return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
-    def norm(a):return math.sqrt(dot(a,a))
+    def sub(a,b):
+        """Return the component-wise difference a - b."""
+        return tuple(x-y for x,y in zip(a,b))
+    def dot(a,b):
+        """Return the dot product of two vectors."""
+        return math.fsum(x*y for x,y in zip(a,b))
+    def cross(a,b):
+        """Return the 3-D cross product a x b."""
+        return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
+    def norm(a):
+        """Return the Euclidean length of a vector."""
+        return math.sqrt(dot(a,a))
     def unit(a):
+        """Return the unit vector of ``a``.
+
+        Raises:
+            ValueError: when the length does not exceed the tolerance.
+        """
         n=norm(a)
         if n<=tol:raise ValueError("Degenerate geometric axis")
         return tuple(x/n for x in a)
@@ -778,6 +1024,11 @@ def _mesh_coverage(kind, native_cells, solved_cells, tol):
         span=max(norm(sub(p,origin)) for c in native_cells+solved_cells for p in c)
         if kind=="LINE_ELM":
             def interval(c):
+                """Return the (start, end) interval of a collinear line cell on the reference axis.
+
+                Raises:
+                    ValueError: when the cell is not a collinear segment of non-degenerate length.
+                """
                 if len(c)!=2:raise ValueError("Non-line cell")
                 vs=[sub(p,origin) for p in c]
                 if any(norm(cross(v,u))>tol for v in vs):raise ValueError("Noncollinear frame segments")
@@ -785,18 +1036,31 @@ def _mesh_coverage(kind, native_cells, solved_cells, tol):
                 if b-a<=tol:raise ValueError("Degenerate line length")
                 return (a,b)
             n=[interval(c) for c in native_cells];s=[interval(c) for c in solved_cells]
-            def measure(c):return c[1]-c[0]
-            def intersect(a,b):return max(0.,min(a[1],b[1])-max(a[0],b[0]))
+            def measure(c):
+                """Return the length of an interval (m)."""
+                return c[1]-c[0]
+            def intersect(a,b):
+                """Return the overlap length of two intervals (m), never negative."""
+                return max(0.,min(a[1],b[1])-max(a[0],b[0]))
             threshold=tol
             units="m"
         else:
             normal=unit(cross(u,sub(native_cells[0][2],origin)))
             v=cross(normal,u)
-            def cross2(a,b):return a[0]*b[1]-a[1]*b[0]
+            def cross2(a,b):
+                """Return the scalar 2-D cross product of two vectors."""
+                return a[0]*b[1]-a[1]*b[0]
             def signed(poly):
+                """Return the signed area of a 2-D polygon (m2); positive when counter-clockwise."""
                 return .5*math.fsum(cross2(a,b) for a,b in zip(poly,poly[1:]+poly[:1]))
             threshold=8*tol*max(span,tol)
             def polygon(c):
+                """Return a shell cell as a counter-clockwise convex 2-D polygon in the patch plane.
+
+                Raises:
+                    ValueError: for a cell that is not a triangle or quadrilateral, is not coplanar,
+                        has zero area or is not convex.
+                """
                 if len(c) not in (3,4):raise ValueError("Unsupported shell cell")
                 vs=[sub(p,origin) for p in c]
                 if any(abs(dot(p,normal))>tol for p in vs):raise ValueError("Noncoplanar shell cells")
@@ -810,8 +1074,15 @@ def _mesh_coverage(kind, native_cells, solved_cells, tol):
                     raise ValueError("Nonconvex or invalid shell boundary")
                 return poly
             n=[polygon(c) for c in native_cells];s=[polygon(c) for c in solved_cells]
-            def measure(c):return abs(signed(c))
+            def measure(c):
+                """Return the area of a polygon (m2)."""
+                return abs(signed(c))
             def intersect(a,b):
+                """Return the overlap area (m2) of two convex polygons.
+
+                Uses Sutherland-Hodgman clipping.
+                Shared edges have zero area and do not count as overlap.
+                """
                 # Sutherland-Hodgman convex polygon clipping. Shared edges
                 # have zero area and are not treated as overlapping elements.
                 out=list(a)
