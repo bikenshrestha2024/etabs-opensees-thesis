@@ -21,3 +21,9 @@ Relevant register IDs: R10. Consult [research reference register](../../../00_RE
 Review source syntax and imports, create a focused unit test, then run an isolated OpenSeesPy component or ETABS-comparison benchmark where applicable. For full-building NLTHA require all [thesis acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md).
 
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
+
+## Synchronous detail-filter snapshot (2026-12-01)
+
+The read-only detail refresh captures each Tk filter value once, then applies the original string comparison in the existing key order. Inactive filters are skipped; selecting All on every control returns the same ordered row references in a new list. Treeview insertion, original signed load totals and display formatting are unchanged. The controls are assumed stable during a synchronous refresh; no background mutation or persistent cache is introduced. This is a software-only optimization, not an engineering-method change.
+
+Executed headless Tcl 8.6.16 / CPython 3.13.5 comparison of the original comprehension and exact replacement helper on 60,000 synthetic source rows (seed 1928, two active filters): five pairs, medians 204.013 ms and 19.930 ms (10.24x). All selected dictionaries and object identities matched (6,586 rows); an additional 108 filter combinations on 500 rows preserved selection identity, order and unfactored sums. See the agent-edit record for raw timings and output digest. The benchmark excludes Treeview insertion, full GUI refresh and native ETABS; peak memory not measured. Production regression added; CI pending.
