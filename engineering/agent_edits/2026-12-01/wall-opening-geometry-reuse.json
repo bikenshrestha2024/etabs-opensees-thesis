@@ -1,0 +1,48 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "434400255d68de497c455ef304b424957a010b6c",
+  "source_blob": "123d31eedaaab6b71eecccb6074af474313496f8",
+  "branch": "perf/20261201-wall-opening-geometry-reuse",
+  "scope": "Reuse converted wall ordinates per plane without changing opening predicates; normalize three public REF docstrings",
+  "changed_files": [
+    "components/nonlinear_time_history/wall_topology.py",
+    "tests/verify_wall_openings.py",
+    "docs/source/components/nonlinear_time_history/wall_topology.py.md",
+    "tests/data/ref_tag_baseline.json",
+    "engineering/agent_edits/2026-12-01/wall-opening-geometry-reuse.json"
+  ],
+  "benchmark": {
+    "environment": "CPython 3.13.5",
+    "scope": "Manually transcribed geometry kernel; synthetic fixture, not production full function",
+    "nodes": 16000,
+    "elements": 4000,
+    "declarations": 24,
+    "seed": 1928,
+    "legacy_seconds": [
+      0.313054556,
+      0.258298595,
+      0.307517726,
+      0.237481654,
+      0.231260939
+    ],
+    "optimized_seconds": [
+      0.147220802,
+      0.101265247,
+      0.109733305,
+      0.106707904,
+      1.059742135
+    ],
+    "legacy_median_seconds": 0.258298595,
+    "optimized_median_seconds": 0.109733305,
+    "exact_overlap_border_lists": true,
+    "peak_memory": "NOT_MEASURED"
+  },
+  "tests": "Local copied-kernel five pairs passed; production regression added; CI pending",
+  "citation_exceptions_removed": 3,
+  "limitations": [
+    "Synthetic kernel only; native ETABS/OpenSees and full workflow not benchmarked",
+    "Temporary per-plane cache uses additional memory",
+    "Repository-wide optimization not complete"
+  ]
+}

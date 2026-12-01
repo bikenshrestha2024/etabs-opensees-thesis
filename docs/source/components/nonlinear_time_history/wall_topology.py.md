@@ -9,3 +9,9 @@ The current thesis system contains openings. A `THESIS_NLTHA` run requires a **n
 **Tests:** [verify_wall_openings.py](../../../../tests/verify_wall_openings.py).
 
 [Full P0 audit](../../../review/01_WALL_GEOMETRY_MATERIALS_FIRST_STEP.md).
+
+## Operation-local geometry reuse (2026-12-01)
+
+For repeated declarations, reuse the exact converted wall ordinates separately for each XZ/YZ plane. The source order, transverse-distance predicate, rectangle predicates, tolerance and output order remain unchanged. No rounding or solver change; a single declaration does not retain prepared geometry. Each call builds a fresh cache; do not mutate model geometry during a call. Temporary memory grows with wall corners and at most two planes.
+
+A manually transcribed geometry-kernel comparison (CPython 3.13.5, synthetic 4,000 quads, 16,000 nodes, 24 mixed-plane declarations, five pairs) produced identical overlap/border lists in every pair. Median 258.299 ms versus 109.733 ms (2.35x). This is not a native model or full-function benchmark; peak memory not measured. The repository regression compares repeated declarations with independent single-declaration calls, verifies fresh geometry after mutation and retains missing-mesh checks. See the agent edit record for raw timings. CI and native evidence remain separate gates.
