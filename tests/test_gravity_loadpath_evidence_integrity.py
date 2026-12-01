@@ -29,6 +29,47 @@ class GravityLoadPathIntegrityTests(unittest.TestCase):
         rows = vertical_joint_balance(payload, {2: -10})
         self.assertTrue(all(r["residual_Fz_kN"] == 0 for r in rows))
 
+    def test_prepared_cut_geometry_matches_legacy_signed_sums(self):
+        import random
+
+        rng = random.Random(7821)
+        for case in range(200):
+            nodes = [{"tag": j+1, "z_m": rng.choice(
+                [0., 3.8, 3.8000001, 3.8000002, 7.6])} for j in range(8)]
+            elements, forces = [], []
+            for i in range(12):
+                tags = rng.sample(range(1, 9), rng.choice([2, 4]))
+                elements.append({"tag": i, "nodes": tags})
+                forces.append({"tag": i, "nodes": tags,
+                    "forces": [rng.uniform(-1e16, 1e16) for _ in range(6*len(tags))]})
+            payload = {"nodes": nodes, "elements": elements,
+                       "global_end_forces": forces}
+            levels = [rng.choice([0., 3.8, 3.8000001, 7.6])
+                      for _ in range(rng.randrange(6))]
+            xyz = {n["tag"]: n for n in nodes}
+            expected = []
+            # Original cut arithmetic and ordering, independent of preparation.
+            for level in sorted(set(map(float, levels))):
+                total, count = 0., 0
+                for element, vector in zip(elements, forces):
+                    z = [float(xyz[n]["z_m"]) for n in element["nodes"]]
+                    if min(z) > level+1e-7 or max(z) <= level+1e-7:
+                        continue
+                    total += sum(float(vector["forces"][6*i+2])
+                                 for i, zz in enumerate(z) if zz <= level+1e-7)
+                    count += 1
+                expected.append(dict(elevation_m=level, crossing_elements=count,
+                    lower_face_resisting_Fz_kN=total,
+                    basis="RECOVERED_GLOBAL_ELEMENT_END_FORCES_AT_MESH_INTERFACE"))
+            with self.subTest(case=case):
+                self.assertEqual(recovered_vertical_transfers(payload, levels), expected)
+
+        p = valid_payload()
+        old = recovered_vertical_transfers(p, [0., 3.])
+        p["nodes"][1]["z_m"] = 6.
+        self.assertEqual(recovered_vertical_transfers(p, [0., 3.])[1]["crossing_elements"], 1)
+        self.assertEqual(old[1]["crossing_elements"], 0)
+
     def test_six_dof_cut_and_source_components(self):
         p=valid_payload()
         p.update(ok=True,support_node_tags=[1])
