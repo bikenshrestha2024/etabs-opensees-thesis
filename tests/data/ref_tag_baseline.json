@@ -289,7 +289,6 @@
   "components/validation/research_results_gui.py::main",
   "components/validation/response_checks.py::drift_check",
   "components/validation/response_checks.py::export_static_response",
-  "components/validation/response_checks.py::irregularity",
   "components/validation/response_checks.py::launch_irregularity",
   "components/validation/response_checks.py::launch_irregularity_legacy",
   "components/validation/response_checks.py::launch_response_viewer",
