@@ -61,3 +61,41 @@ class LoadPathAuditPerformance(unittest.TestCase):
             self.assertEqual([r["gravity_factor"] for r in rows], [1.0, 1.0])
             self.assertEqual([r["seismic_mass_weight_factor"] for r in rows], [1.0, 0.3])
             self.assertEqual(result["area_unfactored_global_z_kN_by_pattern"], {"Dead": 8.0, "Live": 6.0})
+
+    def test_geometry_reuse_keeps_signed_loads_and_does_not_cross_audits(self):
+        class CountedArea(float):
+            conversions = 0
+
+            def __float__(self):
+                type(self).conversions += 1
+                return super().__float__()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "OpenSees_Complete_Model_Config_V118.json").write_text(
+                json.dumps({"gravity_factors": {"Dead": 1.0, "Live": 1.0},
+                            "mass_factors": {"Dead": 1.0, "Live": 0.3}}),
+                encoding="utf-8")
+            data = {
+                "nodes": {"1": [0, 0, 3], "2": [2, 0, 3], "3": [2, 2, 3], "4": [0, 2, 3]},
+                "frames": [{"nodes": [1, 2]}],
+                "shells": [{"object": "F", "category": "FLOOR", "nodes": [1, 2, 3, 4],
+                            "area": CountedArea(4.0)}],
+                "diaphragms": [],
+            }
+            loads = {"applied_area_loads": [
+                {"object": "F", "pattern": "Dead", "value": 2.0, "direction_code": 6},
+                {"object": "F", "pattern": "Live", "value": 1.5, "direction_code": 1},
+                {"object": "F", "pattern": "Live", "value": 0.0, "direction_code": 6},
+            ]}
+            result = audit(folder, data, {}, loads)
+            self.assertEqual(CountedArea.conversions, 1)
+            self.assertEqual([r["unfactored_vertical_force_kN"] for r in result["area_load_records"]],
+                             [8.0, -6.0, 0.0])
+            self.assertEqual([r["resultant_and_moment_error"] for r in result["area_load_records"]],
+                             [0.0, 0.0, 0.0])
+            data["shells"][0]["area"] = CountedArea(8.0)
+            result = audit(folder, data, {}, loads)
+            self.assertEqual(CountedArea.conversions, 2)
+            self.assertEqual([r["unfactored_vertical_force_kN"] for r in result["area_load_records"]],
+                             [16.0, -12.0, 0.0])

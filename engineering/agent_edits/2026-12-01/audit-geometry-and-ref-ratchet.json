@@ -1,0 +1,46 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "branch": "perf/20261201-audit-streaming-and-documentation",
+  "base_sha": "f3cc0f3f447812ee2fbec6d735c4ca7f9fa17202",
+  "scope": "EXTEND existing audit geometry reuse; normalize all public-function docstrings in owner; enforce existing citation ratchet",
+  "changed_files": [
+    "components/model/load_and_diaphragm_audit.py",
+    "tests/data/ref_tag_baseline.json",
+    "tests/test_load_path_audit_performance.py",
+    "docs/source/components/model/load_and_diaphragm_audit.py.md",
+    "docs/source/tests/test_load_path_audit_performance.py.md",
+    "docs/REF_TAG_CONVENTION.md",
+    "engineering/agent_edits/2026-12-01/audit-geometry-and-ref-ratchet.json"
+  ],
+  "prior_ci": {
+    "head": "fa37596e5204a8bfb6aa558e028aa3816ef88166",
+    "run": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/actions/runs/46550606888",
+    "passed": 2526,
+    "failed": 1,
+    "skipped": 7,
+    "subtests_passed": 1268,
+    "cause": "Resolved REF exception remained in baseline; removed in f3cc0f3."
+  },
+  "benchmark": {
+    "scope": "Linux Python 3.13.5 extracted operation loop, synthetic 250 objects x 16 cells, 1500 loads, seven repeats",
+    "baseline_seconds": 0.06692967499998304,
+    "optimized_seconds": 0.03670493100003114,
+    "exact_outputs": 1500,
+    "peak_memory": "NOT_MEASURED"
+  },
+  "tests": "Fresh local exact equality of operation-loop tuples. New deterministic production regression committed; full CI pending.",
+  "citation_exceptions_removed": 3,
+  "preserved": [
+    "32 physical supports",
+    "44 mesh transfer points",
+    "full gravity and independent NBC factors",
+    "per-load numeric order and checks",
+    "solver settings"
+  ],
+  "limitations": [
+    "No native Windows or full project run",
+    "No all-module timing or peak-memory claim",
+    "Independent review pending"
+  ]
+}

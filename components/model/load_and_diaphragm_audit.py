@@ -7,6 +7,27 @@ from OpenSees_Timing_V130 import timed_outputs
 
 @timed_outputs('Load path and diaphragm assembly audit','folder')
 def audit(folder,data,topology,source_loads):
+    """Audit shell-load resultants and diaphragm membership without editing the model.
+
+    Args:
+        folder: Export folder containing the selected model configuration.
+        data: Assembled nodes, frames, shells and diaphragm definitions.
+        topology: Retained compatibility argument.
+        source_loads: Original area-load records.
+
+    Returns:
+        Audit ledger, also written as LOAD_PATH_AND_DIAPHRAGM_AUDIT_V130.json.
+
+    Units:
+        Coordinates in m, pressure in kN/m², forces in kN and moments in kN·m.
+
+    References:
+        [REF docs/source/components/model/load_and_diaphragm_audit.py.md]
+        [REF engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md]
+
+    Limitations:
+        Equilibrium and connectivity are not native member-force equivalence.
+    """
     folder=Path(folder);xyz={int(k):v for k,v in data['nodes'].items()};shells=data['shells'];frames=data['frames']
     frame_nodes={n for e in frames for n in e['nodes']};wall_nodes={n for e in shells if e['category']=='SHEAR WALL' for n in e['nodes']}
     # Reuse the invariant connection set without changing membership or load sums.
@@ -15,17 +36,27 @@ def audit(folder,data,topology,source_loads):
     for e in shells:groups[str(e['object'])].append(e)
     cfg=json.loads((folder/'OpenSees_Complete_Model_Config_V118.json').read_text(encoding='utf-8-sig'))
     records=[];pattern_totals=collections.defaultdict(float)
+    # Cache geometry only within this audit; every load retains its own force checks.
+    geometry = {}
     for load in source_loads.get('applied_area_loads',[]):
         obj=str(load['object']);cells=groups[obj];q=float(load['value'])*(1 if int(load['direction_code'])==6 else -1)
-        area=sum(float(e['area']) for e in cells);fz=q*area;nodal=collections.defaultdict(float)
+        cached = geometry.get(obj)
+        area = cached[0] if cached is not None else sum(float(e['area']) for e in cells)
+        fz=q*area;nodal=collections.defaultdict(float)
         for cell in cells:
             for n in cell['nodes']:nodal[n]+=q*cell['area']/4
-        centroid=[sum(e['area']*sum(xyz[n][i] for n in e['nodes'])/4 for e in cells)/area for i in range(3)]
+        centroid = cached[1] if cached is not None else [
+            sum(e['area']*sum(xyz[n][i] for n in e['nodes'])/4 for e in cells)/area
+            for i in range(3)]
         actual=[sum(nodal.values()),sum(xyz[n][1]*f for n,f in nodal.items()),-sum(xyz[n][0]*f for n,f in nodal.items())]
         expected=[fz,fz*centroid[1],-fz*centroid[0]]
         error=max(abs(a-b) for a,b in zip(actual,expected));assert error<1e-7*max(1,abs(fz))
-        connected_nodes={n for e in cells for n in e['nodes']}&connection_nodes
-        records.append(dict(object=obj,pattern=load['pattern'],area_m2=area,q_global_z_kN_m2=q,unfactored_vertical_force_kN=fz,resultant_and_moment_error=error,beam_wall_connection_nodes=len(connected_nodes),method='Consistent uniform-load nodal vector for supported parallelogram ShellMITC4 cells; one application only'))
+        if cached is None:
+            connection_count = len({n for e in cells for n in e['nodes']}&connection_nodes)
+            geometry[obj] = (area, centroid, connection_count)
+        else:
+            connection_count = cached[2]
+        records.append(dict(object=obj,pattern=load['pattern'],area_m2=area,q_global_z_kN_m2=q,unfactored_vertical_force_kN=fz,resultant_and_moment_error=error,beam_wall_connection_nodes=connection_count,method='Consistent uniform-load nodal vector for supported parallelogram ShellMITC4 cells; one application only'))
         records[-1]['gravity_factor']=cfg['gravity_factors'][load['pattern']]
         records[-1]['seismic_mass_weight_factor']=cfg['mass_factors'][load['pattern']]
         pattern_totals[load['pattern']]+=fz
@@ -48,6 +79,21 @@ def audit(folder,data,topology,source_loads):
     return result
 
 def check_kinematics(ops,data):
+    """Measure the largest in-plane rigid-diaphragm kinematic residual.
+
+    Args:
+        ops: Active OpenSees interface.
+        data: Assembled coordinates and diaphragm constraints.
+
+    Returns:
+        Mixed translation (m) and rotation (rad) diagnostic maximum.
+
+    References:
+        [REF docs/source/components/model/load_and_diaphragm_audit.py.md]
+
+    Limitations:
+        The mixed-unit maximum is diagnostic, not a physical acceptance criterion.
+    """
     worst=0.
     for g in data['diaphragms']:
         m=ops.nodeDisp(g['master_tag']);mx,my,_=g['master_xyz']
@@ -77,6 +123,20 @@ def implementation_digest(root=None):
 
 
 def modal_numeric_digest(root=None):
+    """Fingerprint the existing modal numerical source scope.
+
+    Args:
+        root: Optional repository or components directory.
+
+    Returns:
+        SHA-256 hex digest using the established modal source selection.
+
+    References:
+        [REF docs/source/components/model/load_and_diaphragm_audit.py.md]
+
+    Limitations:
+        Source identity is not numerical convergence or ETABS equivalence.
+    """
     import hashlib
     root=_find_components_root(root)
     paths=['model/assembly.py','gravity/solver_stack.py','sections/definitions.py','modal/analysis.py','model/analysis_basis.py']
