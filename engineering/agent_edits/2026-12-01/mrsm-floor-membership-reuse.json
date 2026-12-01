@@ -1,0 +1,51 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "73541610cc8d28a69a197d3468f3a7f2c7c644fd",
+  "branch": "perf/20261201-mrsm-floor-membership-reuse",
+  "scope": "EXTEND existing MRSM geometry membership preparation; preserve existing force and torque arithmetic and native query order",
+  "changed_files": [
+    "components/response_spectrum/model_analysis.py",
+    "tests/test_mrsm_canonical_output_v4.py",
+    "docs/source/components/response_spectrum/model_analysis.py.md",
+    "tests/data/ref_tag_baseline.json",
+    "engineering/agent_edits/2026-12-01/mrsm-floor-membership-reuse.json"
+  ],
+  "benchmark": {
+    "environment": "Linux Python 3.13.5",
+    "scope": "executed isolated original torque-loop membership predicate and proposed tuple preparation, 120 passes per repetition, 3 alternating repetitions",
+    "nodes": 11097,
+    "storeys": 25,
+    "passes": 120,
+    "selected_entries": 10997,
+    "seed": 7821,
+    "legacy_seconds": [
+      5.1260749150001175,
+      4.126564701000007,
+      4.152696394000031
+    ],
+    "prepared_seconds": [
+      0.032851180999841745,
+      0.041906963999736035,
+      0.036012608999953954
+    ],
+    "legacy_median_seconds": 4.152696394000031,
+    "prepared_median_seconds": 0.036012608999953954,
+    "exact_membership_agreement": true,
+    "peak_memory": "NOT_MEASURED"
+  },
+  "citation_exceptions_removed": 4,
+  "tests": "Executed local isolated membership benchmark with exact ordered output checks. Added boundary and signed force/query-order regression; CI pending.",
+  "preserved": [
+    "32 physical supports plus 44 mesh transfer points",
+    "full gravity including assigned roof live separate from NBC seismic weight",
+    "source membership and tolerance",
+    "native response calls, summation order, damping and CQC and all solver settings"
+  ],
+  "limitations": [
+    "Current EDB/workbook unavailable",
+    "Native generalized mass and structural equivalence not verified",
+    "No native/full MRSM or Windows timing",
+    "Independent reviewer unavailable"
+  ]
+}

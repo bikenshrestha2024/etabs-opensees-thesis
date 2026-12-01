@@ -30,6 +30,75 @@ def make_cases(digest="a"*64, state="ULS"):
 
 
 class MRSMOutputTests(unittest.TestCase):
+    def test_prepared_floor_membership_preserves_original_boundaries_and_order(self):
+        from components.response_spectrum.model_analysis import _floor_member_tags
+
+        groups = [{"master_xyz": [0., 0., z]} for z in (3.8, 7.6, 7.6, 11.4)]
+        zs = [0., 1e-7, 2e-7, 3.8-1e-7, 3.8, 3.8+1e-7,
+              3.8+2e-7, 7.6, 7.6+2e-7, 11.4, 11.4+2e-7, -1.]
+        ns = list(range(1, len(zs)+1))
+        data = {"base_z_m": 0.,
+                "nodes": {str(n): [0., 0., z] for n, z in zip(ns, zs)}}
+        expected = []
+        for g in groups:
+            z = g["master_xyz"][2]
+            lower = max([data["base_z_m"]] + [q["master_xyz"][2] for q in groups
+                                             if q["master_xyz"][2] < z-1e-7])
+            expected.append(tuple(n for n in ns
+                                  if lower+1e-7 < data["nodes"][str(n)][2] <= z+1e-7))
+        prepared = _floor_member_tags(data, groups, ns)
+        self.assertEqual(prepared, tuple(expected))
+        self.assertEqual(prepared[1], prepared[2])
+        self.assertNotIn(1, set().union(*map(set, prepared)))
+        self.assertEqual(_floor_member_tags(data, [], ns), ())
+        changed = dict(data, nodes={str(n): [0., 0., 100.] for n in ns})
+        self.assertEqual(_floor_member_tags(changed, groups, ns), ((),)*4)
+        self.assertEqual(prepared, tuple(expected))
+
+    def test_prepared_members_preserve_signed_modal_force_arithmetic(self):
+        from components.response_spectrum.model_analysis import _floor_member_tags
+
+        ns = list(range(1, 11))
+        groups = [{"master_xyz": [0., 0., z]} for z in (3.8, 7.6, 11.4)]
+        data = {"base_z_m": 0.,
+                "nodes": {str(n): [0., 0., n*1.1] for n in ns},
+                "nodal_mass": {str(n): [1e16, 1., 1e16, 2., 3.][n % 5]
+                               for n in ns}}
+        prepared = _floor_member_tags(data, groups, ns)
+        for mode in (1, 2, 40):
+            for dof in (1, 2):
+                for gamma in (1.23456789012345, -1.23456789012345, 0.):
+                    with self.subTest(mode=mode, dof=dof, gamma=gamma):
+                        calls = []
+                        def eigen(n, mode, dof):
+                            calls.append((n, mode, dof))
+                            return (-1)**n * (mode+dof)*.123456789012345
+                        Sa = 9.8123456789
+                        expected = []
+                        for g in groups:
+                            z = g["master_xyz"][2]
+                            lower = max([data["base_z_m"]] + [
+                                q["master_xyz"][2] for q in groups
+                                if q["master_xyz"][2] < z-1e-7])
+                            f = 0.
+                            for n in ns:
+                                p = data["nodes"][str(n)]
+                                m = float(data["nodal_mass"].get(str(n), 0.))
+                                if lower+1e-7 < p[2] <= z+1e-7:
+                                    f += m*eigen(n, mode, dof)*gamma*Sa
+                            expected.append(f)
+                        original_calls = list(calls)
+                        calls.clear()
+                        actual = []
+                        for members in prepared:
+                            f = 0.
+                            for n in members:
+                                m = float(data["nodal_mass"].get(str(n), 0.))
+                                f += m*eigen(n, mode, dof)*gamma*Sa
+                            actual.append(f)
+                        self.assertEqual(actual, expected)
+                        self.assertEqual(calls, original_calls)
+
     def test_six_cases_and_model_source_match(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)/"05_MRSM"/"RUNS"/"ULS"/"test"/"run1"/"02_RESULTS"
