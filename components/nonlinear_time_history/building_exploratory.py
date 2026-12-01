@@ -904,7 +904,7 @@ def _run(config):
                 ops,structural_tags=energy_groups['structural'],
                 device_tags=energy_groups['excluded'],
                 ground_accel={1:_ground(0),2:_ground(1)},
-                alpha_m=alpha,beta_k=beta)
+                alpha_m=alpha,beta_k=beta,append_only_history=True)
         from components.nonlinear_time_history.full_record_gate import (
             verify_numeric_accepted_row)
         timing=dict(solver_and_recovery_s=0.,capture_s=0.,csv_s=0.,intervals=0,accepted_rows=0)
