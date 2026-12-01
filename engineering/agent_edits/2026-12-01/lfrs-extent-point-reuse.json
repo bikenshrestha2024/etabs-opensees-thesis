@@ -1,0 +1,54 @@
+{
+  "date": "2026-12-01",
+  "editor": "ChatGPT",
+  "base_sha": "a6b6e52b1d7824396a063c531af8677d5b9ad67e",
+  "source_blob_sha": "cc264a585a14781d37e8e91155e101bc6238b3f9",
+  "scope": "Transcribed LFRS geometry-width kernels only",
+  "environment": "CPython 3.13.5 GCC 14.2.0 Linux",
+  "fixture": {
+    "seed": 1928,
+    "nodes": 11097,
+    "frames": 3500,
+    "shells": 10762,
+    "storeys": 25,
+    "selected_point_references": 26462,
+    "construction": "random.Random(1928); nodes[str(i)]=[rng.uniform(-12,12),rng.uniform(-9,9),3.8*rng.randrange(26)] for i=0..11096; frames choose COLUMN/BEAM/BRACE then two rng.randrange(11097) tags; shells choose SHEAR WALL/FLOOR then four tags; groups master_xyz=[0,0,3.8*(i+1)] for i=0..24."
+  },
+  "method": "Seven alternating old/new pairs; setup and json.dumps equality outside timed region. Compare full width list. Separate tracemalloc runs on prebuilt fixture. Additional 200 cases from random.Random(8317), mixed string/integer keys, random frame/shell category/endpoint lists, near-elevation boundaries, signed zero and duplicate/empty/NaN group elevations.",
+  "legacy_seconds": [
+    0.24892602199997782,
+    0.19004132200007007,
+    0.21430869300002087,
+    0.2123662220001279,
+    0.20739830500042444,
+    0.2189124400001674,
+    0.20281904999956168
+  ],
+  "optimized_seconds": [
+    0.04247720999956073,
+    0.044380606999766314,
+    0.046056167000642745,
+    0.04786253200018109,
+    0.04065610399993602,
+    0.04217856499963091,
+    0.044661114000518864
+  ],
+  "legacy_median_s": 0.2123662220001279,
+  "optimized_median_s": 0.044380606999766314,
+  "speedup": 4.785113056278075,
+  "additional_cases": 200,
+  "exact_serialized_results": true,
+  "output_sha256": "b3cf3b27d04ed29115f53fb35843d5dd5d838257d2f5883e3b3dcac5fb62e969",
+  "hash_encoding": "UTF-8 default json.dumps of width array",
+  "peak_traced_bytes": {
+    "old": 132168,
+    "new": 333796
+  },
+  "limitations": [
+    "Synthetic transcribed geometry kernels only",
+    "No complete irregularity or native solver runtime",
+    "Peak traced memory increases",
+    "Stable source data within one screen; malformed connectivity error ordering may differ"
+  ],
+  "ci": "PENDING"
+}
