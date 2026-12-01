@@ -72,8 +72,6 @@
   "components/linear_time_history/runner_and_gui.py::LinearTimeHistoryGUI",
   "components/linear_time_history/runner_and_gui.py::main",
   "components/linear_time_history/runner_and_gui.py::select_diagnostic_duration",
-  "components/modal/analysis.py::export_story_mode_shapes",
-  "components/modal/analysis.py::modal_response_nodes",
   "components/modal/analysis.py::nbc105_period_estimate",
   "components/modal/analysis.py::run_nbc105_modal_audit",
   "components/modal/gui_and_reports.py::ModalAuditGUI",

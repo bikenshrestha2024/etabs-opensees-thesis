@@ -172,6 +172,28 @@ class ResponseRecorderTests(unittest.TestCase):
             self.assertTrue(all(float(row["translation_normalization"]) > 0
                                 for row in rows))
 
+    def test_modal_node_selection_preserves_key_precedence_ties_and_order(self):
+        data = {
+            "nodes": {2: [-5., 0., 3.8], "3": [-5., 0., 3.8],
+                      "4": [5., 0., 3.8], 4: [-99., 0., 3.8],
+                      "5": [0., -2., 3.8], 6: [0., 2., 3.8],
+                      "7": None, 7: [-100., -100., 3.8]},
+            "diaphragms": [
+                {"storey_number": 2, "master_tag": 101,
+                 "master_xyz": [0., 0., 7.6], "slave_node_tags": [2, 4]},
+                {"storey_number": 1, "master_tag": 100,
+                 "master_xyz": [0., 0., 3.8],
+                 "slave_node_tags": [2, "3", 4, 5, 6, 7, 999]},
+            ],
+        }
+        selected = modal_response_nodes(data)
+        self.assertEqual([(r["story_name"], r["node_tag"], r["role"]) for r in selected],
+                         [("Storey_1", 100, "master"), ("Storey_1", 2, "x_min"),
+                          ("Storey_1", 4, "x_max"), ("Storey_1", 5, "y_min"),
+                          ("Storey_1", 6, "y_max"), ("Storey_2", 101, "master")])
+        self.assertEqual(selected[2]["x_m"], 5.)
+        self.assertEqual(selected[-1]["z_m"], 7.6)
+
     def test_gravity_writes_converged_step_and_response_recorders(self):
         ops = RecorderOps()
         with tempfile.TemporaryDirectory() as folder:

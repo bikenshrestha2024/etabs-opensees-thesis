@@ -188,7 +188,22 @@ def _series(modal_properties, key, n, fallback=None):
 
 
 def modal_response_nodes(model_data):
-    """Choose diaphragm masters and actual perimeter-extreme nodes for torsion review."""
+    """Choose diaphragm masters and actual perimeter-extreme response nodes.
+
+    Args:
+        model_data: Assembled diaphragm groups and original node coordinates (m).
+
+    Returns:
+        Ordered unique node tags, story names, roles and coordinates (m).
+
+    References:
+        [REF docs/source/components/modal/analysis.py.md]
+
+    Limitations:
+        The first source candidate wins tied extrema. Missing slave coordinates
+        retain the existing exclusion rule. Selection is for response reporting,
+        not proof of native diaphragm or constraint equivalence.
+    """
     nodes = model_data["nodes"]
     result = []
     seen = set()
@@ -197,10 +212,12 @@ def modal_response_nodes(model_data):
         story = "Storey_" + str(group["storey_number"])
         master = int(group["master_tag"])
         candidates = [(master, "master")]
+        # Resolve each slave's original coordinates once; preserve key
+        # precedence, missing-node exclusion and source order for tied extrema.
         slaves = [
-            (int(tag), nodes.get(str(tag), nodes.get(tag)))
+            (int(tag), xyz)
             for tag in group.get("slave_node_tags", [])
-            if nodes.get(str(tag), nodes.get(tag)) is not None
+            if (xyz := nodes.get(str(tag), nodes.get(tag))) is not None
         ]
         if slaves:
             for axis, label in ((0, "x_min"), (0, "x_max"),
@@ -223,7 +240,26 @@ def modal_response_nodes(model_data):
 
 
 def export_story_mode_shapes(ops, eigvals, periods, story_nodes, output_dir):
-    """Export raw and per-mode normalized diaphragm/perimeter mode ordinates."""
+    """Export raw and per-mode normalized diaphragm/perimeter mode ordinates.
+
+    Args:
+        ops: Active OpenSees-compatible domain with computed eigenvectors.
+        eigvals: Eigenvalues in s^-2.
+        periods: Corresponding modal periods (s).
+        story_nodes: Ordered response-node catalog with coordinates (m).
+        output_dir: Derived result directory.
+
+    Returns:
+        Path to the mode-shape CSV.
+
+    References:
+        [REF docs/source/components/modal/analysis.py.md]
+
+    Limitations:
+        Mode ordinates retain solver normalization; the reported translational
+        normalization is the maximum absolute selected translational ordinate.
+        This export does not establish native modal equivalence or mass coverage.
+    """
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
     rows = []
