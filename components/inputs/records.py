@@ -50,7 +50,23 @@ for _base in (Path(__file__).resolve().parent,Path(__file__).resolve().parent.pa
         break
 
 def _read_peer_text_record(path):
-    """Read PEER/SeismoMatch text with Time(sec), Acc(g) columns or AT2 data."""
+    """Read and validate PEER/SeismoMatch time-column or AT2 acceleration.
+
+    Args:
+        path: Source text record or AT2 file.
+
+    Returns:
+        Original ordered acceleration samples, time interval (s), and units
+        ("g" or "m/s2") as detected by the existing format rules.
+
+    References:
+        [REF docs/source/components/inputs/records.py.md]
+
+    Limitations:
+        This reader validates numeric format, time spacing, finite values,
+        declared AT2 sample count and zero start. It does not establish
+        spectrum compatibility, record independence or engineering acceptance.
+    """
     lines = Path(path).read_text(encoding="utf-8-sig", errors="replace").splitlines()
     dt = None
     for line in lines[:30]:
@@ -78,9 +94,11 @@ def _read_peer_text_record(path):
         inferred = times[1] - times[0]
         if dt is None: dt = inferred
         if abs(times[0]) > 1e-8: raise ValueError(f"Time column must begin at 0 s: {path}")
+        # dt is fixed for this record: preserve the original tolerance exactly.
+        step_tolerance = max(1e-8, dt * 1e-5)
         for i in range(1, len(times)):
             step = times[i] - times[i - 1]
-            if abs(step - dt) > max(1e-8, dt * 1e-5):
+            if abs(step - dt) > step_tolerance:
                 raise ValueError(f"Irregular time increment near sample {i + 1} in {path}; prepare/resample the record before analysis.")
     else:
         # The header is not acceleration data. Parse complete tokens only.
