@@ -1,0 +1,10 @@
+{
+  "editor": "ChatGPT",
+  "scope": "Reconcile prior optimization with newer main; preserve concurrent documentation and reference-ratchet changes",
+  "base_sha": "e1314418305cc7da94cec0e9e863498fa05df29d",
+  "prior_head": "09a10d491500f45e431fe252c9ca06ae405e4a5e",
+  "source_blob": "82855fa2af0588f1852ab5dfacac69f34aa61f57",
+  "prior_benchmark": "Historical PR evidence retained; not independently rerun in this iteration",
+  "changes": "Port only exact multi-cut candidate filter and its two structured docstrings; preserve unrelated load audit documentation",
+  "verification": "Previous head CI passed; new integration CI pending. Native full-model equivalence not verified."
+}
