@@ -35,3 +35,12 @@ For explicit stages, `StageTimer` snapshots the size and modification time of im
 ## 2026-11-17 short-run failure evidence correction
 
 Prior timed_outputs used nanosecond wall clock and per-file mtime comparisons. Coarse filesystem timestamps could omit a new artifact and its failure-status sidecar. The wrapper now snapshots eligible files before and after each stage and records newly created or changed artifacts, excluding prior unchanged outputs. Failure exceptions propagate and processing sidecars live in 00_PROCESSING_METADATA/ARTIFACTS. Deterministic skew and existing stage tests: tests/test_timing_metadata_structure.py. This is timing metadata integrity, not native solver or engineering acceptance.
+
+
+## 2026-12-01 — avoid recursive scans of excluded metadata
+
+The timed stage snapshot prunes directories named exactly `00_PROCESSING_METADATA` or `__pycache__` before descent, at every depth. It continues to exclude legacy sidecars, index/log names, symbolic links and non-regular files. For remaining candidate files one non-following stat obtains the same size and nanosecond mtime. No change to artifact paths, sidecar schema, failure propagation, StageTimer's nonrecursive scope or numerical result content. The existing same-size/same-timestamp limitation remains. This is not a source SHA check.
+
+Controlled filesystem benchmark (Linux Python 3.13.5, temporary synthetic tree, seven alternating elapsed samples, median): 25 story folders, 40 eligible CSV files each, two excluded nested directories per folder with 80 files each, 50 legacy sidecar/log files, file/directory/broken links and a FIFO. Exact ordered 1,000-entry snapshot agreement, including size and mtime. Legacy 95.527 ms, optimized 8.926 ms (10.70x, 90.66% less elapsed); observed Path.lstat calls 5,181 vs 1,003, excluded descendants 4,050 vs zero. Benchmark ran the extracted old function and proposed replacement locally; peak memory and Windows/production workflow timings were not measured. Speedup depends on tree composition. Deterministic tests in `tests/test_timing_metadata_structure.py` verify exclusion, changed-artifact semantics and symlinks; no timing threshold. Native structural equivalence is outside scope.
+
+All three public symbols now have reference-tagged docstrings; remove only their resolved legacy exceptions. The canonical citation test remains unchanged.

@@ -1,0 +1,41 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "branch": "perf/20261201-timing-snapshot-pruning",
+  "base_sha": "cbd1fcc415694c16878373b8c96b052325b8b805",
+  "scope": "EXTEND shared timing owner; exclude previously ignored descendants before traversal; preserve snapshot semantics and citation ratchet",
+  "changed_files": [
+    "components/shared/timing.py",
+    "tests/test_timing_metadata_structure.py",
+    "tests/data/ref_tag_baseline.json",
+    "docs/source/components/shared/timing.py.md",
+    "engineering/agent_edits/2026-12-01/timing-snapshot-pruning.json"
+  ],
+  "benchmark": {
+    "environment": "Linux Python 3.13.5 temporary filesystem",
+    "scope": "actual local execution of original and replacement snapshot functions, seven alternating samples",
+    "legacy_median_seconds": 0.09552692799999818,
+    "optimized_median_seconds": 0.008925787999999102,
+    "exact_ordered_snapshot_records": 1000,
+    "legacy_lstat_calls": 5181,
+    "optimized_lstat_calls": 1003,
+    "legacy_excluded_descendant_lstat_calls": 4050,
+    "optimized_excluded_descendant_lstat_calls": 0,
+    "peak_memory": "NOT_MEASURED"
+  },
+  "tests": "Exact ordered snapshot agreement and inspection-count comparison locally. Added repository tests; CI pending.",
+  "citation_exceptions_removed": 3,
+  "preserved": [
+    "stage metadata schema and failure status",
+    "output selection and size/mtime signatures",
+    "32+44 support contract",
+    "gravity and seismic load purpose",
+    "solver settings, precision and results"
+  ],
+  "limitations": [
+    "Windows native and complete workflow timings unavailable",
+    "No native EDB or workbook inspection",
+    "Concurrent external edits during scan are not atomic",
+    "Independent review pending"
+  ]
+}

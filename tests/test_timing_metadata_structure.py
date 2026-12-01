@@ -79,5 +79,57 @@ class TimingMetadataLayoutTests(unittest.TestCase):
             self.assertFalse((root/"frequencies.csv.processing.json").exists())
 
 
+    def test_snapshot_prunes_only_already_excluded_artifacts(self):
+        from components.shared.timing import _snapshot_derived_files
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            for name in ("story/force.csv", "story/nested/drift.json",
+                         "story/00_PROCESSING_METADATA/ARTIFACTS/old.json",
+                         "story/__pycache__/nested/old.pyc",
+                         "story/old.processing.json",
+                         "story/Processing_Timings_V130.jsonl",
+                         "story/OUTPUT_TIMING_INDEX_V130.json"):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(name, encoding="utf-8")
+            expected = {}
+            for name in ("story/force.csv", "story/nested/drift.json"):
+                path = root / name
+                info = path.stat()
+                expected[path] = (info.st_mtime_ns, info.st_size)
+
+            inspected = []
+            original = Path.lstat
+
+            def monitor(path, *args, **kwargs):
+                inspected.append(path)
+                return original(path, *args, **kwargs)
+
+            with patch.object(Path, "lstat", monitor):
+                self.assertEqual(_snapshot_derived_files(root), expected)
+            self.assertFalse(any(
+                {"00_PROCESSING_METADATA", "__pycache__"} & set(p.relative_to(root).parts[:-1])
+                for p in inspected))
+            self.assertEqual(_snapshot_derived_files(root / "missing"), {})
+
+    def test_snapshot_excludes_symlink_files_and_directories(self):
+        from components.shared.timing import _snapshot_derived_files
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            folder = root / "real"
+            folder.mkdir()
+            source = folder / "file.csv"
+            source.write_text("data")
+            try:
+                (root / "link.csv").symlink_to(source)
+                (root / "link_dir").symlink_to(folder, target_is_directory=True)
+                (root / "broken.csv").symlink_to(root / "missing")
+            except (OSError, NotImplementedError):
+                self.skipTest("Symbolic links unavailable on this platform")
+            self.assertEqual(set(_snapshot_derived_files(root)), {source})
+
+
 if __name__=="__main__":
     unittest.main()
