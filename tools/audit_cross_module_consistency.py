@@ -52,11 +52,16 @@ def owner(relative):
                  if relative.startswith(prefix)),"ROOT_ENTRYPOINT")
 
 
-def _symbol_scope(tree, relative):
-    """Record real Python shadowing, including methods inside each class."""
+def _symbol_scope(tree, relative, walked=None):
+    """Record real Python shadowing, including methods inside each class.
+
+    Args:
+        walked: optional precomputed ``ast.walk(tree)`` node list so the
+            caller can traverse each tree once (see ``_walk_with_sizes``).
+    """
     conflicts=[]
     nodes=[(relative,tree.body)]
-    for node in ast.walk(tree):
+    for node in (ast.walk(tree) if walked is None else walked):
         if isinstance(node,(ast.ClassDef,ast.FunctionDef,ast.AsyncFunctionDef)):
             nodes.append((relative+":"+str(getattr(node,"lineno",0))+
                           ":"+node.name,node.body))
@@ -74,11 +79,73 @@ def _symbol_scope(tree, relative):
     return conflicts
 
 
+def _walk_with_sizes(tree):
+    """Return ``(nodes, sizes)``: ``ast.walk`` order plus subtree node counts.
+
+    [REF docs/source/tools/audit_cross_module_consistency.py.md]
+
+    Purpose:
+        Traverse each parsed file once. ``nodes`` is exactly
+        ``list(ast.walk(tree))`` (breadth-first, same order); ``sizes[id(n)]``
+        is the number of nodes ``ast.walk(n)`` would yield, so the 25-node
+        threshold needs no per-function re-walk.
+    Validation:
+        tests/test_cross_module_fingerprint_equivalence.py.
+    """
+    nodes=[tree]
+    parents=[-1]
+    index=0
+    while index<len(nodes):
+        for child in ast.iter_child_nodes(nodes[index]):
+            nodes.append(child)
+            parents.append(index)
+        index+=1
+    counts=[1]*len(nodes)
+    for position in range(len(nodes)-1,0,-1):
+        counts[parents[position]]+=counts[position]
+    return nodes,{id(node):count for node,count in zip(nodes,counts)}
+
+
+def _function_fingerprint(node, size):
+    """Return the body fingerprint of ``node`` without deep-copying it.
+
+    [REF docs/source/tools/audit_cross_module_consistency.py.md]
+
+    Purpose:
+        Same result as ``_normalized_function`` (the retained reference):
+        name replaced, leading docstring statement dropped, SHA-256 of
+        ``ast.dump``. A shallow copy suffices because ``ast.dump`` only
+        reads; the original tree is never mutated.
+    Args:
+        node: FunctionDef or AsyncFunctionDef.
+        size: ``ast.walk`` node count of ``node`` from ``_walk_with_sizes``.
+    Returns:
+        Hex digest, or None for functions under 25 nodes or with an empty
+        body after docstring removal.
+    """
+    body=node.body
+    stripped=(body and isinstance(body[0],ast.Expr)
+              and isinstance(body[0].value,ast.Constant)
+              and isinstance(body[0].value.value,str))
+    if stripped:
+        # The docstring statement is an Expr plus its Constant: 2 nodes.
+        body=body[1:]
+        size-=2
+    if size<25 or not body:
+        return None
+    fresh=copy.copy(node)
+    fresh.name="_function_candidate"
+    fresh.body=body
+    return hashlib.sha256(
+        ast.dump(fresh,include_attributes=False).encode()).hexdigest()
+
+
 def _normalized_function(node):
     """Stable identical function BODY fingerprint, ignoring name and docstring.
 
     Argument and code statements stay unchanged to avoid claiming merely
     similar expressions are identical. Large functions only (>=25 AST nodes).
+    Retained as the straightforward reference for ``_function_fingerprint``.
     """
     fresh=copy.deepcopy(node)
     fresh.name="_function_candidate"
@@ -136,12 +203,13 @@ def scan_consistency(root):
             errors.append({"source":rel,"type":type(exc).__name__,
                            "line":getattr(exc,"lineno",None)})
             continue
-        shadowed.extend(_symbol_scope(tree,rel))
+        walked,sizes=_walk_with_sizes(tree)
+        shadowed.extend(_symbol_scope(tree,rel,walked))
         for frm,to in _interlinks(tree,rel,root):
             edges[(frm,to)]+=1
-        for node in ast.walk(tree):
+        for node in walked:
             if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)):
-                fingerprint=_normalized_function(node)
+                fingerprint=_function_fingerprint(node,sizes[id(node)])
                 if fingerprint:
                     clones[fingerprint].append({
                         "source":rel,"function":node.name,"line":node.lineno})
