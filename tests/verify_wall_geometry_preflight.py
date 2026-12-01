@@ -84,5 +84,29 @@ class WallGeometryAuditTests(unittest.TestCase):
         self.assertEqual(panel['status'],'GEOMETRY_SCREEN_PASSED')
         self.assertEqual((panel['area_m2'],panel['edge01_m'],panel['edge03_m']),(6.,2.,3.))
 
+    def test_shared_vertices_keep_panel_order_and_fresh_geometry(self):
+        model = quad([(0,0,0),(2,0,0),(2,0,3),(0,0,3)])
+        model["nodes"].update({"5": [4,0,0], "6": [4,0,3]})
+        model["shells"].append({"object":"482","category":"SHEAR WALL",
+                               "nodes":[2,5,6,3],"properties":{"thickness":0.4}})
+        model["shells"].insert(1, {"category":"SLAB"})
+        full = inspect_wall_geometry(model)["panels"]
+        self.assertEqual([r["estimated_solver_tag"] for r in full], [100001,100003])
+        for i, index in enumerate((0,2)):
+            independent = inspect_wall_geometry(
+                {**model,"shells":[model["shells"][index]]})["panels"][0]
+            independent["estimated_solver_tag"] = full[i]["estimated_solver_tag"]
+            self.assertEqual(full[i], independent)
+        model["nodes"]["2"] = [2,0,1]
+        self.assertEqual([r["status"] for r in inspect_wall_geometry(model)["panels"]],
+                         ["INVALID_GEOMETRY","INVALID_GEOMETRY"])
+        for bad in ([1,2], ["bad",0,0], [0,float("nan"),0], [0,float("inf"),0]):
+            model["nodes"]["2"] = bad
+            self.assertEqual([r["status"] for r in inspect_wall_geometry(model)["panels"]],
+                             ["INVALID_GEOMETRY","INVALID_GEOMETRY"])
+        del model["nodes"]["2"]
+        self.assertEqual([r["status"] for r in inspect_wall_geometry(model)["panels"]],
+                         ["INVALID_GEOMETRY","INVALID_GEOMETRY"])
+
 if __name__=="__main__":
     unittest.main()

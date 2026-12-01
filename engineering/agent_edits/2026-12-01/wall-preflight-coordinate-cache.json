@@ -1,0 +1,55 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "e1314418305cc7da94cec0e9e863498fa05df29d",
+  "source_blob": "468b23b32bec2ed8c7027ef590b17e65d05cc0c7",
+  "branch": "perf/20261201-wall-preflight-coordinate-cache",
+  "scope": "Reuse exact shared-node conversion within immutable wall geometry audit; retain every per-panel validation",
+  "changed_files": [
+    "components/nonlinear_time_history/wall_diagnostics.py",
+    "tests/verify_wall_geometry_preflight.py",
+    "docs/source/components/nonlinear_time_history/wall_diagnostics.py.md",
+    "tests/data/ref_tag_baseline.json",
+    "engineering/agent_edits/2026-12-01/wall-preflight-coordinate-cache.json"
+  ],
+  "benchmark": {
+    "environment": "CPython 3.13.5 GCC 14.2.0",
+    "scope": "Executed manually transcribed per-panel bodies, includes original validation and panel records, excludes final report wrapper; synthetic 100x100 grid",
+    "nodes": 10201,
+    "panels": 10000,
+    "legacy_seconds": [
+      0.19040248900000734,
+      0.17036913199990522,
+      0.17296741899963308,
+      0.16925904399977298,
+      0.16098413500003517,
+      0.1652932779998082,
+      0.166797360000146
+    ],
+    "optimized_seconds": [
+      0.45283680500006085,
+      0.14965807299995504,
+      0.14099105300010706,
+      0.15267982900013521,
+      0.24911445499992624,
+      0.1546097010000267,
+      0.14908459600019341
+    ],
+    "legacy_median_seconds": 0.16925904399977298,
+    "optimized_median_seconds": 0.15267982900013521,
+    "exact_panel_records": true,
+    "additional_fixture_comparisons": 120,
+    "tracemalloc_peak_bytes": {
+      "legacy": 8001502,
+      "optimized": 9968568
+    },
+    "memory_scope": "Separate Python allocations, excludes prebuilt inputs and process RSS"
+  },
+  "tests": "Executed transcribed-body comparison; added production regression; CI pending",
+  "citation_exceptions_removed": 2,
+  "limitations": [
+    "Synthetic panel processing only",
+    "Modest variable speedup and increased temporary memory",
+    "Full native wall model and NLTHA first step not verified"
+  ]
+}

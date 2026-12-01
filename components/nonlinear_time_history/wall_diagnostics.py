@@ -35,13 +35,32 @@ def inspect_wall_geometry(model_data, *, tolerance_m=1e-7):
 
     This audit expects the *assembled* model data with 3D nodal coordinates.
     Adjacent wall panels, openings and confinement are not validated here.
+
+    Args:
+        model_data: Assembled source mesh, unchanged during this call.
+        tolerance_m: Existing finite positive geometry tolerance in metres.
+
+    Returns:
+        Geometry screening report, including per-panel errors and source IDs.
+
+    References:
+        [REF docs/source/components/nonlinear_time_history/wall_diagnostics.py.md]
+
+    Limitations:
+        Coordinate conversion cache is local; not a material or solver check.
     """
     if (isinstance(tolerance_m, bool) or not isinstance(tolerance_m, (int, float))
             or not math.isfinite(tolerance_m) or tolerance_m <= 0):
         raise ValueError("tolerance_m must be finite and positive")
     nodes = model_data.get("nodes", {})
-    walls = [e for e in model_data.get("shells", [])
-             if e.get("category") == "SHEAR WALL"]
+    # Source coordinates are immutable during this synchronous audit.
+    points_by_tag = {}
+
+    def point(tag):
+        key = str(tag)
+        if key not in points_by_tag:
+            points_by_tag[key] = tuple(float(x) for x in nodes[key])
+        return points_by_tag[key]
     rows = []
     for index, element in enumerate(model_data.get("shells", [])):
         if element.get("category") != "SHEAR WALL":
@@ -56,7 +75,7 @@ def inspect_wall_geometry(model_data, *, tolerance_m=1e-7):
         try:
             if len(tags) != 4 or len(set(map(str, tags))) != 4:
                 raise ValueError("Wall element requires four distinct nodes")
-            points = [tuple(float(x) for x in nodes[str(n)]) for n in tags]
+            points = [point(n) for n in tags]
             if any(len(p) != 3 or any(not math.isfinite(x) for x in p) for p in points):
                 raise ValueError("Nonfinite/invalid 3D node coordinates")
             a, b = _sub(points[1], points[0]), _sub(points[3], points[0])
@@ -114,6 +133,15 @@ def inspect_wall_geometry(model_data, *, tolerance_m=1e-7):
 
 
 def write_wall_audit(model_data, target):
+    """Write the strict JSON wall screen and reject invalid or missing walls.
+
+    Args:
+        model_data: Assembled source mesh.
+        target: Destination JSON path.
+
+    References:
+        [REF components/nonlinear_time_history/wall_diagnostics.py inspect_wall_geometry]
+    """
     report = inspect_wall_geometry(model_data)
     path = Path(target)
     path.parent.mkdir(parents=True, exist_ok=True)
