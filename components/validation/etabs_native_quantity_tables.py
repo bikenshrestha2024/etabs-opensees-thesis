@@ -190,7 +190,10 @@ def _set_quantity_table_selection(db, cases, combo):
 
 def _export_gravity_tables(sap, out, gravity_combo, mesh, *, log=None,
                            private_gravity_case_names=None):
-    """Export native tables with the gravity combination pinned, restoring the previous selection.
+    """Export native tables with the gravity combination pinned.
+
+    On the default path the previous display selection is snapshotted and restored afterwards;
+    with ``private_gravity_case_names`` nothing is snapshotted and nothing is restored.
 
     Args:
         sap: ETABS ``SapModel`` object.

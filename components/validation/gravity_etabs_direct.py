@@ -52,6 +52,7 @@ def _names(api,label):
         List of names as strings.
     Raises:
         ValueError: when the reported count differs from the number of names.
+        RuntimeError: propagated from ``_out`` for a contract or return-code failure.
     """
     n,names=_out(api.GetNameList(),2,label+'.GetNameList')
     if int(n)!=len(names):raise ValueError(label+': name count mismatch')
@@ -135,6 +136,7 @@ def _rows(raw,fields,label):
         List of dicts keyed by ``fields``, one per returned record.
     Raises:
         ValueError: on a negative count or an array shorter than the count.
+        RuntimeError: propagated from ``_out`` for a contract or return-code failure.
     """
     result=_out(raw,len(fields)+1,label)
     n=int(result[0])
