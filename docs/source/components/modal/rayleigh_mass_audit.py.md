@@ -19,3 +19,7 @@
 **Tests:** [tests/test_rayleigh_mass_audit.py](../../../../tests/test_rayleigh_mass_audit.py), executed in the integrated CI. Actual building evaluation requires the user's private original EDB / export inputs and native ETABS + OpenSees.
 
 **Engineering review:** [Rayleigh mass-distribution physical gap](../../../../REVIEW_MAIN/02_ESM/20261119_RAYLEIGH_MASS_DISTRIBUTION_PHYSICAL_GAP.md).
+
+## 2026-12-01 — exact elevation lookup
+
+Use the canonical [operation-local lookup](storey_mass_convention.py.md) while retaining each node's validation, weighting, first-moment shift, accumulation order and reconciliation. No source mass or solver state is cached. Native equivalence remains unverified.

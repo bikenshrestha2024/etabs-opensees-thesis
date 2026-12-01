@@ -146,3 +146,7 @@ Generated standalone gravity entry defaults to GRAVITY_1.0D_1.0L; generated line
 
 ## ESM unfactored source columns (2026-11-30)
 Validate each contributing pattern using the canonical source-category classifier and independent configured mass factor before publishing assembled model data; use the verified category to select the ESM ledger column. No column is inferred from the coefficient. Conflicts block the combined export and require review of the original assignments and factor configuration. Raw source loads and the full gravity benchmark remain unchanged.
+
+## 2026-12-01 — exact storey allocation reuse
+
+The export story ledger captures elevations once and uses bounded operation-local [lookup factories](../modal/storey_mass_convention.py.md). Preserve default direct subtraction, alternative fractional multiplication, source order, per-pattern classification, support exclusions and 1e-7 percent total reconciliation. Only repeated classification is avoided. Refresh stale exports after scoped source fingerprint changes. No native benchmark or EDB equivalence is established.

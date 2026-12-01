@@ -1312,13 +1312,17 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         # storeys; nodes below the first floor stay with floor 1 so the total
         # is preserved. Fixed-base masses are excluded consistently with the
         # horizontal eigenproblem.
-        from components.nbc105.clause_05_dynamic_characteristics import storey_index_for_elevation
+        from components.modal.storey_mass_convention import storey_index_lookup, storey_share_lookup
         groups=sorted(payload['diaphragms'],key=lambda g:g['master_xyz'][2])
+        # Reuse exact elevation assignments across patterns; retain every load sum.
+        floor_elevations = [g['master_xyz'][2] for g in groups]
+        floor_index_at = storey_index_lookup(floor_elevations)
         story_rows=[]
         for g in groups:
             story_rows.append(dict(story_number=g['storey_number'],story_name=f"Storey_{g['storey_number']}",height_m=g['master_xyz'][2]-payload['base_z_m'],master_node_tag=g['master_tag'],dead_load_kN=0.,storage_live_load_kN=0.,other_live_load_kN=0.,roof_live_load_kN_ignored=0.,input_note='All active nodal source weights included; inter-floor weights assigned by NBC 105:2025 5.2 mid-height rule; fixed-base masses excluded. Compare with ETABS tributary conventions.'))
         if mass_convention!=_DEFAULT_MASS_CONVENTION:
-            from components.modal.storey_mass_convention import storey_shares, BASE as _BASE_ROW
+            from components.modal.storey_mass_convention import BASE as _BASE_ROW
+            floor_shares_at = storey_share_lookup(floor_elevations, payload['base_z_m'], mass_convention)
             base_excluded=dict(dead_load_kN=0.,storage_live_load_kN=0.,other_live_load_kN=0.,roof_live_load_kN_ignored=0.)
             for row in story_rows:
                 row['input_note']=('All active nodal source weights included; storey_mass_allocation_convention='
@@ -1329,10 +1333,10 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
                 if all(payload['supports'].get(str(node),[0]*6)[:2]):continue
                 z=payload['nodes'][int(node)][2] if int(node) in payload['nodes'] else payload['nodes'][str(node)][2]
                 if mass_convention!=_DEFAULT_MASS_CONVENTION:
-                    for index,share in storey_shares(z,[g['master_xyz'][2] for g in groups],payload['base_z_m'],mass_convention):
+                    for index,share in floor_shares_at(z):
                         (base_excluded if index==_BASE_ROW else story_rows[index])[key]-=float(vec[2])*share
                     continue
-                index=storey_index_for_elevation(z,[g['master_xyz'][2] for g in groups])
+                index=floor_index_at(z)
                 story_rows[index][key]-=float(vec[2])
         represented=sum(r['dead_load_kN']+.6*r['storage_live_load_kN']+.3*r['other_live_load_kN'] for r in story_rows)
         report['story_ledger_active_weight_kN']=represented

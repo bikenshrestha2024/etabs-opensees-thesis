@@ -2,6 +2,7 @@
 
 [REF NBC105-2025 §5, printed pp. 28-30] Unit tests only; no ETABS/OpenSees/tkinter.
 """
+import ast
 import json
 import math
 import re
@@ -108,7 +109,25 @@ class NoLiteralFormulaLeft(unittest.TestCase):
 class AssemblyUsesMidHeightRule(unittest.TestCase):
     def test_story_ledger_uses_helper_not_first_floor_above(self):
         text = (ROOT / "components/model/assembly.py").read_text(encoding="utf-8")
-        self.assertIn("storey_index_for_elevation", text)
+        # Check actual calls rather than accepting a comment containing the helper name.
+        tree = ast.parse(text)
+        export = next(n for n in tree.body if isinstance(n, ast.FunctionDef)
+                      and n.name == "prepare_complete_export")
+        calls = {n.func.id for n in ast.walk(export)
+                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+        self.assertIn("storey_index_lookup", calls)
+        self.assertIn("floor_index_at", calls)
+        self.assertIn("storey_share_lookup", calls)
+        self.assertIn("floor_shares_at", calls)
+        owner = ast.parse((ROOT / "components/modal/storey_mass_convention.py")
+                          .read_text(encoding="utf-8"))
+        for factory, canonical in (("storey_index_lookup", "storey_index_for_elevation"),
+                                   ("storey_share_lookup", "storey_shares")):
+            node = next(n for n in owner.body if isinstance(n, ast.FunctionDef)
+                        and n.name == factory)
+            self.assertTrue(any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                                and n.func.id == canonical for n in ast.walk(node)),
+                            f"{factory} must delegate to {canonical}")
         self.assertNotRegex(text, r"g\['master_xyz'\]\[2\]>=z-1e-7")
 
 

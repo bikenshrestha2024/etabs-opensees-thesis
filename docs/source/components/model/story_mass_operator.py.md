@@ -26,3 +26,7 @@ NBC 105:2025 §5.2 Table 5-1 defines directional seismic weight by floor tributa
 
 ## 2026-11-30 — finite, unique and conserved floor-mass plan
 The existing mass operator and both input reference comparisons share a detached validated diaphragm view. Distinct positive integer master/storey identities and finite master coordinates are required before aggregation. The optional condensed plan also rejects boolean/nonfinite source quantities, overflowed mass moments/inertia and nonconserved horizontal totals. This prevents a duplicate master dictionary key from silently losing a floor's mass. No source-distributed default, allocation formula, geometry, restraint, load factor or native solver physics has been changed. Native floor-matrix equivalence remains unverified.
+
+## 2026-12-01 — exact elevation lookup
+
+The optional story-lumped plan and original-object reference reconstruction use fresh bounded [canonical lookups](../modal/storey_mass_convention.py.md). Reuse only the index or fractional shares at identical elevations. Keep each source mass, first moment, polar inertia and check in its original order. Default distributed mass and native acceptance status are unchanged.

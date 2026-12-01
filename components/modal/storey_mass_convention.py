@@ -27,6 +27,7 @@ in the eigen problem stay at their own nodes for every convention.
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 from typing import Sequence
 
 from components.nbc105.clause_05_dynamic_characteristics import storey_index_for_elevation
@@ -80,3 +81,61 @@ def storey_shares(z_m: float, floor_elevations_m: Sequence[float], base_z_m: flo
             upper = (z - levels[j - 1]) / (levels[j] - levels[j - 1])
             return [(j - 2, 1.0 - upper), (j - 1, upper)]
     return [(len(e) - 1, 1.0)]
+
+
+def storey_index_lookup(floor_elevations_m):
+    """Create a bounded, operation-local lookup for the original NBC floor rule.
+
+    Args:
+        floor_elevations_m: Ascending floor elevations (m), captured once.
+
+    Returns:
+        Callable accepting an exact scalar elevation (m), returning an index.
+
+    References:
+        [REF NBC105-2025 §5.2, printed p. 30]
+        [REF components/nbc105/clause_05_dynamic_characteristics.py storey_index_for_elevation]
+
+    Limitations:
+        Create a fresh lookup for each model operation. No elevation rounding.
+        Cache misses execute the original validation and classification.
+    """
+    elevations = tuple(floor_elevations_m)
+
+    @lru_cache(maxsize=256)
+    def lookup(z_m):
+        return storey_index_for_elevation(z_m, elevations)
+
+    return lookup
+
+
+def storey_share_lookup(floor_elevations_m, base_z_m, convention=DEFAULT, *,
+                        tolerance_m=1e-7):
+    """Create a bounded, operation-local lookup for existing allocation rules.
+
+    Args:
+        floor_elevations_m: Ascending floor elevations (m), captured once.
+        base_z_m: Seismic base elevation (m).
+        convention: Existing NBC or explicitly selected ETABS ledger convention.
+        tolerance_m: Existing allocation boundary tolerance (m).
+
+    Returns:
+        Callable accepting an exact scalar elevation (m), returning immutable
+        (floor index, fraction) pairs.
+
+    References:
+        [REF docs/source/components/modal/storey_mass_convention.py.md]
+        [REF NBC105-2025 §5.2, printed p. 30]
+
+    Limitations:
+        No new allocation rule or cross-operation cache. The ETABS linear
+        split is an inferred diagnostic convention, not the NBC rule.
+    """
+    elevations = tuple(floor_elevations_m)
+
+    @lru_cache(maxsize=256)
+    def lookup(z_m):
+        return tuple(storey_shares(z_m, elevations, base_z_m, convention,
+                                   tolerance_m=tolerance_m))
+
+    return lookup
