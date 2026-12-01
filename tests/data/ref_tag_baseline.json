@@ -31,7 +31,6 @@
   "components/equivalent_static/legacy_code_basis.py::mass_source_factor",
   "components/gravity/gui_and_reports.py::GravityAnalysisGUI",
   "components/gravity/gui_and_reports.py::launch",
-  "components/gravity/load_review.py::launch",
   "components/gravity/solver_stack.py::configure_analysis_mode",
   "components/gravity/solver_stack.py::configure_linear_static",
   "components/gravity/solver_stack.py::configure_nonlinear_static",
