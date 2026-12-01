@@ -1,0 +1,63 @@
+{
+  "editor": "Claude Code (controller plus three implementer subagents and three reviewer subagents)",
+  "model": "Claude Sonnet 5.5 (subagent model IDs not recorded individually)",
+  "branch": "perf/20261201-claude-hotspot-sweep",
+  "base_sha": "9f452be54e25c4517e2c5e88d0a7bffa153d18a1",
+  "scope": "EXTEND existing audit-tool owners only; no new production owner; performance-only, output byte-identical",
+  "changed_files": [
+    "tools/audit_literature_code_map.py",
+    "tools/module_import_edges.py",
+    "tools/audit_live_output_writers.py",
+    "tools/audit_output_writer_reader_pairs.py",
+    "tools/audit_cross_module_consistency.py",
+    "tests/test_literature_code_map.py",
+    "tests/test_import_edge_single_parse.py",
+    "tests/test_cross_module_fingerprint_equivalence.py",
+    "docs/source/tools/audit_literature_code_map.py.md",
+    "docs/source/tools/module_import_edges.py.md",
+    "docs/source/tools/audit_live_output_writers.py.md",
+    "docs/source/tools/audit_output_writer_reader_pairs.py.md",
+    "docs/source/tools/audit_cross_module_consistency.py.md",
+    "docs/source/tests/test_import_edge_single_parse.py.md",
+    "docs/source/tests/test_cross_module_fingerprint_equivalence.py.md",
+    "engineering/agent_edits/2026-12-01/claude-audit-tool-hotspot-sweep.json"
+  ],
+  "commits": ["89a38a7", "e0c1d93", "a6ba188"],
+  "environment": {
+    "interpreter": "CPython 3.12.3 (project target), numpy 2.5.5, pandas 3.1.2, openseespy 3.8.0",
+    "platform": "Linux cloud sandbox; not Windows; no ETABS"
+  },
+  "measured_method": "cProfile of the slowest tests first; golden output captured from unmodified code; old-versus-new differential by independent reviewers",
+  "benchmarks": {
+    "suite_wall_clock_seconds": {"before": 99.58, "after": 75.23, "note": "single full pytest run each; machine noise not controlled"},
+    "slowest_test_cross_module_consistency_seconds": {"before": 12.72, "after": 5.60},
+    "literature_map_determinism_test_seconds": {"before": 9.86, "after_per_implementer_report": 2.1},
+    "output_pair_matrix_test_seconds": {"before": 4.25, "after": 2.44},
+    "cold_build_map_seconds_per_implementer_report": {"before": 4.4, "after": 1.9}
+  },
+  "equivalence_evidence": [
+    "build_map rows, Markdown and CSV byte-identical (cmp) on the real repo",
+    "import_targets for all 428 modules, scan_source (minus created_utc) and build_matrix byte-identical, reproduced independently by a reviewer against git show of the old files",
+    "scan_consistency byte-identical, old versus new on the same tree; function fingerprint classes identical over 2698 real functions plus an odd set",
+    "audit_literature_code_map.py --check prints UP_TO_DATE; committed map not regenerated"
+  ],
+  "tests": "Python 3.12 full suite: 5 failed, 2319 passed, 89 skipped, 1180 subtests passed. The 5 failures are identical to the baseline on the unmodified base (shallow-clone ledger test, verify_v134 L-plan, 3 GUI-image subtests). 14 tests and 17 subtests added.",
+  "preserved": [
+    "32 physical supports + 44 shear-wall mesh points",
+    "full gravity 1.0D+1.0L including roof live",
+    "NBC 105:2025 Table 5-1 seismic weight kept separate",
+    "no solver, tolerance, stiffness, damping, support or load change"
+  ],
+  "limitations": [
+    "Audit and CI tooling only; native OpenSees solve time, ETABS COM latency and Windows I/O were NOT measured and NOT changed",
+    "Timings come from a single Linux sandbox and are not benchmarks of a Windows workstation",
+    "No native Windows/ETABS/OpenSees run; engineering acceptance gates unchanged and NOT_VERIFIED natively",
+    "Per-call hand-off dict in the pair matrix validates (st_mtime_ns, st_size); a same-tick same-size rewrite within one call is not detected",
+    "Independent human review pending"
+  ],
+  "not_done_open_items": [
+    "fsync per timing sidecar in atomic_json/_write_metadata (durability tradeoff; Windows cost unmeasured)",
+    "factorOnce and vector-reaction solver options remain opt-in experiments per KNOWLEDGE_BASE/03_UI_PERFORMANCE/README.md",
+    "repository-wide comment normalization of untouched modules"
+  ]
+}
