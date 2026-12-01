@@ -25,3 +25,24 @@
 The assembler still checks floors + base row = active nodal seismic weight (`story_ledger_mass_error_percent` ≤ 1e-7 %). For a non-default convention the export report records `storey_mass_allocation_convention` and `story_ledger_base_row_excluded_weight_kN`, and the model data JSON records the convention so `audit_rayleigh_mass_elevations` applies the same rule. g = 9.81 m/s² (`components/nbc105/constants.py`).
 
 Tests: `tests/test_storey_mass_convention.py`.
+
+## 2026-12-01 — bounded exact-elevation reuse
+
+The lookup factories capture a tuple of floor elevations and use a 256-entry LRU cache local to one operation. Keys are exact scalar elevations, not rounded bins. Cache misses call the original canonical functions unchanged; shares are immutable tuples. Separate model/case invocations receive fresh lookups. The default assembly branch still subtracts the unfactored vector directly; alternative convention branches retain fractional multiplication and sequence. No solver mass, restraint, load factor, tolerance or accumulation order changes.
+
+Consumers: `assembly.prepare_complete_export`, `rayleigh_mass_audit.audit_rayleigh_mass_elevations`, and the story plan and original-object reconstruction in `story_mass_operator`. Implementation fingerprints intentionally change where scoped. Historical solver states must not be silently relabelled or reused.
+
+### Controlled operation-level benchmark
+
+Linux Python 3.13.5, seven alternating before/after wall-clock samples (median), synthetic 25 floors at 3.8 m spacing, 101 distinct exact elevations, 11,097 seeded random choices repeated across four patterns, 44,388 classifications per rule. Seed 7821. Each trial creates a fresh lookup. The benchmark used copied canonical function bodies and compared ordered result arrays; it additionally checked 221 floor/midpoint boundary probes. No ETABS/OpenSees execution or I/O; peak memory not measured.
+
+| Rule | Original ms | Reuse ms |
+| --- | ---: | ---: |
+| Direct NBC floor index | 109.096 | 3.169 |
+| NBC default shares | 141.153 | 3.028 |
+| ETABS base row | 151.964 | 3.022 |
+| ETABS linear split | 69.782 | 2.940 |
+
+Every compared classification and boundary result matched exactly. These are operation timings, not total workflow speedups. Reproduce with `levels=[3.8*i for i in range(1,26)]`, `zvals=[0.0]+[h+d for h in [0.0]+levels[:-1] for d in (0.95,1.9,2.85,3.8)]`, `zs=random.Random(7821).choices(zvals,k=11097)*4`; compare lists of direct indices or tuple-converted shares to lists from fresh lookup factories, alternate order seven times and report median `time.perf_counter` elapsed. Deterministic regressions in `tests/test_storey_mass_convention.py` cover boundaries, finite-input rejection, bounded capacity, immutable shares and independent geometry snapshots.
+
+Native ETABS/OpenSees floor matrix and complete export performance remain unverified.

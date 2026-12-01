@@ -1,0 +1,65 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "branch": "perf/20261201-storey-allocation-reuse",
+  "base_sha": "cbd1fcc415694c16878373b8c96b052325b8b805",
+  "source_commit": "b75e4e140a7a5536d86afc1ed1a6d401811acaae",
+  "scope": "EXTEND existing storey allocation owner and three existing consumers",
+  "changed_files": [
+    "components/modal/storey_mass_convention.py",
+    "components/model/assembly.py",
+    "components/modal/rayleigh_mass_audit.py",
+    "components/model/story_mass_operator.py",
+    "tests/test_storey_mass_convention.py",
+    "docs/source/components/modal/storey_mass_convention.py.md",
+    "docs/source/components/model/assembly.py.md",
+    "docs/source/components/modal/rayleigh_mass_audit.py.md",
+    "docs/source/components/model/story_mass_operator.py.md",
+    "engineering/agent_edits/2026-12-01/exact-storey-allocation-reuse.json"
+  ],
+  "benchmark": {
+    "environment": "Linux Python 3.13.5",
+    "scope": "copied canonical function bodies; synthetic operation loop, seven alternating repetitions, median",
+    "classifications": 44388,
+    "boundary_probes": 221,
+    "distinct_elevations": 101,
+    "seed": 7821,
+    "exact_matches": true,
+    "seconds": {
+      "direct_nbc": [
+        0.10909612700015714,
+        0.0031690340001659933
+      ],
+      "default_shares": [
+        0.14115284399986194,
+        0.003028026000265527
+      ],
+      "base_row": [
+        0.1519635679997009,
+        0.003022417000011046
+      ],
+      "linear_split": [
+        0.06978168499972526,
+        0.0029403459998320614
+      ]
+    },
+    "peak_memory": "NOT_MEASURED",
+    "cache_max_entries_per_lookup": 256
+  },
+  "tests": "Local operation benchmark exact ordered arrays and boundary probes checked. New repository regressions added; full CI pending.",
+  "preserved": [
+    "32 physical supports + 44 transfer nodes",
+    "full gravity including assigned roof live",
+    "NBC Table 5-1 seismic factors",
+    "default distributed mass",
+    "allocation formulas and accumulation order",
+    "solver tolerances"
+  ],
+  "limitations": [
+    "Current EDB/workbook hash unavailable",
+    "No native Windows solver or full-workflow benchmark",
+    "Scoped fingerprints intentionally change",
+    "No all-module performance claim",
+    "Independent reviewer unavailable"
+  ]
+}
