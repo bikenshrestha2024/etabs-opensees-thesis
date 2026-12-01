@@ -1,0 +1,53 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "434400255d68de497c455ef304b424957a010b6c",
+  "source_blob": "123d31eedaaab6b71eecccb6074af474313496f8",
+  "branch": "perf/20261201-wall-opening-geometry-reuse",
+  "scope": "Reuse converted wall ordinates per plane without changing opening predicates; normalize three public REF docstrings",
+  "changed_files": [
+    "components/nonlinear_time_history/wall_topology.py",
+    "tests/verify_wall_openings.py",
+    "docs/source/components/nonlinear_time_history/wall_topology.py.md",
+    "tests/data/ref_tag_baseline.json",
+    "engineering/agent_edits/2026-12-01/wall-opening-geometry-reuse.json"
+  ],
+  "benchmark": {
+    "environment": "CPython 3.13.5 (GCC 14.2.0)",
+    "scope": "Executed differential benchmark of manually transcribed complete original and PR validate_openings bodies; synthetic only; supersedes earlier unsubstantiated timing",
+    "nodes": 16000,
+    "elements": 4000,
+    "declarations": 24,
+    "seed": 1928,
+    "legacy_seconds": [
+      0.25596481799993853,
+      0.40408295199995337,
+      0.3299997239998902,
+      0.2919371529999353,
+      0.288300530000015
+    ],
+    "optimized_seconds": [
+      0.11641003699992325,
+      0.15340207600002032,
+      0.1579154789999393,
+      0.14097891899996284,
+      0.08982100099979107
+    ],
+    "legacy_median_seconds": 0.2919371529999353,
+    "optimized_median_seconds": 0.14097891899996284,
+    "exact_full_report": true,
+    "output_sha256": "41a8996b80a2e674b24c425bfbac6782547dd32f41908e05c79b34d581d4e716",
+    "tracemalloc_peak_bytes": {
+      "legacy": 52138,
+      "optimized": 4913790
+    },
+    "memory_scope": "Separate Python allocation measurement, excludes prebuilt input and process RSS"
+  },
+  "tests": "Five alternating differential pairs and separate memory runs passed; prior head six GitHub workflows passed, new head CI pending.",
+  "citation_exceptions_removed": 3,
+  "limitations": [
+    "Synthetic transcribed function benchmark; native ETABS/OpenSees and full workflow not benchmarked",
+    "Per-plane cache increases peak Python allocation; actual native model memory pending",
+    "Repository-wide optimization not complete"
+  ]
+}

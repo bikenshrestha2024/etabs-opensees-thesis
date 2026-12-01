@@ -48,4 +48,29 @@ class OpeningTests(unittest.TestCase):
         o=opening();o["z_max_m"]=0
         with self.assertRaisesRegex(ValueError,"invalid coordinates"):
             validate_openings(sample(),[o])
+    def test_repeated_openings_match_independent_uncached_calls(self):
+        model = sample(True)
+        declarations = [
+            opening(),
+            dict(opening(), id="O2", plane="YZ", constant_m=1),
+            dict(opening(), id="O3", constant_m=0.000002),
+            dict(opening(), id="O4", horizontal_min_m=0.5),
+            dict(opening(), id="O5", plane="YZ", constant_m=2),
+        ]
+        expected = [validate_openings(model, [o])["openings"][0]
+                    for o in declarations]
+        self.assertEqual(validate_openings(model, declarations)["openings"], expected)
+        # A second call must observe geometry mutations; no persistent cache.
+        model["nodes"]["10"] = (0, 5, 0)
+        expected = [validate_openings(model, [o])["openings"][0]
+                    for o in declarations]
+        self.assertEqual(validate_openings(model, declarations)["openings"], expected)
+
+    def test_reuse_retains_missing_mesh_and_empty_declaration_behavior(self):
+        model = sample()
+        del model["nodes"]["10"]
+        self.assertEqual(validate_openings(model, [])["openings"], [])
+        with self.assertRaisesRegex(ValueError, "Incomplete assembled wall mesh"):
+            validate_openings(model, [opening(), opening()])
+
 if __name__=="__main__":unittest.main()

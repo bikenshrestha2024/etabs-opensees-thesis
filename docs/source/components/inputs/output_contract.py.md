@@ -158,3 +158,12 @@ Evidence at baseline `0ba95f47400d4e22c561630143671c375f3fe8c9`: isolated replay
 Controlled local benchmark: Python 3.13.5, openpyxl 3.1.5, Linux; a response sheet with 25 headers and 2,000 rows of 25 numeric values (`i * 0.123456789012345 + j`, i=0..1999, j=0..24), one empty sheet and one sparse sheet (A1 text, D5=3.5, existing freeze panes/filter/number format). Five alternating repetitions, fresh workbooks before every measurement, elapsed styling only (workbook construction, ZIP serialization and GC excluded). Median original 0.686226869 s; optimized 0.251228529 s (2.7315x, 63.39% less styling time). The first pair of workbooks was saved to memory; all seven ZIP members under xl/ matched byte-for-byte, including the three sheet XML files and styles.xml. ZIP container timestamps and document properties were not compared. Peak memory, complete export performance and native Windows timing are not measured.
 
 Regression: `tests/test_unified_output_contract.py` checks fixed constructor counts, in-memory value preservation, formula and numeric round-trip, number formats, sparse/empty sheets and existing freeze/filter settings. No timing thresholds in CI. Source EDB, original workbook and solver outputs are not modified or validated by this presentation change.
+
+
+## 2026-12-01 — optional non-durable `atomic_json(..., durable=False)`
+
+`atomic_json(path, data, *, durable=True)` gained a keyword-only `durable` flag. The default (`True`) is unchanged: temp file, flush, `os.fsync`, linked-target rechecks, `os.replace`. With `durable=False` only `os.fsync` is skipped (the stream is still flushed); the temp file, `os.replace`, symlink checks, cleanup and the JSON bytes are identical, so a reader never observes a half-written file. Every existing caller keeps the default except the per-artifact sidecars in `components/shared/timing.py`. `write_table` and other writers are untouched.
+
+Limitation: after an operating-system crash or power loss, a `durable=False` file may be empty or stale. Use it only where a durable file holds the same record.
+
+Tests: `tests/test_timing_metadata_structure.py` (`SidecarDurabilityTests`) spies `os.fsync` and compares bytes of both modes. The change affects file I/O behaviour only; it is not an ETABS/OpenSees result or engineering acceptance.

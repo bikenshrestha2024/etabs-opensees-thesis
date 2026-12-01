@@ -63,7 +63,25 @@ from OpenSees_Input_Records_V130 import (
 # SECTION 18.2 — Build one fresh model, freeze gravity, and configure damping
 @timed_outputs('Linear time history','config')
 def select_diagnostic_duration(full_duration_s, trial_duration_s=None):
-    """Return (actual seconds, truncated) without mislabelling full records."""
+    """Return (actual seconds, truncated) without mislabelling full records.
+
+    Args:
+        full_duration_s: Full record duration in seconds, finite and positive.
+        trial_duration_s: Optional requested diagnostic duration in seconds (None
+            or "" selects the full record).
+
+    Returns: (actual_s, truncated). actual_s is the smaller of the two durations;
+    truncated is True only when actual_s is shorter than the full record by more
+    than 1e-9 s.
+
+    Raises: ValueError when either duration is not finite and positive.
+
+    Limitations: a truncated result is a diagnostic trial, not a full-record
+    result and not code acceptance; the runner labels it
+    TRUNCATED_DIAGNOSTIC_NOT_CODE_ACCEPTANCE.
+
+    [REF docs/source/components/linear_time_history/runner_and_gui.py.md]
+    """
     full=float(full_duration_s)
     if not math.isfinite(full) or full<=0:
         raise ValueError("Full record duration must be finite and positive")
@@ -632,6 +650,26 @@ def _run_analysis(config):
 
 
 class LinearTimeHistoryGUI:
+    """Tk window that configures and launches the NBC 105:2025 linear time-history runner.
+
+    Purpose: collect the model script, length unit, support case (default
+    PHYSICAL_32), seismic-mass policy, record manifest or paths, motion mode,
+    scale factors (default 1.0), damping and Rayleigh periods, modal period
+    inputs, mode count and ULS/SLS state. It validates the numeric inputs
+    (parse_linear_gui_numeric_inputs) before creating a run directory, starts this
+    module with --run in the selected OpenSeesPy interpreter and shows per-record
+    status on the shared case board.
+
+    Assumptions: the selected model builder must create a genuinely linear 3D
+    model with complete gravity preload; the tool does not convert nonlinear
+    materials to elastic ones or select and match records.
+
+    Limitations: a COMPLETED_SOLVER_ONLY batch status means only that a structured
+    [OK] line was seen for every requested record and orientation. It does not
+    establish full physical duration, ETABS equivalence or NBC compliance.
+
+    [REF docs/source/components/linear_time_history/runner_and_gui.py.md]
+    """
     def __init__(self, parent=None):
         self.win = tk.Toplevel(parent) if parent else tk.Tk()
         self.win.title("OpenSeesPy — Linear Time History | NBC 105:2025")
@@ -1012,6 +1050,18 @@ class LinearTimeHistoryGUI:
 
 
 def main():
+    """Standalone entry point: open the linear time-history GUI or run a saved configuration.
+
+    Purpose: on the command line, without arguments the GUI opens in its own main loop. With
+    --run CONFIG_JSON the existing batch runner (_run_analysis) executes that
+    configuration.
+
+    Raises: SystemExit with status 1 when the batch run raises; the elapsed time
+    and traceback are printed and written to
+    NBC105_Linear_Time_History_Error_V115.txt beside the configuration file.
+
+    [REF docs/source/components/linear_time_history/runner_and_gui.py.md]
+    """
     parser = argparse.ArgumentParser(); parser.add_argument("--run", help="Run an analysis config JSON"); args = parser.parse_args()
     if not args.run:
         gui = LinearTimeHistoryGUI()

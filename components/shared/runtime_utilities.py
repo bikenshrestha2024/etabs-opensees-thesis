@@ -12,7 +12,16 @@ from pathlib import Path
 
 
 def excel_cell(value):
-    """Keep scalar cells native and preserve nested audit values as JSON."""
+    """Keep scalar cells native and preserve nested audit values as JSON.
+
+    Args:
+        value: Any workbook cell value.
+
+    Returns: a JSON string (ensure_ascii=False) for a dict, list or tuple,
+    otherwise the value unchanged.
+
+    [REF docs/source/components/shared/runtime_utilities.py.md]
+    """
     return json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list, tuple)) else value
 
 
@@ -23,6 +32,29 @@ def add_path_excitation(ops, *, direction, dt, file_path, factor, base_tag=91000
     creation is the authoritative uniqueness check; failed duplicate inserts
     leave the existing series intact. Retry a bounded number of candidate tags,
     and propagate failure before running any transient steps.
+
+    Args:
+        ops: The openseespy.opensees module.
+        direction: Translational DOF 1-3 of the UniformExcitation.
+        dt: Record time step, finite and positive.
+        file_path: Existing record file.
+        factor: Finite scale factor passed to the Path time series.
+        base_tag: First candidate tag (default 910000).
+
+    Returns: (tag, tag). One integer names both the Path time series and the
+    UniformExcitation load pattern.
+
+    Raises: ValueError for a missing record file, a non-positive or non-finite
+    dt, a non-finite factor or a direction outside 1-3; RuntimeError when the
+    build cannot enumerate load patterns, a time series cannot be created, or
+    no free tag is found in 128 attempts.
+
+    Units: dt in seconds; the record is applied as ground acceleration
+    (UniformExcitation -accel) and its values are scaled by factor, whose unit
+    meaning is set by the caller (the record's own unit is not checked here).
+
+    [REF OpenSees 'timeSeries Path' command]
+    [REF OpenSees 'pattern UniformExcitation' command]
     """
     path = Path(file_path)
     if not path.is_file() or not math.isfinite(float(dt)) or float(dt) <= 0 or not math.isfinite(float(factor)):

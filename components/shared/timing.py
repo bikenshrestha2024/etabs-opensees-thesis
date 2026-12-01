@@ -55,7 +55,8 @@ def _write_metadata(folder, files, metadata):
         if any(p.is_symlink() for p in (child,child.parent,records)):
             raise ValueError("Refusing linked processing metadata target")
         record=dict(metadata,artifact=relative.as_posix(),size_bytes=path.stat().st_size)
-        atomic_json(child,record)
+        # The durable index below carries this same record; skip the sidecar fsync.
+        atomic_json(child,record,durable=False)
         index[relative.as_posix()]=record
         count+=1
     atomic_json(index_path,index)

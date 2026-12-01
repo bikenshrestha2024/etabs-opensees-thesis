@@ -59,12 +59,18 @@ class EnergyBalanceRecorder:
       ground_accel         {dof(1-based): callable(t)->a_g in model units (m/s2)}.
       alpha_m, beta_k      Rayleigh coefficients in use (0 if none).
       rayleigh_tags        elements carrying bK (defaults to structural_tags).
+      append_only_history  enable constant-time peak tracking when rows are
+                           only appended by this recorder (default False).
+    Limitations:
+      Do not edit, reorder, replace or clear rows during append-only recording.
+      Use the default history scan for callers that mutate history.
     Call ``start(t0)`` once after gravity/loadConst and ``step(t)`` after
     each converged ``ops.analyze``.
     """
 
     def __init__(self, ops, *, structural_tags, device_tags=(), ground_accel,
-                 alpha_m=0., beta_k=0., rayleigh_tags=None, mass_nodes=None):
+                 alpha_m=0., beta_k=0., rayleigh_tags=None, mass_nodes=None,
+                 append_only_history=False):
         self.ops = ops
         self.structural = [int(t) for t in structural_tags]
         self.devices = [int(t) for t in device_tags]
@@ -81,6 +87,8 @@ class EnergyBalanceRecorder:
         self._ele_nodes = {t: [int(n) for n in ops.eleNodes(t)]
                            for t in set(self.structural) | set(self.devices) | set(self.rayleigh_tags)}
         self.rows = []
+        self._append_only_history = append_only_history
+        self._peak_input = 0.
         self.energy = dict(input=0., rayleigh=0., strain=0., device=0.)
 
     # -- state snapshots -------------------------------------------------
@@ -172,7 +180,14 @@ class EnergyBalanceRecorder:
         kin = self._prev['kin'] - self._kin0
         wg = self._gravity_work()
         total = kin + e['rayleigh'] + e['strain'] + e['device']
-        peak = max([abs(e['input'])] + [abs(r['input_kJ']) for r in self.rows]) or 0.
+        if self._append_only_history:
+            current = abs(e['input'])
+            # Preserve current-first max semantics, including current NaN.
+            # Prior NaNs cannot replace a finite historical maximum.
+            peak = max(current, self._peak_input) or 0.
+            self._peak_input = max(self._peak_input, current)
+        else:
+            peak = max([abs(e['input'])] + [abs(r['input_kJ']) for r in self.rows]) or 0.
         err = e['input'] + wg - total
         self.rows.append(dict(time_s=float(t), input_kJ=e['input'], gravity_work_kJ=wg, kinetic_kJ=kin,
                               rayleigh_kJ=e['rayleigh'], strain_hysteretic_kJ=e['strain'],
