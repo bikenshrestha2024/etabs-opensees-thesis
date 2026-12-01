@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-01",
+  "editor": "ChatGPT",
+  "base_sha": "b77c22dc9f67b1290a3998997f93c07393111867",
+  "source_blob_sha": "1a7ce1749dee16bcc8260fde59f3cfd879985195",
+  "scope": "Beam-shard completeness kernel only",
+  "environment": "CPython 3.13.5 GCC 14.2.0",
+  "seed": 1928,
+  "method": "Manually transcribed old and new completeness kernels. Five old-then-new timing pairs per fixture, exact sorted output comparisons outside timed regions. All 750 elements incomplete in both timed fixtures. Integer case-step labels, 11 stations each, station count 10 when (case + int(element)) % 173 == 0 else 11; sparse 40 sampled labels per element.",
+  "dense": {
+    "elements": 750,
+    "case_steps": 281,
+    "observed_cells": 210750,
+    "legacy_seconds": [
+      0.04094046000000162,
+      0.034906449000004613,
+      0.039730192999968494,
+      0.038714866000077564,
+      0.03171946099996603
+    ],
+    "optimized_seconds": [
+      0.031232999000053496,
+      0.0315569830000868,
+      0.04157809899993481,
+      0.03222557300000517,
+      0.03527455699997972
+    ],
+    "median_old": 0.038714866000077564,
+    "median_new": 0.03222557300000517
+  },
+  "sparse": {
+    "elements": 750,
+    "case_steps": 2810,
+    "observed_cells": 30000,
+    "legacy_seconds": [
+      0.1196154200000592,
+      0.11477891799995632,
+      0.11987210699999196,
+      0.12137547800000448,
+      0.12376647000007779
+    ],
+    "optimized_seconds": [
+      0.004630591000022832,
+      0.004925163000052635,
+      0.004909669999960897,
+      0.004871302999958971,
+      0.004811626999980945
+    ],
+    "median_old": 0.11987210699999196,
+    "median_new": 0.004871302999958971
+  },
+  "output_sha256": "2477e607f52efd671613464588fbdc3bc1614cce1c217a27085db04933dd6ea0",
+  "hash_encoding": "UTF-8 default json.dumps of sorted incomplete element IDs",
+  "additional_randomized_comparisons": 200,
+  "mixed_dense": {
+    "missing_cell": [
+      "19",
+      17
+    ],
+    "wrong_station_cell": [
+      "27",
+      21
+    ],
+    "expected_incomplete": [
+      "19",
+      "27"
+    ],
+    "tracemalloc_peak_bytes": {
+      "old": 1064,
+      "new": 61232
+    }
+  },
+  "limitations": [
+    "No original workbook reinspection",
+    "No full workbook parsing or native solver timing",
+    "Memory increases O(elements), not RSS",
+    "Dense speedup modest and one optimized timing exceeded paired legacy timing",
+    "Existing hash identity scheme unchanged"
+  ],
+  "ci": "PENDING"
+}
