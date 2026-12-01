@@ -59,3 +59,8 @@ Synthetic regression: `tests/test_mrsm_reopen_source_gate.py` plus
 
 
 The Stop control records cancellation before or after the solver child attaches. A child that attaches to a cancelled batch is terminated. New history batches clear the previous cancellation state.
+
+
+## 2026-12-01 — status-line rules recorded in the docstrings
+
+`update_history_case(ledger, line, current_case)` recognises only the structured `[START]`, `[PROGRESS]`, `[TRUNCATED]` and `[OK]` stdout lines and ignores a line naming a case that is not in the ledger. `[START]` and `[PROGRESS]` return the running case key; `[TRUNCATED]` and `[OK]` return `None`. A later `[OK]` never overwrites a `TRUNCATED`, `FAILED` or `NOT COMPLETED` row. `panel(parent)` returns the shared holder dict (`ledger`, `process`, `cancelled`) and refreshes its table every 1000 ms; its elapsed column is wall-clock time. Documentation only; behaviour unchanged.

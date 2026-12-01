@@ -115,6 +115,27 @@ def _runner_source(model_script, result_path, support_nodes, applied_kN, nsteps,
 
 
 class GravityAnalysisGUI:
+    """Tk window that runs the OpenSeesPy gravity analysis and exports its evidence.
+
+    Purpose: select a generated model script, read its support tags and applied
+    load total, run the gravity solve with the selected Python interpreter, and
+    produce plots, Excel workbooks and optional comparisons with a saved ETABS
+    gravity case.
+
+    Assumptions: the default gravity profile is GRAVITY_1.0D_1.0L, in which all
+    assigned dead, live and roof live loads use factor 1.0. That is a different
+    load purpose from the seismic preload and from NBC 105:2025 §5.2 Table 5-1
+    seismic weight, which is never a gravity factor. The primary support set is
+    the 32 physical foundation supports; the 44 additional mapped source points
+    belong to the shear-wall mesh and are not physical supports.
+
+    Limitations: orchestration only. A finished solve or a balanced total
+    reaction is not engineering acceptance, per-joint ETABS equivalence or
+    validation of native mesh load transfer.
+
+    [REF docs/source/components/gravity/gui_and_reports.py.md]
+    [REF engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md]
+    """
     def __init__(self, parent=None):
         self.win = tk.Toplevel(parent) if parent is not None else tk.Tk()
         self.win.title("OpenSeesPy — Gravity Analysis, Plots + Excel")
@@ -2578,6 +2599,15 @@ class GravityAnalysisGUI:
 
 
 def launch(parent=None):
+    """Open the gravity analysis window.
+
+    Args: parent is an optional Tk parent. With parent=None the window owns its
+    own Tk root and this call runs its main loop until the window closes.
+
+    Returns: the GravityAnalysisGUI instance.
+
+    [REF docs/source/components/gravity/gui_and_reports.py.md]
+    """
     gui = GravityAnalysisGUI(parent)
     if parent is None: gui.win.mainloop()
     return gui

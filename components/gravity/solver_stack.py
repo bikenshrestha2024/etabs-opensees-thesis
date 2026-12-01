@@ -119,7 +119,25 @@ def save_gravity_diagnostics(ops, output_path, *, last_committed_factor,
                              attempted_factor, return_code, system,
                              system_options=(), element_labels=None,
                              max_items=40):
-    """Persist a bounded first-failure snapshot; responses may be trial state."""
+    """Persist a bounded first-failure snapshot; responses may be trial state.
+
+    Args: ops is the openseespy.opensees module; output_path is the JSON file to
+    write (parent folders are created); last_committed_factor and
+    attempted_factor are the load factors around the failure; return_code is the
+    OpenSees analyze status; system and system_options are recorded as the linear
+    system settings; element_labels optionally maps element tags to model
+    labels; max_items caps each listed group (default 40).
+
+    Returns: the report dict, also written to output_path as JSON.
+
+    Units: displacements in model units (kN-m model: metres).
+
+    Limitations: solver-failure evidence only; not a stiffness or connectivity
+    diagnosis. After a failed analysis the sampled responses may be a trial
+    state rather than a valid equilibrium state.
+
+    [REF OpenSees 'nodeDisp' command; OpenSees 'eleResponse' command]
+    """
     report = {
         "status": "FAILED_GRAVITY_SOLVE_DIAGNOSTIC_SNAPSHOT",
         "scope": "Solver failure evidence only; not a stiffness or connectivity diagnosis",
@@ -204,7 +222,21 @@ def configure_nonlinear_static(ops, *, tolerance=1.0e-8, max_iterations=50,
                                system_options=(),
                                numberer=DEFAULT_NUMBERER,
                                constraints=DEFAULT_CONSTRAINTS):
-    """Configure nonlinear, load-controlled static analysis (e.g. gravity)."""
+    """Configure nonlinear, load-controlled static analysis (e.g. gravity).
+
+    Args: tolerance and max_iterations set the NormDispIncr convergence test;
+    nsteps sets the LoadControl increment 1/nsteps; algorithm is the nonlinear
+    solution algorithm (default Newton); system, system_options, numberer and
+    constraints set the equation stack (defaults SparseGeneral, RCM,
+    Transformation).
+
+    Raises: ValueError when nsteps is not a positive exact integer.
+
+    Limitations: configures solver objects only; it creates no loads, runs no
+    analysis and freezes nothing.
+
+    [REF OpenSees 'test' command; OpenSees 'algorithm' command; OpenSees 'integrator LoadControl' command; OpenSees 'analysis Static' command]
+    """
     nsteps = _positive_exact_steps(nsteps)
     _configure_common(ops, system=system, system_options=system_options, numberer=numberer,
                      constraints=constraints)
@@ -223,6 +255,21 @@ def run_static_analysis(ops, nsteps, *, tolerance=1.0e-8,
 
     For incremental gravity, set nsteps and the LoadControl increment to suit
     the actual pattern factors; review the generated loads before calling.
+
+    Args: nsteps is the number of equal load steps (LoadControl increment
+    1/nsteps); tolerance, max_iterations, algorithm, system, system_options,
+    numberer and constraints configure the analysis as in
+    configure_nonlinear_static; diagnostic_path optionally receives a
+    first-failure snapshot (save_gravity_diagnostics); element_labels labels
+    that snapshot; on_accept is an optional callable run after each accepted
+    step (the steps are then taken one at a time).
+
+    Returns: 0, the OpenSees status of a fully successful run.
+
+    Raises: ValueError when nsteps is not a positive exact integer;
+    RuntimeError when OpenSees reports a nonzero status.
+
+    [REF OpenSees 'analyze' command; OpenSees 'integrator LoadControl' command; OpenSees 'analysis Static' command]
     """
     nsteps = _positive_exact_steps(nsteps)
     _configure_common(ops, system=system, system_options=system_options, numberer=numberer,
@@ -262,7 +309,16 @@ def run_static_analysis(ops, nsteps, *, tolerance=1.0e-8,
 
 
 def freeze_gravity_loads(ops, *, pseudo_time=0.0):
-    """Freeze successfully converged gravity patterns before dynamic loading."""
+    """Freeze successfully converged gravity patterns before dynamic loading.
+
+    Args: pseudo_time is the time passed to loadConst -time (default 0.0).
+
+    Assumptions: call only after the gravity equilibrium check has succeeded;
+    loadConst fixes the currently defined load patterns at their converged values
+    and resets domain time. It does not release the pattern tags.
+
+    [REF OpenSees 'loadConst' command]
+    """
     ops.loadConst("-time", float(pseudo_time))
 
 
@@ -286,6 +342,51 @@ def run_gravity_stage(ops, support_nodes, total_applied_vertical_load_kN, *,
     Raises on analysis failure or an equilibrium error above the configured
     tolerance. Gravity is frozen with loadConst('-time', 0.0) only after the
     equilibrium check succeeds.
+
+    Args: support_nodes are unique positive integer node tags whose vertical
+    reactions are summed (for the project's primary case, the 32 physical
+    foundation supports; the 44 shear-wall mesh points are not supports);
+    total_applied_vertical_load_kN is the positive downward load applied;
+    model_nodes optionally limits the vertical-displacement check and the node
+    CSV; nsteps, tolerance, max_iterations, algorithm, system, numberer,
+    constraints and system_options configure the static analysis;
+    equilibrium_tolerance_percent (default 0.5) is the allowed percentage
+    difference between summed Fz reaction and applied load; freeze controls
+    the final loadConst; diagnostic_path and element_labels feed the
+    failure snapshot; adaptive halves the LoadControl increment after a failed
+    step, until the increment would fall below 1/128 of the initial one,
+    instead of failing at once;
+    response_output_dir optionally writes Gravity_Node_Displacements.csv,
+    Gravity_Support_Reactions.csv, Gravity_Load_Settlement.csv and a recorder
+    index; story_masters adds storey vertical displacements to the settlement CSV.
+
+    Returns: a dict with steps, applied_vertical_load_kN,
+    support_vertical_reaction_kN, equilibrium_error_percent,
+    max_downward_vertical_displacement_m, gravity_frozen, elapsed seconds and,
+    when requested, the response-recorder file paths.
+
+    Raises: ValueError for invalid step counts, support tags or numeric inputs;
+    RuntimeError for non-convergence, a non-finite reaction, error or
+    displacement, or an equilibrium error above the tolerance (gravity is then
+    not frozen).
+
+    Units: kN, m (kN-m model).
+
+    Assumptions: the applied vertical load level is set by the caller's load
+    patterns; this function chooses no combination factors. The project's
+    primary full-gravity comparison case is 1.0 D + 1.0 L including assigned roof
+    live (GRAVITY_1.0D_1.0L). NBC 105:2025 §5.2 Table 5-1 seismic weight is a
+    separate accounting purpose and is never a gravity factor. A preload with other
+    code-required factors must be labelled as a different case, not as GRAVITY_1.0D_1.0L.
+
+    Limitations: the "[GRAVITY] PASS" line means only that the summed support Fz
+    matches the applied total within the tolerance. It is not engineering
+    acceptance, per-support equivalence with ETABS or validation of native
+    mesh load transfer.
+
+    [REF OpenSees 'analyze' command; OpenSees 'loadConst' command]
+    [REF engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md]
+    [REF docs/source/components/gravity/solver_stack.py.md]
     """
     nsteps = _positive_exact_steps(nsteps)
     supports = _validated_support_tags(support_nodes)
@@ -490,7 +591,18 @@ def configure_nonlinear_transient(ops, *, tolerance=1.0e-7,
                                   system=DEFAULT_SYSTEM,
                                   numberer=DEFAULT_NUMBERER,
                                   constraints=DEFAULT_CONSTRAINTS):
-    """Configure implicit Newmark transient analysis for nonlinear NLTHA."""
+    """Configure implicit Newmark transient analysis for nonlinear NLTHA.
+
+    Args: tolerance and max_iterations set the NormDispIncr convergence test;
+    algorithm is the solution algorithm (default Newton); gamma and beta are the
+    Newmark parameters (defaults 0.5 and 0.25); system, numberer and constraints
+    set the equation stack.
+
+    Limitations: configures solver objects only; it creates no loads, damping or
+    ground motion and runs no analysis.
+
+    [REF OpenSees 'integrator Newmark' command; OpenSees 'analysis Transient' command; OpenSees 'test' command]
+    """
     _configure_common(ops, system=system, numberer=numberer,
                      constraints=constraints)
     ops.test("NormDispIncr", float(tolerance), int(max_iterations), 0)
@@ -504,7 +616,20 @@ def run_transient_analysis(ops, nsteps, dt, *, tolerance=1.0e-7,
                            gamma=0.5, beta=0.25, system=DEFAULT_SYSTEM,
                            numberer=DEFAULT_NUMBERER,
                            constraints=DEFAULT_CONSTRAINTS):
-    """Run transient steps and raise if OpenSees reports failure."""
+    """Run transient steps and raise if OpenSees reports failure.
+
+    Args: nsteps is the number of steps and dt the time step in seconds; the
+    remaining arguments configure the analysis as in configure_nonlinear_transient.
+
+    Returns: 0, the OpenSees status of a fully successful run.
+
+    Raises: ValueError when nsteps is not a positive exact integer or dt is not
+    finite and positive; RuntimeError when OpenSees returns a nonzero status.
+
+    Units: dt in seconds.
+
+    [REF OpenSees 'analyze' command; OpenSees 'integrator Newmark' command]
+    """
     nsteps = _positive_exact_steps(nsteps)
     dt = _finite_load_quantity(dt, "dt", positive=True)
     configure_nonlinear_transient(
@@ -526,7 +651,17 @@ def run_transient_analysis(ops, nsteps, dt, *, tolerance=1.0e-7,
 def configure_linear_static(ops, *, tolerance=1.0e-10, max_iterations=20,
                             system=DEFAULT_SYSTEM, numberer=DEFAULT_NUMBERER,
                             constraints=DEFAULT_CONSTRAINTS):
-    """Configure the tutorial's Linear algorithm for elastic checks only."""
+    """Configure the tutorial's Linear algorithm for elastic checks only.
+
+    Args: tolerance and max_iterations set the NormDispIncr test (defaults 1e-10
+    and 20); system, numberer and constraints set the equation stack.
+
+    Limitations: setting algorithm Linear does not make a fiber or nonlinear
+    model elastic; the assembled model itself must use linear elastic
+    elements and materials.
+
+    [REF OpenSees 'algorithm Linear' command; OpenSees 'integrator LoadControl' command; OpenSees 'analysis Static' command]
+    """
     _configure_common(ops, system=system, numberer=numberer,
                      constraints=constraints)
     ops.test("NormDispIncr", float(tolerance), int(max_iterations), 0)
@@ -545,6 +680,25 @@ def configure_analysis_mode(ops, mode=PRIMARY_ANALYSIS_MODE, *, stage="transient
     ``LINEAR_ELASTIC_CHECK`` requires the assembled model itself to use linear
     elastic elements/materials. Setting algorithm='Linear' on a fiber model
     does not turn its constitutive behavior into an elastic model.
+
+    Args: mode is one of ANALYSIS_MODE_CHOICES (default PRIMARY_ANALYSIS_MODE,
+    NONLINEAR_NLTHA); stage is 'static' or 'transient'; the other arguments are
+    passed to the configure_* function chosen. A tolerance or max_iterations of
+    None selects that function's mode-specific default.
+
+    Returns: the return value of the configure_* function called (None).
+
+    Raises: ValueError for an unknown mode, or a mode and stage that do not
+    match. LINEAR_ELASTIC_CHECK accepts both stages; NONLINEAR_STATIC needs
+    'static' and NONLINEAR_NLTHA needs 'transient'.
+
+    Routing: LINEAR_ELASTIC_CHECK uses configure_linear_static (static) or
+    configure_nonlinear_transient with algorithm Linear (transient);
+    NONLINEAR_STATIC uses configure_nonlinear_static; NONLINEAR_NLTHA uses
+    configure_nonlinear_transient.
+
+    [REF components/gravity/solver_stack.py ANALYSIS_MODE_CHOICES]
+    [REF OpenSees 'algorithm' command; OpenSees 'integrator' command; OpenSees 'analysis' command]
     """
     mode = str(mode).upper()
     if mode not in ANALYSIS_MODE_CHOICES:

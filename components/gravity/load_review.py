@@ -4,6 +4,22 @@ import json
 
 
 def launch(parent,folder):
+    """Open the read-only source gravity breakdown window for an export folder.
+
+    Args: parent is the Tk parent window; folder holds
+    Gravity_Storey_Load_Breakdown_V131.json and, optionally,
+    LOAD_PATH_AND_DIAPHRAGM_AUDIT_V130.json and OpenSees_Complete_Gravity_Check_V118.json.
+
+    Returns: the Toplevel window. When the breakdown JSON is missing, the window
+    only asks for the export to be rebuilt.
+
+    Assumptions: values are displayed as exported; applied loads are not changed.
+
+    Limitations: a display of source loads and audit text; it does not
+    establish member-by-member ETABS equivalence.
+
+    [REF docs/source/components/gravity/load_review.py.md]
+    """
     import tkinter as tk
     from tkinter import ttk,messagebox
     from matplotlib.figure import Figure

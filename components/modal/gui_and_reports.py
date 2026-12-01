@@ -265,6 +265,25 @@ def package_modal_evidence(run_folder, limit_state, *, canonical=True):
 
 
 class ModalAuditGUI:
+    """Tk window that runs the NBC 105:2025 modal audit in a child OpenSeesPy process.
+
+    Purpose: collect the model-builder script, ULS/SLS state, support case
+    (default PHYSICAL_32), seismic-mass policy, mode count, eigen solver and the
+    optional period inputs (height, Aw X/Y, Rayleigh periods, reviewed
+    fundamental modes), then run the audit, show the plot and export the evidence.
+
+    Assumptions: Rayleigh periods typed here are external inputs; the eigen audit
+    does not compute NBC 105:2025 §5.1.1 Rayleigh work sums, and its output marks
+    them EXTERNAL_GUI_INPUT_NOT_COMPUTED_BY_MODAL_SOLVER. The primary support set
+    is the 32 physical foundation supports; other mapped source IDs are shear-wall
+    mesh points, not additional physical supports.
+
+    Limitations: user-interface orchestration only. A completed run reports mass
+    coverage; native ETABS/OpenSees equivalence and code acceptance stay NOT_VERIFIED.
+
+    [REF docs/source/components/modal/gui_and_reports.py.md]
+    [REF NBC105-2025 §5.1.2; components/inputs/aw_sources.py resolve_aw] Aw auto-fill.
+    """
     def __init__(self, parent=None):
         self._owns_root = parent is None
         self.root = tk.Toplevel(parent) if parent is not None else tk.Tk()

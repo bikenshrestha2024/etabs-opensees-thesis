@@ -38,6 +38,27 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.linalg import eigsh, splu, LinearOperator
 
 class SparseEigen:
+    """OpenSees PythonSparse solver object: sparse shift-invert generalized eigensolve.
+
+    Purpose: receive the assembled CSR stiffness K and mass M from OpenSees in
+    solve(**kw), solve K x = lambda M x with SciPy eigsh (sigma=0.0, shift-invert
+    through a sparse LU factorization), verify the result, and write eigenvalues
+    and eigenvectors back into the OpenSees buffers.
+
+    Raises: ValueError when the requested mode count is not smaller than the
+    active equation count; RuntimeError when K or M has relative asymmetry above
+    1e-9, any relative eigen residual exceeds 1e-5, or any eigenvalue is
+    non-finite or not positive.
+
+    Assumptions: no mass or stiffness perturbation and no dense fallback;
+    massless DOFs are retained (module docstring). Linear algebra runs with the
+    BLAS thread pool limited to one thread.
+
+    Limitations: these are input and residual quality gates. They do not
+    validate nonlinear section behaviour, ETABS equivalence or design adequacy.
+
+    [REF OpenSees 'eigen' command, PythonSparse solver interface]
+    """
     def solve(self, **kw):
         n, nz, modes = kw['num_eqn'], kw['nnz'], kw['num_modes']
         ptr=np.frombuffer(kw['index_ptr'],dtype=np.int32,count=n+1)
@@ -75,6 +96,29 @@ class SparseEigen:
         print(f'[EIGEN COMPLETE] sparse solve={time.perf_counter()-started:.3f}s max relative residual={max(residuals):.3g}',flush=True)
 
 def solve_eigen(ops, modes, solver='PythonSparse'):
+    """Run an OpenSees eigenanalysis and return the eigenvalues.
+
+    Args: ops is the openseespy.opensees module with the model built; modes is
+    the requested mode count, accepted only as a positive exact integer
+    (validated_mode_count); solver is 'PythonSparse' (default, uses SparseEigen)
+    or a native OpenSees eigen solver name such as '-fullGenLapack'.
+
+    Returns: the eigenvalues as returned by ops.eigen, in s^-2 (omega squared).
+
+    Raises: ValueError for an invalid mode count; RuntimeError when a native
+    solver result is unusable and the PythonSparse fallback also fails.
+
+    Assumptions: a native solver request falls back to PythonSparse, with an
+    [EIGEN FALLBACK] log line, when the call raises, returns fewer eigenvalues
+    than requested, or returns a non-finite or non-positive value.
+    '-fullGenLapack' is refused above 500 nodes to avoid an unsafe dense
+    allocation.
+
+    Limitations: a native call that hangs is not interrupted by this fallback;
+    use process-level cancellation and timeout.
+
+    [REF OpenSees 'eigen' command]
+    """
     modes=validated_mode_count(modes)
     started=time.perf_counter()
     print(f'[EIGEN START] solver={solver} modes={modes} nodes={len(ops.getNodeTags())} elements={len(ops.getEleTags())}',flush=True)

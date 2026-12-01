@@ -26,3 +26,8 @@ Unit/metadata tests, isolated material or wall benchmarks, complete solver log, 
 ## 2026-11-15 exact mode-count gate
 
 The shared eigensolver and modal audit reject fractional, boolean and nonfinite requested mode counts rather than silently truncating them with `int()`. The MRSM caller validates the count before model assembly; the modal audit validates manually selected X/Y fundamental modes and a positive finite frequency threshold. The already-working integer-count eigen solver and source model parameters are unchanged. Regression: `tests/test_modal_mode_count_contract.py`; engineering review: `REVIEW_MAIN/04_MODAL/20261115_MODAL_MODE_COUNT_NUMERIC_IDENTITY_GATE.md`. Native modal mass, ETABS equivalence, mode-shape physics and NBC 105:2025 acceptance remain NOT_VERIFIED.
+
+
+## 2026-12-01 — numerical gates stated in the docstrings
+
+`SparseEigen.solve` rejects a mode count not smaller than the active equation count, a stiffness or mass matrix with relative asymmetry above 1e-9, a relative eigen residual above 1e-5, and any non-finite or non-positive eigenvalue. `solve_eigen` refuses `-fullGenLapack` above 500 nodes and then falls back to PythonSparse with an `[EIGEN FALLBACK]` log line; it returns eigenvalues in s^-2 (omega squared). These are numerical quality gates, not nonlinear design approval. Documentation only; behaviour unchanged.
