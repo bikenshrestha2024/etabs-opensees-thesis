@@ -136,10 +136,31 @@ def _numeric_record(path):
         raise ValueError(f"First acceleration sample must be zero for OpenSees Path series: {path}. Prepare the record correctly before analysis.")
     return values
 
+def _read_record_header(path, character_limit):
+    """Read only a decoded text prefix for record classification.
+
+    Args:
+        path: Source acceleration file.
+        character_limit: Number of decoded characters to inspect.
+
+    Returns:
+        Prefix using the original UTF-8 BOM, replacement and newline semantics.
+
+    References:
+        [REF docs/source/components/inputs/records.py.md]
+
+    Limitations:
+        Classification only. The full parser still reads and validates every
+        sample; this helper does not certify a readable or valid waveform.
+    """
+    with Path(path).open(encoding="utf-8-sig", errors="replace") as stream:
+        return stream.read(character_limit)
+
+
 def _read_manifest_component(path, manifest_dt, manifest_units):
     """Read PEER/SeismoMatch records with embedded metadata or numeric samples."""
     path = Path(path)
-    head = path.read_text(encoding="utf-8-sig", errors="replace")[:4000]
+    head = _read_record_header(path, 4000)
     is_peer_text = bool(re.search(r"Time\s*Step\s*:|Time\s*\(sec\)|NPTS\s*=|PEER\s+NGA", head, re.I)) or path.suffix.lower() == ".at2"
     if is_peer_text:
         values, dt, units = _read_peer_text_record(path)
@@ -160,7 +181,7 @@ def _requires_unit_only_path_scale(*paths):
     """
     markers=[]
     for path in paths:
-        head=Path(path).read_text(encoding="utf-8-sig",errors="replace")[:4096].lower()
+        head = _read_record_header(path, 4096).lower()
         markers.append("time series matched accelerogram" in head)
     if any(markers) and not all(markers):
         raise ValueError("Mixed original and matched waveform inputs in one earthquake pair")
