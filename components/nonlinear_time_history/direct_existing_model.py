@@ -526,6 +526,12 @@ def main(argv=None):
     p.add_argument("--recovery-strategy", choices=("EARLY_ALTERNATIVES", "BISECTION_FIRST"),
                    default="EARLY_ALTERNATIVES",
                    help="Choose whether to try alternate algorithms at the original step before subdivision")
+    p.add_argument("--transient-system",choices=("UmfPack","Mumps"),default="UmfPack",
+                   help="Matrix solver for the transient. Mumps was ~13-15%% faster with identical results in "
+                        "a profiled 1.0 s trial; UmfPack stays the default")
+    p.add_argument("--primary-algorithm",choices=("Newton","KrylovNewton","ModifiedNewton"),default="Newton",
+                   help="Algorithm tried first at every step; remaining algorithms stay as fallbacks. "
+                        "Same convergence test applies")
     p.add_argument("--check-only",action="store_true",
                    help="Write input/section preflight only; no OpenSees solver call")
     p.add_argument("--first-step-focus-tags",nargs="+",type=int,default=None,
@@ -538,6 +544,8 @@ def main(argv=None):
         limit_state=opts.limit_state,dt_s=opts.dt_s,
         trial_duration_s=opts.trial_duration_s,strict_tolerance=opts.strict_tolerance)
     config["recovery_strategy"] = opts.recovery_strategy
+    config["transient_system"] = opts.transient_system
+    config["primary_algorithm"] = opts.primary_algorithm
     if opts.first_step_focus_tags is not None:
         from components.nonlinear_time_history.first_step_transition import diagnostic_focus_tags
         config.update(diagnostic_first_step_wall=True,

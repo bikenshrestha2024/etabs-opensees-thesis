@@ -15,7 +15,7 @@ import json,math,time,csv,shutil,hashlib,datetime
 import traceback
 import numpy as np
 PROFILE='LITERATURE_FRAME_NL_ELASTIC_WALL_V138'
-TRANSIENT_SYSTEMS=('UmfPack','SparseGeneral')
+TRANSIENT_SYSTEMS=('UmfPack','SparseGeneral','Mumps')
 _RUN_CONTEXT={}
 
 
@@ -96,6 +96,10 @@ def configure_transient_system(ops,system):
     if system not in TRANSIENT_SYSTEMS:
         raise ValueError('transient_system must be one of: '+', '.join(TRANSIENT_SYSTEMS))
     if system=='SparseGeneral':ops.system('SparseGeneral','-piv')
+    elif system=='Mumps':
+        try:ops.system('Mumps')
+        except Exception as exc:
+            raise RuntimeError('Mumps matrix solver is not available in this OpenSees build; choose UmfPack explicitly: '+str(exc)) from exc
     else:ops.system('UmfPack')
 
 def profile_for_config(config):
@@ -371,6 +375,9 @@ def _run(config):
     transient_system=config.get('transient_system','UmfPack')
     if transient_system not in TRANSIENT_SYSTEMS:
         raise ValueError('transient_system must be one of: '+', '.join(TRANSIENT_SYSTEMS))
+    primary_algorithm=config.get('primary_algorithm','Newton')
+    if primary_algorithm not in ('Newton','KrylovNewton','ModifiedNewton'):
+        raise ValueError('primary_algorithm must be one of: Newton, KrylovNewton, ModifiedNewton')
     gravity_system=config.get('gravity_system','UmfPack')
     if gravity_system not in TRANSIENT_SYSTEMS:
         raise ValueError('gravity_system must be one of: '+', '.join(TRANSIENT_SYSTEMS))
@@ -842,6 +849,7 @@ def _run(config):
             'early_algorithm_fallback':recovery_strategy=='EARLY_ALTERNATIVES',
             'report_recovery':True,
             'recovery_strategy':recovery_strategy,
+            'primary_algorithm':primary_algorithm,
             'max_subdivision_depth':max_subdivision_depth,
             'convergence_tolerance':convergence_tol,
             'convergence_max_iterations':convergence_iters,
@@ -1157,6 +1165,7 @@ def _run(config):
             wall_model='E_SFI_MVLEM_3D' if full_wall else 'ELASTIC',
             frame_model='LITERATURE_CONCRETE01_NOMINAL_FE500' if full_wall else 'NONLINEAR_ILLUSTRATIVE_RC_FIBERS',
             gravity_system=gravity_system,transient_system=transient_system,
+            primary_algorithm=primary_algorithm,
             diagnostic_excitation=excitation,
             diagnostic_zero_damping=bool(config.get('diagnostic_zero_damping')),
             diagnostic_mass_damping=bool(config.get('diagnostic_mass_damping')),

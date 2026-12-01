@@ -49,7 +49,7 @@ from OpenSees_Step13_Analysis_Basis_V115 import rayleigh_coefficients, NBC105_MA
 # X-only screening remains available separately. Preserve records at scale 1.0.
 # ---------------------------------------------------------------------------
 RUN_NONLINEAR_TIME_HISTORY = False
-LINEAR_SYSTEMS = ("UmfPack", "SparseGeneral", "BandGeneral")
+LINEAR_SYSTEMS = ("UmfPack", "SparseGeneral", "BandGeneral", "Mumps")
 from OpenSees_Input_Records_V130 import (
     LTH_DEFAULT_MODE,LTH_X_ONLY_MODE,LTH_MATCHING_METADATA,
     LTH_DEFAULT_X_RECORDS,LTH_DEFAULT_Y_RECORDS,LTH_DEFAULT_PEER_PAIRS,
@@ -170,6 +170,30 @@ def _configure_nonlinear_transient(ops, algorithm="Newton", tolerance=DEFAULT_CO
     ops.analysis("Transient")
 
 
+NONLINEAR_ALGORITHMS = ("Newton", "NewtonLineSearch", "KrylovNewton", "ModifiedNewton")
+PRIMARY_ALGORITHMS = ("Newton", "KrylovNewton", "ModifiedNewton")
+
+
+def _attempt_algorithms(diagnostics, depth, max_depth):
+    """Tangent algorithms tried, in order, for one interval at subdivision ``depth``.
+
+    ``primary_algorithm`` (default Newton, the previous behaviour) leads at every
+    depth; the remaining algorithms keep their historical order as fallbacks. The
+    primary choice is a speed/robustness trade-off, never a convergence waiver:
+    every attempt still has to satisfy the same convergence test.
+    """
+    primary = diagnostics.get("primary_algorithm", "Newton")
+    if primary not in PRIMARY_ALGORITHMS:
+        raise ValueError("primary_algorithm must be one of: " + ", ".join(PRIMARY_ALGORITHMS))
+    ladder = (primary,) + tuple(a for a in NONLINEAR_ALGORITHMS if a != primary)
+    if diagnostics.get("efficient_recovery") and depth < max_depth:
+        # The research runner formerly waited until the smallest dt to try
+        # another algorithm. Try two tangent strategies at the original
+        # interval first, retaining primary-only subdivision below it.
+        return ladder[:3] if depth == 0 and diagnostics.get("early_algorithm_fallback") else (primary,)
+    return ladder
+
+
 def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, diagnostics=None):
     """Advance with configured Newton fallbacks and bounded time-step bisection."""
     if isinstance(dt, bool):
@@ -182,15 +206,8 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
         raise ValueError("Nonlinear interval dt must be positive finite seconds")
     failures = []
     diagnostics={} if diagnostics is None else diagnostics
-    fallback_algorithms = ("Newton", "NewtonLineSearch", "KrylovNewton", "ModifiedNewton")
-    if diagnostics.get("efficient_recovery") and depth < max_depth:
-        # The research runner formerly waited until the smallest dt to try
-        # another algorithm. Try two tangent strategies at the original
-        # interval first, retaining Newton-only subdivision below it.
-        algorithms = (fallback_algorithms[:3] if depth == 0 and
-                      diagnostics.get("early_algorithm_fallback") else ("Newton",))
-    else:
-        algorithms = fallback_algorithms
+    algorithms = _attempt_algorithms(diagnostics, depth, max_depth)
+    primary_algorithm = algorithms[0]
     base_tol=float(diagnostics.get("convergence_tolerance",DEFAULT_CONVERGENCE_TOLERANCE))
     base_iters=int(diagnostics.get("convergence_max_iterations",40))
     relaxed_tol=diagnostics.get("final_relaxed_tolerance")
@@ -213,7 +230,7 @@ def _advance_nonlinear_interval(ops, dt, depth=0, max_depth=5, on_accept=None, d
             raise RuntimeError('Nonfinite analysis clock before nonlinear transient retry; fresh-domain review required.')
         diagnostics['attempts']=diagnostics.get('attempts',0)+1
         diagnostics['algorithm_'+algorithm]=diagnostics.get('algorithm_'+algorithm,0)+1
-        if diagnostics.get("report_recovery") and (depth or algorithm != "Newton"):
+        if diagnostics.get("report_recovery") and (depth or algorithm != primary_algorithm):
             recovery_log(f"[NLTHA RECOVERY] algorithm={algorithm} start_s={attempt_start:.12g} "
                          f"dt_s={float(dt):.12g} depth={depth}/{max_depth} "
                          f"tol={tolerance:.6g} relaxed={relaxed}")

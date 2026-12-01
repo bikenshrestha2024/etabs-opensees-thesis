@@ -85,7 +85,7 @@ class MaterialSensitivityTests(unittest.TestCase):
             _configure_nonlinear_transient(ops, linear_solver=solver)
             self.assertIn(("system", (solver,)), ops.calls)
         with self.assertRaisesRegex(ValueError, "linear_solver"):
-            _configure_nonlinear_transient(FakeOps(), linear_solver="Mumps")
+            _configure_nonlinear_transient(FakeOps(), linear_solver="UnknownSolver")
 
     def test_exploratory_solver_selection_and_validation(self):
         class FakeOps:
@@ -98,10 +98,10 @@ class MaterialSensitivityTests(unittest.TestCase):
         for solver in TRANSIENT_SYSTEMS:
             ops = FakeOps()
             configure_transient_system(ops, solver)
-            expected = ("SparseGeneral", "-piv") if solver == "SparseGeneral" else ("UmfPack",)
+            expected = {"SparseGeneral": ("SparseGeneral", "-piv")}.get(solver, (solver,))
             self.assertEqual(ops.calls, [expected])
         with self.assertRaisesRegex(ValueError, "transient_system"):
-            configure_transient_system(FakeOps(), "Mumps")
+            configure_transient_system(FakeOps(), "UnknownSolver")
 
     def test_incomplete_report_profile_matches_wall_configuration(self):
         self.assertEqual(
