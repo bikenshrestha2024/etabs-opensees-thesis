@@ -1,0 +1,56 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "df521ed4b6172a48c50ff0f9dbe87a0ecb63d9ab",
+  "source_blob": "d067f582ea68e5a87ee2e508acf5c006686ecfb4",
+  "branch": "perf/20261201-gravity-filter-control-snapshot",
+  "scope": "Read GUI filter controls once per synchronous refresh; preserve ordered source rows and totals; normalize existing reference exception",
+  "changed_files": [
+    "components/gravity/load_review.py",
+    "docs/source/components/gravity/load_review.py.md",
+    "tests/data/ref_tag_baseline.json",
+    "tests/test_gravity_load_review_filters.py",
+    "engineering/agent_edits/2026-12-01/gravity-filter-control-snapshot.json"
+  ],
+  "benchmark": {
+    "environment": "Linux CPython 3.13.5, Tcl 8.6.16",
+    "scope": "Executed original comprehension and exact replacement helper with headless tk.StringVar; excludes Treeview and rendering",
+    "rows": 60000,
+    "seed": 1928,
+    "filter_values": [
+      "All",
+      "DL",
+      "All",
+      "Dead"
+    ],
+    "selected_rows": 6586,
+    "legacy_seconds": [
+      0.21550083299962353,
+      0.20401282900002116,
+      0.2432458839998617,
+      0.20224521799991635,
+      0.14520977500023946
+    ],
+    "optimized_seconds": [
+      0.019930487999772595,
+      0.01861737399985941,
+      0.022201725999821065,
+      0.027485765000164974,
+      0.018580988999929104
+    ],
+    "legacy_median_seconds": 0.20401282900002116,
+    "optimized_median_seconds": 0.019930487999772595,
+    "exact_row_identity_and_order": true,
+    "output_sha256": "7b7369268a66b29550ba56055a469d591ad2ac3c2042699f9db45668aada0125",
+    "additional_filter_combinations": 108,
+    "additional_fixture_rows": 500,
+    "peak_memory": "NOT_MEASURED"
+  },
+  "tests": "Executed isolated Python differential; production helper regression added; CI pending",
+  "citation_exceptions_removed": 1,
+  "limitations": [
+    "No full GUI or native Windows timing",
+    "Control values stable during synchronous refresh",
+    "No native engineering equivalence claim"
+  ]
+}

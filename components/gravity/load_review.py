@@ -3,6 +3,15 @@ from pathlib import Path
 import json
 
 
+def _select_source_rows(rows, variables):
+    """Snapshot synchronous GUI filters once; retain source row order and identity."""
+    active = tuple((k, value) for k, v in variables.items()
+                   if (value := v.get()) != 'All')
+    if not active:
+        return list(rows)
+    return [r for r in rows if all(str(r[k]) == value for k, value in active)]
+
+
 def launch(parent,folder):
     """Open the read-only source gravity breakdown window for an export folder.
 
@@ -56,7 +65,8 @@ def launch(parent,folder):
     keys=list(data['details'][0]) if data['details'] else [];tree.configure(columns=keys)
     for key in keys:tree.heading(key,text=key);tree.column(key,width=160,stretch=False)
     def refresh():
-        selected=[r for r in data['details'] if all(v.get()=='All' or str(r[k])==v.get() for k,v in variables.items())];tree.delete(*tree.get_children())
+        selected = _select_source_rows(data['details'], variables)
+        tree.delete(*tree.get_children())
         for row in selected:tree.insert('','end',values=[row[k] for k in keys])
         total.set(f"{len(selected)} source rows | unfactored={sum(r['unfactored_kN'] for r in selected):,.3f} kN | applied={sum(r['applied_kN'] for r in selected):,.3f} kN")
     refresh()
