@@ -6,6 +6,21 @@ from OpenSees_Timing_V130 import stamp
 
 
 def workload(motions,config):
+    """Compute requested transient step counts without relaxing integration bounds.
+
+    Args:
+        motions: Selected motion pairs, samples and digitization intervals (s).
+        config: Existing directional periods (s).
+
+    Returns:
+        Cases, controlling time-step bounds, durations (s) and step counts.
+
+    References:
+        [REF docs/source/components/shared/transient_runtime.py.md]
+
+    Limitations:
+        Nonlinear substeps and iterations are additional; not a runtime guarantee.
+    """
     rows=[]
     for m in motions:
         single=m.get('mode')=='X_ONLY'
@@ -20,12 +35,37 @@ def workload(motions,config):
 
 
 def save_workload(motions,config):
+    """Write and return the existing transient workload report.
+
+    Args:
+        motions: Selected source motion pairs.
+        config: Existing periods and output directory.
+
+    References:
+        [REF docs/source/components/shared/transient_runtime.py.md]
+
+    Limitations:
+        Reports requested steps only; does not solve or accept a case.
+    """
     report=workload(motions,config);path=Path(config['output_dir'])/'Transient_Workload_V133.json';path.write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(f"[WORKLOAD] {report['total_cases']} cases | {report['total_requested_steps']} requested steps | integration bounds retained",flush=True)
     return report
 
 
 class CaseProfiler:
+    """Record elapsed processing time and diagnostic information for one case.
+
+    Args:
+        folder: Case output directory.
+        case: Case identifier.
+        kind: Analysis kind.
+
+    References:
+        [REF docs/source/components/shared/transient_runtime.py.md]
+
+    Limitations:
+        Wall-clock measurements are machine-specific, not engineering acceptance.
+    """
     def __init__(self,folder,case,kind):
         self.folder=Path(folder);self.case=case;self.kind=kind;self.started=stamp();self.clock=time.perf_counter();self.stages={};self.internal_steps=0;self.sample_seconds=0.;self.solve_clock=None;self.complete=False;self.solver_diagnostics={}
     def add(self,name,started):self.stages[name]=self.stages.get(name,0.)+time.perf_counter()-started
@@ -42,14 +82,46 @@ class CaseProfiler:
 
 
 def history_metadata(path,model,stories,limit_state,status="completed"):
+    """Publish transient history provenance with a fresh exact model digest.
+
+    Args:
+        path: Accepted-history CSV path; write only its metadata sidecar.
+        model: Model-builder script beside the assembled-model JSON.
+        stories: Existing story/channel definitions.
+        limit_state: Declared analysis limit state.
+        status: Caller-supplied running, completed or incomplete status.
+
+    References:
+        [REF docs/source/components/shared/transient_runtime.py.md]
+
+    Limitations:
+        Source-byte identity is not physical equivalence or completion proof.
+        Missing model data retains a null digest; no digest is cached.
+    """
     import hashlib
     payload=Path(model).parent/'OpenSees_Complete_Model_Data_V118.json'
-    report=dict(status=status,model_script=str(Path(model).resolve()),limit_state=limit_state,stories=stories,model_data_sha256=hashlib.sha256(payload.read_bytes()).hexdigest() if payload.is_file() else None,displacement_reference='Gravity-preloaded baseline subtracted',sample_scope='All accepted adaptive substeps for nonlinear; every accepted step for linear',units=dict(translation='m',rotation='rad',time='s'))
+    digest = None
+    if payload.is_file():
+        # Stream every source byte, without materializing the complete JSON.
+        with payload.open('rb') as stream:
+            digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+    report=dict(status=status,model_script=str(Path(model).resolve()),limit_state=limit_state,stories=stories,model_data_sha256=digest,displacement_reference='Gravity-preloaded baseline subtracted',sample_scope='All accepted adaptive substeps for nonlinear; every accepted step for linear',units=dict(translation='m',rotation='rad',time='s'))
     Path(str(path)+'.metadata.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 
 
 class HistoryStream:
-    """Keep accepted samples on disk even when a later interval fails."""
+    """Keep accepted history samples on disk even if a later interval fails.
+
+    Args:
+        path: History CSV destination.
+
+    References:
+        [REF docs/source/components/shared/transient_runtime.py.md]
+
+    Limitations:
+        The first accepted row sets the CSV schema. This writer does not
+        establish physical completion or replace the accepted-history gate.
+    """
     def __init__(self,path):
         import csv
         self.path=Path(path);self.file=self.path.open('w',newline='',encoding='utf-8-sig');self.writer=None;self.csv=csv
@@ -64,6 +136,23 @@ class HistoryStream:
 
 
 def acceleration_conversion(units,model_length_unit,scale):
+    """Compute the existing acceleration unit conversion and scale factor.
+
+    Args:
+        units: Source acceleration units, g or m/s2.
+        model_length_unit: Model length unit, m or mm.
+        scale: Positive dimensionless record scale.
+
+    Returns:
+        Source and target units and the combined path factor.
+
+    References:
+        [REF components/nbc105/constants.py GRAVITY_M_S2]
+        [REF docs/source/components/shared/transient_runtime.py.md]
+
+    Limitations:
+        Callers must establish the correct record units and avoid double scaling.
+    """
     if model_length_unit not in ('m','mm') or units not in ('g','m/s2'):raise ValueError('Explicit g or m/s2 input and m or mm model length are required')
     scale=float(scale)
     if not math.isfinite(scale) or scale<=0:raise ValueError('Motion scale must be finite and positive')

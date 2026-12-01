@@ -1,0 +1,39 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "branch": "perf/20261201-history-metadata-stream-hash",
+  "base_sha": "bdb5fe5348586feba01fd2434aa765f5848dd32a",
+  "scope": "EXTEND existing shared transient metadata hashing, normalize six public docstrings",
+  "changed_files": [
+    "components/shared/transient_runtime.py",
+    "tests/test_history_batch_completion_gate_v7.py",
+    "docs/source/components/shared/transient_runtime.py.md",
+    "tests/data/ref_tag_baseline.json",
+    "engineering/agent_edits/2026-12-01/history-metadata-stream-hash.json"
+  ],
+  "benchmark": {
+    "environment": "Linux Python 3.13.5",
+    "scope": "actual synthetic-file hash operation, seven alternating repetitions and separate tracemalloc peak",
+    "payload_bytes": 67108869,
+    "legacy_median_seconds": 0.06743141700007982,
+    "streaming_median_seconds": 0.0494378850000885,
+    "legacy_peak_python_bytes": 67113407,
+    "streaming_peak_python_bytes": 267345,
+    "exact_sha256": "52875fd8b22ab761c3f9db011755a350cf138f9922f4bf254eae5a8104e5cd86"
+  },
+  "citation_exceptions_removed": 6,
+  "tests": "Local hash equivalence and actual timing/memory measured. Repository regression added; CI pending.",
+  "preserved": [
+    "SHA-256 exact source bytes, reread every publication",
+    "metadata and history status",
+    "32 physical supports and 44 transfer points",
+    "full gravity vs NBC seismic weight",
+    "all integration and convergence bounds"
+  ],
+  "limitations": [
+    "No source EDB or workbook identity",
+    "No native Windows or full-run timing",
+    "No independent reviewer",
+    "Concurrent file changes not atomic"
+  ]
+}
