@@ -27,3 +27,10 @@ These values come from `OpenSees_Complete_Model_Data_V118.json` in each run. The
 | MESH_16 | 7,500 | 0.025–0.375 | 1.5 / 2.3 / 3.8 | 92 | 7,400 / 5,100 / 550 | 0.375 | 1,250 |
 
 Tests: `tests/test_wall_mesh_refinement_option.py` (synthetic panels only).
+
+
+## 2026-12-01 — reuse shell category accumulators
+
+Initialize each string category only on its first cell and prepare aspect-threshold field names once per audit. For ordinary source JSON mappings, retain category and field order, per-cell edge-length expressions, min/max updates, original area addition order, wall-width/height lists, rounding and every hanging-node diagnostic. No source coordinates, cell connectivity, mesh sizes, numerical tolerances, physical load/mass/stiffness or solver settings are changed. Geometry remains diagnostic only. No new dependencies or persistent cache.
+
+Executed CPython 3.13.5 isolated category-statistics benchmark on manually transcribed old/new loops, excluding category finalization and hanging-node work: 10,000 quadrilateral cells, 10,201 nodes, seven alternating timing pairs; median 27.841 to 15.746 ms (1.768×), 200 additional seeded exact serialized comparisons. Separate tracemalloc peaks 439,144 to 438,908 bytes, excluding prepared inputs. No actual ETABS model, full audit, solver or full-workflow runtime measured. Raw timings and fixture: `engineering/agent_edits/2026-12-01/shell-category-accumulator.json`. Production regression: `tests/test_shell_mesh_category_accumulator.py`; CI pending at creation.

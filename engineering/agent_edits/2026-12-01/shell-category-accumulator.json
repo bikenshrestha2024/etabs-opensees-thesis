@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-01",
+  "editor": "ChatGPT",
+  "base_sha": "d9b009d52d4cc8bf5cf0f09fef839f3aa10a186b",
+  "source_blob_sha": "28f16cd4f1e7bc4e3d44119457ae7f3ea1a55ec8",
+  "scope": "Manually transcribed category accumulation loops only; excludes finalization and hanging-node checks",
+  "environment": "CPython 3.13.5 GCC 14.2.0",
+  "fixture": {
+    "nodes": 10201,
+    "cells": 10000,
+    "construction": "nodes[i*101+j]=[float(j)*.125,0.,float(i)*.5] for i,j=0..100; cells in i,j=0..99 row-major order, tags [i*101+j,i*101+j+1,(i+1)*101+j+1,(i+1)*101+j], category SHEAR WALL if (i+j)%3 else FLOOR, area .0625"
+  },
+  "method": "Seven alternating pairs; old/new on even i and new/old on odd i. time.perf_counter around category accumulation; compare optimized dictionaries against original after each optimized timing. Separate tracemalloc runs, prebuilt inputs excluded. Additional random.Random(1928) fixtures: 30 nodes with 3 coordinates uniform(-20,20), rng.randrange(100) cells, four random tags, categories SHEAR WALL/FLOOR/None/OTHER, area choice None/0/-0/uniform(0,10).",
+  "legacy_seconds": [
+    0.02784051400021781,
+    0.02756195999972988,
+    0.027870107000126154,
+    0.029560282999682386,
+    0.02608850499973414,
+    0.026117817999875115,
+    0.028306734999659966
+  ],
+  "optimized_seconds": [
+    0.01582162700015033,
+    0.015774256999975478,
+    0.015556663999632292,
+    0.016896621999876515,
+    0.015482454000448342,
+    0.015746404000310577,
+    0.015122250000331405
+  ],
+  "legacy_median_s": 0.02784051400021781,
+  "optimized_median_s": 0.015746404000310577,
+  "speedup": 1.7680553604282407,
+  "additional_cases": 200,
+  "exact_serialized_results": true,
+  "output_sha256": "748204fbba375b8cc6b250fb1a069ee9e1867958e360d6712a41164b48645f7f",
+  "hash_encoding": "UTF-8 compact JSON of unfinalized categories",
+  "peak_traced_bytes": {
+    "old": 439144,
+    "new": 438908
+  },
+  "limitations": [
+    "Synthetic transcribed kernel only",
+    "No full audit or native solver timing",
+    "Peak traced memory not process RSS",
+    "Ordinary stable JSON category values"
+  ],
+  "ci": "PENDING"
+}
