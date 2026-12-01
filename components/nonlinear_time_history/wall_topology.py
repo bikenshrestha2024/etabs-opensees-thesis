@@ -18,6 +18,11 @@ def validate_openings(model_data, declarations, tol=1e-6):
     vertical plane (constant x or constant y). This first-pass gate is
     intentionally conservative: non-rectangular/non-axis-aligned walls
     require a dedicated source mesh comparison, not automatic approval.
+
+    References:
+        [REF docs/source/components/nonlinear_time_history/wall_topology.py.md]
+    Limitations:
+        Geometry screening only; cache is local to one immutable model audit.
     """
     if not isinstance(declarations, list):
         raise ValueError("Opening declarations must be a list")
@@ -25,6 +30,7 @@ def validate_openings(model_data, declarations, tol=1e-6):
     shells=[e for e in model_data.get("shells",[])
             if e.get("category")=="SHEAR WALL"]
     report=[]
+    geometry_by_plane = {}
     for index,o in enumerate(declarations):
         fields=("id","plane","constant_m","horizontal_min_m",
                 "horizontal_max_m","z_min_m","z_max_m","source")
@@ -40,14 +46,22 @@ def validate_openings(model_data, declarations, tol=1e-6):
             raise ValueError(f"Opening {o['id']}: invalid coordinates")
         overlapping=[]
         bordering=[]
-        for e in shells:
-            try:
-                ps=[[float(v) for v in nodes[str(tag)]] for tag in e["nodes"]]
-                horizontal=[p[0 if plane=="XZ" else 1] for p in ps]
-                transverse=[p[1 if plane=="XZ" else 0] for p in ps]
-                vertical=[p[2] for p in ps]
-            except (KeyError,TypeError,ValueError) as exc:
-                raise ValueError("Incomplete assembled wall mesh") from exc
+        geometry = geometry_by_plane.get(plane)
+        prepared = [] if geometry is None and len(declarations) > 1 else None
+        for shell_index, e in enumerate(shells):
+            if geometry is None:
+                try:
+                    ps=[[float(v) for v in nodes[str(tag)]] for tag in e["nodes"]]
+                    horizontal=[p[0 if plane=="XZ" else 1] for p in ps]
+                    transverse=[p[1 if plane=="XZ" else 0] for p in ps]
+                    vertical=[p[2] for p in ps]
+                except (KeyError,TypeError,ValueError) as exc:
+                    raise ValueError("Incomplete assembled wall mesh") from exc
+                if prepared is not None:
+                    prepared.append((horizontal, transverse, vertical))
+            else:
+                # Reuse exact ordinates; retain per-opening predicates and order.
+                horizontal, transverse, vertical = geometry[shell_index]
             if max(abs(a-c) for a in transverse)>tol:
                 continue
             low,high=min(horizontal),max(horizontal)
@@ -59,6 +73,8 @@ def validate_openings(model_data, declarations, tol=1e-6):
                   abs(top-z0)<=tol or abs(bottom-z1)<=tol)
             if near and min(high,x1)>=max(low,x0)-tol and min(top,z1)>=max(bottom,z0)-tol:
                 bordering.append(str(e.get("object")))
+        if prepared is not None:
+            geometry_by_plane[plane] = prepared
         record={"id":str(o["id"]),"source":str(o["source"]),
                 "plane":plane,"overlapping_wall_objects":overlapping,
                 "bordering_wall_objects":bordering,
@@ -79,6 +95,9 @@ def verify_project_opening_manifest_required(config):
     Do not infer the absence of openings from an empty or absent file. This
     function does not validate contents; write_opening_report does that after
     the real model mesh has been assembled.
+
+    References:
+        [REF docs/source/components/nonlinear_time_history/wall_topology.py.md]
     """
     if config.get("analysis_intent") != "THESIS_NLTHA":
         return {"status": "EXPLORATORY_MANIFEST_OPTIONAL"}
@@ -96,6 +115,11 @@ def verify_project_opening_manifest_required(config):
 
 
 def write_opening_report(model_data, input_manifest, output_path):
+    """Write the geometry screen and reject blocked opening declarations.
+
+    References:
+        [REF components/nonlinear_time_history/wall_topology.py validate_openings]
+    """
     with Path(input_manifest).open(encoding="utf-8-sig") as f:
         manifest=json.load(f)
     if not isinstance(manifest,dict) or "wall_openings" not in manifest:
