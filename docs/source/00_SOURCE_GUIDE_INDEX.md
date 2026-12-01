@@ -46,6 +46,7 @@ All **90 active Python modules** have individual source guides (with source blob
 | [components/sections/area_elements.py](../../components/sections/area_elements.py) | [Guide](components/sections/area_elements.py.md) | Sections, nonlinear walls, FVD/BRB devices | P0 |
 | [components/sections/definitions.py](../../components/sections/definitions.py) | [Guide](components/sections/definitions.py.md) | Sections, nonlinear walls, FVD/BRB devices | P1 |
 | [components/sections/devices.py](../../components/sections/devices.py) | [Guide](components/sections/devices.py.md) | Sections, nonlinear walls, FVD/BRB devices | P0 |
+| [components/sections/mander_confinement.py](../../components/sections/mander_confinement.py) | [Guide](components/sections/mander_confinement.py.md) | Sections, nonlinear walls, FVD/BRB devices | P1 |
 | [components/sections/mapping_audit.py](../../components/sections/mapping_audit.py) | [Guide](components/sections/mapping_audit.py.md) | Sections, nonlinear walls, FVD/BRB devices | P1 |
 | [components/sections/mapping_gui.py](../../components/sections/mapping_gui.py) | [Guide](components/sections/mapping_gui.py.md) | Sections, nonlinear walls, FVD/BRB devices | P1 |
 | [components/sections/wall_adapters.py](../../components/sections/wall_adapters.py) | [Guide](components/sections/wall_adapters.py.md) | Sections, nonlinear walls, FVD/BRB devices | P1 |

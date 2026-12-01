@@ -1,0 +1,26 @@
+# mander_confinement.py — Mander confined-concrete calculator (rectangular hoops)
+
+**Python source:** [components/sections/mander_confinement.py](../../../../components/sections/mander_confinement.py)
+**Current Git blob SHA:** dc7b56d509bf895406e2ecd243f2fdf51c453e30
+**Review status:** Source written and unit-tested against hand arithmetic (`tests/test_mander_confinement.py`). Not validated against an experiment, not applied to any project section.
+
+## What this file currently implements
+Pure-Python functions: `confinement_effectiveness_rectangular` (ke from core width/depth, clear hoop spacing, every perimeter clear bar gap and the core longitudinal ratio), `effective_lateral_pressure` (the smaller of the two directional pressures, deliberately conservative), `confined_peak_strength` (f'cc from f'co and f'l), `confined_peak_strain` (eps_cc) and `ultimate_strain_energy_balance` (eps_cu with a REQUIRED, caller-stated coefficient).
+
+## Explicit assumptions and known deficiencies
+- Inputs only: no project reinforcement, no defaults, no automatic use by `research_building_materials.py`.
+- Mander's five-parameter multiaxial surface for unequal lateral pressures is not implemented; the smaller pressure is used.
+- The eps_cu coefficient (commonly quoted 1.4 or 0.6) and any cap are project decisions to be recorded with their source; this module does not choose one.
+- Circular hoops and spirals are not covered.
+- Output is a candidate fibre-material input, not a calibrated material and not an NBC 105:2025 Annex A detailing check.
+
+## Required thesis engineering changes
+Read the verified hoop/bar layout per section from the approved reinforcement register, compute core inputs, record the adopted eps_cu coefficient and source, then map the result to the core Concrete01/02/CM parameters through the existing material-override path with provenance. Calibrate against test data before any NLTHA claim.
+
+## Cited scientific context
+- Mander, Priestley and Park (1988), Theoretical stress-strain model for confined concrete, J. Struct. Eng. 114(8): 1804-1826, DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804).
+
+## Required regression output
+`python -m pytest tests/test_mander_confinement.py` and `python tests/verify_ref_tags.py`.
+
+[Source module index](../../00_SOURCE_GUIDE_INDEX.md) · [G00–G10 acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)
