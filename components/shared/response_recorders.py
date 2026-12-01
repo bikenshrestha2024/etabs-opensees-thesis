@@ -18,7 +18,21 @@ FRAME_SOLVER_TAG_BASE = 100001
 
 
 def frame_solver_tag_catalog(frames):
-    """Map the stable assembled frame solver tags back to ETABS frame objects."""
+    """Map stable assembled frame solver tags to original ETABS objects.
+
+    Args:
+        frames: Ordered assembled frame elements.
+
+    Returns:
+        Source-object identities, solver tags, end nodes and release flags.
+
+    References:
+        [REF docs/source/components/shared/response_recorders.py.md]
+        [REF components/model/assembly.py]
+
+    Limitations:
+        The catalog identifies objects, not native force equivalence.
+    """
     return [
         {
             "solver_tag": FRAME_SOLVER_TAG_BASE + index,
@@ -35,13 +49,24 @@ def frame_solver_tag_catalog(frames):
 
 
 def support_resultants(ops, support_nodes, *, vectorized=False):
-    """Return signed support reactions in kN/kNm after calling reactions().
+    """Return signed support reaction resultants after calling reactions().
 
-    vectorized=False preserves the established six-DOF query path.
-    The opt-in vector path uses nodeReaction(nodeTag) to request all
-    reaction components in one call, rather than six scalar calls.
-    It requires six-DOF nodes; it will not silently omit moments.
-    Verify response equivalence before project production use.
+    Args:
+        ops: Active OpenSees-compatible domain.
+        support_nodes: Ordered physical or explicitly diagnostic node tags.
+        vectorized: Opt-in all-component query; default remains scalar.
+
+    Returns:
+        Six force (kN) and moment (kN m) components.
+
+    References:
+        [REF docs/source/components/shared/response_recorders.py.md]
+        [REF engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md]
+
+    Limitations:
+        Reject empty support lists and vector reactions with fewer than six DOFs.
+        Verify native scalar/vector equivalence before production use.
+        No change to summation, query ordering or support classification.
     """
     supports = [int(node) for node in support_nodes]
     if not supports:
@@ -65,6 +90,21 @@ def support_resultants(ops, support_nodes, *, vectorized=False):
 
 
 def write_rows(path, rows):
+    """Write all response rows with the ordered union of their field names.
+
+    Args:
+        path: Derived CSV destination.
+        rows: Iterable of response mappings.
+
+    Returns:
+        Path to the written UTF-8-BOM CSV.
+
+    References:
+        [REF docs/source/components/shared/response_recorders.py.md]
+
+    Limitations:
+        Empty input raises ValueError. Callers validate channels and units.
+    """
     rows = list(rows)
     if not rows:
         raise ValueError(f"Cannot write an empty response recorder: {path}")
@@ -80,6 +120,24 @@ def write_rows(path, rows):
 
 def write_recorder_index(output_dir, analysis, files, notes=(),
                          filename="Response_Recorder_Index.json"):
+    """Publish a response-file/channel index with the existing unit schema.
+
+    Args:
+        output_dir: Derived output directory.
+        analysis: Analysis identifier.
+        files: Filename and channel-list pairs.
+        notes: Existing evidence notes.
+        filename: Index filename.
+
+    Returns:
+        Path to the written JSON index.
+
+    References:
+        [REF docs/source/components/shared/response_recorders.py.md]
+
+    Limitations:
+        The index documents channels, not solver or engineering acceptance.
+    """
     target = Path(output_dir) / str(filename)
     payload = {
         "analysis": str(analysis),
@@ -95,7 +153,24 @@ def write_recorder_index(output_dir, analysis, files, notes=(),
 
 
 def append_base_shear(row, ops, support_nodes, baseline=None, *, vectorized=False):
-    """Add signed incremental base shears and six support resultants to a sample."""
+    """Add gravity-relative support resultants and signed base shears in place.
+
+    Args:
+        row: Current response sample.
+        ops: Active OpenSees-compatible domain.
+        support_nodes: Ordered support node tags.
+        baseline: Optional gravity-reference reactions.
+        vectorized: Opt-in vector reaction query.
+
+    Returns:
+        Updated row with forces in kN and moments in kN m.
+
+    References:
+        [REF docs/source/components/shared/response_recorders.py.md]
+
+    Limitations:
+        The supplied baseline and support set must match the active case.
+    """
     current = support_resultants(ops, support_nodes, vectorized=vectorized)
     reference = baseline or {}
     for key, value in current.items():
@@ -106,27 +181,71 @@ def append_base_shear(row, ops, support_nodes, baseline=None, *, vectorized=Fals
 
 
 def write_base_shear_roof_curve(path, rows, roof_story_name):
-    """Write synchronized base-shear/roof-displacement samples, not envelopes."""
+    """Write synchronized accepted base-shear and roof-displacement samples.
+
+    Args:
+        path: Derived CSV destination.
+        rows: Existing accepted response samples, in source order.
+        roof_story_name: Exact roof-story channel prefix.
+
+    Returns:
+        Path to the UTF-8-BOM CSV with the unchanged five-column schema.
+
+    Raises:
+        ValueError: No samples contain both base-shear channels.
+        KeyError: A selected sample lacks a required time or roof channel.
+
+    References:
+        [REF docs/source/components/shared/response_recorders.py.md]
+
+    Limitations:
+        Samples lacking either base-shear component retain the existing
+        exclusion rule. This is not an envelope or a completion gate.
+    """
     roof = str(roof_story_name)
+    ux, uy = roof + "_UX_m", roof + "_UY_m"
+    # Validate/project all selected rows before opening the destination.
+    # Fixed columns avoid per-sample mappings and repeated schema discovery.
     selected = [
-        {
-            "time_s": row["time_s"],
-            "roof_UX_m": row[roof + "_UX_m"],
-            "roof_UY_m": row[roof + "_UY_m"],
-            "base_shear_X_kN": row["base_shear_X_kN"],
-            "base_shear_Y_kN": row["base_shear_Y_kN"],
-        }
+        (row["time_s"], row[ux], row[uy],
+         row["base_shear_X_kN"], row["base_shear_Y_kN"])
         for row in rows
         if "base_shear_X_kN" in row and "base_shear_Y_kN" in row
     ]
     if not selected:
         raise ValueError("No synchronized base-shear and roof-displacement samples.")
-    return write_rows(path, selected)
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("w", newline="", encoding="utf-8-sig") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(("time_s", "roof_UX_m", "roof_UY_m",
+                         "base_shear_X_kN", "base_shear_Y_kN"))
+        writer.writerows(selected)
+    return target
 
 
 def selected_member_response(ops, element_tag, node_tags, node_coordinates,
                             baseline_displacements):
-    """Capture a selected member's local end forces and gravity-relative axial extension."""
+    """Capture local end forces and gravity-relative member axial extension.
+
+    Args:
+        ops: Active OpenSees-compatible domain.
+        element_tag: Solver element identifier.
+        node_tags: Ordered member end nodes.
+        node_coordinates: Original node coordinates (m).
+        baseline_displacements: Gravity-reference nodal displacements (m).
+
+    Returns:
+        Element tag, axial extension (m) and local force/moment components
+        (kN and kN m, according to the element response).
+
+    References:
+        [REF docs/source/components/shared/response_recorders.py.md]
+
+    Limitations:
+        Uses the original member axis and existing localForce/axialForce
+        fallback; not a native ETABS member-force equivalence proof.
+    """
     i_node, j_node = (int(node) for node in node_tags)
     start = [float(value) for value in node_coordinates.get(str(i_node), node_coordinates.get(i_node))]
     end = [float(value) for value in node_coordinates.get(str(j_node), node_coordinates.get(j_node))]
