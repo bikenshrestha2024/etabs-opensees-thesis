@@ -220,9 +220,33 @@ def _data_rows(input_root, calculation_roots=()):
     return cases, stories
 
 
-def _combined_workbook(target, cases, stories, manifest):
-    from openpyxl import Workbook
+def _style_review_workbook(wb):
+    """Apply existing ESM report styles without changing cell values."""
     from openpyxl.styles import Alignment, Font, PatternFill
+
+    # Reuse style values while retaining the complete original width scan.
+    header_font = Font(bold=True, color="FFFFFF")
+    header_fill = PatternFill("solid", fgColor="203A5F")
+    body_alignment = Alignment(vertical="top", wrap_text=False)
+    for sheet in wb:
+        sheet.freeze_panes = "A2"
+        sheet.auto_filter.ref = sheet.dimensions
+        for cell in sheet[1]:
+            cell.font = header_font
+            cell.fill = header_fill
+        for column in sheet.columns:
+            first = column[0]
+            max_width = max((len(str(c.value)) if c.value is not None else 0
+                             for c in column), default=12)
+            sheet.column_dimensions[first.column_letter].width = min(72, max(15, max_width + 2))
+        for row in sheet.iter_rows():
+            for cell in row:
+                cell.alignment = body_alignment
+
+
+def _combined_workbook(target, cases, stories, manifest):
+    """Write the existing copy-only review workbook before batch status."""
+    from openpyxl import Workbook
 
     wb = Workbook()
     cover = wb.active
@@ -260,30 +284,26 @@ def _combined_workbook(target, cases, stories, manifest):
         ("Native ETABS comparison", "NOT VERIFIED", "Separate source-identical response evidence required"),
     ):
         gate.append(row)
-    for sheet in wb:
-        sheet.freeze_panes = "A2"
-        sheet.auto_filter.ref = sheet.dimensions
-        for cell in sheet[1]:
-            cell.font = Font(bold=True, color="FFFFFF")
-            cell.fill = PatternFill("solid", fgColor="203A5F")
-        for column in sheet.columns:
-            first = column[0]
-            max_width = max((len(str(c.value)) if c.value is not None else 0
-                             for c in column), default=12)
-            sheet.column_dimensions[first.column_letter].width = min(72, max(15, max_width + 2))
-        for row in sheet.iter_rows():
-            for cell in row:
-                cell.alignment = Alignment(vertical="top", wrap_text=False)
+    _style_review_workbook(wb)
     wb.save(target)
 
 
 
 def esm_batch_status_root(export_dir, selected_output=None):
-    """[REF docs/source/components/equivalent_static/organized_exports.py.md]
-    One source-export-owned status directory for all ESM X/Y/ULS/SLS cases.
+    """Resolve the source-export-owned ESM batch status directory.
 
-    In-project selections use the compact 03_ESM/STATUS directory. An explicitly selected
-    external directory remains an override. Does not create or migrate paths.
+    Args:
+        export_dir: Selected source export directory.
+        selected_output: Optional explicitly selected output directory.
+
+    Returns:
+        Canonical in-project 03_ESM/STATUS path or external override.
+
+    References:
+        [REF docs/source/components/equivalent_static/organized_exports.py.md]
+
+    Limitations:
+        Does not create or migrate directories or establish solver completion.
     """
     from components.inputs.output_layout import export_root_for
     source=Path(export_dir).expanduser()
@@ -398,8 +418,21 @@ def _latest_batch_status(root, calculation_roots=()):
 
 
 def build_combined_esm_export(output_root, *, allow_incomplete=False):
-    """[REF docs/source/components/equivalent_static/organized_exports.py.md]
-    Return copy-only artifact paths. Never edit input EDB, XLSX, model or case.
+    """Publish a copy-only combined ESM review workbook, manifest and ZIP.
+
+    Args:
+        output_root: Owning export or selected saved ESM output root.
+        allow_incomplete: Permit explicit manifest-only output without calculations.
+
+    Returns:
+        Existing derived artifact paths, counts and solver batch status.
+
+    References:
+        [REF docs/source/components/equivalent_static/organized_exports.py.md]
+
+    Limitations:
+        Does not edit source EDB, XLSX, model or case; copied evidence does not
+        establish native ETABS equivalence or NBC high-rise code acceptance.
     """
     root = Path(output_root).expanduser().resolve(strict=True)
     calc_roots = _exact_calculation_roots(root)
