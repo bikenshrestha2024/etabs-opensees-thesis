@@ -1,11 +1,32 @@
 """Storey gravity ledger from exact assembled source nodal contributions."""
 from pathlib import Path
+from functools import lru_cache
 import csv,json,math,hashlib,shutil,datetime,time
 from OpenSees_Timing_V130 import timed_outputs
 
 COLUMNS=['beam_self_weight_kN','column_self_weight_kN','brace_self_weight_kN','shear_wall_self_weight_kN','slab_self_weight_kN','other_self_weight_kN','floor_finish_kN','partition_kN','other_dead_kN','live_kN','storage_live_kN','roof_live_kN','unclassified_kN']
 
 def classify(component,pattern,pattern_type=None,*,explicit_category=None):
+    """Classify a source gravity contribution without changing its weight.
+
+    Args:
+        component: Source contribution type.
+        pattern: Original ETABS load pattern.
+        pattern_type: Optional native ETABS pattern type.
+        explicit_category: Optional reviewed load-category override.
+
+    Returns:
+        Existing report column and gravity load class.
+
+    References:
+        [REF docs/source/components/gravity/storey_loads.py.md]
+        [REF components/model/load_case_purpose.py]
+        [REF engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md]
+
+    Limitations:
+        Native gravity-only fallback does not certify NBC Table 5-1
+        occupancy classification. No seismic mass factor is applied here.
+    """
     if component.startswith('self_weight_'):
         kind=component[len('self_weight_'):].replace(' ','_')
         return {'beam':'beam','column':'column','brace':'brace','shear_wall':'shear_wall','slab':'slab','floor':'slab'}.get(kind,'other')+'_self_weight_kN','DEAD'
@@ -26,17 +47,51 @@ def classify(component,pattern,pattern_type=None,*,explicit_category=None):
     if pattern_type in (1,2):return 'other_dead_kN','DEAD'
     return 'unclassified_kN','UNCLASSIFIED'
 
+def _floor_lookup(groups):
+    """Reuse exact original floor selections within one read-only export."""
+    # Do not round elevations or rewrite the comparison at floor boundaries.
+    # The input groups are already sorted and unchanged during this export.
+    @lru_cache(maxsize=256)
+    def lookup(z):
+        return next((g for g in groups if g['master_xyz'][2]>=z-1e-7),None)
+    return lookup
+
+
 @timed_outputs('Storey gravity load classification and workbook','folder')
 def export_storey_gravity(folder,data,config,pattern_types=None,*,generate_workbook=True):
+    """Publish the reconciled configured gravity source-load ledger.
+
+    Args:
+        folder: Derived export directory.
+        data: Assembled source contributions and node elevations (m).
+        config: Existing declared gravity factors and load categories.
+        pattern_types: Optional native load-pattern types.
+        generate_workbook: Generate the optional detailed formula workbook.
+
+    Returns:
+        Storey and source detail ledger, signed loads in kN.
+
+    Raises:
+        ValueError: Ledger mismatch or invalid output/source evidence.
+
+    References:
+        [REF docs/source/components/gravity/storey_loads.py.md]
+        [REF engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md]
+
+    Limitations:
+        The configured source ledger is not a solved reaction or storey-force
+        result. Full unfactored gravity and seismic weight remain distinct.
+    """
     folder=Path(folder);folder.mkdir(parents=True,exist_ok=True);pattern_types=pattern_types or {}
     groups=sorted(data.get('diaphragms',[]),key=lambda g:g['master_xyz'][2]);nodes=data['nodes'];base=float(data['base_z_m'])
+    floor_at = _floor_lookup(groups)
     rows={};details={}
     def row(key,z):
         if key not in rows:rows[key]=dict(storey=key,elevation_m=z,**{c:0. for c in COLUMNS},dead_total_kN=0.,live_total_kN=0.,unfactored_total_kN=0.,applied_dead_kN=0.,applied_live_kN=0.,applied_unclassified_kN=0.,applied_total_kN=0.)
         return rows[key]
     for item in data.get('load_provenance',[]):
         xyz=nodes.get(item['node'],nodes.get(str(item['node'])));z=float(xyz[2])
-        g=next((g for g in groups if g['master_xyz'][2]>=z-1e-7),None)
+        g=floor_at(z)
         label='BASE' if z<=base+1e-7 else ('Storey '+str(g['storey_number']) if g else 'UNASSIGNED ABOVE FLOORS')
         level=base if label=='BASE' else (g['master_xyz'][2] if g else z)
         out=row(label,level);column,kind=classify(item.get('component','unknown'),item['pattern'],pattern_types.get(item['pattern']),explicit_category=config.get('seismic_load_categories',{}).get(item['pattern']))

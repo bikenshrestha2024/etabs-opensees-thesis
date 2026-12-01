@@ -56,3 +56,12 @@ Excel's formula recalculation is a separate verification step (openpyxl does not
 
 ## Shared load category reporting (2026-11-30)
 The storey load report respects the same classified names and explicit reviewed category overrides as the model assembly. Self-weight remains independently identified by its component provenance. Native pattern typing is a gravity-only fallback, not proof of storage occupancy or NBC classification. No applied load totals are altered by this reporting change.
+
+
+## 2026-12-01 — bounded reuse of exact gravity elevation selections
+
+The existing configured gravity ledger assigns every nodal contribution to the first sorted diaphragm at or above z minus 1e-7 m, except that the original BASE and UNASSIGNED ABOVE FLOORS rules remain separate. The new private lookup caches the result of precisely the existing next/generator predicate by the unrounded float elevation, with a 256-entry LRU local to one export. All groups, labels, level values, source load classes, factors, additions, detail keys, tolerance checks and output serialization remain unchanged. No cache persists across model exports; the sorted source groups are not mutated in the exporter. This is not a substitution of the separate seismic-mass allocation policy.
+
+Local benchmark, executed in Linux Python 3.13.5: 25 floor groups at 3.8 m intervals; elevation population [i*.95 for i in range(101)] + [3.8*i+1e-7 for i in range(1,26)] + [96.0,-.0001]. Seed 7821, random.choices with k=200000, 128 distinct elevation values. Original next/generator vs bounded LRU using the identical comparison, with list construction included. Seven alternating repetitions, cache recreated each run. Median original 119.778597 ms, cached 13.328704 ms (8.9865x); all 200,000 returned group identities matched exactly. Additional 1,133 boundary/NaN/infinity/capacity probes matched, including more than 256 distinct keys. Benchmark scope is the extracted lookup loop, not full gravity ledger, XLSX generation or native solver. Peak memory not measured.
+
+Regression tests in tests/test_deferred_storey_workbook.py exercise the exact predicate, bounded cache, fresh-model isolation, repeated elevations, signed upward loads, above-floor and full roof-live accounting independent of reduced seismic participation. Two legacy public citation exceptions resolved; no relaxation of the citation checker. Native Windows and full-building timing, source EDB/workbook and reaction-equivalence verification remain outstanding.
