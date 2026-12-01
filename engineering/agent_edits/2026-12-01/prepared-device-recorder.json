@@ -1,0 +1,55 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "bb4cd2358e2a37370e65f2af206b452792e3b248",
+  "branch": "perf/20261201-prepared-device-recorder",
+  "scope": "EXTEND case-local immutable device geometry preparation; preserve shared live sample implementation and legacy API",
+  "changed_files": [
+    "components/nonlinear_time_history/device_recording.py",
+    "components/nonlinear_time_history/runner_and_gui.py",
+    "tests/verify_device_recording.py",
+    "docs/source/components/nonlinear_time_history/device_recording.py.md",
+    "docs/source/components/nonlinear_time_history/runner_and_gui.py.md",
+    "tests/data/ref_tag_baseline.json",
+    "engineering/agent_edits/2026-12-01/prepared-device-recorder.json"
+  ],
+  "benchmark": {
+    "environment": "Linux Python 3.13.5",
+    "scope": "actual local mock solver replay of copied old sampling body and proposed prepared implementation, including setup and all sample dictionaries",
+    "devices": 32,
+    "steps": 1000,
+    "records": 32000,
+    "legacy_seconds": [
+      0.1473160259999986,
+      0.15040464100002282,
+      0.1502416280000034,
+      0.15193650000003345,
+      0.17641205199993237
+    ],
+    "prepared_seconds": [
+      0.11520306099998834,
+      0.11450738099995306,
+      0.11552387999995517,
+      0.1136743669999305,
+      0.114983092999978
+    ],
+    "legacy_median_seconds": 0.15040464100002282,
+    "prepared_median_seconds": 0.114983092999978,
+    "exact_record_equality": true,
+    "peak_memory": "NOT_MEASURED"
+  },
+  "citation_exceptions_removed": 4,
+  "tests": "Actual local copied-function mock replay passed. Added repository tests for full records, native-query sequence via mocks, summaries, axis isolation and bad channels; CI pending.",
+  "preserved": [
+    "32 physical supports plus 44 mesh nodes",
+    "100% gravity including assigned roof live; separate NBC seismic weight",
+    "initial axis arithmetic and gravity reference",
+    "native response channels and query order, all samples, force-sign flags",
+    "solver and accepted-step gates"
+  ],
+  "limitations": [
+    "No native model EDB or workbook identity",
+    "Native solver, units equivalence and Windows timing not verified",
+    "No independent reviewer"
+  ]
+}

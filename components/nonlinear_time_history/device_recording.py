@@ -9,6 +9,22 @@ import math
 from pathlib import Path
 
 def active_device_catalog(folder,frames):
+    """Read active source-frame device assignments without creating elements.
+
+    Args:
+        folder: Assembled-model folder with the existing override JSON.
+        frames: Ordered assembled frame definitions.
+
+    Returns:
+        Active FVD/BRB element tags, source objects and end-node identities.
+
+    References:
+        [REF docs/source/components/nonlinear_time_history/device_recording.py.md]
+        [REF components/shared/response_recorders.py FRAME_SOLVER_TAG_BASE]
+
+    Limitations:
+        Mapping alone does not qualify device properties or native response.
+    """
     path=Path(folder)/"OpenSees_Element_Overrides_V125.json"
     if not path.is_file():return []
     config=json.loads(path.read_text(encoding="utf-8-sig"))
@@ -47,10 +63,77 @@ def _project(ops,d,axis,fn):
     return sum((b[k]-a[k])*axis[k] for k in range(3))
 
 def baseline_axial_projection(ops,device,nodes):
+    """Project gravity-state relative displacement along the initial device axis.
+
+    Args:
+        ops: Active OpenSees-compatible domain.
+        device: Source-bound device mapping.
+        nodes: Original node coordinates.
+
+    Returns:
+        Signed axial projection in the existing model length unit.
+
+    References:
+        [REF docs/source/components/nonlinear_time_history/device_recording.py.md]
+
+    Limitations:
+        Requires a valid initial axis and three translational DOFs.
+    """
     return _project(ops,device,_axis(nodes,device),ops.nodeDisp)
 
 def device_sample(ops,device,nodes,baseline):
-    axis=_axis(nodes,device)
+    """Sample a device using the original coordinate-derived axis.
+
+    Args:
+        ops: Active OpenSees-compatible domain.
+        device: Source-bound device mapping.
+        nodes: Original coordinates.
+        baseline: Gravity-reference axial projection.
+
+    Returns:
+        Current time, relative displacement/velocity and signed force.
+
+    References:
+        [REF docs/source/components/nonlinear_time_history/device_recording.py.md]
+
+    Limitations:
+        Retains legacy behavior for callers with mutable input geometry.
+        Native force-sign approval and fatigue qualification are not implied.
+    """
+    return _sample_on_axis(ops,device,_axis(nodes,device),baseline)
+
+
+def prepare_device_sampler(ops,device,nodes):
+    """Prepare a case-local recorder using immutable initial geometry.
+
+    Args:
+        ops: Active gravity-preloaded OpenSees-compatible domain.
+        device: Fixed source-bound device mapping for this case.
+        nodes: Initial source coordinates, not deformed geometry.
+
+    Returns:
+        Zero-argument callable reading each current accepted solver state.
+
+    Raises:
+        ValueError: Invalid original axis or insufficient baseline DOFs.
+
+    References:
+        [REF docs/source/components/nonlinear_time_history/device_recording.py.md]
+
+    Limitations:
+        Recreate for each rebuilt domain or changed source geometry.
+        No live response values are cached; native sign approval is pending.
+    """
+    # Freeze the mapping and original axis only; gravity baseline is per case.
+    device=dict(device)
+    axis=tuple(_axis(nodes,device))
+    baseline=_project(ops,device,axis,ops.nodeDisp)
+    def sample():
+        return _sample_on_axis(ops,device,axis,baseline)
+    return sample
+
+
+def _sample_on_axis(ops,device,axis,baseline):
     u=_project(ops,device,axis,ops.nodeDisp)-baseline
     v=_project(ops,device,axis,ops.nodeVel)
     response="basicForce" if device["kind"]=="FVD" else "axialForce"
@@ -68,6 +151,24 @@ def device_sample(ops,device,nodes,baseline):
         sign_convention="UNVERIFIED",qualification="DEMAND_ONLY")
 
 def summarize_device_demands(rows):
+    """Summarize accepted device samples without changing integration order.
+
+    Args:
+        rows: Accepted device records in per-device increasing time order.
+
+    Returns:
+        Absolute peak force (kN), stroke (m), velocity (m/s), and signed
+        trapezoidal force-velocity work (kN m), with unqualified flags.
+
+    Raises:
+        ValueError: Nonincreasing sample time within any device history.
+
+    References:
+        [REF docs/source/components/nonlinear_time_history/device_recording.py.md]
+
+    Limitations:
+        Signed work is not approved dissipated energy or a fatigue check.
+    """
     by={}
     for r in rows:by.setdefault(r["element_tag"],[]).append(r)
     result=[]
