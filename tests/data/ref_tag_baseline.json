@@ -102,7 +102,6 @@
   "components/model/load_accounting.py::surface_self_weight_kN_m2",
   "components/model/load_and_diaphragm_audit.py::audit",
   "components/model/load_and_diaphragm_audit.py::check_kinematics",
-  "components/model/load_and_diaphragm_audit.py::implementation_digest",
   "components/model/load_and_diaphragm_audit.py::modal_numeric_digest",
   "components/model/nonlinear_preflight.py::inventory",
   "components/model/nonlinear_preflight.py::launch",
