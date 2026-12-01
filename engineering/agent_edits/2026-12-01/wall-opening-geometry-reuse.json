@@ -13,36 +13,41 @@
     "engineering/agent_edits/2026-12-01/wall-opening-geometry-reuse.json"
   ],
   "benchmark": {
-    "environment": "CPython 3.13.5",
-    "scope": "Manually transcribed geometry kernel; synthetic fixture, not production full function",
+    "environment": "CPython 3.13.5 (GCC 14.2.0)",
+    "scope": "Executed differential benchmark of manually transcribed complete original and PR validate_openings bodies; synthetic only; supersedes earlier unsubstantiated timing",
     "nodes": 16000,
     "elements": 4000,
     "declarations": 24,
     "seed": 1928,
     "legacy_seconds": [
-      0.313054556,
-      0.258298595,
-      0.307517726,
-      0.237481654,
-      0.231260939
+      0.25596481799993853,
+      0.40408295199995337,
+      0.3299997239998902,
+      0.2919371529999353,
+      0.288300530000015
     ],
     "optimized_seconds": [
-      0.147220802,
-      0.101265247,
-      0.109733305,
-      0.106707904,
-      1.059742135
+      0.11641003699992325,
+      0.15340207600002032,
+      0.1579154789999393,
+      0.14097891899996284,
+      0.08982100099979107
     ],
-    "legacy_median_seconds": 0.258298595,
-    "optimized_median_seconds": 0.109733305,
-    "exact_overlap_border_lists": true,
-    "peak_memory": "NOT_MEASURED"
+    "legacy_median_seconds": 0.2919371529999353,
+    "optimized_median_seconds": 0.14097891899996284,
+    "exact_full_report": true,
+    "output_sha256": "41a8996b80a2e674b24c425bfbac6782547dd32f41908e05c79b34d581d4e716",
+    "tracemalloc_peak_bytes": {
+      "legacy": 52138,
+      "optimized": 4913790
+    },
+    "memory_scope": "Separate Python allocation measurement, excludes prebuilt input and process RSS"
   },
-  "tests": "Local copied-kernel five pairs passed; production regression added; CI pending",
+  "tests": "Five alternating differential pairs and separate memory runs passed; prior head six GitHub workflows passed, new head CI pending.",
   "citation_exceptions_removed": 3,
   "limitations": [
-    "Synthetic kernel only; native ETABS/OpenSees and full workflow not benchmarked",
-    "Temporary per-plane cache uses additional memory",
+    "Synthetic transcribed function benchmark; native ETABS/OpenSees and full workflow not benchmarked",
+    "Per-plane cache increases peak Python allocation; actual native model memory pending",
     "Repository-wide optimization not complete"
   ]
 }
