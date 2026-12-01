@@ -46,3 +46,17 @@ Linux Python 3.13.5, seven alternating before/after wall-clock samples (median),
 Every compared classification and boundary result matched exactly. These are operation timings, not total workflow speedups. Reproduce with `levels=[3.8*i for i in range(1,26)]`, `zvals=[0.0]+[h+d for h in [0.0]+levels[:-1] for d in (0.95,1.9,2.85,3.8)]`, `zs=random.Random(7821).choices(zvals,k=11097)*4`; compare lists of direct indices or tuple-converted shares to lists from fresh lookup factories, alternate order seven times and report median `time.perf_counter` elapsed. Deterministic regressions in `tests/test_storey_mass_convention.py` cover boundaries, finite-input rejection, bounded capacity, immutable shares and independent geometry snapshots.
 
 Native ETABS/OpenSees floor matrix and complete export performance remain unverified.
+
+
+### 2026-12-01 — fresh canonical-body benchmark replay
+
+The earlier timings above are retained as historical benchmark evidence. The earlier temporary script is no longer available to independently inspect, so those values must not be presented as independently reproduced. A fresh local replay manually transcribed the executable bodies of `storey_index_for_elevation` and the validation/share/lookup functions from pinned Git blobs `3ed568965edb5c7af7ce349a826d272d0d76934e` and `240eb775621d1236502dea746ab3caa57ae6f0f4` (docstrings omitted; no formula rewrite). It used the same 44,388 seeded exact-elevation fixture described above, fresh caches and seven alternating repeats. Each timed output was compared to the original ordered array. In addition, 248 boundary probes ([-1.,0.,100.] plus each floor and adjacent-floor midpoint with offsets -2e-7,-1e-7,0.,1e-7,2e-7) matched exactly for all four rules.
+
+| Rule | Original ms | Reuse ms | Speedup |
+| --- | ---: | ---: | ---: |
+| direct | 114.976 | 3.157 | 36.42x |
+| NBC_MID_HEIGHT_BASE_TO_FLOOR1 | 149.618 | 4.112 | 36.39x |
+| ETABS_BASE_ROW | 147.033 | 3.942 | 37.30x |
+| ETABS_BASE_ROW_LINEAR_SPLIT | 67.646 | 4.604 | 14.69x |
+
+Raw samples and compact JSON array fingerprints are appended to the original agent-edit record. Prefer these fresh measurements when reporting this operation. This is a copied-function benchmark on Linux CPython 3.13.5, not an import/run of the full repository module or a native building benchmark; peak memory not measured. The implementation and its existing regressions are unchanged.

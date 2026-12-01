@@ -1,0 +1,62 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "41fdc1a81e8f519d081527cdf35c9f5f8ede3af9",
+  "branch": "perf/20261201-gravity-response-level-index",
+  "scope": "EXTEND existing saved response inventory, exact raw-elevation grouping and four-space comments/docstrings; append fresh prior allocation benchmark replay",
+  "changed_files": [
+    "components/validation/response_inventory.py",
+    "tests/test_design_checks_canonical_v135.py",
+    "docs/source/components/validation/response_inventory.py.md",
+    "tests/data/ref_tag_baseline.json",
+    "docs/source/components/modal/storey_mass_convention.py.md",
+    "engineering/agent_edits/2026-12-01/exact-storey-allocation-reuse.json",
+    "engineering/agent_edits/2026-12-01/gravity-response-level-index.json"
+  ],
+  "benchmark": {
+    "environment": "Linux CPython 3.13.5",
+    "scope": "actual local copied original selection loop and proposed helper; seven alternating repetitions",
+    "nodes": 11097,
+    "selected_levels": 101,
+    "seed": 7821,
+    "randomized_fixtures": 250,
+    "legacy_seconds": [
+      0.049563467000012906,
+      0.05035195899998257,
+      0.051994087999986505,
+      0.052800726000015175,
+      0.05109610499999917,
+      0.051935783000004676,
+      0.05575331599999345
+    ],
+    "optimized_seconds": [
+      0.00623963099999969,
+      0.006281773000011981,
+      0.006363442999997915,
+      0.006583108000000948,
+      0.006488407999995616,
+      0.006553693000000749,
+      0.006550728999997091
+    ],
+    "legacy_median_seconds": 0.051935783000004676,
+    "optimized_median_seconds": 0.006488407999995616,
+    "exact_object_identity_agreement": true,
+    "output_sha256": "46e418a1c5f45117b08ee81c444a09bae1936305c5dc2c167ef7522d7fb3e25d",
+    "peak_memory": "NOT_MEASURED"
+  },
+  "citation_exceptions_removed": 1,
+  "remaining_legacy_exceptions": 368,
+  "tests": "Local benchmark and 250 randomized identity checks executed. Added repository regression for those fixtures and malformed incremental failure; CI pending.",
+  "preserved": [
+    "32 physical supports and 44 mesh transfer nodes",
+    "full gravity including assigned roof live separate from NBC Table 5-1 seismic weight",
+    "strict original rounding and window predicate, original tie order",
+    "all solver responses, units, validation and status"
+  ],
+  "limitations": [
+    "Native source EDB/workbook unavailable",
+    "No native Windows, full report or solver benchmark",
+    "Independent reviewer unavailable",
+    "Repository-wide optimization incomplete"
+  ]
+}
