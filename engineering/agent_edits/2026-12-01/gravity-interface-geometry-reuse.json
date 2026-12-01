@@ -1,0 +1,60 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "c2cc527d8bc3339bb5b6dc400b7d4ff72fc1c581",
+  "source_blob": "6b36be98d7f9201fc9cbe5de529018e6dc9d1ca3",
+  "branch": "perf/20261201-gravity-interface-geometry-reuse",
+  "scope": "EXTEND existing saved Fz-only interface recovery; preserve full checks and exact cut arithmetic; normalize public source references",
+  "changed_files": [
+    "components/gravity/load_path_formulas.py",
+    "tests/test_gravity_loadpath_evidence_integrity.py",
+    "docs/source/components/gravity/load_path_formulas.py.md",
+    "tests/data/ref_tag_baseline.json",
+    "engineering/agent_edits/2026-12-01/gravity-interface-geometry-reuse.json"
+  ],
+  "benchmark": {
+    "environment": "Linux CPython 3.13.5",
+    "scope": "executed manually transcribed original body and same preparation replacement, five alternating repetitions including all original validation",
+    "nodes": 11102,
+    "elements": 14262,
+    "levels": 25,
+    "seed": 7821,
+    "legacy_seconds": [
+      0.1628182919998835,
+      0.15724337900019236,
+      0.15646859899993615,
+      0.16090613800020037,
+      0.1557433509999555
+    ],
+    "optimized_seconds": [
+      0.07396237900002234,
+      0.08736731199996939,
+      0.13489623699979347,
+      0.07374729299999672,
+      0.07175520999999208
+    ],
+    "legacy_median_seconds": 0.15724337900019236,
+    "optimized_median_seconds": 0.07396237900002234,
+    "output_sha256": "201f16d6a9c812bf87546ef98186a0d97ae94367d998cd18af27e876bea8fa53",
+    "exact_output_each_iteration": true,
+    "randomized_fixtures": 200,
+    "peak_memory": "NOT_MEASURED"
+  },
+  "tests": "Local copied-body benchmark and randomized comparisons executed; production differential regression added; CI pending.",
+  "citation_exceptions_removed": 3,
+  "remaining_legacy_exceptions": 361,
+  "preserved": [
+    "32 physical supports and 44 mesh transfer nodes",
+    "full gravity including roof live separate from NBC Table 5-1 seismic mass",
+    "complete six-DOF force validation and original signed Fz accumulation",
+    "original cut tolerance and ordering",
+    "all solver and physical settings"
+  ],
+  "limitations": [
+    "Current source EDB/workbook and native Windows unavailable",
+    "Per-element geometry temporary allocation adds memory; peak not measured",
+    "No full workbook or native solver timing",
+    "Independent reviewer unavailable",
+    "Repository-wide optimization incomplete"
+  ]
+}

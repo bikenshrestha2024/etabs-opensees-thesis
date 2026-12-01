@@ -7,12 +7,26 @@ from components.nbc105.constants import GRAVITY_M_S2
 def recovered_vertical_transfers(payload, elevations_m):
     """Recover global Fz at horizontal mesh boundaries from static end forces.
 
-    Uses OpenSees eleForce, six DOFs per node (kN, kN-m). The cut is just
-    above each elevation; only elements crossing that boundary contribute.
-    Lower-node resisting Fz is reported with its solver sign. This is a
-    discrete interface resultant, not an interior-joint support reaction or
-    interpolation through an element. Incomplete force vectors are rejected.
-    [REF docs/source/components/gravity/load_path_formulas.py.md]
+    Args:
+        payload: Saved node geometry (m), element connectivity and complete
+            OpenSees eleForce vectors (six DOFs per node, kN and kN m).
+        elevations_m: Requested interface elevations (m).
+
+    Returns:
+        Ordered cut elevations, crossing-element counts and signed resisting
+        Fz (kN) at lower element endpoints.
+
+    Raises:
+        ValueError: Duplicate IDs, incomplete or nonfinite force evidence,
+            invalid connectivity or nonfinite elevations.
+
+    References:
+        [REF docs/source/components/gravity/load_path_formulas.py.md]
+
+    Limitations:
+        Discrete interfaces just above each elevation, not interior-joint
+        support reactions or interpolation through elements. An empty level
+        list still performs all completeness and finite-value checks.
     """
     import math
     def index_unique(records, field, label):
@@ -49,11 +63,18 @@ def recovered_vertical_transfers(payload, elevations_m):
     levels=set(map(float,elevations_m))
     if not all(math.isfinite(level) for level in levels):
         raise ValueError('Nonfinite requested floor elevation')
+    # Prepare exact endpoint elevations once, after the existing validation.
+    # Empty level requests remain validation-only calls.
+    prepared = []
+    if levels:
+        for tag, tags in edges.items():
+            z = [float(nodes[n]['z_m']) for n in tags]
+            prepared.append((tag, tags, z, min(z), max(z)))
     for level in sorted(levels):
         total=0.;count=0
-        for tag,tags in edges.items():
-            z=[float(nodes[n]['z_m']) for n in tags]
-            if min(z)>level+1e-7 or max(z)<=level+1e-7:continue
+        upper = level + 1e-7
+        for tag, tags, z, z_min, z_max in prepared:
+            if z_min > upper or z_max <= upper:continue
             e=forces[tag];v=e['forces']
             if list(map(int,e['nodes']))!=tags or len(v)!=6*len(tags):
                 raise ValueError('Global end-force node ordering/length mismatch')
@@ -233,6 +254,26 @@ def vertical_joint_balance(payload, applied_fz_kN):
     return rows
 
 def add_formula_audit(wb,folder,data=None,cfg=None,progress=None):
+    """Add derived load-path and material-unit formula sheets to a workbook.
+
+    Args:
+        wb: Existing openpyxl workbook to update in place.
+        folder: Owning assembled export directory.
+        data: Optional already-loaded model mapping.
+        cfg: Optional already-loaded model configuration.
+        progress: Optional callback accepting a progress message.
+
+    Returns:
+        None. The supplied workbook contains the derived formula audit.
+
+    References:
+        [REF docs/source/components/gravity/load_path_formulas.py.md]
+
+    Limitations:
+        Formula diagnostics do not recover native solver forces or establish
+        load transfer equivalence. Gravity factors and seismic mass factors
+        remain separately identified.
+    """
     from openpyxl.styles import Font,PatternFill
     from openpyxl.workbook.properties import CalcProperties
     folder=Path(folder)
@@ -445,11 +486,26 @@ def add_formula_audit(wb,folder,data=None,cfg=None,progress=None):
 
 
 def export(folder, *, output_root=None, progress=None):
-    """Verified mesh-specific formula workbook from *matching* assembled model.
+    """Export a formula workbook from a hash-matched assembled mesh.
 
-    Validate the config SHA and mesh size BEFORE generating any workbook cells.
-    `output_root` lets isolated 4/8/16 run directories place their reports
-    beside one another rather than nesting another 02_MODEL path.
+    Args:
+        folder: Owning source export directory.
+        output_root: Optional isolated derived mesh-report directory.
+        progress: Optional callback accepting a progress message.
+
+    Returns:
+        Path to the atomically published XLSX with a separate SHA manifest.
+
+    Raises:
+        ValueError: Missing or incompatible assembled source/configuration.
+
+    References:
+        [REF docs/source/components/gravity/load_path_formulas.py.md]
+        [REF components/gravity/workbook_publishing.py]
+
+    Limitations:
+        Verify configuration SHA and mesh size before allocating workbook
+        cells. Formula publication is not solver or mesh-convergence evidence.
     """
     from openpyxl import Workbook
     import hashlib
@@ -500,7 +556,22 @@ def export(folder, *, output_root=None, progress=None):
 
 
 def launch(parent,folder):
-    """2 Model: nonblocking, isolated three-mesh load-path review interface."""
+    """Open the isolated 4/8/16 mesh load-path review interface.
+
+    Args:
+        parent: Tk parent window.
+        folder: Owning export directory.
+
+    Returns:
+        Mesh-study Toplevel window.
+
+    References:
+        [REF docs/source/components/gravity/load_path_formulas.py.md]
+
+    Limitations:
+        Each mesh requires a matching independent assembly and gravity solve;
+        a saved formula workbook alone does not establish physical equivalence.
+    """
     import os
     import threading
     import queue
