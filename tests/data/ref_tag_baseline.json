@@ -151,8 +151,6 @@
   "components/nonlinear_time_history/variant_comparison.py::compare_completed_cases",
   "components/nonlinear_time_history/variant_comparison.py::load_case_manifest",
   "components/nonlinear_time_history/variant_comparison.py::validate_variant_manifest",
-  "components/nonlinear_time_history/wall_diagnostics.py::inspect_wall_geometry",
-  "components/nonlinear_time_history/wall_diagnostics.py::write_wall_audit",
   "components/response_spectrum/model_analysis.py::launch",
   "components/response_spectrum/model_analysis.py::mrsm_period_defaults",
   "components/response_spectrum/nbc105_dual_target.py::ch_modal_nltha",
