@@ -1,0 +1,114 @@
+{
+  "date": "2026-12-01",
+  "editor": "ChatGPT",
+  "base_sha": "4db183bb8437b7aff53438052df0f2dbbaaf8115",
+  "source_blob_sha": "0d27097bbf7ffa46228943b3ed84f3b205221093",
+  "scope": "Complete manually transcribed floor_snapshot function, synthetic only",
+  "environment": "CPython 3.13.5 GCC 14.2.0 Linux",
+  "fixture": {
+    "seed": 1928,
+    "nodes": 11097,
+    "floors": 25,
+    "description": "random.Random(1928): groups i=0..24 with master_tag=100000+i, x,y uniform(-2,2), z=3.8*(i+1); story name S{i+1}; then each story UX, UY, RZ uniform(-.2,.2); then nodes i=0..11096, x uniform(-12,12), y uniform(-9,9), z choice of [.95*j for j in range(101)]; base=0. Distinct fixture replaces node z with i*95./11097 in same order."
+  },
+  "method": "Seven alternating pairs per fixture, timing full transcribed functions and exact json.dumps comparison outside timed region. Output hashes are SHA256 of UTF8 compact JSON mapping in original order. Additional 200 comparisons seed 8317 with mixed random z, tolerance-edge z, NaN/Inf z and missing RZ; exact json.dumps equality. Separate tracemalloc peaks with prebuilt fixture.",
+  "repeated": {
+    "old_seconds": [
+      0.032108702000186895,
+      0.03332245700016756,
+      0.03550319599980867,
+      0.03924940299998525,
+      0.03249278999987837,
+      0.034063309999964986,
+      0.03389494099997137
+    ],
+    "new_seconds": [
+      0.02637132700010625,
+      0.02521052200017948,
+      0.023820746999945186,
+      0.024045821000072465,
+      0.021598574000108783,
+      0.023267258000032598,
+      0.02259626299996853
+    ],
+    "median_old_s": 0.03389494099997137,
+    "median_new_s": 0.023820746999945186,
+    "output_sha256": "e2e2ca129b6a4be05a9d84439975bc0e4c814055ba4b56a4f451ffa25a12c940",
+    "peak_traced_bytes": {
+      "old": 2541076,
+      "new": 2541388
+    }
+  },
+  "distinct": {
+    "old_seconds": [
+      0.03761802199983322,
+      0.0320337999999083,
+      0.03130061300021225,
+      0.13855818399997588,
+      0.0348443089999364,
+      0.038547942000150215,
+      0.030804547000116145
+    ],
+    "new_seconds": [
+      0.023774881000008463,
+      0.027637570000024425,
+      0.022712085000193838,
+      0.024319507999962298,
+      0.02613930799998343,
+      0.02539994099993237,
+      0.024246210000001156
+    ],
+    "median_old_s": 0.0348443089999364,
+    "median_new_s": 0.024319507999962298,
+    "output_sha256": "4e62ec78e706affff3ddc7c8c53cd49237440dede256d7d588850ce930421729"
+  },
+  "additional_cases": 200,
+  "exact_serialized_results": true,
+  "rejected_candidate": {
+    "description": "finite exact-elevation bracket cache",
+    "repeated_old_seconds": [
+      0.03452947799996764,
+      0.030403982999814616,
+      0.031934241000044494,
+      0.031220323000070493,
+      0.030643798000028255,
+      0.1399693070000012,
+      0.031066725000073347
+    ],
+    "repeated_new_seconds": [
+      0.021453352999969866,
+      0.01887136499999542,
+      0.02114644900007079,
+      0.019778330000008282,
+      0.018175204000044687,
+      0.01814848499998334,
+      0.02150922700002411
+    ],
+    "distinct_old_seconds": [
+      0.032146765999868876,
+      0.03194029899987072,
+      0.03691507099983937,
+      0.03382922000014332,
+      0.032759233999968274,
+      0.031345538000095985,
+      0.03082838100021945
+    ],
+    "distinct_new_seconds": [
+      0.0389250749999519,
+      0.04630508600007488,
+      0.03783655000006547,
+      0.04137427600016963,
+      0.04078092999998262,
+      0.03470501699985107,
+      0.03561943399995471
+    ],
+    "reason": "Distinct elevation median slower; reject."
+  },
+  "limitations": [
+    "No imported production runtime benchmark or native model",
+    "No full GUI rendering timing",
+    "Traced memory excludes prebuilt inputs",
+    "Finite built-in JSON numeric elevations use bisect; other inputs fall back"
+  ],
+  "ci": "PENDING"
+}
