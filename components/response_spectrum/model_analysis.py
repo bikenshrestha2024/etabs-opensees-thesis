@@ -20,16 +20,62 @@ from NBC105_Spectrum_Scaling_V115 import spectral_shape_ch
 from OpenSees_Response_Checks_V132 import write_csv,drift_check
 
 def cqc_matrix(omega,zeta=.05):
-    """Compatibility wrapper: Clause 7 owns the CQC correlation equation."""
+    """Return the shared Clause 7 modal correlation matrix.
+
+    Args:
+        omega: Modal circular frequencies (rad/s).
+        zeta: Common dimensionless damping ratio.
+
+    Returns:
+        NumPy floating-point CQC correlation matrix.
+
+    References:
+        [REF components/nbc105/clause_07_modal_response_spectrum.py]
+        [REF docs/source/components/response_spectrum/model_analysis.py.md]
+
+    Limitations:
+        Equal modal damping; the shared Clause 7 owner defines validation.
+    """
     from components.nbc105.clause_07_modal_response_spectrum import cqc_correlation_matrix
     return np.asarray(cqc_correlation_matrix(omega,zeta),dtype=float)
 
 def combine(values,rho):
+    """Combine modal ordinates through the existing quadratic CQC expression.
+
+    Args:
+        values: Signed modal response array, with mode as the first dimension.
+        rho: Modal correlation matrix.
+
+    Returns:
+        Nonnegative component-wise CQC envelope in the input response units.
+
+    References:
+        [REF components/nbc105/clause_07_modal_response_spectrum.py]
+        [REF docs/source/components/response_spectrum/model_analysis.py.md]
+
+    Limitations:
+        Envelopes do not represent simultaneous physical response states.
+    """
     a=np.asarray(values,float)
     return np.sqrt(np.maximum(0.,np.einsum('i...,ij,j...->...',a,rho,a)))
 
 def design_cd(T,cfg):
-    """Use the canonical Clause 7 modal ordinate (Clause 6 shared divisor)."""
+    """Evaluate the existing canonical Clause 7 design spectral ordinate.
+
+    Args:
+        T: Modal period (s).
+        cfg: Declared NBC spectrum, hazard, limit-state and system factors.
+
+    Returns:
+        Dimensionless modal design acceleration coefficient.
+
+    References:
+        [REF components/nbc105/clause_07_modal_response_spectrum.py]
+        [REF docs/source/components/response_spectrum/model_analysis.py.md]
+
+    Limitations:
+        Source hazard and structural-system applicability require verification.
+    """
     from components.nbc105.clause_07_modal_response_spectrum import modal_design_coefficient
     elastic=spectral_shape_ch(T,cfg['soil'],'dynamic')*float(cfg['Z'])*float(cfg['I'])
     return modal_design_coefficient(elastic if cfg['limit_state']=='ULS' else .2*elastic,
@@ -69,8 +115,45 @@ def _validate_structural_system_rows(config):
     return dict(rows)
 
 
+def _floor_member_tags(data, groups, ns):
+    """Prepare the existing geometric floor membership in original node order.
+
+    Coordinates and sorted groups remain fixed during one assembled-axis run.
+    Preserve the exact two-sided tolerance and lower-floor predicate, including
+    empty or overlapping groups; do not replace this with seismic-mass allocation.
+    """
+    result = []
+    for g in groups:
+        z = g['master_xyz'][2]
+        lower = max([data['base_z_m']] + [
+            q['master_xyz'][2] for q in groups if q['master_xyz'][2] < z - 1e-7])
+        result.append(tuple(n for n in ns
+                            if lower + 1e-7 < data['nodes'][str(n)][2] <= z + 1e-7))
+    return tuple(result)
+
+
 @timed_outputs('Model modal response spectrum analysis','output_dir')
 def run_model_spectrum(folder,config,output_dir):
+    """Execute the existing elastic modal response-spectrum cases and reports.
+
+    Args:
+        folder: Source-bound assembled model and export manifest directory.
+        config: Declared limit state, spectrum, model and solver selections.
+        output_dir: Derived per-run result directory.
+
+    Returns:
+        Direction/eccentricity case results with source and response provenance.
+
+    References:
+        [REF docs/source/components/response_spectrum/model_analysis.py.md]
+        [REF engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md]
+        [REF KNOWLEDGE_BASE/06_COORDINATED_RUNBOOK/NBC105_GOVERNING_CODE_MATRIX.md]
+
+    Limitations:
+        Native ETABS equivalence, member-design combinations, generalized mass
+        for changed mass operators, and unresolved missing-mass requirements
+        need independent verification. Solver completion is not code acceptance.
+    """
     structural_system_rows = _validate_structural_system_rows(config)
     import openseespy.opensees as ops
     from OpenSees_Complete_Export_V118 import build_complete_model
@@ -142,6 +225,8 @@ def run_model_spectrum(folder,config,output_dir):
         # source map, determine MRSM reaction recorder node identities.
         # 32 real foundations remain primary; 76/97 are diagnostic only.
         ns=sorted(map(int,data['nodes']));elements=sorted(ops.getEleTags());support_tags=solver_reaction_support_tags(built,selected_support)
+        # Source geometry is unchanged across modes and eccentricity cases.
+        floor_members = _floor_member_tags(data, groups, ns)
         display_nodes=dict(data['nodes'],**{str(g['master_tag']):g['master_xyz'] for g in groups});display_ns=sorted(map(int,display_nodes))
         for ecc_sign in ((0,1,-1) if config.get('accidental_torsion',True) else (0,)):
             case_axis=axis+('_Eplus' if ecc_sign==1 else '_Eminus' if ecc_sign==-1 else '_E0')
@@ -153,9 +238,7 @@ def run_model_spectrum(folder,config,output_dir):
                 gm=sum(float(data['nodal_mass'].get(str(n),0.))*sum(float(ops.nodeEigenvector(n,row['mode'],j))**2 for j in (1,2,3)) for n in ns)
                 torque_generalized=0.
                 if ecc_sign:
-                    for g in groups:
-                        z=g['master_xyz'][2];lower=max([data['base_z_m']]+[q['master_xyz'][2] for q in groups if q['master_xyz'][2]<z-1e-7])
-                        members=[n for n in ns if lower+1e-7<data['nodes'][str(n)][2]<=z+1e-7]
+                    for g, members in zip(groups, floor_members):
                         floor_nodes=[data['nodes'][str(n)] for n in g['slave_node_tags'] if str(n) in data['nodes']]
                         breadth=max(v[1 if axis=='X' else 0] for v in floor_nodes)-min(v[1 if axis=='X' else 0] for v in floor_nodes)
                         mass=sum(float(data['nodal_mass'].get(str(n),0.)) for n in members)
@@ -185,11 +268,11 @@ def run_model_spectrum(folder,config,output_dir):
                         edges.append((upper_u-lower_u)/h*response_sign)
                 modal_edge.append(edges)
                 gamma=desired_gamma;force_by_level=[]
-                for g in groups:
-                    z=g['master_xyz'][2];lower=max([data['base_z_m']]+[q['master_xyz'][2] for q in groups if q['master_xyz'][2]<z-1e-7]);f=0.
-                    for n in ns:
-                        p=data['nodes'][str(n)];m=float(data['nodal_mass'].get(str(n),0.))
-                        if lower+1e-7<p[2]<=z+1e-7:f+=m*ops.nodeEigenvector(n,row['mode'],dof)*gamma*Sa
+                for members in floor_members:
+                    f=0.
+                    for n in members:
+                        m=float(data['nodal_mass'].get(str(n),0.))
+                        f+=m*ops.nodeEigenvector(n,row['mode'],dof)*gamma*Sa
                     force_by_level.append(f)
                 modal_shear.append(np.cumsum(force_by_level[::-1])[::-1]);modal_V.append(gm*gamma_x*desired_gamma*Sa)
                 reaction=float(reactions[:,dof-1].sum());expected=modal_V[-1]
