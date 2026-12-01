@@ -1,0 +1,66 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "292217a1d5b0406ca98e27085ee8e2e59fd9ec6e",
+  "branch": "perf/20261201-modal-node-coordinate-reuse",
+  "scope": "EXTEND read-only modal response-node selection; remove redundant dictionary lookup, document existing mode export",
+  "changed_files": [
+    "components/modal/analysis.py",
+    "tests/verify_response_recorders.py",
+    "docs/source/components/modal/analysis.py.md",
+    "tests/data/ref_tag_baseline.json",
+    "engineering/agent_edits/2026-12-01/modal-node-coordinate-reuse.json"
+  ],
+  "benchmark": {
+    "environment": "Linux Python 3.13.5",
+    "scope": "local copied function bodies, selection only, 11 alternating repetitions",
+    "nodes": 11000,
+    "storeys": 25,
+    "returned_records": 124,
+    "seed": 7821,
+    "random_equivalence_cases": 200,
+    "legacy_seconds": [
+      0.004483055000036984,
+      0.0046561149999888585,
+      0.004393891000063377,
+      0.004385829000057129,
+      0.0044039670001438935,
+      0.004378758000029848,
+      0.004371317000050112,
+      0.00444130200003201,
+      0.004409173999874838,
+      0.00442492799993488,
+      0.004404998999916643
+    ],
+    "optimized_seconds": [
+      0.0033271290001266607,
+      0.0033150310000564787,
+      0.003307107999944492,
+      0.0032130669999332895,
+      0.003238205000116068,
+      0.0031956110001374327,
+      0.003187218999983088,
+      0.0032356619999518443,
+      0.003215891000081683,
+      0.003312846999961039,
+      0.0032002979999106174
+    ],
+    "legacy_median_seconds": 0.004404998999916643,
+    "optimized_median_seconds": 0.0032356619999518443,
+    "exact_output_agreement": true,
+    "peak_memory": "NOT_MEASURED"
+  },
+  "citation_exceptions_removed": 2,
+  "preserved": [
+    "32 physical supports plus 44 mesh transfer points",
+    "full gravity including assigned roof live separate from NBC seismic mass",
+    "all native tags, coordinates, order, tied-extrema selection and fallback",
+    "solver, mass and modal equations"
+  ],
+  "tests": "Actual local copied-body benchmark and 200 randomized checks passed; production regression and full CI pending.",
+  "limitations": [
+    "Current native source EDB and workbook unavailable",
+    "No actual native solver or full modal workflow timing",
+    "Independent reviewer unavailable"
+  ]
+}

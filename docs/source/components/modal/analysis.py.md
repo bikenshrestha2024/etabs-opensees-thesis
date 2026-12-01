@@ -39,3 +39,12 @@ The modal GUI and generated runner attach modal_model_basis_audit to JSON and Ex
 ### Reference mode-shape comparison
 
 `compare_reference_mode_shapes` calculates mass-weighted horizontal diaphragm MAC using verified ETABS translational floor masses and polar inertias as the reference metric. Coordinates, exact modal case, complete floor sets, unique master IDs and positive finite periods are required. It preserves missing and zero-horizontal-norm shapes, records the best and competing candidate and signed period difference, and flags shared best candidates. Ritz vectors need not be independent eigenvectors. High MAC alone cannot establish mode equivalence; no native mass matrix, stiffness or code acceptance inferred.
+
+
+## 2026-12-01 — modal response-node coordinate reuse
+
+The read-only `modal_response_nodes` catalog now resolves each slave coordinate mapping once instead of repeating the same dictionary lookup for the filter and selected value. Preserve string-key precedence, missing-coordinate exclusion, source order, original four min/max scans, first candidate on ties, sorted diaphragm order, master fallback, global tag deduplication and float conversion. No eigensolver or modal mass/period equation changed. `export_story_mode_shapes` gains documentation only.
+
+Controlled local benchmark (Linux Python 3.13.5): copied original and optimized selection function bodies with identical logic except the coordinate lookup. Seed 7821; 25 groups, 440 distinct nodes each; shuffle each group's tags, assign each coordinate x and y independently using randrange(61)*.1, z=3.8*storey. Odd tags stored as strings, even as integers; one missing tag 999999 per group, absent master coordinates with group master_xyz=[3.,3.,3.8*storey], master_tag=20000+storey; reversed group order. Eleven alternating repetitions; selection only, no native solver. Median old 4.404999 ms, new 3.235662 ms (1.3614x). All 124 returned records exactly matched; additionally 200 randomized small mixed-key/tied/missing-tag fixtures matched. Input fixture allocated outside timing; peak memory not measured. Raw timings in the agent-edit record.
+
+Regression in tests/verify_response_recorders.py retains mixed int/string key precedence, missing coordinates, first tie selection, group sort, cross-group deduplication and master fallback. Two resolved legacy public reference-tag exceptions removed; automated checker unchanged. Native model identity, modal solver timing, source mass matrix and ETABS equivalence remain NOT_VERIFIED.
