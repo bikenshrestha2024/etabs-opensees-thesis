@@ -17,9 +17,11 @@ class CaseLedger:
  record/orientation or modal case so the GUI and exit gates never infer
  completion. Every case starts as QUEUED; only the caller moves it on.
 
- Args (constructor): path is the ledger JSON file; ids are the case keys;
- provenance is an optional dict of source/run identifiers stored under the
- "provenance" key (older ledgers without it stay readable).
+ Args:
+     path: Ledger JSON file.
+     ids: Case keys.
+     provenance: Optional dict of source/run identifiers stored under the
+         "provenance" key (older ledgers without it stay readable).
 
  Raises: ValueError when provenance is not a dictionary (constructor) or a
  provenance field name is not a non-empty string (set_provenance).
@@ -70,8 +72,10 @@ class CaseLedger:
 def update_history_case(ledger,line,current_case=None):
  """Update an LTH/NLTH case from its structured stdout progress messages.
 
- Args: ledger is a CaseLedger or None; line is one stdout line; current_case
- is the case key currently running.
+ Args:
+     ledger: A CaseLedger or None.
+     line: One stdout line.
+     current_case: Case key currently running.
 
  Returns: the case key that is still running after a [START] or [PROGRESS]
  line, None after a [TRUNCATED] or [OK] line, and current_case unchanged for
@@ -147,8 +151,9 @@ def attach_history_process(holder, process):
 def panel(parent):
  """Build the case-status table and Stop control inside a Tk container.
 
- Args: parent is a tkinter container; tkinter is imported lazily so headless
- imports of this module stay possible.
+ Args:
+     parent: A tkinter container; tkinter is imported lazily so headless
+         imports of this module stay possible.
 
  Returns: the shared holder dict with keys ledger, process and cancelled. The
  caller assigns holder['ledger'] and holder['process']; the table refreshes
@@ -219,8 +224,9 @@ def modal_exit_status(cancelled, exit_code):
  An operator-terminated solver may return a nonzero process exit code, but
  the outcome must be CANCELLED (not natural eigenanalysis failure).
 
- Args: cancelled is the operator stop flag; exit_code is the child-process
- return code (zero means a normal exit).
+ Args:
+     cancelled: Operator stop flag.
+     exit_code: Child-process return code (zero means a normal exit).
 
  Returns: "CANCELLED" when cancelled, else "FAILED" for a nonzero exit code,
  else "COMPLETED". COMPLETED is a process status only, not evidence that the

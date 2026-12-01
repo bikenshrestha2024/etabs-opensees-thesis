@@ -129,13 +129,16 @@ def nbc105_period_estimate(*, height_m, system_type, wall_aw_x_m2=None,
     calculated Rayleigh period is supplied, the adopted period for design action
     is the lesser of the Rayleigh period and amplified empirical estimate.
 
-    Args: height_m is the building height H in metres, finite and positive;
-    system_type is the structural-system label (case-insensitive; a label
-    containing "concrete shear-wall" uses the Aw route); wall_aw_x_m2 and
-    wall_aw_y_m2 are the direction-specific Aw values in m2; rayleigh_x_s and
-    rayleigh_y_s are separately calculated Rayleigh periods in seconds. Optional
-    values may be None or an empty string; when supplied they must be finite
-    and positive.
+    Args:
+        height_m: Building height H in metres, finite and positive.
+        system_type: Structural-system label (case-insensitive; a label
+            containing "concrete shear-wall" uses the Aw route).
+        wall_aw_x_m2: Direction-specific Aw in m2 (X).
+        wall_aw_y_m2: Direction-specific Aw in m2 (Y).
+        rayleigh_x_s: Separately calculated Rayleigh period in seconds (X).
+        rayleigh_y_s: Separately calculated Rayleigh period in seconds (Y).
+        The optional values may be None or an empty string; when supplied they
+        must be finite and positive.
 
     Returns: a dict with the echoed inputs, empirical_X_s / empirical_Y_s,
     amplified_empirical_X_s / amplified_empirical_Y_s,
@@ -149,7 +152,8 @@ def nbc105_period_estimate(*, height_m, system_type, wall_aw_x_m2=None,
 
     Units: metres, square metres, seconds.
 
-    [REF NBC105-2025 §5.1, printed p. 28; §5.1.2, printed p. 29; §5.1.3, printed p. 30 (repo citation)]
+    [REF NBC105-2025 §5.1, printed p. 28; §5.1.2, printed p. 29;
+         §5.1.3, printed p. 30 (repo citation)]
     """
     h = float(height_m)
     if not math.isfinite(h) or h <= 0:
@@ -354,8 +358,8 @@ def run_nbc105_modal_audit(ops, *, nmodes=30, output_dir=".",
     returns no eigenvalues or a non-finite or non-positive eigenvalue.
 
     Units: periods in seconds, frequencies in Hz, participation in percent
-    (OpenSees modalProperties reports percent), eigenvalues as omega squared, (rad/s)^2 for the consistent kN-m-s
-    model.
+    (OpenSees modalProperties reports percent), eigenvalues as omega squared,
+    (rad/s)^2 for the consistent kN-m-s model.
 
     Limitations: this is mass-coverage evidence only. Reaching the target is not
     engineering acceptance; the result records native_etabs_opensees_equivalence

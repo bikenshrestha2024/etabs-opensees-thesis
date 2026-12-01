@@ -14,7 +14,8 @@ from pathlib import Path
 def excel_cell(value):
     """Keep scalar cells native and preserve nested audit values as JSON.
 
-    Args: value is any workbook cell value.
+    Args:
+        value: Any workbook cell value.
 
     Returns: a JSON string (ensure_ascii=False) for a dict, list or tuple,
     otherwise the value unchanged.
@@ -32,11 +33,13 @@ def add_path_excitation(ops, *, direction, dt, file_path, factor, base_tag=91000
     leave the existing series intact. Retry a bounded number of candidate tags,
     and propagate failure before running any transient steps.
 
-    Args: ops is the openseespy.opensees module; direction is the translational
-    DOF 1-3 of the UniformExcitation; dt is the record time step, finite and
-    positive; file_path is an existing record file; factor is the finite
-    scale factor passed to the Path time series; base_tag is the first
-    candidate tag (default 910000).
+    Args:
+        ops: The openseespy.opensees module.
+        direction: Translational DOF 1-3 of the UniformExcitation.
+        dt: Record time step, finite and positive.
+        file_path: Existing record file.
+        factor: Finite scale factor passed to the Path time series.
+        base_tag: First candidate tag (default 910000).
 
     Returns: (tag, tag). One integer names both the Path time series and the
     UniformExcitation load pattern.

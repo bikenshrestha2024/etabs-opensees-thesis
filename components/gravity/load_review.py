@@ -6,9 +6,11 @@ import json
 def launch(parent,folder):
     """Open the read-only source gravity breakdown window for an export folder.
 
-    Args: parent is the Tk parent window; folder holds
-    Gravity_Storey_Load_Breakdown_V131.json and, optionally,
-    LOAD_PATH_AND_DIAPHRAGM_AUDIT_V130.json and OpenSees_Complete_Gravity_Check_V118.json.
+    Args:
+        parent: Tk parent window.
+        folder: Folder holding Gravity_Storey_Load_Breakdown_V131.json and,
+            optionally, LOAD_PATH_AND_DIAPHRAGM_AUDIT_V130.json and
+            OpenSees_Complete_Gravity_Check_V118.json.
 
     Returns: the Toplevel window. When the breakdown JSON is missing, the window
     only asks for the export to be rebuilt.

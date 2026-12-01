@@ -65,9 +65,10 @@ from OpenSees_Input_Records_V130 import (
 def select_diagnostic_duration(full_duration_s, trial_duration_s=None):
     """Return (actual seconds, truncated) without mislabelling full records.
 
-    Args: full_duration_s is the full record duration in seconds, finite and
-    positive; trial_duration_s is the optional requested diagnostic duration in
-    seconds (None or "" selects the full record).
+    Args:
+        full_duration_s: Full record duration in seconds, finite and positive.
+        trial_duration_s: Optional requested diagnostic duration in seconds (None
+            or "" selects the full record).
 
     Returns: (actual_s, truncated). actual_s is the smaller of the two durations;
     truncated is True only when actual_s is shorter than the full record by more

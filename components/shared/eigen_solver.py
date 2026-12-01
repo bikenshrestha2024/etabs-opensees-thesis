@@ -98,12 +98,15 @@ class SparseEigen:
 def solve_eigen(ops, modes, solver='PythonSparse'):
     """Run an OpenSees eigenanalysis and return the eigenvalues.
 
-    Args: ops is the openseespy.opensees module with the model built; modes is
-    the requested mode count, accepted only as a positive exact integer
-    (validated_mode_count); solver is 'PythonSparse' (default, uses SparseEigen)
-    or a native OpenSees eigen solver name such as '-fullGenLapack'.
+    Args:
+        ops: The openseespy.opensees module with the model built.
+        modes: Requested mode count, accepted only as a positive exact integer
+            (validated_mode_count).
+        solver: 'PythonSparse' (default, uses SparseEigen) or a native OpenSees
+            eigen solver name such as '-fullGenLapack'.
 
-    Returns: the eigenvalues as returned by ops.eigen, as omega squared, (rad/s)^2 for the consistent kN-m-s model.
+    Returns: the eigenvalues as returned by ops.eigen, as omega squared, (rad/s)^2
+    for the consistent kN-m-s model.
 
     Raises: ValueError for an invalid mode count; RuntimeError when a native
     solver result is unusable and the PythonSparse fallback also fails.

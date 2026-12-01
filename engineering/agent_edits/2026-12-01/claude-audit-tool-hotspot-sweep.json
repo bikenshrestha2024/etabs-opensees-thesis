@@ -1,8 +1,8 @@
 {
   "editor": "Claude Code (controller plus three implementer subagents and three reviewer subagents)",
   "model": "Claude Sonnet 5.5 (controller); implementer and reviewer subagents were requested by tier name only, exact model IDs not recorded",
-  "branch": "perf/20261201-claude-hotspot-sweep (rebased onto origin/main 146c742; no file overlap, no conflicts)",
-  "base_sha": "146c742 (origin/main at landing); measured on 9f452be before rebase",
+  "branch": "perf/20261201-claude-hotspot-sweep (landed on origin/main as e837eb6, 3a5cf05, 31ba5c5 on top of 41fdc1a; rebase check run on 146c742; no file overlap, no conflicts)",
+  "base_sha": "41fdc1a (parent of the first landed commit e837eb6 on origin/main); measured on 9f452be before rebase; rebase check run on 146c742",
   "scope": "EXTEND existing audit-tool owners only; no new production owner; performance-only, output byte-identical",
   "changed_files": [
     "tools/audit_literature_code_map.py",
@@ -24,9 +24,9 @@
     "engineering/agent_edits/2026-12-01/claude-audit-tool-hotspot-sweep.json"
   ],
   "commits": [
-    "b5c8e8e",
-    "d96497f",
-    "09277b9"
+    "e837eb6",
+    "3a5cf05",
+    "31ba5c5"
   ],
   "environment": {
     "interpreter": "CPython 3.12.3 (project target), numpy 2.5.5, pandas 3.1.2, openseespy 3.8.0",

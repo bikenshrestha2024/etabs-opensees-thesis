@@ -125,13 +125,17 @@ def run(folder, awx, awy, reference_fraction=.01, limit_state='ULS',
     The empirical, amplified-empirical, Rayleigh and adopted (lesser) periods are
     written to a workbook, PNG/PDF figures and a JSON result.
 
-    Args: folder is the exported OpenSees model folder (model data JSON, model
-    configuration JSON and the assembled story-weight CSV); awx and awy are the
-    directional effective wall areas Aw in m2, finite and positive; limit_state
-    is 'ULS' or 'SLS'; output_dir optionally overrides the result folder;
-    reference_fraction is the legacy reference lateral-load fraction of the total
-    seismic weight, used only when empirical_settings is None; empirical_settings, when given, selects the
-    amplified empirical ESM reference force (empirical_esm_reference).
+    Args:
+        folder: Exported OpenSees model folder (model data JSON, model
+            configuration JSON and the assembled story-weight CSV).
+        awx: Directional effective wall area Aw in m2 (X), finite and positive.
+        awy: Directional effective wall area Aw in m2 (Y), finite and positive.
+        reference_fraction: Legacy reference lateral-load fraction of the total
+            seismic weight, used only when empirical_settings is None.
+        limit_state: 'ULS' or 'SLS'.
+        output_dir: Optional override of the result folder.
+        empirical_settings: When given, selects the amplified empirical ESM
+            reference force (empirical_esm_reference).
 
     Returns: the result dict, also saved as JSON beside the workbook and figures.
 
@@ -155,7 +159,8 @@ def run(folder, awx, awy, reference_fraction=.01, limit_state='ULS',
     P-Delta equivalence remain open, so the periods are not code acceptance.
 
     [REF NBC105-2025 §5.1.1, printed p. 28 (repo citation)] Rayleigh quotient.
-    [REF NBC105-2025 §5.1.2, printed p. 29; §5.1.3, printed p. 30 (repo citation)] empirical and amplified period.
+    [REF NBC105-2025 §5.1.2, printed p. 29;
+         §5.1.3, printed p. 30 (repo citation)] empirical and amplified period.
     [REF docs/source/components/modal/rayleigh.py.md]
     """
     from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
