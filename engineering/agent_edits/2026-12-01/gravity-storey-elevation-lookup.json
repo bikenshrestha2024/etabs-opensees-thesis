@@ -1,0 +1,56 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "branch": "perf/20261201-gravity-storey-elevation-lookup",
+  "base_sha": "9f452be54e25c4517e2c5e88d0a7bffa153d18a1",
+  "scope": "EXTEND existing gravity ledger with case-local bounded cache of exact existing elevation predicate",
+  "changed_files": [
+    "components/gravity/storey_loads.py",
+    "tests/test_deferred_storey_workbook.py",
+    "docs/source/components/gravity/storey_loads.py.md",
+    "tests/data/ref_tag_baseline.json",
+    "engineering/agent_edits/2026-12-01/gravity-storey-elevation-lookup.json"
+  ],
+  "benchmark": {
+    "environment": "Linux Python 3.13.5",
+    "scope": "actual extracted original lookup loop versus same predicate with case-local maxsize 256 lru_cache, seven alternating samples",
+    "queries": 200000,
+    "distinct_elevations": 128,
+    "extra_probes": 1133,
+    "legacy_seconds": [
+      0.11674401799996303,
+      0.1180588729999954,
+      0.11960314400005245,
+      0.1219933840000067,
+      0.1254264519999424,
+      0.12137170100004369,
+      0.11977859700004956
+    ],
+    "cached_seconds": [
+      0.013098667999997815,
+      0.014172462000033192,
+      0.015206684999952813,
+      0.012922043999992638,
+      0.013328703999945901,
+      0.012864357000012205,
+      0.013357387000041854
+    ],
+    "legacy_median_seconds": 0.11977859700004956,
+    "cached_median_seconds": 0.013328703999945901,
+    "exact_group_identity_agreement": true,
+    "peak_memory": "NOT_MEASURED"
+  },
+  "citation_exceptions_removed": 2,
+  "tests": "Executed local lookup benchmark and exact group identity comparisons. Added full-ledger regression; CI pending.",
+  "preserved": [
+    "32 physical supports plus 44 mesh transfer nodes",
+    "full 1D+1L including roof live; separate NBC Table 5-1 seismic mass",
+    "exact original elevation predicate and tolerance",
+    "source contributions, load factors, accumulation order and output schema"
+  ],
+  "limitations": [
+    "No current EDB/workbook identity",
+    "Native solver/full ledger performance not measured",
+    "Independent review unavailable"
+  ]
+}

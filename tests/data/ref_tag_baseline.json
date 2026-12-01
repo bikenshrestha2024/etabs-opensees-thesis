@@ -44,8 +44,6 @@
   "components/gravity/solver_stack.py::run_static_analysis",
   "components/gravity/solver_stack.py::run_transient_analysis",
   "components/gravity/solver_stack.py::save_gravity_diagnostics",
-  "components/gravity/storey_loads.py::classify",
-  "components/gravity/storey_loads.py::export_storey_gravity",
   "components/inputs/analysis_autofill.py::populate_available",
   "components/inputs/analysis_autofill.py::populate_linear",
   "components/inputs/analysis_autofill.py::populate_spectrum",

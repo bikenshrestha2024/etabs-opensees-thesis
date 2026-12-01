@@ -51,6 +51,58 @@ class DeferredStoreyWorkbookTests(unittest.TestCase):
         self.assertEqual(len(result["rows"]),2)  # BASE + Storey 1
         self.assertEqual(sum(row["applied_total_kN"] for row in result["rows"]),17.)
 
+    def test_floor_lookup_matches_exact_legacy_boundaries_and_is_bounded(self):
+        from components.gravity.storey_loads import _floor_lookup
+
+        groups = [{"master_xyz": [0., 0., 3.8*i], "storey_number": i}
+                  for i in range(1, 26)]
+        lookup = _floor_lookup(groups)
+        probes = [level+delta for level in
+                  [0.] + [g["master_xyz"][2] for g in groups]
+                  for delta in (-2e-7, -1e-7, 0., 1e-7, 2e-7)]
+        probes += [float("nan"), float("inf"), float("-inf")]
+        probes += [i*.137 for i in range(1000)]
+        for z in probes:
+            expected = next((g for g in groups if g["master_xyz"][2]>=z-1e-7), None)
+            self.assertIs(lookup(z), expected)
+        self.assertLessEqual(lookup.cache_info().currsize, 256)
+        before = lookup.cache_info().hits
+        lookup(3.8)
+        lookup(3.8)
+        self.assertGreater(lookup.cache_info().hits, before)
+        changed = [{"master_xyz": [0., 0., 4.0], "storey_number": 10}]
+        self.assertIs(_floor_lookup(changed)(3.8), changed[0])
+        self.assertIs(lookup(3.8), groups[0])
+
+    def test_repeated_elevation_preserves_signed_ledger_and_roof_live(self):
+        data = {
+            "nodes": {"1": [0.,0.,0.], "2": [0.,0.,3.8],
+                      "3": [1.,1.,3.8], "4": [0.,0.,3.800001],
+                      "5": [0.,0.,8.]},
+            "base_z_m": 0.,
+            "diaphragms": [{"storey_number": 2,"master_xyz": [0.,0.,7.6]},
+                           {"storey_number": 1,"master_xyz": [0.,0.,3.8]}],
+            "load_provenance": [
+                {"node": node, "source": "AREA:1", "component": "area_load",
+                 "pattern": pattern, "downward_kN": value}
+                for node, pattern, value in [
+                    (1,"Dead",2.), (2,"Live",8.), (3,"Live",-1.),
+                    (4,"Roof Live",3.), (5,"Roof Live",4.)]],
+            "total_downward_load_kN": 16.}
+        cfg = {"gravity_factors": {"Dead": 1., "Live": 1., "Roof Live": 1.},
+               "mass_factors": {"Dead": 1., "Live": .3, "Roof Live": 0.},
+               "seismic_load_categories": {"Dead": "DEAD", "Live": "OTHER_LIVE",
+                                           "Roof Live": "ROOF_LIVE"}}
+        result = export_storey_gravity(self.root, data, cfg, generate_workbook=False)
+        rows = result["rows"]
+        self.assertEqual([r["storey"] for r in rows],
+                         ["BASE", "Storey 1", "Storey 2", "UNASSIGNED ABOVE FLOORS"])
+        self.assertEqual([r["applied_total_kN"] for r in rows], [2.,7.,3.,4.])
+        self.assertEqual(rows[2]["roof_live_kN"], 3.)
+        self.assertEqual(rows[3]["roof_live_kN"], 4.)
+        self.assertEqual(result["full_unfactored_gravity_total_kN"], 16.)
+        self.assertEqual(result["reconciliation_error_kN"], 0.)
+
     def test_old_workbook_archived_not_mistaken_for_new_model(self):
         old=self.root/"Gravity_Storey_Load_Breakdown_V131.xlsx"
         old.write_bytes(b"old workbook from different source EDB")
