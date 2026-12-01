@@ -125,6 +125,36 @@ class DesignChecksCanonicalTests(unittest.TestCase):
         self.assertTrue(all(r['status'] == 'NOT EVALUATED'
                             for r in _combination_coverage(cases, [])))
 
+    def test_gravity_level_index_preserves_overlap_and_source_ties(self):
+        from components.validation.response_inventory import (
+            _gravity_level_criticals, _legacy_gravity_level_criticals,
+        )
+        import random
+
+        rng = random.Random(7821)
+        for _ in range(250):
+            nodes = [
+                dict(tag=j, z_m=rng.choice([0., -0., 3.8, 3.8000003,
+                     3.8000099, 3.80001, 3.8000101, 7.6]),
+                     uz_m=rng.choice([-1., -0., 0., .1]))
+                for j in range(rng.randrange(0, 100))
+            ]
+            expected = list(_legacy_gravity_level_criticals(nodes))
+            actual = list(_gravity_level_criticals(nodes))
+            self.assertEqual(len(actual), len(expected))
+            self.assertTrue(all(a is b for a, b in zip(actual, expected)))
+
+    def test_gravity_level_index_keeps_incremental_legacy_failure(self):
+        from components.validation.response_inventory import _gravity_level_criticals
+
+        first = {'tag': 1, 'z_m': 0., 'uz_m': -.01}
+        nodes = [first, {'tag': 2, 'z_m': 3.8}]
+        selected = _gravity_level_criticals(nodes)
+        self.assertIs(next(selected), first)
+        with self.assertRaises(KeyError):
+            next(selected)
+        self.assertEqual(list(_gravity_level_criticals([])), [])
+
     def test_new_and_legacy_drift_are_discovered_once(self):
         with tempfile.TemporaryDirectory() as td:
             base=Path(td)
