@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-01",
+  "scope": "LTHA finite accepted-history drift summary only",
+  "base_commit": "8171b28ec312355e0e3d2bf88d103c3439d16d79",
+  "source_blob_sha": "dea57e6a64e64638ae3cb762d67ed8281ea1ce89",
+  "environment": "CPython 3.13.5 GCC 14.2.0",
+  "method": "Manually transcribed original eight traversals and new single paired traversal; five alternating timing pairs; no native solver",
+  "fixture": {
+    "seed": 1928,
+    "rows": 10000,
+    "stories": 25,
+    "axes": 2,
+    "distribution": "random.Random.uniform(-0.03,0.03), row-major story then axis",
+    "limit": 0.025
+  },
+  "before_seconds": [
+    0.2348476599999998,
+    0.21951899999999824,
+    0.21159607399999913,
+    0.22808895899999726,
+    0.21198124300000387
+  ],
+  "after_seconds": [
+    0.02546926000000127,
+    0.02506194699999753,
+    0.025953753999999662,
+    0.025546683999998265,
+    0.025716324000001123
+  ],
+  "median_before_s": 0.21951899999999824,
+  "median_after_s": 0.025546683999998265,
+  "comparison": "Exact json.dumps equality for all five paired results and 120 additional finite synthetic cases",
+  "output_sha256": "396ee697db9a763c3135acb3bc3cdce14c06e14027ffffe40ba68fcff165df69",
+  "output_hash_encoding": "UTF-8 compact JSON of eight result fields with separators comma and colon",
+  "peak_memory": "NOT_MEASURED",
+  "native_etabs_opensees": "NOT_VERIFIED",
+  "tests": "tests/test_linear_drift_extrema.py",
+  "ci": "PENDING_AT_CREATION"
+}

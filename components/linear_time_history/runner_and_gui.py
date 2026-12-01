@@ -160,6 +160,42 @@ def parse_linear_gui_numeric_inputs(raw, *, source_state, selected_state, x_only
     }
 
 
+def _linear_drift_extrema(lines, stories):
+    """Return exact signed extrema and absolute peaks of finite accepted drifts.
+
+    The caller must first verify complete finite history rows. Preserve the
+    original row-major tie order (including signed zero); no rounding, summation,
+    or new engineering acceptance criterion is introduced.
+
+    [REF docs/source/components/linear_time_history/runner_and_gui.py.md]
+    """
+    keys = [(f"{s['story_name']}_drift_X", f"{s['story_name']}_drift_Y") for s in stories]
+    if not lines or not keys:
+        raise ValueError("max() arg is an empty sequence")
+    x0, y0 = keys[0]
+    xmin = xmax = lines[0][x0]
+    ymin = ymax = lines[0][y0]
+    for row in lines:
+        for xkey, ykey in keys:
+            x, y = row[xkey], row[ykey]
+            if x < xmin:
+                xmin = x
+            if x > xmax:
+                xmax = x
+            if y < ymin:
+                ymin = y
+            if y > ymax:
+                ymax = y
+    return {
+        "peak_story_drift_X": max(abs(xmin), abs(xmax)),
+        "peak_story_drift_Y": max(abs(ymin), abs(ymax)),
+        "minimum_story_drift_X": xmin,
+        "maximum_story_drift_X": xmax,
+        "minimum_story_drift_Y": ymin,
+        "maximum_story_drift_Y": ymax,
+    }
+
+
 def _run_analysis(config):
     from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
     config['gravity_profile']=require_seismic_profile(config.get('gravity_profile'))
@@ -435,6 +471,7 @@ def _run_analysis(config):
                     filename=f"Response_Recorder_Index_{case}.json",
                 )
                 drift_limit = drift_limit_ratio(config["limit_state"])
+                drift_extrema = _linear_drift_extrema(lines, stories)
                 peak = {"case": case, "pair_id": motion["pair_id"], "field_type": motion.get("field_type", "Custom"), "orientation": orientation,
                     "scale_factor": motion["scale"], "acceleration_units": motion["units"], "record_dt_min_s": dt_record,
                     "analysis_dt_s": dt, "duration_s": duration,
@@ -450,15 +487,10 @@ def _run_analysis(config):
                     "maximum_roof_UX_m": max(r[f"{stories[-1]['story_name']}_UX_m"] for r in lines),
                     "minimum_roof_UY_m": min(r[f"{stories[-1]['story_name']}_UY_m"] for r in lines),
                     "maximum_roof_UY_m": max(r[f"{stories[-1]['story_name']}_UY_m"] for r in lines),
-                    "peak_story_drift_X": max(abs(r[f"{s['story_name']}_drift_X"]) for r in lines for s in stories),
-                    "peak_story_drift_Y": max(abs(r[f"{s['story_name']}_drift_Y"]) for r in lines for s in stories),
-                    "minimum_story_drift_X": min(r[f"{s['story_name']}_drift_X"] for r in lines for s in stories),
-                    "maximum_story_drift_X": max(r[f"{s['story_name']}_drift_X"] for r in lines for s in stories),
-                    "minimum_story_drift_Y": min(r[f"{s['story_name']}_drift_Y"] for r in lines for s in stories),
-                    "maximum_story_drift_Y": max(r[f"{s['story_name']}_drift_Y"] for r in lines for s in stories),
+                    **drift_extrema,
                     "drift_limit_ratio": drift_limit, "drift_basis": "OPENSEES_ACTUAL",
-                    "drift_screen_X": "PASS" if max(abs(r[f"{s['story_name']}_drift_X"]) for r in lines for s in stories) <= drift_limit else "REVIEW",
-                    "drift_screen_Y": "PASS" if max(abs(r[f"{s['story_name']}_drift_Y"]) for r in lines for s in stories) <= drift_limit else "REVIEW",
+                    "drift_screen_X": "PASS" if drift_extrema["peak_story_drift_X"] <= drift_limit else "REVIEW",
+                    "drift_screen_Y": "PASS" if drift_extrema["peak_story_drift_Y"] <= drift_limit else "REVIEW",
                     "rayleigh_alphaM_s-1": alpha_m, "rayleigh_betaKcommitted_s": beta_kc,
                     "rayleigh_calibration_periods_s": periods, "checked_modal_damping": modal_damping,
                     "history_csv": str(csv_path)}
