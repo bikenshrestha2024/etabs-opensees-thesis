@@ -23,6 +23,41 @@ class HistoryBatchGateTests(unittest.TestCase):
             self.assertEqual(result["completed_cases"],1)
             self.assertIn("Kobe_YX",result["reason"])
 
+    def test_history_metadata_hashes_every_byte_without_whole_file_read(self):
+        import hashlib
+        from components.shared.transient_runtime import history_metadata
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            script = root / "model.py"
+            payload = root / "OpenSees_Complete_Model_Data_V118.json"
+            csv_path = root / "history.csv"
+            csv_path.write_bytes(b"time_s,UX_m\n0.01,0.001\n")
+            stories = [{"node": 100, "name": "Story1"}]
+            metadata = Path(str(csv_path) + ".metadata.json")
+            with patch.object(Path, "read_bytes", side_effect=AssertionError("whole-file read")):
+                history_metadata(csv_path, script, stories, "ULS", "running")
+                self.assertIsNone(json.loads(metadata.read_text())["model_data_sha256"])
+                for status, content in (
+                    ("running", b""),
+                    ("completed", b"\xef\xbb\xbf" + b"0123456789\r\n" * 100000),
+                    ("incomplete / inspect failure log", b"changed"),
+                ):
+                    with self.subTest(status=status):
+                        payload.write_bytes(content)
+                        history_metadata(csv_path, script, stories, "ULS", status)
+                        report = json.loads(metadata.read_text())
+                        self.assertEqual(report["model_data_sha256"],
+                                         hashlib.sha256(content).hexdigest())
+                        self.assertEqual(report["status"], status)
+                        self.assertEqual(report["stories"], stories)
+                        self.assertEqual(report["limit_state"], "ULS")
+                        self.assertEqual(report["model_script"], str(script.resolve()))
+                        self.assertEqual(report["units"],
+                                         {"translation": "m", "rotation": "rad", "time": "s"})
+            self.assertEqual(csv_path.read_bytes(), b"time_s,UX_m\n0.01,0.001\n")
+            self.assertEqual(payload.read_bytes(), b"changed")
+
     def test_truncated_diagnostic_cannot_pass_full_batch(self):
         with tempfile.TemporaryDirectory() as td:
             ledger=CaseLedger(Path(td)/"cases.json",["Gorkha_XY"])
