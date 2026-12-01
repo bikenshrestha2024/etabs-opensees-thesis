@@ -74,9 +74,22 @@ def unique_coordinate_lookup(source_nodes):
 
 
 def audit_node_map_identity(node_map):
-    """Read-only evidence audit; never create or erase a source-node relation.
+    """Audit original source and solver point identities without modifying them.
 
-    [REF docs/source/components/model/source_node_identity.py.md point identity preflight]
+    Args:
+        node_map: Source point rows containing ETABS names, OpenSees node tags
+            and three coordinates in metres.
+
+    Returns:
+        Diagnostic status, complete conflict counts and ordered conflict samples.
+
+    References:
+        [REF docs/source/components/model/source_node_identity.py.md point identity preflight]
+        [REF engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md]
+
+    Limitations:
+        Unique coordinates do not establish native six-DOF constraint or
+        physical support equivalence. Existing coordinate precision is retained.
     """
     if not isinstance(node_map, list):
         return dict(status="SOURCE_NODE_MAP_UNAVAILABLE", records=0,
@@ -108,20 +121,22 @@ def audit_node_map_identity(node_map):
         coordinates[key].append(dict(opensees_tag=normalized, etabs_point=name))
         tags[normalized].append(dict(coordinates=key, etabs_point=name))
         points[name].append(dict(opensees_tag=normalized, coordinates=key))
+    # Only groups with multiple rows can contain conflicting identities.
+    # Keep the original sorted conflict order and all distinct-value checks.
     duplicates = [
         dict(coordinates_m=list(key), identities=rows)
-        for key, rows in sorted(coordinates.items())
+        for key, rows in sorted((key, rows) for key, rows in coordinates.items() if len(rows) > 1)
         if len({v["opensees_tag"] for v in rows}) > 1
     ]
     reused = [
         dict(opensees_tag=tag, identities=rows)
-        for tag, rows in sorted(tags.items())
+        for tag, rows in sorted((tag, rows) for tag, rows in tags.items() if len(rows) > 1)
         if len({v["etabs_point"] for v in rows}) > 1
         or len({v["coordinates"] for v in rows}) > 1
     ]
     duplicate_points = [
         dict(etabs_point=name, identities=rows)
-        for name, rows in sorted(points.items())
+        for name, rows in sorted((name, rows) for name, rows in points.items() if len(rows) > 1)
         if len({v["opensees_tag"] for v in rows}) > 1
         or len({v["coordinates"] for v in rows}) > 1
     ]

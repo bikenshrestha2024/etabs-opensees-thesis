@@ -1,0 +1,39 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "branch": "perf/20261201-source-identity-conflict-scan",
+  "base_sha": "523437716210af9e0d734cdf6032c381fd29cc63",
+  "scope": "EXTEND source node identity report; retain original validation and collision predicates",
+  "changed_files": [
+    "components/model/source_node_identity.py",
+    "tests/test_source_node_identity_conversion.py",
+    "docs/source/components/model/source_node_identity.py.md",
+    "engineering/agent_edits/2026-12-01/source-identity-conflict-scan.json"
+  ],
+  "benchmark": {
+    "environment": "Linux Python 3.13.5",
+    "scope": "copied original and optimized conflict-report comprehensions on prebuilt synthetic maps; nine alternating repetitions, median",
+    "rows": 11317,
+    "groups_per_map": 11177,
+    "conflicts_per_category": 40,
+    "legacy_seconds": 0.03171448799997734,
+    "optimized_seconds": 0.0014621220000208268,
+    "random_equivalence_cases": 200,
+    "exact_ordered_outputs": true,
+    "peak_memory": "NOT_MEASURED"
+  },
+  "tests": "Local exact loop equivalence checks passed; additional production-level tests added, CI pending.",
+  "preserved": [
+    "coordinate precision",
+    "all source rows and collision predicates",
+    "sorted sample and full counts",
+    "32 physical foundations and 44 transfer points",
+    "full gravity vs NBC seismic mass",
+    "native equivalence NOT_VERIFIED"
+  ],
+  "limitations": [
+    "No current EDB or workbook identity",
+    "No full audit or native Windows benchmark",
+    "Independent review pending"
+  ]
+}

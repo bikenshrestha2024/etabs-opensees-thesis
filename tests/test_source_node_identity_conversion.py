@@ -144,5 +144,51 @@ class SourceNodeIdentityTests(unittest.TestCase):
             self.assertEqual(report["engineering_acceptance"], "NOT_VALIDATED")
 
 
+    def test_identity_conflict_samples_preserve_sorted_order_and_counts(self):
+        # More conflicts than the report sample limit; reverse input to verify
+        # ordering is determined by the original keys, not source insertion.
+        rows = []
+        for i in reversed(range(25)):
+            xyz = [float(i), 0., 0.]
+            rows.extend([
+                {"etabs_point_name": f"P{i:02}", "opensees_node_tag": i + 1,
+                 "coordinates_m": xyz},
+                {"etabs_point_name": f"Q{i:02}", "opensees_node_tag": i + 101,
+                 "coordinates_m": xyz},
+                {"etabs_point_name": f"R{i:02}", "opensees_node_tag": str(i + 1),
+                 "coordinates_m": [float(i), 1., 0.]},
+                {"etabs_point_name": f"P{i:02}", "opensees_node_tag": i + 201,
+                 "coordinates_m": [float(i), 2., 0.]},
+            ])
+        rows.extend([dict(rows[0]), {"etabs_point_name": "missing"}])
+        report = audit_node_map_identity(rows)
+        self.assertEqual(report["duplicate_coordinate_group_count"], 25)
+        self.assertEqual(report["duplicate_solver_tag_count"], 25)
+        self.assertEqual(report["duplicate_etabs_point_count"], 25)
+        self.assertEqual(report["missing_rows"], 1)
+        self.assertEqual(report["missing_row_indices_sample"], [101])
+        self.assertEqual([x["coordinates_m"][0] for x in report["duplicate_coordinate_groups"]],
+                         list(map(float, range(20))))
+        self.assertEqual([x["opensees_tag"] for x in report["duplicate_solver_tags"]],
+                         sorted(map(str, range(1, 26)))[:20])
+        self.assertEqual([x["etabs_point"] for x in report["duplicate_etabs_points"]],
+                         [f"P{i:02}" for i in range(20)])
+        self.assertEqual(report["native_constraint_equivalence"], "NOT_VERIFIED")
+
+    def test_repeated_identical_rows_and_unique_rows_are_not_conflicts(self):
+        rows = [{"etabs_point_name": "A", "opensees_node_tag": 1,
+                 "coordinates_m": [0., 0., 0.]},
+                {"etabs_point_name": "A", "opensees_node_tag": "01",
+                 "coordinates_m": [0., 0., 0.]},
+                {"etabs_point_name": "B", "opensees_node_tag": 2,
+                 "coordinates_m": [1., 0., 0.]}]
+        result = audit_node_map_identity(rows)
+        self.assertEqual(result["status"], "SOURCE_NODE_IDENTITY_UNIQUE_NOT_NATIVE_VERIFIED")
+        self.assertEqual(result["parsed"], 3)
+        self.assertEqual(result["duplicate_coordinate_groups"], [])
+        self.assertEqual(result["duplicate_solver_tags"], [])
+        self.assertEqual(result["duplicate_etabs_points"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
