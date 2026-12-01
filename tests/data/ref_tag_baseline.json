@@ -210,7 +210,6 @@
   "components/ui/plot_utilities.py::adaptive_id_ticks",
   "components/ui/plot_utilities.py::copyable_log",
   "components/ui/plot_utilities.py::embed_figures",
-  "components/ui/plot_utilities.py::gravity_figures",
   "components/ui/plot_utilities.py::scrollable_form",
   "components/ui/response_viewer.py::launch",
   "components/ui/results.py::device_guide",
