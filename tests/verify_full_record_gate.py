@@ -57,6 +57,58 @@ class GateTests(unittest.TestCase):
         valid=dict(time_s=.005,roof_UX_m=".012")
         self.assertIs(verify_numeric_accepted_row(valid),valid)
 
+    def test_builtin_float_shortcut_matches_original_value_and_error_contract(self):
+        import math
+
+        # Retain the pre-change validator as a focused differential reference.
+        def legacy(row, *, row_index=None):
+            where=f" at row {row_index}" if row_index is not None else ""
+            if not isinstance(row, dict) or "time_s" not in row or len(row)<2:
+                raise ValueError("Accepted history requires time_s and response channels" + where)
+            for name, value in row.items():
+                if isinstance(value, bool) or value is None:
+                    raise ValueError(f"Invalid accepted response {name}{where}")
+                try:
+                    number=float(value)
+                except (ValueError, TypeError, OverflowError) as exc:
+                    raise ValueError(f"Invalid accepted response {name}{where}") from exc
+                if not math.isfinite(number):
+                    raise ValueError(f"Nonfinite accepted response {name}{where}")
+            return row
+
+        class FloatSubclass(float):
+            def __float__(self):
+                return float("inf")
+
+        class Numeric:
+            def __float__(self):
+                return 2.5
+
+        class Overflowing:
+            def __float__(self):
+                raise OverflowError("fixture")
+
+        values = [0., -0., 1e-300, 1e300, float("nan"), float("inf"),
+                  float("-inf"), 1, True, False, None, "2.5", "nan", "bad",
+                  10**1000, FloatSubclass(1.), Numeric(), Overflowing(), [], {}]
+        fixtures = [{"time_s": .005, "X": value} for value in values]
+        fixtures += [{}, {"time_s": .005}, [], None, {"time_s": "bad", "X": 1.}]
+
+        def outcome(function, row):
+            try:
+                return ("ok", function(row, row_index=42) is row)
+            except ValueError as exc:
+                return (type(exc).__name__, str(exc),
+                        type(exc.__cause__).__name__, str(exc.__cause__))
+
+        for index, row in enumerate(fixtures):
+            with self.subTest(fixture=index):
+                self.assertEqual(outcome(verify_numeric_accepted_row, row),
+                                 outcome(legacy, row))
+        row = {"time_s": .005, "X": -0., "Y": 1.23456789012345}
+        self.assertIs(verify_numeric_accepted_row(row), row)
+        self.assertEqual(math.copysign(1., row["X"]), -1.)
+
     def test_reject_string_nan_and_inf_from_csv(self):
         for bad in ("NaN", "inf", "-Infinity"):
             with self.subTest(bad=bad):

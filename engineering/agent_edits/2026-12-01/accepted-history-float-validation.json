@@ -1,0 +1,89 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "45c0396f454c4d949e5acba29fd3e123ef254c4b",
+  "source_blob": "14edbfbb70199262cb8e6afc270cd21ccc7a6c2e",
+  "branch": "perf/20261201-accepted-history-float-validation",
+  "scope": "EXTEND the shared accepted-row validator; normalize four legacy references; keep all original validation",
+  "changed_files": [
+    "components/nonlinear_time_history/full_record_gate.py",
+    "tests/verify_full_record_gate.py",
+    "docs/source/components/nonlinear_time_history/full_record_gate.py.md",
+    "tests/data/ref_tag_baseline.json",
+    "docs/review/ledger/semantic_review_attestations.csv",
+    "engineering/agent_edits/2026-12-01/accepted-history-float-validation.json",
+    "docs/review/ledger/20261201_ACCEPTED_HISTORY_FLOAT_VALIDATION.md"
+  ],
+  "benchmark": {
+    "environment": "Linux CPython 3.13.5",
+    "scope": "actual local manually copied executable validator, nine alternating repetitions, fixture outside timing",
+    "rows": 10000,
+    "channels": 151,
+    "total_values": 1510000,
+    "legacy_seconds": [
+      0.10768391900001006,
+      0.11154144600004656,
+      0.11380976400005238,
+      0.14409429600004842,
+      0.11067503099980058,
+      0.11313521099987156,
+      0.11194788400007383,
+      0.11306138300005841,
+      0.1105824040000698
+    ],
+    "optimized_seconds": [
+      0.07436079300009624,
+      0.08078920599996309,
+      0.07796534799990695,
+      0.08481722300007277,
+      0.07664280200015128,
+      0.07729807599980631,
+      0.07744308000019373,
+      0.07625258699999904,
+      0.07766873199989277
+    ],
+    "legacy_median_seconds": 0.11194788400007383,
+    "optimized_median_seconds": 0.07744308000019373,
+    "input_sha256": "f52cee6552cb118c556d28fcbb8db35ecb8e281ed6d3fa1cac49302d267d315d",
+    "every_returned_row_identical": true,
+    "additional_error_and_value_fixtures": 25,
+    "peak_memory": "NOT_MEASURED"
+  },
+  "rejected_candidates": [
+    {
+      "operation": "saved HTML marker precheck",
+      "fresh_ms": [
+        16.862726,
+        13.772407
+      ],
+      "refreshed_ms": [
+        21.581208,
+        34.280787
+      ],
+      "reason": "regression for refreshed views; synthetic payload, no production edit"
+    },
+    {
+      "operation": "post-start history key views",
+      "complete_gate_ms": [
+        142.327392,
+        140.760802
+      ],
+      "reason": "small median benefit amid timing variability, no production edit"
+    }
+  ],
+  "tests": "Local copied-body benchmark and 25 differential fixtures executed; production regression added; CI pending",
+  "citation_exceptions_removed": 4,
+  "remaining_legacy_exceptions": 364,
+  "preserved": [
+    "32 physical supports + 44 shear-wall transfer points",
+    "full gravity including assigned roof live separate from NBC Table 5-1 seismic weight",
+    "every accepted row and channel, exact error ordering, float semantics and stored values",
+    "all existing numerical and physical acceptance gates"
+  ],
+  "limitations": [
+    "Current EDB/workbook unavailable",
+    "No native Windows or full-workflow solver timing",
+    "Independent reviewer unavailable",
+    "Repository-wide optimization incomplete"
+  ]
+}
