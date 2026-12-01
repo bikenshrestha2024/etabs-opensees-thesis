@@ -43,6 +43,54 @@ class ESMCombinedExportTests(unittest.TestCase):
             encoding="utf-8")
         return root/filename
 
+    def test_review_workbook_styles_match_legacy_xml(self):
+        from io import BytesIO
+        from openpyxl import Workbook
+        from openpyxl.styles import Alignment, Font, PatternFill
+        from components.equivalent_static.organized_exports import _style_review_workbook
+
+        def make():
+            wb = Workbook()
+            sheet = wb.active
+            sheet.title = "Storey Forces"
+            sheet.append(["case", "storey", "force", "weight", "note"])
+            for i in range(100):
+                sheet.append(["ULS_X_E0", i, (i - 50)*.123456789012345,
+                              None if i % 3 else 1.23456789012345,
+                              "a"*100 if i == 80 else ""])
+            wb.create_sheet("No data").append(["No matching saved data; no results inferred"])
+            return wb
+
+        original, revised = make(), make()
+        try:
+            for sheet in original:
+                sheet.freeze_panes = "A2"
+                sheet.auto_filter.ref = sheet.dimensions
+                for cell in sheet[1]:
+                    cell.font = Font(bold=True, color="FFFFFF")
+                    cell.fill = PatternFill("solid", fgColor="203A5F")
+                for column in sheet.columns:
+                    first = column[0]
+                    max_width = max((len(str(c.value)) if c.value is not None else 0
+                                     for c in column), default=12)
+                    sheet.column_dimensions[first.column_letter].width = min(72, max(15, max_width + 2))
+                for row in sheet.iter_rows():
+                    for cell in row:
+                        cell.alignment = Alignment(vertical="top", wrap_text=False)
+            _style_review_workbook(revised)
+            self.assertEqual(list(original.active.values), list(revised.active.values))
+            a, b = BytesIO(), BytesIO()
+            original.save(a)
+            revised.save(b)
+            with ZipFile(a) as za, ZipFile(b) as zb:
+                names = [n for n in za.namelist() if n.startswith("xl/")]
+                self.assertEqual(names, [n for n in zb.namelist() if n.startswith("xl/")])
+                for name in names:
+                    self.assertEqual(za.read(name), zb.read(name), name)
+        finally:
+            original.close()
+            revised.close()
+
     def test_copy_only_separated_modules_and_summary(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)

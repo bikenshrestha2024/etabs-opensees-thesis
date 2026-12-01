@@ -1,0 +1,51 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "57cc8d9bbc105b92f6bff498fa19c9c9ababbe03",
+  "source_blob": "dae161f4065d4f38b2ee105331257d7e7f6e2f6f",
+  "branch": "perf/20261201-esm-review-workbook-styles",
+  "scope": "EXTEND existing copy-only ESM report formatter and normalize public docstrings",
+  "changed_files": [
+    "components/equivalent_static/organized_exports.py",
+    "tests/test_esm_organized_export_gui.py",
+    "docs/source/components/equivalent_static/organized_exports.py.md",
+    "engineering/agent_edits/2026-12-01/esm-review-workbook-styles.json"
+  ],
+  "benchmark": {
+    "environment": "Linux CPython 3.13.5 openpyxl 3.1.5",
+    "scope": "local manually copied original/new formatting loops, warmed preconstructed workbook, five alternating repetitions",
+    "cells": 100021,
+    "legacy_seconds": [
+      1.2472195450000072,
+      1.265258901000152,
+      1.2622752749998654,
+      1.3033964489998198,
+      1.325981377000062
+    ],
+    "optimized_seconds": [
+      0.8184706220001772,
+      0.7925131669999246,
+      0.8003090560000601,
+      0.800350232000028,
+      0.7869679020000149
+    ],
+    "legacy_median_seconds": 1.265258901000152,
+    "optimized_median_seconds": 0.8003090560000601,
+    "serialization_fixture_data_rows": 1000,
+    "exact_internal_xl_members": 6,
+    "peak_memory": "NOT_MEASURED"
+  },
+  "tests": "Executed local copied-loop benchmark and separate workbook XML equivalence. Production regression added; CI pending.",
+  "citation_exceptions_removed": 0,
+  "preserved": [
+    "32 physical supports and 44 mesh points",
+    "full gravity including roof live separate from NBC Table 5-1 seismic weight",
+    "original ESM values, workbook styles, save/reload and source/status gates"
+  ],
+  "limitations": [
+    "Current EDB/workbook unavailable",
+    "No full export, native Windows or solver timing",
+    "Independent reviewer unavailable",
+    "Repository-wide optimization incomplete"
+  ]
+}

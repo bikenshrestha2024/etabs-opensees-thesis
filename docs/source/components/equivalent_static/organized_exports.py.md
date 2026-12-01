@@ -97,3 +97,10 @@ is not an immutable process image and does not prove solver physics.
 ## 2026-11-23 — Reading canonical ESM comparison after legacy output relocation
 
 For old saved ESM cases located in `OpenSees_Analysis_Results/<case>`, the combined reviewer may discover new comparison workbook/JSON pairs under the same project's `03_ESM/COMPARISONS`. It must check the current on-disk source EDB SHA-256 and require every compared case to be represented by the selected calculation JSON. If the EDB file, its identity or the matching case is unavailable, the comparison is excluded rather than imported by `latest` timestamp. Existing source and solver outputs are never moved. Synthetic tests: `tests/test_esm_comparison_stage_reader.py`. No ETABS/OpenSees engineering validation is implied.
+
+
+## 2026-12-01 — reuse ESM review workbook styles
+
+Create the same header font, fill and body alignment once per combined workbook. Preserve the full width scan, row values, original styles, filters, freeze panes, separate status-sheet construction and save/reload sequence. No change to calculation, model identity, source copying or acceptance status.
+
+Actual local Linux CPython 3.13.5 / openpyxl 3.1.5 benchmark, manually copied original formatting loop and the proposed style reuse: one 5,001-row by 20-column sheet (header case, storey, value0..value17; data row i: ['ULS_X_E0', i%25] + [(i-j)*.000123456789012345 if j%5 else None for j in range(18)]) and a one-cell no-data sheet, 100,021 cells. Warm both loops once; five alternating repetitions on the preconstructed workbook. Median 1.265258901 s versus 0.800309056 s. Separate fresh 1,000-data-row workbook pairs had all six internal xl/ ZIP members byte-identical. Full ZIP metadata and peak memory not compared. Deterministic production helper regression in tests/test_esm_organized_export_gui.py compares internal XML with the old formatter. Raw timings in agent-edit record. Two public docstrings normalized; no legacy citation exceptions removed. Formatting-only benchmark, not full ESM export, native Windows or solver timing. Native acceptance NOT_VERIFIED.
