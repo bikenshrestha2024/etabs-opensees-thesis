@@ -51,3 +51,7 @@ Rules:
 
 This lets the existing code be tagged gradually while every new public
 function must be tagged from the start.
+
+## Consistent documentation for maintained source (2026-12-01)
+
+Use an imperative summary and, when applicable, Args, Returns, Raises, Units, Assumptions, References, Validation and Limitations. Keep the mandatory REF tag in the docstring. Use internal source guides for software-only rules, and verified scientific locators only where applicable. Do not add gratuitous citations or change historical source IDs. After adding tags to previously exempt symbols, remove only the resolved baseline entries in the same commit; never loosen the test. See [performance and documentation standard](../KNOWLEDGE_BASE/03_UI_PERFORMANCE/README.md).

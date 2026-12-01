@@ -15,3 +15,6 @@ Status: governance policy; not structural verification. Existing `AGENTS.md`, es
 9. Do not merge major reorganization without compatibility, regression, security and human engineering review.
 
 Read `ENGINEERING_GATES.md`, `MODULE_BOUNDARIES.md`, `PROVENANCE.md`, and `AI_ATTRIBUTION.md` only when those topics are touched. Platform rules and verified source evidence always take precedence over repository suggestions.
+
+## Performance and uniform documentation
+Apply the [repository-wide performance and documentation standard](../../KNOWLEDGE_BASE/03_UI_PERFORMANCE/README.md) to every new or materially edited active module. Preserve precision and physical contracts, require measured output equivalence, retain the `[REF ...]` citation convention and source guides, and keep archived evidence immutable.

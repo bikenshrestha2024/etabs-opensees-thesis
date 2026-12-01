@@ -1,0 +1,44 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "branch": "perf/20261201-audit-streaming-and-documentation",
+  "base_sha": "12020ccfd3344e25d8cc1828b6354a8333b52bb3",
+  "original_inspection_sha": "210644d9a3ca68974fc037109e982e60395a2404",
+  "scope": "EXTEND existing audit and documentation owners; no new production owner",
+  "changed_files": [
+    "components/model/load_and_diaphragm_audit.py",
+    "tests/test_load_path_audit_performance.py",
+    "docs/source/components/model/load_and_diaphragm_audit.py.md",
+    "docs/source/tests/test_load_path_audit_performance.py.md",
+    "KNOWLEDGE_BASE/03_UI_PERFORMANCE/README.md",
+    "engineering/rules/CORE_RULES.md",
+    "engineering/agent_edits/2026-12-01/audit-performance-and-documentation.json"
+  ],
+  "local_benchmarks": {
+    "scope": "operation excerpts on synthetic input, median five runs; not full source suite",
+    "digest": {
+      "old_seconds": 0.042767703,
+      "new_seconds": 0.022638407,
+      "old_peak_python_bytes": 67164346,
+      "new_peak_python_bytes": 1622850,
+      "exact_match": true
+    },
+    "connectivity": {
+      "old_seconds": 0.705689943,
+      "new_seconds": 0.00310995,
+      "identical_counts": 6000
+    }
+  },
+  "tests": "Local operation excerpt guard failed baseline, passed streaming; exact outputs matched. Production regressions and CI pending.",
+  "preserved": [
+    "32+44",
+    "full gravity including roof live",
+    "NBC Table 5-1",
+    "solver settings and numeric sums"
+  ],
+  "limitations": [
+    "No native Windows/ETABS/OpenSees run",
+    "No repository-wide comment normalization yet",
+    "Independent review pending"
+  ]
+}
