@@ -1,5 +1,6 @@
 """V130 timing evidence must be organized, not root-level JSON clutter."""
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -133,3 +134,37 @@ class TimingMetadataLayoutTests(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+
+
+class SidecarDurabilityTests(unittest.TestCase):
+    """Per-artifact sidecars skip fsync; the cumulative index and defaults keep it."""
+
+    def test_sidecars_skip_fsync_but_index_and_default_calls_use_it(self):
+        from components.inputs import output_contract
+        from components.inputs.output_contract import atomic_json
+        from components.shared.timing import _write_metadata
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            files=[]
+            for i in range(3):
+                path=root/f"d{i}"/f"f{i}.csv"
+                path.parent.mkdir()
+                path.write_text("x",encoding="utf-8")
+                files.append(path)
+            with patch.object(output_contract.os,"fsync",wraps=os.fsync) as spy:
+                self.assertEqual(_write_metadata(root,files,{"stage":"s"}),3)
+                self.assertEqual(spy.call_count,1)
+                atomic_json(root/"default.json",{"a":1})
+                self.assertEqual(spy.call_count,2)
+                atomic_json(root/"quiet.json",{"a":1},durable=False)
+                self.assertEqual(spy.call_count,2)
+            self.assertEqual(len(list(root.rglob("*.processing.json"))),3)
+            self.assertEqual(list(root.rglob(".writing_*")),[])
+
+    def test_durable_flag_does_not_change_written_bytes(self):
+        from components.inputs.output_contract import atomic_json
+        data={"z":[1,2.5,"é"],"a":{"k":None}}
+        with tempfile.TemporaryDirectory() as td:
+            first=atomic_json(Path(td)/"a.json",data,durable=True)
+            second=atomic_json(Path(td)/"b.json",data,durable=False)
+            self.assertEqual(first.read_bytes(),second.read_bytes())
