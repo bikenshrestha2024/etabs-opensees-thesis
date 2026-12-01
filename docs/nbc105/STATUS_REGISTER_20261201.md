@@ -2,7 +2,7 @@
 
 **Purpose:** one organised map of gravity, ESM, MRSM, linear and nonlinear time history, fibre sections, FVD and BRB: which module owns each, what was actually executed in this audit, and which gate is still open. It is a software-conformance register, **not** engineering acceptance of the building and **not** a statement that NBC 105:2025 is "fully implemented".
 
-**Basis of this audit:** `main` at 48f6248, a headless Linux container with Python 3.13 and OpenSeesPy 3.8.0.0. The private ETABS model, source EDB/workbook hashes and a Windows/ETABS session were NOT available. The official NBC 105:2025 PDF was NOT available to this audit; clause values were checked against the repo's own transcription, a second implementation in the repo, and public independent sources named below.
+**Basis of this audit:** `main` at 48f6248, a headless Linux container with Python 3.13 and OpenSeesPy 3.8.0.0. The private ETABS model, source EDB/workbook hashes and a Windows/ETABS session were NOT available. The official NBC 105:2025 PDF was supplied later the same day and the numeric rules listed under "Official PDF re-read" were checked against it; the rest of the register still rests on the repo's transcription and public sources named below.
 
 Read-first contract: 32 physical supports + 44 shear-wall mesh points PRESERVED (no source touched); gravity 1.0D+1.0L PRESERVED; NBC Table 5-1 seismic weight PRESERVED.
 
@@ -25,6 +25,28 @@ Read-first contract: 32 physical supports + 44 shear-wall mesh points PRESERVED 
 
 New regression files: `tests/test_native_device_laws_20261201.py`, `tests/test_mander_confinement.py`.
 
+## Official PDF re-read (2026-12-01, user-supplied file, text extracted with pdftotext)
+
+| Item | Printed value in the PDF | Repo | Result |
+|---|---|---|---|
+| Table 4-1, Ta / Tc / Td / alpha | A 0.1/0.5/4.0/2.5; B 0.1/0.7/4.0/2.5; C 0.1/1.0/4.0/2.5; D 0.5/2.0/5.0/2.25; footnote: Ta = 0 for ESM | `TABLE_4_1` and ESM Ta = 0 | MATCH |
+| Eq. 4.1(2), four branches to T = 6 s | 1+(alpha-1)T/Ta; alpha; alpha·Tc/T; alpha·Tc·Td/T² | `spectral_shape_factor` | MATCH |
+| Table 5-1 live-load factors | Storage 0.60; other 0.30; roof nil | `LIVE_LOAD_FACTORS` | MATCH |
+| §5.2 seismic weight | dead + factored seismic live between mid-heights | `seismic_weight_kN` (mid-height rule per status doc) | MATCH (wording) |
+| Table 6-1 deflection scale factor | 1.0, 0.97, 0.94, 0.91, 0.88, 0.85 for 6 or more | `esm_deflection_factor` | MATCH |
+| §5.1 period | lesser of Rayleigh and 1.25 × empirical (§5.1.3) | clause 5 module and status doc | MATCH |
+| §6.1(1), §6.1(2), §6.2(1) | Cd = C/(Rμ·Ωu); Cd = Cs/Ωs; V = Cd·W | `base_shear_coefficient`, `base_shear` | MATCH |
+| §6.3 k exponent | 1 for T ≤ 0.5; 2 for T ≥ 2.5; linear between | `distribution_exponent` | MATCH |
+| §8.1.3 / §9.3.3 | fewer than 7 records: maximum; more than 7: average | `record_response_rule` | MATCH (exactly 7 unspecified, fails closed) |
+| §9.3.2.1 | minimum 3 ground motions in 2D; 3 orthogonal pairs for 3D torsionally sensitive | `required_component_runs` | MATCH |
+| §9.3.2.2(a-d) | target C(T)/Ωu over [Tn, √Rμ·T1]; factor 0.33–3; lower of the two component factors scales both | `target_spectrum_period_range`, `motion_scale_factor`, `pair_scale_factor` | MATCH, see interpretation note |
+| §9.3.2.3(c) | two analyses per pair with the directions interchanged | `required_component_runs` (2 × pairs) | MATCH |
+| §9.3.2.4 time step | not above digitization step; ≤ T1/100, Tn, 0.01 s | `history_time_step_limit_s` | MATCH (minimum of all four) |
+
+**Interpretation note (§9.3.2.2(c) vs (d)):** the text says the factor for all ground motions shall be 0.33–3 and, for 3D, the lower of the two component factors scales both. `pair_scale_factor` rejects a pair if EITHER independent factor is outside 0.33–3, even when the lower (adopted) factor is inside. That is stricter than the printed text can be read to require (e.g. X = 3.5, Y = 1.0 adopts 1.0 but the repo discards the pair). It is conservative; keep it but record it as a project interpretation, not a printed requirement, and confirm with the supervisor before reporting that a pair was "discarded by NBC".
+
+Not re-read in this pass: Table 5-2 rows, Tables 10-1 to 10-3, §3.2.1 applicability, §7.5 scaling, Annex A/B/C text.
+
 ## Stage map
 
 ### 1. Gravity (full 1.0D + 1.0L)
@@ -39,7 +61,7 @@ New regression files: `tests/test_native_device_laws_20261201.py`, `tests/test_m
 
 ### 3. MRSM (Clause 7)
 - **Owner:** `clause_07_modal_response_spectrum.py`, `clause_07_missing_mass.py`, `components/response_spectrum/`.
-- **Checked:** `Ch(T)` identical in all four implementations run (see above). The 2025 Soil D shape (plateau 2.25 up to 2.0 s, change of decay at 5.0 s) is corroborated independently by a published NBC 105:2025 study (J. Innov. Eng. Educ., nepjol 82600). The Td = 4.0 s of Soils A–C has no independent corroboration here.
+- **Checked:** `Ch(T)` identical in all four implementations run (see above). The 2025 Soil D shape (plateau 2.25 up to 2.0 s, change of decay at 5.0 s) is corroborated independently by a published NBC 105:2025 study (J. Innov. Eng. Educ., nepjol 82600). Td = 4.0 s for Soils A–C and the full table are confirmed by the official PDF (see above).
 - **Notable:** the 2025 shape is Td-based. The 2020 edition used a K-parameter descending branch, which gives noticeably lower values than the 2025 form (for Soil C at T = 2 s: 2020 form 1.0, repo 2025 form 1.25, from the public 2020 text as read; it is a different edition, not an error). Do not mix editions.
 - **Open:** CQC/close-mode grouping, >33 Hz missing mass in native models, ETABS scale-factor workflows must keep unscaled drifts/displacements (§7.5).
 
@@ -77,7 +99,7 @@ New regression files: `tests/test_native_device_laws_20261201.py`, `tests/test_m
 
 ## Open evidence that only the user's environment can close
 
-1. Official NBC 105:2025 PDF re-read of Table 4-1 (Soils A–C Td), Table 5-1 and Table 6-1.
+1. ~~Official PDF re-read of Tables 4-1, 5-1, 6-1~~ DONE 2026-12-01 (see "Official PDF re-read"). Remaining PDF items: Table 5-2, Tables 10-1 to 10-3, §3.2.1, §7.5, annexes.
 2. ETABS vs OpenSees per-joint six-DOF reaction comparison at the 32 supports.
 3. Full-record NLTHA of the 8 Soil-C pairs with convergence logs.
 4. Device and wall experimental calibration.
