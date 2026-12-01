@@ -1,0 +1,2 @@
+path,symbol,git_blob_sha,reviewer,evidence,test,status
+components/shared/timing.py,timed_outputs,97a8a86778ebfbbdb14a2c8575d02b1336a064d8,AI_SOURCE_REVIEW_20261201,REVIEW_MAIN/08_SOFTWARE_SECURITY/20261201_TIMING_SNAPSHOT_PRUNING_REVIEW.md,tests/test_timing_metadata_structure.py,SOURCE_INSPECTED_TESTED_NOT_NATIVE_VERIFIED
