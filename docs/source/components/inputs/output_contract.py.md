@@ -166,4 +166,4 @@ Regression: `tests/test_unified_output_contract.py` checks fixed constructor cou
 
 Limitation: after an operating-system crash or power loss, a `durable=False` file may be empty or stale. Use it only where a durable file holds the same record.
 
-Tests: `tests/test_timing_metadata_structure.py` (`SidecarDurabilityTests`) spies `os.fsync` and compares bytes of both modes. I/O behaviour only; not an ETABS/OpenSees result or engineering acceptance.
+Tests: `tests/test_timing_metadata_structure.py` (`SidecarDurabilityTests`) spies `os.fsync` and compares bytes of both modes. The change affects file I/O behaviour only; it is not an ETABS/OpenSees result or engineering acceptance.

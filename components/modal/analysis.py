@@ -266,7 +266,7 @@ def export_story_mode_shapes(ops, eigvals, periods, story_nodes, output_dir):
 
     Args:
         ops: Active OpenSees-compatible domain with computed eigenvectors.
-        eigvals: Eigenvalues in s^-2.
+        eigvals: Eigenvalues as omega squared, (rad/s)^2 for the consistent kN-m-s model.
         periods: Corresponding modal periods (s).
         story_nodes: Ordered response-node catalog with coordinates (m).
         output_dir: Derived result directory.
@@ -333,6 +333,13 @@ def run_nbc105_modal_audit(ops, *, nmodes=30, output_dir=".",
             systems; fallback only occurs after a native call returns or raises.
         target_mass_percent: NBC target defaults to 90% in each horizontal axis.
         max_frequency_hz: NBC §7.3 modal-combination limit, 33 Hz.
+        report_prefix: file stem of the .json/.csv/.txt outputs.
+        period_inputs: optional dict of keyword arguments for
+            nbc105_period_estimate.
+        fundamental_mode_x, fundamental_mode_y: optional reviewed 1-based mode
+            numbers (otherwise the mode with the largest directional participation
+            is reported only as a candidate).
+        story_nodes: optionally requests the story mode-shape CSV.
 
     Returns a JSON-serializable result dictionary. This is a modal audit only;
     no response-spectrum forces or design actions are generated here.
@@ -342,19 +349,12 @@ def run_nbc105_modal_audit(ops, *, nmodes=30, output_dir=".",
     at or above the 33 Hz limit, optionally compare modal periods with the
     NBC 105:2025 §5.1 period estimate, and write the CSV, JSON and text files.
 
-    Further args: report_prefix is the file stem of the .json/.csv/.txt outputs;
-    period_inputs is an optional dict of keyword arguments for
-    nbc105_period_estimate; fundamental_mode_x and fundamental_mode_y are
-    optional reviewed 1-based mode numbers (otherwise the mode with the largest
-    directional participation is reported only as a candidate); story_nodes
-    optionally requests the story mode-shape CSV.
-
     Raises: ValueError for an invalid nmodes, target_mass_percent,
     max_frequency_hz or fundamental mode number; RuntimeError when OpenSees
     returns no eigenvalues or a non-finite or non-positive eigenvalue.
 
     Units: periods in seconds, frequencies in Hz, participation in percent
-    (OpenSees modalProperties reports percent), eigenvalues in s^-2.
+    (OpenSees modalProperties reports percent), eigenvalues as omega squared, (rad/s)^2 for the consistent kN-m-s model.
 
     Limitations: this is mass-coverage evidence only. Reaching the target is not
     engineering acceptance; the result records native_etabs_opensees_equivalence

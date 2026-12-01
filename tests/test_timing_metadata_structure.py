@@ -132,10 +132,6 @@ class TimingMetadataLayoutTests(unittest.TestCase):
             self.assertEqual(set(_snapshot_derived_files(root)), {source})
 
 
-if __name__=="__main__":
-    unittest.main()
-
-
 class SidecarDurabilityTests(unittest.TestCase):
     """Per-artifact sidecars skip fsync; the cumulative index and defaults keep it."""
 
@@ -168,3 +164,7 @@ class SidecarDurabilityTests(unittest.TestCase):
             first=atomic_json(Path(td)/"a.json",data,durable=True)
             second=atomic_json(Path(td)/"b.json",data,durable=False)
             self.assertEqual(first.read_bytes(),second.read_bytes())
+
+
+if __name__=="__main__":
+    unittest.main()

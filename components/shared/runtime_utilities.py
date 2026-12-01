@@ -46,7 +46,8 @@ def add_path_excitation(ops, *, direction, dt, file_path, factor, base_tag=91000
     build cannot enumerate load patterns, a time series cannot be created, or
     no free tag is found in 128 attempts.
 
-    Units: dt in seconds; the record values are scaled by factor, whose unit
+    Units: dt in seconds; the record is applied as ground acceleration
+    (UniformExcitation -accel) and its values are scaled by factor, whose unit
     meaning is set by the caller (the record's own unit is not checked here).
 
     [REF OpenSees 'timeSeries Path' command]

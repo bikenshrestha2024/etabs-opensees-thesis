@@ -103,14 +103,14 @@ def solve_eigen(ops, modes, solver='PythonSparse'):
     (validated_mode_count); solver is 'PythonSparse' (default, uses SparseEigen)
     or a native OpenSees eigen solver name such as '-fullGenLapack'.
 
-    Returns: the eigenvalues as returned by ops.eigen, in s^-2 (omega squared).
+    Returns: the eigenvalues as returned by ops.eigen, as omega squared, (rad/s)^2 for the consistent kN-m-s model.
 
     Raises: ValueError for an invalid mode count; RuntimeError when a native
     solver result is unusable and the PythonSparse fallback also fails.
 
     Assumptions: a native solver request falls back to PythonSparse, with an
-    [EIGEN FALLBACK] log line, when the call raises, returns fewer eigenvalues
-    than requested, or returns a non-finite or non-positive value.
+    [EIGEN FALLBACK] log line, when the call raises, returns a number of eigenvalues
+    different from the request, or returns a non-finite or non-positive value.
     '-fullGenLapack' is refused above 500 nodes to avoid an unsafe dense
     allocation.
 

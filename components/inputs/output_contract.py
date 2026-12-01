@@ -134,8 +134,8 @@ def atomic_json(path, data, *, durable=True):
             json.dump(data, stream, indent=2, ensure_ascii=False, allow_nan=False,
                       sort_keys=True)
             stream.write("\n")
+            stream.flush()
             if durable:
-                stream.flush()
                 os.fsync(stream.fileno())
         _refuse_linked_output_target(target)
         os.replace(tmp, target)

@@ -137,7 +137,8 @@ def run(folder, awx, awy, reference_fraction=.01, limit_state='ULS',
 
     Raises: ValueError for an invalid limit state, Aw, reference fraction, story
     ledger or non-finite quotient term; FileNotFoundError when the model
-    configuration is missing; RuntimeError when an equilibration or lateral
+    configuration or the story-weight CSV is missing; any failure raised by
+    require_source_state propagates unchanged; RuntimeError when an equilibration or lateral
     analysis fails, the load factor is not 1, or the incremental base reaction
     differs from the applied force by more than 0.1 percent.
 

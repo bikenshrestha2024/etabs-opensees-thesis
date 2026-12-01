@@ -1051,7 +1051,7 @@ class LinearTimeHistoryGUI:
 def main():
     """Standalone entry point: open the linear time-history GUI or run a saved configuration.
 
-    Command line: without arguments the GUI opens in its own main loop. With
+    Purpose: on the command line, without arguments the GUI opens in its own main loop. With
     --run CONFIG_JSON the existing batch runner (_run_analysis) executes that
     configuration.
 

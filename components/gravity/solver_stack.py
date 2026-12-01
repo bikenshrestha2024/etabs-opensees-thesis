@@ -348,7 +348,8 @@ def run_gravity_stage(ops, support_nodes, total_applied_vertical_load_kN, *,
     foundation supports; the 44 shear-wall mesh points are not supports);
     total_applied_vertical_load_kN is the positive downward load applied;
     model_nodes optionally limits the vertical-displacement check and the node
-    CSV; nsteps, tolerance, max_iterations, algorithm, system, numberer,
+    CSV; nsteps, tolerance, max_iterations, algorithm (adaptive=True always
+    uses Newton), system, numberer,
     constraints and system_options configure the static analysis;
     equilibrium_tolerance_percent (default 0.5) is the allowed percentage
     difference between summed Fz reaction and applied load; freeze controls
@@ -376,8 +377,11 @@ def run_gravity_stage(ops, support_nodes, total_applied_vertical_load_kN, *,
     patterns; this function chooses no combination factors. The project's
     primary full-gravity comparison case is 1.0 D + 1.0 L including assigned roof
     live (GRAVITY_1.0D_1.0L). NBC 105:2025 §5.2 Table 5-1 seismic weight is a
-    separate accounting purpose and is never a gravity factor. A preload with other
-    code-required factors must be labelled as a different case, not as GRAVITY_1.0D_1.0L.
+    separate accounting purpose and is never a gravity factor. The NLTHA preload
+    named above (reviewed unfactored dead load plus sustained live load) is a
+    different declared case from GRAVITY_1.0D_1.0L (contract B3): label it
+    separately, never as GRAVITY_1.0D_1.0L, and never apply the 1.0 D + 1.0 L
+    benchmark as an undocumented time-history preload.
 
     Limitations: the "[GRAVITY] PASS" line means only that the summed support Fz
     matches the applied total within the tolerance. It is not engineering
@@ -682,8 +686,9 @@ def configure_analysis_mode(ops, mode=PRIMARY_ANALYSIS_MODE, *, stage="transient
     does not turn its constitutive behavior into an elastic model.
 
     Args: mode is one of ANALYSIS_MODE_CHOICES (default PRIMARY_ANALYSIS_MODE,
-    NONLINEAR_NLTHA); stage is 'static' or 'transient'; the other arguments are
-    passed to the configure_* function chosen. A tolerance or max_iterations of
+    NONLINEAR_NLTHA); stage is 'static' or 'transient'; the remaining arguments are
+    forwarded where the chosen configure_* function accepts them;
+    LINEAR_ELASTIC_CHECK forces algorithm Linear. A tolerance or max_iterations of
     None selects that function's mode-specific default.
 
     Returns: the return value of the configure_* function called (None).
@@ -692,7 +697,7 @@ def configure_analysis_mode(ops, mode=PRIMARY_ANALYSIS_MODE, *, stage="transient
     match. LINEAR_ELASTIC_CHECK accepts both stages; NONLINEAR_STATIC needs
     'static' and NONLINEAR_NLTHA needs 'transient'.
 
-    Routing: LINEAR_ELASTIC_CHECK uses configure_linear_static (static) or
+    Purpose: route to the solver configuration. LINEAR_ELASTIC_CHECK uses configure_linear_static (static) or
     configure_nonlinear_transient with algorithm Linear (transient);
     NONLINEAR_STATIC uses configure_nonlinear_static; NONLINEAR_NLTHA uses
     configure_nonlinear_transient.
