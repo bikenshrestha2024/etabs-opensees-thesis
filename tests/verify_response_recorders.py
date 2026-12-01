@@ -100,6 +100,49 @@ class ResponseRecorderTests(unittest.TestCase):
             self.assertEqual(float(saved["roof_UX_m"]), 0.02)
             self.assertEqual(float(saved["base_shear_X_kN"]), 10.0)
 
+    def test_fixed_curve_schema_matches_generic_writer_bytes(self):
+        from components.shared.response_recorders import write_rows
+
+        rows = [
+            {"time_s": 0.005, "Roof_UX_m": -0.123456789012345,
+             "Roof_UY_m": 1e-15, "base_shear_X_kN": -1e20,
+             "base_shear_Y_kN": 0.0},
+            {"time_s": 0.010, "base_shear_X_kN": 7.0},
+            {"time_s": 0.015, "Roof_UX_m": 0.0,
+             "Roof_UY_m": -0.0, "base_shear_X_kN": 5.5,
+             "base_shear_Y_kN": -6.5},
+        ]
+        expected = [
+            {"time_s": row["time_s"], "roof_UX_m": row["Roof_UX_m"],
+             "roof_UY_m": row["Roof_UY_m"],
+             "base_shear_X_kN": row["base_shear_X_kN"],
+             "base_shear_Y_kN": row["base_shear_Y_kN"]}
+            for row in rows if "base_shear_X_kN" in row and "base_shear_Y_kN" in row
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            legacy = write_rows(root / "legacy.csv", expected)
+            curve = write_base_shear_roof_curve(root / "nested" / "curve.csv",
+                                                iter(rows), "Roof")
+            self.assertEqual(curve.read_bytes(), legacy.read_bytes())
+            self.assertEqual(len(list(csv.DictReader(
+                curve.read_text(encoding="utf-8-sig").splitlines()))), 2)
+
+    def test_curve_invalid_selection_does_not_modify_destination(self):
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "curve.csv"
+            target.write_bytes(b"unchanged")
+            good = {"time_s": 0.005, "Roof_UX_m": 0.1, "Roof_UY_m": -0.2,
+                    "base_shear_X_kN": 3.0, "base_shear_Y_kN": -4.0}
+            bad = {"time_s": 0.01, "base_shear_X_kN": 1.0,
+                   "base_shear_Y_kN": 2.0}
+            with self.assertRaises(KeyError):
+                write_base_shear_roof_curve(target, [good, bad], "Roof")
+            self.assertEqual(target.read_bytes(), b"unchanged")
+            with self.assertRaisesRegex(ValueError, "No synchronized"):
+                write_base_shear_roof_curve(target, [{"time_s": 0.02}], "Roof")
+            self.assertEqual(target.read_bytes(), b"unchanged")
+
     def test_modal_nodes_include_master_and_floor_extremes(self):
         data = {
             "nodes": {

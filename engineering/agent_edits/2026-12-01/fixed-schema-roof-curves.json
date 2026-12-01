@@ -1,0 +1,58 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "branch": "perf/20261201-fixed-schema-roof-curves",
+  "base_sha": "3b80f03e88960737956c5b5e07e593cae3059d6b",
+  "scope": "EXTEND existing response recorder; fixed-schema roof curve export and seven docstrings",
+  "changed_files": [
+    "components/shared/response_recorders.py",
+    "tests/verify_response_recorders.py",
+    "docs/source/components/shared/response_recorders.py.md",
+    "tests/data/ref_tag_baseline.json",
+    "engineering/agent_edits/2026-12-01/fixed-schema-roof-curves.json"
+  ],
+  "benchmark": {
+    "environment": "Linux Python 3.13.5",
+    "scope": "actual local file writes of old and proposed function bodies, 7 alternating repetitions",
+    "input_rows": 50000,
+    "output_rows": 49949,
+    "bytes": 4198098,
+    "legacy_seconds": [
+      0.20081300900000087,
+      0.33161858400001165,
+      0.24376983800000573,
+      0.22577209700000367,
+      0.2564403399999975,
+      0.22862533600000745,
+      0.19694492600000046
+    ],
+    "optimized_seconds": [
+      0.15113576199999557,
+      0.1540090079999885,
+      0.1677409670000003,
+      0.16820097500000486,
+      0.14509005400000774,
+      0.14485783799999297,
+      0.1444136539999903
+    ],
+    "legacy_median_seconds": 0.22862533600000745,
+    "optimized_median_seconds": 0.15113576199999557,
+    "legacy_peak_python_bytes": 10178939,
+    "optimized_peak_python_bytes": 4437908,
+    "exact_sha256": "d1887a812baf923a9e6758c6d2b0381dfe820385ba5e6d3777c924b10f8e20f0"
+  },
+  "citation_exceptions_removed": 7,
+  "tests": "Actual local old/new CSV output exact equality and timing/memory; repository regression added, CI pending.",
+  "preserved": [
+    "32 physical support and 44 transfer-point contract",
+    "gravity versus NBC Table 5-1",
+    "all reaction computations and summation",
+    "all selected curve samples, order and output bytes",
+    "existing solver settings and status"
+  ],
+  "limitations": [
+    "Native Windows and full-model performance not measured",
+    "No project source EDB/workbook inspection",
+    "Independent review unavailable"
+  ]
+}
