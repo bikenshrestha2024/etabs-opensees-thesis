@@ -78,11 +78,12 @@ def select_diagnostic_duration(full_duration_s, trial_duration_s=None):
 
     Raises: ValueError when either duration is not finite and positive.
 
+    References:
+        [REF docs/source/components/linear_time_history/runner_and_gui.py.md]
+
     Limitations: a truncated result is a diagnostic trial, not a full-record
     result and not code acceptance; the runner labels it
     TRUNCATED_DIAGNOSTIC_NOT_CODE_ACCEPTANCE.
-
-    [REF docs/source/components/linear_time_history/runner_and_gui.py.md]
     """
     full=float(full_duration_s)
     if not math.isfinite(full) or full<=0:
@@ -99,10 +100,12 @@ def select_diagnostic_duration(full_duration_s, trial_duration_s=None):
 def parse_linear_gui_numeric_inputs(raw, *, source_state, selected_state, x_only):
     """Fail before making history results when state/period inputs are missing.
 
-    [REF NBC105-2025 §5.1, §8.1.1, §8.1.2]
     Do not treat empirical design T1 as the modal damping period. This
     validates numbers and source state; it does not verify native ETABS
     stiffness, source modal participation, P-Delta, or ground-motion scaling.
+
+    References:
+        [REF NBC105-2025 §5.1, §8.1.1, §8.1.2]
     """
     state=str(selected_state).strip().upper()
     source=str(source_state or '').strip().upper()
@@ -801,11 +804,12 @@ class LinearTimeHistoryGUI:
     model with complete gravity preload; the tool does not convert nonlinear
     materials to elastic ones or select and match records.
 
+    References:
+        [REF docs/source/components/linear_time_history/runner_and_gui.py.md]
+
     Limitations: a COMPLETED_SOLVER_ONLY batch status means only that a structured
     [OK] line was seen for every requested record and orientation. It does not
     establish full physical duration, ETABS equivalence or NBC compliance.
-
-    [REF docs/source/components/linear_time_history/runner_and_gui.py.md]
     """
     def __init__(self, parent=None):
         self.win = tk.Toplevel(parent) if parent else tk.Tk()
@@ -1207,7 +1211,8 @@ def main():
     and traceback are printed and written to
     NBC105_Linear_Time_History_Error_V115.txt beside the configuration file.
 
-    [REF docs/source/components/linear_time_history/runner_and_gui.py.md]
+    References:
+        [REF docs/source/components/linear_time_history/runner_and_gui.py.md]
     """
     parser = argparse.ArgumentParser(); parser.add_argument("--run", help="Run an analysis config JSON"); args = parser.parse_args()
     if not args.run:

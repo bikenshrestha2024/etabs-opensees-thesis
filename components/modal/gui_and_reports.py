@@ -192,11 +192,13 @@ def _export_plot_and_excel(result, output, *, run_root=None):
 
 
 def prepare_canonical_modal_run(export_dir, limit_state, model_script):
-    """[REF docs/source/components/modal/gui_and_reports.py.md]
-    Create a model-script-traceable, independent ULS/SLS modal case.
+    """Create a model-script-traceable, independent ULS/SLS modal case.
 
     The SHA here identifies the source Python script, not ETABS EDB or the
     assembled OpenSees numerical model.
+
+    References:
+        [REF docs/source/components/modal/gui_and_reports.py.md]
     """
     from components.shared.file_hashing import sha256_file
     from components.inputs.output_contract import create_case_run, atomic_json
@@ -312,8 +314,10 @@ def _modal_archive_matches(target, digests, status):
 
 
 def package_modal_evidence(run_folder, limit_state, *, canonical=True):
-    """[REF docs/source/components/modal/gui_and_reports.py.md]
-    Archive one completed modal case; never rerun gravity or eigenanalysis.
+    """Archive one completed modal case; never rerun gravity or eigenanalysis.
+
+    References:
+        [REF docs/source/components/modal/gui_and_reports.py.md]
     """
     from components.shared.timing import operation_timing
 
@@ -441,11 +445,12 @@ class ModalAuditGUI:
     is the 32 physical foundation supports; other mapped source IDs are shear-wall
     mesh points, not additional physical supports.
 
+    References:
+        [REF docs/source/components/modal/gui_and_reports.py.md]
+        [REF NBC105-2025 §5.1.2; components/inputs/aw_sources.py resolve_aw] Aw auto-fill.
+
     Limitations: user-interface orchestration only. A completed run reports mass
     coverage; native ETABS/OpenSees equivalence and code acceptance stay NOT_VERIFIED.
-
-    [REF docs/source/components/modal/gui_and_reports.py.md]
-    [REF NBC105-2025 §5.1.2; components/inputs/aw_sources.py resolve_aw] Aw auto-fill.
     """
     def __init__(self, parent=None):
         self._owns_root = parent is None
@@ -564,9 +569,11 @@ class ModalAuditGUI:
     def _fill_aw_from_sources(self, only_blank=True):
         """Fill blank Aw from the ETABS-linked Excel method or OpenSees geometry.
 
-        [REF NBC105-2025 §5.1.2; components/inputs/aw_sources.py resolve_aw]
         Runs in a worker thread; values that the workbook import already set
         are kept unless the user presses the button (only_blank=False).
+
+        References:
+            [REF NBC105-2025 §5.1.2; components/inputs/aw_sources.py resolve_aw]
         """
         model=self.model.get().strip()
         if not model:

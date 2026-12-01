@@ -2,14 +2,16 @@
   "editor": "Claude Code (controller plus implementer and reviewer subagents)",
   "model": "Claude Sonnet 5.5 (subagents; exact IDs not recorded)",
   "branch": "perf/20261201-claude-phase2",
-  "base_sha": "046a102",
+  "base_sha": "944fa34",
+  "base_note": "origin/main at the time of the rebase (944fa34). The work was developed on 046a102 and rebased; the SHAs below are the real post-rebase commits, all contained in origin/main.",
   "commits": [
-    "22b857c Skip fsync for per-artifact timing sidecars via atomic_json(durable=False)",
-    "227a39f Add verified REF tags and docstrings to modal, shared, gravity and LTH symbols",
-    "96b5701 Fix phase 2 review findings: flush position, test order, preload wording",
-    "final documentation and evidence commit follows these three (its SHA is not self-recorded)"
+    "20627ea Skip fsync for per-artifact timing sidecars via atomic_json(durable=False)",
+    "824b9c2 Add verified REF tags and docstrings to modal, shared, gravity and LTH symbols",
+    "4c5c8c8 Fix phase 2 review findings: flush position, test order, preload wording",
+    "287680d Correct durability docs, tidy docstring order, add phase 2 evidence record",
+    "e131441 docs: state Table 5-1 seismic-case load in gravity docstrings, tidy pilot docstrings, correct Phase 1 evidence SHAs"
   ],
-  "scope": "Two parts. (1) Opt-out per-sidecar fsync in components/shared/timing.py through a keyword-only durable flag on atomic_json. (2) Verified REF tags and docstrings for 30 baseline symbols under components/modal, linear_time_history, shared and gravity. Final commit is documentation and evidence only.",
+  "scope": "Two parts. (1) Opt-out per-sidecar fsync in components/shared/timing.py through a keyword-only durable flag on atomic_json. (2) Verified REF tags and docstrings for 30 pilot symbols (27 of them still in the then-current origin/main baseline) under components/modal, linear_time_history, shared and gravity. Final commit is documentation and evidence only.",
   "changed_files": [
     "components/inputs/output_contract.py",
     "components/shared/timing.py",
@@ -56,10 +58,10 @@
     }
   },
   "equivalence_evidence": [
-    "Golden run of _write_metadata with stubbed clock: the whole 00_PROCESSING_METADATA tree (sidecars, index, jsonl) is byte-identical before and after (diff -r empty); reproduced independently by the final reviewer with SHA-256 against 046a102",
-    "AST identity with docstrings stripped: the 11 pilot modules are identical to 22b857c; in this final commit output_contract.py, solver_stack.py and modal/analysis.py are identical to 96b5701",
+    "Golden run of _write_metadata with stubbed clock: the whole 00_PROCESSING_METADATA tree (sidecars, index, jsonl) is byte-identical before and after (diff -r empty); reproduced independently by the final reviewer with SHA-256 against the pre-rebase base 046a102 (now 944fa34 on origin/main)",
+    "AST identity with docstrings stripped: the 11 pilot modules are identical to 20627ea (formerly 22b857c before the rebase); in 287680d output_contract.py, solver_stack.py and modal/analysis.py are identical to 4c5c8c8 (formerly 96b5701)",
     "Only executable changes on the branch: the durable keyword and flush position in atomic_json, durable=False at timing.py sidecar call, new tests",
-    "Baseline tests/data/ref_tag_baseline.json: 368 -> 338 entries, exactly the 30 pilot entries removed, nothing added",
+    "Baseline tests/data/ref_tag_baseline.json untagged list on the then-current origin/main (944fa34): 358 -> 331 entries, exactly 27 pilot entries removed, nothing added; 3 of the 30 pilot symbols had meanwhile been tagged on main. (The pre-rebase branch counted 368 -> 338 on its own older base.)",
     "Only components/shared/timing.py passes durable=False; every other atomic_json caller keeps the durable default"
   ],
   "verification": {
@@ -89,7 +91,7 @@
     "Independent human review pending"
   ],
   "open_items": [
-    "About 338 untagged public symbols remain in the baseline",
+    "About 331 untagged public symbols remain in the baseline (origin/main after the pilot)",
     "About 1,100 undocumented definitions remain",
     "Mixed Args styles (inline prose versus indented name: description) to be unified",
     "Some docstring lines remain over 100 characters",

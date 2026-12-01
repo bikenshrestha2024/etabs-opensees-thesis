@@ -26,10 +26,11 @@ def launch(parent,folder):
 
     Assumptions: values are displayed as exported; applied loads are not changed.
 
+    References:
+        [REF docs/source/components/gravity/load_review.py.md]
+
     Limitations: a display of source loads and audit text; it does not
     establish member-by-member ETABS equivalence.
-
-    [REF docs/source/components/gravity/load_review.py.md]
     """
     import tkinter as tk
     from tkinter import ttk,messagebox

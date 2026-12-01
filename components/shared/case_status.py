@@ -28,10 +28,11 @@ class CaseLedger:
  Raises: ValueError when provenance is not a dictionary (constructor) or a
  provenance field name is not a non-empty string (set_provenance).
 
+ References:
+     [REF docs/source/components/shared/case_status.py.md]
+
  Limitations: a COMPLETED row is a process/log status, not numeric or
  structural equivalence evidence and not engineering acceptance.
-
- [REF docs/source/components/shared/case_status.py.md]
  """
  def __init__(self,path,ids,*,provenance=None):
   if provenance is not None and not isinstance(provenance,dict):
@@ -97,7 +98,8 @@ def update_history_case(ledger,line,current_case=None):
  line formats are recognised. A later [OK] line never overwrites a TRUNCATED,
  FAILED or NOT COMPLETED row, so a diagnostic truncation stays visible.
 
- [REF docs/source/components/shared/case_status.py.md]
+ References:
+     [REF docs/source/components/shared/case_status.py.md]
  """
  if ledger is None:return current_case
  # Ordinary stdout cannot match any of the anchored status patterns.
@@ -153,7 +155,11 @@ def _terminate_history_process(process):
 
 
 def cancel_history_batch(holder):
- """Request cancellation. [REF docs/source/components/shared/case_status.py.md]"""
+ """Request cancellation.
+
+ References:
+     [REF docs/source/components/shared/case_status.py.md]
+ """
  holder['cancelled']=True
  _terminate_history_process(holder.get('process'))
  if holder.get('ledger'):
@@ -161,7 +167,11 @@ def cancel_history_batch(holder):
 
 
 def attach_history_process(holder, process):
- """Attach a child. [REF docs/source/components/shared/case_status.py.md]"""
+ """Attach a child.
+
+ References:
+     [REF docs/source/components/shared/case_status.py.md]
+ """
  holder['process']=process
  if holder.get('cancelled'):
   _terminate_history_process(process)
@@ -178,9 +188,10 @@ def panel(parent):
  caller assigns holder['ledger'] and holder['process']; the table refreshes
  from ledger.snapshot() every 1000 ms and the button calls cancel_history_batch.
 
- Limitations: the elapsed column is wall-clock time, not physical analysis time.
+ References:
+     [REF docs/source/components/shared/case_status.py.md]
 
- [REF docs/source/components/shared/case_status.py.md]
+ Limitations: the elapsed column is wall-clock time, not physical analysis time.
  """
  from tkinter import ttk
  box=ttk.LabelFrame(parent,text='Record / orientation completion (physical-step progress; elapsed is wall time)');box.pack(fill='x',pady=4)
@@ -204,12 +215,14 @@ def panel(parent):
 
 
 def history_batch_exit_gate(ledger, exit_code, *, cancelled=False):
- """[REF docs/source/components/shared/case_status.py.md]
- Return conservative history-run status from actual per-record completion.
+ """Return conservative history-run status from actual per-record completion.
 
  A zero child exit cannot turn TRUNCATED, missing, failed, or queued motion
  into a completed solver batch. COMPLETED means structured [OK] was observed
  for every requested record/orientation, not engineering/design acceptance.
+
+ References:
+     [REF docs/source/components/shared/case_status.py.md]
  """
  if cancelled:
   return {"status":"INTERRUPTED","complete":False,
@@ -251,7 +264,8 @@ def modal_exit_status(cancelled, exit_code):
  else "COMPLETED". COMPLETED is a process status only, not evidence that the
  eigenvalues are valid or that the model is accepted.
 
- [REF docs/source/components/shared/case_status.py.md]
+ References:
+     [REF docs/source/components/shared/case_status.py.md]
  """
  if cancelled:
   return "CANCELLED"

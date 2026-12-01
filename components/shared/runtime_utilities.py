@@ -20,7 +20,8 @@ def excel_cell(value):
     Returns: a JSON string (ensure_ascii=False) for a dict, list or tuple,
     otherwise the value unchanged.
 
-    [REF docs/source/components/shared/runtime_utilities.py.md]
+    References:
+        [REF docs/source/components/shared/runtime_utilities.py.md]
     """
     return json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list, tuple)) else value
 
@@ -53,8 +54,9 @@ def add_path_excitation(ops, *, direction, dt, file_path, factor, base_tag=91000
     (UniformExcitation -accel) and its values are scaled by factor, whose unit
     meaning is set by the caller (the record's own unit is not checked here).
 
-    [REF OpenSees 'timeSeries Path' command]
-    [REF OpenSees 'pattern UniformExcitation' command]
+    References:
+        [REF OpenSees 'timeSeries Path' command]
+        [REF OpenSees 'pattern UniformExcitation' command]
     """
     path = Path(file_path)
     if not path.is_file() or not math.isfinite(float(dt)) or float(dt) <= 0 or not math.isfinite(float(factor)):

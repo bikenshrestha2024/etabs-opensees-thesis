@@ -147,12 +147,13 @@ class GravityAnalysisGUI:
     the 32 physical foundation supports; the 44 additional mapped source points
     belong to the shear-wall mesh and are not physical supports.
 
+    References:
+        [REF docs/source/components/gravity/gui_and_reports.py.md]
+        [REF engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md]
+
     Limitations: orchestration only. A finished solve or a balanced total
     reaction is not engineering acceptance, per-joint ETABS equivalence or
     validation of native mesh load transfer.
-
-    [REF docs/source/components/gravity/gui_and_reports.py.md]
-    [REF engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md]
     """
     def __init__(self, parent=None):
         self.win = tk.Toplevel(parent) if parent is not None else tk.Tk()
@@ -225,12 +226,14 @@ class GravityAnalysisGUI:
         self.win.after_idle(populate_saved)
 
     def _update_auto_gravity_output(self):
-        """[REF docs/source/components/gravity/gui_and_reports.py.md]
-        Bind auto-selected source builder to its ONE source-owned gravity root.
+        """Bind auto-selected source builder to its ONE source-owned gravity root.
 
         Without this callback auto-detected models leave output_var empty until
         clicking Run; previews/exports may then resolve the process CWD.
         Explicit external custom output selections are never overwritten.
+
+        References:
+            [REF docs/source/components/gravity/gui_and_reports.py.md]
         """
         if not self._output_is_automatic:
             return
@@ -838,9 +841,11 @@ class GravityAnalysisGUI:
     def _set_gravity_operation(self,state,detail=""):
         """Make solver/export process state obvious without implying ETABS acceptance.
 
-        [REF REVIEW_MAIN/01_GRAVITY/20261112_GRAVITY_GUI_AND_LOAD_PATH_EVIDENCE_REVIEW.md]
         These colors describe the process only. Green is not an
         engineering validation, even if internal equilibrium passes.
+
+        References:
+            [REF REVIEW_MAIN/01_GRAVITY/20261112_GRAVITY_GUI_AND_LOAD_PATH_EVIDENCE_REVIEW.md]
         """
         self.gravity_operation_state.set(
             state+" | "+str(detail)+
@@ -1115,8 +1120,10 @@ class GravityAnalysisGUI:
         if p: variable.set(p)
 
     def _organize_existing_gravity_cases(self):
-        """[REF docs/source/components/gravity/reaction_case_registry.py.md]
-        Publish previously solved cases without re-running any structural solver.
+        """Publish previously solved cases without re-running any structural solver.
+
+        References:
+            [REF docs/source/components/gravity/reaction_case_registry.py.md]
         """
         try:
             from components.gravity.reaction_case_registry import (
@@ -1191,8 +1198,10 @@ class GravityAnalysisGUI:
     def _selected_result_path(self):
         """Resolve the selected model/profile/support case through its checked index.
 
-        [REF docs/source/components/gravity/reaction_case_registry.py.md]
         Never substitute another condition or infer results from a parent directory.
+
+        References:
+            [REF docs/source/components/gravity/reaction_case_registry.py.md]
         """
         from components.gravity.reaction_case_registry import current_case_diagnostic
         workspace, model, _ = self._saved_case_source()
@@ -1263,8 +1272,10 @@ class GravityAnalysisGUI:
     def _gravity_action_log(self,stage,message):
         """Add bounded timestamped action messages to the existing Run log.
 
-        [REF docs/review/GRAVITY_ETABS_COMPARISON.md] Audit API operations
         without changing analysis values or solver state.
+
+        References:
+            [REF docs/review/GRAVITY_ETABS_COMPARISON.md] Audit API operations
         """
         stamp=datetime.now().astimezone().isoformat(timespec="seconds")
         line=f"[{stamp}] [{stage}] {message}"
@@ -1284,7 +1295,8 @@ class GravityAnalysisGUI:
     def _offline_etabs_table_compare(self):
         """Read previously completed ETABS spreadsheet; no COM or solver needed.
 
-        [REF components/validation/gravity_etabs_offline.py]
+        References:
+            [REF components/validation/gravity_etabs_offline.py]
         """
         try:
             source=Path(self.etabs_full_table_var.get()).expanduser().resolve()
@@ -1380,7 +1392,8 @@ class GravityAnalysisGUI:
     def _direct_etabs_gravity_compare(self):
         """Extract matching ETABS full gravity and compare without switching programs.
 
-        [REF components/validation/gravity_etabs_direct.py connect_and_compare]
+        References:
+            [REF components/validation/gravity_etabs_direct.py connect_and_compare]
         """
         try:
             from components.validation.gravity_etabs_direct import connect_and_compare
@@ -1544,7 +1557,8 @@ class GravityAnalysisGUI:
     def _publish_gravity_evidence(self, *,single_run=None,dual_run=None,selected_case=False):
         """Create versioned ZIP + exact path log in the gravity output root.
 
-        [REF components/gravity/evidence_workflow.py package_gravity_review]
+        References:
+            [REF components/gravity/evidence_workflow.py package_gravity_review]
         """
         from components.gravity.evidence_workflow import (
             package_gravity_review,path_log_entries)
@@ -1572,7 +1586,11 @@ class GravityAnalysisGUI:
         return report,paths
 
     def _export_organized_evidence(self):
-        """[REF docs/source/components/ui/organized_results.py.md] Snapshot only."""
+        """Snapshot only.
+
+        References:
+            [REF docs/source/components/ui/organized_results.py.md]
+        """
         if self._gravity_busy:
             messagebox.showwarning('Gravity busy','Finish the solver before packaging results.',
                                    parent=self.win)
@@ -1638,8 +1656,10 @@ class GravityAnalysisGUI:
     def _selected_gravity_evidence(self, model):
         """Read fresh unfactored source loads; never reuse the 0.30 preload total.
 
-        [REF components/model/assembly.py apply_gravity_profile]
         Independent 1D+1L+roof-live comparison leaves seismic mass unchanged.
+
+        References:
+            [REF components/model/assembly.py apply_gravity_profile]
         """
         from OpenSees_Complete_Export_V118 import apply_gravity_profile
         from copy import deepcopy
@@ -2033,7 +2053,8 @@ class GravityAnalysisGUI:
     def _refresh_case_reaction(self):
         """Only display a valid, previously solved case-specific support reaction.
 
-        [REF docs/source/components/gravity/reaction_case_registry.py.md]
+        References:
+            [REF docs/source/components/gravity/reaction_case_registry.py.md]
         """
         self.solved_reaction_var.set("Checking saved case…")
         self.solved_reaction_status_var.set(
@@ -2327,7 +2348,8 @@ class GravityAnalysisGUI:
     def _selected_wall_support_strategy(self):
         """Convert visible gravity strategy label to stable legacy solver ID.
 
-        [REF docs/review/GRAVITY_ETABS_COMPARISON.md]
+        References:
+            [REF docs/review/GRAVITY_ETABS_COMPARISON.md]
         """
         return {
             "32 nonzero-reaction nodes (diagnostic)": "ETABS_NONZERO_REACTION_DIAGNOSTIC",
@@ -2350,9 +2372,11 @@ class GravityAnalysisGUI:
     def run_both_wall_supports(self):
         """Run both gravity boundary-condition strategies in isolated output folders.
 
-        [REF components/gravity/support_scenarios.py compare_wall_support_gravity]
         This is a full-gravity support sensitivity test only; seismic mass and
         the exported model config are not modified.
+
+        References:
+            [REF components/gravity/support_scenarios.py compare_wall_support_gravity]
         """
         try:
             model,out,py,supports,total,steps=self._inputs(support_policy="ETABS_SOURCE_SUPPORTS")
@@ -2393,7 +2417,8 @@ class GravityAnalysisGUI:
     def _both_wall_support_worker(self,model,root,py,supports,total,steps,scenarios):
         """Run independent child processes; preserve per-case logs and results.
 
-        [REF components/gravity/support_scenarios.py export_wall_support_comparison]
+        References:
+            [REF components/gravity/support_scenarios.py export_wall_support_comparison]
         """
         records={}
         for mode in scenarios:
@@ -2433,7 +2458,8 @@ class GravityAnalysisGUI:
     def _finished_both_wall_supports(self,records,root,scenarios):
         """Generate both reports and a comparison on the GUI thread.
 
-        [REF components/gravity/support_scenarios.py compare_wall_support_gravity]
+        References:
+            [REF components/gravity/support_scenarios.py compare_wall_support_gravity]
         """
         self.run_button.configure(state="normal")
         self.batch_run_button.configure(state="normal")
@@ -2922,7 +2948,8 @@ def launch(parent=None):
 
     Returns: the GravityAnalysisGUI instance.
 
-    [REF docs/source/components/gravity/gui_and_reports.py.md]
+    References:
+        [REF docs/source/components/gravity/gui_and_reports.py.md]
     """
     gui = GravityAnalysisGUI(parent)
     if parent is None: gui.win.mainloop()
