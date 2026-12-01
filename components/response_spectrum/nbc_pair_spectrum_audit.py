@@ -6,11 +6,11 @@ smaller factor for BOTH components. Its mean-ordinate fitting method is a
 screening convention, not a codified spectral fitting algorithm or design PASS.
 """
 from __future__ import annotations
-import hashlib
 import json
 import math
 from pathlib import Path
 from components.inputs.output_contract import refuse_source_overwrite
+from components.inputs.project_output_layout import sha256_file
 from components.nonlinear_time_history.nbc105_2025_audit import paired_ground_motion_scale,scaling_period_range
 
 def pair_spectrum_audit(x_path,y_path,*,soil_type,Z,I,omega_u,R_mu,
@@ -25,6 +25,9 @@ def pair_spectrum_audit(x_path,y_path,*,soil_type,Z,I,omega_u,R_mu,
         if not path.is_file() or path.stat().st_size==0:
             raise FileNotFoundError("Missing/empty original record: "+str(path))
     if x==y:raise ValueError("Paired orthogonal components must be different source files")
+    source_hashes = {path: sha256_file(path) for path in (x, y)}
+    if source_hashes[x] == source_hashes[y]:
+        raise ValueError("Paired orthogonal components cannot have identical contents")
     scaling_period_range(tn90_x_s,t1_x_s,R_mu)
     scaling_period_range(tn90_y_s,t1_y_s,R_mu)
     if evaluator is None:
@@ -39,9 +42,12 @@ def pair_spectrum_audit(x_path,y_path,*,soil_type,Z,I,omega_u,R_mu,
         if not math.isfinite(factor) or factor<=0:
             raise ValueError("Nonfinite/nonpositive derived component factor")
         items.append({"source_file":str(path),
-          "source_sha256":hashlib.sha256(path.read_bytes()).hexdigest(),
+          "source_sha256":source_hashes[path],
           "independent_candidate_scale":factor,
           "spectral_diagnostic":r})
+    for path, digest in source_hashes.items():
+        if sha256_file(path) != digest:
+            raise ValueError("Ground motion source changed during spectral evaluation: " + str(path))
     factors=[r["independent_candidate_scale"] for r in items]
     allowed=all(.33<=v<=3 for v in factors)
     lower=min(factors)
@@ -63,6 +69,7 @@ def pair_spectrum_audit(x_path,y_path,*,soil_type,Z,I,omega_u,R_mu,
         "limitations":[
            "Candidate mean-spectrum matching is a research diagnostic; no acceptance deviation was invented.",
            "Review site-specific magnitude, fault distance, mechanism and record frequency content.",
+           "Distinct source file hashes do not establish component orientation; review record metadata.",
            "Apply the same lower factor to both orthogonal accelerations and run XY and YX.",
            "Do not automatically rescale out-of-range pairs; replace the record pair.",
            "Check T1 and Tn90 from modal effective participation and sample data units."

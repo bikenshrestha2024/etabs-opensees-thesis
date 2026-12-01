@@ -39,6 +39,29 @@ class PairScalingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"different"):
             self.evaluate_pair(x,x,self.factory(1.3,1.1))
 
+ def test_differently_named_copy_is_rejected_before_spectral_evaluation(self):
+    with tempfile.TemporaryDirectory() as d:
+        x,y=self.paths(d)
+        y.write_bytes(x.read_bytes())
+
+        def unexpected_evaluation(*args, **kwargs):
+            self.fail("Duplicate pair reached spectral evaluation")
+
+        with self.assertRaisesRegex(ValueError,"identical contents"):
+            self.evaluate_pair(x,y,unexpected_evaluation)
+
+ def test_source_change_during_spectrum_evaluation_invalidates_report(self):
+    with tempfile.TemporaryDirectory() as d:
+        x,y=self.paths(d)
+
+        def change_first_source(path, **kwargs):
+            if Path(path) == y:
+                x.write_bytes(y.read_bytes())
+            return {"candidate_factor": 1.0}
+
+        with self.assertRaisesRegex(ValueError,"changed during spectral evaluation"):
+            self.evaluate_pair(x,y,change_first_source)
+
  def test_report_cannot_replace_either_source(self):
     with tempfile.TemporaryDirectory() as d:
         x,y=self.paths(d)

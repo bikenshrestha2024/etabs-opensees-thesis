@@ -43,14 +43,22 @@ def _vector(v, length, name):
     return result
 
 
+def _node_id(value, name):
+    if isinstance(value, str) and value.strip():
+        return value.strip()
+    if type(value) is int and value > 0:
+        return str(value)
+    raise ValueError(name + " requires a nonempty text or positive integer node ID")
+
+
 def _index(rows, name):
     if not isinstance(rows, list) or not rows:
         raise ValueError(name + " requires nonempty records")
     found = {}
     for row in rows:
-        tag = str(row.get("id", "")).strip()
-        if not tag or tag in found:
-            raise ValueError(name + " has empty or duplicate node IDs")
+        tag = _node_id(row.get("id"), name)
+        if tag in found:
+            raise ValueError(name + " has duplicate node IDs")
         found[tag] = {
             "xyz": _vector(row.get("xyz_m"), 3, name + " coordinates"),
             "reaction": _vector(row.get("reaction"), 6, name + " reactions"),
@@ -110,7 +118,8 @@ def compare_common_cut(payload, *, expected_primary_count=32,
         raise ValueError("Mappings are mandatory")
     paired_etabs, paired_os, records = set(), set(), []
     for m in mappings:
-        a, b = str(m.get("etabs", "")).strip(), str(m.get("opensees", "")).strip()
+        a = _node_id(m.get("etabs"), "ETABS mapping")
+        b = _node_id(m.get("opensees"), "OpenSees mapping")
         group = m.get("group")
         if group not in GROUPS or not a or not b:
             raise ValueError("Invalid group or node mapping")

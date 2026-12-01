@@ -71,6 +71,20 @@ class CommonCutTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"cannot become zero"):
             compare_common_cut(d)
 
+    def test_malformed_node_ids_cannot_claim_a_matching_reaction(self):
+        for identity in (None, True, [], 4.5):
+            d = fixture()
+            d["etabs"][0]["id"] = identity
+            d["map"][0]["etabs"] = identity
+            with self.subTest(identity=identity), self.assertRaisesRegex(ValueError, "node ID"):
+                compare_common_cut(d)
+
+    def test_native_integer_node_tag_matches_its_text_form(self):
+        d = fixture()
+        d["opensees"][0]["id"] = 101
+        d["map"][0]["opensees"] = "101"
+        self.assertEqual(compare_common_cut(d)["groups"]["ALL_MAPPED"]["difference"], [0.] * 6)
+
     def test_reject_duplicate_map_and_wrong_location(self):
         d=fixture()
         d["map"][1]["opensees"]=d["map"][0]["opensees"]

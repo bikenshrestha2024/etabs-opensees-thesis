@@ -133,7 +133,7 @@ class ReadinessTests(unittest.TestCase):
             # This fixture deliberately includes a complete, source-bound
             # synthetic approval claim. A legacy unbound signature cannot
             # represent a current-source NLTHA review after this correction.
-            from components.model.readiness import record_binding
+            from components.model.readiness import READINESS_CHECK_KEYS, record_binding
             materials = root / "synthetic_materials.json"
             materials.write_text('{"synthetic":true}', encoding="utf-8")
             (root / "OpenSees_Complete_Model_Config_V118.json").write_text(
@@ -142,9 +142,7 @@ class ReadinessTests(unittest.TestCase):
                     "nonlinear_wall_fsam_tags": {"W1": {"tag": 1}},
                     "nonlinear_parameters_reviewed": True,
                 }), encoding="utf-8")
-            required = set(k for group in GROUPS for k in
-                __import__("components.model.readiness_dashboard",
-                           fromlist=["REVIEW_KEYS"]).REVIEW_KEYS.get(group[0],()))
+            required = READINESS_CHECK_KEYS
             draft = root / "OpenSees_Model_Readiness_Draft_model_V134.json"
             data = dict(
                 model_script=str(model),
@@ -157,6 +155,24 @@ class ReadinessTests(unittest.TestCase):
             self.assertTrue(result["approved_for_nltha"])
             self.assertEqual(result["readiness_level"],
                 "MODEL_BOUND_SIGNOFF_RECORDED_NOT_AUTOMATICALLY_VERIFIED")
+
+            for group_id, key in (
+                ("loads", "support_conditions_and_foundation_assumptions_reviewed"),
+                ("devices", "brace_fvd_brb_case_matches_selected_scenario"),
+                ("frames", "frame_concrete_and_rebar_materials_reviewed"),
+            ):
+                with self.subTest(key=key):
+                    checks = dict(data["checks"])
+                    evidence = dict(data["evidence"])
+                    if group_id == "frames":
+                        evidence[key] = "  Available for review only: discovered input"
+                    else:
+                        del checks[key]
+                    draft.write_text(json.dumps(dict(data, checks=checks, evidence=evidence)))
+                    result = audit(root, model)
+                    group = next(group for group in result["groups"] if group["id"] == group_id)
+                    self.assertFalse(result["approved_for_nltha"])
+                    self.assertFalse(group["review_claim_present"])
 
     def test_checkbox_without_real_evidence_is_not_signoff(self):
         with tempfile.TemporaryDirectory() as d:

@@ -6,7 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from OpenSees_Workflow_V144 import workflow_evidence_status
+from OpenSees_Workflow_V144 import workflow_evidence_status, workflow_status
 from components.inputs.output_contract import create_case_run, record_case_status
 
 
@@ -102,6 +102,31 @@ def test_stage_38_result_is_visible_only_in_diagnostic_row(tmp_path):
     assert results[7][0] == "MANIFEST COMPLETED - NUMERICAL EVIDENCE UNVERIFIED"
     assert "DIRECT_EXISTING_NLTHA_STATUS.json" in results[7][1]
     assert results[8][0].startswith("NO FILE")
+
+
+def test_rebuild_readiness_uses_selected_model_and_owning_runs(tmp_path):
+    name = "OpenSees_Complete_Model_Data_V118.json"
+    (tmp_path / name).write_text('{"model":"original"}', encoding="utf-8")
+    rebuild = tmp_path / "02_MODEL" / "REBUILDS" / "VERIFIED_CLEAR_BEAM" / "fixture"
+    rebuild.mkdir(parents=True)
+    model = rebuild / name
+    model.write_text('{"model":"rebuild"}', encoding="utf-8")
+    for source_name in ("OpenSees_Complete_Export_Report_V118.json",
+                        "OpenSees_Complete_Model_Config_V118.json"):
+        (rebuild / source_name).write_text("{}", encoding="utf-8")
+    digest = hashlib.sha256(model.read_bytes()).hexdigest()
+    run = create_case_run(rebuild, "MRSM", "REBUILT", model_sha256=digest)
+    (run / "02_RESULTS" / "MRSM_Results_V132.json").write_text("{}", encoding="utf-8")
+    record_case_status(run, "COMPLETED_SOLVER_ONLY")
+
+    discovered = workflow_evidence_status(rebuild)
+    status, description = discovered[5]
+    assert status == "MANIFEST COMPLETED - NUMERICAL EVIDENCE UNVERIFIED"
+    assert "REBUILT" in description
+    assert "MODEL IDENTITY MISMATCH" in workflow_evidence_status(tmp_path)[5][0]
+    for index, candidate in enumerate(workflow_status(rebuild)[:2]):
+        assert str(rebuild) in candidate[1]
+        assert discovered[index] == candidate
 
 
 def test_reads_running_manifest_before_the_current_model_has_a_result(tmp_path):

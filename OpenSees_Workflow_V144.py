@@ -104,10 +104,13 @@ def _candidate_description(path):
 
 def workflow_status(folder):
     """[REF docs/source/OpenSees_Workflow_V144.py.md] Discover candidate filenames."""
-    root = Path(folder).expanduser().resolve()
+    from components.inputs.output_layout import export_root_for
+
+    selected = Path(folder).expanduser().resolve()
+    root = export_root_for(selected)
     results = []
     for stage, *patterns in _RESULT_SEARCH:
-        path = next(_candidates(root, stage, *patterns), None)
+        path = next(_candidates(selected if stage == "SOURCE" else root, stage, *patterns), None)
         results.append(_candidate_description(path) if path else _NO_CANDIDATE)
     return results
 
@@ -196,11 +199,12 @@ def workflow_evidence_status(folder):
     """[REF docs/source/OpenSees_Workflow_V144.py.md]
     Prefer current-model run manifests while preserving weaker discovery evidence.
     """
-    from components.inputs.output_layout import STAGE_FOLDERS
+    from components.inputs.output_layout import STAGE_FOLDERS, export_root_for
     from components.inputs.project_output_layout import sha256_file
 
-    root = Path(folder).expanduser().resolve()
-    model = root / "OpenSees_Complete_Model_Data_V118.json"
+    selected = Path(folder).expanduser().resolve()
+    root = export_root_for(selected)
+    model = selected / "OpenSees_Complete_Model_Data_V118.json"
     source_sha = None
     if model.is_file() and not model.is_symlink():
         try:
@@ -209,7 +213,7 @@ def workflow_evidence_status(folder):
             pass  # Unreadable model bytes leave model identity unverified.
     reviewed = []
     for index, (stage, *patterns) in enumerate(_RESULT_SEARCH):
-        candidates = _candidates(root, stage, *patterns)
+        candidates = _candidates(selected if stage == "SOURCE" else root, stage, *patterns)
         if stage == "SOURCE":
             path = next(candidates, None)
             reviewed.append(_candidate_description(path) if path else _NO_CANDIDATE)
@@ -252,7 +256,8 @@ def launch(parent=None,folder=None):
         if facts:
             from datetime import datetime
             from uuid import uuid4
-            root=Path(path.get()).expanduser().resolve()
+            from components.inputs.output_layout import export_root_for
+            root=export_root_for(path.get())
             stage=root/'01_ETABS_EXPORT'
             manifest=stage/'00_MANIFEST'
             target_dir=manifest/'INPUT_READINESS'

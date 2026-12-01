@@ -121,7 +121,10 @@ class IntegratedAuditTests(unittest.TestCase):
                 target.parent.mkdir(parents=True,exist_ok=True)
                 target.write_text("source review fixture",encoding="utf-8")
             subprocess.run(["git","-C",str(root),"init","-q"],check=True)
-            subprocess.run(["git","-C",str(root),"add","."],check=True)
+            (root/source).write_bytes(b"# preserved mixed line endings\r\n# second line\n")
+            subprocess.run(["git","-C",str(root),"-c","core.autocrlf=false","add","."],check=True)
+            subprocess.run(["git","-C",str(root),"config","core.autocrlf","true"],check=True)
+            subprocess.run(["git","-C",str(root),"config","core.safecrlf","false"],check=True)
             indexed=indexed_git_objects(root)
             source_sha=indexed[source]["git_blob_sha"]
             folder=root/"docs/review/ledger"

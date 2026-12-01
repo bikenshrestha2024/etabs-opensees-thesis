@@ -391,7 +391,8 @@ def apply_source_review_attestations(root: Path, units: list[dict],
     def source_matches_index(raw, sha):
         # The AST review queue reads the working tree. Index flags may hide
         # edits from git diff, so verify the actual reviewed source separately.
-        # Git's normal clean conversion allows checkout CRLF normalization.
+        # Compare exact bytes first. Clean conversion can change a valid index
+        # blob that contains mixed endings. Then allow normal checkout CRLF.
         if raw not in source_matches:
             path=Path(raw)
             target=root/path
@@ -402,10 +403,15 @@ def apply_source_review_attestations(root: Path, units: list[dict],
             if not safe:
                 source_matches[raw]=None
             else:
-                result=subprocess.run(
-                    ["git","-C",str(root),"hash-object","--path="+raw,"--",raw],
-                    capture_output=True,text=True,check=False)
-                source_matches[raw]=result.stdout.strip() if result.returncode==0 else None
+                for option in ("--no-filters", "--path="+raw):
+                    result=subprocess.run(
+                        ["git","-C",str(root),"hash-object",option,"--",raw],
+                        capture_output=True,text=True,check=False)
+                    if result.returncode == 0 and result.stdout.strip() == sha:
+                        source_matches[raw] = sha
+                        break
+                else:
+                    source_matches[raw] = None
         return source_matches[raw]==sha
     for row in entries:
         key=(row.get("path",""),row.get("symbol",""))

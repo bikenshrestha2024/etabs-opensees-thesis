@@ -12,6 +12,9 @@ import hashlib
 import json
 from pathlib import Path
 
+from components.model.readiness import READINESS_CHECK_KEYS
+from components.model.readiness_gui import _is_reviewed_evidence_reference
+
 GROUPS = (
     ("model", "ETABS geometry and topology",
      "Independent comparison of source geometry, story groups, floor/core openings, coupling beams and node mapping",
@@ -58,12 +61,14 @@ REVIEW_KEYS = {
               "wall_opening_and_coupling_beam_mesh_reviewed"),
     "loads": ("area_and_frame_gravity_loads_reconciled_to_etabs",
               "seismic_mass_reconciled_to_etabs_by_storey",
-              "slab_and_diaphragm_idealization_compatible"),
+              "slab_and_diaphragm_idealization_compatible",
+              "support_conditions_and_foundation_assumptions_reviewed"),
     "frames": ("frame_concrete_and_rebar_materials_reviewed",),
     "walls": ("wall_nonlinear_materials_and_reinforcement_cited_calibrated",),
     "materials": ("frame_concrete_and_rebar_materials_reviewed",
                   "wall_nonlinear_materials_and_reinforcement_cited_calibrated"),
-    "devices": ("device_properties_cited_calibrated_or_devices_disabled",
+    "devices": ("brace_fvd_brb_case_matches_selected_scenario",
+                "device_properties_cited_calibrated_or_devices_disabled",
                 "rayleigh_damping_and_device_damping_not_double_counted"),
     "gravity_modal": ("p_delta_and_gravity_preload_completed",
                       "modal_periods_modes_and_mass_participation_reviewed",
@@ -226,24 +231,21 @@ def audit(folder, model_script=None, *, reference_index=None, reference_beam_pat
         from components.inputs.etabs_table_bundle import CombinedReference
         reference = CombinedReference(reference_index, beam_paths=reference_beam_paths)
         report["etabs_workbook_reference"] = reference.coverage()
-    required_keys = {
-        key for group_keys in REVIEW_KEYS.values() for key in group_keys
-    }
-    checks = draft.get("checks") if isinstance(draft, dict) else None
-    evidence = draft.get("evidence") if isinstance(draft, dict) else None
+    checks = draft.get("checks") if draft else None
+    evidence = draft.get("evidence") if draft else None
+    checks = checks if isinstance(checks, dict) else {}
+    evidence = evidence if isinstance(evidence, dict) else {}
+
+    def has_signed_reviews(keys):
+        return bool(keys) and all(
+            checks.get(key) is True and _is_reviewed_evidence_reference(evidence.get(key))
+            for key in keys
+        )
+
     all_signed = bool(
         model_within_project
         and draft and draft.get("approved_for_nltha") is True
-        and isinstance(checks, dict)
-        and isinstance(evidence, dict)
-        and required_keys
-        and required_keys.issubset(checks)
-        and all(checks.get(key) is True for key in required_keys)
-        and all(isinstance(evidence.get(key), str)
-                and evidence[key].strip()
-                and not evidence[key].strip().startswith(
-                    ("INPUT / REVIEW REQUIRED:", "AVAILABLE FOR REVIEW:"))
-                for key in required_keys)
+        and has_signed_reviews(READINESS_CHECK_KEYS)
         and all(value is True for value in checks.values())
     )
     # A human sign-off is reported as a claim, never as verified solver readiness.
@@ -261,13 +263,7 @@ def audit(folder, model_script=None, *, reference_index=None, reference_beam_pat
                     "meaning": "AVAILABLE_FOR_REVIEW_ONLY"
                 })
         keys = REVIEW_KEYS.get(key, ())
-        evidence = draft.get("evidence", {}) if draft else {}
-        checks = draft.get("checks", {}) if draft else {}
-        signed = bool(keys and all(checks.get(k) is True for k in keys)
-                      and all(isinstance(evidence.get(k), str)
-                              and evidence[k].strip()
-                              and not evidence[k].startswith(("INPUT / REVIEW REQUIRED:", "AVAILABLE FOR REVIEW:"))
-                              for k in keys))
+        signed = has_signed_reviews(keys)
         state = ("REVIEWED_SIGNOFF_CLAIM" if signed else
                  "EVIDENCE_FOUND_REVIEW_REQUIRED" if found else "MISSING_EVIDENCE")
         report["groups"].append({

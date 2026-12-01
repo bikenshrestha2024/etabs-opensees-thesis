@@ -54,6 +54,35 @@ class FakeOps:
 
 
 class FailureEvidenceTests(unittest.TestCase):
+    def test_accepted_substep_is_readable_before_the_next_attempt(self):
+        import csv
+        from components.nonlinear_time_history.building_exploratory import _capture_history_writer
+
+        rows = []
+        timing = {"csv_s": 0.0}
+        ops = FakeOps([-3, 0, 0])
+
+        def capture():
+            rows.append({"time_s": ops.getTime()})
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "history.csv"
+            with path.open("w", newline="", encoding="utf-8-sig") as stream:
+                accept = _capture_history_writer(stream, capture, rows, timing)
+                original_analyze = ops.analyze
+
+                def analyze(steps, dt):
+                    if ops.getTime() == 0.0025:
+                        with path.open(newline="", encoding="utf-8-sig") as reader:
+                            self.assertEqual([float(row["time_s"]) for row in csv.DictReader(reader)],
+                                             [0.0, 0.0025])
+                    return original_analyze(steps, dt)
+
+                ops.analyze = analyze
+                _advance_nonlinear_interval(ops, 0.005, max_depth=1, on_accept=accept,
+                                            diagnostics={"efficient_recovery": True})
+            self.assertEqual([row["time_s"] for row in rows], [0.0, 0.0025, 0.005])
+
     def test_nonfinite_failure_writes_source_mapped_evidence_before_stopping(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

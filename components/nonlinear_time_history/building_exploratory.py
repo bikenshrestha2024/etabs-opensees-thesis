@@ -32,6 +32,26 @@ def _safe_print(*args, **kwargs):
         pass
 
 
+def _capture_history_writer(stream, capture, rows, timing):
+    """Flush the baseline and each validated substep before the next solve."""
+    capture()
+    start = time.perf_counter()
+    writer = csv.DictWriter(stream, fieldnames=list(rows[-1]))
+    writer.writeheader()
+    writer.writerow(rows[-1])
+    stream.flush()
+    timing['csv_s'] += time.perf_counter() - start
+
+    def accept():
+        capture()
+        start = time.perf_counter()
+        writer.writerow(rows[-1])
+        stream.flush()
+        timing['csv_s'] += time.perf_counter() - start
+
+    return accept
+
+
 def _initial_nonlinear_mode_audit(periods, props, *, model_sha256=None):
     """Document initial-tangent eigenperiods and exact per-axis 90% mass mode.
 
@@ -966,23 +986,19 @@ def _run(config):
                        requested_duration_s=end,record_duration_s=record_end,
                        integration_step_s=dt,started_at=datetime.datetime.now().astimezone().isoformat())
         with history.open('w',newline='',encoding='utf-8-sig') as stream:
-            capture();writer=csv.DictWriter(stream,fieldnames=list(rows[0]));writer.writeheader();writer.writerow(rows[-1]);stream.flush()
+            accept = _capture_history_writer(stream, capture, rows, timing)
             try:
                 while ops.getTime()<end-1e-10:
-                    before=len(rows); tick=time.perf_counter(); capture_before=timing['capture_s']
+                    tick = time.perf_counter()
+                    overhead_before = timing['capture_s'] + timing['csv_s']
                     try:
-                        _advance_nonlinear_interval(ops,min(dt,end-ops.getTime()),max_depth=max_subdivision_depth,on_accept=capture,diagnostics=diag)
+                        _advance_nonlinear_interval(ops,min(dt,end-ops.getTime()),max_depth=max_subdivision_depth,on_accept=accept,diagnostics=diag)
                     finally:
-                        # A left half can commit before the right half fails.
-                        # Preserve every validated row even on terminal failure.
-                        timing['solver_and_recovery_s']+=max(0.,time.perf_counter()-tick-(timing['capture_s']-capture_before))
+                        overhead = timing['capture_s'] + timing['csv_s'] - overhead_before
+                        timing['solver_and_recovery_s']+=max(0.,time.perf_counter()-tick-overhead)
                         timing['intervals']+=1
-                        tick=time.perf_counter()
-                        writer.writerows(rows[before:])
-                        stream.flush()
-                        timing['csv_s']+=time.perf_counter()-tick
                     if time.perf_counter()-last>5:
-                        last=time.perf_counter();stream.flush()
+                        last=time.perf_counter()
                         minimum_dt=diag.get('minimum_accepted_dt_s')
                         current=ops.getTime()
                         eta=(last-case_start)*max(0.,end-current)/current if current>0 else None

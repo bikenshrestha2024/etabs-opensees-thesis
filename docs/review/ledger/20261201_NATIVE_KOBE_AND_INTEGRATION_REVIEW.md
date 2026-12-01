@@ -1,0 +1,34 @@
+# Kobe restart and integration review, 1 December 2026
+
+The review started from GitHub `main` at `2f9552a4dddc3cfd1347687a6fc4b74a796cb68f`. It used the Windows `etabs_env312` Python 3.12 interpreter, the final paired Kobe input hashes recorded by Stage 38, and the frozen source model SHA-256 `dfb6140cf4242b6f24f6195f4b4573794b69fce3f990bc9f3d095621ce1134cf`.
+
+## Nonlinear time history
+
+The earlier full-record attempts were interrupted and left partial CSVs. The bisection-first process published 557 finite XY rows through 2.585 s. The early-alternatives process published 21 finite XY rows through 0.100 s. The new process starts from the original model and repeats its gravity preload and modal analysis. The previous CSVs contain response observations and cannot restore the committed material and solver state.
+
+The restarted run requests 40.940 s in each of XY and YX, with 0.005 s nominal steps, `NormDispIncr` at `1e-6`, 40 iterations, and no final relaxed-tolerance fallback. Recovery may use equal-tolerance alternative algorithms and subdivide intervals. The progress counter `relaxed_steps` includes all steps above the optional `1e-7` strict criterion, including ordinary `1e-6` steps. The running diagnostic began on the baseline revision. The updated recorder applies on future launches.
+
+The literature basis uses the published RW-A15-P10-S78 specimen in PEER 2015/12, Appendix B.3, and the 2023 E-SFI formulation. This exercise uses specimen-derived wall constitutive inputs and frame templates. Project reinforcement geometry, wall boundary confinement and frame material post-peak calibration still require project-specific verification. The stage result must contain two valid independent full-duration histories before numerical completion can be recorded. [PEER 2015/12](https://peer.berkeley.edu/publications/2015-12) · [E-SFI formulation](https://doi.org/10.1016/j.engstruct.2023.116700) · [Stage 38 guide](../../programs/38_DIRECT_EXISTING_NLTHA.md)
+
+## Software checks
+
+| Scope | Verified before change | Verified after change |
+| --- | --- | --- |
+| Building transient CSV | Accepted callbacks accumulated rows until the nominal interval returned. An interruption during the next substep could leave the last accepted row unavailable. | The validated baseline and each accepted substep are flushed to the CSV before the next attempt. A deterministic bisection fixture opens the CSV while the interval is still active. |
+| Stage 02 workflow | The selected nested rebuild searched for stage results under itself. The parent alone used the original model hash. | Stage 02 uses the selected model hash and locates stage results and inventory output under the owning export. Legacy discovery remains available. |
+| NLTHA readiness dashboard | A model-bound draft could omit the support and device-scenario checks or cite discovery-only placeholders and still show sign-off. | Dashboard approval uses the 16 canonical checks. Its aggregate and group indicators use the same evidence-reference guard as the checklist editor. |
+| Stage 32 NBC pair screening | The CLI processed differently named copies of the same accelerogram and returned a shared factor of 0.37502424 in an actual Newmark fixture. | The audit rejects identical source hashes and detects source changes during evaluation. Component orientation and suitability still depend on reviewed metadata. |
+| Common-origin reaction audit | Two malformed node identifiers could be paired after string conversion and produce a zero difference. | Invalid identifier types are rejected on both sides and in mappings. Positive native integer tags and nonempty text identifiers retain their matching behavior. |
+| Integrated source review | The clean Windows checkout reported two `WORKTREE_SOURCE_MISMATCH` results when Git clean conversion rewrote mixed line endings for hashing. | The validator accepts exact working bytes and can also verify a normal clean conversion. A modified file hidden from Git status still fails. |
+
+The CSV microbenchmark wrote 1,001 synthetic rows with 170 fields in seven paired trials. Median elapsed time was 0.0778 s with nominal-interval batch flushing and 0.0793 s with per-accepted-row flushing. The resulting CSVs were byte-identical. These timings measure the fixture's data gathering and CSV I/O. Native structural runtime depends on solver recovery and the structure. The baseline Stage 32 comparison follows the orthogonal-input provisions of NBC 105:2025 §§9.3.2.1 and 9.3.2.3. [Issued NBC 105:2025, printed pp. 46–47](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=69)
+
+## Gravity load path
+
+The primary benchmark uses 32 physical foundations and explicitly tracks 44 wall mesh transfer points. The full-gravity comparison uses 1.0D + 1.0L. The separate seismic mass and nonlinear preload use the documented NBC Table 5-1 basis. The elastic benchmark recovered 18 physical column cuts and left maximum column-section and support force differences of 628.465 kN and 768.045 kN. The support RMS difference was 408.712 kN. The best tested column trial reduced the column difference to 241.768 kN while increasing the support maximum and RMS errors to 917.017 kN and 499.177 kN.
+
+ETABS took 4,365.499 kN more at the core foundations, and OpenSees transferred 4,318.825 kN more out of the core through the 40 matched brace ends. The signed audit accounts for the net shift and associates it with different brace-end displacements. CSI documents flexible shell edge interpolation between corner and intermediate joints and load transfer that can bypass a collinear frame. OpenSees `rigidDiaphragm` imposes a rigid-plane kinematic constraint. The native ETABS edge operator matched two isolated six-component shell patches. The project withheld checks still differed by up to 44.405 kN and 60.487 kN·m. The governing compatibility and stiffness differences require further project evidence. [CSI edge constraints](https://docs.csiamerica.com/manuals/etabs/Analysis%20Reference.pdf#page=205) · [OpenSees diaphragm](https://openseesdocumentation.readthedocs.io/en/latest/user/manual/model/mp_constraint/rigidDiaphragm.html) · [Detailed gravity evidence](20261130_GRAVITY_COLUMN_628_EDGE_INVESTIGATION.md)
+
+## Coverage
+
+The baseline static scan classified 3,823 tracked files, 807 active Python files and 7,481 source-review units. The six software fixes have targeted regression evidence. A native Tk fixture verified reading a selected rebuild and exporting its inventory under the owning ETABS export. Repository-wide independent semantic review, complete workbook-to-code engineering reconciliation, code acceptance for all NBC clauses and the M0–M6 comparisons remain open. The workbook custody comparison matched all 68 exact payload hashes to the previous read-only scan of 565 worksheets, including one workbook verified from the cached Git LFS object.
