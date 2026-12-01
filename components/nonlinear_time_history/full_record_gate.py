@@ -54,21 +54,39 @@ def verify_committed_transient_increment(start_time_s, end_time_s, requested_dt_
 
 
 def verify_numeric_accepted_row(row, *, row_index=None):
-    """Fail closed before writing a solver-accepted row to the CSV output.
+    """Validate every numerical response channel of one accepted recorder row.
 
-    A solver return code of zero does not guarantee finite displacements,
-    forces, wall stresses, or accelerations in every configured recorder.
+    Args:
+        row: Accepted-state mapping with time_s (s) and response channels.
+        row_index: Optional original sample index for error reporting.
+
+    Returns:
+        The original row, without coercing or modifying its stored values.
+
+    Raises:
+        ValueError: Missing channels, invalid numeric values or nonfinite data.
+
+    References:
+        [REF docs/source/components/nonlinear_time_history/full_record_gate.py.md]
+
+    Limitations:
+        This numerical screen cannot establish structural convergence,
+        complete duration or code acceptance.
     """
     where=f" at row {row_index}" if row_index is not None else ""
     if not isinstance(row, dict) or "time_s" not in row or len(row)<2:
         raise ValueError("Accepted history requires time_s and response channels" + where)
     for name, value in row.items():
-        if isinstance(value, bool) or value is None:
-            raise ValueError(f"Invalid accepted response {name}{where}")
-        try:
-            number=float(value)
-        except (ValueError, TypeError, OverflowError) as exc:
-            raise ValueError(f"Invalid accepted response {name}{where}") from exc
+        # Built-in floats already have the exact representation being checked.
+        if type(value) is float:
+            number = value
+        else:
+            if isinstance(value, bool) or value is None:
+                raise ValueError(f"Invalid accepted response {name}{where}")
+            try:
+                number=float(value)
+            except (ValueError, TypeError, OverflowError) as exc:
+                raise ValueError(f"Invalid accepted response {name}{where}") from exc
         if not math.isfinite(number):
             raise ValueError(f"Nonfinite accepted response {name}{where}")
     return row
@@ -76,10 +94,25 @@ def verify_numeric_accepted_row(row, *, row_index=None):
 
 def verify_accepted_history(rows, record_end_s, requested_end_s, *,
                             time_tolerance_s=1e-7):
-    """Validate accepted, finite monotonic history and full/truncated duration.
+    """Validate accepted, finite monotonic history and full or truncated duration.
 
-    Rows are accepted-state recorder outputs, not attempted Newton iterations.
-    No declaration of experimental material validation is made here.
+    Args:
+        rows: Accepted-state recorder outputs, not attempted Newton iterations.
+        record_end_s: Original earthquake duration (s).
+        requested_end_s: Requested analysis duration (s).
+        time_tolerance_s: Existing finite clock tolerance (s).
+
+    Returns:
+        Numerical completion status, sample count and accepted step bounds.
+
+    Raises:
+        ValueError: Invalid durations, missing/nonfinite responses or clock mismatch.
+
+    References:
+        [REF docs/source/components/nonlinear_time_history/full_record_gate.py.md]
+
+    Limitations:
+        Does not establish experimental validation or native model equivalence.
     """
     if not rows:raise ValueError("No accepted response samples")
     if isinstance(record_end_s, bool) or isinstance(requested_end_s, bool):
@@ -138,6 +171,23 @@ def verify_accepted_history(rows, record_end_s, requested_end_s, *,
 
 
 def write_accepted_history_gate(output_dir,rows,record_end_s,requested_end_s):
+    """Write the existing numerical completion report after full history checks.
+
+    Args:
+        output_dir: Derived result directory.
+        rows: Ordered accepted-state recorder rows.
+        record_end_s: Original earthquake duration (s).
+        requested_end_s: Requested analysis duration (s).
+
+    Returns:
+        Numerical completion report.
+
+    References:
+        [REF docs/source/components/nonlinear_time_history/full_record_gate.py.md]
+
+    Limitations:
+        This publication is not an engineering acceptance or device approval.
+    """
     result=verify_accepted_history(rows,record_end_s,requested_end_s)
     out=Path(output_dir)/"Accepted_History_Completion_Gate.json"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -146,7 +196,25 @@ def write_accepted_history_gate(output_dir,rows,record_end_s,requested_end_s):
 
 
 def compare_time_step_results(coarse,fine,*,max_relative_difference=None):
-    """Compare same case IDs across two FULL records without declaring tolerance."""
+    """Compare same-case demands from two complete numerical record screens.
+
+    Args:
+        coarse: Coarse-run report with case identity and accepted-step evidence.
+        fine: Fine-run report for the identical source model and record.
+        max_relative_difference: Optional nonnegative user-selected ratio.
+
+    Returns:
+        Per-metric relative differences and optional tolerance comparison.
+
+    Raises:
+        ValueError: Incomplete, mismatched or invalid comparison evidence.
+
+    References:
+        [REF docs/source/components/nonlinear_time_history/full_record_gate.py.md]
+
+    Limitations:
+        Does not prescribe an engineering tolerance or certify physical validity.
+    """
     for r in (coarse,fine):
         if r.get("status")!="FULL_DURATION_NUMERIC_SCREEN":
             raise ValueError("Time-step comparison requires two full-duration screens")
