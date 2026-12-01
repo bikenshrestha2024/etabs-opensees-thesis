@@ -77,3 +77,8 @@ Snapshot from the frozen exception list at base `86bf235e9cb75fe7957eff7eefd5931
 ## 2026-12-01 — V135 inventory and citation ratchet follow-up
 
 After the 388-exception snapshot above, the proposed design-check patch resolves the ten reference-tag exceptions in `components/validation/design_checks.py`, leaving 378 (validation owner: 101). See its source guide for the exact 2,092-member inventory replay; all measured records matched. This is an operation-only benchmark, not a whole-analysis speedup or physical certification. Existing native completion gates remain open.
+
+
+## 2026-12-01 — action vector and mapping lookup follow-up
+
+At base `09811dbed069a86f8b89c25beec708b188e029c8` the exception count is 378; this proposed change resolves nine section mapping references, leaving 369 (sections owner: 30). Two isolated exact-output performance comparisons are documented in the [V135 design-check guide](../../docs/source/components/validation/design_checks.py.md) and [mapping guide](../../docs/source/components/sections/mapping_audit.py.md). No solver time or native model equivalence claim. Native execution, all-module total-time comparisons and remaining citation review remain open.

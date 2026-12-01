@@ -196,7 +196,10 @@ def combine_actions(rows,cases,model_hash):
             missing=[b for b in c['factors'] if (key,b) not in basis]
             if missing:
                 issues.append(dict(case=c['case'],member=key[1],station=key[2],status='NOT EVALUATED',reason='Missing basis: '+', '.join(missing)));continue
-            v=[sum(f*basis[key,b][i] for b,f in c['factors'].items()) for i in range(6)]
+            # Resolve each validated basis vector once; preserve factor order
+            # and the existing component-wise multiplication and sum.
+            terms = [(f, basis[key, b]) for b, f in c['factors'].items()]
+            v = [sum(f * vector[i] for f, vector in terms) for i in range(6)]
             if not all(math.isfinite(component) for component in v):
                 issues.append(dict(case=c['case'],member=key[1],
                                    station=key[2],status='NOT EVALUATED',

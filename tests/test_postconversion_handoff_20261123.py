@@ -142,6 +142,30 @@ def test_research_override_cannot_target_source_only_unassembled_member():
             raise AssertionError("A source-only unassigned frame cannot be an active solver material mapping")
 
 
+def test_batch_solver_assignment_preserves_first_match_and_source_namespaces():
+    from components.sections.mapping_audit import _solver_owner_index
+    rows = [{"solver_tag": 100001, "key": "FRAME:1"},
+            {"solver_tag": 100002, "key": "AREA:1"},
+            {"solver_tag": 100001, "key": "AREA:1"}]
+    assert _solver_owner_index(rows) == {100001: "FRAME:1", 100002: "AREA:1"}
+    with tempfile.TemporaryDirectory() as td:
+        folder = _fixture(Path(td))
+        result = save_assignment(folder, iter(["SOLVER:100001", "FRAME:1"]),
+                                 "RC_BEAM_600x800_FIBER")
+        assert list(result["assignments"]) == ["SOLVER:100001", "FRAME:1"]
+        assert result["assignments"]["SOLVER:100001"]["source_property"] == "Beam 600*800"
+        with patch("components.sections.mapping_audit._solver_owner_index",
+                   side_effect=AssertionError("direct source selection needs no solver index")):
+            save_assignment(folder, ["FRAME:1"], "KEEP_SOURCE_ELASTIC")
+        for invalid in ("SOLVER:999999", "SOLVER:not-an-int"):
+            try:
+                save_assignment(folder, [invalid], "KEEP_SOURCE_ELASTIC")
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("Unresolved solver selection was accepted")
+
+
 def test_warning_digest_keeps_raw_id_specific_diagnostics_in_source():
     warnings=[
         "SOURCE_ONLY wall supports: mesh transfer not verified.",
