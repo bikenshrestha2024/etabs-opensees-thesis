@@ -50,5 +50,10 @@ def test_tie_and_missing_rotation():
     row, value = _peak_history_edge(rows, *args)
     assert row is rows[0]
     assert value == .25/3.8
-    with pytest.raises(ValueError, match="empty sequence"):
+    # CPython versions differ in their max(empty) wording; require the
+    # actual exception type and message to match the original on this runtime.
+    with pytest.raises(ValueError) as expected:
+        _reference([], *args)
+    with pytest.raises(ValueError) as actual:
         _peak_history_edge([], *args)
+    assert str(actual.value) == str(expected.value)
