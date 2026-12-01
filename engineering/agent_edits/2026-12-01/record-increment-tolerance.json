@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-01",
+  "editor": "ChatGPT",
+  "base_sha": "c3722d18a0e86a49b653a8c3ba06dd59343654ea",
+  "source_blob_sha": "0221b27930c6171582eb7c8012684160d7fabb36",
+  "scope": "Manually transcribed time increment checking loop only",
+  "environment": "CPython 3.13.5 GCC 14.2.0",
+  "fixture": {
+    "samples": 500000,
+    "dt_s": 0.01,
+    "construction": "times = [i*.01 for i in range(500000)]"
+  },
+  "method": "Seven alternating old/new timing pairs, old first on even iterations, new first on odd iterations, fixture creation excluded. Old kernel calculates max(1e-8, dt*1e-5) inside loop, new calculates once before loop. Both use original step expression, strict comparison and raise ValueError with sample index for differential oracle.",
+  "legacy_seconds": [
+    0.054707681000309094,
+    0.05629501600014919,
+    0.05888771199988696,
+    0.05263141999967047,
+    0.05310386099972675,
+    0.05307275499990283,
+    0.05293383799971707
+  ],
+  "optimized_seconds": [
+    0.04028364999976475,
+    0.03938661900019724,
+    0.040795087999867974,
+    0.040070944000035524,
+    0.04611273799991977,
+    0.04094048399974781,
+    0.03866525900002671
+  ],
+  "legacy_median_s": 0.05310386099972675,
+  "optimized_median_s": 0.04028364999976475,
+  "speedup": 1.3182484953582128,
+  "additional_cases": 500,
+  "additional_fixture": "random.Random(1928); for i in range(500), dt = choice([0.,.00001,.01,.02,-.01,inf,nan,1e-8]); v=[j*dt for j in range(randrange(2,100))]; when i%3==0, v[randrange(len(v))]+=choice([1e-8,1e-7,1e-6,.1]); compare None on success or ValueError.args on failure.",
+  "exact_acceptance_and_first_failure": true,
+  "peak_memory": "NOT_MEASURED",
+  "limitations": [
+    "Synthetic loop only",
+    "No full parser timing or native analysis",
+    "Kernel differential inputs may be rejected by separate parser validation"
+  ],
+  "ci": "PENDING"
+}
