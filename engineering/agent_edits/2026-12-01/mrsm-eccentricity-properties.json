@@ -1,0 +1,54 @@
+{
+  "date": "2026-12-01",
+  "editor": "ChatGPT",
+  "base_sha": "994c4dd527c421ea909645f7b7db9b349a064617",
+  "source_blob_sha": "7ae006e343e310b055481618e2ff05d8ff4bd0ba",
+  "scope": "MRSM eccentric torque source-property kernel only",
+  "environment": "CPython 3.13.5 GCC 14.2.0",
+  "fixture": {
+    "seed": 1928,
+    "floors": 25,
+    "nodes_per_floor": 160,
+    "modes": 40,
+    "axes": [
+      "X",
+      "Y"
+    ],
+    "signs": [
+      1,
+      -1
+    ],
+    "description": "random.Random(1928), floor i=0..24 and j=0..159, node tag=i*160+j+1, x uniform(-12,12), y uniform(-9,9), z=3.8*(i+1), nodal mass uniform(0,50), master=100000+i, members and slaves ascending; eigen dictionary generated after nodes in group then mode order with uniform(-.1,.1)."
+  },
+  "method": "Five alternating old/new execution pairs, include property preparation; old manually transcribed geometry/mass and torque loop, new manually transcribed helper and reuse; eigenvectors simulated by dictionary lookup; assert output float.hex() equality outside timed region.",
+  "old_seconds": [
+    0.22747669299997142,
+    0.220097270999986,
+    0.22394032300007893,
+    0.2195410429999356,
+    0.21911872500004392
+  ],
+  "new_seconds": [
+    0.0031635699999696953,
+    0.003233403999956863,
+    0.00329956299992773,
+    0.003220425000108662,
+    0.002965676000030726
+  ],
+  "median_old_s": 0.220097270999986,
+  "median_new_s": 0.003220425000108662,
+  "exact_float_hex": true,
+  "result_count": 160,
+  "output_sha256": "225f0f538ba6f0ab1d2fbec01de2996c19c667f629b77f0f3134431c9518aeb5",
+  "hash_encoding": "UTF-8 compact JSON array of torque results",
+  "peak_memory": "NOT_MEASURED",
+  "native_verification": "NOT_PERFORMED",
+  "limitations": [
+    "Synthetic transcribed kernel only",
+    "Mock eigenvector lookups",
+    "Fixed source data",
+    "Earlier malformed floor detection",
+    "No native model acceptance"
+  ],
+  "ci": "PENDING"
+}

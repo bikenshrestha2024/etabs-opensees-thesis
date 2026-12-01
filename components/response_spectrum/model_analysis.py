@@ -132,6 +132,37 @@ def _floor_member_tags(data, groups, ns):
     return tuple(result)
 
 
+def _floor_eccentricity_properties(data, groups, floor_members, axis):
+    """Prepare invariant source floor breadth and mass for accidental torsion.
+
+    Args:
+        data: Fixed assembled source coordinates and nodal mass mapping.
+        groups: Ordered diaphragm descriptors.
+        floor_members: Ordered original geometric floor membership.
+        axis: MRSM excitation direction, X or Y.
+
+    Returns:
+        Ordered (master tag, perpendicular breadth in m, source mass) tuples.
+
+    References:
+        [REF docs/source/components/response_spectrum/model_analysis.py.md]
+
+    Limitations:
+        Reuse only within one axis and fixed assembled mass/geometry state.
+        Retain original breadth and sum expressions; this is not proof of
+        native mass distribution or accidental-torsion engineering acceptance.
+    """
+    result = []
+    for g, members in zip(groups, floor_members):
+        floor_nodes = [data['nodes'][str(n)] for n in g['slave_node_tags']
+                       if str(n) in data['nodes']]
+        breadth = (max(v[1 if axis == 'X' else 0] for v in floor_nodes)
+                   - min(v[1 if axis == 'X' else 0] for v in floor_nodes))
+        mass = sum(float(data['nodal_mass'].get(str(n), 0.)) for n in members)
+        result.append((g['master_tag'], breadth, mass))
+    return tuple(result)
+
+
 @timed_outputs('Model modal response spectrum analysis','output_dir')
 def run_model_spectrum(folder,config,output_dir):
     """Execute the existing elastic modal response-spectrum cases and reports.
@@ -227,6 +258,8 @@ def run_model_spectrum(folder,config,output_dir):
         ns=sorted(map(int,data['nodes']));elements=sorted(ops.getEleTags());support_tags=solver_reaction_support_tags(built,selected_support)
         # Source geometry is unchanged across modes and eccentricity cases.
         floor_members = _floor_member_tags(data, groups, ns)
+        # Prepare only if an eccentric case is actually requested.
+        eccentricity_properties = None
         display_nodes=dict(data['nodes'],**{str(g['master_tag']):g['master_xyz'] for g in groups});display_ns=sorted(map(int,display_nodes))
         for ecc_sign in ((0,1,-1) if config.get('accidental_torsion',True) else (0,)):
             case_axis=axis+('_Eplus' if ecc_sign==1 else '_Eminus' if ecc_sign==-1 else '_E0')
@@ -238,11 +271,11 @@ def run_model_spectrum(folder,config,output_dir):
                 gm=sum(float(data['nodal_mass'].get(str(n),0.))*sum(float(ops.nodeEigenvector(n,row['mode'],j))**2 for j in (1,2,3)) for n in ns)
                 torque_generalized=0.
                 if ecc_sign:
-                    for g, members in zip(groups, floor_members):
-                        floor_nodes=[data['nodes'][str(n)] for n in g['slave_node_tags'] if str(n) in data['nodes']]
-                        breadth=max(v[1 if axis=='X' else 0] for v in floor_nodes)-min(v[1 if axis=='X' else 0] for v in floor_nodes)
-                        mass=sum(float(data['nodal_mass'].get(str(n),0.)) for n in members)
-                        torque_generalized+=ecc_sign*.05*breadth*mass*ops.nodeEigenvector(g['master_tag'],row['mode'],6)
+                    if eccentricity_properties is None:
+                        eccentricity_properties = _floor_eccentricity_properties(
+                            data, groups, floor_members, axis)
+                    for master_tag, breadth, mass in eccentricity_properties:
+                        torque_generalized += ecc_sign*.05*breadth*mass*ops.nodeEigenvector(master_tag,row['mode'],6)
                 desired_gamma=gamma_x+(torque_generalized/gm if gm else 0.)
                 # Native RSA can generate the same eigenvector displacement using any nonzero participation factor.
                 factors=[float(props.get(key,[0.]*len(rows))[row['mode']-1]) for key in ('partiFactorMX','partiFactorMY','partiFactorMZ','partiFactorRMX','partiFactorRMY','partiFactorRMZ')]
