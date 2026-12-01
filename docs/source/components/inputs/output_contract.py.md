@@ -162,7 +162,7 @@ Regression: `tests/test_unified_output_contract.py` checks fixed constructor cou
 
 ## 2026-12-01 — optional non-durable `atomic_json(..., durable=False)`
 
-`atomic_json(path, data, *, durable=True)` gained a keyword-only `durable` flag. The default (`True`) is unchanged: temp file, flush, `os.fsync`, linked-target rechecks, `os.replace`. With `durable=False` only the flush and `os.fsync` are skipped; the temp file, `os.replace`, symlink checks, cleanup and the JSON bytes are identical, so a reader never observes a half-written file. Every existing caller keeps the default except the per-artifact sidecars in `components/shared/timing.py`. `write_table` and other writers are untouched.
+`atomic_json(path, data, *, durable=True)` gained a keyword-only `durable` flag. The default (`True`) is unchanged: temp file, flush, `os.fsync`, linked-target rechecks, `os.replace`. With `durable=False` only `os.fsync` is skipped (the stream is still flushed); the temp file, `os.replace`, symlink checks, cleanup and the JSON bytes are identical, so a reader never observes a half-written file. Every existing caller keeps the default except the per-artifact sidecars in `components/shared/timing.py`. `write_table` and other writers are untouched.
 
 Limitation: after an operating-system crash or power loss, a `durable=False` file may be empty or stale. Use it only where a durable file holds the same record.
 

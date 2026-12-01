@@ -1,0 +1,98 @@
+{
+  "editor": "Claude Code (controller plus implementer and reviewer subagents)",
+  "model": "Claude Sonnet 5.5 (subagents; exact IDs not recorded)",
+  "branch": "perf/20261201-claude-phase2",
+  "base_sha": "046a102",
+  "commits": [
+    "22b857c Skip fsync for per-artifact timing sidecars via atomic_json(durable=False)",
+    "227a39f Add verified REF tags and docstrings to modal, shared, gravity and LTH symbols",
+    "96b5701 Fix phase 2 review findings: flush position, test order, preload wording",
+    "final documentation and evidence commit follows these three (its SHA is not self-recorded)"
+  ],
+  "scope": "Two parts. (1) Opt-out per-sidecar fsync in components/shared/timing.py through a keyword-only durable flag on atomic_json. (2) Verified REF tags and docstrings for 30 baseline symbols under components/modal, linear_time_history, shared and gravity. Final commit is documentation and evidence only.",
+  "changed_files": [
+    "components/inputs/output_contract.py",
+    "components/shared/timing.py",
+    "components/gravity/gui_and_reports.py",
+    "components/gravity/load_path_formulas.py",
+    "components/gravity/load_review.py",
+    "components/gravity/solver_stack.py",
+    "components/linear_time_history/runner_and_gui.py",
+    "components/modal/analysis.py",
+    "components/modal/gui_and_reports.py",
+    "components/modal/rayleigh.py",
+    "components/shared/case_status.py",
+    "components/shared/eigen_solver.py",
+    "components/shared/runtime_utilities.py",
+    "tests/test_timing_metadata_structure.py",
+    "tests/data/ref_tag_baseline.json",
+    "docs/source/components/inputs/output_contract.py.md",
+    "docs/source/components/shared/timing.py.md",
+    "docs/source/components/gravity/solver_stack.py.md",
+    "docs/source/components/shared/case_status.py.md",
+    "docs/source/components/shared/eigen_solver.py.md",
+    "engineering/agent_edits/2026-12-01/claude-phase2-durability-and-doc-pilot.json"
+  ],
+  "environment": {
+    "interpreter": "CPython 3.12 (/tmp/venv312)",
+    "platform": "Linux cloud sandbox; not Windows; no ETABS; no native OpenSees run",
+    "peak_memory": "not measured"
+  },
+  "benchmarks": {
+    "note": "Linux sandbox only, cold processes, noisy; indicative, not a Windows/NTFS result; no test asserts timing",
+    "wall_mesh_refinement_test_seconds_interleaved_6_runs_each": {
+      "before_median": 11.4,
+      "before_range": "10.6-12.0",
+      "after_median": 8.0,
+      "after_range": "6.9-9.0"
+    },
+    "wall_mesh_refinement_test_seconds_earlier_non_interleaved_7_runs": {
+      "before_median": 12.1,
+      "after_median": 8.5
+    },
+    "write_metadata_500_sidecars_seconds_7_runs": {
+      "before_median": 0.483,
+      "after_median": 0.169
+    }
+  },
+  "equivalence_evidence": [
+    "Golden run of _write_metadata with stubbed clock: the whole 00_PROCESSING_METADATA tree (sidecars, index, jsonl) is byte-identical before and after (diff -r empty); reproduced independently by the final reviewer with SHA-256 against 046a102",
+    "AST identity with docstrings stripped: the 11 pilot modules are identical to 22b857c; in this final commit output_contract.py, solver_stack.py and modal/analysis.py are identical to 96b5701",
+    "Only executable changes on the branch: the durable keyword and flush position in atomic_json, durable=False at timing.py sidecar call, new tests",
+    "Baseline tests/data/ref_tag_baseline.json: 368 -> 338 entries, exactly the 30 pilot entries removed, nothing added",
+    "Only components/shared/timing.py passes durable=False; every other atomic_json caller keeps the durable default"
+  ],
+  "verification": {
+    "audit_literature_code_map_check": "UP_TO_DATE",
+    "verify_ref_tags": "OK (4 tests)",
+    "timing_metadata_script_mode": "OK (8 tests)",
+    "full_suite_python_3_12_before_final_commit": "5 failed (known), 2332 passed, 89 skipped, 1180 subtests passed"
+  },
+  "known_failures_unchanged": [
+    "verify_review_ledger test_baseline_complete",
+    "verify_v134 test_l_plan_reentrant_projection",
+    "3 subtests of test_material_result_display_recovery (valid, missing, corrupt)"
+  ],
+  "trade_off": "Per-sidecar fsync is opt-out for timing sidecars only. After an OS crash or power loss a sidecar may be empty or stale, and the index (written durably, but without a parent-directory fsync) may be the previous version. No tool regenerates a sidecar from the index. No reader parses sidecar content.",
+  "preserved": [
+    "32 physical supports + 44 shear-wall mesh points",
+    "full gravity 1.0D+1.0L including roof live",
+    "NBC 105:2025 Table 5-1 seismic weight kept separate",
+    "no solver, tolerance, stiffness, damping, support or load change; source EDB not modified"
+  ],
+  "limitations_NOT_VERIFIED": [
+    "Windows/NTFS cost not measured",
+    "Native ETABS and native OpenSees not run",
+    "Solver PASS is not engineering acceptance",
+    "NBC 105:2025 clause tags are repo citations and were not checked against the official PDF",
+    "The original run_gravity_stage NLTHA-preload sentence is retained and needs a human decision on rewording",
+    "Independent human review pending"
+  ],
+  "open_items": [
+    "About 338 untagged public symbols remain in the baseline",
+    "About 1,100 undocumented definitions remain",
+    "Mixed Args styles (inline prose versus indented name: description) to be unified",
+    "Some docstring lines remain over 100 characters",
+    "components/shared/case_status.py 'Args (constructor):' heading and single-space indentation"
+  ]
+}

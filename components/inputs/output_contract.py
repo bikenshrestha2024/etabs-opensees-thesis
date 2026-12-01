@@ -114,8 +114,9 @@ def atomic_json(path, data, *, durable=True):
         path: Derived output file to create or replace.
         data: JSON-serialisable content; non-finite numbers are rejected.
         durable: When true (default) flush and fsync the temporary file before
-            the atomic replace. When false the fsync is skipped; the temp file
-            and os.replace are unchanged, so a reader never sees a partial file.
+            the atomic replace. When false only os.fsync is skipped (the stream
+            is still flushed); the temp file and os.replace are unchanged, so a
+            reader never sees a partial file.
 
     Limitations:
         With durable=False, after an operating-system crash the target may be

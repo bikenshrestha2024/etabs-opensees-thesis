@@ -323,6 +323,11 @@ def run_nbc105_modal_audit(ops, *, nmodes=30, output_dir=".",
                            fundamental_mode_y=None, story_nodes=()):
     """Run eigenanalysis and write CSV/JSON/text audit files.
 
+    Purpose: run the eigenanalysis, read the OpenSees modal participating-mass
+    ratios, check the directional mass target (default 90 percent) and flag modes
+    at or above the 33 Hz limit, optionally compare modal periods with the
+    NBC 105:2025 §5.1 period estimate, and write the CSV, JSON and text files.
+
     Args:
         ops: imported ``openseespy.opensees`` module with the model already built.
         nmodes: requested eigenpairs. Increase if either X or Y cumulative
@@ -344,17 +349,13 @@ def run_nbc105_modal_audit(ops, *, nmodes=30, output_dir=".",
     Returns a JSON-serializable result dictionary. This is a modal audit only;
     no response-spectrum forces or design actions are generated here.
 
-    Purpose: run the eigenanalysis, read the OpenSees modal participating-mass
-    ratios, check the directional mass target (default 90 percent) and flag modes
-    at or above the 33 Hz limit, optionally compare modal periods with the
-    NBC 105:2025 §5.1 period estimate, and write the CSV, JSON and text files.
-
     Raises: ValueError for an invalid nmodes, target_mass_percent,
     max_frequency_hz or fundamental mode number; RuntimeError when OpenSees
     returns no eigenvalues or a non-finite or non-positive eigenvalue.
 
     Units: periods in seconds, frequencies in Hz, participation in percent
-    (OpenSees modalProperties reports percent), eigenvalues as omega squared, (rad/s)^2 for the consistent kN-m-s model.
+    (OpenSees modalProperties reports percent), eigenvalues as omega squared, (rad/s)^2 for the consistent kN-m-s
+    model.
 
     Limitations: this is mass-coverage evidence only. Reaching the target is not
     engineering acceptance; the result records native_etabs_opensees_equivalence

@@ -379,7 +379,7 @@ def run_gravity_stage(ops, support_nodes, total_applied_vertical_load_kN, *,
     live (GRAVITY_1.0D_1.0L). NBC 105:2025 §5.2 Table 5-1 seismic weight is a
     separate accounting purpose and is never a gravity factor. The NLTHA preload
     named above (reviewed unfactored dead load plus sustained live load) is a
-    different declared case from GRAVITY_1.0D_1.0L (contract B3): label it
+    different declared case from GRAVITY_1.0D_1.0L (contract B1, B3): label it
     separately, never as GRAVITY_1.0D_1.0L, and never apply the 1.0 D + 1.0 L
     benchmark as an undocumented time-history preload.
 
@@ -681,6 +681,12 @@ def configure_analysis_mode(ops, mode=PRIMARY_ANALYSIS_MODE, *, stage="transient
                             constraints=DEFAULT_CONSTRAINTS):
     """Choose a solver stack; this does not change the model's material law.
 
+    Purpose: route to the solver configuration. LINEAR_ELASTIC_CHECK uses
+    configure_linear_static (static) or configure_nonlinear_transient with
+    algorithm Linear (transient); NONLINEAR_STATIC uses
+    configure_nonlinear_static; NONLINEAR_NLTHA uses
+    configure_nonlinear_transient.
+
     ``LINEAR_ELASTIC_CHECK`` requires the assembled model itself to use linear
     elastic elements/materials. Setting algorithm='Linear' on a fiber model
     does not turn its constitutive behavior into an elastic model.
@@ -696,11 +702,6 @@ def configure_analysis_mode(ops, mode=PRIMARY_ANALYSIS_MODE, *, stage="transient
     Raises: ValueError for an unknown mode, or a mode and stage that do not
     match. LINEAR_ELASTIC_CHECK accepts both stages; NONLINEAR_STATIC needs
     'static' and NONLINEAR_NLTHA needs 'transient'.
-
-    Purpose: route to the solver configuration. LINEAR_ELASTIC_CHECK uses configure_linear_static (static) or
-    configure_nonlinear_transient with algorithm Linear (transient);
-    NONLINEAR_STATIC uses configure_nonlinear_static; NONLINEAR_NLTHA uses
-    configure_nonlinear_transient.
 
     [REF components/gravity/solver_stack.py ANALYSIS_MODE_CHOICES]
     [REF OpenSees 'algorithm' command; OpenSees 'integrator' command; OpenSees 'analysis' command]
