@@ -1,0 +1,54 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "branch": "perf/20261201-workbook-style-reuse",
+  "base_sha": "bdb5fe5348586feba01fd2434aa765f5848dd32a",
+  "scope": "EXTEND shared derived-workbook presentation; reuse style objects, preserve existing traversal and data",
+  "changed_files": [
+    "components/inputs/output_contract.py",
+    "tests/test_unified_output_contract.py",
+    "docs/source/components/inputs/output_contract.py.md",
+    "engineering/agent_edits/2026-12-01/workbook-style-reuse.json"
+  ],
+  "benchmark": {
+    "environment": "Linux Python 3.13.5 openpyxl 3.1.5",
+    "scope": "isolated original style_workbook body and proposed replacement, actual openpyxl execution, fresh books, five alternating repeats",
+    "response_cells": 50025,
+    "other_sheets": [
+      "empty",
+      "sparse"
+    ],
+    "legacy_seconds": [
+      0.7101999759998989,
+      0.7035165160000361,
+      0.6862268690000519,
+      0.6649014439999519,
+      0.6604733609999585
+    ],
+    "optimized_seconds": [
+      0.26882269500003986,
+      0.2548946809999961,
+      0.2512285289999454,
+      0.2471328450000101,
+      0.2405570229999512
+    ],
+    "legacy_median_seconds": 0.6862268690000519,
+    "optimized_median_seconds": 0.2512285289999454,
+    "exact_xl_zip_members": 7,
+    "all_xl_members_equal": true,
+    "peak_memory": "NOT_MEASURED"
+  },
+  "tests": "Local real openpyxl benchmark and exact xl/ ZIP member comparison passed. Repository round-trip and constructor-count regression added; full CI pending.",
+  "preserved": [
+    "all existing report values, formula strings, number formats and presentation",
+    "32 physical supports plus 44 mesh transfer points",
+    "full gravity and NBC seismic mass separation",
+    "solver physics and tolerances"
+  ],
+  "limitations": [
+    "Not full workbook ZIP byte equality",
+    "No current source EDB/workbook hash",
+    "Native Windows and complete workflow timings unavailable",
+    "Independent review unavailable"
+  ]
+}

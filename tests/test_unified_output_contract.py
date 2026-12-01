@@ -403,6 +403,49 @@ class UnifiedOutputContractTests(unittest.TestCase):
         self.assertLessEqual(sheet.column_dimensions["A"].width,58)
         self.assertTrue(sheet.auto_filter.ref)
 
+    def test_excel_style_reuses_style_values_and_preserves_round_trip(self):
+        from io import BytesIO
+        from unittest.mock import patch
+        from openpyxl import Workbook, load_workbook
+        from openpyxl.styles import Alignment, Font
+
+        book = Workbook()
+        sheet = book.active
+        sheet.append(("ID", "Reaction", "Formula"))
+        for i in range(1, 101):
+            sheet.append((f"FRAME_{i}", -i * .123456789012345, f"=B{i+1}*2"))
+        sheet["B2"].number_format = "0.00000000"
+        sheet.freeze_panes = "B2"
+        sheet.auto_filter.ref = "A1:C101"
+        book.create_sheet("Empty")
+        sparse = book.create_sheet("Sparse")
+        sparse["D5"] = 3.5
+        before = list(sheet.values)
+        with patch("openpyxl.styles.Font", wraps=Font) as fonts, \
+                patch("openpyxl.styles.Alignment", wraps=Alignment) as alignments:
+            self.assertIs(style_workbook(book), book)
+        self.assertEqual(fonts.call_count, 1)
+        self.assertEqual(alignments.call_count, 2)
+        self.assertEqual(list(sheet.values), before)
+        out = BytesIO()
+        book.save(out)
+        out.seek(0)
+        restored = load_workbook(out, data_only=False)
+        try:
+            result = restored[sheet.title]
+            self.assertEqual(result["C101"].value, "=B101*2")
+            self.assertAlmostEqual(result["B101"].value, before[-1][1], places=12)
+            self.assertEqual(result["B2"].number_format, "0.00000000")
+            self.assertEqual(result["A1"].font.color.rgb, "00FFFFFF")
+            self.assertEqual(result["B2"].fill.fgColor.rgb, "00F2F5F9")
+            self.assertEqual(result["B3"].alignment.vertical, "top")
+            self.assertEqual(result.freeze_panes, "B2")
+            self.assertEqual(result.auto_filter.ref, "A1:C101")
+            self.assertEqual(restored["Sparse"]["D5"].value, 3.5)
+            self.assertEqual(restored["Empty"]["A1"].value, None)
+        finally:
+            restored.close()
+
     def test_project_layout_canonicalizes_old_callers(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)

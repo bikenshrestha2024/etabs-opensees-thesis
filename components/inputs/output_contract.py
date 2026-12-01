@@ -173,17 +173,30 @@ def write_table(path, rows, *, columns):
 
 
 def style_workbook(workbook):
-    """[REF docs/source/components/inputs/output_contract.py.md]
-    Common, legible Excel style; metadata/content are never fabricated.
+    """Apply the common presentation style to a generated Excel workbook.
 
-    Works on already constructed openpyxl workbooks. Does not save or alter
-    any authoritative original source Excel calculation workbook.
+    Args:
+        workbook: Already constructed writable openpyxl workbook.
+
+    Returns:
+        The same workbook, with presentation attributes updated in place.
+
+    References:
+        [REF docs/source/components/inputs/output_contract.py.md]
+
+    Limitations:
+        Does not save a workbook, evaluate formulas, change values or number
+        formats, or authorize styling an original source calculation workbook.
     """
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
 
     header = PatternFill("solid", fgColor="182941")
     alternate = PatternFill("solid", fgColor="F2F5F9")
+    # Style values are immutable after assignment; reuse them within this call.
+    header_font = Font(name="Aptos", size=10, bold=True, color="FFFFFF")
+    header_alignment = Alignment(wrap_text=True, vertical="center")
+    body_alignment = Alignment(vertical="top")
     for sheet in workbook.worksheets:
         sheet.sheet_view.showGridLines = False
         sheet.freeze_panes = sheet.freeze_panes or "A2"
@@ -191,8 +204,8 @@ def style_workbook(workbook):
             continue
         for cell in sheet[1]:
             cell.fill = header
-            cell.font = Font(name="Aptos", size=10, bold=True, color="FFFFFF")
-            cell.alignment = Alignment(wrap_text=True, vertical="center")
+            cell.font = header_font
+            cell.alignment = header_alignment
         sheet.row_dimensions[1].height = 30
         # Sampling widths must not instantiate every column as a full list.
         # Large ETABS Excel reports can contain tens of thousands of rows.
@@ -211,7 +224,7 @@ def style_workbook(workbook):
             for cell in cells:
                 if i % 2 == 0:
                     cell.fill = alternate
-                cell.alignment = Alignment(vertical="top")
+                cell.alignment = body_alignment
         if sheet.max_row > 1 and sheet.max_column > 1 and not sheet.auto_filter.ref:
             sheet.auto_filter.ref = sheet.dimensions
     return workbook
