@@ -111,24 +111,30 @@ def audit_shell_mesh_quality(nodes, shells, *, wall_max_cell_size_m=None,
     """
     nodes = {int(k): [float(x) for x in v] for k, v in nodes.items()}
     categories = {}
+    threshold_fields = tuple((t, f'cells_aspect_gt_{t}') for t in ASPECT_THRESHOLDS)
     for cell in shells:
         xyz = [nodes[int(n)] for n in cell['nodes']]
         edges = _edge_lengths(xyz)
         lo, hi = min(edges), max(edges)
         aspect = hi/lo if lo > 0 else math.inf
-        row = categories.setdefault(str(cell.get('category')), dict(
-            cell_count=0, min_edge_m=math.inf, max_edge_m=0., max_aspect_ratio=0.,
-            total_area_m2=0., **{f'cells_aspect_gt_{t}': 0 for t in ASPECT_THRESHOLDS},
-            _widths=[], _heights=[]))
+        category = str(cell.get('category'))
+        row = categories.get(category)
+        if row is None:
+            # Initialize each category once; preserve original field order.
+            row = dict(
+                cell_count=0, min_edge_m=math.inf, max_edge_m=0., max_aspect_ratio=0.,
+                total_area_m2=0., **{key: 0 for _, key in threshold_fields},
+                _widths=[], _heights=[])
+            categories[category] = row
         row['cell_count'] += 1
         row['min_edge_m'] = min(row['min_edge_m'], lo)
         row['max_edge_m'] = max(row['max_edge_m'], hi)
         row['max_aspect_ratio'] = max(row['max_aspect_ratio'], aspect)
         row['total_area_m2'] += float(cell.get('area', 0.) or 0.)
-        for t in ASPECT_THRESHOLDS:
+        for t, key in threshold_fields:
             if aspect > t:
-                row[f'cells_aspect_gt_{t}'] += 1
-        if str(cell.get('category')) == 'SHEAR WALL':
+                row[key] += 1
+        if category == 'SHEAR WALL':
             row['_widths'].append(edges[0])
             row['_heights'].append(edges[3])
     for name, row in categories.items():
