@@ -50,3 +50,25 @@ Apply to active production owners and tests. Retain archived evidence unchanged.
 **Uniform citations:** retain existing `[REF ...]` convention and canonical research-register IDs. Engineering equations cite verified author/year, clause/equation/table/printed page or specimen, official URL or DOI in source guide, and applicability limits. Source contracts cite repository-relative path and symbol. Project evidence cites model/case ID and digest, not private paths. Software optimization cites owner guide and regression evidence, not unrelated literature. Never invent missing metadata or reinterpret a citation as calibration. Maintain one canonical scientific source register and existing IDs.
 
 **Acceptance:** record owner/callers, deterministic tests, measured scope, changed files, native checks and unresolved engineering gates. Separate implementation, regression, native execution and physical acceptance. No sensitive data upload.
+
+
+## 2026-12-01 — remaining citation and performance acceptance inventory
+
+Snapshot from the frozen exception list at base `86bf235e9cb75fe7957eff7eefd593120a7f0044`, after the three proposed MRSM report docstring resolutions: 388 outstanding legacy reference-tag exceptions. These counts are a review queue, not a count of unreviewed lines or proof that every tagged reference is scientifically correct. The active source owners and their archived runtime snapshots remain separate.
+
+| Owner area | Remaining legacy reference-tag exceptions |
+| --- | ---: |
+| validation | 111 |
+| nonlinear_time_history | 69 |
+| sections | 39 |
+| model | 37 |
+| ui | 37 |
+| equivalent_static | 26 |
+| inputs | 25 |
+| gravity | 15 |
+| response_spectrum | 14 |
+| shared | 8 |
+| modal | 4 |
+| linear_time_history | 3 |
+
+**Completion gates still open:** same-model native Windows ETABS extraction, gravity source/mesh/rigid-zone force reconciliation, native modal and MRSM generalized mass, complete LTH/NLTHA accepted histories, M0–M6 matrix and same-input total-time comparisons. The historical 768.045-kN gravity residual remains unresolved. The software CI suite cannot replace these measurements. Treat operation-level benchmarks separately; do not multiply their speedups or represent a report-only change as an eigensolver acceleration. Use existing per-stage timing logs and one source/case-bound ledger for native comparisons. Review all remaining citation exceptions against the actual source before removal. This snapshot does not assert complete repository-wide optimization.

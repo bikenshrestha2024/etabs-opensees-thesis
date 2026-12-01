@@ -1,0 +1,92 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "86bf235e9cb75fe7957eff7eefd593120a7f0044",
+  "branch": "perf/20261201-report-column-and-style-reuse",
+  "scope": "EXTEND two existing derived workbook formatters; preserve presentation and values; update documentation and remaining citation queue",
+  "changed_files": [
+    "components/response_spectrum/reports.py",
+    "components/sections/mapping_audit.py",
+    "tests/test_mrsm_saved_report_deduplication.py",
+    "tests/test_import01_audit_and_workflow.py",
+    "docs/source/components/response_spectrum/reports.py.md",
+    "docs/source/components/sections/mapping_audit.py.md",
+    "tests/data/ref_tag_baseline.json",
+    "KNOWLEDGE_BASE/03_UI_PERFORMANCE/README.md",
+    "engineering/agent_edits/2026-12-01/report-column-and-style-reuse.json"
+  ],
+  "benchmarks": [
+    {
+      "operation": "MRSM fixed-width assignment",
+      "environment": "Linux Python 3.13.5 openpyxl 3.1.5",
+      "rows_including_header": 66583,
+      "columns": 13,
+      "warmup": true,
+      "repeated_same_preconstructed_sheet": true,
+      "legacy_seconds": [
+        0.45600783600002615,
+        0.45401664500013794,
+        0.4526174739999078,
+        0.46181178500000897,
+        0.45690855000020747,
+        0.44615520500019556,
+        0.49400679600012154
+      ],
+      "optimized_seconds": [
+        0.024921538999933546,
+        0.023916820000067673,
+        0.024257351999949606,
+        0.02452628499986531,
+        0.023602747000040836,
+        0.023923369999920396,
+        0.024950792999788973
+      ],
+      "legacy_median_seconds": 0.45600783600002615,
+      "optimized_median_seconds": 0.024257351999949606,
+      "serialization_fixture_data_rows": 1000,
+      "exact_xl_members": 6
+    },
+    {
+      "operation": "Mapping sheet style assignment",
+      "environment": "Linux Python 3.13.5 openpyxl 3.1.5",
+      "rows_including_header": 11098,
+      "columns": 12,
+      "warmup": true,
+      "repeated_same_preconstructed_sheet": true,
+      "legacy_seconds": [
+        1.7378321510000205,
+        1.586357888999828,
+        1.6131569109998054,
+        1.645455141000184,
+        1.666061172999889
+      ],
+      "optimized_seconds": [
+        1.0383195229997,
+        1.01322303500001,
+        1.0085538610001095,
+        1.0108623730002364,
+        1.0093146959998194
+      ],
+      "legacy_median_seconds": 1.645455141000184,
+      "optimized_median_seconds": 1.0108623730002364,
+      "serialization_fixture_data_rows": 1000,
+      "exact_xl_members": 5
+    }
+  ],
+  "tests": "Local actual openpyxl benchmarks of extracted old/new formatting operations and fresh workbook ZIP XML checks passed. Added production helper XML comparison regressions; CI pending.",
+  "citation_exceptions_removed": 3,
+  "remaining_legacy_exceptions": 388,
+  "preserved": [
+    "32 physical supports and 44 mesh points",
+    "full gravity including roof live and separate NBC Table 5-1 seismic weight",
+    "all source data and output values, formats and identity gates",
+    "archived runtimes and physical solver settings"
+  ],
+  "limitations": [
+    "Microbenchmarks of formatting operations, not total report or native solve speed",
+    "No peak memory measurement",
+    "Source EDB and workbook/native Windows unavailable",
+    "Independent reviewer unavailable",
+    "Repository-wide optimization incomplete"
+  ]
+}

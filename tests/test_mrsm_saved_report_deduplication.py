@@ -12,6 +12,56 @@ from components.response_spectrum.reports import saved_cases
 
 
 class TestMRSMReports(unittest.TestCase):
+    def test_fixed_widths_match_original_workbook_xml(self):
+        from io import BytesIO
+        from zipfile import ZipFile
+        from unittest.mock import patch, PropertyMock
+        from openpyxl import Workbook
+        from openpyxl.worksheet.worksheet import Worksheet
+        from components.response_spectrum.reports import _set_report_column_widths
+
+        def make():
+            book = Workbook()
+            nodes = book.active
+            nodes.title = 'Nodal 6DOF'
+            nodes.append(['State', 'Case', 'Tag'] + ['value']*10)
+            for i in range(100):
+                nodes.append(['ULS', 'X_E0', i] + [i*.123456789012345]*7 +
+                             [None, None, 'Scope'])
+            summary = book.create_sheet('Case summary')
+            for text in ('Title', 'Note 1', 'Note 2', 'Note 3'):
+                summary.append([text])
+            summary.append(['Header']*15)
+            summary.append([1.23456789012345]*15)
+            for ws in book:
+                header = 5 if ws is summary else 1
+                ws.freeze_panes = 'A'+str(header+1)
+                ws.auto_filter.ref = f'A{header}:{ws.cell(ws.max_row,ws.max_column).coordinate}'
+            return book
+
+        old, new = make(), make()
+        for ws in old:
+            for col in ws.columns:
+                ws.column_dimensions[col[0].column_letter].width = 22
+            if ws.title == 'Case summary':
+                ws.column_dimensions['M'].width = 65
+        with patch.object(Worksheet, 'columns', new_callable=PropertyMock,
+                          side_effect=AssertionError('full column traversal')):
+            for ws in new:
+                _set_report_column_widths(ws)
+                if ws.title == 'Case summary':
+                    ws.column_dimensions['M'].width = 65
+        a, b = BytesIO(), BytesIO()
+        old.save(a)
+        new.save(b)
+        old.close()
+        new.close()
+        with ZipFile(a) as original, ZipFile(b) as optimized:
+            members = [n for n in original.namelist() if n.startswith('xl/')]
+            self.assertEqual(members, [n for n in optimized.namelist() if n.startswith('xl/')])
+            for name in members:
+                self.assertEqual(original.read(name), optimized.read(name), name)
+
     def test_authoritative_result_preferred_over_copied_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
