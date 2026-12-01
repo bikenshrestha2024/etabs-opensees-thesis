@@ -12,6 +12,7 @@ import shutil
 import socket
 import subprocess
 import tempfile
+import tokenize
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -217,6 +218,103 @@ class LiteratureCodeMapTests(unittest.TestCase):
         self.assertEqual(rows["L004"]["link_basis"], "UNKNOWN")  # no exact title match
         self.assertEqual(rows["L004"]["status"], "UNIMPLEMENTED")
         self.assertEqual(rows["R05"]["also_listed_as"], "")  # year differs
+
+
+def reference_docstring_and_comment_text(text):
+    """Retained straightforward implementation: full ``ast.walk`` plus full tokenise."""
+    pieces = []
+    try:
+        tree = ast.parse(text)
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                doc = ast.get_docstring(node, clean=False)
+                if doc:
+                    pieces.append(doc)
+        for token in tokenize.generate_tokens(io.StringIO(text).readline):
+            if token.type == tokenize.COMMENT:
+                pieces.append(token.string)
+    except (SyntaxError, tokenize.TokenError, ValueError):
+        pieces = [ln for ln in text.splitlines() if ln.lstrip().startswith("#")]
+    return "\n".join(pieces)
+
+
+def reference_file_ids(text):
+    """Retained straightforward ``file_ids`` built on the reference extractor."""
+    found = {}
+    for tag in tool.TAG_RE.findall(text):
+        for ident in tool.ID_RE.findall(tag):
+            found.setdefault(ident, set()).add("REF-tag")
+    for ident in tool.ID_RE.findall(reference_docstring_and_comment_text(text)):
+        found.setdefault(ident, set()).add("ID")
+    return found
+
+
+SYNTHETIC_SOURCES = {
+    "module_class_func": '"""Mod R01."""\nclass A:\n    """Cls R02."""\n    def f(self):\n        """Fn L003."""\n',
+    "nested_in_compound": (
+        "import sys\n"
+        "if sys.argv:\n    def a():\n        '''in-if R04'''\n"
+        "else:\n    async def b():\n        '''in-else R05'''\n"
+        "try:\n    pass\nexcept ValueError:\n    class C:\n        '''in-handler R06'''\n"
+        "finally:\n    def d():\n        '''in-finally R07'''\n"
+        "with open('x') as h:\n    def e():\n        '''in-with R08'''\n"
+        "match sys.argv:\n    case []:\n        def g():\n            '''in-case R09'''\n"
+        "x = lambda: 1  # lambda has no docstring R10\n"),
+    "escaped_docstring": '"""\\x52\\x30\\x31 decoded"""\n',
+    "implicit_concat_docstring": 'def f():\n    "R" "11"\n    "R12 tail"\n',
+    "comment_only_ids": "# R01 in comment\nx = 1  # and R13 here\n",
+    "hash_in_string_not_comment": "s = '# R01 not a comment'\nt = 'R02'\n",
+    "no_ids_with_comments": "# nothing here\nx = 1  # still nothing\n",
+    "id_in_ref_tag_only": "x = 1\nY = '[REF docs/a.md R03]'\n",
+    "boundary_word_chars": "# xR01 R011 R01y L0034 L004\n",
+    "syntax_error_fallback": "def broken(:\n    # R05 survives fallback\n    '''R06 not a doc in fallback'''\n",
+    "empty": "",
+    "no_trailing_newline": "def f():\n    pass  # R07",
+}
+
+
+class FastPathEquivalenceTests(unittest.TestCase):
+    """Pin the optimised extraction against the retained reference on synthetic input."""
+
+    def test_extraction_matches_reference_on_synthetic_sources(self):
+        for name, text in SYNTHETIC_SOURCES.items():
+            with self.subTest(name):
+                self.assertEqual(tool.file_ids(text), reference_file_ids(text))
+                self.assertEqual(tool._docstring_and_comment_text(text),
+                                 reference_docstring_and_comment_text(text))
+                self.assertEqual(tool.file_ids(text), reference_file_ids(text))  # memoised repeat
+
+    def test_decoded_docstring_edge_case_is_counted(self):
+        self.assertEqual(tool.file_ids(SYNTHETIC_SOURCES["escaped_docstring"]), {"R01": {"ID"}})
+        self.assertEqual(tool.file_ids(SYNTHETIC_SOURCES["hash_in_string_not_comment"]), {})
+
+    def test_memo_is_content_keyed_returns_fresh_dicts_and_is_never_stale(self):
+        first = tool.file_ids("# R01\n")
+        first["R99"] = {"mutated"}
+        first["R01"].add("mutated")
+        self.assertEqual(tool.file_ids("# R01\n"), {"R01": {"ID"}})
+        self.assertEqual(tool.file_ids("# R02\n"), {"R02": {"ID"}})  # changed content, new answer
+
+    def test_build_map_matches_reference_path_and_does_not_leak_between_roots(self):
+        with tempfile.TemporaryDirectory() as one, tempfile.TemporaryDirectory() as two:
+            root_one = make_fixture(Path(one) / "r")
+            root_two = make_fixture(Path(two) / "r")
+            (root_two / "components" / "wall.py").write_text("# nothing cited\n", encoding="utf-8")
+            fast_one = tool.build_map(root_one)
+            fast_two = tool.build_map(root_two)
+            with mock.patch.object(tool, "file_ids", reference_file_ids), \
+                    mock.patch.object(tool, "_required_literal", lambda pattern: ""):
+                self.assertEqual(fast_one, tool.build_map(root_one))
+                self.assertEqual(fast_two, tool.build_map(root_two))
+        self.assertNotEqual(fast_one, fast_two)
+
+    def test_required_literal_is_a_true_prefilter(self):
+        import re
+        cases = {r"(?<![a-z0-9])ab\.c(?![a-z0-9])": "ab.c", r"\bKol(?:,|\s+and)\s+Ora\b": "Kol",
+                 "foo|bar": "", "ab*": "a", "(?i)abc": ""}
+        for source, needle in cases.items():
+            with self.subTest(source):
+                self.assertEqual(tool._required_literal(re.compile(source)), needle)
 
 
 if __name__ == "__main__":

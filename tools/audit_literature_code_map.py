@@ -47,11 +47,13 @@ from __future__ import annotations
 import argparse
 import ast
 import csv
+import hashlib
 import io
 import re
 import subprocess
 import sys
 import tokenize
+from collections import deque
 from pathlib import Path
 
 REGISTER = "docs/00_RESEARCH_REFERENCES.md"
@@ -210,34 +212,166 @@ def scan_files(root):
     return sorted(set(found))
 
 
-def _docstring_and_comment_text(text):
-    """Return text of comments and docstrings only (plain literals excluded)."""
+_DOC_OWNERS = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+_STATEMENT_NODES = (ast.stmt, ast.excepthandler, ast.match_case)
+
+
+def _owner_nodes(tree):
+    """Yield docstring-capable nodes in the same breadth-first order as ``ast.walk``.
+
+    Purpose:
+        Module, class and function definitions can only be reached through statement
+        containers (``body``, ``orelse``, ``handlers``, ``cases`` ...), never through
+        expressions, so expression subtrees (the bulk of the AST) are not visited.
+    Assumptions:
+        Child order follows ``_fields`` exactly as ``ast.iter_child_nodes`` does, so
+        the yielded order equals the order ``ast.walk`` would produce for these nodes.
+    """
+    todo = deque([tree])
+    while todo:
+        node = todo.popleft()
+        for name in node._fields:
+            value = getattr(node, name, None)
+            if isinstance(value, list):
+                todo.extend(item for item in value if isinstance(item, _STATEMENT_NODES))
+            elif isinstance(value, _STATEMENT_NODES):
+                todo.append(value)
+        if isinstance(node, _DOC_OWNERS):
+            yield node
+
+
+def _docstring_and_comment_text(text, comments_needed=True):
+    """Return text of comments and docstrings only (plain literals excluded).
+
+    Args:
+        text: Python source text.
+        comments_needed: ``False`` lets a caller that only searches the result for
+            IDs skip tokenising when no ID occurs anywhere in ``text``.
+
+    Purpose:
+        Feed ``file_ids`` with the only text where a bare ID counts as a citation.
+    Assumptions:
+        A ``COMMENT`` token always begins with ``#`` in the source, so tokenising is
+        skipped for text without one, and (``comments_needed=False``) for text with no
+        ID match at all, because a comment is a verbatim source substring bounded by
+        ``#`` and end of line so any ID inside it is also an ID match of ``text``; Python 3.12 ``ast`` and ``tokenize`` share one
+        C tokenizer, so a tree that parses cannot fail to tokenise.
+    Validation:
+        ``tests/test_literature_code_map.py`` pins this against a retained
+        ``ast.walk`` plus full-tokenise reference; see
+        ``docs/source/tools/audit_literature_code_map.py.md``.
+    """
     pieces = []
     try:
         tree = ast.parse(text)
-        for node in ast.walk(tree):
-            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef,
-                                 ast.AsyncFunctionDef)):
-                doc = ast.get_docstring(node, clean=False)
-                if doc:
-                    pieces.append(doc)
-        for token in tokenize.generate_tokens(io.StringIO(text).readline):
-            if token.type == tokenize.COMMENT:
-                pieces.append(token.string)
+        for node in _owner_nodes(tree):
+            doc = ast.get_docstring(node, clean=False)
+            if doc:
+                pieces.append(doc)
+        if comments_needed and "#" in text:
+            for token in tokenize.generate_tokens(io.StringIO(text).readline):
+                if token.type == tokenize.COMMENT:
+                    pieces.append(token.string)
     except (SyntaxError, tokenize.TokenError, ValueError):
         pieces = [ln for ln in text.splitlines() if ln.lstrip().startswith("#")]
     return "\n".join(pieces)
 
 
-def file_ids(text):
-    """Return ({ID: kinds}) cited by tag, comment or docstring in one file."""
+_ID_CACHE_LIMIT = 4096
+_ID_CACHE = {}  # blake2b(content) -> ((ID, frozenset(kinds)), ...); content-keyed, never path-keyed
+
+
+def _extract_ids(text):
+    """Uncached ID extraction for one file's text; returns {ID: set(kinds)}."""
     found = {}
     for tag in TAG_RE.findall(text):
         for ident in ID_RE.findall(tag):
             found.setdefault(ident, set()).add("REF-tag")
-    for ident in ID_RE.findall(_docstring_and_comment_text(text)):
+    # Docstring values are decoded (escapes, implicit concatenation), so they are always
+    # extracted; comments are verbatim, so tokenising is only needed if an ID occurs.
+    has_id = ID_RE.search(text) is not None
+    for ident in ID_RE.findall(_docstring_and_comment_text(text, comments_needed=has_id)):
         found.setdefault(ident, set()).add("ID")
     return found
+
+
+def file_ids(text):
+    """Return ({ID: kinds}) cited by tag, comment or docstring in one file.
+
+    Purpose:
+        Per-file citation extraction, memoised on a digest of the file *content* so a
+        changed file is never served stale and differently-rooted calls cannot share
+        state (the key contains no path, root or mtime).
+    Returns:
+        A fresh ``{ID: set(kinds)}`` dict on every call (callers may mutate it).
+    Limitations:
+        The memo is per process and bounded by ``_ID_CACHE_LIMIT`` entries; it is
+        cleared when full rather than evicting selectively.
+    """
+    key = hashlib.blake2b(text.encode("utf-8", errors="surrogatepass"), digest_size=16).digest()
+    cached = _ID_CACHE.get(key)
+    if cached is None:
+        cached = tuple((ident, frozenset(kinds)) for ident, kinds in _extract_ids(text).items())
+        if len(_ID_CACHE) >= _ID_CACHE_LIMIT:
+            _ID_CACHE.clear()
+        _ID_CACHE[key] = cached
+    return {ident: set(kinds) for ident, kinds in cached}
+
+
+def _has_top_level_alternation(source):
+    """True when regex ``source`` has a ``|`` outside any group or character class."""
+    depth, in_class, i = 0, False, 0
+    while i < len(source):
+        ch = source[i]
+        if ch == "\\":
+            i += 1
+        elif in_class:
+            in_class = ch != "]"
+        elif ch == "[":
+            in_class = True
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        elif ch == "|" and depth == 0:
+            return True
+        i += 1
+    return False
+
+
+def _required_literal(pattern):
+    """Literal text every match of ``pattern`` must contain, or ``""`` when none is known.
+
+    Purpose:
+        Cheap ``needle in text`` prefilter ahead of the slower regex search.  Reads the
+        leading run of literal characters of an ``re.escape``-built pattern after an
+        optional ``(?<![a-z0-9])`` or ``\\b`` anchor; the run stops at the first regex
+        metacharacter or class escape, and drops its last character when a quantifier
+        follows (that character would be optional).
+    """
+    source = pattern.pattern
+    for anchor in ("(?<![a-z0-9])", "\\b"):
+        if source.startswith(anchor):
+            source = source[len(anchor):]
+            break
+    if _has_top_level_alternation(source):
+        return ""  # "a|b": the leading literal is not required by every match
+    literal, i = [], 0
+    while i < len(source):
+        ch = source[i]
+        if ch == "\\" and i + 1 < len(source) and not source[i + 1].isalnum():
+            literal.append(source[i + 1])
+            i += 2
+        elif ch in "()[]{}*+?|^$.\\":
+            break
+        else:
+            literal.append(ch)
+            i += 1
+    if i < len(source) and source[i] in "*+?{" and literal:
+        literal.pop()
+    needle = "".join(literal)
+    # IGNORECASE or inline flags would make a case-sensitive needle unsafe.
+    return "" if pattern.flags & re.IGNORECASE or "(?i" in pattern.pattern else needle
 
 
 def build_map(root):
@@ -264,14 +398,15 @@ def build_map(root):
         for mas in master.values():
             if mas["id"] not in links[reg["id"]] and title_year_author_link(reg, mas):
                 links[reg["id"]][mas["id"]] = links[mas["id"]][reg["id"]] = "TITLE_YEAR_AUTHOR"
-    text_patterns = []  # (kind, ref id, regex) matched against whole lower/original text
+    text_patterns = []  # (kind, ref id, regex, fold, required literal) matched against whole lower/original text
     for reg in register.values():
         pattern = url_pattern(reg["url"]) if reg.get("url") else None
         if pattern:
-            text_patterns.append(("URL", reg["id"], pattern, True))
+            text_patterns.append(("URL", reg["id"], pattern, True, _required_literal(pattern)))
         parsed = register_author_year(reg)
         if parsed:
-            text_patterns.append(("AUTHOR-YEAR", reg["id"], parsed[2], False))
+            text_patterns.append(("AUTHOR-YEAR", reg["id"], parsed[2], False,
+                                  _required_literal(parsed[2])))
     hits = {}  # ref id -> {"code": set, "tests": set, "kinds": set}
 
     def record(ref, rel, kind):
@@ -290,8 +425,9 @@ def build_map(root):
             if doi in lowered and pattern.search(lowered):
                 for ident in dois[doi]:
                     record(ident, rel, "DOI")
-        for kind, ident, pattern, fold in text_patterns:
-            if pattern.search(lowered if fold else text):
+        for kind, ident, pattern, fold, needle in text_patterns:
+            haystack = lowered if fold else text
+            if needle in haystack and pattern.search(haystack):
                 record(ident, rel, kind)
     rows = []
     for entry in entries:
