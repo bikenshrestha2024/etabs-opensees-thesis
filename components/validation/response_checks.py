@@ -28,22 +28,75 @@ def drift_check(rows,limit_state,drift_basis=None):
                            status='PASS' if decision["pass"] else 'EXCEEDS'))
     return result
 
+def _lfrs_points(data, nodes):
+    """Collect original lateral-system points in element and connectivity order.
+
+    Args:
+        data: Source frame and shell mappings.
+        nodes: Source coordinates in metres, keyed by string or native tag.
+
+    Returns:
+        Ordered coordinate references, including repeated connectivity points.
+
+    References:
+        [REF docs/source/components/validation/response_checks.py.md]
+
+    Limitations:
+        Fixed source geometry within one diagnostic; no cross-run cache or
+        change to source classification or physical lateral-system continuity.
+    """
+    return [nodes.get(str(n), nodes.get(n))
+            for e in data.get('frames', []) + data.get('shells', [])
+            if str(e.get('category')).upper() in ('COLUMN', 'BRACE', 'SHEAR WALL', 'SHEARWALL')
+            for n in e['nodes']]
+
+
+def _lfrs_width(points, z):
+    """Compute the existing two-axis extent at a source storey elevation (m).
+
+    [REF docs/source/components/validation/response_checks.py.md]
+    Retain the original absolute 1e-6 m elevation predicate and extrema
+    order; empty selections return two None values.
+    """
+    pts = [xyz for xyz in points if abs(xyz[2]-z) < 1e-6]
+    return [max(v[a] for v in pts)-min(v[a] for v in pts)
+            for a in (0, 1)] if pts else [None, None]
+
+
 def irregularity(data,story_rows=None,capacity_rows=None,mass_exempt_storeys=(),plan_inputs=None):
+    """Screen vertical and plan irregularities using the existing NBC checks.
+
+    Args:
+        data: Source model geometry, diaphragm groups and nodal mass.
+        story_rows: Optional reviewed storey stiffness results.
+        capacity_rows: Optional reviewed lateral strength capacities.
+        mass_exempt_storeys: Declared exempt storey indices.
+        plan_inputs: Optional reviewed plan and load-path evidence.
+
+    Returns:
+        Individual screen decisions and overall diagnostic status.
+
+    References:
+        [REF docs/source/components/validation/response_checks.py.md]
+        [REF NBC105-2025 §5.4]
+
+    Limitations:
+        Geometry extent is a partial screen, not proof of continuity or
+        compliance. Missing evidence remains explicitly NOT EVALUATED.
+    """
     mass_exempt=set(mass_exempt_storeys)
     groups=sorted(data.get('diaphragms',[]),key=lambda g:g['master_xyz'][2]);nodes=data['nodes'];checks=[]
     def add(clause,kind,level,value,threshold,status,note=''):
         checks.append(dict(clause=clause,check=kind,storey=level,value=value,threshold=threshold,status=status,note=note))
     masses=[];widths=[]
+    lfrs_points = None
     for g in groups:
         lower=max([float(data['base_z_m'])]+[q['master_xyz'][2] for q in groups if q['master_xyz'][2]<g['master_xyz'][2]-1e-7])
         mass=sum(float(m) for n,m in data.get('nodal_mass',{}).items() if lower+1e-7<nodes.get(str(n),nodes.get(n))[2]<=g['master_xyz'][2]+1e-7);masses.append(mass)
-        pts=[]
-        for e in data.get('frames',[])+data.get('shells',[]):
-            if str(e.get('category')).upper() in ('COLUMN','BRACE','SHEAR WALL','SHEARWALL'):
-                for n in e['nodes']:
-                    xyz=nodes.get(str(n),nodes.get(n))
-                    if abs(xyz[2]-g['master_xyz'][2])<1e-6:pts.append(xyz)
-        widths.append([max(v[a] for v in pts)-min(v[a] for v in pts) for a in (0,1)] if pts else [None,None])
+        # Source classification and coordinates remain fixed within this screen.
+        if lfrs_points is None:
+            lfrs_points = _lfrs_points(data, nodes)
+        widths.append(_lfrs_width(lfrs_points, g['master_xyz'][2]))
     for i in range(len(groups)-1):
         level=groups[i]['storey_number'];ratio=max(masses[i],masses[i+1])/min(masses[i],masses[i+1]) if min(masses[i],masses[i+1])>0 else None
         if ratio:

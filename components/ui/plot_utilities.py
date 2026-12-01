@@ -252,12 +252,50 @@ def embed_figures(parent, figures):
         widget.bind('<Map>',lambda e,fn=fit:fn(),add='+');chart.draw_idle()
 
 
+def _critical_action_rows(records, pair, cache):
+    """Reuse the stable critical end-action selection within one report.
+
+    Args:
+        records: Ordered source force rows, unchanged during figure generation.
+        pair: End-i/end-j field names and plot labels.
+        cache: Report-local mapping from field/label pair to selected rows.
+
+    Returns:
+        At most 24 original rows, ranked by descending maximum absolute end action.
+
+    References:
+        [REF docs/source/components/ui/plot_utilities.py.md]
+
+    Limitations:
+        Keep the original stable sort, including ties and unusual values.
+        The cache is not shared across reports. Preview selection is not a
+        replacement for complete force exports or engineering acceptance.
+    """
+    if pair not in cache:
+        cache[pair] = sorted(records, key=lambda q: max(abs(q[pair[0]]), abs(q[pair[1]])),
+                             reverse=True)[:24]
+    return cache[pair]
+
+
 @timed_outputs('Gravity figures and action pages','output')
 def gravity_figures(payload, output, all_pages=False):
-    """Show every end action in a paginated PDF; preview the critical 24 only.
+    """Create gravity figures and critical or complete paginated force reports.
 
-    End signs are local resisting-force signs, not a continuous BMD. Sampling
-    for the preview is explicitly ranked by maximum absolute end action.
+    Args:
+        payload: Gravity result mappings with source nodes, reactions and forces.
+        output: Destination directory.
+        all_pages: Include all end-action rows in the paginated PDF when true.
+
+    Returns:
+        Figure/title pairs, output paths and deformation magnification factor.
+
+    References:
+        [REF docs/source/components/ui/plot_utilities.py.md]
+
+    Limitations:
+        End signs are local resisting-force signs, not a continuous BMD.
+        Preview selection ranks maximum absolute end action, never discarding
+        full source results. The figures do not establish engineering acceptance.
     """
     import numpy as np
     from matplotlib.figure import Figure
@@ -361,14 +399,16 @@ def gravity_figures(payload, output, all_pages=False):
         adaptive_id_ticks(axis,[str(q['tag']) for q in rows]);axis.axhline(0,color='black',lw=.6);axis.legend(ncol=2)
         fig.supxlabel('Local resisting-force sign convention. End actions only; not a continuous member diagram.',fontsize=9)
         return fig
+    critical_by_pair = {}
     for pair in pairs:
         if not records:continue
-        ranked=sorted(records,key=lambda q:max(abs(q[pair[0]]),abs(q[pair[1]])),reverse=True)[:24]
+        ranked = _critical_action_rows(records, pair, critical_by_pair)
         fig=actions(ranked,pair,'24 largest absolute end actions');figures.append((pair[2],fig));save(fig,'Gravity_Critical_'+pair[0]+'_V123')
     pdf=out/('Gravity_All_Local_End_Actions_V123.pdf' if all_pages else 'Gravity_Critical_Local_End_Actions_V123.pdf')
     with PdfPages(pdf) as document:
         for pair in pairs:
-            selected=records if all_pages else sorted(records,key=lambda q:max(abs(q[pair[0]]),abs(q[pair[1]])),reverse=True)[:24]
+            selected = records if all_pages else _critical_action_rows(
+                records, pair, critical_by_pair)
             for start in range(0,len(selected),24):
                 fig=actions(selected[start:start+24],pair,(f'elements {start+1}–{min(start+24,len(selected))} of {len(selected)}' if all_pages else '24 critical elements; full results in Excel'))
                 document.savefig(fig,bbox_inches='tight');fig.clear()

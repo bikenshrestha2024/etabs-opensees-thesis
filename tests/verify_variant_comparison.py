@@ -1,5 +1,7 @@
 """Stage 06 matched research-suite smoke tests. Not a solved building."""
 import unittest
+import json
+import random
 from components.nonlinear_time_history.variant_comparison import (
     VARIANTS,INVARIANTS,METRICS,validate_variant_manifest,compare_completed_cases)
 def manifest():
@@ -24,6 +26,56 @@ def suite():
         data[model]=cases
     return data
 class CompareTests(unittest.TestCase):
+    def test_reused_baseline_aggregation_exact(self):
+        rng = random.Random(8317)
+        for n in (3, 6, 7, 8, 16):
+            data = suite()
+            for model, cases in data.items():
+                cases[:] = [
+                    dict(c, pair_id=f"P{i}", record_sha256=f"{i:064x}")
+                    for c in cases if c["pair_id"] == "P1"
+                    for i in range(1, n+1)]
+                rng.shuffle(cases)
+                for c in cases:
+                    for metric in METRICS:
+                        c[metric] = rng.choice([0., -0., 1., rng.random()*100])
+            report = compare_completed_cases(manifest(), data)
+            # Independent original reference reductions, preserving case order,
+            # sorted pair order, signed zero and Python sum semantics.
+            for limit in ("ULS", "SLS"):
+                rule = "AVERAGE" if n > 7 else "MAXIMUM" if n < 7 else None
+                pairs = sorted({c["pair_id"] for c in data["M0"]})
+                base_subset = [c for c in data["M0"] if c["limit_state"] == limit]
+                for model, cases in data.items():
+                    subset = [c for c in cases if c["limit_state"] == limit]
+                    keyed = {(c["pair_id"], c["orientation"]): c for c in subset}
+                    base_keyed = {(c["pair_id"], c["orientation"]): c for c in base_subset}
+                    for metric in METRICS:
+                        maximum = max(c[metric] for c in subset)
+                        base = max(c[metric] for c in base_subset)
+                        pair_governing = {p: max(keyed[(p,o)][metric] for o in ("XY","YX")) for p in pairs}
+                        m0_pair = {p: max(base_keyed[(p,o)][metric] for o in ("XY","YX")) for p in pairs}
+                        def aggregate(values):
+                            return sum(values)/len(pairs) if rule == "AVERAGE" else max(values) if rule == "MAXIMUM" else None
+                        actual_aggregate = aggregate(pair_governing.values())
+                        m0_aggregate = aggregate(m0_pair.values())
+                        expected = dict(
+                            maximum=maximum, M0_maximum=base,
+                            reduction_percent=100*(base-maximum)/base if base>0 else None,
+                            conservative_pair_orientation_rule="MAX_OF_XY_AND_YX",
+                            nbc105_aggregation_rule=report["nbc105_2025_response_aggregation_by_limit_state"][limit],
+                            response_per_pair_governing=pair_governing,
+                            nbc105_aggregate=actual_aggregate,
+                            M0_nbc105_aggregate=m0_aggregate,
+                            nbc105_aggregate_reduction_percent=100*(m0_aggregate-actual_aggregate)/m0_aggregate if m0_aggregate and actual_aggregate is not None else None,
+                            aggregate_is_code_approval=False)
+                        self.assertEqual(json.dumps(report["by_limit_state"][limit][model][metric]), json.dumps(expected))
+                        pooled = max(c[metric] for c in cases)
+                        m0_pooled = max(c[metric] for c in data["M0"])
+                        self.assertEqual(json.dumps(report["results"][model][metric]), json.dumps(dict(
+                            maximum=pooled, M0_maximum=m0_pooled,
+                            reduction_percent=100*(m0_pooled-pooled)/m0_pooled if m0_pooled>0 else None)))
+
     def test_complete_same_suite(self):
         result=compare_completed_cases(manifest(),suite())
         self.assertEqual(result["paired_case_keys"],12)

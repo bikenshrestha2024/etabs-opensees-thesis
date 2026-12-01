@@ -37,9 +37,22 @@ def attach_text_scrollbar(parent, text):
 def choose_history_run_folder(folder, analysis):
     """Choose newest run containing a matching config, log or summary.
 
-    Do not automatically archive unrelated Gravity/ESM/MRSM folders merely
-    because the GUI stores a common analysis-results root.
-    [REF docs/review/20261111_HISTORY_GUI_SECURITY_AND_PHYSICS.md] Review-only source isolation.
+    Args:
+        folder: Existing local analysis-results root.
+        analysis: "linear" or "nonlinear".
+
+    Returns:
+        Parent directory of the latest matching regular, non-symlink file.
+
+    References:
+        [REF docs/review/20261111_HISTORY_GUI_SECURITY_AND_PHYSICS.md]
+        [REF docs/source/components/ui/history_review_tools.py.md]
+
+    Limitations:
+        Folder selection only; not a completed-history acceptance check.
+        Keep traversal and timestamp tie order. Do not automatically archive
+        unrelated Gravity/ESM/MRSM folders from the common results root.
+        Metadata of unrelated names need not be accessible.
     """
     root = Path(folder).expanduser().resolve(strict=True)
     if not root.is_dir():
@@ -47,11 +60,12 @@ def choose_history_run_folder(folder, analysis):
     module = {"linear": "Linear", "nonlinear": "Nonlinear"}[analysis]
     candidates = [
         p for p in root.rglob("*")
-        if p.is_file() and not p.is_symlink()
-        and "Review_ZIPs" not in p.parts
-        and module + "_Time_History_" in p.name
+        # Reject unrelated names before filesystem metadata queries.
+        if module + "_Time_History_" in p.name
         and (p.name.endswith(".log") or p.name.endswith(".json"))
         and any(token in p.name for token in ("RunConfig", "Run_V", "Summary"))
+        and "Review_ZIPs" not in p.parts
+        and p.is_file() and not p.is_symlink()
     ]
     if not candidates:
         raise FileNotFoundError(

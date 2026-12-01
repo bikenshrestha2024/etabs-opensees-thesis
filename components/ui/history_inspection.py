@@ -1,6 +1,7 @@
 """Complete history inspection, with paged data and coherent rigid-floor playback."""
 from components.nbc105.constants import GRAVITY_M_S2
 from pathlib import Path
+from bisect import bisect_left
 import csv,json,math,time
 import numpy as np
 
@@ -17,13 +18,37 @@ def envelope_points(x,y,max_points=4000):
 
 
 def floor_snapshot(data,stories,row):
-    """Small-rotation floor motion; interpolate point motions between levels."""
+    """Reconstruct small-rotation rigid-floor motion between source levels.
+
+    Args:
+        data: Fixed assembled geometry, diaphragm masters and base elevation.
+        stories: History master tags and channel names.
+        row: One coherent accepted history sample.
+
+    Returns:
+        Node-tag mapping to six displacement/rotation components (m, rad).
+
+    References:
+        [REF docs/source/components/ui/history_inspection.py.md]
+
+    Limitations:
+        Rigid-floor lateral reconstruction, not exact member curvature,
+        vertical deformation, or native solver displacement equivalence.
+        Preserve the source tolerance, interpolation arithmetic and fallback
+        scan for unusual nonfinite geometry.
+    """
     groups=sorted(data['diaphragms'],key=lambda g:g['master_xyz'][2])
     by_node={int(s['node']):s['story_name'] for s in stories}
     if any(int(g['master_tag']) not in by_node for g in groups):raise ValueError('History masters do not match this geometry')
     out={};base=float(data['base_z_m'])
+    elevations = [g['master_xyz'][2] for g in groups]
+    ordered_finite = all(type(v) in (int, float) and -math.inf < v < math.inf for v in elevations)
     for n,xyz in data['nodes'].items():
-        z=float(xyz[2]);i=next((j for j,g in enumerate(groups) if g['master_xyz'][2]>=z-1e-7),len(groups)-1)
+        z = float(xyz[2])
+        if ordered_finite and math.isfinite(z):
+            i = min(bisect_left(elevations, z-1e-7), len(groups)-1)
+        else:
+            i = next((j for j,g in enumerate(groups) if g['master_xyz'][2]>=z-1e-7),len(groups)-1)
         upper=groups[i];lower=groups[i-1] if i else None;loz=lower['master_xyz'][2] if lower else base
         w=max(0.,min(1.,(z-loz)/(upper['master_xyz'][2]-loz)))
         def at(g):

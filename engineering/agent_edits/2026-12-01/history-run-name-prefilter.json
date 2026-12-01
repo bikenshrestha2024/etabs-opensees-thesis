@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-01",
+  "editor": "ChatGPT",
+  "base_sha": "6a32de808e6762577ef6fcbcb3884ad216641f24",
+  "source_blob_sha": "4557b8d9d40338e1e26439afc2f11399790bf360",
+  "scope": "Actual local filesystem benchmark of transcribed candidate discovery and sort, two selectors per timing sample",
+  "environment": "CPython 3.13.5 GCC 14.2.0 Linux",
+  "fixture": {
+    "runs": 100,
+    "unrelated_csv": 15000,
+    "matching_history_files": 200,
+    "excluded_review_files": 100,
+    "matching_directory": 1,
+    "symlink": 1,
+    "construction": "TemporaryDirectory; run_{i:03d} for i 0..99; touch 150 output_{j:03d}.csv per run; touch Linear_Time_History_RunConfig.json and Nonlinear_Time_History_Summary.json, os.utime(p,(1000+i//2,1000+i//2)); each run Review_ZIPs/Linear_Time_History_Summary.json mtime 9999; root Linear_Time_History_RunConfig.json directory; root Nonlinear_Time_History_RunConfig.json symlink to run_099/Nonlinear_Time_History_Summary.json"
+  },
+  "method": "Seven alternating timing pairs, old/new on even iteration and new/old on odd iteration, each timing scans both Linear and Nonlinear. Fixture setup and result comparison outside timed region. Transcribed selection loops; same original sort; omitted shared root validation for timing. The no-match branch returned None in benchmark, not exercised. All selected folders equal; no process memory measured.",
+  "legacy_seconds": [
+    0.21245125099994766,
+    0.22048027000028014,
+    0.2211915540001428,
+    0.21534096699997463,
+    0.22366878799994083,
+    0.2425732319998133,
+    0.2127528880000682
+  ],
+  "optimized_seconds": [
+    0.0996246700001393,
+    0.1008119819998683,
+    0.11331309799970768,
+    0.10087471399992864,
+    0.10228234199985309,
+    0.10463071499998478,
+    0.09921628500023871
+  ],
+  "legacy_median_s": 0.22048027000028014,
+  "optimized_median_s": 0.10087471399992864,
+  "median_speedup": 2.1856842141870767,
+  "selected_relative_folders": [
+    "run_099",
+    "run_099"
+  ],
+  "exact_selection": true,
+  "limitations": [
+    "Transcribed selection kernel, not imported production function",
+    "Synthetic Linux temporary filesystem, OS cache uncontrolled",
+    "No native Windows/ETABS/OpenSees timing",
+    "Metadata failures for unrelated names are no longer observed"
+  ],
+  "ci": "PENDING"
+}

@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-01",
+  "editor": "ChatGPT",
+  "base_sha": "f81ead8fb17c87f57893dc37955304eec09703ae",
+  "source_blob_sha": "de1a304bf8960758da35c31986983638285c4c5a",
+  "scope": "Transcribed gravity force selection and pagination kernels only",
+  "environment": "CPython 3.13.5 GCC 14.2.0",
+  "fixture": {
+    "seed": 1928,
+    "rows": 14262,
+    "force_pairs": 6,
+    "fields": [
+      "N_i_kN",
+      "N_j_kN",
+      "Vy_i_kN",
+      "Vy_j_kN",
+      "Vz_i_kN",
+      "Vz_j_kN",
+      "T_i_kNm",
+      "T_j_kNm",
+      "My_i_kNm",
+      "My_j_kNm",
+      "Mz_i_kNm",
+      "Mz_j_kNm"
+    ],
+    "construction": "random.Random(1928); for each tag 0..14261 and fields in listed order, rng.choice([0.,-0.,1.,-1.,rng.uniform(-1000,1000)])."
+  },
+  "method": "Seven alternating timing pairs per mode, old/new on even i, new/old on odd i. Transcribed full preview selection and pagination loops, optimized uses exact proposed helper. Compare identities/order after each pair. Separate tracemalloc runs; prebuilt fixture excluded. 200 extra fixtures seed 8317, rng.randrange(0,100) rows, values choice from 0,-0,1,-1,nan,inf,-inf,rng.uniform(-100,100), both modes exact JSON.",
+  "critical": {
+    "legacy_seconds": [
+      0.04250886499994522,
+      0.0341296369997508,
+      0.03393208900024547,
+      0.03705440500016266,
+      0.03500303200007693,
+      0.03594117099964933,
+      0.03357450700013942
+    ],
+    "optimized_seconds": [
+      0.01693639599989183,
+      0.017282531000091694,
+      0.019475702000363526,
+      0.017286147000049823,
+      0.018263993999880768,
+      0.01873661399986304,
+      0.0168081190004159
+    ],
+    "legacy_median_s": 0.03500303200007693,
+    "optimized_median_s": 0.017286147000049823,
+    "output_sha256": "d73d149e41d87d7a32dae8ab26ea5dcfef12c44d6c611afe701ef4277bdda6df",
+    "hash_encoding": "UTF-8 compact JSON of (preview rows, pages)",
+    "peak_traced_bytes": {
+      "old": 669336,
+      "new": 668120
+    }
+  },
+  "full_pages": {
+    "legacy_seconds": [
+      0.019300506000035966,
+      0.019092931000159297,
+      0.01943455799982985,
+      0.018046972999854916,
+      0.018644999000116513,
+      0.02079976799996075,
+      0.018458082000051945
+    ],
+    "optimized_seconds": [
+      0.0190710259998923,
+      0.020121433999975125,
+      0.01771366000002672,
+      0.018890070999987074,
+      0.018229514000267955,
+      0.018876020000334393,
+      0.018704235999848606
+    ],
+    "legacy_median_s": 0.019092931000159297,
+    "optimized_median_s": 0.018876020000334393,
+    "peak_traced_bytes": {
+      "old": 914046,
+      "new": 918224
+    }
+  },
+  "additional_fixture_count": 200,
+  "additional_comparisons": 400,
+  "exact_row_identity_order": true,
+  "limitations": [
+    "Synthetic transcribed selection only",
+    "No full rendering timing or native model",
+    "Source rows stable during report",
+    "Full-pages timing difference not robust; slight memory increase"
+  ],
+  "ci": "PENDING"
+}
