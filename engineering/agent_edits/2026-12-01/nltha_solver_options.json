@@ -1,0 +1,20 @@
+{
+  "utc": "2026-12-01",
+  "task": "Opt-in Mumps matrix solver and primary tangent algorithm for NLTHA speed; document process. Defaults unchanged.",
+  "editor": "Claude Code (claude-sonnet-5-5), self-reported",
+  "edited_paths": [
+    "components/nonlinear_time_history/building_exploratory.py",
+    "components/nonlinear_time_history/runner_and_gui.py",
+    "components/nonlinear_time_history/direct_existing_model.py",
+    "components/ui/building_exploratory_gui.py",
+    "tests/test_nltha_solver_options_20261201.py",
+    "tests/verify_material_sensitivity.py",
+    "docs/NLTHA_OPENSEES_DOCUMENTED_PROCESS.md"
+  ],
+  "test_contract_change": "Two existing tests used 'Mumps' as their example of an unsupported solver. They now use 'UnknownSolver'; unknown solvers are still rejected, and the expected-command check now covers Mumps.",
+  "tests_run_pass": ["test_nltha_solver_options_20261201 (10)", "verify_material_sensitivity (10)", "verify_v168_diagnostics (9)", "test_direct_existing_nltha_20261122 (12)", "test_nltha_full_duration_result_verification (25)"],
+  "tests_not_run": "Full CI workflow set; test_integrated_research_nltha_upgrade ran 0 tests",
+  "tolerance": "unchanged (1e-6 relaxed default, 1e-7 strict opt-in)",
+  "status": "IMPLEMENTED - NATIVE VALIDATION PENDING; full-record NLTHA NOT VERIFIED",
+  "limits": "Timings are single runs on a 2-CPU sandbox; no full record completed; ModifiedNewton/Krylov convergence at full record untested."
+}

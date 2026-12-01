@@ -100,7 +100,7 @@ def launch(parent,model_folder,output_folder=None):
     ttk.Combobox(settings,textvariable=gravity_system,values=['UmfPack','SparseGeneral'],state='readonly',width=14).pack(side='left')
     ttk.Label(settings,text='SparseGeneral gravity is diagnostic-only; a full-wall test exited natively.',foreground='#8a3412').pack(side='left',padx=4)
     ttk.Label(settings,text='Transient solver').pack(side='left',padx=(10,2))
-    ttk.Combobox(settings,textvariable=transient_system,values=['UmfPack','SparseGeneral'],state='readonly',width=14).pack(side='left')
+    ttk.Combobox(settings,textvariable=transient_system,values=['UmfPack','SparseGeneral','Mumps'],state='readonly',width=14).pack(side='left')
     recovery=ttk.LabelFrame(win,text='Convergence recovery');recovery.pack(fill='x',padx=8,pady=(4,0))
     recovery_strategy=tk.StringVar(value='EARLY_ALTERNATIVES')
     subdivision_depth=tk.StringVar(value='5')
