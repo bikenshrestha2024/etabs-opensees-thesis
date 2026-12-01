@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-01",
+  "editor": "ChatGPT",
+  "base_sha": "994c4dd527c421ea909645f7b7db9b349a064617",
+  "source_blob_sha": "59b0c69bda2168bdda755ebebf5b57c49063f986",
+  "scope": "Floor-edge peak history reporting kernel only",
+  "environment": "CPython 3.13.5 GCC 14.2.0",
+  "fixture": {
+    "seed": 1928,
+    "story_count": 25,
+    "rows": 5000,
+    "edges_per_story": 4,
+    "dt_s": 0.01,
+    "description": "random.Random(1928); each master x,y uniform(-2,2), z=3.8*(i+1), then 5000 rows in chronological order; each storey UX and UY uniform(-.3,.3), RZ uniform(-.01,.01); each axis uses edge coordinates -12 and +12 m; original signs X=-1 Y=1; order floor, axis X/Y, edge -/+."
+  },
+  "method": "Manually transcribed retrieved original closure and exact new helper; five alternating old/new timing pairs; compare json.dumps of ordered (critical time, ratio) pairs after each pair. 200 additional random fixtures with missing rotations and tied/signed-zero values compare row identity and ratio.hex().",
+  "legacy_seconds": [
+    0.4768880579999859,
+    0.381481276000045,
+    0.41238067999995565,
+    0.5587190070000361,
+    0.4832829240000365
+  ],
+  "optimized_seconds": [
+    0.181612997000002,
+    0.1708147789998975,
+    0.21065868699997736,
+    0.21826652300001115,
+    0.19330972499994914
+  ],
+  "legacy_median_s": 0.4768880579999859,
+  "optimized_median_s": 0.19330972499994914,
+  "median_speedup": 2.466963614997183,
+  "output_sha256": "c65eb6369653dd9c53bc554c42f1211fdbc180884aaf09432a09e2fe02d8f2c9",
+  "hash_encoding": "UTF-8 compact JSON of ordered time/ratio pairs",
+  "exact_results": true,
+  "additional_cases": 200,
+  "peak_memory": "NOT_MEASURED",
+  "native_verification": "NOT_PERFORMED",
+  "limitations": [
+    "Synthetic transcribed kernel only",
+    "No full history export, plotting or native solver timing",
+    "Geometry fixed per edge; malformed geometry may fail earlier",
+    "No physical torsion or drift acceptance established"
+  ],
+  "ci": "PENDING"
+}

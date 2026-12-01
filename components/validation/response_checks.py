@@ -121,7 +121,72 @@ def export_static_response(ops,model_script,output,story_rows,limit_state,baseli
 
     (output/('Irregularity_'+tag+'_V132.json')).write_text(json.dumps(review,indent=2),encoding='utf-8');write_csv(output/('Irregularity_'+tag+'_V132.csv'),review['checks'])
 
+def _peak_history_edge(lines, up, low, axis, perp, sign, position, g, below, h):
+    """Find a critical edge row with invariant channel names and offsets.
+
+    Args:
+        lines: Accepted response rows in chronological order.
+        up, low: Upper and lower storey channel names.
+        axis, perp, sign: Existing displacement axis, perpendicular coordinate
+            index and rotation sign.
+        position: Absolute edge coordinate (m).
+        g, below: Upper and lower diaphragm geometry; below is None at base.
+        h: Storey height (m).
+
+    Returns:
+        Original critical row and dimensionless absolute edge drift ratio.
+
+    References:
+        [REF docs/source/components/validation/response_checks.py.md]
+
+    Limitations:
+        Fixed geometry throughout the accepted history. Preserve original
+        expression order, missing-rotation default and first-peak tie behavior.
+        This is a rigid-floor reconstruction, not a native torsion comparison.
+    """
+    up_u = up + '_U' + axis + '_m'
+    up_r = up + '_RZ_rad'
+    up_offset = position - g['master_xyz'][perp]
+    if below:
+        low_u = low + '_U' + axis + '_m'
+        low_r = low + '_RZ_rad'
+        low_offset = position - below['master_xyz'][perp]
+
+        def ratio(row):
+            upper = row[up_u] + sign * row.get(up_r, 0.) * up_offset
+            lower = row[low_u] + sign * row.get(low_r, 0.) * low_offset
+            return abs(upper - lower) / h
+    else:
+        def ratio(row):
+            upper = row[up_u] + sign * row.get(up_r, 0.) * up_offset
+            return abs(upper - 0.) / h
+
+    critical = max(lines, key=ratio)
+    return critical, ratio(critical)
+
+
 def export_history_checks(lines,stories,output,case,limit_state,model_script=None):
+    """Publish accepted-history drift checks, deformation and profile outputs.
+
+    Args:
+        lines: Accepted response rows in source time order.
+        stories: Ordered story descriptors and heights (m).
+        output: Destination directory.
+        case: Analysis-case identifier.
+        limit_state: ULS or SLS.
+        model_script: Optional model path for source geometry reconstruction.
+
+    Returns:
+        Peak floor-edge drift ratios by axis when geometry is available.
+
+    References:
+        [REF docs/source/components/validation/response_checks.py.md]
+        [REF NBC105-2025 §5.5.3]
+
+    Limitations:
+        Independent peak envelopes are not simultaneous deformation shapes.
+        Rigid-floor edge reconstruction is not native ETABS equivalence.
+    """
     rows=[]
     for s in stories:
         for axis in ('X','Y'):
@@ -140,11 +205,9 @@ def export_history_checks(lines,stories,output,case,limit_state,model_script=Non
                 up=stories[i]['story_name'];low=stories[i-1]['story_name'] if i else None
                 for axis,perp,sign in [('X',1,-1),('Y',0,1)]:
                     for end,position in enumerate((min(p[perp] for p in pts),max(p[perp] for p in pts))):
-                        def ratio(row):
-                            upper=row[up+'_U'+axis+'_m']+sign*row.get(up+'_RZ_rad',0.)*(position-g['master_xyz'][perp])
-                            lower=(row[low+'_U'+axis+'_m']+sign*row.get(low+'_RZ_rad',0.)*(position-below['master_xyz'][perp])) if below else 0.
-                            return abs(upper-lower)/h
-                        critical_edge=max(lines,key=ratio);value=ratio(critical_edge);edge_peaks[axis]=max(value,edge_peaks.get(axis,0.))
+                        critical_edge, value = _peak_history_edge(
+                            lines, up, low, axis, perp, sign, position, g, below, h)
+                        edge_peaks[axis] = max(value, edge_peaks.get(axis, 0.))
                         edge_rows.append(dict(story_number=g['storey_number'],axis=axis,edge=end+1,critical_time_s=critical_edge['time_s'],design_drift_ratio=value))
             write_csv(Path(output)/('Floor_Edge_Drift_'+case+'_V132.csv'),drift_check(edge_rows,limit_state,'OPENSEES_ACTUAL'))
             critical=max(lines,key=lambda r:max(abs(r[s['story_name']+'_drift_'+a]) for s in stories for a in ('X','Y')))
