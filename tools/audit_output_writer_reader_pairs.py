@@ -60,6 +60,8 @@ def _deps_for(path, rel, root, handed):
         (or if the scan never parsed it) re-read and re-parse exactly as before.
     Raises:
         SyntaxError, UnicodeError, OSError: unchanged from the direct parse.
+
+    [REF docs/source/tools/audit_output_writer_reader_pairs.py.md]
     """
     entry=handed.get(rel)
     if entry is not None:

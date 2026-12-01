@@ -145,7 +145,9 @@ def _normalized_function(node):
 
     Argument and code statements stay unchanged to avoid claiming merely
     similar expressions are identical. Large functions only (>=25 AST nodes).
-    Retained as the straightforward reference for ``_function_fingerprint``.
+    Retained as the straightforward reference for ``_function_fingerprint``; it has
+    no production caller and is kept only as the reference for
+    ``tests/test_cross_module_fingerprint_equivalence.py``.
     """
     fresh=copy.deepcopy(node)
     fresh.name="_function_candidate"

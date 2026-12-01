@@ -86,6 +86,8 @@ def _walk_nodes(tree):
         Materialise the traversal once per file so the docstring pass and the
         occurrence pass share it, with the generator layers of ``ast.walk``
         inlined. Occurrence ties are sorted stably, so order must not change.
+
+    [REF docs/source/tools/audit_live_output_writers.py.md]
     """
     nodes = [tree]
     index = 0
@@ -114,11 +116,14 @@ def _scan_source(repo, import_nodes):
         When ``import_nodes`` is a dict, record
         ``rel -> (st_mtime_ns, st_size, [Import/ImportFrom nodes])`` for every
         parsed file so a caller can derive import edges without re-reading or
-        re-parsing it. The stat is taken before the read, so any later edit
-        makes the entry differ and the caller must re-parse.
+        re-parsing it. The stat is taken before the read; an edit that changes
+        ``(st_mtime_ns, st_size)`` makes the caller re-parse, while a same-size
+        rewrite within one mtime tick during a single call is not detected.
     Assumptions:
         The handed-back dict is call-scoped and holds only small import nodes,
         never whole trees, so memory stays bounded.
+
+    [REF docs/source/tools/audit_live_output_writers.py.md]
     """
     root = Path(repo).resolve(strict=True)
     if not root.is_dir():

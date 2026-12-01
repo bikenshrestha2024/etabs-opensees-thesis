@@ -226,6 +226,8 @@ def _owner_nodes(tree):
     Assumptions:
         Child order follows ``_fields`` exactly as ``ast.iter_child_nodes`` does, so
         the yielded order equals the order ``ast.walk`` would produce for these nodes.
+
+    [REF docs/source/tools/audit_literature_code_map.py.md]
     """
     todo = deque([tree])
     while todo:
@@ -243,19 +245,19 @@ def _owner_nodes(tree):
 def _docstring_and_comment_text(text, comments_needed=True):
     """Return text of comments and docstrings only (plain literals excluded).
 
+    Purpose:
+        Feed ``file_ids`` with the only text where a bare ID counts as a citation.
     Args:
         text: Python source text.
         comments_needed: ``False`` lets a caller that only searches the result for
             IDs skip tokenising when no ID occurs anywhere in ``text``.
-
-    Purpose:
-        Feed ``file_ids`` with the only text where a bare ID counts as a citation.
     Assumptions:
         A ``COMMENT`` token always begins with ``#`` in the source, so tokenising is
         skipped for text without one, and (``comments_needed=False``) for text with no
         ID match at all, because a comment is a verbatim source substring bounded by
-        ``#`` and end of line so any ID inside it is also an ID match of ``text``; Python 3.12 ``ast`` and ``tokenize`` share one
-        C tokenizer, so a tree that parses cannot fail to tokenise.
+        ``#`` and end of line so any ID inside it is also an ID match of ``text``;
+        Python 3.12 ``ast`` and ``tokenize`` share one C tokenizer, so a tree that
+        parses cannot fail to tokenise.
     Validation:
         ``tests/test_literature_code_map.py`` pins this against a retained
         ``ast.walk`` plus full-tokenise reference; see
@@ -282,7 +284,10 @@ _ID_CACHE = {}  # blake2b(content) -> ((ID, frozenset(kinds)), ...); content-key
 
 
 def _extract_ids(text):
-    """Uncached ID extraction for one file's text; returns {ID: set(kinds)}."""
+    """Extract IDs from one file's text without caching; return {ID: set(kinds)}.
+
+    [REF docs/source/tools/audit_literature_code_map.py.md]
+    """
     found = {}
     for tag in TAG_RE.findall(text):
         for ident in ID_RE.findall(tag):
@@ -319,7 +324,10 @@ def file_ids(text):
 
 
 def _has_top_level_alternation(source):
-    """True when regex ``source`` has a ``|`` outside any group or character class."""
+    """Return True when regex ``source`` has a ``|`` outside any group or character class.
+
+    [REF docs/source/tools/audit_literature_code_map.py.md]
+    """
     depth, in_class, i = 0, False, 0
     while i < len(source):
         ch = source[i]
@@ -340,7 +348,7 @@ def _has_top_level_alternation(source):
 
 
 def _required_literal(pattern):
-    """Literal text every match of ``pattern`` must contain, or ``""`` when none is known.
+    """Return the literal text every match of ``pattern`` must contain, or ``""`` if none is known.
 
     Purpose:
         Cheap ``needle in text`` prefilter ahead of the slower regex search.  Reads the
@@ -348,6 +356,8 @@ def _required_literal(pattern):
         optional ``(?<![a-z0-9])`` or ``\\b`` anchor; the run stops at the first regex
         metacharacter or class escape, and drops its last character when a quantifier
         follows (that character would be optional).
+
+    [REF docs/source/tools/audit_literature_code_map.py.md]
     """
     source = pattern.pattern
     for anchor in ("(?<![a-z0-9])", "\\b"):

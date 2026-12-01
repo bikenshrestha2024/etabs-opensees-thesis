@@ -34,6 +34,8 @@ def _import_nodes(tree: ast.AST):
         A well-formed AST never nests a statement inside an expression.
     Validation:
         tests/test_import_edge_single_parse.py pins this against ``ast.walk``.
+
+    [REF docs/source/tools/module_import_edges.py.md]
     """
     stack = [tree]
     while stack:

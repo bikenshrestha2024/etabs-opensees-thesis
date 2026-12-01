@@ -1,6 +1,6 @@
 {
   "editor": "Claude Code (controller plus three implementer subagents and three reviewer subagents)",
-  "model": "Claude Sonnet 5.5 (subagent model IDs not recorded individually)",
+  "model": "Claude Sonnet 5.5 (controller); implementer and reviewer subagents were requested by tier name only, exact model IDs not recorded",
   "branch": "perf/20261201-claude-hotspot-sweep",
   "base_sha": "9f452be54e25c4517e2c5e88d0a7bffa153d18a1",
   "scope": "EXTEND existing audit-tool owners only; no new production owner; performance-only, output byte-identical",
@@ -20,12 +20,15 @@
     "docs/source/tools/audit_cross_module_consistency.py.md",
     "docs/source/tests/test_import_edge_single_parse.py.md",
     "docs/source/tests/test_cross_module_fingerprint_equivalence.py.md",
+    "docs/source/tests/test_literature_code_map.py.md",
     "engineering/agent_edits/2026-12-01/claude-audit-tool-hotspot-sweep.json"
   ],
   "commits": ["89a38a7", "e0c1d93", "a6ba188"],
   "environment": {
     "interpreter": "CPython 3.12.3 (project target), numpy 2.5.5, pandas 3.1.2, openseespy 3.8.0",
-    "platform": "Linux cloud sandbox; not Windows; no ETABS"
+    "platform": "Linux cloud sandbox; not Windows; no ETABS",
+    "hardware": "2 vCPU Intel Xeon @ 2.10GHz, 7 GiB RAM, Linux sandbox (not Windows)",
+    "peak_memory": "not measured"
   },
   "measured_method": "cProfile of the slowest tests first; golden output captured from unmodified code; old-versus-new differential by independent reviewers",
   "benchmarks": {

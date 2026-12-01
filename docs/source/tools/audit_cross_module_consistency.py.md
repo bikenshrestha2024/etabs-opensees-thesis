@@ -24,7 +24,8 @@ breadth-first traversal (`_walk_with_sizes`) that also yields the exact
 Invariant: the result is byte-identical to the retained reference
 `_normalized_function`. Pinned by `tests/test_cross_module_fingerprint_equivalence.py`.
 
-Measured (Python 3.12, cold process, real repository): see the task report for
-before and after medians. The remaining dominant cost is `ast.dump` and the
+Measured (Python 3.12.3, Linux sandbox, cold process, real repository, median):
+the cross-module owner-catalog test took 10.00 s before and 4.88 s after (7 runs
+each); `scan_consistency` called directly took about 8.8 s before and 5.0 s after. The remaining dominant cost is `ast.dump` and the
 separate `scan_source` parse in `tools/audit_live_output_writers.py`, which this
 audit calls unchanged.
