@@ -1,11 +1,26 @@
 """Stage timing associated with every created/changed output, without corrupting CSV schemas."""
 
 __release__ = '134'
-import functools,inspect,json,time,traceback
+import functools
+import inspect
+import json
+import os
+import stat
+import time
+import traceback
 from pathlib import Path
 from datetime import datetime,timezone,timedelta
 NEPAL=timezone(timedelta(hours=5,minutes=45))
-def stamp():return datetime.now(NEPAL).isoformat(timespec='milliseconds')
+def stamp():
+    """Return a Nepal-local ISO 8601 timestamp with millisecond precision.
+
+    References:
+        [REF docs/source/components/shared/timing.py.md]
+
+    Limitations:
+        Wall time labels evidence; elapsed duration uses a monotonic clock.
+    """
+    return datetime.now(NEPAL).isoformat(timespec='milliseconds')
 
 def _metadata_root(folder):
     """[REF docs/source/components/shared/timing.py.md] Keep generated
@@ -52,31 +67,57 @@ def _write_metadata(folder, files, metadata):
     return count
 
 def _snapshot_derived_files(folder):
-    """[REF docs/source/components/shared/timing.py.md]
-    Snapshot derived artifacts without relying on wall-clock mtime thresholds.
+    """Snapshot eligible artifact mtimes and sizes without scanning excluded trees.
+
+    [REF docs/source/components/shared/timing.py.md]
+    Do not follow directory symlinks or include timing sidecars and bytecode.
     """
-    found={}
+    found = {}
     if not folder or not folder.is_dir():
         return found
-    for p in folder.rglob('*'):
-        if p.is_symlink() or not p.is_file():
-            continue
-        rel=p.relative_to(folder)
-        if ('00_PROCESSING_METADATA' in rel.parts
-                or '__pycache__' in rel.parts
-                or p.name.endswith('.processing.json')
-                or p.name in ('Processing_Timings_V130.jsonl',
-                              'OUTPUT_TIMING_INDEX_V130.json')):
-            continue
-        try:
-            stat=p.stat()
-        except FileNotFoundError:
-            continue
-        found[p]=(stat.st_mtime_ns,stat.st_size)
+    excluded = {'00_PROCESSING_METADATA', '__pycache__'}
+
+    def on_error(exc):
+        # Match pathlib's missing/inaccessible directory behavior without
+        # suppressing unexpected filesystem errors.
+        if not isinstance(exc, (PermissionError, FileNotFoundError, NotADirectoryError)):
+            raise exc
+
+    for root, dirs, files in os.walk(folder, topdown=True, onerror=on_error, followlinks=False):
+        # These descendants were already excluded from the previous snapshot.
+        dirs[:] = [name for name in dirs if name not in excluded]
+        for name in files:
+            if (name in excluded or name.endswith('.processing.json')
+                    or name in ('Processing_Timings_V130.jsonl', 'OUTPUT_TIMING_INDEX_V130.json')):
+                continue
+            path = Path(root) / name
+            try:
+                info = path.lstat()
+            except (FileNotFoundError, NotADirectoryError):
+                continue
+            # A single non-following stat excludes links and special files.
+            if stat.S_ISREG(info.st_mode):
+                found[path] = (info.st_mtime_ns, info.st_size)
     return found
 
 
 def timed_outputs(stage,argument):
+    """Record stage duration and new or changed derived artifacts.
+
+    Args:
+        stage: Human-readable processing stage.
+        argument: Wrapped function argument identifying the output folder.
+
+    Returns:
+        Decorator preserving the wrapped function's result and exception.
+
+    References:
+        [REF docs/source/components/shared/timing.py.md]
+
+    Limitations:
+        A rewrite with unchanged size and mtime cannot be detected by this
+        metadata snapshot; it is not a cryptographic provenance check.
+    """
     def decorate(function):
         @functools.wraps(function)
         def wrapped(*args,**kwargs):
@@ -105,6 +146,18 @@ def timed_outputs(stage,argument):
 
 
 class StageTimer:
+    """Record an explicit stage and its changed immediate output files.
+
+    Args:
+        folder: Output directory.
+        stage: Human-readable processing stage.
+
+    References:
+        [REF docs/source/components/shared/timing.py.md]
+
+    Limitations:
+        Snapshot comparison is metadata evidence, not solver acceptance.
+    """
     def __init__(self,folder,stage):
         self.folder=Path(folder);self.stage=stage;self.clock=time.perf_counter();self.started=stamp();self.finished=False
         self.initial_files = self._artifact_stats()
