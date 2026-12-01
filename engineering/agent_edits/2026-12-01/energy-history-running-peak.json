@@ -1,0 +1,48 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "434400255d68de497c455ef304b424957a010b6c",
+  "source_blob": "a61f0db64f113befa80e433f823663c973632be2",
+  "branch": "perf/20261201-energy-history-running-peak",
+  "scope": "Remove quadratic accepted-history rescans in explicitly append-only production energy recording; retain default mutable history compatibility",
+  "changed_files": [
+    "components/nonlinear_time_history/energy_balance.py",
+    "components/nonlinear_time_history/building_exploratory.py",
+    "docs/source/components/nonlinear_time_history/energy_balance.py.md",
+    "tests/test_energy_history_running_peak.py",
+    "engineering/agent_edits/2026-12-01/energy-history-running-peak.json"
+  ],
+  "benchmark": {
+    "environment": "CPython 3.13.5",
+    "scope": "Executed manually transcribed _append bodies; constant gravity-work stub; synthetic 10000 signed inputs sin(i/83)*sqrt(i), i=0..9999",
+    "legacy_seconds": [
+      4.041565545999902,
+      4.259524906000024,
+      3.8220506119998845
+    ],
+    "optimized_seconds": [
+      0.4270531770000616,
+      0.014899718999913603,
+      0.010390431000132594
+    ],
+    "legacy_median_seconds": 4.041565545999902,
+    "optimized_median_seconds": 0.014899718999913603,
+    "exact_all_rows": true,
+    "output_sha256": "ceba6b8e7c499a8837c15caf6b0c2bbe5638ca5efcbd17dd20eb23588d3d88d7",
+    "nonfinite_normalization_equivalent": true,
+    "peak_memory": "NOT_MEASURED"
+  },
+  "tests": "Local transcribed-body differential executed; added production headless regression; CI pending",
+  "preserved": [
+    "Energy equations and summation order",
+    "All committed samples and independent summary validation",
+    "Original default mutable-history API",
+    "No change to solver, gravity, mass, or tolerance"
+  ],
+  "limitations": [
+    "Synthetic history kernel only, native model performance not measured",
+    "Append-only mode requires caller not to mutate rows",
+    "No full-workflow speedup claimed",
+    "Repository-wide optimization incomplete"
+  ]
+}

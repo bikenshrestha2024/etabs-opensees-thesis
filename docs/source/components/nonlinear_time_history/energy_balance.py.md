@@ -18,3 +18,9 @@ Uang & Bertero (1990) Earthquake Eng. Struct. Dyn. 19(1):77-90; Christopoulos & 
 Test: `tests/verify_damping_regions.py`. Passing tests establish solver behaviour on small test models or synthetic data. They do **not** establish convergence, calibration or NBC acceptance of the thesis building.
 
 [Guide index](../../00_SOURCE_GUIDE_INDEX.md) · [Thesis gates](../../../../docs/00_THESIS_ACCEPTANCE_GATES.md)
+
+## Accepted-history running peak (2026-12-01)
+
+The production building recorder owns its append-only history. It now selects the explicit `append_only_history=True` mode; historical maximum input-energy magnitude is retained as a single scalar rather than rescanning prior rows on each committed step. Peak calculation changes from O(N²) total to O(N) total; signed work, integration order, normalization, final independent full-history check, output schema and tolerances are unchanged. Default construction retains the original scan for callers that edit rows. Do not mutate the history while append-only recording is active. No solver or recording-frequency changes.
+
+Executed benchmark of manually transcribed original and revised _append bodies with a constant gravity-work stub, 10,000 synthetic input samples, CPython 3.13.5, three alternating repetitions: medians 4.041566 s and 0.014900 s, identical complete row dictionaries each time. This isolates history processing, not native solver runtime; the first revised repetition was an outlier and all timings are retained. NaN/Inf normalization was separately compared. No peak-memory measurement. See agent-edit JSON and headless regression. Native full-model timing remains required.
