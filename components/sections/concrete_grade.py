@@ -21,6 +21,8 @@ import math
 import os
 import re
 
+from components.sections import verified_source_values as vsv
+
 # EN 1992-1-1 Table 3.1 strength classes (characteristic cylinder fck, cube fck,cube, mean tension fctm), as printed in secondary
 # design tables (eurocodeapplied.com, calcforge, Walraven lecture slides). The EN 1992-1-1:2023 text was read separately (Table 5.1, Eqs. 5.1, 5.9, 5.10).
 EN1992_CLASSES = {
@@ -67,18 +69,25 @@ def en1992_eps_c1(fc_cylinder_mpa: float) -> float:
 
 
 def en1992_2023_eps_c1(fc_cylinder_mpa: float) -> float:
-    """EN 1992-1-1:2023 Eq. (5.9) as coded in fib structuralcodes v0.7.3: eps_c1 = min(0.7 fcm^(1/3), 2.8) per mille, fcm = f'c + 8. Positive strain, NOT applied.
-    [REF EN 1992-1-1:2023 Eq. 5.9 verified in the standard text; register row C01]"""
-    fcm = float(fc_cylinder_mpa) + 8.0
-    return min(0.7 * fcm ** (1.0 / 3.0), 2.8) / 1000.0
+    """EN 1992-1-1:2023 Eq. (5.9): eps_c1 = min(0.7 fcm^(1/3), 2.8) per mille, fcm = f'c + 8. Positive strain, NOT applied.
+    Coefficients come from verified_source_values (text-verified). [REF EN 1992-1-1:2023 Eq. 5.9; register row C01]"""
+    return vsv.en2023_eps_c1(fc_cylinder_mpa)
+
+
+def en1992_2023_eps_cu1(fc_cylinder_mpa: float) -> float:
+    """EN 1992-1-1:2023 Eq. (5.10): eps_cu1 = min(2.8 + 14 (1 - fcm/108)^4, 3.5) per mille. Positive strain, NOT applied. [REF register row C01]"""
+    return vsv.en2023_eps_cu1(fc_cylinder_mpa)
+
+
+def en1992_2023_fctm(fc_cylinder_mpa: float) -> float:
+    """EN 1992-1-1:2023 Table 5.1 mean tensile strength in MPa (0.3 fck^(2/3) to C50, 1.1 fck^(1/3) above). [REF register row C16]"""
+    return vsv.en2023_fctm(fc_cylinder_mpa)
 
 
 def en1992_2023_ecm(fc_cylinder_mpa: float, kE: float = 9500.0) -> float:
-    """EN 1992-1-1:2023 Eq. (5.1) as coded in structuralcodes v0.7.3: Ecm = kE fcm^(1/3), kE 5000-13000 (aggregate), default 9500, fcm = f'c + 8.
-    Reported next to IS 456's 5000 sqrt(fck) for comparison only; NOT applied. [REF EN 1992-1-1:2023 Eq. 5.1 via the structuralcodes source; register row C09]"""
-    if not 5000.0 <= kE <= 13000.0:
-        raise ValueError("kE must lie between 5000 and 13000")
-    return kE * (float(fc_cylinder_mpa) + 8.0) ** (1.0 / 3.0)
+    """EN 1992-1-1:2023 Eq. (5.1): Ecm = kE fcm^(1/3) in MPa, kE 5000-13000 by aggregate, default 9500, fcm = f'c + 8.
+    Reported next to IS 456's 5000 sqrt(fck) for comparison only; NOT applied. [REF EN 1992-1-1:2023 Eq. 5.1 text-verified; register row C09]"""
+    return vsv.en2023_ecm(fc_cylinder_mpa, kE)
 
 
 def mc2010_eps_c1(fc_cylinder_mpa: float) -> float:
@@ -117,7 +126,7 @@ def grade_properties(grade, cylinder_factor: float = CYLINDER_FACTOR) -> dict:
     return {
         "grade": f"M{int(fck)}", "fck_cube_mpa": fck, "fc_cylinder_mpa": fc, "cylinder_factor": float(cylinder_factor),
         "Ec_mpa": ec, "fctm_mpa": fctm, "eps_c0": EPS_C0, "eps_c1_en1992_not_applied": en1992_eps_c1(fc), "eps_c1_mc2010_not_applied": mc2010_eps_c1(fc) if 12.0 <= fc <= 120.0 else None,
-        "eps_c1_en1992_2023_not_applied": en1992_2023_eps_c1(fc), "Ecm_en1992_2023_kE9500_not_applied": en1992_2023_ecm(fc), "et": fctm / ec,
+        "eps_c1_en1992_2023_not_applied": en1992_2023_eps_c1(fc), "eps_cu1_en1992_2023_not_applied": en1992_2023_eps_cu1(fc), "fctm_en1992_2023_mpa_not_applied": en1992_2023_fctm(fc), "Ecm_en1992_2023_kE9500_not_applied": en1992_2023_ecm(fc), "et": fctm / ec,
         "wall_concrete_updates": {"fpcc": -fc, "epcc": EPS_C0, "Ec": ec, "ft": fctm, "et": fctm / ec},
         "status": STATUS,
     }
