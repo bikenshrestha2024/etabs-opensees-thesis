@@ -21,4 +21,8 @@ The viewer reads the selected group and search text once per draw, shares the fi
 
 All 31 remaining UI symbols in the legacy citation queue now have an imperative summary and a References section pointing to the owning software source guide. The repository-wide queue moved from 290 to 259. This is software provenance alongside the existing scientific register. [Reference tag convention](../../REF_TAG_CONVENTION.md)
 
+## Exact-source attestation
+
+The integrated audit rejected two attestations that named the previous gate blob. Local reproduction confirmed `STALE_SOURCE_SHA` for `verify_accepted_history` and `compare_time_step_results`. The latter's comparison body is unchanged. Both contracts were reread and exercised by the full-record regression suite on source blob `af82d942ed38ceca0bd99aee76458e017a91b3e5`. The current ledger records only source inspection and tests, and the superseded rows are retained verbatim. [Integrated audit job](https://github.com/bikenshrestha2024/etabs-opensees-thesis/actions/runs/46921787849/job/143605018449) · [Superseded rows](20261202_HISTORY_GATE_SUPERSEDED_ATTESTATIONS.csv)
+
 The timing fixtures are synthetic. The 32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity case and separate NBC Table 5-1 seismic weight retain their project basis. EDB and workbook identities are unavailable for this pass. Same-source native solver timings, full project XY/YX responses and the remaining citation review are open. [Engineering acceptance gates](../../00_THESIS_ACCEPTANCE_GATES.md)
