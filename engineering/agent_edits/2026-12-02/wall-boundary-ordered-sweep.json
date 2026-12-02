@@ -1,0 +1,78 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "f8dd53b0aa4c7d9750aa81f849552cbfe15c60e7",
+  "branch": "perf/20261202-wall-boundary-ordered-sweep",
+  "scope": "Canonical wall partition geometry only; sorted sweep",
+  "changed_files": [
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md",
+    "tests/test_wall_boundary_mapping.py",
+    "engineering/agent_edits/2026-12-02/wall-boundary-ordered-sweep.json"
+  ],
+  "environment": "CPython 3.13.5 Linux 6.18.64 x86_64 glibc2.41",
+  "small": {
+    "fixture": "10000 calls (6.,5,[[0.,.3],[5.6,6.]])",
+    "old_s": [
+      0.11017874700019092,
+      0.11808224999958838,
+      0.1063441100000091,
+      00.11385641100014254,
+      0.12482297399992603,
+      0.11585824399980993,
+      0.12467130400000315
+    ],
+    "new_s": [
+      0.08239366799989511,
+      0.0777889949999917,
+      0.08215106800025751,
+      0.08356375500034119,
+      0.08247874700009561,
+      0.08425634300010643,
+      0.08926874500002668
+    ],
+    "median_old_s": 0.11585824399980993,
+    "median_new_s": 0.08247874700009561
+  },
+  "dense": {
+    "fixture": "100 calls (12.,1000,[[i*.5+.02,i*.5+.2] for i in range(24)])",
+    "old_s": [
+      0.5014905930001987,
+      0.4609811919999629,
+      0.5351277109998591,
+      0.5397158880000461,
+      0.5495687769998767,
+      0.5769551070002308,
+      0.5575470339999811
+    ],
+    "new_s": [
+      0.08785597699989012,
+      0.08632714799978203,
+      0.09737312100014606,
+      0.10447947300008309,
+      0.09385760900022433,
+      0.08638700500023333,
+      0.11118142400027864
+    ],
+    "median_old_s": 0.5397158880000461,
+    "median_new_s": 0.09385760900022433
+  },
+  "equivalence": {
+    "seed": 20261202,
+    "cases": 3000,
+    "valid_exact_json": 2913,
+    "rejected_identical_type_message": 87,
+    "fixture": "See exact randomized test in tests/test_wall_boundary_mapping.py"
+  },
+  "peak_memory": "NOT_MEASURED",
+  "benchmark_scope": "Local manually transcribed functions, not imported production code",
+  "native_project": "UNAVAILABLE",
+  "tests": "Production regression authored; CI pending",
+  "overlap": "PR364 appends separate archive workflow; PR362 older source creation. Do not overwrite either.",
+  "preserved": [
+    "32 physical supports and 44 mesh transfer nodes",
+    "full gravity including roof live; separate NBC Table 5-1 seismic mass",
+    "exact boundaries, original tolerance, width sum and region ordering",
+    "all constitutive cards unchanged"
+  ]
+}
