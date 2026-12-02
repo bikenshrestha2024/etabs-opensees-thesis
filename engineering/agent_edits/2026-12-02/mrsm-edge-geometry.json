@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-02",
+  "editor": "ChatGPT",
+  "base_sha": "e8b7c644b3cc554b3ae8f206af9db2709c7f97ff",
+  "source_blob_sha": "05b66163db4674073ca332ad005ade434ceb47cb",
+  "scope": "Manually transcribed old/new MRSM edge geometry and drift kernels, mocked nodeDisp",
+  "environment": "CPython 3.13.5 GCC 14.2.0 Linux",
+  "fixture": {
+    "seed": 1928,
+    "storeys": 25,
+    "nodes_per_storey": 160,
+    "modes": 40,
+    "axes": [
+      "X",
+      "Y"
+    ],
+    "eccentricity_cases": [
+      0,
+      1,
+      -1
+    ],
+    "edge_evaluations": 12000,
+    "construction": "random.Random(1928); each floor i=0..24 master_tag=100000+i, master x,y uniform(-2,2), z=3.8*(i+1); then 160 nodes n=i*160+j with x uniform(-12,12), y uniform(-9,9), same z. After all floors, generate dictionary keys (mode,master_tag,dof) in mode/floor/dof=(1,2,6) order, displacement uniform(-.2,.2). Loop axes X/1,Y/2, eccentricity 0,1,-1, modes 0..39; response_sign=-1. if (mode+ecc)%2 else 1. MockOps.nodeDisp returns dictionary value for current mode. Prepare fixed edges once per axis in optimized benchmark."
+  },
+  "method": "Five alternating pairs, time.perf_counter around both axes and all cases; compare json.dumps of nested edge lists outside timing. Separate tracemalloc runs include returned output and exclude prebuilt inputs. Additional 100 fixtures seed 8317+i, 1+i%12 floors, 1+i%15 nodes/floor, 3 modes, append missing slave node tag 99999999, compare 2 axes × 3 modes × 2 response signs = 1200 exact float.hex lists; record each mock call and compare sequences.",
+  "legacy_seconds": [
+    0.1950986109999917,
+    0.19254066400000625,
+    0.19361449400000197,
+    0.19136481200000333,
+    0.19146997100000362
+  ],
+  "optimized_seconds": [
+    0.007059773000008818,
+    0.006498265999994146,
+    0.00846913800000948,
+    0.006491396000001259,
+    0.006374209000000519
+  ],
+  "legacy_median_s": 0.19254066400000625,
+  "optimized_median_s": 0.006498265999994146,
+  "speedup": 29.629544866304286,
+  "peak_traced_bytes": {
+    "old": 404677,
+    "new": 407248
+  },
+  "additional_comparisons": 1200,
+  "exact_serialized_results": true,
+  "exact_float_hex": true,
+  "exact_mock_query_order": true,
+  "output_sha256": "725c9b3e423fe71f0d66d3a73d4324232ad6814f5734c01bb53e8ba6c1b8385a",
+  "hash_encoding": "UTF-8 compact json.dumps of ordered 240 edge arrays",
+  "limitations": [
+    "Transcribed synthetic kernel only",
+    "Mocked displacement lookup not native solver",
+    "Peak traced allocation not RSS",
+    "Malformed geometry may fail earlier"
+  ],
+  "ci": "PENDING"
+}
