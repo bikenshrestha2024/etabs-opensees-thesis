@@ -23,3 +23,8 @@ Source-level tests: `tests/test_peer_direct_literature_fsam_transfer_20261122.py
 
 ## 2026-12-02 addition: optional confined column core
 `define_building_materials` reads `OPENSEES_COLUMN_CORE_CONFINEMENT` (`UNCONFINED` default, or `LITERATURE_CODE_MINIMUM`) and `OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT` (0.6 default, or 1.4); the exploratory config keys are `column_core_confinement` and `column_confinement_ecu_coefficient`. In the confined mode only column cores change (Mander values from Annex A Cl. 4.3 code-minimum detailing, see `components/sections/column_confinement_option.py`); cover, beams, joints and walls stay unconfined, and explicit `frame.core_*` overrides still win. The assignment report gains a `column_core_confinement` block (mode, status, per-section values, `project_verified: false`). With the default the frame sections are identical to the previous behaviour.
+
+
+## Consistent confinement provenance and native fiber assignment
+
+The new LITERATURE_CONSISTENT mode applies cover/steel overrides before deriving column core values, then applies explicit core overrides last. The column report distinguishes the Mander-derived core and final actual inputs and includes the hoop-centreline patch boundary. All preexisting options remain selectable. Concrete01 remains the frame material; the Mander parameters approximate its envelope, not a separate fully calibrated cyclic law. The unconfined cover, beam law and PEER wall web are unchanged. Wall boundary regions require explicit geometry and reinforcement mapping; no uniform boundary confinement enhancement. See [confinement options](../sections/column_confinement_option.py.md) and [Stage 38](../../../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md).

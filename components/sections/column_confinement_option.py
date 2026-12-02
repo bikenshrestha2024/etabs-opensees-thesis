@@ -49,7 +49,7 @@ from typing import Any, Mapping
 from components.sections.mander_confinement import column_confinement_from_detailing
 
 __all__ = [
-    "MODE_UNCONFINED", "MODE_LITERATURE", "MODES", "ENV_MODE", "ENV_ECU_COEFFICIENT",
+    "MODE_UNCONFINED", "MODE_LITERATURE", "MODE_CONSISTENT", "MODES", "ENV_MODE", "ENV_ECU_COEFFICIENT",
     "CORE_MODEL_CONCRETE01", "CORE_MODEL_CONCRETE04", "CORE_MODELS", "ENV_CORE_MODEL",
     "ASSUMPTIONS", "resolve_mode", "resolve_ecu_coefficient", "resolve_core_model",
     "column_detailing", "literature_core_values", "is_column_key",
@@ -57,7 +57,8 @@ __all__ = [
 
 MODE_UNCONFINED = "UNCONFINED"
 MODE_LITERATURE = "LITERATURE_CODE_MINIMUM"
-MODES = (MODE_UNCONFINED, MODE_LITERATURE)
+MODE_CONSISTENT = "LITERATURE_CONSISTENT"
+MODES = (MODE_UNCONFINED, MODE_LITERATURE, MODE_CONSISTENT)
 CORE_MODEL_CONCRETE01 = "Concrete01"
 CORE_MODEL_CONCRETE04 = "Concrete04"
 CORE_MODELS = (CORE_MODEL_CONCRETE01, CORE_MODEL_CONCRETE04)
@@ -152,7 +153,8 @@ def column_detailing(cfg: Mapping[str, Any]) -> dict:
 
 
 def literature_core_values(cfg: Mapping[str, Any], *, fco_mpa: float, fyh_mpa: float,
-                           ecu_coefficient: float | str | None = None) -> dict:
+                           ecu_coefficient: float | str | None = None,
+                           eps_co: float | None = None) -> dict:
     """Confined-core ``Concrete01``/``Concrete04`` inputs for one column template (MPa, strains negative).
 
     [REF Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804)] f'cc, eps_cc and eps_cu.
@@ -169,12 +171,13 @@ def literature_core_values(cfg: Mapping[str, Any], *, fco_mpa: float, fyh_mpa: f
         hoop_diameter_mm=float(cfg["tie_diameter_mm"]), hoop_spacing_mm=det["hoop_spacing_mm"],
         longitudinal_bar_diameter_mm=float(cfg["bar_diameter_mm"]), bars_per_side=int(cfg["bars_per_side"]),
         legs_x=det["legs_x"], legs_y=det["legs_y"], fco_mpa=float(fco_mpa), fyh_mpa=float(fyh_mpa),
-        eps_co=ASSUMPTIONS["eps_co"], hoop_ultimate_strain=ASSUMPTIONS["hoop_ultimate_strain"],
+        eps_co=ASSUMPTIONS["eps_co"] if eps_co is None else eps_co, hoop_ultimate_strain=ASSUMPTIONS["hoop_ultimate_strain"],
         ecu_coefficients=ASSUMPTIONS["ecu_coefficients"])
     fcc = mander["fcc_mpa"]
     eps_cu = mander["eps_cu_by_coefficient"][_coefficient_key(coefficient)]
     # [REF OpenSees documentation: Concrete01] initial tangent = 2 f'c / eps_c0 for both laws.
-    cover_tangent = 2.0 * float(fco_mpa) / ASSUMPTIONS["eps_co"]
+    eps_co_used = ASSUMPTIONS["eps_co"] if eps_co is None else abs(float(eps_co))
+    cover_tangent = 2.0 * float(fco_mpa) / eps_co_used
     return {
         "core_Ec_mpa": cover_tangent,
         "initial_tangent_ratio_concrete01": (2.0 * fcc / mander["eps_cc"]) / cover_tangent,
@@ -194,3 +197,23 @@ def _coefficient_key(coefficient: float) -> str:
         if math.isclose(coefficient, c):
             return str(c)
     raise ValueError(f"Unsupported eps_cu coefficient {coefficient!r}.")
+
+
+def consistent_core_values(cfg: Mapping[str, Any], *, ecu_coefficient=None) -> dict:
+    """Resolve a core from the selected cover law and assumed hoop detailing.
+
+    [REF docs/source/components/sections/column_confinement_option.py.md]
+    Legacy literature_core_values retains its historic peak strain default.
+    Here cover strength and strain are the final selected values, while
+    hoop yield stress uses the selected rebar yield as an explicit assumption.
+    Concrete01 uses a piecewise envelope, not the exact Mander curve.
+    """
+    lit = literature_core_values(cfg, fco_mpa=cfg["cover_fc_mpa"],
+        fyh_mpa=cfg["fy_rebar_mpa"], ecu_coefficient=ecu_coefficient,
+        eps_co=abs(cfg["cover_epsc0"]))
+    return {**lit, "core_patch_boundary": "HOOP_CENTRELINE",
+            "unconfined_peak_strain_magnitude": abs(cfg["cover_epsc0"]),
+            "assumed_hoop_yield_mpa": cfg["fy_rebar_mpa"],
+            "hoop_yield_basis": "ASSUMED_EQUAL_TO_SELECTED_LONGITUDINAL_STEEL",
+            "residual_strength_basis": "ASSUMED_0.2_FCC_CONCRETE01_ENVELOPE",
+            "concrete_law": "Concrete01"}

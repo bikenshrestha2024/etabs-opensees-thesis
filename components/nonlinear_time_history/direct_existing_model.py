@@ -559,6 +559,8 @@ def main(argv=None):
                    help="Named reviewer for expressly reviewed source motion processing")
     p.add_argument("--gorkha-processing-reviewed",action="store_true")
     p.add_argument("--loma-end-policy",choices=("reject","append_zero_reviewed"),default="reject")
+    p.add_argument("--refine-research-dt",action="store_true",
+                   help="Reduce requested step to available nonlinear modal limits, without modifying source motion")
     p.add_argument("--check-only",action="store_true",
                    help="Write input/section preflight only; no OpenSees solver call")
     p.add_argument("--first-step-focus-tags",nargs="+",type=int,default=None,
@@ -571,6 +573,7 @@ def main(argv=None):
         limit_state=opts.limit_state,dt_s=opts.dt_s,
         trial_duration_s=opts.trial_duration_s,strict_tolerance=opts.strict_tolerance)
     config["recovery_strategy"] = opts.recovery_strategy
+    config["refine_research_dt"] = opts.refine_research_dt
     config.update(material_basis=opts.material_basis,
                   material_parameter_status="RESEARCH_TRANSFER_OR_SENSITIVITY_UNCALIBRATED",
                   column_core_confinement=opts.column_core_confinement,
