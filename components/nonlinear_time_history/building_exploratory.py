@@ -454,6 +454,11 @@ def _run(config):
     import os
     os.environ['OPENSEES_RESEARCH_MATERIAL_BASIS']=config.get('material_basis','PUBLISHED_REFERENCE')
     os.environ['OPENSEES_STEELMPF_TRANSITION']=config.get('steelmpf_transition','OPENSEES_DOCUMENTED')
+    # [REF Mander et al. (1988); NBC 105:2025 Cl. 9.3.1.1, Annex A Cl. 4.3]
+    os.environ['OPENSEES_COLUMN_CORE_CONFINEMENT']=str(config.get(
+        'column_core_confinement',os.environ.get('OPENSEES_COLUMN_CORE_CONFINEMENT','UNCONFINED')))
+    os.environ['OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT']=str(config.get(
+        'column_confinement_ecu_coefficient',os.environ.get('OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT','0.6')))
     from components.nonlinear_time_history.research_building_materials import (
         brace_steel_parameters, validate_material_overrides,
     )

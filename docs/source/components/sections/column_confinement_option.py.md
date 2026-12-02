@@ -1,0 +1,18 @@
+# column_confinement_option.py — switchable confined column core (research NLTHA)
+
+**Python source:** [components/sections/column_confinement_option.py](../../../../components/sections/column_confinement_option.py)
+**Current Git blob SHA:** 4fef335b8081bfb79b8184538cba92ccd388d0bc (recompute with `git hash-object` after edits)
+**Review status:** Source written and unit-tested; end-to-end checked through `define_building_materials` with real OpenSeesPy. Not project-verified.
+
+## What this file currently implements
+The mode switch `OPENSEES_COLUMN_CORE_CONFINEMENT` (`UNCONFINED` default, or `LITERATURE_CODE_MINIMUM`) with `OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT` (0.6 conservative default, or 1.4), and `literature_core_values`, which returns the four frame core keys (`core_fcc_mpa`, `core_epsc0`, `core_fpcu_mpa` = 0.2 f'cc, `core_epsU`) for a column template from Annex A Cl. 4.3 minimum hoops/cross-ties and Mander's model. `define_building_materials` applies it to columns only; cover, beams, joints and walls are unchanged, and explicit `frame.core_*` overrides still win. The assignment report records the mode, status and per-section values under `column_core_confinement`.
+
+## Sources and clause basis
+- Confined law: Mander, Priestley and Park (1988), DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804). It is not part of NBC 105.
+- Why a confined core is justified: NBC 105:2025 Cl. 9.3.1.1 (model includes post-elastic hysteretic behaviour; at least bilinear) and Annex A Cl. 4.3 (special confining reinforcement); the Annex A definition of concrete cover as concrete not confined by transverse reinforcement. NBC 105 gives no confined stress-strain law and no expected concrete strength (Annex A Cl. 2.2 only requires an ultimate-to-yield ratio of at least 1.15 for reinforcement).
+
+## Explicit assumptions and known deficiencies
+Detailing is ASSUMED at the code minimum (hoop spacing min(Bc/4, 8 db, 100 mm), leg spacing at most 300 mm, every bar engaged), hoop ultimate strain 0.10, f'co taken from the section's own unconfined strength. The confined case is justified as a baseline only if the real columns meet Annex A Cl. 4.3; the repository templates also fail the Cl. 4.2.2 longitudinal-ratio minimum. Status label: `CODE_MINIMUM_DETAILING_ASSUMED_NOT_PROJECT_VERIFIED`. Approved-register reinforcement (`APPROVED_FROM_ETABS_DRAWINGS`) should replace the assumption when available.
+
+## Tests
+`tests/test_column_confinement_option.py`; inputs table: `docs/validation/20261202_COLUMN_CONFINEMENT_CASE_PAIR.md` (`tools/build_column_confinement_case_pair.py`).

@@ -1,0 +1,136 @@
+{
+  "assumptions": {
+    "bar_engagement": "every longitudinal bar assumed engaged by a hoop leg or cross-tie",
+    "clear_length_basis": "95 m / 25 storeys = 3.8 m less an assumed 0.8 m beam depth; lo = max(Dc, lcl/6, 450) is insensitive to this here",
+    "clear_length_mm": 3000.0,
+    "cover_basis": "template cover_mm taken as CLEAR cover to the outer face of the hoop (ASSUMED)",
+    "ecu_coefficient_basis": "commonly quoted energy-balance estimate (1.4) and conservative lower bound (0.6); the adopted one is a project decision",
+    "ecu_coefficients": [
+      1.4,
+      0.6
+    ],
+    "eps_co": 0.002,
+    "fck_cube_mpa": 30.0,
+    "fco_basis": "repo research baseline: M30 cube label x 0.8 (ASSUMED conversion, Material_Catalog/M30_Fe500_Concrete01.json)",
+    "fco_cylinder_mpa": 24.0,
+    "fyh_basis": "Fe500 nominal (repo research baseline)",
+    "fyh_mpa": 500.0,
+    "hoop_spacing": "NBC Annex A 4.3(b) special-confinement limit min(Bc/4, 8 db, 100 mm)",
+    "hoop_ultimate_strain": 0.1,
+    "hoop_ultimate_strain_basis": "ASSUMED typical reinforcing-steel ultimate strain; not a measured or code-printed value; vary it in sensitivity",
+    "legs": "smallest leg count per direction with leg spacing <= 300 mm (Annex A 4.2.3(d))",
+    "storey_height_m": 3.8
+  },
+  "cases": {
+    "M30_FE500_SENSITIVITY": {
+      "RC_COLUMN_1100x1100_FIBER": {
+        "LITERATURE_CODE_MINIMUM": {
+          "0.6": {
+            "core_epsU": -0.013117834773379024,
+            "core_epsc0": -0.007381905410782391,
+            "core_fcc_mpa": 36.916572985877735,
+            "core_fpcu_mpa": 7.383314597175548,
+            "fcc_over_fco": 1.538190541078239
+          },
+          "1.4": {
+            "core_epsU": -0.025274947804551053,
+            "core_epsc0": -0.007381905410782391,
+            "core_fcc_mpa": 36.916572985877735,
+            "core_fpcu_mpa": 7.383314597175548,
+            "fcc_over_fco": 1.538190541078239
+          }
+        },
+        "UNCONFINED": {
+          "core_epsU": -0.006,
+          "core_epsc0": -0.002,
+          "core_fcc_mpa": 24.0,
+          "core_fpcu_mpa": 0.0
+        },
+        "fco_mpa": 24.0
+      },
+      "RC_COLUMN_1250x1250_FIBER": {
+        "LITERATURE_CODE_MINIMUM": {
+          "0.6": {
+            "core_epsU": -0.012246469530943603,
+            "core_epsc0": -0.006804228114109446,
+            "core_fcc_mpa": 35.53014747386267,
+            "core_fpcu_mpa": 7.106029494772534,
+            "fcc_over_fco": 1.4804228114109446
+          },
+          "1.4": {
+            "core_epsU": -0.023241762238868407,
+            "core_epsc0": -0.006804228114109446,
+            "core_fcc_mpa": 35.53014747386267,
+            "core_fpcu_mpa": 7.106029494772534,
+            "fcc_over_fco": 1.4804228114109446
+          }
+        },
+        "UNCONFINED": {
+          "core_epsU": -0.006,
+          "core_epsc0": -0.002,
+          "core_fcc_mpa": 24.0,
+          "core_fpcu_mpa": 0.0
+        },
+        "fco_mpa": 24.0
+      }
+    },
+    "PUBLISHED_REFERENCE": {
+      "RC_COLUMN_1100x1100_FIBER": {
+        "LITERATURE_CODE_MINIMUM": {
+          "0.6": {
+            "core_epsU": -0.01099999193060302,
+            "core_epsc0": -0.005948469896121401,
+            "core_fcc_mpa": 48.085657272411176,
+            "core_fpcu_mpa": 9.617131454482235,
+            "fcc_over_fco": 1.39484698961214
+          },
+          "1.4": {
+            "core_epsU": -0.020333314504740383,
+            "core_epsc0": -0.005948469896121401,
+            "core_fcc_mpa": 48.085657272411176,
+            "core_fpcu_mpa": 9.617131454482235,
+            "fcc_over_fco": 1.39484698961214
+          }
+        },
+        "UNCONFINED": {
+          "core_epsU": -0.006,
+          "core_epsc0": -0.002,
+          "core_fcc_mpa": 34.473786465841805,
+          "core_fpcu_mpa": 0.0
+        },
+        "fco_mpa": 34.473786465841805
+      },
+      "RC_COLUMN_1250x1250_FIBER": {
+        "LITERATURE_CODE_MINIMUM": {
+          "0.6": {
+            "core_epsU": -0.01029239797785201,
+            "core_epsc0": -0.005507031065953187,
+            "core_fcc_mpa": 46.56385047551618,
+            "core_fpcu_mpa": 9.312770095103238,
+            "fcc_over_fco": 1.3507031065953188
+          },
+          "1.4": {
+            "core_epsU": -0.01868226194832135,
+            "core_epsc0": -0.005507031065953187,
+            "core_fcc_mpa": 46.56385047551618,
+            "core_fpcu_mpa": 9.312770095103238,
+            "fcc_over_fco": 1.3507031065953188
+          }
+        },
+        "UNCONFINED": {
+          "core_epsU": -0.006,
+          "core_epsc0": -0.002,
+          "core_fcc_mpa": 34.473786465841805,
+          "core_fpcu_mpa": 0.0
+        },
+        "fco_mpa": 34.473786465841805
+      }
+    }
+  },
+  "scope": "Columns only; inputs, not results",
+  "status": "CODE_MINIMUM_DETAILING_ASSUMED_NOT_PROJECT_VERIFIED",
+  "switches": {
+    "ecu_coefficient": "OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT",
+    "mode": "OPENSEES_COLUMN_CORE_CONFINEMENT"
+  }
+}

@@ -1,0 +1,128 @@
+"""Switchable confined column core: default unchanged, values match the literature register."""
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+
+from components.sections import column_confinement_option as cco
+
+try:  # real OpenSees is needed only for the end-to-end class
+    import openseespy.opensees as ops
+except Exception:  # pragma: no cover
+    ops = None
+
+COL = "RC_COLUMN_1100x1100_FIBER"
+BEAM = "RC_BEAM_600x800_FIBER"
+
+
+class ModeResolutionTests(unittest.TestCase):
+    def test_default_is_unconfined(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop(cco.ENV_MODE, None)
+            self.assertEqual(cco.resolve_mode(), cco.MODE_UNCONFINED)
+
+    def test_accepts_known_modes_case_insensitively_and_rejects_unknown(self):
+        self.assertEqual(cco.resolve_mode("literature_code_minimum"), cco.MODE_LITERATURE)
+        with self.assertRaises(ValueError):
+            cco.resolve_mode("CONFINED")
+
+    def test_ecu_coefficient_default_is_conservative_and_validated(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop(cco.ENV_ECU_COEFFICIENT, None)
+            self.assertEqual(cco.resolve_ecu_coefficient(), 0.6)
+        self.assertEqual(cco.resolve_ecu_coefficient("1.4"), 1.4)
+        with self.assertRaises(ValueError):
+            cco.resolve_ecu_coefficient(1.0)
+
+    def test_columns_only(self):
+        self.assertTrue(cco.is_column_key(COL))
+        self.assertFalse(cco.is_column_key(BEAM))
+
+
+@unittest.skipIf(ops is None, "openseespy not installed")
+class EndToEndMaterialAssignmentTests(unittest.TestCase):
+    def _run(self, mode, basis="PUBLISHED_REFERENCE", overrides=None, coefficient="0.6"):
+        from components.nonlinear_time_history.research_building_materials import define_building_materials
+        env = {cco.ENV_MODE: mode, cco.ENV_ECU_COEFFICIENT: coefficient,
+               "OPENSEES_RESEARCH_MATERIAL_BASIS": basis}
+        with mock.patch.dict(os.environ, env), tempfile.TemporaryDirectory() as folder:
+            Path(folder, "OpenSees_Complete_Model_Data_V118.json").write_text("{}", encoding="utf-8")
+            ops.wipe()
+            ops.model("basic", "-ndm", 3, "-ndf", 6)
+            return define_building_materials(ops, {"shells": []}, folder, material_overrides=overrides)["report"]
+
+    def test_default_keeps_the_unconfined_core_exactly(self):
+        rep = self._run("UNCONFINED")
+        col = rep["frame_sections"][COL]
+        self.assertEqual(col["core_fcc_mpa"], col["cover_fc_mpa"])
+        self.assertEqual((col["core_epsc0"], col["core_fpcu_mpa"], col["core_epsU"]), (-0.002, 0.0, -0.006))
+        self.assertEqual(rep["column_core_confinement"]["status"], "UNCONFINED_LOWER_BOUND")
+        self.assertEqual(rep["column_core_confinement"]["sections"], {})
+
+    def test_literature_mode_matches_hand_values_at_24_mpa(self):
+        rep = self._run("LITERATURE_CODE_MINIMUM", basis="M30_FE500_SENSITIVITY")
+        col = rep["frame_sections"][COL]
+        self.assertAlmostEqual(col["cover_fc_mpa"], 24.0)
+        self.assertAlmostEqual(col["core_fcc_mpa"], 36.917, places=2)
+        self.assertAlmostEqual(col["core_epsc0"], -0.007382, places=6)
+        self.assertAlmostEqual(col["core_epsU"], -0.013118, places=6)
+        self.assertAlmostEqual(col["core_fpcu_mpa"], 0.2 * col["core_fcc_mpa"], places=9)
+        info = rep["column_core_confinement"]
+        self.assertEqual(info["status"], "CODE_MINIMUM_DETAILING_ASSUMED_NOT_PROJECT_VERIFIED")
+        self.assertFalse(info["project_verified"])
+        self.assertIn("Mander", info["law"])
+        self.assertIn("9.3.1.1", info["justification"])
+        self.assertIn("Annex A Cl. 4.3", info["justification"])
+
+    def test_only_column_cores_change_and_cover_beam_stay_unconfined(self):
+        base = self._run("UNCONFINED")["frame_sections"]
+        conf = self._run("LITERATURE_CODE_MINIMUM")["frame_sections"]
+        self.assertEqual(base[BEAM], conf[BEAM])
+        for key in (COL, "RC_COLUMN_1250x1250_FIBER"):
+            self.assertGreater(conf[key]["core_fcc_mpa"], base[key]["core_fcc_mpa"])
+            for cover_key in ("cover_fc_mpa", "cover_epsc0", "cover_fcu_mpa", "cover_epsU"):
+                self.assertEqual(conf[key][cover_key], base[key][cover_key])
+
+    def test_larger_ecu_coefficient_gives_larger_ultimate_strain(self):
+        low = self._run("LITERATURE_CODE_MINIMUM", coefficient="0.6")["frame_sections"][COL]["core_epsU"]
+        high = self._run("LITERATURE_CODE_MINIMUM", coefficient="1.4")["frame_sections"][COL]["core_epsU"]
+        self.assertLess(high, low)  # more negative = larger ultimate strain
+
+    def test_explicit_user_override_wins_over_the_literature_core(self):
+        rep = self._run("LITERATURE_CODE_MINIMUM", overrides={"frame.core_fcc_mpa": 40.0})
+        self.assertEqual(rep["frame_sections"][COL]["core_fcc_mpa"], 40.0)
+
+    def test_section_templates_are_restored_after_the_call(self):
+        import Define_Section_V109 as sections
+        before = json.dumps(sections.RC_SECTION_CONFIG, sort_keys=True, default=str)
+        self._run("LITERATURE_CODE_MINIMUM")
+        self.assertEqual(json.dumps(sections.RC_SECTION_CONFIG, sort_keys=True, default=str), before)
+
+
+class RegisterConsistencyTests(unittest.TestCase):
+    def test_register_values_equal_module_values(self):
+        reg = json.loads((ROOT / "docs" / "validation" / "20261201_LITERATURE_CONFINEMENT_REGISTER.json").read_text(encoding="utf-8"))
+        from components.sections.definitions import RC_SECTION_CONFIG
+        for row in reg["columns"]:
+            vals = cco.literature_core_values(RC_SECTION_CONFIG[row["section_key"]],
+                                              fco_mpa=cco.ASSUMPTIONS["fco_cylinder_mpa"], fyh_mpa=500.0, ecu_coefficient=0.6)
+            self.assertAlmostEqual(vals["core_fcc_mpa"], row["mander"]["fcc_mpa"], places=9)
+            self.assertAlmostEqual(-vals["core_epsU"], row["mander"]["eps_cu_by_coefficient"]["0.6"], places=9)
+
+
+class CasePairReportTests(unittest.TestCase):
+    def test_committed_case_pair_report_is_current(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("case_pair", ROOT / "tools" / "build_column_confinement_case_pair.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        committed = json.loads((ROOT / "docs" / "validation" / "20261202_COLUMN_CONFINEMENT_CASE_PAIR.json").read_text(encoding="utf-8"))
+        self.assertEqual(committed, json.loads(json.dumps(mod.build())))
+
+
+if __name__ == "__main__":
+    unittest.main()

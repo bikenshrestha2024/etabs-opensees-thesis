@@ -1,0 +1,158 @@
+"""Switchable confined-core option for RC column fibre sections (research NLTHA).
+
+[REF Mander, Priestley and Park (1988), "Theoretical stress-strain model for
+confined concrete", J. Struct. Eng. 114(8), DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804)]
+[REF NBC 105:2025 Cl. 9.3.1.1 (model includes post-elastic hysteretic behaviour),
+Annex A definitions (concrete cover is not confined by transverse reinforcement),
+Annex A Cl. 4.2.2, 4.2.3 and 4.3 (column detailing and special confining
+reinforcement)]
+
+Why a confined core is justified: NBC 105:2025 does not prescribe a confined
+stress-strain law. It requires the model to represent post-elastic behaviour
+(Cl. 9.3.1.1) and, through Annex A Cl. 4.3, requires special confining
+reinforcement in columns, so a column detailed to that clause has a confined
+core. The f'cc, eps_cc and eps_cu relations used here are Mander et al. (1988),
+not NBC 105.
+
+Modes
+-----
+* ``UNCONFINED`` (default): core and cover share the unconfined law. Lower-bound
+  sensitivity; ignores the confinement that Annex A Cl. 4.3 detailing creates.
+* ``LITERATURE_CODE_MINIMUM``: core values from Mander's model for hoops and
+  cross-ties at the Annex A Cl. 4.3 minimum. This is an ASSUMED detailing, not
+  project drawings; it is justified for a baseline only if the real columns meet
+  Cl. 4.3. Both templates in the repository also fail the Annex A Cl. 4.2.2
+  longitudinal-ratio minimum, which the caller can read from
+  ``rc_column_confinement_requirement``.
+
+Only columns are affected. Beams, joints and walls are unchanged.
+"""
+from __future__ import annotations
+
+import math
+import os
+from typing import Any, Mapping
+
+from components.sections.mander_confinement import column_confinement_from_detailing
+
+__all__ = [
+    "MODE_UNCONFINED", "MODE_LITERATURE", "MODES", "ENV_MODE", "ENV_ECU_COEFFICIENT",
+    "ASSUMPTIONS", "resolve_mode", "resolve_ecu_coefficient", "column_detailing",
+    "literature_core_values", "is_column_key",
+]
+
+MODE_UNCONFINED = "UNCONFINED"
+MODE_LITERATURE = "LITERATURE_CODE_MINIMUM"
+MODES = (MODE_UNCONFINED, MODE_LITERATURE)
+ENV_MODE = "OPENSEES_COLUMN_CORE_CONFINEMENT"
+ENV_ECU_COEFFICIENT = "OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT"
+STATUS_LABEL = "CODE_MINIMUM_DETAILING_ASSUMED_NOT_PROJECT_VERIFIED"
+
+ASSUMPTIONS = {
+    "fck_cube_mpa": 30.0,
+    "fco_cylinder_mpa": 24.0,
+    "fco_basis": "repo research baseline: M30 cube label x 0.8 (ASSUMED conversion, Material_Catalog/M30_Fe500_Concrete01.json)",
+    "fyh_mpa": 500.0,
+    "fyh_basis": "Fe500 nominal (repo research baseline)",
+    "eps_co": 0.002,
+    "hoop_ultimate_strain": 0.10,
+    "hoop_ultimate_strain_basis": "ASSUMED typical reinforcing-steel ultimate strain; not a measured or code-printed value; vary it in sensitivity",
+    "ecu_coefficients": [1.4, 0.6],
+    "ecu_coefficient_basis": "commonly quoted energy-balance estimate (1.4) and conservative lower bound (0.6); the adopted one is a project decision",
+    "storey_height_m": 3.8,
+    "clear_length_mm": 3000.0,
+    "clear_length_basis": "95 m / 25 storeys = 3.8 m less an assumed 0.8 m beam depth; lo = max(Dc, lcl/6, 450) is insensitive to this here",
+    "cover_basis": "template cover_mm taken as CLEAR cover to the outer face of the hoop (ASSUMED)",
+    "bar_engagement": "every longitudinal bar assumed engaged by a hoop leg or cross-tie",
+    "hoop_spacing": "NBC Annex A 4.3(b) special-confinement limit min(Bc/4, 8 db, 100 mm)",
+    "legs": "smallest leg count per direction with leg spacing <= 300 mm (Annex A 4.2.3(d))",
+}
+
+
+def is_column_key(section_key: str) -> bool:
+    """True for column templates only.
+
+    [REF components/sections/definitions.py RC_SECTION_CONFIG] column templates are keyed RC_COLUMN_*; the switch never touches beams or walls.
+    """
+    return str(section_key).startswith("RC_COLUMN")
+
+
+def resolve_mode(value: str | None = None) -> str:
+    """Return a valid mode; ``None`` reads the environment and defaults to UNCONFINED.
+
+    [REF NBC105-2025 §9.3.1.1 (repo citation)] a confined core is an explicit choice, never the silent default.
+    """
+    raw = os.environ.get(ENV_MODE, MODE_UNCONFINED) if value is None else value
+    mode = str(raw).strip().upper() or MODE_UNCONFINED
+    if mode not in MODES:
+        raise ValueError(f"Unknown column core confinement mode {raw!r}; use one of {MODES}.")
+    return mode
+
+
+def resolve_ecu_coefficient(value: float | str | None = None) -> float:
+    """eps_cu energy-balance coefficient: 0.6 (conservative default) or 1.4.
+
+    [REF Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804)] the coefficient is a project decision.
+    """
+    raw = os.environ.get(ENV_ECU_COEFFICIENT, "0.6") if value is None else value
+    coefficient = float(raw)
+    if not any(math.isclose(coefficient, c) for c in ASSUMPTIONS["ecu_coefficients"]):
+        raise ValueError(f"eps_cu coefficient must be one of {ASSUMPTIONS['ecu_coefficients']}, got {raw!r}.")
+    return coefficient
+
+
+def column_detailing(cfg: Mapping[str, Any]) -> dict:
+    """Annex A Cl. 4.3 minimum hoop spacing and leg counts for a column template.
+
+    [REF NBC105-2025 Annex A §4.3 (repo citation)] spacing min(Bc/4, 8 db, 100 mm), leg spacing at most 300 mm.
+    """
+    b, d = float(cfg["width_mm"]), float(cfg["depth_mm"])
+    cover, dh, db = float(cfg["cover_mm"]), float(cfg["tie_diameter_mm"]), float(cfg["bar_diameter_mm"])
+    spacing = min(min(b, d) / 4.0, 8.0 * db, 100.0)
+    core_cl_x = b - 2.0 * cover - dh
+    core_cl_y = d - 2.0 * cover - dh
+    legs_x = math.ceil(core_cl_x / 300.0) + 1
+    legs_y = math.ceil(core_cl_y / 300.0) + 1
+    leg_spacing = max(core_cl_x / (legs_x - 1), core_cl_y / (legs_y - 1))
+    return {"hoop_spacing_mm": spacing, "legs_x": legs_x, "legs_y": legs_y, "max_leg_spacing_mm": leg_spacing}
+
+
+def literature_core_values(cfg: Mapping[str, Any], *, fco_mpa: float, fyh_mpa: float,
+                           ecu_coefficient: float | str | None = None) -> dict:
+    """Confined-core ``Concrete02`` inputs for one column template (MPa, strains negative).
+
+    [REF Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804)] f'cc, eps_cc and eps_cu.
+    [REF NBC105-2025 §9.3.1.1; Annex A §4.3 (repo citation)] why a confined core is justified.
+
+    ``fco_mpa`` is the unconfined cylinder strength the caller already uses for the
+    section. Returns the four frame core keys plus the Mander results and a status
+    label. Raises ValueError for geometry the Mander composer rejects.
+    """
+    coefficient = resolve_ecu_coefficient(ecu_coefficient)
+    det = column_detailing(cfg)
+    mander = column_confinement_from_detailing(
+        width_mm=float(cfg["width_mm"]), depth_mm=float(cfg["depth_mm"]), cover_mm=float(cfg["cover_mm"]),
+        hoop_diameter_mm=float(cfg["tie_diameter_mm"]), hoop_spacing_mm=det["hoop_spacing_mm"],
+        longitudinal_bar_diameter_mm=float(cfg["bar_diameter_mm"]), bars_per_side=int(cfg["bars_per_side"]),
+        legs_x=det["legs_x"], legs_y=det["legs_y"], fco_mpa=float(fco_mpa), fyh_mpa=float(fyh_mpa),
+        eps_co=ASSUMPTIONS["eps_co"], hoop_ultimate_strain=ASSUMPTIONS["hoop_ultimate_strain"],
+        ecu_coefficients=ASSUMPTIONS["ecu_coefficients"])
+    fcc = mander["fcc_mpa"]
+    eps_cu = mander["eps_cu_by_coefficient"][_coefficient_key(coefficient)]
+    return {
+        "core_fcc_mpa": fcc,
+        "core_epsc0": -mander["eps_cc"],
+        "core_fpcu_mpa": 0.2 * fcc,
+        "core_epsU": -eps_cu,
+        "mander": mander,
+        "detailing": det,
+        "ecu_coefficient": coefficient,
+        "status": STATUS_LABEL,
+    }
+
+
+def _coefficient_key(coefficient: float) -> str:
+    for c in ASSUMPTIONS["ecu_coefficients"]:
+        if math.isclose(coefficient, c):
+            return str(c)
+    raise ValueError(f"Unsupported eps_cu coefficient {coefficient!r}.")

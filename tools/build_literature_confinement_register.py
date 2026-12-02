@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import sys
 from pathlib import Path
 
@@ -23,28 +22,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from components.nbc105.annex_a_rc_detailing import rc_column_confinement_requirement  # noqa: E402
+from components.sections.column_confinement_option import ASSUMPTIONS, column_detailing  # noqa: E402
 from components.sections.definitions import RC_SECTION_CONFIG  # noqa: E402
 from components.sections.mander_confinement import column_confinement_from_detailing  # noqa: E402
 
-ASSUMPTIONS = {
-    "fck_cube_mpa": 30.0,
-    "fco_cylinder_mpa": 24.0,
-    "fco_basis": "repo research baseline: M30 cube label x 0.8 (ASSUMED conversion, Material_Catalog/M30_Fe500_Concrete01.json)",
-    "fyh_mpa": 500.0,
-    "fyh_basis": "Fe500 nominal (repo research baseline)",
-    "eps_co": 0.002,
-    "hoop_ultimate_strain": 0.10,
-    "hoop_ultimate_strain_basis": "ASSUMED typical reinforcing-steel ultimate strain; not a measured or code-printed value; vary it in sensitivity",
-    "ecu_coefficients": [1.4, 0.6],
-    "ecu_coefficient_basis": "commonly quoted energy-balance estimate (1.4) and conservative lower bound (0.6); the adopted one is a project decision",
-    "storey_height_m": 3.8,
-    "clear_length_mm": 3000.0,
-    "clear_length_basis": "95 m / 25 storeys = 3.8 m less an assumed 0.8 m beam depth; lo = max(Dc, lcl/6, 450) is insensitive to this here",
-    "cover_basis": "template cover_mm taken as CLEAR cover to the outer face of the hoop (ASSUMED)",
-    "bar_engagement": "every longitudinal bar assumed engaged by a hoop leg or cross-tie",
-    "hoop_spacing": "NBC Annex A 4.3(b) special-confinement limit min(Bc/4, 8 db, 100 mm)",
-    "legs": "smallest leg count per direction with leg spacing <= 300 mm (Annex A 4.2.3(d))",
-}
 
 
 def _column_row(key: str, cfg: dict) -> dict:
@@ -52,12 +33,8 @@ def _column_row(key: str, cfg: dict) -> dict:
     cover, dh, db = float(cfg["cover_mm"]), float(cfg["tie_diameter_mm"]), float(cfg["bar_diameter_mm"])
     bps = int(cfg["bars_per_side"])
     n_bars = 4 * (bps - 1)
-    spacing = min(min(b, d) / 4.0, 8.0 * db, 100.0)
-    core_cl_x = b - 2.0 * cover - dh
-    core_cl_y = d - 2.0 * cover - dh
-    legs_x = math.ceil(core_cl_x / 300.0) + 1
-    legs_y = math.ceil(core_cl_y / 300.0) + 1
-    leg_spacing = max(core_cl_x / (legs_x - 1), core_cl_y / (legs_y - 1))
+    det = column_detailing(cfg)
+    spacing, legs_x, legs_y, leg_spacing = det["hoop_spacing_mm"], det["legs_x"], det["legs_y"], det["max_leg_spacing_mm"]
     annex = rc_column_confinement_requirement(
         width_mm=b, depth_mm=d, clear_length_mm=ASSUMPTIONS["clear_length_mm"], cover_mm=cover,
         longitudinal_bar_diameter_mm=db, longitudinal_bar_count=n_bars,

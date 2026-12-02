@@ -42,7 +42,7 @@ L027,MASTER,10.1016/j.jobe.2023.107209,,UNKNOWN,UNIMPLEMENTED,,,,Optimal models 
 L028,MASTER,10.1109/mcse.2011.66,,UNKNOWN,UNIMPLEMENTED,,,,OpenSees: A Framework for Earthquake Engineering Simulation
 L029,MASTER,10.1007/s41062-024-01574-7,,UNKNOWN,UNIMPLEMENTED,,,,Seismic responses evaluation of tall tubular structures using viscous dampers in outriggers under far fault excitations
 L030,MASTER,10.1016/j.engstruct.2024.118927,,UNKNOWN,UNIMPLEMENTED,,,,Fluid viscous dampers in tackle-damper configuration: An experimental study
-L031,MASTER,10.1061/(asce)0733-9445(1988)114:8(1804),,UNKNOWN,CITED_IN_CODE,components/sections/mander_confinement.py,,DOI,Theoretical stress-strain model for confined concrete
+L031,MASTER,10.1061/(asce)0733-9445(1988)114:8(1804),,UNKNOWN,CITED_IN_CODE,components/nonlinear_time_history/research_building_materials.py;components/sections/mander_confinement.py,,DOI,Theoretical stress-strain model for confined concrete
 L032,MASTER,10.1061/(asce)0733-9445(1988)114:8(1827),,UNKNOWN,CITED_IN_CODE,components/validation/grade_cards.py,,DOI,Observed stress-strain behavior of confined concrete
 L033,MASTER,10.1061/(asce)st.1943-541x.0000247,,UNKNOWN,CITED_IN_CODE,components/validation/reference_library.py,,DOI,Analysis of tall buildings with damped outriggers
 L034,MASTER,10.1016/j.engstruct.2021.112868,,UNKNOWN,UNIMPLEMENTED,,,,Optimal outrigger locations and damping parameters for single-outrigger systems considering earthquake and wind excitations
