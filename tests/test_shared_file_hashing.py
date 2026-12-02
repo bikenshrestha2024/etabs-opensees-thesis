@@ -8,6 +8,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from components.shared.file_hashing import DELEGATING_HELPERS, sha256_file
 
@@ -32,6 +33,16 @@ class SharedFileHashingTests(unittest.TestCase):
         for path, expected in self.cases.items():
             self.assertEqual(sha256_file(path), expected, path.name)
             self.assertEqual(sha256_file(str(path)), expected, path.name)
+
+    def test_small_files_avoid_the_stream_buffer_and_larger_files_continue_after_prefix(self):
+        path = Path(self.folder.name) / "prefix-boundary.bin"
+        for size, uses_stream_buffer in ((8191, False), (8192, True), (8193, True)):
+            with self.subTest(size=size):
+                payload = (bytes(range(251)) * 33)[:size]
+                path.write_bytes(payload)
+                with patch.object(hashlib, "file_digest", wraps=hashlib.file_digest) as file_digest:
+                    self.assertEqual(sha256_file(path), hashlib.sha256(payload).hexdigest())
+                self.assertEqual(file_digest.called, uses_stream_buffer)
 
     def test_missing_file_raises_oserror(self):
         with self.assertRaises(OSError):

@@ -2,9 +2,10 @@
 
 __release__ = '134'
 from pathlib import Path
-import hashlib
 import json
 import math
+
+from components.shared.file_hashing import sha256_file
 
 
 def _runtime_repo_root():
@@ -123,7 +124,7 @@ def populate_linear(gui, folder):
                     getattr(gui,'t1'+axis).set('')
                     inputs['notes'].append(axis.upper()+' '+deviation)
                 else:getattr(gui,'t1'+axis).set(f'{period:.9g}')
-    model_sha=hashlib.sha256(datafile.read_bytes()).hexdigest() if datafile.is_file() else None
+    model_sha=sha256_file(datafile) if datafile.is_file() else None
     modal=matching_modal_reference(
         folder,gui.ls.get(),model_sha,
         support_case=gui.support_case.get() if hasattr(gui,"support_case") else "PHYSICAL_32",
@@ -311,7 +312,7 @@ def populate_site(app,folder=None):
                                'the appropriate ESM/Rayleigh audit or supply '
                                'reviewed current-model parameters.')
     model=folder/'OpenSees_Complete_Model_Data_V118.json'
-    model_sha=hashlib.sha256(model.read_bytes()).hexdigest() if model.is_file() else None
+    model_sha=sha256_file(model) if model.is_file() else None
     modal=matching_modal_reference(folder,state,model_sha)
     if modal is not None:
         result=json.loads(modal.read_text(encoding='utf-8-sig'))

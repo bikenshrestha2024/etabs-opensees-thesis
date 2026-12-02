@@ -5,10 +5,11 @@ All helpers are pure/stdlib only, so they can be tested without native OpenSeesP
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 from pathlib import Path
+
+from components.shared.file_hashing import sha256_file
 
 SUPPORTED_UNITS = {"g", "m/s2"}
 DEFAULT_CONVERGENCE_TOLERANCE = 1e-6
@@ -66,7 +67,7 @@ def audit_ground_motion_pair(records, source_paths):
             raise FileNotFoundError(f"Record {axis+1} does not exist: {p}")
         summary.append({
             "axis": "XY"[axis], "path": str(p.resolve()),
-            "sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
+            "sha256": sha256_file(p),
             "samples": samples, "dt_s": dt,
             "duration_s": (samples-1)*dt, "source_units": unit,
             "pga_source_units": maximum,
@@ -156,11 +157,11 @@ def generate_isolation_configs(config, output_dir):
     model_file=source/"OpenSees_Complete_Model_Data_V118.json"
     if not model_file.is_file():
         raise FileNotFoundError("Current assembled model data missing: "+str(model_file))
-    inputs["model_sha256"]=hashlib.sha256(model_file.read_bytes()).hexdigest()
+    inputs["model_sha256"]=sha256_file(model_file)
     for axis,path in (("A",base.get("x_path")),("B",base.get("y_path"))):
         if not path or not Path(path).is_file():
             raise FileNotFoundError("Actual Kobe/source pair "+axis+" missing: "+str(path))
-        inputs["record_"+axis+"_sha256"]=hashlib.sha256(Path(path).read_bytes()).hexdigest()
+        inputs["record_"+axis+"_sha256"]=sha256_file(path)
     paths=[destination/f"Probe_{name}.json" for name in ("ZERO","X","Y","XY")]
     manifest_path=destination/"00_Probe_Evidence_Manifest.json"
     collisions=[p for p in [*paths,manifest_path] if p.exists()]

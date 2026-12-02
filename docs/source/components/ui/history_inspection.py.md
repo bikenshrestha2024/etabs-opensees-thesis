@@ -22,6 +22,10 @@ Review source syntax and imports, create a focused unit test, then run an isolat
 
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
 
+## 2026-12-02 · Parse motion once per referenced floor
+
+`floor_snapshot` reads a used diaphragm's two translations and optional rotation once per saved sample. The same values serve adjacent nodes, and each sample starts with a fresh cache. Upper and lower offsets, weighting, signs, units and node order follow the prior reconstruction. The existing fingerprint gate reads source bytes with the shared streaming helper. [Performance measurements](../../../review/ledger/20261202_EXACT_DATA_PATH_PERFORMANCE.md)
+
 ## 2026-11-12 — saved-analysis scope separation
 
 **What:** the Time Histories window has an explicit *Analysis run scope* selector to distinguish `LTH_ULS_Trial...` from `EXPLORATORY_FRAME_NL...` and other unrelated subdirectories. **When:** opening saved histories after a run or reviewing multiple run folders. **Why:** earlier UI recursively mixed 40.94-second full Kobe LTH and 0.1-second assumed-material exploratory-frame NL data in one menu, which could mislead engineering interpretation.

@@ -1,13 +1,19 @@
 """Complete history inspection, with paged data and coherent rigid-floor playback."""
 from components.nbc105.constants import GRAVITY_M_S2
+from components.shared.file_hashing import sha256_file
 from pathlib import Path
 from bisect import bisect_left
+from functools import cache
 import csv,json,math,time
 import numpy as np
 
 
 def envelope_points(x,y,max_points=4000):
-    """Display decimation preserving every bin's extrema; original data stay intact."""
+    """Select each plot bin's extrema and the series endpoints for display.
+
+    References:
+        [REF docs/source/components/ui/history_inspection.py.md]
+    """
     x=np.asarray(x,float);y=np.asarray(y,float)
     if len(x)<=max_points:return x,y
     ids={0,len(x)-1}
@@ -17,7 +23,7 @@ def envelope_points(x,y,max_points=4000):
     ids=sorted(ids);return x[ids],y[ids]
 
 
-def floor_snapshot(data,stories,row):
+def floor_snapshot(data, stories, row):
     """Reconstruct small-rotation rigid-floor motion between source levels.
 
     Args:
@@ -37,30 +43,57 @@ def floor_snapshot(data,stories,row):
         Preserve the source tolerance, interpolation arithmetic and fallback
         scan for unusual nonfinite geometry.
     """
-    groups=sorted(data['diaphragms'],key=lambda g:g['master_xyz'][2])
-    by_node={int(s['node']):s['story_name'] for s in stories}
-    if any(int(g['master_tag']) not in by_node for g in groups):raise ValueError('History masters do not match this geometry')
-    out={};base=float(data['base_z_m'])
+    groups = sorted(data['diaphragms'], key=lambda g: g['master_xyz'][2])
+    by_node = {int(s['node']): s['story_name'] for s in stories}
+    if any(int(g['master_tag']) not in by_node for g in groups):
+        raise ValueError('History masters do not match this geometry')
+    out = {}
+    base = float(data['base_z_m'])
     elevations = [g['master_xyz'][2] for g in groups]
     ordered_finite = all(type(v) in (int, float) and -math.inf < v < math.inf for v in elevations)
-    for n,xyz in data['nodes'].items():
+
+    # Parse each referenced floor once for this sample. Floors without nodes
+    # can still omit channels, and changing the sample always starts fresh.
+    @cache
+    def motion(index):
+        name = by_node[int(groups[index]['master_tag'])]
+        theta = float(row.get(name + '_RZ_rad', 0.))
+        return float(row[name + '_UX_m']), float(row[name + '_UY_m']), theta
+
+    for n, xyz in data['nodes'].items():
         z = float(xyz[2])
         if ordered_finite and math.isfinite(z):
-            i = min(bisect_left(elevations, z-1e-7), len(groups)-1)
+            i = min(bisect_left(elevations, z - 1e-7), len(groups) - 1)
         else:
-            i = next((j for j,g in enumerate(groups) if g['master_xyz'][2]>=z-1e-7),len(groups)-1)
-        upper=groups[i];lower=groups[i-1] if i else None;loz=lower['master_xyz'][2] if lower else base
-        w=max(0.,min(1.,(z-loz)/(upper['master_xyz'][2]-loz)))
-        def at(g):
-            if g is None:return [0.,0.]
-            name=by_node[int(g['master_tag'])];theta=float(row.get(name+'_RZ_rad',0.))
-            return [float(row[name+'_UX_m'])-(xyz[1]-g['master_xyz'][1])*theta,float(row[name+'_UY_m'])+(xyz[0]-g['master_xyz'][0])*theta]
-        hi=at(upper);lo=at(lower);theta=(1-w)*(float(row.get(by_node[int(lower['master_tag'])]+'_RZ_rad',0.)) if lower else 0.)+w*float(row.get(by_node[int(upper['master_tag'])]+'_RZ_rad',0.))
-        out[str(n)]=[(1-w)*lo[a]+w*hi[a] for a in range(2)]+[0.,0.,0.,theta]
+            i = next((j for j, g in enumerate(groups)
+                      if g['master_xyz'][2] >= z - 1e-7), len(groups) - 1)
+        upper = groups[i]['master_xyz']
+        lower_z = elevations[i - 1] if i else base
+        weight = max(0., min(1., (z - lower_z) / (upper[2] - lower_z)))
+        upper_x, upper_y, upper_rotation = motion(i)
+        upper_x -= (xyz[1] - upper[1]) * upper_rotation
+        upper_y += (xyz[0] - upper[0]) * upper_rotation
+        lower_x = lower_y = lower_rotation = 0.
+        if i:
+            lower = groups[i - 1]['master_xyz']
+            lower_x, lower_y, lower_rotation = motion(i - 1)
+            lower_x -= (xyz[1] - lower[1]) * lower_rotation
+            lower_y += (xyz[0] - lower[0]) * lower_rotation
+        out[str(n)] = [
+            (1 - weight) * lower_x + weight * upper_x,
+            (1 - weight) * lower_y + weight * upper_y,
+            0., 0., 0.,
+            (1 - weight) * lower_rotation + weight * upper_rotation,
+        ]
     return out
 
 
 def find_geometry(history):
+    """Find the model payload and floor masters for a saved history.
+
+    References:
+        [REF docs/source/components/ui/history_inspection.py.md]
+    """
     history=Path(history)
     # Prefer selected-run configuration to a coincidental ancestor export.
     configs=list(history.parent.glob('*Time_History_RunConfig*.json'))
@@ -170,9 +203,8 @@ def playback(parent,history):
     def setup(data,stories,path):
         meta=Path(str(history)+'.metadata.json')
         if meta.is_file():
-            import hashlib
             metadata=json.loads(meta.read_text(encoding='utf-8-sig'));expected=metadata.get('model_data_sha256');state['run_status']=metadata.get('status','unknown')
-            if expected and hashlib.sha256(Path(path).read_bytes()).hexdigest()!=expected:raise ValueError('Geometry fingerprint differs from the selected history run. Select its original unchanged model payload.')
+            if expected and sha256_file(path)!=expected:raise ValueError('Geometry fingerprint differs from the selected history run. Select its original unchanged model payload.')
         floor_snapshot(data, stories, rows[0])
         # Rebuild classification when loading geometry, never across models.
         element_metadata = _playback_element_metadata(data)
@@ -292,6 +324,11 @@ def choose_default_history_scope(scopes, previously_selected=""):
 
 
 def launch(parent,folder):
+    """Open the scoped viewer for recorded results and playback.
+
+    References:
+        [REF docs/source/components/ui/history_inspection.py.md]
+    """
     import tkinter as tk
     from tkinter import ttk,messagebox,filedialog
     from matplotlib.figure import Figure

@@ -8,7 +8,9 @@ import json
 import random
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+from components.validation import etabs_beam_force_shards as beam_audit
 from components.validation.etabs_beam_force_shards import (
     audit_beam_force_shards, _incomplete_elements,
 )
@@ -91,6 +93,19 @@ class ShardLogicTests(unittest.TestCase):
         for r in b:
             r["Station"] = float(r["Station"]); r["Step Number"] = None
         self.assertEqual(audit_beam_force_shards([("a", a), ("b", b)])["repeated_rows_with_different_values"], 0)
+
+    def test_duplicate_inside_shard_checks_finiteness_without_hashing_discarded_values(self):
+        original = rows("7", cases=("A",), stations=(1.0,))[0]
+        invalid_duplicate = {**original, "V2": "inf", "M3": "-inf"}
+        later_repeat = {**original, "P": -0.0}
+        with patch.object(beam_audit, "_digest", wraps=beam_audit._digest) as digest:
+            report = audit_beam_force_shards(
+                [("a", [original, invalid_duplicate]), ("b", [later_repeat])]
+            )
+        self.assertEqual(report["nonfinite_values"], 1)
+        self.assertEqual(report["shards"][0]["duplicate_key_rows_inside_shard"], 1)
+        self.assertEqual(report["repeated_rows_with_different_values"], 1)
+        self.assertEqual(digest.call_count, 5)
 
 
 @unittest.skipUnless(EVIDENCE.is_file(), "beam shard evidence not generated yet")
