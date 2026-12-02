@@ -1,0 +1,198 @@
+"""Source-bound wall macro-fiber mapping for exploratory E-SFI-MVLEM-3D.
+
+[REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
+No inferred boundary lengths, no change to shell mesh or load/mass topology.
+The boundary card represents the entire designated macro-fiber (PEER
+specimen idealization), not a separate through-thickness cover/core model.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+from pathlib import Path
+
+PROFILE = "PEER_B3_BOUNDARY_RESEARCH"
+TOL = 1e-7
+BOUNDARY_TAG = 963000
+
+
+def wall_panel_geometry(data, index):
+    """Return the actual ordered i-j-l panel geometry; reject unsupported quads.
+
+    [REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
+    """
+    e = data["shells"][index]
+    if e["category"] != "SHEAR WALL":
+        raise ValueError("Boundary map references a non-wall shell")
+    nodes = e["nodes"]
+    if len(nodes) != 4 or len(set(nodes)) != 4:
+        raise ValueError("Boundary mapping requires four distinct corners")
+    p = [tuple(float(x) for x in data["nodes"][str(n)]) for n in nodes]
+    if any(len(v) != 3 or not all(math.isfinite(x) for x in v) for v in p):
+        raise ValueError("Invalid wall coordinates")
+    width = math.dist(p[0], p[1])
+    height = p[3][2] - p[0][2]
+    if (width <= TOL or height <= TOL or abs(p[1][2]-p[0][2]) > TOL
+            or math.dist(p[3][:2], p[0][:2]) > TOL
+            or math.dist(p[2][:2], p[1][:2]) > TOL
+            or abs(p[2][2]-p[3][2]) > TOL):
+        raise ValueError("Boundary mapping requires ordered rectangular vertical panel")
+    thickness = float(e["properties"]["thickness"])
+    if not math.isfinite(thickness) or thickness <= 0:
+        raise ValueError("Invalid wall thickness")
+    return dict(shell_index=index, source_object=str(e["object"]), property=e["properties"]["property"],
+                nodes=list(nodes), coordinates_m=p, width_m=width, height_m=height,
+                thickness_m=thickness)
+
+
+def partition_panel(width, fibers, intervals):
+    """Preserve original cuts; add declared boundaries without straddling them.
+
+    [REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
+    Intervals are local metres from i toward j. No snapping of an entered
+    boundary to an approximate macro-fiber centre is permitted.
+    """
+    if type(fibers) is not int or fibers < 2 or fibers > 10000:
+        raise ValueError("Wall macro-fiber count must be between 2 and 10000")
+    if not math.isfinite(width) or width <= TOL or not isinstance(intervals, list):
+        raise ValueError("Invalid wall width or interval list")
+    spans = []
+    for pair in intervals:
+        if not isinstance(pair, list) or len(pair) != 2 or any(type(x) not in (int,float) or not math.isfinite(x) for x in pair):
+            raise ValueError("Boundary interval requires two finite metre coordinates")
+        a,b = pair
+        if a < 0 or b > width or b-a <= TOL:
+            raise ValueError("Boundary interval is outside panel or too narrow")
+        spans.append((a,b))
+    spans.sort()
+    if any(b > c for (_,b),(c,_) in zip(spans,spans[1:])):
+        raise ValueError("Overlapping boundary intervals")
+    boundaries=[x for pair in spans for x in pair]
+    # Drop only an original subdivision coincident within the geometric
+    # tolerance with an exact declared edge; never move the declared edge.
+    base=[width*i/fibers for i in range(1,fibers)]
+    cuts=sorted(set([0.,width]+[x for x in base if all(abs(x-y)>TOL for y in boundaries)]+boundaries))
+    widths=[]; regions=[]
+    for a,b in zip(cuts,cuts[1:]):
+        if b-a <= TOL:
+            raise ValueError("Boundary creates a near-zero macro-fiber; review exact coordinates or discretization")
+        widths.append(b-a)
+        mid=(a+b)/2
+        regions.append("BOUNDARY" if any(l<=mid<r for l,r in spans) else "WEB")
+    if not math.isclose(math.fsum(widths),width,rel_tol=1e-12,abs_tol=1e-12):
+        raise ValueError("Macro-fiber width conservation failed")
+    return dict(widths_m=widths,regions=regions,
+                boundary_width_m=math.fsum(w for w,r in zip(widths,regions) if r=="BOUNDARY"))
+
+
+def load_boundary_plan(data, model_sha256, manifest_path, fibers, *, expected_sha256=None):
+    """Validate a local manifest and return a source-bound map, not design acceptance.
+
+    [REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
+    """
+    if not manifest_path:
+        return None
+    raw=Path(manifest_path).read_bytes()
+    digest=hashlib.sha256(raw).hexdigest()
+    if expected_sha256 is not None and digest != expected_sha256:
+        raise ValueError("Boundary manifest changed after preflight")
+    m=json.loads(raw.decode("utf-8-sig"))
+    if (not isinstance(m,dict) or m.get("profile")!=PROFILE
+            or m.get("model_sha256")!=model_sha256
+            or m.get("unlisted_policy")!="UNCONFINED_WEB"
+            or not isinstance(m.get("panels"),list) or not m["panels"]):
+        raise ValueError("Boundary manifest requires exact model SHA, profile, explicit unlisted web policy and nonempty panels")
+    mapped={}
+    for row in m["panels"]:
+        if not isinstance(row,dict) or type(row.get("shell_index")) is not int:
+            raise ValueError("Boundary map requires zero-based shell_index")
+        index=row["shell_index"]
+        if index in mapped or not 0<=index<len(data["shells"]):
+            raise ValueError("Duplicate or unknown boundary shell index")
+        g=wall_panel_geometry(data,index)
+        if any(row.get(k)!=g[k] for k in ("source_object","property","nodes")):
+            raise ValueError("Boundary panel identity or local i-j orientation mismatch")
+        if not isinstance(row.get("source"),str) or not row["source"].strip():
+            raise ValueError("Boundary panel needs drawing/schedule or explicit research geometry source")
+        plan=partition_panel(g["width_m"],fibers,row.get("boundary_intervals_m"))
+        if plan["boundary_width_m"]<=0:
+            raise ValueError("Mapped panel must contain a boundary interval")
+        mapped[index]={**g,**plan,"source":row["source"],
+                       "boundary_intervals_m":row["boundary_intervals_m"]}
+    count=sum(e["category"]=="SHEAR WALL" for e in data["shells"])
+    return dict(profile=PROFILE,manifest_sha256=digest,model_sha256=model_sha256,
+                unlisted_policy="UNCONFINED_WEB",mapped_panels=mapped,
+                mapped_count=len(mapped),unlisted_wall_count=count-len(mapped),
+                project_verified=False,code_acceptance=False,
+                status="EXPLICIT_RESEARCH_BOUNDARY_MAP_NOT_PROJECT_CALIBRATION")
+
+
+def peer_boundary_materials():
+    """PEER B.3 printed pp. 90-91 specimen card, ksi converted to MPa.
+
+    [REF R01 PEER 2015/12 Appendix B.3; docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
+    SteelMPF cR1 uses 18.5/20, not the printed absolute curvature coefficient.
+    """
+    ksi=6.894757293168361
+    c=dict(fpcc=-10.479723*ksi,epcc=-.005873,Ec=5953.9187*ksi,rc=12.072964,
+           xcrn=1.023,ft=.335798*ksi,et=.00008,rt=1.2,xcrp=10000.)
+    s=dict(fyp=69.*ksi,fyn=69.*ksi,E0=29000.*ksi,bp=.005,bn=.005,
+           R0=20.,cR1=.925,cR2=.0015,a1=0.,a2=1.,a3=0.,a4=1.)
+    return dict(concrete=c,steel_vertical=s,rho_x=.0082,rho_y=.0587,nu=.8,alpha=.01,
+                source="PEER 2015/12 Appendix B.3 pp. 90-91, RW-A15-P10-S78",
+                scope="SPECIMEN_TRANSFER_ENTIRE_BOUNDARY_PANEL_NOT_PROJECT_REBAR")
+
+
+def define_peer_boundary(ops, web_steel_tag):
+    """Create separate native confined panel and vertical reinforcement materials.
+
+    [REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
+    """
+    from components.validation.parameter_studies import CM, MPF
+    card=peer_boundary_materials()
+    c,s=card["concrete"],card["steel_vertical"]
+    ops.uniaxialMaterial("ConcreteCM",961003,*[c[k]*(1000. if k in ("fpcc","Ec","ft") else 1.) for k in CM],"-GapClose",0)
+    ops.uniaxialMaterial("SteelMPF",961004,*[s[k]*(1000. if k in ("fyp","fyn","E0") else 1.) for k in MPF])
+    ops.nDMaterial("FSAM",BOUNDARY_TAG,0.,web_steel_tag,961004,961003,
+                   card["rho_x"],card["rho_y"],card["nu"],card["alpha"])
+    return card
+
+
+def inventory(source_path):
+    """Return an unassigned wall inventory for local drawing review only.
+
+    [REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
+    """
+    raw=Path(source_path).read_bytes()
+    data=json.loads(raw.decode("utf-8-sig"))
+    rows=[]; rejected=[]
+    for i,e in enumerate(data["shells"]):
+        if e["category"]!="SHEAR WALL":
+            continue
+        try:
+            g=wall_panel_geometry(data,i)
+        except (ValueError,TypeError,KeyError,IndexError) as exc:
+            rejected.append(dict(shell_index=i,source_object=str(e.get("object")),reason=str(exc)))
+            continue
+        rows.append({**g,"source":"","boundary_intervals_m":[]})
+    return dict(profile=PROFILE,model_sha256=hashlib.sha256(raw).hexdigest(),
+                unlisted_policy="UNCONFINED_WEB",panels=rows,rejected_panels=rejected,
+                status="UNASSIGNED_INVENTORY_NOT_RUNNABLE_MANIFEST",project_verified=False)
+
+
+def _main():
+    import argparse
+    p=argparse.ArgumentParser(description="Generate local wall panel inventory without assigning confinement")
+    p.add_argument("--model-data",required=True,type=Path)
+    p.add_argument("--output",required=True,type=Path)
+    args=p.parse_args()
+    result=inventory(args.model_data)
+    # Exclusive output: never overwrite original model or earlier reviewed map.
+    with args.output.open("x",encoding="utf-8") as f:
+        json.dump(result,f,indent=2,allow_nan=False)
+    print("Unassigned wall inventory:",len(result["panels"]),"eligible,",len(result["rejected_panels"]),"rejected")
+
+
+if __name__=="__main__":
+    _main()
