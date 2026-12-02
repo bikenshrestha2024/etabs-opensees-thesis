@@ -1,0 +1,54 @@
+{
+  "date": "2026-12-02",
+  "editor": "ChatGPT",
+  "base_sha": "797ada5ba1b79432c985bf25e9422b255e914b18",
+  "source_blob_sha": "ff03764242e1f593bd4f4f0634837d2625ee146c",
+  "scope": "Manually transcribed ordered field-discovery kernel; separate complete in-memory CSV differential checks",
+  "environment": "CPython 3.13.5 GCC 14.2.0 Linux",
+  "fixture": {
+    "seed": 1928,
+    "rows": 10000,
+    "common_fields": 126,
+    "union_fields": 137,
+    "construction": "random.Random(1928); keys=['time_s'] + [f'S{i}_{k}' for i in range(1,26) for k in ('UX_m','UY_m','RZ_rad','drift_X','drift_Y')]; each row dict values rng.random(); every index i in range(0,10000,997) add extra_{i}=0."
+  },
+  "method": "Seven alternating pairs with old first on even index, time.perf_counter around field discovery, comparison and fixture preparation outside timed region. Exact list equality. Separate tracemalloc peaks excluding prebuilt inputs. Additional 200 random plain-dict schema cases use same RNG after main fixture, 0..59 rows, random subsets of common keys and rng.random values. Separately 200 mixed mappings seed 8317; keys time_s,ux,uy,extra,label; 1..49 rows, random 0..5 keys; choice dict,UserDict,ReverseDict with reverse iteration; values choice 0.,-0.,None,'a,b','line\\nbreak',uniform(-1e5,1e5). Compare original and proposed field lists and UTF-8-sig encoded StringIO newline='' CSV outputs.",
+  "legacy_seconds": [
+    0.034123127000043496,
+    0.033344673999977203,
+    0.03356814199997871,
+    0.03290472200001204,
+    0.043085007999991376,
+    0.03391656700000567,
+    0.034031640000023344
+  ],
+  "optimized_seconds": [
+    0.01741787599996769,
+    0.017107779000014034,
+    0.01689881400000104,
+    0.017533460000038303,
+    0.017386729000008927,
+    0.01738711999996667,
+    0.01799919199999067
+  ],
+  "legacy_median_s": 0.03391656700000567,
+  "optimized_median_s": 0.01738711999996667,
+  "speedup": 1.950671934171426,
+  "peak_traced_bytes": {
+    "old": 5408,
+    "new": 4440
+  },
+  "extra_schema_cases": 200,
+  "extra_csv_byte_cases": 200,
+  "exact_field_order": true,
+  "exact_csv_bytes": true,
+  "output_sha256": "044b49c516384dab786dc30ea731dbbee0cb913697ee96182c6c2437b5caed68",
+  "hash_encoding": "UTF-8 default json.dumps of ordered field names",
+  "limitations": [
+    "Transcribed synthetic kernel, not full production export runtime",
+    "In-memory byte comparisons rather than local production module import",
+    "Peak traced allocation not process RSS",
+    "Stable source mappings; no native solver verification"
+  ],
+  "ci": "PENDING"
+}
