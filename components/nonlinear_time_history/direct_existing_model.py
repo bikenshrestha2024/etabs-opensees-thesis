@@ -104,6 +104,19 @@ def preflight_existing_model(config):
             gorkha_processing_approved=config.get("gorkha_processing_reviewed") is True,
             reviewer=config.get("engineering_reviewer"),
             loma_end_policy=config.get("loma_end_policy", "reject"))
+        requested_dt=config.get("dt_s")
+        if (isinstance(requested_dt,bool) or not isinstance(requested_dt,(int,float))
+                or not math.isfinite(requested_dt) or requested_dt<=0
+                or requested_dt>paired_source["runtime_dt_s"]+1e-12):
+            raise ValueError("Requested NLTHA step exceeds the registered waveform sampling interval or is invalid; select an admissible step before assembly")
+        if config.get("duration_s",0)>paired_source["runtime_duration_s"]+1e-12:
+            raise ValueError("Diagnostic trial exceeds registered motion duration")
+    # Resolve the same published material baseline used by the native builder.
+    # [REF docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md]
+    from components.nonlinear_time_history.material_source_sets import source_table
+    from components.nonlinear_time_history.research_building_materials import validate_material_overrides
+    material_rows=source_table(config["material_basis"])
+    overrides=validate_material_overrides(config.get("material_overrides",{}))
     # A motion file name and registered digest alone do not independently
     # qualify the original scaling sessions or the model's spectral period range.
     config_path=source/"OpenSees_Complete_Model_Config_V118.json"
@@ -136,6 +149,10 @@ def preflight_existing_model(config):
         wall_mesh_transfer_native_equivalence="NOT_VERIFIED",
         literature_section_inventory=schedule,
         applied_material_basis=config["material_basis"],
+        literature_material_rows=material_rows,
+        material_overrides=overrides,
+        requested_dt_s=config.get("dt_s"),
+        requested_column_core_confinement=config.get("column_core_confinement","UNCONFINED"),
         calibration_status="RESEARCH_SPECIMEN_TRANSFER_NOT_APPROVED",
         nbc105_2025_code_acceptance="NOT_VERIFIED",
         matched_component_pair_source=paired_source,
@@ -526,6 +543,19 @@ def main(argv=None):
     p.add_argument("--recovery-strategy", choices=("EARLY_ALTERNATIVES", "BISECTION_FIRST"),
                    default="EARLY_ALTERNATIVES",
                    help="Choose whether to try alternate algorithms at the original step before subdivision")
+    from components.nonlinear_time_history.material_source_sets import BASES
+    from components.sections.column_confinement_option import MODES
+    p.add_argument("--material-basis",choices=BASES,default="PEER_2015_12_SINGLE_SOURCE",
+                   help="Research transfer profile; no automatic project calibration")
+    p.add_argument("--column-core-confinement",choices=MODES,default="UNCONFINED",
+                   help="Mander code-minimum confinement is an explicit assumed-detailing sensitivity")
+    p.add_argument("--column-confinement-ecu-coefficient",type=float,choices=(0.6,1.4),default=0.6)
+    p.add_argument("--material-overrides-json",type=Path,
+                   help="Optional local JSON object of explicit research material sensitivity overrides")
+    p.add_argument("--engineering-reviewer",
+                   help="Named reviewer for expressly reviewed source motion processing")
+    p.add_argument("--gorkha-processing-reviewed",action="store_true")
+    p.add_argument("--loma-end-policy",choices=("reject","append_zero_reviewed"),default="reject")
     p.add_argument("--check-only",action="store_true",
                    help="Write input/section preflight only; no OpenSees solver call")
     p.add_argument("--first-step-focus-tags",nargs="+",type=int,default=None,
@@ -538,6 +568,17 @@ def main(argv=None):
         limit_state=opts.limit_state,dt_s=opts.dt_s,
         trial_duration_s=opts.trial_duration_s,strict_tolerance=opts.strict_tolerance)
     config["recovery_strategy"] = opts.recovery_strategy
+    config.update(material_basis=opts.material_basis,
+                  material_parameter_status="RESEARCH_TRANSFER_OR_SENSITIVITY_UNCALIBRATED",
+                  column_core_confinement=opts.column_core_confinement,
+                  column_confinement_ecu_coefficient=opts.column_confinement_ecu_coefficient,
+                  engineering_reviewer=opts.engineering_reviewer,
+                  gorkha_processing_reviewed=opts.gorkha_processing_reviewed,
+                  loma_end_policy=opts.loma_end_policy)
+    if opts.material_overrides_json is not None:
+        from components.nonlinear_time_history.research_building_materials import validate_material_overrides
+        config["material_overrides"]=validate_material_overrides(
+            json.loads(opts.material_overrides_json.read_text(encoding="utf-8-sig")))
     if opts.first_step_focus_tags is not None:
         from components.nonlinear_time_history.first_step_transition import diagnostic_focus_tags
         config.update(diagnostic_first_step_wall=True,

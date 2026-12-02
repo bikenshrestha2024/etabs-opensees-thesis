@@ -199,5 +199,50 @@ class ExistingModelNLTHATests(unittest.TestCase):
                         self.assertTrue((expected/"DIRECT_EXISTING_NLTHA_STATUS.json").is_file())
 
 
+    def test_cli_explicit_literature_profile_and_reviewed_motion_policy(self):
+        argv=["--model-folder","model","--x-path","A.txt","--y-path","B.txt",
+              "--output-dir","out","--event","Loma Prieta","--variant-id","M0"]
+        with patch("components.nonlinear_time_history.direct_existing_model.run_existing_model_nltha",
+                   return_value={}) as execute:
+            main(argv+["--material-basis","PUBLISHED_REFERENCE","--column-core-confinement",
+                       "LITERATURE_CODE_MINIMUM","--engineering-reviewer","Test reviewer",
+                       "--loma-end-policy","append_zero_reviewed"])
+            cfg=execute.call_args.args[0]
+            self.assertEqual(cfg["material_basis"],"PUBLISHED_REFERENCE")
+            self.assertEqual(cfg["column_core_confinement"],"LITERATURE_CODE_MINIMUM")
+            self.assertEqual(cfg["loma_end_policy"],"append_zero_reviewed")
+            self.assertEqual(cfg["engineering_reviewer"],"Test reviewer")
+            self.assertEqual(cfg["support_case"],"PHYSICAL_32")
+            self.assertEqual(cfg["analysis_intent"],"RESEARCH_DIAGNOSTIC")
+
+    def test_preflight_rejects_oversized_step_before_reading_model(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);source=self._source(root/"source")
+            a=root/"A.txt";b=root/"B.txt"
+            a.write_text("A");b.write_text("B")
+            cfg=make_research_nltha_config(model_folder=source,x_path=a,y_path=b,
+                output_dir=root/"out",event="Kobe",variant_id="M0",dt_s=.01)
+            with patch("components.nonlinear_time_history.soil_c_nltha_suite.verify_runner_pair",
+                       return_value=dict(runtime_dt_s=.005,runtime_duration_s=10.)):
+                with self.assertRaisesRegex(ValueError,"sampling interval"):
+                    preflight_existing_model(cfg)
+
+    def test_exploratory_environment_restored_even_on_failure(self):
+        import os
+        from components.nonlinear_time_history import building_exploratory as engine
+        keys=("OPENSEES_COLUMN_CORE_CONFINEMENT","OPENSEES_SUPPORT_CASE")
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ,{keys[0]:"UNCONFINED"}):
+            os.environ.pop(keys[1],None)
+            def fake(config):
+                os.environ[keys[0]]="LITERATURE_CODE_MINIMUM"
+                os.environ[keys[1]]="PHYSICAL_32"
+                raise RuntimeError("native test failure")
+            with patch.object(engine,"_run",side_effect=fake):
+                with self.assertRaisesRegex(RuntimeError,"native test failure"):
+                    engine.run(dict(output_dir=folder))
+            self.assertEqual(os.environ[keys[0]],"UNCONFINED")
+            self.assertNotIn(keys[1],os.environ)
+
+
 if __name__=="__main__":
     unittest.main()

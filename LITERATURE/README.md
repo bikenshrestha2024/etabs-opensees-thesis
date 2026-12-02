@@ -32,7 +32,7 @@
 
 Add new works by unique DOI; preserve existing stable IDs. On each citation refresh store *source, UTC retrieval date, count, and methodology*. Keep the catalog useful offline: URLs are references; private PDFs must not be silently pushed. See [existing curated source registry](../docs/00_RESEARCH_REFERENCES.md) for R01–R13 linkage.
 
-The curated master catalog includes **58 works** (L001-L058). The circular-tube brace surrogate (L049/R09) follows the 2026-11-14 literature intake. The automated source audit reports DOIs outside the curated catalog separately. Incomplete bibliographic fields remain open for verification.
+The curated master catalog includes **59 works** (L001-L059). The circular-tube brace surrogate (L049/R09) follows the 2026-11-14 literature intake. The automated source audit reports DOIs outside the curated catalog separately. Incomplete bibliographic fields remain open for verification.
 
 ## Classification folders
 
