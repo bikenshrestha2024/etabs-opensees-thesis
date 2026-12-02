@@ -132,10 +132,148 @@ def _case(ops,kind,out,*,dt=0.002,duration=2.0):
             "brb_fatigue_qualified":False,
             "warning":"Recorder availability verified only for this native binary. Check basicDisplacement, resisting action and energy balance separately."}
 
+
+def replay_measured_brb(ops, displacement_m, selection, *, yielding_length_m,
+                        max_core_strain_increment):
+    """Replay measured yielding-core displacements with frozen BRB parameters.
+
+    Quasi-static, initially virgin core; not full brace end-to-end stroke.
+    Numerical interpolation preserves the order and every measured endpoint.
+    No automatic sign reversal, parameter fitting, fatigue reset or fallback.
+    The caller owns the isolated domain: this function wipes it on exit.
+    """
+    from components.sections.mapping_audit import add_device, validate_device
+    u=tuple(map(float,displacement_m))
+    L,h=yielding_length_m,max_core_strain_increment
+    if (type(L) not in (int,float) or type(h) not in (int,float)
+            or not all(map(math.isfinite,(L,h))) or L<=0 or h<=0):
+        raise ValueError("Positive finite core length and strain increment required")
+    if len(u)<2 or not all(map(math.isfinite,u)) or u[0]!=0.:
+        raise ValueError("Virgin-core replay requires finite displacement starting exactly at zero")
+    if selection.get("target")!="BRB_STEEL02":
+        raise ValueError("Measured replay requires BRB_STEEL02")
+    validate_device(selection)
+    fatigue=selection["parameters"].get("fatigue") or {}
+    if fatigue.get("enabled") is True and not math.isclose(L,fatigue["yielding_length_m"],rel_tol=1e-9,abs_tol=1e-9):
+        raise ValueError("Replay core length differs from fatigue geometry")
+    increments=[max(1,math.ceil(abs(b-a)/(L*h))) for a,b in zip(u,u[1:])]
+    if sum(increments)>1000000:
+        raise ValueError("Replay exceeds one million increments; review measured units and step size")
+    ops.wipe()
+    try:
+        ops.model("basic","-ndm",3,"-ndf",3)
+        ops.node(1,0.,0.,0.)
+        ops.node(2,L,0.,0.)
+        ops.fix(1,1,1,1)
+        ops.fix(2,0,1,1)
+        add_device(ops,100001,dict(nodes=[1,2]),selection)
+        ops.timeSeries("Linear",1)
+        ops.pattern("Plain",1,1)
+        ops.load(2,1.,0.,0.)
+        ops.constraints("Plain")
+        ops.numberer("RCM")
+        ops.system("BandGeneral")
+        ops.test("NormDispIncr",1e-10,50)
+        ops.algorithm("Newton")
+        forces=[0.]
+        for index,(target,n) in enumerate(zip(u[1:],increments),1):
+            current=float(ops.nodeDisp(2,1))
+            delta=target-current
+            if delta!=0.:
+                ops.integrator("DisplacementControl",2,1,delta/n)
+                ops.analysis("Static")
+                for _ in range(n):
+                    if ops.analyze(1)!=0:
+                        raise RuntimeError("Native BRB replay failed before measured point "+str(index))
+            achieved=float(ops.nodeDisp(2,1))
+            if not math.isclose(achieved,target,rel_tol=0.,abs_tol=1e-9):
+                raise RuntimeError("Native BRB replay did not reach measured displacement")
+            response=_vector(ops.eleResponse(100001,"axialForce"))
+            if len(response)!=1 or not math.isfinite(response[0]):
+                raise RuntimeError("Native BRB axial force unavailable or nonfinite")
+            forces.append(response[0])
+        return forces
+    finally:
+        ops.wipe()
+
+
+def measured_brb_main(csv_path, config_path, out):
+    """Run a local, explicitly source-bound independent BRB core comparison."""
+    import hashlib
+    from components.inputs.output_contract import refuse_source_overwrite
+    from components.sections.devices import compare_independent_history
+    csv_path,config_path,out=map(Path,(csv_path,config_path,out))
+    report_path=out/"BRB_Independent_Comparison.json"
+    curve=out/"BRB_Independent_Comparison.csv"
+    for destination in (report_path,curve):
+        refuse_source_overwrite(destination,(csv_path,config_path))
+    raw=csv_path.read_bytes()
+    config_raw=config_path.read_bytes()
+    config=json.loads(config_raw.decode("utf-8-sig"))
+    source_hash=hashlib.sha256(raw).hexdigest()
+    for key in ("test_id","calibration_test_id","citation","geometry_source"):
+        if not isinstance(config.get(key),str) or not config[key].strip():
+            raise ValueError("Required BRB evidence metadata: "+key)
+    if config["test_id"].strip()==config["calibration_test_id"].strip():
+        raise ValueError("Independent specimen/test identity required")
+    calibration_hash=config.get("calibration_sha256")
+    if (not isinstance(calibration_hash,str) or len(calibration_hash)!=64
+            or any(x not in "0123456789abcdef" for x in calibration_hash)
+            or calibration_hash==source_hash):
+        raise ValueError("Distinct reviewed calibration SHA-256 required")
+    if config.get("measured_sha256")!=source_hash:
+        raise ValueError("Measured BRB source fingerprint mismatch")
+    if config.get("yielding_core_displacement_verified") is not True or config.get("virgin_initial_state_verified") is not True:
+        raise ValueError("Verified core displacement gauge and virgin state required")
+    reader=csv.DictReader(raw.decode("utf-8-sig").splitlines())
+    if not reader.fieldnames or not {"core_displacement_m","force_kN"}.issubset(reader.fieldnames):
+        raise ValueError("Measured CSV needs core_displacement_m and force_kN")
+    rows=list(reader)
+    if len(rows)<40:
+        raise ValueError("At least 40 chronological measured observations required")
+    data=dict(displacement_m=[float(row["core_displacement_m"]) for row in rows],
+              force_kN=[float(row["force_kN"]) for row in rows])
+    if not all(map(math.isfinite,data["displacement_m"]+data["force_kN"])):
+        raise ValueError("Nonfinite measured core response")
+    out.mkdir(parents=True,exist_ok=True)
+    report=dict(status="NOT_RUN",experiment_validated=False,valid_for_building=False,
+                measured_sha256=source_hash,configuration_sha256=hashlib.sha256(config_raw).hexdigest(),
+                test_id=config["test_id"],calibration_test_id=config["calibration_test_id"],
+                calibration_sha256=calibration_hash,citation=config["citation"],
+                geometry_source=config["geometry_source"],source_identity="CALLER DECLARED; HASH CHECKED")
+    try:
+        import openseespy.opensees as ops
+        report["native_version"]=str(ops.version())
+        predicted=replay_measured_brb(ops,data["displacement_m"],config["selection"],
+            yielding_length_m=config["yielding_length_m"],
+            max_core_strain_increment=config["max_core_strain_increment"])
+        result=compare_independent_history(data,predicted,force_sign=config["force_sign"],
+            initial_force=0.,**config["comparison_bounds"])
+        report.update(result)
+        report["status"]=("INDEPENDENT_COMPARISON_WITHIN_DECLARED_BOUNDS" if result["comparison_within_declared_bounds"]
+                          else "INDEPENDENT_COMPARISON_OUTSIDE_DECLARED_BOUNDS")
+        with curve.open("w",newline="",encoding="utf-8") as file:
+            w=csv.writer(file)
+            w.writerow(["sample","core_displacement_m","measured_internal_force_kN","predicted_internal_force_kN"])
+            for i,(u,f,p) in enumerate(zip(data["displacement_m"],data["force_kN"],predicted)):
+                w.writerow([i,u,config["force_sign"]*f,p])
+        report["comparison_csv"]=str(curve)
+    except Exception as exc:
+        report.update(status="FAILED_OR_NATIVE_UNAVAILABLE",error=str(exc),error_type=type(exc).__name__)
+    report_path.write_text(json.dumps(report,indent=2,allow_nan=False),encoding="utf-8")
+    print(json.dumps(dict(status=report["status"],report=str(report_path)),indent=2))
+    return 0 if report["status"]=="INDEPENDENT_COMPARISON_WITHIN_DECLARED_BOUNDS" else 2
+
 def main(argv=None):
     arg=argparse.ArgumentParser(description=__doc__)
     arg.add_argument("--output",type=Path,required=True)
+    arg.add_argument("--brb-measured-csv",type=Path)
+    arg.add_argument("--brb-measured-config",type=Path)
     opts=arg.parse_args(argv)
+    if (opts.brb_measured_csv is None)!=(opts.brb_measured_config is None):
+        arg.error("Measured BRB mode requires both CSV and configuration")
+    if opts.brb_measured_csv is not None:
+        return measured_brb_main(opts.brb_measured_csv,opts.brb_measured_config,opts.output)
     out=opts.output.resolve()
     out.mkdir(parents=True,exist_ok=True)
     report={"status":"NATIVE_NOT_RUN","python":sys.version,"platform":platform.platform(),
