@@ -1432,7 +1432,8 @@ def export_gravity_beam_actions(ops,data,folder,limit_state,mode):
 
 @timed_outputs('Model construction and optional gravity preload','folder')
 def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='ULS',
-                        research_profile=None, gravity_system='UmfPack'):
+                        research_profile=None, gravity_system='UmfPack',
+                        wall_boundary_manifest=None, expected_boundary_sha256=None):
     """Build all supported structural families, loads, mass and diaphragms.
 
     [REF R10 NBC105-2025 §9.3.1 (3D model, gravity, P-Delta)] [REF R02 Kolozvari et al. 2023 (E-SFI-MVLEM-3D)]
@@ -1445,6 +1446,14 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     folder=Path(folder); report=_read(folder/'OpenSees_Complete_Export_Report_V118.json')
     if report['assembly_errors']: raise ValueError('Complete export blocked: '+'; '.join(report['assembly_errors']))
     data=_read(folder/'OpenSees_Complete_Model_Data_V118.json'); cfg=_read(folder/'OpenSees_Complete_Model_Config_V118.json')
+    boundary_plan=None
+    if wall_boundary_manifest:
+        if research_profile!='LITERATURE_BUILDING_NL_V161' or mode!='nonlinear':
+            raise ValueError('Boundary mapping is restricted to the full research nonlinear wall profile')
+        from components.nonlinear_time_history.wall_boundary_mapping import load_boundary_plan
+        from components.shared.file_hashing import sha256_file
+        boundary_plan=load_boundary_plan(data,sha256_file(folder/'OpenSees_Complete_Model_Data_V118.json'),
+            wall_boundary_manifest,int(cfg.get('wall_macro_fibers',5)),expected_sha256=expected_boundary_sha256)
     load_audit=_read(folder/'OpenSees_Load_Conversion_Audit.json')
     if any(e.get('category')=='FLOOR' for e in data.get('shells',[])) and any(load_audit.get(k)!='READ' for k in ('direct_uniform_loads_status','uniform_load_sets_status')):
         raise ValueError('Stale or unverified area-load extraction: re-export with the current launcher before analysis. Earlier equilibrium/modal PASS does not verify missing slab load sets.')
@@ -1603,7 +1612,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         if research_profile=='LITERATURE_BUILDING_NL_V161':
             from components.nonlinear_time_history.research_building_materials import define_building_materials
             research_wall=define_building_materials(
-                ops,data,folder,material_overrides=material_overrides)
+                ops,data,folder,material_overrides=material_overrides,
+                boundary_plan=boundary_plan)
         else:
             define_all_fiber_sections(ops,unit_system='kN-m')
         if research and research_profile!='LITERATURE_BUILDING_NL_V161':
@@ -1686,7 +1696,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             ops.beamIntegration('Lobatto',tag,sec,5)
             ops.element('forceBeamColumn',tag,*e['nodes'],tag,tag,'-iter',30,1e-10)
         element_map.setdefault('FRAME:'+e['object'],[]).append(tag)
-    for e in data['shells']:
+    for shell_index,e in enumerate(data['shells']):
         tag+=1; p=e['properties']; key=p['property']
         element_labels[tag] = dict(
             source_object=str(e['object']), category=e['category'],
@@ -1695,7 +1705,16 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             fsam=int(research_wall['property_tags'][key] if research_profile=='LITERATURE_BUILDING_NL_V161' else research_wall['tags']['fsam_web'] if research else cfg['nonlinear_wall_fsam_tags'][key]); width=math.dist(data['nodes'][str(e['nodes'][0])],data['nodes'][str(e['nodes'][1])])
             fibers=int(cfg.get('wall_macro_fibers',5))
             if fibers<2:raise ValueError('E_SFI wall needs separated axial macro-fibers; a single centered fiber does not supply in-plane flexural stiffness')
-            ops.element('E_SFI_MVLEM_3D',tag,*e['nodes'],fibers,'-thick',*[p['thickness']]*fibers,'-width',*[width/fibers]*fibers,'-mat',*[fsam]*fibers,'-Density',0.)
+            mapped=boundary_plan['mapped_panels'].get(shell_index) if boundary_plan else None
+            if mapped:
+                widths=mapped['widths_m']
+                mats=[research_wall['boundary_tag'] if region=='BOUNDARY' else fsam for region in mapped['regions']]
+                element_labels[tag]['wall_macro_fiber_regions']=mapped['regions']
+                element_labels[tag]['wall_macro_fiber_widths_m']=widths
+                element_labels[tag]['wall_macro_fiber_fsam_tags']=mats
+                ops.element('E_SFI_MVLEM_3D',tag,*e['nodes'],len(widths),'-thick',*[p['thickness']]*len(widths),'-width',*widths,'-mat',*mats,'-Density',0.)
+            else:
+                ops.element('E_SFI_MVLEM_3D',tag,*e['nodes'],fibers,'-thick',*[p['thickness']]*fibers,'-width',*[width/fibers]*fibers,'-mat',*[fsam]*fibers,'-Density',0.)
         else:
             shell_override=comparison['shell_objects'].get(str(e['object'])) if comparison is not None else None
             section_key=(key,str(e['object'])) if shell_override else key
