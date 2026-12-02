@@ -56,3 +56,30 @@ Illustrative only, not thesis dimensions:
 ## Verification and limitations
 
 Tests in tests/test_wall_boundary_mapping.py verify geometry/width conservation, identities, source hash and stale-manifest rejection, material values and native mixed-FSAM small static load convergence. That is component-level numerical evidence, not cyclic experimental validation or a full-duration NLTHA. No project wall boundary width, reinforcement or confinement region is inferred. Actual project mapping must follow design/drawing evidence, including discontinuity at openings and changes in detailing with height. Preserve the 32 physical supports and all source seismic-mass / gravity contracts. No private input files are committed.
+
+## Pier-level automatic mapping from explicitly declared geometry
+
+Instead of editing every panel, generate a pier layout from reviewed drawings and the local wall inventory. Each declaration is a **solid vertical rectangular region** tiled by whole original wall mesh panels. A pier may span several source objects and panel rows; the start/end direction is arbitrary in the horizontal plane. Do not declare a rectangle across an opening. Split it into solid piers and elevation bands where confinement detailing changes. The command refuses gaps, overlaps, partial source panels, duplicate assignments and boundary area mismatch. It maps physical ends, not the ends of each mesh cell.
+
+Illustrative dimensions only:
+
+```json
+{
+  "profile": "PEER_B3_BOUNDARY_RESEARCH",
+  "model_sha256": "<actual inventory SHA256>",
+  "unlisted_policy": "UNCONFINED_WEB",
+  "piers": [
+    {"id": "P1", "source_objects": ["<actual ETABS object>"],
+     "source": "<reviewed drawing or explicit research assumption>",
+     "start_xy_m": [0.0, 0.0], "end_xy_m": [4.0, 0.0],
+     "z_min_m": 0.0, "z_max_m": 3.0,
+     "start_boundary_m": 0.3, "end_boundary_m": 0.4}
+  ]
+}
+```
+
+Generate the ordinary Stage 38 manifest:
+
+    python -m components.nonlinear_time_history.wall_boundary_mapping --model-data MODEL/OpenSees_Complete_Model_Data_V118.json --pier-layout Wall_Piers.json --macro-fibers 5 --output Wall_Boundaries.json
+
+Use the same macro-fiber setting as the model config. The generated manifest preserves original shell identities and ordered nodes, records the source pier ID and coverage/area audit, and works with the existing GUI/CLI. Mapping handles reversed i-j axes and a boundary extending across multiple source panels. Geometry verification does not certify confinement length, transverse detailing or reinforcement. No physical boundary is inferred without declarations. Native mixed-FSAM small-load verification remains component-level; actual project boundaries and full NLTHA are unverified.
