@@ -36,7 +36,7 @@ from typing import Any, Mapping
 from components.sections.mander_confinement import column_confinement_from_detailing
 
 __all__ = [
-    "MODE_UNCONFINED", "MODE_LITERATURE", "MODE_CONSISTENT", "MODES", "ENV_MODE", "ENV_ECU_COEFFICIENT",
+    "MODE_UNCONFINED", "MODE_LITERATURE", "MODE_CONSISTENT", "MODE_UNCONFINED_CONSISTENT", "MODES", "ENV_MODE", "ENV_ECU_COEFFICIENT",
     "ASSUMPTIONS", "resolve_mode", "resolve_ecu_coefficient", "column_detailing",
     "literature_core_values", "is_column_key",
 ]
@@ -44,7 +44,8 @@ __all__ = [
 MODE_UNCONFINED = "UNCONFINED"
 MODE_LITERATURE = "LITERATURE_CODE_MINIMUM"
 MODE_CONSISTENT = "LITERATURE_CONSISTENT"
-MODES = (MODE_UNCONFINED, MODE_LITERATURE, MODE_CONSISTENT)
+MODE_UNCONFINED_CONSISTENT = "UNCONFINED_CONSISTENT"
+MODES = (MODE_UNCONFINED, MODE_LITERATURE, MODE_CONSISTENT, MODE_UNCONFINED_CONSISTENT)
 ENV_MODE = "OPENSEES_COLUMN_CORE_CONFINEMENT"
 ENV_ECU_COEFFICIENT = "OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT"
 STATUS_LABEL = "CODE_MINIMUM_DETAILING_ASSUMED_NOT_PROJECT_VERIFIED"
@@ -121,7 +122,7 @@ def column_detailing(cfg: Mapping[str, Any]) -> dict:
 def literature_core_values(cfg: Mapping[str, Any], *, fco_mpa: float, fyh_mpa: float,
                            ecu_coefficient: float | str | None = None,
                            eps_co: float | None = None) -> dict:
-    """Confined-core ``Concrete02`` inputs for one column template (MPa, strains negative).
+    """Confined-core four-parameter ``Concrete01`` envelope inputs for one column template (MPa, strains negative).
 
     [REF Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804)] f'cc, eps_cc and eps_cu.
     [REF NBC105-2025 §9.3.1.1; Annex A §4.3 (repo citation)] why a confined core is justified.
@@ -178,3 +179,20 @@ def consistent_core_values(cfg: Mapping[str, Any], *, ecu_coefficient=None) -> d
             "hoop_yield_basis": "ASSUMED_EQUAL_TO_SELECTED_LONGITUDINAL_STEEL",
             "residual_strength_basis": "ASSUMED_0.2_FCC_CONCRETE01_ENVELOPE",
             "concrete_law": "Concrete01"}
+
+
+def consistent_unconfined_core_values(cfg: Mapping[str, Any]) -> dict:
+    """Match cover and core material exactly for a controlled reference case.
+
+    [REF docs/source/components/sections/column_confinement_option.py.md]
+    Same hoop-centreline partition as the consistent confined case, with
+    no confinement strength/strain gain. Explicit core overrides belong
+    to a separate sensitivity and are rejected for this reference case.
+    """
+    return dict(core_fcc_mpa=cfg["cover_fc_mpa"],
+                core_epsc0=cfg["cover_epsc0"],
+                core_fpcu_mpa=cfg["cover_fcu_mpa"],
+                core_epsU=cfg["cover_epsU"],
+                core_patch_boundary="HOOP_CENTRELINE",
+                concrete_law="Concrete01",
+                status="UNCONFINED_MATCHED_REFERENCE")
