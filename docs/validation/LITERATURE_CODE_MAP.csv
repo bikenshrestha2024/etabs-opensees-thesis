@@ -70,3 +70,4 @@ L055,MASTER,10.1016/j.dib.2019.104803,,UNKNOWN,CITED_IN_CODE,components/sections
 L056,MASTER,10.1002/eqe.3072,,UNKNOWN,CITED_IN_CODE,components/validation/reference_library.py,,DOI,Seismic performance evaluation of single damped-outrigger system incorporating buckling-restrained braces
 L057,MASTER,10.1155/2021/6673682,,UNKNOWN,CITED_IN_CODE,components/sections/devices.py,,DOI;ID;REF-tag,Optimal Design of Mega-Frame Core Wall Structures Equipped with Viscous Damped Outriggers for Human Comfort Performance under Wind Loading
 L058,MASTER,10.1007/s42107-022-00507-y,,UNKNOWN,UNIMPLEMENTED,,,,Determination of optimum design parameters of non-linear damped outrigger system for high-rise buildings
+L059,MASTER,10.3390/data7120171,,UNKNOWN,UNIMPLEMENTED,,,,Experimental and Nonlinear Finite Element Analysis Data for an Innovative Buckling Restrained Bracing System to Rehabilitate Seismically Deficient Structures
