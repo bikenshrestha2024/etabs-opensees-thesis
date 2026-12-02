@@ -131,6 +131,17 @@ def launch(parent,model_folder,output_folder=None):
     ttk.Entry(materialbar,textvariable=brace_fy,width=8).pack(side='left')
     ttk.Label(materialbar,text='Steel01 b').pack(side='left',padx=(6,2))
     ttk.Entry(materialbar,textvariable=brace_b,width=6).pack(side='left')
+    from components.sections.column_confinement_option import MODES as CONFINEMENT_MODES
+    confinement_bar=ttk.LabelFrame(win,text='Concrete cover / column core');confinement_bar.pack(fill='x',padx=8,pady=(4,0))
+    confinement_mode=tk.StringVar(value='UNCONFINED')
+    confinement_ecu=tk.StringVar(value='0.6')
+    refine_modal_step=tk.BooleanVar(value=False)
+    ttk.Label(confinement_bar,text='Column core').pack(side='left',padx=4)
+    ttk.Combobox(confinement_bar,textvariable=confinement_mode,values=CONFINEMENT_MODES,state='readonly',width=28).pack(side='left')
+    ttk.Label(confinement_bar,text='Ultimate strain coefficient').pack(side='left',padx=(8,2))
+    ttk.Combobox(confinement_bar,textvariable=confinement_ecu,values=('0.6','1.4'),state='readonly',width=5).pack(side='left')
+    ttk.Checkbutton(confinement_bar,text='Refine step using modal periods',variable=refine_modal_step).pack(side='left',padx=8)
+    ttk.Label(win,text='Cover remains unconfined. LITERATURE_CONSISTENT uses hoop-centreline core and selected cover strain; detailing assumed. Walls and beams unchanged.',wraplength=1050).pack(anchor='w',padx=8)
     provenance_label=ttk.Label(win,text=(
         'Material source: PEER 2015/12 Appendix B.3 (concrete/steel specimen); '
         '3D E-SFI element comes from Kolozvari–Lopez–Massone 2023. '
@@ -327,6 +338,9 @@ def launch(parent,model_folder,output_folder=None):
                 energy_balance=energy.get(),energy_tolerance=energy_tol.get(),variant=variant.get(),
                 pair_label=pair.get())
             config.update(options)
+            config.update(column_core_confinement=confinement_mode.get(),
+                          column_confinement_ecu_coefficient=float(confinement_ecu.get()),
+                          refine_research_dt=refine_modal_step.get())
             config.update(recovery_strategy=recovery_strategy.get(),
                           max_subdivision_depth=int(subdivision_depth.get()),
                           transient_max_iterations=int(transient_iterations.get()),
