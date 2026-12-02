@@ -50,6 +50,7 @@ def _live() -> dict:
     fco = abs(float(cover["fpc_MPa"]))
     cfg = defs.RC_SECTION_CONFIG["RC_COLUMN_1100x1100_FIBER"]
     lit = literature_core_values(cfg, fco_mpa=fco, fyh_mpa=500.0, ecu_coefficient=0.6)
+    lit_k14 = literature_core_values(cfg, fco_mpa=fco, fyh_mpa=500.0, ecu_coefficient=1.4)
     ratios = []
     for basis_fco in (fco, abs(float(m30["fpc_MPa"]))):
         for key, c in defs.RC_SECTION_CONFIG.items():
@@ -59,7 +60,7 @@ def _live() -> dict:
     for name, f in (("m30_0p8", abs(float(m30["fpc_MPa"]))), ("primer_5ksi", fco)):
         ec[name] = {"fck": round(f, 3), "IS456_5000sqrt": round(5000 * math.sqrt(f)), "ACI_4700sqrt": round(4700 * math.sqrt(f)),
                     "MC2010_Eci_quartzite": round(21500 * ((f + 8.0) / 10.0) ** (1 / 3)), "Concrete01_tangent_2f_over_eps0": round(2 * f / 0.002)}
-    return {"cover": cover, "m30": m30, "fco": fco, "lit": lit, "ratio_lo": min(ratios), "ratio_hi": max(ratios), "ec": ec,
+    return {"cover": cover, "m30": m30, "fco": fco, "lit": lit, "lit_k14": lit_k14, "ratio_lo": min(ratios), "ratio_hi": max(ratios), "ec": ec,
             "wall_unconf": defs.WALL_REFERENCE_PROFILE["concrete_unconfined"], "wall_conf": defs.WALL_REFERENCE_PROFILE["concrete_confined"],
             "template": {k: defs.RC_SECTION_CONFIG["RC_COLUMN_1100x1100_FIBER"][k]
                          for k in ("cover_epsU", "core_fcc_mpa", "core_epsc0", "core_fpcu_mpa", "core_epsU")}}
@@ -119,10 +120,10 @@ def rows() -> list[dict]:
         "L031 Mander 1988; L063 Bilgin & Plaku Eq. 34; L064 Pham 2026; CUMBIA guide Eq. 3",
         "All three print eps_cc = eps_co[1 + 5(f'cc/f'co - 1)].", "LITERATURE_FORMULA_CONFIRMED_BY_THREE_SECONDARY_SOURCES", "")
     add("C07", "Ultimate confined strain eps_cu = 0.004 + k rho_s f_yh eps_su / f'cc", "ASSUMPTIONS['ecu_coefficients'], mander_confinement.py",
-        f"k in {ASSUMPTIONS['ecu_coefficients']}; eps_cu {abs(v['lit']['core_epsU']):.5f} at k=0.6", LIT_FORMULA,
-        "L031 Mander 1988 energy balance; CUMBIA guide Eq. 6 and its remark attributed to Kowalsky 2000",
-        "The 0.004 term and the 1.4 coefficient are printed in the CUMBIA guide, in Niroomandi et al. 2016 (L072, Eq. 2 attributed to Priestley et al. 1996, with the remark that it is conservative by at least 50 percent in flexure) and in a WCEE-14 paper (Eq. 3.1, Priestley et al. 2007). No source read prints 0.6: the repo's 'conservative 0.6' default could not be traced.",
-        "K_1P4_LITERATURE_CONFIRMED_BY_THREE_SECONDARY_SOURCES_K_0P6_NOT_FOUND", "The 0.6 default in resolve_ecu_coefficient is not literature-backed on current evidence; it only lowers eps_cu (conservative) and acts in the literature modes. Decide whether to adopt 1.4 (published) or keep 0.6 as a labelled sensitivity bound; not changed here because it alters literature-mode results. Primary Priestley texts were not read.")
+        f"k in {ASSUMPTIONS['ecu_coefficients']}; eps_cu {abs(v['lit']['core_epsU']):.5f} at k=0.6 and {abs(v['lit_k14']['core_epsU']):.5f} at k=1.4 (1100 mm column, primer basis; both below the 0.05 cap)", LIT_FORMULA,
+        "L031 Mander 1988 energy balance; L072 Niroomandi 2016; L071 WCEE-14 paper; L073 Shegay et al. 2019 (NZ Assessment Guideline strain limit, k = 0.6, cap 0.05); CUMBIA guide Eq. 6",
+        "The 0.004 term and the 1.4 coefficient are printed in the CUMBIA guide, in Niroomandi et al. 2016 (L072, Eq. 2 attributed to Priestley et al. 1996, with the remark that it is conservative by at least 50 percent in flexure) and in a WCEE-14 paper (Eq. 3.1, Priestley et al. 2007). The 0.6 coefficient is printed, with a cap of 0.05, as the NZ Seismic Assessment Guideline (NZSEE 2017) concrete compressive strain limit: eps_cm = min(0.004 + 0.6 rho_st f_yh eps_su / f'cc, 0.05) in Table 1 of Shegay, Motter, Elwood and Henry, Earthquake Spectra 35(3) 2019 (L073). That is a conservative assessment limit, not the Mander hoop-fracture estimate (k = 1.4).",
+        "K_1P4_ULTIMATE_AND_K_0P6_ASSESSMENT_LIMIT_BOTH_LITERATURE_SUPPORTED_SECONDARY", "Use 0.6 (default) as the conservative assessment-type strain and 1.4 as the energy-balance ultimate estimate; they answer different questions, so label results with k. The 0.05 cap is not applied in code (both values are far below it here). Priestley et al. 1996/2007 primary texts and the guideline text itself were not read; the repo's earlier 'conservative lower bound' wording is now traced to L073.")
     add("C08", "Hoop ultimate strain eps_su", "ASSUMPTIONS['hoop_ultimate_strain']", str(ASSUMPTIONS["hoop_ultimate_strain"]), ASSUMED,
         "L072 Niroomandi et al. 2016 (0.06 ULS design value, Kowalsky 2000 / NZSEE 2006); WCEE-14 paper 14_08-02-0067 (0.10)", "The repo value 0.10 equals the value used in a WCEE-14 paper; Niroomandi et al. adopt 0.06 as an ultimate-limit-state value citing Kowalsky 2000 and NZSEE 2006. eps_cu is linear in it, so 0.06 gives 60 percent of the 0.10 strain term. Neither is a coupon value for the project steel.", "LITERATURE_RANGE_0P06_TO_0P10_NOT_PROJECT_MEASURED", "Replace with the project coupon or approved-register value; run the sensitivity at 0.06 and 0.10.")
     add("C09", "Elastic modulus: section torsion uses IS 456 5000 sqrt(fck); fibers use Concrete01 tangent 2 f'c / eps_c0", "definitions._define_rc_materials; Concrete01",

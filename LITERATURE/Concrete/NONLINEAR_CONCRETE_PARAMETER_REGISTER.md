@@ -60,12 +60,12 @@ The newest standards were checked for existence only: fib Model Code 2020 (L067)
 
 ## C07 Ultimate confined strain eps_cu = 0.004 + k rho_s f_yh eps_su / f'cc
 
-- **In code:** ASSUMPTIONS['ecu_coefficients'], mander_confinement.py; k in [1.4, 0.6]; eps_cu 0.01100 at k=0.6
+- **In code:** ASSUMPTIONS['ecu_coefficients'], mander_confinement.py; k in [1.4, 0.6]; eps_cu 0.01100 at k=0.6 and 0.02033 at k=1.4 (1100 mm column, primer basis; both below the 0.05 cap)
 - **Basis:** LITERATURE_FORMULA
-- **Sources:** L031 Mander 1988 energy balance; CUMBIA guide Eq. 6 and its remark attributed to Kowalsky 2000
-- **What was read:** The 0.004 term and the 1.4 coefficient are printed in the CUMBIA guide, in Niroomandi et al. 2016 (L072, Eq. 2 attributed to Priestley et al. 1996, with the remark that it is conservative by at least 50 percent in flexure) and in a WCEE-14 paper (Eq. 3.1, Priestley et al. 2007). No source read prints 0.6: the repo's 'conservative 0.6' default could not be traced.
-- **Status:** `K_1P4_LITERATURE_CONFIRMED_BY_THREE_SECONDARY_SOURCES_K_0P6_NOT_FOUND`
-- **Limit or action:** The 0.6 default in resolve_ecu_coefficient is not literature-backed on current evidence; it only lowers eps_cu (conservative) and acts in the literature modes. Decide whether to adopt 1.4 (published) or keep 0.6 as a labelled sensitivity bound; not changed here because it alters literature-mode results. Primary Priestley texts were not read.
+- **Sources:** L031 Mander 1988 energy balance; L072 Niroomandi 2016; L071 WCEE-14 paper; L073 Shegay et al. 2019 (NZ Assessment Guideline strain limit, k = 0.6, cap 0.05); CUMBIA guide Eq. 6
+- **What was read:** The 0.004 term and the 1.4 coefficient are printed in the CUMBIA guide, in Niroomandi et al. 2016 (L072, Eq. 2 attributed to Priestley et al. 1996, with the remark that it is conservative by at least 50 percent in flexure) and in a WCEE-14 paper (Eq. 3.1, Priestley et al. 2007). The 0.6 coefficient is printed, with a cap of 0.05, as the NZ Seismic Assessment Guideline (NZSEE 2017) concrete compressive strain limit: eps_cm = min(0.004 + 0.6 rho_st f_yh eps_su / f'cc, 0.05) in Table 1 of Shegay, Motter, Elwood and Henry, Earthquake Spectra 35(3) 2019 (L073). That is a conservative assessment limit, not the Mander hoop-fracture estimate (k = 1.4).
+- **Status:** `K_1P4_ULTIMATE_AND_K_0P6_ASSESSMENT_LIMIT_BOTH_LITERATURE_SUPPORTED_SECONDARY`
+- **Limit or action:** Use 0.6 (default) as the conservative assessment-type strain and 1.4 as the energy-balance ultimate estimate; they answer different questions, so label results with k. The 0.05 cap is not applied in code (both values are far below it here). Priestley et al. 1996/2007 primary texts and the guideline text itself were not read; the repo's earlier 'conservative lower bound' wording is now traced to L073.
 
 ## C08 Hoop ultimate strain eps_su
 

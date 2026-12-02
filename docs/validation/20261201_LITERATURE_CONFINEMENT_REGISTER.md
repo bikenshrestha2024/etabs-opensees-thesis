@@ -15,7 +15,7 @@
 - **hoop_ultimate_strain:** 0.1
 - **hoop_ultimate_strain_basis:** ASSUMED, not a coupon or code value. Secondary literature uses 0.10 (WCEE-14 paper 14_08-02-0067) and a design ULS value of 0.06 (Kowalsky 2000 and NZSEE 2006, as cited by Niroomandi et al. 2016, L072); eps_cu scales linearly with it; vary it in sensitivity
 - **ecu_coefficients:** [1.4, 0.6]
-- **ecu_coefficient_basis:** 1.4 is the coefficient printed in the Priestley et al. 1996/2007 form of the Mander energy-balance estimate (read in the CUMBIA guide, Niroomandi et al. 2016 L072 and a WCEE-14 paper); 0.6 was NOT found in any source read and is kept only as a conservative sensitivity option; the adopted one is a project decision
+- **ecu_coefficient_basis:** 1.4 is the coefficient printed in the Priestley et al. 1996/2007 form of the Mander energy-balance estimate (read in the CUMBIA guide, Niroomandi et al. 2016 L072 and a WCEE-14 paper); 0.6 is the NZ Assessment Guideline (NZSEE 2017) strain-limit coefficient with a 0.05 cap, tabulated in Shegay et al. 2019 (L073), a conservative assessment value rather than the energy-balance ultimate estimate; the adopted one is a project decision; label results with k
 - **storey_height_m:** 3.8
 - **clear_length_mm:** 3000.0
 - **clear_length_basis:** 95 m / 25 storeys = 3.8 m less an assumed 0.8 m beam depth; lo = max(Dc, lcl/6, 450) is insensitive to this here
