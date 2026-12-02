@@ -104,3 +104,4 @@ L089,MASTER,10.1061/(asce)0733-9445(2008)134:4(619),,UNKNOWN,UNIMPLEMENTED,,,,Mo
 L090,MASTER,10.1061/(asce)st.1943-541x.0001011,,UNKNOWN,UNIMPLEMENTED,,,,Computational Approach for Collapse Assessment of Concentrically Braced Frames in Seismic Regions
 L091,MASTER,10.1061/(asce)st.1943-541x.0002505,,UNKNOWN,CITED_IN_CODE,components/nonlinear_time_history/steel02_carreno_reference.py;components/sections/verified_source_values.py;components/validation/grade_cards.py,,DOI;ID;REF-tag,Material Model Parameters for the Giuffre-Menegotto-Pinto Uniaxial Steel Stress-Strain Model
 L092,MASTER,10.1016/j.soildyn.2018.06.021,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py,,DOI;ID;REF-tag,Adaptive numerical method algorithms for nonlinear viscous and bilinear oil damper models subjected to dynamic loading
+L093,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,SFI_MVLEM_3D element documentation (OpenSees manual and element-developer page)

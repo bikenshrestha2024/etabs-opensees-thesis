@@ -38,7 +38,7 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 - **In code:** Steel02 card; research_building_materials; R0 20, cR1 0.925, cR2 0.15
 - **Basis:** OPENSEES_DOCUMENTATION_DEFAULT
 - **Sources:** L091 Carreno 2020 Table 12 (R0 20, cR1 0.9, cR2 0.08); L053 (same constants as the repo in the PEER 2008/08 example); L012 Table 5 (R0 25, cR1 0.925, cR2 0.15)
-- **What was read:** Repo values are the OpenSees documentation constants. L091 Table 12 (read in the paper itself, matches steel02_carreno_reference.py) gives calibrated values for unmachined US Grade 60 bars: cR1 0.9 and cR2 0.08 against repo 0.925 and 0.15.
+- **What was read:** Repo values are the original Menegotto-Pinto (1973) constants, as printed in PEER 2015/12 (R0 20, a1 18.5, a2 0.15; cR1 = 18.5/20 = 0.925) and the OpenSees documentation. L091 Table 12 (read in the paper itself, matches steel02_carreno_reference.py) gives calibrated values for unmachined US Grade 60 bars: cR1 0.9 and cR2 0.08 against repo 0.925 and 0.15.
 - **Status:** `DEFAULT_NOT_CALIBRATED_L091_TABLE_VERIFIED`
 - **Limit or action:** Run the L091 set as a labelled sensitivity (steel02_carreno_reference.build_carreno_study); SteelMPF cR2 (0.0015) is a different form and is not interchangeable with Steel02 cR2.
 
@@ -125,14 +125,14 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 - **Status:** `SPECIMEN_VALUES_VERIFIED_NOT_CALIBRATED`
 - **Limit or action:** Sweep nu and alpha with the wall's shear-to-flexure ratio before using shear demands.
 
-## W06 SFI_MVLEM_3D element inputs (nu, CoR, ThickMod)
+## W06 SFI_MVLEM_3D element inputs (Poisson, CoR, ThickMod)
 
-- **In code:** wall card parameters; nu 0.25, CoR 0.4, ThickMod 0.63
+- **In code:** wall card parameters; wall_adapters; area_elements; nu 0.25, CoR 0.4, ThickMod 0.63 (card key nu = out-of-plane Poisson)
 - **Basis:** OPENSEES_DOCUMENTATION_DEFAULT
-- **Sources:** L006 Appendix B.3 (c = 0.4 in the SFI_MVLEM element line); L007; OpenSees SFI_MVLEM_3D documentation
-- **What was read:** CoR 0.4 matches the centre-of-rotation value c = 0.4 in the PEER input. The element nu (0.25) and ThickMod (0.63) do not appear in the extracted text of L006, L007 or TBI 2017 (searched for 0.63, ThickMod, Poisson).
-- **Status:** `COR_VERIFIED_NU_THICKMOD_NOT_FOUND_IN_READ_SOURCES`
-- **Limit or action:** Tie nu and ThickMod to the OpenSees SFI_MVLEM_3D documentation or the L047 paper, or run them as sensitivity.
+- **Sources:** L093 OpenSees SFI_MVLEM_3D documentation and element-developer page (defaults); L046 TBI Table 4-3; L006 Appendix B.3 (c = 0.4); L007 Fig. 2c; L047
+- **What was read:** CoR 0.4 matches the c = 0.4 in the PEER input and the documented default. ThickMod 0.63 and Poisson 0.25 are the documented defaults (OpenSees: ThickMod 0.63 is equivalent to 0.25 Ig for out-of-plane bending, Poisson 0.25 is for out-of-plane bending; developer page: 25 percent of uncracked stiffness). They belong to the Kirchhoff-plate out-of-plane part (L007 Fig. 2c), not to in-plane shear: the card key nu 0.25 is NOT the FSAM friction nu 0.8. 0.63 cubed is 0.250, and TBI Table 4-3 independently gives 0.25 EcIg for out-of-plane wall bending. They are developer defaults, not calibrated for this core; the primary paper L047 was not opened.
+- **Status:** `DOCUMENTED_DEFAULTS_CORROBORATED_BY_TBI`
+- **Limit or action:** Keep the defaults; run out-of-plane stiffness 0.25 against 0.5 EcIg only if out-of-plane core response matters; read L047 for the derivation.
 
 ## W07 Wall reinforcement ratio rho
 
@@ -168,7 +168,7 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 - **In code:** components/sections/devices.py define_fvd_material; Material_Catalog/M30_Fe500_FVD.json; F = Cd |v|^alpha, alpha 0.3
 - **Basis:** LITERATURE_PARAMETER_SET
 - **Sources:** L010 Korkmaz & Kircil 2026 Eq. 5 (alpha 1 or 0.3); L051 Hope 2025 Table 3 (alpha 0.3)
-- **What was read:** Law form and the alpha = 0.3 nonlinear value are the same in the repo, L010 and L051.
+- **What was read:** Law form and the alpha = 0.3 nonlinear value are the same in the repo, L010 and L051. Akcelyan 2018 (L092) tested alpha 0.38 devices, so 0.3 is a design choice, not a property of all dampers.
 - **Status:** `FORM_AND_ALPHA_SUPPORTED`
 
 ## D02 FVD damping coefficient Cd, catalog card
@@ -185,8 +185,8 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 - **In code:** docs/engineering/20261122_DIRECT_PEER_LITERATURE_NLTHA_PARAMETERS.md (documentation only, no card or code); C = 700 kN/(mm/s)^0.3 = 5560.3 kN (s/m)^0.3, alpha 0.3, no K given
 - **Basis:** LITERATURE_PARAMETER_SET
 - **Sources:** L057 Yang et al. 2021 (read in full text: design constraint damping coefficient below 700 kN/(mm/s)^0.3 from commonly available product parameters, alpha 0.3; parametric cases c = 600, 700, 800; optimised rows list 635 and 665)
-- **What was read:** 700 is an upper limit on the optimiser from product availability, and a case in the parametric study, not a recommended design value. The paper gives no K for the dampers in the extracted text. The policy document's use of 700 as a baseline overstates its role.
-- **Status:** `UPPER_LIMIT_NOT_BASELINE_VERIFIED`
+- **What was read:** 700 is both the design-constraint upper limit (commonly available products) and the value of the initial trial rows; optimised rows are 635 and 665. It is a starting trial inside a limit, not an optimum or a general baseline. The paper gives no K for the dampers in the extracted text.
+- **Status:** `INITIAL_TRIAL_AND_UPPER_LIMIT_VERIFIED`
 - **Limit or action:** 5.7 times the largest L010 device. It has no card or code path yet. Treat 635 to 700 as the range in the Yang case study only; this 95 m building needs its own sizing (L010 procedure).
 
 ## D03 FVD stiffness K (Maxwell spring)

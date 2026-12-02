@@ -155,9 +155,19 @@ _add("tbi.limit.rebar.eps_rupture", 0.05, "1", _T, "Section 6.9 commentary", "re
 _add("tbi.limit.drift.transient", 0.045, "1", _T, "Section 6.7.1 item 5", "peak transient story drift ratio, unacceptable above", "W09")
 _add("tbi.limit.drift.residual", 0.015, "1", _T, "Section 6.7.1 item 6", "residual story drift ratio, unacceptable above", "W09")
 
+# SFI_MVLEM_3D / E_SFI_MVLEM_3D element defaults for OUT-OF-PLANE bending (Kirchhoff plate part, Kolozvari 2023 Fig. 2c); not the FSAM friction nu
+_O = "L093"
+_add("element3d.CoR_default", 0.4, "1", _O, "OpenSees SFI_MVLEM_3D documentation: -CoR c (default 0.4, recommended)", "centre-of-rotation location from the base", "W06")
+_add("element3d.ThickMod_default", 0.63, "1", _O, "OpenSees SFI_MVLEM_3D documentation: -ThickMod (default 0.63, equivalent to 0.25 Ig for out-of-plane bending)",
+     "thickness multiplier for out-of-plane bending; 0.63^3 = 0.25", "W06")
+_add("element3d.Poisson_default", 0.25, "1", _O, "OpenSees SFI_MVLEM_3D documentation: -Poisson Nu (default 0.25, out-of-plane bending)",
+     "Poisson ratio of the out-of-plane plate part (NOT the FSAM shear-friction nu 0.8)", "W06")
+_add("tbi.stiff.wall_out_of_plane.nonlinear.flexural", 0.25, "1", "L046", "Table 4-3 (structural walls, out-of-plane, MCE_R)", "out-of-plane flexural stiffness factor x EcIg; matches ThickMod^3", "W06 W09")
+_add("tbi.stiff.basement_wall_out_of_plane.nonlinear.flexural", 0.25, "1", "L046", "Table 4-3 (basement walls, out-of-plane, MCE_R)", "out-of-plane flexural stiffness factor x EcIg", "W09")
+
 # ------------------------------------------------------------------ dampers
 _add("yang.damping_coeff_limit", 700.0, "kN/(mm/s)^a", "L057", "design constraint: below 700 kN/(mm/s)^0.3 (commonly available products)",
-     "upper limit on the damping coefficient, unit kN/(mm/s)^alpha, NOT a baseline value", "D02b")
+     "design-constraint upper limit on the damping coefficient (commonly available products); also the value of the initial trial rows, unit kN/(mm/s)^alpha; not an optimum", "D02b")
 _add("yang.damping_coeff_optimised_a", 635.0, "kN/(mm/s)^a", "L057", "optimisation result tables", "optimised damping coefficient, kN/(mm/s)^0.3", "D02b")
 _add("yang.damping_coeff_optimised_b", 665.0, "kN/(mm/s)^a", "L057", "optimisation result tables", "optimised damping coefficient, kN/(mm/s)^0.3", "D02b")
 _add("yang.alpha", 0.3, "1", "L057", "design constraint (2)", "damping exponent", "D01")

@@ -10,6 +10,7 @@ mass. It tests one element and its specimen-material implementation only.
 No single-storey response is extrapolated to the full 25-storey building.
 """
 from __future__ import annotations
+from components.sections import verified_source_values as _vsv
 import argparse
 import hashlib
 import json
@@ -151,7 +152,7 @@ def run(source_folder, output_folder, *, property_name=None):
         w=float(panel['width_m']);t=float(panel['thickness_m'])
         ops.element('E_SFI_MVLEM_3D',21,1,2,3,4,2,
                     '-thick',t,t,'-width',w/2,w/2,'-mat',13,14,
-                    '-CoR',0.4,'-ThickMod',0.63,'-Poisson',data['element_poisson_assumed'])
+                    '-CoR',_vsv.value('element3d.CoR_default'),'-ThickMod',_vsv.value('element3d.ThickMod_default'),'-Poisson',data['element_poisson_assumed'])
         axis=1 if panel['horizontal_axis']=='X' else 2
         ops.timeSeries('Linear',1);ops.pattern('Plain',1,1)
         # Unit load only; this is a deterministic tangent/implementation check,

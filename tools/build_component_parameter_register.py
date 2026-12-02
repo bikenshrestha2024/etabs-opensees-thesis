@@ -90,7 +90,7 @@ def rows() -> list[dict]:
     add("F04", F, "Steel02 transition R0, cR1, cR2", "Steel02 card; research_building_materials",
         _fmt(s02, ["R0", "cR1", "cR2"]), "OPENSEES_DOCUMENTATION_DEFAULT",
         "L091 Carreno 2020 Table 12 (" + _fmt(CARRENO, ["R0", "cR1", "cR2"]) + "); L053 (same constants as the repo in the PEER 2008/08 example); L012 Table 5 (R0 25, cR1 0.925, cR2 0.15)",
-        "Repo values are the OpenSees documentation constants. L091 Table 12 (read in the paper itself, matches steel02_carreno_reference.py) gives calibrated values for unmachined US Grade 60 bars: cR1 0.9 and cR2 0.08 against repo 0.925 and 0.15.",
+        "Repo values are the original Menegotto-Pinto (1973) constants, as printed in PEER 2015/12 (R0 20, a1 18.5, a2 0.15; cR1 = 18.5/20 = 0.925) and the OpenSees documentation. L091 Table 12 (read in the paper itself, matches steel02_carreno_reference.py) gives calibrated values for unmachined US Grade 60 bars: cR1 0.9 and cR2 0.08 against repo 0.925 and 0.15.",
         "DEFAULT_NOT_CALIBRATED_L091_TABLE_VERIFIED", "Run the L091 set as a labelled sensitivity (steel02_carreno_reference.build_carreno_study); SteelMPF cR2 (0.0015) is a different form and is not interchangeable with Steel02 cR2.")
     add("F05", F, "Steel02 isotropic hardening a1-a4", "Steel02 card", _fmt(s02, ["a1", "a2", "a3", "a4"]),
         "MODELLING_ASSUMPTION", "L091 Table 12 (" + _fmt(CARRENO, ["a1", "a2", "a3", "a4"]) + "); L012 Table 5 (a1 = a3 = 0.05, BRB core)",
@@ -134,9 +134,10 @@ def rows() -> list[dict]:
     add("W05", W, "Wall panel FSAM constants nu, alpha", "wall card fsam", _fmt(fsam), "LITERATURE_PARAMETER_SET",
         "L006 PEER 2015/12 Appendix B.3 (nu 0.8, alfadow 0.01 printed in the input listing; text notes nu is the shear-friction coefficient)", "Both values verified in the PEER listing (specimen values). L007 does not list FSAM constants in the extracted text. The catalog card states they are not project-calibrated.",
         "SPECIMEN_VALUES_VERIFIED_NOT_CALIBRATED", "Sweep nu and alpha with the wall's shear-to-flexure ratio before using shear demands.")
-    add("W06", W, "SFI_MVLEM_3D element inputs (nu, CoR, ThickMod)", "wall card parameters", _fmt(wp, ["nu", "CoR", "ThickMod"]), "OPENSEES_DOCUMENTATION_DEFAULT",
-        "L006 Appendix B.3 (c = 0.4 in the SFI_MVLEM element line); L007; OpenSees SFI_MVLEM_3D documentation", "CoR 0.4 matches the centre-of-rotation value c = 0.4 in the PEER input. The element nu (0.25) and ThickMod (0.63) do not appear in the extracted text of L006, L007 or TBI 2017 (searched for 0.63, ThickMod, Poisson).",
-        "COR_VERIFIED_NU_THICKMOD_NOT_FOUND_IN_READ_SOURCES", "Tie nu and ThickMod to the OpenSees SFI_MVLEM_3D documentation or the L047 paper, or run them as sensitivity.")
+    add("W06", W, "SFI_MVLEM_3D element inputs (Poisson, CoR, ThickMod)", "wall card parameters; wall_adapters; area_elements", _fmt(wp, ["nu", "CoR", "ThickMod"]) + " (card key nu = out-of-plane Poisson)", "OPENSEES_DOCUMENTATION_DEFAULT",
+        "L093 OpenSees SFI_MVLEM_3D documentation and element-developer page (defaults); L046 TBI Table 4-3; L006 Appendix B.3 (c = 0.4); L007 Fig. 2c; L047",
+        "CoR 0.4 matches the c = 0.4 in the PEER input and the documented default. ThickMod 0.63 and Poisson 0.25 are the documented defaults (OpenSees: ThickMod 0.63 is equivalent to 0.25 Ig for out-of-plane bending, Poisson 0.25 is for out-of-plane bending; developer page: 25 percent of uncracked stiffness). They belong to the Kirchhoff-plate out-of-plane part (L007 Fig. 2c), not to in-plane shear: the card key nu 0.25 is NOT the FSAM friction nu 0.8. 0.63 cubed is 0.250, and TBI Table 4-3 independently gives 0.25 EcIg for out-of-plane wall bending. They are developer defaults, not calibrated for this core; the primary paper L047 was not opened.",
+        "DOCUMENTED_DEFAULTS_CORROBORATED_BY_TBI", "Keep the defaults; run out-of-plane stiffness 0.25 against 0.5 EcIg only if out-of-plane core response matters; read L047 for the derivation.")
     add("W07", W, "Wall reinforcement ratio rho", "wall card", f"rho_x = rho_y = {wp['rho_x']:g} (web, PEER specimen)", "UNSUPPORTED_BY_LITERATURE",
         "L006 Appendix B.3 (web 0.0074 x and y, boundary 0.0082 x and 0.0587 y)", "Specimen web value verified. The building's real wall bar schedule is not in the repo as verified data.", "NOT_PROJECT_VERIFIED",
         "Replace with the ETABS wall reinforcement (or design output) before NLTHA conclusions; the card says patch assumption.")
@@ -152,7 +153,7 @@ def rows() -> list[dict]:
     D = "FVD"
     add("D01", D, "FVD law and exponent alpha", "components/sections/devices.py define_fvd_material; Material_Catalog/M30_Fe500_FVD.json",
         f"F = Cd |v|^alpha, alpha {fvd['alpha']:g}", "LITERATURE_PARAMETER_SET", "L010 Korkmaz & Kircil 2026 Eq. 5 (alpha 1 or 0.3); L051 Hope 2025 Table 3 (alpha 0.3)",
-        "Law form and the alpha = 0.3 nonlinear value are the same in the repo, L010 and L051.", "FORM_AND_ALPHA_SUPPORTED", "")
+        "Law form and the alpha = 0.3 nonlinear value are the same in the repo, L010 and L051. Akcelyan 2018 (L092) tested alpha 0.38 devices, so 0.3 is a design choice, not a property of all dampers.", "FORM_AND_ALPHA_SUPPORTED", "")
     add("D02", D, "FVD damping coefficient Cd, catalog card", "Material_Catalog/M30_Fe500_FVD.json",
         f"{cd_mm:.1f} kN (s/mm)^0.3 = {cd_m:.1f} kN (s/m)^0.3", "UNSUPPORTED_BY_LITERATURE",
         "L010 Table 4 (C 150 to 981 kN (s/m)^0.3 for 100 to 750 kN devices); OpenSees ViscousDamper documentation (example device)",
@@ -160,8 +161,8 @@ def rows() -> list[dict]:
         "EXAMPLE_DEVICE_NOT_SIZED", "Size Cd from the target supplemental damping ratio (L010 procedure) and run the Table 4 range as sensitivity.")
     add("D02b", D, "FVD damping coefficient Cd, project policy baseline", "docs/engineering/20261122_DIRECT_PEER_LITERATURE_NLTHA_PARAMETERS.md (documentation only, no card or code)",
         "C = 700 kN/(mm/s)^0.3 = 5560.3 kN (s/m)^0.3, alpha 0.3, no K given", "LITERATURE_PARAMETER_SET",
-        "L057 Yang et al. 2021 (read in full text: design constraint damping coefficient below 700 kN/(mm/s)^0.3 from commonly available product parameters, alpha 0.3; parametric cases c = 600, 700, 800; optimised rows list 635 and 665)", "700 is an upper limit on the optimiser from product availability, and a case in the parametric study, not a recommended design value. The paper gives no K for the dampers in the extracted text. The policy document's use of 700 as a baseline overstates its role.",
-        "UPPER_LIMIT_NOT_BASELINE_VERIFIED", "5.7 times the largest L010 device. It has no card or code path yet. Treat 635 to 700 as the range in the Yang case study only; this 95 m building needs its own sizing (L010 procedure).")
+        "L057 Yang et al. 2021 (read in full text: design constraint damping coefficient below 700 kN/(mm/s)^0.3 from commonly available product parameters, alpha 0.3; parametric cases c = 600, 700, 800; optimised rows list 635 and 665)", "700 is both the design-constraint upper limit (commonly available products) and the value of the initial trial rows; optimised rows are 635 and 665. It is a starting trial inside a limit, not an optimum or a general baseline. The paper gives no K for the dampers in the extracted text.",
+        "INITIAL_TRIAL_AND_UPPER_LIMIT_VERIFIED", "5.7 times the largest L010 device. It has no card or code path yet. Treat 635 to 700 as the range in the Yang case study only; this 95 m building needs its own sizing (L010 procedure).")
     add("D03", D, "FVD stiffness K (Maxwell spring)", "Material_Catalog/M30_Fe500_FVD.json", f"K {fvd['K_kN_m']:g} kN/m (300 kN/mm)", "UNSUPPORTED_BY_LITERATURE",
         "L010 Table 4 (damper with brace 33095 to 126455 kN/m); L051 (initial stiffness 98831 kN/m for 500 kN); Akcelyan et al. 2018 (read in full: tested device stiffness of the damper portion 119 to 438 kN/mm, series stiffness with brace 60 to 179 kN/mm)",
         "Repo K of 300 kN/mm lies inside the Akcelyan damper-portion range (119 to 438 kN/mm) but is 2.4 to 9 times the damper-with-brace range of L010 (33 to 126 kN/mm) and above the Akcelyan series range. Whether K is a bare Maxwell spring or includes the brace decides which range applies.",
