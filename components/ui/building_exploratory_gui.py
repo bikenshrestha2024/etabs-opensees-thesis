@@ -131,13 +131,16 @@ def launch(parent,model_folder,output_folder=None):
     ttk.Entry(materialbar,textvariable=brace_fy,width=8).pack(side='left')
     ttk.Label(materialbar,text='Steel01 b').pack(side='left',padx=(6,2))
     ttk.Entry(materialbar,textvariable=brace_b,width=6).pack(side='left')
-    from components.sections.column_confinement_option import MODES as CONFINEMENT_MODES
+    from components.sections.column_confinement_option import MODES as CONFINEMENT_MODES, CORE_MODELS
     confinement_bar=ttk.LabelFrame(win,text='Concrete cover / column core');confinement_bar.pack(fill='x',padx=8,pady=(4,0))
     confinement_mode=tk.StringVar(value='UNCONFINED')
     confinement_ecu=tk.StringVar(value='0.6')
+    confinement_model=tk.StringVar(value='Concrete01')
     refine_modal_step=tk.BooleanVar(value=False)
     ttk.Label(confinement_bar,text='Column core').pack(side='left',padx=4)
     ttk.Combobox(confinement_bar,textvariable=confinement_mode,values=CONFINEMENT_MODES,state='readonly',width=28).pack(side='left')
+    ttk.Label(confinement_bar,text='Core law').pack(side='left',padx=(8,2))
+    ttk.Combobox(confinement_bar,textvariable=confinement_model,values=CORE_MODELS,state='readonly',width=11).pack(side='left')
     ttk.Label(confinement_bar,text='Ultimate strain coefficient').pack(side='left',padx=(8,2))
     ttk.Combobox(confinement_bar,textvariable=confinement_ecu,values=('0.6','1.4'),state='readonly',width=5).pack(side='left')
     ttk.Checkbutton(confinement_bar,text='Refine step using modal periods',variable=refine_modal_step).pack(side='left',padx=8)
@@ -338,7 +341,10 @@ def launch(parent,model_folder,output_folder=None):
                 energy_balance=energy.get(),energy_tolerance=energy_tol.get(),variant=variant.get(),
                 pair_label=pair.get())
             config.update(options)
+            from components.sections.column_confinement_option import resolve_core_model
+            resolve_core_model(confinement_model.get(),mode=confinement_mode.get())
             config.update(column_core_confinement=confinement_mode.get(),
+                          column_core_model=confinement_model.get(),
                           column_confinement_ecu_coefficient=float(confinement_ecu.get()),
                           refine_research_dt=refine_modal_step.get())
             config.update(recovery_strategy=recovery_strategy.get(),
