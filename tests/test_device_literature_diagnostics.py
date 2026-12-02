@@ -133,5 +133,79 @@ class TestDeviceIntegrationDiagnostics(unittest.TestCase):
         self.assertIsNone(result["maxwell_dashpot_energy_estimate_kNm"])
 
 
+class TestFatigueMapping(unittest.TestCase):
+    """Command-path integration only; no specimen or building qualification."""
+
+    def _selection(self, enabled=True):
+        return dict(target="BRB_STEEL02", citation="Illustrative test",
+            parameters=dict(core_area=.001,Fy=350000.,E0=2e8,b=.01,R0=20.,
+                cR1=.925,cR2=.15,a1=.04,a2=1.,a3=.02,a4=1.,
+                weight_reviewed=True,
+                fatigue=dict(enabled=enabled,E0=.2,m=-.5,strain_min=-.05,
+                    strain_max=.05,yielding_length_m=1.,
+                    yielding_segment_verified=True,citation="Illustrative test")))
+
+    def test_mapping_legacy_and_wrapped(self):
+        from unittest.mock import Mock
+        from components.sections.mapping_audit import add_device
+        for enabled in (False,True):
+            ops=Mock()
+            ops.nodeCoord.side_effect=lambda n: [float(n-1),0.,0.]
+            selection=self._selection(enabled)
+            result=add_device(ops,100001,dict(nodes=[1,2]),selection)
+            self.assertEqual(ops.uniaxialMaterial.call_args_list[0].args[0],"Steel02")
+            if enabled:
+                self.assertEqual(ops.uniaxialMaterial.call_args_list[1].args[:3],
+                                 ("Fatigue",1900100001,1000001))
+                self.assertEqual(result["fatigue_model"],"Fatigue")
+                self.assertEqual(ops.element.call_args.args[-1],1900100001)
+            else:
+                self.assertEqual(ops.uniaxialMaterial.call_count,1)
+                self.assertEqual(ops.element.call_args.args[-1],1000001)
+
+    def test_wrong_geometry_rejected_before_solver_material(self):
+        from unittest.mock import Mock
+        from components.sections.mapping_audit import add_device
+        ops=Mock()
+        ops.nodeCoord.side_effect=lambda n: [2.*(n-1),0.,0.]
+        with self.assertRaisesRegex(ValueError,"yielding length"):
+            add_device(ops,100001,dict(nodes=[1,2]),self._selection())
+        ops.uniaxialMaterial.assert_not_called()
+        ops.element.assert_not_called()
+
+    def test_unverified_or_malformed_fatigue_rejected(self):
+        from components.sections.mapping_audit import validate_device
+        for key,value in (("enabled","yes"),("E0",True),("m",0.),
+                          ("citation",""),("yielding_segment_verified",False)):
+            selection=self._selection()
+            selection["parameters"]["fatigue"][key]=value
+            with self.assertRaises(ValueError):
+                validate_device(selection)
+
+    def test_native_fatigue_recorder_channels(self):
+        from unittest.mock import Mock
+        from components.nonlinear_time_history.device_recording import device_sample,summarize_device_demands
+        ops=Mock()
+        ops.nodeDisp.side_effect=lambda n: [0.01*(n-1),0.,0.]
+        ops.nodeVel.side_effect=lambda n: [0.1*(n-1),0.,0.]
+        ops.getTime.return_value=1.
+        ops.eleResponse.side_effect=lambda tag,*args: {
+            ("axialForce",):[300.],("material","strain"):[.01],
+            ("material","damage"):[.2]}[args]
+        device=dict(tag=100001,kind="BRB",source_frame="B",node_i=1,node_j=2,
+                    parameters=self._selection()["parameters"])
+        row=device_sample(ops,device,{"1":[0,0,0],"2":[1,0,0]},0.)
+        self.assertEqual(row["brb_native_fatigue_damage"],.2)
+        result=summarize_device_demands([row],device_catalog=[device])[0]
+        self.assertEqual(result["brb_peak_abs_native_core_strain"],.01)
+        self.assertEqual(result["fatigue_samples_available"],1)
+        self.assertFalse(result["fatigue_validated"])
+        ops.eleResponse.side_effect=lambda tag,*args: [300.] if args==("axialForce",) else []
+        missing=device_sample(ops,device,{"1":[0,0,0],"2":[1,0,0]},0.)
+        self.assertIsNone(missing["brb_native_fatigue_damage"])
+        result=summarize_device_demands([missing],device_catalog=[device])[0]
+        self.assertEqual(result["fatigue_recorder_status"],"INCOMPLETE NATIVE FATIGUE RESPONSE")
+
+
 if __name__ == "__main__":
     unittest.main()
