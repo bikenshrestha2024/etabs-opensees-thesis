@@ -192,7 +192,15 @@ def _define_rc(ops, key, unit_system="kN-m"):
     _define_rc_materials(ops, q, unit_system)
     H=q["width_mm"]*ls; B=q["depth_mm"]*ls; cover=q["cover_mm"]*ls
     tie=q["tie_diameter_mm"]*ls; db=q["bar_diameter_mm"]*ls
-    n=int(q["bars_per_side"]); cy=H/2-cover; cz=B/2-cover
+    n=int(q["bars_per_side"])
+    # [REF docs/source/components/sections/column_confinement_option.py.md]
+    # Legacy patch uses outer hoop face; consistent mode uses the same
+    # hoop centreline as the confinement pressure and effective area.
+    boundary=q.get("core_patch_boundary","OUTER_HOOP_FACE")
+    if boundary not in ("OUTER_HOOP_FACE","HOOP_CENTRELINE"):
+        raise ValueError("Unknown concrete core patch boundary")
+    inset=cover+tie/2 if boundary=="HOOP_CENTRELINE" else cover
+    cy=H/2-inset; cz=B/2-inset
     if min(cy,cz)<=0 or n<2: raise ValueError(f"Invalid RC section configuration: {key}")
     # Add elastic Saint-Venant torsion so the 3-D forceBeamColumn section is
     # stable in torsion. Flexure/axial response remains nonlinear fiber-based.

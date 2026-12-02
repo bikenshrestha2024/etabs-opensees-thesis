@@ -775,9 +775,18 @@ def _run(config):
                 'nonlinear domain. Increase modes with reviewed memory budget.')
         # The last of 20 eigenmodes is NOT Tn90; cumulative effective mass
         # is now independently saved from the initial nonlinear domain.
-        bound=min(records[0][1],.01,periods[0]/100.)
-        if dt>bound:
-            raise ValueError(f'Chosen dt {dt} exceeds preliminary first-mode screen {bound:g}s; reduce dt')
+        from components.nonlinear_time_history.thesis_quality import resolve_research_transient_step
+        if thesis_intent and config.get('refine_research_dt',False):
+            raise ValueError('Automatic research step refinement is not a production design setting')
+        step_audit=resolve_research_transient_step(
+            float(config.get('dt_s',.005)),records[0][1],initial_modes,
+            refine=config.get('refine_research_dt',False))
+        dt=step_audit['applied_dt_s']
+        bound=step_audit['modal_bound_s']
+        (case/'NLTHA_Resolved_Integration_Step.json').write_text(
+            json.dumps(step_audit,indent=2,allow_nan=False),encoding='utf-8')
+        _safe_print('[NLTHA STEP]', 'requested='+str(step_audit['requested_dt_s']),
+                    'applied='+str(dt), 'modal_bound='+str(bound),flush=True)
         damping_modes=config.get('damping_reference_modes')
         if damping_modes is not None:
             from components.nonlinear_time_history.soil_c_physics_preflight import (

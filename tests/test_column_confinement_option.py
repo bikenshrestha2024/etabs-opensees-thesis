@@ -96,6 +96,25 @@ class EndToEndMaterialAssignmentTests(unittest.TestCase):
         rep = self._run("LITERATURE_CODE_MINIMUM", overrides={"frame.core_fcc_mpa": 40.0})
         self.assertEqual(rep["frame_sections"][COL]["core_fcc_mpa"], 40.0)
 
+    def test_consistent_core_uses_final_cover_and_preserves_legacy_mode(self):
+        rep = self._run("LITERATURE_CONSISTENT", basis="PEER_2015_12_SINGLE_SOURCE",
+                        overrides={"frame.cover_fc_mpa": 40., "frame.cover_epsc0": -.0025})
+        col=rep["frame_sections"][COL]
+        info=rep["column_core_confinement"]["sections"][COL]
+        self.assertEqual(col["core_patch_boundary"], "HOOP_CENTRELINE")
+        self.assertEqual(info["unconfined_peak_strain_magnitude"], .0025)
+        self.assertAlmostEqual(col["core_epsc0"], -.0025*(1+5*(col["core_fcc_mpa"]/40.-1)))
+        self.assertEqual(info["final_core_inputs"]["core_fcc_mpa"], col["core_fcc_mpa"])
+        legacy=self._run("LITERATURE_CODE_MINIMUM")["frame_sections"][COL]
+        self.assertNotIn("core_patch_boundary",legacy)
+        self.assertFalse(rep["column_core_confinement"]["project_verified"])
+
+    def test_consistent_core_explicit_override_is_reported(self):
+        rep=self._run("LITERATURE_CONSISTENT",overrides={"frame.core_fcc_mpa":40.})
+        info=rep["column_core_confinement"]["sections"][COL]
+        self.assertEqual(info["final_core_inputs"]["core_fcc_mpa"],40.)
+        self.assertEqual(info["explicit_core_overrides"],{"frame.core_fcc_mpa":40.})
+
     def test_section_templates_are_restored_after_the_call(self):
         import Define_Section_V109 as sections
         before = json.dumps(sections.RC_SECTION_CONFIG, sort_keys=True, default=str)

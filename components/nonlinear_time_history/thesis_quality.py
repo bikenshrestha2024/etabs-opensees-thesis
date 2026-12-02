@@ -264,3 +264,50 @@ def review_isolation_runs(folder):
         diagnosis = "Inconclusive probes: gather missing runs and compare identical solver/material settings."
     return {"probe_results": rows, "interpretation": diagnosis,
             "thesis_validation": "NOT_ESTABLISHED"}
+
+
+def resolve_research_transient_step(requested_dt_s, record_dt_s, initial_modes, *,
+                                    refine=False):
+    """Resolve an exploratory step using actual gravity-preloaded modal evidence.
+
+    [REF R10 NBC 105:2025 §9.3.2.4; docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md]
+    T1 here is the lowest-frequency global mode, not a verified directional
+    T1. Available Tn90 values constrain the step; missing participation
+    remains explicitly unverified. This is a numerical screen, not a code
+    acceptance claim. Never change the original earthquake sampling.
+    """
+    def positive(value, name):
+        if type(value) not in (int,float) or not math.isfinite(value) or value<=0:
+            raise ValueError(name+" must be positive finite seconds")
+        return float(value)
+    if type(refine) is not bool:
+        raise ValueError("refine must be boolean")
+    if not isinstance(initial_modes,dict):
+        raise ValueError("Initial modal audit required")
+    requested=positive(requested_dt_s,"requested_dt_s")
+    record=positive(record_dt_s,"record_dt_s")
+    t1=positive(initial_modes.get("model_period_T1_s"),"initial modal T1")
+    bounds={"record_dt_s":record,"absolute_limit_s":.01,"global_T1_over_100_s":t1/100.}
+    for axis in ("X","Y"):
+        key="Tn90_"+axis+"_s"
+        value=initial_modes.get(key)
+        if value is not None:
+            bounds[key]=positive(value,key)
+    bound=min(bounds.values())
+    if requested>min(record,.01)+1e-12:
+        raise ValueError("Requested step exceeds source sampling or absolute limit")
+    # Legacy research runs retain their first-mode rejection policy unless
+    # opted into this stricter, automatic modal refinement.
+    legacy_bound=min(record,.01,t1/100.)
+    if not refine and requested>legacy_bound:
+        raise ValueError(f"Chosen dt {requested} exceeds preliminary first-mode screen {legacy_bound:g}s; reduce dt")
+    applied=min(requested,bound) if refine else requested
+    return dict(status="RESEARCH_MODAL_STEP_SCREEN_NOT_CODE_ACCEPTANCE",
+                requested_dt_s=requested,applied_dt_s=applied,modal_bound_s=bound,
+                legacy_first_mode_bound_s=legacy_bound,component_bounds_s=bounds,
+                automatic_refinement=refine,refined=applied<requested,
+                within_available_modal_bounds=applied<=bound,
+                both_directional_90_percent_periods_available=all(
+                    "Tn90_"+axis+"_s" in bounds for axis in ("X","Y")),
+                directional_T1_verified=False,source_waveform_changed=False,
+                code_acceptance=False)

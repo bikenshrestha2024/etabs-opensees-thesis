@@ -244,5 +244,35 @@ class ExistingModelNLTHATests(unittest.TestCase):
             self.assertNotIn(keys[1],os.environ)
 
 
+    def test_research_modal_step_refines_without_coarsening_or_claiming_code_acceptance(self):
+        from components.nonlinear_time_history.thesis_quality import resolve_research_transient_step
+        modes=dict(model_period_T1_s=.4,Tn90_X_s=.002,Tn90_Y_s=.003)
+        a=resolve_research_transient_step(.005,.005,modes,refine=True)
+        self.assertEqual(a["applied_dt_s"],.002)
+        self.assertTrue(a["refined"])
+        self.assertFalse(a["code_acceptance"])
+        self.assertFalse(a["source_waveform_changed"])
+        self.assertEqual(resolve_research_transient_step(.001,.005,modes,refine=True)["applied_dt_s"],.001)
+        with self.assertRaisesRegex(ValueError,"first-mode screen"):
+            resolve_research_transient_step(.005,.005,modes)
+        missing=resolve_research_transient_step(.005,.005,dict(model_period_T1_s=1.,Tn90_X_s=None),refine=True)
+        self.assertFalse(missing["both_directional_90_percent_periods_available"])
+        with self.assertRaises(ValueError):
+            resolve_research_transient_step(.01,.005,modes,refine=True)
+        with self.assertRaises(ValueError):
+            resolve_research_transient_step(.005,.005,dict(model_period_T1_s=float("nan")),refine=True)
+
+    def test_direct_cli_opts_into_modal_refinement(self):
+        argv=["--model-folder","model","--x-path","A.txt","--y-path","B.txt",
+              "--output-dir","out","--event","Kobe","--variant-id","M0"]
+        with patch("components.nonlinear_time_history.direct_existing_model.run_existing_model_nltha",
+                   return_value={}) as execute:
+            main(argv)
+            self.assertFalse(execute.call_args.args[0]["refine_research_dt"])
+            main(argv+["--refine-research-dt"])
+            self.assertTrue(execute.call_args.args[0]["refine_research_dt"])
+            self.assertEqual(execute.call_args.args[0]["duration_s"],0.)
+
+
 if __name__=="__main__":
     unittest.main()
