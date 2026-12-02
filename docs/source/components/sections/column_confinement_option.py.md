@@ -16,3 +16,8 @@ Detailing is ASSUMED at the code minimum (hoop spacing min(Bc/4, 8 db, 100 mm), 
 
 ## Tests
 `tests/test_column_confinement_option.py`; inputs table: `docs/validation/20261202_COLUMN_CONFINEMENT_CASE_PAIR.md` (`tools/build_column_confinement_case_pair.py`).
+
+
+## 2026-12-02: selected-cover-consistent option
+
+`LITERATURE_CONSISTENT` complements (does not replace) UNCONFINED and LITERATURE_CODE_MINIMUM. In the new path the final selected cover strength and peak strain enter the existing rectangular Mander calculation, with the smaller effective transverse confining pressure. Hoop steel yield is explicitly assumed equal to the selected longitudinal rebar strength, hoop ultimate strain remains the existing 0.10 assumption, and assumed code-minimum hoop detailing is unchanged. Residual stress 0.2 fcc and the Concrete01 four-point input are approximations, not the full Mander cyclic law. Earlier documentation calling the returned four inputs Concrete02 referred to compatible envelope fields; the production research frame constructor actually uses Concrete01. The patch core extends to the hoop centreline (cover + half hoop diameter inset), matching the Mander core dimensions. Steel fibers, gross section geometry and torsional law remain unchanged. Explicit core overrides take precedence and are identified separately from derived parameters in Research_Material_Assignment_V161.json. The historical case-pair register is retained intact. [Stage 38 usage](../../../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md).
