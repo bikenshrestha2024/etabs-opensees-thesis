@@ -18,3 +18,7 @@
 ## §5.6 opening reinforcement checklist (source printed p.79)
 
 `rc_wall_opening_rebar_review` compares each side's additional vertical/horizontal reinforcement to at least half the respective interrupted steel area; it checks explicit confirmations that vertical bars extend full storey, horizontal bars receive development length beyond the opening and shear strength is checked at critical horizontal planes through openings. **Boolean declarations are not proof that construction or reinforcement drawing has been verified.** The function makes no combined shell/pier coupling or member-capacity acceptance claim.
+
+
+## 2026-12-01 addition: column minima
+`rc_column_confinement_requirement` checks printed Annex A §4.2.2, §4.2.3 and §4.3 minima for rectangular-link columns (l_o = max(Dc, lcl/6, 450); spacing limit min(Bc/4, 8db, 100); Ash,min = max(0.18 s h (fck/fy)(Ag/Acc - 1), 0.05 s h fck/fy) with h = 300 mm; ρ 0.01-0.04; hoop >= 8 mm; leg spacing <= 300 mm). Equations were read from the page image (printed p. 68). It is a checklist, not a design; Ash provided is the area of the single bar forming a link (printed wording). Tests: `tests/test_nbc105_annex_a_column_confinement.py`.

@@ -18,6 +18,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [definitions.py](definitions.py)
 - [devices.py](devices.py)
 - [library_excel.py](library_excel.py)
+- [mander_confinement.py](mander_confinement.py)
 - [mapping_audit.py](mapping_audit.py)
 - [mapping_gui.py](mapping_gui.py)
 - [wall_adapters.py](wall_adapters.py)
