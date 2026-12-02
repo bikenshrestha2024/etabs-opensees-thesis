@@ -89,6 +89,33 @@ def support_resultants(ops, support_nodes, *, vectorized=False):
     return dict(zip(REACTION_COMPONENTS, values))
 
 
+def _ordered_fields(rows):
+    """Discover the first-occurrence union of response channel names.
+
+    Args:
+        rows: Ordered response mappings.
+
+    Returns:
+        Ordered field names, with each distinct key appearing once.
+
+    References:
+        [REF docs/source/components/shared/response_recorders.py.md]
+
+    Limitations:
+        Plain dictionaries use the native update fast path. Other mappings
+        retain their original iteration order. Values are never modified.
+        Source mappings must remain stable during the export.
+    """
+    fields = {}
+    for row in rows:
+        if type(row) is dict:
+            fields.update(row)
+        else:
+            for key in row:
+                fields.setdefault(key, None)
+    return list(fields)
+
+
 def write_rows(path, rows):
     """Write all response rows with the ordered union of their field names.
 
@@ -111,8 +138,7 @@ def write_rows(path, rows):
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     with target.open("w", newline="", encoding="utf-8-sig") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(dict.fromkeys(
-            key for row in rows for key in row)))
+        writer = csv.DictWriter(stream, fieldnames=_ordered_fields(rows))
         writer.writeheader()
         writer.writerows(rows)
     return target
