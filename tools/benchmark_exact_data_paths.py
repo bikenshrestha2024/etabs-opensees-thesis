@@ -3,9 +3,12 @@
 [REF docs/source/tools/benchmark_exact_data_paths.py.md]
 """
 import argparse
+import ast
 import cProfile
+import csv
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -16,12 +19,15 @@ import sys
 from tempfile import TemporaryDirectory
 from time import perf_counter
 import tracemalloc
+from types import SimpleNamespace
 
 import numpy as np
 
 from components.shared.file_hashing import sha256_file
+from components.ui import history_inspection
 from components.ui.history_inspection import floor_snapshot
 from components.validation.etabs_beam_force_shards import audit_beam_force_shards
+from tools.audit_soil_c_case_completion import inspect_case
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -29,7 +35,10 @@ ROOT = Path(__file__).resolve().parents[1]
 def original(base, path, name):
     """Load the named implementation from a trusted baseline commit."""
     source = subprocess.check_output(["git", "show", f"{base}:{path}"], cwd=ROOT)
-    scope = {}
+    scope = {
+        "__file__": str(ROOT / path),
+        "__package__": path.rpartition("/")[0].replace("/", "."),
+    }
     exec(compile(source, path, "exec"), scope)
     return scope[name]
 
@@ -105,14 +114,148 @@ def whole_file(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def history_case(directory, sample_count=12000, channels=72):
+    """Build a deterministic Soil C audit input in a temporary directory."""
+    case = directory / "XY"
+    case.mkdir()
+    duration = (sample_count - 1) / 8
+    summary = {
+        "variant_id": "M0", "limit_state": "ULS", "pair_id": "Kobe",
+        "orientation": "XY", "diagnostic_excitation": "XY",
+        "record_sha256": "a" * 64, "model_sha256": "b" * 64,
+        "peak_roof_UX_m": 1, "peak_roof_UY_m": 1, "max_story_drift_X": .01,
+        "max_story_drift_Y": .01, "peak_base_shear_X_kN": 1,
+        "peak_base_shear_Y_kN": 1, "peak_roof_torsion_rad": .01,
+    }
+    gate = {
+        "status": "FULL_DURATION_NUMERIC_SCREEN", "full_record_completed": True,
+        "accepted_channels_finite": True, "accepted_states": sample_count,
+        "full_record_duration_s": duration, "requested_duration_s": duration,
+        "achieved_time_s": duration,
+    }
+    (case / "Case_Summary.json").write_bytes(serialized(summary))
+    (case / "Accepted_History_Completion_Gate.json").write_bytes(serialized(gate))
+    path = case / "Building_Nonlinear_history.csv"
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["time_s", *(f"channel_{j}" for j in range(channels))])
+        for i in range(sample_count):
+            writer.writerow([i / 8, *((i - j) / 4096 for j in range(channels))])
+    return path
+
+
+def viewer_fixture():
+    return [
+        {"story": f"Storey_{i % 25}", "ux": str(i / 1024) if i % 137 else "",
+         "notes": "exclude" if i % 17 == 0 else "include"}
+        for i in range(30000)
+    ]
+
+
+def viewer_callbacks(source, implementation, rows, interpreter, tk):
+    """Run the checked-in draw, table and selection callbacks without rendering."""
+    launch = next(node for node in ast.parse(source).body
+                  if isinstance(node, ast.FunctionDef) and node.name == "launch")
+    selected = {"selected_rows", "table", "draw"}
+    callbacks = ast.Module(
+        body=[node for node in launch.body
+              if isinstance(node, ast.FunctionDef) and node.name in selected],
+        type_ignores=[],
+    )
+    plotted, table_values, legend = [], [], []
+
+    def plot(xs, ys, *, label, **kwargs):
+        plotted.append((label, xs.tolist(), ys.tolist()))
+
+    info = tk.StringVar(master=interpreter)
+    scope = {
+        **implementation,
+        "state": {"rows": rows, "group": "story", "keys": list(rows[0])},
+        "series": tk.StringVar(master=interpreter, value="ux"),
+        "groupvar": tk.StringVar(master=interpreter, value="All"),
+        "search": tk.StringVar(master=interpreter, value=" include "),
+        "choice": tk.StringVar(master=interpreter, value="synthetic.csv"),
+        "page": tk.IntVar(master=interpreter, value=1),
+        "info": info, "math": math, "tk": tk,
+        "ax": SimpleNamespace(clear=plotted.clear, plot=plot, set=dict,
+                              grid=dict, legend=lambda: legend.append(True)),
+        "chart": SimpleNamespace(draw_idle=lambda: None),
+        "tree": SimpleNamespace(get_children=tuple,
+                                delete=lambda *items: table_values.clear(),
+                                insert=lambda *args, values: table_values.append(values)),
+    }
+    exec(compile(callbacks, "history_viewer_callbacks", "exec"), scope)
+
+    def draw():
+        legend.clear()
+        scope["draw"]()
+        return {"series": plotted, "table": table_values,
+                "caption": info.get(), "legend": legend}
+
+    return draw
+
+
+def benchmark_histories(base):
+    """Compare audited history CSV and GUI preparation against the selected base."""
+    import tkinter as tk
+
+    viewer_path = "components/ui/history_inspection.py"
+    source = subprocess.check_output(["git", "show", f"{base}:{viewer_path}"], cwd=ROOT)
+    legacy_viewer = {"__file__": str(ROOT / viewer_path), "__package__": "components.ui"}
+    exec(compile(source, viewer_path, "exec"), legacy_viewer)
+    rows = viewer_fixture()
+    interpreter = tk.Tcl()
+    before = viewer_callbacks(source, legacy_viewer, rows, interpreter, tk)
+    after = viewer_callbacks((ROOT / viewer_path).read_bytes(), vars(history_inspection),
+                             rows, interpreter, tk)
+    audit_path = "tools/audit_soil_c_case_completion.py"
+    gate_path = "components/nonlinear_time_history/full_record_gate.py"
+    legacy_audit = original(base, audit_path, "inspect_case")
+    legacy_audit.__globals__["verify_accepted_history"] = original(
+        base, gate_path, "verify_accepted_history")
+
+    def inspect(auditor, folder):
+        result = auditor(folder, "M0", "ULS", "Kobe", "XY")
+        if result["status"] != "RESEARCH_ONLY_FULL_RECORD":
+            raise ValueError(result)
+        for key in ("evidence", "history"):
+            result[key] = Path(result[key]).relative_to(folder).as_posix()
+        return result
+
+    with TemporaryDirectory() as directory:
+        folder = Path(directory)
+        csv_file = history_case(folder)
+        csv_result = benchmark((lambda: inspect(legacy_audit, folder),
+                                lambda: inspect(inspect_case, folder)), ())
+        audit_fixture = {file.name: whole_file(file) for file in sorted(csv_file.parent.iterdir())}
+    return {
+        "base": base, "python": platform.python_version(), "platform": platform.system(),
+        "processor": os.environ.get("PROCESSOR_IDENTIFIER", platform.machine()),
+        "numpy": np.__version__, "tcl": interpreter.call("info", "patchlevel"),
+        "order": ["base", "working_tree"],
+        "viewer_fixture_sha256": hashlib.sha256(serialized(rows)).hexdigest(),
+        "audit_fixture_sha256": audit_fixture,
+        "candidate_source_sha256": {path: whole_file(ROOT / path) for path in (
+            viewer_path, audit_path, gate_path, "tools/benchmark_exact_data_paths.py")},
+        "streamed_audit": csv_result,
+        "grouped_viewer": benchmark((before, after), ()),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", required=True, help="Trusted Git revision for comparison")
-    parser.add_argument("--profile", action="store_true", help="Profile the baseline operations")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--profile", action="store_true", help="Profile the baseline operations")
+    modes.add_argument("--histories", action="store_true",
+                       help="Compare saved-history audit and viewer preparation")
     args = parser.parse_args()
     base = subprocess.check_output(
         ["git", "rev-parse", "--verify", "--end-of-options", f"{args.base}^{{commit}}"],
         text=True, cwd=ROOT).strip()
+    if args.histories:
+        print(json.dumps(benchmark_histories(base), indent=2))
+        return
     before_playback = original(base, "components/ui/history_inspection.py", "floor_snapshot")
     before_beam = original(
         base, "components/validation/etabs_beam_force_shards.py", "audit_beam_force_shards")

@@ -22,6 +22,10 @@ Review source syntax and imports, create a focused unit test, then run an isolat
 
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
 
+## 2026-12-02 · Prepare each plot group in one pass
+
+The draw callback shares the selected rows with the table and prepares one list of indices per group. The viewer retains sorted group labels and original filtered row indices for implicit times. Plots retain the same numeric conversions and display envelope, and exports still select original rows with the active group and text filters. [Timing and parity evidence](../../../review/ledger/20261202_HISTORY_AUDIT_AND_VIEWER_PERFORMANCE.md)
+
 ## 2026-12-02 · Parse motion once per referenced floor
 
 `floor_snapshot` reads a used diaphragm's two translations and optional rotation once per saved sample. The same values serve adjacent nodes, and each sample starts with a fresh cache. Upper and lower offsets, weighting, signs, units and node order follow the prior reconstruction. The existing fingerprint gate reads source bytes with the shared streaming helper. [Performance measurements](../../../review/ledger/20261202_EXACT_DATA_PATH_PERFORMANCE.md)

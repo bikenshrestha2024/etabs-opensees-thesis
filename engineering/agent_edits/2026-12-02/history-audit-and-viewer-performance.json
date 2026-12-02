@@ -1,0 +1,92 @@
+{
+  "base": "4b243518e6f95de3ced58786d57021c06d12ebf0",
+  "python": "3.12.14",
+  "platform": "Windows",
+  "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "numpy": "2.5.3",
+  "tcl": "8.6.13",
+  "order": [
+    "base",
+    "working_tree"
+  ],
+  "viewer_fixture_sha256": "1c030af58905810c1245ed3454511a5f297f293669bb3a8c2a040fa3e08e6df1",
+  "audit_fixture_sha256": {
+    "Accepted_History_Completion_Gate.json": "b515f48fc50328e2f70d390b995be2baa48771f8d0db36b424214f96b35cfd19",
+    "Building_Nonlinear_history.csv": "a63651e98ea0b44880ff2993e1f0f5b0ffc207c9becaec779c5f60167cf43b20",
+    "Case_Summary.json": "336df7b53f0f475f1522b26b0a6a7b487718bda34eac27de38e9c3585b2126a9"
+  },
+  "candidate_source_sha256": {
+    "components/ui/history_inspection.py": "bd29fee22c50eb39ac412dec2eea577c29dc823ae4eaeeac16f00824b18a8e6c",
+    "tools/audit_soil_c_case_completion.py": "101449566548eaede69b5ab7bfc3d296c44b94270c392a4a43fac84beaaa38d3",
+    "components/nonlinear_time_history/full_record_gate.py": "6b9d0f61ffa62cd5839f5cdda83a774d5fc3c0326501dfd7a089ab7b3ac4cb06",
+    "tools/benchmark_exact_data_paths.py": "8070c1113c6fb4a2f492c04c49da3627447d1b927d9eb4b526ca19a534c22870"
+  },
+  "streamed_audit": {
+    "samples_s": [
+      [
+        0.2639044000006834,
+        0.26130689999990864,
+        0.265260500000295,
+        0.26240190000135044,
+        0.27417679999962274,
+        0.28145259999837435,
+        0.2648898999996163
+      ],
+      [
+        0.23298919999979262,
+        0.23224459999983083,
+        0.2317684999998164,
+        0.26738579999982903,
+        0.23820979999982228,
+        0.2441435000000638,
+        0.23524150000048394
+      ]
+    ],
+    "median_s": [
+      0.2648898999996163,
+      0.23524150000048394
+    ],
+    "python_peak_bytes": [
+      66875439,
+      69140
+    ],
+    "output_sha256": "1b10fb9a36a3ab1cb790016f66b5ec5e2db9bdf65c3a8ff2f17a109e175c69eb"
+  },
+  "grouped_viewer": {
+    "samples_s": [
+      [
+        0.11191899999903399,
+        0.11144769999918935,
+        0.10919860000103654,
+        0.10678969999935362,
+        0.13505020000047807,
+        0.12847709999914514,
+        0.12488690000100178
+      ],
+      [
+        0.02922279999984312,
+        0.03357770000002347,
+        0.02791839999918011,
+        0.028618599999390426,
+        0.04178200000023935,
+        0.028042500000083237,
+        0.04760759999953734
+      ]
+    ],
+    "median_s": [
+      0.11191899999903399,
+      0.02922279999984312
+    ],
+    "python_peak_bytes": [
+      2421855,
+      3206975
+    ],
+    "output_sha256": "6c4945a03ef705c1b68119216b030f230db1fcbfad52b817ecd9489fa9d62336"
+  },
+  "editor": "OpenAI Codex",
+  "runs_per_implementation": 7,
+  "legacy_ui_citation_entries_removed": 31,
+  "legacy_citation_entries_remaining": 259,
+  "project_edb_sha256": null,
+  "project_workbook_sha256": null
+}

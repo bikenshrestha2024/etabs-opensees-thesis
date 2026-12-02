@@ -2,6 +2,8 @@
 
 For the 2026-12-02 playback, beam-force audit and file fingerprint measurements and the repeatable benchmark, see the [exact-output performance record](../../docs/review/ledger/20261202_EXACT_DATA_PATH_PERFORMANCE.md).
 
+The follow-up pass covers [streamed Soil C history audits and grouped history plots](../../docs/review/ledger/20261202_HISTORY_AUDIT_AND_VIEWER_PERFORMANCE.md).
+
 ## Readiness dashboard — implemented 2026-11-12
 
 **When:** project selection and Refresh evidence. **Why:** hashing numerous evidence files on Tk's main thread can block clicks/scroll. **How:** a daemon worker performs the existing `audit()` without any Tk calls; a 100-ms Tk poll applies results. A monotonically increasing request ID discards stale results if another project/model was selected. **Where:** `components/model/readiness_dashboard_gui.py`. **Who:** UI maintainer verifies non-blocking Tk behavior; structural reviewer remains responsible for signoff.

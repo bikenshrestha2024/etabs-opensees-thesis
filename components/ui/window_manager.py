@@ -14,6 +14,11 @@ def _runtime_repo_root():
     return Path(globals().get("_component_source", __file__)).resolve().parents[2]
 
 def restore(window):
+    """Make an existing window visible and request focus.
+
+    References:
+        [REF docs/source/components/ui/window_manager.py.md]
+    """
     try:
         window.grab_release()
         window.deiconify();window.lift();window.focus_set()
@@ -21,11 +26,21 @@ def restore(window):
 
 def analysis_window(window):
     # A long-running analysis must not hold an application-wide input grab.
+    """Restore an analysis window while releasing its input grab.
+
+    References:
+        [REF docs/source/components/ui/window_manager.py.md]
+    """
     try:window.grab_release();window.transient('')
     except tk.TclError:pass
     restore(window)
 
 def install_windows_menu(root):
+    """Install a menu for finding and restoring the workbench windows.
+
+    References:
+        [REF docs/source/components/ui/window_manager.py.md]
+    """
     menu=tk.Menu(root);windows=tk.Menu(menu,tearoff=False)
     def collect(widget):
         found=[]

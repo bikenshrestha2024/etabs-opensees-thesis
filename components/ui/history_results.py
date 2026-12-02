@@ -4,6 +4,11 @@ import json,csv
 
 
 def launch(parent,folder,summary_path=None):
+    """Open the saved time-history summary and its input and response evidence.
+
+    References:
+        [REF docs/source/components/ui/history_results.py.md]
+    """
     import tkinter as tk
     from tkinter import ttk,messagebox
     from OpenSees_Results_UI_V127 import summary_figure

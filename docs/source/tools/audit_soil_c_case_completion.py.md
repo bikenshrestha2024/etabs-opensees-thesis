@@ -10,6 +10,8 @@ For each orientation case, `Case_Summary.json` must identify variant M0–M6, UL
 
 `Building_Nonlinear_history.csv` must exist in the same orientation directory. The audit reruns the accepted-history checks on its rows, including finite response channels, time zero, strictly increasing time and full duration. The CSV state count and endpoint must agree with the saved gate. When the CSV is missing, invalid or inconsistent, the orientation is `INCOMPLETE`.
 
+The strict CSV reader feeds the gate directly. The audit can validate a long file with memory bounded by its row width, while retaining the original diagnostic priority for malformed CSV. [Timing and parity evidence](../../review/ledger/20261202_HISTORY_AUDIT_AND_VIEWER_PERFORMANCE.md)
+
 **Still required:** independently compute source file hashes, preserve both paired records and orientation, confirm native ETABS/OpenSees model provenance, qualify project-specific nonlinear wall/frame/device behavior, and compare time-step convergence and engineering drift/damage acceptance. NBC 105:2025 compliance requires separate engineering evidence.
 
 ## Reproduction

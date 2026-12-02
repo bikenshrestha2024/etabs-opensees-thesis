@@ -30,6 +30,11 @@ def find_deformation_cases(folder):
 
 
 def launch(parent,folder):
+    """Open the saved deformation viewer and case-specific node readout.
+
+    References:
+        [REF docs/source/components/ui/response_viewer.py.md]
+    """
     import numpy as np
     import tkinter as tk
     from tkinter import ttk

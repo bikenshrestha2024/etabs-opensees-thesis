@@ -6,7 +6,8 @@
 **Priority:** P1 — verify with unit/integration tests
 
 ## Responsibilities and contracts
-Part of the ui implementation subsystem. Check the exact classes/functions, argument names, return structures and imported callers in the linked source before altering its interface. This guide documents engineering verification obligations, not an already-completed API test.
+
+Read saved modal, equivalent-static and time-history results and display their reported provenance. The modal label uses saved UX, UY and RZ participation percentages. A leading value below 1% is labeled low participation, and a runner-up at least half the leader gives a mixed label. These thresholds describe the UI classification. Modal completeness and engineering acceptance use the independent analysis evidence.
 
 ## Source, inputs, units
 Document original ETABS export path/SHA, declared kN-m-s model units, stress conversion, local axes, accepted coordinate/section mapping and any third-party scientific input. Do not substitute nominal reinforcement, material grade or a literature benchmark for tested project data.

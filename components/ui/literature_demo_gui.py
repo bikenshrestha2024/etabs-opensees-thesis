@@ -12,6 +12,11 @@ def _runtime_repo_root():
 import json,csv,sys,subprocess,threading,queue
 
 def launch(parent):
+    """Open the isolated literature RC portal teaching example.
+
+    References:
+        [REF docs/source/components/ui/literature_demo_gui.py.md]
+    """
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     root=_runtime_repo_root();win=tk.Toplevel(parent);win.title('Literature nonlinear direct integration - isolated RC portal');win.geometry('1120x780')
@@ -64,6 +69,11 @@ def launch(parent):
     win.after(150,poll);return win
 
 def show_results(parent,folder):
+    """Display the saved outputs of the isolated teaching model.
+
+    References:
+        [REF docs/source/components/ui/literature_demo_gui.py.md]
+    """
     import tkinter as tk
     from tkinter import ttk,messagebox
     from matplotlib.figure import Figure
