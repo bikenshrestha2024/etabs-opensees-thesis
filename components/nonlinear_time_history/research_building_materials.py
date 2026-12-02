@@ -243,8 +243,8 @@ def define_building_materials(ops,data,folder,material_overrides=None):
     #  NBC 105:2025 Cl. 9.3.1.1 and Annex A Cl. 4.3] Optional confined column
     # core. Default UNCONFINED keeps the previous behaviour exactly.
     from components.sections.column_confinement_option import (
-        MODE_LITERATURE, MODE_CONSISTENT, ENV_MODE, ENV_ECU_COEFFICIENT, STATUS_LABEL, is_column_key,
-        literature_core_values, consistent_core_values, resolve_ecu_coefficient, resolve_mode)
+        MODE_LITERATURE, MODE_CONSISTENT, MODE_UNCONFINED_CONSISTENT, ENV_MODE, ENV_ECU_COEFFICIENT, STATUS_LABEL, is_column_key,
+        literature_core_values, consistent_core_values, consistent_unconfined_core_values, resolve_ecu_coefficient, resolve_mode)
     confinement_mode=resolve_mode()
     confinement_ecu=resolve_ecu_coefficient()
     confinement_sections={}
@@ -282,17 +282,22 @@ def define_building_materials(ops,data,folder,material_overrides=None):
                     eps_cu=-lit['core_epsU'],detailing=lit['detailing'])
             # In the consistent mode, apply cover and steel overrides before
             # deriving the core, then preserve the explicit core override priority.
-            if confinement_mode==MODE_CONSISTENT and is_column_key(section_key):
+            if confinement_mode in (MODE_CONSISTENT,MODE_UNCONFINED_CONSISTENT) and is_column_key(section_key):
                 for key,value in material_overrides.items():
                     if key in FRAME_OVERRIDE_TARGETS and not FRAME_OVERRIDE_TARGETS[key].startswith('core_'):
                         q[FRAME_OVERRIDE_TARGETS[key]]=value
-                lit=consistent_core_values(q,ecu_coefficient=confinement_ecu)
+                if confinement_mode==MODE_UNCONFINED_CONSISTENT:
+                    if any(k.startswith('frame.core_') for k in material_overrides):
+                        raise ValueError('Matched unconfined reference disallows independent core overrides')
+                    lit=consistent_unconfined_core_values(q)
+                else:
+                    lit=consistent_core_values(q,ecu_coefficient=confinement_ecu)
                 q.update({k:lit[k] for k in ('core_fcc_mpa','core_epsc0','core_fpcu_mpa','core_epsU','core_patch_boundary')})
                 confinement_sections[section_key]=lit
             for key, value in material_overrides.items():
                 if key in FRAME_OVERRIDE_TARGETS:
                     q[FRAME_OVERRIDE_TARGETS[key]] = value
-            if confinement_mode==MODE_CONSISTENT and is_column_key(section_key):
+            if confinement_mode in (MODE_CONSISTENT,MODE_UNCONFINED_CONSISTENT) and is_column_key(section_key):
                 confinement_sections[section_key]['final_core_inputs']={
                     k:q[k] for k in ('core_fcc_mpa','core_epsc0','core_fpcu_mpa','core_epsU')}
                 confinement_sections[section_key]['explicit_core_overrides']={
@@ -393,7 +398,8 @@ def define_building_materials(ops,data,folder,material_overrides=None):
             default='UNCONFINED',
             ecu_coefficient=(confinement_ecu if confinement_mode in (MODE_LITERATURE,MODE_CONSISTENT) else None),
             ecu_env_switch=ENV_ECU_COEFFICIENT,
-            status=(STATUS_LABEL if confinement_mode in (MODE_LITERATURE,MODE_CONSISTENT) else 'UNCONFINED_LOWER_BOUND'),
+            status=(STATUS_LABEL if confinement_mode in (MODE_LITERATURE,MODE_CONSISTENT) else
+                    'UNCONFINED_MATCHED_REFERENCE' if confinement_mode==MODE_UNCONFINED_CONSISTENT else 'UNCONFINED_LOWER_BOUND'),
             sections=confinement_sections,
             scope='Columns only; cover, beams, joints and walls unchanged',
             law='Mander, Priestley and Park (1988) f_cc, eps_cc, eps_cu; not NBC 105',
