@@ -103,3 +103,4 @@ L088,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,"The Second Generation Eurocodes: key cha
 L089,MASTER,10.1061/(asce)0733-9445(2008)134:4(619),,UNKNOWN,UNIMPLEMENTED,,,,Model for Cyclic Inelastic Buckling of Steel Braces
 L090,MASTER,10.1061/(asce)st.1943-541x.0001011,,UNKNOWN,UNIMPLEMENTED,,,,Computational Approach for Collapse Assessment of Concentrically Braced Frames in Seismic Regions
 L091,MASTER,10.1061/(asce)st.1943-541x.0002505,,UNKNOWN,CITED_IN_CODE,components/nonlinear_time_history/steel02_carreno_reference.py;components/validation/grade_cards.py,,DOI,Material Model Parameters for the Giuffre-Menegotto-Pinto Uniaxial Steel Stress-Strain Model
+L092,MASTER,10.1016/j.soildyn.2018.06.021,,UNKNOWN,UNIMPLEMENTED,,,,Adaptive numerical method algorithms for nonlinear viscous and bilinear oil damper models subjected to dynamic loading

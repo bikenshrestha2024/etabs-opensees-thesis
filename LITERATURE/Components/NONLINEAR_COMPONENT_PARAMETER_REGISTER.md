@@ -11,16 +11,16 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 - **In code:** Material_Catalog/M30_Fe500_Steel02.json; frame sections; Fy 500 MPa (nominal Fe500)
 - **Basis:** NOMINAL_DESIGN_VALUE
 - **Sources:** L077 IS 1786:2008 (secondary); L046 PEER TBI 2017 Table 4-2
-- **What was read:** Nominal grade value only. No coupon data, no expected-strength factor applied. TBI Table 4-2 gives expected-strength factors for analysis; not read for rebar in this session.
+- **What was read:** Nominal grade value only. No coupon data, no expected-strength factor applied. TBI Table 4-2 (read in full text) lists expected rebar yield of 70 ksi for A615 Grade 60 and 69 ksi for A706 Grade 60 (483 and 476 MPa; ratios 1.17 and 1.15 to the nominal 60 ksi, computed here), and L091 recommends fy 480 (A615) and 476 (A706) MPa for analysis. TBI has no row for Fe500, so no factor is adopted for this steel.
 - **Status:** `NOMINAL_NOT_EXPECTED_STRENGTH`
-- **Limit or action:** Quantify an expected-strength case (as C03 does for concrete) before drawing demand conclusions; a nominal fy lowers capacity-design overstrength.
+- **Limit or action:** Quantify an expected-strength case (as C03 does for concrete); the ratio for Fe500 bars needs Nepalese or Indian coupon data, since the TBI ratios are for US bars.
 
 ## F02 Rebar elastic modulus Es
 
 - **In code:** Steel02 card; E 200000 MPa
 - **Basis:** MODELLING_ASSUMPTION
 - **Sources:** L091 Carreno 2020 Table 12 (E 202000 MPa, US Grade 60 bars)
-- **What was read:** Conventional 200 GPa. L091 reports 202 GPa for unmachined Grade 60 bars; that is a US bar and differs by 1 percent.
+- **What was read:** Conventional 200 GPa (TBI Section 4.6 also uses Es = 29,000 ksi = 200 GPa for steel). L091 Table 12, read in full, gives 202 GPa for unmachined Grade 60 bars; that is a US bar and differs by 1 percent.
 - **Status:** `ASSUMPTION_WITHIN_1_PERCENT_OF_L091`
 - **Limit or action:** Cite the code clause (IS 456 or IS 1786) once read; the difference is not significant for the frame response.
 
@@ -38,8 +38,8 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 - **In code:** Steel02 card; research_building_materials; R0 20, cR1 0.925, cR2 0.15
 - **Basis:** OPENSEES_DOCUMENTATION_DEFAULT
 - **Sources:** L091 Carreno 2020 Table 12 (R0 20, cR1 0.9, cR2 0.08); L053 (same constants as the repo in the PEER 2008/08 example); L012 Table 5 (R0 25, cR1 0.925, cR2 0.15)
-- **What was read:** Repo values are the OpenSees documentation constants. L091 (Table 12 as held in steel02_carreno_reference.py from the 2026-11-17 review, not re-read here) gives calibrated values for unmachined US Grade 60 bars: cR1 0.9 and cR2 0.08 against repo 0.925 and 0.15.
-- **Status:** `DEFAULT_NOT_CALIBRATED`
+- **What was read:** Repo values are the OpenSees documentation constants. L091 Table 12 (read in the paper itself, matches steel02_carreno_reference.py) gives calibrated values for unmachined US Grade 60 bars: cR1 0.9 and cR2 0.08 against repo 0.925 and 0.15.
+- **Status:** `DEFAULT_NOT_CALIBRATED_L091_TABLE_VERIFIED`
 - **Limit or action:** Run the L091 set as a labelled sensitivity (steel02_carreno_reference.build_carreno_study); SteelMPF cR2 (0.0015) is a different form and is not interchangeable with Steel02 cR2.
 
 ## F05 Steel02 isotropic hardening a1-a4
@@ -47,7 +47,7 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 - **In code:** Steel02 card; a1 0, a2 1, a3 0, a4 1
 - **Basis:** MODELLING_ASSUMPTION
 - **Sources:** L091 Table 12 (a1 0.039, a2 1, a3 0.029, a4 1); L012 Table 5 (a1 = a3 = 0.05, BRB core)
-- **What was read:** Disabled in the repo rebar. L091 gives a1 0.039 and a3 0.029 for Grade 60 bars, so isotropic hardening is part of the calibrated rebar set. The repo card therefore omits a calibrated effect.
+- **What was read:** Disabled in the repo rebar. L091 Table 12 (verified in the paper) gives a1 0.039 and a3 0.029 for Grade 60 bars, so isotropic hardening is part of the calibrated rebar set. The repo card therefore omits a calibrated effect.
 - **Status:** `DISABLED_LITERATURE_ENABLES`
 - **Limit or action:** Include the L091 a1 to a4 in the sensitivity set above; effect is greatest in long cyclic histories.
 
@@ -112,7 +112,7 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 - **In code:** Material_Catalog/PEER_Web_SteelMPF.json; wall card; fyp 402.725, E0 199948, bp 0.02, R0 20, cR1 0.925, cR2 0.0015
 - **Basis:** PUBLISHED_SPECIMEN_INPUT
 - **Sources:** L006 PEER 2015/12 Appendix B.3 (printed a1 18.5 converted to cR1 0.925)
-- **What was read:** Specimen web bar properties (fy about 403 MPa), unlike the frame's Fe500 at 500 MPa.
+- **What was read:** Specimen web bar properties (fy 58.41 ksi = 402.7 MPa, E 29000 ksi, b 0.02, R0 20, a1 18.5, a2 0.0015 printed in Appendix B.3 and verified in the report), unlike the frame's Fe500 at 500 MPa.
 - **Status:** `SPECIMEN_VALUES_NOT_BUILDING`
 - **Limit or action:** Frame (Fe500) and wall (specimen 403 MPa) steel differ in the default basis: decide one project steel and override wall.* keys; M30_FE500_SENSITIVITY basis exists for that.
 
@@ -120,26 +120,26 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 
 - **In code:** wall card fsam; nu 0.8, alpha 0.01
 - **Basis:** LITERATURE_PARAMETER_SET
-- **Sources:** L006 PEER 2015/12; L007 (state the FSAM concrete-model constants)
-- **What was read:** Literature starting values; the catalog card states they are not project-calibrated.
-- **Status:** `STARTING_VALUES_NOT_CALIBRATED`
+- **Sources:** L006 PEER 2015/12 Appendix B.3 (nu 0.8, alfadow 0.01 printed in the input listing; text notes nu is the shear-friction coefficient)
+- **What was read:** Both values verified in the PEER listing (specimen values). L007 does not list FSAM constants in the extracted text. The catalog card states they are not project-calibrated.
+- **Status:** `SPECIMEN_VALUES_VERIFIED_NOT_CALIBRATED`
 - **Limit or action:** Sweep nu and alpha with the wall's shear-to-flexure ratio before using shear demands.
 
 ## W06 SFI_MVLEM_3D element inputs (nu, CoR, ThickMod)
 
 - **In code:** wall card parameters; nu 0.25, CoR 0.4, ThickMod 0.63
 - **Basis:** OPENSEES_DOCUMENTATION_DEFAULT
-- **Sources:** L007; OpenSees SFI_MVLEM_3D documentation
-- **What was read:** Taken from the verification card. The source locator for each constant was not re-read in this session.
-- **Status:** `UNVERIFIED_AGAINST_SOURCE`
-- **Limit or action:** Read L007 section on element inputs and tie each constant to a page.
+- **Sources:** L006 Appendix B.3 (c = 0.4 in the SFI_MVLEM element line); L007; OpenSees SFI_MVLEM_3D documentation
+- **What was read:** CoR 0.4 matches the centre-of-rotation value c = 0.4 in the PEER input. The element nu (0.25) and ThickMod (0.63) do not appear in the extracted text of L006, L007 or TBI 2017 (searched for 0.63, ThickMod, Poisson).
+- **Status:** `COR_VERIFIED_NU_THICKMOD_NOT_FOUND_IN_READ_SOURCES`
+- **Limit or action:** Tie nu and ThickMod to the OpenSees SFI_MVLEM_3D documentation or the L047 paper, or run them as sensitivity.
 
 ## W07 Wall reinforcement ratio rho
 
 - **In code:** wall card; rho_x = rho_y = 0.0074 (web, PEER specimen)
 - **Basis:** UNSUPPORTED_BY_LITERATURE
-- **Sources:** L006
-- **What was read:** Specimen value. The building's real wall bar schedule is not in the repo as verified data.
+- **Sources:** L006 Appendix B.3 (web 0.0074 x and y, boundary 0.0082 x and 0.0587 y)
+- **What was read:** Specimen web value verified. The building's real wall bar schedule is not in the repo as verified data.
 - **Status:** `NOT_PROJECT_VERIFIED`
 - **Limit or action:** Replace with the ETABS wall reinforcement (or design output) before NLTHA conclusions; the card says patch assumption.
 
@@ -147,7 +147,7 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 
 - **In code:** components/nonlinear_time_history/wall_boundary_mapping.py; register C12; PEER boundary card f'cc/f'co 1.295, eps_cc/eps_co 2.48; parametric Mander estimate 1.12-1.28 and 1.6-2.4
 - **Basis:** PUBLISHED_SPECIMEN_INPUT
-- **Sources:** L006; L031 Mander 1988; see C12
+- **Sources:** L006 Appendix B.3 (confined fpcc 10.48 ksi vs unconfined 8.09 ksi, ratio 1.295; ec0c -0.005873 vs -0.002371, ratio 2.48, both verified); L031 Mander 1988; see C12
 - **What was read:** Specimen boundary confinement versus a parametric estimate for assumed detailing.
 - **Status:** `ASSUMED_DETAILING`
 - **Limit or action:** Needs the real wall boundary hoop schedule; see C12 limit.
@@ -156,10 +156,10 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 
 - **In code:** not implemented; none
 - **Basis:** UNSUPPORTED_BY_LITERATURE
-- **Sources:** L046 PEER TBI 2017; L073 Shegay 2019 (not read for walls)
-- **What was read:** TBI wall effective stiffness and the wall deformation limits were not compared with the wall element response.
-- **Status:** `NOT_CHECKED`
-- **Limit or action:** Add a wall section check similar to F07 and acceptance limits from TBI before reporting wall performance.
+- **Sources:** L046 PEER TBI 2017 Table 4-3, Sections 6.7 and 6.9 (read in full text); L073 Shegay 2019 (not read for walls)
+- **What was read:** TBI Table 4-3 gives in-plane wall nonlinear effective stiffness 0.35 EcIg flexural and 0.2 EcAg shear for line-element walls, and states fiber wall models capture cracking automatically (footnote 1). TBI wall material guidance: unconfined concrete peak at 0.002 falling to 50 percent at 0.003, ACI special boundary concrete peak 0.008 falling to 80 percent at 0.015, rebar rupture strain 0.05; unacceptable response includes peak transient story drift above 0.045 or residual above 0.015. None of these was compared with the wall element response.
+- **Status:** `LIMITS_READ_NOT_APPLIED`
+- **Limit or action:** Add a wall section check similar to F07 and apply the TBI strain and drift limits before reporting wall performance.
 
 # FVD
 
@@ -175,8 +175,8 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 
 - **In code:** Material_Catalog/M30_Fe500_FVD.json; 280.3 kN (s/mm)^0.3 = 2226.5 kN (s/m)^0.3
 - **Basis:** UNSUPPORTED_BY_LITERATURE
-- **Sources:** L010 Table 4 (C 150 to 981 kN (s/m)^0.3 for 100 to 750 kN devices); Akcelyan et al. 2018 SDEE 113:488-502 (OpenSees example device, not indexed)
-- **What was read:** The card is the OpenSees example device, 2.3 times the largest L010 device (981). It is neither a catalogue device nor sized for this building.
+- **Sources:** L010 Table 4 (C 150 to 981 kN (s/m)^0.3 for 100 to 750 kN devices); OpenSees ViscousDamper documentation (example device)
+- **What was read:** The card values (K 300 kN/mm, Cd 280.3 kN (s/mm)^0.3, alpha 0.3) match the OpenSees documentation example. They are not in Akcelyan et al. 2018, which was read in full and tests other devices; this register's earlier source line for D02 wrongly listed Akcelyan as their origin (corrected here; Akcelyan remains the source of the damper numerical algorithm). The card Cd is 2.3 times the largest L010 device (981). It is neither a catalogue device nor sized for this building.
 - **Status:** `EXAMPLE_DEVICE_NOT_SIZED`
 - **Limit or action:** Size Cd from the target supplemental damping ratio (L010 procedure) and run the Table 4 range as sensitivity.
 
@@ -184,17 +184,17 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 
 - **In code:** docs/engineering/20261122_DIRECT_PEER_LITERATURE_NLTHA_PARAMETERS.md (documentation only, no card or code); C = 700 kN/(mm/s)^0.3 = 5560.3 kN (s/m)^0.3, alpha 0.3, no K given
 - **Basis:** LITERATURE_PARAMETER_SET
-- **Sources:** L057 Yang et al. 2021 (initial design trial, one damper per outrigger end in zone 4); L010 Table 4 for comparison
-- **What was read:** The policy document states the value and its origin; the Yang 2021 PDF was not re-read in this session. It is an initial trial, not the paper's optimised coefficient (the document cites 635 for zones 4 and 6).
-- **Status:** `SOURCED_IN_POLICY_NOT_RE_READ`
-- **Limit or action:** 5.7 times the largest L010 device. It has no card or code path yet; adopting it needs a consistent K and a re-read of L057.
+- **Sources:** L057 Yang et al. 2021 (read in full text: design constraint damping coefficient below 700 kN/(mm/s)^0.3 from commonly available product parameters, alpha 0.3; parametric cases c = 600, 700, 800; optimised rows list 635 and 665)
+- **What was read:** 700 is an upper limit on the optimiser from product availability, and a case in the parametric study, not a recommended design value. The paper gives no K for the dampers in the extracted text. The policy document's use of 700 as a baseline overstates its role.
+- **Status:** `UPPER_LIMIT_NOT_BASELINE_VERIFIED`
+- **Limit or action:** 5.7 times the largest L010 device. It has no card or code path yet. Treat 635 to 700 as the range in the Yang case study only; this 95 m building needs its own sizing (L010 procedure).
 
 ## D03 FVD stiffness K (Maxwell spring)
 
 - **In code:** Material_Catalog/M30_Fe500_FVD.json; K 300000 kN/m (300 kN/mm)
 - **Basis:** UNSUPPORTED_BY_LITERATURE
-- **Sources:** L010 Table 4 (damper with brace 33095 to 126455 kN/m); L051 (initial stiffness 98831 kN/m for 500 kN)
-- **What was read:** Repo K is 2.4 to 9 times the literature damper-with-brace range. L010's value is a combined damper plus brace stiffness and is not a bare Maxwell spring.
+- **Sources:** L010 Table 4 (damper with brace 33095 to 126455 kN/m); L051 (initial stiffness 98831 kN/m for 500 kN); Akcelyan et al. 2018 (read in full: tested device stiffness of the damper portion 119 to 438 kN/mm, series stiffness with brace 60 to 179 kN/mm)
+- **What was read:** Repo K of 300 kN/mm lies inside the Akcelyan damper-portion range (119 to 438 kN/mm) but is 2.4 to 9 times the damper-with-brace range of L010 (33 to 126 kN/mm) and above the Akcelyan series range. Whether K is a bare Maxwell spring or includes the brace decides which range applies.
 - **Status:** `EXAMPLE_DEVICE_NOT_SIZED`
 - **Limit or action:** Decide the mapping: K of the ViscousDamper plus the brace/link stiffness in series must reproduce the chosen device-with-support stiffness.
 

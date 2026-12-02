@@ -8,7 +8,7 @@ Derived values and their basis:
 - f'c (cylinder) = 0.8 fck : ASSUMED cube-to-cylinder conversion already used by this repo for M30 (24 MPa); not a measured value. Override with OPENSEES_CYLINDER_FACTOR (0.6-1.0), e.g. 0.83 or a value from project tests.
 - Ec = 5000 sqrt(fck) : IS 456 estimate (the repo uses it for section torsion and the Concrete04 core).
 - fctm = 0.3 f'c^(2/3) : fib Model Code 2010 Eq. 5.1-3a for grades up to C50 (draft chapter 5.1 text read, extraction partly garbled) and EN 1992-1-1:2004 Table 3.1 (secondary tables);
-  EN 1992-1-1:2023 Table 5.1 gives the same formula up to 50 MPa and 1.1 fck^(1/3) above, as coded in structuralcodes v0.7.3 (standard text not read). Used only for the
+  EN 1992-1-1:2023 Table 5.1 gives the same formula up to 50 MPa and 1.1 fck^(1/3) above, confirmed in the standard text (BS EN 1992-1-1:2023 Table 5.1, read by OCR) and as coded in structuralcodes v0.7.3. Used only for the
   ConcreteCM wall tension card (ft) and et = ft / Ec.
 - eps_c0 = -0.002 : unchanged (register C01). The EN 1992-1-1 strength-dependent eps_c1 = 0.7 fcm^0.31 per mille is reported next to it (not applied); fib MC2010 Table 5.1-8 (read in the March 2010 draft chapter) gives 2.1 / 2.3 / 2.4 / 2.5 per mille for C20 / C30 / C40 / C50, reported by mc2010_eps_c1 (interpolated, not applied). The 2013 table as coded in structuralcodes v0.7.3 also has C25 2.2, C35 2.3, C45 2.5, C50 2.6. EN 1992-1-1:2023 Eq. 5.9 (as coded there): eps_c1 = min(0.7 fcm^(1/3), 2.8) per mille; Eq. 5.1: Ecm = kE fcm^(1/3), kE default 9500.
 - Cross-check of the 0.8 factor: EN 1992-1-1 classes C20/25 to C50/60 imply 0.78 to 0.83 (en1992_implied_cylinder_ratios); a test of 30 high-strength mixes averaged 0.80 (150x300 cylinder / 150 cube).
@@ -22,7 +22,7 @@ import os
 import re
 
 # EN 1992-1-1 Table 3.1 strength classes (characteristic cylinder fck, cube fck,cube, mean tension fctm), as printed in secondary
-# design tables (eurocodeapplied.com, calcforge, Walraven lecture slides). The standard text itself was not read in this project.
+# design tables (eurocodeapplied.com, calcforge, Walraven lecture slides). The EN 1992-1-1:2023 text was read separately (Table 5.1, Eqs. 5.1, 5.9, 5.10).
 EN1992_CLASSES = {
     "C20/25": (20.0, 25.0, 2.21), "C25/30": (25.0, 30.0, 2.56), "C30/37": (30.0, 37.0, 2.90), "C35/45": (35.0, 45.0, 3.21),
     "C40/50": (40.0, 50.0, 3.51), "C45/55": (45.0, 55.0, 3.80), "C50/60": (50.0, 60.0, 4.07),
@@ -68,7 +68,7 @@ def en1992_eps_c1(fc_cylinder_mpa: float) -> float:
 
 def en1992_2023_eps_c1(fc_cylinder_mpa: float) -> float:
     """EN 1992-1-1:2023 Eq. (5.9) as coded in fib structuralcodes v0.7.3: eps_c1 = min(0.7 fcm^(1/3), 2.8) per mille, fcm = f'c + 8. Positive strain, NOT applied.
-    [REF EN 1992-1-1:2023 Eq. 5.9 via the structuralcodes source; standard text not read; register row C01]"""
+    [REF EN 1992-1-1:2023 Eq. 5.9 verified in the standard text; register row C01]"""
     fcm = float(fc_cylinder_mpa) + 8.0
     return min(0.7 * fcm ** (1.0 / 3.0), 2.8) / 1000.0
 
