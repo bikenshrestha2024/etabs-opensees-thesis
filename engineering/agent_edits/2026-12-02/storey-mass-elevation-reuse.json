@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-02",
+  "editor": "ChatGPT",
+  "base_sha": "6a433ac8d9f7a4c3bd0776b1f29e09153ec12c19",
+  "source_blob_sha": "4c9f1dc843663bb102c1019e053de2a6a8bb1965",
+  "scope": "Executed transcribed original and candidate storey mass loops, including elevation preparation and lower boundary selection",
+  "environment": "CPython 3.13.5 GCC 14.2.0 Linux",
+  "fixture": {
+    "seed": 1928,
+    "nodes": 11097,
+    "storeys": 25,
+    "construction": "random.Random(1928); nodes[str(i)]=[rng.uniform(-12,12),rng.uniform(-9,9),3.8*rng.randrange(26)+rng.choice([0.,1e-7,-1e-7,1.9])] for i=0..11096; after nodes, nodal_mass[str(i)]=rng.uniform(0,25); base_z_m=0.; groups master_xyz=[0.,0.,3.8*(i+1)] for i=0..24."
+  },
+  "method": "Seven alternating old/new pairs with old first on even index, time.perf_counter, prebuilt inputs, exact json.dumps mass-list equality after each pair. Separate tracemalloc runs exclude inputs. Two alternatives benchmarked in separate sessions.",
+  "legacy_seconds": [
+    0.035737135999966085,
+    0.033579607999968175,
+    0.03326560599998629,
+    0.033102258999974765,
+    0.03292442099996151,
+    0.0351603009999053,
+    0.03543476500010456
+  ],
+  "optimized_seconds": [
+    0.012264326999911646,
+    0.011902902999963771,
+    0.01187923600002705,
+    0.011700116999918464,
+    0.011670271999946635,
+    0.013968685999998343,
+    0.01170303099991088
+  ],
+  "legacy_median_s": 0.033579607999968175,
+  "optimized_median_s": 0.01187923600002705,
+  "speedup": 2.826748117462412,
+  "peak_traced_bytes": {
+    "old": 864,
+    "new": 96744
+  },
+  "alternate_tuple_cache": {
+    "legacy_seconds": [
+      0.036247320000029504,
+      0.03755587299997387,
+      0.03574287499998263,
+      0.05194648600001983,
+      0.039881638999986535,
+      0.033392337999998745,
+      0.03293023000003359
+    ],
+    "candidate_seconds": [
+      0.011698204000026635,
+      0.0108916679999993,
+      0.010044350000043778,
+      0.012604451000015615,
+      0.010305603999995583,
+      0.009907486000088284,
+      0.009943518999989465
+    ],
+    "legacy_median_s": 0.036247320000029504,
+    "candidate_median_s": 0.010305603999995583,
+    "peak_traced_bytes": {
+      "old": 1440,
+      "new": 606816
+    },
+    "decision": "Compact elevation list selected for lower peak memory; both exact."
+  },
+  "additional_cases": 200,
+  "additional_fixture": "random.Random(8317); 50 nodes with mixed tag key types, elevations choice 0,3.8,7.6,11.4,nan,inf plus offsets -1e-7,0,1e-7,2e-7; masses including signed zero, numeric strings, negative values and NaN; 0..9 groups drawn from 0,3.8,7.6,11.4,15.2 and sorted; exact json.dumps equality. Nonfinite cases test differential behavior only, not admissibility.",
+  "exact_serialized_results": true,
+  "output_sha256": "352d6a7b09e0d68a6595aa73a315c6abe16677b47e73a568f139bb8f3d35014e",
+  "hash_encoding": "UTF-8 default json.dumps of ordered mass list",
+  "limitations": [
+    "Synthetic transcribed kernel, not whole irregularity report",
+    "Peak traced allocation not RSS",
+    "Stable source mappings in one diagnostic; key/value iteration alignment required",
+    "Malformed geometry may be discovered earlier",
+    "No native mass or solver verification"
+  ],
+  "ci": "PENDING"
+}
