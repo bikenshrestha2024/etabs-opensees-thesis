@@ -181,17 +181,142 @@ def inventory(source_path):
                 status="UNASSIGNED_INVENTORY_NOT_RUNNABLE_MANIFEST",project_verified=False)
 
 
+
+def _number(value):
+    if type(value) not in (int, float) or not math.isfinite(value):
+        raise ValueError("Pier coordinates and lengths require finite numbers in metres")
+    return float(value)
+
+
+def _check_pier_coverage(rects, length, bottom, top):
+    # Check each vertical strip of the declared solid pier. Area alone
+    # cannot distinguish a gap from an overlapping duplicate panel.
+    cuts = sorted({bottom, top, *(v for r in rects for v in r[2:4])})
+    for lo, hi in zip(cuts, cuts[1:]):
+        if hi-lo <= TOL:
+            continue
+        mid = (lo+hi)/2
+        intervals = sorted((a,b) for a,b,z0,z1 in rects if z0 <= mid < z1)
+        cursor = 0.
+        for a,b in intervals:
+            if abs(a-cursor)>TOL:
+                raise ValueError("Pier mesh gap or overlap; review openings, duplicate panels and source edges")
+            cursor = b
+        if abs(cursor-length)>TOL:
+            raise ValueError("Pier mesh does not cover the declared solid rectangle")
+
+
+def derive_pier_manifest(data, model_sha256, layout, *, fibers=5):
+    """Map reviewed solid pier rectangles to actual panel-local intervals.
+
+    [REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
+    Geometry only: never infer boundary lengths or design reinforcement.
+    A pier rectangle must tile exactly with source panels, including its
+    elevations. Declare separate solid rectangles around openings and at
+    detailing transitions. Source objects are mandatory for traceability.
+    """
+    if (not isinstance(layout,dict) or layout.get("model_sha256")!=model_sha256
+            or layout.get("profile")!=PROFILE
+            or layout.get("unlisted_policy")!="UNCONFINED_WEB"
+            or not isinstance(layout.get("piers"),list) or not layout["piers"]):
+        raise ValueError("Pier layout requires exact model SHA, profile, web-only unlisted policy and nonempty piers")
+    by_object={}
+    for index,e in enumerate(data["shells"]):
+        if e["category"]=="SHEAR WALL":
+            by_object.setdefault(str(e["object"]),[]).append(index)
+    geometry={}
+    used=set(); ids=set(); mapped=[]; audit=[]
+    for row in layout["piers"]:
+        if not isinstance(row,dict):
+            raise ValueError("Invalid pier declaration")
+        ident=row.get("id"); src=row.get("source"); objects=row.get("source_objects")
+        if (not isinstance(ident,str) or not ident.strip() or ident in ids
+                or not isinstance(src,str) or not src.strip()
+                or not isinstance(objects,list) or not objects
+                or any(not isinstance(v,str) or v not in by_object for v in objects)
+                or len(set(objects))!=len(objects)):
+            raise ValueError("Pier requires unique ID, source and distinct existing wall objects")
+        ids.add(ident)
+        start,end=row.get("start_xy_m"),row.get("end_xy_m")
+        if not all(isinstance(p,list) and len(p)==2 for p in (start,end)):
+            raise ValueError("Pier requires start and end XY coordinates")
+        x,y=map(_number,start); ex,ey=map(_number,end)
+        length=math.hypot(ex-x,ey-y)
+        z0,z1=(_number(row.get(k)) for k in ("z_min_m","z_max_m"))
+        left,right=(_number(row.get(k)) for k in ("start_boundary_m","end_boundary_m"))
+        if (length<=TOL or z1-z0<=TOL or min(left,right)<0
+                or left+right>length or max(left,right)<=TOL
+                or any(0<v<=TOL for v in (left,right))):
+            raise ValueError("Invalid solid pier or boundary dimensions")
+        ux,uy=(ex-x)/length,(ey-y)/length
+        rects=[]; count=0; region_area=0.; indices=[]
+        for obj in objects:
+            for index in by_object[obj]:
+                if index not in geometry:
+                    geometry[index]=wall_panel_geometry(data,index)
+                g=geometry[index]
+                p=g["coordinates_m"]
+                if any(abs(-uy*(v[0]-x)+ux*(v[1]-y))>TOL for v in p):
+                    continue
+                a,b=[ux*(v[0]-x)+uy*(v[1]-y) for v in p[:2]]
+                lo,hi=sorted((a,b)); low,high=p[0][2],p[3][2]
+                if min(hi,length)-max(lo,0.)<=TOL or min(high,z1)-max(low,z0)<=TOL:
+                    continue
+                if lo<-TOL or hi>length+TOL or low<z0-TOL or high>z1+TOL:
+                    raise ValueError("Pier declaration cuts a source panel; align physical pier and elevation limits with source mesh")
+                if index in used:
+                    raise ValueError("Source panel is assigned to multiple pier declarations")
+                used.add(index);indices.append(index)
+                # Coverage uses physical pier coordinates. Mapping uses the
+                # actual ordered i-j axis, including a reversed node order.
+                rects.append((max(0.,lo),min(length,hi),max(z0,low),min(z1,high)))
+                intervals=[]
+                for l,r in ((0.,left),(length-right,length)):
+                    il,ir=max(l,lo),min(r,hi)
+                    if ir-il<=TOL:
+                        continue
+                    s,t=(il-a,ir-a) if b>a else (a-ir,a-il)
+                    intervals.append([max(0.,s),min(g["width_m"],t)])
+                if not intervals:
+                    continue
+                intervals.sort()
+                if len(intervals)==2 and intervals[1][0]-intervals[0][1]<=TOL:
+                    intervals=[[intervals[0][0],intervals[1][1]]]
+                plan=partition_panel(g["width_m"],fibers,intervals)
+                region_area+=plan["boundary_width_m"]*g["height_m"]
+                count+=1
+                mapped.append({**g,"pier_id":ident,"source":src,"boundary_intervals_m":intervals})
+        _check_pier_coverage(rects,length,z0,z1)
+        expected=(left+right)*(z1-z0)
+        if not math.isclose(region_area,expected,rel_tol=1e-10,abs_tol=TOL*(length+z1-z0)):
+            raise ValueError("Mapped boundary area differs from declaration")
+        audit.append(dict(id=ident,source=src,source_shell_indices=sorted(indices),
+                          source_panel_count=len(rects),boundary_panel_count=count,
+                          declared_boundary_area_m2=expected,mapped_boundary_area_m2=region_area))
+    return dict(profile=PROFILE,model_sha256=model_sha256,unlisted_policy="UNCONFINED_WEB",
+                panels=sorted(mapped,key=lambda g:g["shell_index"]),pier_coverage=audit,
+                project_verified=False,status="PIER_GEOMETRY_MAPPED_RESEARCH_ONLY")
+
+
 def _main():
     import argparse
     p=argparse.ArgumentParser(description="Generate local wall panel inventory without assigning confinement")
     p.add_argument("--model-data",required=True,type=Path)
     p.add_argument("--output",required=True,type=Path)
+    p.add_argument("--pier-layout",type=Path,help="Reviewed solid pier layout JSON; omit for unassigned inventory")
+    p.add_argument("--macro-fibers",type=int,default=5)
     args=p.parse_args()
-    result=inventory(args.model_data)
+    if args.pier_layout is None:
+        result=inventory(args.model_data)
+    else:
+        raw=args.model_data.read_bytes()
+        layout=json.loads(args.pier_layout.read_text(encoding="utf-8-sig"))
+        result=derive_pier_manifest(json.loads(raw.decode("utf-8-sig")),
+            hashlib.sha256(raw).hexdigest(),layout,fibers=args.macro_fibers)
     # Exclusive output: never overwrite original model or earlier reviewed map.
     with args.output.open("x",encoding="utf-8") as f:
         json.dump(result,f,indent=2,allow_nan=False)
-    print("Unassigned wall inventory:",len(result["panels"]),"eligible,",len(result["rejected_panels"]),"rejected")
+    print(result["status"],len(result["panels"]),"panels")
 
 
 if __name__=="__main__":
