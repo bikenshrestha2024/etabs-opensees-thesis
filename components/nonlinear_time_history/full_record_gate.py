@@ -2,6 +2,7 @@
 
 PEER 2015/12 component benchmarks and NBC105:2025 nonlinear response history
 requirements remain separate scientific/acceptance gates.
+[REF none: numerical completeness checks of accepted states; NBC105-2025 §9.3 and PEER 2015/12 are separate acceptance gates not implemented here]
 """
 from __future__ import annotations
 import json

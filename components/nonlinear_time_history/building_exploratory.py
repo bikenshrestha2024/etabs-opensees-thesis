@@ -5,6 +5,12 @@
 # Never infer initiation of failure solely from post-failure nonfinite element forces.
 """Own building geometry with explicitly assumed research constitutive models.
 This does not approve or modify the calibrated production-model workflow.
+[REF R01 PEER 2015/12 Appendix B.3 (research wall steel and concrete inputs)]
+[REF Mander et al. (1988) (optional confined column core; default unconfined)]
+[REF NBC105-2025 §9.3.2.4 (time-step bound), §8.1.1 (damping, repo citation); PEER TBI 2017; LATBSDC 2020 (2.5% inherent damping default)]
+[REF Charney 2008; Zareian & Medina 2010 (Rayleigh damping on the structural region only)]
+[REF Uang & Bertero 1990; Christopoulos & Filiatrault 2006 (optional energy balance)]
+[REF OpenSees documentation: UniformExcitation pattern, Path time series, system command]
 """
 from components.nbc105.constants import GRAVITY_M_S2
 from components.nonlinear_time_history.thesis_quality import (
@@ -92,7 +98,7 @@ def _initial_nonlinear_mode_audit(periods, props, *, model_sha256=None):
 
 
 def configure_transient_system(ops,system):
-    """Select a supported transient matrix solver without silent fallbacks."""
+    """Select a supported transient matrix solver without silent fallbacks. [REF OpenSees documentation: system command (UmfPack, SparseGeneral)]"""
     if system not in TRANSIENT_SYSTEMS:
         raise ValueError('transient_system must be one of: '+', '.join(TRANSIENT_SYSTEMS))
     if system=='SparseGeneral':ops.system('SparseGeneral','-piv')
@@ -159,6 +165,7 @@ def _write_failure_report(folder,config,exc,*,filename='INCOMPLETE.json',details
     return target
 
 def run(config):
+    """[REF R01; Mander et al. (1988); NBC105-2025 §9.3.2.4; Charney 2008; Zareian & Medina 2010; Uang & Bertero 1990 (see the module tags for the use of each)]"""
     _RUN_CONTEXT.clear()
     _RUN_CONTEXT.update(stage='configuration_validation',output_dir=str(config.get('output_dir','')))
     try:

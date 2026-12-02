@@ -7,6 +7,8 @@ OpenSees UniformExcitation: https://opensees.github.io/OpenSeesDocumentation/use
 The absence of cantilever projection ALONE does not waive NBC §4.3:
 20m spans, prestressed horizontal components, transfer beams supporting
 columns and base isolation must be independently checked.
+[REF NBC105-2025 §4.3, §9.3.1.1, §9.3.2.2-9.3.2.4 (clause text as cited in this repository)]
+[REF OpenSees documentation: UniformExcitation pattern]
 """
 from __future__ import annotations
 from components.nbc105.constants import GRAVITY_M_S2
@@ -25,7 +27,7 @@ TRIGGERS=(
 )
 
 def vertical_acceleration_review(features):
-    """Only confidently verified *negative* answers can exclude §4.3 triggers."""
+    """Only confidently verified *negative* answers can exclude §4.3 triggers. [REF NBC105-2025 §4.3]"""
     if not isinstance(features,dict):
         raise ValueError("NBC 4.3 structural features must be an object")
     found=[];unknown=[]
@@ -44,7 +46,7 @@ def vertical_acceleration_review(features):
                 source="Official NBC 105:2025 page 27")
 
 def component_direction_mapping(orientation):
-    """Both accelerograms act simultaneously; no Z input in XY/YX."""
+    """Both accelerograms act simultaneously; no Z input in XY/YX. [REF NBC105-2025 §9.3.1.1; OpenSees documentation: UniformExcitation pattern]"""
     if orientation=="XY":return (("A",1),("B",2))
     if orientation=="YX":return (("B",1),("A",2))
     raise ValueError("Only horizontal simultaneous XY and YX are supported")
@@ -54,6 +56,7 @@ def unit_and_scale(source_units,pair_scale,*,already_scaled=False):
 
     Pair scale is dimensionless; g conversion is m/s² per 1 g.
     Reject records previously spectrum-scaled to avoid double multiplication.
+    [REF OpenSees documentation: Path time series, -factor]
     """
     units=str(source_units).strip()
     if units not in UNITS_TO_M_S2:
@@ -78,6 +81,7 @@ def applied_motion_manifest(*,orientation,record_a,record_b,dt_s,units_a,
 
     In a 3D -ndm 3 model, dof 1=X, dof 2=Y, dof 3=Z (unused).
     Input records ordered by original A/B, never by swapped global axis.
+    [REF OpenSees documentation: UniformExcitation pattern, dof 1=X, 2=Y, 3=Z]
     """
     if not math.isfinite(float(dt_s)) or float(dt_s)<=0:
         raise ValueError("Record dt must be positive")
@@ -107,6 +111,7 @@ def applied_motion_manifest(*,orientation,record_a,record_b,dt_s,units_a,
        caveat="Inspect original record unit provenance and source hashes; do not apply pattern -fact additionally.")
 
 def write_manifest(destination,**kwargs):
+    """[REF NBC105-2025 §9.3.1.1; OpenSees documentation: UniformExcitation pattern]"""
     result=applied_motion_manifest(**kwargs)
     path=Path(destination);path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text(json.dumps(result,indent=2,allow_nan=False),encoding="utf-8")

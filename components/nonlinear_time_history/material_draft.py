@@ -1,4 +1,4 @@
-"""Prepare an isolated, unapproved wall-material draft from an assembled export."""
+"""Prepare an isolated, unapproved wall-material draft from an assembled export. [REF R01 PEER 2015/12 Appendix B.3 (research wall material applied by apply_peer_research_material)]"""
 from pathlib import Path
 import json, math, hashlib, shutil
 
@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def prepare(source, destination, basis='PEER_2015_12_SINGLE_SOURCE',
             steelmpf_transition='OPENSEES_DOCUMENTED'):
+    """[REF R01 PEER 2015/12 Appendix B.3; components/nonlinear_time_history/material_source_sets.py]"""
     source, destination = Path(source).resolve(), Path(destination).resolve()
     if destination == source:
         raise ValueError('Choose a separate destination for the draft.')

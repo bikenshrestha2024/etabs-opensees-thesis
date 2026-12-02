@@ -2,6 +2,7 @@
 
 Run from repository root: python -m components.nonlinear_time_history.batch_execution
 --plan PLAN.json --output NEW_DIRECTORY --workers 2
+[REF none: process scheduling and input-hash binding; no literature basis]
 """
 from __future__ import annotations
 

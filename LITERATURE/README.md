@@ -12,6 +12,9 @@
 - [UPLOADED_PDF_TO_ENGINEERING_GATES_20261114.md](UPLOADED_PDF_TO_ENGINEERING_GATES_20261114.md) — paper-to-test map covering support reactions, shell transfer, outriggers, walls/NLTHA and software governance.
 - [../REVIEW_MAIN/04_MODAL/20261114_ULS_40_MODE_MODAL_LITERATURE_REVIEW.md](../REVIEW_MAIN/04_MODAL/20261114_ULS_40_MODE_MODAL_LITERATURE_REVIEW.md) — 40-mode mass participation findings and mode-shape validation limitations.
 - [TOPICAL_READING_GUIDE.md](TOPICAL_READING_GUIDE.md) — staged reading pathway for thesis modelling.
+- [NLTHA_LITERATURE_USE_MAP.md](NLTHA_LITERATURE_USE_MAP.md) / [.csv](NLTHA_LITERATURE_USE_MAP.csv) — generated map of which source each NLTHA module cites, with module coverage and the sources cited in code but missing from the master index. Regenerate with `python tools/audit_nltha_literature_use.py`; a test fails when it is stale.
+- [NLTHA_SOURCE_KEYS.csv](NLTHA_SOURCE_KEYS.csv) — how each `[REF ...]` tag in `components/nonlinear_time_history/` resolves to a source, plus the full citation of every source that is not in the master index (Newmark 1959, Chopra, Uang & Bertero 1990, Zareian & Medina 2010, Christopoulos & Filiatrault 2006, LATBSDC 2020, Carreño 2020).
+- [CODE_CITATION_OCCURRENCES.csv](CODE_CITATION_OCCURRENCES.csv) / [CODE_CITATION_SCAN_SCOPE.json](CODE_CITATION_SCAN_SCOPE.json) — DOI and URL scan of the whole repository; `../docs/validation/LITERATURE_CODE_MAP.md` maps R01-R13 and L-IDs to code and tests.
 - [FREE_PDF_LINKS.md](FREE_PDF_LINKS.md) — verified open publisher landing pages and institutional source routes.
 - **Private local PDF bundle:** user-supplied PDFs are kept out of the public GitHub repo pending explicit redistribution permission or confirmed public license. The included files remain available privately in the downloadable literature ZIP delivered in chat, not through GitHub.
 
@@ -29,7 +32,7 @@
 
 Add new works by unique DOI; preserve existing stable IDs. On each citation refresh store *source, UTC retrieval date, count, and methodology*. Keep the catalog useful offline: URLs are references; private PDFs must not be silently pushed. See [existing curated source registry](../docs/00_RESEARCH_REFERENCES.md) for R01–R13 linkage.
 
-The curated master catalog includes **49 works**. The circular-tube brace surrogate (L049/R09) follows the 2026-11-14 literature intake. The automated source audit reports DOIs outside the curated catalog separately. Incomplete bibliographic fields remain open for verification.
+The curated master catalog includes **58 works** (L001-L058). The circular-tube brace surrogate (L049/R09) follows the 2026-11-14 literature intake. The automated source audit reports DOIs outside the curated catalog separately. Incomplete bibliographic fields remain open for verification.
 
 ## Classification folders
 
@@ -83,3 +86,7 @@ python LITERATURE/tools/audit_private_pdf_uploads.py "D:\\Thesis\\PRIVATE_LITERA
 The private hash JSON must not be committed to public GitHub. File equality is established by identical SHA256 values; publication identity by title/DOI, potentially with different editions or bytes. The current intake's repeated titles are duplicate **candidates**, not proven byte-for-byte duplicates. For each public reference record, DOI and landing page can be committed; a PDF download or user-upload alone never implies public redistribution rights.
 
 - [NLTHA readiness reference map (2026-11-28)](../docs/NLTHA_READINESS_REFERENCE_MAP_20261128.md): 16 readiness checks mapped to NBC 105:2025 clauses and the indexed uploads.
+
+## Citing literature in NLTHA code
+
+Every module in `components/nonlinear_time_history/` carries a module-docstring tag. Use `[REF <source>; <source> (what it supports)]`, or `[REF none: reason]` when no literature underlies the logic. Name a source by master-index ID (`L045`), register ID (`R01`), or the author-year key listed in `NLTHA_SOURCE_KEYS.csv`. A new source needs a row in that file first; `tests/test_nltha_literature_use_map.py` fails on an unresolved tag, a missing module tag or a stale map. A tag records where a source is used; it does not validate the model.

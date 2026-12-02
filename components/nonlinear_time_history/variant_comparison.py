@@ -4,6 +4,7 @@ Consumes existing, completed research case summaries and verified source
 cross-model invariants. Does NOT run OpenSees or label preliminary metrics as
 an experimentally validated optimum. Context: NBC 105:2025, three orthogonal
 pairs for torsionally sensitive 3D models; Korkmaz & Kircil 2026 FVD studies.
+[REF L010 Korkmaz & Kircil (2026) (FVD studies, context); NBC105-2025 (three orthogonal pairs for torsionally sensitive 3D models; clause not stated in the code)]
 """
 from __future__ import annotations
 import json

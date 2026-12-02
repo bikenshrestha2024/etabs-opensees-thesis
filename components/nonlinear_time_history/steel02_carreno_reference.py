@@ -4,6 +4,7 @@
 Reference DOI 10.1061/(ASCE)ST.1943-541X.0002505, Table 12,
 unmachined ASTM A615/A706 Grade 60 reinforcing steel. This module creates
 research-only comparison plans and never calls OpenSees or alters model inputs.
+[REF Carreño et al. (2020) doi:10.1061/(ASCE)ST.1943-541X.0002505 Table 12]
 """
 from __future__ import annotations
 

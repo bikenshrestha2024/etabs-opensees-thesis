@@ -12,6 +12,7 @@ The Path series uses linear interpolation between uniformly sampled values.
 This helper matches the source Path series default (zero outside record),
 including additional spectral factor =1 for already matched sources.
 Nonuniform/multi-support excitation needs a DIFFERENT algorithm.
+[REF OpenSees documentation: UniformExcitation pattern (relative response plus support acceleration)]
 """
 from __future__ import annotations
 from components.nbc105.constants import GRAVITY_M_S2
@@ -46,7 +47,7 @@ def _sample_path(values,dt,time_s):
 
 def applied_ground_acceleration(records, *, time_s, orientation, excitation="XY",
                                 additional_spectral_scale=1.0):
-    """Return (agX,agY) m/s² for EXACT configured XY/YX and X/Y/ZERO probe."""
+    """Return (agX,agY) m/s² for EXACT configured XY/YX and X/Y/ZERO probe. [REF OpenSees documentation: UniformExcitation pattern]"""
     if orientation not in ("XY","YX"):
         raise ValueError("Orientation must be XY or YX")
     if excitation not in ("XY","X","Y","ZERO"):
@@ -71,7 +72,7 @@ def applied_ground_acceleration(records, *, time_s, orientation, excitation="XY"
 
 
 def relative_to_absolute_floor_acceleration(node_relative_xyz,ground_xy):
-    """Only horizontal absolute translation; vertical remains unchanged/unsupported."""
+    """Only horizontal absolute translation; vertical remains unchanged/unsupported. [REF OpenSees documentation: UniformExcitation pattern]"""
     if len(node_relative_xyz)<2 or len(ground_xy)!=2:
         raise ValueError("Expected at least 2 nodal accelerations and 2 support accelerations")
     values = (float(node_relative_xyz[0]), float(node_relative_xyz[1]),

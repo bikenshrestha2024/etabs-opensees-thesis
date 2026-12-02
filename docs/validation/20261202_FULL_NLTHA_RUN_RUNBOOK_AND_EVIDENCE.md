@@ -47,6 +47,22 @@ Use the current `main` checkout. Steps 1 to 4 take minutes; step 5 takes hours.
 
 XY and YX double each figure. Your machine will differ; step 3 measures it.
 
+## Speed and precision measurements
+
+Source: `docs/validation/20261202_NLTHA_SOLVER_BENCHMARK.json` (4 steps, same container model, X-only, nonlinear walls).
+
+| Setting | Seconds per step | Output versus default |
+|---|---|---|
+| UmfPack, tolerance 1e-6 (default) | 13.45 | reference |
+| SparseGeneral | 18.85 | differs by at most 6.8e-9 (roundoff) |
+| Mumps | 13.97 | identical |
+| UmfPack, tolerance 1e-7 | 14.17 | identical |
+
+- The default solver is already the fastest of the options measured, so it was not changed. Recording costs about 1 percent of step time; the solver is the cost.
+- Limit: these steps are in the quiet start of the record (roof displacement about 7e-6 m), so they say nothing about tolerance or solver effects once walls and frames yield. Measure that on your machine with a long enough window.
+- `relaxed_steps` in the progress line counts every step accepted above the strict tolerance 1e-7. At the default 1e-6 it equals the step count; it is not a convergence warning. `THESIS_NLTHA` forces 1e-7.
+- The real speed levers are the time step (NBC 105:2025 §9.3.2.4 allows 0.01 s for Kobe, which halves the steps) and a faster machine. Thread scaling was not measured here, so more cores are not promised to help.
+
 ## Deviations and limits
 
 - tkinter stub (headless)

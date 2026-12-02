@@ -3,6 +3,7 @@
 Device mapping comes from actual activated override tags; source: OpenSees
 ViscousDamper and Steel02 manuals; Korkmaz & Kircil (2026),
 doi:10.3390/buildings16040711. Verify force sign in a device benchmark.
+[REF L010 Korkmaz & Kircil (2026) (FVD parameters); L012 Guerrero Bobadilla et al. (2025) (BRB cumulative ductility); L053, L054 (BRB literature cited at the Fatigue Material use); OpenSees documentation: ViscousDamper, Steel02, Corotational Truss]
 """
 import json
 import math

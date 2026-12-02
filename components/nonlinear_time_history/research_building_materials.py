@@ -12,6 +12,7 @@ https://doi.org/10.1016/j.engstruct.2023.116700
 https://kkolozvari.github.io/E-SFI-MVLEM-3D/
 The latter supplies the ELEMENT formulation; its SD-06 material calibration
 is not claimed. No boundary-confinement enhancement is assigned to this core.
+[REF R01 PEER 2015/12 Appendix B.3 and Figure 2.22 (wall steel and concrete); Mander et al. (1988) (confined column core); NBC105-2025 §9.3.1.1; OpenSees documentation: SteelMPF]
 """
 from pathlib import Path
 import copy, json, os, math
@@ -214,6 +215,7 @@ def check_project_material_qualification(config):
 
 
 def define_building_materials(ops,data,folder,material_overrides=None):
+    """[REF R01 PEER 2015/12 Appendix B.3; components/nonlinear_time_history/material_source_sets.py]"""
     import Define_Section_V109 as sections
     material_overrides=validate_material_overrides(material_overrides or {})
     basis=os.environ.get('OPENSEES_RESEARCH_MATERIAL_BASIS','PUBLISHED_REFERENCE')

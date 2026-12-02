@@ -1,4 +1,4 @@
-"""Bounded post-failure evidence capture; responses may be contaminated."""
+"""Bounded post-failure evidence capture; responses may be contaminated. [REF none: bounded diagnostic capture of solver state; no literature basis]"""
 from __future__ import annotations
 
 import json

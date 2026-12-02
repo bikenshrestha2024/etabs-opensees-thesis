@@ -1,6 +1,7 @@
 """Research NLTHA audit utilities; do not interpret exploratory output as design acceptance.
 
 All helpers are pure/stdlib only, so they can be tested without native OpenSeesPy.
+[REF none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source]
 """
 from __future__ import annotations
 

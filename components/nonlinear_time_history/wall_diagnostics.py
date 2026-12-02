@@ -5,6 +5,7 @@ it checks source quadruple geometry prior to calling OpenSees. Wall model:
 Kolozvari, Lopez & Massone (2023), doi:10.1016/j.engstruct.2023.116700.
 All lengths are meters; numerical tolerances are geometric, not acceptance
 limits for cyclic displacement or structural capacity.
+[REF L007 Kolozvari, Lopez & Massone (2023) doi:10.1016/j.engstruct.2023.116700 (E-SFI-MVLEM-3D wall element)]
 """
 from __future__ import annotations
 import json

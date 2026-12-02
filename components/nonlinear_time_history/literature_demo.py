@@ -1,6 +1,7 @@
 """Published RC portal parameters, kN-m-s adaptation; educational nonlinear demo.
 Source: OpenSees Example 3.1 + OpenSeesPy RCFrameEarthquake.
 Not the selected ETABS building and not an NBC design acceptance analysis.
+[REF OpenSees documentation: primer Example 3.1 and OpenSeesPy RCFrameEarthquake (published RC portal parameters)]
 """
 from components.nbc105.constants import GRAVITY_M_S2
 from pathlib import Path
@@ -20,6 +21,7 @@ PROFILE=dict(status='LITERATURE_TEACHING_EXAMPLE_NOT_PROJECT_CALIBRATION',units=
  notes='Source numerical teaching parameters, not material-code defaults. Standard g used consistently for mass and motion; all source inch/kip quantities converted once. Elastic beam retained as in source. No strain limit is interpreted as NBC acceptance.')
 
 def motion(path):
+    """[REF OpenSees documentation: primer Example 3.1; OpenSeesPy RCFrameEarthquake]"""
     text=Path(path).read_text(encoding='utf-8-sig');m=re.search(r'NPTS\s*=\s*(\d+).*?DT\s*=\s*([.\dEe+-]+)',text)
     if not m:raise ValueError('Expected AT2 NPTS / DT header')
     vals=np.asarray([float(v.replace('D','E')) for v in re.findall(r'[-+]?(?:\d*\.\d+|\d+)(?:[EeDd][-+]?\d+)?',text[m.end():].split('SEC',1)[-1])]);n=int(m[1])
@@ -27,6 +29,7 @@ def motion(path):
     return float(m[2]),vals
 
 def column_section(ops,elastic=False):
+    """[REF OpenSees documentation: primer Example 3.1; OpenSeesPy RCFrameEarthquake]"""
     q=PROFILE;y=q['depth_m']/2;z=q['width_m']/2;c=q['cover_m'];patches=[(1,10,1,c-y,c-z,y-c,z-c),(2,10,1,-y,z-c,y,z),(2,10,1,-y,-z,y,c-z),(2,2,1,-y,c-z,c-y,z-c),(2,2,1,y-c,c-z,y,z-c)]
     bars=[(yy,zz) for yy,count in [(y-c,3),(0.,2),(c-y,3)] for zz in np.linspace(z-c,c-z,count)]
     ea=0.;ei=0.
@@ -44,6 +47,7 @@ def column_section(ops,elastic=False):
     return ea,ei
 
 def build(elastic=False):
+    """[REF OpenSees documentation: primer Example 3.1; OpenSeesPy RCFrameEarthquake]"""
     import openseespy.opensees as ops
     q=PROFILE;ops.wipe();ops.model('basic','-ndm',2,'-ndf',3)
     for tag,x,y in [(1,0,0),(2,q['span_m'],0),(3,0,q['height_m']),(4,q['span_m'],q['height_m'])]:ops.node(tag,x,y)
@@ -66,6 +70,7 @@ def build(elastic=False):
     return ops,periods,vertical
 
 def single(record,out,elastic=False,dt=.0025,factor=1.,log=print):
+    """[REF OpenSees documentation: primer Example 3.1; OpenSeesPy RCFrameEarthquake]"""
     start=time.perf_counter();out=Path(out);out.mkdir(parents=True,exist_ok=True);record_dt,acc=motion(record)
     if not math.isfinite(factor) or factor<=0:raise ValueError('Motion scale factor must be finite and positive')
     ops,periods,gravity=build(elastic)
@@ -98,6 +103,7 @@ def single(record,out,elastic=False,dt=.0025,factor=1.,log=print):
     (out/(label+'_summary.json')).write_text(json.dumps(summary,indent=2),encoding='utf-8');ops.wipe();return rows,summary
 
 def figure(linear,nonlinear):
+    """[REF OpenSees documentation: primer Example 3.1; OpenSeesPy RCFrameEarthquake]"""
     from matplotlib.figure import Figure
     fig=Figure(figsize=(12,8),layout='constrained');ax=fig.subplots(2,2)
     for rows,name in [(linear,'Elastic initial tangent'),(nonlinear,'Nonlinear fibers')]:
@@ -114,6 +120,7 @@ def figure(linear,nonlinear):
     return fig
 
 def run_suite(record,out,dt=.0025,factor=1.,log=print):
+    """[REF OpenSees documentation: primer Example 3.1; OpenSeesPy RCFrameEarthquake]"""
     out=Path(out);out.mkdir(parents=True,exist_ok=True);start=time.perf_counter();started=datetime.datetime.now().astimezone().isoformat();messages=[]
     def notify(s):messages.append(s);log(s)
     (out/'Literature_RC_Profile.json').write_text(json.dumps(PROFILE,indent=2),encoding='utf-8')
