@@ -18,3 +18,6 @@ Read `ENGINEERING_GATES.md`, `MODULE_BOUNDARIES.md`, `PROVENANCE.md`, and `AI_AT
 
 ## Performance and uniform documentation
 Apply the [repository-wide performance and documentation standard](../../KNOWLEDGE_BASE/03_UI_PERFORMANCE/README.md) to every new or materially edited active module. Preserve precision and physical contracts, require measured output equivalence, retain the `[REF ...]` citation convention and source guides, and keep archived evidence immutable.
+
+## Literature values and NLTHA
+See [LITERATURE_VALUES_AND_NLTHA.md](LITERATURE_VALUES_AND_NLTHA.md): one callable value module, one source per component, regenerate registers, test, merge and push order, and the NLTHA run gates.

@@ -23,3 +23,5 @@ description: Evidence-led structural engineering agent for the ETABS-to-OpenSees
 2. Find the canonical code owner, readers/writers, model load state and test before editing. Preserve existing user changes; do not duplicate modules or historical exports.
 3. Use deterministic tests and source-bound native comparisons; clearly separate solver convergence, exact ETABS reaction agreement, experimental validation and NBC code acceptance.
 4. Include the reaction, load-purpose and source-hash effect in the PR description. Report final change paths, executed checks and unresolved native blockers; no cosmetic claim of engineering acceptance.
+
+5. For literature-based nonlinear values or NLTHA runs, also follow `engineering/rules/LITERATURE_VALUES_AND_NLTHA.md`: one source per component, values from `verified_source_values.py`, no silent resolution of conflicts between papers.

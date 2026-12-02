@@ -16,3 +16,6 @@ When triaging an issue, use the [triage label mapping](docs/agents/triage-labels
 ### Domain docs
 
 Before naming thesis concepts or proposing design changes, consult the [domain documentation guide](docs/agents/domain.md).
+
+### Literature values and NLTHA
+Before touching a literature-based value or an NLTHA run, use `.claude/skills/literature-values-nltha/SKILL.md` and [the canonical rules](engineering/rules/LITERATURE_VALUES_AND_NLTHA.md). Test command: `python3 -m pytest tests -q -p no:cacheprovider --deselect tests/test_material_result_display_recovery.py`. Edit evidence goes to `engineering/agent_edits/` with the observed model label, UNKNOWN if not observed.
