@@ -99,7 +99,7 @@ def prepare(source_folder, output_folder, *, property_name=None):
         concrete=peer['wall_concrete'],steel=peer['wall_steel'],fsam=peer['fsam'],
         fsam_rho_x_assumed=float(patch['parameters']['rho_x']),
         fsam_rho_y_assumed=float(patch['parameters']['rho_y']),
-        element_poisson_assumed=float(patch['parameters']['nu']),
+        element_poisson_assumed=float(patch["parameters"]["nu"]),  # out-of-plane Poisson (documented default 0.25), not FSAM nu
         material_source_table=peer['rows'],specimen=peer['specimen'],
         source=peer['source'],source_locator='PEER 2015/12 Appendix B.3',
         element_source='https://doi.org/10.1016/j.engstruct.2023.116700',

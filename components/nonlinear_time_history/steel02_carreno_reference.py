@@ -92,7 +92,7 @@ def build_carreno_study(*, nominal_fy_mpa=500.0):
             "NOT experimentally calibrated Fe500: ASTM A615/A706 Grade 60 cannot be identified with the project's Fe500 reinforcement.",
             "Reference Steel02 isotope a1/a3 terms must be evaluated with a native coupon hysteresis protocol; existing frame material section uses only mandatory Steel02 arguments.",
             "A reference material plan does not change E-SFI-MVLEM-3D/SteelMPF, ConcreteCM/FSAM, reinforcement schedule, boundary confinement or FVD/BRB.",
-            "OpenSees documentation defaults cR1=.925, cR2=.15 differ from Carreño calibrated cyclic parameters cR1=.9, cR2=.08.",
+            "OpenSees documentation defaults cR1=.925, cR2=.15 (the original Menegotto-Pinto 1973 constants, a1/R0=18.5/20, as printed in PEER 2015/12) differ from Carreño calibrated cyclic parameters cR1=.9, cR2=.08.",
         ],
     }
 
