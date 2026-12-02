@@ -70,3 +70,25 @@ class FiberEffectiveStiffnessTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_real_axial_evidence_is_consistent_and_labelled():
+    import json
+    import numpy as np
+    from tools import compute_fiber_effective_stiffness as tool
+    ev = tool.real_axial_stats()
+    assert ev["profile"] == "GRAVITY_1.0D_1.0L"
+    assert ev["label"] == "EXPLORATORY_REBUILD_NOT_ACCEPTANCE"
+    assert "PHYSICAL_32" in ev["support_strategy"]
+    by = {}
+    for c in ev["columns"]:
+        by.setdefault(c["section"], []).append(c["P_compression_kN"])
+    assert set(by) == set(tool.SECTION_NAMES.values())
+    for name, stats in ev["stats_by_section"].items():
+        v = np.array(by[name])
+        assert stats["count"] == len(v)
+        assert abs(stats["median_kN"] - float(np.median(v))) < 1e-6
+        assert abs(stats["p90_kN"] - float(np.percentile(v, 90))) < 1e-6
+        assert abs(stats["max_kN"] - float(v.max())) < 1e-9
+    stored = json.loads((tool.ROOT / "docs" / "validation" / "20261202_FIBER_EFFECTIVE_STIFFNESS_VS_TBI.json").read_text(encoding="utf-8"))
+    assert stored["axial_evidence"]["applied_total_kN"] == ev["applied_total_kN"]

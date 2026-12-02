@@ -135,9 +135,10 @@ def rows() -> list[dict]:
         "OpenSees Concrete07 follows Chang & Mander's tension envelope; Concrete04 accepts fct and et. PEER TBI Table 4-3 gives effective flexural stiffness for MCER analysis: columns 0.7 EcIg, beams 0.3 EcIg, walls 0.35 EcIg.",
         "SIMPLIFICATION_NOT_CALIBRATED",
         ("Computed (docs/validation/20261202_FIBER_EFFECTIVE_STIFFNESS_VS_TBI.md): first-yield EI/(Ec Ig) is "
-         f"{sm['column_fy_min']:.2f} to {sm['column_fy_max']:.2f} for the columns over axial ratios 0 to 0.3 (TBI 0.7) and "
+         f"{sm['column_fy_min']:.2f} to {sm['column_fy_max']:.2f} for the columns over axial ratios 0 to 0.3 and "
+         f"{sm['real_fy_min']:.2f} to {sm['real_fy_max']:.2f} at the building's own 1.0D+1.0L axial loads (rebuild, approximate; TBI 0.7), and "
          f"{sm['beam_fy_min']:.2f} to {sm['beam_fy_max']:.2f} for the beams (TBI 0.3). Monotonic section calculation, not validation; "
-         "real column axial loads and the strong-axis orientation were not extracted.") if sm else "Stiffness comparison not yet generated.")
+         "the strong-axis orientation of beams was not extracted.") if sm else "Stiffness comparison not yet generated.")
     add("C11", "Wall ConcreteCM unconfined card (fc, eps_c0, Ec, rc, xcrn, ft)", "components/sections/definitions.py WALL_REFERENCE_PROFILE['concrete_unconfined']",
         f"fc {w['fc_ksi']} ksi, eps {w['epsc0']}, Ec {w['Ec_ksi']} ksi, rc {w['rc']}, xcrn {w['xcrn']}, ft {w['ft_ksi']} ksi", SPECIMEN,
         "PEER Report 2015/12 Appendix B.3 (R01); L060 Chang & Mander 1994; Waugh 2009 thesis via OpenSees Concrete07 page",

@@ -1,0 +1,2728 @@
+{
+ "profile": "GRAVITY_1.0D_1.0L",
+ "label": "EXPLORATORY_REBUILD_NOT_ACCEPTANCE",
+ "applied_total_kN": 320047.788933,
+ "support_strategy": "PHYSICAL_32 (32 supports)",
+ "gravity_status": "PASS on total reaction balance only",
+ "contract_primary_run_total_kN": 311367.31388,
+ "note": "Rebuild of Saved_Project_V156 with default assembler policies (GROSS_SECTION_LENGTH beam weight, AUDIT_ONLY joints); the applied total is 8680 kN (2.8 percent) above the user's primary 1.0D+1.0L run, so column forces are approximate. Not native acceptance; no per-joint ETABS comparison.",
+ "axial_sign": "compression positive; max(N_i, -N_j) of OpenSees localForce, elastic frame model with 3-D shells",
+ "stats_by_section": {
+  "Col 1100*1100": {
+   "count": 300,
+   "median_kN": 4805.021940858218,
+   "p90_kN": 8591.625383393479,
+   "max_kN": 11496.646248998812,
+   "min_kN": -0.7940931037401109
+  },
+  "Col 1250*1250": {
+   "count": 150,
+   "median_kN": 5872.7002338932425,
+   "p90_kN": 10807.169496194761,
+   "max_kN": 11819.789782725387,
+   "min_kN": 293.8756180955761
+  }
+ },
+ "columns": [
+  {
+   "object": "1",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5858.0291838632
+  },
+  {
+   "object": "2",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1110.5782549298858
+  },
+  {
+   "object": "3",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1647.0940194202017
+  },
+  {
+   "object": "4",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2178.9950319682844
+  },
+  {
+   "object": "5",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2707.3541827112726
+  },
+  {
+   "object": "6",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3233.148785731635
+  },
+  {
+   "object": "7",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3757.3819993021757
+  },
+  {
+   "object": "8",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4281.013879251664
+  },
+  {
+   "object": "9",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4805.021940862748
+  },
+  {
+   "object": "10",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5330.365571391544
+  },
+  {
+   "object": "11",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6388.990099830701
+  },
+  {
+   "object": "12",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6924.271482737178
+  },
+  {
+   "object": "13",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7464.884209493761
+  },
+  {
+   "object": "14",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8011.932815141288
+  },
+  {
+   "object": "15",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8566.45837149985
+  },
+  {
+   "object": "16",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 9129.743697303475
+  },
+  {
+   "object": "17",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 9702.74172668576
+  },
+  {
+   "object": "18",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 10287.340704179702
+  },
+  {
+   "object": "19",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 10883.447466204165
+  },
+  {
+   "object": "20",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 11496.646248998812
+  },
+  {
+   "object": "21",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5858.029183855159
+  },
+  {
+   "object": "22",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1110.578254926625
+  },
+  {
+   "object": "23",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1647.0940194164407
+  },
+  {
+   "object": "24",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2178.9950319640047
+  },
+  {
+   "object": "25",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2707.354182706437
+  },
+  {
+   "object": "26",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3233.1487857262437
+  },
+  {
+   "object": "27",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3757.3819992962653
+  },
+  {
+   "object": "28",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4281.013879245198
+  },
+  {
+   "object": "29",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4805.021940855745
+  },
+  {
+   "object": "30",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5330.3655713840035
+  },
+  {
+   "object": "31",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6388.99009982217
+  },
+  {
+   "object": "32",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6924.271482728174
+  },
+  {
+   "object": "33",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7464.884209484311
+  },
+  {
+   "object": "34",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8011.93281513145
+  },
+  {
+   "object": "35",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8566.458371489622
+  },
+  {
+   "object": "36",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 9129.743697292943
+  },
+  {
+   "object": "37",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 9702.741726674949
+  },
+  {
+   "object": "38",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 10287.340704168688
+  },
+  {
+   "object": "39",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 10883.447466192998
+  },
+  {
+   "object": "40",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 11496.646248987561
+  },
+  {
+   "object": "41",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 6848.070680753235
+  },
+  {
+   "object": "42",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 2465.9726373184517
+  },
+  {
+   "object": "43",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 2953.648925004253
+  },
+  {
+   "object": "44",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 3440.6318239058833
+  },
+  {
+   "object": "45",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 3927.1435235779336
+  },
+  {
+   "object": "46",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 4413.398253005286
+  },
+  {
+   "object": "47",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 4899.605478358185
+  },
+  {
+   "object": "48",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 5385.971155941052
+  },
+  {
+   "object": "49",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 5872.700233925241
+  },
+  {
+   "object": "50",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 6359.997719395979
+  },
+  {
+   "object": "51",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 7337.129260279405
+  },
+  {
+   "object": "52",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 7827.388788764284
+  },
+  {
+   "object": "53",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 8319.070800776297
+  },
+  {
+   "object": "54",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 8812.405087328012
+  },
+  {
+   "object": "55",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 9307.634041660287
+  },
+  {
+   "object": "56",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 9805.000126683408
+  },
+  {
+   "object": "57",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 10304.809615557435
+  },
+  {
+   "object": "58",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 10807.169496238317
+  },
+  {
+   "object": "59",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 11312.904234179283
+  },
+  {
+   "object": "60",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 11819.789782725387
+  },
+  {
+   "object": "61",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 6848.070680719274
+  },
+  {
+   "object": "62",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 2465.972637296082
+  },
+  {
+   "object": "63",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 2953.648924980759
+  },
+  {
+   "object": "64",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 3440.6318238812414
+  },
+  {
+   "object": "65",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 3927.143523552047
+  },
+  {
+   "object": "66",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 4413.398252978108
+  },
+  {
+   "object": "67",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 4899.605478329691
+  },
+  {
+   "object": "68",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 5385.971155911146
+  },
+  {
+   "object": "69",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 5872.70023389402
+  },
+  {
+   "object": "70",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 6359.997719363359
+  },
+  {
+   "object": "71",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 7337.129260244128
+  },
+  {
+   "object": "72",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 7827.38878872774
+  },
+  {
+   "object": "73",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 8319.070800738556
+  },
+  {
+   "object": "74",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 8812.405087289158
+  },
+  {
+   "object": "75",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 9307.634041620404
+  },
+  {
+   "object": "76",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 9805.00012664264
+  },
+  {
+   "object": "77",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 10304.809615515913
+  },
+  {
+   "object": "78",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 10807.169496196204
+  },
+  {
+   "object": "79",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 11312.904234136766
+  },
+  {
+   "object": "80",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 11819.789782682643
+  },
+  {
+   "object": "81",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 6803.900187302894
+  },
+  {
+   "object": "82",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 2409.557949288019
+  },
+  {
+   "object": "83",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 2897.664632605629
+  },
+  {
+   "object": "84",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 3385.4366071659524
+  },
+  {
+   "object": "85",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 3873.026440685947
+  },
+  {
+   "object": "86",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 4360.595058074443
+  },
+  {
+   "object": "87",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 4848.304790575451
+  },
+  {
+   "object": "88",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 5336.321665907792
+  },
+  {
+   "object": "89",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 5824.812964850558
+  },
+  {
+   "object": "90",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 6313.948681604109
+  },
+  {
+   "object": "91",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 7294.841782428369
+  },
+  {
+   "object": "92",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 7786.94882806548
+  },
+  {
+   "object": "93",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 8280.400757338002
+  },
+  {
+   "object": "94",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 8775.374768192576
+  },
+  {
+   "object": "95",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 9272.058481428108
+  },
+  {
+   "object": "96",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 9770.61095644729
+  },
+  {
+   "object": "97",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 10271.262892834111
+  },
+  {
+   "object": "98",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 10773.946775820958
+  },
+  {
+   "object": "99",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 11279.397588294101
+  },
+  {
+   "object": "100",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 11784.385266907217
+  },
+  {
+   "object": "101",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 6803.900187268395
+  },
+  {
+   "object": "102",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 2409.557949264716
+  },
+  {
+   "object": "103",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 2897.6646325813454
+  },
+  {
+   "object": "104",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 3385.436607140497
+  },
+  {
+   "object": "105",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 3873.026440659343
+  },
+  {
+   "object": "106",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 4360.595058046547
+  },
+  {
+   "object": "107",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 4848.304790546287
+  },
+  {
+   "object": "108",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 5336.321665877288
+  },
+  {
+   "object": "109",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 5824.812964818715
+  },
+  {
+   "object": "110",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 6313.948681570914
+  },
+  {
+   "object": "111",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 7294.84178239259
+  },
+  {
+   "object": "112",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 7786.948828028457
+  },
+  {
+   "object": "113",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 8280.400757299818
+  },
+  {
+   "object": "114",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 8775.374768153293
+  },
+  {
+   "object": "115",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 9272.058481387843
+  },
+  {
+   "object": "116",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 9770.610956406163
+  },
+  {
+   "object": "117",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 10271.262892792274
+  },
+  {
+   "object": "118",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 10773.946775778579
+  },
+  {
+   "object": "119",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 11279.397588251351
+  },
+  {
+   "object": "120",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 11784.385266864309
+  },
+  {
+   "object": "121",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5858.029183861069
+  },
+  {
+   "object": "122",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1110.5782549281628
+  },
+  {
+   "object": "123",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1647.0940194184602
+  },
+  {
+   "object": "124",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2178.995031966487
+  },
+  {
+   "object": "125",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2707.3541827094195
+  },
+  {
+   "object": "126",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3233.1487857297084
+  },
+  {
+   "object": "127",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3757.3819993002303
+  },
+  {
+   "object": "128",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4281.013879249663
+  },
+  {
+   "object": "129",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4805.021940860692
+  },
+  {
+   "object": "130",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5330.36557138945
+  },
+  {
+   "object": "131",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6388.990099828562
+  },
+  {
+   "object": "132",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6924.271482734992
+  },
+  {
+   "object": "133",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7464.884209491565
+  },
+  {
+   "object": "134",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8011.932815139084
+  },
+  {
+   "object": "135",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8566.458371497645
+  },
+  {
+   "object": "136",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 9129.743697301288
+  },
+  {
+   "object": "137",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 9702.741726683582
+  },
+  {
+   "object": "138",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 10287.340704177575
+  },
+  {
+   "object": "139",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 10883.447466202055
+  },
+  {
+   "object": "140",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 11496.646248996813
+  },
+  {
+   "object": "141",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5858.029183853028
+  },
+  {
+   "object": "142",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1110.5782549249204
+  },
+  {
+   "object": "143",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1647.0940194146992
+  },
+  {
+   "object": "144",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2178.9950319621703
+  },
+  {
+   "object": "145",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2707.354182704603
+  },
+  {
+   "object": "146",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3233.1487857243355
+  },
+  {
+   "object": "147",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3757.3819992943017
+  },
+  {
+   "object": "148",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4281.013879243197
+  },
+  {
+   "object": "149",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4805.021940853689
+  },
+  {
+   "object": "150",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5330.365571381928
+  },
+  {
+   "object": "151",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6388.990099820011
+  },
+  {
+   "object": "152",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6924.271482725997
+  },
+  {
+   "object": "153",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7464.884209482117
+  },
+  {
+   "object": "154",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8011.932815129237
+  },
+  {
+   "object": "155",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8566.458371487428
+  },
+  {
+   "object": "156",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 9129.743697290747
+  },
+  {
+   "object": "157",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 9702.741726672777
+  },
+  {
+   "object": "158",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 10287.340704166552
+  },
+  {
+   "object": "159",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 10883.447466190893
+  },
+  {
+   "object": "160",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 11496.646248985562
+  },
+  {
+   "object": "161",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 568.4491755158414
+  },
+  {
+   "object": "162",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 568.4491755130808
+  },
+  {
+   "object": "163",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 1977.3644553277434
+  },
+  {
+   "object": "164",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 1977.3644553062832
+  },
+  {
+   "object": "165",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 1920.9650483918128
+  },
+  {
+   "object": "166",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 1920.9650483694675
+  },
+  {
+   "object": "167",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 568.4491755141925
+  },
+  {
+   "object": "168",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 568.4491755114319
+  },
+  {
+   "object": "169",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 19.472028277820645
+  },
+  {
+   "object": "170",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 19.47202827554181
+  },
+  {
+   "object": "171",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 1487.6062245542878
+  },
+  {
+   "object": "172",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 1487.6062245336886
+  },
+  {
+   "object": "173",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 1431.7694106077033
+  },
+  {
+   "object": "174",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 1431.7694105860994
+  },
+  {
+   "object": "175",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 19.472028276227313
+  },
+  {
+   "object": "176",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 19.472028273929947
+  },
+  {
+   "object": "177",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 16.03513885096205
+  },
+  {
+   "object": "178",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 16.035138849090806
+  },
+  {
+   "object": "179",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 1059.233344269399
+  },
+  {
+   "object": "180",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 1059.2333442550682
+  },
+  {
+   "object": "181",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 1016.737496554922
+  },
+  {
+   "object": "182",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 1016.7374965398974
+  },
+  {
+   "object": "183",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 16.035138849831892
+  },
+  {
+   "object": "184",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 16.035138847942125
+  },
+  {
+   "object": "185",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 66.71658859439768
+  },
+  {
+   "object": "186",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 66.71658859287845
+  },
+  {
+   "object": "187",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 724.2549384845872
+  },
+  {
+   "object": "188",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 724.254938475807
+  },
+  {
+   "object": "189",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 687.1470769613042
+  },
+  {
+   "object": "190",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 687.1470769520693
+  },
+  {
+   "object": "191",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 66.71658859363806
+  },
+  {
+   "object": "192",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 66.71658859213737
+  },
+  {
+   "object": "193",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": -0.7940931025914284
+  },
+  {
+   "object": "194",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": -0.7940931033695682
+  },
+  {
+   "object": "195",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 310.4700814135017
+  },
+  {
+   "object": "196",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 310.4700814092192
+  },
+  {
+   "object": "197",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 293.87561810005
+  },
+  {
+   "object": "198",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 293.8756180955761
+  },
+  {
+   "object": "199",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": -0.7940931029804983
+  },
+  {
+   "object": "200",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": -0.7940931037401109
+  },
+  {
+   "object": "201",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 6848.070680751632
+  },
+  {
+   "object": "202",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 2465.9726373172075
+  },
+  {
+   "object": "203",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 2953.648925002937
+  },
+  {
+   "object": "204",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 3440.631823904496
+  },
+  {
+   "object": "205",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 3927.1435235765457
+  },
+  {
+   "object": "206",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 4413.3982530038265
+  },
+  {
+   "object": "207",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 4899.605478356726
+  },
+  {
+   "object": "208",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 5385.97115593952
+  },
+  {
+   "object": "209",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 5872.70023392371
+  },
+  {
+   "object": "210",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 6359.997719394377
+  },
+  {
+   "object": "211",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 7337.129260277766
+  },
+  {
+   "object": "212",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 7827.3887887626215
+  },
+  {
+   "object": "213",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 8319.070800774634
+  },
+  {
+   "object": "214",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 8812.405087326339
+  },
+  {
+   "object": "215",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 9307.634041658624
+  },
+  {
+   "object": "216",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 9805.000126681745
+  },
+  {
+   "object": "217",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 10304.809615555796
+  },
+  {
+   "object": "218",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 10807.16949623672
+  },
+  {
+   "object": "219",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 11312.904234177731
+  },
+  {
+   "object": "220",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 11819.789782723918
+  },
+  {
+   "object": "221",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 6848.070680717659
+  },
+  {
+   "object": "222",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 2465.9726372947903
+  },
+  {
+   "object": "223",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 2953.6489249794677
+  },
+  {
+   "object": "224",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 3440.6318238798535
+  },
+  {
+   "object": "225",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 3927.1435235506597
+  },
+  {
+   "object": "226",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 4413.398252976672
+  },
+  {
+   "object": "227",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 4899.605478328208
+  },
+  {
+   "object": "228",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 5385.971155909639
+  },
+  {
+   "object": "229",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 5872.700233892465
+  },
+  {
+   "object": "230",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 6359.997719361768
+  },
+  {
+   "object": "231",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 7337.129260242489
+  },
+  {
+   "object": "232",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 7827.388788726089
+  },
+  {
+   "object": "233",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 8319.070800736881
+  },
+  {
+   "object": "234",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 8812.405087287485
+  },
+  {
+   "object": "235",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 9307.634041618741
+  },
+  {
+   "object": "236",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 9805.000126640976
+  },
+  {
+   "object": "237",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 10304.809615514281
+  },
+  {
+   "object": "238",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 10807.169496194601
+  },
+  {
+   "object": "239",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 11312.904234135218
+  },
+  {
+   "object": "240",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 11819.789782681171
+  },
+  {
+   "object": "241",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 1977.3644553264753
+  },
+  {
+   "object": "242",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 1977.364455305039
+  },
+  {
+   "object": "243",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 1487.6062245530914
+  },
+  {
+   "object": "244",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 1487.6062245324924
+  },
+  {
+   "object": "245",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 1059.2333442685376
+  },
+  {
+   "object": "246",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 1059.2333442542308
+  },
+  {
+   "object": "247",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 724.254938484037
+  },
+  {
+   "object": "248",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 724.2549384752567
+  },
+  {
+   "object": "249",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 310.4700814132385
+  },
+  {
+   "object": "250",
+   "section": "Col 1250*1250",
+   "area_m2": 1.5625,
+   "P_compression_kN": 310.4700814089321
+  },
+  {
+   "object": "936",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 335.7236539828272
+  },
+  {
+   "object": "937",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 749.1002184053931
+  },
+  {
+   "object": "938",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1159.4020793768268
+  },
+  {
+   "object": "939",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1625.704294793227
+  },
+  {
+   "object": "940",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1962.301317059983
+  },
+  {
+   "object": "941",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2301.799616808538
+  },
+  {
+   "object": "942",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2643.794827054104
+  },
+  {
+   "object": "943",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2987.928936213555
+  },
+  {
+   "object": "944",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3333.852720059491
+  },
+  {
+   "object": "945",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3681.229675591791
+  },
+  {
+   "object": "946",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4029.7324734652725
+  },
+  {
+   "object": "947",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4379.03952502906
+  },
+  {
+   "object": "948",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4728.832856957179
+  },
+  {
+   "object": "949",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5078.794728407102
+  },
+  {
+   "object": "950",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5428.6053930212265
+  },
+  {
+   "object": "951",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5777.939713972433
+  },
+  {
+   "object": "952",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6126.465031047787
+  },
+  {
+   "object": "953",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6473.8372799135395
+  },
+  {
+   "object": "954",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6819.699321171804
+  },
+  {
+   "object": "955",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7163.676436648863
+  },
+  {
+   "object": "956",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7505.372392367754
+  },
+  {
+   "object": "957",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7844.379555771691
+  },
+  {
+   "object": "958",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8180.2024649727955
+  },
+  {
+   "object": "959",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8512.574653413743
+  },
+  {
+   "object": "960",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8840.129564036726
+  },
+  {
+   "object": "961",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 335.7236539824382
+  },
+  {
+   "object": "962",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 749.1002184045965
+  },
+  {
+   "object": "963",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1159.402079375641
+  },
+  {
+   "object": "964",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1625.7042947915597
+  },
+  {
+   "object": "965",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1962.3013170582599
+  },
+  {
+   "object": "966",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2301.7996168067407
+  },
+  {
+   "object": "967",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2643.7948270522697
+  },
+  {
+   "object": "968",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2987.9289362116656
+  },
+  {
+   "object": "969",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3333.8527200575268
+  },
+  {
+   "object": "970",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3681.22967558979
+  },
+  {
+   "object": "971",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4029.732473463179
+  },
+  {
+   "object": "972",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4379.039525026948
+  },
+  {
+   "object": "973",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4728.832856955011
+  },
+  {
+   "object": "974",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5078.794728404889
+  },
+  {
+   "object": "975",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5428.605393018966
+  },
+  {
+   "object": "976",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5777.939713970146
+  },
+  {
+   "object": "977",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6126.465031045463
+  },
+  {
+   "object": "978",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6473.837279911196
+  },
+  {
+   "object": "979",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6819.699321169442
+  },
+  {
+   "object": "980",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7163.676436646492
+  },
+  {
+   "object": "981",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7505.372392365373
+  },
+  {
+   "object": "982",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7844.379555769338
+  },
+  {
+   "object": "983",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8180.202464970454
+  },
+  {
+   "object": "984",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8512.574653411513
+  },
+  {
+   "object": "985",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8840.129564034905
+  },
+  {
+   "object": "986",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 335.723653986088
+  },
+  {
+   "object": "987",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 749.1002184122482
+  },
+  {
+   "object": "988",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1159.4020793877762
+  },
+  {
+   "object": "989",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1625.7042948089197
+  },
+  {
+   "object": "990",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1962.3013170762868
+  },
+  {
+   "object": "991",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2301.799616825509
+  },
+  {
+   "object": "992",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2643.794827071853
+  },
+  {
+   "object": "993",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2987.928936232101
+  },
+  {
+   "object": "994",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3333.8527200788885
+  },
+  {
+   "object": "995",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3681.2296756121154
+  },
+  {
+   "object": "996",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4029.7324734865047
+  },
+  {
+   "object": "997",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4379.039525051237
+  },
+  {
+   "object": "998",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4728.832856980301
+  },
+  {
+   "object": "999",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5078.79472843115
+  },
+  {
+   "object": "1000",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5428.60539304621
+  },
+  {
+   "object": "1001",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5777.939713998316
+  },
+  {
+   "object": "1002",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6126.465031074541
+  },
+  {
+   "object": "1003",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6473.837279941108
+  },
+  {
+   "object": "1004",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6819.699321200132
+  },
+  {
+   "object": "1005",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7163.676436677877
+  },
+  {
+   "object": "1006",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7505.372392397375
+  },
+  {
+   "object": "1007",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7844.379555801821
+  },
+  {
+   "object": "1008",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8180.202465003328
+  },
+  {
+   "object": "1009",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8512.57465344454
+  },
+  {
+   "object": "1010",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8840.12956406767
+  },
+  {
+   "object": "1011",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 335.7236539857175
+  },
+  {
+   "object": "1012",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 749.1002184114515
+  },
+  {
+   "object": "1013",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1159.402079386572
+  },
+  {
+   "object": "1014",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1625.7042948072522
+  },
+  {
+   "object": "1015",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1962.3013170745637
+  },
+  {
+   "object": "1016",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2301.79961682373
+  },
+  {
+   "object": "1017",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2643.794827070019
+  },
+  {
+   "object": "1018",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2987.9289362301924
+  },
+  {
+   "object": "1019",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3333.8527200769436
+  },
+  {
+   "object": "1020",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3681.229675610096
+  },
+  {
+   "object": "1021",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4029.7324734844296
+  },
+  {
+   "object": "1022",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4379.0395250491065
+  },
+  {
+   "object": "1023",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4728.832856978132
+  },
+  {
+   "object": "1024",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5078.794728428946
+  },
+  {
+   "object": "1025",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5428.605393043959
+  },
+  {
+   "object": "1026",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5777.939713996028
+  },
+  {
+   "object": "1027",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6126.465031072206
+  },
+  {
+   "object": "1028",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6473.837279938764
+  },
+  {
+   "object": "1029",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6819.69932119777
+  },
+  {
+   "object": "1030",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7163.676436675511
+  },
+  {
+   "object": "1031",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7505.372392394998
+  },
+  {
+   "object": "1032",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7844.379555799468
+  },
+  {
+   "object": "1033",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8180.202465000989
+  },
+  {
+   "object": "1034",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8512.574653442309
+  },
+  {
+   "object": "1035",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8840.12956406585
+  },
+  {
+   "object": "1036",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5515.391437636015
+  },
+  {
+   "object": "1037",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2389.1553038977886
+  },
+  {
+   "object": "1038",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2732.3103363830965
+  },
+  {
+   "object": "1039",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3077.2032959419234
+  },
+  {
+   "object": "1040",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3423.5293408486714
+  },
+  {
+   "object": "1041",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3770.994745780831
+  },
+  {
+   "object": "1042",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4119.310105480174
+  },
+  {
+   "object": "1043",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4468.190919051841
+  },
+  {
+   "object": "1044",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4817.353822986155
+  },
+  {
+   "object": "1045",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5166.515882813924
+  },
+  {
+   "object": "1046",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5863.691264867349
+  },
+  {
+   "object": "1047",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6211.119039317852
+  },
+  {
+   "object": "1048",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6557.371384468288
+  },
+  {
+   "object": "1049",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6902.132173386495
+  },
+  {
+   "object": "1050",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7245.0769171224965
+  },
+  {
+   "object": "1051",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7585.856226925094
+  },
+  {
+   "object": "1052",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7924.12859804045
+  },
+  {
+   "object": "1053",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8259.457954563257
+  },
+  {
+   "object": "1054",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8591.62538340452
+  },
+  {
+   "object": "1055",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8919.557168948724
+  },
+  {
+   "object": "1056",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5515.391437625418
+  },
+  {
+   "object": "1057",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2389.155303892916
+  },
+  {
+   "object": "1058",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2732.3103363777236
+  },
+  {
+   "object": "1059",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3077.203295935995
+  },
+  {
+   "object": "1060",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3423.5293408421685
+  },
+  {
+   "object": "1061",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3770.994745773661
+  },
+  {
+   "object": "1062",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4119.310105472374
+  },
+  {
+   "object": "1063",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4468.190919043337
+  },
+  {
+   "object": "1064",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4817.353822976947
+  },
+  {
+   "object": "1065",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5166.515882804012
+  },
+  {
+   "object": "1066",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5863.6912648560565
+  },
+  {
+   "object": "1067",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6211.119039305902
+  },
+  {
+   "object": "1068",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6557.371384455699
+  },
+  {
+   "object": "1069",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6902.132173373313
+  },
+  {
+   "object": "1070",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7245.076917108772
+  },
+  {
+   "object": "1071",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7585.856226910884
+  },
+  {
+   "object": "1072",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7924.128598025837
+  },
+  {
+   "object": "1073",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8259.457954548316
+  },
+  {
+   "object": "1074",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8591.625383389368
+  },
+  {
+   "object": "1075",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8919.557168933445
+  },
+  {
+   "object": "1076",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2048.0462149838877
+  },
+  {
+   "object": "1077",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2048.046214979441
+  },
+  {
+   "object": "1078",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1709.323934329119
+  },
+  {
+   "object": "1079",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1709.323934325006
+  },
+  {
+   "object": "1080",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1221.0999539483544
+  },
+  {
+   "object": "1081",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1221.0999539457976
+  },
+  {
+   "object": "1082",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 797.2820511345737
+  },
+  {
+   "object": "1083",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 797.2820511334065
+  },
+  {
+   "object": "1084",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 359.41623812638255
+  },
+  {
+   "object": "1085",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 359.4162381258638
+  },
+  {
+   "object": "1131",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5515.391437638897
+  },
+  {
+   "object": "1132",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2389.155303900142
+  },
+  {
+   "object": "1133",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2732.3103363855053
+  },
+  {
+   "object": "1134",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3077.2032959443877
+  },
+  {
+   "object": "1135",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3423.5293408512284
+  },
+  {
+   "object": "1136",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3770.9947457834437
+  },
+  {
+   "object": "1137",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4119.310105482842
+  },
+  {
+   "object": "1138",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4468.190919054565
+  },
+  {
+   "object": "1139",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4817.353822988953
+  },
+  {
+   "object": "1140",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5166.51588281675
+  },
+  {
+   "object": "1141",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5863.691264870276
+  },
+  {
+   "object": "1142",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6211.119039320807
+  },
+  {
+   "object": "1143",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6557.37138447128
+  },
+  {
+   "object": "1144",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6902.1321733894965
+  },
+  {
+   "object": "1145",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7245.076917125516
+  },
+  {
+   "object": "1146",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7585.856226928119
+  },
+  {
+   "object": "1147",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7924.128598043451
+  },
+  {
+   "object": "1148",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8259.457954566255
+  },
+  {
+   "object": "1149",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8591.625383407405
+  },
+  {
+   "object": "1150",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8919.55716895121
+  },
+  {
+   "object": "1151",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5515.391437628299
+  },
+  {
+   "object": "1152",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2389.1553038952507
+  },
+  {
+   "object": "1153",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2732.3103363801324
+  },
+  {
+   "object": "1154",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3077.203295938478
+  },
+  {
+   "object": "1155",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3423.529340844707
+  },
+  {
+   "object": "1156",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 3770.9947457762737
+  },
+  {
+   "object": "1157",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4119.310105475023
+  },
+  {
+   "object": "1158",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4468.190919046079
+  },
+  {
+   "object": "1159",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 4817.353822979726
+  },
+  {
+   "object": "1160",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5166.515882806856
+  },
+  {
+   "object": "1161",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 5863.691264858975
+  },
+  {
+   "object": "1162",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6211.119039308857
+  },
+  {
+   "object": "1163",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6557.371384458691
+  },
+  {
+   "object": "1164",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 6902.132173376314
+  },
+  {
+   "object": "1165",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7245.076917111797
+  },
+  {
+   "object": "1166",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7585.856226913909
+  },
+  {
+   "object": "1167",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 7924.1285980288385
+  },
+  {
+   "object": "1168",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8259.457954551317
+  },
+  {
+   "object": "1169",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8591.625383392251
+  },
+  {
+   "object": "1170",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 8919.557168935935
+  },
+  {
+   "object": "1171",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2048.0462149861664
+  },
+  {
+   "object": "1172",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 2048.04621498172
+  },
+  {
+   "object": "1173",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1709.3239343313237
+  },
+  {
+   "object": "1174",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1709.3239343272292
+  },
+  {
+   "object": "1175",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1221.0999539499478
+  },
+  {
+   "object": "1176",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 1221.099953947391
+  },
+  {
+   "object": "1177",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 797.2820511356483
+  },
+  {
+   "object": "1178",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 797.2820511344811
+  },
+  {
+   "object": "1179",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 359.4162381269013
+  },
+  {
+   "object": "1180",
+   "section": "Col 1100*1100",
+   "area_m2": 1.2100000000000002,
+   "P_compression_kN": 359.41623812638255
+  }
+ ]
+}

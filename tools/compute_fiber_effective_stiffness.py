@@ -11,8 +11,11 @@ steel strain 0.015, whichever comes first). Ec is shown two ways: IS 456 5000 sq
 fiber tangent 2 f'c / eps_c0. Gross Ig only.
 
 This compares a monotonic section calculation with a design-guideline stiffness table. It is not a
-validation of the building model and not an acceptance result. Axial load ratios are swept because the
-real column axial loads were not extracted here.
+validation of the building model and not an acceptance result. Axial load ratios are swept (0 to 0.3) and
+also taken from the building's own columns: median, 90th percentile and maximum compression of a
+1.0 D + 1.0 L gravity solve of a container rebuild (docs/validation/20261202_COLUMN_AXIAL_1D1L_REBUILT.json,
+produced by tools/extract_column_axial_1d1l.py). That rebuild's applied total is 2.8 percent above the
+user's primary run, so the loads are approximate.
 
 Usage: python tools/compute_fiber_effective_stiffness.py [--out-dir docs/validation]
 """
@@ -37,6 +40,14 @@ EPS_CONCRETE_NOMINAL = 0.004
 STEEL = dict(fy_rebar_mpa=500.0, E0_mpa=200000.0, steel_b=0.01, steel_R0=20.0, steel_cR1=0.925, steel_cR2=0.15)
 # PEER TBI 2017 Table 4-3 (read 2026-12-02): flexural effective stiffness, MCER level, fraction of Ec Ig
 TBI_MCER = {"column": 0.7, "beam": 0.3, "wall_in_plane": 0.35}
+AXIAL_EVIDENCE = ROOT / "docs" / "validation" / "20261202_COLUMN_AXIAL_1D1L_REBUILT.json"
+SECTION_NAMES = {"RC_COLUMN_1100x1100_FIBER": "Col 1100*1100", "RC_COLUMN_1250x1250_FIBER": "Col 1250*1250"}
+REAL_LOAD_STATS = ("median_kN", "p90_kN", "max_kN")
+
+
+def real_axial_stats() -> dict:
+    """Per-section compression statistics from the stored 1.0 D + 1.0 L gravity solve (see AXIAL_EVIDENCE)."""
+    return json.loads(AXIAL_EVIDENCE.read_text(encoding="utf-8"))
 
 
 def _bases() -> dict:
@@ -122,7 +133,7 @@ def stiffness_from_curve(curve, depth_m: float, eps_y: float):
     return first, nominal
 
 
-def run_case(key: str, basis: str, fco: float, case: str, p_ratio: float, dof: int) -> dict:
+def run_case(key: str, basis: str, fco: float, case: str, p_ratio: float, dof: int, load_label: str = "SWEEP") -> dict:
     q = _prepare(key, fco, case)
     saved = dict(defs.RC_SECTION_CONFIG[key])
     defs.RC_SECTION_CONFIG[key] = q
@@ -156,7 +167,7 @@ def run_case(key: str, basis: str, fco: float, case: str, p_ratio: float, dof: i
         defs.RC_SECTION_CONFIG[key] = saved
     ec_is = 5000.0 * math.sqrt(fco) * 1000.0
     ec_tan = 2.0 * fco / 0.002 * 1000.0
-    out = {"section": key, "strength_basis": basis, "fco_mpa": round(fco, 3), "core_case": case, "axial_ratio": p_ratio,
+    out = {"section": key, "strength_basis": basis, "fco_mpa": round(fco, 3), "core_case": case, "axial_ratio": p_ratio, "load_label": load_label,
            "bending_depth_mm": depth_mm, "axial_kN": round(axial, 1), "steps_completed": len(curve),
            "Ig_m4": ig, "Ec_IS456_kPa": ec_is, "Ec_tangent_kPa": ec_tan}
     kind = "column" if is_column_key(key) else "beam"
@@ -185,6 +196,7 @@ def elastic_check(e_mpa: float = 30000.0, b: float = 0.6, h: float = 0.8) -> dic
 
 def build() -> dict:
     runs = []
+    axial = real_axial_stats()
     for basis, fco in _bases().items():
         for key in defs.RC_SECTION_CONFIG:
             if not key.startswith("RC_"):
@@ -193,10 +205,16 @@ def build() -> dict:
                 for case in ("UNCONFINED", "CONFINED_CONCRETE01", "CONFINED_CONCRETE04"):
                     for pr in (0.0, 0.1, 0.2, 0.3):
                         runs.append(run_case(key, basis, fco, case, pr, 6))
+                    ag = defs.RC_SECTION_CONFIG[key]["width_mm"] * defs.RC_SECTION_CONFIG[key]["depth_mm"] / 1.0e6
+                    for stat in REAL_LOAD_STATS:
+                        p_kn = axial["stats_by_section"][SECTION_NAMES[key]][stat]
+                        runs.append(run_case(key, basis, fco, case, round(p_kn / (fco * 1000.0 * ag), 4), 6, "REAL_" + stat[:-3]))
             else:
                 for dof in (6, 5):
                     runs.append(run_case(key, basis, fco, "UNCONFINED", 0.0, dof))
     return {"status": "SECTION_CALCULATION_NOT_VALIDATION", "tbi_table_4_3_mcer_fraction": TBI_MCER,
+            "axial_evidence": {"file": AXIAL_EVIDENCE.name, "label": axial["label"], "applied_total_kN": axial["applied_total_kN"],
+                               "contract_primary_run_total_kN": axial["contract_primary_run_total_kN"]},
             "elastic_machinery_check": elastic_check(), "runs": runs}
 
 
@@ -207,7 +225,8 @@ def _fmt(x):
 def summary(data: dict) -> dict:
     """Headline numbers used by the markdown and by the concrete parameter register."""
     runs = data["runs"]
-    col = [r for r in runs if r["section"].startswith("RC_COLUMN") and "ratio_first_yield_IS456" in r]
+    col = [r for r in runs if r["section"].startswith("RC_COLUMN") and "ratio_first_yield_IS456" in r and r["load_label"] == "SWEEP"]
+    real = [r for r in runs if r["load_label"].startswith("REAL_") and "ratio_first_yield_IS456" in r]
     beam = [r for r in runs if r["section"].startswith("RC_BEAM") and "ratio_first_yield_IS456" in r]
 
     def at(case, key="RC_COLUMN_1100x1100_FIBER", basis="M30_BASELINE_24MPa", p=0.3):
@@ -216,6 +235,8 @@ def summary(data: dict) -> dict:
     u, c1, c4 = at("UNCONFINED"), at("CONFINED_CONCRETE01"), at("CONFINED_CONCRETE04")
     return {"column_fy_min": min(r["ratio_first_yield_IS456"] for r in col), "column_fy_max": max(r["ratio_first_yield_IS456"] for r in col),
             "beam_fy_min": min(r["ratio_first_yield_IS456"] for r in beam), "beam_fy_max": max(r["ratio_first_yield_IS456"] for r in beam),
+            "real_fy_min": min(r["ratio_first_yield_IS456"] for r in real), "real_fy_max": max(r["ratio_first_yield_IS456"] for r in real),
+            "real_ratio_min": min(r["axial_ratio"] for r in real), "real_ratio_max": max(r["axial_ratio"] for r in real),
             "fy_unconfined_p03": u, "fy_confined_concrete01_p03": c1, "fy_confined_concrete04_p03": c4,
             "concrete01_vs_unconfined": c1 / u, "concrete04_vs_unconfined": c4 / u}
 
@@ -227,10 +248,18 @@ def markdown(data: dict) -> str:
            "materials, compared with the TBI 2017 flexural effective stiffness for MCER analysis (columns 0.7, beams 0.3 of Ec Ig). "
            "The measure is the first-yield secant EI = My1 / phi_y1 (the Priestley effective stiffness), divided by Ec Ig with gross Ig and "
            "Ec = IS 456 5000 sqrt(fck). The secant at nominal moment (in the JSON) includes post-yield softening and is not comparable to the table. "
-           "This does not validate the building model; column axial loads were not extracted, so axial ratios are swept.", "",
+           "This does not validate the building model. Axial ratios are swept (0 to 0.3) and also taken from the building's own columns "
+           "(median, 90th percentile and maximum compression of a 1.0 D + 1.0 L gravity solve of a container rebuild; see Axial load source).", "",
            f"**Machinery check (elastic section, must equal E Ig):** relative error {data['elastic_machinery_check']['relative_error']:.1e}.", "",
+           "## Axial load source", "",
+           f"Real axial loads: `{data['axial_evidence']['file']}`, label `{data['axial_evidence']['label']}`. Full gravity 1.0 D + 1.0 L (not the NBC 105:2025 Table 5-1 seismic weight), "
+           f"32 physical supports. Applied total {data['axial_evidence']['applied_total_kN']:.2f} kN against {data['axial_evidence']['contract_primary_run_total_kN']:.2f} kN in the "
+           "user's primary run: the rebuild uses default assembler policies (gross beam length), so column forces are approximate. Solver PASS is a total-reaction "
+           "balance only, not native acceptance and not a per-joint ETABS comparison.", "",
            "## Headline", "",
-           f"- Columns: EI/(Ec Ig) from {sm['column_fy_min']:.2f} to {sm['column_fy_max']:.2f} over axial ratios 0 to 0.3, against TBI 0.7.",
+           f"- Columns: EI/(Ec Ig) from {sm['column_fy_min']:.2f} to {sm['column_fy_max']:.2f} over swept axial ratios 0 to 0.3, against TBI 0.7.",
+           f"- Columns at the building's own axial loads (P/(f'c Ag) {sm['real_ratio_min']:.2f} to {sm['real_ratio_max']:.2f}, all cases and both strength bases): "
+           f"{sm['real_fy_min']:.2f} to {sm['real_fy_max']:.2f}.",
            f"- Beams (zero axial load): {sm['beam_fy_min']:.2f} to {sm['beam_fy_max']:.2f}, against TBI 0.3.",
            "- The fibers have no concrete tension, so the section is cracked from the first load step. Low reinforcement ratios (about 0.5 to 0.65 percent in the "
            "column templates) and the curved Concrete01 compression law at first yield lower the ratio further. TBI's table is a design value with a different basis, so a "
@@ -239,10 +268,10 @@ def markdown(data: dict) -> str:
            f"{sm['fy_unconfined_p03']:.2f} unconfined ({(sm['concrete01_vs_unconfined'] - 1) * 100:+.0f} percent), although confinement should not soften the elastic range. "
            f"The Concrete04 core gives {sm['fy_confined_concrete04_p03']:.2f} ({(sm['concrete04_vs_unconfined'] - 1) * 100:+.0f} percent).", "",
            "## Columns", "", "FY = first-yield secant ratio with Ec = IS 456; FYt = same with Ec = Concrete01 tangent 2 f'c / eps_c0.", "",
-           "| Section | Strength basis | Core case | P/(f'c Ag) | FY | FYt | TBI |", "|---|---|---|---|---|---|---|"]
+           "| Section | Strength basis | Core case | Load | P/(f'c Ag) | FY | FYt | TBI |", "|---|---|---|---|---|---|---|---|"]
     for r in data["runs"]:
         if r["section"].startswith("RC_COLUMN"):
-            out.append(f"| {r['section']} | {r['strength_basis']} | {r['core_case']} | {r['axial_ratio']} | "
+            out.append(f"| {r['section']} | {r['strength_basis']} | {r['core_case']} | {r['load_label']} | {r['axial_ratio']} | "
                        f"{_fmt(r.get('ratio_first_yield_IS456'))} | {_fmt(r.get('ratio_first_yield_tangent'))} | {r['tbi_mcer_fraction']} |")
     out += ["", "## Beams (zero axial load), both bending axes", "",
             "The repo's section definition puts width_mm along local y and depth_mm along local z, so which axis is the strong axis depends on element "

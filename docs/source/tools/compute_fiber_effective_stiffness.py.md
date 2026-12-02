@@ -10,6 +10,6 @@ Runs a monotonic moment-curvature analysis (OpenSees `zeroLengthSection`, axial 
 `tests/test_fiber_effective_stiffness.py` checks that an elastic fiber section returns E Ig (error 6e-4 from discretization), that first yield is found and stiffness rises with axial load, that the Concrete01 confined core is softer than unconfined while Concrete04 is not, that the repo configuration is unchanged by a run, and that the stored report equals a fresh run.
 
 ## Limits
-Section calculation only: no validation, no acceptance. Column axial loads and element local-axis orientation were not extracted from the building model, so axial ratios are swept and both beam axes are shown. The TBI table's intended use was not studied. Registered in the [concrete parameter register](../../../LITERATURE/Concrete/NONLINEAR_CONCRETE_PARAMETER_REGISTER.md) rows C10 and C13.
+Section calculation only: no validation, no acceptance. Column axial loads come from a 1.0 D + 1.0 L gravity solve of a container rebuild (`docs/validation/20261202_COLUMN_AXIAL_1D1L_REBUILT.json`, applied 320047.79 kN against 311367.31 kN in the primary run; produced by `tools/extract_column_axial_1d1l.py`), so they are approximate and not native-accepted. Beam local-axis orientation was not extracted from the building model, so both beam axes are shown. The TBI table's intended use was not studied. Registered in the [concrete parameter register](../../../LITERATURE/Concrete/NONLINEAR_CONCRETE_PARAMETER_REGISTER.md) rows C10 and C13.
 
 [Module documentation index](../00_SOURCE_GUIDE_INDEX.md)

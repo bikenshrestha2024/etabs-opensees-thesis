@@ -92,7 +92,7 @@ The newest standards were checked for existence only: fib Model Code 2020 (L067)
 - **Sources:** L060 Chang & Mander 1994 (tension envelope in Concrete07 / ConcreteCM); L046 PEER TBI 2017 Table 4-3
 - **What was read:** OpenSees Concrete07 follows Chang & Mander's tension envelope; Concrete04 accepts fct and et. PEER TBI Table 4-3 gives effective flexural stiffness for MCER analysis: columns 0.7 EcIg, beams 0.3 EcIg, walls 0.35 EcIg.
 - **Status:** `SIMPLIFICATION_NOT_CALIBRATED`
-- **Limit or action:** Computed (docs/validation/20261202_FIBER_EFFECTIVE_STIFFNESS_VS_TBI.md): first-yield EI/(Ec Ig) is 0.11 to 0.36 for the columns over axial ratios 0 to 0.3 (TBI 0.7) and 0.11 to 0.14 for the beams (TBI 0.3). Monotonic section calculation, not validation; real column axial loads and the strong-axis orientation were not extracted.
+- **Limit or action:** Computed (docs/validation/20261202_FIBER_EFFECTIVE_STIFFNESS_VS_TBI.md): first-yield EI/(Ec Ig) is 0.11 to 0.36 for the columns over axial ratios 0 to 0.3 and 0.22 to 0.36 at the building's own 1.0D+1.0L axial loads (rebuild, approximate; TBI 0.7), and 0.11 to 0.14 for the beams (TBI 0.3). Monotonic section calculation, not validation; the strong-axis orientation of beams was not extracted.
 
 ## C11 Wall ConcreteCM unconfined card (fc, eps_c0, Ec, rc, xcrn, ft)
 
