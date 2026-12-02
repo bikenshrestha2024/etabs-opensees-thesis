@@ -245,6 +245,8 @@ def define_building_materials(ops,data,folder,material_overrides=None):
     from components.sections.column_confinement_option import (
         MODE_LITERATURE, MODE_CONSISTENT, MODE_UNCONFINED_CONSISTENT, ENV_MODE, ENV_ECU_COEFFICIENT, ENV_CORE_MODEL, STATUS_LABEL, is_column_key,
         literature_core_values, consistent_core_values, consistent_unconfined_core_values, resolve_core_model, resolve_ecu_coefficient, resolve_mode)
+    from components.sections.concrete_grade import selected_grade_properties,apply_to_wall_concrete
+    grade_props=selected_grade_properties()
     confinement_mode=resolve_mode()
     confinement_ecu=resolve_ecu_coefficient()
     confinement_core_model=resolve_core_model(mode=confinement_mode)
@@ -260,6 +262,9 @@ def define_building_materials(ops,data,folder,material_overrides=None):
             # Retain the existing explicit bar-layout TEMPLATE; do not invent
             # measured project reinforcement or infer it from section dimensions.
             fc=abs(cover['fpc_MPa']) if basis=='PUBLISHED_REFERENCE' else 24.0
+            if grade_props:
+                # [REF components/sections/concrete_grade.py] OPENSEES_CONCRETE_GRADE drives f'c for every frame section.
+                fc=grade_props['fc_cylinder_mpa']
             # M30 is a cube grade. 0.8*30 cylinder strength is an ASSUMPTION,
             # not a measured conversion or a published M30 calibration.
             q.update(cover_fc_mpa=fc,core_fcc_mpa=fc,cover_epsc0=-.002,
@@ -327,6 +332,8 @@ def define_building_materials(ops,data,folder,material_overrides=None):
     c=wall['wall_concrete'];s=dict(wall['wall_steel'])
     if single:
         c=dict(single['wall_concrete']);s=dict(single['wall_steel'])
+    if grade_props:
+        c=apply_to_wall_concrete(c,grade_props)
     for key, value in material_overrides.items():
         if key.startswith('wall.'):
             ckey=key.split('.',1)[1]
@@ -387,7 +394,7 @@ def define_building_materials(ops,data,folder,material_overrides=None):
     source_cards.append(Path(__import__(
         'components.nonlinear_time_history.material_source_sets',
         fromlist=['peer_single_source']).__file__))
-    report=dict(basis=basis,scope='LITERATURE_INFORMED_RESEARCH_NOT_PROJECT_CALIBRATION',
+    report=dict(concrete_grade=grade_props,basis=basis,scope='LITERATURE_INFORMED_RESEARCH_NOT_PROJECT_CALIBRATION',
         source_card_sha256={card.name:source_sha256(card) for card in source_cards},
         serialized_model_sha256=source_sha256(Path(folder)/'OpenSees_Complete_Model_Data_V118.json'),
         wall_constitutive_source=wall['source'],wall_source_locator=wall['citation'],

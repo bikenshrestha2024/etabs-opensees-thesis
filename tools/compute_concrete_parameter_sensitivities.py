@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from components.sections import definitions as defs  # noqa: E402
+from components.sections.concrete_grade import grade_properties  # noqa: E402
 from components.sections.column_confinement_option import ASSUMPTIONS, literature_core_values  # noqa: E402
 from components.sections.mander_confinement import column_confinement_from_detailing  # noqa: E402
 from tools import compute_fiber_effective_stiffness as stiff  # noqa: E402
@@ -79,6 +80,22 @@ def expected_strength_stiffness() -> list:
     return rows
 
 
+def grade_table() -> list:
+    """M30-M45: every grade-derived value from components/sections/concrete_grade.py, plus confinement and stiffness."""
+    cfg = defs.RC_SECTION_CONFIG[COLUMNS[0]]
+    rows = []
+    for g in ("M30", "M35", "M40", "M45"):
+        gp = grade_properties(g)
+        lit = literature_core_values(cfg, fco_mpa=gp["fc_cylinder_mpa"], fyh_mpa=ASSUMPTIONS["fyh_mpa"], ecu_coefficient=0.6)
+        ei = {case: stiff.run_case(COLUMNS[0], "GRADE_" + g, gp["fc_cylinder_mpa"], case, 0.3, 6, "GRADE")["ratio_first_yield_IS456"]
+              for case in ("UNCONFINED", "CONFINED_CONCRETE01")}
+        rows.append({"grade": g, "fck_cube_mpa": gp["fck_cube_mpa"], "fc_cylinder_mpa": gp["fc_cylinder_mpa"], "Ec_mpa": gp["Ec_mpa"],
+                     "fctm_mpa": gp["fctm_mpa"], "fcc_mpa": lit["core_fcc_mpa"], "eps_cc": abs(lit["core_epsc0"]), "eps_cu": abs(lit["core_epsU"]),
+                     "tangent_ratio": lit["initial_tangent_ratio_concrete01"], "EI_ratio_unconfined_P0p3": ei["UNCONFINED"],
+                     "EI_ratio_confined_P0p3": ei["CONFINED_CONCRETE01"]})
+    return rows
+
+
 def wall_boundary_table() -> dict:
     fco = WALL["cube_mpa"] * WALL["cylinder_factor"]
     rows = []
@@ -98,7 +115,7 @@ def wall_boundary_table() -> dict:
 
 def build() -> dict:
     return {"status": "SECTION_AND_MATERIAL_CALCULATION_NOT_VALIDATION", "hoop_strain": hoop_strain_table(),
-            "expected_strength": expected_strength_table(), "expected_strength_stiffness": expected_strength_stiffness(),
+            "expected_strength": expected_strength_table(), "expected_strength_stiffness": expected_strength_stiffness(), "grade_table": grade_table(),
             "wall_boundary": wall_boundary_table(), "defaults": {"hoop_ultimate_strain": ASSUMPTIONS["hoop_ultimate_strain"],
             "expected_strength_factor_peer_tbi": ASSUMPTIONS["expected_strength_factor_peer_tbi"]}}
 
@@ -131,6 +148,9 @@ def markdown(d: dict) -> str:
     out += ["", "First-yield EI/(Ec Ig), 1100 mm column, fixed real axial force (1.0 D + 1.0 L rebuild, approximate):", "",
             "| Factor | f'c (MPa) | Axial (kN) | Core case | EI/(Ec Ig) |", "|---|---|---|---|---|"]
     out += [f"| {r['factor']} | {r['fco_mpa']:.1f} | {r['axial_kN']:.0f} | {r['core_case']} | {r['ratio_first_yield']:.3f} |" for r in d["expected_strength_stiffness"]]
+    out += ["", "## Grade table (one input drives all of these; 1100 mm column, k = 0.6, axial ratio 0.3 f'c Ag)", "",
+            "| Grade | fck cube | f'c (0.8 fck) | Ec (IS 456) | fctm | f'cc | eps_cc | eps_cu | Concrete01 tangent ratio | EI/(Ec Ig) unconfined | EI/(Ec Ig) confined |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    out += [f"| {r['grade']} | {r['fck_cube_mpa']:.0f} | {r['fc_cylinder_mpa']:.1f} | {r['Ec_mpa']:.0f} | {r['fctm_mpa']:.2f} | {r['fcc_mpa']:.1f} | {r['eps_cc']:.5f} | {r['eps_cu']:.5f} | {r['tangent_ratio']:.3f} | {r['EI_ratio_unconfined_P0p3']:.3f} | {r['EI_ratio_confined_P0p3']:.3f} |" for r in d["grade_table"]]
     w = d["wall_boundary"]
     out += ["", f"## C12 wall boundary-element confinement estimate (ASSUMED detailing; M45 wall, {WALL['thickness_mm']:.0f} mm, f'co {w['building_wall_fco_mpa']:.1f} MPa)", "",
             "| Case | Boundary length (mm) | Hoop (mm) @ spacing | Bars | k_e | f'cc/f'co | eps_cc/eps_co | eps_cu k 0.6 | eps_cu k 1.4 |", "|---|---|---|---|---|---|---|---|---|"]

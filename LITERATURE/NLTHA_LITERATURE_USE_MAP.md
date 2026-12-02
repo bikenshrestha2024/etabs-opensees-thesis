@@ -65,7 +65,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `nbc105_horizontal_input` | 119 | 7 | yes | NBC105-2025, OpenSees documentation | 0 |
 | `one_storey_wall_probe` | 201 | 6 | yes | Kolozvari Lopez Massone 2023, OpenSees documentation, PEER 2015/12, R01 | 2 |
 | `paper_specimen_sources` | 90 | 4 | yes | PEER 2015/12, R01 | 0 |
-| `research_building_materials` | 437 | 7 | yes | Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 3 |
+| `research_building_materials` | 444 | 8 | yes | Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 4 |
 | `runner_and_gui` | 1548 | 12 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 4 |
 | `seismomatch_audit` | 80 | 3 | yes | NBC105-2025 | 0 |
 | `soil_c_nltha_suite` | 307 | 2 | yes | NBC105-2025 | 0 |

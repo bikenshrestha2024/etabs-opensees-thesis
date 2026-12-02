@@ -63,6 +63,15 @@ First-yield EI/(Ec Ig), 1100 mm column, fixed real axial force (1.0 D + 1.0 L re
 | 1.3 | 31.2 | 8592 | UNCONFINED | 0.330 |
 | 1.3 | 31.2 | 8592 | CONFINED_CONCRETE01 | 0.274 |
 
+## Grade table (one input drives all of these; 1100 mm column, k = 0.6, axial ratio 0.3 f'c Ag)
+
+| Grade | fck cube | f'c (0.8 fck) | Ec (IS 456) | fctm | f'cc | eps_cc | eps_cu | Concrete01 tangent ratio | EI/(Ec Ig) unconfined | EI/(Ec Ig) confined |
+|---|---|---|---|---|---|---|---|---|---|---|
+| M30 | 30 | 24.0 | 27386 | 2.50 | 36.9 | 0.00738 | 0.00947 | 0.417 | 0.322 | 0.256 |
+| M35 | 35 | 28.0 | 29580 | 2.77 | 41.2 | 0.00673 | 0.00890 | 0.438 | 0.335 | 0.269 |
+| M40 | 40 | 32.0 | 31623 | 3.02 | 45.5 | 0.00621 | 0.00844 | 0.458 | 0.347 | 0.283 |
+| M45 | 45 | 36.0 | 33541 | 3.27 | 49.7 | 0.00580 | 0.00806 | 0.476 | 0.360 | 0.296 |
+
 ## C12 wall boundary-element confinement estimate (ASSUMED detailing; M45 wall, 600 mm, f'co 36.0 MPa)
 
 | Case | Boundary length (mm) | Hoop (mm) @ spacing | Bars | k_e | f'cc/f'co | eps_cc/eps_co | eps_cu k 0.6 | eps_cu k 1.4 |

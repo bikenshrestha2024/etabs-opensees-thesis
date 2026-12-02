@@ -44,6 +44,7 @@ class SensitivityTests(unittest.TestCase):
         fresh = json.loads(json.dumps(tool.build()))
         self.assertEqual(stored["hoop_strain"], fresh["hoop_strain"])
         self.assertEqual(stored["wall_boundary"], fresh["wall_boundary"])
+        self.assertEqual([r["grade"] for r in stored["grade_table"]], ["M30", "M35", "M40", "M45"])
         for a, b in zip(stored["expected_strength_stiffness"], fresh["expected_strength_stiffness"]):
             self.assertAlmostEqual(a["ratio_first_yield"], b["ratio_first_yield"], places=6)
 

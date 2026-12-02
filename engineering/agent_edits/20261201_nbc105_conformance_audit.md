@@ -79,3 +79,9 @@ Model label: UNKNOWN (not recorded). Read-first preflight acknowledged: 32 physi
 Changed: the default hoop ultimate strain in `column_confinement_option.ASSUMPTIONS` is lowered from 0.10 to 0.06 (Niroomandi et al. 2016 design value; 0.05 and 0.10 kept as sensitivities), which lowers eps_cu in the literature modes by 28 percent at k = 0.6 (0.0110 to 0.0082 on the 1100 mm column, primer basis). The PEER TBI 1.3 f'c expected-strength factor is recorded and quantified but not applied. A parametric Mander wall-boundary estimate (assumed detailing) is compared with the PEER card; the building still uses only the PEER web card. New tool `tools/compute_concrete_parameter_sensitivities.py`, test, guide, registry rows C03/C08/C12, index rows L077 and L078, regenerated dependent reports. Full suite 2534 passed.
 
 Open: coupon test for hoop steel, project cylinder strengths, the building's wall boundary detailing, and the M45 against 8.09 ksi web-card mismatch.
+
+## Addendum 2026-12-02 (5): concrete grade drives all grade-dependent parameters
+
+Model label: UNKNOWN (not recorded). Read-first preflight acknowledged (32 supports plus 44 shear-wall mesh points; full gravity 1.0D+1.0L; NBC 105:2025 Table 5-1 seismic weight is separate).
+
+Added `components/sections/concrete_grade.py` and the `OPENSEES_CONCRETE_GRADE` setting (M30, M35, M40, M45; M20 to M60 accepted). In `research_building_materials.py` it sets frame f'c (0.8 fck assumed), and the wall ConcreteCM strength, Ec (IS 456), ft and et; confinement, torsion Ec and the Concrete01 tangent follow. Unset keeps the previous behaviour. eps_c0 unchanged. Grade table (M30 to M45) added to the sensitivity report. Open: fib MC2010 strength-dependent eps_c1, cylinder tests, and a GUI selector.
