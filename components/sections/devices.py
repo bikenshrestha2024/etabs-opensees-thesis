@@ -481,7 +481,7 @@ def maxwell_harmonic_cycle(*, amplitude_m, period_s, K_kN_m, Cd_kN_s_m_alpha,
         status="PRESCRIBED HARMONIC COMPONENT SCREEN; NOT BUILDING VALIDATION")
 
 
-def select_fvd_response_candidates(candidates, *, required_case_ids,
+def select_fvd_response_candidates(candidates, *, required_case_fingerprints,
                                    maximum_drift_ratio, maximum_torsion_ratio,
                                    maximum_acceleration_m_s2):
     """Rank a finite set of completed 3D FVD candidate responses by stated cost.
@@ -494,16 +494,21 @@ def select_fvd_response_candidates(candidates, *, required_case_ids,
     utilization ratios and independent source record fingerprints. All cases
     must pass the caller's stated screening limits; no NBC acceptance inferred.
     """
-    ids=tuple(required_case_ids)
-    if not ids or any(not isinstance(x,str) or not x.strip() for x in ids) or len(set(ids))!=len(ids):
-        raise ValueError("Require unique nonempty case IDs.")
+    if not isinstance(required_case_fingerprints,dict) or not required_case_fingerprints:
+        raise ValueError("Require the independently reviewed case-ID-to-motion-fingerprint map.")
+    def valid_hash(value):
+        return isinstance(value,str) and len(value)==64 and all(c in "0123456789abcdef" for c in value)
+    if any(not isinstance(case,str) or not case.strip() or not valid_hash(fingerprint)
+           for case,fingerprint in required_case_fingerprints.items()):
+        raise ValueError("Invalid required case ID or motion fingerprint.")
+    ids=tuple(required_case_fingerprints)
     limits=(maximum_drift_ratio,maximum_torsion_ratio,maximum_acceleration_m_s2)
     if any(type(x) not in (int,float) or not math.isfinite(x) or x<=0 for x in limits):
         raise ValueError("Require finite positive screening limits.")
     metrics=("drift_ratio","torsion_ratio","acceleration_m_s2",
              "force_utilization","stroke_utilization","velocity_utilization")
     bounds=(*limits,1.,1.,1.)
-    accepted=[];rejected=[];seen=set();reference_hashes=None
+    accepted=[];rejected=[];seen=set()
     for candidate in candidates:
         cid=candidate["candidate_id"]
         if not isinstance(cid,str) or not cid.strip() or cid in seen:
@@ -517,26 +522,17 @@ def select_fvd_response_candidates(candidates, *, required_case_ids,
         row_ids=[row.get("case_id") for row in rows]
         if len(row_ids)!=len(ids) or set(row_ids)!=set(ids):
             reasons.append("INCOMPLETE OR DUPLICATE CASE MATRIX")
-        hashes={}
         for row in rows:
             case=row.get("case_id")
             fingerprint=row.get("ground_motion_sha256")
-            if not isinstance(fingerprint,str) or len(fingerprint)!=64 or any(c not in "0123456789abcdef" for c in fingerprint):
-                reasons.append(str(case)+": INVALID MOTION FINGERPRINT")
-            else:
-                hashes[case]=fingerprint
+            if not valid_hash(fingerprint) or required_case_fingerprints.get(case)!=fingerprint:
+                reasons.append(str(case)+": GROUND MOTION FINGERPRINT MISMATCH OR INVALID")
             if row.get("full_duration_accepted") is not True:
                 reasons.append(str(case)+": FULL DURATION UNVERIFIED")
             for metric,bound in zip(metrics,bounds):
                 value=row.get(metric)
                 if type(value) not in (int,float) or not math.isfinite(value) or not 0<=value<=bound:
                     reasons.append(str(case)+": "+metric+" LIMIT OR INVALID DATA")
-        # Only compare candidates with identical source motion fingerprints.
-        if len(hashes)==len(ids) and set(hashes)==set(ids):
-            if reference_hashes is None:
-                reference_hashes=hashes
-            elif hashes!=reference_hashes:
-                reasons.append("GROUND MOTION FINGERPRINT MISMATCH")
         if reasons:
             rejected.append(dict(candidate_id=cid,reasons=reasons))
         else:
