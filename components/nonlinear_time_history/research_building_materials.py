@@ -214,7 +214,7 @@ def check_project_material_qualification(config):
     )
 
 
-def define_building_materials(ops,data,folder,material_overrides=None):
+def define_building_materials(ops,data,folder,material_overrides=None,*,boundary_plan=None):
     """[REF R01 PEER 2015/12 Appendix B.3; components/nonlinear_time_history/material_source_sets.py]"""
     import Define_Section_V109 as sections
     material_overrides=validate_material_overrides(material_overrides or {})
@@ -225,6 +225,8 @@ def define_building_materials(ops,data,folder,material_overrides=None):
     if basis not in BASES:
         raise ValueError('Unknown research material basis')
     single=peer_single_source() if basis==SINGLE_SOURCE_BASIS else None
+    if boundary_plan is not None and (not single or any(k.startswith('wall.') for k in material_overrides)):
+        raise ValueError('PEER boundary transfer requires the unchanged single-source wall material card')
     transition_profile=os.environ.get('OPENSEES_STEELMPF_TRANSITION','OPENSEES_DOCUMENTED')
     transition=_steelmpf_transition(transition_profile)
     wall_file='M30_Fe500_SFI_MVLEM_3D.json' if basis=='M30_FE500_SENSITIVITY' else 'PEER_Web_ESFI_Patch.json'
@@ -385,20 +387,32 @@ def define_building_materials(ops,data,folder,material_overrides=None):
                        ratios['fsam_rouX_horizontal'],ratios['fsam_rouY_vertical'],
                        wall['fsam']['nu'],wall['fsam']['alpha'])
         rows.append(dict(property=key,fsam_tag=tag,thickness_m=p['thickness'],
-                         reinforcement=ratios,confinement='UNCONFINED WEB THROUGHOUT',
+                         reinforcement=ratios,confinement=('UNCONFINED WEB MATERIAL; SEE EXPLICIT BOUNDARY MAP' if boundary_plan else 'UNCONFINED WEB THROUGHOUT'),
                          source_region=('PEER_B3_WEB_NOT_BOUNDARY' if single else 'UNVERIFIED_LAYOUT'),
                          research_transfer_only=bool(single)))
+    boundary_card=None; boundary_tag=None
+    if boundary_plan is not None:
+        from components.nonlinear_time_history.wall_boundary_mapping import BOUNDARY_TAG, define_peer_boundary
+        if BOUNDARY_TAG in tags.values():
+            raise ValueError('Boundary FSAM tag collides with web material tag')
+        boundary_card=define_peer_boundary(ops,steel_tag)
+        boundary_tag=BOUNDARY_TAG
     brace=brace_steel_parameters(material_overrides)
     from components.nonlinear_time_history.source_model_handoff import source_sha256
     source_cards=[ROOT/'Material_Catalog'/wall_file,ROOT/'Material_Catalog'/'Official_Concrete01.json']
     source_cards.append(Path(__import__(
         'components.nonlinear_time_history.material_source_sets',
         fromlist=['peer_single_source']).__file__))
+    if boundary_plan is not None:
+        source_cards.append(Path(__import__('components.nonlinear_time_history.wall_boundary_mapping',
+                                         fromlist=['peer_boundary_materials']).__file__))
     report=dict(concrete_grade=grade_props,basis=basis,scope='LITERATURE_INFORMED_RESEARCH_NOT_PROJECT_CALIBRATION',
         source_card_sha256={card.name:source_sha256(card) for card in source_cards},
         serialized_model_sha256=source_sha256(Path(folder)/'OpenSees_Complete_Model_Data_V118.json'),
         wall_constitutive_source=wall['source'],wall_source_locator=wall['citation'],
         wall_concrete=c,wall_steel=s,fsam=wall['fsam'],wall_regions=rows,
+        wall_boundary_mapping=boundary_plan,wall_boundary_material=boundary_card,
+        wall_boundary_fsam_tag=boundary_tag,
         material_overrides=material_overrides,
         brace_steel=dict(model='Steel01 corotTruss axial idealization',
                          fy_mpa=brace['fy_mpa'],
@@ -437,7 +451,7 @@ def define_building_materials(ops,data,folder,material_overrides=None):
         stress_units='kN/m2 = MPa*1000 exactly once',approval=False)
     Path(folder,'Research_Material_Assignment_V161.json').write_text(json.dumps(report,indent=2),encoding='utf8')
     print('[RESEARCH MATERIALS]',basis,'| column core',confinement_mode,'| nonlinear frames AND E_SFI_MVLEM_3D walls | material assignment exported',flush=True)
-    return dict(property_tags=tags,report=report,
+    return dict(property_tags=tags,report=report,boundary_tag=boundary_tag,
                 brace_fy_mpa=brace['fy_mpa'],
                 brace_b=brace['hardening_ratio'],
                 material_overrides=material_overrides)

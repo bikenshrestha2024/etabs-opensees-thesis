@@ -100,6 +100,7 @@ All **90 active Python modules** have individual source guides (with source blob
 
 | Source | Documentation | Workstream | Priority |
 |---|---|---|---|
+| [components/nonlinear_time_history/wall_boundary_mapping.py](../../components/nonlinear_time_history/wall_boundary_mapping.py) | [Guide](components/nonlinear_time_history/wall_boundary_mapping.py.md) | Explicit source-bound research wall boundary mapper | P0 |
 | [components/nonlinear_time_history/wall_diagnostics.py](../../components/nonlinear_time_history/wall_diagnostics.py) | [Guide](components/nonlinear_time_history/wall_diagnostics.py.md) | New active staged engineering module | P0 |
 | [components/model/reinforcement_mapping.py](../../components/model/reinforcement_mapping.py) | [Guide](components/model/reinforcement_mapping.py.md) | New active staged engineering module | P0 |
 | [components/nonlinear_time_history/wall_topology.py](../../components/nonlinear_time_history/wall_topology.py) | [Guide](components/nonlinear_time_history/wall_topology.py.md) | New active staged engineering module | P0 |

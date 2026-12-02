@@ -275,15 +275,16 @@
       ],
       "modules": [
         "components/nonlinear_time_history/wall_topology.py",
+        "components/nonlinear_time_history/wall_boundary_mapping.py",
         "components/nonlinear_time_history/wall_diagnostics.py",
         "components/nonlinear_time_history/one_storey_wall_probe.py",
         "components/nonlinear_time_history/paper_specimen_sources.py",
         "components/model/shell_mesh_quality.py"
       ],
-      "next_step": "Reproduce a published wall specimen with the project wall model, then diagnose ZERO, X, Y and XY separately.",
+      "next_step": "Generate the local wall inventory, review actual boundary intervals and run the mapped panel/building; reproduce the published specimen and diagnose ZERO, X, Y and XY separately.",
       "open_items": [
         "X-direction first-step failure at 0.005 s (wall AREA:354/482 localised) is unresolved.",
-        "No experiment reproduction, no wall boundary confinement mapping, no coupling-beam constitutive evidence."
+        "No experiment reproduction, no verified project wall boundary dimensions/reinforcement, no coupling-beam constitutive evidence."
       ],
       "tests": [
         "tests/verify_wall_openings.py",
@@ -292,10 +293,11 @@
         "tests/verify_peer_b3_materials.py",
         "tests/verify_project_wall_material_gate.py",
         "tests/test_peer_direct_literature_fsam_transfer_20261122.py",
-        "tests/verify_wall_base_restraints.py"
+        "tests/verify_wall_base_restraints.py",
+        "tests/test_wall_boundary_mapping.py"
       ],
       "title": "Shear walls and core",
-      "verified": "Geometry and opening screens, wall base restraints and the PEER specimen transfer are tested; wall materials are gated."
+      "verified": "Geometry and opening screens, wall base restraints and PEER specimen transfer are tested; explicit source-bound wall boundary mapping and a native mixed-FSAM small static panel test are implemented and tested."
     },
     {
       "blocker": "USER_DECISION",
