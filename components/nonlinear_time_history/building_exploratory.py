@@ -429,6 +429,12 @@ def _run(config):
         write_recorder_index, write_rows,
     )
     full_wall=bool(config.get('nonlinear_walls',False))
+    if config.get('wall_boundary_manifest'):
+        from components.shared.file_hashing import sha256_file
+        digest=sha256_file(config['wall_boundary_manifest'])
+        if config.get('expected_boundary_sha256') not in (None,digest):
+            raise ValueError('Wall boundary map changed before execution')
+        config=dict(config,expected_boundary_sha256=digest)
     thesis_intent=config.get('analysis_intent')=='THESIS_NLTHA'
     # Explicit thesis-level job intent must not silently use elastic core walls,
     # nominal reference rebars, zero damping or a short diagnostic excitation.
@@ -700,10 +706,16 @@ def _run(config):
         from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
         os.environ['OPENSEES_GRAVITY_PROFILE']=require_seismic_profile(config.get('gravity_profile'))
         _set_run_stage('model_build_and_gravity',orientation=orientation,case_output_dir=str(case))
+        boundary_options={}
+        if config.get('wall_boundary_manifest'):
+            if not full_wall or config.get('analysis_intent')=='THESIS_NLTHA':
+                raise ValueError('Boundary specimen transfer is restricted to full-wall research runs')
+            boundary_options=dict(wall_boundary_manifest=config['wall_boundary_manifest'],
+                                  expected_boundary_sha256=config.get('expected_boundary_sha256'))
         assembled_report=build_complete_model(
             model, mode='nonlinear', preload=True,
             limit_state=config.get('limit_state','ULS'),
-            research_profile=profile, gravity_system=gravity_system)
+            research_profile=profile, gravity_system=gravity_system, **boundary_options)
         require_seismic_build_report(assembled_report)
         import openseespy.opensees as ops
         if focus_tags:
@@ -734,6 +746,10 @@ def _run(config):
                 raise ValueError('Assembled material basis differs from requested literature source')
             if material_report.get('serialized_model_sha256')!=stage_hashes['OpenSees_Complete_Model_Data_V118.json']:
                 raise ValueError('Material assignment refers to a different serialized model')
+            if config.get('wall_boundary_manifest'):
+                mapping=material_report.get('wall_boundary_mapping') or {}
+                if mapping.get('manifest_sha256')!=config['expected_boundary_sha256']:
+                    raise ValueError('Actual wall boundary assignment does not match selected manifest')
             (case/'Material_Model_Binding.json').write_text(json.dumps(dict(
                 source_model_sha256=stage_hashes['OpenSees_Complete_Model_Data_V118.json'],
                 model_config_sha256=stage_hashes['OpenSees_Complete_Model_Config_V118.json'],
