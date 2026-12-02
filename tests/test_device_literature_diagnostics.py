@@ -76,5 +76,62 @@ class TestDeviceLiteratureDiagnostics(unittest.TestCase):
                                 yield_force_kN=1, yield_displacement_m=1)
 
 
+class TestDeviceIntegrationDiagnostics(unittest.TestCase):
+    def test_fatigue_command_requires_explicit_provenance(self):
+        from unittest.mock import Mock
+        from components.sections.devices import define_brb_fatigue_material
+        ops=Mock()
+        args=dict(material_tag=12, core_material_tag=11, fatigue_E0=0.2,
+                  fatigue_m=-0.5, strain_min=-0.04, strain_max=0.04,
+                  citation="illustrative command test; not project calibration",
+                  yielding_segment_verified=True)
+        define_brb_fatigue_material(ops, **args)
+        ops.uniaxialMaterial.assert_called_once_with(
+            "Fatigue",12,11,"-E0",0.2,"-m",-0.5,"-min",-0.04,"-max",0.04)
+        for change in (dict(citation=""),dict(yielding_segment_verified=False),
+                       dict(fatigue_m=0),dict(material_tag=11)):
+            with self.assertRaises(ValueError):
+                define_brb_fatigue_material(ops, **dict(args,**change))
+
+    def test_harmonic_sizing_linear_limit(self):
+        from components.sections.devices import (
+            fvd_harmonic_energy_coefficient,size_fvd_harmonic_coefficient)
+        a,T=0.04,2.0
+        expected=math.pi*(2*math.pi/T)*a*a
+        self.assertAlmostEqual(fvd_harmonic_energy_coefficient(
+            amplitude_m=a,period_s=T,alpha=1),expected)
+        result=size_fvd_harmonic_coefficient(target_supplemental_ratio=0.1,
+            peak_modal_energy_kNm=5,dashpot_amplitudes_m=[a,a,0],period_s=T,alpha=1)
+        self.assertAlmostEqual(result["Cd_kN_s_m_alpha"]*2*expected,2*math.pi)
+        self.assertEqual(result["active_moving_devices"],2)
+
+    def test_recorded_device_summary_literature_metrics(self):
+        from components.nonlinear_time_history.device_recording import summarize_device_demands
+        rows=[dict(element_tag=1,source_frame="A",device_kind="FVD",time_s=t,
+                   relative_velocity_m_s=0.1,relative_displacement_m=0.1*t,
+                   signed_force_kN=10.) for t in (0,1,2)]
+        catalog=[dict(tag=1,parameters=dict(K=1000,Cd=100,alpha=1))]
+        out=summarize_device_demands(rows,device_catalog=catalog)[0]
+        self.assertAlmostEqual(out["maxwell_dashpot_energy_estimate_kNm"],2)
+        self.assertAlmostEqual(out["maxwell_energy_residual_kNm"],0)
+        self.assertFalse(out["energy_sign_approved"])
+        invalid=[dict(tag=1,parameters=dict(K=0,Cd=100,alpha=1))]
+        out=summarize_device_demands(rows,device_catalog=invalid)[0]
+        self.assertIsNone(out["maxwell_dashpot_energy_estimate_kNm"])
+        self.assertIn("DIAGNOSTIC REJECTED",out["literature_diagnostic_status"])
+
+    def test_brb_incremental_metrics_preserve_unqualified_status(self):
+        from components.nonlinear_time_history.device_recording import summarize_device_demands
+        rows=[dict(element_tag=2,source_frame="B",device_kind="BRB",time_s=t,
+                   relative_velocity_m_s=0.1,relative_displacement_m=0.1*t,
+                   signed_force_kN=10.) for t in (0,1,2)]
+        cat=[dict(tag=2,parameters=dict(yield_force_kN=10,yield_displacement_m=0.1))]
+        result=summarize_device_demands(rows,device_catalog=cat)[0]
+        self.assertAlmostEqual(result["brb_normalized_incremental_axial_work"],2)
+        self.assertAlmostEqual(result["brb_peak_incremental_total_ductility"],2)
+        self.assertFalse(result["fatigue_validated"])
+        self.assertIsNone(result["maxwell_dashpot_energy_estimate_kNm"])
+
+
 if __name__ == "__main__":
     unittest.main()
