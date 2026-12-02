@@ -163,6 +163,68 @@ def _floor_eccentricity_properties(data, groups, floor_members, axis):
     return tuple(result)
 
 
+def _prepare_floor_edges(data, groups, axis):
+    """Prepare fixed storey edge offsets for one assembled MRSM axis.
+
+    Args:
+        data: Source coordinates and base elevation (m).
+        groups: Original ordered diaphragm descriptors.
+        axis: Excitation direction, X or Y.
+
+    Returns:
+        Ordered edge tuples containing upper/lower master tags, lower-floor
+        presence, perpendicular offsets (m), and storey heights (m).
+
+    References:
+        [REF docs/source/components/response_spectrum/model_analysis.py.md]
+
+    Limitations:
+        Geometry must remain fixed for the axis run. Preserve the original
+        min/max edge order and source node inclusion. Not native validation.
+    """
+    result = []
+    perp = 1 if axis == 'X' else 0
+    for index, g in enumerate(groups):
+        lower = groups[index-1] if index else None
+        h = g['master_xyz'][2]-(lower['master_xyz'][2] if lower else data['base_z_m'])
+        pts = [data['nodes'][str(n)] for n in g['slave_node_tags']
+               if str(n) in data['nodes']]
+        for position in (min(p[perp] for p in pts), max(p[perp] for p in pts)):
+            result.append((g['master_tag'], lower['master_tag'] if lower else None,
+                           bool(lower), position-g['master_xyz'][perp],
+                           position-lower['master_xyz'][perp] if lower else 0., h))
+    return tuple(result)
+
+
+def _modal_floor_edge_drifts(properties, axis, ops, dof, response_sign):
+    """Calculate ordered edge drift ratios from current solver displacements.
+
+    Args:
+        properties: Fixed edge tuples from _prepare_floor_edges.
+        axis: Excitation direction, X or Y.
+        ops: Active OpenSees interface.
+        dof: Translational direction index.
+        response_sign: Existing modal response sign.
+
+    Returns:
+        Signed edge drift ratios in original floor and edge order.
+
+    References:
+        [REF docs/source/components/response_spectrum/model_analysis.py.md]
+
+    Limitations:
+        Preserve the original displacement-query order, base zero, arithmetic
+        and sign. Do not cache solver responses between modes.
+    """
+    sign = -1 if axis == 'X' else 1
+    edges = []
+    for upper, lower, has_lower, upper_offset, lower_offset, h in properties:
+        upper_u = ops.nodeDisp(upper, dof)+sign*ops.nodeDisp(upper, 6)*upper_offset
+        lower_u = (ops.nodeDisp(lower, dof)+sign*ops.nodeDisp(lower, 6)*lower_offset) if has_lower else 0.
+        edges.append((upper_u-lower_u)/h*response_sign)
+    return edges
+
+
 @timed_outputs('Model modal response spectrum analysis','output_dir')
 def run_model_spectrum(folder,config,output_dir):
     """Execute the existing elastic modal response-spectrum cases and reports.
@@ -260,6 +322,8 @@ def run_model_spectrum(folder,config,output_dir):
         floor_members = _floor_member_tags(data, groups, ns)
         # Prepare only if an eccentric case is actually requested.
         eccentricity_properties = None
+        # Prepare edge geometry only at the first actual modal edge evaluation.
+        floor_edge_properties = None
         display_nodes=dict(data['nodes'],**{str(g['master_tag']):g['master_xyz'] for g in groups});display_ns=sorted(map(int,display_nodes))
         for ecc_sign in ((0,1,-1) if config.get('accidental_torsion',True) else (0,)):
             case_axis=axis+('_Eplus' if ecc_sign==1 else '_Eminus' if ecc_sign==-1 else '_E0')
@@ -290,16 +354,10 @@ def run_model_spectrum(folder,config,output_dir):
                 u=np.asarray([ops.nodeDisp(n) for n in display_ns]);forces=[np.asarray(ops.eleForce(e),float)-b for e,b in zip(elements,baseline)]
                 modal_u.append(u*response_sign);modal_f.append(np.concatenate(forces)*response_sign)
                 floor=np.asarray([ops.nodeDisp(g['master_tag'],dof) for g in groups]);h=np.diff([0.]+[g['master_xyz'][2]-data['base_z_m'] for g in groups]);modal_d.append(np.diff(np.r_[0.,floor])/h*response_sign)
-                edges=[]
-                for index,g in enumerate(groups):
-                    lower=groups[index-1] if index else None;h=g['master_xyz'][2]-(lower['master_xyz'][2] if lower else data['base_z_m'])
-                    pts=[data['nodes'][str(n)] for n in g['slave_node_tags'] if str(n) in data['nodes']];perp=1 if axis=='X' else 0
-                    for position in (min(p[perp] for p in pts),max(p[perp] for p in pts)):
-                        sign=-1 if axis=='X' else 1
-                        upper_u=ops.nodeDisp(g['master_tag'],dof)+sign*ops.nodeDisp(g['master_tag'],6)*(position-g['master_xyz'][perp])
-                        lower_u=(ops.nodeDisp(lower['master_tag'],dof)+sign*ops.nodeDisp(lower['master_tag'],6)*(position-lower['master_xyz'][perp])) if lower else 0.
-                        edges.append((upper_u-lower_u)/h*response_sign)
-                modal_edge.append(edges)
+                if floor_edge_properties is None:
+                    floor_edge_properties = _prepare_floor_edges(data, groups, axis)
+                modal_edge.append(_modal_floor_edge_drifts(
+                    floor_edge_properties, axis, ops, dof, response_sign))
                 gamma=desired_gamma;force_by_level=[]
                 for members in floor_members:
                     f=0.
