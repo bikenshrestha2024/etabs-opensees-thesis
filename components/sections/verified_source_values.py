@@ -6,6 +6,7 @@
 [REF L091 Carreno et al. 2020 doi:10.1061/(ASCE)ST.1943-541X.0002505 Table 12]
 [REF L006 PEER 2015/12 Appendix B.3 (specimen RW-A15-P10-S78 SFI_MVLEM input listing)]
 [REF L046 PEER TBI 2017 Tables 4-2 and 4-3, Sections 6.7 and 6.9]
+[REF L047 Kolozvari et al. 2021 doi:10.1016/j.jobe.2021.102946 (element defaults)]
 [REF L057 Yang et al. 2021 (damping coefficient constraint); L092 Akcelyan et al. 2018 Table 1 doi:10.1016/j.soildyn.2018.06.021]
 
 Rules for every module that needs one of these numbers: import it from here, never retype it.
@@ -156,11 +157,11 @@ _add("tbi.limit.drift.transient", 0.045, "1", _T, "Section 6.7.1 item 5", "peak 
 _add("tbi.limit.drift.residual", 0.015, "1", _T, "Section 6.7.1 item 6", "residual story drift ratio, unacceptable above", "W09")
 
 # SFI_MVLEM_3D / E_SFI_MVLEM_3D element defaults for OUT-OF-PLANE bending (Kirchhoff plate part, Kolozvari 2023 Fig. 2c); not the FSAM friction nu
-_O = "L093"
-_add("element3d.CoR_default", 0.4, "1", _O, "OpenSees SFI_MVLEM_3D documentation: -CoR c (default 0.4, recommended)", "centre-of-rotation location from the base", "W06")
-_add("element3d.ThickMod_default", 0.63, "1", _O, "OpenSees SFI_MVLEM_3D documentation: -ThickMod (default 0.63, equivalent to 0.25 Ig for out-of-plane bending)",
+_O = "L047"  # primary: Kolozvari et al. 2021 text and input table; L093 (OpenSees documentation) prints the same defaults
+_add("element3d.CoR_default", 0.4, "1", _O, "Kolozvari 2021 element description: c default 0.4, citing Vulcano, Bertero & Colotti 1988; input table: default 0.4 (recommended)", "centre-of-rotation location from the base", "W06")
+_add("element3d.ThickMod_default", 0.63, "1", _O, "Kolozvari 2021 element description: tMod default 0.63 to account for out-of-plane stiffness reduction by cracking; input table: equivalent to 25 percent of uncracked stiffness",
      "thickness multiplier for out-of-plane bending; 0.63^3 = 0.25", "W06")
-_add("element3d.Poisson_default", 0.25, "1", _O, "OpenSees SFI_MVLEM_3D documentation: -Poisson Nu (default 0.25, out-of-plane bending)",
+_add("element3d.Poisson_default", 0.25, "1", _O, "Kolozvari 2021 element description: Nu default 0.25, Poisson ratio of the out-of-plane (Kirchhoff plate) stiffness",
      "Poisson ratio of the out-of-plane plate part (NOT the FSAM shear-friction nu 0.8)", "W06")
 _add("tbi.stiff.wall_out_of_plane.nonlinear.flexural", 0.25, "1", "L046", "Table 4-3 (structural walls, out-of-plane, MCE_R)", "out-of-plane flexural stiffness factor x EcIg; matches ThickMod^3", "W06 W09")
 _add("tbi.stiff.basement_wall_out_of_plane.nonlinear.flexural", 0.25, "1", "L046", "Table 4-3 (basement walls, out-of-plane, MCE_R)", "out-of-plane flexural stiffness factor x EcIg", "W09")

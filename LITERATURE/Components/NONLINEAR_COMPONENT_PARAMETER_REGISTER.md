@@ -129,10 +129,10 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 
 - **In code:** wall card parameters; wall_adapters; area_elements; nu 0.25, CoR 0.4, ThickMod 0.63 (card key nu = out-of-plane Poisson)
 - **Basis:** OPENSEES_DOCUMENTATION_DEFAULT
-- **Sources:** L093 OpenSees SFI_MVLEM_3D documentation and element-developer page (defaults); L046 TBI Table 4-3; L006 Appendix B.3 (c = 0.4); L007 Fig. 2c; L047
-- **What was read:** CoR 0.4 matches the c = 0.4 in the PEER input and the documented default. ThickMod 0.63 and Poisson 0.25 are the documented defaults (OpenSees: ThickMod 0.63 is equivalent to 0.25 Ig for out-of-plane bending, Poisson 0.25 is for out-of-plane bending; developer page: 25 percent of uncracked stiffness). They belong to the Kirchhoff-plate out-of-plane part (L007 Fig. 2c), not to in-plane shear: the card key nu 0.25 is NOT the FSAM friction nu 0.8. 0.63 cubed is 0.250, and TBI Table 4-3 independently gives 0.25 EcIg for out-of-plane wall bending. They are developer defaults, not calibrated for this core; the primary paper L047 was not opened.
-- **Status:** `DOCUMENTED_DEFAULTS_CORROBORATED_BY_TBI`
-- **Limit or action:** Keep the defaults; run out-of-plane stiffness 0.25 against 0.5 EcIg only if out-of-plane core response matters; read L047 for the derivation.
+- **Sources:** L047 Kolozvari et al. 2021 (read in full text: element description and input table); L093 OpenSees documentation (same defaults); L046 TBI Table 4-3; L006 Appendix B.3 (c = 0.4); L007 Fig. 2c
+- **What was read:** L047 (read in full) prints all three defaults: c = 0.4 (citing Vulcano, Bertero and Colotti 1988; recommended), tMod = 0.63 (to account for the reduction of out-of-plane stiffness by cracking; input table: equivalent to 25 percent of uncracked stiffness) and Nu = 0.25 (Poisson ratio of the out-of-plane stiffness). The out-of-plane part is a linear-elastic four-node Kirchhoff plate, so these inputs do not touch in-plane shear: the card key nu 0.25 is NOT the FSAM friction nu 0.8. The paper prints no FSAM nu or alpha values (those come from L006). The OpenSees documentation prints the same defaults, 0.63 cubed is 0.250, and TBI Table 4-3 gives 0.25 EcIg for out-of-plane wall bending. They are the element's default values, not calibrated for this core; L047 gives no derivation of 0.63 beyond the 25 percent statement.
+- **Status:** `DEFAULTS_VERIFIED_IN_PRIMARY_PAPER_CORROBORATED_BY_TBI`
+- **Limit or action:** Keep the defaults; run out-of-plane stiffness 0.25 against 0.5 EcIg only if out-of-plane core response matters.
 
 ## W07 Wall reinforcement ratio rho
 
