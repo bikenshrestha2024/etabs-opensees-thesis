@@ -141,7 +141,7 @@ def launch(parent,model_folder,output_folder=None):
     ttk.Label(confinement_bar,text='Ultimate strain coefficient').pack(side='left',padx=(8,2))
     ttk.Combobox(confinement_bar,textvariable=confinement_ecu,values=('0.6','1.4'),state='readonly',width=5).pack(side='left')
     ttk.Checkbutton(confinement_bar,text='Refine step using modal periods',variable=refine_modal_step).pack(side='left',padx=8)
-    ttk.Label(win,text='Cover remains unconfined. LITERATURE_CONSISTENT uses hoop-centreline core and selected cover strain; detailing assumed. Walls and beams unchanged.',wraplength=1050).pack(anchor='w',padx=8)
+    ttk.Label(win,text='Cover remains unconfined. UNCONFINED_CONSISTENT and LITERATURE_CONSISTENT share hoop-centreline geometry; compare these to isolate confinement. Detailing assumed; walls and beams unchanged.',wraplength=1050).pack(anchor='w',padx=8)
     provenance_label=ttk.Label(win,text=(
         'Material source: PEER 2015/12 Appendix B.3 (concrete/steel specimen); '
         '3D E-SFI element comes from Kolozvari–Lopez–Massone 2023. '
