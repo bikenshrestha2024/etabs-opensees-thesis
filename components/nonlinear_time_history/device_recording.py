@@ -200,22 +200,25 @@ def summarize_device_demands(rows, *, device_catalog=None):
             brb_peak_incremental_total_ductility=None,
             literature_diagnostic_status="NOT EVALUATED: requires source parameters and >=2 samples")
         p=catalog.get(tag,{}).get("parameters",{})
-        if len(t)>=2 and record["device_kind"]=="FVD" and all(k in p for k in ("K","Cd","alpha")):
-            # [REF L010 DOI 10.3390/buildings16040711] Model-implied heat only;
-            # raw work sign/axis and native gap-free model must be verified.
-            diagnostic=maxwell_fvd_energy_balance(t,u,v,f,K_kN_m=p["K"],
-                Cd_kN_s_m_alpha=p["Cd"],alpha=p["alpha"])
-            record.update(maxwell_dashpot_energy_estimate_kNm=diagnostic["dashpot_dissipation_kN_m"],
-                maxwell_spring_energy_change_kNm=diagnostic["spring_energy_change_kN_m"],
-                maxwell_energy_residual_kNm=diagnostic["maxwell_energy_balance_residual_kN_m"],
-                literature_diagnostic_status="MODEL-IMPLIED GAP-FREE MAXWELL; SIGN/AXIS UNVERIFIED")
-        elif len(t)>=2 and record["device_kind"]=="BRB" and all(k in p for k in ("yield_force_kN","yield_displacement_m")):
-            # [REF L012 DOI 10.1016/j.soildyn.2025.109700] Work is relative to
-            # the recorder's gravity reference, not full material strain.
-            diagnostic=brb_normalized_work(u,f,yield_force_kN=p["yield_force_kN"],
-                yield_displacement_m=p["yield_displacement_m"])
-            record.update(brb_normalized_incremental_axial_work=diagnostic["normalized_axial_work"],
-                brb_peak_incremental_total_ductility=diagnostic["peak_absolute_total_ductility"],
-                literature_diagnostic_status="INCREMENTAL PROJECTION ONLY; NOT CORE PLASTIC STRAIN OR FATIGUE")
+        try:
+            if len(t)>=2 and record["device_kind"]=="FVD" and all(p.get(k) is not None for k in ("K","Cd","alpha")):
+                # [REF L010 DOI 10.3390/buildings16040711] Model-implied heat only;
+                # raw work sign/axis and native gap-free model must be verified.
+                diagnostic=maxwell_fvd_energy_balance(t,u,v,f,K_kN_m=p["K"],
+                    Cd_kN_s_m_alpha=p["Cd"],alpha=p["alpha"])
+                record.update(maxwell_dashpot_energy_estimate_kNm=diagnostic["dashpot_dissipation_kN_m"],
+                    maxwell_spring_energy_change_kNm=diagnostic["spring_energy_change_kN_m"],
+                    maxwell_energy_residual_kNm=diagnostic["maxwell_energy_balance_residual_kN_m"],
+                    literature_diagnostic_status="MODEL-IMPLIED GAP-FREE MAXWELL; SIGN/AXIS UNVERIFIED")
+            elif len(t)>=2 and record["device_kind"]=="BRB" and all(p.get(k) is not None for k in ("yield_force_kN","yield_displacement_m")):
+                # [REF L012 DOI 10.1016/j.soildyn.2025.109700] Work is relative to
+                # the recorder's gravity reference, not full material strain.
+                diagnostic=brb_normalized_work(u,f,yield_force_kN=p["yield_force_kN"],
+                    yield_displacement_m=p["yield_displacement_m"])
+                record.update(brb_normalized_incremental_axial_work=diagnostic["normalized_axial_work"],
+                    brb_peak_incremental_total_ductility=diagnostic["peak_absolute_total_ductility"],
+                    literature_diagnostic_status="INCREMENTAL PROJECTION ONLY; NOT CORE PLASTIC STRAIN OR FATIGUE")
+        except (ValueError, TypeError, OverflowError, ArithmeticError) as exc:
+            record["literature_diagnostic_status"]="DIAGNOSTIC REJECTED: "+str(exc)
         result.append(record)
     return result
