@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import importlib.util
 import io
 import json
 import math
@@ -64,8 +65,20 @@ def _live() -> dict:
                          for k in ("cover_epsU", "core_fcc_mpa", "core_epsc0", "core_fpcu_mpa", "core_epsU")}}
 
 
+def _stiffness():
+    """Headline numbers from docs/validation/20261202_FIBER_EFFECTIVE_STIFFNESS_VS_TBI.json, if it exists."""
+    path = ROOT / "docs" / "validation" / "20261202_FIBER_EFFECTIVE_STIFFNESS_VS_TBI.json"
+    if not path.exists():
+        return None
+    spec = importlib.util.spec_from_file_location("fiber_stiffness", ROOT / "tools" / "compute_fiber_effective_stiffness.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.summary(json.loads(path.read_text(encoding="utf-8")))
+
+
 def rows() -> list[dict]:
     v = _live()
+    sm = _stiffness()
     c, m, w, wc, ec = v["cover"], v["m30"], v["wall_unconf"], v["wall_conf"], v["ec"]
     r = []
 
@@ -121,7 +134,10 @@ def rows() -> list[dict]:
         "0 MPa", SIMPLIFY, "L060 Chang & Mander 1994 (tension envelope in Concrete07 / ConcreteCM); L046 PEER TBI 2017 Table 4-3",
         "OpenSees Concrete07 follows Chang & Mander's tension envelope; Concrete04 accepts fct and et. PEER TBI Table 4-3 gives effective flexural stiffness for MCER analysis: columns 0.7 EcIg, beams 0.3 EcIg, walls 0.35 EcIg.",
         "SIMPLIFICATION_NOT_CALIBRATED",
-        "Open check: compute moment-curvature effective EI of the fiber columns and compare with TBI Table 4-3. Not done.")
+        ("Computed (docs/validation/20261202_FIBER_EFFECTIVE_STIFFNESS_VS_TBI.md): first-yield EI/(Ec Ig) is "
+         f"{sm['column_fy_min']:.2f} to {sm['column_fy_max']:.2f} for the columns over axial ratios 0 to 0.3 (TBI 0.7) and "
+         f"{sm['beam_fy_min']:.2f} to {sm['beam_fy_max']:.2f} for the beams (TBI 0.3). Monotonic section calculation, not validation; "
+         "real column axial loads and the strong-axis orientation were not extracted.") if sm else "Stiffness comparison not yet generated.")
     add("C11", "Wall ConcreteCM unconfined card (fc, eps_c0, Ec, rc, xcrn, ft)", "components/sections/definitions.py WALL_REFERENCE_PROFILE['concrete_unconfined']",
         f"fc {w['fc_ksi']} ksi, eps {w['epsc0']}, Ec {w['Ec_ksi']} ksi, rc {w['rc']}, xcrn {w['xcrn']}, ft {w['ft_ksi']} ksi", SPECIMEN,
         "PEER Report 2015/12 Appendix B.3 (R01); L060 Chang & Mander 1994; Waugh 2009 thesis via OpenSees Concrete07 page",
@@ -134,7 +150,10 @@ def rows() -> list[dict]:
         f"{v['ratio_lo']:.3f} to {v['ratio_hi']:.3f} over the repo column templates and both strength bases", SIMPLIFY,
         "OpenSees Concrete01 source (initial tangent 2 f'c/eps_c0); L065 Popovics 1973 and OpenSees Concrete04 wiki (explicit Ec)",
         "Computed from code, then checked: the installed OpenSees 3.8.0.0 Concrete04 follows Popovics to eps_cu and returns zero stress beyond it, while the Concrete04 wiki says the envelope continues beyond eps_cu. The wiki wording does not match this build.",
-        "FINDING_COMPUTED_FROM_CODE", "Concrete04 core is opt-in (OPENSEES_COLUMN_CORE_MODEL); default unchanged; no full-building run yet.")
+        "FINDING_COMPUTED_FROM_CODE",
+        ("Concrete04 core is opt-in (OPENSEES_COLUMN_CORE_MODEL); default unchanged; no full-building run yet. "
+         + (f"Section effect (1100 mm column, P = 0.3 f'c Ag, 24 MPa): first-yield stiffness of the Concrete01 confined core is {(sm['concrete01_vs_unconfined'] - 1) * 100:+.0f} percent "
+            f"against unconfined; Concrete04 is {(sm['concrete04_vs_unconfined'] - 1) * 100:+.0f} percent." if sm else "")))
     add("C14", "Default confinement mode UNCONFINED, confined cases as sensitivity", "OPENSEES_COLUMN_CORE_CONFINEMENT", "UNCONFINED default", SIMPLIFY,
         "L063 Bilgin & Plaku 2024; L064 Pham 2026; L062 Heo & Kunnath 2008",
         "Bilgin & Plaku: column moment-curvature depends strongly on the confined model but the capacity curve does not. Pham 2026: confinement benefit falls with axial load ratio (single square column, monotonic only). Heo & Kunnath: calibrate material parameters before seismic evaluation.",

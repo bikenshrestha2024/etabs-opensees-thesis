@@ -92,7 +92,7 @@ The newest standards were checked for existence only: fib Model Code 2020 (L067)
 - **Sources:** L060 Chang & Mander 1994 (tension envelope in Concrete07 / ConcreteCM); L046 PEER TBI 2017 Table 4-3
 - **What was read:** OpenSees Concrete07 follows Chang & Mander's tension envelope; Concrete04 accepts fct and et. PEER TBI Table 4-3 gives effective flexural stiffness for MCER analysis: columns 0.7 EcIg, beams 0.3 EcIg, walls 0.35 EcIg.
 - **Status:** `SIMPLIFICATION_NOT_CALIBRATED`
-- **Limit or action:** Open check: compute moment-curvature effective EI of the fiber columns and compare with TBI Table 4-3. Not done.
+- **Limit or action:** Computed (docs/validation/20261202_FIBER_EFFECTIVE_STIFFNESS_VS_TBI.md): first-yield EI/(Ec Ig) is 0.11 to 0.36 for the columns over axial ratios 0 to 0.3 (TBI 0.7) and 0.11 to 0.14 for the beams (TBI 0.3). Monotonic section calculation, not validation; real column axial loads and the strong-axis orientation were not extracted.
 
 ## C11 Wall ConcreteCM unconfined card (fc, eps_c0, Ec, rc, xcrn, ft)
 
@@ -119,7 +119,7 @@ The newest standards were checked for existence only: fib Model Code 2020 (L067)
 - **Sources:** OpenSees Concrete01 source (initial tangent 2 f'c/eps_c0); L065 Popovics 1973 and OpenSees Concrete04 wiki (explicit Ec)
 - **What was read:** Computed from code, then checked: the installed OpenSees 3.8.0.0 Concrete04 follows Popovics to eps_cu and returns zero stress beyond it, while the Concrete04 wiki says the envelope continues beyond eps_cu. The wiki wording does not match this build.
 - **Status:** `FINDING_COMPUTED_FROM_CODE`
-- **Limit or action:** Concrete04 core is opt-in (OPENSEES_COLUMN_CORE_MODEL); default unchanged; no full-building run yet.
+- **Limit or action:** Concrete04 core is opt-in (OPENSEES_COLUMN_CORE_MODEL); default unchanged; no full-building run yet. Section effect (1100 mm column, P = 0.3 f'c Ag, 24 MPa): first-yield stiffness of the Concrete01 confined core is -21 percent against unconfined; Concrete04 is +4 percent.
 
 ## C14 Default confinement mode UNCONFINED, confined cases as sensitivity
 
