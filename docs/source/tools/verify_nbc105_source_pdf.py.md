@@ -15,3 +15,5 @@
 **Who:** software maintainer owns the tool; the thesis author owns any reading of the result.
 
 **Observed 2026-11-24:** the 138-page printing with SHA-256 `9136fd6ca119f3536a4843c02516e791b1098e0275fa4c853c495c684c21ea1e` matched all 48 items. Older tests cite a "137-page source PDF"; the two printings are not shown to be identical.
+
+**Revalidated 2026-12-02:** all 48 numeric items matched on Windows from the same PDF. Explicit UTF-8 decoding preserves the extracted text on Windows Python environments that use a different default encoding.

@@ -50,6 +50,15 @@ class Classification(unittest.TestCase):
         extra = dict(pdf_page=999, target="9.9", line_sha256="0" * 64)
         self.assertEqual(A.unclassified_references([extra], self.rows), [extra])
 
+    def test_xr_0045_accepts_only_the_reviewed_text_layer_variant(self):
+        old = next(row for row in self.rows if row["ref_id"] == "XR-0045")
+        current = dict(old, line_sha256=(
+            "1c6a7dad70d3028855c9fb935cfc06e84fbd034f3364da74e4d3c643eab6ef36"
+        ))
+        self.assertEqual(A.unclassified_references([old, current], self.rows), [])
+        different = dict(current, pdf_page=69)
+        self.assertEqual(A.unclassified_references([different], self.rows), [different])
+
     def test_misdirected_without_corrected_citation_fails(self):
         bad = [dict(r) for r in self.rows]
         for r in bad:
