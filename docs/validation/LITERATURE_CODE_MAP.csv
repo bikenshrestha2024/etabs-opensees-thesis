@@ -96,4 +96,4 @@ L081,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,From 150 mm cubic to diameter 150 mm x 30
 L082,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,A new approach to the study of the size and the geometry effect on compressive strength in concrete
 L083,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,Cylinder Strength versus Cube Strength (study of 150 mm cylinder against 100 mm cube strength for local concrete)
 L084,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,"fib Model Code 2010 chapter 5.1 Concrete (draft of 9 March 2010 as distributed by a university course site): Eq. 5.1-3a/3b fctm, Table 5.1-8 Eci, Ec1, eps_c1, eps_c,lim, k"
-L085,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,structuralcodes (fib) API documentation for ec2_2023 and mc2010 concrete material functions
+L085,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,structuralcodes v0.7.3 source code (fib): EN 1992-1-1:2023 Section 5 concrete functions and fib Model Code 2010 concrete material properties

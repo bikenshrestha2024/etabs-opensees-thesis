@@ -90,7 +90,7 @@ def grade_table() -> list:
         ei = {case: stiff.run_case(COLUMNS[0], "GRADE_" + g, gp["fc_cylinder_mpa"], case, 0.3, 6, "GRADE")["ratio_first_yield_IS456"]
               for case in ("UNCONFINED", "CONFINED_CONCRETE01")}
         rows.append({"grade": g, "fck_cube_mpa": gp["fck_cube_mpa"], "fc_cylinder_mpa": gp["fc_cylinder_mpa"], "Ec_mpa": gp["Ec_mpa"],
-                     "fctm_mpa": gp["fctm_mpa"], "eps_c1_en1992": gp["eps_c1_en1992_not_applied"], "eps_c1_mc2010": gp["eps_c1_mc2010_not_applied"], "fcc_mpa": lit["core_fcc_mpa"], "eps_cc": abs(lit["core_epsc0"]), "eps_cu": abs(lit["core_epsU"]),
+                     "fctm_mpa": gp["fctm_mpa"], "eps_c1_en1992": gp["eps_c1_en1992_not_applied"], "eps_c1_mc2010": gp["eps_c1_mc2010_not_applied"], "eps_c1_en2023": gp["eps_c1_en1992_2023_not_applied"], "Ecm_en2023": gp["Ecm_en1992_2023_kE9500_not_applied"], "fcc_mpa": lit["core_fcc_mpa"], "eps_cc": abs(lit["core_epsc0"]), "eps_cu": abs(lit["core_epsU"]),
                      "tangent_ratio": lit["initial_tangent_ratio_concrete01"], "EI_ratio_unconfined_P0p3": ei["UNCONFINED"],
                      "EI_ratio_confined_P0p3": ei["CONFINED_CONCRETE01"]})
     return rows
@@ -149,8 +149,8 @@ def markdown(d: dict) -> str:
             "| Factor | f'c (MPa) | Axial (kN) | Core case | EI/(Ec Ig) |", "|---|---|---|---|---|"]
     out += [f"| {r['factor']} | {r['fco_mpa']:.1f} | {r['axial_kN']:.0f} | {r['core_case']} | {r['ratio_first_yield']:.3f} |" for r in d["expected_strength_stiffness"]]
     out += ["", "## Grade table (one input drives all of these; 1100 mm column, k = 0.6, axial ratio 0.3 f'c Ag)", "",
-            "| Grade | fck cube | f'c (0.8 fck) | Ec (IS 456) | fctm | eps_c1 EN 1992 / MC2010 (not applied) | f'cc | eps_cc | eps_cu | Concrete01 tangent ratio | EI/(Ec Ig) unconfined | EI/(Ec Ig) confined |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
-    out += [f"| {r['grade']} | {r['fck_cube_mpa']:.0f} | {r['fc_cylinder_mpa']:.1f} | {r['Ec_mpa']:.0f} | {r['fctm_mpa']:.2f} | {r['eps_c1_en1992']:.5f} / {r['eps_c1_mc2010']:.5f} | {r['fcc_mpa']:.1f} | {r['eps_cc']:.5f} | {r['eps_cu']:.5f} | {r['tangent_ratio']:.3f} | {r['EI_ratio_unconfined_P0p3']:.3f} | {r['EI_ratio_confined_P0p3']:.3f} |" for r in d["grade_table"]]
+            "| Grade | fck cube | f'c (0.8 fck) | Ec (IS 456) | fctm | eps_c1 EN 1992-2004 / MC2010 / EN 1992-2023 (not applied) | f'cc | eps_cc | eps_cu | Concrete01 tangent ratio | EI/(Ec Ig) unconfined | EI/(Ec Ig) confined |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    out += [f"| {r['grade']} | {r['fck_cube_mpa']:.0f} | {r['fc_cylinder_mpa']:.1f} | {r['Ec_mpa']:.0f} | {r['fctm_mpa']:.2f} | {r['eps_c1_en1992']:.5f} / {r['eps_c1_mc2010']:.5f} / {r['eps_c1_en2023']:.5f} | {r['fcc_mpa']:.1f} | {r['eps_cc']:.5f} | {r['eps_cu']:.5f} | {r['tangent_ratio']:.3f} | {r['EI_ratio_unconfined_P0p3']:.3f} | {r['EI_ratio_confined_P0p3']:.3f} |" for r in d["grade_table"]]
     w = d["wall_boundary"]
     out += ["", f"## C12 wall boundary-element confinement estimate (ASSUMED detailing; M45 wall, {WALL['thickness_mm']:.0f} mm, f'co {w['building_wall_fco_mpa']:.1f} MPa)", "",
             "| Case | Boundary length (mm) | Hoop (mm) @ spacing | Bars | k_e | f'cc/f'co | eps_cc/eps_co | eps_cu k 0.6 | eps_cu k 1.4 |", "|---|---|---|---|---|---|---|---|---|"]

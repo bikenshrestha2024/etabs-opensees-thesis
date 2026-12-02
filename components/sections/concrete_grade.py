@@ -8,9 +8,9 @@ Derived values and their basis:
 - f'c (cylinder) = 0.8 fck : ASSUMED cube-to-cylinder conversion already used by this repo for M30 (24 MPa); not a measured value. Override with OPENSEES_CYLINDER_FACTOR (0.6-1.0), e.g. 0.83 or a value from project tests.
 - Ec = 5000 sqrt(fck) : IS 456 estimate (the repo uses it for section torsion and the Concrete04 core).
 - fctm = 0.3 f'c^(2/3) : fib Model Code 2010 Eq. 5.1-3a for grades up to C50 (draft chapter 5.1 text read, extraction partly garbled) and EN 1992-1-1:2004 Table 3.1 (secondary tables);
-  the EN 1992-1-1:2023 Table 5.1 formula was not read. Used only for the
+  EN 1992-1-1:2023 Table 5.1 gives the same formula up to 50 MPa and 1.1 fck^(1/3) above, as coded in structuralcodes v0.7.3 (standard text not read). Used only for the
   ConcreteCM wall tension card (ft) and et = ft / Ec.
-- eps_c0 = -0.002 : unchanged (register C01). The EN 1992-1-1 strength-dependent eps_c1 = 0.7 fcm^0.31 per mille is reported next to it (not applied); fib MC2010 Table 5.1-8 (read in the March 2010 draft chapter) gives 2.1 / 2.3 / 2.4 / 2.5 per mille for C20 / C30 / C40 / C50, reported by mc2010_eps_c1 (interpolated, not applied).
+- eps_c0 = -0.002 : unchanged (register C01). The EN 1992-1-1 strength-dependent eps_c1 = 0.7 fcm^0.31 per mille is reported next to it (not applied); fib MC2010 Table 5.1-8 (read in the March 2010 draft chapter) gives 2.1 / 2.3 / 2.4 / 2.5 per mille for C20 / C30 / C40 / C50, reported by mc2010_eps_c1 (interpolated, not applied). The 2013 table as coded in structuralcodes v0.7.3 also has C25 2.2, C35 2.3, C45 2.5, C50 2.6. EN 1992-1-1:2023 Eq. 5.9 (as coded there): eps_c1 = min(0.7 fcm^(1/3), 2.8) per mille; Eq. 5.1: Ecm = kE fcm^(1/3), kE default 9500.
 - Cross-check of the 0.8 factor: EN 1992-1-1 classes C20/25 to C50/60 imply 0.78 to 0.83 (en1992_implied_cylinder_ratios); a test of 30 high-strength mixes averaged 0.80 (150x300 cylinder / 150 cube).
 - Confinement, torsion Ec, Concrete01 tangent and the wall card all follow from these through the existing modules.
 The grade does NOT change the ETABS-exported elastic model, hoop steel, or the PEER specimen shape parameters (rc, xcrn).
@@ -27,8 +27,11 @@ EN1992_CLASSES = {
     "C20/25": (20.0, 25.0, 2.21), "C25/30": (25.0, 30.0, 2.56), "C30/37": (30.0, 37.0, 2.90), "C35/45": (35.0, 45.0, 3.21),
     "C40/50": (40.0, 50.0, 3.51), "C45/55": (45.0, 55.0, 3.80), "C50/60": (50.0, 60.0, 4.07),
 }
-# fib Model Code 2010 Table 5.1-8 (chapter 5.1 draft of 9 March 2010): strain at peak stress eps_c1 [per mille] by cylinder grade fck.
-MC2010_EPS_C1_PER_MILLE = {20.0: 2.1, 30.0: 2.3, 40.0: 2.4, 50.0: 2.5}
+# fib Model Code 2010 Table 5.1-8: strain at peak stress eps_c1 [per mille] by characteristic cylinder grade fck. Values as coded in the fib
+# structuralcodes package v0.7.3 (docstring: "fib Model Code 2010 (2013), Eq. 5.1-26 and Table 5.1-8"); the 9 March 2010 draft chapter 5.1 agrees at C20, C30
+# and C40 (2.1, 2.3, 2.4) and prints 2.5 at C50 where the package has 2.6. Neither is the printed 2013 table itself.
+MC2010_EPS_C1_PER_MILLE = {12.0: 1.9, 16.0: 2.0, 20.0: 2.1, 25.0: 2.2, 30.0: 2.3, 35.0: 2.3, 40.0: 2.4, 45.0: 2.5, 50.0: 2.6,
+                           55.0: 2.6, 60.0: 2.7, 70.0: 2.7, 80.0: 2.8, 90.0: 2.9, 100.0: 3.0, 110.0: 3.0, 120.0: 3.0}
 EN1992_EPS_C1_COEFFICIENTS = (0.7, 0.31, 2.8)  # eps_c1 [per mille] = 0.7 fcm^0.31, capped at 2.8; fcm = fck + 8 MPa
 
 ENV_GRADE = "OPENSEES_CONCRETE_GRADE"
@@ -63,13 +66,28 @@ def en1992_eps_c1(fc_cylinder_mpa: float) -> float:
     return min(a * (float(fc_cylinder_mpa) + 8.0) ** b, cap) / 1000.0
 
 
+def en1992_2023_eps_c1(fc_cylinder_mpa: float) -> float:
+    """EN 1992-1-1:2023 Eq. (5.9) as coded in fib structuralcodes v0.7.3: eps_c1 = min(0.7 fcm^(1/3), 2.8) per mille, fcm = f'c + 8. Positive strain, NOT applied.
+    [REF EN 1992-1-1:2023 Eq. 5.9 via the structuralcodes source; standard text not read; register row C01]"""
+    fcm = float(fc_cylinder_mpa) + 8.0
+    return min(0.7 * fcm ** (1.0 / 3.0), 2.8) / 1000.0
+
+
+def en1992_2023_ecm(fc_cylinder_mpa: float, kE: float = 9500.0) -> float:
+    """EN 1992-1-1:2023 Eq. (5.1) as coded in structuralcodes v0.7.3: Ecm = kE fcm^(1/3), kE 5000-13000 (aggregate), default 9500, fcm = f'c + 8.
+    Reported next to IS 456's 5000 sqrt(fck) for comparison only; NOT applied. [REF EN 1992-1-1:2023 Eq. 5.1 via the structuralcodes source; register row C09]"""
+    if not 5000.0 <= kE <= 13000.0:
+        raise ValueError("kE must lie between 5000 and 13000")
+    return kE * (float(fc_cylinder_mpa) + 8.0) ** (1.0 / 3.0)
+
+
 def mc2010_eps_c1(fc_cylinder_mpa: float) -> float:
-    """fib MC2010 Table 5.1-8 eps_c1, linearly interpolated between the printed grades C20, C30, C40, C50 (interpolation is this project's, as for the
-    structuralcodes library); positive strain, NOT applied by default. [REF fib MC2010 Table 5.1-8, register row C01] Valid 20-50 MPa."""
+    """fib MC2010 Table 5.1-8 eps_c1, linearly interpolated between the tabulated grades (C12 to C120, as the structuralcodes package does);
+    positive strain, NOT applied by default. [REF fib MC2010 Table 5.1-8, register row C01] Valid 12-120 MPa."""
     fc = float(fc_cylinder_mpa)
     keys = sorted(MC2010_EPS_C1_PER_MILLE)
     if not keys[0] <= fc <= keys[-1]:
-        raise ValueError("MC2010 Table 5.1-8 interpolation is defined for 20-50 MPa cylinder strength")
+        raise ValueError("MC2010 Table 5.1-8 interpolation is defined for 12-120 MPa cylinder strength")
     for lo, hi in zip(keys, keys[1:]):
         if lo <= fc <= hi:
             t = (fc - lo) / (hi - lo)
@@ -98,7 +116,8 @@ def grade_properties(grade, cylinder_factor: float = CYLINDER_FACTOR) -> dict:
     fctm = 0.3 * fc ** (2.0 / 3.0)
     return {
         "grade": f"M{int(fck)}", "fck_cube_mpa": fck, "fc_cylinder_mpa": fc, "cylinder_factor": float(cylinder_factor),
-        "Ec_mpa": ec, "fctm_mpa": fctm, "eps_c0": EPS_C0, "eps_c1_en1992_not_applied": en1992_eps_c1(fc), "eps_c1_mc2010_not_applied": mc2010_eps_c1(fc) if 20.0 <= fc <= 50.0 else None, "et": fctm / ec,
+        "Ec_mpa": ec, "fctm_mpa": fctm, "eps_c0": EPS_C0, "eps_c1_en1992_not_applied": en1992_eps_c1(fc), "eps_c1_mc2010_not_applied": mc2010_eps_c1(fc) if 12.0 <= fc <= 120.0 else None,
+        "eps_c1_en1992_2023_not_applied": en1992_2023_eps_c1(fc), "Ecm_en1992_2023_kE9500_not_applied": en1992_2023_ecm(fc), "et": fctm / ec,
         "wall_concrete_updates": {"fpcc": -fc, "epcc": EPS_C0, "Ec": ec, "ft": fctm, "et": fctm / ec},
         "status": STATUS,
     }
