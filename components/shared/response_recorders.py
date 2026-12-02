@@ -272,6 +272,19 @@ def selected_member_response(ops, element_tag, node_tags, node_coordinates,
         Uses the original member axis and existing localForce/axialForce
         fallback; not a native ETABS member-force equivalence proof.
     """
+    return prepare_member_sampler(ops, element_tag, node_tags, node_coordinates,
+                                  baseline_displacements)()
+
+
+def prepare_member_sampler(ops, element_tag, node_tags, node_coordinates,
+                           baseline_displacements):
+    """Prepare fixed original member geometry once per rebuilt domain.
+
+    [REF docs/source/components/shared/response_recorders.py.md]
+    No live native response is cached. Preserve the original axis,
+    arithmetic order, force response and fallback for every accepted step.
+    Recreate the callable for each case or geometry change.
+    """
     i_node, j_node = (int(node) for node in node_tags)
     start = [float(value) for value in node_coordinates.get(str(i_node), node_coordinates.get(i_node))]
     end = [float(value) for value in node_coordinates.get(str(j_node), node_coordinates.get(j_node))]
@@ -287,30 +300,32 @@ def selected_member_response(ops, element_tag, node_tags, node_coordinates,
             raise ValueError(f"Node {node} displacement has fewer than three translational DOFs.")
         return [float(value) for value in values[:3]]
 
-    current_i, current_j = translation(i_node), translation(j_node)
     initial_i = baseline_displacements[i_node][:3]
     initial_j = baseline_displacements[j_node][:3]
-    extension = sum(
-        ((current_j[k] - current_i[k]) - (initial_j[k] - initial_i[k])) * axis[k]
-        for k in range(3)
-    )
-    def response_vector(response):
-        if response is None:
-            return []
-        try:
-            return [float(value) for value in response]
-        except TypeError:
-            return [float(response)]
+    def sample():
+        current_i, current_j = translation(i_node), translation(j_node)
+        extension = sum(
+            ((current_j[k] - current_i[k]) - (initial_j[k] - initial_i[k])) * axis[k]
+            for k in range(3)
+        )
+        def response_vector(response):
+            if response is None:
+                return []
+            try:
+                return [float(value) for value in response]
+            except TypeError:
+                return [float(response)]
 
-    forces = response_vector(ops.eleResponse(int(element_tag), "localForce"))
-    if not forces:
-        axial = response_vector(ops.eleResponse(int(element_tag), "axialForce"))
-        if axial:
-            forces = [float(axial[0]), -float(axial[0])]
-    if not forces:
-        raise ValueError(f"Element {element_tag} returned neither localForce nor axialForce.")
-    return {
-        "element_tag": int(element_tag),
-        "axial_extension_m": extension,
-        "local_end_forces_kN_kNm": forces,
-    }
+        forces = response_vector(ops.eleResponse(int(element_tag), "localForce"))
+        if not forces:
+            axial = response_vector(ops.eleResponse(int(element_tag), "axialForce"))
+            if axial:
+                forces = [float(axial[0]), -float(axial[0])]
+        if not forces:
+            raise ValueError(f"Element {element_tag} returned neither localForce nor axialForce.")
+        return {
+            "element_tag": int(element_tag),
+            "axial_extension_m": extension,
+            "local_end_forces_kN_kNm": forces,
+        }
+    return sample
