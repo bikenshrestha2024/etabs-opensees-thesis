@@ -1,0 +1,186 @@
+"""Nonlinear concrete parameter register: every value, its source and its status.
+
+[REF L031 Mander et al. 1988; L060 Chang & Mander 1994; L062 Heo & Kunnath 2008;
+L063 Bilgin & Plaku 2024; L064 Pham 2026; L065 Popovics 1973; L066 fib MC2010; L069 IS 456:2000;
+PEER 2015/12 (R01); PEER TBI 2017 (L046)]
+
+Writes LITERATURE/Concrete/NONLINEAR_CONCRETE_PARAMETER_REGISTER.{csv,md}. Code-held values (Value_in_code)
+are READ from the live modules, so the register cannot drift from them; Source and Status text is
+authored here. Status words are not acceptance: nothing is EXPERIMENT_VALIDATED or CODE_ACCEPTED.
+
+Usage: python tools/build_concrete_parameter_register.py [--check]
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import math
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from components.sections import definitions as defs  # noqa: E402
+from components.sections.column_confinement_option import ASSUMPTIONS, literature_core_values  # noqa: E402
+
+OUT_CSV = ROOT / "LITERATURE" / "Concrete" / "NONLINEAR_CONCRETE_PARAMETER_REGISTER.csv"
+OUT_MD = ROOT / "LITERATURE" / "Concrete" / "NONLINEAR_CONCRETE_PARAMETER_REGISTER.md"
+FIELDS = ["ID", "Parameter", "Where_in_code", "Value_in_code", "Basis_class", "Sources", "What_was_read", "Status", "Limitation_or_action"]
+
+# Basis classes
+PUBLISHED_EXAMPLE = "PUBLISHED_SOFTWARE_EXAMPLE_VALUE"
+LIT_FORMULA = "LITERATURE_FORMULA"
+CODE_FORMULA = "CODE_OR_STANDARD_FORMULA_ADOPTED_BY_REPO"
+ASSUMED = "ASSUMPTION"
+SPECIMEN = "SPECIMEN_TRANSFER"
+SIMPLIFY = "MODELLING_SIMPLIFICATION"
+
+
+def _catalog(name: str) -> dict:
+    return json.loads((ROOT / "Material_Catalog" / name).read_text(encoding="utf-8-sig"))["parameters"]
+
+
+def _live() -> dict:
+    cover = _catalog("Official_Concrete01.json")
+    m30 = _catalog("M30_Fe500_Concrete01.json")
+    fco = abs(float(cover["fpc_MPa"]))
+    cfg = defs.RC_SECTION_CONFIG["RC_COLUMN_1100x1100_FIBER"]
+    lit = literature_core_values(cfg, fco_mpa=fco, fyh_mpa=500.0, ecu_coefficient=0.6)
+    ratios = []
+    for basis_fco in (fco, abs(float(m30["fpc_MPa"]))):
+        for key, c in defs.RC_SECTION_CONFIG.items():
+            if key.startswith("RC_COLUMN"):
+                ratios.append(literature_core_values(c, fco_mpa=basis_fco, fyh_mpa=500.0)["initial_tangent_ratio_concrete01"])
+    ec = {}
+    for name, f in (("m30_0p8", abs(float(m30["fpc_MPa"]))), ("primer_5ksi", fco)):
+        ec[name] = {"fck": round(f, 3), "IS456_5000sqrt": round(5000 * math.sqrt(f)), "ACI_4700sqrt": round(4700 * math.sqrt(f)),
+                    "MC2010_Eci_quartzite": round(21500 * ((f + 8.0) / 10.0) ** (1 / 3)), "Concrete01_tangent_2f_over_eps0": round(2 * f / 0.002)}
+    return {"cover": cover, "m30": m30, "fco": fco, "lit": lit, "ratio_lo": min(ratios), "ratio_hi": max(ratios), "ec": ec,
+            "wall_unconf": defs.WALL_REFERENCE_PROFILE["concrete_unconfined"], "wall_conf": defs.WALL_REFERENCE_PROFILE["concrete_confined"],
+            "template": {k: defs.RC_SECTION_CONFIG["RC_COLUMN_1100x1100_FIBER"][k]
+                         for k in ("cover_epsU", "core_fcc_mpa", "core_epsc0", "core_fpcu_mpa", "core_epsU")}}
+
+
+def rows() -> list[dict]:
+    v = _live()
+    c, m, w, wc, ec = v["cover"], v["m30"], v["wall_unconf"], v["wall_conf"], v["ec"]
+    r = []
+
+    def add(*a):
+        r.append(dict(zip(FIELDS, a)))
+
+    add("C01", "Unconfined peak strain eps_c0", "Material_Catalog/*.json epsc0; ASSUMPTIONS['eps_co']",
+        f"{c['epsc0']} (catalog), {ASSUMPTIONS['eps_co']} (Mander module)", LIT_FORMULA,
+        "L031 Mander 1988; L063 Bilgin & Plaku 2024 Eq. 18; L069 IS 456 Fig. 21 (via secondary summary); L066 fib MC2010 Table 5.1-8",
+        "Bilgin & Plaku state eps_co = 0.002 for the Mander and Saatcioglu-Razvi models; the OpenSees primer example uses -0.002; IS 456's 0.002 transition strain is stated by a secondary software manual, not the code text.",
+        "LITERATURE_SUPPORTED_NORMAL_STRENGTH",
+        "fib MC2010 gives a strength-dependent eps_c1 (Table 5.1-8, numbers not read this session). Review before using it for grades far from 24-35 MPa.")
+    add("C02", "Cover crushing strain eps_U with zero residual stress", "Material_Catalog/Official_Concrete01.json epsU; fpcu",
+        f"epsU {c['epsU']}, fpcu {c['fpcu_MPa']} MPa (template in definitions.py: {v['template']['cover_epsU']})", PUBLISHED_EXAMPLE,
+        "OpenSees Examples 1.1, Example 3.1 (cover material tag 2); L062 Heo & Kunnath 2008",
+        "The catalog card records -0.006 as a direct published numerical example, not an experiment. Heo & Kunnath say cover spalls at small strain and that modelling it is not critical for damage limit states, and give no spalling strain value.",
+        "SOFTWARE_EXAMPLE_NOT_EXPERIMENTAL",
+        "Mander 1988's own spalling strain was not read; do not call -0.006 calibrated. definitions.py templates use -0.005, an unsourced legacy value that the research path overrides (inconsistency recorded, not changed).")
+    add("C03", "Concrete compressive strength used for cover and core", "research_building_materials.py basis; Material_Catalog/M30_Fe500_Concrete01.json",
+        f"{abs(m['fpc_MPa'])} MPa (M30 baseline) or {v['fco']:.3f} MPa (primer reference)", ASSUMED,
+        "L046 PEER TBI 2017 Section 4.6.1 / Table 4-2",
+        "M30 is a cube grade and 0.8 x 30 is an assumed conversion. PEER TBI 2017 Table 4-2 recommends an expected strength of 1.3 f'c for nonlinear analysis, based on low-to-moderate strength mixes and possibly smaller for high strength.",
+        "ASSUMED_NOMINAL_LEVEL_NOT_EXPECTED_STRENGTH",
+        "Expected-strength factor 1.3 is NOT applied. Run it as a sensitivity before claiming best-estimate response; project cylinder tests supersede both.")
+    add("C04", "Confined core residual stress fpcu = 0.2 f'cc", "column_confinement_option.literature_core_values",
+        f"{v['lit']['core_fpcu_mpa']:.2f} MPa for the 1100 mm column on the primer basis", ASSUMED,
+        "Material_Catalog/M30_Fe500_Concrete01.json (research assumption note)",
+        "The repo's own catalog labels the 0.2 residual a research assumption. The Kent-Park origin of 0.2 f'c is recalled, not read this session.",
+        "ASSUMPTION_NOT_LITERATURE_VERIFIED", "Vary 0 to 0.2 f'cc in a sensitivity; the Concrete04 option has no residual (zero beyond eps_cu).")
+    add("C05", "Confined strength f'cc (Mander five-parameter surface reduced to smaller lateral pressure)", "components/sections/mander_confinement.py",
+        f"fcc/fco = {v['lit']['mander']['fcc_over_fco']:.4f} (1100 mm column, primer basis)", LIT_FORMULA,
+        "L031 Mander 1988; L063 Bilgin & Plaku Eq. 30; L064 Pham 2026; CUMBIA guide",
+        "Bilgin & Plaku, Pham 2026 and the CUMBIA guide all print f'cc = f'co[2.254 sqrt(1 + 7.94 f'l/f'co) - 2 f'l/f'co - 1.254]. The Mander paper itself was read only as abstract and excerpts.",
+        "LITERATURE_FORMULA_CONFIRMED_BY_THREE_SECONDARY_SOURCES",
+        "Using the smaller of the two lateral pressures is conservative; the full multiaxial surface is not implemented.")
+    add("C06", "Strain at peak confined stress eps_cc", "components/sections/mander_confinement.py",
+        f"{abs(v['lit']['core_epsc0']):.5f} (1100 mm column, primer basis)", LIT_FORMULA,
+        "L031 Mander 1988; L063 Bilgin & Plaku Eq. 34; L064 Pham 2026; CUMBIA guide Eq. 3",
+        "All three print eps_cc = eps_co[1 + 5(f'cc/f'co - 1)].", "LITERATURE_FORMULA_CONFIRMED_BY_THREE_SECONDARY_SOURCES", "")
+    add("C07", "Ultimate confined strain eps_cu = 0.004 + k rho_s f_yh eps_su / f'cc", "ASSUMPTIONS['ecu_coefficients'], mander_confinement.py",
+        f"k in {ASSUMPTIONS['ecu_coefficients']}; eps_cu {abs(v['lit']['core_epsU']):.5f} at k=0.6", LIT_FORMULA,
+        "L031 Mander 1988 energy balance; CUMBIA guide Eq. 6 and its remark attributed to Kowalsky 2000",
+        "The 1.4 coefficient and the 0.004 term are printed in the CUMBIA guide, which also says experiments show the original Mander eps_cu is conservative by about 50 percent. The 0.6 conservative coefficient (Priestley et al. 1996) was NOT read this session.",
+        "K_1P4_SECONDARY_CONFIRMED_K_0P6_UNVERIFIED", "Verify 0.6 against Priestley, Seible & Calvi (1996) or Priestley, Calvi & Kowalsky (2007) before quoting it as a literature value.")
+    add("C08", "Hoop ultimate strain eps_su", "ASSUMPTIONS['hoop_ultimate_strain']", str(ASSUMPTIONS["hoop_ultimate_strain"]), ASSUMED,
+        "none", "The repo marks it an assumed typical reinforcing-steel value, not measured or code printed.", "ASSUMPTION", "Replace with the project's coupon or approved-register value; vary it in the sensitivity.")
+    add("C09", "Elastic modulus: section torsion uses IS 456 5000 sqrt(fck); fibers use Concrete01 tangent 2 f'c / eps_c0", "definitions._define_rc_materials; Concrete01",
+        "; ".join(f"{k}: IS {d['IS456_5000sqrt']}, ACI {d['ACI_4700sqrt']}, MC2010 {d['MC2010_Eci_quartzite']}, Concrete01 tangent {d['Concrete01_tangent_2f_over_eps0']} MPa" for k, d in ec.items()),
+        CODE_FORMULA, "L069 IS 456:2000 Cl. 6.2.3.1; L066 fib MC2010 Eq. 5.1-21; ACI 318 4700 sqrt(f'c) (secondary)",
+        "IS 456 5000 sqrt(fck) and ACI 4700 sqrt(f'c) come from secondary summaries; the IS 456 text was illegible in the fetched copy, and IS 456 states measured values may differ by 20 percent. The fib constant 21500 MPa is from the structuralcodes documentation. The three standards differ by up to about 40 percent at 24 MPa, and Concrete01 fixes its own tangent from f'c and eps_c0.",
+        "CODE_FORMULA_ADOPTED_NOT_PROJECT_TESTED", "Fiber stiffness (2f'c/eps_c0) and section Ec used for torsion differ; use a tested project Ec when available. NBC 105 gives no concrete modulus.")
+    add("C10", "Concrete tensile strength in fibers", "Concrete01 (no tension); Concrete04 option passes no fct",
+        "0 MPa", SIMPLIFY, "L060 Chang & Mander 1994 (tension envelope in Concrete07 / ConcreteCM); L046 PEER TBI 2017 Table 4-3",
+        "OpenSees Concrete07 follows Chang & Mander's tension envelope; Concrete04 accepts fct and et. PEER TBI Table 4-3 gives effective flexural stiffness for MCER analysis: columns 0.7 EcIg, beams 0.3 EcIg, walls 0.35 EcIg.",
+        "SIMPLIFICATION_NOT_CALIBRATED",
+        "Open check: compute moment-curvature effective EI of the fiber columns and compare with TBI Table 4-3. Not done.")
+    add("C11", "Wall ConcreteCM unconfined card (fc, eps_c0, Ec, rc, xcrn, ft)", "components/sections/definitions.py WALL_REFERENCE_PROFILE['concrete_unconfined']",
+        f"fc {w['fc_ksi']} ksi, eps {w['epsc0']}, Ec {w['Ec_ksi']} ksi, rc {w['rc']}, xcrn {w['xcrn']}, ft {w['ft_ksi']} ksi", SPECIMEN,
+        "PEER Report 2015/12 Appendix B.3 (R01); L060 Chang & Mander 1994; Waugh 2009 thesis via OpenSees Concrete07 page",
+        "Values are the tested specimen RW-A15-P10-S78 input card, as the code comment states.",
+        "SPECIMEN_TRANSFER_NOT_PROJECT_CALIBRATED", "Not valid for the building core without project concrete data; code already flags research_transfer_only.")
+    add("C12", "Wall ConcreteCM confined card", "definitions.py WALL_REFERENCE_PROFILE['concrete_confined']",
+        f"fc {wc['fc_ksi']} ksi, eps {wc['epsc0']}, Ec {wc['Ec_ksi']} ksi, rc {wc['rc']}, xcrn {wc['xcrn']}", SPECIMEN,
+        "PEER Report 2015/12 Appendix B.3 (R01)", "As C11.", "SPECIMEN_TRANSFER_NOT_PROJECT_CALIBRATED", "Boundary-element confinement of the building walls is unverified.")
+    add("C13", "Concrete01 confined-core initial stiffness vs cover", "column_confinement_option.literature_core_values['initial_tangent_ratio_concrete01']",
+        f"{v['ratio_lo']:.3f} to {v['ratio_hi']:.3f} over the repo column templates and both strength bases", SIMPLIFY,
+        "OpenSees Concrete01 source (initial tangent 2 f'c/eps_c0); L065 Popovics 1973 and OpenSees Concrete04 wiki (explicit Ec)",
+        "Computed from code, then checked: the installed OpenSees 3.8.0.0 Concrete04 follows Popovics to eps_cu and returns zero stress beyond it, while the Concrete04 wiki says the envelope continues beyond eps_cu. The wiki wording does not match this build.",
+        "FINDING_COMPUTED_FROM_CODE", "Concrete04 core is opt-in (OPENSEES_COLUMN_CORE_MODEL); default unchanged; no full-building run yet.")
+    add("C14", "Default confinement mode UNCONFINED, confined cases as sensitivity", "OPENSEES_COLUMN_CORE_CONFINEMENT", "UNCONFINED default", SIMPLIFY,
+        "L063 Bilgin & Plaku 2024; L064 Pham 2026; L062 Heo & Kunnath 2008",
+        "Bilgin & Plaku: column moment-curvature depends strongly on the confined model but the capacity curve does not. Pham 2026: confinement benefit falls with axial load ratio (single square column, monotonic only). Heo & Kunnath: calibrate material parameters before seismic evaluation.",
+        "SUPPORTS_RUNNING_BOTH_CASES", "These are frame studies with different materials; none validates this building.")
+    return r
+
+
+def _markdown(rs: list[dict]) -> str:
+    out = ["# Nonlinear concrete parameter register", "",
+           "Generated by `tools/build_concrete_parameter_register.py` (2026-12-02). Values marked as code values are read from the live modules.",
+           "Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED or CODE_ACCEPTED, and none proves the model matches ETABS or the real building. "
+           "Source IDs resolve in [`../MASTER_LITERATURE_INDEX.csv`](../MASTER_LITERATURE_INDEX.csv) (L-numbers) or [`../NLTHA_SOURCE_KEYS.csv`](../NLTHA_SOURCE_KEYS.csv).", "",
+           "The newest standards were checked for existence only: fib Model Code 2020 (L067) and EN 1992-1-1:2023 (L068). Their concrete stress-strain clauses were not read, so no value here claims to follow them.", ""]
+    for x in rs:
+        out += [f"## {x['ID']} {x['Parameter']}", "", f"- **In code:** {x['Where_in_code']}; {x['Value_in_code']}",
+                f"- **Basis:** {x['Basis_class']}", f"- **Sources:** {x['Sources']}", f"- **What was read:** {x['What_was_read']}",
+                f"- **Status:** `{x['Status']}`"]
+        if x["Limitation_or_action"]:
+            out.append(f"- **Limit or action:** {x['Limitation_or_action']}")
+        out.append("")
+    return "\n".join(out)
+
+
+def render() -> tuple[str, str]:
+    rs = rows()
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=FIELDS, quoting=csv.QUOTE_ALL, lineterminator="\n")
+    w.writeheader()
+    w.writerows(rs)
+    return buf.getvalue(), _markdown(rs)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args()
+    csv_text, md_text = render()
+    if a.check:
+        ok = OUT_CSV.read_text(encoding="utf-8") == csv_text and OUT_MD.read_text(encoding="utf-8") == md_text
+        print("UP_TO_DATE" if ok else "STALE")
+        return 0 if ok else 1
+    OUT_CSV.write_text(csv_text, encoding="utf-8")
+    OUT_MD.write_text(md_text, encoding="utf-8")
+    print(f"rows={len(csv_text.splitlines()) - 1}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

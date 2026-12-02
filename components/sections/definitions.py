@@ -211,6 +211,7 @@ def _define_rc(ops, key, unit_system="kN-m"):
     if min(cy,cz)<=0 or n<2: raise ValueError(f"Invalid RC section configuration: {key}")
     # Add elastic Saint-Venant torsion so the 3-D forceBeamColumn section is
     # stable in torsion. Flexure/axial response remains nonlinear fiber-based.
+    # [REF IS 456:2000 Cl. 6.2.3.1 (Ec = 5000 sqrt(fck); see LITERATURE/Concrete/NONLINEAR_CONCRETE_PARAMETER_REGISTER.md C09)]
     # Ec is the IS 456:2000 estimate from cover f'c; nu=0.20 is an explicit
     # assumption unless the project provides another value.
     nu = float(q.get("poisson_ratio", 0.20))
