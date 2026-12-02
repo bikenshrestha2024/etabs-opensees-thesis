@@ -710,7 +710,7 @@ def _run_analysis(config):
                     device_path=out/f"NBC105_NLTHA_{case}_Device_Force_Stroke.csv"
                     demands_path=out/f"NBC105_NLTHA_{case}_Device_Demands.csv"
                     write_rows(device_path,device_history)
-                    write_rows(demands_path,summarize_device_demands(device_history))
+                    write_rows(demands_path,summarize_device_demands(device_history,device_catalog=devices))
                     recorded_files.extend([
                         (device_path.name,["actual solver FVD/BRB force/velocity/stroke"]),
                         (demands_path.name,["unqualified peak device demands and signed work"])])
