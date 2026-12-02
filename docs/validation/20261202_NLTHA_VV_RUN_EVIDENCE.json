@@ -1,0 +1,84 @@
+{
+  "commit": "26be31ee",
+  "openseespy": "3.8.0.0",
+  "python": "3.13.18",
+  "recorded_utc": "2026-12-02T04:31:00Z",
+  "scope": "Container unit tests of the mapped modules; not a native building run.",
+  "skip_reasons": [
+    "optional module 'tkinter' is not available"
+  ],
+  "steps": {
+    "S01": {
+      "failed": 0,
+      "passed": 20,
+      "result": "PASS",
+      "skipped": 1
+    },
+    "S02": {
+      "failed": 0,
+      "passed": 32,
+      "result": "PASS",
+      "skipped": 0
+    },
+    "S03": {
+      "failed": 0,
+      "passed": 21,
+      "result": "PASS",
+      "skipped": 0
+    },
+    "S04": {
+      "failed": 0,
+      "passed": 40,
+      "result": "PASS",
+      "skipped": 0
+    },
+    "S05": {
+      "failed": 0,
+      "passed": 42,
+      "result": "PASS",
+      "skipped": 0
+    },
+    "S06": {
+      "failed": 0,
+      "passed": 62,
+      "result": "PASS",
+      "skipped": 0
+    },
+    "S07": {
+      "failed": 0,
+      "passed": 23,
+      "result": "PASS",
+      "skipped": 1
+    },
+    "S08": {
+      "failed": 0,
+      "passed": 65,
+      "result": "PASS",
+      "skipped": 0
+    },
+    "S09": {
+      "failed": 0,
+      "passed": 57,
+      "result": "PASS",
+      "skipped": 4
+    },
+    "S10": {
+      "failed": 0,
+      "passed": 31,
+      "result": "PASS",
+      "skipped": 1
+    },
+    "S11": {
+      "failed": 0,
+      "passed": 28,
+      "result": "PASS",
+      "skipped": 0
+    },
+    "S12": {
+      "failed": 0,
+      "passed": 50,
+      "result": "PASS",
+      "skipped": 0
+    }
+  }
+}

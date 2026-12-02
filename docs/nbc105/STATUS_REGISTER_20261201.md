@@ -112,3 +112,7 @@ Not re-read in this pass: Table 5-2 rows, Tables 10-1 to 10-3, §3.2.1 applicabi
 3. Full-record NLTHA of the 8 Soil-C pairs with convergence logs.
 4. Device values: a published damper stiffness K for the C = 700 device and a published BRB parameter set (needs the cited papers; web fetch was not approved). Wall values: the PEER Appendix B.3 set is already adopted; the remaining wall blocker is numerical convergence, not parameters.
 5. Confinement: a switchable confined column core now exists (default off); choosing the baseline and running both cases on Windows are still open.
+
+## NLTHA step register (2026-12-02)
+
+The integrated step-by-step register is `docs/validation/20261202_NLTHA_VV_REGISTER.md` (12 steps, per-step tests, clauses, literature, blockers) with recorded test runs in `docs/validation/20261202_NLTHA_VV_RUN_EVIDENCE.json`. Hand-calculated Rayleigh (Chopra) and NBC 9.3.2 rule benchmarks are in `tests/test_nltha_literature_benchmarks_20261202.py`. Highest gate for every step is SOURCE_CHECKED. Steps needing a Windows run: S01, S03, S05, S07, S09, S11. Needing your data: S02, S08. Needing your decision: S04, S06, S10, S12.
