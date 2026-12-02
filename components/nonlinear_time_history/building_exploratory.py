@@ -429,6 +429,12 @@ def _run(config):
         write_recorder_index, write_rows,
     )
     full_wall=bool(config.get('nonlinear_walls',False))
+    if config.get('wall_boundary_manifest'):
+        from components.shared.file_hashing import sha256_file
+        digest=sha256_file(config['wall_boundary_manifest'])
+        if config.get('expected_boundary_sha256') not in (None,digest):
+            raise ValueError('Wall boundary map changed before execution')
+        config=dict(config,expected_boundary_sha256=digest)
     thesis_intent=config.get('analysis_intent')=='THESIS_NLTHA'
     # Explicit thesis-level job intent must not silently use elastic core walls,
     # nominal reference rebars, zero damping or a short diagnostic excitation.
@@ -740,6 +746,10 @@ def _run(config):
                 raise ValueError('Assembled material basis differs from requested literature source')
             if material_report.get('serialized_model_sha256')!=stage_hashes['OpenSees_Complete_Model_Data_V118.json']:
                 raise ValueError('Material assignment refers to a different serialized model')
+            if config.get('wall_boundary_manifest'):
+                mapping=material_report.get('wall_boundary_mapping') or {}
+                if mapping.get('manifest_sha256')!=config['expected_boundary_sha256']:
+                    raise ValueError('Actual wall boundary assignment does not match selected manifest')
             (case/'Material_Model_Binding.json').write_text(json.dumps(dict(
                 source_model_sha256=stage_hashes['OpenSees_Complete_Model_Data_V118.json'],
                 model_config_sha256=stage_hashes['OpenSees_Complete_Model_Config_V118.json'],
