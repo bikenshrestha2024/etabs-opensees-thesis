@@ -183,5 +183,10 @@
       "source": "https://peer.berkeley.edu/sites/default/files/webpeer-2015-12-kristijan_kolozvari_kutay_orakcal_john_wallace.pdf",
       "locator": "Appendix B.3 web materials; E-SFI formulation Kolozvari et al. (2023); printed pp. 90-91 (PDF pages 102-103, zero-based)"
     }
+  },
+  "parameter_notes": {
+    "nu": "Poisson ratio of the element out-of-plane plate part (E_SFI_MVLEM_3D -Poisson), documented default 0.25; NOT the FSAM shear-friction coefficient (see fsam.nu)",
+    "CoR": "centre of rotation c, documented default 0.4",
+    "ThickMod": "out-of-plane thickness multiplier, documented default 0.63 (0.63^3 = 0.25 Ig)"
   }
 }
