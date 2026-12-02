@@ -18,4 +18,6 @@
 
 **Tests.** `tests/test_nbc105_followup_crossref_audit.py` (uses the PDF automatically when `NBC105_PDF` or the default upload path exists).
 
+Poppler 26.09 produced a different line digest for XR-0045 on PDF page 68, while the clause and printed reference matched. The audit recognizes the exact alternate digest for that page and target. The original line evidence and classification remain in the register. [PDF revalidation](../../review/ledger/20261202_WINDOWS_SKIP_REVALIDATION.md)
+
 [Module documentation index](../00_SOURCE_GUIDE_INDEX.md)

@@ -136,6 +136,7 @@ All **90 active Python modules** have individual source guides (with source blob
 | [components/nonlinear_time_history/energy_balance.py](../../components/nonlinear_time_history/energy_balance.py) | [Guide](components/nonlinear_time_history/energy_balance.py.md) | 06 Recorders (2026-11-07) | P1 |
 | [components/model/section_tags.py](../../components/model/section_tags.py) | [Guide](components/model/section_tags.py.md) | 01 Import/geometry (2026-11-07) | P1 |
 | [tools/plot_results.py](../../tools/plot_results.py) | [Guide](tools/plot_results.py.md) | 09 Interpretation (2026-11-07) | P1 |
+| [tools/benchmark_exact_data_paths.py](../../tools/benchmark_exact_data_paths.py) | [Guide](tools/benchmark_exact_data_paths.py.md) | Synthetic A/B timing and equality checks | P2 |
 | [tools/export_dashboard.py](../../tools/export_dashboard.py) | [Guide](tools/export_dashboard.py.md) | 09 Interpretation (2026-11-07) | P1 |
 | [tools/analyze_run_log.py](../../tools/analyze_run_log.py) | [Guide](tools/analyze_run_log.py.md) | Run-log findings, linear LTHA preliminary (2026-11-21) | P1 |
 | [tools/audit_output_layout.py](../../tools/audit_output_layout.py) | [Guide](tools/audit_output_layout.py.md) | Output-folder layout audit (2026-11-21) | P1 |

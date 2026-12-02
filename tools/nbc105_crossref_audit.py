@@ -52,6 +52,14 @@ COLUMNS = ("ref_id", "printed_page", "pdf_page", "context", "reference_text", "t
            "classification", "correct_target", "rationale", "citation_files",
            "corrected_citation", "line_sha256", "locator")
 
+# XR-0045 [REF NBC105-2025 printed p. 45, clause 9.2.5]. Poppler 26.09
+# extracts a single final 't' in displacement. The reviewed historical
+# extraction contains two. Keep the alias bound to the page, target and digest.
+_REVIEWED_LINE_DIGESTS = {
+    (68, "4.1.2", "1c6a7dad70d3028855c9fb935cfc06e84fbd034f3364da74e4d3c643eab6ef36"):
+        "ab8f2176e60e068bd1c95b146afb810acc6f8c3583461c945d433c064d573c59",
+}
+
 _KEYWORD = (r"(?P<kw>clauses?|sub-?clauses?|sections?|tables?|figures?|equations?|eq\.|"
             r"annex(?:es)?|chapter)")
 _NUMBER = r"[A-C]?-?\d+(?:[.\-]\d+)*(?:\s?\([0-9a-z]+\))?"
@@ -163,7 +171,8 @@ def write_crossrefs(rows, path=CROSSREF_CSV):
 
 
 def _key(row):
-    return (int(row["pdf_page"]), row["target"], row["line_sha256"])
+    page, target, digest = int(row["pdf_page"]), row["target"], row["line_sha256"]
+    return page, target, _REVIEWED_LINE_DIGESTS.get((page, target, digest), digest)
 
 
 def unclassified_references(extracted, classified_rows):

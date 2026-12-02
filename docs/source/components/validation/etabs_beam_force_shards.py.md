@@ -14,6 +14,10 @@ Excel holds at most 1,048,576 rows, so the `Element Forces - Beams` table arrive
 
 Only 64-bit key and value hashes are kept in memory, so million-row shards stream. Result is `REFERENCE_ONLY_NOT_ENGINEERING_ACCEPTANCE`: complete shards say nothing about whether the forces match an OpenSees run.
 
+## 2026-12-02 · Validate each force while parsing
+
+Count each row with missing or nonfinite force values once, including duplicate rows. A duplicate inside one shard needs only its key fingerprint to determine the finding. Generate the value fingerprint for the first occurrence within each shard to preserve cross-shard equality checks, including signed zero and the six-value order. [Performance measurements](../../../review/ledger/20261202_EXACT_DATA_PATH_PERFORMANCE.md)
+
 
 ## 2026-12-01 — observed case-step coverage index
 

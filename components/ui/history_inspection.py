@@ -1,13 +1,19 @@
 """Complete history inspection, with paged data and coherent rigid-floor playback."""
 from components.nbc105.constants import GRAVITY_M_S2
+from components.shared.file_hashing import sha256_file
 from pathlib import Path
 from bisect import bisect_left
+from functools import cache
 import csv,json,math,time
 import numpy as np
 
 
 def envelope_points(x,y,max_points=4000):
-    """Display decimation preserving every bin's extrema; original data stay intact."""
+    """Select each plot bin's extrema and the series endpoints for display.
+
+    References:
+        [REF docs/source/components/ui/history_inspection.py.md]
+    """
     x=np.asarray(x,float);y=np.asarray(y,float)
     if len(x)<=max_points:return x,y
     ids={0,len(x)-1}
@@ -17,7 +23,7 @@ def envelope_points(x,y,max_points=4000):
     ids=sorted(ids);return x[ids],y[ids]
 
 
-def floor_snapshot(data,stories,row):
+def floor_snapshot(data, stories, row):
     """Reconstruct small-rotation rigid-floor motion between source levels.
 
     Args:
@@ -37,30 +43,57 @@ def floor_snapshot(data,stories,row):
         Preserve the source tolerance, interpolation arithmetic and fallback
         scan for unusual nonfinite geometry.
     """
-    groups=sorted(data['diaphragms'],key=lambda g:g['master_xyz'][2])
-    by_node={int(s['node']):s['story_name'] for s in stories}
-    if any(int(g['master_tag']) not in by_node for g in groups):raise ValueError('History masters do not match this geometry')
-    out={};base=float(data['base_z_m'])
+    groups = sorted(data['diaphragms'], key=lambda g: g['master_xyz'][2])
+    by_node = {int(s['node']): s['story_name'] for s in stories}
+    if any(int(g['master_tag']) not in by_node for g in groups):
+        raise ValueError('History masters do not match this geometry')
+    out = {}
+    base = float(data['base_z_m'])
     elevations = [g['master_xyz'][2] for g in groups]
     ordered_finite = all(type(v) in (int, float) and -math.inf < v < math.inf for v in elevations)
-    for n,xyz in data['nodes'].items():
+
+    # Parse each referenced floor once for this sample. Floors without nodes
+    # can still omit channels, and changing the sample always starts fresh.
+    @cache
+    def motion(index):
+        name = by_node[int(groups[index]['master_tag'])]
+        theta = float(row.get(name + '_RZ_rad', 0.))
+        return float(row[name + '_UX_m']), float(row[name + '_UY_m']), theta
+
+    for n, xyz in data['nodes'].items():
         z = float(xyz[2])
         if ordered_finite and math.isfinite(z):
-            i = min(bisect_left(elevations, z-1e-7), len(groups)-1)
+            i = min(bisect_left(elevations, z - 1e-7), len(groups) - 1)
         else:
-            i = next((j for j,g in enumerate(groups) if g['master_xyz'][2]>=z-1e-7),len(groups)-1)
-        upper=groups[i];lower=groups[i-1] if i else None;loz=lower['master_xyz'][2] if lower else base
-        w=max(0.,min(1.,(z-loz)/(upper['master_xyz'][2]-loz)))
-        def at(g):
-            if g is None:return [0.,0.]
-            name=by_node[int(g['master_tag'])];theta=float(row.get(name+'_RZ_rad',0.))
-            return [float(row[name+'_UX_m'])-(xyz[1]-g['master_xyz'][1])*theta,float(row[name+'_UY_m'])+(xyz[0]-g['master_xyz'][0])*theta]
-        hi=at(upper);lo=at(lower);theta=(1-w)*(float(row.get(by_node[int(lower['master_tag'])]+'_RZ_rad',0.)) if lower else 0.)+w*float(row.get(by_node[int(upper['master_tag'])]+'_RZ_rad',0.))
-        out[str(n)]=[(1-w)*lo[a]+w*hi[a] for a in range(2)]+[0.,0.,0.,theta]
+            i = next((j for j, g in enumerate(groups)
+                      if g['master_xyz'][2] >= z - 1e-7), len(groups) - 1)
+        upper = groups[i]['master_xyz']
+        lower_z = elevations[i - 1] if i else base
+        weight = max(0., min(1., (z - lower_z) / (upper[2] - lower_z)))
+        upper_x, upper_y, upper_rotation = motion(i)
+        upper_x -= (xyz[1] - upper[1]) * upper_rotation
+        upper_y += (xyz[0] - upper[0]) * upper_rotation
+        lower_x = lower_y = lower_rotation = 0.
+        if i:
+            lower = groups[i - 1]['master_xyz']
+            lower_x, lower_y, lower_rotation = motion(i - 1)
+            lower_x -= (xyz[1] - lower[1]) * lower_rotation
+            lower_y += (xyz[0] - lower[0]) * lower_rotation
+        out[str(n)] = [
+            (1 - weight) * lower_x + weight * upper_x,
+            (1 - weight) * lower_y + weight * upper_y,
+            0., 0., 0.,
+            (1 - weight) * lower_rotation + weight * upper_rotation,
+        ]
     return out
 
 
 def find_geometry(history):
+    """Find the model payload and floor masters for a saved history.
+
+    References:
+        [REF docs/source/components/ui/history_inspection.py.md]
+    """
     history=Path(history)
     # Prefer selected-run configuration to a coincidental ancestor export.
     configs=list(history.parent.glob('*Time_History_RunConfig*.json'))
@@ -170,9 +203,8 @@ def playback(parent,history):
     def setup(data,stories,path):
         meta=Path(str(history)+'.metadata.json')
         if meta.is_file():
-            import hashlib
             metadata=json.loads(meta.read_text(encoding='utf-8-sig'));expected=metadata.get('model_data_sha256');state['run_status']=metadata.get('status','unknown')
-            if expected and hashlib.sha256(Path(path).read_bytes()).hexdigest()!=expected:raise ValueError('Geometry fingerprint differs from the selected history run. Select its original unchanged model payload.')
+            if expected and sha256_file(path)!=expected:raise ValueError('Geometry fingerprint differs from the selected history run. Select its original unchanged model payload.')
         floor_snapshot(data, stories, rows[0])
         # Rebuild classification when loading geometry, never across models.
         element_metadata = _playback_element_metadata(data)
@@ -291,7 +323,35 @@ def choose_default_history_scope(scopes, previously_selected=""):
     return "All analyses (mixed)"
 
 
+def _filter_history_rows(rows, group, selected_group, query):
+    """Select original rows in order using the current group and text."""
+    token = query.strip().casefold()
+    if selected_group == 'All' and not token:
+        return rows
+    return [
+        row for row in rows
+        if (selected_group == 'All' or str(row.get(group, '')) == selected_group)
+        and (not token or any(token in str(value).casefold() for value in row.values()))
+    ]
+
+
+def _history_plot_groups(rows, group, split_groups):
+    """Collect filtered indices once, retaining the plot's sorted labels."""
+    if not group or not split_groups:
+        return [(None, range(len(rows)))]
+    indices_by_label = {}
+    for index, row in enumerate(rows):
+        label = str(row.get(group, ''))
+        indices_by_label.setdefault(label, []).append(index)
+    return sorted(indices_by_label.items())
+
+
 def launch(parent,folder):
+    """Open the scoped viewer for recorded results and playback.
+
+    References:
+        [REF docs/source/components/ui/history_inspection.py.md]
+    """
     import tkinter as tk
     from tkinter import ttk,messagebox,filedialog
     from matplotlib.figure import Figure
@@ -317,29 +377,33 @@ def launch(parent,folder):
     nav=ttk.Frame(tableframe);nav.pack(fill='x');ttk.Label(nav,text='Text filter').pack(side='left');ttk.Entry(nav,textvariable=search,width=35).pack(side='left');ttk.Label(nav,text='Page').pack(side='left');ttk.Entry(nav,textvariable=page,width=7).pack(side='left');ttk.Label(nav,textvariable=info).pack(side='left',padx=8)
     grid=ttk.Frame(tableframe);grid.pack(fill='both',expand=True);tree=ttk.Treeview(grid,show='headings');sy=ttk.Scrollbar(grid,command=tree.yview);sx=ttk.Scrollbar(grid,orient='horizontal',command=tree.xview);tree.configure(yscrollcommand=sy.set,xscrollcommand=sx.set);grid.rowconfigure(0,weight=1);grid.columnconfigure(0,weight=1);tree.grid(row=0,column=0,sticky='nsew');sy.grid(row=0,column=1,sticky='ns');sx.grid(row=1,column=0,sticky='ew')
     state=dict(rows=[],paths={},keys=[],group=None)
-    def selected_rows():
-        token=search.get().strip().casefold();group=state['group']
-        return [r for r in state['rows'] if (groupvar.get()=='All' or str(r.get(group,''))==groupvar.get()) and (not token or any(token in str(v).casefold() for v in r.values()))]
-    def table():
-        rows=selected_rows();pages=max(1,math.ceil(len(rows)/500))
+    def selected_rows(selected_group=None):
+        if selected_group is None:
+            selected_group = groupvar.get()
+        return _filter_history_rows(state['rows'], state['group'], selected_group, search.get())
+    def table(rows=None):
+        if rows is None:
+            rows = selected_rows()
+        pages=max(1,math.ceil(len(rows)/500))
         try:current=max(1,min(pages,int(page.get())))
         except (ValueError,tk.TclError):current=1
         page.set(current);tree.delete(*tree.get_children())
         for r in rows[(current-1)*500:current*500]:tree.insert('','end',values=[r.get(k,'') for k in state['keys']])
         info.set(f'{len(rows):,} matching / {len(state["rows"]):,} total rows; page {current}/{pages}')
     def draw(*unused):
-        ax.clear();key=series.get();rows=selected_rows();group=state['group']
-        subsets={str(r.get(group,'')) for r in rows} if group and groupvar.get()=='All' else {None}
-        for label in sorted(subsets,key=str):
+        ax.clear();key=series.get();selected_group=groupvar.get()
+        rows=selected_rows(selected_group)
+        subsets=_history_plot_groups(rows,state['group'],selected_group=='All')
+        for label, indices in subsets:
             xy=[]
-            for i,r in enumerate(rows):
-                if label is not None and str(r.get(group,''))!=label:continue
+            for i in indices:
+                r=rows[i]
                 try:xy.append((float(r.get('time_s',r.get('time',i))),float(r[key])))
                 except (KeyError,ValueError,TypeError):pass
             if xy:
                 x,y=envelope_points(*zip(*xy));ax.plot(x,y,lw=.8,label=label)
         if len(subsets)>1 and len(subsets)<=20:ax.legend()
-        ax.set(title=choice.get(),xlabel='Time (s)' if rows and 'time_s' in rows[0] else 'Row / time',ylabel=key);ax.grid(alpha=.25);chart.draw_idle();table()
+        ax.set(title=choice.get(),xlabel='Time (s)' if rows and 'time_s' in rows[0] else 'Row / time',ylabel=key);ax.grid(alpha=.25);chart.draw_idle();table(rows)
     def load(*unused):
         try:
             item=state['paths'][choice.get()]

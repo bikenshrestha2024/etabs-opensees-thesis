@@ -1,5 +1,6 @@
 """Owner ruling 10: Annex C Table C-1 project rows (printed p.106) and hash discipline."""
 import csv
+import os
 import shutil
 import tempfile
 import unittest
@@ -60,10 +61,15 @@ class AnnexC(unittest.TestCase):
     def test_page_text_cross_check_when_pdf_text_available(self):
         # printed row text must equal what the PDF text layer shows (optional, skipped without the PDF)
         import glob, subprocess
-        pdfs = glob.glob("/mnt/user-data/uploads/*NBC_105_2025*.pdf")
-        if not pdfs:
-            self.skipTest("standard PDF not available")
-        text = subprocess.run(["pdftotext", "-layout", "-f", "129", "-l", "129", pdfs[0], "-"], capture_output=True, text=True).stdout
+        pdf = os.environ.get("NBC105_PDF") or next(
+            iter(sorted(glob.glob("/mnt/user-data/uploads/*NBC_105_2025*.pdf"))), ""
+        )
+        if not pdf or not Path(pdf).is_file() or not shutil.which("pdftotext"):
+            self.skipTest("NBC 105 PDF or pdftotext not available")
+        text = subprocess.run(
+            ["pdftotext", "-layout", "-f", "129", "-l", "129", pdf, "-"],
+            check=True, capture_output=True, encoding="utf-8",
+        ).stdout
         import re
         flat = re.sub(r"\s+", " ", text)
         self.assertIn("346 Kathmandu Kirtipur Nagarpalika 0.35", flat)

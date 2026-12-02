@@ -1124,18 +1124,18 @@ def import_project_inputs(root, export_dir,limit_state='ULS'):
             notes.append(f'Archived {state} Rayleigh uses the legacy 1% load reference. Rerun to generate the amplified empirical ESM seed.')
     data=folder/'OpenSees_Complete_Model_Data_V118.json'
     if ray.is_file() and data.is_file():
-        import hashlib
+        from components.shared.file_hashing import sha256_file
         result=json.loads(ray.read_text(encoding='utf-8-sig'))
         ledger=folder/'NBC105_ESM_Story_Weights_Assembled_V118.csv'
         config=folder/'OpenSees_Complete_Model_Config_V118.json'
         valid=(config.is_file()
-               and result.get('model_config_sha256')==hashlib.sha256(config.read_bytes()).hexdigest()
+               and result.get('model_config_sha256')==sha256_file(config)
                and result.get('method_version')==RAYLEIGH_METHOD_VERSION
                and result.get('displacement_basis')==RAYLEIGH_DISPLACEMENT_BASIS
                and result.get('limit_state')==state
-               and result.get('model_sha256')==hashlib.sha256(data.read_bytes()).hexdigest()
+               and result.get('model_sha256')==sha256_file(data)
                and ledger.is_file()
-               and result.get('story_weights_sha256')==hashlib.sha256(ledger.read_bytes()).hexdigest())
+               and result.get('story_weights_sha256')==sha256_file(ledger))
         if valid:
             import csv
             with ledger.open(encoding='utf-8-sig', newline='') as stream:

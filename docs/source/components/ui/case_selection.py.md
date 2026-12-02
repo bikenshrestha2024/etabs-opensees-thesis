@@ -6,7 +6,8 @@
 **Priority:** P1 — verify with unit/integration tests
 
 ## Responsibilities and contracts
-Part of the ui implementation subsystem. Check the exact classes/functions, argument names, return structures and imported callers in the linked source before altering its interface. This guide documents engineering verification obligations, not an already-completed API test.
+
+Decode ULS/SLS saved ESM profile names for selection. The filename records force polarity and eccentricity independently. Recognized cases display the centered or signed eccentricity convention already present in the saved case name. Unrecognized names pass through as text.
 
 ## Source, inputs, units
 Document original ETABS export path/SHA, declared kN-m-s model units, stress conversion, local axes, accepted coordinate/section mapping and any third-party scientific input. Do not substitute nominal reinforcement, material grade or a literature benchmark for tested project data.

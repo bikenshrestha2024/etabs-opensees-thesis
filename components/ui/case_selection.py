@@ -3,12 +3,22 @@ import re
 
 
 def label_case(text):
+    """Decode the saved case title into limit state, force direction and eccentricity.
+
+    References:
+        [REF docs/source/components/ui/case_selection.py.md]
+    """
     match=re.search(r'(SLS|ULS)_([XY])([+-])_E([+\-0])',str(text))
     if not match:return str(text)
     state,axis,polarity,ecc=match.groups();return state,polarity+axis,{'0':'centered e=0','+':'eccentricity +5% b','-':'eccentricity -5% b'}[ecc]
 
 
 def profiles(parent,figures):
+    """Display saved ESM profiles by limit state, force direction and eccentricity.
+
+    References:
+        [REF docs/source/components/ui/case_selection.py.md]
+    """
     import tkinter as tk
     from tkinter import ttk
     from OpenSees_Research_UI_V123 import embed_figures

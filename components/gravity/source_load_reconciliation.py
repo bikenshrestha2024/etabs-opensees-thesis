@@ -6,12 +6,13 @@ OpenSees source loads. These checks NEVER edit gravity, stiffness or mass.
 """
 from __future__ import annotations
 import csv
-import hashlib
 import json
 import math
 import os
 from collections import defaultdict
 from pathlib import Path
+
+from components.shared.file_hashing import sha256_file
 
 TOL_REL=1.e-8
 COMPONENTS=("self_weight_beam","self_weight_column","self_weight_brace",
@@ -169,7 +170,7 @@ def source_load_audit(model_folder,gravity_profile,output_folder,*,etabs_total_k
     }
     if joint is not None:
         source_joint = folder / "OpenSees_Joint_Volume_Ownership_Audit.json"
-        joint_hash = hashlib.sha256(source_joint.read_bytes()).hexdigest()
+        joint_hash = sha256_file(source_joint)
         declared_policy = cfg.get("joint_volume_weight_policy", "AUDIT_ONLY")
         if joint.get("policy") != declared_policy:
             raise ValueError(
@@ -344,7 +345,7 @@ def source_load_audit(model_folder,gravity_profile,output_folder,*,etabs_total_k
                 "native_material_weights_kN":proof.get("weights_kN"),
                 "native_beam_objects":proof.get("native_beam_objects"),
                 "file":str(proof_path),
-                "file_sha256":hashlib.sha256(proof_path.read_bytes()).hexdigest(),
+                "file_sha256":sha256_file(proof_path),
                 "automatic_correction_kN":0.0,
             }
         else:
