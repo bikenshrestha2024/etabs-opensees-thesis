@@ -380,7 +380,7 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
                        ratios['fsam_rouX_horizontal'],ratios['fsam_rouY_vertical'],
                        wall['fsam']['nu'],wall['fsam']['alpha'])
         rows.append(dict(property=key,fsam_tag=tag,thickness_m=p['thickness'],
-                         reinforcement=ratios,confinement='UNCONFINED WEB THROUGHOUT',
+                         reinforcement=ratios,confinement=('UNCONFINED WEB MATERIAL; SEE EXPLICIT BOUNDARY MAP' if boundary_plan else 'UNCONFINED WEB THROUGHOUT'),
                          source_region=('PEER_B3_WEB_NOT_BOUNDARY' if single else 'UNVERIFIED_LAYOUT'),
                          research_transfer_only=bool(single)))
     boundary_card=None; boundary_tag=None
@@ -396,6 +396,9 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
     source_cards.append(Path(__import__(
         'components.nonlinear_time_history.material_source_sets',
         fromlist=['peer_single_source']).__file__))
+    if boundary_plan is not None:
+        source_cards.append(Path(__import__('components.nonlinear_time_history.wall_boundary_mapping',
+                                         fromlist=['peer_boundary_materials']).__file__))
     report=dict(basis=basis,scope='LITERATURE_INFORMED_RESEARCH_NOT_PROJECT_CALIBRATION',
         source_card_sha256={card.name:source_sha256(card) for card in source_cards},
         serialized_model_sha256=source_sha256(Path(folder)/'OpenSees_Complete_Model_Data_V118.json'),
