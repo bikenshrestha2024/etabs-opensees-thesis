@@ -36,8 +36,9 @@ _UNITS = {
     "kN/m": ("stiffness", 1.0), "kN/mm": ("stiffness", 1000.0),
     "1": ("ratio", 1.0), "per_mille": ("ratio", 1e-3),
     "kN/(mm/s)^a": ("damping", 1.0),
+    "MJ/m3": ("energy_density", 1.0), "kN*m/m3": ("energy_density", 1e-3),
 }
-CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a"}
+CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "energy_density": "MJ/m3"}
 
 
 @dataclass(frozen=True)
@@ -216,6 +217,17 @@ _add("chen_moehle2024.beta_min_nonprestressed", 1.0 / 3.0, "1", _C, "eq. 3", "cr
 _add("chen_moehle2024.beta_min_posttensioned", 0.5, "1", _C, "text after eq. 3", "lower limit 1/2 for post-tensioned slabs (Kang and Wallace 2005)", "slab outrigger")
 _add("chen_moehle2024.be_over_l2_wall", 0.88, "1", _C, "Table A1", "effective width ratio b/l2 at a flanged-wall connection, lower story", "slab outrigger")
 _add("chen_moehle2024.be_over_l2_column", 0.40, "1", _C, "Table A1", "effective width ratio b/l2 at the column side, lower story", "slab outrigger")
+
+# Mander, Priestley & Park 1988, J. Struct. Eng. 114(8):1804-1826 (L031), read in full 2026-12-02.
+_M = "L031"
+_add("mander1988.Ec_coeff", 5000.0, "1", _M, "eq. 7", "tangent modulus Ec = 5000 sqrt(f'co) MPa (the paper's own value; not EN or ACI)", "C01 C05")
+_add("mander1988.peak_strain_factor", 5.0, "1", _M, "eq. 5", "eps_cc = eps_co [1 + 5 (f'cc/f'co - 1)]; eps_co = 0.002 generally assumed", "C06")
+_add("mander1988.fcc_c1", 1.254, "1", _M, "eq. 29", "f'cc = f'co (-1.254 + 2.254 sqrt(1 + 7.94 f'l/f'co) - 2 f'l/f'co), circular equal-pressure closed form", "C05")
+_add("mander1988.fcc_c2", 2.254, "1", _M, "eq. 29", "second coefficient of the closed form", "C05")
+_add("mander1988.fcc_c3", 7.94, "1", _M, "eq. 29", "third coefficient of the closed form", "C05")
+_add("mander1988.ineffective_parabola_over_6", 1.0 / 6.0, "1", _M, "text before eq. 21", "ineffective plan area per clear bar spacing is (w'i)^2 / 6 (45 degree parabola)", "C05")
+_add("mander1988.Usf_MJ_per_m3", 110.0, "MJ/m3", _M, "eq. 62", "hoop-steel fracture energy per unit volume, independent of bar size and grade within +/-10 percent", "C07")
+_add("mander1988.Uco_coeff_MJ_per_m3", 0.017, "MJ/m3", _M, "eq. 63", "area under the unconfined curve is 0.017 sqrt(f'co) MJ/m3, f'co in MPa", "C07")
 
 # ------------------------------------------------------------------ dampers
 _add("yang.damping_coeff_limit", 700.0, "kN/(mm/s)^a", "L057", "design constraint: below 700 kN/(mm/s)^0.3 (commonly available products)",

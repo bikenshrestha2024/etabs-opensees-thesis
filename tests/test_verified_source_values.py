@@ -20,7 +20,7 @@ class VerifiedValuesTests(unittest.TestCase):
         self.assertGreater(len(vsv.keys()), 100)
         for k in vsv.keys():
             v = vsv.get(k)
-            self.assertIn(v.unit, ("MPa", "kN/m", "1", "kN/(mm/s)^a"), k)
+            self.assertIn(v.unit, ("MPa", "kN/m", "1", "kN/(mm/s)^a", "MJ/m3"), k)
             self.assertIn(v.source, ids, k)
             self.assertTrue(v.locator and v.meaning, k)
             back = v.printed_value * (1000.0 if v.printed_unit == "GPa" else 1.0)
@@ -157,3 +157,22 @@ class PrimaryConcreteModelTests(unittest.TestCase):
         rows = list(csv.DictReader(open(ROOT / "LITERATURE" / "Components" / "VERIFIED_SOURCE_VALUES.csv", encoding="utf-8")))
         diff = {r["Key"] for r in rows if r["Check"] == "DIFFERS_DOCUMENTED"}
         self.assertTrue({"karthik2011.eps_co_base", "karthik2011.ft_coeff"} <= diff)
+
+
+class Mander1988PrimaryTests(unittest.TestCase):
+    def test_closed_form_uses_paper_coefficients(self):
+        from components.sections import mander_confinement as mc
+        c1, c2, c3 = (vsv.value("mander1988.fcc_c%d" % i) for i in (1, 2, 3))
+        for r in (0.0, 0.05, 0.2):
+            self.assertAlmostEqual(mc.confined_peak_strength(1.0, r), c2 * (1 + c3 * r) ** 0.5 - 2 * r - c1, places=12)
+        self.assertEqual(vsv.value("mander1988.peak_strain_factor"), 5.0)
+
+    def test_energy_balance_constants(self):
+        self.assertEqual(vsv.value("mander1988.Usf_MJ_per_m3"), 110.0)
+        self.assertEqual(vsv.value("mander1988.Uco_coeff_MJ_per_m3"), 0.017)
+
+    def test_paper_example_rectangular_chart_vs_closed_form(self):
+        from components.sections import mander_confinement as mc
+        fcc_small = mc.confined_peak_strength(30.0, 2.7)
+        self.assertLess(fcc_small, 49.5)  # paper chart value 49.5 MPa; closed form at the smaller pressure is conservative
+        self.assertGreater(fcc_small, 0.9 * 45.0)
