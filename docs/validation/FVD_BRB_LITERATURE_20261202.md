@@ -29,3 +29,39 @@ Additive to [source register](../00_RESEARCH_REFERENCES.md) and [master index](.
 Preserve M0–M6, use separately labeled BRB and combined-device variants. Preserve 32 physical supports, full gravity and NBC Table 5-1 seismic mass distinction. Check axes, connection and elastic transition compliance, yielding length, core area, device force/stroke/velocity capacities. Convert Cd from kN(s/mm)^alpha to kN(s/m)^alpha once. Keep explicit damping separate from inherent damping. Preserve state across mainshock/aftershock with documented inter-event gap. Compare peak/residual drift, torsion, acceleration, shear, axial demand, device heat and plastic demand using identical records. NBC acceptance is distinct from Park–Ang research DI.
 
 No new fatigue defaults, GUI/builder mapping, native device benchmarks or full NLTHA acceptance are claimed. Regenerate existing literature-code audit before claiming complete repository-wide mapping.
+
+
+## Follow-up implementation and acceptance
+
+### Recomputed private-input identity
+
+11 files, eight unique byte sequences, three duplicate pairs. Local SHA-256 values by stable literature ID (no PDFs committed):
+
+| ID | SHA-256 |
+|---|---|
+| L010 | 80c6c278e11f68c475a8c428ab34473996692cf6e5489d86b962af59633f62c0 |
+| L012 | 719149fbc3af84461156d4b53b7ef2ff2933652de8257436a9a170e479d05f20 |
+| L050 | cf497a5fc451b8cd4e89942d837b91a7e7e1c39f22f0db1ae4806303067efa08 |
+| L051 | 0c637c51fbd3e74bd7eb155046cf445aacb662418d31096c13481a6445f1a711 |
+| L052 | 1b696609488b90175c94270a87dffabdd7133604aa9c22074b1c470ce1466ec0 |
+| L053 | 0e183d161f42d370ea64b8c85e5d7e21c736df43dc492855edd0472f98b24ed1 |
+| L054 | 64393f927151e3f18f278f5e72b74db328c9c3f6fb9c8ce4180b2553a5f613a8 |
+| L055 | 5f95274d95913d2533efd62feaa317f77dee226ae7bb57caab6e6acfc6e14a25 |
+
+GLP schedules checked directly against L054 Table 6 and L055 Table 4. See also the separately maintained [literature catalog](../../LITERATURE/DEVICES_BRB_OUTRIGGER_CATALOG_20261202.md) and existing [native law evidence](../nbc105/STATUS_REGISTER_20261201.md). The latter records earlier native checks with illustrative parameters, not experimental reproduction and not a rerun of this revision.
+
+### New implementations
+
+- `define_brb_fatigue_material` in `components/sections/devices.py`: explicit distinct positive material tags, fatigue E0 (dimensionless strain parameter, not elastic modulus), negative exponent m, finite signed strain bounds, citation and verified yielding-segment declaration. Calls OpenSees Fatigue around an existing Steel02 tag. Steel02 a1/a2 control compressive isotropic hardening, a3/a4 tensile isotropic hardening; these are not independent initial yield stresses. [OpenSees Fatigue](https://opensees.berkeley.edu/wiki/index.php/Fatigue_Material), [Steel02](https://openseespydoc.readthedocs.io/en/latest/src/steel02.html), L053/L054. No automatic building activation or defaults.
+- `fvd_harmonic_energy_coefficient`: integrate the L010 Eq. 5 dashpot power over a prescribed sinusoidal dashpot displacement, giving E/Cd = A^(alpha+1) * omega^alpha * 2 sqrt(pi) Gamma((alpha+2)/2)/Gamma((alpha+3)/2). The linear limit is pi*omega*A^2. `size_fvd_harmonic_coefficient` inverts this for common Cd using target cycle energy 4*pi*xi*peak modal energy and multiple actual dashpot amplitudes. This is a derived screening method, not a reproduction of the complete Korkmaz-Kircil optimization or a finite-K response prediction.
+- Accepted-step summaries in `components/nonlinear_time_history/device_recording.py` include signed displacement work, model-implied Maxwell heat/storage/residual, and optional normalized incremental BRB work/ductility when explicit yield force (kN) and yield displacement (m) are in the device assignment. Null values mean no eligible calculation. Original unverified sign and fatigue flags remain. Rejected optional diagnostics carry an error status, preserving accepted solver history. Existing initial-axis projected BRB deformation is not true yielding-core strain; no fatigue life is inferred.
+- Both `building_exploratory.py` and `runner_and_gui.py` pass the source-bound active-device catalog to the reporting function. Existing CSV/JSON output locations remain. No solver timestep, load, damping region or support definition changed.
+- Nine analytical/mock regression methods are now in `tests/test_device_literature_diagnostics.py` (five original, four new). Test command: `python -m pytest tests/test_device_literature_diagnostics.py tests/verify_device_recording.py tests/test_native_device_laws_20261201.py -v`. Source checks are not execution. No native OpenSeesPy installed in this session; repository cannot be cloned from the available container. Connector combined status for prior test commit was empty. Current test/CI results are unverified.
+
+### Still required before final acceptance
+
+1. Exhaustive historical PDF audit (catalog is cumulative, not a full-page inspection of all historic files).
+2. Execute current regressions and inspect real CI/native results; prior native tests are historical.
+3. Verify yielding core geometry, effective connection compliance, fatigue constants and tag allocation before wiring fatigue into active building overrides; native cyclic GLP reproduction with independent measured loops and calibrated parameters.
+4. Full finite-K coupled supplemental-damping optimization over actual 3D configurations, capacity checks and native convergence.
+5. Complete genuine full-duration X/Y and Y/X nonlinear cases with actual source exports and current native wall models. First-step wall failure, 768.045 kN gravity discrepancy and native mass/inertia acceptance remain separate open gates. No claim of M0-M6 acceptance.
