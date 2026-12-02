@@ -69,5 +69,63 @@ class ModalLiveMigrationTests(unittest.TestCase):
             self.assertIsNone(saved_modal_result(root,"SLS"))
 
 
+    def test_mode_shape_stream_exact_bytes_and_failed_query_preserves_report(self):
+        """[REF docs/source/components/modal/analysis.py.md]"""
+        import csv
+        import io
+        from components.modal.analysis import export_story_mode_shapes
+
+        class Ops:
+            def __init__(self, fail=False):
+                self.calls = []
+                self.fail = fail
+
+            def nodeEigenvector(self, node, mode, dof):
+                self.calls.append((node, mode, dof))
+                if self.fail and mode == 2:
+                    raise RuntimeError("injected native query failure")
+                return 0.0 if mode == 2 else (-1)**dof * node * mode * dof * .00001
+
+        nodes = [
+            dict(node_tag=n, story_name="Storey_1", role="master" if n == 1 else "x_min",
+                 x_m=n*.1, y_m=n*.2, z_m=3.8)
+            for n in (1, 2)]
+        eigenvalues, periods = [1., 4., 9.], [6.28, 3.14, 2.09]
+        reference = []
+        for mode, (eigenvalue, period) in enumerate(zip(eigenvalues, periods), 1):
+            mode_rows = []
+            for n in nodes:
+                v = [0.0 if mode == 2 else (-1)**d * n["node_tag"] * mode * d * .00001
+                     for d in range(1, 7)]
+                mode_rows.append(dict(mode=mode, eigenvalue_s_2=eigenvalue,
+                    period_s=period, story_name=n["story_name"], node_tag=n["node_tag"],
+                    node_role=n["role"], x_m=n["x_m"], y_m=n["y_m"], z_m=n["z_m"],
+                    ux_raw=v[0], uy_raw=v[1], uz_raw=v[2], rx_raw=v[3], ry_raw=v[4], rz_raw=v[5]))
+            norm = max(max(abs(r["ux_raw"]), abs(r["uy_raw"]), abs(r["uz_raw"])) for r in mode_rows)
+            for row in mode_rows:
+                row["translation_normalization"] = norm
+                for axis in ("ux", "uy", "uz"):
+                    row[axis + "_normalized"] = row[axis + "_raw"] / norm if norm else 0.0
+            reference.extend(mode_rows)
+        buffer = io.StringIO(newline="")
+        writer = csv.DictWriter(buffer, fieldnames=list(reference[0]))
+        writer.writeheader()
+        writer.writerows(reference)
+        expected = buffer.getvalue().encode("utf-8-sig")
+        with tempfile.TemporaryDirectory() as td:
+            ops = Ops()
+            target = export_story_mode_shapes(ops, eigenvalues, periods, nodes, td)
+            self.assertEqual(target.read_bytes(), expected)
+            self.assertEqual(ops.calls, [(n["node_tag"], m, d) for m in (1,2,3)
+                                        for n in nodes for d in range(1,7)])
+            with self.assertRaisesRegex(RuntimeError, "injected native query failure"):
+                export_story_mode_shapes(Ops(fail=True), eigenvalues, periods, nodes, td)
+            self.assertEqual(target.read_bytes(), expected)
+            self.assertEqual(list(Path(td).glob(".modal_shapes_*.tmp")), [])
+            self.assertEqual(export_story_mode_shapes(Ops(), [], [], nodes, td), target)
+            self.assertEqual(target.read_bytes(), expected)
+
+
+
 if __name__=="__main__":
     unittest.main()
