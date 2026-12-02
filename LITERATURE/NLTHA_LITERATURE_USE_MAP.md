@@ -71,7 +71,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `soil_c_physics_preflight` | 214 | 5 | yes | LATBSDC 2020, NBC105-2025, PEER TBI 2017, R10 | 1 |
 | `soil_c_run_matrix` | 217 | 1 | none: run-configuration generator; the NBC105-2025 pairing checks are in soil_c_nltha_suite | - | 0 |
 | `source_model_handoff` | 190 | 6 | yes | - | 6 |
-| `steel02_carreno_reference` | 106 | 4 | yes | Carreño et al. 2020 | 3 |
+| `steel02_carreno_reference` | 107 | 4 | yes | Carreño et al. 2020 | 3 |
 | `thesis_quality` | 314 | 3 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 2 |
 | `variant_comparison` | 301 | 3 | yes | L010, NBC105-2025 | 1 |
 | `wall_boundary_mapping` | 324 | 8 | yes | PEER 2015/12, R01 | 8 |
