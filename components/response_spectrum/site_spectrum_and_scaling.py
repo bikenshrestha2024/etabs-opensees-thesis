@@ -157,12 +157,19 @@ def _response_spectrum_batched(ag, periods, dt, zeta):
     acc = np.zeros_like(periods)
     peak = np.zeros_like(periods)
     den = 1.0 + c * gamma * dt + k * beta * dt * dt
+    # Compute the time-invariant coefficients once, retaining the original
+    # multiplication order and float precision (no change to the recurrence).
+    # [REF docs/source/components/response_spectrum/site_spectrum_and_scaling.py.md]
+    predictor_u = dt * dt * (0.5 - beta)
+    predictor_v = dt * (1.0 - gamma)
+    corrector_u = beta * dt * dt
+    corrector_v = gamma * dt
     for ground_acc in ag:
-        u_predict = u + dt * v + dt * dt * (0.5 - beta) * acc
-        v_predict = v + dt * (1.0 - gamma) * acc
+        u_predict = u + dt * v + predictor_u * acc
+        v_predict = v + predictor_v * acc
         acc_new = (-ground_acc - c * v_predict - k * u_predict) / den
-        u = u_predict + beta * dt * dt * acc_new
-        v = v_predict + gamma * dt * acc_new
+        u = u_predict + corrector_u * acc_new
+        v = v_predict + corrector_v * acc_new
         acc = acc_new
         # Match max(previous_peak, abs(k*u)), including its NaN handling.
         np.fmax(peak, np.abs(k * u), out=peak)
