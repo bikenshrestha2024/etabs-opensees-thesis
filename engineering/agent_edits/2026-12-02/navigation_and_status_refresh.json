@@ -1,0 +1,1 @@
+{"tool":"Claude","model":"UNKNOWN","task":"Refresh literature README (94 works), status register, topic guides, start-here table and canonical module registry for the verified-values and source-purity work","tests_executed":["full suite: 2578 passed, 63 skipped"],"deferred":["Windows/Spyder and full-building NLTHA runs remain PENDING"],"timestamp_utc":"2026-12-02"}
