@@ -298,15 +298,111 @@ def derive_pier_manifest(data, model_sha256, layout, *, fibers=5):
                 project_verified=False,status="PIER_GEOMETRY_MAPPED_RESEARCH_ONLY")
 
 
+
+ARCHIVE_V156_SHA256 = "e2afded883d157f522520990cfd9530660b886bac86a84c54ddb93f68d08aebb"
+
+
+def archived_v156_research_manifest(data, model_sha256, *, fibers=5):
+    """Generate the documented C12 900 mm geometry sensitivity for V156 only.
+
+    [REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
+    This archived 600 mm M45 geometry is not the current verified model.
+    Use 900 mm at both ends of each full-height solid pier (including
+    junction ends as an explicit research idealization); leave the strips
+    above the two door openings per X wall web-only. No reinforcement
+    detailing is inferred. The PEER boundary FSAM is a specimen transfer,
+    not the C12 Mander material estimate. The archive is never modified.
+    """
+    if model_sha256 != ARCHIVE_V156_SHA256:
+        raise ValueError("V156 preset requires the exact historical model SHA-256; use a reviewed pier layout for other exports")
+    planes={(0,6.):((6.,8.),(10.,14.),(16.,18.)),
+            (0,12.):((6.,8.),(10.,14.),(16.,18.)),
+            (1,6.):((6.,12.),), (1,12.):((6.,12.),), (1,18.):((6.,12.),)}
+    groups={key:[] for key in planes}
+    count=0; total_area=0.
+    for index,e in enumerate(data["shells"]):
+        if e["category"]!="SHEAR WALL":
+            continue
+        g=wall_panel_geometry(data,index)
+        p=g["coordinates_m"]
+        keys=[(axis,coord) for axis,coord in planes
+              if all(abs(v[1-axis]-coord)<=TOL for v in p)]
+        if len(keys)!=1 or abs(g["thickness_m"]-.6)>TOL or e["properties"].get("material")!="M45":
+            raise ValueError("Archived wall geometry or material differs from reviewed V156 preset")
+        groups[keys[0]].append(g)
+        count+=1; total_area+=g["width_m"]*g["height_m"]
+    if count!=3400:
+        raise ValueError("Archived wall inventory count differs from 3400")
+    source="V156 archived geometry; C12 assumed 900 mm at both pier ends, including junctions; PEER specimen transfer, NOT project detailing"
+    piers=[]
+    for (axis,coord),spans in planes.items():
+        for story in range(25):
+            z0,z1=3.8*story,3.8*(story+1)
+            for j,(lo,hi) in enumerate(spans,1):
+                objects=set()
+                for g in groups[(axis,coord)]:
+                    p=g["coordinates_m"]
+                    a,b=sorted((p[0][axis],p[1][axis]))
+                    if min(hi,b)-max(lo,a)>TOL and min(z1,p[3][2])-max(z0,p[0][2])>TOL:
+                        objects.add(g["source_object"])
+                piers.append(dict(id=f"{'XY'[axis]}{coord:g}_S{story+1:02d}_P{j}",
+                    source=source,source_objects=sorted(objects),
+                    start_xy_m=[lo,coord] if axis==0 else [coord,lo],
+                    end_xy_m=[hi,coord] if axis==0 else [coord,hi],
+                    z_min_m=z0,z_max_m=z1,start_boundary_m=.9,end_boundary_m=.9))
+    layout=dict(profile=PROFILE,model_sha256=model_sha256,unlisted_policy="UNCONFINED_WEB",piers=piers)
+    result=derive_pier_manifest(data,model_sha256,layout,fibers=fibers)
+    covered={i for p in result["pier_coverage"] for i in p["source_shell_indices"]}
+    omitted=[i for i,e in enumerate(data["shells"]) if e["category"]=="SHEAR WALL" and i not in covered]
+    # Prove each omitted panel is in the header above a real X-wall opening.
+    for index in omitted:
+        g=wall_panel_geometry(data,index);p=g["coordinates_m"]
+        story=math.floor((p[0][2]+TOL)/3.8)
+        a,b=sorted((p[0][0],p[1][0]))
+        if (not 0<=story<25 or not any(all(abs(v[1]-y)<=TOL for v in p) for y in (6.,12.))
+                or not any(a>=lo-TOL and b<=hi+TOL for lo,hi in ((8.,10.),(14.,16.)))
+                or abs(p[0][2]-(3.8*story+2.3))>TOL
+                or abs(p[3][2]-3.8*(story+1))>TOL):
+            raise ValueError("Unexpected unmapped source panel outside the opening headers")
+    full=0; boundary_area=0.; added=0
+    for g in result["panels"]:
+        p=partition_panel(g["width_m"],fibers,g["boundary_intervals_m"])
+        boundary_area+=p["boundary_width_m"]*g["height_m"]
+        full+=math.isclose(p["boundary_width_m"],g["width_m"],rel_tol=0.,abs_tol=TOL)
+        added+=len(p["widths_m"])-fibers
+    if (len(piers)!=225 or len(covered)!=3200 or len(omitted)!=200
+            or len(result["panels"])!=2150 or full!=1600
+            or not math.isclose(boundary_area,1539.,abs_tol=1e-5,rel_tol=0.)
+            or not math.isclose(total_area,3530.,abs_tol=1e-5,rel_tol=0.)):
+        raise ValueError("V156 research mapping differs from independently reviewed inventory")
+    result.update(archive_geometry_scope="V156_HISTORICAL_ONLY",
+                  status="V156_C12_GEOMETRY_PEER_FSAM_RESEARCH_ONLY",
+                  assumed_boundary_length_m=.9,
+                  summary=dict(source_wall_panels=count,pier_regions=len(piers),
+                    pier_covered_panels=len(covered),opening_header_web_panels=len(omitted),
+                    mapped_panels=len(result["panels"]),fully_boundary_panels=full,
+                    mixed_panels=len(result["panels"])-full,unmapped_web_panels=count-len(result["panels"]),
+                    boundary_elevation_area_m2=boundary_area,total_wall_elevation_area_m2=total_area,
+                    added_macro_fibers=added))
+    return result
+
+
 def _main():
     import argparse
     p=argparse.ArgumentParser(description="Generate local wall panel inventory without assigning confinement")
     p.add_argument("--model-data",required=True,type=Path)
     p.add_argument("--output",required=True,type=Path)
-    p.add_argument("--pier-layout",type=Path,help="Reviewed solid pier layout JSON; omit for unassigned inventory")
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument("--pier-layout",type=Path,help="Reviewed solid pier layout JSON; omit for unassigned inventory")
+    mode.add_argument("--archived-v156-research",action="store_true",
+                      help="Exact historical V156 900 mm research-only boundary sensitivity")
     p.add_argument("--macro-fibers",type=int,default=5)
     args=p.parse_args()
-    if args.pier_layout is None:
+    if args.archived_v156_research:
+        raw=args.model_data.read_bytes()
+        result=archived_v156_research_manifest(json.loads(raw.decode('utf-8-sig')),
+            hashlib.sha256(raw).hexdigest(),fibers=args.macro_fibers)
+    elif args.pier_layout is None:
         result=inventory(args.model_data)
     else:
         raw=args.model_data.read_bytes()
