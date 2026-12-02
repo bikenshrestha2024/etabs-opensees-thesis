@@ -207,5 +207,53 @@ class TestFatigueMapping(unittest.TestCase):
         self.assertEqual(result["fatigue_recorder_status"],"INCOMPLETE NATIVE FATIGUE RESPONSE")
 
 
+class TestFiniteMaxwellScreen(unittest.TestCase):
+    def test_linear_periodic_exact_solution(self):
+        from components.sections.devices import maxwell_harmonic_cycle
+        A,T,K,Cd=.03,2.,2500.,150.
+        w=2*math.pi/T
+        # Complex series stiffness k*=K*(i*w*Cd)/(K+i*w*Cd).
+        expected_heat=math.pi*A*A*K*K*w*Cd/(K*K+(w*Cd)**2)
+        expected_force=A*K*w*Cd/math.hypot(K,w*Cd)
+        out=maxwell_harmonic_cycle(amplitude_m=A,period_s=T,K_kN_m=K,
+                                 Cd_kN_s_m_alpha=Cd,alpha=1.)
+        self.assertAlmostEqual(out["cycle_heat_kNm"]/expected_heat,1.,delta=1e-7)
+        self.assertAlmostEqual(out["peak_sampled_force_kN"]/expected_force,1.,delta=1e-5)
+        self.assertLess(out["relative_energy_residual"],1e-7)
+        self.assertLess(out["periodic_force_residual_kN"],1e-6)
+
+    def test_nonlinear_periodic_and_refinement(self):
+        from components.sections.devices import maxwell_harmonic_cycle
+        p=dict(amplitude_m=.04,period_s=3.,K_kN_m=25000.,Cd_kN_s_m_alpha=369.,alpha=.3)
+        a=maxwell_harmonic_cycle(**p,samples=360)
+        b=maxwell_harmonic_cycle(**p,samples=720,rtol=1e-10,atol=1e-12)
+        self.assertGreater(a["cycle_heat_kNm"],0.)
+        self.assertAlmostEqual(a["cycle_heat_kNm"]/b["cycle_heat_kNm"],1.,delta=1e-6)
+        self.assertLess(b["relative_energy_residual"],1e-7)
+        self.assertGreaterEqual(b["peak_sampled_force_kN"],a["peak_sampled_force_kN"]*(1-1e-7))
+
+    def test_candidate_selection_rejects_wrong_or_missing_cases(self):
+        from components.sections.devices import select_fvd_response_candidates
+        import copy
+        fingerprints={"Kobe_XY":"a"*64,"Kobe_YX":"b"*64}
+        rows=[dict(case_id=k,ground_motion_sha256=v,full_duration_accepted=True,
+                   drift_ratio=.01,torsion_ratio=1.1,acceleration_m_s2=2.,
+                   force_utilization=.8,stroke_utilization=.7,velocity_utilization=.9)
+              for k,v in fingerprints.items()]
+        def candidate(cid,cost,change=None):
+            cases=copy.deepcopy(rows)
+            if change: change(cases)
+            return dict(candidate_id=cid,cost=cost,cases=cases)
+        candidates=[candidate("wrong",1,lambda c:c[0].update(ground_motion_sha256="c"*64)),
+                    candidate("short",2,lambda c:c[0].update(full_duration_accepted=False)),
+                    candidate("missing",3,lambda c:c.pop()),
+                    candidate("capacity",4,lambda c:c[0].update(stroke_utilization=1.01)),
+                    candidate("larger_cost",20),candidate("least_cost",10)]
+        out=select_fvd_response_candidates(candidates,required_case_fingerprints=fingerprints,
+                maximum_drift_ratio=.02,maximum_torsion_ratio=1.2,maximum_acceleration_m_s2=3.)
+        self.assertEqual(out["selected"]["candidate_id"],"least_cost")
+        self.assertEqual(len(out["rejected"]),4)
+
+
 if __name__ == "__main__":
     unittest.main()
