@@ -65,12 +65,12 @@ First-yield EI/(Ec Ig), 1100 mm column, fixed real axial force (1.0 D + 1.0 L re
 
 ## Grade table (one input drives all of these; 1100 mm column, k = 0.6, axial ratio 0.3 f'c Ag)
 
-| Grade | fck cube | f'c (0.8 fck) | Ec (IS 456) | fctm | eps_c1 EN 1992 (not applied) | f'cc | eps_cc | eps_cu | Concrete01 tangent ratio | EI/(Ec Ig) unconfined | EI/(Ec Ig) confined |
+| Grade | fck cube | f'c (0.8 fck) | Ec (IS 456) | fctm | eps_c1 EN 1992 / MC2010 (not applied) | f'cc | eps_cc | eps_cu | Concrete01 tangent ratio | EI/(Ec Ig) unconfined | EI/(Ec Ig) confined |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| M30 | 30 | 24.0 | 27386 | 2.50 | 0.00205 | 36.9 | 0.00738 | 0.00947 | 0.417 | 0.322 | 0.256 |
-| M35 | 35 | 28.0 | 29580 | 2.77 | 0.00213 | 41.2 | 0.00673 | 0.00890 | 0.438 | 0.335 | 0.269 |
-| M40 | 40 | 32.0 | 31623 | 3.02 | 0.00220 | 45.5 | 0.00621 | 0.00844 | 0.458 | 0.347 | 0.283 |
-| M45 | 45 | 36.0 | 33541 | 3.27 | 0.00226 | 49.7 | 0.00580 | 0.00806 | 0.476 | 0.360 | 0.296 |
+| M30 | 30 | 24.0 | 27386 | 2.50 | 0.00205 / 0.00218 | 36.9 | 0.00738 | 0.00947 | 0.417 | 0.322 | 0.256 |
+| M35 | 35 | 28.0 | 29580 | 2.77 | 0.00213 / 0.00226 | 41.2 | 0.00673 | 0.00890 | 0.438 | 0.335 | 0.269 |
+| M40 | 40 | 32.0 | 31623 | 3.02 | 0.00220 / 0.00232 | 45.5 | 0.00621 | 0.00844 | 0.458 | 0.347 | 0.283 |
+| M45 | 45 | 36.0 | 33541 | 3.27 | 0.00226 / 0.00236 | 49.7 | 0.00580 | 0.00806 | 0.476 | 0.360 | 0.296 |
 
 ## C12 wall boundary-element confinement estimate (ASSUMED detailing; M45 wall, 600 mm, f'co 36.0 MPa)
 

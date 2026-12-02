@@ -72,6 +72,17 @@ class GradeTests(unittest.TestCase):
         self.assertLess(abs(p["eps_c1_en1992_not_applied"] - 0.002), 0.0004)
         self.assertAlmostEqual(cg.grade_properties("M30")["fctm_mpa"], 2.50, places=2)
 
+    def test_mc2010_table_5_1_8_values_and_interpolation(self):
+        self.assertAlmostEqual(cg.mc2010_eps_c1(30.0), 0.0023)
+        self.assertAlmostEqual(cg.mc2010_eps_c1(35.0), 0.00235)
+        self.assertAlmostEqual(cg.mc2010_eps_c1(24.0), (2.1 * 0.6 + 2.3 * 0.4) / 1000.0)
+        with self.assertRaises(ValueError):
+            cg.mc2010_eps_c1(60.0)
+        for g in ("M30", "M35", "M40", "M45"):
+            p = cg.grade_properties(g)
+            self.assertGreater(p["eps_c1_mc2010_not_applied"], 0.002)  # applied -0.002 stays below the MC2010 values
+            self.assertEqual(p["eps_c0"], -0.002)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -104,9 +104,9 @@ def rows() -> list[dict]:
         "L031 Mander 1988; L063 Bilgin & Plaku 2024 Eq. 18; L069 IS 456 Fig. 21 (via secondary summary); L066 fib MC2010 Table 5.1-8",
         "Bilgin & Plaku state eps_co = 0.002 for the Mander and Saatcioglu-Razvi models; the OpenSees primer example uses -0.002; IS 456's 0.002 transition strain is stated by a secondary software manual, not the code text.",
         "LITERATURE_SUPPORTED_NORMAL_STRENGTH",
-        ("EN 1992-1-1 gives a strength-dependent eps_c1 = 0.7 fcm^0.31 per mille (formula from secondary lecture slides; EN 1992-1-1:2023 and fib MC2010 Table 5.1-8 not read). By grade (f'c = 0.8 fck): "
-         + ", ".join(f"{g} {cg.en1992_eps_c1(cg.grade_properties(g)['fc_cylinder_mpa']):.5f}" for g in ("M30", "M35", "M40", "M45"))
-         + ". The repo keeps -0.002 for every grade; the difference is at most about 0.0003 for M30 to M45."))
+        ("fib Model Code 2010 Table 5.1-8 (read in the 9 March 2010 draft of chapter 5.1; the 2013 edition's numbers were not compared) gives eps_c1 = 2.1, 2.3, 2.4, 2.5 per mille for C20, C30, C40, C50. EN 1992-1-1:2004 gives 0.7 fcm^0.31 per mille (secondary lecture slides). By grade (f'c = 0.8 fck), MC2010 interpolated / EN 1992: "
+         + ", ".join(f"{g} {cg.mc2010_eps_c1(cg.grade_properties(g)['fc_cylinder_mpa']):.5f} / {cg.en1992_eps_c1(cg.grade_properties(g)['fc_cylinder_mpa']):.5f}" for g in ("M30", "M35", "M40", "M45"))
+         + ". The repo keeps -0.002 for every grade, which is 0.00015 to 0.00035 below the MC2010 values for M30 to M45 (sensitivity not run). EN 1992-1-1:2023 Eq. 5.9 exists (per the structuralcodes documentation) but its form was not read."))
     add("C02", "Cover crushing strain eps_U with zero residual stress", "Material_Catalog/Official_Concrete01.json epsU; fpcu",
         f"epsU {c['epsU']}, fpcu {c['fpcu_MPa']} MPa (template in definitions.py: {v['template']['cover_epsU']})", PUBLISHED_EXAMPLE,
         "OpenSees Examples 1.1, Example 3.1 (cover material tag 2); L062 Heo & Kunnath 2008",
@@ -187,15 +187,15 @@ def rows() -> list[dict]:
         "SUPPORTS_RUNNING_BOTH_CASES", "These are frame studies with different materials; none validates this building.")
     add("C15", "Cube-to-cylinder factor f'c = 0.8 fck (concrete grade driver)", "components/sections/concrete_grade.py; OPENSEES_CYLINDER_FACTOR",
         f"{cg.CYLINDER_FACTOR} default; accepted range {cg.MIN_CYL}-{cg.MAX_CYL}; EN 1992-1-1 classes C20/25 to C50/60 imply {min(cg.en1992_implied_cylinder_ratios().values()):.3f} to {max(cg.en1992_implied_cylinder_ratios().values()):.3f}", LIT_FORMULA,
-        "L079 EN 1992-1-1 Table 3.1 (secondary tables); L080 core.ac.uk cube/cylinder study of 30 high-strength mixes; L081 Pacheco et al. (recycled aggregate); L082 De La Rosa & Ruiz 2025; L083 HK DEVB cylinder-cube study",
-        "The 0.8 default sits inside the ratio implied by the EN 1992-1-1 strength classes and equals the average found in a test of 30 high-strength mixes (150x300 cylinder over 150 cube). The sources also show the ratio is not a constant: it varies with strength level, specimen size and concrete type; the EN conversion over-predicts cylinder strength for recycled-aggregate concrete; a Hong Kong study fitted strength-dependent relations; and De La Rosa & Ruiz (2025) report discrepancies with fib Model Code 2010 predictions. None of these is Nepal- or India-specific, and IS 456 gives no conversion.",
+        "L079 EN 1992-1-1 Table 3.1 (secondary tables); L080 Malaikah 2005 (30 high-strength mixes); L081 Pacheco et al. (recycled aggregate); L082 De La Rosa & Ruiz 2025; L083 HK DEVB cylinder-cube study",
+        "The 0.8 default sits inside the ratio implied by the EN 1992-1-1 strength classes and equals the average (0.80, individual mixes 0.66 to 0.97, cylinder strengths 35 to 90 MPa) found by Malaikah (2005) in 30 high-strength mixes (150x300 cylinder over 150 cube); note that those mixes are stronger than M30 to M45. The sources also show the ratio is not a constant: it varies with strength level, specimen size and concrete type; the EN conversion over-predicts cylinder strength for recycled-aggregate concrete; a Hong Kong study fitted strength-dependent relations; and De La Rosa & Ruiz (2025) report discrepancies with fib Model Code 2010 predictions. None of these is Nepal- or India-specific, and IS 456 gives no conversion.",
         "LITERATURE_SUPPORTED_RANGE_NOT_PROJECT_TESTED",
         "Replace 0.8 with the ratio of the project's own cylinder and cube results when available (set OPENSEES_CYLINDER_FACTOR). Ec is kept on the cube grade fck, which is what the ETABS export uses.")
     add("C16", "Concrete mean tensile strength fctm = 0.3 f'c^(2/3) (wall ConcreteCM ft)", "components/sections/concrete_grade.py; wall_concrete ft, et",
         ", ".join(f"{g} {cg.grade_properties(g)['fctm_mpa']:.2f} MPa" for g in ("M30", "M35", "M40", "M45")), LIT_FORMULA,
-        "L079 EN 1992-1-1 Table 3.1 (secondary tables); L066 fib MC2010 (formula for grades up to C50, not read)",
+        "L084 fib MC2010 chapter 5.1 Eq. 5.1-3a (draft text read); L079 EN 1992-1-1 Table 3.1 (secondary tables); L085 structuralcodes docs (EN 1992-1-1:2023 Table 5.1 reference only)",
         "The secondary EN 1992-1-1 tables give fctm = 2.56 MPa for C25/30, 2.90 for C30/37, 3.21 for C35/45 and 3.51 for C40/50, and a design-tool page states fct = 0.3 fc^(2/3) for fc up to 50 MPa. The repo's M30 catalog card uses ft = 2.0 MPa, 20 percent below the grade formula at 24 MPa.",
-        "LITERATURE_FORMULA_SECONDARY_NOT_CLAUSE_VERIFIED",
+        "LITERATURE_FORMULA_MC2010_DRAFT_TEXT_READ_EN2023_NOT_READ",
         "Applies only to the ConcreteCM wall card when a grade is set. Frame Concrete01 has no tension. Use project splitting-tension results when available.")
     return r
 
