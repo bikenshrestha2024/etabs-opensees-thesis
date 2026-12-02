@@ -93,6 +93,17 @@ class VerifiedValuesTests(unittest.TestCase):
         self.assertIn("element3d.ThickMod_default", src)
         self.assertNotIn("'-ThickMod',.63", src)
 
+    def test_kolozvari2019_wall_values(self):
+        self.assertEqual((vsv.value("kolozvari2019.fsam.eta_slender"), vsv.value("kolozvari2019.fsam.alpha_slender")), (1.0, 0.01))
+        self.assertEqual((vsv.value("kolozvari2019.fsam.eta_squat"), vsv.value("kolozvari2019.fsam.alpha_squat")), (0.35, 0.001))
+        w = vsv.peer_b3_wall_cards()
+        self.assertAlmostEqual(vsv.kolozvari2019_ft_mpa(-w["web_concrete"]["fpcc"]), w["web_concrete"]["ft"], places=4)
+        self.assertNotEqual(vsv.value("kolozvari2019.fsam.eta_slender"), w["fsam"]["nu"])  # documented source difference, see register W05
+        self.assertNotEqual(vsv.value("kolozvari2019.steel.a2_default"), w["steel_web"]["cR2"])  # documented, see register W04
+        rows = list(csv.DictReader(open(ROOT / "LITERATURE" / "Components" / "VERIFIED_SOURCE_VALUES.csv", encoding="utf-8")))
+        diff = {r["Key"] for r in rows if r["Check"] == "DIFFERS_DOCUMENTED"}
+        self.assertEqual(diff, {"kolozvari2019.fsam.eta_slender", "kolozvari2019.steel.a2_default"})
+
     def test_yang_limit_is_not_a_baseline(self):
         self.assertEqual(vsv.value("yang.damping_coeff_limit"), 700.0)
         self.assertLess(vsv.value("yang.damping_coeff_optimised_a"), vsv.value("yang.damping_coeff_limit"))

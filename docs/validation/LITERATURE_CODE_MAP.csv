@@ -105,4 +105,4 @@ L090,MASTER,10.1061/(asce)st.1943-541x.0001011,,UNKNOWN,UNIMPLEMENTED,,,,Computa
 L091,MASTER,10.1061/(asce)st.1943-541x.0002505,,UNKNOWN,CITED_IN_CODE,components/nonlinear_time_history/steel02_carreno_reference.py;components/sections/verified_source_values.py;components/validation/grade_cards.py,,DOI;ID;REF-tag,Material Model Parameters for the Giuffre-Menegotto-Pinto Uniaxial Steel Stress-Strain Model
 L092,MASTER,10.1016/j.soildyn.2018.06.021,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py,,DOI;ID;REF-tag,Adaptive numerical method algorithms for nonlinear viscous and bilinear oil damper models subjected to dynamic loading
 L093,MASTER,,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py,,ID,SFI_MVLEM_3D element documentation (OpenSees manual and element-developer page)
-L094,MASTER,10.1007/s10518-019-00658-5,,UNKNOWN,UNIMPLEMENTED,,,,Shear-flexure-interaction models for planar and flanged reinforced concrete walls
+L094,MASTER,10.1007/s10518-019-00658-5,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py,,DOI;ID;REF-tag,Shear-flexure-interaction models for planar and flanged reinforced concrete walls

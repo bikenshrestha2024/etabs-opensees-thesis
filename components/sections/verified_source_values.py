@@ -7,6 +7,7 @@
 [REF L006 PEER 2015/12 Appendix B.3 (specimen RW-A15-P10-S78 SFI_MVLEM input listing)]
 [REF L046 PEER TBI 2017 Tables 4-2 and 4-3, Sections 6.7 and 6.9]
 [REF L047 Kolozvari et al. 2021 doi:10.1016/j.jobe.2021.102946 (element defaults)]
+[REF L094 Kolozvari et al. 2019 doi:10.1007/s10518-019-00658-5 Sections 5.2.1-5.2.3 (wall calibration)]
 [REF L057 Yang et al. 2021 (damping coefficient constraint); L092 Akcelyan et al. 2018 Table 1 doi:10.1016/j.soildyn.2018.06.021]
 
 Rules for every module that needs one of these numbers: import it from here, never retype it.
@@ -166,6 +167,20 @@ _add("element3d.Poisson_default", 0.25, "1", _O, "Kolozvari 2021 element descrip
 _add("tbi.stiff.wall_out_of_plane.nonlinear.flexural", 0.25, "1", "L046", "Table 4-3 (structural walls, out-of-plane, MCE_R)", "out-of-plane flexural stiffness factor x EcIg; matches ThickMod^3", "W06 W09")
 _add("tbi.stiff.basement_wall_out_of_plane.nonlinear.flexural", 0.25, "1", "L046", "Table 4-3 (basement walls, out-of-plane, MCE_R)", "out-of-plane flexural stiffness factor x EcIg", "W09")
 
+# Kolozvari et al. 2019 (L094), Sections 5.2.1 to 5.2.3: calibrated SFI-MVLEM / SFI-MVLEM-3D wall inputs
+_K = "L094"
+_add("kolozvari2019.fsam.eta_slender", 1.0, "1", _K, "Section 5.2.3", "shear-friction coefficient (FSAM nu) used for slender and medium-rise walls, SFI-MVLEM and SFI-MVLEM-3D", "W05")
+_add("kolozvari2019.fsam.alpha_slender", 0.01, "1", _K, "Section 5.2.3", "dowel-action stiffness coefficient (FSAM alpha) for slender and medium-rise walls", "W05")
+_add("kolozvari2019.fsam.eta_squat", 0.35, "1", _K, "Section 5.2.3", "shear-friction coefficient for squat walls (SFI-MVLEM-SQ only)", "W05")
+_add("kolozvari2019.fsam.alpha_squat", 0.001, "1", _K, "Section 5.2.3", "dowel-action coefficient for squat walls (SFI-MVLEM-SQ only)", "W05")
+_add("kolozvari2019.steel.a2_default", 0.15, "1", _K, "Section 5.2.1", "SteelMPF a2 for all specimens except RW2 and TW2 (this includes RW-A15-P10-S78)", "W04")
+_add("kolozvari2019.steel.a2_RW2_TW2", 0.0015, "1", _K, "Section 5.2.1", "SteelMPF a2 used only for specimens RW2 and TW2 (after Orakcal and Wallace 2006)", "W04")
+_add("kolozvari2019.concrete.ft_coeff", 0.31, "1", _K, "Section 5.2.2", "tensile strength ft = 0.31 sqrt(f'c) with f'c in MPa (coefficient has unit MPa^0.5)", "W03 C16")
+_add("kolozvari2019.concrete.et", 0.00008, "1", _K, "Section 5.2.2", "strain at peak tensile stress (after Belarbi and Hsu 1994)", "W02")
+_add("kolozvari2019.concrete.post_peak_tension_slope", 0.05, "1", _K, "Section 5.2.2", "post-peak tension slope of Concrete02 as a fraction of Ec (Yassin 1994); the paper models concrete with Concrete02, not ConcreteCM", "W02")
+_add("kolozvari2019.solver.tolerance", 1e-5, "1", _K, "Section 5.3", "Newton displacement-norm tolerance; switch to initial stiffness after 100 iterations without convergence", "W01")
+_add("kolozvari2019.min_aspect_ratio_baseline", 1.0, "1", _K, "Section 3.1", "baseline SFI-MVLEM zero horizontal stress assumption holds for cantilever walls with aspect ratio above 1.0; squat walls underpredict strength and stiffness", "W01")
+
 # ------------------------------------------------------------------ dampers
 _add("yang.damping_coeff_limit", 700.0, "kN/(mm/s)^a", "L057", "design constraint: below 700 kN/(mm/s)^0.3 (commonly available products)",
      "design-constraint upper limit on the damping coefficient (commonly available products); also the value of the initial trial rows, unit kN/(mm/s)^alpha; not an optimum", "D02b")
@@ -274,6 +289,11 @@ def peer_b3_wall_cards() -> dict:
     return {"web_concrete": web, "confined_concrete": conf, "steel_web": steel(s("fyX"), s("byw")), "steel_boundary": steel(s("fyYb"), s("byb")),
             "fsam": {"nu": value("peer_b3.fsam.nu"), "alpha": value("peer_b3.fsam.alfadow")},
             "rho": {k: value(f"peer_b3.rho.{k}") for k in ("rouXw", "rouXb", "rouYw", "rouYb")}, "CoR": value("peer_b3.element.c")}
+
+
+def kolozvari2019_ft_mpa(fc_mpa: float) -> float:
+    """Wall concrete tensile strength used with the calibrated SFI-MVLEM walls: 0.31 sqrt(f'c) in MPa (L094 Section 5.2.2). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return value("kolozvari2019.concrete.ft_coeff") * float(fc_mpa) ** 0.5
 
 
 def tbi_expected_rebar_yield_mpa(spec: str) -> float:
