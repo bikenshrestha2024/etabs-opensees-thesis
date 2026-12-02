@@ -40,7 +40,8 @@ def active_device_catalog(folder,frames):
             if len(frame.get("nodes",[]))!=2:raise ValueError("Device needs two nodes")
             result.append(dict(tag=tag,kind=kind,source_frame=obj,
                                node_i=int(frame["nodes"][0]),
-                               node_j=int(frame["nodes"][1])))
+                               node_j=int(frame["nodes"][1]),
+                               parameters=dict(setting.get("parameters",{}))))
     return result
 
 def _vector(raw):
@@ -150,7 +151,7 @@ def _sample_on_axis(ops,device,axis,baseline):
         signed_force_kN=f,force_response_type=response,
         sign_convention="UNVERIFIED",qualification="DEMAND_ONLY")
 
-def summarize_device_demands(rows):
+def summarize_device_demands(rows, *, device_catalog=None):
     """Summarize accepted device samples without changing integration order.
 
     Args:
@@ -169,6 +170,8 @@ def summarize_device_demands(rows):
     Limitations:
         Signed work is not approved dissipated energy or a fatigue check.
     """
+    from components.sections.devices import maxwell_fvd_energy_balance, brb_normalized_work
+    catalog = {d['tag']: d for d in (device_catalog or ())}
     by={}
     for r in rows:by.setdefault(r["element_tag"],[]).append(r)
     result=[]
@@ -181,11 +184,38 @@ def summarize_device_demands(rows):
         t=[r["time_s"] for r in s]
         work=sum(.5*(f[i-1]*v[i-1]+f[i]*v[i])*(t[i]-t[i-1])
                  for i in range(1,len(s)))
-        result.append(dict(element_tag=tag,source_frame=s[0]["source_frame"],
+        record=dict(element_tag=tag,source_frame=s[0]["source_frame"],
             device_kind=s[0]["device_kind"],samples=len(s),
             peak_force_kN=max(map(abs,f)),
             peak_velocity_m_s=max(map(abs,v)),
             peak_displacement_m=max(map(abs,u)),
             signed_force_velocity_work_kNm=work,
-            energy_sign_approved=False,fatigue_validated=False))
+            energy_sign_approved=False,fatigue_validated=False,
+            signed_force_displacement_work_kNm=sum(
+                .5*(f[i-1]+f[i])*(u[i]-u[i-1]) for i in range(1,len(s))),
+            maxwell_dashpot_energy_estimate_kNm=None,
+            maxwell_spring_energy_change_kNm=None,
+            maxwell_energy_residual_kNm=None,
+            brb_normalized_incremental_axial_work=None,
+            brb_peak_incremental_total_ductility=None,
+            literature_diagnostic_status="NOT EVALUATED: requires source parameters and >=2 samples")
+        p=catalog.get(tag,{}).get("parameters",{})
+        if len(t)>=2 and record["device_kind"]=="FVD" and all(k in p for k in ("K","Cd","alpha")):
+            # [REF L010 DOI 10.3390/buildings16040711] Model-implied heat only;
+            # raw work sign/axis and native gap-free model must be verified.
+            diagnostic=maxwell_fvd_energy_balance(t,u,v,f,K_kN_m=p["K"],
+                Cd_kN_s_m_alpha=p["Cd"],alpha=p["alpha"])
+            record.update(maxwell_dashpot_energy_estimate_kNm=diagnostic["dashpot_dissipation_kN_m"],
+                maxwell_spring_energy_change_kNm=diagnostic["spring_energy_change_kN_m"],
+                maxwell_energy_residual_kNm=diagnostic["maxwell_energy_balance_residual_kN_m"],
+                literature_diagnostic_status="MODEL-IMPLIED GAP-FREE MAXWELL; SIGN/AXIS UNVERIFIED")
+        elif len(t)>=2 and record["device_kind"]=="BRB" and all(k in p for k in ("yield_force_kN","yield_displacement_m")):
+            # [REF L012 DOI 10.1016/j.soildyn.2025.109700] Work is relative to
+            # the recorder's gravity reference, not full material strain.
+            diagnostic=brb_normalized_work(u,f,yield_force_kN=p["yield_force_kN"],
+                yield_displacement_m=p["yield_displacement_m"])
+            record.update(brb_normalized_incremental_axial_work=diagnostic["normalized_axial_work"],
+                brb_peak_incremental_total_ductility=diagnostic["peak_absolute_total_ductility"],
+                literature_diagnostic_status="INCREMENTAL PROJECTION ONLY; NOT CORE PLASTIC STRAIN OR FATIGUE")
+        result.append(record)
     return result
