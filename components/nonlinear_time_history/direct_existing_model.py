@@ -153,6 +153,7 @@ def preflight_existing_model(config):
         material_overrides=overrides,
         requested_dt_s=config.get("dt_s"),
         requested_column_core_confinement=config.get("column_core_confinement","UNCONFINED"),
+        requested_column_core_model=config.get("column_core_model","Concrete01"),
         calibration_status="RESEARCH_SPECIMEN_TRANSFER_NOT_APPROVED",
         nbc105_2025_code_acceptance="NOT_VERIFIED",
         matched_component_pair_source=paired_source,
@@ -544,12 +545,14 @@ def main(argv=None):
                    default="EARLY_ALTERNATIVES",
                    help="Choose whether to try alternate algorithms at the original step before subdivision")
     from components.nonlinear_time_history.material_source_sets import BASES
-    from components.sections.column_confinement_option import MODES
+    from components.sections.column_confinement_option import CORE_MODELS, MODES
     p.add_argument("--material-basis",choices=BASES,default="PEER_2015_12_SINGLE_SOURCE",
                    help="Research transfer profile; no automatic project calibration")
     p.add_argument("--column-core-confinement",choices=MODES,default="UNCONFINED",
                    help="Mander code-minimum confinement is an explicit assumed-detailing sensitivity")
     p.add_argument("--column-confinement-ecu-coefficient",type=float,choices=(0.6,1.4),default=0.6)
+    p.add_argument("--column-core-model",choices=CORE_MODELS,default="Concrete01",
+                   help="Confined-core material; Concrete04 keeps the cover elastic modulus and needs --column-core-confinement LITERATURE_CODE_MINIMUM")
     p.add_argument("--material-overrides-json",type=Path,
                    help="Optional local JSON object of explicit research material sensitivity overrides")
     p.add_argument("--engineering-reviewer",
@@ -572,6 +575,7 @@ def main(argv=None):
                   material_parameter_status="RESEARCH_TRANSFER_OR_SENSITIVITY_UNCALIBRATED",
                   column_core_confinement=opts.column_core_confinement,
                   column_confinement_ecu_coefficient=opts.column_confinement_ecu_coefficient,
+                  column_core_model=opts.column_core_model,
                   engineering_reviewer=opts.engineering_reviewer,
                   gorkha_processing_reviewed=opts.gorkha_processing_reviewed,
                   loma_end_policy=opts.loma_end_policy)

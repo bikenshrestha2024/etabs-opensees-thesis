@@ -178,9 +178,16 @@ def _define_rc_materials(ops, q, unit_system):
     ops.uniaxialMaterial("Concrete01", int(q["cover_tag"]),
                          -q["cover_fc_mpa"]*ss, q["cover_epsc0"],
                          -q["cover_fcu_mpa"]*ss, q["cover_epsU"])
-    ops.uniaxialMaterial("Concrete01", int(q["core_tag"]),
-                         -q["core_fcc_mpa"]*ss, q["core_epsc0"],
-                         -q["core_fpcu_mpa"]*ss, q["core_epsU"])
+    if q.get("core_model") == "Concrete04":
+        # [REF OpenSees documentation: Concrete04] Popovics curve with explicit Ec, so a
+        # confined core keeps the cover's elastic stiffness. Stress is zero beyond core_epsU.
+        ops.uniaxialMaterial("Concrete04", int(q["core_tag"]),
+                             -q["core_fcc_mpa"]*ss, q["core_epsc0"], q["core_epsU"],
+                             float(q["core_Ec_mpa"])*ss)
+    else:
+        ops.uniaxialMaterial("Concrete01", int(q["core_tag"]),
+                             -q["core_fcc_mpa"]*ss, q["core_epsc0"],
+                             -q["core_fpcu_mpa"]*ss, q["core_epsU"])
     ops.uniaxialMaterial("Steel02", int(q["rebar_tag"]),
                          q["fy_rebar_mpa"]*ss, q["E0_mpa"]*ss,
                          q["steel_b"], q["steel_R0"], q["steel_cR1"], q["steel_cR2"])

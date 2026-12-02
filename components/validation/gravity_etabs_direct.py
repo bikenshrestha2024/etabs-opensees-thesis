@@ -330,11 +330,8 @@ def extract_from_sap(sap,case='1. DL + LL',source_edb=None,allow_alternate_edb=F
         _restore(sap,state)
 
 def _file_hash(path):
-    h=hashlib.sha256()
-    with Path(path).open('rb') as stream:
-        for block in iter(lambda:stream.read(1024*1024),b''):
-            h.update(block)
-    return h.hexdigest()
+    from components.shared.file_hashing import sha256_file
+    return sha256_file(path)
 
 def compare_existing(etabs,open_sees_result):
     """Compare actual ETABS base FZ to matching completed OpenSees full gravity.

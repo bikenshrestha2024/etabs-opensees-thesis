@@ -16,3 +16,8 @@ Detailing is ASSUMED at the code minimum (hoop spacing min(Bc/4, 8 db, 100 mm), 
 
 ## Tests
 `tests/test_column_confinement_option.py`; inputs table: `docs/validation/20261202_COLUMN_CONFINEMENT_CASE_PAIR.md` (`tools/build_column_confinement_case_pair.py`).
+
+## 2026-12-02 — optional Concrete04 core law and the Concrete01 stiffness finding
+OpenSees `Concrete01` fixes its initial tangent at 2 f'c / eps_c0. For a Mander core (eps_cc = eps_co[1 + 5(r - 1)], r = f'cc / f'co) the core tangent is therefore only roughly 0.4 to 0.5 of the cover tangent, so a confined core is modelled softer than unconfined cover in the elastic range. The module reports this as `initial_tangent_ratio_concrete01`.
+
+Opt-in fix: `OPENSEES_COLUMN_CORE_MODEL=Concrete04` (CLI `--column-core-model Concrete04`; only valid with `LITERATURE_CODE_MINIMUM`) uses a Popovics/Mander curve with an explicit Ec = 2 f'co / eps_co, so the core and cover share one initial stiffness. Default stays `Concrete01`, so no existing result changes. Limits: Concrete04 gives zero stress beyond eps_cu (no residual branch); the option has been checked in single-material tests (`tests/test_column_core_model_concrete04.py`) but not in a full-building NLTHA run. Literature key: Popovics 1973 (`LITERATURE/NLTHA_SOURCE_KEYS.csv`, bibliographic details still to be verified).

@@ -25,6 +25,19 @@ Modes
   longitudinal-ratio minimum, which the caller can read from
   ``rc_column_confinement_requirement``.
 
+Core material (``OPENSEES_COLUMN_CORE_MODEL``, only with ``LITERATURE_CODE_MINIMUM``)
+----------------------------------------------------------------------------------
+* ``Concrete01`` (default, previous behaviour): parabolic law. OpenSees fixes its
+  initial tangent at 2 f'c / eps_c0, so Mander's larger eps_cc makes the confined
+  core SOFTER in the elastic range than the unconfined cover (roughly 0.4 to 0.5 of
+  it for the repository column templates, depending on f'co). ``initial_tangent_ratio_concrete01`` reports it.
+* ``Concrete04``: Popovics/Mander curve with the elastic modulus given explicitly,
+  set equal to the cover's initial tangent 2 f'co / eps_co, so confinement changes
+  strength and ductility but not elastic stiffness. Stress drops to zero beyond
+  eps_cu (crushing); there is no residual branch.
+[REF Popovics 1973 (ascending and descending curve form used by Mander et al. 1988)]
+[REF OpenSees documentation: Concrete01, Concrete04]
+
 Only columns are affected. Beams, joints and walls are unchanged.
 """
 from __future__ import annotations
@@ -37,13 +50,18 @@ from components.sections.mander_confinement import column_confinement_from_detai
 
 __all__ = [
     "MODE_UNCONFINED", "MODE_LITERATURE", "MODES", "ENV_MODE", "ENV_ECU_COEFFICIENT",
-    "ASSUMPTIONS", "resolve_mode", "resolve_ecu_coefficient", "column_detailing",
-    "literature_core_values", "is_column_key",
+    "CORE_MODEL_CONCRETE01", "CORE_MODEL_CONCRETE04", "CORE_MODELS", "ENV_CORE_MODEL",
+    "ASSUMPTIONS", "resolve_mode", "resolve_ecu_coefficient", "resolve_core_model",
+    "column_detailing", "literature_core_values", "is_column_key",
 ]
 
 MODE_UNCONFINED = "UNCONFINED"
 MODE_LITERATURE = "LITERATURE_CODE_MINIMUM"
 MODES = (MODE_UNCONFINED, MODE_LITERATURE)
+CORE_MODEL_CONCRETE01 = "Concrete01"
+CORE_MODEL_CONCRETE04 = "Concrete04"
+CORE_MODELS = (CORE_MODEL_CONCRETE01, CORE_MODEL_CONCRETE04)
+ENV_CORE_MODEL = "OPENSEES_COLUMN_CORE_MODEL"
 ENV_MODE = "OPENSEES_COLUMN_CORE_CONFINEMENT"
 ENV_ECU_COEFFICIENT = "OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT"
 STATUS_LABEL = "CODE_MINIMUM_DETAILING_ASSUMED_NOT_PROJECT_VERIFIED"
@@ -89,6 +107,22 @@ def resolve_mode(value: str | None = None) -> str:
     return mode
 
 
+def resolve_core_model(value: str | None = None, *, mode: str | None = None) -> str:
+    """Return the confined-core material, ``Concrete01`` by default.
+
+    [REF OpenSees documentation: Concrete01, Concrete04] ``Concrete04`` needs the confined
+    mode; asking for it with ``UNCONFINED`` raises instead of being silently ignored.
+    """
+    raw = os.environ.get(ENV_CORE_MODEL, CORE_MODEL_CONCRETE01) if value is None else value
+    text = str(raw).strip()
+    match = [m for m in CORE_MODELS if m.lower() == text.lower()] if text else [CORE_MODEL_CONCRETE01]
+    if not match:
+        raise ValueError(f"Unknown column core model {raw!r}; use one of {CORE_MODELS}.")
+    if match[0] == CORE_MODEL_CONCRETE04 and mode is not None and mode != MODE_LITERATURE:
+        raise ValueError(f"{CORE_MODEL_CONCRETE04} core needs column core confinement mode {MODE_LITERATURE}.")
+    return match[0]
+
+
 def resolve_ecu_coefficient(value: float | str | None = None) -> float:
     """eps_cu energy-balance coefficient: 0.6 (conservative default) or 1.4.
 
@@ -119,7 +153,7 @@ def column_detailing(cfg: Mapping[str, Any]) -> dict:
 
 def literature_core_values(cfg: Mapping[str, Any], *, fco_mpa: float, fyh_mpa: float,
                            ecu_coefficient: float | str | None = None) -> dict:
-    """Confined-core ``Concrete02`` inputs for one column template (MPa, strains negative).
+    """Confined-core ``Concrete01``/``Concrete04`` inputs for one column template (MPa, strains negative).
 
     [REF Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804)] f'cc, eps_cc and eps_cu.
     [REF NBC105-2025 §9.3.1.1; Annex A §4.3 (repo citation)] why a confined core is justified.
@@ -139,7 +173,11 @@ def literature_core_values(cfg: Mapping[str, Any], *, fco_mpa: float, fyh_mpa: f
         ecu_coefficients=ASSUMPTIONS["ecu_coefficients"])
     fcc = mander["fcc_mpa"]
     eps_cu = mander["eps_cu_by_coefficient"][_coefficient_key(coefficient)]
+    # [REF OpenSees documentation: Concrete01] initial tangent = 2 f'c / eps_c0 for both laws.
+    cover_tangent = 2.0 * float(fco_mpa) / ASSUMPTIONS["eps_co"]
     return {
+        "core_Ec_mpa": cover_tangent,
+        "initial_tangent_ratio_concrete01": (2.0 * fcc / mander["eps_cc"]) / cover_tangent,
         "core_fcc_mpa": fcc,
         "core_epsc0": -mander["eps_cc"],
         "core_fpcu_mpa": 0.2 * fcc,

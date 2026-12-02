@@ -53,6 +53,7 @@ All **90 active Python modules** have individual source guides (with source blob
 | [components/sections/wall_adapters.py](../../components/sections/wall_adapters.py) | [Guide](components/sections/wall_adapters.py.md) | Sections, nonlinear walls, FVD/BRB devices | P1 |
 | [components/shared/case_status.py](../../components/shared/case_status.py) | [Guide](components/shared/case_status.py.md) | Solver, logging and response numerical utilities | P1 |
 | [components/shared/eigen_solver.py](../../components/shared/eigen_solver.py) | [Guide](components/shared/eigen_solver.py.md) | Solver, logging and response numerical utilities | P0 |
+| [components/shared/file_hashing.py](../../components/shared/file_hashing.py) | [Guide](components/shared/file_hashing.py.md) | Provenance utilities | P2 |
 | [components/shared/legacy_solver_stack.py](../../components/shared/legacy_solver_stack.py) | [Guide](components/shared/legacy_solver_stack.py.md) | Solver, logging and response numerical utilities | P1 |
 | [components/shared/response_recorders.py](../../components/shared/response_recorders.py) | [Guide](components/shared/response_recorders.py.md) | Solver, logging and response numerical utilities | P1 |
 | [components/shared/runtime_utilities.py](../../components/shared/runtime_utilities.py) | [Guide](components/shared/runtime_utilities.py.md) | Solver, logging and response numerical utilities | P1 |

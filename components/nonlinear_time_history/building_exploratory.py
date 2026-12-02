@@ -173,6 +173,7 @@ def run(config):
     import os
     keys=('OPENSEES_RESEARCH_MATERIAL_BASIS','OPENSEES_STEELMPF_TRANSITION',
           'OPENSEES_COLUMN_CORE_CONFINEMENT','OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT',
+          'OPENSEES_COLUMN_CORE_MODEL',
           'OPENSEES_RESEARCH_MATERIAL_OVERRIDES','OPENSEES_APPROVED_REINFORCEMENT_REGISTER',
           'OPENSEES_SUPPORT_CASE','OPENSEES_GRAVITY_PROFILE')
     prior={key:os.environ.get(key) for key in keys}
@@ -480,6 +481,8 @@ def _run(config):
     # [REF Mander et al. (1988); NBC 105:2025 Cl. 9.3.1.1, Annex A Cl. 4.3]
     os.environ['OPENSEES_COLUMN_CORE_CONFINEMENT']=str(config.get(
         'column_core_confinement',os.environ.get('OPENSEES_COLUMN_CORE_CONFINEMENT','UNCONFINED')))
+    os.environ['OPENSEES_COLUMN_CORE_MODEL']=str(config.get(
+        'column_core_model',os.environ.get('OPENSEES_COLUMN_CORE_MODEL','Concrete01')))
     os.environ['OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT']=str(config.get(
         'column_confinement_ecu_coefficient',os.environ.get('OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT','0.6')))
     from components.nonlinear_time_history.research_building_materials import (

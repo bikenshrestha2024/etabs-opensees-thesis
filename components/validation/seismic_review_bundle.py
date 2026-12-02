@@ -23,11 +23,8 @@ INTERESTING=("esm","nbc105","rayleigh","mrsm","modal","spectrum",
 
 
 def _sha(file):
-    h=hashlib.sha256()
-    with Path(file).open("rb") as source:
-        for block in iter(lambda:source.read(1048576),b""):
-            h.update(block)
-    return h.hexdigest()
+    from components.shared.file_hashing import sha256_file
+    return sha256_file(file)
 
 
 def _file_rows(root, exclude):

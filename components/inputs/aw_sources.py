@@ -51,11 +51,8 @@ def _norm(path):
 
 
 def _sha256(path):
-    h = hashlib.sha256()
-    with open(path, 'rb') as fh:
-        for chunk in iter(lambda: fh.read(1 << 20), b''):
-            h.update(chunk)
-    return h.hexdigest()
+    from components.shared.file_hashing import sha256_file
+    return sha256_file(path)
 
 
 def edb_identity(current_edb, audit):

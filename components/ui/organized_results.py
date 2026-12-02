@@ -92,11 +92,8 @@ def _refuse_linked_chain(path):
 
 def sha256(path):
     """[REF docs/source/components/ui/organized_results.py.md] Hash saved evidence exactly."""
-    h = hashlib.sha256()
-    with Path(path).open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            h.update(block)
-    return h.hexdigest()
+    from components.shared.file_hashing import sha256_file
+    return sha256_file(path)
 
 
 def classify(path, relative=None):

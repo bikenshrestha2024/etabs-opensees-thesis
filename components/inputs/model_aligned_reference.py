@@ -11,11 +11,8 @@ MANIFEST="MODEL_ALIGNED_12M_WORKBOOK.json"
 
 
 def _sha(path):
-    h=hashlib.sha256()
-    with Path(path).open("rb") as stream:
-        for block in iter(lambda:stream.read(1048576),b""):
-            h.update(block)
-    return h.hexdigest()
+    from components.shared.file_hashing import sha256_file
+    return sha256_file(path)
 
 
 def verified_reference(export_dir, *, state=None):

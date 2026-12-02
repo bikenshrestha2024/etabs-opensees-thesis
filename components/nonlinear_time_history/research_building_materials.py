@@ -243,10 +243,11 @@ def define_building_materials(ops,data,folder,material_overrides=None):
     #  NBC 105:2025 Cl. 9.3.1.1 and Annex A Cl. 4.3] Optional confined column
     # core. Default UNCONFINED keeps the previous behaviour exactly.
     from components.sections.column_confinement_option import (
-        MODE_LITERATURE, ENV_MODE, ENV_ECU_COEFFICIENT, STATUS_LABEL, is_column_key,
-        literature_core_values, resolve_ecu_coefficient, resolve_mode)
+        MODE_LITERATURE, ENV_MODE, ENV_ECU_COEFFICIENT, ENV_CORE_MODEL, STATUS_LABEL, is_column_key,
+        literature_core_values, resolve_core_model, resolve_ecu_coefficient, resolve_mode)
     confinement_mode=resolve_mode()
     confinement_ecu=resolve_ecu_coefficient()
+    confinement_core_model=resolve_core_model(mode=confinement_mode)
     confinement_sections={}
     saved=copy.deepcopy(sections.RC_SECTION_CONFIG)
     try:
@@ -276,7 +277,11 @@ def define_building_materials(ops,data,folder,material_overrides=None):
                 lit=literature_core_values(q,fco_mpa=q['cover_fc_mpa'],
                                            fyh_mpa=q['fy_rebar_mpa'],ecu_coefficient=confinement_ecu)
                 q.update({k:lit[k] for k in ('core_fcc_mpa','core_epsc0','core_fpcu_mpa','core_epsU')})
+                if confinement_core_model=='Concrete04':
+                    q.update(core_model='Concrete04',core_Ec_mpa=lit['core_Ec_mpa'])
                 confinement_sections[section_key]=dict(
+                    core_model=confinement_core_model,core_Ec_mpa=lit['core_Ec_mpa'],
+                    initial_tangent_ratio_concrete01=lit['initial_tangent_ratio_concrete01'],
                     fco_mpa=q['cover_fc_mpa'],fcc_mpa=lit['core_fcc_mpa'],
                     fcc_over_fco=lit['mander']['fcc_over_fco'],eps_cc=lit['mander']['eps_cc'],
                     eps_cu=-lit['core_epsU'],detailing=lit['detailing'])
@@ -379,6 +384,9 @@ def define_building_materials(ops,data,folder,material_overrides=None):
             default='UNCONFINED',
             ecu_coefficient=(confinement_ecu if confinement_mode==MODE_LITERATURE else None),
             ecu_env_switch=ENV_ECU_COEFFICIENT,
+            core_model=(confinement_core_model if confinement_mode==MODE_LITERATURE else None),
+            core_model_env_switch=ENV_CORE_MODEL,
+            core_model_default='Concrete01',
             status=(STATUS_LABEL if confinement_mode==MODE_LITERATURE else 'UNCONFINED_LOWER_BOUND'),
             sections=confinement_sections,
             scope='Columns only; cover, beams, joints and walls unchanged',

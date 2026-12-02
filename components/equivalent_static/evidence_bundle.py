@@ -37,11 +37,8 @@ EXT={".json",".csv",".xlsx",".txt",".log",".png",".pdf",".md"}
 
 def sha(path):
     """[REF docs/source/components/equivalent_static/evidence_bundle.py.md] Synthetic evidence and source contract; not native acceptance."""
-    h=hashlib.sha256()
-    with Path(path).open("rb") as f:
-        for chunk in iter(lambda:f.read(1048576),b""):
-            h.update(chunk)
-    return h.hexdigest()
+    from components.shared.file_hashing import sha256_file
+    return sha256_file(path)
 
 def bundle_esm_validation(source_export,esm_output,save_under,progress=None,
                           max_file_bytes=150*1024*1024,

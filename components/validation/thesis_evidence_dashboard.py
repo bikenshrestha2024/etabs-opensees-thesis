@@ -26,11 +26,8 @@ STAGES = (
 VALID = {"NOT_STARTED", "IN_PROGRESS", "BLOCKED", "EVIDENCE_READY", "VERIFIED"}
 
 def sha256_file(path):
-    h = hashlib.sha256()
-    with Path(path).open("rb") as f:
-        for b in iter(lambda: f.read(1048576), b""):
-            h.update(b)
-    return h.hexdigest()
+    from components.shared.file_hashing import sha256_file
+    return sha256_file(path)
 
 def _valid_hash(x):
     return isinstance(x, str) and len(x) == 64 and all(c in "0123456789abcdefABCDEF" for c in x)

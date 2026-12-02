@@ -180,11 +180,8 @@ _REFERENCE_UNITS = {
 
 
 def _sha(path):
-    h=hashlib.sha256()
-    with Path(path).open("rb") as f:
-        for chunk in iter(lambda:f.read(1048576),b""):
-            h.update(chunk)
-    return h.hexdigest()
+    from components.shared.file_hashing import sha256_file
+    return sha256_file(path)
 
 
 def register_current_etabs_tables(export_dir, analysis, beam_forces, *,

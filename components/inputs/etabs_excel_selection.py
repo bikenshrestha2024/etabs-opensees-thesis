@@ -164,8 +164,8 @@ def select_analysis_lots(paths):
 
 
 def _catalog_sha256(path):
-    with Path(path).open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+    from components.shared.file_hashing import sha256_file
+    return sha256_file(path)
 
 
 def build_analysis_table_catalog(paths, *, inspect_workbook=None):
