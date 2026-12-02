@@ -328,7 +328,9 @@ def add_formula_audit(wb,folder,data=None,cfg=None,progress=None):
     Limitations:
         Formula diagnostics do not recover native solver forces or establish
         load transfer equivalence. Gravity factors and seismic mass factors
-        remain separately identified.
+        remain separately identified. Source geometry and connectivity must
+        remain fixed during an export; node metadata is reused only within
+        that invocation. Progress callbacks must not mutate source data.
     """
     from openpyxl.styles import Font,PatternFill
     from openpyxl.workbook.properties import CalcProperties
@@ -382,6 +384,8 @@ def add_formula_audit(wb,folder,data=None,cfg=None,progress=None):
     for item in audit.get('applied_area_loads',[]):pressure.setdefault(str(item['object']),[]).append(item)
     multipliers={r['pattern']:float(r['multiplier']) for r in audit.get('etabs_load_pattern_self_weight_multipliers',[]) if r.get('multiplier') is not None}
     surface_row=1
+    # Fixed node-path metadata is local to this export, not a solver cache.
+    node_path_cache = {}
     if callable(progress):
         progress('Excel: generating source pressure and loaded-node formulas')
     for index,cell in enumerate(data.get('shells',[]),1):
@@ -395,8 +399,19 @@ def add_formula_audit(wb,folder,data=None,cfg=None,progress=None):
         for pattern,component,q,origin in entries:
             surface_row+=1;row=surface_row;own=component=='self_weight_floor';ws.append([cell['object'],component,pattern,index,cell['area'],f'=O{row}*P{row}*Q{row}' if own else q,1.0,cfg['mass_factors'].get(pattern,0),f'=E{row}*F{row}',f'=I{row}*G{row}',f'=I{row}*H{row}/{GRAVITY_M_S2!r}',f'=J{row}/4',','.join(map(str,cell['nodes'])),origin,cell['properties']['thickness'] if own else None,cell['properties']['weight'] if own else None,multipliers.get(pattern) if own else None])
             for node in cell['nodes']:
-                xyz=data['nodes'].get(int(node),data['nodes'].get(str(node))); beams=adjacency.get(int(node),[]);wall=walls.get(int(node),[])
-                append_node_path([cell['object'],pattern,row,node,*xyz,f"='Surface load formulas'!L{row}",','.join(map(str,beams)),','.join(map(str,wall)),'beam joint' if beams else 'wall joint' if wall else 'slab interior / other joint'])
+                key = (type(node), node)
+                metadata = node_path_cache.get(key)
+                if metadata is None:
+                    xyz = data['nodes'].get(int(node), data['nodes'].get(str(node)))
+                    beams = adjacency.get(int(node), [])
+                    wall = walls.get(int(node), [])
+                    metadata = (tuple(xyz), ','.join(map(str, beams)),
+                                ','.join(map(str, wall)),
+                                'beam joint' if beams else 'wall joint' if wall else 'slab interior / other joint')
+                    node_path_cache[key] = metadata
+                xyz, beam_text, wall_text, role = metadata
+                append_node_path([cell['object'], pattern, row, node, *xyz,
+                                  f"='Surface load formulas'!L{row}", beam_text, wall_text, role])
     # Independent workbook ledger for full node-path coverage, including all
     # overflow sheets. Never describe an incomplete mesh model as verified.
     sheet_index=wb.create_sheet('Loaded node path index')
