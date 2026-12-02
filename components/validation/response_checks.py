@@ -63,6 +63,50 @@ def _lfrs_width(points, z):
             for a in (0, 1)] if pts else [None, None]
 
 
+def _mass_elevations(data, nodes):
+    """Collect mass-node elevations in original mapping iteration order.
+
+    Args:
+        data: Source nodal mass mapping.
+        nodes: Source coordinates in metres, keyed by string or native tag.
+
+    Returns:
+        Ordered elevation references aligned with nodal mass values.
+
+    References:
+        [REF docs/source/components/validation/response_checks.py.md]
+
+    Limitations:
+        Source mappings must remain fixed during one diagnostic. Does not
+        certify the native mass matrix or change the mass-source policy.
+    """
+    return [nodes.get(str(n), nodes.get(n))[2] for n in data.get('nodal_mass', {})]
+
+
+def _storey_mass(elevations, mass_values, lower, upper):
+    """Sum source mass using the existing storey elevation bounds.
+
+    Args:
+        elevations: Ordered elevations (m) from _mass_elevations.
+        mass_values: Values in the same source mapping order.
+        lower: Lower storey elevation (m).
+        upper: Upper storey elevation (m).
+
+    Returns:
+        Storey mass in the source mass units.
+
+    References:
+        [REF docs/source/components/validation/response_checks.py.md]
+        [REF NBC105-2025 §5.4.1.5]
+
+    Limitations:
+        Preserve original strict lower/inclusive upper tests and float
+        conversion only for included nodes. No rescaling or regrouped sums.
+    """
+    lo, hi = lower+1e-7, upper+1e-7
+    return sum(float(m) for z, m in zip(elevations, mass_values) if lo < z <= hi)
+
+
 def irregularity(data,story_rows=None,capacity_rows=None,mass_exempt_storeys=(),plan_inputs=None):
     """Screen vertical and plan irregularities using the existing NBC checks.
 
@@ -90,9 +134,14 @@ def irregularity(data,story_rows=None,capacity_rows=None,mass_exempt_storeys=(),
         checks.append(dict(clause=clause,check=kind,storey=level,value=value,threshold=threshold,status=status,note=note))
     masses=[];widths=[]
     lfrs_points = None
+    mass_elevations = None
     for g in groups:
         lower=max([float(data['base_z_m'])]+[q['master_xyz'][2] for q in groups if q['master_xyz'][2]<g['master_xyz'][2]-1e-7])
-        mass=sum(float(m) for n,m in data.get('nodal_mass',{}).items() if lower+1e-7<nodes.get(str(n),nodes.get(n))[2]<=g['master_xyz'][2]+1e-7);masses.append(mass)
+        # Reuse source elevations without changing the mass addition order.
+        if mass_elevations is None:
+            mass_elevations = _mass_elevations(data, nodes)
+        masses.append(_storey_mass(mass_elevations, data.get('nodal_mass', {}).values(),
+                                   lower, g['master_xyz'][2]))
         # Source classification and coordinates remain fixed within this screen.
         if lfrs_points is None:
             lfrs_points = _lfrs_points(data, nodes)
