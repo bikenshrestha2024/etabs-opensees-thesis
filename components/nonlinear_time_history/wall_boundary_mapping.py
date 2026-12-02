@@ -68,7 +68,11 @@ def partition_panel(width, fibers, intervals):
     spans.sort()
     if any(b > c for (_,b),(c,_) in zip(spans,spans[1:])):
         raise ValueError("Overlapping boundary intervals")
-    cuts = sorted(set([0.,width]+[width*i/fibers for i in range(1,fibers)]+[x for pair in spans for x in pair]))
+    boundaries=[x for pair in spans for x in pair]
+    # Drop only an original subdivision coincident within the geometric
+    # tolerance with an exact declared edge; never move the declared edge.
+    base=[width*i/fibers for i in range(1,fibers)]
+    cuts=sorted(set([0.,width]+[x for x in base if all(abs(x-y)>TOL for y in boundaries)]+boundaries))
     widths=[]; regions=[]
     for a,b in zip(cuts,cuts[1:]):
         if b-a <= TOL:
@@ -127,7 +131,7 @@ def load_boundary_plan(data, model_sha256, manifest_path, fibers, *, expected_sh
 def peer_boundary_materials():
     """PEER B.3 printed pp. 90-91 specimen card, ksi converted to MPa.
 
-    [REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
+    [REF R01 PEER 2015/12 Appendix B.3; docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
     SteelMPF cR1 uses 18.5/20, not the printed absolute curvature coefficient.
     """
     ksi=6.894757293168361
@@ -153,3 +157,42 @@ def define_peer_boundary(ops, web_steel_tag):
     ops.nDMaterial("FSAM",BOUNDARY_TAG,0.,web_steel_tag,961004,961003,
                    card["rho_x"],card["rho_y"],card["nu"],card["alpha"])
     return card
+
+
+def inventory(source_path):
+    """Return an unassigned wall inventory for local drawing review only.
+
+    [REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
+    """
+    raw=Path(source_path).read_bytes()
+    data=json.loads(raw.decode("utf-8-sig"))
+    rows=[]; rejected=[]
+    for i,e in enumerate(data["shells"]):
+        if e["category"]!="SHEAR WALL":
+            continue
+        try:
+            g=wall_panel_geometry(data,i)
+        except (ValueError,TypeError,KeyError,IndexError) as exc:
+            rejected.append(dict(shell_index=i,source_object=str(e.get("object")),reason=str(exc)))
+            continue
+        rows.append({**g,"source":"","boundary_intervals_m":[]})
+    return dict(profile=PROFILE,model_sha256=hashlib.sha256(raw).hexdigest(),
+                unlisted_policy="UNCONFINED_WEB",panels=rows,rejected_panels=rejected,
+                status="UNASSIGNED_INVENTORY_NOT_RUNNABLE_MANIFEST",project_verified=False)
+
+
+def _main():
+    import argparse
+    p=argparse.ArgumentParser(description="Generate local wall panel inventory without assigning confinement")
+    p.add_argument("--model-data",required=True,type=Path)
+    p.add_argument("--output",required=True,type=Path)
+    args=p.parse_args()
+    result=inventory(args.model_data)
+    # Exclusive output: never overwrite original model or earlier reviewed map.
+    with args.output.open("x",encoding="utf-8") as f:
+        json.dump(result,f,indent=2,allow_nan=False)
+    print("Unassigned wall inventory:",len(result["panels"]),"eligible,",len(result["rejected_panels"]),"rejected")
+
+
+if __name__=="__main__":
+    _main()
