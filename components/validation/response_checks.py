@@ -218,6 +218,39 @@ def _peak_history_edge(lines, up, low, axis, perp, sign, position, g, below, h):
     return critical, ratio(critical)
 
 
+def _coherent_peak_master_drift(lines, stories):
+    """Return the original history row at the global master-drift maximum.
+
+    Args:
+        lines: Accepted history rows in time order.
+        stories: Ordered source story descriptors.
+
+    Returns:
+        The first governing original row, not an independent peak envelope.
+
+    References:
+        [REF docs/source/components/validation/response_checks.py.md]
+
+    Limitations:
+        Retain story-major X/Y key order, absolute values, nested max and
+        first-tie behavior. This is a master-drift snapshot, not edge drift
+        or native element deformation acceptance.
+    """
+    keys = tuple(s['story_name']+'_drift_'+a for s in stories for a in ('X','Y'))
+    return max(lines, key=lambda r: max(abs(r[key]) for key in keys))
+
+
+def _floor_displacement_profile(lines, stories, axis):
+    """Return ordered independent floor-displacement maxima in metres.
+
+    [REF docs/source/components/validation/response_checks.py.md]
+    Reuse fixed channel names, retaining original row order and abs/max
+    semantics; this profile is not a coherent simultaneous shape.
+    """
+    keys = tuple(s['story_name']+'_U'+axis+'_m' for s in stories)
+    return [max(abs(r[key]) for r in lines) for key in keys]
+
+
 def export_history_checks(lines,stories,output,case,limit_state,model_script=None):
     """Publish accepted-history drift checks, deformation and profile outputs.
 
@@ -263,7 +296,7 @@ def export_history_checks(lines,stories,output,case,limit_state,model_script=Non
                         edge_peaks[axis] = max(value, edge_peaks.get(axis, 0.))
                         edge_rows.append(dict(story_number=g['storey_number'],axis=axis,edge=end+1,critical_time_s=critical_edge['time_s'],design_drift_ratio=value))
             write_csv(Path(output)/('Floor_Edge_Drift_'+case+'_V132.csv'),drift_check(edge_rows,limit_state,'OPENSEES_ACTUAL'))
-            critical=max(lines,key=lambda r:max(abs(r[s['story_name']+'_drift_'+a]) for s in stories for a in ('X','Y')))
+            critical = _coherent_peak_master_drift(lines, stories)
             from OpenSees_History_Inspection_V133 import floor_snapshot
             displacement=floor_snapshot(data,stories,critical)
             result=dict(nodes=data['nodes'],dof_availability=[True,True,False,False,False,all(s['story_name']+'_RZ_rad' in lines[0] for s in stories)],elements=[e['nodes'] for e in data['frames']+data['shells']],displacements=displacement,note='Coherent time '+str(critical['time_s'])+' s at peak master drift; rigid-floor lateral reconstruction with inter-floor interpolation, not exact frame/wall curvature or vertical deformation.')
@@ -275,7 +308,7 @@ def export_history_checks(lines,stories,output,case,limit_state,model_script=Non
     z=[];height=0.
     for s in stories:height+=s['height'];z.append(height)
     for axis in ('X','Y'):
-        axes[0].plot([max(abs(r[s['story_name']+'_U'+axis+'_m']) for r in lines) for s in stories],z,label=axis)
+        axes[0].plot(_floor_displacement_profile(lines, stories, axis), z, label=axis)
         axes[1].plot([max([r['design_drift_ratio'] for r in edge_rows if r['axis']==axis and r['story_number']==groups[i]['storey_number']] or [max(abs(r[s['story_name']+'_drift_'+axis]) for r in lines)]) for i,s in enumerate(stories)] if edge_rows else [max(abs(r[s['story_name']+'_drift_'+axis]) for r in lines) for s in stories],z,label=axis)
     axes[0].set(xlabel='Peak floor displacement (m)',ylabel='Height (m)',title='Independent floor maxima; not a simultaneous shape')
     axes[1].axvline(drift_limit_ratio(limit_state),color='r',ls='--');axes[1].set(xlabel='Drift ratio',title=limit_state+' drift screen')
