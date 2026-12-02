@@ -45,6 +45,29 @@ class FiberEffectiveStiffnessTests(unittest.TestCase):
         self.assertLess(r["CONFINED_CONCRETE01"], 0.9 * r["UNCONFINED"])
         self.assertGreater(r["CONFINED_CONCRETE04"], 0.97 * r["UNCONFINED"])
 
+    def test_matched_profiles_share_partition_and_native_stiffness_probe(self):
+        key, basis, fco = "RC_COLUMN_1100x1100_FIBER", "M30_BASELINE_24MPa", 24.0
+        cases = ("UNCONFINED_CONSISTENT", "CONSISTENT_CONCRETE01", "CONSISTENT_CONCRETE04")
+        sections = [self.tool._prepare(key, fco, case) for case in cases]
+        for q in sections:
+            self.assertEqual(q["core_patch_boundary"], "HOOP_CENTRELINE")
+            self.assertEqual(q["cover_fc_mpa"], fco)
+        self.assertEqual(sections[0]["core_fcc_mpa"], fco)
+        self.assertAlmostEqual(sections[2]["core_Ec_mpa"], 2*fco/abs(sections[2]["cover_epsc0"]))
+        for case in cases:
+            result = self.tool.run_case(key, basis, fco, case, .3, 6)
+            self.assertGreater(result["ratio_first_yield_IS456"], 0.)
+            self.assertEqual(result["core_case"], case)
+        with self.assertRaisesRegex(ValueError, "Unknown fiber stiffness case"):
+            self.tool._prepare(key, fco, "UNKNOWN")
+
+    def test_report_reader_does_not_load_native_solver(self):
+        tool = _tool()
+        self.assertIsNone(tool.ops)
+        result = tool.summary(json.loads(JSON_PATH.read_text(encoding="utf-8")))
+        self.assertGreater(result["fy_unconfined_p03"], 0.)
+        self.assertIsNone(tool.ops)
+
     def test_default_repo_state_unchanged_by_the_run(self):
         from components.sections import definitions as defs
         before = json.dumps(defs.RC_SECTION_CONFIG, sort_keys=True)

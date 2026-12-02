@@ -233,6 +233,39 @@ class ResponseRecorderTests(unittest.TestCase):
         self.assertEqual(response["local_end_forces_kN_kNm"], [125., -125.])
         self.assertEqual(ops.assertion, (42, "localForce"))
 
+    def test_prepared_member_recorder_preserves_samples_and_native_queries(self):
+        from components.shared.response_recorders import prepare_member_sampler
+        class CountingCoordinates(dict):
+            reads=0
+            def get(self,*args):
+                self.reads+=1
+                return super().get(*args)
+        class MemberOps:
+            def __init__(self):
+                self.time=0.
+                self.calls=[]
+            def nodeDisp(self,node):
+                self.calls.append(("disp",node))
+                return [node*self.time, -node*self.time*.3, .1*node,0.,0.,0.]
+            def eleResponse(self,tag,response):
+                self.calls.append((tag,response))
+                return [] if response=="localForce" else self.time*100.
+        coords=CountingCoordinates({"1":[.2,.3,.4],"2":[2.,3.,4.]})
+        base={1:[.01,.02,.03],2:[.03,.02,.01]}
+        a,b=MemberOps(),MemberOps()
+        sample=prepare_member_sampler(b,42,[1,2],coords,base)
+        prepared_reads=coords.reads
+        for t in (0.,.005,.01,.015,.02):
+            a.time=b.time=t
+            expected=selected_member_response(a,42,[1,2],coords,base)
+            self.assertEqual(sample(),expected)
+        self.assertEqual(a.calls,b.calls)
+        self.assertEqual(coords.reads,prepared_reads*6)
+        # A prepared sample must not use changed geometry; a fresh case does.
+        coords["2"]=[1.,0.,0.]
+        self.assertNotEqual(sample()["axial_extension_m"],
+                            selected_member_response(a,42,[1,2],coords,base)["axial_extension_m"])
+
     def test_selected_truss_can_use_axial_force_response(self):
         class TrussOps:
             def nodeDisp(self, node):

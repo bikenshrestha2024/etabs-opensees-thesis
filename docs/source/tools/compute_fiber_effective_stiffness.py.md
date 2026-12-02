@@ -13,3 +13,7 @@ Runs a monotonic moment-curvature analysis (OpenSees `zeroLengthSection`, axial 
 Section calculation only: no validation, no acceptance. Column axial loads and element local-axis orientation were not extracted from the building model, so axial ratios are swept and both beam axes are shown. The TBI table's intended use was not studied. Registered in the [concrete parameter register](../../../LITERATURE/Concrete/NONLINEAR_CONCRETE_PARAMETER_REGISTER.md) rows C10 and C13.
 
 [Module documentation index](../00_SOURCE_GUIDE_INDEX.md)
+
+## Matched-profile section probes
+
+The archived default sweep and its generated JSON/Markdown are preserved. `run_case` also accepts `UNCONFINED_CONSISTENT`, `CONSISTENT_CONCRETE01`, and `CONSISTENT_CONCRETE04` for columns, using the exact shared production confinement helpers and common hoop-centreline geometry. Unknown cases and confined beam requests fail explicitly. The native OpenSeesPy import is deferred until moment-curvature execution; a saved-report summary can be evaluated without initializing the native solver. This avoids unnecessary native startup for the parameter register and does not alter the archived calculation. Native tests exercise all three matched section probes and their common cover geometry; no claim of building-level calibration. See [material options](../components/sections/column_confinement_option.py.md) and [concrete parameter register](../../../LITERATURE/Concrete/NONLINEAR_CONCRETE_PARAMETER_REGISTER.md).
