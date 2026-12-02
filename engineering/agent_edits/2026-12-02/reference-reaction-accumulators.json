@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-02",
+  "editor": "ChatGPT",
+  "base_sha": "27411c6a26c6e15dd53b737ea108e660f3a6ca7e",
+  "source_blob_sha": "a766ac28a5c1b7f71154d0d0742d926bafc6e24d",
+  "scope": "Complete manually transcribed reference-equilibrium function, synthetic inputs",
+  "environment": "CPython 3.13.5 GCC 14.2.0 Linux",
+  "fixture": {
+    "seed": 1928,
+    "joints": 76,
+    "steps": 281,
+    "reaction_rows": 21356,
+    "base_rows": 281,
+    "construction": "random.Random(seed); joints j=0..nj-1 with str(j) Element Name, Global X uniform(-12,12), Y uniform(-9,9), Z uniform(-1,1); per step i, Output Case='case'+str(i//10), Case Type='LinHist', Step Type=('Step By Step','Mode','Max','Min','')[i%5], Step Number=i; base X=Y=Z=0., six components uniform(-100,100) in FX FY FZ MX MY MZ order; then nj reaction rows with same key, Unique Name=str(j) and six random components in same order."
+  },
+  "method": "Seven alternating timing pairs, old first on even i, time.perf_counter, inputs constructed before measurement, full json.dumps equality outside timed region. Separately tracemalloc for each function on prebuilt inputs. Additional 200 fixtures seed 8317+i, nj=i%12+1, ns=i%16+1; remove first base row if i%3==0, first reaction row if i%4==0, reverse reactions if i%5==0.",
+  "legacy_seconds": [
+    0.035249224999915896,
+    0.031172207999816237,
+    0.03170275899992703,
+    0.03272819300013907,
+    0.031825784999909956,
+    0.03229453999983889,
+    0.03125168799988387
+  ],
+  "optimized_seconds": [
+    0.027792684999894846,
+    0.027035543000010875,
+    0.027179308999848217,
+    0.028071274000012636,
+    0.02741246100003991,
+    0.02776809800002411,
+    0.027541697000060594
+  ],
+  "legacy_median_s": 0.031825784999909956,
+  "optimized_median_s": 0.027541697000060594,
+  "speedup": 1.155549166045939,
+  "peak_traced_bytes": {
+    "old": 99512,
+    "new": 99272
+  },
+  "additional_cases": 200,
+  "exact_serialized_results": true,
+  "output_sha256": "9ad2789742350faa7c34c54670cb81453714341ff980cd5d3899d82b8b5d522b",
+  "hash_encoding": "UTF-8 default json.dumps of report",
+  "limitations": [
+    "Synthetic inputs and manually transcribed function",
+    "No actual source workbook re-audit or native solver",
+    "Peak traced allocations exclude inputs; not process RSS"
+  ],
+  "ci": "PENDING"
+}

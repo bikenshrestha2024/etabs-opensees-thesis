@@ -399,14 +399,25 @@ _ADDITIVE_STEPS = ("", "Step By Step", "Mode")
 
 
 def base_reaction_equilibrium(base_rows, reaction_rows, joints):
-    """[REF docs/source/components/validation/etabs_lot_consistency.py.md]
-    Six-component check of ETABS Base Reactions against summed joint reactions.
+    """Check ETABS base reactions against six-component summed joint reactions.
 
-    Joint moments are moved to the Base Reactions reference point with
-    M = M_j + r x F. Only additive step types (single/combination values,
-    Step By Step, Mode) are compared; Max/Min envelope rows are not additive
-    (a sum of per-joint maxima is not the maximum of the sum) and are counted
-    but never pass or fail. Returns residuals in kN and kN-m.
+    Args:
+        base_rows: Exported base reaction rows with reference coordinates.
+        reaction_rows: Ordered exported joint reaction rows.
+        joints: Joint identity and coordinate rows.
+
+    Returns:
+        Coverage counts and maximum residuals in kN and kN-m.
+
+    References:
+        [REF docs/source/components/validation/etabs_lot_consistency.py.md]
+
+    Limitations:
+        Transfer moments using M = M_j + r x F in the existing order.
+        Compare only additive single/combination, Step By Step and Mode
+        rows; Max/Min envelopes are counted, never judged as additive.
+        This is reference evidence, not native support acceptance.
+        Source coordinate units must be consistent with the moment units.
     """
     position = {str(r["Element Name"]).strip(): (_f(r["Global X"]), _f(r["Global Y"]), _f(r["Global Z"]))
                 for r in joints}
@@ -417,8 +428,12 @@ def base_reaction_equilibrium(base_rows, reaction_rows, joints):
         if name not in position:
             raise ValueError("Reaction joint absent from joint table: " + name)
         x, y, z = position[name]
-        fx, fy, fz, mx, my, mz = (_f(row[c]) for c in _FORCE)
-        acc = sums.setdefault(key(row), [0.0] * 6)
+        fx, fy, fz, mx, my, mz = [_f(row[c]) for c in _FORCE]
+        # Allocate the six-component accumulator only for a new case/step.
+        k = key(row)
+        acc = sums.get(k)
+        if acc is None:
+            acc = sums[k] = [0.0] * 6
         acc[0] += fx
         acc[1] += fy
         acc[2] += fz
