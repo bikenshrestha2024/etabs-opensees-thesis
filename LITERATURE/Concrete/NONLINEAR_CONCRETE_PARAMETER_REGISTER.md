@@ -63,18 +63,18 @@ The newest standards were checked for existence only: fib Model Code 2020 (L067)
 - **In code:** ASSUMPTIONS['ecu_coefficients'], mander_confinement.py; k in [1.4, 0.6]; eps_cu 0.01100 at k=0.6
 - **Basis:** LITERATURE_FORMULA
 - **Sources:** L031 Mander 1988 energy balance; CUMBIA guide Eq. 6 and its remark attributed to Kowalsky 2000
-- **What was read:** The 1.4 coefficient and the 0.004 term are printed in the CUMBIA guide, which also says experiments show the original Mander eps_cu is conservative by about 50 percent. The 0.6 conservative coefficient (Priestley et al. 1996) was NOT read this session.
-- **Status:** `K_1P4_SECONDARY_CONFIRMED_K_0P6_UNVERIFIED`
-- **Limit or action:** Verify 0.6 against Priestley, Seible & Calvi (1996) or Priestley, Calvi & Kowalsky (2007) before quoting it as a literature value.
+- **What was read:** The 0.004 term and the 1.4 coefficient are printed in the CUMBIA guide, in Niroomandi et al. 2016 (L072, Eq. 2 attributed to Priestley et al. 1996, with the remark that it is conservative by at least 50 percent in flexure) and in a WCEE-14 paper (Eq. 3.1, Priestley et al. 2007). No source read prints 0.6: the repo's 'conservative 0.6' default could not be traced.
+- **Status:** `K_1P4_LITERATURE_CONFIRMED_BY_THREE_SECONDARY_SOURCES_K_0P6_NOT_FOUND`
+- **Limit or action:** The 0.6 default in resolve_ecu_coefficient is not literature-backed on current evidence; it only lowers eps_cu (conservative) and acts in the literature modes. Decide whether to adopt 1.4 (published) or keep 0.6 as a labelled sensitivity bound; not changed here because it alters literature-mode results. Primary Priestley texts were not read.
 
 ## C08 Hoop ultimate strain eps_su
 
 - **In code:** ASSUMPTIONS['hoop_ultimate_strain']; 0.1
 - **Basis:** ASSUMPTION
-- **Sources:** none
-- **What was read:** The repo marks it an assumed typical reinforcing-steel value, not measured or code printed.
-- **Status:** `ASSUMPTION`
-- **Limit or action:** Replace with the project's coupon or approved-register value; vary it in the sensitivity.
+- **Sources:** L072 Niroomandi et al. 2016 (0.06 ULS design value, Kowalsky 2000 / NZSEE 2006); WCEE-14 paper 14_08-02-0067 (0.10)
+- **What was read:** The repo value 0.10 equals the value used in a WCEE-14 paper; Niroomandi et al. adopt 0.06 as an ultimate-limit-state value citing Kowalsky 2000 and NZSEE 2006. eps_cu is linear in it, so 0.06 gives 60 percent of the 0.10 strain term. Neither is a coupon value for the project steel.
+- **Status:** `LITERATURE_RANGE_0P06_TO_0P10_NOT_PROJECT_MEASURED`
+- **Limit or action:** Replace with the project coupon or approved-register value; run the sensitivity at 0.06 and 0.10.
 
 ## C09 Elastic modulus: section torsion uses IS 456 5000 sqrt(fck); fibers use Concrete01 tangent 2 f'c / eps_c0
 
