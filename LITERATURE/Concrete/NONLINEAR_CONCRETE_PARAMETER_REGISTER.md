@@ -62,10 +62,10 @@ The newest standards were checked for existence only: fib Model Code 2020 (L067)
 
 - **In code:** ASSUMPTIONS['ecu_coefficients'], mander_confinement.py; k in [1.4, 0.6]; eps_cu 0.00820 at k=0.6 and 0.01380 at k=1.4 (1100 mm column, primer basis; both below the 0.05 cap)
 - **Basis:** LITERATURE_FORMULA
-- **Sources:** L031 Mander 1988 energy balance; L072 Niroomandi 2016; L071 WCEE-14 paper; L073 Shegay et al. 2019 (NZ Assessment Guideline strain limit, k = 0.6, cap 0.05); CUMBIA guide Eq. 6
+- **Sources:** L031 Mander 1988 energy balance; L072 Niroomandi 2016; L071 WCEE-14 paper; L073 Shegay et al. 2019 (NZ Assessment Guideline strain limit, k = 0.6, cap 0.05); CUMBIA guide Eq. 6; L086 Benedetti & Bairan 2026 (limited confinement, Sections 1 and 7)
 - **What was read:** The 0.004 term and the 1.4 coefficient are printed in the CUMBIA guide, in Niroomandi et al. 2016 (L072, Eq. 2 attributed to Priestley et al. 1996, with the remark that it is conservative by at least 50 percent in flexure) and in a WCEE-14 paper (Eq. 3.1, Priestley et al. 2007). The 0.6 coefficient is printed, with a cap of 0.05, as the NZ Seismic Assessment Guideline (NZSEE 2017) concrete compressive strain limit: eps_cm = min(0.004 + 0.6 rho_st f_yh eps_su / f'cc, 0.05) in Table 1 of Shegay, Motter, Elwood and Henry, Earthquake Spectra 35(3) 2019 (L073). That is a conservative assessment limit, not the Mander hoop-fracture estimate (k = 1.4).
 - **Status:** `K_1P4_ULTIMATE_AND_K_0P6_ASSESSMENT_LIMIT_BOTH_LITERATURE_SUPPORTED_SECONDARY`
-- **Limit or action:** Use 0.6 (default) as the conservative assessment-type strain and 1.4 as the energy-balance ultimate estimate; they answer different questions, so label results with k. The 0.05 cap is not applied in code (both values are far below it here). Priestley et al. 1996/2007 primary texts and the guideline text itself were not read; the repo's earlier 'conservative lower bound' wording is now traced to L073.
+- **Limit or action:** Use 0.6 (default) as the conservative assessment-type strain and 1.4 as the energy-balance ultimate estimate; they answer different questions, so label results with k. The 0.05 cap is not applied in code (both values are far below it here). Priestley et al. 1996/2007 primary texts and the guideline text itself were not read; the repo's earlier 'conservative lower bound' wording is now traced to L073. L086 reports earlier postpeak degradation for columns with poorly anchored 90-degree transverse reinforcement; do not transfer its limited-confinement strain model to adequately detailed new columns or assume either coefficient is universally valid.
 
 ## C08 Hoop ultimate strain eps_su
 
@@ -83,7 +83,7 @@ The newest standards were checked for existence only: fib Model Code 2020 (L067)
 - **Sources:** L069 IS 456:2000 Cl. 6.2.3.1; L066 fib MC2010 Eq. 5.1-21; ACI 318 4700 sqrt(f'c) (secondary)
 - **What was read:** IS 456 5000 sqrt(fck) and ACI 4700 sqrt(f'c) come from secondary summaries; the IS 456 text was illegible in the fetched copy, and IS 456 states measured values may differ by 20 percent. The fib constant 21500 MPa is from the structuralcodes documentation. The three standards differ by up to about 40 percent at 24 MPa, and Concrete01 fixes its own tangent from f'c and eps_c0. EN 1992-1-1:2023 Eq. 5.1 as coded in structuralcodes v0.7.3 (L085) is Ecm = kE fcm^(1/3), kE 5000 to 13000 by aggregate, default 9500, fcm = f'c + 8; at f'c = 0.8 fck it gives M30 30161 MPa (IS 456: 27386), M35 31368 MPa (IS 456: 29580), M40 32490 MPa (IS 456: 31623), M45 33538 MPa (IS 456: 33541) at the default kE; the standard text was not read.
 - **Status:** `CODE_FORMULA_ADOPTED_NOT_PROJECT_TESTED`
-- **Limit or action:** Fiber stiffness (2f'c/eps_c0) and section Ec used for torsion differ; use a tested project Ec when available. NBC 105 gives no concrete modulus.
+- **Limit or action:** Fiber stiffness (2f'c/eps_c0) and section Ec used for torsion differ. The first IS comparison applies the formula to the cylinder-strength number for comparison only; the grade-based IS value uses cube strength (M30: 27386 MPa). Use a tested project Ec when available. NBC 105 gives no concrete modulus.
 
 ## C10 Concrete tensile strength in fibers
 
@@ -107,10 +107,10 @@ The newest standards were checked for existence only: fib Model Code 2020 (L067)
 
 - **In code:** definitions.py WALL_REFERENCE_PROFILE['concrete_confined']; tools/compute_concrete_parameter_sensitivities.py; fc 10.479723 ksi, eps -0.005873, Ec 5953.9187 ksi, rc 12.072964, xcrn 1.023
 - **Basis:** SPECIMEN_TRANSFER
-- **Sources:** PEER Report 2015/12 Appendix B.3 (R01); Mander 1988 via mander_confinement.py; L078 IS 13920 (boundary-element definition)
-- **What was read:** The card is the tested specimen RW-A15-P10-S78, not the building, and the building model applies only the PEER web card because no boundary map exists (research_building_materials.py). The building wall is ETABS 'Wall 600' (M45, 600 mm). A parametric Mander estimate for an assumed 900 mm boundary with three hoop cases was computed: f'cc/f'co 1.12 to 1.28 and eps_cc/eps_co 1.6 to 2.4, against 1.30 and 2.48 for the PEER card. The detailing is assumed. The PEER web card strength (8.09 ksi, 55.8 MPa) is also well above 0.8 x M45 = 36 MPa for the building web.
-- **Status:** `BUILDING_ESTIMATE_PARAMETRIC_DETAILING_ASSUMED_PEER_CARD_NOT_APPLIED_TO_BOUNDARY`
-- **Limit or action:** Needs the building's wall boundary length, bar and hoop detailing (ETABS wall design or drawings). Until then no boundary confinement is applied to the building; the web-card strength mismatch with M45 is open.
+- **Sources:** PEER Report 2015/12 Appendix B.3 (R01); Mander 1988 via mander_confinement.py; L078 IS 13920 (boundary-element definition); L016 and L087 Tura et al. 2026 (LFSAFE validation); L088 Hoult et al. 2026 (dynamic torsion benchmark)
+- **What was read:** The card is the tested specimen RW-A15-P10-S78, not the building. The current research_building_materials.py accepts an optional explicit boundary_plan and calls define_peer_boundary in wall_boundary_mapping.py; without that plan the web material is used throughout. The building wall is ETABS 'Wall 600' (M45, 600 mm). A parametric Mander estimate for an assumed 900 mm boundary with three hoop cases was computed: f'cc/f'co 1.12 to 1.28 and eps_cc/eps_co 1.6 to 2.4, against 1.30 and 2.48 for the PEER card. The detailing is assumed. The PEER web card strength (8.09 ksi, 55.8 MPa) is also well above 0.8 x M45 = 36 MPa for the building web.
+- **Status:** `OPTIONAL_PEER_BOUNDARY_TRANSFER_PROJECT_DETAILING_NOT_VALIDATED`
+- **Limit or action:** Needs source-verified boundary length, bars, hoops, spacing, anchorage and cover. The grade override changes web strength, modulus and tension but the optional PEER boundary card is independently defined: a mixed-basis combination is not project qualification and needs an explicit compatibility gate. L016/L087 and L088 support testing coupled shear-flexure-torsion and local strains, not copying specimen material constants.
 
 ## C13 Concrete01 confined-core initial stiffness vs cover
 
