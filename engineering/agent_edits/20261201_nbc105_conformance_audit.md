@@ -85,3 +85,7 @@ Open: coupon test for hoop steel, project cylinder strengths, the building's wal
 Model label: UNKNOWN (not recorded). Read-first preflight acknowledged (32 supports plus 44 shear-wall mesh points; full gravity 1.0D+1.0L; NBC 105:2025 Table 5-1 seismic weight is separate).
 
 Added `components/sections/concrete_grade.py` and the `OPENSEES_CONCRETE_GRADE` setting (M30, M35, M40, M45; M20 to M60 accepted). In `research_building_materials.py` it sets frame f'c (0.8 fck assumed), and the wall ConcreteCM strength, Ec (IS 456), ft and et; confinement, torsion Ec and the Concrete01 tangent follow. Unset keeps the previous behaviour. eps_c0 unchanged. Grade table (M30 to M45) added to the sensitivity report. Open: fib MC2010 strength-dependent eps_c1, cylinder tests, and a GUI selector.
+
+## Addendum 2026-12-02 (6): OPENSEES_CYLINDER_FACTOR
+
+Model label: UNKNOWN (not recorded). Added `resolve_cylinder_factor` and the `OPENSEES_CYLINDER_FACTOR` setting (0.6 to 1.0, default 0.8) to `concrete_grade.py`. It changes f'c and everything derived from it (confinement, wall strength, fctm); Ec stays on the cube grade fck (IS 456, matches the ETABS export). Test added. Default unchanged.

@@ -5,7 +5,7 @@
 
 ## What it does
 One concrete grade input (`OPENSEES_CONCRETE_GRADE=M30|M35|M40|M45`, any M20 to M60) drives every grade-dependent concrete value in the research material assignment. [REF IS 456:2000 Table 2, Cl. 6.2.3.1] [REF LITERATURE/Concrete/NONLINEAR_CONCRETE_PARAMETER_REGISTER.md rows C01, C03, C09, C12]
-- f'c = 0.8 fck (assumed cylinder conversion, the repo's existing M30 = 24 MPa choice) for the frame cover and core.
+- f'c = 0.8 fck (assumed cylinder conversion, the repo's existing M30 = 24 MPa choice; override with `OPENSEES_CYLINDER_FACTOR`, accepted range 0.6 to 1.0; Ec stays on the cube grade as in ETABS) for the frame cover and core.
 - Ec = 5000 sqrt(fck) (IS 456) for section torsion and the Concrete04 core.
 - fctm = 0.3 f'c^(2/3) (EN 1992-1-1 Table 3.1 / fib MC2010 formula; clause text not read here) and et = ft/Ec for the ConcreteCM wall card; wall fpcc, Ec, ft, et follow the grade while shape terms (rc, xcrn, rt, xcrp) stay.
 - Mander confinement (f'cc, eps_cc, eps_cu) and the Concrete01 tangent follow f'co automatically in the literature confinement modes.

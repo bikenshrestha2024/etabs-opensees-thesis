@@ -47,6 +47,20 @@ class GradeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 cg.grade_properties(bad)
 
+    def test_cylinder_factor_setting_changes_fc_and_follow_on_values(self):
+        with mock.patch.dict(os.environ, {cg.ENV_GRADE: "M45", cg.ENV_CYLINDER_FACTOR: "0.85"}):
+            p = cg.selected_grade_properties()
+        self.assertAlmostEqual(p["fc_cylinder_mpa"], 38.25)
+        self.assertAlmostEqual(p["Ec_mpa"], 5000.0 * math.sqrt(45.0))  # Ec stays on the cube grade (IS 456)
+        self.assertAlmostEqual(p["wall_concrete_updates"]["fpcc"], -38.25)
+        self.assertGreater(p["fctm_mpa"], cg.grade_properties("M45")["fctm_mpa"])
+        with mock.patch.dict(os.environ, {cg.ENV_GRADE: "M45", cg.ENV_CYLINDER_FACTOR: ""}):
+            self.assertAlmostEqual(cg.selected_grade_properties()["fc_cylinder_mpa"], 36.0)
+        for bad in ("0.3", "1.4", "abc"):
+            with mock.patch.dict(os.environ, {cg.ENV_GRADE: "M45", cg.ENV_CYLINDER_FACTOR: bad}):
+                with self.assertRaises(ValueError):
+                    cg.selected_grade_properties()
+
 
 if __name__ == "__main__":
     unittest.main()
