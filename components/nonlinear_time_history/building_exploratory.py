@@ -159,6 +159,16 @@ def _write_failure_report(folder,config,exc,*,filename='INCOMPLETE.json',details
     return target
 
 def run(config):
+    # [REF docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md]
+    # Legacy assembly/material modules read these process-local variables.
+    # Restore the caller's selections even on failure or nested sensitivity
+    # runs. Native OpenSees is process-global: run cases serially per process.
+    import os
+    keys=('OPENSEES_RESEARCH_MATERIAL_BASIS','OPENSEES_STEELMPF_TRANSITION',
+          'OPENSEES_COLUMN_CORE_CONFINEMENT','OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT',
+          'OPENSEES_RESEARCH_MATERIAL_OVERRIDES','OPENSEES_APPROVED_REINFORCEMENT_REGISTER',
+          'OPENSEES_SUPPORT_CASE','OPENSEES_GRAVITY_PROFILE')
+    prior={key:os.environ.get(key) for key in keys}
     _RUN_CONTEXT.clear()
     _RUN_CONTEXT.update(stage='configuration_validation',output_dir=str(config.get('output_dir','')))
     try:
@@ -171,6 +181,12 @@ def run(config):
         except OSError as report_error:
             _safe_print('[FAILURE REPORT ERROR]',repr(report_error))
         raise
+    finally:
+        for key,value in prior.items():
+            if value is None:
+                os.environ.pop(key,None)
+            else:
+                os.environ[key]=value
 
 
 def _run_material_sensitivity(config):
