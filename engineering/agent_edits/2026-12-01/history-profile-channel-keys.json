@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-01",
+  "editor": "ChatGPT",
+  "base_sha": "487ff84ecbf7fffd17288441fa768cee482b7b6c",
+  "source_blob_sha": "1eb53e24b12b86f9bd32a031e1ecf5019cbb563c",
+  "scope": "Manually transcribed coherent master-drift row selection and independent X/Y displacement profile kernels",
+  "environment": "CPython 3.13.5 GCC 14.2.0 Linux",
+  "fixture": {
+    "seed": 1928,
+    "rows": 5000,
+    "storeys": 25,
+    "construction": "random.Random(1928); stories S1..S25; keys story-major, suffixes _drift_X,_drift_Y,_UX_m,_UY_m; rows i=0..4999 with time_s=i*.01 and rng.uniform(-.3,.3) per key in order."
+  },
+  "method": "Seven alternating pairs (legacy first on even i); prebuilt inputs and equality comparison outside timed region. Original and new functions return critical row and two profile lists. Assert row object identity and json.dumps equality of profiles. Separate tracemalloc calls; prebuilt inputs excluded.",
+  "legacy_seconds": [
+    0.11978798000018287,
+    0.11875595099991187,
+    0.11301958700005343,
+    0.1246747539998978,
+    0.11913938900033827,
+    0.11801483199997165,
+    0.11909566299982544
+  ],
+  "optimized_seconds": [
+    0.05033197100055986,
+    0.04884541699993861,
+    0.04796122599964292,
+    0.04615311599991401,
+    0.051681941999959236,
+    0.05481967300056567,
+    0.049389022000468685
+  ],
+  "legacy_median_s": 0.11909566299982544,
+  "optimized_median_s": 0.049389022000468685,
+  "speedup": 2.411379253444121,
+  "exact_critical_row_identity": true,
+  "exact_serialized_profiles": true,
+  "additional_cases": 200,
+  "additional_fixture": "random.Random(8317); 1..11 stories named S0..S4, unique keys by dict.fromkeys in suffix order above, 1..49 rows, each key rng.choice([0.,-0.,1.,-1.,nan,inf,rng.uniform(-.3,.3)]).",
+  "output_sha256": "8d2cbc62c0dfd9c7161666aa0ac4c676421b272a710e73807b31e8378c88af46",
+  "hash_encoding": "UTF-8 default json.dumps([critical time_s, X/Y profile lists])",
+  "peak_traced_bytes": {
+    "old": 1304,
+    "new": 3742
+  },
+  "limitations": [
+    "Transcribed synthetic scan kernels, not imported production or full export",
+    "No native solver/rendering performance",
+    "Stable source story descriptors",
+    "Malformed story descriptor failure ordering may differ"
+  ],
+  "ci": "PENDING"
+}
