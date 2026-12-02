@@ -1,0 +1,145 @@
+{
+  "cost_projection": {
+    "full_record_steps_dt_0p005_per_orientation": 8188,
+    "full_record_steps_dt_0p01_per_orientation": 4094,
+    "hours_dt_0p005_per_orientation": 33.2,
+    "hours_dt_0p01_per_orientation": 16.7,
+    "note": "One Kobe record, one orientation, nonlinear-wall profile, 2-core container; lower bound. XY and YX double it. Not feasible within a session here; the bridge to the user's computer was not connected."
+  },
+  "deviations": [
+    "tkinter stub (headless)",
+    "model rebuilt from the saved export, with unconfirmed default policies",
+    "records not the registered Soil C pair (the same packaged files your earlier exploratory configs use)",
+    "exploratory intent (not THESIS_NLTHA)",
+    "runs 1 and 2: elastic walls",
+    "literature-assumed materials, nominal frame reinforcement template, unconfined column cores (default)"
+  ],
+  "environment": {
+    "container": "2 CPU cores, 7 GB RAM",
+    "openseespy": "3.8.0.0",
+    "python": "3.13",
+    "tkinter": "missing; headless stub used (tools/run_nltha_headless.py install_tk_stub_if_missing)"
+  },
+  "gravity_preload": {
+    "applied_kN": 286447.788933,
+    "equilibrium_error_percent": 5.79135e-12,
+    "limit": "Total reaction balance only; the per-joint comparison at the 32 supports is not done and this is not native acceptance.",
+    "max_downward_Uz_m": -0.019095911278917327,
+    "seconds_trial": 381.732,
+    "seconds_xonly": 379.872,
+    "status": "PASS",
+    "steps": 20,
+    "support_reactions_kN": 286447.788933,
+    "support_strategy": "PHYSICAL_32 (32 supports)"
+  },
+  "initial_nonlinear_modal": {
+    "T1_s": 2.52993440549762,
+    "Tn90_X_s": 0.17055306160030095,
+    "Tn90_Y_s": 0.2491784803719893,
+    "limit": "Native model only; no ETABS period comparison was done.",
+    "mass_90_percent_both_directions": true
+  },
+  "input_records": {
+    "approved_register_hash_gate": "FAILED: these files do not match an approved Soil C register A/B pair, so this is not the registered SeismoMatch pair. Soil C gating flags were not set for these runs.",
+    "files": "Saved_Project_V156/Input_Records_V141/RSN1120_KOBE_TAK000/{X,Y}.txt",
+    "record_dt_s": 0.01,
+    "record_end_s": 40.94,
+    "scale": 1.0
+  },
+  "label": "EXPLORATORY_CONTAINER_DIAGNOSTIC_NOT_ACCEPTANCE",
+  "measured": {
+    "basis": "29.1 s over 2 steps at dt = 0.005 s with nonlinear E-SFI-MVLEM-3D walls on 2 cores, including output capture. This is a LOWER BOUND: only two early elastic-range steps, and steps cost more once the walls and frames yield. The elastic-wall profile gave 12.79 s per step. Machine-dependent.",
+    "gravity_seconds_per_orientation": 398,
+    "seconds_per_transient_step": 14.55
+  },
+  "model": {
+    "assembler_default_policies_in_rebuilt_config": {
+      "etabs_beam_weight_policy": "GROSS_SECTION_LENGTH",
+      "etabs_clear_beam_weight_confirmed": false,
+      "etabs_wall_auto_mesh_restraints_confirmed": false,
+      "joint_volume_geometry_verified": false,
+      "joint_volume_weight_policy": "AUDIT_ONLY",
+      "wall_base_restraint_policy": "SOURCE_ONLY"
+    },
+    "frames": 3862,
+    "nodes": 11072,
+    "note_on_user_rebuild": "The user's own exploratory runs used a VERIFIED_CLEAR_BEAM rebuild (clear-length beam weight). This container rebuild used the assembler default GROSS_SECTION_LENGTH, so it is a stand-in and not that model.",
+    "policy_note": "These policies were filled in by the current assembler as defaults; none is a user confirmation. They change the model: the rebuilt export has 76 mapped support IDs (32 physical plus 44 shear-wall mesh points) where the old saved export had 97, and 502 of 11072 node coordinates differ from the old export. Total applied load is identical (286447.78893335 kN).",
+    "rebuild_determinism": "Two independent rebuilds (assembler call and the run_nltha_headless rebuild subcommand) produced byte-identical model data and config files.",
+    "rebuilt_config_sha256": "5a8c8f222a21fb8719e8ea52d345e5b37e72f1cbfee3b286d2a06854a60bc437",
+    "rebuilt_data_sha256": "f969d468ddc9f1f11b7c163cd4031ff9f6e944aa3c78ec789c366818bf677258",
+    "rebuilt_with": "components.model.assembly.prepare_complete_export on a copy (the project's own rebuild from the saved export; not rebuilt from ETABS itself)",
+    "shells": 10400,
+    "source_data_sha256": "e2afded883d157f522520990cfd9530660b886bac86a84c54ddb93f68d08aebb",
+    "source_folder": "Saved_Project_V156 (repository, unmodified)",
+    "why_rebuilt": "The saved export was assembled with the superseded g = 9.80665 (implied g = W/m is 9.80665 at all 11072 nodes to 1e-16), so the mass gate refuses it, and its stored config hash no longer matches the config file."
+  },
+  "model_profile_of_runs_1_and_2": {
+    "consequence": "Runs 1 and 2 do not exercise the nonlinear FSAM core walls. They say nothing about the documented X-only first-step wall failure.",
+    "nonlinear_walls": false,
+    "profile": "nonlinear frames with ELASTIC walls (the runner default when nonlinear_walls is not set)"
+  },
+  "nbc_9_3_2_4_time_step": {
+    "formula": "dt <= min(record dt, T1/100, Tn90, 0.01 s)",
+    "limit_s": 0.01,
+    "note": "For this Kobe record dt = 0.01 s satisfies the clause; the runs used 0.005 s. A larger step may behave differently in the nonlinear walls, so it needs its own convergence check.",
+    "values_s": [
+      0.01,
+      0.02529934,
+      0.17055306,
+      0.01
+    ]
+  },
+  "recorded_date": "2026-12-02",
+  "runs": [
+    {
+      "accepted_states": 11,
+      "bisections": 0,
+      "completion_status": "TRUNCATED_DIAGNOSTIC",
+      "dt_s": 0.005,
+      "excitation": "XY",
+      "failed_attempts": 0,
+      "name": "XY_0p05s",
+      "orientation": "XY",
+      "requested_s": 0.05,
+      "steps": 10,
+      "wall_seconds_transient": 127.9
+    },
+    {
+      "accepted_states": 5,
+      "bisections": 0,
+      "completion_status": "TRUNCATED_DIAGNOSTIC",
+      "dt_s": 0.005,
+      "excitation": "X",
+      "failed_attempts": 0,
+      "name": "X_only_0p02s",
+      "orientation": "XY",
+      "requested_s": 0.02,
+      "steps": 4,
+      "wall_seconds_transient": 52.0
+    },
+    {
+      "accepted_states": 3,
+      "bisections": 0,
+      "column_core_confinement_record": "UNCONFINED_LOWER_BOUND (default), project_verified false",
+      "completion_status": "TRUNCATED_DIAGNOSTIC",
+      "dt_s": 0.005,
+      "excitation": "X",
+      "failed_attempts": 0,
+      "gravity_seconds": 398.0,
+      "name": "X_only_0p01s_nonlinear_walls",
+      "orientation": "XY",
+      "profile": "LITERATURE_BUILDING_NL_V161 (nonlinear frames plus E-SFI-MVLEM-3D walls, PEER 2015/12 single-source basis; config copied from engineering/run_configs/RunConfig_CLEARBEAM_relaxed.json with the model folder, records, duration and excitation changed)",
+      "requested_s": 0.01,
+      "steps": 2,
+      "tracked_wall_output": "Tracked_Wall_Stress_Strain.csv: 9 rows, 36 numeric values, none non-finite",
+      "wall_seconds_transient": 29.1
+    }
+  ],
+  "statement": "Two short exploratory runs of the repository runner in the analysis container on a model rebuilt from the saved export. Truncated diagnostics only; no full record, no ETABS match, no experiment, no code acceptance. Literature-assumed materials.",
+  "x_only_first_step": {
+    "elastic_wall_run": "Runs 1 and 2 used ELASTIC walls and say nothing about the documented failure (nonlinear FSAM wall elements AREA:354/482).",
+    "interpretation": "The documented X-only first-step failure was NOT reproduced in this container run. It is NOT resolved: the model here is a rebuild from the saved export with the assembler's default policies and not your VERIFIED_CLEAR_BEAM rebuild (nodal mass distribution differs), the earlier failure's exact export and state are not recorded in the repository, and only two steps were run.",
+    "nonlinear_wall_run": "With the nonlinear E-SFI-MVLEM-3D walls and the X-only excitation, the first step at t = 0.005 s and the second at 0.010 s were accepted with zero failed attempts and finite tracked wall output."
+  }
+}

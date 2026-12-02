@@ -190,7 +190,7 @@ STEPS = [
          open_items=["All 224 nonlinear histories are not run; no full-record paired result exists.",
                      "First-step X-wall failure unresolved (see S05).",
                      "A 0.5 s trial cannot show code compliance."],
-         next_step="Run one paired record at full duration on Windows with dt refinement, preserving logs, and record the completion gate output.",
+         next_step="Run one paired record at full duration on Windows with dt refinement, preserving logs, and record the completion gate output. Use tools/run_nltha_headless.py preflight, plan and run as in docs/validation/20261202_FULL_NLTHA_RUN_RUNBOOK_AND_EVIDENCE.md.",
          blocker="WINDOWS_RUN"),
     dict(id="S10", title="Response recording and performance outputs", gates=["G08"],
          clauses=["NBC105-2025 9.3.3", "9.3.3.1", "5.5.3", "9.3.3.2"],
@@ -270,7 +270,9 @@ def _markdown(data: dict, evidence: dict | None) -> str:
            "It extends `docs/00_NLTHA_SIX_STAGE_EXECUTION_GUIDE.md`, `docs/NLTHA_READINESS_REFERENCE_MAP_20261128.md` and "
            "`docs/validation/DAMPED_OUTRIGGER_NLTHA_GAP_REGISTER.md`; it does not replace them.", "",
            "**Gate level.** Every step is at `SOURCE_CHECKED`: the code was read and unit-tested. No step has `NUMERICALLY_CONVERGED` evidence "
-           "from a native building run in this repository, `ETABS_OPENSEES_MATCHED`, `EXPERIMENT_VALIDATED` or `CODE_ACCEPTED`. "
+           "from a completed, step-refined building run, `ETABS_OPENSEES_MATCHED`, `EXPERIMENT_VALIDATED` or `CODE_ACCEPTED`. "
+           "Exploratory container diagnostics of 2026-12-02 (gravity, modal, two to four transient steps) are recorded in "
+           "`docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json` and do not promote any gate. "
            "Gate names are not merged; a passing solver run is not engineering acceptance. Verification (equations solved correctly) "
            "and validation (right physics) are kept apart, following the ASME V&V framing indexed as L039 and L044.", "",
            "**Regenerate.** `python tools/build_nltha_vv_register.py` (add `--run` to re-run each step's tests and refresh the run evidence).", "",
@@ -290,6 +292,13 @@ def _markdown(data: dict, evidence: dict | None) -> str:
             out.append(f"| {sid} | {r['passed']} | {r['failed']} | {r['skipped']} | {r['result']} |")
         skips = evidence.get("skip_reasons") or []
         out += ["", "**Skipped tests.** " + ("; ".join(skips) + ". Skipped tests are not passes; run them where the missing module exists (the Windows Spyder environment)." if skips else "None."), ""]
+    out += ["## Exploratory container observations (not gate evidence)", "",
+            "Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `docs/validation/20261202_FULL_NLTHA_RUN_RUNBOOK_AND_EVIDENCE.md`. "
+            "Model: rebuild from the saved export with assembler default policies, not the VERIFIED_CLEAR_BEAM model.", "",
+            "- **S02:** the mass gate refused the saved export (built with the superseded standard-gravity value) and the official rebuild fixed it; gravity preload converged with total reaction balance only. Per-joint 32-support comparison not done.",
+            "- **S03:** native initial modal ran and reached 90 % mass in both directions. No ETABS period comparison.",
+            "- **S05:** two steps with nonlinear E-SFI-MVLEM-3D walls, X-only, were accepted with finite wall output. The documented X-only first-step failure is not resolved.",
+            "- **S09:** about 14.6 s per step measured, so one full Kobe orientation costs about 33 h at dt 0.005 s here; no full record finished. See the runbook.", ""]
     for s in data["steps"]:
         out += [f"## {s['id']} {s['title']}", "",
                 f"- **Gates:** {', '.join(s['gates'])}. **Clauses:** {'; '.join(s['clauses'])}.",

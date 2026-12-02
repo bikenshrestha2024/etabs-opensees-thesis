@@ -531,7 +531,7 @@
         "components/nonlinear_time_history/failure_evidence.py",
         "components/nonlinear_time_history/soil_c_run_matrix.py"
       ],
-      "next_step": "Run one paired record at full duration on Windows with dt refinement, preserving logs, and record the completion gate output.",
+      "next_step": "Run one paired record at full duration on Windows with dt refinement, preserving logs, and record the completion gate output. Use tools/run_nltha_headless.py preflight, plan and run as in docs/validation/20261202_FULL_NLTHA_RUN_RUNBOOK_AND_EVIDENCE.md.",
       "open_items": [
         "All 224 nonlinear histories are not run; no full-record paired result exists.",
         "First-step X-wall failure unresolved (see S05).",

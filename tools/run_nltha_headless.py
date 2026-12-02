@@ -1,0 +1,300 @@
+"""Headless, guarded NLTHA workflow: preflight, rebuild, plan and run, with a run manifest.
+
+[REF docs/00_NLTHA_SIX_STAGE_EXECUTION_GUIDE.md] RunConfig keys;
+[REF components/model/load_case_purpose.py require_nbc_seismic_basis] mass gate;
+[REF components/model/assembly.py prepare_complete_export, build_complete_model] rebuild and
+config-hash gate; [REF NBC105-2025 9.3.2.4] time step.
+
+Why this exists. A first container run of the exploratory runner showed four avoidable
+failures: (1) the runner module imports tkinter, so a machine without it stops before the
+model is read; (2) an export assembled before the 2026-11-21 gravity decision (the superseded standard-gravity value;
+this value is retired) is refused by the mass gate, but only after the process has started;
+(3) an export whose config file changed after assembly is refused by the config-hash gate,
+which is only reached after the mass gate; (4) nothing told the user that one full record
+costs many hours before the job was launched. This tool checks (2) and (3) up front, wraps
+the project's own rebuild for the fix, prints a cost plan for (4), and writes a manifest.
+
+It never edits an export in place, never relaxes a gate, and never promotes a gate. A run
+that reaches the end of the requested time is reported with the runner's own completion
+status (for example TRUNCATED_DIAGNOSTIC), not as an accepted result.
+
+Usage:
+  python tools/run_nltha_headless.py preflight EXPORT_FOLDER
+  python tools/run_nltha_headless.py rebuild SOURCE_FOLDER NEW_FOLDER
+  python tools/run_nltha_headless.py plan RunConfig.json [--seconds-per-step S] [--gravity-seconds G]
+  python tools/run_nltha_headless.py run  RunConfig.json [--seconds-per-step S] [--max-hours H] [--allow-long]
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import shutil
+import subprocess
+import sys
+import time
+import types
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+DATA_NAME = "OpenSees_Complete_Model_Data_V118.json"
+CONFIG_NAME = "OpenSees_Complete_Model_Config_V118.json"
+MANIFEST_NAME = "Run_Manifest.json"
+EVIDENCE_PATH = ROOT / "docs" / "validation" / "20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json"
+POLICY_KEYS = ("etabs_beam_weight_policy", "joint_volume_weight_policy", "wall_base_restraint_policy",
+               "etabs_clear_beam_weight_confirmed", "joint_volume_geometry_verified",
+               "etabs_wall_auto_mesh_restraints_confirmed")
+DEFAULT_MAX_HOURS = 6.0
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def install_tk_stub_if_missing() -> bool:
+    """Let the headless runner import on a machine without tkinter. Returns True if a stub was installed.
+
+    The runner module imports tkinter at module level for its GUI classes; a headless run never
+    opens a window. Nothing is stubbed when tkinter exists. The manifest records the stub.
+    """
+    try:
+        import tkinter  # noqa: F401
+        return False
+    except ModuleNotFoundError:
+        pass
+
+    class _Dummy:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __getattr__(self, name):
+            return _Dummy()
+
+        def __call__(self, *args, **kwargs):
+            return _Dummy()
+
+    def make(name):
+        module = types.ModuleType(name)
+        module.__getattr__ = lambda attr: attr if attr.isupper() else type(attr, (_Dummy,), {})
+        return module
+
+    names = ("tkinter", "tkinter.ttk", "tkinter.filedialog", "tkinter.messagebox",
+             "tkinter.scrolledtext", "tkinter.simpledialog", "tkinter.font")
+    for name in names:
+        sys.modules[name] = make(name)
+    for sub in ("ttk", "filedialog", "messagebox"):
+        setattr(sys.modules["tkinter"], sub, sys.modules["tkinter." + sub])
+    return True
+
+
+def preflight_export(folder) -> dict:
+    """Run the two source gates the runner would hit, without starting a solve.
+
+    Returns {'ok', 'seismic_basis', 'config_hash', 'remedy'}. 'seismic_basis' is PASS or the gate's
+    message; 'config_hash' is PASS or a message. Both are checked independently.
+    """
+    from components.model.load_case_purpose import require_nbc_seismic_basis
+    folder = Path(folder)
+    data = json.loads((folder / DATA_NAME).read_text(encoding="utf-8"))
+    cfg_bytes = (folder / CONFIG_NAME).read_bytes()
+    cfg = json.loads(cfg_bytes.decode("utf-8"))
+    try:
+        require_nbc_seismic_basis(data, cfg)
+        seismic = "PASS"
+    except ValueError as exc:
+        seismic = str(exc)
+    if data.get("config_sha256") == hashlib.sha256(cfg_bytes).hexdigest():
+        config_hash = "PASS"
+    else:
+        config_hash = "Model config changed after assembly (stored hash differs from the config file)"
+    ok = seismic == "PASS" and config_hash == "PASS"
+    remedy = None if ok else (
+        "Rebuild from the saved export with the project's own assembler: "
+        "python tools/run_nltha_headless.py rebuild SOURCE_FOLDER NEW_FOLDER")
+    return {"ok": ok, "seismic_basis": seismic, "config_hash": config_hash, "remedy": remedy}
+
+
+def rebuild(source, dest) -> dict:
+    """Copy a saved export to a new folder and run ``prepare_complete_export`` there.
+
+    The source folder is never modified. Policies that the current assembler fills in as defaults
+    are reported with their confirmation flags; they are not user confirmations.
+    """
+    from components.model.assembly import prepare_complete_export
+    source, dest = Path(source).resolve(), Path(dest).resolve()
+    if source == dest or source in dest.parents or dest in source.parents:
+        raise ValueError("Destination must be a separate folder outside the source folder")
+    if dest.exists() and any(dest.iterdir()):
+        raise ValueError("Destination folder must be empty or absent: " + str(dest))
+    before = _sha256(source / DATA_NAME)
+    shutil.copytree(source, dest, ignore=shutil.ignore_patterns("OpenSees_Analysis_Results", "__pycache__"))
+    prepare_complete_export(dest)
+    check = preflight_export(dest)
+    cfg = json.loads((dest / CONFIG_NAME).read_text(encoding="utf-8"))
+    data = json.loads((dest / DATA_NAME).read_text(encoding="utf-8"))
+    return {
+        "source_data_sha256": before,
+        "source_unchanged": _sha256(source / DATA_NAME) == before,
+        "rebuilt_data_sha256": _sha256(dest / DATA_NAME),
+        "preflight": check,
+        "support_count_mapped_ids": len(data.get("supports", {})),
+        "policies_in_rebuilt_config": {k: cfg.get(k) for k in POLICY_KEYS},
+        "note": "Policies shown are assembler defaults unless a confirmation flag is true; "
+                "confirm them before reporting results. This is a rebuild from the saved export, "
+                "not from the ETABS model itself.",
+    }
+
+
+def record_end_s(path) -> float:
+    """Last time value of a PEER-style two-column export (time, acceleration)."""
+    last = None
+    with Path(path).open(encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            parts = line.split()
+            if len(parts) >= 2:
+                try:
+                    last = (float(parts[0]), float(parts[1]))
+                except ValueError:
+                    continue
+    if last is None:
+        raise ValueError("No numeric time/acceleration rows in " + str(path))
+    return last[0]
+
+
+def recorded_seconds_per_step():
+    """Container-measured seconds per step from the committed evidence file, or None."""
+    try:
+        return float(json.loads(EVIDENCE_PATH.read_text(encoding="utf-8"))["measured"]["seconds_per_transient_step"])
+    except (OSError, KeyError, ValueError, TypeError):
+        return None
+
+
+def plan(config: dict, *, seconds_per_step=None, gravity_seconds=None) -> dict:
+    dt = float(config["dt_s"])
+    if not (math.isfinite(dt) and dt > 0):
+        raise ValueError("dt_s must be positive")
+    record_end = min(record_end_s(config["x_path"]), record_end_s(config["y_path"]))
+    requested = float(config.get("duration_s") or 0.0)
+    end = record_end if requested <= 0 else min(requested, record_end)
+    orientations = list(config.get("orientations", ["XY", "YX"]))
+    steps_each = int(round(end / dt))
+    total = steps_each * len(orientations)
+    out = {"dt_s": dt, "record_end_s": record_end, "run_end_s": end, "full_record": requested <= 0 or requested >= record_end,
+           "orientations": orientations, "steps_per_orientation": steps_each, "total_steps": total,
+           "estimate_hours": None, "estimate_basis": "no seconds-per-step available; run a short trial first"}
+    if seconds_per_step is not None:
+        sps = float(seconds_per_step)
+        if not (math.isfinite(sps) and sps > 0):
+            raise ValueError("seconds_per_step must be positive")
+        grav = float(gravity_seconds or 0.0) * len(orientations)
+        out["estimate_hours"] = (total * sps + grav) / 3600.0
+        out["estimate_basis"] = (f"{total} steps x {sps:g} s/step plus gravity {grav:g} s; dt-dependent and "
+                                 "machine-dependent, not a guarantee")
+    return out
+
+
+def check_budget(plan_info: dict, *, max_hours: float, allow_long: bool) -> None:
+    hours = plan_info["estimate_hours"]
+    if hours is not None and hours > max_hours and not allow_long:
+        raise SystemExit(f"Estimated {hours:.1f} h exceeds --max-hours {max_hours:g}. "
+                         "Run on a machine that can hold the job, or pass --allow-long to start it anyway.")
+
+
+def _git_commit() -> str:
+    try:
+        return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True,
+                              text=True, check=True).stdout.strip()
+    except Exception:
+        return "unknown"
+
+
+def _openseespy_version() -> str:
+    try:
+        import importlib.metadata as md
+        return md.version("openseespy")
+    except Exception:
+        return "not importable"
+
+
+def run(config_path, *, seconds_per_step=None, max_hours=DEFAULT_MAX_HOURS, allow_long=False) -> dict:
+    config_path = Path(config_path)
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    check = preflight_export(config["model_folder"])
+    if not check["ok"]:
+        raise SystemExit("Preflight failed: " + json.dumps(check, indent=2))
+    info = plan(config, seconds_per_step=seconds_per_step if seconds_per_step is not None else recorded_seconds_per_step())
+    check_budget(info, max_hours=max_hours, allow_long=allow_long)
+    stubbed = install_tk_stub_if_missing()
+    from components.nonlinear_time_history import building_exploratory as be
+    out_dir = Path(config["output_dir"])
+    started = time.time()
+    status, error = "COMPLETED_CALL", None
+    result = None
+    try:
+        result = be.run(config)
+    except BaseException as exc:  # recorded, then re-raised after the manifest is written
+        status, error = "RAISED", f"{type(exc).__name__}: {exc}"[:800]
+    cases = (result or {}).get("cases", []) if isinstance(result, dict) else []
+    manifest = {
+        "statement": "Exploratory run record. Not an accepted result; no gate promoted.",
+        "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "git_commit": _git_commit(), "python": sys.version.split()[0], "openseespy": _openseespy_version(),
+        "tkinter_stub_installed": stubbed,
+        "config_path": str(config_path), "config_sha256": _sha256(config_path),
+        "model_folder": config["model_folder"], "model_data_sha256": _sha256(Path(config["model_folder"]) / DATA_NAME),
+        "preflight": check, "plan": info, "wall_seconds": round(time.time() - started, 1),
+        "call_status": status, "error": error,
+        "completion_status_per_case": [c.get("completion_gate", {}).get("status") for c in cases if isinstance(c, dict)],
+    }
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / MANIFEST_NAME).write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    if status == "RAISED":
+        raise SystemExit("Run raised; see " + str(out_dir / MANIFEST_NAME) + " and INCOMPLETE.json. " + str(error))
+    return manifest
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("preflight")
+    p.add_argument("folder")
+    p = sub.add_parser("rebuild")
+    p.add_argument("source")
+    p.add_argument("dest")
+    for name in ("plan", "run"):
+        p = sub.add_parser(name)
+        p.add_argument("config")
+        p.add_argument("--seconds-per-step", type=float, default=None)
+        if name == "plan":
+            p.add_argument("--gravity-seconds", type=float, default=None)
+        else:
+            p.add_argument("--max-hours", type=float, default=DEFAULT_MAX_HOURS)
+            p.add_argument("--allow-long", action="store_true")
+    args = ap.parse_args(argv)
+    if args.cmd == "preflight":
+        result = preflight_export(args.folder)
+        print(json.dumps(result, indent=2))
+        return 0 if result["ok"] else 2
+    if args.cmd == "rebuild":
+        print(json.dumps(rebuild(args.source, args.dest), indent=2, sort_keys=True))
+        return 0
+    config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+    if args.cmd == "plan":
+        sps = args.seconds_per_step if args.seconds_per_step is not None else recorded_seconds_per_step()
+        print(json.dumps(plan(config, seconds_per_step=sps, gravity_seconds=args.gravity_seconds), indent=2))
+        return 0
+    print(json.dumps(run(args.config, seconds_per_step=args.seconds_per_step, max_hours=args.max_hours,
+                         allow_long=args.allow_long), indent=2, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
