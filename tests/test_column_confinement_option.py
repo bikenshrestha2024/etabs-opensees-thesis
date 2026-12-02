@@ -69,7 +69,7 @@ class EndToEndMaterialAssignmentTests(unittest.TestCase):
         self.assertAlmostEqual(col["cover_fc_mpa"], 24.0)
         self.assertAlmostEqual(col["core_fcc_mpa"], 36.917, places=2)
         self.assertAlmostEqual(col["core_epsc0"], -0.007382, places=6)
-        self.assertAlmostEqual(col["core_epsU"], -0.013118, places=6)
+        self.assertAlmostEqual(col["core_epsU"], -0.009471, places=6)  # 0.004 + 0.6 x (0.013118-0.004)/0.10 x 0.06 at eps_su 0.06
         self.assertAlmostEqual(col["core_fpcu_mpa"], 0.2 * col["core_fcc_mpa"], places=9)
         info = rep["column_core_confinement"]
         self.assertEqual(info["status"], "CODE_MINIMUM_DETAILING_ASSUMED_NOT_PROJECT_VERIFIED")

@@ -80,8 +80,15 @@ ASSUMPTIONS = {
     "fyh_mpa": 500.0,
     "fyh_basis": "Fe500 nominal (repo research baseline)",
     "eps_co": 0.002,
-    "hoop_ultimate_strain": 0.10,
-    "hoop_ultimate_strain_basis": "ASSUMED, not a coupon or code value. Secondary literature uses 0.10 (WCEE-14 paper 14_08-02-0067) and a design ULS value of 0.06 (Kowalsky 2000 and NZSEE 2006, as cited by Niroomandi et al. 2016, L072); eps_cu scales linearly with it; vary it in sensitivity",
+    "hoop_ultimate_strain": 0.06,
+    "hoop_ultimate_strain_basis": ("0.06 is the ultimate-limit-state design value used by Niroomandi et al. 2016 (L072) citing Kowalsky 2000 and NZSEE 2006; "
+                                   "IS 1786:2008 introduced a minimum 'total elongation at maximum force' (uniform elongation, the quantity eps_su stands for) of roughly "
+                                   "5 percent for the ductile Fe grades (L077, secondary and not resolved per grade). A WCEE-14 paper uses 0.10 (L071); "
+                                   "that is the high sensitivity case. Not a coupon value for the project steel; eps_cu is linear in it"),
+    "hoop_ultimate_strain_sensitivity": [0.05, 0.06, 0.10],
+    "expected_strength_factor_peer_tbi": 1.3,
+    "expected_strength_basis": ("PEER TBI 2017 Table 4-2 expected concrete strength 1.3 f'c (L046); NOT applied to the nominal baseline, which is the project's "
+                                "design-level choice. tools/compute_concrete_parameter_sensitivities.py quantifies its effect"),
     "ecu_coefficients": [1.4, 0.6],
     "ecu_coefficient_basis": "1.4 is the coefficient printed in the Priestley et al. 1996/2007 form of the Mander energy-balance estimate (read in the CUMBIA guide, Niroomandi et al. 2016 L072 and a WCEE-14 paper); 0.6 is the NZ Assessment Guideline (NZSEE 2017) strain-limit coefficient with a 0.05 cap, tabulated in Shegay et al. 2019 (L073), a conservative assessment value rather than the energy-balance ultimate estimate; the adopted one is a project decision; label results with k",
     "storey_height_m": 3.8,
@@ -160,7 +167,8 @@ def column_detailing(cfg: Mapping[str, Any]) -> dict:
 
 def literature_core_values(cfg: Mapping[str, Any], *, fco_mpa: float, fyh_mpa: float,
                            ecu_coefficient: float | str | None = None,
-                           eps_co: float | None = None) -> dict:
+                           eps_co: float | None = None,
+                           hoop_ultimate_strain: float | None = None) -> dict:
     """Confined-core ``Concrete01``/``Concrete04`` inputs for one column template (MPa, strains negative).
 
     [REF Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804)] f'cc, eps_cc and eps_cu.
@@ -177,7 +185,7 @@ def literature_core_values(cfg: Mapping[str, Any], *, fco_mpa: float, fyh_mpa: f
         hoop_diameter_mm=float(cfg["tie_diameter_mm"]), hoop_spacing_mm=det["hoop_spacing_mm"],
         longitudinal_bar_diameter_mm=float(cfg["bar_diameter_mm"]), bars_per_side=int(cfg["bars_per_side"]),
         legs_x=det["legs_x"], legs_y=det["legs_y"], fco_mpa=float(fco_mpa), fyh_mpa=float(fyh_mpa),
-        eps_co=ASSUMPTIONS["eps_co"] if eps_co is None else eps_co, hoop_ultimate_strain=ASSUMPTIONS["hoop_ultimate_strain"],
+        eps_co=ASSUMPTIONS["eps_co"] if eps_co is None else eps_co, hoop_ultimate_strain=ASSUMPTIONS["hoop_ultimate_strain"] if hoop_ultimate_strain is None else float(hoop_ultimate_strain),
         ecu_coefficients=ASSUMPTIONS["ecu_coefficients"])
     fcc = mander["fcc_mpa"]
     eps_cu = mander["eps_cu_by_coefficient"][_coefficient_key(coefficient)]

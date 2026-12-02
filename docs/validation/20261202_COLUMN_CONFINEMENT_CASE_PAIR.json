@@ -10,14 +10,21 @@
       0.6
     ],
     "eps_co": 0.002,
+    "expected_strength_basis": "PEER TBI 2017 Table 4-2 expected concrete strength 1.3 f'c (L046); NOT applied to the nominal baseline, which is the project's design-level choice. tools/compute_concrete_parameter_sensitivities.py quantifies its effect",
+    "expected_strength_factor_peer_tbi": 1.3,
     "fck_cube_mpa": 30.0,
     "fco_basis": "repo research baseline: M30 cube label x 0.8 (ASSUMED conversion, Material_Catalog/M30_Fe500_Concrete01.json)",
     "fco_cylinder_mpa": 24.0,
     "fyh_basis": "Fe500 nominal (repo research baseline)",
     "fyh_mpa": 500.0,
     "hoop_spacing": "NBC Annex A 4.3(b) special-confinement limit min(Bc/4, 8 db, 100 mm)",
-    "hoop_ultimate_strain": 0.1,
-    "hoop_ultimate_strain_basis": "ASSUMED, not a coupon or code value. Secondary literature uses 0.10 (WCEE-14 paper 14_08-02-0067) and a design ULS value of 0.06 (Kowalsky 2000 and NZSEE 2006, as cited by Niroomandi et al. 2016, L072); eps_cu scales linearly with it; vary it in sensitivity",
+    "hoop_ultimate_strain": 0.06,
+    "hoop_ultimate_strain_basis": "0.06 is the ultimate-limit-state design value used by Niroomandi et al. 2016 (L072) citing Kowalsky 2000 and NZSEE 2006; IS 1786:2008 introduced a minimum 'total elongation at maximum force' (uniform elongation, the quantity eps_su stands for) of roughly 5 percent for the ductile Fe grades (L077, secondary and not resolved per grade). A WCEE-14 paper uses 0.10 (L071); that is the high sensitivity case. Not a coupon value for the project steel; eps_cu is linear in it",
+    "hoop_ultimate_strain_sensitivity": [
+      0.05,
+      0.06,
+      0.1
+    ],
     "legs": "smallest leg count per direction with leg spacing <= 300 mm (Annex A 4.2.3(d))",
     "storey_height_m": 3.8
   },
@@ -26,14 +33,14 @@
       "RC_COLUMN_1100x1100_FIBER": {
         "LITERATURE_CODE_MINIMUM": {
           "0.6": {
-            "core_epsU": -0.013117834773379024,
+            "core_epsU": -0.009470700864027414,
             "core_epsc0": -0.007381905410782391,
             "core_fcc_mpa": 36.916572985877735,
             "core_fpcu_mpa": 7.383314597175548,
             "fcc_over_fco": 1.538190541078239
           },
           "1.4": {
-            "core_epsU": -0.025274947804551053,
+            "core_epsU": -0.01676496868273063,
             "core_epsc0": -0.007381905410782391,
             "core_fcc_mpa": 36.916572985877735,
             "core_fpcu_mpa": 7.383314597175548,
@@ -51,14 +58,14 @@
       "RC_COLUMN_1250x1250_FIBER": {
         "LITERATURE_CODE_MINIMUM": {
           "0.6": {
-            "core_epsU": -0.012246469530943603,
+            "core_epsU": -0.008947881718566163,
             "core_epsc0": -0.006804228114109446,
             "core_fcc_mpa": 35.53014747386267,
             "core_fpcu_mpa": 7.106029494772534,
             "fcc_over_fco": 1.4804228114109446
           },
           "1.4": {
-            "core_epsU": -0.023241762238868407,
+            "core_epsU": -0.015545057343321043,
             "core_epsc0": -0.006804228114109446,
             "core_fcc_mpa": 35.53014747386267,
             "core_fpcu_mpa": 7.106029494772534,
@@ -78,14 +85,14 @@
       "RC_COLUMN_1100x1100_FIBER": {
         "LITERATURE_CODE_MINIMUM": {
           "0.6": {
-            "core_epsU": -0.01099999193060302,
+            "core_epsU": -0.008199995158361811,
             "core_epsc0": -0.005948469896121401,
             "core_fcc_mpa": 48.085657272411176,
             "core_fpcu_mpa": 9.617131454482235,
             "fcc_over_fco": 1.39484698961214
           },
           "1.4": {
-            "core_epsU": -0.020333314504740383,
+            "core_epsU": -0.013799988702844228,
             "core_epsc0": -0.005948469896121401,
             "core_fcc_mpa": 48.085657272411176,
             "core_fpcu_mpa": 9.617131454482235,
@@ -103,14 +110,14 @@
       "RC_COLUMN_1250x1250_FIBER": {
         "LITERATURE_CODE_MINIMUM": {
           "0.6": {
-            "core_epsU": -0.01029239797785201,
+            "core_epsU": -0.007775438786711206,
             "core_epsc0": -0.005507031065953187,
             "core_fcc_mpa": 46.56385047551618,
             "core_fpcu_mpa": 9.312770095103238,
             "fcc_over_fco": 1.3507031065953188
           },
           "1.4": {
-            "core_epsU": -0.01868226194832135,
+            "core_epsU": -0.012809357168992811,
             "core_epsc0": -0.005507031065953187,
             "core_fcc_mpa": 46.56385047551618,
             "core_fpcu_mpa": 9.312770095103238,
