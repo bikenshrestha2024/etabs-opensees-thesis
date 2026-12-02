@@ -100,3 +100,6 @@ L085,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,structuralcodes v0.7.3 source code (fib):
 L086,MASTER,10.3151/jact.17.3.102,,UNKNOWN,UNIMPLEMENTED,,,,Scatter of Constitutive Models of the Mechanical Properties of Concrete: Comparison of Major International Codes
 L087,MASTER,10.33586/hya.2022.3092,,UNKNOWN,UNIMPLEMENTED,,,,Compressive behavior of steel-fiber reinforced concrete in Annex L of new Eurocode 2
 L088,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,"The Second Generation Eurocodes: key changes and benefits through design examples, EN 1992 (workshop slides)"
+L089,MASTER,10.1061/(asce)0733-9445(2008)134:4(619),,UNKNOWN,UNIMPLEMENTED,,,,Model for Cyclic Inelastic Buckling of Steel Braces
+L090,MASTER,10.1061/(asce)st.1943-541x.0001011,,UNKNOWN,UNIMPLEMENTED,,,,Computational Approach for Collapse Assessment of Concentrically Braced Frames in Seismic Regions
+L091,MASTER,10.1061/(asce)st.1943-541x.0002505,,UNKNOWN,CITED_IN_CODE,components/nonlinear_time_history/steel02_carreno_reference.py;components/validation/grade_cards.py,,DOI,Material Model Parameters for the Giuffre-Menegotto-Pinto Uniaxial Steel Stress-Strain Model

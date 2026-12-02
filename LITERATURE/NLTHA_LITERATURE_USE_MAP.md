@@ -8,7 +8,7 @@ Resolution rules and the full citation of every source that is not in the master
 
 | Source | Kind | Title or citation | Modules (tag count) |
 |---|---|---|---|
-| Carreño et al. 2020 | CITED_NOT_INDEXED | Carreño R., Lotfizadeh K.H., Conte J.P., Restrepo J.I. (2020) Material Model Parameters for the Giuffrè-Menegotto-Pinto Uniaxial Steel Stress-Strain Model, J. Struct. Eng. 146(2):04019205, doi:10.1061/(ASCE)ST.1943-541X.0002505 | `steel02_carreno_reference` (1) |
+| Carreño et al. 2020 | INDEXED | Carreño R., Lotfizadeh K.H., Conte J.P., Restrepo J.I. (2020) Material Model Parameters for the Giuffrè-Menegotto-Pinto Uniaxial Steel Stress-Strain Model, J. Struct. Eng. 146(2):04019205, doi:10.1061/(ASCE)ST.1943-541X.0002505 | `steel02_carreno_reference` (1) |
 | Charney 2008 | INDEXED | Charney F.A. (2008) Unintended Consequences of Modeling Damping in Structures, J. Struct. Eng. 134(4):581-592, doi:10.1061/(ASCE)0733-9445(2008)134:4(581) | `building_exploratory` (3), `damping_regions` (4), `energy_balance` (1), `runner_and_gui` (2) |
 | Chopra textbook | CITED_NOT_INDEXED | Chopra A.K., Dynamics of Structures: Theory and Applications to Earthquake Engineering, Pearson (edition not recorded in the code; chapter on damping as cited in the tag) | `damping_regions` (1) |
 | Christopoulos & Filiatrault 2006 | CITED_NOT_INDEXED | Christopoulos C., Filiatrault A. (2006) Principles of Passive Supplemental Damping and Seismic Isolation, IUSS Press, Pavia | `building_exploratory` (2), `energy_balance` (3) |
@@ -35,7 +35,6 @@ Resolution rules and the full citation of every source that is not in the master
 
 These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEYS.csv` records the citation and what is known about each; page and equation references are not verified there. Add a master-index row when the publication record is checked.
 
-- Carreño et al. 2020
 - Chopra textbook
 - Christopoulos & Filiatrault 2006
 - LATBSDC 2020
