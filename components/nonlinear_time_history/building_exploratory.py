@@ -700,10 +700,16 @@ def _run(config):
         from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
         os.environ['OPENSEES_GRAVITY_PROFILE']=require_seismic_profile(config.get('gravity_profile'))
         _set_run_stage('model_build_and_gravity',orientation=orientation,case_output_dir=str(case))
+        boundary_options={}
+        if config.get('wall_boundary_manifest'):
+            if not full_wall or config.get('analysis_intent')=='THESIS_NLTHA':
+                raise ValueError('Boundary specimen transfer is restricted to full-wall research runs')
+            boundary_options=dict(wall_boundary_manifest=config['wall_boundary_manifest'],
+                                  expected_boundary_sha256=config.get('expected_boundary_sha256'))
         assembled_report=build_complete_model(
             model, mode='nonlinear', preload=True,
             limit_state=config.get('limit_state','ULS'),
-            research_profile=profile, gravity_system=gravity_system)
+            research_profile=profile, gravity_system=gravity_system, **boundary_options)
         require_seismic_build_report(assembled_report)
         import openseespy.opensees as ops
         if focus_tags:
