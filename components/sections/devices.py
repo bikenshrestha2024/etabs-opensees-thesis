@@ -331,3 +331,82 @@ def park_ang_component_index(*, maximum_deformation, ultimate_deformation,
     if not all(map(math.isfinite, (dm, du, qy, eh, b))) or min(du, qy) <= 0 or min(dm, eh, b) < 0:
         raise ValueError("Invalid Park-Ang deformation, strength, energy or beta.")
     return dm / du + b * eh / (qy * du)
+
+
+def define_brb_fatigue_material(ops, *, material_tag, core_material_tag,
+                               fatigue_E0, fatigue_m, strain_min, strain_max,
+                               citation, yielding_segment_verified):
+    """Wrap an existing Steel02 core with explicitly sourced low-cycle fatigue.
+
+    [REF L053 Uriz & Mahin (2008), PEER 2008/08]
+    [REF L054 Aguaguiña et al. (2019), DOI 10.1016/j.engstruct.2019.03.094, p. 448]
+    [REF https://opensees.berkeley.edu/wiki/index.php/Fatigue_Material]
+    E0 here is the Coffin-Manson strain parameter, NOT steel modulus.
+    The wrapper must receive yielding-core strain, not whole-brace strain.
+    Asymmetric isotropic hardening remains in the underlying Steel02 a1-a4.
+    Explicit unique tags are supplied by the domain owner. No default fatigue
+    parameters, automatic tag allocation, or project acceptance are implied.
+    """
+    tag, core = material_tag, core_material_tag
+    if (type(tag) is not int or type(core) is not int
+            or min(tag, core) <= 0 or tag == core):
+        raise ValueError("Fatigue requires distinct positive integer material tags.")
+    if yielding_segment_verified is not True or not isinstance(citation, str) or not citation.strip():
+        raise ValueError("Require documented core-strain mapping and fatigue parameter source.")
+    e0, m, lo, hi = map(float, (fatigue_E0, fatigue_m, strain_min, strain_max))
+    if not all(map(math.isfinite, (e0, m, lo, hi))) or not (e0 > 0 and m < 0 and lo < 0 < hi):
+        raise ValueError("Require positive fatigue E0, negative m, and finite signed strain bounds.")
+    ops.uniaxialMaterial("Fatigue", tag, core, "-E0", e0, "-m", m,
+                         "-min", lo, "-max", hi)
+    return dict(material_tag=tag, core_material_tag=core, model="Fatigue",
+                fatigue_E0=e0, fatigue_m=m, strain_min=lo, strain_max=hi,
+                citation=citation, status="SOURCE DECLARED; NATIVE AND PROJECT VALIDATION REQUIRED")
+
+
+def fvd_harmonic_energy_coefficient(*, amplitude_m, period_s, alpha):
+    """Return dashpot energy per unit Cd for sinusoidal DASHPOT displacement.
+
+    [REF R05/L010 Korkmaz & Kircil (2026), DOI 10.3390/buildings16040711, Eq. 5]
+    Derived by integrating Cd*abs(v)**(alpha+1) over one harmonic cycle.
+    This is a pure-dashpot analytical screening relation, not the paper's
+    complete performance-based procedure or a finite-K Maxwell prediction.
+    """
+    amp, period, a = map(float, (amplitude_m, period_s, alpha))
+    if not all(map(math.isfinite, (amp, period, a))) or not (amp > 0 and period > 0 and 0 < a <= 1):
+        raise ValueError("Require positive dashpot amplitude/period and 0 < alpha <= 1.")
+    omega = 2 * math.pi / period
+    integral = 2 * math.sqrt(math.pi) * math.gamma((a + 2) / 2) / math.gamma((a + 3) / 2)
+    result = amp ** (a + 1) * omega ** a * integral
+    if not math.isfinite(result) or result <= 0:
+        raise ValueError("Invalid harmonic energy coefficient.")
+    return result
+
+
+def size_fvd_harmonic_coefficient(*, target_supplemental_ratio, peak_modal_energy_kNm,
+                                 dashpot_amplitudes_m, period_s, alpha):
+    """Screen identical Cd across prescribed device amplitudes for a target SDR.
+
+    Target cycle energy = 4*pi*xi*peak modal strain energy.
+    This inverse energy relation assumes known harmonic dashpot motion, not
+    floor displacement, identical Cd and no spring compliance effect on motion.
+    Recompute amplitudes from native structural response in an outer iteration.
+    No capacity, stroke, code compliance or building optimization is inferred.
+    [REF L010 DOI 10.3390/buildings16040711, supplemental damping design concept]
+    """
+    xi, es = map(float, (target_supplemental_ratio, peak_modal_energy_kNm))
+    if not all(map(math.isfinite, (xi, es))) or xi < 0 or es <= 0:
+        raise ValueError("Require nonnegative supplemental ratio and positive peak modal energy.")
+    amplitudes = tuple(map(float, dashpot_amplitudes_m))
+    if not amplitudes or not all(math.isfinite(x) and x >= 0 for x in amplitudes):
+        raise ValueError("Require finite nonnegative device amplitudes.")
+    terms = [fvd_harmonic_energy_coefficient(amplitude_m=x, period_s=period_s, alpha=alpha)
+             for x in amplitudes if x > 0]
+    if not terms:
+        raise ValueError("No effective device movement for supplemental damping.")
+    target = 4 * math.pi * xi * es
+    cd = target / math.fsum(terms)
+    if not math.isfinite(cd):
+        raise ValueError("Nonfinite candidate damping coefficient.")
+    return dict(Cd_kN_s_m_alpha=cd, target_cycle_energy_kNm=target,
+                active_moving_devices=len(terms),
+                status="HARMONIC SCREEN ONLY; FINITE-K NLTHA AND CAPACITY CHECK REQUIRED")
