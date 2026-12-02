@@ -154,16 +154,114 @@ def fit_measured_fvd(data,train_fraction=0.75):
                     "Maxwell spring K must represent both device and brace/connection axial stiffness as modeled.",
                     "Do not assign fitted parameters to the building before source/geometry/stroke qualification."])
 
+
+def compare_independent_history(data, predicted, *, force_sign, initial_force,
+                                maximum_nrmse, maximum_peak_error, maximum_work_error):
+    """Compare fixed predictions on a separate prescribed history, in kN-m-s.
+
+    Acceptance bounds are caller-supplied fractions, not code limits.
+    Force normalization uses measured maximum absolute force; signed work
+    is integral F du, not necessarily dissipated heat. Work error uses
+    measured absolute incremental work to avoid cancellation near zero.
+    The declared sign is never inferred from validation.
+    """
+    if type(force_sign) is not int or force_sign not in (-1,1):
+        raise ValueError("Explicit load-cell sign +1 or -1 required")
+    limits=(maximum_nrmse,maximum_peak_error,maximum_work_error)
+    if any(type(x) not in (int,float) or not math.isfinite(x) or x<0 for x in limits):
+        raise ValueError("Explicit finite nonnegative comparison bounds required")
+    u=tuple(map(float,data["displacement_m"]))
+    raw=tuple(map(float,data["force_kN"]))
+    p=tuple(map(float,predicted))
+    if len(u)<2 or len(u)!=len(raw) or len(u)!=len(p) or not all(map(math.isfinite,u+raw+p)):
+        raise ValueError("Comparison requires equal finite histories")
+    f=tuple(force_sign*x for x in raw)
+    scale=max(map(abs,f))
+    if scale<=0 or max(u)-min(u)<MIN_DISPLACEMENT_SPAN_M:
+        raise ValueError("Independent test lacks usable excitation")
+    def work(force):
+        return [0.5*(a+b)*(v-w) for a,b,w,v in zip(force,force[1:],u,u[1:])]
+    measured=work(f); modeled=work(p)
+    work_scale=math.fsum(map(abs,measured))
+    if work_scale<=0:
+        raise ValueError("Independent test has no measurable axial work")
+    signed_measured=math.fsum(measured);signed_modeled=math.fsum(modeled)
+    values=(math.sqrt(math.fsum(((a-b)/scale)**2 for a,b in zip(p,f))/len(f)),
+            abs(max(map(abs,p))-scale)/scale,
+            abs(signed_modeled-signed_measured)/work_scale)
+    if not all(map(math.isfinite,values+(signed_measured,signed_modeled,work_scale))):
+        raise ValueError("Nonfinite comparison metric")
+    return dict(n_samples=len(f),force_sign=force_sign,initial_force_kN=initial_force,
+                normalized_force_rmse=values[0],relative_peak_force_error=values[1],
+                normalized_signed_work_error=values[2],measured_signed_work_kNm=signed_measured,
+                predicted_signed_work_kNm=signed_modeled,
+                measured_absolute_incremental_work_kNm=work_scale,
+                comparison_bounds=dict(maximum_nrmse=limits[0],
+                    maximum_peak_error=limits[1],maximum_work_error=limits[2]),
+                comparison_within_declared_bounds=all(a<=b for a,b in zip(values,limits)),
+                status="INDEPENDENT_TEST_COMPARISON_ONLY",
+                experiment_validated=False,valid_for_building=False)
+
+
+def validate_independent_fvd(data, fitted, *, force_sign, initial_force_kN,
+                             maximum_nrmse, maximum_peak_error, maximum_work_error):
+    """Predict without fit, using separately declared initial state and sign.
+
+    The measured test force is never used to initialize or fit the ODE.
+    Caller must establish independent test identity and instrument sign.
+    """
+    import numpy as np
+    if type(initial_force_kN) not in (int,float) or not math.isfinite(initial_force_kN):
+        raise ValueError("Explicit finite independent initial force required")
+    t=np.asarray(data["time_s"],dtype=float)
+    u=np.asarray(data["displacement_m"],dtype=float)
+    v=np.asarray(data["velocity_m_s"],dtype=float) if "velocity_m_s" in data else np.gradient(u,t)
+    if not np.isfinite(v).all():
+        raise ValueError("Nonfinite independent velocity")
+    pred=maxwell_force(t,v,initial_force_kN,fitted["K_kN_m"],
+                       fitted["Cd_kN_s_per_m_power_alpha"],fitted["alpha"])
+    return compare_independent_history(data,pred,force_sign=force_sign,
+        initial_force=initial_force_kN,maximum_nrmse=maximum_nrmse,
+        maximum_peak_error=maximum_peak_error,maximum_work_error=maximum_work_error),pred
+
+
 def main(argv=None):
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("measured_csv",type=Path)
     ap.add_argument("--output",required=True,type=Path)
+    ap.add_argument("--validation-csv",type=Path)
+    ap.add_argument("--training-test-id")
+    ap.add_argument("--validation-test-id")
+    ap.add_argument("--validation-citation")
+    ap.add_argument("--validation-sign",type=int,choices=(-1,1))
+    ap.add_argument("--validation-initial-force-kn",type=float)
+    ap.add_argument("--maximum-nrmse",type=float)
+    ap.add_argument("--maximum-peak-error",type=float)
+    ap.add_argument("--maximum-work-error",type=float)
     args=ap.parse_args(argv)
+    independent_options=(args.training_test_id,args.validation_test_id,args.validation_citation,
+        args.validation_sign,args.validation_initial_force_kn,args.maximum_nrmse,
+        args.maximum_peak_error,args.maximum_work_error)
+    if args.validation_csv is not None:
+        if any(x is None for x in independent_options) or any(
+                not x.strip() for x in independent_options[:3]):
+            ap.error("Independent validation requires distinct test IDs, citation, explicit sign, initial force and three bounds")
+        if args.training_test_id.strip()==args.validation_test_id.strip():
+            ap.error("Independent validation requires distinct test IDs")
+        train_hash=hashlib.sha256(args.measured_csv.read_bytes()).hexdigest()
+        independent_hash=hashlib.sha256(args.validation_csv.read_bytes()).hexdigest()
+        if train_hash==independent_hash:
+            ap.error("Independent validation cannot reuse identical measured bytes")
+    elif any(x is not None for x in independent_options):
+        ap.error("Independent validation options require --validation-csv")
     out=args.output.resolve()
     curve=out/"FVD_Measured_vs_Maxwell.csv"
     report_path=out/"FVD_Calibration_Report.json"
-    for destination in (curve, report_path):
-        refuse_source_overwrite(destination, (args.measured_csv,))
+    independent_curve=out/"FVD_Independent_Measured_vs_Maxwell.csv"
+    sources=(args.measured_csv,) if args.validation_csv is None else (args.measured_csv,args.validation_csv)
+    destinations=(curve,report_path) if args.validation_csv is None else (curve,report_path,independent_curve)
+    for destination in destinations:
+        refuse_source_overwrite(destination,sources)
     out.mkdir(parents=True,exist_ok=True)
     report=dict(status="NOT_RUN",source=str(args.measured_csv.resolve()),
                 model="Maxwell_ViscousDamper",valid_for_building=False)
@@ -180,6 +278,30 @@ def main(argv=None):
                             report["fitted_series"][i],data["displacement_m"][i]])
         report["comparison_csv"]=str(curve)
         del report["fitted_series"]
+        if args.validation_csv is not None:
+            if report["source_sha256"]!=train_hash or hashlib.sha256(args.validation_csv.read_bytes()).hexdigest()!=independent_hash:
+                raise ValueError("Measured source bytes changed during fitting")
+            independent=read_experiment(args.validation_csv)
+            if hashlib.sha256(args.validation_csv.read_bytes()).hexdigest()!=independent_hash:
+                raise ValueError("Independent source bytes changed during reading")
+            if all(data[key]==independent[key] for key in COLUMNS):
+                raise ValueError("Independent test cannot reuse identical parsed histories")
+            comparison,pred=validate_independent_fvd(independent,report,
+                force_sign=args.validation_sign,initial_force_kN=args.validation_initial_force_kn,
+                maximum_nrmse=args.maximum_nrmse,maximum_peak_error=args.maximum_peak_error,
+                maximum_work_error=args.maximum_work_error)
+            comparison.update(training_test_id=args.training_test_id,
+                validation_test_id=args.validation_test_id,citation=args.validation_citation,
+                validation_sha256=independent_hash,source_identity="CALLER DECLARED; HASH CHECKED",
+                comparison_csv=str(independent_curve))
+            with independent_curve.open("w",newline="",encoding="utf-8") as file:
+                w=csv.writer(file)
+                w.writerow(["time_s","displacement_m","measured_internal_force_kN","predicted_internal_force_kN"])
+                w.writerows(zip(independent["time_s"],independent["displacement_m"],
+                    (args.validation_sign*x for x in independent["force_kN"]),pred))
+            report["independent_comparison"]=comparison
+            report["status"]=("INDEPENDENT_COMPARISON_WITHIN_DECLARED_BOUNDS" if comparison["comparison_within_declared_bounds"]
+                              else "INDEPENDENT_COMPARISON_OUTSIDE_DECLARED_BOUNDS")
     except Exception as exc:
         report.update(status="FAILED",error=str(exc),
                       error_type=type(exc).__name__,
@@ -187,7 +309,7 @@ def main(argv=None):
     report_path.write_text(
         json.dumps(report,indent=2,allow_nan=False),encoding="utf-8")
     print(json.dumps(dict(status=report["status"],report=str(report_path)),indent=2))
-    return 0 if report["status"]=="MEASURED_DATA_FITTED_NOT_INDEPENDENTLY_VALIDATED" else 2
+    return 0 if report["status"] in ("MEASURED_DATA_FITTED_NOT_INDEPENDENTLY_VALIDATED","INDEPENDENT_COMPARISON_WITHIN_DECLARED_BOUNDS") else 2
 
 if __name__=="__main__":
     raise SystemExit(main())
