@@ -189,6 +189,9 @@ def literature_core_values(cfg: Mapping[str, Any], *, fco_mpa: float, fyh_mpa: f
         "initial_tangent_ratio_concrete01": (2.0 * fcc / mander["eps_cc"]) / cover_tangent,
         "core_fcc_mpa": fcc,
         "core_epsc0": -mander["eps_cc"],
+        # [REF L074 Scott, Park & Priestley 1982 (modified Kent-Park): descending branch floored at 0.2 f'cc, as tabulated
+        #  in ACI Struct. J. 121(2) 2024 Table 1 (L076, secondary); L075 Saatcioglu & Razvi: constant residual at 20 percent.
+        #  Applies to the confined core of rectangular-hoop columns; not a Mander (1988) quantity.]
         "core_fpcu_mpa": 0.2 * fcc,
         "core_epsU": -eps_cu,
         "mander": mander,

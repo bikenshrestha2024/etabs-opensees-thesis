@@ -85,3 +85,6 @@ L070,MASTER,10.14359/9847,,UNKNOWN,UNIMPLEMENTED,,,,Stress-Strain Relationship o
 L071,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,FORCE-DISPLACEMENT RELATIONSHIPS FOR R/C ... (WCEE-14 paper 14_08-02-0067; full title and authors not read)
 L072,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,Finite element analysis of RC rectangular shear walls under bi-directional ... (title truncated in search listing)
 L073,MASTER,10.1193/080118eqs193m,,UNKNOWN,UNIMPLEMENTED,,,,Deformation Capacity Limits for Reinforced Concrete Walls
+L074,MASTER,,,UNKNOWN,CITED_IN_CODE,components/sections/column_confinement_option.py,,ID;REF-tag,Stress-strain behavior of concrete confined by overlapping hoops at low and high strain rates
+L075,MASTER,,,UNKNOWN,CITED_IN_CODE,components/sections/column_confinement_option.py,,ID;REF-tag,Strength and Ductility of Confined Concrete
+L076,MASTER,,,UNKNOWN,CITED_IN_CODE,components/sections/column_confinement_option.py,,ID;REF-tag,"ACI Structural Journal V.121 No.2 March 2024 joint special issue (article not identified), Table 1 of confined-concrete models"

@@ -36,10 +36,10 @@ The newest standards were checked for existence only: fib Model Code 2020 (L067)
 
 - **In code:** column_confinement_option.literature_core_values; 9.62 MPa for the 1100 mm column on the primer basis
 - **Basis:** ASSUMPTION
-- **Sources:** Material_Catalog/M30_Fe500_Concrete01.json (research assumption note)
-- **What was read:** The repo's own catalog labels the 0.2 residual a research assumption. The Kent-Park origin of 0.2 f'c is recalled, not read this session.
-- **Status:** `ASSUMPTION_NOT_LITERATURE_VERIFIED`
-- **Limit or action:** Vary 0 to 0.2 f'cc in a sensitivity; the Concrete04 option has no residual (zero beyond eps_cu).
+- **Sources:** L074 Scott, Park & Priestley 1982; L076 ACI Struct. J. 121(2) 2024 Table 1; L075 Saatcioglu & Razvi (strength and ductility of confined concrete); Material_Catalog/M30_Fe500_Concrete01.json
+- **What was read:** Scott, Park and Priestley's modified Kent-Park law is reproduced in a 2024 ACI Structural Journal table as stress = f'cc [1 - Zm (strain - 0.002 K)], not less than 0.2 f'cc, with K = 1 + rho_s f_yh / f'co; a search snippet of a confined-concrete paper states a constant residual at 20 percent of strength. Both are secondary to the 1982 paper, which was not read. The repo catalog still labels the 0.2 residual for the unconfined cover a research assumption.
+- **Status:** `CORE_RESIDUAL_0P2_FCC_LITERATURE_SUPPORTED_SECONDARY`
+- **Limit or action:** Core residual 0.2 f'cc matches the modified Kent-Park floor; the cover residual of 0 follows the OpenSees primer example (C02). Vary 0 to 0.2 f'cc in a sensitivity; the Concrete04 option has no residual (zero beyond eps_cu). Note this is a Kent-Park feature, not part of Mander 1988.
 
 ## C05 Confined strength f'cc (Mander five-parameter surface reduced to smaller lateral pressure)
 
