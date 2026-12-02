@@ -10,7 +10,8 @@ Derived values and their basis:
 - fctm = 0.3 f'c^(2/3) : mean tensile strength formula of EN 1992-1-1 Table 3.1 / fib Model Code 2010 for grades up to C50;
   the clause text was not read in this project, so the formula is a LITERATURE_FORMULA_NOT_CLAUSE_VERIFIED value. Used only for the
   ConcreteCM wall tension card (ft) and et = ft / Ec.
-- eps_c0 = -0.002 : unchanged (register C01); fib MC2010's strength-dependent eps_c1 was not read, so it is NOT applied.
+- eps_c0 = -0.002 : unchanged (register C01). The EN 1992-1-1 strength-dependent eps_c1 = 0.7 fcm^0.31 per mille is reported next to it (not applied); fib MC2010 Table 5.1-8 numbers were not read.
+- Cross-check of the 0.8 factor: EN 1992-1-1 classes C20/25 to C50/60 imply 0.78 to 0.83 (en1992_implied_cylinder_ratios); a test of 30 high-strength mixes averaged 0.80 (150x300 cylinder / 150 cube).
 - Confinement, torsion Ec, Concrete01 tangent and the wall card all follow from these through the existing modules.
 The grade does NOT change the ETABS-exported elastic model, hoop steel, or the PEER specimen shape parameters (rc, xcrn).
 """
@@ -19,6 +20,14 @@ from __future__ import annotations
 import math
 import os
 import re
+
+# EN 1992-1-1 Table 3.1 strength classes (characteristic cylinder fck, cube fck,cube, mean tension fctm), as printed in secondary
+# design tables (eurocodeapplied.com, calcforge, Walraven lecture slides). The standard text itself was not read in this project.
+EN1992_CLASSES = {
+    "C20/25": (20.0, 25.0, 2.21), "C25/30": (25.0, 30.0, 2.56), "C30/37": (30.0, 37.0, 2.90), "C35/45": (35.0, 45.0, 3.21),
+    "C40/50": (40.0, 50.0, 3.51), "C45/55": (45.0, 55.0, 3.80), "C50/60": (50.0, 60.0, 4.07),
+}
+EN1992_EPS_C1_COEFFICIENTS = (0.7, 0.31, 2.8)  # eps_c1 [per mille] = 0.7 fcm^0.31, capped at 2.8; fcm = fck + 8 MPa
 
 ENV_GRADE = "OPENSEES_CONCRETE_GRADE"
 ENV_CYLINDER_FACTOR = "OPENSEES_CYLINDER_FACTOR"
@@ -39,6 +48,17 @@ def parse_grade(grade) -> float:
     if not MIN_FCK <= fck <= MAX_FCK:
         raise ValueError(f"Concrete grade {grade!r} is outside the supported M20-M60 range")
     return fck
+
+
+def en1992_implied_cylinder_ratios() -> dict:
+    """fck(cylinder)/fck(cube) implied by the EN 1992-1-1 strength classes C20/25 to C50/60. [REF EN 1992-1-1 Table 3.1 via secondary tables]"""
+    return {name: cyl / cube for name, (cyl, cube, _) in EN1992_CLASSES.items()}
+
+
+def en1992_eps_c1(fc_cylinder_mpa: float) -> float:
+    """EN 1992-1-1 strain at peak stress, eps_c1 = 0.7 fcm^0.31 per mille (<= 2.8), fcm = f'c + 8. Returned as a positive strain, NOT applied by default. [REF register row C01]"""
+    a, b, cap = EN1992_EPS_C1_COEFFICIENTS
+    return min(a * (float(fc_cylinder_mpa) + 8.0) ** b, cap) / 1000.0
 
 
 def resolve_cylinder_factor(value=None) -> float:
@@ -63,7 +83,7 @@ def grade_properties(grade, cylinder_factor: float = CYLINDER_FACTOR) -> dict:
     fctm = 0.3 * fc ** (2.0 / 3.0)
     return {
         "grade": f"M{int(fck)}", "fck_cube_mpa": fck, "fc_cylinder_mpa": fc, "cylinder_factor": float(cylinder_factor),
-        "Ec_mpa": ec, "fctm_mpa": fctm, "eps_c0": EPS_C0, "et": fctm / ec,
+        "Ec_mpa": ec, "fctm_mpa": fctm, "eps_c0": EPS_C0, "eps_c1_en1992_not_applied": en1992_eps_c1(fc), "et": fctm / ec,
         "wall_concrete_updates": {"fpcc": -fc, "epcc": EPS_C0, "Ec": ec, "ft": fctm, "et": fctm / ec},
         "status": STATUS,
     }

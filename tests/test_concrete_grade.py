@@ -61,6 +61,17 @@ class GradeTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     cg.selected_grade_properties()
 
+    def test_default_factor_is_inside_the_en1992_implied_range_and_eps_c1_is_reported(self):
+        ratios = cg.en1992_implied_cylinder_ratios().values()
+        self.assertLessEqual(min(ratios), cg.CYLINDER_FACTOR)
+        self.assertGreaterEqual(max(ratios), cg.CYLINDER_FACTOR)
+        self.assertAlmostEqual(cg.en1992_implied_cylinder_ratios()["C25/30"], 25.0 / 30.0)
+        p = cg.grade_properties("M30")
+        self.assertAlmostEqual(p["eps_c1_en1992_not_applied"], 0.7 * 32.0 ** 0.31 / 1000.0)
+        self.assertEqual(p["eps_c0"], -0.002)  # the applied peak strain is unchanged
+        self.assertLess(abs(p["eps_c1_en1992_not_applied"] - 0.002), 0.0004)
+        self.assertAlmostEqual(cg.grade_properties("M30")["fctm_mpa"], 2.50, places=2)
+
 
 if __name__ == "__main__":
     unittest.main()

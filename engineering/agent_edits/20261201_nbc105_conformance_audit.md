@@ -89,3 +89,7 @@ Added `components/sections/concrete_grade.py` and the `OPENSEES_CONCRETE_GRADE` 
 ## Addendum 2026-12-02 (6): OPENSEES_CYLINDER_FACTOR
 
 Model label: UNKNOWN (not recorded). Added `resolve_cylinder_factor` and the `OPENSEES_CYLINDER_FACTOR` setting (0.6 to 1.0, default 0.8) to `concrete_grade.py`. It changes f'c and everything derived from it (confinement, wall strength, fctm); Ec stays on the cube grade fck (IS 456, matches the ETABS export). Test added. Default unchanged.
+
+## Addendum 2026-12-02 (7): literature backing for the concrete grade driver
+
+Model label: UNKNOWN (not recorded). Register rows C15 (cube-to-cylinder factor) and C16 (fctm) added, C01 updated with the EN 1992-1-1 eps_c1 values per grade (reported, not applied); index rows L079 to L083. The 0.8 factor lies inside the 0.78 to 0.83 range implied by the EN 1992-1-1 classes and matches the 0.80 average of one 30-mixture test; the sources show the ratio varies, so it stays an assumption. EN 1992-1-1 was read only through secondary tables, and the 2023 edition and fib MC2010 clauses remain unread. No applied value changed.
