@@ -13,6 +13,7 @@ Thesis: *Time History Analysis of Damped Outrigger System in High Rise Building 
 | Integration | [ETABS↔OpenSees comparison](topics/INTEGRATION.md) | `components/gravity/`, `components/validation/`, `components/inputs/` |
 | Python | [Windows, Spyder, conda](topics/PYTHON.md) | `tools/`, `tests/`, root launchers |
 | AI and tokens | [All assistants](topics/AI_AGENTS.md) | `AGENTS.md`, `.agents/`, `.claude/`, `engineering/rules/` |
+| Literature values | [Rules for papers, values and NLTHA runs](rules/LITERATURE_VALUES_AND_NLTHA.md) | `components/sections/verified_source_values.py`, `components/nonlinear_time_history/source_purity.py`, `LITERATURE/Components/` |
 | Thesis evidence | [Engineering references and validation](topics/RESEARCH.md) | `Research_Components/`, `docs/`, `engineering/migration/` |
 
 ## Safe run order
