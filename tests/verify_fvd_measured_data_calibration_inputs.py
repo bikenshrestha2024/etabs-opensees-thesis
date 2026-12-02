@@ -80,5 +80,55 @@ class Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Training interval"):
             m.fit_measured_fvd(data)
 
+
+    def test_independent_prediction_uses_declared_initial_force_and_no_refit(self):
+        data={"time_s":[0.,1.,2.],"displacement_m":[0.,.1,0.],
+              "force_kN":[0.,-10.,0.],"velocity_m_s":[.1,0.,-.1]}
+        fitted=dict(K_kN_m=1000.,Cd_kN_s_per_m_power_alpha=100.,alpha=1.)
+        with patch.object(m,"maxwell_force",return_value=[0.,10.,0.]) as solver, \
+             patch.object(m,"fit_measured_fvd",side_effect=AssertionError("refitting prohibited")):
+            result,pred=m.validate_independent_fvd(data,fitted,force_sign=-1,
+                initial_force_kN=0.,maximum_nrmse=.01,maximum_peak_error=.01,maximum_work_error=.01)
+        self.assertEqual(solver.call_args.args[2:],(0.,1000.,100.,1.))
+        self.assertTrue(result["comparison_within_declared_bounds"])
+        self.assertEqual(result["normalized_force_rmse"],0.)
+        self.assertFalse(result["experiment_validated"])
+        self.assertFalse(result["valid_for_building"])
+
+    def test_independent_force_sign_cannot_be_selected_to_minimize_error(self):
+        data={"displacement_m":[0.,.1,0.],"force_kN":[0.,-10.,0.]}
+        result=m.compare_independent_history(data,[0.,10.,0.],force_sign=1,
+            initial_force=0.,maximum_nrmse=.01,maximum_peak_error=.01,maximum_work_error=.01)
+        self.assertFalse(result["comparison_within_declared_bounds"])
+        self.assertGreater(result["normalized_force_rmse"],1.)
+        self.assertEqual(result["relative_peak_force_error"],0.)
+
+    def test_independent_work_comparison_does_not_divide_by_zero_net_work(self):
+        data={"displacement_m":[0.,.1,0.],"force_kN":[0.,10.,0.]}
+        result=m.compare_independent_history(data,[0.,10.,0.],force_sign=1,
+            initial_force=0.,maximum_nrmse=0.,maximum_peak_error=0.,maximum_work_error=0.)
+        self.assertEqual(result["measured_signed_work_kNm"],0.)
+        self.assertEqual(result["measured_absolute_incremental_work_kNm"],1.)
+        self.assertTrue(result["comparison_within_declared_bounds"])
+
+    def test_independent_identical_file_rejected_before_fit(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"measured.csv";q=Path(d)/"duplicate.csv"
+            p.write_text("time_s,displacement_m,force_kN\n")
+            q.write_bytes(p.read_bytes())
+            with patch.object(m,"fit_measured_fvd",side_effect=AssertionError("must not fit")):
+                with self.assertRaises(SystemExit):
+                    m.main([str(p),"--output",d,"--validation-csv",str(q),
+                        "--training-test-id","A","--validation-test-id","B","--validation-citation","test",
+                        "--validation-sign","1","--validation-initial-force-kn","0",
+                        "--maximum-nrmse",".1","--maximum-peak-error",".1","--maximum-work-error",".1"])
+
+    def test_independent_comparison_invalid_bounds_rejected(self):
+        data={"displacement_m":[0.,.1,0.],"force_kN":[0.,10.,0.]}
+        for bound in (float("nan"),-1.,True):
+            with self.assertRaises(ValueError):
+                m.compare_independent_history(data,[0.,10.,0.],force_sign=1,
+                    initial_force=0.,maximum_nrmse=bound,maximum_peak_error=0.,maximum_work_error=0.)
+
 if __name__=="__main__":
     unittest.main()

@@ -186,5 +186,30 @@ class NativeBRBFatigueGLPTests(unittest.TestCase):
                     ops.wipe()
 
 
+@unittest.skipIf(ops is None, "native OpenSeesPy not available")
+class NativeMeasuredBRBReplayTests(unittest.TestCase):
+    """Illustrative numerical replay regression, not measured experimental evidence."""
+
+    def test_elastic_reversal_and_repeated_measured_points(self):
+        import importlib
+        tool=importlib.import_module("29_NATIVE_DEVICE_BENCHMARK")
+        selection=dict(target="BRB_STEEL02",citation="Illustrative replay unit test",
+            parameters=dict(core_area=.001,Fy=350000.,E0=2e8,b=.01,
+                R0=20.,cR1=.925,cR2=.15,a1=.04,a2=1.,a3=.02,a4=1.,
+                weight_reviewed=True))
+        displacement=[0.,.0001,.0001,-.0001,0.]
+        forces=tool.replay_measured_brb(ops,displacement,selection,
+            yielding_length_m=1.,max_core_strain_increment=.000025)
+        self.assertEqual(len(forces),len(displacement))
+        for force,u in zip(forces,displacement):
+            self.assertAlmostEqual(force,2e5*u,delta=1e-5)
+        with self.assertRaisesRegex(ValueError,"starting exactly at zero"):
+            tool.replay_measured_brb(ops,[.01,0.],selection,
+                yielding_length_m=1.,max_core_strain_increment=.000025)
+        with self.assertRaisesRegex(ValueError,"one million"):
+            tool.replay_measured_brb(ops,[0.,1.],selection,
+                yielding_length_m=1.,max_core_strain_increment=1e-10)
+
+
 if __name__ == "__main__":
     unittest.main()

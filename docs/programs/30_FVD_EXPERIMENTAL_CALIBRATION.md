@@ -15,3 +15,11 @@ The script solves the Maxwell equation dF/dt=K*(v-sign(F)*(|F|/Cd)^(1/alpha)) wi
 **Limitations:** The split is time-based within ONE test, not independent experimental validation. K/Cd/alpha are often non-identifiable from one frequency/amplitude; compare independent load cycles and mechanical capacities. The model fitted to actual displacement and total force may not represent connection flexibility, temperature, relief valves, air entrainment or actual high-rate device response. A fit is not authorization to use it in building NLTHA. No actual experimental CSV is supplied in the repository, so no experimental calibration is asserted or computed in this commit.
 
 References: [ViscousDamper material](https://opensees.berkeley.edu/wiki/index.php/ViscousDamper_Material), [twoNodeLink](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/elements/TwoNodeLink.html). FVD RC context: Korkmaz & Kircil (2026), DOI 10.3390/buildings16040711.
+
+## Separate-test comparison (optional)
+
+Use a second measured CSV and a physically independent test identity. Example (replace all example paths, IDs and bounds with reviewed values):
+
+    python 30_CALIBRATE_FVD_FROM_TEST.py train.csv --output Local_FVD_Comparison --validation-csv independent.csv --training-test-id A --validation-test-id B --validation-citation "reviewed test report and measurement convention" --validation-sign 1 --validation-initial-force-kn 0 --maximum-nrmse 0.05 --maximum-peak-error 0.10 --maximum-work-error 0.10
+
+The example limits are illustrations only; they are not project or code requirements. The sign and initial force must be determined independently of model agreement. The new report stores a separate input fingerprint and fixed-parameter prediction. A comparison within declared bounds does not grant experimental or building acceptance. No raw data are supplied or uploaded by this command.
