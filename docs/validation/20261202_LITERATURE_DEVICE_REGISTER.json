@@ -1,0 +1,149 @@
+{
+  "brb": {
+    "aguaguina_2019_2020": {
+      "aisc_min_cumulative_inelastic_deformation_in_uy": 200,
+      "design_core_strain_percent": {
+        "YLR_0.50": 2.0,
+        "YLR_0.60": 1.65
+      },
+      "mce_max_ductility_quoted": [
+        20,
+        25
+      ],
+      "scope": "35 specimens from 16 studies calibrated with Steel02 plus Fatigue in OpenSees; per-specimen Steel02 parameters are NOT tabulated",
+      "sources": "Aguaguina, Zhou & Zhou, Eng. Struct. 189 (10.1016/j.engstruct.2019.03.094) and Data in Brief 28, 104803 (10.1016/j.dib.2019.104803)",
+      "yield_length_ratio": {
+        "most_specimens": [
+          0.5,
+          0.6
+        ],
+        "range": [
+          0.4,
+          0.7
+        ]
+      }
+    },
+    "caveats": [
+      "Steel02 b = 0.02 in the OpenSees convention (Ep/Es) is taken from the 'Ep 2.0 %' row; the measured post-yield ratio is 5-6 %, so b = 0.02 is the paper's modelling choice, not a measurement",
+      "Specimens are 200 kN, 1.55 m cores; the repo's brace is 0.002 m2 and 3 m, so strength and stiffness do not transfer by scaling alone",
+      "Inam & Dindar parameters belong to the ETABS link model and must not be placed into Steel02"
+    ],
+    "etabs_link": {
+      "calibration_specimens": "1G hardening 1.31 / 3G hardening 1.38 (refs 20 and 21 of that paper)",
+      "core_fy_MPa": 235,
+      "hardening_factor_design": 1.3,
+      "max_and_cumulative_plastic_deformation_x_yield": 7,
+      "segments_yield_transition_elastic": [
+        0.24,
+        0.06,
+        0.7
+      ]
+    },
+    "peer_2008_08_example": {
+      "line": "uniaxialMaterial Steel02 1 40.0 29800.0 0.003 20 0.925 0.15 0.0005 0.01 0.0005 0.01",
+      "meaning": {
+        "E_ksi": 29800.0,
+        "R0": 20,
+        "a1": 0.0005,
+        "a2": 0.01,
+        "a3": 0.0005,
+        "a4": 0.01,
+        "b": 0.003,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "fy_ksi": 40.0
+      },
+      "source": "Uriz & Mahin (2008), PEER 2008/08, OpenSees example in Chapter 4",
+      "warning": "This line models a buckling HSS pipe brace, not a BRB. The BRB Menegotto-Pinto calibration to Clark et al. (1999) is shown graphically (Fig. 4.4) without a tabulated parameter set in the passages read."
+    },
+    "source_a": "Guerrero Bobadilla et al. (2025), Soil Dyn. Earthq. Eng. 199, 109700, DOI 10.1016/j.soildyn.2025.109700, Table 5 (PDF p. 5)",
+    "source_b": "Inam & Dindar (2025), Buildings 15(19), 3563, DOI 10.3390/buildings15193563, Sections 2 and 3.2 (ETABS, not OpenSees)",
+    "steel02": {
+      "Ep_percent_of_Es": 2.0,
+      "Es_GPa": 200,
+      "R0": 25.0,
+      "a1": 0.05,
+      "a2": 1.0,
+      "a3": 0.05,
+      "a4": 1.0,
+      "cR1": 0.925,
+      "cR2": 0.15,
+      "context": "Used by the authors for BRBs in a 15-storey steel braced frame numerical study; companion 'Profiles' set is fye 385 MPa, Ep 0.3%, R0 20, a1=a3=0.0005, a2=a4=0.01. This is a modelling choice of that paper, not a fit to the tested specimens.",
+      "fye_MPa": 300
+    },
+    "tests": {
+      "Py_theoretical_kN": 200,
+      "beta_compression": 1.2,
+      "cumulative_ductility_drop_in_seismic_protocols": "108 to 402 in the numerical records; see paper Sect. 2.2.2 and Table 9 for test values",
+      "fu_mean_MPa": 420,
+      "fy_mean_MPa": 316,
+      "k_elastic_kN_per_mm": {
+        "compression_measured": 67,
+        "tension_measured": 66,
+        "theory": 69
+      },
+      "omega_tension_max": 1.6,
+      "post_yield_stiffness_ratio": {
+        "compression": 0.06,
+        "tension": 0.05
+      },
+      "specimens": "6 identical BRBs, core 12.7x50 mm, Ac 635 mm2, Lc 1550 mm, A-36 steel",
+      "uy_theoretical_mm": 2.9
+    }
+  },
+  "catalog": "LITERATURE/DEVICES_BRB_OUTRIGGER_CATALOG_20261202.md",
+  "date": "2026-12-02",
+  "fvd": {
+    "caveats": [
+      "k_db,NL is the stiffness of the damper in combination with its brace member, not a bare Maxwell spring of the device; its mapping to the OpenSees ViscousDamper K is a modelling decision",
+      "Paper models dampers with ViscousDamper material in a twoNodeLink element (Section 3.1)",
+      "Frames are planar RC frames; transfer to an outrigger installation is not demonstrated"
+    ],
+    "corroboration_hope_2025": {
+      "damping_exponent": 0.3,
+      "damping_force_kN": 500,
+      "effective_damping_percent": 5,
+      "effective_stiffness_kN_per_m": 2204,
+      "initial_stiffness_kN_per_m": 98831,
+      "printed_damping_coefficient": "9841.48 Ns/m",
+      "source": "Hope, Bhandari & Lallotra (2025), Asian J. Civ. Eng., DOI 10.1007/s42107-025-01607-1, Table 3 (SAP2000 pushover, 500 kN FVD)",
+      "warning": "Printed C unit is dimensionally inconsistent with a 500 kN force at alpha = 0.3 (about 9.8 kN at 1 m/s); do not use C. Pushover study, not OpenSees."
+    },
+    "devices": [
+      {
+        "C_kN_s_per_m_alpha": 150,
+        "brace": "RHS 120x120x5",
+        "k_db_NL_kN_per_m": 33095,
+        "note": "derived from manufacturer catalogue data",
+        "rated_force_kN": 100,
+        "stroke_limit_cm": 7.6
+      },
+      {
+        "C_kN_s_per_m_alpha": 369,
+        "brace": "RHS 150x150x6.3",
+        "k_db_NL_kN_per_m": 58300,
+        "rated_force_kN": 250,
+        "stroke_limit_cm": 7.6
+      },
+      {
+        "C_kN_s_per_m_alpha": 738,
+        "brace": "RHS 200x200x6.3",
+        "k_db_NL_kN_per_m": 83320,
+        "rated_force_kN": 500,
+        "stroke_limit_cm": 10.2
+      },
+      {
+        "C_kN_s_per_m_alpha": 981,
+        "brace": "RHS 200x200x10",
+        "k_db_NL_kN_per_m": 126455,
+        "rated_force_kN": 750,
+        "stroke_limit_cm": 10.2
+      }
+    ],
+    "law": "F = C|v|^alpha sgn(v); alpha = 1 linear, 0.3 nonlinear",
+    "source": "Korkmaz & Kir\u00e7il (2026), Buildings 16(4), 711, DOI 10.3390/buildings16040711, Eq. (5), Table 4 (PDF p. 12)",
+    "units": "C in kN*(s/m)^alpha, stiffness in kN/m, stroke in cm"
+  },
+  "note": "Transcribed from the PDFs the user supplied. Nothing here is wired into a model. Gate: SOURCE_CHECKED only.",
+  "status": "LITERATURE_PARAMETERS_TRANSCRIBED_NOT_CALIBRATED_NOT_VALIDATED"
+}

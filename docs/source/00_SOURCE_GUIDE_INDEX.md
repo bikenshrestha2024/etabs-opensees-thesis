@@ -47,11 +47,13 @@ All **90 active Python modules** have individual source guides (with source blob
 | [components/sections/definitions.py](../../components/sections/definitions.py) | [Guide](components/sections/definitions.py.md) | Sections, nonlinear walls, FVD/BRB devices | P1 |
 | [components/sections/devices.py](../../components/sections/devices.py) | [Guide](components/sections/devices.py.md) | Sections, nonlinear walls, FVD/BRB devices | P0 |
 | [components/sections/mander_confinement.py](../../components/sections/mander_confinement.py) | [Guide](components/sections/mander_confinement.py.md) | Sections, nonlinear walls, FVD/BRB devices | P1 |
+| [components/sections/column_confinement_option.py](../../components/sections/column_confinement_option.py) | [Guide](components/sections/column_confinement_option.py.md) | Sections, nonlinear walls, FVD/BRB devices | P1 |
 | [components/sections/mapping_audit.py](../../components/sections/mapping_audit.py) | [Guide](components/sections/mapping_audit.py.md) | Sections, nonlinear walls, FVD/BRB devices | P1 |
 | [components/sections/mapping_gui.py](../../components/sections/mapping_gui.py) | [Guide](components/sections/mapping_gui.py.md) | Sections, nonlinear walls, FVD/BRB devices | P1 |
 | [components/sections/wall_adapters.py](../../components/sections/wall_adapters.py) | [Guide](components/sections/wall_adapters.py.md) | Sections, nonlinear walls, FVD/BRB devices | P1 |
 | [components/shared/case_status.py](../../components/shared/case_status.py) | [Guide](components/shared/case_status.py.md) | Solver, logging and response numerical utilities | P1 |
 | [components/shared/eigen_solver.py](../../components/shared/eigen_solver.py) | [Guide](components/shared/eigen_solver.py.md) | Solver, logging and response numerical utilities | P0 |
+| [components/shared/file_hashing.py](../../components/shared/file_hashing.py) | [Guide](components/shared/file_hashing.py.md) | Provenance utilities | P2 |
 | [components/shared/legacy_solver_stack.py](../../components/shared/legacy_solver_stack.py) | [Guide](components/shared/legacy_solver_stack.py.md) | Solver, logging and response numerical utilities | P1 |
 | [components/shared/response_recorders.py](../../components/shared/response_recorders.py) | [Guide](components/shared/response_recorders.py.md) | Solver, logging and response numerical utilities | P1 |
 | [components/shared/runtime_utilities.py](../../components/shared/runtime_utilities.py) | [Guide](components/shared/runtime_utilities.py.md) | Solver, logging and response numerical utilities | P1 |
@@ -98,6 +100,7 @@ All **90 active Python modules** have individual source guides (with source blob
 
 | Source | Documentation | Workstream | Priority |
 |---|---|---|---|
+| [components/nonlinear_time_history/wall_boundary_mapping.py](../../components/nonlinear_time_history/wall_boundary_mapping.py) | [Guide](components/nonlinear_time_history/wall_boundary_mapping.py.md) | Explicit source-bound research wall boundary mapper | P0 |
 | [components/nonlinear_time_history/wall_diagnostics.py](../../components/nonlinear_time_history/wall_diagnostics.py) | [Guide](components/nonlinear_time_history/wall_diagnostics.py.md) | New active staged engineering module | P0 |
 | [components/model/reinforcement_mapping.py](../../components/model/reinforcement_mapping.py) | [Guide](components/model/reinforcement_mapping.py.md) | New active staged engineering module | P0 |
 | [components/nonlinear_time_history/wall_topology.py](../../components/nonlinear_time_history/wall_topology.py) | [Guide](components/nonlinear_time_history/wall_topology.py.md) | New active staged engineering module | P0 |
@@ -136,6 +139,8 @@ All **90 active Python modules** have individual source guides (with source blob
 | [tools/export_dashboard.py](../../tools/export_dashboard.py) | [Guide](tools/export_dashboard.py.md) | 09 Interpretation (2026-11-07) | P1 |
 | [tools/analyze_run_log.py](../../tools/analyze_run_log.py) | [Guide](tools/analyze_run_log.py.md) | Run-log findings, linear LTHA preliminary (2026-11-21) | P1 |
 | [tools/audit_output_layout.py](../../tools/audit_output_layout.py) | [Guide](tools/audit_output_layout.py.md) | Output-folder layout audit (2026-11-21) | P1 |
+| [tools/run_nltha_headless.py](../../tools/run_nltha_headless.py) | [Guide](tools/run_nltha_headless.py.md) | Guarded headless NLTHA workflow (2026-12-02) | P1 |
+| [tools/audit_nltha_literature_use.py](../../tools/audit_nltha_literature_use.py) | [Guide](tools/audit_nltha_literature_use.py.md) | NLTHA literature use map (2026-12-02) | P1 |
 | [components/inputs/aw_sources.py](../../components/inputs/aw_sources.py) | [Guide](components/inputs/aw_sources.py.md) | 01 Import/geometry → 04 Modal / ESM period (2026-11-07) | P1 |
 | [components/ui/output_folder.py](../../components/ui/output_folder.py) | [Guide](components/ui/output_folder.py.md) | All analysis windows (2026-11-07) | P1 |
 | [components/ui/exploratory_options.py](../../components/ui/exploratory_options.py) | [Guide](components/ui/exploratory_options.py.md) | 06 Isolated nonlinear probes (2026-11-07) | P1 |

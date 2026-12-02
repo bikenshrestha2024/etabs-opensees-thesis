@@ -1,0 +1,143 @@
+{
+  "assumptions": {
+    "bar_engagement": "every longitudinal bar assumed engaged by a hoop leg or cross-tie",
+    "clear_length_basis": "95 m / 25 storeys = 3.8 m less an assumed 0.8 m beam depth; lo = max(Dc, lcl/6, 450) is insensitive to this here",
+    "clear_length_mm": 3000.0,
+    "cover_basis": "template cover_mm taken as CLEAR cover to the outer face of the hoop (ASSUMED)",
+    "ecu_coefficient_basis": "1.4 is the coefficient printed in the Priestley et al. 1996/2007 form of the Mander energy-balance estimate (read in the CUMBIA guide, Niroomandi et al. 2016 L072 and a WCEE-14 paper); 0.6 is the NZ Assessment Guideline (NZSEE 2017) strain-limit coefficient with a 0.05 cap, tabulated in Shegay et al. 2019 (L073), a conservative assessment value rather than the energy-balance ultimate estimate; the adopted one is a project decision; label results with k",
+    "ecu_coefficients": [
+      1.4,
+      0.6
+    ],
+    "eps_co": 0.002,
+    "expected_strength_basis": "PEER TBI 2017 Table 4-2 expected concrete strength 1.3 f'c (L046); NOT applied to the nominal baseline, which is the project's design-level choice. tools/compute_concrete_parameter_sensitivities.py quantifies its effect",
+    "expected_strength_factor_peer_tbi": 1.3,
+    "fck_cube_mpa": 30.0,
+    "fco_basis": "repo research baseline: M30 cube label x 0.8 (ASSUMED conversion, Material_Catalog/M30_Fe500_Concrete01.json)",
+    "fco_cylinder_mpa": 24.0,
+    "fyh_basis": "Fe500 nominal (repo research baseline)",
+    "fyh_mpa": 500.0,
+    "hoop_spacing": "NBC Annex A 4.3(b) special-confinement limit min(Bc/4, 8 db, 100 mm)",
+    "hoop_ultimate_strain": 0.06,
+    "hoop_ultimate_strain_basis": "0.06 is the ultimate-limit-state design value used by Niroomandi et al. 2016 (L072) citing Kowalsky 2000 and NZSEE 2006; IS 1786:2008 introduced a minimum 'total elongation at maximum force' (uniform elongation, the quantity eps_su stands for) of roughly 5 percent for the ductile Fe grades (L077, secondary and not resolved per grade). A WCEE-14 paper uses 0.10 (L071); that is the high sensitivity case. Not a coupon value for the project steel; eps_cu is linear in it",
+    "hoop_ultimate_strain_sensitivity": [
+      0.05,
+      0.06,
+      0.1
+    ],
+    "legs": "smallest leg count per direction with leg spacing <= 300 mm (Annex A 4.2.3(d))",
+    "storey_height_m": 3.8
+  },
+  "cases": {
+    "M30_FE500_SENSITIVITY": {
+      "RC_COLUMN_1100x1100_FIBER": {
+        "LITERATURE_CODE_MINIMUM": {
+          "0.6": {
+            "core_epsU": -0.009470700864027414,
+            "core_epsc0": -0.007381905410782391,
+            "core_fcc_mpa": 36.916572985877735,
+            "core_fpcu_mpa": 7.383314597175548,
+            "fcc_over_fco": 1.538190541078239
+          },
+          "1.4": {
+            "core_epsU": -0.01676496868273063,
+            "core_epsc0": -0.007381905410782391,
+            "core_fcc_mpa": 36.916572985877735,
+            "core_fpcu_mpa": 7.383314597175548,
+            "fcc_over_fco": 1.538190541078239
+          }
+        },
+        "UNCONFINED": {
+          "core_epsU": -0.006,
+          "core_epsc0": -0.002,
+          "core_fcc_mpa": 24.0,
+          "core_fpcu_mpa": 0.0
+        },
+        "fco_mpa": 24.0
+      },
+      "RC_COLUMN_1250x1250_FIBER": {
+        "LITERATURE_CODE_MINIMUM": {
+          "0.6": {
+            "core_epsU": -0.008947881718566163,
+            "core_epsc0": -0.006804228114109446,
+            "core_fcc_mpa": 35.53014747386267,
+            "core_fpcu_mpa": 7.106029494772534,
+            "fcc_over_fco": 1.4804228114109446
+          },
+          "1.4": {
+            "core_epsU": -0.015545057343321043,
+            "core_epsc0": -0.006804228114109446,
+            "core_fcc_mpa": 35.53014747386267,
+            "core_fpcu_mpa": 7.106029494772534,
+            "fcc_over_fco": 1.4804228114109446
+          }
+        },
+        "UNCONFINED": {
+          "core_epsU": -0.006,
+          "core_epsc0": -0.002,
+          "core_fcc_mpa": 24.0,
+          "core_fpcu_mpa": 0.0
+        },
+        "fco_mpa": 24.0
+      }
+    },
+    "PUBLISHED_REFERENCE": {
+      "RC_COLUMN_1100x1100_FIBER": {
+        "LITERATURE_CODE_MINIMUM": {
+          "0.6": {
+            "core_epsU": -0.008199995158361811,
+            "core_epsc0": -0.005948469896121401,
+            "core_fcc_mpa": 48.085657272411176,
+            "core_fpcu_mpa": 9.617131454482235,
+            "fcc_over_fco": 1.39484698961214
+          },
+          "1.4": {
+            "core_epsU": -0.013799988702844228,
+            "core_epsc0": -0.005948469896121401,
+            "core_fcc_mpa": 48.085657272411176,
+            "core_fpcu_mpa": 9.617131454482235,
+            "fcc_over_fco": 1.39484698961214
+          }
+        },
+        "UNCONFINED": {
+          "core_epsU": -0.006,
+          "core_epsc0": -0.002,
+          "core_fcc_mpa": 34.473786465841805,
+          "core_fpcu_mpa": 0.0
+        },
+        "fco_mpa": 34.473786465841805
+      },
+      "RC_COLUMN_1250x1250_FIBER": {
+        "LITERATURE_CODE_MINIMUM": {
+          "0.6": {
+            "core_epsU": -0.007775438786711206,
+            "core_epsc0": -0.005507031065953187,
+            "core_fcc_mpa": 46.56385047551618,
+            "core_fpcu_mpa": 9.312770095103238,
+            "fcc_over_fco": 1.3507031065953188
+          },
+          "1.4": {
+            "core_epsU": -0.012809357168992811,
+            "core_epsc0": -0.005507031065953187,
+            "core_fcc_mpa": 46.56385047551618,
+            "core_fpcu_mpa": 9.312770095103238,
+            "fcc_over_fco": 1.3507031065953188
+          }
+        },
+        "UNCONFINED": {
+          "core_epsU": -0.006,
+          "core_epsc0": -0.002,
+          "core_fcc_mpa": 34.473786465841805,
+          "core_fpcu_mpa": 0.0
+        },
+        "fco_mpa": 34.473786465841805
+      }
+    }
+  },
+  "scope": "Columns only; inputs, not results",
+  "status": "CODE_MINIMUM_DETAILING_ASSUMED_NOT_PROJECT_VERIFIED",
+  "switches": {
+    "ecu_coefficient": "OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT",
+    "mode": "OPENSEES_COLUMN_CORE_CONFINEMENT"
+  }
+}

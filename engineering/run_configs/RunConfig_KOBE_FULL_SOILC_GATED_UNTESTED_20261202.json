@@ -1,0 +1,34 @@
+{
+ "model_folder": "EDIT_ME_REBUILT_EXPORT_FOLDER",
+ "output_dir": "EDIT_ME_OUTPUT_FOLDER",
+ "x_path": "D:\\Thesis\\Target Spectra\\Soil Type C Matching 0.05-6\\Near Field\\X Direction\\Matched_RSN1120_KOBE_TAK000.txt",
+ "y_path": "D:\\Thesis\\Target Spectra\\Soil Type C Matching 0.05-6\\Near Field\\Y Direction\\Matched_RSN1120_KOBE_TAK090.txt",
+ "dt_s": 0.005,
+ "scale": 1.0,
+ "orientations": [
+  "XY",
+  "YX"
+ ],
+ "limit_state": "ULS",
+ "tracked_frame_tag": 100001,
+ "tracked_element_tags": [],
+ "nonlinear_walls": true,
+ "material_basis": "PEER_2015_12_SINGLE_SOURCE",
+ "steelmpf_transition": "PEER_APPENDIX_EXACT",
+ "gravity_system": "UmfPack",
+ "transient_system": "UmfPack",
+ "material_overrides": {
+  "brace.fy_mpa": 345.0,
+  "brace.b": 0.01
+ },
+ "diagnostic_excitation": "XY",
+ "inherent_damping_ratio": 0.025,
+ "inherent_damping_five_percent": false,
+ "variant_id": "M0",
+ "pair_id": "Kobe",
+ "convergence_tolerance": 1e-06,
+ "final_relaxed_tolerance": null,
+ "soil_c_primary_nltha": true,
+ "source_records_already_scaled": true,
+ "earthquake_event": "Kobe"
+}

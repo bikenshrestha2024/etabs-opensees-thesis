@@ -1,0 +1,443 @@
+{
+ "status": "SECTION_AND_MATERIAL_CALCULATION_NOT_VALIDATION",
+ "hoop_strain": [
+  {
+   "section": "RC_COLUMN_1100x1100_FIBER",
+   "basis": "M30_BASELINE_24MPa",
+   "eps_su": 0.05,
+   "k": 0.6,
+   "eps_cu": 0.008558917386689513
+  },
+  {
+   "section": "RC_COLUMN_1100x1100_FIBER",
+   "basis": "M30_BASELINE_24MPa",
+   "eps_su": 0.05,
+   "k": 1.4,
+   "eps_cu": 0.014637473902275527
+  },
+  {
+   "section": "RC_COLUMN_1100x1100_FIBER",
+   "basis": "M30_BASELINE_24MPa",
+   "eps_su": 0.06,
+   "k": 0.6,
+   "eps_cu": 0.009470700864027414
+  },
+  {
+   "section": "RC_COLUMN_1100x1100_FIBER",
+   "basis": "M30_BASELINE_24MPa",
+   "eps_su": 0.06,
+   "k": 1.4,
+   "eps_cu": 0.01676496868273063
+  },
+  {
+   "section": "RC_COLUMN_1100x1100_FIBER",
+   "basis": "M30_BASELINE_24MPa",
+   "eps_su": 0.1,
+   "k": 0.6,
+   "eps_cu": 0.013117834773379024
+  },
+  {
+   "section": "RC_COLUMN_1100x1100_FIBER",
+   "basis": "M30_BASELINE_24MPa",
+   "eps_su": 0.1,
+   "k": 1.4,
+   "eps_cu": 0.025274947804551053
+  },
+  {
+   "section": "RC_COLUMN_1100x1100_FIBER",
+   "basis": "PRIMER_5KSI",
+   "eps_su": 0.05,
+   "k": 0.6,
+   "eps_cu": 0.007499994931144734
+  },
+  {
+   "section": "RC_COLUMN_1100x1100_FIBER",
+   "basis": "PRIMER_5KSI",
+   "eps_su": 0.05,
+   "k": 1.4,
+   "eps_cu": 0.012166654839337713
+  },
+  {
+   "section": "RC_COLUMN_1100x1100_FIBER",
+   "basis": "PRIMER_5KSI",
+   "eps_su": 0.06,
+   "k": 0.6,
+   "eps_cu": 0.00819999391737368
+  },
+  {
+   "section": "RC_COLUMN_1100x1100_FIBER",
+   "basis": "PRIMER_5KSI",
+   "eps_su": 0.06,
+   "k": 1.4,
+   "eps_cu": 0.013799985807205255
+  },
+  {
+   "section": "RC_COLUMN_1100x1100_FIBER",
+   "basis": "PRIMER_5KSI",
+   "eps_su": 0.1,
+   "k": 0.6,
+   "eps_cu": 0.010999989862289467
+  },
+  {
+   "section": "RC_COLUMN_1100x1100_FIBER",
+   "basis": "PRIMER_5KSI",
+   "eps_su": 0.1,
+   "k": 1.4,
+   "eps_cu": 0.020333309678675426
+  },
+  {
+   "section": "RC_COLUMN_1250x1250_FIBER",
+   "basis": "M30_BASELINE_24MPa",
+   "eps_su": 0.05,
+   "k": 0.6,
+   "eps_cu": 0.0081232347654718
+  },
+  {
+   "section": "RC_COLUMN_1250x1250_FIBER",
+   "basis": "M30_BASELINE_24MPa",
+   "eps_su": 0.05,
+   "k": 1.4,
+   "eps_cu": 0.013620881119434203
+  },
+  {
+   "section": "RC_COLUMN_1250x1250_FIBER",
+   "basis": "M30_BASELINE_24MPa",
+   "eps_su": 0.06,
+   "k": 0.6,
+   "eps_cu": 0.008947881718566163
+  },
+  {
+   "section": "RC_COLUMN_1250x1250_FIBER",
+   "basis": "M30_BASELINE_24MPa",
+   "eps_su": 0.06,
+   "k": 1.4,
+   "eps_cu": 0.015545057343321043
+  },
+  {
+   "section": "RC_COLUMN_1250x1250_FIBER",
+   "basis": "M30_BASELINE_24MPa",
+   "eps_su": 0.1,
+   "k": 0.6,
+   "eps_cu": 0.012246469530943603
+  },
+  {
+   "section": "RC_COLUMN_1250x1250_FIBER",
+   "basis": "M30_BASELINE_24MPa",
+   "eps_su": 0.1,
+   "k": 1.4,
+   "eps_cu": 0.023241762238868407
+  },
+  {
+   "section": "RC_COLUMN_1250x1250_FIBER",
+   "basis": "PRIMER_5KSI",
+   "eps_su": 0.05,
+   "k": 0.6,
+   "eps_cu": 0.007146198038028153
+  },
+  {
+   "section": "RC_COLUMN_1250x1250_FIBER",
+   "basis": "PRIMER_5KSI",
+   "eps_su": 0.05,
+   "k": 1.4,
+   "eps_cu": 0.011341128755399024
+  },
+  {
+   "section": "RC_COLUMN_1250x1250_FIBER",
+   "basis": "PRIMER_5KSI",
+   "eps_su": 0.06,
+   "k": 0.6,
+   "eps_cu": 0.007775437645633784
+  },
+  {
+   "section": "RC_COLUMN_1250x1250_FIBER",
+   "basis": "PRIMER_5KSI",
+   "eps_su": 0.06,
+   "k": 1.4,
+   "eps_cu": 0.012809354506478828
+  },
+  {
+   "section": "RC_COLUMN_1250x1250_FIBER",
+   "basis": "PRIMER_5KSI",
+   "eps_su": 0.1,
+   "k": 0.6,
+   "eps_cu": 0.010292396076056306
+  },
+  {
+   "section": "RC_COLUMN_1250x1250_FIBER",
+   "basis": "PRIMER_5KSI",
+   "eps_su": 0.1,
+   "k": 1.4,
+   "eps_cu": 0.018682257510798047
+  }
+ ],
+ "expected_strength": [
+  {
+   "section": "RC_COLUMN_1100x1100_FIBER",
+   "basis": "M30_BASELINE_24MPa",
+   "factor": 1.0,
+   "fco_mpa": 24.0,
+   "fcc_mpa": 36.916572985877735,
+   "eps_cc": 0.007381905410782391,
+   "eps_cu": 0.009470700864027414,
+   "tangent_ratio": 0.4167462072411491
+  },
+  {
+   "section": "RC_COLUMN_1100x1100_FIBER",
+   "basis": "M30_BASELINE_24MPa",
+   "factor": 1.3,
+   "fco_mpa": 31.200000000000003,
+   "fcc_mpa": 44.63508847063254,
+   "eps_cc": 0.006306118099561709,
+   "eps_cu": 0.008524680798239053,
+   "tangent_ratio": 0.45372185784329094
+  },
+  {
+   "section": "RC_COLUMN_1100x1100_FIBER",
+   "basis": "PRIMER_5KSI",
+   "factor": 1.0,
+   "fco_mpa": 34.4738,
+   "fcc_mpa": 48.0856714804627,
+   "eps_cc": 0.005948468541461256,
+   "eps_cu": 0.00819999391737368,
+   "tangent_ratio": 0.4689767944216035
+  },
+  {
+   "section": "RC_COLUMN_1100x1100_FIBER",
+   "basis": "PRIMER_5KSI",
+   "factor": 1.3,
+   "fco_mpa": 44.81594,
+   "fcc_mpa": 58.841304893159794,
+   "eps_cc": 0.005129548302046058,
+   "eps_cu": 0.007432274795697977,
+   "tangent_ratio": 0.5119183027015843
+  },
+  {
+   "section": "RC_COLUMN_1250x1250_FIBER",
+   "basis": "M30_BASELINE_24MPa",
+   "factor": 1.0,
+   "fco_mpa": 24.0,
+   "fcc_mpa": 35.53014747386267,
+   "eps_cc": 0.006804228114109446,
+   "eps_cu": 0.008947881718566163,
+   "tangent_ratio": 0.4351479070318341
+  },
+  {
+   "section": "RC_COLUMN_1250x1250_FIBER",
+   "basis": "M30_BASELINE_24MPa",
+   "factor": 1.3,
+   "fco_mpa": 31.200000000000003,
+   "fcc_mpa": 43.148386229379874,
+   "eps_cc": 0.005829610970955086,
+   "eps_cu": 0.008074288345555382,
+   "tangent_ratio": 0.4744608530434864
+  },
+  {
+   "section": "RC_COLUMN_1250x1250_FIBER",
+   "basis": "PRIMER_5KSI",
+   "factor": 1.0,
+   "fco_mpa": 34.4738,
+   "fcc_mpa": 46.563864548840506,
+   "eps_cc": 0.005507029845517613,
+   "eps_cu": 0.007775437645633784,
+   "tangent_ratio": 0.49053773901412634
+  },
+  {
+   "section": "RC_COLUMN_1250x1250_FIBER",
+   "basis": "PRIMER_5KSI",
+   "factor": 1.3,
+   "fco_mpa": 44.81594,
+   "fcc_mpa": 57.235500480381056,
+   "eps_cc": 0.004771237305383098,
+   "eps_cu": 0.007071502226212636,
+   "tangent_ratio": 0.5353427837669732
+  }
+ ],
+ "expected_strength_stiffness": [
+  {
+   "factor": 1.0,
+   "fco_mpa": 24.0,
+   "axial_kN": 4805.021940858218,
+   "core_case": "UNCONFINED",
+   "ratio_first_yield": 0.28699012429648
+  },
+  {
+   "factor": 1.0,
+   "fco_mpa": 24.0,
+   "axial_kN": 4805.021940858218,
+   "core_case": "CONFINED_CONCRETE01",
+   "ratio_first_yield": 0.24345968925005412
+  },
+  {
+   "factor": 1.0,
+   "fco_mpa": 24.0,
+   "axial_kN": 8591.625383393479,
+   "core_case": "UNCONFINED",
+   "ratio_first_yield": 0.3217521159237057
+  },
+  {
+   "factor": 1.0,
+   "fco_mpa": 24.0,
+   "axial_kN": 8591.625383393479,
+   "core_case": "CONFINED_CONCRETE01",
+   "ratio_first_yield": 0.2558531004148264
+  },
+  {
+   "factor": 1.3,
+   "fco_mpa": 31.200000000000003,
+   "axial_kN": 4805.021940858218,
+   "core_case": "UNCONFINED",
+   "ratio_first_yield": 0.27649803021809544
+  },
+  {
+   "factor": 1.3,
+   "fco_mpa": 31.200000000000003,
+   "axial_kN": 4805.021940858218,
+   "core_case": "CONFINED_CONCRETE01",
+   "ratio_first_yield": 0.24263814122702937
+  },
+  {
+   "factor": 1.3,
+   "fco_mpa": 31.200000000000003,
+   "axial_kN": 8591.625383393479,
+   "core_case": "UNCONFINED",
+   "ratio_first_yield": 0.3301201886443586
+  },
+  {
+   "factor": 1.3,
+   "fco_mpa": 31.200000000000003,
+   "axial_kN": 8591.625383393479,
+   "core_case": "CONFINED_CONCRETE01",
+   "ratio_first_yield": 0.2744483958295342
+  }
+ ],
+ "grade_table": [
+  {
+   "grade": "M30",
+   "fck_cube_mpa": 30.0,
+   "fc_cylinder_mpa": 24.0,
+   "Ec_mpa": 27386.127875258306,
+   "fctm_mpa": 2.496100587662285,
+   "eps_c1_en1992": 0.0020497199743238752,
+   "fcc_mpa": 36.916572985877735,
+   "eps_cc": 0.007381905410782391,
+   "eps_cu": 0.009470700864027414,
+   "tangent_ratio": 0.4167462072411491,
+   "EI_ratio_unconfined_P0p3": 0.32185224210464214,
+   "EI_ratio_confined_P0p3": 0.25562432082901143
+  },
+  {
+   "grade": "M35",
+   "fck_cube_mpa": 35.0,
+   "fc_cylinder_mpa": 28.0,
+   "Ec_mpa": 29580.39891549808,
+   "fctm_mpa": 2.7662617752350673,
+   "eps_c1_en1992": 0.00212594397439396,
+   "fcc_mpa": 41.23074420716335,
+   "eps_cc": 0.006725265788272624,
+   "eps_cu": 0.008898275100639206,
+   "tangent_ratio": 0.4379088128814249,
+   "EI_ratio_unconfined_P0p3": 0.3346680765634356,
+   "EI_ratio_confined_P0p3": 0.26915423692574186
+  },
+  {
+   "grade": "M40",
+   "fck_cube_mpa": 40.0,
+   "fc_cylinder_mpa": 32.0,
+   "Ec_mpa": 31622.776601683796,
+   "fctm_mpa": 3.023810519747695,
+   "eps_c1_en1992": 0.002196527461699617,
+   "fcc_mpa": 45.48099235735186,
+   "eps_cc": 0.006212810111672455,
+   "eps_cu": 0.00844052597058442,
+   "tangent_ratio": 0.4575324162883982,
+   "EI_ratio_unconfined_P0p3": 0.3473570350491148,
+   "EI_ratio_confined_P0p3": 0.28261486478020564
+  },
+  {
+   "grade": "M45",
+   "fck_cube_mpa": 45.0,
+   "fc_cylinder_mpa": 36.0,
+   "Ec_mpa": 33541.019662496845,
+   "fctm_mpa": 3.2708170670978505,
+   "eps_c1_en1992": 0.002262394673990458,
+   "fcc_mpa": 49.68520392564474,
+   "eps_cc": 0.005801445534901317,
+   "eps_cu": 0.008064782103601915,
+   "tangent_ratio": 0.47579333295028786,
+   "EI_ratio_unconfined_P0p3": 0.3598294363578279,
+   "EI_ratio_confined_P0p3": 0.2958772352184803
+  }
+ ],
+ "wall_boundary": {
+  "building_wall_fco_mpa": 36.0,
+  "cases": [
+   {
+    "id": "W1",
+    "boundary_length_mm": 900.0,
+    "cover_mm": 40.0,
+    "hoop_mm": 10.0,
+    "spacing_mm": 150.0,
+    "bar_mm": 20.0,
+    "bars_per_side": 5,
+    "legs_x": 3,
+    "legs_y": 4,
+    "fco_mpa": 36.0,
+    "fcc_over_fco": 1.1239722709719773,
+    "eps_cc": 0.003239722709719773,
+    "eps_cc_over_eps_co": 1.6198613548598864,
+    "eps_cu_k0p6": 0.006689528889678876,
+    "eps_cu_k1p4": 0.010275567409250709,
+    "ke": 0.693273582980231,
+    "rho_total": 0.006045911787954213
+   },
+   {
+    "id": "W2",
+    "boundary_length_mm": 900.0,
+    "cover_mm": 40.0,
+    "hoop_mm": 10.0,
+    "spacing_mm": 100.0,
+    "bar_mm": 20.0,
+    "bars_per_side": 5,
+    "legs_x": 3,
+    "legs_y": 4,
+    "fco_mpa": 36.0,
+    "fcc_over_fco": 1.1977490806480238,
+    "eps_cc": 0.003977490806480238,
+    "eps_cc_over_eps_co": 1.9887454032401188,
+    "eps_cu_k0p6": 0.0077857961356249785,
+    "eps_cu_k1p4": 0.012833524316458284,
+    "ke": 0.7574162939362489,
+    "rho_total": 0.00906886768193132
+   },
+   {
+    "id": "W3",
+    "boundary_length_mm": 900.0,
+    "cover_mm": 40.0,
+    "hoop_mm": 12.0,
+    "spacing_mm": 100.0,
+    "bar_mm": 25.0,
+    "bars_per_side": 5,
+    "legs_x": 3,
+    "legs_y": 4,
+    "fco_mpa": 36.0,
+    "fcc_over_fco": 1.2832481954086439,
+    "eps_cc": 0.004832481954086439,
+    "eps_cc_over_eps_co": 2.4162409770432194,
+    "eps_cu_k0p6": 0.009105972700540303,
+    "eps_cu_k1p4": 0.015913936301260704,
+    "ke": 0.7754049217636385,
+    "rho_total": 0.013104460507548286
+   }
+  ],
+  "peer_card": {
+   "fcc_over_fco": 1.2953922126081583,
+   "eps_cc_over_eps_co": 2.477013918177984,
+   "unconfined_fc_mpa": 55.77858650037,
+   "confined_fc_mpa": 72.25514658286984
+  }
+ },
+ "defaults": {
+  "hoop_ultimate_strain": 0.06,
+  "expected_strength_factor_peer_tbi": 1.3
+ }
+}

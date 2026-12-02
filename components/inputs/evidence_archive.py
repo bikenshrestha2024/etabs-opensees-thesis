@@ -26,11 +26,8 @@ def _refuse_linked_path(path: Path) -> None:
 
 
 def _sha256(path: Path) -> str:
-    hasher = hashlib.sha256()
-    with path.open('rb') as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
-            hasher.update(chunk)
-    return hasher.hexdigest()
+    from components.shared.file_hashing import sha256_file
+    return sha256_file(path)
 
 
 def publish_case_evidence_zip(source_run, *, filename, files, category=None,

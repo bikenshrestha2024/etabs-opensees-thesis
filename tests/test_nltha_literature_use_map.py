@@ -1,0 +1,72 @@
+"""Citation coverage of the NLTHA modules and freshness of the literature use map.
+
+[REF LITERATURE/README.md rules 1-7] A citation is provenance, not validation.
+"""
+import csv
+import re
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import audit_nltha_literature_use as tool  # noqa: E402
+
+
+class NlthaLiteratureUseMap(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = tool.build()
+
+    def test_every_module_has_a_module_level_tag(self):
+        missing = [m["module"] for m in self.data["modules"] if not m["module_tagged"]]
+        self.assertEqual(missing, [], "add a module-docstring [REF ...] tag or [REF none: reason]")
+
+    def test_none_tags_give_a_reason(self):
+        for m in self.data["modules"]:
+            if m["module_none"]:
+                self.assertGreaterEqual(len(m["none_reason"]), 20, m["module"])
+
+    def test_no_unresolved_tags(self):
+        bad = [(m["module"], u) for m in self.data["modules"] for u in m["unresolved"]]
+        self.assertEqual(bad, [], "a [REF] tag names no catalogued source: add a row to LITERATURE/NLTHA_SOURCE_KEYS.csv")
+
+    def test_cited_indexed_ids_exist(self):
+        index = self.data["index"]
+        register = (ROOT / "docs/00_RESEARCH_REFERENCES.md").read_text(encoding="utf-8")
+        for label in self.data["by_source"]:
+            if re.fullmatch(r"L0\d\d", label):
+                self.assertIn(label, index)
+            if re.fullmatch(r"R\d\d", label):
+                self.assertIn(f"| {label} |", register)
+
+    def test_key_catalogue_is_well_formed(self):
+        index = self.data["index"]
+        kinds = {"INDEXED", "REGISTER", "OFFICIAL_DOCUMENTATION", "CITED_NOT_INDEXED"}
+        for key in self.data["keys"]:
+            self.assertIn(key["Kind"], kinds, key["Key"])
+            self.assertTrue(key["Full_citation"].strip(), key["Key"])
+            if key["Kind"] == "INDEXED" and re.fullmatch(r"L0\d\d", key["Resolves_to"]):
+                self.assertIn(key["Resolves_to"], index, key["Key"])
+            if key["Kind"] == "CITED_NOT_INDEXED":
+                self.assertEqual(key["Resolves_to"], "NOT_IN_MASTER_INDEX")
+
+    def test_not_indexed_sources_really_are_not_in_the_master_index(self):
+        titles = " ".join(self.data["index"].values()).lower()
+        for key in self.data["keys"]:
+            if key["Kind"] == "CITED_NOT_INDEXED":
+                first_words = key["Full_citation"].split("(")[1].split(")")[1].strip().lower()[:40] if "(" in key["Full_citation"] else ""
+                if first_words:
+                    self.assertNotIn(first_words, titles, key["Key"])
+
+    def test_committed_map_is_current(self):
+        self.assertEqual(tool.OUT_MD.read_text(encoding="utf-8").replace("\r\n", "\n"), tool.render_md(self.data))
+        self.assertEqual(tool.OUT_CSV.read_text(encoding="utf-8").replace("\r\n", "\n"), tool.render_csv(self.data))
+
+    def test_every_module_file_is_covered(self):
+        files = {p.stem for p in tool.MODULE_DIR.glob("*.py") if p.name != "__init__.py"}
+        self.assertEqual(files, {m["module"] for m in self.data["modules"]})
+
+
+if __name__ == "__main__":
+    unittest.main()

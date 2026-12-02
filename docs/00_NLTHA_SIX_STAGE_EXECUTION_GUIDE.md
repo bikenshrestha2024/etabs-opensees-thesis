@@ -35,3 +35,7 @@ Status: all six software workstreams committed to main. Native OpenSeesPy/ETABS 
 PEER 2015/12 documents ConcreteCM, SteelMPF and FSAM cyclic shear-flexure experimental modeling. Kolozvari et al. (2023), DOI 10.1016/j.engstruct.2023.116700, documents E-SFI-MVLEM-3D. Stokley & Lowes (2024), PEER 2024/11, covers a separate layered shell calibration-validation approach. Korkmaz & Kircil (2026), DOI 10.3390/buildings16040711, studies supplemental FVD damping for RC buildings. NBC 105:2025 governs motion-pair and drift requirements; record its noted drift-clause cross-reference discrepancy rather than silently correcting it.
 
 Only an actual solver run with calibrated inputs and preserved logs can advance a case from research screening to a defensible thesis result.
+
+## Integrated register (2026-12-02)
+
+The 12-step verification and validation register, with per-step tests, clauses, literature, open items and recorded test runs, is [validation/20261202_NLTHA_VV_REGISTER.md](validation/20261202_NLTHA_VV_REGISTER.md). It extends this guide and the hand-written gap register; it does not replace them.

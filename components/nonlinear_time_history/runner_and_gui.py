@@ -11,6 +11,9 @@ selected OpenSeesPy interpreter. The selected model-builder must create a
 complete, genuinely nonlinear 3D model and complete gravity preload. This
 runner does not create/calibrate an incomplete ETABS model or perform design.
 Execution is OFF by default and requires a reviewed readiness manifest.
+[REF NBC105-2025 §8.1.1 (repo citation); PEER TBI 2017; LATBSDC 2020 (2.5% inherent damping default)]
+[REF Charney 2008; Zareian & Medina 2010 (Rayleigh damping region scope)]
+[REF Newmark 1959 (average-acceleration integrator, gamma 1/2 and beta 1/4)]
 """
 from __future__ import annotations
 
@@ -158,6 +161,7 @@ def _analysis_duration_s(motion, orientation, requested_duration_s):
 
 def _configure_nonlinear_transient(ops, algorithm="Newton", tolerance=DEFAULT_CONVERGENCE_TOLERANCE, max_iterations=40,
                                    linear_solver="UmfPack"):
+    """[REF Newmark 1959 (gamma 1/2, beta 1/4); OpenSees documentation: Transient analysis, Newmark integrator]"""
     if linear_solver not in LINEAR_SYSTEMS:
         raise ValueError("linear_solver must be one of: " + ", ".join(LINEAR_SYSTEMS))
     ops.wipeAnalysis()
@@ -710,7 +714,7 @@ def _run_analysis(config):
                     device_path=out/f"NBC105_NLTHA_{case}_Device_Force_Stroke.csv"
                     demands_path=out/f"NBC105_NLTHA_{case}_Device_Demands.csv"
                     write_rows(device_path,device_history)
-                    write_rows(demands_path,summarize_device_demands(device_history))
+                    write_rows(demands_path,summarize_device_demands(device_history,device_catalog=devices))
                     recorded_files.extend([
                         (device_path.name,["actual solver FVD/BRB force/velocity/stroke"]),
                         (demands_path.name,["unqualified peak device demands and signed work"])])

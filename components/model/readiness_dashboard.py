@@ -82,7 +82,8 @@ REVIEW_KEYS = {
 
 
 def _sha256(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    from components.shared.file_hashing import sha256_file
+    return sha256_file(path)
 
 
 def _candidates(root, name):

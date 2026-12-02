@@ -2,6 +2,7 @@
 
 Government of Nepal, NBC 105:2025, clauses 9.3.1--9.3.3.
 https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf
+[REF NBC105-2025 §9.3.1-9.3.3 (screening only; clause text as cited in this repository)]
 """
 from __future__ import annotations
 import json
@@ -25,6 +26,7 @@ def nbc105_time_step_limit(*,record_dt_s,t1_x_s,t1_y_s,tn90_x_s,tn90_y_s):
     """§9.3.2.4: delegate per-direction time-step limits to Clause 9.
 
     Tn90 means the period required for 90% participation in each direction.
+    [REF NBC105-2025 §9.3.2.4]
     """
     from components.nbc105.clause_09_nonlinear_analysis import history_time_step_limit_s
     values={k:positive(v,k) for k,v in {
@@ -37,12 +39,12 @@ def nbc105_time_step_limit(*,record_dt_s,t1_x_s,t1_y_s,tn90_x_s,tn90_y_s):
                values["tn90_"+axis+"_s"],values["record_dt_s"]) for axis in ("x","y"))
 
 def paired_ground_motion_scale(factor_x,factor_y):
-    """§9.3.2.2(c,d): delegate lower pair factor to canonical Clause 9."""
+    """§9.3.2.2(c,d): delegate lower pair factor to canonical Clause 9. [REF NBC105-2025 §9.3.2.2(c,d)]"""
     from components.nbc105.clause_09_nonlinear_analysis import pair_scale_factor
     return pair_scale_factor(factor_x,factor_y)
 
 def scaling_period_range(tn90_s,t1_s,r_mu):
-    """§9.3.2.2(b): preserve existing list return shape."""
+    """§9.3.2.2(b): preserve existing list return shape. [REF NBC105-2025 §9.3.2.2(b)]"""
     from components.nbc105.clause_09_nonlinear_analysis import target_spectrum_period_range
     return list(target_spectrum_period_range(t1_s,tn90_s,r_mu))
 
@@ -61,7 +63,7 @@ def history_drift_check(drift_ratio,limit_state,*,clause="9.3.3.1"):
     return out
 
 def response_aggregation_rule(number_of_pairs):
-    """§9.3.3: uses Clause 8's shared record aggregation boundary rule."""
+    """§9.3.3: uses Clause 8's shared record aggregation boundary rule. [REF NBC105-2025 §9.3.3]"""
     from components.nbc105.clause_08_elastic_time_history import record_response_rule
     if type(number_of_pairs) is not int:raise TypeError("Pair count must be integer")
     if number_of_pairs<3:raise ValueError("NBC 9.3.2.1: at least 3 orthogonal pairs")
@@ -83,7 +85,7 @@ def project_response_aggregation(accepted_responses,*,declared_count=None):
 
 def validate_nbc105_design_metadata(evidence,*,record_dt_s,integration_dt_s,
                                     selected_scale,orientations):
-    """Strict REVIEWER-SUPPLIED metadata check; never verifies actual spectrum."""
+    """Strict REVIEWER-SUPPLIED metadata check; never verifies actual spectrum. [REF NBC105-2025 §9.3.1-9.3.3]"""
     if not isinstance(evidence,dict):raise ValueError("NBC evidence must be a JSON object")
     names=("t1_x_s","t1_y_s","tn90_x_s","tn90_y_s","r_mu","omega_u",
            "factor_x","factor_y")

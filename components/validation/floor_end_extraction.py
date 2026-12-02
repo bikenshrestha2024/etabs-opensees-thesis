@@ -51,10 +51,8 @@ def _finite(value,label):
 
 
 def sha256(path):
-    digest=hashlib.sha256()
-    with Path(path).open("rb") as stream:
-        for chunk in iter(lambda:stream.read(1048576),b""):digest.update(chunk)
-    return digest.hexdigest()
+    from components.shared.file_hashing import sha256_file
+    return sha256_file(path)
 
 
 def _candidate_pairs(nodes,axis,end_tol_m,alignment_tol_m):

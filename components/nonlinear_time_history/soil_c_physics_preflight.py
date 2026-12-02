@@ -7,6 +7,7 @@ Actual user-supplied basis:
 References: NBC 105:2025 §§4.1.1–4.1.3, 5.3, 9.3.1–9.3.3,
 OpenSees Path / UniformExcitation official manuals.
 This pure Python module does not solve or approve any structural model.
+[REF NBC105-2025 §9.3.2.4 (time-step bound), §8.1.1 (repo citation); PEER TBI 2017; LATBSDC 2020 (inherent damping)]
 """
 from __future__ import annotations
 

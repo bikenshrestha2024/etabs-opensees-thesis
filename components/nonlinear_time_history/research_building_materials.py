@@ -12,6 +12,7 @@ https://doi.org/10.1016/j.engstruct.2023.116700
 https://kkolozvari.github.io/E-SFI-MVLEM-3D/
 The latter supplies the ELEMENT formulation; its SD-06 material calibration
 is not claimed. No boundary-confinement enhancement is assigned to this core.
+[REF R01 PEER 2015/12 Appendix B.3 and Figure 2.22 (wall steel and concrete); Mander et al. (1988) (confined column core); NBC105-2025 §9.3.1.1; OpenSees documentation: SteelMPF]
 """
 from pathlib import Path
 import copy, json, os, math
@@ -213,7 +214,8 @@ def check_project_material_qualification(config):
     )
 
 
-def define_building_materials(ops,data,folder,material_overrides=None):
+def define_building_materials(ops,data,folder,material_overrides=None,*,boundary_plan=None):
+    """[REF R01 PEER 2015/12 Appendix B.3; components/nonlinear_time_history/material_source_sets.py]"""
     import Define_Section_V109 as sections
     material_overrides=validate_material_overrides(material_overrides or {})
     basis=os.environ.get('OPENSEES_RESEARCH_MATERIAL_BASIS','PUBLISHED_REFERENCE')
@@ -223,6 +225,8 @@ def define_building_materials(ops,data,folder,material_overrides=None):
     if basis not in BASES:
         raise ValueError('Unknown research material basis')
     single=peer_single_source() if basis==SINGLE_SOURCE_BASIS else None
+    if boundary_plan is not None and (not single or any(k.startswith('wall.') for k in material_overrides)):
+        raise ValueError('PEER boundary transfer requires the unchanged single-source wall material card')
     transition_profile=os.environ.get('OPENSEES_STEELMPF_TRANSITION','OPENSEES_DOCUMENTED')
     transition=_steelmpf_transition(transition_profile)
     wall_file='M30_Fe500_SFI_MVLEM_3D.json' if basis=='M30_FE500_SENSITIVITY' else 'PEER_Web_ESFI_Patch.json'
@@ -237,6 +241,18 @@ def define_building_materials(ops,data,folder,material_overrides=None):
     if approved_register:
         reinforcement_evidence=read_approved_frame_register(
             approved_register,sections.RC_SECTION_CONFIG)
+    # [REF Mander et al. (1988) DOI 10.1061/(ASCE)0733-9445(1988)114:8(1804);
+    #  NBC 105:2025 Cl. 9.3.1.1 and Annex A Cl. 4.3] Optional confined column
+    # core. Default UNCONFINED keeps the previous behaviour exactly.
+    from components.sections.column_confinement_option import (
+        MODE_LITERATURE, MODE_CONSISTENT, MODE_UNCONFINED_CONSISTENT, ENV_MODE, ENV_ECU_COEFFICIENT, ENV_CORE_MODEL, STATUS_LABEL, is_column_key,
+        literature_core_values, consistent_core_values, consistent_unconfined_core_values, resolve_core_model, resolve_ecu_coefficient, resolve_mode)
+    from components.sections.concrete_grade import selected_grade_properties,apply_to_wall_concrete
+    grade_props=selected_grade_properties()
+    confinement_mode=resolve_mode()
+    confinement_ecu=resolve_ecu_coefficient()
+    confinement_core_model=resolve_core_model(mode=confinement_mode)
+    confinement_sections={}
     saved=copy.deepcopy(sections.RC_SECTION_CONFIG)
     try:
         if reinforcement_evidence:
@@ -244,10 +260,13 @@ def define_building_materials(ops,data,folder,material_overrides=None):
                                                    reinforcement_evidence)
             sections.RC_SECTION_CONFIG.clear()
             sections.RC_SECTION_CONFIG.update(adopted)
-        for q in sections.RC_SECTION_CONFIG.values():
+        for section_key,q in sections.RC_SECTION_CONFIG.items():
             # Retain the existing explicit bar-layout TEMPLATE; do not invent
             # measured project reinforcement or infer it from section dimensions.
             fc=abs(cover['fpc_MPa']) if basis=='PUBLISHED_REFERENCE' else 24.0
+            if grade_props:
+                # [REF components/sections/concrete_grade.py] OPENSEES_CONCRETE_GRADE drives f'c for every frame section.
+                fc=grade_props['fc_cylinder_mpa']
             # M30 is a cube grade. 0.8*30 cylinder strength is an ASSUMPTION,
             # not a measured conversion or a published M30 calibration.
             q.update(cover_fc_mpa=fc,core_fcc_mpa=fc,cover_epsc0=-.002,
@@ -259,14 +278,54 @@ def define_building_materials(ops,data,folder,material_overrides=None):
                 # [REF R01 Appendix B.3] exploratory frame inputs transfer the
                 # wall specimen values. Frame post-peak terms are assumptions.
                 q.update(single['frame_section'])
+            if confinement_mode==MODE_LITERATURE and is_column_key(section_key):
+                # Core only; cover stays unconfined. f'co is the section's own
+                # unconfined strength. Explicit user overrides below still win.
+                lit=literature_core_values(q,fco_mpa=q['cover_fc_mpa'],
+                                           fyh_mpa=q['fy_rebar_mpa'],ecu_coefficient=confinement_ecu)
+                q.update({k:lit[k] for k in ('core_fcc_mpa','core_epsc0','core_fpcu_mpa','core_epsU')})
+                if confinement_core_model=='Concrete04':
+                    q.update(core_model='Concrete04',core_Ec_mpa=lit['core_Ec_mpa'])
+                confinement_sections[section_key]=dict(
+                    core_model=confinement_core_model,core_Ec_mpa=lit['core_Ec_mpa'],
+                    initial_tangent_ratio_concrete01=lit['initial_tangent_ratio_concrete01'],
+                    fco_mpa=q['cover_fc_mpa'],fcc_mpa=lit['core_fcc_mpa'],
+                    fcc_over_fco=lit['mander']['fcc_over_fco'],eps_cc=lit['mander']['eps_cc'],
+                    eps_cu=-lit['core_epsU'],detailing=lit['detailing'])
+            # In the consistent mode, apply cover and steel overrides before
+            # deriving the core, then preserve the explicit core override priority.
+            if confinement_mode in (MODE_CONSISTENT,MODE_UNCONFINED_CONSISTENT) and is_column_key(section_key):
+                for key,value in material_overrides.items():
+                    if key in FRAME_OVERRIDE_TARGETS and not FRAME_OVERRIDE_TARGETS[key].startswith('core_'):
+                        q[FRAME_OVERRIDE_TARGETS[key]]=value
+                if confinement_mode==MODE_UNCONFINED_CONSISTENT:
+                    if any(k.startswith('frame.core_') for k in material_overrides):
+                        raise ValueError('Matched unconfined reference disallows independent core overrides')
+                    lit=consistent_unconfined_core_values(q)
+                else:
+                    lit=consistent_core_values(q,ecu_coefficient=confinement_ecu)
+                    if confinement_core_model=='Concrete04':
+                        if 'frame.core_fpcu_mpa' in material_overrides:
+                            raise ValueError('Concrete04 has no residual branch; use Concrete01 for residual strength sensitivity')
+                        q.update(core_model='Concrete04',core_Ec_mpa=lit['core_Ec_mpa'])
+                        lit.update(concrete_law='Concrete04',residual_strength_basis='NOT_USED_CONCRETE04',
+                                   core_model='Concrete04')
+                q.update({k:lit[k] for k in ('core_fcc_mpa','core_epsc0','core_fpcu_mpa','core_epsU','core_patch_boundary')})
+                confinement_sections[section_key]=lit
             for key, value in material_overrides.items():
                 if key in FRAME_OVERRIDE_TARGETS:
                     q[FRAME_OVERRIDE_TARGETS[key]] = value
+            if confinement_mode in (MODE_CONSISTENT,MODE_UNCONFINED_CONSISTENT) and is_column_key(section_key):
+                confinement_sections[section_key]['final_core_inputs']={
+                    k:q[k] for k in ('core_fcc_mpa','core_epsc0','core_fpcu_mpa','core_epsU')}
+                confinement_sections[section_key]['explicit_core_overrides']={
+                    k:v for k,v in material_overrides.items() if k.startswith('frame.core_')}
             validate_frame_section_parameters(q)
             # Steel02 R0/cR1/cR2 follow recommended command defaults:
             # https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/Steel02.html
             # Fy=500 MPa is NOMINAL Fe500; b=.01 is a sensitivity assumption.
-            # No confinement gain is introduced without actual tie details.
+            # Default: no confinement gain without actual tie details. The
+            # LITERATURE_CODE_MINIMUM mode adds an ASSUMED code-minimum confined core.
         sections.define_all_fiber_sections(ops,unit_system='kN-m')
         frame=copy.deepcopy(sections.RC_SECTION_CONFIG)
     finally:
@@ -275,6 +334,8 @@ def define_building_materials(ops,data,folder,material_overrides=None):
     c=wall['wall_concrete'];s=dict(wall['wall_steel'])
     if single:
         c=dict(single['wall_concrete']);s=dict(single['wall_steel'])
+    if grade_props:
+        c=apply_to_wall_concrete(c,grade_props)
     for key, value in material_overrides.items():
         if key.startswith('wall.'):
             ckey=key.split('.',1)[1]
@@ -326,20 +387,32 @@ def define_building_materials(ops,data,folder,material_overrides=None):
                        ratios['fsam_rouX_horizontal'],ratios['fsam_rouY_vertical'],
                        wall['fsam']['nu'],wall['fsam']['alpha'])
         rows.append(dict(property=key,fsam_tag=tag,thickness_m=p['thickness'],
-                         reinforcement=ratios,confinement='UNCONFINED WEB THROUGHOUT',
+                         reinforcement=ratios,confinement=('UNCONFINED WEB MATERIAL; SEE EXPLICIT BOUNDARY MAP' if boundary_plan else 'UNCONFINED WEB THROUGHOUT'),
                          source_region=('PEER_B3_WEB_NOT_BOUNDARY' if single else 'UNVERIFIED_LAYOUT'),
                          research_transfer_only=bool(single)))
+    boundary_card=None; boundary_tag=None
+    if boundary_plan is not None:
+        from components.nonlinear_time_history.wall_boundary_mapping import BOUNDARY_TAG, define_peer_boundary
+        if BOUNDARY_TAG in tags.values():
+            raise ValueError('Boundary FSAM tag collides with web material tag')
+        boundary_card=define_peer_boundary(ops,steel_tag)
+        boundary_tag=BOUNDARY_TAG
     brace=brace_steel_parameters(material_overrides)
     from components.nonlinear_time_history.source_model_handoff import source_sha256
     source_cards=[ROOT/'Material_Catalog'/wall_file,ROOT/'Material_Catalog'/'Official_Concrete01.json']
     source_cards.append(Path(__import__(
         'components.nonlinear_time_history.material_source_sets',
         fromlist=['peer_single_source']).__file__))
-    report=dict(basis=basis,scope='LITERATURE_INFORMED_RESEARCH_NOT_PROJECT_CALIBRATION',
+    if boundary_plan is not None:
+        source_cards.append(Path(__import__('components.nonlinear_time_history.wall_boundary_mapping',
+                                         fromlist=['peer_boundary_materials']).__file__))
+    report=dict(concrete_grade=grade_props,basis=basis,scope='LITERATURE_INFORMED_RESEARCH_NOT_PROJECT_CALIBRATION',
         source_card_sha256={card.name:source_sha256(card) for card in source_cards},
         serialized_model_sha256=source_sha256(Path(folder)/'OpenSees_Complete_Model_Data_V118.json'),
         wall_constitutive_source=wall['source'],wall_source_locator=wall['citation'],
         wall_concrete=c,wall_steel=s,fsam=wall['fsam'],wall_regions=rows,
+        wall_boundary_mapping=boundary_plan,wall_boundary_material=boundary_card,
+        wall_boundary_fsam_tag=boundary_tag,
         material_overrides=material_overrides,
         brace_steel=dict(model='Steel01 corotTruss axial idealization',
                          fy_mpa=brace['fy_mpa'],
@@ -351,6 +424,22 @@ def define_building_materials(ops,data,folder,material_overrides=None):
         steelmpf_transition_profile=transition_profile,
         steelmpf_transition_basis=transition['basis'],
         frame_sections=frame,
+        column_core_confinement=dict(
+            mode=confinement_mode,
+            env_switch=ENV_MODE,
+            default='UNCONFINED',
+            ecu_coefficient=(confinement_ecu if confinement_mode in (MODE_LITERATURE,MODE_CONSISTENT) else None),
+            ecu_env_switch=ENV_ECU_COEFFICIENT,
+            core_model=(confinement_core_model if confinement_mode in (MODE_LITERATURE,MODE_CONSISTENT) else None),
+            core_model_env_switch=ENV_CORE_MODEL,
+            core_model_default='Concrete01',
+            status=(STATUS_LABEL if confinement_mode in (MODE_LITERATURE,MODE_CONSISTENT) else
+                    'UNCONFINED_MATCHED_REFERENCE' if confinement_mode==MODE_UNCONFINED_CONSISTENT else 'UNCONFINED_LOWER_BOUND'),
+            sections=confinement_sections,
+            scope='Columns only; cover, beams, joints and walls unchanged',
+            law='Mander, Priestley and Park (1988) f_cc, eps_cc, eps_cu; not NBC 105',
+            justification='NBC 105:2025 Cl. 9.3.1.1 (post-elastic model) and Annex A Cl. 4.3 (special confining reinforcement); applies only if the real columns meet Annex A Cl. 4.3',
+            project_verified=False),
         frame_concrete_source=(single['source'] if single else 'https://opensees.berkeley.edu/OpenSees/OpenSeesExamples1.1.pdf'),
         frame_steel_basis=('PEER 2015/12 Appendix B.3 web steel card (same source as walls)' if single else
                            'Nominal Fe500 plus documented Steel02 defaults; b=0.01 assumed, not an experimental Fe500 fit'),
@@ -361,8 +450,8 @@ def define_building_materials(ops,data,folder,material_overrides=None):
         element_source='https://doi.org/10.1016/j.engstruct.2023.116700',
         stress_units='kN/m2 = MPa*1000 exactly once',approval=False)
     Path(folder,'Research_Material_Assignment_V161.json').write_text(json.dumps(report,indent=2),encoding='utf8')
-    print('[RESEARCH MATERIALS]',basis,'| nonlinear frames AND E_SFI_MVLEM_3D walls | material assignment exported',flush=True)
-    return dict(property_tags=tags,report=report,
+    print('[RESEARCH MATERIALS]',basis,'| column core',confinement_mode,'| nonlinear frames AND E_SFI_MVLEM_3D walls | material assignment exported',flush=True)
+    return dict(property_tags=tags,report=report,boundary_tag=boundary_tag,
                 brace_fy_mpa=brace['fy_mpa'],
                 brace_b=brace['hardening_ratio'],
                 material_overrides=material_overrides)

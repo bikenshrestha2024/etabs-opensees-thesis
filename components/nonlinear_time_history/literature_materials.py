@@ -1,9 +1,10 @@
-"""Verified literature cards and a separate E-SFI element capability demonstration."""
+"""Verified literature cards and a separate E-SFI element capability demonstration. [REF R01 PEER 2015/12 Appendix B.3 (verified material cards); OpenSees documentation: E_SFI_MVLEM_3D element]"""
 from pathlib import Path
 import json,math,time
 PEER='https://peer.berkeley.edu/sites/default/files/webpeer-2015-12-kristijan_kolozvari_kutay_orakcal_john_wallace.pdf'
 
 def export_cards(out):
+    """[REF R01 PEER 2015/12 Appendix B.3, printed pp.90-92]"""
     from Define_Section_V109 import WALL_REFERENCE_PROFILE,define_wall_reference_materials
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
     profile=dict(WALL_REFERENCE_PROFILE);profile.update(verification='Compared source values against PEER 2015/12 Appendix B.3, printed pp.90-92, PDF pages 102-104 (1-based).',verified_source_pdf=PEER,verified_on='2026-10-24',usage='Benchmark material definitions only. No project configuration, approvals or wall-property maps are edited.')

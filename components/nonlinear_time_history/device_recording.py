@@ -3,6 +3,7 @@
 Device mapping comes from actual activated override tags; source: OpenSees
 ViscousDamper and Steel02 manuals; Korkmaz & Kircil (2026),
 doi:10.3390/buildings16040711. Verify force sign in a device benchmark.
+[REF L010 Korkmaz & Kircil (2026) (FVD parameters); L012 Guerrero Bobadilla et al. (2025) (BRB cumulative ductility); L053, L054 (BRB literature cited at the Fatigue Material use); OpenSees documentation: ViscousDamper, Steel02, Corotational Truss]
 """
 import json
 import math
@@ -40,7 +41,8 @@ def active_device_catalog(folder,frames):
             if len(frame.get("nodes",[]))!=2:raise ValueError("Device needs two nodes")
             result.append(dict(tag=tag,kind=kind,source_frame=obj,
                                node_i=int(frame["nodes"][0]),
-                               node_j=int(frame["nodes"][1])))
+                               node_j=int(frame["nodes"][1]),
+                               parameters=dict(setting.get("parameters",{}))))
     return result
 
 def _vector(raw):
@@ -144,13 +146,32 @@ def _sample_on_axis(ops,device,axis,baseline):
     t=float(ops.getTime());f=raw[0]
     if any(not math.isfinite(x) for x in (t,u,v,f)):
         raise ValueError("Nonfinite device recorder")
-    return dict(time_s=t,element_tag=device["tag"],
+    row=dict(time_s=t,element_tag=device["tag"],
         source_frame=device["source_frame"],device_kind=device["kind"],
         relative_displacement_m=u,relative_velocity_m_s=v,
         signed_force_kN=f,force_response_type=response,
-        sign_convention="UNVERIFIED",qualification="DEMAND_ONLY")
+        sign_convention="UNVERIFIED",qualification="DEMAND_ONLY",
+        brb_native_core_strain=None,brb_native_fatigue_damage=None,
+        fatigue_recorder_status="NOT REQUESTED")
+    fatigue=device.get("parameters",{}).get("fatigue")
+    if device["kind"]=="BRB" and isinstance(fatigue,dict) and fatigue.get("enabled") is True:
+        # [REF OpenSees Fatigue Material, Corotational Truss Element; L053/L054]
+        # Native material response, not a gravity-subtracted axial projection.
+        try:
+            strain=_vector(ops.eleResponse(device["tag"],"material","strain"))
+            damage=_vector(ops.eleResponse(device["tag"],"material","damage"))
+            if len(strain)!=1 or len(damage)!=1 or not all(map(math.isfinite,strain+damage)):
+                raise ValueError("Expected finite scalar strain and damage responses.")
+            if damage[0]<0:
+                raise ValueError("Negative native fatigue damage.")
+            row.update(brb_native_core_strain=strain[0],
+                brb_native_fatigue_damage=damage[0],
+                fatigue_recorder_status="NATIVE MODEL RESPONSE; NOT EXPERIMENT VALIDATED")
+        except Exception as exc:
+            row["fatigue_recorder_status"]="UNAVAILABLE: "+str(exc)
+    return row
 
-def summarize_device_demands(rows):
+def summarize_device_demands(rows, *, device_catalog=None):
     """Summarize accepted device samples without changing integration order.
 
     Args:
@@ -169,6 +190,8 @@ def summarize_device_demands(rows):
     Limitations:
         Signed work is not approved dissipated energy or a fatigue check.
     """
+    from components.sections.devices import maxwell_fvd_energy_balance, brb_normalized_work
+    catalog = {d['tag']: d for d in (device_catalog or ())}
     by={}
     for r in rows:by.setdefault(r["element_tag"],[]).append(r)
     result=[]
@@ -181,11 +204,52 @@ def summarize_device_demands(rows):
         t=[r["time_s"] for r in s]
         work=sum(.5*(f[i-1]*v[i-1]+f[i]*v[i])*(t[i]-t[i-1])
                  for i in range(1,len(s)))
-        result.append(dict(element_tag=tag,source_frame=s[0]["source_frame"],
+        record=dict(element_tag=tag,source_frame=s[0]["source_frame"],
             device_kind=s[0]["device_kind"],samples=len(s),
             peak_force_kN=max(map(abs,f)),
             peak_velocity_m_s=max(map(abs,v)),
             peak_displacement_m=max(map(abs,u)),
             signed_force_velocity_work_kNm=work,
-            energy_sign_approved=False,fatigue_validated=False))
+            energy_sign_approved=False,fatigue_validated=False,
+            signed_force_displacement_work_kNm=sum(
+                .5*(f[i-1]+f[i])*(u[i]-u[i-1]) for i in range(1,len(s))),
+            maxwell_dashpot_energy_estimate_kNm=None,
+            maxwell_spring_energy_change_kNm=None,
+            maxwell_energy_residual_kNm=None,
+            brb_normalized_incremental_axial_work=None,
+            brb_peak_incremental_total_ductility=None,
+            literature_diagnostic_status="NOT EVALUATED: requires source parameters and >=2 samples",
+            brb_peak_abs_native_core_strain=None,brb_peak_native_fatigue_damage=None,
+            fatigue_samples_available=0,fatigue_recorder_status="NOT REQUESTED")
+        fatigue_rows=[row for row in s if row.get("brb_native_fatigue_damage") is not None
+                      and row.get("brb_native_core_strain") is not None]
+        if any(row.get("fatigue_recorder_status","NOT REQUESTED")!="NOT REQUESTED" for row in s):
+            record["fatigue_samples_available"]=len(fatigue_rows)
+            record["fatigue_recorder_status"]=("NATIVE MODEL RESPONSE; NOT EXPERIMENT VALIDATED"
+                if len(fatigue_rows)==len(s) else "INCOMPLETE NATIVE FATIGUE RESPONSE")
+            if fatigue_rows:
+                record["brb_peak_abs_native_core_strain"]=max(abs(row["brb_native_core_strain"]) for row in fatigue_rows)
+                record["brb_peak_native_fatigue_damage"]=max(row["brb_native_fatigue_damage"] for row in fatigue_rows)
+        p=catalog.get(tag,{}).get("parameters",{})
+        try:
+            if len(t)>=2 and record["device_kind"]=="FVD" and all(p.get(k) is not None for k in ("K","Cd","alpha")):
+                # [REF L010 DOI 10.3390/buildings16040711] Model-implied heat only;
+                # raw work sign/axis and native gap-free model must be verified.
+                diagnostic=maxwell_fvd_energy_balance(t,u,v,f,K_kN_m=p["K"],
+                    Cd_kN_s_m_alpha=p["Cd"],alpha=p["alpha"])
+                record.update(maxwell_dashpot_energy_estimate_kNm=diagnostic["dashpot_dissipation_kN_m"],
+                    maxwell_spring_energy_change_kNm=diagnostic["spring_energy_change_kN_m"],
+                    maxwell_energy_residual_kNm=diagnostic["maxwell_energy_balance_residual_kN_m"],
+                    literature_diagnostic_status="MODEL-IMPLIED GAP-FREE MAXWELL; SIGN/AXIS UNVERIFIED")
+            elif len(t)>=2 and record["device_kind"]=="BRB" and all(p.get(k) is not None for k in ("yield_force_kN","yield_displacement_m")):
+                # [REF L012 DOI 10.1016/j.soildyn.2025.109700] Work is relative to
+                # the recorder's gravity reference, not full material strain.
+                diagnostic=brb_normalized_work(u,f,yield_force_kN=p["yield_force_kN"],
+                    yield_displacement_m=p["yield_displacement_m"])
+                record.update(brb_normalized_incremental_axial_work=diagnostic["normalized_axial_work"],
+                    brb_peak_incremental_total_ductility=diagnostic["peak_absolute_total_ductility"],
+                    literature_diagnostic_status="INCREMENTAL PROJECTION ONLY; NOT CORE PLASTIC STRAIN OR FATIGUE")
+        except (ValueError, TypeError, OverflowError, ArithmeticError) as exc:
+            record["literature_diagnostic_status"]="DIAGNOSTIC REJECTED: "+str(exc)
+        result.append(record)
     return result

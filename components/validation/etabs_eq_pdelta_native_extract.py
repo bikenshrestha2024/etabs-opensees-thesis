@@ -32,7 +32,8 @@ OUTPUT_TERMS=(
     "load pattern definitions","load case definitions")
 
 def _sha(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    from components.shared.file_hashing import sha256_file
+    return sha256_file(path)
 
 def _find_actual(names):
     # EXACT native case names are retained. Similar spelling is reported

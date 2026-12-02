@@ -20,11 +20,8 @@ IMPORT_INCOMPLETE = Path("00_SOURCE_MANIFEST") / "IMPORT_INCOMPLETE.json"
 
 def sha256_file(path):
     """[REF docs/source/components/inputs/project_output_layout.py.md] File byte digest only."""
-    h = hashlib.sha256()
-    with Path(path).open("rb") as reader:
-        for block in iter(lambda: reader.read(1048576), b""):
-            h.update(block)
-    return h.hexdigest()
+    from components.shared.file_hashing import sha256_file
+    return sha256_file(path)
 
 
 def require_import_root(selected_output_root):

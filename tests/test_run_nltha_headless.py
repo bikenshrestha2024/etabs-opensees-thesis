@@ -1,0 +1,150 @@
+"""Tests for tools/run_nltha_headless.py (preflight, plan, budget guard, rebuild safety).
+
+[REF NBC105-2025 notation list p. 7: g = 9.81 m/s^2]
+[REF components/model/load_case_purpose.py require_nbc_seismic_basis]
+"""
+import hashlib
+import importlib.util
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+_spec = importlib.util.spec_from_file_location("headless", ROOT / "tools" / "run_nltha_headless.py")
+hl = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(hl)
+
+from components.nbc105.constants import GRAVITY_M_S2, SUPERSEDED_GRAVITY_M_S2  # noqa: E402
+
+CFG = {"gravity_factors": {"Self Weight": 1.0, "Live": 0.3, "Roof Live": 0.0},
+       "mass_factors": {"Self Weight": 1.0, "Live": 0.3, "Roof Live": 0.0}}
+
+
+def make_export_folder(folder, g, *, matching_config_hash=True):
+    patterns = {"Self Weight": {"1": [0, 0, -100.0, 0, 0, 0], "2": [0, 0, -250.0, 0, 0, 0]},
+                "Live": {"1": [0, 0, -40.0, 0, 0, 0], "2": [0, 0, -10.0, 0, 0, 0]}}
+    factors = {"Self Weight": 1.0, "Live": 0.3}
+    gravity = {p: {n: [v * factors[p] for v in vec] for n, vec in vals.items()} for p, vals in patterns.items()}
+    ledger = {p: sum(-vec[2] * factors[p] for vec in vals.values()) for p, vals in patterns.items()}
+    weight = {"1": 100.0 + 0.3 * 40.0, "2": 250.0 + 0.3 * 10.0}
+    cfg_bytes = json.dumps(CFG).encode("utf-8")
+    data = {"nodes": {"1": [0, 0, 3], "2": [1, 0, 3]}, "unfactored_patterns": patterns, "gravity": gravity,
+            "gravity_by_pattern_kN": ledger, "total_downward_load_kN": sum(ledger.values()),
+            "nodal_mass": {n: w / g for n, w in weight.items()},
+            "config_sha256": hashlib.sha256(cfg_bytes).hexdigest() if matching_config_hash else "0" * 64}
+    folder.mkdir(parents=True)
+    (folder / hl.DATA_NAME).write_text(json.dumps(data), encoding="utf-8")
+    (folder / hl.CONFIG_NAME).write_bytes(cfg_bytes)
+
+
+def write_record(path, end_s, step_s):
+    rows = ["Time Series matched accelerogram: TEST.AT2", " ", f"Time Step: {step_s} s", " ",
+            "     Time(sec)\t        Acc(g)\t"]
+    n = int(round(end_s / step_s))
+    rows += [f"{i * step_s:.5f}\t{0.001:.5f}" for i in range(n + 1)]
+    Path(path).write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+
+class PreflightTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = Path(self._tmp.name)
+
+    def test_current_export_passes_both_gates(self):
+        make_export_folder(self.tmp / "ok", GRAVITY_M_S2)
+        result = hl.preflight_export(self.tmp / "ok")
+        self.assertTrue(result["ok"])
+        self.assertEqual((result["seismic_basis"], result["config_hash"], result["remedy"]), ("PASS", "PASS", None))
+
+    def test_stale_g_export_is_reported_before_any_solve(self):
+        make_export_folder(self.tmp / "stale", SUPERSEDED_GRAVITY_M_S2)
+        result = hl.preflight_export(self.tmp / "stale")
+        self.assertFalse(result["ok"])
+        self.assertIn("Inconsistent assembled nodal mass", result["seismic_basis"])
+        self.assertEqual(result["config_hash"], "PASS")
+        self.assertIn("rebuild", result["remedy"])
+
+    def test_changed_config_is_reported_independently_of_the_mass_gate(self):
+        make_export_folder(self.tmp / "cfg", GRAVITY_M_S2, matching_config_hash=False)
+        result = hl.preflight_export(self.tmp / "cfg")
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["seismic_basis"], "PASS")
+        self.assertIn("Model config changed after assembly", result["config_hash"])
+
+
+class PlanTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        tmp = Path(self._tmp.name)
+        write_record(tmp / "X.txt", 40.94, 0.01)
+        write_record(tmp / "Y.txt", 40.94, 0.01)
+        self.base = {"x_path": str(tmp / "X.txt"), "y_path": str(tmp / "Y.txt"), "dt_s": 0.005}
+
+    def test_record_end_ignores_header_lines(self):
+        self.assertAlmostEqual(hl.record_end_s(self.base["x_path"]), 40.94, places=6)
+
+    def test_full_record_default_orientations_hand_numbers(self):
+        # 40.94 s / 0.005 s = 8188 steps per orientation; XY and YX -> 16376.
+        # 16376 steps * 12.7 s = 207975.2 s = 57.771 h (hand arithmetic).
+        info = hl.plan({**self.base, "duration_s": 0}, seconds_per_step=12.7)
+        self.assertTrue(info["full_record"])
+        self.assertEqual(info["steps_per_orientation"], 8188)
+        self.assertEqual(info["orientations"], ["XY", "YX"])
+        self.assertEqual(info["total_steps"], 16376)
+        self.assertAlmostEqual(info["estimate_hours"], 207975.2 / 3600.0, places=9)
+
+    def test_short_trial_and_clipping_to_the_record(self):
+        trial = hl.plan({**self.base, "duration_s": 0.05, "orientations": ["XY"]}, seconds_per_step=12.7)
+        self.assertFalse(trial["full_record"])
+        self.assertEqual((trial["steps_per_orientation"], trial["total_steps"]), (10, 10))
+        clipped = hl.plan({**self.base, "duration_s": 999.0, "orientations": ["XY"]})
+        self.assertAlmostEqual(clipped["run_end_s"], 40.94, places=6)
+        self.assertIsNone(clipped["estimate_hours"])
+
+    def test_gravity_time_is_added_per_orientation(self):
+        info = hl.plan({**self.base, "duration_s": 0.05, "orientations": ["XY", "YX"]},
+                       seconds_per_step=10.0, gravity_seconds=380.0)
+        # 20 steps * 10 s + 2 * 380 s = 960 s
+        self.assertAlmostEqual(info["estimate_hours"], 960.0 / 3600.0, places=12)
+
+    def test_invalid_inputs_are_rejected(self):
+        with self.assertRaises(ValueError):
+            hl.plan({**self.base, "dt_s": 0.0})
+        with self.assertRaises(ValueError):
+            hl.plan(self.base, seconds_per_step=-1.0)
+
+    def test_budget_guard_refuses_long_jobs_unless_allowed(self):
+        info = hl.plan({**self.base, "duration_s": 0}, seconds_per_step=12.7)
+        with self.assertRaises(SystemExit):
+            hl.check_budget(info, max_hours=6.0, allow_long=False)
+        hl.check_budget(info, max_hours=6.0, allow_long=True)
+        hl.check_budget(hl.plan({**self.base, "duration_s": 0.05}), max_hours=6.0, allow_long=False)  # unknown estimate passes
+
+
+class SafetyTests(unittest.TestCase):
+    def test_rebuild_refuses_unsafe_destinations_before_touching_anything(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "src"
+            make_export_folder(src, SUPERSEDED_GRAVITY_M_S2)
+            with self.assertRaisesRegex(ValueError, "separate folder"):
+                hl.rebuild(src, src / "inside")
+            full = Path(tmp) / "full"
+            full.mkdir()
+            (full / "a.txt").write_text("x")
+            with self.assertRaisesRegex(ValueError, "empty or absent"):
+                hl.rebuild(src, full)
+
+    def test_tk_stub_helper_returns_bool_and_is_idempotent(self):
+        first = hl.install_tk_stub_if_missing()
+        self.assertIsInstance(first, bool)
+        # Second call: tkinter is now importable (real or stub), so nothing more is installed.
+        self.assertFalse(hl.install_tk_stub_if_missing())
+
+
+if __name__ == "__main__":
+    unittest.main()

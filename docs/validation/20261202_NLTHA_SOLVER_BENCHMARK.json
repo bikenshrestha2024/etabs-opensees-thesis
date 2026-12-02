@@ -1,0 +1,45 @@
+{
+  "label": "EXPLORATORY_CONTAINER_DIAGNOSTIC_NOT_ACCEPTANCE",
+  "date_utc": "2026-12-02",
+  "what": "Solver and tolerance timing on the real building model, 4 transient steps at dt 0.005 s (t = 0 to 0.02 s of the Kobe record), X-only excitation, nonlinear E-SFI-MVLEM-3D walls, 2-core container, same rebuilt model as the 2026-12-02 container run evidence.",
+  "model": "Rebuild from Saved_Project_V156 with assembler default policies (not the VERIFIED_CLEAR_BEAM model); see 20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json.",
+  "runs": [
+    {
+      "name": "UmfPack, tolerance 1e-6 (default)",
+      "solver_seconds": 53.79,
+      "seconds_per_step": 13.45
+    },
+    {
+      "name": "SparseGeneral, tolerance 1e-6",
+      "solver_seconds": 75.38,
+      "seconds_per_step": 18.85
+    },
+    {
+      "name": "Mumps, tolerance 1e-6 (benchmark-only patch; not an accepted option in the repository)",
+      "solver_seconds": 55.87,
+      "seconds_per_step": 13.97
+    },
+    {
+      "name": "UmfPack, tolerance 1e-7 (strict)",
+      "solver_seconds": 56.7,
+      "seconds_per_step": 14.17
+    }
+  ],
+  "result_differences_vs_default": {
+    "SparseGeneral": "max absolute difference over all numeric history columns 6.8e-9 (largest: a wall panel stress, 5524 kN/m2 peak magnitude); roundoff",
+    "Mumps": "no difference in any numeric history column",
+    "tolerance_1e-7": "no difference in any numeric history column"
+  },
+  "findings": [
+    "UmfPack, the current default, needs about 29 percent less time per step than SparseGeneral on this model (13.45 versus 18.85 s; SparseGeneral takes about 40 percent longer). The default stays.",
+    "Mumps gave no speed gain (about 4 percent slower) and is not added.",
+    "The strict tolerance 1e-7 cost about 5 percent more per step over these steps and changed no output.",
+    "Python-side recording is about 1.2 percent of step time (capture 0.63 s of 54.4 s); the solver is the cost, so recording changes would not help."
+  ],
+  "limits": [
+    "These four steps are in the quiet start of the record: roof displacement is about 7e-6 m and the response is effectively elastic, so Newton converges at once. The tolerance and solver comparisons therefore say nothing about the yielding regime, where tolerance changes the answer and the cost.",
+    "Four steps, one machine, one run each; timing noise is not measured.",
+    "relaxed_steps in the progress line counts every step accepted above the strict tolerance 1e-7, so at the default 1e-6 it equals the step count. It does not signal a convergence failure."
+  ],
+  "not_done": "No change was made to solver numerics. A tolerance and time-step sensitivity study in the nonlinear regime needs a full or long-window run on your machine."
+}

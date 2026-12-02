@@ -35,7 +35,8 @@ OPTIONAL_SOURCE = (
 
 def digest(path):
     """SHA256 source-file identity. [REF docs/source/components/gravity/mesh_cases.py.md]"""
-    return sha256(Path(path).read_bytes()).hexdigest()
+    from components.shared.file_hashing import sha256_file
+    return sha256_file(path)
 
 
 def _refuse_linked_chain(path):

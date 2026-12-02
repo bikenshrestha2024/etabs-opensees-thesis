@@ -29,8 +29,8 @@ def _sha256(path):
 
     [REF docs/source/components/gravity/reaction_case_registry.py.md]
     """
-    with Path(path).open("rb") as stream:
-        return hashlib.file_digest(stream,"sha256").hexdigest()
+    from components.shared.file_hashing import sha256_file
+    return sha256_file(path)
 
 
 def _model_input_fingerprints(model_path):

@@ -8,6 +8,7 @@ original SeismoMatch factor range, simultaneous pairing, or the building model.
 This pure-stdlib module never edits, trims, interpolates, pads or re-scales
 record samples. Matched accelerations are in g; OpenSees additional spectrum
 scale = 1, unit-conversion factor = 9.81 for the kN-m-s model.
+[REF NBC105-2025 §4.1.1-4.1.2, §9.3.1-9.3.3 (clause text as cited in this repository)]
 """
 from __future__ import annotations
 from components.nbc105.constants import GRAVITY_M_S2
@@ -89,6 +90,7 @@ def audit_suite(matched_root, *, t1_x_s=None, t1_y_s=None, tn90_x_s=None,
 
     No period is filled in from an unrelated ETABS trial or the workbook's
     illustrative period. No new FVD, BRB or RC material values are inferred.
+    [REF NBC105-2025 §9.3.2.4 (optional time bound)]
     """
     source = Path(matched_root).expanduser().resolve()
     entries = register_rows(register)

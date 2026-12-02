@@ -1,0 +1,17 @@
+# audit_nltha_literature_use.py — NLTHA literature use map
+
+**Python source:** [tools/audit_nltha_literature_use.py](../../../tools/audit_nltha_literature_use.py)
+**Current Git blob SHA:** b84f4dbcb0e8bd3737164fbb18217ab6e3c34b28 (recompute with `git hash-object` after edits)
+**Review status:** Source written and covered by `tests/test_nltha_literature_use_map.py`. Metadata and source text only; no PDF is opened.
+
+## What it implements
+Reads every `[REF ...]` tag in `components/nonlinear_time_history/*.py`, resolves each to a source through `LITERATURE/NLTHA_SOURCE_KEYS.csv` (master-index IDs L###, register IDs R##, author-year keys, official documentation) and writes `LITERATURE/NLTHA_LITERATURE_USE_MAP.md` and `.csv`: sources with the modules that cite them, sources cited in code but missing from the master index, module coverage and unresolved tags. A tag naming a repository file counts as an internal cross-reference, not a literature source.
+
+## Rules the tests enforce
+Every module has a module-docstring tag (`[REF none: reason]` is allowed with a reason of at least 20 characters); no tag is unresolved; every cited L and R ID exists; the key catalogue is well formed; sources marked not indexed are not in the master index; the committed map equals the generator output.
+
+## Limits
+A citation records provenance, not validation, and does not show a PDF was read here. Clause numbers and page references inside tags are as the code states them and are not checked against the source. Author-year matching is by text, so a misspelt key is reported as unresolved rather than guessed.
+
+## How to use
+`python tools/audit_nltha_literature_use.py` regenerates the map; `--check` exits 1 when it is stale. Add a row to `NLTHA_SOURCE_KEYS.csv` before citing a new source.

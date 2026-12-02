@@ -178,9 +178,16 @@ def _define_rc_materials(ops, q, unit_system):
     ops.uniaxialMaterial("Concrete01", int(q["cover_tag"]),
                          -q["cover_fc_mpa"]*ss, q["cover_epsc0"],
                          -q["cover_fcu_mpa"]*ss, q["cover_epsU"])
-    ops.uniaxialMaterial("Concrete01", int(q["core_tag"]),
-                         -q["core_fcc_mpa"]*ss, q["core_epsc0"],
-                         -q["core_fpcu_mpa"]*ss, q["core_epsU"])
+    if q.get("core_model") == "Concrete04":
+        # [REF OpenSees documentation: Concrete04] Popovics curve with explicit Ec, so a
+        # confined core keeps the cover's elastic stiffness. Stress is zero beyond core_epsU.
+        ops.uniaxialMaterial("Concrete04", int(q["core_tag"]),
+                             -q["core_fcc_mpa"]*ss, q["core_epsc0"], q["core_epsU"],
+                             float(q["core_Ec_mpa"])*ss)
+    else:
+        ops.uniaxialMaterial("Concrete01", int(q["core_tag"]),
+                             -q["core_fcc_mpa"]*ss, q["core_epsc0"],
+                             -q["core_fpcu_mpa"]*ss, q["core_epsU"])
     ops.uniaxialMaterial("Steel02", int(q["rebar_tag"]),
                          q["fy_rebar_mpa"]*ss, q["E0_mpa"]*ss,
                          q["steel_b"], q["steel_R0"], q["steel_cR1"], q["steel_cR2"])
@@ -192,10 +199,19 @@ def _define_rc(ops, key, unit_system="kN-m"):
     _define_rc_materials(ops, q, unit_system)
     H=q["width_mm"]*ls; B=q["depth_mm"]*ls; cover=q["cover_mm"]*ls
     tie=q["tie_diameter_mm"]*ls; db=q["bar_diameter_mm"]*ls
-    n=int(q["bars_per_side"]); cy=H/2-cover; cz=B/2-cover
+    n=int(q["bars_per_side"])
+    # [REF docs/source/components/sections/column_confinement_option.py.md]
+    # Legacy patch uses outer hoop face; consistent mode uses the same
+    # hoop centreline as the confinement pressure and effective area.
+    boundary=q.get("core_patch_boundary","OUTER_HOOP_FACE")
+    if boundary not in ("OUTER_HOOP_FACE","HOOP_CENTRELINE"):
+        raise ValueError("Unknown concrete core patch boundary")
+    inset=cover+tie/2 if boundary=="HOOP_CENTRELINE" else cover
+    cy=H/2-inset; cz=B/2-inset
     if min(cy,cz)<=0 or n<2: raise ValueError(f"Invalid RC section configuration: {key}")
     # Add elastic Saint-Venant torsion so the 3-D forceBeamColumn section is
     # stable in torsion. Flexure/axial response remains nonlinear fiber-based.
+    # [REF IS 456:2000 Cl. 6.2.3.1 (Ec = 5000 sqrt(fck); see LITERATURE/Concrete/NONLINEAR_CONCRETE_PARAMETER_REGISTER.md C09)]
     # Ec is the IS 456:2000 estimate from cover f'c; nu=0.20 is an explicit
     # assumption unless the project provides another value.
     nu = float(q.get("poisson_ratio", 0.20))

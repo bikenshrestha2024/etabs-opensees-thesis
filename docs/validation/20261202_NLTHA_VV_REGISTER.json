@@ -1,0 +1,723 @@
+{
+  "gate_vocabulary": [
+    "SOURCE_CHECKED",
+    "NUMERICALLY_CONVERGED",
+    "ETABS_OPENSEES_MATCHED",
+    "EXPERIMENT_VALIDATED",
+    "CODE_ACCEPTED"
+  ],
+  "purpose": "Step-by-step NLTHA verification and validation register; no gate is promoted.",
+  "steps": [
+    {
+      "blocker": "WINDOWS_RUN",
+      "clauses": [
+        "NBC105-2025 9.3.1.1",
+        "9.3.1.6"
+      ],
+      "gates": [
+        "G00",
+        "G01"
+      ],
+      "highest_gate_in_repo": "SOURCE_CHECKED",
+      "id": "S01",
+      "literature": [
+        {
+          "authors": "Carlos Garcia; Nathanael Rea; advisor Kristijan Kolozvari",
+          "doi": "none recorded",
+          "id": "L040",
+          "role": "Need for an independent check of an ETABS-to-OpenSees converter; not equivalence of this converter.",
+          "title": "CEO: Convert ETABS to OpenSees - A Tool for Nonlinear Analysis of Reinforced Concrete Structures Subjected to Earthquakes"
+        },
+        {
+          "authors": "Frank McKenna",
+          "doi": "10.1109/MCSE.2011.66",
+          "id": "L028",
+          "role": "OpenSees framework the solver model is built on.",
+          "title": "OpenSees: A Framework for Earthquake Engineering Simulation"
+        },
+        {
+          "authors": "L. E. Schwer",
+          "doi": "10.2495/FSI050111",
+          "id": "L039",
+          "role": "Verification versus validation framing.",
+          "title": "Verification and validation in computational solid mechanics and the ASME Standards Committee"
+        }
+      ],
+      "modules": [
+        "components/nonlinear_time_history/source_model_handoff.py",
+        "components/nonlinear_time_history/direct_existing_model.py",
+        "components/model/source_node_identity.py"
+      ],
+      "next_step": "Run the readiness topology review on Windows against the V118 export and record the source SHA256.",
+      "open_items": [
+        "Native topology equivalence at the 32 supports plus 44 shear-wall mesh points is NOT_VERIFIED in the supplied logs.",
+        "Original ETABS export hash must be recorded for each run (G00)."
+      ],
+      "tests": [
+        "tests/test_nltha_source_handoff_binding.py",
+        "tests/test_direct_existing_nltha_20261122.py",
+        "tests/test_postconversion_handoff_20261123.py"
+      ],
+      "title": "Source model hand-off and provenance",
+      "verified": "Hand-off binds the source export hash, folder and model basis; tests cover the binding and the post-conversion hand-off."
+    },
+    {
+      "blocker": "USER_DATA",
+      "clauses": [
+        "NBC105-2025 5.2 Table 5-1",
+        "9.3.1.2",
+        "9.3.1.3"
+      ],
+      "gates": [
+        "G02"
+      ],
+      "highest_gate_in_repo": "SOURCE_CHECKED",
+      "id": "S02",
+      "literature": [
+        {
+          "authors": "PEER Tall Buildings Initiative",
+          "doi": "none recorded",
+          "id": "L046",
+          "role": "Gravity first, then dynamic analysis, is standard NLTHA practice.",
+          "title": "Guidelines for Performance-Based Seismic Design of Tall Buildings Version 2.03"
+        },
+        {
+          "authors": "L. E. Schwer",
+          "doi": "10.2495/FSI050111",
+          "id": "L039",
+          "role": "Verification versus validation framing.",
+          "title": "Verification and validation in computational solid mechanics and the ASME Standards Committee"
+        }
+      ],
+      "modules": [
+        "components/model/load_accounting.py",
+        "components/model/story_mass_operator.py",
+        "components/model/load_case_purpose.py",
+        "components/model/initial_pdelta.py",
+        "components/model/eq_pdelta_initial_tangent.py"
+      ],
+      "next_step": "Compare per-joint reactions at the 32 physical supports between ETABS and the native model.",
+      "open_items": [
+        "Total gravity closes, but the per-joint reaction difference at the 32 supports (3041.266 kN gross-shell and 768.045 kN ETABS-elastic) is unresolved and not conflated.",
+        "Native acceptance is not claimed from total reaction balance."
+      ],
+      "tests": [
+        "tests/test_gravity_native_equivalence_preflight.py",
+        "tests/test_gravity_transient_handoff.py",
+        "tests/test_storey_mass_convention.py",
+        "tests/test_gravity_full_source_reactions.py",
+        "tests/verify_primary_32_support_reactions.py"
+      ],
+      "title": "Gravity state and seismic mass",
+      "verified": "Full gravity (1.0D + 1.0L) and the Table 5-1 seismic weight are kept as separate cases; the gravity-to-transient hand-off is tested."
+    },
+    {
+      "blocker": "WINDOWS_RUN",
+      "clauses": [
+        "NBC105-2025 5.x",
+        "9.3.2.2",
+        "9.3.2.4"
+      ],
+      "gates": [
+        "G03"
+      ],
+      "highest_gate_in_repo": "SOURCE_CHECKED",
+      "id": "S03",
+      "literature": [
+        {
+          "authors": "PEER Tall Buildings Initiative",
+          "doi": "none recorded",
+          "id": "L046",
+          "role": "Period inputs for record scaling and step size.",
+          "title": "Guidelines for Performance-Based Seismic Design of Tall Buildings Version 2.03"
+        }
+      ],
+      "modules": [
+        "components/nbc105/clause_05_dynamic_characteristics.py",
+        "components/model/analysis_basis.py"
+      ],
+      "next_step": "Record the native-versus-ETABS period table with the eigen residual.",
+      "open_items": [
+        "User-supplied logs report 40 modes with 91.73 % (X) and 91.30 % (Y) mass participation; these were not re-run here.",
+        "ETABS period comparison for the native model is open."
+      ],
+      "tests": [
+        "tests/verify_nbc105_periods.py",
+        "tests/test_modal_mode_count_contract.py",
+        "tests/test_nbc105_followup_modal_mass.py",
+        "tests/verify_initial_nonlinear_period_audit.py"
+      ],
+      "title": "Modal periods and mass participation",
+      "verified": "Period formulas, mode-count contract and mass-participation arithmetic are tested."
+    },
+    {
+      "blocker": "USER_DECISION",
+      "clauses": [
+        "NBC105-2025 9.3.1.1",
+        "9.3.3.2",
+        "Annex A 4.2.2",
+        "Annex A 4.3"
+      ],
+      "gates": [
+        "G04"
+      ],
+      "highest_gate_in_repo": "SOURCE_CHECKED",
+      "id": "S04",
+      "literature": [
+        {
+          "authors": "J. B. Mander; M. J. N. Priestley; R. Park",
+          "doi": "10.1061/(ASCE)0733-9445(1988)114:8(1804)",
+          "id": "L031",
+          "role": "Mander confined-concrete stress-strain model (f'cc, eps_cc, eps_cu); not part of NBC 105.",
+          "title": "Theoretical stress-strain model for confined concrete"
+        },
+        {
+          "authors": "J. B. Mander; M. J. N. Priestley; R. Park",
+          "doi": "10.1061/(ASCE)0733-9445(1988)114:8(1827)",
+          "id": "L032",
+          "role": "Companion experimental observations for the Mander model.",
+          "title": "Observed stress-strain behavior of confined concrete"
+        },
+        {
+          "authors": "Mat\u00edas Birrell; Rodrigo Astroza; Rodrigo Carre\u00f1o; Jos\u00e9 I. Restrepo; Gerardo Araya-Letelier",
+          "doi": "10.1016/j.strusafe.2020.102062",
+          "id": "L003",
+          "role": "Calibration of a hysteretic reinforcing-steel model.",
+          "title": "Bayesian parameter and joint probability distribution estimation for a hysteretic constitutive model of reinforcing steel"
+        },
+        {
+          "authors": "Mat\u00edas Birrell; Rodrigo Astroza; Jos\u00e9 I. Restrepo; Koorosh Loftizadeh; Rodrigo Carre\u00f1o; Ramiro Baz\u00e1ez; Francisco Hern\u00e1ndez",
+          "doi": "10.1016/j.engstruct.2021.112386",
+          "id": "L005",
+          "role": "Calibration and validation of uniaxial reinforcing-steel models.",
+          "title": "Bayesian inference for calibration and validation of uniaxial reinforcing steel models"
+        }
+      ],
+      "modules": [
+        "components/nonlinear_time_history/research_building_materials.py",
+        "components/nonlinear_time_history/literature_materials.py",
+        "components/nonlinear_time_history/material_source_sets.py",
+        "components/nonlinear_time_history/material_draft.py",
+        "components/sections/column_confinement_option.py",
+        "components/sections/mander_confinement.py",
+        "components/nbc105/annex_a_rc_detailing.py"
+      ],
+      "next_step": "Run both confinement cases on Windows and report them side by side; replace the assumption with the approved reinforcement register when available.",
+      "open_items": [
+        "Real column reinforcement is not available; templates fail the Annex A 4.2.2 longitudinal-ratio minimum.",
+        "Confined case rests on assumed code-minimum detailing (CODE_MINIMUM_DETAILING_ASSUMED_NOT_PROJECT_VERIFIED).",
+        "Choice of thesis baseline (unconfined or confined) is open."
+      ],
+      "tests": [
+        "tests/test_mander_confinement.py",
+        "tests/test_column_confinement_option.py",
+        "tests/test_literature_confinement_register.py",
+        "tests/test_nbc105_annex_a_column_confinement.py",
+        "tests/test_steel02_coupon_source_integrity.py",
+        "tests/test_steel02_carreno_reference.py"
+      ],
+      "title": "Frame concrete, reinforcement and confinement",
+      "verified": "Mander values agree with hand arithmetic; the confined core is a switch (default UNCONFINED); both cases are tabulated."
+    },
+    {
+      "blocker": "WINDOWS_RUN",
+      "clauses": [
+        "NBC105-2025 9.3.1.1"
+      ],
+      "gates": [
+        "G05"
+      ],
+      "highest_gate_in_repo": "SOURCE_CHECKED",
+      "id": "S05",
+      "literature": [
+        {
+          "authors": "Kolozvari; Orakcal; Wallace",
+          "doi": "none recorded",
+          "id": "L006",
+          "role": "FSAM formulation for RC walls and columns.",
+          "title": "Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading"
+        },
+        {
+          "authors": "Kolozvari; Lopez; Massone",
+          "doi": "10.1016/j.engstruct.2023.116700",
+          "id": "L007",
+          "role": "E-SFI-MVLEM-3D formulation.",
+          "title": "Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls"
+        },
+        {
+          "authors": "Carlos N. L\u00f3pez; Leonardo M. Massone; Kristijan Kolozvari",
+          "doi": "10.1016/j.engstruct.2021.113590",
+          "id": "L036",
+          "role": "FSAM validation for planar walls.",
+          "title": "Validation of an efficient shear-flexure interaction model for planar reinforced concrete walls"
+        },
+        {
+          "authors": "Kristijan Kolozvari; Kamiar Kalbasi; Kutay Orakcal; John Wallace",
+          "doi": "10.1016/j.jobe.2021.102946",
+          "id": "L047",
+          "role": "FSAM extension to non-planar walls.",
+          "title": "Three-dimensional shear-flexure interaction model for analysis of non-planar reinforced concrete walls"
+        },
+        {
+          "authors": "Kristijan Kolozvari; Kutay Orakcal; John W. Wallace",
+          "doi": "10.1016/j.compstruc.2017.10.010",
+          "id": "L043",
+          "role": "OpenSees wall models for coupled shear-flexure behaviour.",
+          "title": "New OpenSees models for simulating nonlinear flexural and coupled shear-flexural behavior of RC walls and columns"
+        },
+        {
+          "authors": "Joshua Stokley; Laura N. Lowes",
+          "doi": "10.55461/AMQF4907",
+          "id": "L009",
+          "role": "Layered-shell wall model evaluation.",
+          "title": "Evaluation and Calibration of an OpenSees Layered Shell Element Model for Simulating the Earthquake Response of Flexure-Controlled Reinforced Concrete Walls"
+        }
+      ],
+      "modules": [
+        "components/nonlinear_time_history/wall_topology.py",
+        "components/nonlinear_time_history/wall_boundary_mapping.py",
+        "components/nonlinear_time_history/wall_diagnostics.py",
+        "components/nonlinear_time_history/one_storey_wall_probe.py",
+        "components/nonlinear_time_history/paper_specimen_sources.py",
+        "components/model/shell_mesh_quality.py"
+      ],
+      "next_step": "Generate the local wall inventory, review actual boundary intervals and run the mapped panel/building; reproduce the published specimen and diagnose ZERO, X, Y and XY separately.",
+      "open_items": [
+        "X-direction first-step failure at 0.005 s (wall AREA:354/482 localised) is unresolved.",
+        "No experiment reproduction, no verified project wall boundary dimensions/reinforcement, no coupling-beam constitutive evidence."
+      ],
+      "tests": [
+        "tests/verify_wall_openings.py",
+        "tests/verify_wall_geometry_preflight.py",
+        "tests/verify_one_storey_wall_probe.py",
+        "tests/verify_peer_b3_materials.py",
+        "tests/verify_project_wall_material_gate.py",
+        "tests/test_peer_direct_literature_fsam_transfer_20261122.py",
+        "tests/verify_wall_base_restraints.py",
+        "tests/test_wall_boundary_mapping.py"
+      ],
+      "title": "Shear walls and core",
+      "verified": "Geometry and opening screens, wall base restraints and PEER specimen transfer are tested; explicit source-bound wall boundary mapping and a native mixed-FSAM small static panel test are implemented and tested."
+    },
+    {
+      "blocker": "USER_DECISION",
+      "clauses": [
+        "NBC105-2025 9.3.1.1",
+        "9.3.1.5"
+      ],
+      "gates": [
+        "G06"
+      ],
+      "highest_gate_in_repo": "SOURCE_CHECKED",
+      "id": "S06",
+      "literature": [
+        {
+          "authors": "\u015eenol Korkmaz; Murat Serdar Kir\u00e7il",
+          "doi": "10.3390/buildings16040711",
+          "id": "L010",
+          "role": "FVD sizing and the Table 4 device set (C, alpha, k_db,NL).",
+          "title": "A Procedure for the Estimation of the Supplemental Damping for Design and Retrofit of RC Buildings with FVDs"
+        },
+        {
+          "authors": "H\u00e9ctor Guerrero Bobadilla; Rodrigo E. Alva Ba\u00f1uelos; Luis Iv\u00e1n Velasco Enriquez; Amador Ter\u00e1n Gilmore; Danny Arroyo Espinoza; Javer Humberto Vargas Ortiz; Edgar Tapia Hern\u00e1ndez",
+          "doi": "10.1016/j.soildyn.2025.109700",
+          "id": "L012",
+          "role": "BRB cumulative ductility (Eq. 5) and a Steel02 set from a frame study.",
+          "title": "Cumulative ductility and fatigue life of Buckling-Restrained Braces under severe seismic loading conditions: An experimental study"
+        },
+        {
+          "authors": "Mario Aguagui\u00f1a; Ying Zhou; Yun Zhou",
+          "doi": "10.1016/j.engstruct.2019.03.094",
+          "id": "L054",
+          "role": "BRB qualification loading protocols; per-specimen Steel02 values are not tabulated.",
+          "title": "Loading protocols for qualification testing of BRBs considering global performance requirements"
+        },
+        {
+          "authors": "Mario Aguagui\u00f1a; Ying Zhou; Yun Zhou",
+          "doi": "10.1016/j.dib.2019.104803",
+          "id": "L055",
+          "role": "Data article for the BRB protocol study.",
+          "title": "Data supporting the development of loading protocols for seismic qualification of BRBs considering global performance requirements"
+        },
+        {
+          "authors": "Behzad Rouhani; Reza Aghayari; Seyed Amin Mousavi",
+          "doi": "10.1016/j.engstruct.2024.118927",
+          "id": "L030",
+          "role": "FVD in a tackle configuration (connection stiffness).",
+          "title": "Fluid viscous dampers in tackle-damper configuration: An experimental study"
+        },
+        {
+          "authors": "Anil K. Chopra; Frank McKenna",
+          "doi": "10.1002/eqe.2622",
+          "id": "L035",
+          "role": "Viscous damping modelling in nonlinear response history analysis.",
+          "title": "Modeling viscous damping in nonlinear response history analysis of buildings for earthquake excitation"
+        },
+        {
+          "authors": "Pao-Chun Lin; Toru Takeuchi; Ryota Matsui",
+          "doi": "10.1002/eqe.3072",
+          "id": "L056",
+          "role": "Damped outrigger with BRB, performance evaluation.",
+          "title": "Seismic performance evaluation of single damped-outrigger system incorporating buckling-restrained braces"
+        },
+        {
+          "authors": "Patxi Uriz; Stephen A. Mahin",
+          "doi": "none recorded",
+          "id": "L053",
+          "role": "BRB fatigue and concentrically braced frame design.",
+          "title": "Toward Earthquake-Resistant Design of Concentrically Braced Steel-Frame Structures"
+        }
+      ],
+      "modules": [
+        "components/sections/devices.py",
+        "components/nonlinear_time_history/device_recording.py",
+        "components/nonlinear_time_history/steel02_carreno_reference.py"
+      ],
+      "next_step": "Decide which published device set to adopt and the K mapping, then run a native single-device cycle test against it.",
+      "open_items": [
+        "Repo FVD C = 700 kN (s/mm)^0.3 is unsupported by the published Table 4 set.",
+        "BRB a1-a4, b and fy are unsourced in the repo; the published Steel02 set is a frame-study model, not a fit to tested braces.",
+        "Mapping from k_db,NL to the ViscousDamper K is undecided; no device qualification data."
+      ],
+      "tests": [
+        "tests/test_native_device_laws_20261201.py",
+        "tests/test_brb_cumulative_ductility_hysteresis.py",
+        "tests/test_device_literature_diagnostics.py",
+        "tests/test_literature_device_register.py",
+        "tests/verify_device_recording.py",
+        "tests/verify_device_parameter_finiteness.py",
+        "tests/verify_fvd_measured_data_calibration_inputs.py",
+        "tests/test_fvd_prescribed_time_grid.py"
+      ],
+      "title": "Dampers: FVD and BRB",
+      "verified": "Native OpenSeesPy checks: FVD terminal velocity follows P = Cd v^alpha, the Cd unit conversion gives the same physical force, BRB first-yield force and hardening slope match Fy*A and b*E0, and the BRB cumulative-ductility function is tested; the literature register lists the values and their limits."
+    },
+    {
+      "blocker": "WINDOWS_RUN",
+      "clauses": [
+        "NBC105-2025 8.1.1.5",
+        "9.3.1.5"
+      ],
+      "gates": [
+        "G07"
+      ],
+      "highest_gate_in_repo": "SOURCE_CHECKED",
+      "id": "S07",
+      "literature": [
+        {
+          "authors": "Anil K. Chopra; Frank McKenna",
+          "doi": "10.1002/eqe.2622",
+          "id": "L035",
+          "role": "Rayleigh and other damping models in nonlinear response history analysis.",
+          "title": "Modeling viscous damping in nonlinear response history analysis of buildings for earthquake excitation"
+        },
+        {
+          "authors": "Finley A. Charney",
+          "doi": "10.1061/(ASCE)0733-9445(2008)134:4(581)",
+          "id": "L045",
+          "role": "Unintended consequences of damping models: avoid double counting.",
+          "title": "Unintended Consequences of Modeling Damping in Structures"
+        },
+        {
+          "authors": "PEER Tall Buildings Initiative",
+          "doi": "none recorded",
+          "id": "L046",
+          "role": "Damping guidance for tall-building analysis.",
+          "title": "Guidelines for Performance-Based Seismic Design of Tall Buildings Version 2.03"
+        }
+      ],
+      "modules": [
+        "components/nonlinear_time_history/damping_regions.py",
+        "components/model/analysis_basis.py"
+      ],
+      "next_step": "Record the reference periods taken from the native modal result and report the resulting damping ratio over the first modes.",
+      "open_items": [
+        "Reference-mode periods are project inputs, not computed by the modal step in the supplied logs.",
+        "Whether to use initial or committed stiffness for the nonlinear damping term is a documented modelling choice, not validated."
+      ],
+      "tests": [
+        "tests/verify_damping_regions.py",
+        "tests/test_rayleigh_mass_audit.py",
+        "tests/test_rayleigh_direct_clause5_routing.py",
+        "tests/test_nltha_literature_benchmarks_20261202.py"
+      ],
+      "title": "Damping model",
+      "verified": "Rayleigh coefficients and ratios match Chopra hand calculations (equal to zeta at both reference modes, lower between, higher outside); the 5 % linear cap is enforced; device stiffness damping is removed from device elements."
+    },
+    {
+      "blocker": "USER_DATA",
+      "clauses": [
+        "NBC105-2025 9.3.2.1",
+        "9.3.2.2",
+        "9.3.2.3",
+        "9.3.2.4",
+        "9.3.3"
+      ],
+      "gates": [
+        "G07"
+      ],
+      "highest_gate_in_repo": "SOURCE_CHECKED",
+      "id": "S08",
+      "literature": [
+        {
+          "authors": "PEER Tall Buildings Initiative",
+          "doi": "none recorded",
+          "id": "L046",
+          "role": "Record selection and scaling practice for tall-building NLTHA.",
+          "title": "Guidelines for Performance-Based Seismic Design of Tall Buildings Version 2.03"
+        }
+      ],
+      "modules": [
+        "components/nonlinear_time_history/ground_acceleration.py",
+        "components/nonlinear_time_history/seismomatch_audit.py",
+        "components/nonlinear_time_history/nbc105_horizontal_input.py",
+        "components/nonlinear_time_history/nbc105_2025_audit.py",
+        "components/nonlinear_time_history/soil_c_nltha_suite.py",
+        "components/nonlinear_time_history/soil_c_physics_preflight.py",
+        "components/nbc105/clause_09_nonlinear_analysis.py",
+        "components/nbc105/clause_04_seismic_hazard.py"
+      ],
+      "next_step": "Obtain the SeismoMatch logs and record the spectrum fit error over the 9.3.2.2 period range for each pair.",
+      "open_items": [
+        "Pair rule is a project interpretation: the code text scales both components by the lower factor, the repo discards a pair if either independent factor is outside 0.33-3. Needs supervisor confirmation before a pair is reported as discarded by NBC.",
+        "Original SeismoMatch scale logs and spectrum fit evidence are not verified.",
+        "NBC 105:2025 Table 4-1 (Soils A-C), Table 5-1 and Table 6-1 re-read is still open."
+      ],
+      "tests": [
+        "tests/verify_nltha_ground_acceleration.py",
+        "tests/verify_seismomatch_audit.py",
+        "tests/verify_matched_records_no_rescale.py",
+        "tests/test_nbc105_followup_ground_motions.py",
+        "tests/verify_soil_c_nltha_suite.py",
+        "tests/verify_soil_c_physics_preflight.py",
+        "tests/test_nbc105_clauses_02_03_06_10.py",
+        "tests/test_record_parser_at2_integrity.py",
+        "tests/test_nltha_literature_benchmarks_20261202.py"
+      ],
+      "title": "Ground motions: selection, scaling and input",
+      "verified": "Clause 9.3.2 rules (time step, target period range, 0.33-3 scale limit, pair rule, run count) match hand arithmetic; the already-matched records are used as supplied without re-scaling."
+    },
+    {
+      "blocker": "WINDOWS_RUN",
+      "clauses": [
+        "NBC105-2025 9.3.2.3",
+        "9.3.2.4"
+      ],
+      "gates": [
+        "G07"
+      ],
+      "highest_gate_in_repo": "SOURCE_CHECKED",
+      "id": "S09",
+      "literature": [
+        {
+          "authors": "Frank McKenna",
+          "doi": "10.1109/MCSE.2011.66",
+          "id": "L028",
+          "role": "OpenSees transient analysis framework.",
+          "title": "OpenSees: A Framework for Earthquake Engineering Simulation"
+        },
+        {
+          "authors": "PEER Tall Buildings Initiative",
+          "doi": "none recorded",
+          "id": "L046",
+          "role": "Accepted-state and convergence expectations for NLTHA.",
+          "title": "Guidelines for Performance-Based Seismic Design of Tall Buildings Version 2.03"
+        }
+      ],
+      "modules": [
+        "components/nonlinear_time_history/building_exploratory.py",
+        "components/nonlinear_time_history/runner_and_gui.py",
+        "components/nonlinear_time_history/batch_execution.py",
+        "components/nonlinear_time_history/first_step_transition.py",
+        "components/nonlinear_time_history/full_record_gate.py",
+        "components/nonlinear_time_history/failure_evidence.py",
+        "components/nonlinear_time_history/soil_c_run_matrix.py"
+      ],
+      "next_step": "Run one paired record at full duration on Windows with dt refinement, preserving logs, and record the completion gate output. Use tools/run_nltha_headless.py preflight, plan and run as in docs/validation/20261202_FULL_NLTHA_RUN_RUNBOOK_AND_EVIDENCE.md.",
+      "open_items": [
+        "All 224 nonlinear histories are not run; no full-record paired result exists.",
+        "First-step X-wall failure unresolved (see S05).",
+        "A 0.5 s trial cannot show code compliance."
+      ],
+      "tests": [
+        "tests/test_first_step_transition.py",
+        "tests/test_nltha_step_clock_contract_20261122.py",
+        "tests/verify_full_record_gate.py",
+        "tests/verify_failure_evidence.py",
+        "tests/verify_soil_c_run_matrix.py",
+        "tests/test_integrated_research_nltha_upgrade.py",
+        "tests/verify_soil_c_case_completion.py"
+      ],
+      "title": "Transient integration and full-record completion",
+      "verified": "The step clock, first-step transition, full-record completion gate and failure evidence are tested; the 112-config run matrix is generated, never executed here."
+    },
+    {
+      "blocker": "USER_DECISION",
+      "clauses": [
+        "NBC105-2025 9.3.3",
+        "9.3.3.1",
+        "5.5.3",
+        "9.3.3.2"
+      ],
+      "gates": [
+        "G08"
+      ],
+      "highest_gate_in_repo": "SOURCE_CHECKED",
+      "id": "S10",
+      "literature": [
+        {
+          "authors": "PEER Tall Buildings Initiative",
+          "doi": "none recorded",
+          "id": "L046",
+          "role": "Performance quantities and acceptance practice for tall buildings.",
+          "title": "Guidelines for Performance-Based Seismic Design of Tall Buildings Version 2.03"
+        },
+        {
+          "authors": "Anil K. Chopra; Frank McKenna",
+          "doi": "10.1002/eqe.2622",
+          "id": "L035",
+          "role": "Energy accounting with viscous damping.",
+          "title": "Modeling viscous damping in nonlinear response history analysis of buildings for earthquake excitation"
+        }
+      ],
+      "modules": [
+        "components/nonlinear_time_history/energy_balance.py",
+        "components/nbc105/acceptance.py"
+      ],
+      "next_step": "Agree the performance outputs and limits with the supervisor before any run is interpreted.",
+      "open_items": [
+        "No reviewed member or component acceptance limits; the drift screen is not acceptance.",
+        "No building response set exists to check against."
+      ],
+      "tests": [
+        "tests/test_energy_history_running_peak.py",
+        "tests/test_history_edge_drift_keys.py",
+        "tests/test_linear_drift_extrema.py",
+        "tests/test_nbc105_followup_drift_bases.py",
+        "tests/test_nbc105_engineering_acceptance.py",
+        "tests/test_recorder_field_union.py",
+        "tests/verify_response_recorders.py"
+      ],
+      "title": "Response recording and performance outputs",
+      "verified": "Energy balance closes in the test models; drift extrema and recorder keys are tested."
+    },
+    {
+      "blocker": "WINDOWS_RUN",
+      "clauses": [
+        "NBC105-2025 9.3.3"
+      ],
+      "gates": [
+        "G09"
+      ],
+      "highest_gate_in_repo": "SOURCE_CHECKED",
+      "id": "S11",
+      "literature": [
+        {
+          "authors": "Rob J. Smith; Michael R. Willford",
+          "doi": "10.1002/tal.413",
+          "id": "L001",
+          "role": "Damped outrigger concept.",
+          "title": "The damped outrigger concept for tall buildings"
+        },
+        {
+          "authors": "Y. Chen; D. M. McFarland; Z. Wang; B. F. Spencer Jr.; L. A. Bergman",
+          "doi": "10.1061/(ASCE)ST.1943-541X.0000247",
+          "id": "L033",
+          "role": "Analysis of tall buildings with damped outriggers.",
+          "title": "Analysis of tall buildings with damped outriggers"
+        },
+        {
+          "authors": "Lili Xing; Paolo Gardoni; Ying Zhou; Mario Aguagui\u00f1a",
+          "doi": "10.1016/j.engstruct.2021.112868",
+          "id": "L034",
+          "role": "Outrigger location and damping parameters.",
+          "title": "Optimal outrigger locations and damping parameters for single-outrigger systems considering earthquake and wind excitations"
+        },
+        {
+          "authors": "S. Dehghani; L. Tobber",
+          "doi": "10.1016/j.istruc.2025.110897",
+          "id": "L020",
+          "role": "Force reduction factors for wall and outrigger systems.",
+          "title": "Influence of seismic force reduction factors for wall and outrigger systems on the seismic performance of high-rise outrigger structures"
+        },
+        {
+          "authors": "Pao-Chun Lin; Toru Takeuchi; Ryota Matsui",
+          "doi": "10.1002/eqe.3072",
+          "id": "L056",
+          "role": "Single damped outrigger with BRB, performance evaluation.",
+          "title": "Seismic performance evaluation of single damped-outrigger system incorporating buckling-restrained braces"
+        }
+      ],
+      "modules": [
+        "components/nonlinear_time_history/variant_comparison.py",
+        "components/nonlinear_time_history/soil_c_run_matrix.py"
+      ],
+      "next_step": "Produce matched case summaries for M0-M6 with identical geometry, mass, motion and settings invariants.",
+      "open_items": [
+        "The seven M0-M6 response sets do not exist; devices must be calibrated first (S06)."
+      ],
+      "tests": [
+        "tests/verify_variant_comparison.py",
+        "tests/verify_soil_c_run_matrix.py"
+      ],
+      "title": "Outrigger variants M0-M6",
+      "verified": "The comparison fails closed on incomplete or mismatched cases."
+    },
+    {
+      "blocker": "USER_DECISION",
+      "clauses": [
+        "NBC105-2025 9.3.3.2"
+      ],
+      "gates": [
+        "G10"
+      ],
+      "highest_gate_in_repo": "SOURCE_CHECKED",
+      "id": "S12",
+      "literature": [
+        {
+          "authors": "Enrico Nobile",
+          "doi": "none recorded",
+          "id": "L038",
+          "role": "Verification and validation definitions.",
+          "title": "Verification and Validation (V&V)"
+        },
+        {
+          "authors": "L. E. Schwer",
+          "doi": "10.2495/FSI050111",
+          "id": "L039",
+          "role": "V&V in computational solid mechanics.",
+          "title": "Verification and validation in computational solid mechanics and the ASME Standards Committee"
+        },
+        {
+          "authors": "L. E. Schwer",
+          "doi": "none recorded",
+          "id": "L044",
+          "role": "Overview of the ASME V&V guide.",
+          "title": "An Overview of the ASME Guide for Verification and Validation in Computational Solid Mechanics"
+        }
+      ],
+      "modules": [
+        "components/nonlinear_time_history/thesis_quality.py",
+        "components/model/readiness.py",
+        "components/model/readiness_dashboard.py"
+      ],
+      "next_step": "After S01-S11 have recorded native runs, have the supervisor review the limits and the full register.",
+      "open_items": [
+        "Independent review of member and performance acceptance limits.",
+        "No step is above SOURCE_CHECKED, so CODE_ACCEPTED cannot be claimed."
+      ],
+      "tests": [
+        "tests/verify_thesis_nltha_quality.py",
+        "tests/test_nltha_readiness_binding.py",
+        "tests/test_nltha_readiness_no_placeholder_approval_20261122.py",
+        "tests/verify_readiness_dashboard.py",
+        "tests/test_readiness_status_summary.py"
+      ],
+      "title": "Acceptance and thesis-quality gate",
+      "verified": "The quality gate and readiness binding refuse auto-discovered placeholders as checked evidence and refuse saving approval with unreviewed nonlinear parameters."
+    }
+  ],
+  "unmapped_modules": {
+    "literature_demo.py": "Educational RC portal demo from published parameters; not part of the building NLTHA path."
+  }
+}

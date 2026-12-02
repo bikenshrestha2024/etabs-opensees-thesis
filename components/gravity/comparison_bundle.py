@@ -138,11 +138,8 @@ def digest(path):
 
     [REF docs/review/GRAVITY_ETABS_COMPARISON.md] Source identity requirement.
     """
-    h=hashlib.sha256()
-    with Path(path).open("rb") as f:
-        for part in iter(lambda:f.read(1024*1024),b""):
-            h.update(part)
-    return h.hexdigest()
+    from components.shared.file_hashing import sha256_file
+    return sha256_file(path)
 
 def _csv(path, rows, cols):
     path.parent.mkdir(parents=True,exist_ok=True)

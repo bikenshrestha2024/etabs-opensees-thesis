@@ -6,6 +6,7 @@ for 224 intended nonlinear analyses; no solver is launched.
 
 Mandatory source: docs/ground_motions/seismomatch_20261104/
 The source files are private and must NOT be copied into GitHub.
+[REF none: run-configuration generator; the NBC105-2025 pairing checks are in soil_c_nltha_suite]
 """
 from __future__ import annotations
 from components.nbc105.constants import GRAVITY_M_S2

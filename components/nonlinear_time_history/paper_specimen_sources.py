@@ -2,6 +2,7 @@
 
 Source: Kolozvari, Orakcal & Wallace, PEER 2015/12 Sections 3.2.1–3.2.2.
 RW2 = Thomsen and Wallace (1995), RW-A15-P10-S78 = Tran and Wallace (2012).
+[REF R01 PEER 2015/12 Sections 3.2.1-3.2.2 and Appendix B.3 (specimens RW2 and RW-A15-P10-S78)]
 """
 import json
 import math
@@ -11,6 +12,7 @@ INCH_TO_M=0.0254
 KSI_TO_MPA=6.894757293168361
 
 def validate_specimen_register(path):
+    """[REF R01 PEER 2015/12 Sections 3.2.1-3.2.2]"""
     payload=json.loads(Path(path).read_text(encoding="utf-8"))
     if not payload.get("source",{}).get("report","").startswith("Kolozvari"):
         raise ValueError("Wrong experiment-source register")
@@ -34,7 +36,7 @@ def validate_specimen_register(path):
     return payload
 
 def specimen_benchmark_only(specimen):
-    """Generate benchmark labels without modifying any project fiber sections."""
+    """Generate benchmark labels without modifying any project fiber sections. [REF R01 PEER 2015/12 Sections 3.2.1-3.2.2]"""
     if specimen.get("project_transfer_approved") is not False:
         raise ValueError("Cannot silently approve specimen parameters for building")
     return {"specimen_id":specimen["specimen_id"],
@@ -49,6 +51,7 @@ def appendix_b3_material_inputs(path):
 
     These remain test specimen cards. They cannot update building fiber
     materials unless an independent approved project calibration exists.
+    [REF R01 PEER 2015/12 Appendix B.3]
     """
     import math
     data=json.loads(Path(path).read_text(encoding="utf-8"))

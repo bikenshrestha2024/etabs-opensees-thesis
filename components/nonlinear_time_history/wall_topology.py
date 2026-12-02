@@ -4,6 +4,7 @@ Source geometry must come from independently checked ETABS opening schedules.
 Detects whether a declared void intersects assembled wall quad interiors.
 This does not validate wall materials, coupling-beam flexure, nor wall torsion.
 Research context: DOI 10.1007/s10518-025-02353-0 (asymmetric openings).
+[REF R12 Rezapour, Ghassemieh & Hajian (2026) doi:10.1007/s10518-025-02353-0 (coupled walls with openings; research context only)]
 """
 from __future__ import annotations
 import json

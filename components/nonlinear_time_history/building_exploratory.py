@@ -5,6 +5,12 @@
 # Never infer initiation of failure solely from post-failure nonfinite element forces.
 """Own building geometry with explicitly assumed research constitutive models.
 This does not approve or modify the calibrated production-model workflow.
+[REF R01 PEER 2015/12 Appendix B.3 (research wall steel and concrete inputs)]
+[REF Mander et al. (1988) (optional confined column core; default unconfined)]
+[REF NBC105-2025 §9.3.2.4 (time-step bound), §8.1.1 (damping, repo citation); PEER TBI 2017; LATBSDC 2020 (2.5% inherent damping default)]
+[REF Charney 2008; Zareian & Medina 2010 (Rayleigh damping on the structural region only)]
+[REF Uang & Bertero 1990; Christopoulos & Filiatrault 2006 (optional energy balance)]
+[REF OpenSees documentation: UniformExcitation pattern, Path time series, system command]
 """
 from components.nbc105.constants import GRAVITY_M_S2
 from components.nonlinear_time_history.thesis_quality import (
@@ -92,7 +98,7 @@ def _initial_nonlinear_mode_audit(periods, props, *, model_sha256=None):
 
 
 def configure_transient_system(ops,system):
-    """Select a supported transient matrix solver without silent fallbacks."""
+    """Select a supported transient matrix solver without silent fallbacks. [REF OpenSees documentation: system command (UmfPack, SparseGeneral)]"""
     if system not in TRANSIENT_SYSTEMS:
         raise ValueError('transient_system must be one of: '+', '.join(TRANSIENT_SYSTEMS))
     if system=='SparseGeneral':ops.system('SparseGeneral','-piv')
@@ -159,6 +165,18 @@ def _write_failure_report(folder,config,exc,*,filename='INCOMPLETE.json',details
     return target
 
 def run(config):
+    """[REF R01; Mander et al. (1988); NBC105-2025 §9.3.2.4; Charney 2008; Zareian & Medina 2010; Uang & Bertero 1990 (see the module tags for the use of each)]"""
+    # [REF docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md]
+    # Legacy assembly/material modules read these process-local variables.
+    # Restore the caller's selections even on failure or nested sensitivity
+    # runs. Native OpenSees is process-global: run cases serially per process.
+    import os
+    keys=('OPENSEES_RESEARCH_MATERIAL_BASIS','OPENSEES_STEELMPF_TRANSITION',
+          'OPENSEES_COLUMN_CORE_CONFINEMENT','OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT',
+          'OPENSEES_COLUMN_CORE_MODEL',
+          'OPENSEES_RESEARCH_MATERIAL_OVERRIDES','OPENSEES_APPROVED_REINFORCEMENT_REGISTER',
+          'OPENSEES_SUPPORT_CASE','OPENSEES_GRAVITY_PROFILE')
+    prior={key:os.environ.get(key) for key in keys}
     _RUN_CONTEXT.clear()
     _RUN_CONTEXT.update(stage='configuration_validation',output_dir=str(config.get('output_dir','')))
     try:
@@ -171,6 +189,12 @@ def run(config):
         except OSError as report_error:
             _safe_print('[FAILURE REPORT ERROR]',repr(report_error))
         raise
+    finally:
+        for key,value in prior.items():
+            if value is None:
+                os.environ.pop(key,None)
+            else:
+                os.environ[key]=value
 
 
 def _run_material_sensitivity(config):
@@ -400,11 +424,17 @@ def _run(config):
     from OpenSees_Step13_Analysis_Basis_V115 import rayleigh_coefficients
     from OpenSees_Response_Checks_V132 import export_history_checks
     from components.shared.response_recorders import (
-    append_base_shear, frame_solver_tag_catalog, selected_member_response,
+    append_base_shear, frame_solver_tag_catalog, prepare_member_sampler,
     support_resultants, write_base_shear_roof_curve,
         write_recorder_index, write_rows,
     )
     full_wall=bool(config.get('nonlinear_walls',False))
+    if config.get('wall_boundary_manifest'):
+        from components.shared.file_hashing import sha256_file
+        digest=sha256_file(config['wall_boundary_manifest'])
+        if config.get('expected_boundary_sha256') not in (None,digest):
+            raise ValueError('Wall boundary map changed before execution')
+        config=dict(config,expected_boundary_sha256=digest)
     thesis_intent=config.get('analysis_intent')=='THESIS_NLTHA'
     # Explicit thesis-level job intent must not silently use elastic core walls,
     # nominal reference rebars, zero damping or a short diagnostic excitation.
@@ -454,6 +484,13 @@ def _run(config):
     import os
     os.environ['OPENSEES_RESEARCH_MATERIAL_BASIS']=config.get('material_basis','PUBLISHED_REFERENCE')
     os.environ['OPENSEES_STEELMPF_TRANSITION']=config.get('steelmpf_transition','OPENSEES_DOCUMENTED')
+    # [REF Mander et al. (1988); NBC 105:2025 Cl. 9.3.1.1, Annex A Cl. 4.3]
+    os.environ['OPENSEES_COLUMN_CORE_CONFINEMENT']=str(config.get(
+        'column_core_confinement',os.environ.get('OPENSEES_COLUMN_CORE_CONFINEMENT','UNCONFINED')))
+    os.environ['OPENSEES_COLUMN_CORE_MODEL']=str(config.get(
+        'column_core_model',os.environ.get('OPENSEES_COLUMN_CORE_MODEL','Concrete01')))
+    os.environ['OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT']=str(config.get(
+        'column_confinement_ecu_coefficient',os.environ.get('OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT','0.6')))
     from components.nonlinear_time_history.research_building_materials import (
         brace_steel_parameters, validate_material_overrides,
     )
@@ -669,10 +706,16 @@ def _run(config):
         from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
         os.environ['OPENSEES_GRAVITY_PROFILE']=require_seismic_profile(config.get('gravity_profile'))
         _set_run_stage('model_build_and_gravity',orientation=orientation,case_output_dir=str(case))
+        boundary_options={}
+        if config.get('wall_boundary_manifest'):
+            if not full_wall or config.get('analysis_intent')=='THESIS_NLTHA':
+                raise ValueError('Boundary specimen transfer is restricted to full-wall research runs')
+            boundary_options=dict(wall_boundary_manifest=config['wall_boundary_manifest'],
+                                  expected_boundary_sha256=config.get('expected_boundary_sha256'))
         assembled_report=build_complete_model(
             model, mode='nonlinear', preload=True,
             limit_state=config.get('limit_state','ULS'),
-            research_profile=profile, gravity_system=gravity_system)
+            research_profile=profile, gravity_system=gravity_system, **boundary_options)
         require_seismic_build_report(assembled_report)
         import openseespy.opensees as ops
         if focus_tags:
@@ -703,6 +746,10 @@ def _run(config):
                 raise ValueError('Assembled material basis differs from requested literature source')
             if material_report.get('serialized_model_sha256')!=stage_hashes['OpenSees_Complete_Model_Data_V118.json']:
                 raise ValueError('Material assignment refers to a different serialized model')
+            if config.get('wall_boundary_manifest'):
+                mapping=material_report.get('wall_boundary_mapping') or {}
+                if mapping.get('manifest_sha256')!=config['expected_boundary_sha256']:
+                    raise ValueError('Actual wall boundary assignment does not match selected manifest')
             (case/'Material_Model_Binding.json').write_text(json.dumps(dict(
                 source_model_sha256=stage_hashes['OpenSees_Complete_Model_Data_V118.json'],
                 model_config_sha256=stage_hashes['OpenSees_Complete_Model_Config_V118.json'],
@@ -747,9 +794,18 @@ def _run(config):
                 'nonlinear domain. Increase modes with reviewed memory budget.')
         # The last of 20 eigenmodes is NOT Tn90; cumulative effective mass
         # is now independently saved from the initial nonlinear domain.
-        bound=min(records[0][1],.01,periods[0]/100.)
-        if dt>bound:
-            raise ValueError(f'Chosen dt {dt} exceeds preliminary first-mode screen {bound:g}s; reduce dt')
+        from components.nonlinear_time_history.thesis_quality import resolve_research_transient_step
+        if thesis_intent and config.get('refine_research_dt',False):
+            raise ValueError('Automatic research step refinement is not a production design setting')
+        step_audit=resolve_research_transient_step(
+            float(config.get('dt_s',.005)),records[0][1],initial_modes,
+            refine=config.get('refine_research_dt',False))
+        dt=step_audit['applied_dt_s']
+        bound=step_audit['modal_bound_s']
+        (case/'NLTHA_Resolved_Integration_Step.json').write_text(
+            json.dumps(step_audit,indent=2,allow_nan=False),encoding='utf-8')
+        _safe_print('[NLTHA STEP]', 'requested='+str(step_audit['requested_dt_s']),
+                    'applied='+str(dt), 'modal_bound='+str(bound),flush=True)
         damping_modes=config.get('damping_reference_modes')
         if damping_modes is not None:
             from components.nonlinear_time_history.soil_c_physics_preflight import (
@@ -866,6 +922,9 @@ def _run(config):
             node: list(ops.nodeDisp(node))
             for nodes in tracked_nodes.values() for node in nodes
         }
+        tracked_samplers={
+            tag:prepare_member_sampler(ops,tag,tracked_nodes[tag],data['nodes'],tracked_baseline)
+            for tag in tracked_tags}
         from components.nonlinear_time_history.ground_acceleration import (
             applied_ground_acceleration,relative_to_absolute_floor_acceleration)
         (case/'Ground_Acceleration_Recording_Method.json').write_text(json.dumps(dict(
@@ -880,10 +939,9 @@ def _run(config):
             absolute_acceleration_not_applicable_to_multi_support_excitations=True
         ),indent=2),encoding='utf-8')
         from components.nonlinear_time_history.device_recording import (
-            active_device_catalog,baseline_axial_projection,device_sample,summarize_device_demands)
+            active_device_catalog,prepare_device_sampler,summarize_device_demands)
         active_devices=active_device_catalog(model,data['frames'])
-        device_initial={d['tag']:baseline_axial_projection(ops,d,data['nodes'])
-                        for d in active_devices}
+        device_samplers=[prepare_device_sampler(ops,d,data['nodes']) for d in active_devices]
         device_rows=[]
         tracked_element_rows=[]
         # [REF Uang & Bertero 1990; Christopoulos & Filiatrault 2006] optional
@@ -950,9 +1008,7 @@ def _run(config):
                     values=list(ops.eleResponse(tracked_wall,response))
                     for j,value in enumerate(values):row[label+'_'+str(j+1)]=value
             for element_tag in tracked_tags:
-                response=selected_member_response(
-                    ops,element_tag,tracked_nodes[element_tag],data['nodes'],
-                    tracked_baseline)
+                response=tracked_samplers[element_tag]()
                 forces=response['local_end_forces_kN_kNm']
                 tracked_element_rows.append(dict(
                     time_s=row['time_s'],
@@ -963,8 +1019,8 @@ def _run(config):
                     axial_force_kN=forces[0],
                     local_force_vector_json=json.dumps(forces,separators=(',',':')),
                 ))
-            for device in active_devices:
-                device_rows.append(device_sample(ops,device,data['nodes'],device_initial[device['tag']]))
+            for sample_device in device_samplers:
+                device_rows.append(sample_device())
             if energy_recorder is not None:
                 if energy_recorder.rows:energy_recorder.step(row['time_s'])
                 else:energy_recorder.start(row['time_s'])
@@ -1078,7 +1134,7 @@ def _run(config):
                   'max_relative_error='+format(energy_summary.get('max_relative_error',float('nan')),'.4g'),flush=True)
         if device_rows:
             write_rows(case/'Device_Accepted_Step_History.csv',device_rows)
-            demands=summarize_device_demands(device_rows)
+            demands=summarize_device_demands(device_rows,device_catalog=active_devices)
             write_rows(case/'Device_Demand_Summary.csv',demands)
             (case/'Device_Demand_Summary.json').write_text(json.dumps(demands,indent=2,allow_nan=False),encoding='utf-8')
         recorder_files=[

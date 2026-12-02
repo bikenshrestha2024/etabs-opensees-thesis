@@ -1,7 +1,7 @@
 # building_exploratory.py — Research full-building nonlinear runner
 
 **Python source:** [components/nonlinear_time_history/building_exploratory.py](../../../../components/nonlinear_time_history/building_exploratory.py)
-**Current Git blob SHA:** 7c7141c691ac44906b60837b4b2d95876f6121a7
+**Current Git blob SHA:** 11d1667a2335a37ef4c33bd21c8d54aef8dd00a6
 **Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed.
 
 ## What this file currently implements

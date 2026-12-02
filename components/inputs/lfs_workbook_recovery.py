@@ -27,11 +27,8 @@ def is_lfs_pointer(path):
 
 def digest(path):
     """[REF docs/source/components/inputs/lfs_workbook_recovery.py.md] Source contract and engineering limitations in linked guide."""
-    h = hashlib.sha256()
-    with Path(path).open("rb") as handle:
-        for chunk in iter(lambda:handle.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
+    from components.shared.file_hashing import sha256_file
+    return sha256_file(path)
 
 
 def _checkout(path):
