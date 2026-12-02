@@ -1,0 +1,61 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "5a49aedc9cf0d967846dc813758fb6289bb09ff3",
+  "branch": "perf/20261202-gravity-node-path-metadata",
+  "scope": "EXTEND existing gravity/Excel report generator; case-local display metadata reuse",
+  "changed_files": [
+    "components/gravity/load_path_formulas.py",
+    "docs/source/components/gravity/load_path_formulas.py.md",
+    "tests/test_slab_mesh_excel_paging.py",
+    "engineering/agent_edits/2026-12-02/gravity-node-path-metadata.json"
+  ],
+  "reference": "docs/source/components/gravity/load_path_formulas.py.md; engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md; KNOWLEDGE_BASE/03_UI_PERFORMANCE/README.md",
+  "environment": "CPython 3.13.5 Linux 6.18.64 x86_64 glibc2.41",
+  "fixture": {
+    "nodes": "str(i): [i%23*.25,i//23%19*.25,(i//437)*3.8], i=1..11102",
+    "beam_adjacency": "i:[100001+i,100002+i] if i%3==0",
+    "wall_adjacency": "i:[120000+i] if i%5==0",
+    "cells": "(i,[1+(i*7+j)%11102 for j in (0,1,438,437)]), i=0..14261",
+    "patterns": [
+      "Dead",
+      "Live",
+      "Self Weight"
+    ],
+    "row_count": 171144
+  },
+  "benchmark": {
+    "scope": "transcribed row-preparation generator, consumed with sum(1 for _ in rows); no workbook IO",
+    "old_s": [
+      0.2138770310000382,
+      0.23326392900003157,
+      0.2098088589998497,
+      0.21572684099987782,
+      0.22794999100005953
+    ],
+    "new_s": [
+      0.08742337399985445,
+      0.08856589900005929,
+      0.09593497299988485,
+      0.08746434099998623,
+      0.08572723900010715
+    ],
+    "median_old_s": 0.21572684099987782,
+    "median_new_s": 0.08746434099998623,
+    "peak_python_traced_bytes": [
+      1848,
+      1688133
+    ],
+    "output_equivalence": "all 171144 generated rows compared via zip_longest and exact list equality"
+  },
+  "tests": "Microbenchmark executed; production workbook regression authored, fresh CI pending",
+  "native_identity": "UNAVAILABLE",
+  "native_verification": "NOT_VERIFIED",
+  "invariants": [
+    "32 supports + 44 mesh transfer points",
+    "full dead/live/roof-live gravity",
+    "separate NBC Table 5-1 mass",
+    "formula and node identity, order, paging, role precedence",
+    "no model or solver changes"
+  ]
+}
