@@ -81,7 +81,62 @@ def find_geometry(history):
     raise FileNotFoundError('No matching model payload and story-master CSV. Select an assembled-model JSON in the playback window.')
 
 
+def _playback_element_metadata(data):
+    """Prepare ordered element filter metadata for one loaded geometry.
+
+    Args:
+        data: Stable assembled frames, shells, nodes and diaphragm geometry.
+
+    Returns:
+        Category and string storey label for every element in source order.
+
+    References:
+        [REF docs/source/components/ui/history_inspection.py.md]
+
+    Limitations:
+        Reuse only until geometry is reloaded. Preserve the original midpoint,
+        1e-7 m threshold, first qualifying storey and top-storey fallback.
+        This display classification is not structural connectivity validation.
+    """
+    levels = sorted(data['diaphragms'], key=lambda g: g['master_xyz'][2])
+    result = []
+    for e in data['frames'] + data['shells']:
+        mid = sum(data['nodes'][str(n)][2] for n in e['nodes'])/len(e['nodes'])
+        level = next((g['storey_number'] for g in levels
+                      if g['master_xyz'][2] >= mid-1e-7), levels[-1]['storey_number'])
+        result.append((e.get('category', 'Other'), str(level)))
+    return tuple(result)
+
+
+def _playback_visible_ids(metadata, category, level):
+    """Return matching original element indices in source order.
+
+    [REF docs/source/components/ui/history_inspection.py.md]
+    Filter labels are snapshots of the synchronous GUI controls, not changes
+    to model geometry or history.
+    """
+    return [j for j, (c, s) in enumerate(metadata)
+            if (category == 'All types' or c == category)
+            and (level == 'All storeys' or s == level)]
+
+
 def playback(parent,history):
+    """Inspect recorded coherent rigid-floor motion in a playback window.
+
+    Args:
+        parent: Parent Tk window.
+        history: Recorded history CSV path.
+
+    Returns:
+        Playback window, retaining the existing interactive controls.
+
+    References:
+        [REF docs/source/components/ui/history_inspection.py.md]
+
+    Limitations:
+        Rigid-floor reconstruction is not native member curvature or full
+        six-DOF deformation. Filtering changes visibility, not source data.
+    """
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     from matplotlib.figure import Figure
@@ -106,11 +161,8 @@ def playback(parent,history):
         if not math.isfinite(scale) or scale<=0:return
         d=state['data'];u=floor_snapshot(d,state['stories'],rows[index]);state['displacements']=u;edges=state['edges']
         segments=[[[v+scale*u[str(n)][a] for a,v in enumerate(d['nodes'][str(n)])] for n in edge] for edge in edges]
-        items=d['frames']+d['shells'];levels=sorted(d['diaphragms'],key=lambda g:g['master_xyz'][2])
-        ids=[]
-        for j,e in enumerate(items):
-            mid=sum(d['nodes'][str(n)][2] for n in e['nodes'])/len(e['nodes']);level=next((g['storey_number'] for g in levels if g['master_xyz'][2]>=mid-1e-7),levels[-1]['storey_number'])
-            if (typevar.get()=='All types' or e.get('category','Other')==typevar.get()) and (levelvar.get()=='All storeys' or str(level)==levelvar.get()):ids.append(j)
+        # Geometry classifications are fixed for the loaded playback model.
+        ids = _playback_visible_ids(state['element_metadata'], typevar.get(), levelvar.get())
         state['deformed'].set_segments([segments[j] for j in ids]);state['source'].set_segments([[d['nodes'][str(n)] for n in edges[j]] for j in ids]);state['visible_points']=[p for j in ids for p in segments[j]];state['frame']=index
         status.set(f"t={times[index]:.5f} s | sample {index+1}/{len(rows)} | scale x{scale:g} | {state.get('run_status','legacy metadata unavailable')}")
         if ident.get().strip():highlight()
@@ -121,7 +173,10 @@ def playback(parent,history):
             import hashlib
             metadata=json.loads(meta.read_text(encoding='utf-8-sig'));expected=metadata.get('model_data_sha256');state['run_status']=metadata.get('status','unknown')
             if expected and hashlib.sha256(Path(path).read_bytes()).hexdigest()!=expected:raise ValueError('Geometry fingerprint differs from the selected history run. Select its original unchanged model payload.')
-        floor_snapshot(data,stories,rows[0]);state.update(data=data,stories=stories)
+        floor_snapshot(data, stories, rows[0])
+        # Rebuild classification when loading geometry, never across models.
+        element_metadata = _playback_element_metadata(data)
+        state.update(data=data, stories=stories, element_metadata=element_metadata)
         edges=[e['nodes']+(e['nodes'][:1] if len(e['nodes'])>2 else []) for e in data['frames']+data['shells']];state['edges']=edges
         ax.clear();state['source']=Line3DCollection([[data['nodes'][str(n)] for n in e] for e in edges],colors='gray',alpha=.22,linewidths=.4);ax.add_collection3d(state['source'])
         levelbox['values']=['All storeys']+[str(g['storey_number']) for g in sorted(data['diaphragms'],key=lambda g:g['master_xyz'][2])];typebox['values']=['All types']+sorted({e.get('category','Other') for e in data['frames']+data['shells']})
