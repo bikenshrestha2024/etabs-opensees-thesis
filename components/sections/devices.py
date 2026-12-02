@@ -202,3 +202,103 @@ def brb_cumulative_plastic_ductility(plastic_deformation_m, yield_displacement_m
     if any(not math.isfinite(x) for x in values):
         raise ValueError("BRB plastic displacement history must be finite.")
     return sum(abs(b-a) for a,b in zip(values,values[1:]))/uy
+
+
+def brb_glp_turning_points(protocol, *, yield_strain, yielding_length_m):
+    """Return quasi-static displacement turning points (m), not a time history.
+
+    [REF Aguaguiña, Zhou & Zhou (2019), DOI 10.1016/j.engstruct.2019.03.094,
+    Table 6; companion data Table 4, DOI 10.1016/j.dib.2019.104803]
+    GLP-1 and GLP-2 use YLR 0.50 and 0.60 respectively. Each has 14
+    fully reversed cycles; strain amplitudes are fractions, not percent.
+    The first amplitude is the specimen's first-yield core strain.
+    The caller controls interpolation/step size and must preserve cyclic state.
+    """
+    ey, ly = float(yield_strain), float(yielding_length_m)
+    schedules = {
+        "GLP-1": (0.50, (0.010, 0.018, 0.024, 0.030, 0.040)),
+        "GLP-2": (0.60, (0.008, 0.015, 0.020, 0.025, 0.033)),
+    }
+    if protocol not in schedules:
+        raise ValueError("Choose GLP-1 or GLP-2.")
+    ylr, amplitudes = schedules[protocol]
+    if not (math.isfinite(ey) and math.isfinite(ly)
+            and 0 < ey <= amplitudes[0] and ly > 0):
+        raise ValueError("Require positive finite yielding length and yield strain not exceeding the next amplitude.")
+    points = [0.0]
+    for strain, cycles in zip((ey,) + amplitudes, (3, 3, 2, 2, 2, 2)):
+        amplitude = strain * ly
+        if not math.isfinite(amplitude):
+            raise ValueError("GLP displacement overflow.")
+        for _ in range(cycles):
+            points.extend((amplitude, -amplitude, 0.0))
+    return {"protocol": protocol, "reference_ylr": ylr, "cycles": 14,
+            "yielding_length_m": ly, "turning_points_m": points,
+            "status": "PUBLISHED RESEARCH PROTOCOL; NOT PROJECT QUALIFICATION"}
+
+
+def maxwell_fvd_energy_balance(time_s, displacement_m, velocity_m_s, force_kN,
+                               *, K_kN_m, Cd_kN_s_m_alpha, alpha):
+    """Maxwell device energy diagnostics, with verified work-conjugate force sign.
+
+    [REF R05 Korkmaz & Kircil (2026), DOI 10.3390/buildings16040711, sec. 3]
+    For spring/dashpot in series, E_s=F^2/(2K), v_d=sign(F)(abs(F)/Cd)^(1/alpha).
+    Dashpot energy integrates F*v_d. Total end work includes stored spring energy.
+    Valid for a gap-free Maxwell model; no automatic energy sign correction.
+    Sample quadrature error and recorder direction must be checked independently.
+    """
+    K, Cd, a = map(float, (K_kN_m, Cd_kN_s_m_alpha, alpha))
+    if not (all(map(math.isfinite, (K, Cd, a))) and K > 0 and Cd > 0 and 0 < a <= 1):
+        raise ValueError("Invalid Maxwell parameters.")
+    t, u, v, f = tuple(tuple(map(float, x)) for x in
+                       (time_s, displacement_m, velocity_m_s, force_kN))
+    result = summarize_fvd_history(t, u, v, f)
+    power = [abs(x) * (abs(x) / Cd) ** (1 / a) for x in f]
+    dissipated = math.fsum(0.5 * (p + q) * (b - a0)
+                           for p, q, a0, b in zip(power, power[1:], t, t[1:]))
+    stored_change = (f[-1] ** 2 - f[0] ** 2) / (2 * K)
+    residual = result["signed_force_velocity_work_kN_m"] - dissipated - stored_change
+    if not all(map(math.isfinite, (dissipated, stored_change, residual))):
+        raise ValueError("Nonfinite Maxwell energy result.")
+    return dict(result, dashpot_dissipation_kN_m=dissipated,
+                spring_energy_change_kN_m=stored_change,
+                maxwell_energy_balance_residual_kN_m=residual,
+                maxwell_energy_status="DIAGNOSTIC; GAP-FREE MODEL; VERIFY RECORDER SIGN AND TIME STEP")
+
+
+def brb_normalized_work(displacement_m, force_kN, *, yield_force_kN, yield_displacement_m):
+    """Signed axial work / (Py*uy), distinct from plastic-travel CPD.
+
+    [REF R07 Guerrero Bobadilla et al. (2025), Eq. (5),
+    DOI 10.1016/j.soildyn.2025.109700]
+    End work equals dissipated hysteretic energy only when recoverable energy
+    change is negligible or separately accounted for. Do not abs() the work.
+    """
+    u, f = tuple(map(float, displacement_m)), tuple(map(float, force_kN))
+    py, uy = map(float, (yield_force_kN, yield_displacement_m))
+    if len(u) < 2 or len(u) != len(f) or not all(map(math.isfinite, u + f + (py, uy))) or min(py, uy) <= 0:
+        raise ValueError("Require finite equal histories and positive yield force/displacement.")
+    scale = py * uy
+    if not math.isfinite(scale) or scale <= 0:
+        raise ValueError("Invalid yield work scale.")
+    work = math.fsum(0.5 * (p + q) * (b - a) for p, q, a, b in zip(f, f[1:], u, u[1:]))
+    return {"signed_axial_work_kN_m": work, "normalized_axial_work": work / scale,
+            "peak_absolute_total_ductility": max(map(abs, u)) / uy,
+            "status": "DEMAND ONLY; VERIFY SIGN AND RECOVERABLE ENERGY; NOT FATIGUE LIFE"}
+
+
+def park_ang_component_index(*, maximum_deformation, ultimate_deformation,
+                             yield_strength, hysteretic_energy, beta):
+    """Compute component research DI using consistent conjugate units.
+
+    [REF Inam & Dindar (2025), sec. 5.2 Eq. (2),
+    DOI 10.3390/buildings15193563]
+    Explicit beta and ultimate deformation are required; no failure threshold
+    or specimen-specific parameters are silently transferred to the project.
+    Use dissipated hysteretic energy, not total or FVD viscous work.
+    """
+    dm, du, qy, eh, b = map(float, (maximum_deformation, ultimate_deformation,
+                                   yield_strength, hysteretic_energy, beta))
+    if not all(map(math.isfinite, (dm, du, qy, eh, b))) or min(du, qy) <= 0 or min(dm, eh, b) < 0:
+        raise ValueError("Invalid Park-Ang deformation, strength, energy or beta.")
+    return dm / du + b * eh / (qy * du)
