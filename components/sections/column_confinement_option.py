@@ -25,7 +25,7 @@ Modes
   longitudinal-ratio minimum, which the caller can read from
   ``rc_column_confinement_requirement``.
 
-Core material (``OPENSEES_COLUMN_CORE_MODEL``, only with ``LITERATURE_CODE_MINIMUM``)
+Core material (``OPENSEES_COLUMN_CORE_MODEL``, only with a confined profile)
 ----------------------------------------------------------------------------------
 * ``Concrete01`` (default, previous behaviour): parabolic law. OpenSees fixes its
   initial tangent at 2 f'c / eps_c0, so Mander's larger eps_cc makes the confined
@@ -38,6 +38,10 @@ Core material (``OPENSEES_COLUMN_CORE_MODEL``, only with ``LITERATURE_CODE_MINIM
 [REF Popovics 1973 (ascending and descending curve form used by Mander et al. 1988)]
 [REF OpenSees documentation: Concrete01, Concrete04]
 
+* UNCONFINED_CONSISTENT: identical cover/core envelope and hoop-centreline partition.
+* LITERATURE_CONSISTENT: derive core from final selected cover and steel;
+  Concrete04 is also available with an explicit cover-matched initial tangent.
+
 Only columns are affected. Beams, joints and walls are unchanged.
 """
 from __future__ import annotations
@@ -49,16 +53,18 @@ from typing import Any, Mapping
 from components.sections.mander_confinement import column_confinement_from_detailing
 
 __all__ = [
-    "MODE_UNCONFINED", "MODE_LITERATURE", "MODE_CONSISTENT", "MODES", "ENV_MODE", "ENV_ECU_COEFFICIENT",
+    "MODE_UNCONFINED", "MODE_LITERATURE", "MODE_CONSISTENT", "MODE_UNCONFINED_CONSISTENT", "MODES", "ENV_MODE", "ENV_ECU_COEFFICIENT",
     "CORE_MODEL_CONCRETE01", "CORE_MODEL_CONCRETE04", "CORE_MODELS", "ENV_CORE_MODEL",
     "ASSUMPTIONS", "resolve_mode", "resolve_ecu_coefficient", "resolve_core_model",
-    "column_detailing", "literature_core_values", "is_column_key",
+    "column_detailing", "literature_core_values", "consistent_core_values",
+    "consistent_unconfined_core_values", "is_column_key",
 ]
 
 MODE_UNCONFINED = "UNCONFINED"
 MODE_LITERATURE = "LITERATURE_CODE_MINIMUM"
 MODE_CONSISTENT = "LITERATURE_CONSISTENT"
-MODES = (MODE_UNCONFINED, MODE_LITERATURE, MODE_CONSISTENT)
+MODE_UNCONFINED_CONSISTENT = "UNCONFINED_CONSISTENT"
+MODES = (MODE_UNCONFINED, MODE_LITERATURE, MODE_CONSISTENT, MODE_UNCONFINED_CONSISTENT)
 CORE_MODEL_CONCRETE01 = "Concrete01"
 CORE_MODEL_CONCRETE04 = "Concrete04"
 CORE_MODELS = (CORE_MODEL_CONCRETE01, CORE_MODEL_CONCRETE04)
@@ -119,8 +125,8 @@ def resolve_core_model(value: str | None = None, *, mode: str | None = None) -> 
     match = [m for m in CORE_MODELS if m.lower() == text.lower()] if text else [CORE_MODEL_CONCRETE01]
     if not match:
         raise ValueError(f"Unknown column core model {raw!r}; use one of {CORE_MODELS}.")
-    if match[0] == CORE_MODEL_CONCRETE04 and mode is not None and mode != MODE_LITERATURE:
-        raise ValueError(f"{CORE_MODEL_CONCRETE04} core needs column core confinement mode {MODE_LITERATURE}.")
+    if match[0] == CORE_MODEL_CONCRETE04 and mode is not None and mode not in (MODE_LITERATURE, MODE_CONSISTENT):
+        raise ValueError(f"{CORE_MODEL_CONCRETE04} core needs column core confinement mode {MODE_LITERATURE} or {MODE_CONSISTENT}.")
     return match[0]
 
 
@@ -217,3 +223,20 @@ def consistent_core_values(cfg: Mapping[str, Any], *, ecu_coefficient=None) -> d
             "hoop_yield_basis": "ASSUMED_EQUAL_TO_SELECTED_LONGITUDINAL_STEEL",
             "residual_strength_basis": "ASSUMED_0.2_FCC_CONCRETE01_ENVELOPE",
             "concrete_law": "Concrete01"}
+
+
+def consistent_unconfined_core_values(cfg: Mapping[str, Any]) -> dict:
+    """Match cover and core material exactly for a controlled reference case.
+
+    [REF docs/source/components/sections/column_confinement_option.py.md]
+    Same hoop-centreline partition as the consistent confined case, with
+    no confinement strength/strain gain. Explicit core overrides belong
+    to a separate sensitivity and are rejected for this reference case.
+    """
+    return dict(core_fcc_mpa=cfg["cover_fc_mpa"],
+                core_epsc0=cfg["cover_epsc0"],
+                core_fpcu_mpa=cfg["cover_fcu_mpa"],
+                core_epsU=cfg["cover_epsU"],
+                core_patch_boundary="HOOP_CENTRELINE",
+                concrete_law="Concrete01",
+                status="UNCONFINED_MATCHED_REFERENCE")
