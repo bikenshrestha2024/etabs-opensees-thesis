@@ -145,11 +145,30 @@ def _sample_on_axis(ops,device,axis,baseline):
     t=float(ops.getTime());f=raw[0]
     if any(not math.isfinite(x) for x in (t,u,v,f)):
         raise ValueError("Nonfinite device recorder")
-    return dict(time_s=t,element_tag=device["tag"],
+    row=dict(time_s=t,element_tag=device["tag"],
         source_frame=device["source_frame"],device_kind=device["kind"],
         relative_displacement_m=u,relative_velocity_m_s=v,
         signed_force_kN=f,force_response_type=response,
-        sign_convention="UNVERIFIED",qualification="DEMAND_ONLY")
+        sign_convention="UNVERIFIED",qualification="DEMAND_ONLY",
+        brb_native_core_strain=None,brb_native_fatigue_damage=None,
+        fatigue_recorder_status="NOT REQUESTED")
+    fatigue=device.get("parameters",{}).get("fatigue")
+    if device["kind"]=="BRB" and isinstance(fatigue,dict) and fatigue.get("enabled") is True:
+        # [REF OpenSees Fatigue Material, Corotational Truss Element; L053/L054]
+        # Native material response, not a gravity-subtracted axial projection.
+        try:
+            strain=_vector(ops.eleResponse(device["tag"],"material","strain"))
+            damage=_vector(ops.eleResponse(device["tag"],"material","damage"))
+            if len(strain)!=1 or len(damage)!=1 or not all(map(math.isfinite,strain+damage)):
+                raise ValueError("Expected finite scalar strain and damage responses.")
+            if damage[0]<0:
+                raise ValueError("Negative native fatigue damage.")
+            row.update(brb_native_core_strain=strain[0],
+                brb_native_fatigue_damage=damage[0],
+                fatigue_recorder_status="NATIVE MODEL RESPONSE; NOT EXPERIMENT VALIDATED")
+        except Exception as exc:
+            row["fatigue_recorder_status"]="UNAVAILABLE: "+str(exc)
+    return row
 
 def summarize_device_demands(rows, *, device_catalog=None):
     """Summarize accepted device samples without changing integration order.
@@ -198,7 +217,18 @@ def summarize_device_demands(rows, *, device_catalog=None):
             maxwell_energy_residual_kNm=None,
             brb_normalized_incremental_axial_work=None,
             brb_peak_incremental_total_ductility=None,
-            literature_diagnostic_status="NOT EVALUATED: requires source parameters and >=2 samples")
+            literature_diagnostic_status="NOT EVALUATED: requires source parameters and >=2 samples",
+            brb_peak_abs_native_core_strain=None,brb_peak_native_fatigue_damage=None,
+            fatigue_samples_available=0,fatigue_recorder_status="NOT REQUESTED")
+        fatigue_rows=[row for row in s if row.get("brb_native_fatigue_damage") is not None
+                      and row.get("brb_native_core_strain") is not None]
+        if any(row.get("fatigue_recorder_status","NOT REQUESTED")!="NOT REQUESTED" for row in s):
+            record["fatigue_samples_available"]=len(fatigue_rows)
+            record["fatigue_recorder_status"]=("NATIVE MODEL RESPONSE; NOT EXPERIMENT VALIDATED"
+                if len(fatigue_rows)==len(s) else "INCOMPLETE NATIVE FATIGUE RESPONSE")
+            if fatigue_rows:
+                record["brb_peak_abs_native_core_strain"]=max(abs(row["brb_native_core_strain"]) for row in fatigue_rows)
+                record["brb_peak_native_fatigue_damage"]=max(row["brb_native_fatigue_damage"] for row in fatigue_rows)
         p=catalog.get(tag,{}).get("parameters",{})
         try:
             if len(t)>=2 and record["device_kind"]=="FVD" and all(p.get(k) is not None for k in ("K","Cd","alpha")):
