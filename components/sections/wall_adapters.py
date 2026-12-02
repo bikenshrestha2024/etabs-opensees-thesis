@@ -1,5 +1,6 @@
 """Explicit project section adapters; never infer confined boundaries from a paper."""
 import math
+from components.sections import verified_source_values as _vsv
 
 def validate_card(card):
  errors=[]
@@ -36,4 +37,4 @@ def define_esfi_panel(ops,tag,nodes,widths,thicknesses,fsam_tags):
  if m<2 or len(thicknesses)!=m or len(fsam_tags)!=m:raise ValueError('Use at least two separated macro-fibers; matching array lengths required')
  if any(not math.isfinite(x) or x<=0 for x in [*widths,*thicknesses]):raise ValueError('Positive finite dimensions required')
  if any(not isinstance(x,int) or isinstance(x,bool) or x<=0 for x in fsam_tags):raise ValueError('Explicit FSAM tags required')
- ops.element('E_SFI_MVLEM_3D',tag,*nodes,m,'-thick',*thicknesses,'-width',*widths,'-mat',*fsam_tags,'-CoR',.4,'-ThickMod',.63,'-Poisson',.25,'-Density',0.)
+ ops.element('E_SFI_MVLEM_3D',tag,*nodes,m,'-thick',*thicknesses,'-width',*widths,'-mat',*fsam_tags,'-CoR',_vsv.value('element3d.CoR_default'),'-ThickMod',_vsv.value('element3d.ThickMod_default'),'-Poisson',_vsv.value('element3d.Poisson_default'),'-Density',0.)

@@ -85,6 +85,14 @@ class VerifiedValuesTests(unittest.TestCase):
         self.assertEqual(vsv.value("tbi.limit.drift.transient"), 0.045)
         self.assertNotIn("tbi.rebar.fye.Fe500", vsv.keys())
 
+    def test_element_defaults_and_consumers(self):
+        self.assertEqual((vsv.value("element3d.CoR_default"), vsv.value("element3d.ThickMod_default"), vsv.value("element3d.Poisson_default")), (0.4, 0.63, 0.25))
+        self.assertAlmostEqual(vsv.value("element3d.ThickMod_default") ** 3, vsv.value("tbi.stiff.wall_out_of_plane.nonlinear.flexural"), places=3)
+        self.assertNotEqual(vsv.value("element3d.Poisson_default"), vsv.value("peer_b3.fsam.nu"))
+        src = (ROOT / "components" / "sections" / "wall_adapters.py").read_text(encoding="utf-8")
+        self.assertIn("element3d.ThickMod_default", src)
+        self.assertNotIn("'-ThickMod',.63", src)
+
     def test_yang_limit_is_not_a_baseline(self):
         self.assertEqual(vsv.value("yang.damping_coeff_limit"), 700.0)
         self.assertLess(vsv.value("yang.damping_coeff_optimised_a"), vsv.value("yang.damping_coeff_limit"))

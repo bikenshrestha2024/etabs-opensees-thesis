@@ -40,6 +40,7 @@ from typing import Any
 
 from components.inputs.project_output_layout import sha256_file
 from components.nbc105.constants import GRAVITY_M_S2
+from components.sections import verified_source_values as _vsv
 
 AREA_BUILDER_EXECUTION_DEFAULT = False
 E_SFI_REFERENCE = "Kolozvari, Lopez & Massone (2023), Eng. Struct. 294, 116700, doi:10.1016/j.engstruct.2023.116700"
@@ -234,9 +235,9 @@ def instantiate_area_elements(ops, *, topology_json: str | Path,
             if fibers<2:raise ValueError("Use at least two separated E_SFI axial fibers; verify discretization convergence")
             commands.append((ops.element, ("E_SFI_MVLEM_3D", tag, *nodes, fibers,
                         "-thick", *[thickness]*fibers, "-width", *[geom["edge_ij_m"]/fibers]*fibers,
-                        "-mat", *[fsam]*fibers, "-CoR", float(spec.get("center_of_rotation", 0.4)),
-                        "-ThickMod", float(spec.get("out_of_plane_thickness_modifier", 0.63)),
-                        "-Poisson", float(spec.get("poisson_ratio", 0.25)),
+                        "-mat", *[fsam]*fibers, "-CoR", float(spec.get("center_of_rotation", _vsv.value("element3d.CoR_default"))),
+                        "-ThickMod", float(spec.get("out_of_plane_thickness_modifier", _vsv.value("element3d.ThickMod_default"))),
+                        "-Poisson", float(spec.get("poisson_ratio", _vsv.value("element3d.Poisson_default"))),
                         "-Density", 0.0)))
             used_tags.add(tag); wall_count += 1
             element_audit.append({"object": obj, "tag": tag, "category": category, "property": prop,

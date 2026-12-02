@@ -62,7 +62,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `material_source_sets` | 210 | 8 | yes | OpenSees documentation, PEER 2015/12, R01 | 4 |
 | `nbc105_2025_audit` | 125 | 8 | yes | NBC105-2025 | 0 |
 | `nbc105_horizontal_input` | 119 | 7 | yes | NBC105-2025, OpenSees documentation | 0 |
-| `one_storey_wall_probe` | 201 | 6 | yes | Kolozvari Lopez Massone 2023, OpenSees documentation, PEER 2015/12, R01 | 2 |
+| `one_storey_wall_probe` | 202 | 6 | yes | Kolozvari Lopez Massone 2023, OpenSees documentation, PEER 2015/12, R01 | 2 |
 | `paper_specimen_sources` | 90 | 4 | yes | PEER 2015/12, R01 | 0 |
 | `research_building_materials` | 458 | 8 | yes | Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 4 |
 | `runner_and_gui` | 1548 | 12 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 4 |
