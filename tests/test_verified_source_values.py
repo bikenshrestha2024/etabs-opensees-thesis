@@ -102,7 +102,7 @@ class VerifiedValuesTests(unittest.TestCase):
         self.assertNotEqual(vsv.value("kolozvari2019.steel.a2_default"), w["steel_web"]["cR2"])  # documented, see register W04
         rows = list(csv.DictReader(open(ROOT / "LITERATURE" / "Components" / "VERIFIED_SOURCE_VALUES.csv", encoding="utf-8")))
         diff = {r["Key"] for r in rows if r["Check"] == "DIFFERS_DOCUMENTED"}
-        self.assertEqual(diff, {"kolozvari2019.fsam.eta_slender", "kolozvari2019.steel.a2_default"})
+        self.assertTrue({"kolozvari2019.fsam.eta_slender", "kolozvari2019.steel.a2_default"} <= diff)
 
     def test_yang_limit_is_not_a_baseline(self):
         self.assertEqual(vsv.value("yang.damping_coeff_limit"), 700.0)
@@ -119,3 +119,41 @@ class VerifiedValuesTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PrimaryConcreteModelTests(unittest.TestCase):
+    def test_scott_modified_kent_park(self):
+        K = vsv.scott1982_K(30.0, 0.01, 400.0)
+        self.assertAlmostEqual(K, 1.1333333, places=6)
+        Z = vsv.scott1982_Z(30.0, 0.01, 300.0, 100.0, K)
+        self.assertAlmostEqual(Z, 0.5 / ((3 + 0.29 * 30) / (145 * 30 - 1000) + 0.75 * 0.01 * 3 ** 0.5 - 0.002 * K), places=9)
+        self.assertGreater(Z, 0)
+
+    def test_saatcioglu_matches_mander_peak_strain_form(self):
+        from components.sections import mander_confinement as mc
+        fco, fle = 24.0, 2.0
+        fcc = vsv.saatcioglu1992_fcc(fco, fle)
+        k1 = 6.7 * fle ** -0.17
+        self.assertAlmostEqual(fcc, fco + k1 * fle, places=9)
+        K = k1 * fle / fco
+        self.assertAlmostEqual(mc.confined_peak_strain(0.002, fco, fcc), 0.002 * (1 + 5 * K), places=12)
+
+    def test_popovics_and_karthik(self):
+        self.assertAlmostEqual(vsv.popovics1973_n(27.58), 0.4e-3 * 4000.0 + 1.0, delta=2e-3)  # 4000 psi
+        self.assertAlmostEqual(vsv.popovics1973_eps0(27.58), 2.7e-4 * 4000.0 ** 0.25, delta=1e-6)
+        self.assertAlmostEqual(vsv.karthik2011_eps_co(24.0), 0.0015 + 24.0 / 70000.0)
+        self.assertAlmostEqual(vsv.karthik2011_ft_mpa(24.0), 0.625 * 24.0 ** 0.5)
+
+    def test_residual_read_from_module_and_agrees_between_papers(self):
+        self.assertEqual(vsv.value("scott1982.residual_over_Kfc"), vsv.value("saatcioglu1992.residual_over_fcc"))
+        from components.sections import column_confinement_option as cco
+        self.assertEqual(cco.ASSUMPTIONS["eps_co"], vsv.value("scott1982.peak_strain_coeff"))
+
+    def test_chen_moehle_effective_width(self):
+        self.assertAlmostEqual(vsv.chen_moehle2024_effective_width(0.61, 8.84), 2 * 0.61 + 8.84 / 3.0)
+        self.assertEqual(vsv.value("chen_moehle2024.beta_min_posttensioned"), 0.5)
+
+    def test_new_documented_differences_in_register(self):
+        rows = list(csv.DictReader(open(ROOT / "LITERATURE" / "Components" / "VERIFIED_SOURCE_VALUES.csv", encoding="utf-8")))
+        diff = {r["Key"] for r in rows if r["Check"] == "DIFFERS_DOCUMENTED"}
+        self.assertTrue({"karthik2011.eps_co_base", "karthik2011.ft_coeff"} <= diff)

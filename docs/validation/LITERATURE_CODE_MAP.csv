@@ -72,22 +72,22 @@ L057,MASTER,10.1155/2021/6673682,,UNKNOWN,CITED_IN_CODE,components/sections/devi
 L058,MASTER,10.1007/s42107-022-00507-y,,UNKNOWN,UNIMPLEMENTED,,,,Determination of optimum design parameters of non-linear damped outrigger system for high-rise buildings
 L059,MASTER,10.3390/data7120171,,UNKNOWN,UNIMPLEMENTED,,,,Experimental and Nonlinear Finite Element Analysis Data for an Innovative Buckling Restrained Bracing System to Rehabilitate Seismically Deficient Structures
 L060,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,Seismic Energy Based Fatigue Damage Analysis of Bridge Columns: Part I - Evaluation of Seismic Capacity (basis of OpenSees Concrete07 and ConcreteCM)
-L061,MASTER,10.1061/(asce)st.1943-541x.0000294,,UNKNOWN,UNIMPLEMENTED,,,,Stress-Block Parameters for Unconfined and Confined Concrete Based on a Unified Stress-Strain Model
+L061,MASTER,10.1061/(asce)st.1943-541x.0000294,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py,,ID,Stress-Block Parameters for Unconfined and Confined Concrete Based on a Unified Stress-Strain Model
 L062,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,Sensitivity to Material Modeling Choices in Seismic Demand Estimation for Reinforced Concrete Frames
 L063,MASTER,10.32604/sdhm.2024.048645,,UNKNOWN,UNIMPLEMENTED,,,,Influence of Confined Concrete Models on the Seismic Response of RC Frames
 L064,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,Comparative Evaluation of Confinement Models for Reinforced Concrete Columns using Nonlinear Simulations in OpenSees
-L065,MASTER,,,UNKNOWN,CITED_IN_TESTS_ONLY,,tests/test_concrete_parameter_register.py,ID;REF-tag,A numerical approach to the complete stress-strain curve of concrete
+L065,MASTER,10.1016/0008-8846(73)90096-3,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py,tests/test_concrete_parameter_register.py,ID;REF-tag,A numerical approach to the complete stress-strain curve of concrete
 L066,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,fib Model Code for Concrete Structures 2010
 L067,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,fib Model Code for Concrete Structures 2020
 L068,MASTER,,,UNKNOWN,CITED_IN_CODE,components/nonlinear_time_history/source_purity.py;components/sections/verified_source_values.py,,ID;REF-tag,EN 1992-1-1:2023 Eurocode 2 Design of concrete structures Part 1-1
 L069,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,IS 456:2000 Plain and Reinforced Concrete - Code of Practice
 L070,MASTER,10.14359/9847,,UNKNOWN,UNIMPLEMENTED,,,,Stress-Strain Relationship of Confined and Unconfined Concrete
-L071,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,FORCE-DISPLACEMENT RELATIONSHIPS FOR R/C ... (WCEE-14 paper 14_08-02-0067; full title and authors not read)
+L071,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,Force-displacement relationships for R/C members in seismic design
 L072,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,Finite element analysis of RC rectangular shear walls under bi-directional ... (title truncated in search listing)
 L073,MASTER,10.1193/080118eqs193m,,UNKNOWN,UNIMPLEMENTED,,,,Deformation Capacity Limits for Reinforced Concrete Walls
-L074,MASTER,,,UNKNOWN,CITED_IN_CODE,components/sections/column_confinement_option.py,,ID;REF-tag,Stress-strain behavior of concrete confined by overlapping hoops at low and high strain rates
-L075,MASTER,,,UNKNOWN,CITED_IN_CODE,components/sections/column_confinement_option.py,,ID;REF-tag,Strength and Ductility of Confined Concrete
-L076,MASTER,,,UNKNOWN,CITED_IN_CODE,components/sections/column_confinement_option.py,,ID;REF-tag,"ACI Structural Journal V.121 No.2 March 2024 joint special issue (article not identified), Table 1 of confined-concrete models"
+L074,MASTER,10.14359/10875,,UNKNOWN,CITED_IN_CODE,components/sections/column_confinement_option.py;components/sections/verified_source_values.py,,ID;REF-tag,Stress-strain behavior of concrete confined by overlapping hoops at low and high strain rates
+L075,MASTER,10.1061/(asce)0733-9445(1992)118:6(1590),,UNKNOWN,CITED_IN_CODE,components/sections/column_confinement_option.py;components/sections/verified_source_values.py,,ID;REF-tag,Strength and Ductility of Confined Concrete
+L076,MASTER,10.14359/51740284,,UNKNOWN,CITED_IN_CODE,components/sections/column_confinement_option.py,,ID;REF-tag,"Development of Compressive Fracture Energy Model for Confined Normal-Strength Concrete (ACI Structural Journal 121(2), Title No. 121-S14); issue also holds 121-S24 (L095)"
 L077,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,IS 1786:2008 High strength deformed steel bars and wires for concrete reinforcement
 L078,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,IS 13920:1993 Ductile detailing of reinforced concrete structures subjected to seismic forces
 L079,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,"EN 1992-1-1 Eurocode 2 Table 3.1 concrete strength classes (fck, fck,cube, fcm, fctm, Ecm, eps_c1 = 0.7 fcm^0.31)"
@@ -106,3 +106,4 @@ L091,MASTER,10.1061/(asce)st.1943-541x.0002505,,UNKNOWN,CITED_IN_CODE,components
 L092,MASTER,10.1016/j.soildyn.2018.06.021,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py,,DOI;ID;REF-tag,Adaptive numerical method algorithms for nonlinear viscous and bilinear oil damper models subjected to dynamic loading
 L093,MASTER,,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py,,ID,SFI_MVLEM_3D element documentation (OpenSees manual and element-developer page)
 L094,MASTER,10.1007/s10518-019-00658-5,,UNKNOWN,CITED_IN_CODE,components/nonlinear_time_history/source_purity.py;components/sections/verified_source_values.py,,DOI;ID;REF-tag,Shear-flexure-interaction models for planar and flanged reinforced concrete walls
+L095,MASTER,10.14359/51740250,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py,,ID,Outrigger Action in Tall Core-Wall Buildings with Flat-Plate Framing

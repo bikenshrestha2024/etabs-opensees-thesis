@@ -62,6 +62,20 @@ def consumers() -> dict:
     out["kolozvari2019.steel.a2_default"] = ("PEER_Web_ESFI_Patch wall_steel.cR2 (PEER 2015/12 prints 0.0015)", ws["cR2"], "DIFFERS_DOCUMENTED")
     out["kolozvari2019.concrete.et"] = ("PEER_Web_ESFI_Patch wall_concrete.et", wc["et"])
     out["kolozvari2019.concrete.ft_coeff"] = ("PEER_Web_ESFI_Patch wall_concrete.ft / sqrt(f'c)", wc["ft"] / math.sqrt(-wc["fpcc"]))
+    # nonlinear concrete models read in their primary papers (2026-12-02)
+    from components.sections import column_confinement_option as cco
+    from components.sections import mander_confinement as mc
+    eco = cco.ASSUMPTIONS["eps_co"]
+    out["scott1982.peak_strain_coeff"] = ("column_confinement_option.ASSUMPTIONS eps_co", eco)
+    out["karthik2011.eps_co_base"] = ("ASSUMPTIONS eps_co 0.002 less f'co/70000 at f'co 24 MPa (Karthik gives 0.00184 at 24 MPa)",
+                                      eco - cco.ASSUMPTIONS["fco_cylinder_mpa"] / vsv.value("karthik2011.eps_co_fc_divisor"), "DIFFERS_DOCUMENTED")
+    out["saatcioglu1992.peak_strain_factor"] = ("mander_confinement.confined_peak_strain factor (same form, eqs. 12-13 of L075)",
+                                                (mc.confined_peak_strain(1.0, 1.0, 2.0) - 1.0) / 1.0)
+    out["karthik2011.eps_cc_factor"] = ("mander_confinement.confined_peak_strain factor", (mc.confined_peak_strain(1.0, 1.0, 2.0) - 1.0) / 1.0)
+    out["karthik2011.ft_coeff"] = ("concrete_grade wall ft override 0.3 fck^(2/3) at M30 divided by sqrt(f'c) (a different tension-strength rule)",
+                                   __import__("components.sections.concrete_grade", fromlist=["x"]).grade_properties("M30")["fctm_mpa"]
+                                   / math.sqrt(__import__("components.sections.concrete_grade", fromlist=["x"]).grade_properties("M30")["fc_cylinder_mpa"]),
+                                   "DIFFERS_DOCUMENTED")
     return out
 
 
@@ -74,6 +88,8 @@ def rows() -> list:
             desc, cv, *flag = cons[k]
             ok = math.isclose(cv, v.value, rel_tol=1e-5 if k.endswith("ft_coeff") else 1e-9, abs_tol=1e-12)  # ft_coeff: card ft was converted from ksi
             check, cvs = ("MATCH" if ok else (flag[0] if flag else "MISMATCH")), f"{cv:.10g}"
+        elif k in ("scott1982.residual_over_Kfc", "saatcioglu1992.residual_over_fcc"):
+            desc, cvs, check = "column_confinement_option.literature_core_values core_fpcu = residual x f'cc (reads verified_source_values)", "", "BY_CONSTRUCTION"
         elif k.startswith("en2023."):
             desc, cvs, check = "components/sections/concrete_grade.py en1992_2023_* (calls verified_source_values)", "", "BY_CONSTRUCTION"
         else:

@@ -181,6 +181,42 @@ _add("kolozvari2019.concrete.post_peak_tension_slope", 0.05, "1", _K, "Section 5
 _add("kolozvari2019.solver.tolerance", 1e-5, "1", _K, "Section 5.3", "Newton displacement-norm tolerance; switch to initial stiffness after 100 iterations without convergence", "W01")
 _add("kolozvari2019.min_aspect_ratio_baseline", 1.0, "1", _K, "Section 3.1", "baseline SFI-MVLEM zero horizontal stress assumption holds for cantilever walls with aspect ratio above 1.0; squat walls underpredict strength and stiffness", "W01")
 
+# Nonlinear concrete stress-strain models, read in their primary papers (2026-12-02)
+_S = "L074"   # Scott, Park, Priestley 1982, ACI Journal 79(1), modified Kent-Park, eqs. 1-4
+_add("scott1982.peak_strain_coeff", 0.002, "1", _S, "eq. 1-2", "strain at peak stress is 0.002 K (unconfined K = 1)", "C01")
+_add("scott1982.residual_over_Kfc", 0.2, "1", _S, "eq. 2", "descending branch not less than 0.2 K f'c, K f'c = confined strength", "C04")
+_add("scott1982.Z_coeff", 0.5, "1", _S, "eq. 4", "numerator of the softening slope Zm", "C04")
+_add("scott1982.Z_hoop_coeff", 0.75, "1", _S, "eq. 4", "coefficient of rho_s sqrt(h''/s_h) in Zm", "C04")
+_L = "L075"   # Saatcioglu and Razvi 1992, J. Struct. Eng. 118(6), eqs. 4-5, 12-16
+_add("saatcioglu1992.k1_coeff", 6.7, "1", _L, "eq. 5", "k1 = 6.7 f_le^-0.17 with f_le in MPa", "C05")
+_add("saatcioglu1992.k1_exponent", -0.17, "1", _L, "eq. 5", "exponent of the lateral pressure in k1", "C05")
+_add("saatcioglu1992.peak_strain_factor", 5.0, "1", _L, "eq. 12-13", "eps1 = eps01 (1 + 5 K), K = k1 f_le / f'co", "C06")
+_add("saatcioglu1992.residual_over_fcc", 0.2, "1", _L, "eq. 16, Fig. 7", "constant residual strength at 20 percent of the confined strength", "C04")
+_add("saatcioglu1992.eps085_slow", 0.0038, "1", _L, "eq. 14-15", "strain at 85 percent of unconfined peak, slow loading, when no test value exists", "C07")
+_add("saatcioglu1992.eps85_rho_coeff", 260.0, "1", _L, "eq. 14", "eps85 = 260 rho eps1 + eps085", "C07")
+_P = "L065"   # Popovics 1973, Cem. Concr. Res. 3(5), eqs. 2, 3, 6, 9; printed in psi
+_add("popovics1973.n_slope_per_psi", 0.4e-3, "1", _P, "eq. 3", "n = 0.4e-3 f0 + 1.0 with f0 in psi (normal-weight concrete)", "Concrete04 curve form")
+_add("popovics1973.eps0_coeff_psi", 2.7e-4, "1", _P, "eq. 6", "eps0 = 2.7e-4 f0^(1/4) with f0 in psi", "Concrete04 curve form")
+_add("popovics1973.E_over_Eo_numerator_psi", 2500.0, "1", _P, "eq. 9", "E/Eo = 1 + 2500/f0 with f0 in psi", "Concrete04 curve form")
+_K2 = "L061"  # Karthik and Mander 2011, J. Struct. Eng. 137(2), Table 1
+_add("karthik2011.eps_co_base", 0.0015, "1", _K2, "Table 1", "unconfined peak strain eps_co = 0.0015 + f'c / 70000 (f'c in MPa)", "C01")
+_add("karthik2011.eps_co_fc_divisor", 70000.0, "1", _K2, "Table 1", "divisor of f'c in eps_co", "C01")
+_add("karthik2011.eps_cc_factor", 5.0, "1", _K2, "Table 1", "eps_cc = eps_co [1 + 5 (K - 1)] after Mander 1988", "C06")
+_add("karthik2011.eps_cu_over_eps_cc", 5.0, "1", _K2, "Table 1", "confined ultimate strain eps_cu = 5 eps_cc (a different rule from the Mander energy balance)", "C07")
+_add("karthik2011.ft_coeff", 0.625, "1", _K2, "Table 1", "tensile strength f't = 0.625 sqrt(f'c), f'c in MPa", "C10 C16")
+_add("karthik2011.eps_c1", 0.0036, "1", _K2, "Table 1", "end of the unconfined post-peak branch", "C02")
+_add("karthik2011.fc1", 12.0, "MPa", _K2, "Table 1", "stress at the end of the unconfined post-peak branch", "C02")
+_A = "L070"   # Attard and Setunge 1996, ACI Mater. J. 93(5), eqs. 9-10 (60 to 130 MPa triaxial tests)
+_add("attard1996.eps_c_coeff_crushed", 4.26, "1", _A, "eq. 9", "eps_c = (f'c/Ec) 4.26 / f'c^(1/4), crushed aggregate, f'c in MPa", "C01")
+_add("attard1996.eps_c_coeff_gravel", 3.78, "1", _A, "eq. 10", "same form for gravel aggregate", "C01")
+_C = "L095"   # Chen and Moehle 2024, ACI Struct. J. 121(2), eqs. 2-3, Table A1
+_add("chen_moehle2024.be_c1_coeff", 2.0, "1", _C, "eq. 2", "effective slab width be = 2 c1 + l1/3 at interior slab-column connections (Hwang and Moehle 2000)", "slab outrigger")
+_add("chen_moehle2024.be_span_fraction", 1.0 / 3.0, "1", _C, "eq. 2", "span fraction l1/3 in be", "slab outrigger")
+_add("chen_moehle2024.beta_min_nonprestressed", 1.0 / 3.0, "1", _C, "eq. 3", "cracking factor beta = 4 c1/l1 not below 1/3 (Hwang and Moehle; Vanderbilt and Corley)", "slab outrigger")
+_add("chen_moehle2024.beta_min_posttensioned", 0.5, "1", _C, "text after eq. 3", "lower limit 1/2 for post-tensioned slabs (Kang and Wallace 2005)", "slab outrigger")
+_add("chen_moehle2024.be_over_l2_wall", 0.88, "1", _C, "Table A1", "effective width ratio b/l2 at a flanged-wall connection, lower story", "slab outrigger")
+_add("chen_moehle2024.be_over_l2_column", 0.40, "1", _C, "Table A1", "effective width ratio b/l2 at the column side, lower story", "slab outrigger")
+
 # ------------------------------------------------------------------ dampers
 _add("yang.damping_coeff_limit", 700.0, "kN/(mm/s)^a", "L057", "design constraint: below 700 kN/(mm/s)^0.3 (commonly available products)",
      "design-constraint upper limit on the damping coefficient (commonly available products); also the value of the initial trial rows, unit kN/(mm/s)^alpha; not an optimum", "D02b")
@@ -294,6 +330,48 @@ def peer_b3_wall_cards() -> dict:
 def kolozvari2019_ft_mpa(fc_mpa: float) -> float:
     """Wall concrete tensile strength used with the calibrated SFI-MVLEM walls: 0.31 sqrt(f'c) in MPa (L094 Section 5.2.2). [REF docs/source/components/sections/verified_source_values.py.md]"""
     return value("kolozvari2019.concrete.ft_coeff") * float(fc_mpa) ** 0.5
+
+
+def scott1982_K(fc_mpa: float, rho_s: float, fyh_mpa: float) -> float:
+    """Strength enhancement K = 1 + rho_s f_yh / f'c of the modified Kent-Park curve (L074 eq. 3). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return 1.0 + rho_s * fyh_mpa / fc_mpa
+
+
+def scott1982_Z(fc_mpa: float, rho_s: float, h_core_mm: float, s_mm: float, K: float) -> float:
+    """Softening slope Zm of the modified Kent-Park curve (L074 eq. 4), f'c in MPa. [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return value("scott1982.Z_coeff") / ((3.0 + 0.29 * fc_mpa) / (145.0 * fc_mpa - 1000.0)
+                                         + value("scott1982.Z_hoop_coeff") * rho_s * (h_core_mm / s_mm) ** 0.5
+                                         - value("scott1982.peak_strain_coeff") * K)
+
+
+def saatcioglu1992_fcc(fco_mpa: float, fle_mpa: float) -> float:
+    """f'cc = f'co + k1 f_le with k1 = 6.7 f_le^-0.17 (L075 eqs. 4-5). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return fco_mpa + value("saatcioglu1992.k1_coeff") * fle_mpa ** value("saatcioglu1992.k1_exponent") * fle_mpa
+
+
+def popovics1973_n(fc_mpa: float) -> float:
+    """Curve exponent n = 0.4e-3 f0 + 1 with f0 converted from MPa to psi (L065 eq. 3). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return value("popovics1973.n_slope_per_psi") * fc_mpa * 145.0377377 + 1.0
+
+
+def popovics1973_eps0(fc_mpa: float) -> float:
+    """Peak strain eps0 = 2.7e-4 f0^(1/4), f0 in psi (L065 eq. 6). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return value("popovics1973.eps0_coeff_psi") * (fc_mpa * 145.0377377) ** 0.25
+
+
+def karthik2011_eps_co(fc_mpa: float) -> float:
+    """Unconfined peak strain 0.0015 + f'c/70000, f'c in MPa (L061 Table 1). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return value("karthik2011.eps_co_base") + fc_mpa / value("karthik2011.eps_co_fc_divisor")
+
+
+def karthik2011_ft_mpa(fc_mpa: float) -> float:
+    """Tensile strength 0.625 sqrt(f'c) in MPa (L061 Table 1). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return value("karthik2011.ft_coeff") * fc_mpa ** 0.5
+
+
+def chen_moehle2024_effective_width(c1: float, l1: float) -> float:
+    """Slab effective beam width be = 2 c1 + l1/3, same length unit in and out (L095 eq. 2). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return value("chen_moehle2024.be_c1_coeff") * c1 + value("chen_moehle2024.be_span_fraction") * l1
 
 
 def tbi_expected_rebar_yield_mpa(spec: str) -> float:
