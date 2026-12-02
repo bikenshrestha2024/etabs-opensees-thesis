@@ -1,0 +1,54 @@
+{
+  "date": "2026-12-02",
+  "editor": "ChatGPT",
+  "base_sha": "9facba7e4ee99a35266436a915dced282c732f3a",
+  "source_blob_sha": "e18a7276c85101c3b2747580ab054c2c73a31a61",
+  "scope": "Executed local manually transcribed modal floor-force sum kernels with mock eigenvector lookup",
+  "environment": "CPython 3.13.5 GCC 14.2.0",
+  "fixture": {
+    "seed": 1928,
+    "floors": 25,
+    "nodes_per_floor": 160,
+    "modes": 40,
+    "cases": 3,
+    "node_evaluations": 480000,
+    "construction": "random.Random(1928); members[i]=list(range(i*160,(i+1)*160)), i=0..24; nodal_mass[str(n)]=str(r.uniform(0,25)) for n in range(4000) if n%11; eigenvectors[(n,mode,1)]=r.uniform(-.1,.1) for mode=1..40 then n=0..3999. Mock nodeEigenvector returns dictionary value; cases ecc=0..2, mode=1..40, gamma=(-1.)**ecc*.8, Sa=1.25."
+  },
+  "method": "Five alternating timing pairs, original first on even index, time.perf_counter; optimized includes mass preparation once per axis. Exact json.dumps output equality outside timing. Separate tracemalloc runs exclude prebuilt inputs and include returned arrays. 200 additional fixtures seeds 8317+i, 1..9 floors, 0..19 random members from 30 tags, mixed string/float masses and signed zero, missing masses, eigenvectors including signed zero, two axes and four gamma values per fixture; exact float.hex and mock query sequence.",
+  "legacy_seconds": [
+    0.21258998600001178,
+    0.21472633700000188,
+    0.20807404999982282,
+    0.213487539000198,
+    0.2074021169999014
+  ],
+  "optimized_seconds": [
+    0.07413574399993195,
+    0.07034497099994041,
+    0.06646059600006993,
+    0.07095227600007092,
+    0.07114984400004687
+  ],
+  "legacy_median_s": 0.21258998600001178,
+  "optimized_median_s": 0.07095227600007092,
+  "speedup": 2.9962391340314336,
+  "peak_traced_bytes": {
+    "old": 109541,
+    "new": 343520
+  },
+  "additional_fixtures": 200,
+  "additional_comparisons": 1600,
+  "exact_serialized_results": true,
+  "exact_float_hex": true,
+  "exact_mock_query_order": true,
+  "output_sha256": "c4fde5373bf0953b0ecdaf18cb94c6423bb58420a34c6ac9198495a100dc254a",
+  "hash_encoding": "UTF-8 default json.dumps of ordered 120 per-floor force lists",
+  "limitations": [
+    "Synthetic transcribed kernel, not full MRSM",
+    "String mass inputs in benchmark; actual speed depends on source mass types and native query cost",
+    "Peak traced allocation not process RSS",
+    "Stable source mappings within axis; malformed mass conversion may fail earlier",
+    "No native solver or mass-operator acceptance"
+  ],
+  "ci": "PENDING"
+}

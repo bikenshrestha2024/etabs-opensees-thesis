@@ -225,6 +225,58 @@ def _modal_floor_edge_drifts(properties, axis, ops, dof, response_sign):
     return edges
 
 
+def _prepare_floor_shear_masses(data, floor_members):
+    """Prepare source nodal masses for the existing modal floor-shear sum.
+
+    Args:
+        data: Fixed assembled nodal mass mapping.
+        floor_members: Ordered source floor membership, including duplicates.
+
+    Returns:
+        Per-floor tuples of original node tags and float source masses.
+
+    References:
+        [REF docs/source/components/response_spectrum/model_analysis.py.md]
+
+    Limitations:
+        Reuse only within one axis and fixed source mass state. Preserve
+        zero defaults, conversion, membership and order; no mass rescaling
+        or native mass-operator acceptance.
+    """
+    return tuple(tuple((n, float(data['nodal_mass'].get(str(n), 0.)))
+                       for n in members) for members in floor_members)
+
+
+def _modal_floor_shear_forces(prepared, ops, mode, dof, gamma, Sa):
+    """Return ordered per-floor modal inertia forces before cumulative sum.
+
+    Args:
+        prepared: Ordered node/mass pairs from _prepare_floor_shear_masses.
+        ops: Active OpenSees interface.
+        mode: Current mode index.
+        dof: Translational excitation DOF.
+        gamma: Existing desired modal participation factor.
+        Sa: Existing spectral acceleration (m/s2).
+
+    Returns:
+        Per-floor signed modal inertia forces (kN in the model unit system).
+
+    References:
+        [REF docs/source/components/response_spectrum/model_analysis.py.md]
+
+    Limitations:
+        Retain the original eigenvector queries, multiplication sequence
+        and sequential additions. No response cache or solver changes.
+    """
+    force_by_level = []
+    for members in prepared:
+        f = 0.
+        for n, m in members:
+            f += m*ops.nodeEigenvector(n, mode, dof)*gamma*Sa
+        force_by_level.append(f)
+    return force_by_level
+
+
 @timed_outputs('Model modal response spectrum analysis','output_dir')
 def run_model_spectrum(folder,config,output_dir):
     """Execute the existing elastic modal response-spectrum cases and reports.
@@ -324,6 +376,8 @@ def run_model_spectrum(folder,config,output_dir):
         eccentricity_properties = None
         # Prepare edge geometry only at the first actual modal edge evaluation.
         floor_edge_properties = None
+        # Convert fixed source masses only at the first floor-shear evaluation.
+        floor_shear_masses = None
         display_nodes=dict(data['nodes'],**{str(g['master_tag']):g['master_xyz'] for g in groups});display_ns=sorted(map(int,display_nodes))
         for ecc_sign in ((0,1,-1) if config.get('accidental_torsion',True) else (0,)):
             case_axis=axis+('_Eplus' if ecc_sign==1 else '_Eminus' if ecc_sign==-1 else '_E0')
@@ -358,13 +412,11 @@ def run_model_spectrum(folder,config,output_dir):
                     floor_edge_properties = _prepare_floor_edges(data, groups, axis)
                 modal_edge.append(_modal_floor_edge_drifts(
                     floor_edge_properties, axis, ops, dof, response_sign))
-                gamma=desired_gamma;force_by_level=[]
-                for members in floor_members:
-                    f=0.
-                    for n in members:
-                        m=float(data['nodal_mass'].get(str(n),0.))
-                        f+=m*ops.nodeEigenvector(n,row['mode'],dof)*gamma*Sa
-                    force_by_level.append(f)
+                gamma = desired_gamma
+                if floor_shear_masses is None:
+                    floor_shear_masses = _prepare_floor_shear_masses(data, floor_members)
+                force_by_level = _modal_floor_shear_forces(
+                    floor_shear_masses, ops, row['mode'], dof, gamma, Sa)
                 modal_shear.append(np.cumsum(force_by_level[::-1])[::-1]);modal_V.append(gm*gamma_x*desired_gamma*Sa)
                 reaction=float(reactions[:,dof-1].sum());expected=modal_V[-1]
                 force_checks.append(dict(mode=row['mode'],modal_inertia_base_shear_kN=expected,modal_support_reaction_kN=reaction,error_kN=reaction+expected,error_percent=100*abs(reaction+expected)/max(1.,abs(expected))))
