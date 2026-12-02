@@ -30,10 +30,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import openseespy.opensees as ops  # noqa: E402
+ops = None  # Native import is deferred; report readers need no solver.
 
 from components.sections import definitions as defs  # noqa: E402
-from components.sections.column_confinement_option import is_column_key, literature_core_values  # noqa: E402
+from components.sections.column_confinement_option import (  # noqa: E402
+    is_column_key, literature_core_values, consistent_core_values,
+    consistent_unconfined_core_values,
+)
 
 EPS_STEEL_NOMINAL = 0.015
 EPS_CONCRETE_NOMINAL = 0.004
@@ -59,7 +62,19 @@ def _prepare(key: str, fco: float, case: str) -> dict:
     q = dict(defs.RC_SECTION_CONFIG[key])
     q.update(cover_fc_mpa=fco, core_fcc_mpa=fco, cover_epsc0=-0.002, core_epsc0=-0.002, cover_fcu_mpa=0.0,
              core_fpcu_mpa=0.0, cover_epsU=-0.006, core_epsU=-0.006, **STEEL)
-    if is_column_key(key) and case != "UNCONFINED":
+    legacy = ("UNCONFINED", "CONFINED_CONCRETE01", "CONFINED_CONCRETE04")
+    matched = ("UNCONFINED_CONSISTENT", "CONSISTENT_CONCRETE01", "CONSISTENT_CONCRETE04")
+    if case not in legacy + matched:
+        raise ValueError(f"Unknown fiber stiffness case {case!r}")
+    if not is_column_key(key) and case != "UNCONFINED":
+        raise ValueError("Confinement sensitivity applies only to column sections")
+    if case in matched:
+        lit = (consistent_unconfined_core_values(q) if case == "UNCONFINED_CONSISTENT"
+               else consistent_core_values(q, ecu_coefficient=0.6))
+        q.update({k: lit[k] for k in ("core_fcc_mpa", "core_epsc0", "core_fpcu_mpa", "core_epsU", "core_patch_boundary")})
+        if case == "CONSISTENT_CONCRETE04":
+            q.update(core_model="Concrete04", core_Ec_mpa=lit["core_Ec_mpa"])
+    elif case != "UNCONFINED":
         lit = literature_core_values(q, fco_mpa=fco, fyh_mpa=500.0, ecu_coefficient=0.6)
         q.update({k: lit[k] for k in ("core_fcc_mpa", "core_epsc0", "core_fpcu_mpa", "core_epsU")})
         if case == "CONFINED_CONCRETE04":
@@ -68,6 +83,9 @@ def _prepare(key: str, fco: float, case: str) -> dict:
 
 
 def _moment_curvature(build, axial_kn: float, dof: int, curv_max: float, steps: int, bar_probe=None):
+    global ops
+    if ops is None:
+        import openseespy.opensees as ops
     ops.wipe()
     ops.model("basic", "-ndm", 3, "-ndf", 6)
     ops.node(1, 0, 0, 0)

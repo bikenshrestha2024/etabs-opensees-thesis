@@ -75,6 +75,19 @@ class EndToEndTests(unittest.TestCase):
         _, beyond = self._tangent(int(sec["core_tag"]), sec["core_epsU"] * 1.2)
         self.assertEqual(beyond, 0.0)   # crushed beyond eps_cu, documented
 
+    def test_consistent_concrete04_matches_actual_cover_tangent(self):
+        rep=self._define(cco.MODE_CONSISTENT,"Concrete04")
+        sec=rep["frame_sections"][COL]
+        self.assertEqual(sec["core_patch_boundary"],"HOOP_CENTRELINE")
+        self.assertEqual(sec["core_model"],"Concrete04")
+        self.assertEqual(rep["column_core_confinement"]["core_model"],"Concrete04")
+        tangent,_=self._tangent(int(sec["core_tag"]),-1e-8)
+        cover_tangent=2.*sec["cover_fc_mpa"]/abs(sec["cover_epsc0"])*1000.
+        self.assertAlmostEqual(tangent/cover_tangent,1.,places=3)
+        self.assertEqual(rep["column_core_confinement"]["sections"][COL]["residual_strength_basis"],"NOT_USED_CONCRETE04")
+        with self.assertRaises(ValueError):
+            cco.resolve_core_model("Concrete04",mode=cco.MODE_UNCONFINED_CONSISTENT)
+
     def test_concrete01_default_core_is_softer_as_documented(self):
         rep = self._define(cco.MODE_LITERATURE, "Concrete01")
         sec = rep["frame_sections"][COL]
