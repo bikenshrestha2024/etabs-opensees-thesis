@@ -10,6 +10,7 @@ import argparse
 import datetime
 import json
 import math
+import os
 import sys
 import traceback
 from pathlib import Path
@@ -572,11 +573,15 @@ def main(argv=None):
     p.add_argument("--loma-end-policy",choices=("reject","append_zero_reviewed"),default="reject")
     p.add_argument("--refine-research-dt",action="store_true",
                    help="Reduce requested step to available nonlinear modal limits, without modifying source motion")
+    p.add_argument("--require-single-source",action="store_true",
+                   help="Refuse a run in which one component (wall or frame) mixes values from more than one source")
     p.add_argument("--check-only",action="store_true",
                    help="Write input/section preflight only; no OpenSees solver call")
     p.add_argument("--first-step-focus-tags",nargs="+",type=int,default=None,
                    help="Opt into four-stage wall diagnostics using verified live solver element tags")
     opts=p.parse_args(argv)
+    if opts.require_single_source:
+        os.environ['OPENSEES_REQUIRE_SINGLE_SOURCE']='1'
     config=make_research_nltha_config(
         model_folder=opts.model_folder,x_path=opts.x_path,
         y_path=opts.y_path,output_dir=opts.output_dir,
