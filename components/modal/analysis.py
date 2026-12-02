@@ -284,38 +284,66 @@ def export_story_mode_shapes(ops, eigvals, periods, story_nodes, output_dir):
     Limitations:
         Mode ordinates retain solver normalization; the reported translational
         normalization is the maximum absolute selected translational ordinate.
-        This export does not establish native modal equivalence or mass coverage.
+        Buffer only one mode; atomically publish a complete CSV on success.
+        An empty response leaves any existing report unchanged. Linked output
+        paths are refused. Atomic replacement is not a power-loss durability
+        guarantee. This export does not establish native modal equivalence or
+        mass coverage.
     """
+    import os
+    import tempfile
+    from components.inputs.output_contract import _refuse_linked_output_target
+
     out = Path(output_dir)
-    out.mkdir(parents=True, exist_ok=True)
-    rows = []
-    for mode, (eigenvalue, period) in enumerate(zip(eigvals, periods), 1):
-        mode_rows = []
-        for node in story_nodes:
-            vector = [float(ops.nodeEigenvector(
-                int(node["node_tag"]), mode, dof)) for dof in range(1, 7)]
-            mode_rows.append(dict(
-                mode=mode, eigenvalue_s_2=float(eigenvalue),
-                period_s=float(period), story_name=node["story_name"],
-                node_tag=int(node["node_tag"]), node_role=node["role"],
-                x_m=node["x_m"], y_m=node["y_m"], z_m=node["z_m"],
-                ux_raw=vector[0], uy_raw=vector[1], uz_raw=vector[2],
-                rx_raw=vector[3], ry_raw=vector[4], rz_raw=vector[5]))
-        normalization = max(
-            (max(abs(row["ux_raw"]), abs(row["uy_raw"]), abs(row["uz_raw"]))
-             for row in mode_rows), default=0.0)
-        for row in mode_rows:
-            row["translation_normalization"] = normalization
-            row["ux_normalized"] = row["ux_raw"] / normalization if normalization else 0.0
-            row["uy_normalized"] = row["uy_raw"] / normalization if normalization else 0.0
-            row["uz_normalized"] = row["uz_raw"] / normalization if normalization else 0.0
-        rows.extend(mode_rows)
     path = out / "Modal_Story_Mode_Shapes.csv"
-    if rows:
-        with path.open("w", newline="", encoding="utf-8-sig") as stream:
-            writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
-            writer.writeheader()
-            writer.writerows(rows)
+    _refuse_linked_output_target(path)
+    out.mkdir(parents=True, exist_ok=True)
+    stream = None
+    tmp = None
+    writer = None
+    try:
+        for mode, (eigenvalue, period) in enumerate(zip(eigvals, periods), 1):
+            mode_rows = []
+            for node in story_nodes:
+                vector = [float(ops.nodeEigenvector(
+                    int(node["node_tag"]), mode, dof)) for dof in range(1, 7)]
+                mode_rows.append(dict(
+                    mode=mode, eigenvalue_s_2=float(eigenvalue),
+                    period_s=float(period), story_name=node["story_name"],
+                    node_tag=int(node["node_tag"]), node_role=node["role"],
+                    x_m=node["x_m"], y_m=node["y_m"], z_m=node["z_m"],
+                    ux_raw=vector[0], uy_raw=vector[1], uz_raw=vector[2],
+                    rx_raw=vector[3], ry_raw=vector[4], rz_raw=vector[5]))
+            normalization = max(
+                (max(abs(row["ux_raw"]), abs(row["uy_raw"]), abs(row["uz_raw"]))
+                 for row in mode_rows), default=0.0)
+            for row in mode_rows:
+                row["translation_normalization"] = normalization
+                row["ux_normalized"] = row["ux_raw"] / normalization if normalization else 0.0
+                row["uy_normalized"] = row["uy_raw"] / normalization if normalization else 0.0
+                row["uz_normalized"] = row["uz_raw"] / normalization if normalization else 0.0
+            if mode_rows:
+                if writer is None:
+                    _refuse_linked_output_target(path)
+                    stream = tempfile.NamedTemporaryFile(
+                        mode="w", newline="", encoding="utf-8-sig",
+                        dir=out, prefix=".modal_shapes_", suffix=".tmp",
+                        delete=False)
+                    tmp = Path(stream.name)
+                    writer = csv.DictWriter(stream, fieldnames=list(mode_rows[0]))
+                    writer.writeheader()
+                writer.writerows(mode_rows)
+        if stream is not None:
+            stream.close()
+            _refuse_linked_output_target(path)
+            os.replace(tmp, path)
+    finally:
+        try:
+            if stream is not None and not stream.closed:
+                stream.close()
+        finally:
+            if tmp is not None:
+                tmp.unlink(missing_ok=True)
     return path
 
 
