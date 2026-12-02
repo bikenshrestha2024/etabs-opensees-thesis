@@ -552,7 +552,7 @@ def main(argv=None):
                    help="Mander code-minimum confinement is an explicit assumed-detailing sensitivity")
     p.add_argument("--column-confinement-ecu-coefficient",type=float,choices=(0.6,1.4),default=0.6)
     p.add_argument("--column-core-model",choices=CORE_MODELS,default="Concrete01",
-                   help="Confined-core material; Concrete04 keeps the cover elastic modulus and needs --column-core-confinement LITERATURE_CODE_MINIMUM")
+                   help="Confined-core material; Concrete04 keeps the cover elastic modulus and requires a confined profile")
     p.add_argument("--material-overrides-json",type=Path,
                    help="Optional local JSON object of explicit research material sensitivity overrides")
     p.add_argument("--engineering-reviewer",
