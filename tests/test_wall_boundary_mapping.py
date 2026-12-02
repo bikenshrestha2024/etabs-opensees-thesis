@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from components.nonlinear_time_history.wall_boundary_mapping import (
-    PROFILE, BOUNDARY_TAG, define_peer_boundary, inventory, load_boundary_plan,
+    PROFILE, BOUNDARY_TAG, define_peer_boundary, derive_pier_manifest, inventory, load_boundary_plan,
     partition_panel, peer_boundary_materials, wall_panel_geometry)
 
 
@@ -82,6 +82,53 @@ class MappingTests(unittest.TestCase):
         self.assertAlmostEqual(card["steel_vertical"]["fyp"]/6.894757293168361,69.)
         self.assertEqual(card["steel_vertical"]["cR1"],.925)
         self.assertEqual(card["rho_y"],.0587)
+
+
+class PierMappingTests(unittest.TestCase):
+    def layout(self):
+        return dict(profile=PROFILE,model_sha256="source",unlisted_policy="UNCONFINED_WEB",
+            piers=[dict(id="P1",source_objects=["W1"],source="Illustrative pier layout",
+                        start_xy_m=[0.,0.],end_xy_m=[4.,0.],z_min_m=0.,z_max_m=3.,
+                        start_boundary_m=.3,end_boundary_m=.4)])
+
+    def test_physical_ends_not_every_mesh_edge(self):
+        plan=derive_pier_manifest(source(),"source",self.layout())
+        self.assertEqual(len(plan["panels"]),2)
+        a,b=plan["panels"]
+        self.assertEqual(a["boundary_intervals_m"],[[0.,.3]])
+        self.assertAlmostEqual(b["boundary_intervals_m"][0][0],1.6)
+        self.assertEqual(b["boundary_intervals_m"][0][1],2.)
+        self.assertAlmostEqual(plan["pier_coverage"][0]["mapped_boundary_area_m2"],2.1)
+        self.assertFalse(plan["project_verified"])
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/"map.json"
+            path.write_text(json.dumps(plan),encoding="utf-8")
+            result=load_boundary_plan(source(),"source",path,5)
+            self.assertEqual(result["mapped_count"],2)
+
+    def test_reverse_orientation_and_boundary_across_mesh_edge(self):
+        data=source()
+        data["shells"][1]["nodes"]=[5,2,3,6]
+        layout=self.layout()
+        layout["piers"][0].update(start_boundary_m=2.3,end_boundary_m=0.)
+        plan=derive_pier_manifest(data,"source",layout)
+        self.assertEqual(plan["panels"][0]["boundary_intervals_m"],[[0.,2.]])
+        self.assertAlmostEqual(plan["panels"][1]["boundary_intervals_m"][0][0],1.7)
+        self.assertEqual(plan["panels"][1]["boundary_intervals_m"][0][1],2.)
+        self.assertAlmostEqual(plan["pier_coverage"][0]["mapped_boundary_area_m2"],6.9)
+
+    def test_reject_gap_overlap_partial_elevation_and_wrong_hash(self):
+        data=source()
+        for mode in ("gap","overlap","partial","hash","duplicate"):
+            d=json.loads(json.dumps(data)); layout=self.layout()
+            sha="source"
+            if mode=="gap":d["shells"].pop()
+            if mode=="overlap":d["shells"].append(d["shells"][0])
+            if mode=="partial":layout["piers"][0]["z_max_m"]=2.
+            if mode=="hash":sha="different"
+            if mode=="duplicate":layout["piers"].append(dict(layout["piers"][0],id="P2"))
+            with self.subTest(mode=mode),self.assertRaises(ValueError):
+                derive_pier_manifest(d,sha,layout)
 
 
 class NativeBoundaryTests(unittest.TestCase):
