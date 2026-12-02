@@ -1,0 +1,154 @@
+{
+  "date": "2026-12-02",
+  "editor": "OpenAI ChatGPT",
+  "base_sha": "fac37a008528c7d248afaf8aa69473a815bc9635",
+  "source_blob": "e0bee1a6b0a5ec314ff7d20b29eb0b43e9b887d4",
+  "scope": "Existing shared LTHA/NLTHA stdout parser; ordinary built-in str prefix guard only",
+  "changed_paths": [
+    "components/shared/case_status.py",
+    "tests/test_history_batch_completion_gate_v7.py",
+    "docs/source/components/shared/case_status.py.md"
+  ],
+  "benchmark": {
+    "environment": "CPython 3.13.5 Linux x86_64",
+    "fixture": "100000 synthetic lines, seed 1928, in-memory ledger; no I/O or native solver",
+    "repetitions": 9,
+    "alternating_order": true,
+    "memory": "NOT_MEASURED",
+    "workloads": [
+      {
+        "status_like_fraction": 0,
+        "before_ms": [
+          33.734,
+          33.252,
+          33.152,
+          36.467,
+          38.66,
+          36.976,
+          37.032,
+          34.881,
+          38.893
+        ],
+        "after_ms": [
+          8.478,
+          8.17,
+          9.481,
+          8.752,
+          8.58,
+          11.751,
+          9.726,
+          13.31,
+          8.999
+        ],
+        "median_ms": [
+          36.467,
+          8.999
+        ],
+        "output_sha256": "10337c9d104baf4aecb227e89ac344868d85b22a7a765bd6bda7390d4ea174e5"
+      },
+      {
+        "status_like_fraction": 0.01,
+        "before_ms": [
+          40.581,
+          37.79,
+          41.976,
+          42.836,
+          41.938,
+          35.601,
+          44.414,
+          36.795,
+          40.618
+        ],
+        "after_ms": [
+          14.724,
+          16.793,
+          10.062,
+          10.117,
+          10.025,
+          9.291,
+          12.71,
+          9.794,
+          11.911
+        ],
+        "median_ms": [
+          40.618,
+          10.117
+        ],
+        "output_sha256": "ec2a51750b336a224e40bd43f0ac9d7c25ff197e8230974e7e94e31beb9d01b0"
+      },
+      {
+        "status_like_fraction": 0.1,
+        "before_ms": [
+          42.806,
+          46.255,
+          46.591,
+          42.619,
+          45.966,
+          41.406,
+          45.742,
+          50.804,
+          44.587
+        ],
+        "after_ms": [
+          18.96,
+          22.31,
+          24.973,
+          18.333,
+          23.78,
+          16.447,
+          18.929,
+          20.868,
+          17.509
+        ],
+        "median_ms": [
+          45.742,
+          18.96
+        ],
+        "output_sha256": "6fb9a07f7253c61d63eb3944b3ed4d8fb1523a3d3bef45f34dfd4bd7a3965603"
+      },
+      {
+        "status_like_fraction": 1,
+        "before_ms": [
+          97.938,
+          94.883,
+          87.739,
+          81.006,
+          89.352,
+          85.391,
+          87.533,
+          80.4,
+          74.802
+        ],
+        "after_ms": [
+          88.339,
+          729.534,
+          85.89,
+          77.524,
+          79.591,
+          87.75,
+          87.242,
+          74.512,
+          74.361
+        ],
+        "median_ms": [
+          87.533,
+          85.89
+        ],
+        "output_sha256": "2cb8627bbd0222616c0c4e0837d8884b04fe4754fec17911b848e1cf615c7d1d"
+      }
+    ],
+    "replay_cases": 100,
+    "lines_per_replay": 150,
+    "exact_outputs": true,
+    "non_string_error_cases": 3,
+    "red_green": "copied functions: baseline 1 failure; patch 1 passed",
+    "production_CI": "PENDING"
+  },
+  "engineering": {
+    "physical_supports": 32,
+    "mesh_transfer_points": 44,
+    "gravity": "full DL+LL including roof live",
+    "seismic_mass": "NBC 105:2025 Table 5-1",
+    "native_verification": "NOT_VERIFIED; no physics change"
+  }
+}
