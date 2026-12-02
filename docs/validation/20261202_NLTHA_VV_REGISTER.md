@@ -14,7 +14,7 @@
 | S02 | Gravity state and seismic mass | G02 | SOURCE_CHECKED | USER_DATA | 5 |
 | S03 | Modal periods and mass participation | G03 | SOURCE_CHECKED | WINDOWS_RUN | 4 |
 | S04 | Frame concrete, reinforcement and confinement | G04 | SOURCE_CHECKED | USER_DECISION | 6 |
-| S05 | Shear walls and core | G05 | SOURCE_CHECKED | WINDOWS_RUN | 7 |
+| S05 | Shear walls and core | G05 | SOURCE_CHECKED | WINDOWS_RUN | 8 |
 | S06 | Dampers: FVD and BRB | G06 | SOURCE_CHECKED | USER_DECISION | 8 |
 | S07 | Damping model | G07 | SOURCE_CHECKED | WINDOWS_RUN | 4 |
 | S08 | Ground motions: selection, scaling and input | G07 | SOURCE_CHECKED | USER_DATA | 9 |
@@ -122,13 +122,13 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
 
 - **Gates:** G05. **Clauses:** NBC105-2025 9.3.1.1.
 - **Highest gate in repo:** `SOURCE_CHECKED`. **Blocker:** `WINDOWS_RUN`.
-- **Modules:** `components/nonlinear_time_history/wall_topology.py`, `components/nonlinear_time_history/wall_diagnostics.py`, `components/nonlinear_time_history/one_storey_wall_probe.py`, `components/nonlinear_time_history/paper_specimen_sources.py`, `components/model/shell_mesh_quality.py`
-- **Tests:** `tests/verify_wall_openings.py`, `tests/verify_wall_geometry_preflight.py`, `tests/verify_one_storey_wall_probe.py`, `tests/verify_peer_b3_materials.py`, `tests/verify_project_wall_material_gate.py`, `tests/test_peer_direct_literature_fsam_transfer_20261122.py`, `tests/verify_wall_base_restraints.py`
-- **Verified (container):** Geometry and opening screens, wall base restraints and the PEER specimen transfer are tested; wall materials are gated.
+- **Modules:** `components/nonlinear_time_history/wall_topology.py`, `components/nonlinear_time_history/wall_boundary_mapping.py`, `components/nonlinear_time_history/wall_diagnostics.py`, `components/nonlinear_time_history/one_storey_wall_probe.py`, `components/nonlinear_time_history/paper_specimen_sources.py`, `components/model/shell_mesh_quality.py`
+- **Tests:** `tests/verify_wall_openings.py`, `tests/verify_wall_geometry_preflight.py`, `tests/verify_one_storey_wall_probe.py`, `tests/verify_peer_b3_materials.py`, `tests/verify_project_wall_material_gate.py`, `tests/test_peer_direct_literature_fsam_transfer_20261122.py`, `tests/verify_wall_base_restraints.py`, `tests/test_wall_boundary_mapping.py`
+- **Verified (container):** Geometry and opening screens, wall base restraints and PEER specimen transfer are tested; explicit source-bound wall boundary mapping and a native mixed-FSAM small static panel test are implemented and tested.
 - **Open:**
   - X-direction first-step failure at 0.005 s (wall AREA:354/482 localised) is unresolved.
-  - No experiment reproduction, no wall boundary confinement mapping, no coupling-beam constitutive evidence.
-- **Next verification step:** Reproduce a published wall specimen with the project wall model, then diagnose ZERO, X, Y and XY separately.
+  - No experiment reproduction, no verified project wall boundary dimensions/reinforcement, no coupling-beam constitutive evidence.
+- **Next verification step:** Generate the local wall inventory, review actual boundary intervals and run the mapped panel/building; reproduce the published specimen and diagnose ZERO, X, Y and XY separately.
 - **Literature:**
   - L006, Kolozvari; Orakcal; Wallace, *Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading*, DOI none recorded. Use: FSAM formulation for RC walls and columns.
   - L007, Kolozvari; Lopez; Massone, *Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls*, DOI 10.1016/j.engstruct.2023.116700. Use: E-SFI-MVLEM-3D formulation.
