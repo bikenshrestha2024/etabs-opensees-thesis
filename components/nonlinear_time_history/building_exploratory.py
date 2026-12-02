@@ -423,7 +423,7 @@ def _run(config):
     from OpenSees_Step13_Analysis_Basis_V115 import rayleigh_coefficients
     from OpenSees_Response_Checks_V132 import export_history_checks
     from components.shared.response_recorders import (
-    append_base_shear, frame_solver_tag_catalog, selected_member_response,
+    append_base_shear, frame_solver_tag_catalog, prepare_member_sampler,
     support_resultants, write_base_shear_roof_curve,
         write_recorder_index, write_rows,
     )
@@ -903,6 +903,9 @@ def _run(config):
             node: list(ops.nodeDisp(node))
             for nodes in tracked_nodes.values() for node in nodes
         }
+        tracked_samplers={
+            tag:prepare_member_sampler(ops,tag,tracked_nodes[tag],data['nodes'],tracked_baseline)
+            for tag in tracked_tags}
         from components.nonlinear_time_history.ground_acceleration import (
             applied_ground_acceleration,relative_to_absolute_floor_acceleration)
         (case/'Ground_Acceleration_Recording_Method.json').write_text(json.dumps(dict(
@@ -917,10 +920,9 @@ def _run(config):
             absolute_acceleration_not_applicable_to_multi_support_excitations=True
         ),indent=2),encoding='utf-8')
         from components.nonlinear_time_history.device_recording import (
-            active_device_catalog,baseline_axial_projection,device_sample,summarize_device_demands)
+            active_device_catalog,prepare_device_sampler,summarize_device_demands)
         active_devices=active_device_catalog(model,data['frames'])
-        device_initial={d['tag']:baseline_axial_projection(ops,d,data['nodes'])
-                        for d in active_devices}
+        device_samplers=[prepare_device_sampler(ops,d,data['nodes']) for d in active_devices]
         device_rows=[]
         tracked_element_rows=[]
         # [REF Uang & Bertero 1990; Christopoulos & Filiatrault 2006] optional
@@ -987,9 +989,7 @@ def _run(config):
                     values=list(ops.eleResponse(tracked_wall,response))
                     for j,value in enumerate(values):row[label+'_'+str(j+1)]=value
             for element_tag in tracked_tags:
-                response=selected_member_response(
-                    ops,element_tag,tracked_nodes[element_tag],data['nodes'],
-                    tracked_baseline)
+                response=tracked_samplers[element_tag]()
                 forces=response['local_end_forces_kN_kNm']
                 tracked_element_rows.append(dict(
                     time_s=row['time_s'],
@@ -1000,8 +1000,8 @@ def _run(config):
                     axial_force_kN=forces[0],
                     local_force_vector_json=json.dumps(forces,separators=(',',':')),
                 ))
-            for device in active_devices:
-                device_rows.append(device_sample(ops,device,data['nodes'],device_initial[device['tag']]))
+            for sample_device in device_samplers:
+                device_rows.append(sample_device())
             if energy_recorder is not None:
                 if energy_recorder.rows:energy_recorder.step(row['time_s'])
                 else:energy_recorder.start(row['time_s'])
