@@ -199,7 +199,7 @@ def brb_cumulative_ductility_from_hysteresis(axial_force, axial_displacement,
     NOT a fatigue-life prediction, and it differs from the normalised plastic
     travel computed by brb_cumulative_plastic_ductility.
     [REF R07 Guerrero Bobadilla et al. (2025), Eq. (5), DOI 10.1016/j.soildyn.2025.109700]
-    [REF L050 Aguaguina, Zhou and Zhou (2019), DOI 10.1016/j.engstruct.2019.03.094]
+    [REF L054 Aguaguina, Zhou and Zhou (2019), DOI 10.1016/j.engstruct.2019.03.094]
     """
     force=[float(x) for x in axial_force]
     disp=[float(x) for x in axial_displacement]

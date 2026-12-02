@@ -12,9 +12,6 @@ R10,REGISTER,,,UNKNOWN,CITED_IN_CODE,components/equivalent_static/code_basis.py;
 R11,REGISTER,10.1016/j.engstruct.2018.04.015,L014,DOI,UNIMPLEMENTED,,,,"Ji, Cheng and Xu (2018), Coupled axial tension-shear behavior of reinforced concrete walls, Engineering Structures 167, 132–142"
 R12,REGISTER,10.1007/s10518-025-02353-0,L015,DOI,CITED_IN_CODE,components/nonlinear_time_history/wall_topology.py,,DOI,"Rezapour, Ghassemieh and Hajian (2026), Macro-modelling approach for nonlinear analysis of coupled concrete shear walls with symmetrical and asymmetrical openings, Bulletin of Earthquake Engineering 24, 1819–1852"
 R13,REGISTER,10.1007/s10518-025-02165-2,L016,DOI,CITED_IN_CODE,components/sections/area_elements.py,,DOI;ID;REF-tag,"Tura, Orakcal, Gullu and Ilki (2026), A new layered shell model for reinforced concrete walls II: experimental validation against quasi-static tests, Bulletin of Earthquake Engineering 24, 93–134 (online April 2025)"
-<<<<<<< HEAD,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,
-=======,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,
->>>>>>> origin/main,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,
 L001,MASTER,10.1002/tal.413,,UNKNOWN,CITED_IN_CODE,components/validation/reference_library.py,,DOI,The damped outrigger concept for tall buildings
 L002,MASTER,10.1007/s10518-026-02696-2,,UNKNOWN,UNIMPLEMENTED,,,,A simple preliminary seismic design procedure for low-to-medium rise reinforced concrete buildings
 L003,MASTER,10.1016/j.strusafe.2020.102062,,UNKNOWN,UNIMPLEMENTED,,,,Bayesian parameter and joint probability distribution estimation for a hysteretic constitutive model of reinforcing steel
@@ -64,11 +61,11 @@ L046,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,Guidelines for Performance-Based Seismic 
 L047,MASTER,10.1016/j.jobe.2021.102946,,UNKNOWN,CITED_IN_CODE,components/validation/reference_library.py,,DOI,Three-dimensional shear-flexure interaction model for analysis of non-planar reinforced concrete walls
 L048,MASTER,10.1108/eb023562,,UNKNOWN,UNIMPLEMENTED,,,,A continuum mechanics based four-node shell element for general non-linear analysis
 L049,MASTER,10.3390/buildings16183751,R09,DOI,UNIMPLEMENTED,,,,A Time-Aware BiLSTM-PSO-SVR Framework for Predicting the Hysteretic Response of Circular Steel Tube Braces
-L050,MASTER,10.3390/buildings15193563,,UNKNOWN,CITED_IN_CODE,components/sections/devices.py,tests/test_literature_device_register.py,DOI;ID;REF-tag,Deformation and Energy-Based Comparison of Outrigger Locations in RC and BRB-Core Tall Buildings Under Repetitive Earthquakes
+L050,MASTER,10.3390/buildings15193563,,UNKNOWN,CITED_IN_CODE,components/sections/devices.py,tests/test_literature_device_register.py,DOI,Deformation and Energy-Based Comparison of Outrigger Locations in RC and BRB-Core Tall Buildings Under Repetitive Earthquakes
 L051,MASTER,10.1007/s42107-025-01607-1,,UNKNOWN,CITED_IN_TESTS_ONLY,,tests/test_literature_device_register.py,DOI,Nonlinear seismic response of damped-outrigger high-rise buildings using static pushover analysis
 L052,MASTER,10.1007/s12205-014-0640-x,,UNKNOWN,CITED_IN_TESTS_ONLY,,tests/test_literature_device_register.py,DOI,Optimal Seismic Design of Reinforced Concrete Shear Wall-Frame Structures
 L053,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,Toward Earthquake-Resistant Design of Concentrically Braced Steel-Frame Structures
-L054,MASTER,10.1016/j.engstruct.2019.03.094,,UNKNOWN,CITED_IN_CODE,components/sections/devices.py,tests/test_literature_device_register.py,DOI,Loading protocols for qualification testing of BRBs considering global performance requirements
+L054,MASTER,10.1016/j.engstruct.2019.03.094,,UNKNOWN,CITED_IN_CODE,components/sections/devices.py,tests/test_literature_device_register.py,DOI;ID;REF-tag,Loading protocols for qualification testing of BRBs considering global performance requirements
 L055,MASTER,10.1016/j.dib.2019.104803,,UNKNOWN,CITED_IN_CODE,components/sections/devices.py,tests/test_literature_device_register.py,DOI,Data supporting the development of loading protocols for seismic qualification of BRBs considering global performance requirements
 L056,MASTER,10.1002/eqe.3072,,UNKNOWN,CITED_IN_CODE,components/validation/reference_library.py,,DOI,Seismic performance evaluation of single damped-outrigger system incorporating buckling-restrained braces
 L057,MASTER,10.1155/2021/6673682,,UNKNOWN,UNIMPLEMENTED,,,,Optimal Design of Mega-Frame Core Wall Structures Equipped with Viscous Damped Outriggers for Human Comfort Performance under Wind Loading

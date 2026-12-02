@@ -38,12 +38,12 @@ if __name__ == "__main__":
 
 class MasterIndexRowsTests(unittest.TestCase):
     EXPECTED = {
-        "L050": "10.1016/j.engstruct.2019.03.094",
-        "L051": "10.1016/j.dib.2019.104803",
-        "L052": "",
-        "L053": "10.1007/s42107-025-01607-1",
-        "L054": "10.3390/buildings15193563",
-        "L055": "10.1007/s12205-014-0640-x",
+        "L054": "10.1016/j.engstruct.2019.03.094",
+        "L055": "10.1016/j.dib.2019.104803",
+        "L053": "",
+        "L051": "10.1007/s42107-025-01607-1",
+        "L050": "10.3390/buildings15193563",
+        "L052": "10.1007/s12205-014-0640-x",
     }
 
     def test_new_rows_have_the_verified_dois_and_authors(self):
@@ -55,4 +55,4 @@ class MasterIndexRowsTests(unittest.TestCase):
                 self.assertIn(ident, rows)
                 self.assertEqual(rows[ident]["DOI"], doi)
                 self.assertTrue(rows[ident]["Authors"].strip())
-        self.assertEqual(rows["L052"]["Journal_or_report"].split(",")[0], "PEER Report 2008/08")
+        self.assertEqual(rows["L053"]["Journal_or_report"].split(",")[0], "PEER Report 2008/08")

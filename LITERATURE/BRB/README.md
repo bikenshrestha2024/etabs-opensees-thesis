@@ -13,10 +13,10 @@
 
 | ID | Thesis use | Metadata |
 |---|---|---|
-| L050 | BRB qualification demands, YLR, AISC 200·Δby threshold, 35-specimen calibration scope | [DOI](https://doi.org/10.1016/j.engstruct.2019.03.094) |
-| L051 | BRB specimen database (yield stress, area, length) and simulated demands | [DOI](https://doi.org/10.1016/j.dib.2019.104803) |
-| L052 | OpenSees truss BRB idealisation, Steel02 constants provenance, BRBF archetypes | [PEER 2008/08](https://peer.berkeley.edu/node/1459) (no DOI found) |
-| L054 | ETABS BRB-core outrigger comparison, hardening factor 1.3 | [DOI](https://doi.org/10.3390/buildings15193563) |
+| L054 | BRB qualification demands, YLR, AISC 200·Δby threshold, 35-specimen calibration scope | [DOI](https://doi.org/10.1016/j.engstruct.2019.03.094) |
+| L055 | BRB specimen database (yield stress, area, length) and simulated demands | [DOI](https://doi.org/10.1016/j.dib.2019.104803) |
+| L053 | OpenSees truss BRB idealisation, Steel02 constants provenance, BRBF archetypes | [PEER 2008/08](https://peer.berkeley.edu/node/1459) (no DOI found) |
+| L050 | ETABS BRB-core outrigger comparison, hardening factor 1.3 | [DOI](https://doi.org/10.3390/buildings15193563) |
 
 ## Newly verified code-cited works (2026-11-12)
 
