@@ -546,6 +546,8 @@ def compare_independent_history(data, predicted, *, force_sign, initial_force,
                                 maximum_nrmse, maximum_peak_error, maximum_work_error):
     """Compare fixed predictions on a separate prescribed history, in kN-m-s.
 
+    [REF docs/programs/29_NATIVE_FVD_BRB_RECORDER_VALIDATION.md]
+    [REF docs/programs/30_FVD_EXPERIMENTAL_CALIBRATION.md]
     Acceptance bounds are caller-supplied fractions, not code limits.
     Force normalization uses measured maximum absolute force; signed work
     is integral F du, not necessarily dissipated heat. Work error uses
