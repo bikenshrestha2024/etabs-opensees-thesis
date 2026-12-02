@@ -299,7 +299,13 @@ class MappingGUI:
     def parameter_template(self):
         target=self.target.get()
         if target=='FVD_MAXWELL':p=dict(K=None,Cd=None,alpha=None)
-        elif target=='BRB_STEEL02':p=dict(core_area=None,Fy=None,E0=None,b=None,R0=20.,cR1=.925,cR2=.15,a1=None,a2=None,a3=None,a4=None)
+        elif target=='BRB_STEEL02':
+            p=dict(core_area=None,Fy=None,E0=None,b=None,R0=20.,cR1=.925,cR2=.15,
+                   a1=None,a2=None,a3=None,a4=None,yield_force_kN=None,
+                   yield_displacement_m=None,
+                   fatigue=dict(enabled=False,E0=None,m=None,strain_min=None,
+                                strain_max=None,yielding_length_m=None,
+                                citation='',yielding_segment_verified=False))
         else:p={}
         self.parameters.delete('1.0','end');self.parameters.insert('1.0',json.dumps(p,indent=2))
 
