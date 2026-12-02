@@ -410,3 +410,138 @@ def size_fvd_harmonic_coefficient(*, target_supplemental_ratio, peak_modal_energ
     return dict(Cd_kN_s_m_alpha=cd, target_cycle_energy_kNm=target,
                 active_moving_devices=len(terms),
                 status="HARMONIC SCREEN ONLY; FINITE-K NLTHA AND CAPACITY CHECK REQUIRED")
+
+
+def maxwell_harmonic_cycle(*, amplitude_m, period_s, K_kN_m, Cd_kN_s_m_alpha,
+                           alpha, samples=720, rtol=1e-9, atol=1e-11):
+    """Finite-K periodic Maxwell screening for prescribed total axial motion.
+
+    [REF L010 Korkmaz & Kircil (2026), DOI 10.3390/buildings16040711,
+    Eq. (5), Sec. 3.1 (Maxwell model), Eq. (6)]
+    Solve the signed series spring/dashpot equation with periodic force
+    boundary condition and integrate work and heat as additional ODE states.
+    This is a derived component screening tool, not the paper's calibrated
+    planar-frame regressions or a coupled 3D building analysis. Peak values
+    are sampled; refine samples/tolerances before interpreting capacity.
+    """
+    from scipy.integrate import solve_ivp
+    from scipy.optimize import brentq
+    amp,T,K,Cd,a=map(float,(amplitude_m,period_s,K_kN_m,Cd_kN_s_m_alpha,alpha))
+    if not all(map(math.isfinite,(amp,T,K,Cd,a,rtol,atol))) or not (
+            min(amp,T,K,Cd,rtol,atol)>0 and 0<a<=1 and rtol<1 and atol<1):
+        raise ValueError("Invalid finite-K Maxwell inputs or tolerances.")
+    if type(samples) is not int or samples<72:
+        raise ValueError("Require at least 72 integer cycle samples.")
+    omega=2*math.pi/T
+    Fmax=Cd*(omega*amp)**a
+    if not math.isfinite(Fmax) or Fmax<=0:
+        raise ValueError("Invalid harmonic force scale.")
+    # Dimensionless force x = F/Fmax and phase phi = omega*t.
+    # Its periodic solution lies in [-1,1] by the sign of the ODE at the bounds.
+    gain=K*amp/Fmax
+    if not math.isfinite(gain) or gain<=0:
+        raise ValueError("Invalid dimensionless Maxwell stiffness.")
+    tau=2*math.pi
+    def dashpot_rate(x):
+        return math.copysign(abs(x)**(1/a),x)
+    def rhs(phi,y):
+        x=float(y[0])
+        vd=dashpot_rate(x)
+        return [gain*(math.cos(phi)-vd),x*math.cos(phi),x*vd]
+    def solve(x0, dense=False):
+        sol=solve_ivp(rhs,(0,tau),[x0,0.,0.],method="Radau",
+            rtol=rtol,atol=atol,dense_output=dense)
+        if not sol.success or not all(math.isfinite(float(x)) for x in sol.y[:,-1]):
+            raise RuntimeError("Finite-K Maxwell integration failed: "+str(sol.message))
+        return sol
+    x0=brentq(lambda x: float(solve(x).y[0,-1])-x,-1.,1.,
+              xtol=max(5e-15,min(atol,1e-10)),rtol=max(1e-14,min(rtol,1e-9)))
+    sol=solve(x0,True)
+    xend,work_n,heat_n=map(float,sol.y[:,-1])
+    work=work_n*Fmax*amp
+    heat=heat_n*Fmax*amp
+    change=Fmax**2*(xend*xend-x0*x0)/(2*K)
+    forces=[];strokes=[];velocities=[]
+    for j in range(samples+1):
+        phase=tau*j/samples
+        x=float(sol.sol(phase)[0])
+        force=Fmax*x
+        forces.append(abs(force))
+        strokes.append(abs(amp*math.sin(phase)-force/K))
+        velocities.append(omega*amp*abs(dashpot_rate(x)))
+    residual=work-heat-change
+    if not all(math.isfinite(x) for x in (heat,work,change,residual,*forces,*strokes,*velocities)) or heat<=0:
+        raise ValueError("Invalid finite-K cycle outputs.")
+    return dict(cycle_heat_kNm=heat,cycle_end_work_kNm=work,
+        spring_energy_change_kNm=change,energy_residual_kNm=residual,
+        relative_energy_residual=abs(residual)/max(abs(work),heat),
+        periodic_force_residual_kN=abs(xend-x0)*Fmax,
+        peak_sampled_force_kN=max(forces),peak_sampled_dashpot_stroke_m=max(strokes),
+        peak_sampled_dashpot_velocity_m_s=max(velocities),samples=samples,
+        status="PRESCRIBED HARMONIC COMPONENT SCREEN; NOT BUILDING VALIDATION")
+
+
+def select_fvd_response_candidates(candidates, *, required_case_ids,
+                                   maximum_drift_ratio, maximum_torsion_ratio,
+                                   maximum_acceleration_m_s2):
+    """Rank a finite set of completed 3D FVD candidate responses by stated cost.
+
+    [REF L010 Korkmaz & Kircil (2026), DOI 10.3390/buildings16040711,
+    Sec. 4.1 steps 5-9; L057 Yang et al. (2021), DOI 10.1155/2021/6673682]
+    This is a post-analysis candidate selector: it never creates or certifies
+    NLTHA responses. Each candidate must have exactly the same required case
+    IDs, accepted full-duration histories, explicit force/stroke/velocity
+    utilization ratios and independent source record fingerprints. All cases
+    must pass the caller's stated screening limits; no NBC acceptance inferred.
+    """
+    ids=tuple(required_case_ids)
+    if not ids or any(not isinstance(x,str) or not x.strip() for x in ids) or len(set(ids))!=len(ids):
+        raise ValueError("Require unique nonempty case IDs.")
+    limits=(maximum_drift_ratio,maximum_torsion_ratio,maximum_acceleration_m_s2)
+    if any(type(x) not in (int,float) or not math.isfinite(x) or x<=0 for x in limits):
+        raise ValueError("Require finite positive screening limits.")
+    metrics=("drift_ratio","torsion_ratio","acceleration_m_s2",
+             "force_utilization","stroke_utilization","velocity_utilization")
+    bounds=(*limits,1.,1.,1.)
+    accepted=[];rejected=[];seen=set();reference_hashes=None
+    for candidate in candidates:
+        cid=candidate["candidate_id"]
+        if not isinstance(cid,str) or not cid.strip() or cid in seen:
+            raise ValueError("Require unique nonempty candidate IDs.")
+        seen.add(cid)
+        reasons=[]
+        cost=candidate.get("cost")
+        if type(cost) not in (int,float) or not math.isfinite(cost) or cost<0:
+            reasons.append("INVALID COST")
+        rows=candidate.get("cases",[])
+        row_ids=[row.get("case_id") for row in rows]
+        if len(row_ids)!=len(ids) or set(row_ids)!=set(ids):
+            reasons.append("INCOMPLETE OR DUPLICATE CASE MATRIX")
+        hashes={}
+        for row in rows:
+            case=row.get("case_id")
+            fingerprint=row.get("ground_motion_sha256")
+            if not isinstance(fingerprint,str) or len(fingerprint)!=64 or any(c not in "0123456789abcdef" for c in fingerprint):
+                reasons.append(str(case)+": INVALID MOTION FINGERPRINT")
+            else:
+                hashes[case]=fingerprint
+            if row.get("full_duration_accepted") is not True:
+                reasons.append(str(case)+": FULL DURATION UNVERIFIED")
+            for metric,bound in zip(metrics,bounds):
+                value=row.get(metric)
+                if type(value) not in (int,float) or not math.isfinite(value) or not 0<=value<=bound:
+                    reasons.append(str(case)+": "+metric+" LIMIT OR INVALID DATA")
+        # Only compare candidates with identical source motion fingerprints.
+        if len(hashes)==len(ids) and set(hashes)==set(ids):
+            if reference_hashes is None:
+                reference_hashes=hashes
+            elif hashes!=reference_hashes:
+                reasons.append("GROUND MOTION FINGERPRINT MISMATCH")
+        if reasons:
+            rejected.append(dict(candidate_id=cid,reasons=reasons))
+        else:
+            accepted.append(dict(candidate_id=cid,cost=cost,
+                worst_drift_ratio=max(row["drift_ratio"] for row in rows)))
+    accepted.sort(key=lambda r:(r["cost"],r["worst_drift_ratio"],r["candidate_id"]))
+    return dict(selected=accepted[0] if accepted else None,accepted=accepted,
+                rejected=rejected,status="CANDIDATE SCREEN ONLY; NATIVE EVIDENCE AND NBC ACCEPTANCE SEPARATE")
