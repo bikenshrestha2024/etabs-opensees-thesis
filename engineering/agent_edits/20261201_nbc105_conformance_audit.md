@@ -129,3 +129,7 @@ Model label: UNKNOWN (not recorded). The four corrections (card nu is the out-of
 ## Addendum 2026-12-02 (16): Kolozvari et al. 2021 read in full text
 
 Model label: UNKNOWN (not recorded). The user supplied the paper (L047, doi 10.1016/j.jobe.2021.102946). It prints the SFI_MVLEM_3D defaults itself: c 0.4 (citing Vulcano, Bertero, Colotti 1988), tMod 0.63 (reduction of out-of-plane stiffness by cracking; input table: 25 percent of uncracked stiffness) and Nu 0.25, all for the linear-elastic Kirchhoff plate out-of-plane part. It prints no FSAM nu or alpha. Row W06, the `element3d.*` keys and index rows L047 and L093 now cite it as the primary source; this supersedes addendum (14)'s statement that L047 was not opened. The paper gives no derivation of 0.63 beyond the 25 percent statement, and the defaults are not calibrated for this core.
+
+## Addendum 2026-12-02 (17): Kolozvari et al. 2019 DOI checked
+
+Model label: UNKNOWN (not recorded). "Shear-flexure-interaction models for planar and flanged reinforced concrete walls", Bull. Earthquake Eng. 17:6391-6417, doi 10.1007/s10518-019-00658-5, matched in Crossref (title, five authors, year, volume, pages); added as index row L094, text not read. doi.org was not reachable from the sandbox.
