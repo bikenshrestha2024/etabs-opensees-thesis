@@ -65,6 +65,32 @@ class CanonicalCQC(unittest.TestCase):
         self.assertAlmostEqual(rho[1][0],expected,places=13)
         self.assertEqual(c7.cqc_correlation_matrix([1.,1.])[0][1],1.)
 
+    def test_cqc_invariant_damping_exact_binary_equivalence(self):
+        """[REF docs/source/components/nbc105/clause_07_modal_response_spectrum.py.md]"""
+        import random
+        import struct
+        rng = random.Random(160)
+        for n in (1, 2, 4, 40, 80, 160):
+            for damping in (.0001, .005, .02, .05):
+                for _ in range(5):
+                    omega = [10**rng.uniform(-1, 3) for _ in range(n)]
+                    if n > 1:
+                        omega[1] = omega[0]
+                    expected = []
+                    for wi in omega:
+                        row = []
+                        for wj in omega:
+                            beta = wj/wi
+                            numerator = 8*damping*damping*(1+beta)*beta**1.5
+                            denominator = (1-beta*beta)**2+4*damping*damping*beta*(1+beta)**2
+                            row.append(numerator/denominator)
+                        expected.append(row)
+                    for k in range(n):
+                        expected[k][k] = 1.
+                    actual = c7.cqc_correlation_matrix(omega, damping)
+                    pack = lambda matrix: b"".join(struct.pack("!d", v) for row in matrix for v in row)
+                    self.assertEqual(pack(actual), pack(expected))
+
     def test_invalid_omega_damping_fails_closed(self):
         for values,zeta in [([], .05),([0,1.],.05),([1.,-1.],.05),
                             ([1.,float('nan')],.05),([1.,2.],0),
