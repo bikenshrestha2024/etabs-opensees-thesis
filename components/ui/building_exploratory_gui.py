@@ -145,6 +145,14 @@ def launch(parent,model_folder,output_folder=None):
     ttk.Combobox(confinement_bar,textvariable=confinement_ecu,values=('0.6','1.4'),state='readonly',width=5).pack(side='left')
     ttk.Checkbutton(confinement_bar,text='Refine step using modal periods',variable=refine_modal_step).pack(side='left',padx=8)
     ttk.Label(win,text='Cover remains unconfined. UNCONFINED_CONSISTENT and LITERATURE_CONSISTENT share hoop-centreline geometry; compare these to isolate confinement. Detailing assumed; walls and beams unchanged.',wraplength=1050).pack(anchor='w',padx=8)
+    boundary_manifest=tk.StringVar(value='')
+    boundary_bar=ttk.Frame(win);boundary_bar.pack(fill='x',padx=8,pady=(4,0))
+    ttk.Label(boundary_bar,text='Wall boundary map (optional)').pack(side='left',padx=4)
+    ttk.Entry(boundary_bar,textvariable=boundary_manifest,width=60).pack(side='left',fill='x',expand=True)
+    def choose_boundary_manifest():
+        chosen=filedialog.askopenfilename(parent=win,filetypes=[('JSON','*.json')])
+        if chosen:boundary_manifest.set(chosen)
+    ttk.Button(boundary_bar,text='Browse',command=choose_boundary_manifest).pack(side='left',padx=4)
     provenance_label=ttk.Label(win,text=(
         'Material source: PEER 2015/12 Appendix B.3 (concrete/steel specimen); '
         '3D E-SFI element comes from Kolozvari–Lopez–Massone 2023. '
@@ -343,6 +351,10 @@ def launch(parent,model_folder,output_folder=None):
             config.update(options)
             from components.sections.column_confinement_option import resolve_core_model
             resolve_core_model(confinement_model.get(),mode=confinement_mode.get())
+            if boundary_manifest.get().strip():
+                if not full.get() or basis.get()!='PEER_2015_12_SINGLE_SOURCE':
+                    raise ValueError('Wall boundary mapping requires full nonlinear walls and PEER single-source basis')
+                config['wall_boundary_manifest']=boundary_manifest.get().strip()
             config.update(column_core_confinement=confinement_mode.get(),
                           column_core_model=confinement_model.get(),
                           column_confinement_ecu_coefficient=float(confinement_ecu.get()),
