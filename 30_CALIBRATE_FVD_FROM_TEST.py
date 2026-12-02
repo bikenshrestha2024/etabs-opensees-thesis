@@ -19,6 +19,7 @@ import traceback
 from pathlib import Path
 
 from components.inputs.output_contract import refuse_source_overwrite
+from components.sections.devices import compare_independent_history
 
 COLUMNS=("time_s","displacement_m","force_kN")
 MIN_DISPLACEMENT_SPAN_M = 1e-8
@@ -154,53 +155,6 @@ def fit_measured_fvd(data,train_fraction=0.75):
                     "Maxwell spring K must represent both device and brace/connection axial stiffness as modeled.",
                     "Do not assign fitted parameters to the building before source/geometry/stroke qualification."])
 
-
-def compare_independent_history(data, predicted, *, force_sign, initial_force,
-                                maximum_nrmse, maximum_peak_error, maximum_work_error):
-    """Compare fixed predictions on a separate prescribed history, in kN-m-s.
-
-    Acceptance bounds are caller-supplied fractions, not code limits.
-    Force normalization uses measured maximum absolute force; signed work
-    is integral F du, not necessarily dissipated heat. Work error uses
-    measured absolute incremental work to avoid cancellation near zero.
-    The declared sign is never inferred from validation.
-    """
-    if type(force_sign) is not int or force_sign not in (-1,1):
-        raise ValueError("Explicit load-cell sign +1 or -1 required")
-    limits=(maximum_nrmse,maximum_peak_error,maximum_work_error)
-    if any(type(x) not in (int,float) or not math.isfinite(x) or x<0 for x in limits):
-        raise ValueError("Explicit finite nonnegative comparison bounds required")
-    u=tuple(map(float,data["displacement_m"]))
-    raw=tuple(map(float,data["force_kN"]))
-    p=tuple(map(float,predicted))
-    if len(u)<2 or len(u)!=len(raw) or len(u)!=len(p) or not all(map(math.isfinite,u+raw+p)):
-        raise ValueError("Comparison requires equal finite histories")
-    f=tuple(force_sign*x for x in raw)
-    scale=max(map(abs,f))
-    if scale<=0 or max(u)-min(u)<MIN_DISPLACEMENT_SPAN_M:
-        raise ValueError("Independent test lacks usable excitation")
-    def work(force):
-        return [0.5*(a+b)*(v-w) for a,b,w,v in zip(force,force[1:],u,u[1:])]
-    measured=work(f); modeled=work(p)
-    work_scale=math.fsum(map(abs,measured))
-    if work_scale<=0:
-        raise ValueError("Independent test has no measurable axial work")
-    signed_measured=math.fsum(measured);signed_modeled=math.fsum(modeled)
-    values=(math.sqrt(math.fsum(((a-b)/scale)**2 for a,b in zip(p,f))/len(f)),
-            abs(max(map(abs,p))-scale)/scale,
-            abs(signed_modeled-signed_measured)/work_scale)
-    if not all(map(math.isfinite,values+(signed_measured,signed_modeled,work_scale))):
-        raise ValueError("Nonfinite comparison metric")
-    return dict(n_samples=len(f),force_sign=force_sign,initial_force_kN=initial_force,
-                normalized_force_rmse=values[0],relative_peak_force_error=values[1],
-                normalized_signed_work_error=values[2],measured_signed_work_kNm=signed_measured,
-                predicted_signed_work_kNm=signed_modeled,
-                measured_absolute_incremental_work_kNm=work_scale,
-                comparison_bounds=dict(maximum_nrmse=limits[0],
-                    maximum_peak_error=limits[1],maximum_work_error=limits[2]),
-                comparison_within_declared_bounds=all(a<=b for a,b in zip(values,limits)),
-                status="INDEPENDENT_TEST_COMPARISON_ONLY",
-                experiment_validated=False,valid_for_building=False)
 
 
 def validate_independent_fvd(data, fitted, *, force_sign, initial_force_kN,
