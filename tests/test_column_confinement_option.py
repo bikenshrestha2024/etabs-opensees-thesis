@@ -115,6 +115,21 @@ class EndToEndMaterialAssignmentTests(unittest.TestCase):
         self.assertEqual(info["final_core_inputs"]["core_fcc_mpa"],40.)
         self.assertEqual(info["explicit_core_overrides"],{"frame.core_fcc_mpa":40.})
 
+    def test_matched_unconfined_uses_same_geometry_and_cover_as_confined(self):
+        overrides={"frame.cover_fc_mpa":40., "frame.cover_epsc0":-.0025}
+        a=self._run("UNCONFINED_CONSISTENT",overrides=overrides)
+        b=self._run("LITERATURE_CONSISTENT",overrides=overrides)
+        col=a["frame_sections"][COL]
+        for core,cover in (("core_fcc_mpa","cover_fc_mpa"),("core_epsc0","cover_epsc0"),
+                           ("core_fpcu_mpa","cover_fcu_mpa"),("core_epsU","cover_epsU")):
+            self.assertEqual(col[core],col[cover])
+            self.assertEqual(col[cover],b["frame_sections"][COL][cover])
+        self.assertEqual(col["core_patch_boundary"],b["frame_sections"][COL]["core_patch_boundary"])
+        self.assertEqual(a["frame_sections"][BEAM],b["frame_sections"][BEAM])
+        self.assertEqual(a["column_core_confinement"]["status"],"UNCONFINED_MATCHED_REFERENCE")
+        with self.assertRaisesRegex(ValueError,"disallows independent core overrides"):
+            self._run("UNCONFINED_CONSISTENT",overrides={"frame.core_fcc_mpa":40.})
+
     def test_section_templates_are_restored_after_the_call(self):
         import Define_Section_V109 as sections
         before = json.dumps(sections.RC_SECTION_CONFIG, sort_keys=True, default=str)
