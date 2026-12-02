@@ -75,7 +75,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `steel02_carreno_reference` | 106 | 4 | yes | Carreño et al. 2020 | 3 |
 | `thesis_quality` | 314 | 3 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 2 |
 | `variant_comparison` | 301 | 3 | yes | L010, NBC105-2025 | 1 |
-| `wall_boundary_mapping` | 199 | 7 | yes | PEER 2015/12, R01 | 7 |
+| `wall_boundary_mapping` | 324 | 8 | yes | PEER 2015/12, R01 | 8 |
 | `wall_diagnostics` | 153 | 3 | yes | Kolozvari Lopez Massone 2023, L007 | 2 |
 | `wall_topology` | 139 | 4 | yes | R12 | 3 |
 
