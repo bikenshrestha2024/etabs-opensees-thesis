@@ -34,6 +34,13 @@ Same paper, tested specimens (6 identical BRBs, core 12.7×50 mm, Ac 635 mm², L
 
 ETABS "BRB hardening hysteresis" (not OpenSees): core fy 235 MPa, hardening factor 1.3 (1.31 and 1.38 from the two calibration specimens), max and accumulated plastic deformation 7× yield, segment lengths 0.24 / 0.06 / 0.70 of brace length. These belong to the ETABS link model and must not be copied into Steel02.
 
+## Added from the second batch of supplied PDFs
+
+- **FVD corroboration, Hope, Bhandari & Lallotra (2025), DOI 10.1007/s42107-025-01607-1, Table 3 (SAP2000, 500 kN):** initial stiffness 98 831 kN/m, effective stiffness 2204 kN/m, 5 % effective damping, exponent 0.3. This is the same order as Korkmaz & Kirçil's 83 320 kN/m for a 500 kN damper with its brace. Its printed C (9841.48 "Ns/m") is dimensionally inconsistent with a 500 kN force at α = 0.3, so C is not adopted. It is a pushover study.
+- **BRB Steel02 provenance, Uriz & Mahin (2008), PEER 2008/08:** the OpenSees example line `Steel02 1 40.0 29800.0 0.003 20 0.925 0.15 0.0005 0.01 0.0005 0.01` models an HSS pipe brace (fy 40 ksi, b 0.003, R0 20, cR1 0.925, cR2 0.15, a1 = a3 = 0.0005, a2 = a4 = 0.01), not a BRB. It is the provenance of the R0/cR1/cR2 constants the repo BRB card carries. No DOI found; cite as PEER 2008/08.
+- **BRB scope, Aguaguiña et al. (2019, 2020):** 35 specimens calibrated in OpenSees with Steel02 plus Fatigue, but the per-specimen parameters are not tabulated. YLR 0.40-0.70 (0.50-0.60 typical), design core strain 2.0 % (YLR 0.50) to 1.65 % (YLR 0.60), AISC minimum cumulative inelastic deformation 200·Δby.
+- Full per-paper catalog with thesis use and restrictions: `LITERATURE/DEVICES_BRB_OUTRIGGER_CATALOG_20261202.md`.
+
 ## Open
 
 - Choosing which literature set the thesis adopts, and mapping k_db,NL to K, is a project decision.

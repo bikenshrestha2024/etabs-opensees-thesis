@@ -1,5 +1,28 @@
 {
   "brb": {
+    "aguaguina_2019_2020": {
+      "aisc_min_cumulative_inelastic_deformation_in_uy": 200,
+      "design_core_strain_percent": {
+        "YLR_0.50": 2.0,
+        "YLR_0.60": 1.65
+      },
+      "mce_max_ductility_quoted": [
+        20,
+        25
+      ],
+      "scope": "35 specimens from 16 studies calibrated with Steel02 plus Fatigue in OpenSees; per-specimen Steel02 parameters are NOT tabulated",
+      "sources": "Aguaguina, Zhou & Zhou, Eng. Struct. 189 (10.1016/j.engstruct.2019.03.094) and Data in Brief 28, 104803 (10.1016/j.dib.2019.104803)",
+      "yield_length_ratio": {
+        "most_specimens": [
+          0.5,
+          0.6
+        ],
+        "range": [
+          0.4,
+          0.7
+        ]
+      }
+    },
     "caveats": [
       "Steel02 b = 0.02 in the OpenSees convention (Ep/Es) is taken from the 'Ep 2.0 %' row; the measured post-yield ratio is 5-6 %, so b = 0.02 is the paper's modelling choice, not a measurement",
       "Specimens are 200 kN, 1.55 m cores; the repo's brace is 0.002 m2 and 3 m, so strength and stiffness do not transfer by scaling alone",
@@ -15,6 +38,23 @@
         0.06,
         0.7
       ]
+    },
+    "peer_2008_08_example": {
+      "line": "uniaxialMaterial Steel02 1 40.0 29800.0 0.003 20 0.925 0.15 0.0005 0.01 0.0005 0.01",
+      "meaning": {
+        "E_ksi": 29800.0,
+        "R0": 20,
+        "a1": 0.0005,
+        "a2": 0.01,
+        "a3": 0.0005,
+        "a4": 0.01,
+        "b": 0.003,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "fy_ksi": 40.0
+      },
+      "source": "Uriz & Mahin (2008), PEER 2008/08, OpenSees example in Chapter 4",
+      "warning": "This line models a buckling HSS pipe brace, not a BRB. The BRB Menegotto-Pinto calibration to Clark et al. (1999) is shown graphically (Fig. 4.4) without a tabulated parameter set in the passages read."
     },
     "source_a": "Guerrero Bobadilla et al. (2025), Soil Dyn. Earthq. Eng. 199, 109700, DOI 10.1016/j.soildyn.2025.109700, Table 5 (PDF p. 5)",
     "source_b": "Inam & Dindar (2025), Buildings 15(19), 3563, DOI 10.3390/buildings15193563, Sections 2 and 3.2 (ETABS, not OpenSees)",
@@ -51,6 +91,7 @@
       "uy_theoretical_mm": 2.9
     }
   },
+  "catalog": "LITERATURE/DEVICES_BRB_OUTRIGGER_CATALOG_20261202.md",
   "date": "2026-12-02",
   "fvd": {
     "caveats": [
@@ -58,6 +99,16 @@
       "Paper models dampers with ViscousDamper material in a twoNodeLink element (Section 3.1)",
       "Frames are planar RC frames; transfer to an outrigger installation is not demonstrated"
     ],
+    "corroboration_hope_2025": {
+      "damping_exponent": 0.3,
+      "damping_force_kN": 500,
+      "effective_damping_percent": 5,
+      "effective_stiffness_kN_per_m": 2204,
+      "initial_stiffness_kN_per_m": 98831,
+      "printed_damping_coefficient": "9841.48 Ns/m",
+      "source": "Hope, Bhandari & Lallotra (2025), Asian J. Civ. Eng., DOI 10.1007/s42107-025-01607-1, Table 3 (SAP2000 pushover, 500 kN FVD)",
+      "warning": "Printed C unit is dimensionally inconsistent with a 500 kN force at alpha = 0.3 (about 9.8 kN at 1 m/s); do not use C. Pushover study, not OpenSees."
+    },
     "devices": [
       {
         "C_kN_s_per_m_alpha": 150,

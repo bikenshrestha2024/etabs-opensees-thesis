@@ -9,6 +9,15 @@
 | L018 | 2026 BRB-outrigger method | [DOI, authors, journal, PDF state, citations](../MASTER_LITERATURE_INDEX.csv) |
 | L021 | Damped substructure outrigger concept | [DOI, authors, journal, PDF state, citations](../MASTER_LITERATURE_INDEX.csv) |
 
+## Added 2026-12-02 (read from supplied PDFs; see `../DEVICES_BRB_OUTRIGGER_CATALOG_20261202.md`)
+
+| ID | Thesis use | Metadata |
+|---|---|---|
+| L050 | BRB qualification demands, YLR, AISC 200·Δby threshold, 35-specimen calibration scope | [DOI](https://doi.org/10.1016/j.engstruct.2019.03.094) |
+| L051 | BRB specimen database (yield stress, area, length) and simulated demands | [DOI](https://doi.org/10.1016/j.dib.2019.104803) |
+| L052 | OpenSees truss BRB idealisation, Steel02 constants provenance, BRBF archetypes | [PEER 2008/08](https://peer.berkeley.edu/node/1459) (no DOI found) |
+| L054 | ETABS BRB-core outrigger comparison, hardening factor 1.3 | [DOI](https://doi.org/10.3390/buildings15193563) |
+
 ## Newly verified code-cited works (2026-11-12)
 
 | ID | Thesis use | Metadata |

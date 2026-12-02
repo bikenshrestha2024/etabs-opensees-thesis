@@ -22,3 +22,7 @@ Validate a full FVD hysteresis curve with test K/Cd/alpha and connection rigidit
 Unit/metadata tests, isolated material or wall benchmarks, complete solver log, model+record hashes, type-safe status, full-record duration and independent ETABS/experiment comparison. Avoid marking a case verified if any gate remains unresolved.
 
 [Source module index](../../00_SOURCE_GUIDE_INDEX.md) · [G00–G10 acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)
+
+
+## 2026-12-02 addition
+`brb_cumulative_ductility_from_hysteresis(force, displacement, Py, uy)` implements Guerrero Bobadilla et al. (2025) Eq. (5): trapezoid integral of P du divided by Py·uy (exact for piecewise-linear histories). It is a demand measure for comparison with a threshold such as the AISC 341 value of 200 quoted by Aguaguiña et al. (2019), not a fatigue-life prediction, and it is a different quantity from `brb_cumulative_plastic_ductility` (normalised plastic travel). Test: `tests/test_brb_cumulative_ductility_hysteresis.py` (hand value 12.5 for a ±5·uy elastic-perfectly-plastic path). Literature context: `LITERATURE/DEVICES_BRB_OUTRIGGER_CATALOG_20261202.md`.

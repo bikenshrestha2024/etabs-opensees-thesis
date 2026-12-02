@@ -61,3 +61,9 @@ L046,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,Guidelines for Performance-Based Seismic 
 L047,MASTER,10.1016/j.jobe.2021.102946,,UNKNOWN,CITED_IN_CODE,components/validation/reference_library.py,,DOI,Three-dimensional shear-flexure interaction model for analysis of non-planar reinforced concrete walls
 L048,MASTER,10.1108/eb023562,,UNKNOWN,UNIMPLEMENTED,,,,A continuum mechanics based four-node shell element for general non-linear analysis
 L049,MASTER,10.3390/buildings16183751,R09,DOI,UNIMPLEMENTED,,,,A Time-Aware BiLSTM-PSO-SVR Framework for Predicting the Hysteretic Response of Circular Steel Tube Braces
+L050,MASTER,10.1016/j.engstruct.2019.03.094,,UNKNOWN,CITED_IN_CODE,components/sections/devices.py,tests/test_literature_device_register.py,DOI;ID;REF-tag,Loading protocols for qualification testing of BRBs considering global performance requirements
+L051,MASTER,10.1016/j.dib.2019.104803,,UNKNOWN,CITED_IN_TESTS_ONLY,,tests/test_literature_device_register.py,DOI,Data supporting the development of loading protocols for seismic qualification of BRBs considering global performance requirements
+L052,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,Toward Earthquake-Resistant Design of Concentrically Braced Steel-Frame Structures
+L053,MASTER,10.1007/s42107-025-01607-1,,UNKNOWN,CITED_IN_TESTS_ONLY,,tests/test_literature_device_register.py,DOI,Nonlinear seismic response of damped-outrigger high-rise buildings using static pushover analysis
+L054,MASTER,10.3390/buildings15193563,,UNKNOWN,CITED_IN_TESTS_ONLY,,tests/test_literature_device_register.py,DOI,Deformation and Energy-Based Comparison of Outrigger Locations in RC and BRB-Core Tall Buildings Under Repetitive Earthquakes
+L055,MASTER,10.1007/s12205-014-0640-x,,UNKNOWN,CITED_IN_TESTS_ONLY,,tests/test_literature_device_register.py,DOI,Optimal Seismic Design of Reinforced Concrete Shear Wall-Frame Structures

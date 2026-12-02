@@ -185,6 +185,35 @@ def summarize_fvd_history(time_s, relative_displacement_m,
         qualification_status='NOT_ESTABLISHED')
 
 
+def brb_cumulative_ductility_from_hysteresis(axial_force, axial_displacement,
+                                             yield_force, yield_displacement):
+    """Cumulative ductility mu_cum = (1/(Py*uy)) * integral of P du over the history.
+
+    Implements the definition of Guerrero Bobadilla et al. (2025), Eq. (5), which
+    is hysteretic work normalised by yield force times yield displacement. The
+    integral is evaluated by the trapezoid rule, which is exact when the force and
+    displacement histories are piecewise linear between the supplied samples.
+    Units must be consistent (for example kN and m with Py in kN and uy in m).
+    This is a demand measure for comparison with a qualification threshold such as
+    the 200 quoted for AISC 341 (cumulative inelastic deformation, 200*uy); it is
+    NOT a fatigue-life prediction, and it differs from the normalised plastic
+    travel computed by brb_cumulative_plastic_ductility.
+    [REF R07 Guerrero Bobadilla et al. (2025), Eq. (5), DOI 10.1016/j.soildyn.2025.109700]
+    [REF L050 Aguaguina, Zhou and Zhou (2019), DOI 10.1016/j.engstruct.2019.03.094]
+    """
+    force=[float(x) for x in axial_force]
+    disp=[float(x) for x in axial_displacement]
+    py, uy = float(yield_force), float(yield_displacement)
+    if len(force)!=len(disp) or len(force)<2:
+        raise ValueError("BRB force and displacement histories need equal length >= 2.")
+    if not all(math.isfinite(x) for x in force+disp+[py, uy]):
+        raise ValueError("BRB hysteresis inputs must be finite.")
+    if py<=0 or uy<=0:
+        raise ValueError("BRB yield force and yield displacement must be positive.")
+    work=sum(0.5*(force[i]+force[i+1])*(disp[i+1]-disp[i]) for i in range(len(force)-1))
+    return work/(py*uy)
+
+
 def brb_cumulative_plastic_ductility(plastic_deformation_m, yield_displacement_m):
     """Compute total absolute *plastic* displacement travel divided by yield displacement.
 

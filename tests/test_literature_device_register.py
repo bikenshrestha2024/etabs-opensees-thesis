@@ -34,3 +34,25 @@ class LiteratureDeviceRegisterTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MasterIndexRowsTests(unittest.TestCase):
+    EXPECTED = {
+        "L050": "10.1016/j.engstruct.2019.03.094",
+        "L051": "10.1016/j.dib.2019.104803",
+        "L052": "",
+        "L053": "10.1007/s42107-025-01607-1",
+        "L054": "10.3390/buildings15193563",
+        "L055": "10.1007/s12205-014-0640-x",
+    }
+
+    def test_new_rows_have_the_verified_dois_and_authors(self):
+        import csv
+        rows = {r["ID"]: r for r in csv.DictReader(
+            (ROOT / "LITERATURE" / "MASTER_LITERATURE_INDEX.csv").open(encoding="utf-8-sig", newline=""))}
+        for ident, doi in self.EXPECTED.items():
+            with self.subTest(ident=ident):
+                self.assertIn(ident, rows)
+                self.assertEqual(rows[ident]["DOI"], doi)
+                self.assertTrue(rows[ident]["Authors"].strip())
+        self.assertEqual(rows["L052"]["Journal_or_report"].split(",")[0], "PEER Report 2008/08")
