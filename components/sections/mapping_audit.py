@@ -368,6 +368,7 @@ def add_device(ops, tag, e, selection):
         physical-weight review are required, not established by this call.
     """
     from OpenSees_FVD_BRB_Devices_V115 import define_fvd_material,add_fvd_link,define_brb_core_material,add_brb_corot_truss
+    from OpenSees_FVD_BRB_Devices_V115 import define_brb_fatigue_material
     validate_device(selection)
     p=selection.get('parameters',{});target=selection['target']
     if not selection.get('citation') or not p.get('weight_reviewed'):
@@ -378,9 +379,66 @@ def add_device(ops, tag, e, selection):
         return add_fvd_link(ops,element_tag=tag,i_node=ni,j_node=nj,material_tag=mat)
     if target=='BRB_STEEL02':
         keys=('Fy','E0','b','R0','cR1','cR2','a1','a2','a3','a4')
+        fatigue = _brb_fatigue_parameters(p)
+        wrapper_tag = None
+        if fatigue is not None:
+            # [REF L054 Aguaguiña et al. (2019), DOI 10.1016/j.engstruct.2019.03.094, p. 448]
+            # Do not send full-brace strain to a core fatigue model. Existing
+            # nodes must delimit the actual yielding segment; no implicit remesh.
+            coords_i, coords_j = ops.nodeCoord(ni), ops.nodeCoord(nj)
+            if len(coords_i) != 3 or len(coords_j) != 3:
+                raise ValueError("BRB fatigue requires three-dimensional node coordinates.")
+            length = math.dist(coords_i, coords_j)
+            if not math.isfinite(length) or not math.isclose(length, fatigue['yielding_length_m'], rel_tol=1e-9, abs_tol=1e-9):
+                raise ValueError("BRB fatigue requires a truss spanning its documented yielding length; explicitly model transition/connection segments separately.")
+            # Reserved opt-in namespace, injective in solver element tag.
+            wrapper_tag = 1900000000 + int(tag)
+            if not 1900000000 < wrapper_tag <= 2147483647:
+                raise ValueError("BRB fatigue wrapper tag outside reserved signed-int32 range.")
         define_brb_core_material(ops,material_tag=mat,**{k:p[k] for k in keys})
-        return add_brb_corot_truss(ops,element_tag=tag,i_node=ni,j_node=nj,material_tag=mat,core_area=p['core_area'])
+        if wrapper_tag is not None:
+            define_brb_fatigue_material(ops,material_tag=wrapper_tag,
+                core_material_tag=mat,fatigue_E0=fatigue['E0'],fatigue_m=fatigue['m'],
+                strain_min=fatigue['strain_min'],strain_max=fatigue['strain_max'],
+                citation=fatigue['citation'],yielding_segment_verified=True)
+        result=add_brb_corot_truss(ops,element_tag=tag,i_node=ni,j_node=nj,
+            material_tag=wrapper_tag if wrapper_tag is not None else mat,core_area=p['core_area'])
+        if wrapper_tag is not None:
+            result.update(fatigue_model="Fatigue",core_material_tag=mat,
+                yielding_length_m=fatigue['yielding_length_m'],
+                fatigue_parameter_citation=fatigue['citation'])
+        return result
     raise ValueError('Not an executable device target')
+
+
+def _brb_fatigue_parameters(p):
+    """Validate optional BRB fatigue configuration without mutating the domain.
+
+    [REF L053 PEER 2008/08; L054 DOI 10.1016/j.engstruct.2019.03.094]
+    None or an explicitly disabled mapping preserves the legacy Steel02 route.
+    True requires core-specific fatigue evidence and a real yielding segment.
+    Geometry is independently checked by add_device against native nodeCoord.
+    """
+    fatigue = p.get('fatigue')
+    if fatigue is None:
+        return None
+    if not isinstance(fatigue, dict) or type(fatigue.get('enabled')) is not bool:
+        raise ValueError("BRB fatigue requires a mapping with boolean enabled.")
+    if not fatigue['enabled']:
+        return None
+    if fatigue.get('yielding_segment_verified') is not True:
+        raise ValueError("BRB fatigue requires verified yielding-segment geometry.")
+    citation = fatigue.get('citation')
+    if not isinstance(citation, str) or not citation.strip():
+        raise ValueError("BRB fatigue requires a specimen-specific parameter citation.")
+    keys=('E0','m','strain_min','strain_max','yielding_length_m')
+    if any(type(fatigue.get(k)) not in (int,float) or not math.isfinite(fatigue[k]) for k in keys):
+        raise ValueError("BRB fatigue requires finite numeric parameters and yielding length.")
+    if not (fatigue['E0']>0 and fatigue['m']<0 and fatigue['strain_min']<0<fatigue['strain_max'] and fatigue['yielding_length_m']>0):
+        raise ValueError("Invalid BRB fatigue strain parameters or yielding length.")
+    if p['a2'] <= 0 or p['a4'] <= 0:
+        raise ValueError("Fatigue-enabled Steel02 requires positive a2 and a4.")
+    return fatigue
 
 
 def validate_device(selection):
@@ -408,6 +466,7 @@ def validate_device(selection):
     if missing:raise ValueError('Missing/invalid calibrated device parameters: '+', '.join(missing))
     if target=='FVD_MAXWELL' and (p['K']<=0 or p['Cd']<=0 or not 0<p['alpha']<=1):raise ValueError('FVD requires K>0, Cd>0 and 0<alpha<=1')
     if target=='BRB_STEEL02' and (min(p['core_area'],p['Fy'],p['E0'],p['R0'],p['cR1'],p['cR2'])<=0 or not 0<=p['b']<1):raise ValueError('Invalid BRB core area, strengths, stiffness or hardening parameters')
+    if target=='BRB_STEEL02':_brb_fatigue_parameters(p)
 
 
 def export_excel(folder,path=None, *, write_library=True):
