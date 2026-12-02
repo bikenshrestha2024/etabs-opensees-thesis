@@ -72,6 +72,23 @@ class GradeTests(unittest.TestCase):
         self.assertLess(abs(p["eps_c1_en1992_not_applied"] - 0.002), 0.0004)
         self.assertAlmostEqual(cg.grade_properties("M30")["fctm_mpa"], 2.50, places=2)
 
+    def test_mc2010_table_5_1_8_and_en2023_formulas_as_coded(self):
+        self.assertAlmostEqual(cg.mc2010_eps_c1(30.0), 0.0023)
+        self.assertAlmostEqual(cg.mc2010_eps_c1(35.0), 0.0023)
+        self.assertAlmostEqual(cg.mc2010_eps_c1(24.0), (2.1 * 0.2 + 2.2 * 0.8) / 1000.0)
+        with self.assertRaises(ValueError):
+            cg.mc2010_eps_c1(130.0)
+        self.assertAlmostEqual(cg.en1992_2023_eps_c1(24.0), 0.7 * 32.0 ** (1 / 3) / 1000.0)
+        self.assertAlmostEqual(cg.en1992_2023_ecm(24.0), 9500.0 * 32.0 ** (1 / 3))
+        self.assertAlmostEqual(cg.en1992_2023_eps_c1(120.0), 0.0028)  # capped
+        with self.assertRaises(ValueError):
+            cg.en1992_2023_ecm(24.0, kE=20000.0)
+        for g in ("M30", "M35", "M40", "M45"):
+            p = cg.grade_properties(g)
+            for key in ("eps_c1_mc2010_not_applied", "eps_c1_en1992_not_applied", "eps_c1_en1992_2023_not_applied"):
+                self.assertGreater(p[key], 0.002)
+            self.assertEqual(p["eps_c0"], -0.002)  # the applied peak strain is unchanged
+
 
 if __name__ == "__main__":
     unittest.main()

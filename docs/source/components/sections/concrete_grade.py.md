@@ -14,7 +14,7 @@ One concrete grade input (`OPENSEES_CONCRETE_GRADE=M30|M35|M40|M45`, any M20 to 
 ## Literature cross-checks
 - 0.8 factor: EN 1992-1-1 classes C20/25 to C50/60 imply 0.78 to 0.83; a 30-mixture test averaged 0.80. The ratio is not constant (strength level, specimen size, concrete type), so it stays an assumption. [REF register row C15; L079, L080, L081, L082, L083]
 - fctm: EN 1992-1-1 / fib formula for grades up to C50 (register row C16).
-- eps_c1 = 0.7 fcm^0.31 per mille is reported per grade (`eps_c1_en1992_not_applied`) but not applied (register row C01).
+- eps_c1 reported per grade, none applied (register row C01): fib MC2010 Table 5.1-8 interpolated (`mc2010_eps_c1`; L084, L085), EN 1992-1-1:2004 0.7 fcm^0.31 (`en1992_eps_c1`), EN 1992-1-1:2023 Eq. 5.9 min(0.7 fcm^(1/3), 2.8) (`en1992_2023_eps_c1`). EN 1992-1-1:2023 Ecm = kE fcm^(1/3) is reported as `en1992_2023_ecm` for comparison with IS 456 (row C09).
 
 ## Limits
 eps_c0 stays -0.002 (fib MC2010 strength-dependent eps_c1 not read). The ETABS-exported elastic model, hoop and bar steel, and the PEER specimen shape parameters are not changed by the grade. The cylinder conversion is an assumption; cylinder tests supersede it. The grade table (M30 to M45) is in [docs/validation/20261202_CONCRETE_PARAMETER_SENSITIVITIES.md](../../../validation/20261202_CONCRETE_PARAMETER_SENSITIVITIES.md). Not native acceptance.

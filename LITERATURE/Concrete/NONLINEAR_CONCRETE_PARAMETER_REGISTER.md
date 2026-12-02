@@ -12,7 +12,7 @@ The newest standards were checked for existence only: fib Model Code 2020 (L067)
 - **Sources:** L031 Mander 1988; L063 Bilgin & Plaku 2024 Eq. 18; L069 IS 456 Fig. 21 (via secondary summary); L066 fib MC2010 Table 5.1-8
 - **What was read:** Bilgin & Plaku state eps_co = 0.002 for the Mander and Saatcioglu-Razvi models; the OpenSees primer example uses -0.002; IS 456's 0.002 transition strain is stated by a secondary software manual, not the code text.
 - **Status:** `LITERATURE_SUPPORTED_NORMAL_STRENGTH`
-- **Limit or action:** EN 1992-1-1 gives a strength-dependent eps_c1 = 0.7 fcm^0.31 per mille (formula from secondary lecture slides; EN 1992-1-1:2023 and fib MC2010 Table 5.1-8 not read). By grade (f'c = 0.8 fck): M30 0.00205, M35 0.00213, M40 0.00220, M45 0.00226. The repo keeps -0.002 for every grade; the difference is at most about 0.0003 for M30 to M45.
+- **Limit or action:** fib Model Code 2010 Table 5.1-8 gives eps_c1 = 2.1, 2.2, 2.3, 2.3, 2.4, 2.5, 2.6 per mille for C20, C25, C30, C35, C40, C45, C50 (values as coded in the fib structuralcodes package v0.7.3, whose source was read as text; the 2010 draft chapter agrees at C20, C30, C40 and prints 2.5 at C50). EN 1992-1-1:2004 gives 0.7 fcm^0.31 per mille (secondary slides); EN 1992-1-1:2023 Eq. 5.9, as coded in the same package, gives min(0.7 fcm^(1/3), 2.8) per mille (standard text not read). By grade (f'c = 0.8 fck): MC2010 / EN 2004 / EN 2023: M30 0.00218 / 0.00205 / 0.00222, M35 0.00226 / 0.00213 / 0.00231, M40 0.00230 / 0.00220 / 0.00239, M45 0.00232 / 0.00226 / 0.00247. The repo keeps -0.002 for every grade, which is 0.00005 to 0.00047 below the three (sensitivity not run).
 
 ## C02 Cover crushing strain eps_U with zero residual stress
 
@@ -81,7 +81,7 @@ The newest standards were checked for existence only: fib Model Code 2020 (L067)
 - **In code:** definitions._define_rc_materials; Concrete01; m30_0p8: IS 24495, ACI 23025, MC2010 31683, Concrete01 tangent 24000 MPa; primer_5ksi: IS 29357, ACI 27596, MC2010 34819, Concrete01 tangent 34474 MPa
 - **Basis:** CODE_OR_STANDARD_FORMULA_ADOPTED_BY_REPO
 - **Sources:** L069 IS 456:2000 Cl. 6.2.3.1; L066 fib MC2010 Eq. 5.1-21; ACI 318 4700 sqrt(f'c) (secondary)
-- **What was read:** IS 456 5000 sqrt(fck) and ACI 4700 sqrt(f'c) come from secondary summaries; the IS 456 text was illegible in the fetched copy, and IS 456 states measured values may differ by 20 percent. The fib constant 21500 MPa is from the structuralcodes documentation. The three standards differ by up to about 40 percent at 24 MPa, and Concrete01 fixes its own tangent from f'c and eps_c0.
+- **What was read:** IS 456 5000 sqrt(fck) and ACI 4700 sqrt(f'c) come from secondary summaries; the IS 456 text was illegible in the fetched copy, and IS 456 states measured values may differ by 20 percent. The fib constant 21500 MPa is from the structuralcodes documentation. The three standards differ by up to about 40 percent at 24 MPa, and Concrete01 fixes its own tangent from f'c and eps_c0. EN 1992-1-1:2023 Eq. 5.1 as coded in structuralcodes v0.7.3 (L085) is Ecm = kE fcm^(1/3), kE 5000 to 13000 by aggregate, default 9500, fcm = f'c + 8; at f'c = 0.8 fck it gives M30 30161 MPa (IS 456: 27386), M35 31368 MPa (IS 456: 29580), M40 32490 MPa (IS 456: 31623), M45 33538 MPa (IS 456: 33541) at the default kE; the standard text was not read.
 - **Status:** `CODE_FORMULA_ADOPTED_NOT_PROJECT_TESTED`
 - **Limit or action:** Fiber stiffness (2f'c/eps_c0) and section Ec used for torsion differ; use a tested project Ec when available. NBC 105 gives no concrete modulus.
 
@@ -134,8 +134,8 @@ The newest standards were checked for existence only: fib Model Code 2020 (L067)
 
 - **In code:** components/sections/concrete_grade.py; OPENSEES_CYLINDER_FACTOR; 0.8 default; accepted range 0.6-1.0; EN 1992-1-1 classes C20/25 to C50/60 imply 0.778 to 0.833
 - **Basis:** LITERATURE_FORMULA
-- **Sources:** L079 EN 1992-1-1 Table 3.1 (secondary tables); L080 core.ac.uk cube/cylinder study of 30 high-strength mixes; L081 Pacheco et al. (recycled aggregate); L082 De La Rosa & Ruiz 2025; L083 HK DEVB cylinder-cube study
-- **What was read:** The 0.8 default sits inside the ratio implied by the EN 1992-1-1 strength classes and equals the average found in a test of 30 high-strength mixes (150x300 cylinder over 150 cube). The sources also show the ratio is not a constant: it varies with strength level, specimen size and concrete type; the EN conversion over-predicts cylinder strength for recycled-aggregate concrete; a Hong Kong study fitted strength-dependent relations; and De La Rosa & Ruiz (2025) report discrepancies with fib Model Code 2010 predictions. None of these is Nepal- or India-specific, and IS 456 gives no conversion.
+- **Sources:** L079 EN 1992-1-1 Table 3.1 (secondary tables); L080 Malaikah 2005 (30 high-strength mixes); L081 Pacheco et al. (recycled aggregate); L082 De La Rosa & Ruiz 2025; L083 HK DEVB cylinder-cube study
+- **What was read:** The 0.8 default sits inside the ratio implied by the EN 1992-1-1 strength classes and equals the average (0.80, individual mixes 0.66 to 0.97, cylinder strengths 35 to 90 MPa) found by Malaikah (2005) in 30 high-strength mixes (150x300 cylinder over 150 cube); note that those mixes are stronger than M30 to M45. The sources also show the ratio is not a constant: it varies with strength level, specimen size and concrete type; the EN conversion over-predicts cylinder strength for recycled-aggregate concrete; a Hong Kong study fitted strength-dependent relations; and De La Rosa & Ruiz (2025) report discrepancies with fib Model Code 2010 predictions. None of these is Nepal- or India-specific, and IS 456 gives no conversion.
 - **Status:** `LITERATURE_SUPPORTED_RANGE_NOT_PROJECT_TESTED`
 - **Limit or action:** Replace 0.8 with the ratio of the project's own cylinder and cube results when available (set OPENSEES_CYLINDER_FACTOR). Ec is kept on the cube grade fck, which is what the ETABS export uses.
 
@@ -143,7 +143,7 @@ The newest standards were checked for existence only: fib Model Code 2020 (L067)
 
 - **In code:** components/sections/concrete_grade.py; wall_concrete ft, et; M30 2.50 MPa, M35 2.77 MPa, M40 3.02 MPa, M45 3.27 MPa
 - **Basis:** LITERATURE_FORMULA
-- **Sources:** L079 EN 1992-1-1 Table 3.1 (secondary tables); L066 fib MC2010 (formula for grades up to C50, not read)
+- **Sources:** L084 fib MC2010 chapter 5.1 Eq. 5.1-3a (draft text read); L079 EN 1992-1-1 Table 3.1 (secondary tables); L085 structuralcodes v0.7.3 source (EN 1992-1-1:2023 Table 5.1 as coded)
 - **What was read:** The secondary EN 1992-1-1 tables give fctm = 2.56 MPa for C25/30, 2.90 for C30/37, 3.21 for C35/45 and 3.51 for C40/50, and a design-tool page states fct = 0.3 fc^(2/3) for fc up to 50 MPa. The repo's M30 catalog card uses ft = 2.0 MPa, 20 percent below the grade formula at 24 MPa.
-- **Status:** `LITERATURE_FORMULA_SECONDARY_NOT_CLAUSE_VERIFIED`
+- **Status:** `LITERATURE_FORMULA_MC2010_DRAFT_TEXT_READ_EN2023_AS_CODED_NOT_STANDARD_TEXT`
 - **Limit or action:** Applies only to the ConcreteCM wall card when a grade is set. Frame Concrete01 has no tension. Use project splitting-tension results when available.

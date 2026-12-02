@@ -104,9 +104,9 @@ def rows() -> list[dict]:
         "L031 Mander 1988; L063 Bilgin & Plaku 2024 Eq. 18; L069 IS 456 Fig. 21 (via secondary summary); L066 fib MC2010 Table 5.1-8",
         "Bilgin & Plaku state eps_co = 0.002 for the Mander and Saatcioglu-Razvi models; the OpenSees primer example uses -0.002; IS 456's 0.002 transition strain is stated by a secondary software manual, not the code text.",
         "LITERATURE_SUPPORTED_NORMAL_STRENGTH",
-        ("EN 1992-1-1 gives a strength-dependent eps_c1 = 0.7 fcm^0.31 per mille (formula from secondary lecture slides; EN 1992-1-1:2023 and fib MC2010 Table 5.1-8 not read). By grade (f'c = 0.8 fck): "
-         + ", ".join(f"{g} {cg.en1992_eps_c1(cg.grade_properties(g)['fc_cylinder_mpa']):.5f}" for g in ("M30", "M35", "M40", "M45"))
-         + ". The repo keeps -0.002 for every grade; the difference is at most about 0.0003 for M30 to M45."))
+        ("fib Model Code 2010 Table 5.1-8 gives eps_c1 = 2.1, 2.2, 2.3, 2.3, 2.4, 2.5, 2.6 per mille for C20, C25, C30, C35, C40, C45, C50 (values as coded in the fib structuralcodes package v0.7.3, whose source was read as text; the 2010 draft chapter agrees at C20, C30, C40 and prints 2.5 at C50). EN 1992-1-1:2004 gives 0.7 fcm^0.31 per mille (secondary slides); EN 1992-1-1:2023 Eq. 5.9, as coded in the same package, gives min(0.7 fcm^(1/3), 2.8) per mille (standard text not read). By grade (f'c = 0.8 fck): MC2010 / EN 2004 / EN 2023: "
+         + ", ".join(f"{g} {cg.mc2010_eps_c1(cg.grade_properties(g)['fc_cylinder_mpa']):.5f} / {cg.en1992_eps_c1(cg.grade_properties(g)['fc_cylinder_mpa']):.5f} / {cg.en1992_2023_eps_c1(cg.grade_properties(g)['fc_cylinder_mpa']):.5f}" for g in ("M30", "M35", "M40", "M45"))
+         + ". The repo keeps -0.002 for every grade, which is 0.00005 to 0.00047 below the three (sensitivity not run)."))
     add("C02", "Cover crushing strain eps_U with zero residual stress", "Material_Catalog/Official_Concrete01.json epsU; fpcu",
         f"epsU {c['epsU']}, fpcu {c['fpcu_MPa']} MPa (template in definitions.py: {v['template']['cover_epsU']})", PUBLISHED_EXAMPLE,
         "OpenSees Examples 1.1, Example 3.1 (cover material tag 2); L062 Heo & Kunnath 2008",
@@ -149,7 +149,9 @@ def rows() -> list[dict]:
     add("C09", "Elastic modulus: section torsion uses IS 456 5000 sqrt(fck); fibers use Concrete01 tangent 2 f'c / eps_c0", "definitions._define_rc_materials; Concrete01",
         "; ".join(f"{k}: IS {d['IS456_5000sqrt']}, ACI {d['ACI_4700sqrt']}, MC2010 {d['MC2010_Eci_quartzite']}, Concrete01 tangent {d['Concrete01_tangent_2f_over_eps0']} MPa" for k, d in ec.items()),
         CODE_FORMULA, "L069 IS 456:2000 Cl. 6.2.3.1; L066 fib MC2010 Eq. 5.1-21; ACI 318 4700 sqrt(f'c) (secondary)",
-        "IS 456 5000 sqrt(fck) and ACI 4700 sqrt(f'c) come from secondary summaries; the IS 456 text was illegible in the fetched copy, and IS 456 states measured values may differ by 20 percent. The fib constant 21500 MPa is from the structuralcodes documentation. The three standards differ by up to about 40 percent at 24 MPa, and Concrete01 fixes its own tangent from f'c and eps_c0.",
+        "IS 456 5000 sqrt(fck) and ACI 4700 sqrt(f'c) come from secondary summaries; the IS 456 text was illegible in the fetched copy, and IS 456 states measured values may differ by 20 percent. The fib constant 21500 MPa is from the structuralcodes documentation. The three standards differ by up to about 40 percent at 24 MPa, and Concrete01 fixes its own tangent from f'c and eps_c0. EN 1992-1-1:2023 Eq. 5.1 as coded in structuralcodes v0.7.3 (L085) is Ecm = kE fcm^(1/3), kE 5000 to 13000 by aggregate, default 9500, fcm = f'c + 8; at f'c = 0.8 fck it gives "
+        + ", ".join(f"{g} {cg.en1992_2023_ecm(cg.grade_properties(g)['fc_cylinder_mpa']):.0f} MPa (IS 456: {cg.grade_properties(g)['Ec_mpa']:.0f})" for g in ("M30", "M35", "M40", "M45"))
+        + " at the default kE; the standard text was not read.",
         "CODE_FORMULA_ADOPTED_NOT_PROJECT_TESTED", "Fiber stiffness (2f'c/eps_c0) and section Ec used for torsion differ; use a tested project Ec when available. NBC 105 gives no concrete modulus.")
     add("C10", "Concrete tensile strength in fibers", "Concrete01 (no tension); Concrete04 option passes no fct",
         "0 MPa", SIMPLIFY, "L060 Chang & Mander 1994 (tension envelope in Concrete07 / ConcreteCM); L046 PEER TBI 2017 Table 4-3",
@@ -187,15 +189,15 @@ def rows() -> list[dict]:
         "SUPPORTS_RUNNING_BOTH_CASES", "These are frame studies with different materials; none validates this building.")
     add("C15", "Cube-to-cylinder factor f'c = 0.8 fck (concrete grade driver)", "components/sections/concrete_grade.py; OPENSEES_CYLINDER_FACTOR",
         f"{cg.CYLINDER_FACTOR} default; accepted range {cg.MIN_CYL}-{cg.MAX_CYL}; EN 1992-1-1 classes C20/25 to C50/60 imply {min(cg.en1992_implied_cylinder_ratios().values()):.3f} to {max(cg.en1992_implied_cylinder_ratios().values()):.3f}", LIT_FORMULA,
-        "L079 EN 1992-1-1 Table 3.1 (secondary tables); L080 core.ac.uk cube/cylinder study of 30 high-strength mixes; L081 Pacheco et al. (recycled aggregate); L082 De La Rosa & Ruiz 2025; L083 HK DEVB cylinder-cube study",
-        "The 0.8 default sits inside the ratio implied by the EN 1992-1-1 strength classes and equals the average found in a test of 30 high-strength mixes (150x300 cylinder over 150 cube). The sources also show the ratio is not a constant: it varies with strength level, specimen size and concrete type; the EN conversion over-predicts cylinder strength for recycled-aggregate concrete; a Hong Kong study fitted strength-dependent relations; and De La Rosa & Ruiz (2025) report discrepancies with fib Model Code 2010 predictions. None of these is Nepal- or India-specific, and IS 456 gives no conversion.",
+        "L079 EN 1992-1-1 Table 3.1 (secondary tables); L080 Malaikah 2005 (30 high-strength mixes); L081 Pacheco et al. (recycled aggregate); L082 De La Rosa & Ruiz 2025; L083 HK DEVB cylinder-cube study",
+        "The 0.8 default sits inside the ratio implied by the EN 1992-1-1 strength classes and equals the average (0.80, individual mixes 0.66 to 0.97, cylinder strengths 35 to 90 MPa) found by Malaikah (2005) in 30 high-strength mixes (150x300 cylinder over 150 cube); note that those mixes are stronger than M30 to M45. The sources also show the ratio is not a constant: it varies with strength level, specimen size and concrete type; the EN conversion over-predicts cylinder strength for recycled-aggregate concrete; a Hong Kong study fitted strength-dependent relations; and De La Rosa & Ruiz (2025) report discrepancies with fib Model Code 2010 predictions. None of these is Nepal- or India-specific, and IS 456 gives no conversion.",
         "LITERATURE_SUPPORTED_RANGE_NOT_PROJECT_TESTED",
         "Replace 0.8 with the ratio of the project's own cylinder and cube results when available (set OPENSEES_CYLINDER_FACTOR). Ec is kept on the cube grade fck, which is what the ETABS export uses.")
     add("C16", "Concrete mean tensile strength fctm = 0.3 f'c^(2/3) (wall ConcreteCM ft)", "components/sections/concrete_grade.py; wall_concrete ft, et",
         ", ".join(f"{g} {cg.grade_properties(g)['fctm_mpa']:.2f} MPa" for g in ("M30", "M35", "M40", "M45")), LIT_FORMULA,
-        "L079 EN 1992-1-1 Table 3.1 (secondary tables); L066 fib MC2010 (formula for grades up to C50, not read)",
+        "L084 fib MC2010 chapter 5.1 Eq. 5.1-3a (draft text read); L079 EN 1992-1-1 Table 3.1 (secondary tables); L085 structuralcodes v0.7.3 source (EN 1992-1-1:2023 Table 5.1 as coded)",
         "The secondary EN 1992-1-1 tables give fctm = 2.56 MPa for C25/30, 2.90 for C30/37, 3.21 for C35/45 and 3.51 for C40/50, and a design-tool page states fct = 0.3 fc^(2/3) for fc up to 50 MPa. The repo's M30 catalog card uses ft = 2.0 MPa, 20 percent below the grade formula at 24 MPa.",
-        "LITERATURE_FORMULA_SECONDARY_NOT_CLAUSE_VERIFIED",
+        "LITERATURE_FORMULA_MC2010_DRAFT_TEXT_READ_EN2023_AS_CODED_NOT_STANDARD_TEXT",
         "Applies only to the ConcreteCM wall card when a grade is set. Frame Concrete01 has no tension. Use project splitting-tension results when available.")
     return r
 
