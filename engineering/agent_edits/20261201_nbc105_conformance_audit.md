@@ -71,3 +71,11 @@ The 0.6 coefficient is printed, with a cap of 0.05, as the NZ Seismic Assessment
 ## Addendum 2026-12-02 (3): confined-core residual 0.2 f'cc traced to modified Kent-Park
 
 Model label: UNKNOWN (not recorded). Comment, register and index only; no value changed. The core residual stress fpcu = 0.2 f'cc matches the floor of the Scott, Park and Priestley (1982) modified Kent-Park law, seen tabulated in ACI Structural Journal 121(2), 2024 (Table 1; article not identified) and in a snippet stating a constant 20 percent residual (Strength and Ductility of Confined Concrete; authors not shown). New index rows L074 to L076, all secondary; the 1982 paper was not read. It is a Kent-Park feature, not a Mander (1988) quantity. The cover residual of 0 stays tied to the OpenSees primer example (C02). Remaining unsupported rows: C08 (hoop strain, range only), C03 (1.3 f'c expected strength not applied), wall confinement (C12).
+
+## Addendum 2026-12-02 (4): C08 hoop strain default, C03 expected strength and C12 wall boundary quantified
+
+Model label: UNKNOWN (not recorded). Read-first preflight acknowledged: 32 physical supports plus 44 shear-wall mesh points, full gravity 1.0D+1.0L, NBC 105:2025 Table 5-1 seismic weight is a separate case; no native acceptance claimed.
+
+Changed: the default hoop ultimate strain in `column_confinement_option.ASSUMPTIONS` is lowered from 0.10 to 0.06 (Niroomandi et al. 2016 design value; 0.05 and 0.10 kept as sensitivities), which lowers eps_cu in the literature modes by 28 percent at k = 0.6 (0.0110 to 0.0082 on the 1100 mm column, primer basis). The PEER TBI 1.3 f'c expected-strength factor is recorded and quantified but not applied. A parametric Mander wall-boundary estimate (assumed detailing) is compared with the PEER card; the building still uses only the PEER web card. New tool `tools/compute_concrete_parameter_sensitivities.py`, test, guide, registry rows C03/C08/C12, index rows L077 and L078, regenerated dependent reports. Full suite 2534 passed.
+
+Open: coupon test for hoop steel, project cylinder strengths, the building's wall boundary detailing, and the M45 against 8.09 ksi web-card mismatch.

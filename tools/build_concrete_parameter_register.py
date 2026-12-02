@@ -77,9 +77,21 @@ def _stiffness():
     return mod.summary(json.loads(path.read_text(encoding="utf-8")))
 
 
+def _sens():
+    """Headline numbers from docs/validation/20261202_CONCRETE_PARAMETER_SENSITIVITIES.json, if it exists."""
+    path = ROOT / "docs" / "validation" / "20261202_CONCRETE_PARAMETER_SENSITIVITIES.json"
+    if not path.exists():
+        return None
+    spec = importlib.util.spec_from_file_location("concrete_sens", ROOT / "tools" / "compute_concrete_parameter_sensitivities.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.summary(json.loads(path.read_text(encoding="utf-8")))
+
+
 def rows() -> list[dict]:
     v = _live()
     sm = _stiffness()
+    sn = _sens()
     c, m, w, wc, ec = v["cover"], v["m30"], v["wall_unconf"], v["wall_conf"], v["ec"]
     r = []
 
@@ -98,12 +110,13 @@ def rows() -> list[dict]:
         "The catalog card records -0.006 as a direct published numerical example, not an experiment. Heo & Kunnath say cover spalls at small strain and that modelling it is not critical for damage limit states, and give no spalling strain value.",
         "SOFTWARE_EXAMPLE_NOT_EXPERIMENTAL",
         "Mander 1988's own spalling strain was not read; do not call -0.006 calibrated. definitions.py templates use -0.005, an unsourced legacy value that the research path overrides (inconsistency recorded, not changed).")
-    add("C03", "Concrete compressive strength used for cover and core", "research_building_materials.py basis; Material_Catalog/M30_Fe500_Concrete01.json",
-        f"{abs(m['fpc_MPa'])} MPa (M30 baseline) or {v['fco']:.3f} MPa (primer reference)", ASSUMED,
-        "L046 PEER TBI 2017 Section 4.6.1 / Table 4-2",
-        "M30 is a cube grade and 0.8 x 30 is an assumed conversion. PEER TBI 2017 Table 4-2 recommends an expected strength of 1.3 f'c for nonlinear analysis, based on low-to-moderate strength mixes and possibly smaller for high strength.",
-        "ASSUMED_NOMINAL_LEVEL_NOT_EXPECTED_STRENGTH",
-        "Expected-strength factor 1.3 is NOT applied. Run it as a sensitivity before claiming best-estimate response; project cylinder tests supersede both.")
+    add("C03", "Concrete compressive strength used for cover and core", "research_building_materials.py basis; Material_Catalog/M30_Fe500_Concrete01.json; ASSUMPTIONS['expected_strength_factor_peer_tbi']",
+        f"{abs(m['fpc_MPa'])} MPa (M30 baseline) or {v['fco']:.3f} MPa (primer reference); expected-strength factor {ASSUMPTIONS['expected_strength_factor_peer_tbi']} available as a quantified sensitivity, not applied", ASSUMED,
+        "L046 PEER TBI 2017 Section 4.6.1 / Table 4-2; tools/compute_concrete_parameter_sensitivities.py",
+        "M30 is a cube grade and 0.8 x 30 is an assumed conversion. PEER TBI 2017 Table 4-2 recommends an expected strength of 1.3 f'c for nonlinear analysis, based on low-to-moderate strength mixes and possibly smaller for high strength. The nominal baseline is kept as the project's design-level choice and the 1.3 factor is quantified beside it."
+        + (f" Effect on the 1100 mm column on the 24 MPa basis: confined strength {sn['fcc_nominal_expected'][0]:.1f} to {sn['fcc_nominal_expected'][1]:.1f} MPa; first-yield EI/(Ec Ig) at the real median and p90 axial loads stays {sn['stiffness_range'][0]:.2f} to {sn['stiffness_range'][1]:.2f} over both strengths." if sn else ""),
+        "NOMINAL_BASELINE_EXPECTED_STRENGTH_SENSITIVITY_QUANTIFIED",
+        "Report best-estimate response at 1.3 f'c only after running it; project cylinder tests supersede both the 0.8 x cube conversion and the factor.")
     add("C04", "Confined core residual stress fpcu = 0.2 f'cc", "column_confinement_option.literature_core_values",
         f"{v['lit']['core_fpcu_mpa']:.2f} MPa for the 1100 mm column on the primer basis", ASSUMED,
         "L074 Scott, Park & Priestley 1982; L076 ACI Struct. J. 121(2) 2024 Table 1; L075 Saatcioglu & Razvi (strength and ductility of confined concrete); Material_Catalog/M30_Fe500_Concrete01.json",
@@ -124,8 +137,12 @@ def rows() -> list[dict]:
         "L031 Mander 1988 energy balance; L072 Niroomandi 2016; L071 WCEE-14 paper; L073 Shegay et al. 2019 (NZ Assessment Guideline strain limit, k = 0.6, cap 0.05); CUMBIA guide Eq. 6",
         "The 0.004 term and the 1.4 coefficient are printed in the CUMBIA guide, in Niroomandi et al. 2016 (L072, Eq. 2 attributed to Priestley et al. 1996, with the remark that it is conservative by at least 50 percent in flexure) and in a WCEE-14 paper (Eq. 3.1, Priestley et al. 2007). The 0.6 coefficient is printed, with a cap of 0.05, as the NZ Seismic Assessment Guideline (NZSEE 2017) concrete compressive strain limit: eps_cm = min(0.004 + 0.6 rho_st f_yh eps_su / f'cc, 0.05) in Table 1 of Shegay, Motter, Elwood and Henry, Earthquake Spectra 35(3) 2019 (L073). That is a conservative assessment limit, not the Mander hoop-fracture estimate (k = 1.4).",
         "K_1P4_ULTIMATE_AND_K_0P6_ASSESSMENT_LIMIT_BOTH_LITERATURE_SUPPORTED_SECONDARY", "Use 0.6 (default) as the conservative assessment-type strain and 1.4 as the energy-balance ultimate estimate; they answer different questions, so label results with k. The 0.05 cap is not applied in code (both values are far below it here). Priestley et al. 1996/2007 primary texts and the guideline text itself were not read; the repo's earlier 'conservative lower bound' wording is now traced to L073.")
-    add("C08", "Hoop ultimate strain eps_su", "ASSUMPTIONS['hoop_ultimate_strain']", str(ASSUMPTIONS["hoop_ultimate_strain"]), ASSUMED,
-        "L072 Niroomandi et al. 2016 (0.06 ULS design value, Kowalsky 2000 / NZSEE 2006); WCEE-14 paper 14_08-02-0067 (0.10)", "The repo value 0.10 equals the value used in a WCEE-14 paper; Niroomandi et al. adopt 0.06 as an ultimate-limit-state value citing Kowalsky 2000 and NZSEE 2006. eps_cu is linear in it, so 0.06 gives 60 percent of the 0.10 strain term. Neither is a coupon value for the project steel.", "LITERATURE_RANGE_0P06_TO_0P10_NOT_PROJECT_MEASURED", "Replace with the project coupon or approved-register value; run the sensitivity at 0.06 and 0.10.")
+    add("C08", "Hoop ultimate strain eps_su", "ASSUMPTIONS['hoop_ultimate_strain']", str(ASSUMPTIONS["hoop_ultimate_strain"]), LIT_FORMULA,
+        "L072 Niroomandi et al. 2016 (0.06 ULS design value, Kowalsky 2000 / NZSEE 2006); L071 WCEE-14 paper 14_08-02-0067 (0.10); L077 IS 1786:2008 (total elongation at maximum force)",
+        "Default 0.06 is the ultimate-limit-state design value of Niroomandi et al. and sits above the IS 1786:2008 minimum total elongation at maximum force (about 5 percent for the ductile grades, read only in secondary listings and not resolved per grade); 0.10 from a WCEE-14 paper is kept as the high sensitivity and 0.05 as the code-minimum low. The default was lowered from 0.10 to 0.06 on 2026-12-02, which reduces eps_cu to 72 percent at k = 0.6 and in proportion elsewhere."
+        + (f" eps_cu (k = 0.6, 1100 mm column, primer basis): {sn['eps_cu_k06_by_esu'][0.05]:.4f} at 0.05, {sn['eps_cu_k06_by_esu'][0.06]:.4f} at 0.06, {sn['eps_cu_k06_by_esu'][0.1]:.4f} at 0.10." if sn else ""),
+        "LITERATURE_DESIGN_VALUE_WITH_RANGE_NOT_COUPON_MEASURED",
+        "Replace with project coupon data (strain at maximum stress of the hoop steel) when available.")
     add("C09", "Elastic modulus: section torsion uses IS 456 5000 sqrt(fck); fibers use Concrete01 tangent 2 f'c / eps_c0", "definitions._define_rc_materials; Concrete01",
         "; ".join(f"{k}: IS {d['IS456_5000sqrt']}, ACI {d['ACI_4700sqrt']}, MC2010 {d['MC2010_Eci_quartzite']}, Concrete01 tangent {d['Concrete01_tangent_2f_over_eps0']} MPa" for k, d in ec.items()),
         CODE_FORMULA, "L069 IS 456:2000 Cl. 6.2.3.1; L066 fib MC2010 Eq. 5.1-21; ACI 318 4700 sqrt(f'c) (secondary)",
@@ -145,9 +162,14 @@ def rows() -> list[dict]:
         "PEER Report 2015/12 Appendix B.3 (R01); L060 Chang & Mander 1994; Waugh 2009 thesis via OpenSees Concrete07 page",
         "Values are the tested specimen RW-A15-P10-S78 input card, as the code comment states.",
         "SPECIMEN_TRANSFER_NOT_PROJECT_CALIBRATED", "Not valid for the building core without project concrete data; code already flags research_transfer_only.")
-    add("C12", "Wall ConcreteCM confined card", "definitions.py WALL_REFERENCE_PROFILE['concrete_confined']",
+    add("C12", "Wall ConcreteCM confined card", "definitions.py WALL_REFERENCE_PROFILE['concrete_confined']; tools/compute_concrete_parameter_sensitivities.py",
         f"fc {wc['fc_ksi']} ksi, eps {wc['epsc0']}, Ec {wc['Ec_ksi']} ksi, rc {wc['rc']}, xcrn {wc['xcrn']}", SPECIMEN,
-        "PEER Report 2015/12 Appendix B.3 (R01)", "As C11.", "SPECIMEN_TRANSFER_NOT_PROJECT_CALIBRATED", "Boundary-element confinement of the building walls is unverified.")
+        "PEER Report 2015/12 Appendix B.3 (R01); Mander 1988 via mander_confinement.py; L078 IS 13920 (boundary-element definition)",
+        "The card is the tested specimen RW-A15-P10-S78, not the building, and the building model applies only the PEER web card because no boundary map exists (research_building_materials.py). The building wall is ETABS 'Wall 600' (M45, 600 mm). A parametric Mander estimate for an assumed 900 mm boundary with three hoop cases was computed"
+        + (f": f'cc/f'co {sn['wall_fcc_over_fco'][0]:.2f} to {sn['wall_fcc_over_fco'][1]:.2f} and eps_cc/eps_co {sn['wall_eps_ratio'][0]:.1f} to {sn['wall_eps_ratio'][1]:.1f}, against {sn['peer_fcc_over_fco']:.2f} and {sn['peer_eps_ratio']:.2f} for the PEER card" if sn else "")
+        + ". The detailing is assumed. The PEER web card strength (8.09 ksi, 55.8 MPa) is also well above 0.8 x M45 = 36 MPa for the building web.",
+        "BUILDING_ESTIMATE_PARAMETRIC_DETAILING_ASSUMED_PEER_CARD_NOT_APPLIED_TO_BOUNDARY",
+        "Needs the building's wall boundary length, bar and hoop detailing (ETABS wall design or drawings). Until then no boundary confinement is applied to the building; the web-card strength mismatch with M45 is open.")
     add("C13", "Concrete01 confined-core initial stiffness vs cover", "column_confinement_option.literature_core_values['initial_tangent_ratio_concrete01']",
         f"{v['ratio_lo']:.3f} to {v['ratio_hi']:.3f} over the repo column templates and both strength bases", SIMPLIFY,
         "OpenSees Concrete01 source (initial tangent 2 f'c/eps_c0); L065 Popovics 1973 and OpenSees Concrete04 wiki (explicit Ec)",

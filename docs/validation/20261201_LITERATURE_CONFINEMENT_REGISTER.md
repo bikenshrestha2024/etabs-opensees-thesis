@@ -12,8 +12,11 @@
 - **fyh_mpa:** 500.0
 - **fyh_basis:** Fe500 nominal (repo research baseline)
 - **eps_co:** 0.002
-- **hoop_ultimate_strain:** 0.1
-- **hoop_ultimate_strain_basis:** ASSUMED, not a coupon or code value. Secondary literature uses 0.10 (WCEE-14 paper 14_08-02-0067) and a design ULS value of 0.06 (Kowalsky 2000 and NZSEE 2006, as cited by Niroomandi et al. 2016, L072); eps_cu scales linearly with it; vary it in sensitivity
+- **hoop_ultimate_strain:** 0.06
+- **hoop_ultimate_strain_basis:** 0.06 is the ultimate-limit-state design value used by Niroomandi et al. 2016 (L072) citing Kowalsky 2000 and NZSEE 2006; IS 1786:2008 introduced a minimum 'total elongation at maximum force' (uniform elongation, the quantity eps_su stands for) of roughly 5 percent for the ductile Fe grades (L077, secondary and not resolved per grade). A WCEE-14 paper uses 0.10 (L071); that is the high sensitivity case. Not a coupon value for the project steel; eps_cu is linear in it
+- **hoop_ultimate_strain_sensitivity:** [0.05, 0.06, 0.1]
+- **expected_strength_factor_peer_tbi:** 1.3
+- **expected_strength_basis:** PEER TBI 2017 Table 4-2 expected concrete strength 1.3 f'c (L046); NOT applied to the nominal baseline, which is the project's design-level choice. tools/compute_concrete_parameter_sensitivities.py quantifies its effect
 - **ecu_coefficients:** [1.4, 0.6]
 - **ecu_coefficient_basis:** 1.4 is the coefficient printed in the Priestley et al. 1996/2007 form of the Mander energy-balance estimate (read in the CUMBIA guide, Niroomandi et al. 2016 L072 and a WCEE-14 paper); 0.6 is the NZ Assessment Guideline (NZSEE 2017) strain-limit coefficient with a 0.05 cap, tabulated in Shegay et al. 2019 (L073), a conservative assessment value rather than the energy-balance ultimate estimate; the adopted one is a project decision; label results with k
 - **storey_height_m:** 3.8
@@ -40,12 +43,12 @@ Template: 1100 x 1100 mm, cover 40, hoop 12 mm, 16 x 25 mm bars (5 per side).
 | Effective lateral pressure | 2.264 MPa |
 | f'cc (f'co = 24 MPa) | 36.92 MPa (ratio 1.538) |
 | eps_cc | 0.00738 |
-| eps_cu, coefficient 1.4 / 0.6 | 0.02527 / 0.01312 |
+| eps_cu, coefficient 1.4 / 0.6 | 0.01676 / 0.00947 |
 | Template core f'cc / eps_c0 / eps_U (existing, undocumented origin) | 44.1 / -0.0046 / -0.015 |
 
 Failed Annex A checks: rho_between_0.01_and_0.04
 
-Candidate overrides (for sensitivity only): `{"frame.core_fcc_mpa": 36.9166, "frame.core_epsc0": -0.007382, "frame.core_fpcu_mpa": 7.3833, "frame.core_epsU": -0.013118}`
+Candidate overrides (for sensitivity only): `{"frame.core_fcc_mpa": 36.9166, "frame.core_epsc0": -0.007382, "frame.core_fpcu_mpa": 7.3833, "frame.core_epsU": -0.009471}`
 
 ## RC_COLUMN_1250x1250_FIBER
 
@@ -63,12 +66,12 @@ Template: 1250 x 1250 mm, cover 40, hoop 12 mm, 16 x 25 mm bars (5 per side).
 | Effective lateral pressure | 1.978 MPa |
 | f'cc (f'co = 24 MPa) | 35.53 MPa (ratio 1.480) |
 | eps_cc | 0.00680 |
-| eps_cu, coefficient 1.4 / 0.6 | 0.02324 / 0.01225 |
+| eps_cu, coefficient 1.4 / 0.6 | 0.01555 / 0.00895 |
 | Template core f'cc / eps_c0 / eps_U (existing, undocumented origin) | 44.1 / -0.0046 / -0.015 |
 
 Failed Annex A checks: rho_between_0.01_and_0.04
 
-Candidate overrides (for sensitivity only): `{"frame.core_fcc_mpa": 35.5301, "frame.core_epsc0": -0.006804, "frame.core_fpcu_mpa": 7.106, "frame.core_epsU": -0.012246}`
+Candidate overrides (for sensitivity only): `{"frame.core_fcc_mpa": 35.5301, "frame.core_epsc0": -0.006804, "frame.core_fpcu_mpa": 7.106, "frame.core_epsU": -0.008948}`
 
 ## Findings
 
