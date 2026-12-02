@@ -1078,7 +1078,7 @@ def _run(config):
                   'max_relative_error='+format(energy_summary.get('max_relative_error',float('nan')),'.4g'),flush=True)
         if device_rows:
             write_rows(case/'Device_Accepted_Step_History.csv',device_rows)
-            demands=summarize_device_demands(device_rows)
+            demands=summarize_device_demands(device_rows,device_catalog=active_devices)
             write_rows(case/'Device_Demand_Summary.csv',demands)
             (case/'Device_Demand_Summary.json').write_text(json.dumps(demands,indent=2,allow_nan=False),encoding='utf-8')
         recorder_files=[
