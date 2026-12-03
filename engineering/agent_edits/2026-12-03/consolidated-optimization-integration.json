@@ -1,0 +1,140 @@
+{
+  "base": "56af94ce79f3a6214109eede09a128da97407281",
+  "source_branches": [
+    {
+      "pr": 383,
+      "head": "7b7a002d0f089c6f576dca29a79e4c960efbe20b",
+      "paths": 5,
+      "ancestor": "7e03b82072baa7525374b8ddd0a6d0945a8c9370"
+    },
+    {
+      "pr": 384,
+      "head": "c561c806e044b764ef42ce0ef279f68ce0154b3e",
+      "paths": 9,
+      "ancestor": "7e03b82072baa7525374b8ddd0a6d0945a8c9370"
+    },
+    {
+      "pr": 387,
+      "head": "1007e53d8f81b2ecf2434a2675157fa356bdbe12",
+      "paths": 4,
+      "ancestor": "449b503ec28dc214b8c6d899d6474fcbf7f45d02"
+    }
+  ],
+  "exact_source_blobs": [
+    {
+      "path": "components/ui/history_inspection.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a7c98d2127b6295b9af8a3b463f8c04e87d1604c"
+    },
+    {
+      "path": "docs/source/components/ui/history_inspection.py.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "adef74656b07ebd5f9e819a7b15c0980b06e6752"
+    },
+    {
+      "path": "engineering/agent_edits/2026-12-03/grouped-history-isolation.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "efda791ca27777980f26f825e001fc3d7746775a"
+    },
+    {
+      "path": "tests/data/ref_tag_baseline.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9c3453f4eb7fb39944a87099cf7d2afee86367d9"
+    },
+    {
+      "path": "tests/test_history_inspection_scopes.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e8ef510eb11ee786b55dee97702aa73dc4ad3e30"
+    },
+    {
+      "path": "components/gravity/source_load_reconciliation.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "45c942f300b8d6f6b73590cdbdb7391bb8527507"
+    },
+    {
+      "path": "components/inputs/analysis_autofill.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1eaa09a20e946b2ca6802707b129f35ea98edc9b"
+    },
+    {
+      "path": "components/inputs/project_workbooks.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "af7efd7d75ac52eeeca1da43617225ae0aca7650"
+    },
+    {
+      "path": "components/response_spectrum/model_analysis.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a62cb70d1b247e72807ae5f55f3fa2c156ecfb92"
+    },
+    {
+      "path": "docs/source/components/gravity/source_load_reconciliation.py.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "eed625a97723418c4cb78ed68d9a483536dd9964"
+    },
+    {
+      "path": "docs/source/components/inputs/analysis_autofill.py.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "21648840addb306e32d3ac30b4ab6784464ec147"
+    },
+    {
+      "path": "docs/source/components/inputs/project_workbooks.py.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ab999085f9503f6959ffa51cae689ae83dd14bd7"
+    },
+    {
+      "path": "docs/source/components/response_spectrum/model_analysis.py.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "add51681d90f0f7afec6db2531ff096ce128c3f7"
+    },
+    {
+      "path": "engineering/agent_edits/2026-12-03/mrsm-gravity-input-fingerprints.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "44eb966984deb714237c6a22aab0e3ef07552c4a"
+    },
+    {
+      "path": "docs/source/tools/build_register_consumer_map.py.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cacc14f2ec36253d109787c541af5107f0bec117"
+    },
+    {
+      "path": "engineering/agent_edits/2026-12-03/register-consumer-frame-walk.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5456442efd4a4fd4a23fd3dfbf2f85049730d467"
+    },
+    {
+      "path": "tests/test_register_consumer_frame_walk.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f4649eda63ba10afd065d9248019b94096c7171f"
+    },
+    {
+      "path": "tools/build_register_consumer_map.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "63ff47b5ef69f3270d4fe3b64f1085a07edc20fb"
+    }
+  ],
+  "method": "Reconcile unchanged source blobs from three non-overlapping branches against current main, no wholesale stale merge",
+  "prior_verification": {
+    "383": "7/7 CI passed, 2858 tests",
+    "384": "14/14 CI passed",
+    "387": "4/5 CI passed; 2918 tests passed, sole failure was pre-existing literature map freshness on older base; repair #386 independently passed"
+  },
+  "limits": "Fresh combined CI and native Windows verification required. No new timed benchmark claimed. Prior evidence files retained. No changes to physical numerical parameters."
+}

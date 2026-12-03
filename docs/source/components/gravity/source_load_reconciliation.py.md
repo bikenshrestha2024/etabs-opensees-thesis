@@ -40,3 +40,7 @@ The `SOURCE_LEDGER_RECONCILED_NOT_ETABS_VALIDATED` label deliberately means only
 Related model definitions: `components/model/assembly.py`, `components/model/beam_weight_convention.py`; response reactions: `components/gravity/reaction_case_registry.py`.
 
 Author: ChatGPT GPT-6, 2026-11-09.
+
+## 2026-12-03 — canonical bounded-memory file fingerprints
+
+The changed file digest call sites delegate to `components.shared.file_hashing.sha256_file`. Exact SHA-256 of raw file bytes, path guards, comparison order, checks before and after execution and existing failure handling are retained. In-memory encoded-input hashing and reads needed for JSON parsing remain distinct. No cross-case fingerprint cache, stale-source reuse, solver or engineering calculation change. The canonical helper's transcribed body was timed locally on a deterministic 44,724,480-byte synthetic file (not a project model): median 39.857 to 29.891 ms, peak Python allocations 44,729,018 to 275,872 bytes, exact digest equality on every trial. This measures standalone hashing, not full-module or native analysis execution. Evidence: `engineering/agent_edits/2026-12-03/mrsm-gravity-input-fingerprints.json`. Existing provenance and regression tests must pass fresh CI before integration.
