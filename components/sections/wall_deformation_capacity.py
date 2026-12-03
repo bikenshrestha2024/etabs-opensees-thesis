@@ -169,3 +169,24 @@ def adebar_effective_stiffness_bounds(n: float) -> dict:
     up = min(1.0, _j("stiffness.adebar_upper_a") + n)
     lo = min(_j("stiffness.adebar_lower_cap"), _j("stiffness.adebar_lower_a") + _j("stiffness.adebar_lower_b") * n)
     return {"lower": lo, "upper": up}
+
+
+_SHEGAY_T5_METHODS = ("nz_assessment", "asce41", "proposed_assessment", "nzs3101", "proposed_design")
+_SHEGAY_T5_DETAILING = {"ductile": "duct", "nominally_limited": "nom_lim"}
+
+
+def shegay_prediction_accuracy(method: str, detailing: str = "ductile") -> dict:
+    """Table 5 statistics of experimental over predicted curvature ductility for one prediction method: mean accuracy, COV (percent) and the percentage of
+    walls under-predicted, for ductile or nominally/limited ductile walls. Statistics of the 2019 test database, not design factors. [REF L073 Table 5]"""
+    if method not in _SHEGAY_T5_METHODS:
+        raise ValueError(f"method must be one of {_SHEGAY_T5_METHODS}")
+    if detailing not in _SHEGAY_T5_DETAILING:
+        raise ValueError(f"detailing must be one of {tuple(_SHEGAY_T5_DETAILING)}")
+    k = f"shegay2019.table5.{method}.{_SHEGAY_T5_DETAILING[detailing]}."
+    return {"mean_accuracy": _s(k[len("shegay2019."):] + "mean_accuracy"), "cov_percent": _s(k[len("shegay2019."):] + "cov_percent"),
+            "under_predicted_percent": _s(k[len("shegay2019."):] + "under_predicted_percent")}
+
+
+def expected_experimental_kd(predicted_kd: float, method: str, detailing: str = "ductile") -> float:
+    """Mean experimental curvature ductility implied by a predicted value: predicted x mean accuracy of Table 5. Comparison use only. [REF L073 Table 5]"""
+    return predicted_kd * shegay_prediction_accuracy(method, detailing)["mean_accuracy"]

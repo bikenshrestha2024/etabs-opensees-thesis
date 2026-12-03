@@ -40,8 +40,9 @@ _UNITS = {
     "MJ/m3": ("energy_density", 1.0), "kN*m/m3": ("energy_density", 1e-3),
     "kN": ("force", 1.0), "MN": ("force", 1000.0), "m": ("length", 1.0), "mm": ("length", 1e-3), "cm": ("length", 1e-2),
     "kN*s2/mm": ("mass", 1.0), "s": ("time", 1.0), "rad/s": ("frequency", 1.0), "g": ("acceleration", 1.0),
+    "m/s": ("velocity", 1.0), "mm/s": ("velocity", 1e-3),
 }
-CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g"}
+CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g", "velocity": "m/s"}
 
 
 @dataclass(frozen=True)
@@ -1470,6 +1471,24 @@ _add("chalarca2022.gpr.mean_error.MPRD", 20.12, "1", _CHL, "Sec. 4.3", "average 
 _add("chalarca2022.braced_period.mean_diff_pct", 2.2, "1", _CHL, "Sec. 5", "average difference percent between the peak spectral period and the braced period", _RW)
 _add("chalarca2022.braced_period.max_diff_pct", 4.9, "1", _CHL, "Sec. 5", "largest difference percent between the peak spectral period and the braced period", _RW)
 _add("chalarca2022.efficiency.kd_min_ratio", 2.0, "1", _CHL, "Sec. 5", "Maxwell stiffness below twice the SDoF stiffness leads to inefficient damper implementation", _RW)
+
+_T5 = {"M6": (0.15, 125.0, (7.6, 29.1, 110.4, 417.2, 1569.5)), "M7": (0.30, 189.0, (32.5, 115.6, 410.2, 1450.0, 5100.6))}
+for _n, (_xi, _x0, _cs) in _T5.items():
+    _add(f"chalarca2022.table5.{_n}.xi", _xi, "1", _CHL, "Table 5", f"supplemental damping ratio of example system {_n}", _RW)
+    _add(f"chalarca2022.table5.{_n}.x0", _x0, "mm", _CHL, "Table 5", f"(median + 1 sigma) LVD damper elongation at MCE, example system {_n}", _RW)
+    for _a, _c in zip(("1.0", "0.8", "0.6", "0.4", "0.2"), _cs):
+        _add(f"chalarca2022.table5.{_n}.C.a{_a}", _c, "kN/(mm/s)^a", _CHL, "Table 5", f"C_L or C_NL of example system {_n}, alpha {_a}, kN s^alpha / mm^alpha", _RW)
+_F21 = {"M6": (1.18, 7.75, 1473.32, 188.07), "M7": (0.44, 2.45, 1194.33, 316.47)}
+for _n, (_aa, _asa, _rv, _rd) in _F21.items():
+    _add(f"chalarca2022.fig21.{_n}.MPFAA", _aa, "g", _CHL, "Fig. 21 panel title", f"control-system maximum peak floor absolute acceleration, {_n}", _RW)
+    _add(f"chalarca2022.fig21.{_n}.MPFASA", _asa, "g", _CHL, "Fig. 21 panel title", f"control-system maximum peak floor absolute spectral acceleration, {_n}", _RW)
+    _add(f"chalarca2022.fig21.{_n}.MPRV", _rv, "mm/s", _CHL, "Fig. 21 panel title", f"control-system maximum peak response velocity, {_n}", _RW)
+    _add(f"chalarca2022.fig21.{_n}.MPRD", _rd, "mm", _CHL, "Fig. 21 panel title", f"control-system maximum peak response displacement, {_n}", _RW)
+
+_add("chalarca2022.gpr.n_training", 2880.0, "1", _CHL, "Sec. 4.2", "training data points: median responses over the FVD configurations and four intensity levels", _RW)
+_add("chalarca2022.gpr.R2", 0.99, "1", _CHL, "Sec. 4.2", "coefficient of determination of all four prediction models", _RW)
+for _k, _r in (("MPFAA", 0.137), ("MPFASA", 0.150), ("MPRV", 0.081), ("MPRD", 0.072)):
+    _add(f"chalarca2022.gpr.max_residual.{_k}", _r, "1", _CHL, "Sec. 4.2", f"maximum absolute residual of the {_k} prediction model (normalized response)", _RW)
 
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:

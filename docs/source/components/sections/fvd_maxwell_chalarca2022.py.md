@@ -14,6 +14,6 @@ Paper units are kN, mm, s: C in kN s^alpha/mm^alpha (register unit `kN/(mm/s)^a`
 - Table 3 equals 1/sqrt(1 + Kd/Kmod) to its printed decimals.
 
 ## Not reproduced
-- The Gaussian-process prediction models (Sec. 4; distributed by the authors as a script) and the response figures.
-- Table 5 (example systems M6, M7): its printed column layout was ambiguous, so it is not registered.
+- The paper's trained Gaussian-process prediction models: Eqs. 10, 14 and 15 (rational quadratic kernel, posterior mean and covariance) are implemented as `rq_kernel` and `gpr_posterior`, and the fit statistics (2880 training points, R2 0.99, maximum residuals) are registered, but the MATLAB-trained hyper-parameters and the training data sit at the Appendix link, which was not reachable, so the four trained models are not reproduced. The response figures are not reproduced either.
+- Table 5 is now registered (read from the rendered page 403): M6 at 15 percent and M7 at 30 percent, x0 and C for alpha 1.0 to 0.2, plus the Fig. 21 control maxima. Eq. 4 matches the alpha = 1.0 values within 2 percent and Eq. 5 the others within 6 percent (tests).
 - Tests: `tests/test_fvd_maxwell_chalarca2022_20261203.py`.

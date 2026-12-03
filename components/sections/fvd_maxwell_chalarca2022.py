@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
+
 from components.sections import verified_source_values as vsv
 
 _P = "chalarca2022."
@@ -136,3 +138,43 @@ def parametric_ranges() -> dict:
     """Kd/Kmod range, inherent damping and configuration count of the study. [REF L004 Secs. 2.1-2.2.1]"""
     return {"kd_over_kmod_min": vsv.value(_P + "kd_over_kmod.min"), "kd_over_kmod_max": vsv.value(_P + "kd_over_kmod.max"),
             "inherent_damping": vsv.value(_P + "sdof.inherent_damping"), "n_configurations": int(vsv.value(_P + "n_configurations"))}
+
+
+def table5_C(system: str, alpha: float) -> float:
+    """Table 5 damping coefficient C_L or C_NL of example system M6 (15 percent) or M7 (30 percent), kN s^alpha / mm^alpha. [REF L004 Table 5]"""
+    return vsv.value(f"{_P}table5.{system}.C.a{alpha:.1f}")
+
+
+def table5_x0_mm(system: str) -> float:
+    """Table 5 damper elongation (median + 1 sigma, LVD, MCE) of M6 or M7 in mm. [REF L004 Table 5]"""
+    return vsv.value(f"{_P}table5.{system}.x0", "mm")
+
+
+def fig21_control(system: str) -> dict:
+    """Control-system maxima printed in the Fig. 21 panel titles for M6 or M7. [REF L004 Fig. 21]"""
+    k = f"{_P}fig21.{system}."
+    return {"MPFAA_g": vsv.value(k + "MPFAA"), "MPFASA_g": vsv.value(k + "MPFASA"), "MPRV_mm_s": vsv.value(k + "MPRV", "mm/s"), "MPRD_mm": vsv.value(k + "MPRD", "mm")}
+
+
+def reported_gpr_fit() -> dict:
+    """Training size, coefficient of determination and maximum absolute residuals of the four prediction models. [REF L004 Sec. 4.2]"""
+    return {"n_training": int(vsv.value(_P + "gpr.n_training")), "R2": vsv.value(_P + "gpr.R2"),
+            "max_residual": {k: vsv.value(f"{_P}gpr.max_residual.{k}") for k in ("MPFAA", "MPFASA", "MPRV", "MPRD")}}
+
+
+def rq_kernel(x1, x2, sigma2: float, alpha_k: float, length: float):
+    """Rational quadratic kernel k = sigma^2 (1 + |x - x'|^2 / (2 alpha_k l^2))^-alpha_k for row-vector inputs, Eq. 10. [REF L004 Eq. 10]"""
+    a, b = np.atleast_2d(np.asarray(x1, float)), np.atleast_2d(np.asarray(x2, float))
+    d2 = ((a[:, None, :] - b[None, :, :]) ** 2).sum(axis=2)
+    return sigma2 * (1.0 + d2 / (2.0 * alpha_k * length ** 2)) ** (-alpha_k)
+
+
+def gpr_posterior(x_train, f_train, x_new, sigma2: float, alpha_k: float, length: float, jitter: float = 1e-10):
+    """Posterior mean K(X*,X) K(X,X)^-1 f and covariance K(X*,X*) - K(X*,X) K(X,X)^-1 K(X,X*), Eqs. 14 and 15, rational quadratic kernel. The paper's trained
+    models used MATLAB Regression Learner hyper-parameters that are not printed (nor the 2880 training points), so these are the printed equations, not the paper's models. [REF L004 Eq. 10, 14, 15]"""
+    k = rq_kernel(x_train, x_train, sigma2, alpha_k, length) + jitter * np.eye(len(np.atleast_2d(x_train)))
+    ks = rq_kernel(x_new, x_train, sigma2, alpha_k, length)
+    sol = np.linalg.solve(k, np.column_stack([np.asarray(f_train, float), ks.T]))
+    mu = ks @ sol[:, 0]
+    cov = rq_kernel(x_new, x_new, sigma2, alpha_k, length) - ks @ sol[:, 1:]
+    return mu, cov

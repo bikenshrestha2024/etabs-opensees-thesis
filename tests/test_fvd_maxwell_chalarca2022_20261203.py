@@ -1,3 +1,4 @@
+import pytest
 import math
 import unittest
 
@@ -79,3 +80,71 @@ class TestChalarcaAccessors(unittest.TestCase):
     def test_2pct_to_5pct_intensity_ratio_is_constant(self):
         r = [F.intensity_sa1s_g(k, 2) / F.intensity_sa1s_g(k, 5) for k in ("0.6DE", "DE", "MCE", "1.33MCE")]
         self.assertLess(max(r) - min(r), 0.02)
+
+
+class TestTable5AndFigure21:
+    def test_table5_alpha1_matches_eq4(self):
+        from components.sections import fvd_maxwell_chalarca2022 as F
+        for name, xi in (("M6", 0.15), ("M7", 0.30)):
+            s = F.sdof(name)
+            cl = F.linear_damping_coefficient(xi, s["omega"], s["mass_kNs2_per_mm"])
+            assert abs(cl - F.table5_C(name, 1.0)) / F.table5_C(name, 1.0) < 0.02
+
+    def test_table5_nonlinear_values_match_eq5(self):
+        from components.sections import fvd_maxwell_chalarca2022 as F
+        for name, xi in (("M6", 0.15), ("M7", 0.30)):
+            s = F.sdof(name)
+            cl = F.linear_damping_coefficient(xi, s["omega"], s["mass_kNs2_per_mm"])
+            for a in (0.8, 0.6, 0.4, 0.2):
+                c = F.nonlinear_damping_coefficient(cl, s["omega"], F.table5_x0_mm(name), a)
+                assert abs(c - F.table5_C(name, a)) / F.table5_C(name, a) < 0.06, (name, a, c)
+
+    def test_table5_printed_values(self):
+        from components.sections import fvd_maxwell_chalarca2022 as F
+        assert (F.table5_x0_mm("M6"), F.table5_x0_mm("M7")) == (125.0, 189.0)
+        assert [F.table5_C("M6", a) for a in (1.0, 0.8, 0.6, 0.4, 0.2)] == [7.6, 29.1, 110.4, 417.2, 1569.5]
+        assert [F.table5_C("M7", a) for a in (1.0, 0.8, 0.6, 0.4, 0.2)] == [32.5, 115.6, 410.2, 1450.0, 5100.6]
+
+    def test_figure21_control_values(self):
+        from components.sections import fvd_maxwell_chalarca2022 as F
+        c6, c7 = F.fig21_control("M6"), F.fig21_control("M7")
+        assert (c6["MPFAA_g"], c6["MPFASA_g"], c6["MPRV_mm_s"], c6["MPRD_mm"]) == (1.18, 7.75, 1473.32, 188.07)
+        assert (c7["MPFAA_g"], c7["MPFASA_g"], c7["MPRV_mm_s"], c7["MPRD_mm"]) == (0.44, 2.45, 1194.33, 316.47)
+
+
+class TestGaussianProcessRegression:
+    def test_rq_kernel_at_zero_distance_is_output_variance(self):
+        import numpy as np
+        from components.sections import fvd_maxwell_chalarca2022 as F
+        k = F.rq_kernel(np.array([[0.3, 1.0]]), np.array([[0.3, 1.0]]), 2.5, 1.2, 0.7)
+        assert k[0, 0] == pytest.approx(2.5)
+
+    def test_rq_kernel_matches_eq10(self):
+        import numpy as np
+        from components.sections import fvd_maxwell_chalarca2022 as F
+        x, y = np.array([[0.0]]), np.array([[1.5]])
+        assert F.rq_kernel(x, y, 2.0, 0.8, 1.1)[0, 0] == pytest.approx(2.0 * (1 + 1.5 ** 2 / (2 * 0.8 * 1.1 ** 2)) ** -0.8)
+
+    def test_posterior_interpolates_training_points_without_noise(self):
+        import numpy as np
+        from components.sections import fvd_maxwell_chalarca2022 as F
+        x = np.linspace(0, 3, 7).reshape(-1, 1)
+        f = np.sin(x[:, 0])
+        mu, cov = F.gpr_posterior(x, f, x, 1.0, 1.0, 1.0)
+        assert np.allclose(mu, f, atol=1e-5)
+        assert np.all(np.abs(np.diag(cov)) < 1e-5)
+
+    def test_posterior_tracks_smooth_function_between_points_and_variance_is_positive(self):
+        import numpy as np
+        from components.sections import fvd_maxwell_chalarca2022 as F
+        x = np.linspace(0, 3, 9).reshape(-1, 1)
+        xs = np.array([[0.4], [1.3], [2.2]])
+        mu, cov = F.gpr_posterior(x, np.sin(x[:, 0]), xs, 1.0, 1.0, 1.0)
+        assert np.allclose(mu, np.sin(xs[:, 0]), atol=2e-3)
+        assert np.all(np.diag(cov) >= -1e-12)
+
+    def test_reported_fit_statistics(self):
+        from components.sections import fvd_maxwell_chalarca2022 as F
+        s = F.reported_gpr_fit()
+        assert s["n_training"] == 2880 and s["R2"] == 0.99
+        assert s["max_residual"] == {"MPFAA": 0.137, "MPFASA": 0.150, "MPRV": 0.081, "MPRD": 0.072}

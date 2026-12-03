@@ -17,3 +17,9 @@ Added from the full Shegay equations and tables: `buckling_kd_max` (Eq. 6, 7: Kd
 Database check: P/(Ag f'c) and M/(V Lw) statistics match printed Table 2; Lw/tw mean (9.97 vs 10.8) and s/db minimum and mean (2.6 and 6.85 vs 1.8 and 6.4) DIFFER and are kept as transcribed (DIFFERS_DOCUMENTED, tested). 
 Not reproduced: Table 5 accuracy statistics (held as constants only), Ji's neutral-axis depth (not printed, so the 1.24 % and 1.82 % predictions are only checked for mutual consistency), and the TSW2 compression-direction prediction of 2.89 % (c not printed).
 Tests: `tests/test_wall_and_concrete_literature_20261203.py`, `tests/test_chang_mander_shegay_mander_full_20261203.py`.
+
+## Shegay Table 5 in code (2026-12-03)
+`shegay_prediction_accuracy(method, detailing)` returns the Table 5 mean accuracy, COV (percent) and percentage under-predicted for nz_assessment, asce41, proposed_assessment, nzs3101 or proposed_design, for ductile or nominally/limited ductile walls. `expected_experimental_kd(predicted, method, detailing)` multiplies a predicted curvature ductility by the mean accuracy. These are statistics of the paper's test database, so they are comparison aids, not design factors.
+
+## Ji 2023 TSW2 neutral-axis depth
+Not derivable: the implied c of Eq. 5 needs the extreme-fibre compressive strain, which is printed for TSW1 and TSW3 only, and an independent section analysis needs the boundary-element bar layout and confined-concrete parameters, which the paper does not print in full. TSW1 and TSW3 are tested; TSW2 stays a documented gap.

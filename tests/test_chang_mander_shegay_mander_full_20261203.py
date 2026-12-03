@@ -1,4 +1,5 @@
 """Self-consistency of the L060 damage/dynamic/cyclic/shear relations and the L073, L032 data additions. [REF L060, L073, L032] Comparison only."""
+import pytest
 import math
 import statistics as st
 import unittest
@@ -420,3 +421,26 @@ class TestEq2111UnitSafety(unittest.TestCase):
         raw = S.yield_strength_rate_ratio(413.685, 0.01)
         right = S.yield_strength_rate_ratio_mpa(413.685, 0.01)
         self.assertGreater(abs(raw - right), 0.01)
+
+
+class TestShegayTable5Usage:
+    def test_accuracy_statistics_are_read_from_the_register(self):
+        from components.sections import wall_deformation_capacity as W
+        a = W.shegay_prediction_accuracy("proposed_assessment", "ductile")
+        assert a == {"mean_accuracy": 1.1, "cov_percent": 27.0, "under_predicted_percent": 41.0}
+        assert W.shegay_prediction_accuracy("asce41", "nominally_limited")["mean_accuracy"] == 1.7
+
+    def test_expected_experimental_ductility_scales_by_mean_accuracy(self):
+        from components.sections import wall_deformation_capacity as W
+        assert W.expected_experimental_kd(10.0, "nzs3101", "ductile") == pytest.approx(12.0)
+
+    def test_unknown_method_or_detailing_is_refused(self):
+        from components.sections import wall_deformation_capacity as W
+        with pytest.raises(ValueError):
+            W.shegay_prediction_accuracy("unknown", "ductile")
+        with pytest.raises(ValueError):
+            W.shegay_prediction_accuracy("asce41", "weird")
+
+    def test_proposed_design_is_less_conservative_for_ductile_walls_than_nz_assessment(self):
+        from components.sections import wall_deformation_capacity as W
+        assert W.shegay_prediction_accuracy("proposed_design", "ductile")["mean_accuracy"] < W.shegay_prediction_accuracy("nz_assessment", "ductile")["mean_accuracy"]
