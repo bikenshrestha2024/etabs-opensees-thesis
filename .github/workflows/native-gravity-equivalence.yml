@@ -32,6 +32,7 @@ jobs:
       - name: Syntax / no native program execution
         run: python -m py_compile components/gravity/gui_and_reports.py components/validation/gravity_native_equivalence_preflight.py tests/test_gravity_native_equivalence_preflight.py
       - name: Install offline test requirements
-        run: python -m pip install --disable-pip-version-check pytest openpyxl
+        # NumPy is required by the six-DOF thin-shell edge operator regression.
+        run: python -m pip install --disable-pip-version-check pytest openpyxl numpy
       - name: Test source DOF and ETABS rigid end zone classification
         run: python -m pytest -q tests/test_gravity_native_equivalence_preflight.py tests/verify_etabs_native_quantity_tables.py tests/verify_etabs_assignment_gravity_audit.py
