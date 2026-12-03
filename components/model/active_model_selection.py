@@ -1,7 +1,8 @@
 """Explicit immutable clear-beam variant selection for analysis launchers."""
-import hashlib
 import json
 from pathlib import Path
+
+from components.shared.file_hashing import sha256_file
 
 def validate_clear_beam_model(root, selected):
     """Validate rebuild identity, not engineering acceptance. [REF docs/source/components/model/active_model_selection.py.md]"""
@@ -23,4 +24,4 @@ def validate_clear_beam_model(root, selected):
     report=json.loads((model/"OpenSees_Complete_Export_Report_V118.json").read_text(encoding="utf-8-sig"))
     if report.get("assembly_errors"):
         raise ValueError("Rebuild contains assembly errors")
-    return {"folder":str(model),"model_sha256":hashlib.sha256((model/"OpenSees_Complete_Model_Data_V118.json").read_bytes()).hexdigest(),"engineering_acceptance":"NOT_VERIFIED"}
+    return {"folder":str(model),"model_sha256":sha256_file(model/"OpenSees_Complete_Model_Data_V118.json"),"engineering_acceptance":"NOT_VERIFIED"}

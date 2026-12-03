@@ -24,6 +24,7 @@ property of this building: Carreno and TBI values are for US bars, PEER values a
 from __future__ import annotations
 
 import math
+from bisect import bisect_left
 from dataclasses import dataclass
 
 KSI_TO_MPA = 6.894757293168361
@@ -64,12 +65,15 @@ def _canonical(printed, unit):
 
 
 _TABLE = {}
+_SORTED_KEYS = ()
 
 
 def _add(key, printed, unit, source, locator, meaning, rows=""):
+    global _SORTED_KEYS
     v, cu = _canonical(float(printed), unit)
     assert key not in _TABLE, key
     _TABLE[key] = VerifiedValue(key, v, cu, float(printed), unit, source, locator, meaning, rows)
+    _SORTED_KEYS = ()  # invalidate only on successful registration
 
 
 # ------------------------------------------------------------------ EN 1992-1-1:2023 (L068)
@@ -485,8 +489,8 @@ _add("aguaguina2020.ylr.table1_min", 0.40, "1", _AG, "Table 1", "smallest YLR in
 _add("aguaguina2020.ylr.table1_max", 0.70, "1", _AG, "Table 1", "largest YLR in the 12 BRBF campaigns (Weng et al., welded)", "O06")
 _add("aguaguina2020.CPD_min_code", 200.0, "1", _AG, "Table 5 context", "CPD benchmark used for qualification (AISC 341); the paper's own statement is in L054", "O06")
 
-# ------------------------------------------------------------------ PEER Report 2015/12 (L043), Kolozvari, Orakcal, Wallace
-_PR = "L043"
+# ------------------------------------------------------------------ PEER Report 2015/12 (L006), Kolozvari, Orakcal, Wallace
+_PR = "L006"
 _add("peer2015_12.mvlem.c", 0.4, "1", _PR, "Appendix A.1", "height ratio of the MVLEM shear-spring/rotation point (Vulcano et al. 1988)", "W05")
 _add("peer2015_12.fsam.nu_range_max", 1.5, "1", _PR, "Appendix A.3", "upper limit of the FSAM friction coefficient nu printed in the command (0 < nu < 1.5)", "W05")
 _add("peer2015_12.fsam.alfadow_range_max", 0.05, "1", _PR, "Appendix A.3", "upper limit of the dowel coefficient alfadow printed in the command (0 < alfadow < 0.05)", "W05")
@@ -508,7 +512,7 @@ _add("peer2015_12.steel02.a1", 18.5, "1", _PR, "Section 2.4 and 3.3.3.2", "Meneg
 _add("peer2015_12.steel02.a2_menegotto", 0.15, "1", _PR, "Section 2.4 and 3.3.3.2", "Menegotto and Pinto (1973) a2", "W04")
 _add("peer2015_12.steel02.a2_elmorsi", 0.0015, "1", _PR, "Section 2.4", "Elmorsi et al. (1998) a2", "W04")
 
-# ------------------------------------------------------------------ Kolozvari, Orakcal, Wallace 2018 (L043), specimens of Tables 1 and 2
+# ------------------------------------------------------------------ Kolozvari, Orakcal, Wallace 2018, specimens [REF L043 Tables 1 and 2]
 _K18 = "L043"
 _add("kolozvari2018.col1.L", 635.0, "mm", _K18, "Table 1", "circular column 1 (H/D 3.0): vertical 12 D25.4, hoops D12.7 at 70 mm; section length or diameter", "W05")
 _add("kolozvari2018.col1.H", 1829.0, "mm", _K18, "Table 1", "circular column 1 (H/D 3.0): vertical 12 D25.4, hoops D12.7 at 70 mm; height", "W05")
@@ -1111,8 +1115,35 @@ _add("chang_mander1994.shear.yield_penetration_coeff_mm", 32.0, "1", _S_CHANG199
 
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
-    """[REF docs/source/components/sections/verified_source_values.py.md]"""
-    return sorted(k for k in _TABLE if k.startswith(prefix))
+    """Return sorted register keys matching the supplied prefix.
+
+    Args:
+        prefix: String prefix (empty means all registered keys).
+
+    Returns:
+        A fresh list of exact key strings in the original lexicographic order.
+
+    References:
+        [REF docs/source/components/sections/verified_source_values.py.md]
+
+    Limitations:
+        The register is populated during import; the private registration
+        helper invalidates the key index. Values are never cached here.
+    """
+    global _SORTED_KEYS
+    if type(prefix) is not str:
+        # Preserve startswith tuple, subclass and invalid-type behavior.
+        return sorted(k for k in _TABLE if k.startswith(prefix))
+    if not _SORTED_KEYS:
+        _SORTED_KEYS = tuple(sorted(_TABLE))
+    ordered = _SORTED_KEYS
+    if not prefix:
+        return list(ordered)
+    lo = bisect_left(ordered, prefix)
+    hi = lo
+    while hi < len(ordered) and ordered[hi].startswith(prefix):
+        hi += 1
+    return list(ordered[lo:hi])
 
 
 def get(key: str) -> VerifiedValue:

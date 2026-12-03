@@ -28,3 +28,7 @@ Review source syntax and imports, create a focused unit test, then run an isolat
 
 
 Saved wall controls must carry a truncated interval and match the manifest's model SHA, record hashes, state and excitation. Input and dependency failures block the control before a native step.
+
+## 2026-12-03 — canonical file fingerprinting
+
+Paired motion and isolation-probe inputs use the canonical bounded-memory SHA-256 helper at the original guard points. Waveform checks, sample counts, acceleration units, dt comparison, collision handling, duration and convergence policy remain unchanged. Hashing never caches path contents; SHA-256 remains the digest of exact bytes. No new timing measurement is claimed. Fresh CI and native execution remain required. See `engineering/agent_edits/2026-12-03/modal-model-history-provenance.json`.

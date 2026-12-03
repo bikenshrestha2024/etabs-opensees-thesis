@@ -15,6 +15,45 @@ from components.sections import verified_source_values as vsv  # noqa: E402
 
 
 class VerifiedValuesTests(unittest.TestCase):
+    def test_report_and_journal_parameter_sources_are_distinct(self):
+        # Assert source metadata, not numerical calibration of the project.
+        for prefix, expected in (("peer2015_12.", "L006"),
+                                 ("peer_b3.", "L006"),
+                                 ("kolozvari2018.", "L043")):
+            keys = vsv.keys(prefix)
+            self.assertTrue(keys)
+            for key in keys:
+                self.assertEqual(vsv.get(key).source, expected, key)
+
+    def test_indexed_keys_match_original_prefix_scan(self):
+        import random
+
+        rng = random.Random(1203)
+        prefixes = ["", ".", "unknown.prefix", "\uffff", ("cao2024.", "ji2018."),
+                    ("missing", ""), type("Prefix", (str,), {})("peer_b3.")]
+        for key in vsv._TABLE:
+            prefixes.extend((key, key[:rng.randrange(len(key) + 1)]))
+        for prefix in prefixes:
+            expected = sorted(k for k in vsv._TABLE if k.startswith(prefix))
+            self.assertEqual(vsv.keys(prefix), expected)
+        result = vsv.keys()
+        result.clear()
+        self.assertEqual(vsv.keys(), sorted(vsv._TABLE))
+        for bad in (None, 42, ["x"]):
+            with self.assertRaises(TypeError):
+                vsv.keys(bad)
+
+    def test_index_invalidation_after_registration(self):
+        from unittest.mock import patch
+
+        with patch.object(vsv, "_TABLE", dict(vsv._TABLE)), patch.object(vsv, "_SORTED_KEYS", ()):
+            before = vsv.keys()
+            key = "zz_fixture.register.value"
+            vsv._add(key, 1.0, "1", "fixture", "fixture", "test only")
+            self.assertEqual(vsv.keys(), sorted(before + [key]))
+            self.assertEqual(vsv.keys("zz_fixture."), [key])
+            self.assertEqual(vsv.value(key), 1.0)
+
     def test_every_value_has_canonical_unit_and_resolving_source(self):
         ids = {r["ID"] for r in csv.DictReader(open(ROOT / "LITERATURE" / "MASTER_LITERATURE_INDEX.csv", encoding="utf-8"))}
         self.assertGreater(len(vsv.keys()), 100)

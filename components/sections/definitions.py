@@ -513,7 +513,7 @@ def fsam_parameter_range_notes(nu, alfadow):
     """Notes (empty when none) on FSAM nu and alfadow against the limits printed in the PEER Report 2015/12 command text.
 
     Information only: nothing is changed or rejected. The report prints 0 < nu < 1.5 and 0 < alfadow < 0.05 in Appendix A.3, a literature range of
-    0.45 to 1.4 for shear friction in general, and 0.2 for individual panel specimens. [REF L043 Kolozvari, Orakcal and Wallace (2015), PEER 2015/12, Sections 2.2.2, A.3]
+    0.45 to 1.4 for shear friction in general, and 0.2 for individual panel specimens. [REF L006 Kolozvari, Orakcal and Wallace (2015), PEER 2015/12, Sections 2.2.2, A.3]
     """
     from components.sections.verified_source_values import value
     notes = []

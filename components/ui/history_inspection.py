@@ -1,5 +1,6 @@
 """Complete history inspection, with paged data and coherent rigid-floor playback."""
 from components.nbc105.constants import GRAVITY_M_S2
+from components.shared.file_hashing import sha256_file
 from pathlib import Path
 from bisect import bisect_left
 from functools import cache
@@ -193,9 +194,8 @@ def playback(parent,history):
     def setup(data,stories,path):
         meta=Path(str(history)+'.metadata.json')
         if meta.is_file():
-            import hashlib
             metadata=json.loads(meta.read_text(encoding='utf-8-sig'));expected=metadata.get('model_data_sha256');state['run_status']=metadata.get('status','unknown')
-            if expected and hashlib.sha256(Path(path).read_bytes()).hexdigest()!=expected:raise ValueError('Geometry fingerprint differs from the selected history run. Select its original unchanged model payload.')
+            if expected and sha256_file(path)!=expected:raise ValueError('Geometry fingerprint differs from the selected history run. Select its original unchanged model payload.')
         floor_snapshot(data, stories, rows[0])
         # Rebuild classification when loading geometry, never across models.
         element_metadata = _playback_element_metadata(data)
