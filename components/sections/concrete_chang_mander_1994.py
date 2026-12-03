@@ -1,6 +1,6 @@
 """Concrete stress-strain basis of Chang and Mander (1994), the source of the OpenSees Concrete07 and ConcreteCM family, for comparison only.
 
-Covers the monotonic Tsai-form curve for unconfined concrete (Eqs. 3-42 to 3-46), tensile strength (Eqs. 3-83 to 3-85), the Vecchio-Collins Model B
+Covers the monotonic Tsai-form curve for unconfined concrete (Eqs. 3-17, 3-42 to 3-45, 3-128), tensile strength (Eqs. 3-83 to 3-85), the Vecchio-Collins Model B
 softening factor (Eq. 3-89) and the confinement strength relations (Eqs. 3-47, 3-73 to 3-81). The scanned report was read through OCR: values are those
 the OCR returned clearly and that reproduce independently (psi and MPa forms agree); the dynamic factor (Eq. 3-90) and the cyclic compression and tension unloading regression (Eqs. 3-150 to 3-169) are added below; the rule-by-rule state machine of Sec. 3.9 and the remaining chapters are not.
 Nothing here is applied to the building model. [REF L060 Chang and Mander 1994, NCEER-94-0006]
@@ -34,9 +34,8 @@ def strain_at_peak(fc_mpa: float) -> float:
 
 
 def tsai_n(fc_mpa: float) -> float:
-    """n = Ec / (Ec - f'c/eps_c) of Tsai's equation. [REF L060 Eq. 3-46b]"""
-    ec = initial_modulus(fc_mpa)
-    return ec / (ec - fc_mpa / strain_at_peak(fc_mpa))
+    """n = Ec eps_c / f'c of Tsai's equation. [REF L060 Eq. 3-128]"""
+    return initial_modulus(fc_mpa) * strain_at_peak(fc_mpa) / fc_mpa
 
 
 def tsai_r(fc_mpa: float) -> float:
@@ -45,12 +44,12 @@ def tsai_r(fc_mpa: float) -> float:
 
 
 def tsai_stress(strain: float, fc_mpa: float, eps_c: float | None = None, n: float | None = None, r: float | None = None) -> float:
-    """f = f'c x n / (n - 1 + x^r) with x = strain/eps_c (Tsai form, Eq. 3-46a). [REF L060 Eq. 3-46a]"""
+    """f = f'c n x / (1 + (n - r/(r-1)) x + x^r/(r-1)), x = strain/eps_c (Tsai's equation, passes through the peak with zero slope). [REF L060 Eq. 3-17, 3-124 to 3-126]"""
     e0 = strain_at_peak(fc_mpa) if eps_c is None else eps_c
     nn = tsai_n(fc_mpa) if n is None else n
     rr = tsai_r(fc_mpa) if r is None else r
     x = strain / e0
-    return fc_mpa * x * nn / (nn - 1.0 + x ** rr)
+    return fc_mpa * nn * x / (1.0 + (nn - rr / (rr - 1.0)) * x + x ** rr / (rr - 1.0))
 
 
 def tensile_strength(fc_mpa: float, basis: str = "collins_mitchell") -> float:
@@ -120,6 +119,8 @@ def tension_unloading(e_un: float, f_un: float, e_o: float, e_t: float, e_c: flo
 
 def transition_curve_stress(e: float, e_i: float, f_i: float, e_f: float, f_f: float, slope_i: float, slope_f: float) -> float:
     """f = fI + (e-eI)[E_I + A|e-eI|^R], R = (E_F-E_SEC)/(E_SEC-E_I), A = (E_SEC-E_I)/|eF-eI|^R. [REF L060 Eq. 3-145 to 3-149]"""
+    if e == e_i:
+        return f_i
     e_sec = (f_f - f_i) / (e_f - e_i)
     r = (slope_f - e_sec) / (e_sec - slope_i)
     a = (e_sec - slope_i) / abs(e_f - e_i) ** r

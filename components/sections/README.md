@@ -30,6 +30,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [wall_deformation_capacity.py](wall_deformation_capacity.py)
 - [concrete_chang_mander_1994.py](concrete_chang_mander_1994.py)
 - [steel_damage_chang_mander_1994.py](steel_damage_chang_mander_1994.py)
+- [steel_cyclic_chang_mander_1994.py](steel_cyclic_chang_mander_1994.py)
+- [concrete_cyclic_rules_chang_mander_1994.py](concrete_cyclic_rules_chang_mander_1994.py)
 - [shear_cist_chang_mander_1994.py](shear_cist_chang_mander_1994.py)
 - [mander1988_observed_behavior.py](mander1988_observed_behavior.py)
 - [damped_outrigger_literature.py](damped_outrigger_literature.py)

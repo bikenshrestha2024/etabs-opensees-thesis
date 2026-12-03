@@ -161,3 +161,244 @@ class ChangManderConcreteAndShear(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+from components.sections import steel_cyclic_chang_mander_1994 as SC
+
+
+class ChangManderSteelCyclic(unittest.TestCase):
+    def test_mp_solver_hits_start_target_and_slopes(self):
+        e0, f0, E0 = 0.0, 0.0, 200000.0
+        for r in (2.0, 5.0, 15.0):
+            q, fch, ru = SC.mp_parameters(e0, f0, E0, 0.01, 350.0, 2000.0, r)
+            self.assertAlmostEqual(SC.mp_stress(0.01, e0, f0, E0, q, ru, fch), 350.0, places=6)
+            self.assertAlmostEqual(SC.mp_tangent(0.01, e0, f0, E0, q, ru, fch), 2000.0, places=4)
+            self.assertAlmostEqual(SC.mp_tangent(1e-10, e0, f0, E0, q, ru, fch), E0, delta=E0 * 1e-4)
+
+    def test_mp_r_below_rmin_is_raised(self):
+        _, _, ru = SC.mp_parameters(0.0, 0.0, 200000.0, 0.01, 350.0, 2000.0, 0.05)
+        self.assertAlmostEqual(ru, (2000.0 - 35000.0) / (35000.0 - 200000.0) + 0.01)
+
+    def test_limiting_case_hits_target(self):
+        f = lambda x: SC.limiting_case_stress(x, 0.0, 0.0, 200000.0, 0.01, 350.0, 2000.0)
+        self.assertAlmostEqual(f(0.01), 350.0, places=9)
+
+    def test_envelope_and_monotonic_agree(self):
+        es, fy, esh, esu, fsu, Esh = 200000.0, 420.0, 0.01, 0.1, 620.0, 5000.0
+        for eps in (0.001, 0.0015, 0.005, 0.03, 0.08, 0.1):
+            m = SC.monotonic_stress(eps, es, fy, esh, esu, fsu, Esh)
+            e = SC.envelope_stress(eps, es, fy, esh, esu, fsu, Esh)
+            self.assertAlmostEqual(m, e, delta=max(1.0, 0.01 * m), msg=eps)
+        self.assertAlmostEqual(SC.envelope_stress(esu, es, fy, esh, esu, fsu, Esh), fsu, places=6)
+
+    def test_envelope_tangent_matches_numerical_slope(self):
+        es, fy, esh, esu, fsu, Esh = 200000.0, 420.0, 0.01, 0.1, 620.0, 5000.0
+        for eps in (0.0005, 0.03, 0.07):
+            h = 1e-7
+            num = (SC.envelope_stress(eps + h, es, fy, esh, esu, fsu, Esh) - SC.envelope_stress(eps - h, es, fy, esh, esu, fsu, Esh)) / (2 * h)
+            self.assertAlmostEqual(SC.envelope_tangent(eps, es, fy, esh, esu, fsu, Esh), num, delta=0.01 * abs(num) + 1.0)
+
+    def test_amplitude_relations(self):
+        self.assertAlmostEqual(SC.initial_modulus_unloading(200000.0, 0.01), 0.97 * 200000.0)
+        self.assertAlmostEqual(SC.initial_modulus_loading(200000.0, 0.01), 0.99 * 200000.0)
+        self.assertAlmostEqual(SC.r_unloading(420.0, 200000.0, 0.01), 16 * (420.0 / 200000.0) ** (1 / 3) * 0.9)
+        self.assertAlmostEqual(SC.r_loading(420.0, 200000.0, 0.01), 20 * (420.0 / 200000.0) ** (1 / 3) * 0.8)
+
+    def test_reversal_helpers(self):
+        self.assertAlmostEqual(SC.k_rev(0.0, 0.002), 1.0)
+        self.assertLess(SC.k_rev(0.05, 0.002), 1.0)
+        pr, emin = SC.plateau_reversal_min_strain(0.002, 0.01, 0.006)
+        self.assertAlmostEqual(pr, 0.5)
+        self.assertAlmostEqual(emin, 0.006)
+        self.assertAlmostEqual(SC.plateau_reversal_target_slope(200000.0, 5000.0, 0.0), 200000.0)
+        self.assertAlmostEqual(SC.plateau_reversal_target_slope(200000.0, 5000.0, 1.0), 5000.0)
+        self.assertEqual(SC.returning_strain_increment(0.01, 0.0, 420.0, 200000.0), 420.0 / (3 * 200000.0))
+        self.assertEqual(SC.returning_strain_increment(0.001, 0.0, 420.0, 200000.0), 0.0)
+
+    def test_modified_start_strain_extremes(self):
+        self.assertAlmostEqual(SC.modified_start_strain(0.002, 0.002, 0.01, 0.008), 0.008)   # reversal at start of return: unchanged
+        self.assertAlmostEqual(SC.modified_start_strain(0.01, 0.002, 0.01, 0.008), 0.01)     # at the end: target strain
+
+    def test_degradation(self):
+        self.assertAlmostEqual(SC.degradation_m(1.0), 2.0)
+        self.assertGreater(SC.degradation_m(0.8), 1.0)
+        k = SC.degradation_k(1.0, 420.0, 200000.0, 0.02, 420.0)
+        self.assertLess(k, 1.0)
+        self.assertAlmostEqual(SC.degradation_k(1.0, 420.0, 200000.0, 0.0021, 420.0), 1.0)
+        self.assertAlmostEqual(SC.update_scale(0.9, 0.95), 0.855)
+
+
+from components.sections import concrete_cyclic_rules_chang_mander_1994 as CR
+
+
+class ChangManderConcreteRules(unittest.TestCase):
+    def setUp(self):
+        self.ec = C.initial_modulus(30.0)
+        self.e0 = C.strain_at_peak(30.0)
+        self.r = C.tsai_r(30.0)
+        self.n = self.ec * self.e0 / 30.0
+
+    def test_tsai_functions_at_peak(self):
+        self.assertAlmostEqual(CR.tsai_y(1.0, self.n, self.r), 1.0)
+        self.assertAlmostEqual(CR.tsai_z(1.0, self.n, self.r), 0.0)
+        self.assertAlmostEqual(CR.tsai_D(1.0, self.n, 1.0 + 1e-13), CR.tsai_D(1.0, self.n, 1.0), places=6)
+        # z is the derivative of y/n... dy/dx = n z
+        h = 1e-6
+        x = 0.4
+        self.assertAlmostEqual((CR.tsai_y(x + h, self.n, self.r) - CR.tsai_y(x - h, self.n, self.r)) / (2 * h), self.n * CR.tsai_z(x, self.n, self.r), places=5)
+
+    def test_envelope_matches_tsai_stress_and_is_continuous_at_spall_line(self):
+        f, e = CR.compression_envelope(-0.0015, self.ec, -self.e0, -30.0, self.r, 2.0)
+        self.assertAlmostEqual(f, C.tsai_stress(0.0015, 30.0), delta=1e-6)
+        x_cr = 2.0
+        x_sp = CR.spalling_strain_ratio(x_cr, self.n, self.r)
+        self.assertGreater(x_sp, x_cr)
+        a = CR.compression_envelope(-(x_cr - 1e-9) * self.e0, self.ec, -self.e0, -30.0, self.r, x_cr)
+        b = CR.compression_envelope(-(x_cr + 1e-9) * self.e0, self.ec, -self.e0, -30.0, self.r, x_cr)
+        self.assertAlmostEqual(a[0], b[0], places=4)
+        self.assertAlmostEqual(a[1], b[1], places=1)
+        self.assertEqual(CR.compression_envelope(-(x_sp + 0.01) * self.e0, self.ec, -self.e0, -30.0, self.r, x_cr), (0.0, 0.0))
+        self.assertAlmostEqual(CR.compression_envelope(-(x_sp - 1e-9) * self.e0, self.ec, -self.e0, -30.0, self.r, x_cr)[0], 0.0, places=3)
+
+    def test_tension_envelope_shift(self):
+        ft, et = 2.5, 0.0001
+        f0, _ = CR.tension_envelope(0.00005, 0.0, self.ec, et, ft, self.r, 2.0)
+        f1, _ = CR.tension_envelope(0.00105, 0.001, self.ec, et, ft, self.r, 2.0)
+        self.assertAlmostEqual(f0, f1, places=9)
+
+    def test_segments_pass_through_end_points_and_connect(self):
+        un = (-0.004, -30.0)
+        u = C.compression_unloading(0.004, 30.0, 0.002, self.ec)
+        pl = (-u["e_pl"], u["E_pl"])
+        s3 = CR.rule_3(un, pl, self.ec)
+        self.assertAlmostEqual(s3.stress(un[0]), un[1])
+        self.assertAlmostEqual(s3.stress(pl[0]), 0.0, places=9)
+        new_t = (0.0002, 2.0, 15000.0)
+        s9 = CR.rule_9(pl, new_t)
+        self.assertAlmostEqual(s9.stress(new_t[0]), 2.0, places=9)
+        self.assertEqual((s3.e_f, s3.f_f, s3.E_f), (s9.e_i, s9.f_i, s9.E_i))
+        s8 = CR.rule_8(new_t, (0.0004, 1.5, 9000.0))
+        self.assertAlmostEqual(s8.stress(0.0004), 1.5, places=9)
+        s14 = CR.rule_14(0.0002, 0.0, self.ec, CR.rule_14_target(0.0005, 3.0, 20000.0))
+        self.assertEqual(s14.f_f, 0.0)
+        s13 = CR.rule_13(0.0003, (-0.004, -27.0, 18000.0))
+        self.assertAlmostEqual(s13.stress(-0.004), -27.0, places=9)
+
+    def test_modified_new_point_extremes(self):
+        c = CR.modified_rule_new_point(-0.004, -30.0, -2.0, -0.002, -0.0025, -0.0008, -10.0)
+        ratio = 0.002 / 0.0015
+        self.assertAlmostEqual(c["f_new"], -30.0 + 2.0 * ratio)
+        self.assertAlmostEqual(c["e_re"], -0.004 - 0.0008 * ratio)
+        # reversal at the plastic strain itself (e_ro = e_pl): ratio 1 gives the unmodified f_new and e_re
+        d = CR.modified_rule_new_point(-0.004, -30.0, -2.0, -0.0025, -0.0025, -0.0008, 0.0)
+        self.assertAlmostEqual(d["f_new"], -28.0)
+        self.assertAlmostEqual(d["e_re"], -0.0048)
+
+    def test_rule_11_point_b_proportion(self):
+        eb = CR.rule_11_target(0.0, -0.002, 0.002, -0.004, 0.0005)
+        self.assertAlmostEqual(eb, -0.004 + 0.5 * (0.004 + 0.0005))
+
+    def test_tension_origin_shift(self):
+        e_o, e_un, d = CR.tension_origin_shift(-0.002, 20000.0, 4000.0, 2.0, 1.2, 0.0001)
+        self.assertAlmostEqual(d, 2 * 2.0 / 24000.0)
+        self.assertAlmostEqual(e_un, 1.2 * 0.0001 + e_o)
+        self.assertAlmostEqual(CR.tension_ductility(e_un, e_o, 0.0001), 1.2)
+
+
+class ChangManderFlexureShear(unittest.TestCase):
+    def test_discrete_flexure_matches_linear_closed_form(self):
+        ei, L = 5.0e4, 3.0
+        ms = [10.0 * j for j in range(1, 11)]
+        ph = [m / ei for m in ms]
+        self.assertAlmostEqual(H.flexural_deflection_discrete(ms, ph, L), ms[-1] * L ** 2 / (3 * ei), places=9)
+
+    def test_effective_stiffness_roundtrip(self):
+        ei = H.effective_flexural_stiffness(100.0, 3.0, 0.004)
+        self.assertAlmostEqual(H.elastic_flexural_deflection(100.0, 3.0, ei), 0.004)
+
+    def test_plastic_chain(self):
+        lpc = H.plastic_curvature_length(3.0, 100.0, 125.0)
+        self.assertAlmostEqual(lpc, 0.6)
+        th = H.plastic_rotation(0.01, lpc, H.yield_penetration_length_mm(20.0) / 1000.0)
+        self.assertAlmostEqual(th, 0.01 * (0.2 + 32.0 * math.sqrt(20.0) / 1000.0))
+        self.assertAlmostEqual(H.plastic_deflection(th, 3.0, lpc), th * (3.0 - 0.15))
+
+    def test_park_paulay_forms_agree_at_90_degrees(self):
+        for th in (math.radians(30), math.radians(45), math.radians(60)):
+            a = H.cracked_shear_stiffness_park_paulay(0.004, th, 200000.0, 25000.0, 300.0, 500.0)
+            b = H.cracked_shear_stiffness_90(0.004, th, 200000.0, 25000.0, 300.0, 500.0)
+            self.assertAlmostEqual(a / b, 1.0, places=10)
+        self.assertAlmostEqual(H.hoop_volumetric_ratio(157.0, 100.0, 300.0), 157.0 / 30000.0)
+
+    def test_zone_sums_reduce_to_uniform_stiffness(self):
+        k = 1.0e5
+        v, L = 50.0, 2.0
+        self.assertAlmostEqual(H.elastic_shear_deflection_cracked_in_hinge(v, L, 30.0, 100.0, k, k), v * L / k)
+        self.assertAlmostEqual(H.elastic_shear_deflection_cracked_beyond_hinge(v, L, 0.5, 30.0, 100.0, k, k, k), v * L / k)
+        self.assertAlmostEqual(H.uncracked_zone_length(L, 30.0, 100.0) + H.cracked_zone_length(L, H.uncracked_zone_length(L, 30.0, 100.0)), L)
+
+
+class TsaiRegression(unittest.TestCase):
+    def test_tsai_never_exceeds_peak_and_has_zero_slope_there(self):
+        for fc in (20.0, 30.0, 50.0):
+            e0 = C.strain_at_peak(fc)
+            vals = [C.tsai_stress(e0 * x / 100.0, fc) for x in range(1, 400)]
+            self.assertLessEqual(max(vals), fc + 1e-9)
+            h = 1e-6 * e0
+            self.assertAlmostEqual((C.tsai_stress(e0 + h, fc) - C.tsai_stress(e0 - h, fc)) / (2 * h), 0.0, delta=1e-3 * C.initial_modulus(fc))
+            # initial slope equals Ec (Eq. 3-17 / 3-128)
+            self.assertAlmostEqual(C.tsai_stress(1e-8, fc) / 1e-8, C.initial_modulus(fc), delta=1e-3 * C.initial_modulus(fc))
+
+
+class ChangManderCistProcedure(unittest.TestCase):
+    def test_shear_with_pdelta_reduces_to_simple_and_closes(self):
+        self.assertAlmostEqual(H.shear_force_with_pdelta(100.0, 2.0, 0.0, 0.01), 50.0)
+        self.assertAlmostEqual(H.shear_force_no_pdelta(100.0, 2.0), 50.0)
+        v = H.shear_force_with_pdelta(100.0, 2.0, -300.0, 0.02, 1.0, 0.5)
+        m = H.moment_with_pdelta(v, 2.0, -300.0, 0.02)
+        self.assertAlmostEqual(H.shear_force_with_pdelta(m, 2.0, -300.0, 0.02, 1.0, 0.0), (m + (-300.0) * 0.02) / 2.0)
+
+    def test_average_strain_profile_is_continuous(self):
+        l_cr, l_y, e_o, e_oy, e_ocr = 1.0, 0.4, 0.004, 0.002, 0.0005
+        a = H.average_longitudinal_strain_yielded(e_o, e_oy, e_ocr, l_y - 1e-12, l_y, l_cr)
+        b = H.average_longitudinal_strain_yielded(e_o, e_oy, e_ocr, l_y + 1e-12, l_y, l_cr)
+        self.assertAlmostEqual(a, b, places=9)
+        self.assertAlmostEqual(H.average_longitudinal_strain_yielded(e_o, e_oy, e_ocr, 0.0, l_y, l_cr), e_o)
+        self.assertAlmostEqual(H.average_longitudinal_strain_yielded(e_o, e_oy, e_ocr, l_cr, l_y, l_cr), e_ocr)
+        self.assertAlmostEqual(H.average_longitudinal_strain_elastic(e_o, e_ocr, l_cr, l_cr), e_ocr)
+        self.assertAlmostEqual(H.yield_zone_length(3.0, 100.0, 125.0), 0.6)
+        self.assertAlmostEqual(H.average_strain_distance(1.0, 0.4, math.radians(45)), 0.2)
+
+    def test_equilibrium_and_shear_from_struts(self):
+        th = math.radians(40)
+        ft = H.strut_force(1.5, 400.0, 250.0, th)
+        fc = H.strut_force(-12.0, 400.0, 250.0, th)
+        fv = -(ft + fc) * math.sin(th) * 1.0
+        self.assertAlmostEqual(H.cist_equilibrium_residual(fv, ft / 2, ft / 2, fc / 2, fc / 2, th), 0.0, places=9)
+        self.assertAlmostEqual(H.cist_shear_from_struts(ft / 2, ft / 2, fc / 2, fc / 2, th), (ft - fc) * math.sin(th))
+        self.assertAlmostEqual(H.hoop_force(100.0, 300.0, 400.0, 100.0, math.radians(45)), 100.0 * 300.0 * 4.0)
+
+    def test_crack_angle_modes(self):
+        # balanced steels, light: mode 1 at 45 degrees
+        r = H.crack_angle_limit_analysis(0.02, 400.0, 0.02, 400.0, 30.0, 400.0, 800.0)
+        self.assertEqual(r["mode"], 1)
+        self.assertAlmostEqual(r["theta"], math.radians(45))
+        self.assertAlmostEqual(r["tau_u"], 0.02 * 400.0)
+        # heavy transverse steel: concrete crushes in the weak direction (mode 2), tau_u = sqrt((f'c - rho fyv) rho fyv) <= f'c/2
+        r2 = H.crack_angle_limit_analysis(0.05, 400.0, 0.05, 400.0, 30.0, 400.0, 800.0)
+        self.assertEqual(r2["mode"], 2)
+        self.assertAlmostEqual(r2["tau_u"], math.sqrt(10.0 * 20.0))
+        self.assertAlmostEqual(r2["theta"], max(math.asin(math.sqrt(20.0 / 30.0)), math.atan(400.0 / 1600.0)))
+        self.assertLessEqual(r2["tau_u"], 15.0)
+        # minimum angle from the rocking limit
+        r3 = H.crack_angle_limit_analysis(0.04, 400.0, 0.001, 300.0, 30.0, 400.0, 800.0)
+        self.assertGreaterEqual(r3["theta"], math.atan(400.0 / 1600.0))
+        self.assertAlmostEqual(H.total_deflection(1.0, 2.0, 3.0, 4.0), 10.0)
+
+
+class SteelRCap(unittest.TestCase):
+    def test_r_is_capped_and_curve_still_hits_target(self):
+        from components.sections import steel_cyclic_chang_mander_1994 as SC
+        q, fch, r = SC.mp_parameters(0.0, 0.0, 200000.0, 0.01, 450.0, 2000.0, 60.0)
+        self.assertLessEqual(r, 25.0 + 1e-9)
+        self.assertTrue(0.0 <= q < 1.0)
