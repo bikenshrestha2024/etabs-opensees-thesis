@@ -5,5 +5,18 @@
   "preserved": "Regex, AST parsing, line evidence, all occurrence counts, sorted source labels, missing-reference reporting, generated map",
   "regressions": "100 seeded mixed-fragment cases; repeated indexed/internal/unresolved tags; existing committed output equality",
   "benchmark": "not executed; complexity reduction only",
-  "limits": "No primary literature review or native validation. Fresh full CI pending."
+  "limits": "No primary literature review or native validation. Fresh full CI pending.",
+  "integration_followup": {
+    "base": "a60e0808a56347f0d302258340103e06009f7dce",
+    "failed_run": 47124294043,
+    "pytest": {
+      "passed": 2965,
+      "failed": 1,
+      "skipped": 7,
+      "subtests_passed": 1867
+    },
+    "cause": "The new synthetic fixture contained three raw recognized master-ID tag occurrences; the general map extractor scans raw tag strings before excluding ordinary string literals.",
+    "correction": "Encode opening brackets in 13 added synthetic fixture literals; retain Python runtime strings and assertions. General map and both production scanners unchanged.",
+    "verification": "Raw tag-pattern comparison against main: zero matching IDs before new fixtures, three after, zero after correction. Fresh Python CI pending; native solver unaffected and not executed."
+  }
 }

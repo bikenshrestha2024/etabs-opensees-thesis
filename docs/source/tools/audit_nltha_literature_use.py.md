@@ -19,3 +19,7 @@ A citation records provenance, not validation, and does not show a PDF was read 
 ## 2026-12-03 — incremental citation location and local resolution reuse
 
 Count newlines between successive regex match starts instead of rescanning each full source prefix. Retain the exact one-based line numbers, tag normalization, source resolution and occurrence counts. Within a single module scan, reuse the resolver result for repeated normalized tag text; no persistent cache, no cross-module or cross-catalogue reuse. The CSV and Markdown outputs must remain byte-identical under the existing freshness gate. Added 100 seeded mixed-tag fixtures against the original prefix-count expression and a real temporary-module fixture covering repeated indexed, internal and unresolved tags. No timed speedup or physical validation is claimed. Evidence: `engineering/agent_edits/2026-12-03/nltha-citation-scan.json`.
+
+### Regression fixture provenance
+
+Synthetic citation strings in the added tests encode their opening bracket as a Python hexadecimal escape. The runtime fixture text, expected line numbers, source counts and assertions are unchanged. The general literature-code map intentionally scans raw source tags, including strings; the escape avoids misclassifying test data as actual research usage. No changes to either scanner's matching policy or freshness checks. CI run 47124294043 identified the stale map (2,965 passed, 1 failed, 7 skipped); fresh CI is required after this correction.
