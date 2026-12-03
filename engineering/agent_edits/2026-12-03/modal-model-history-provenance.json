@@ -1,0 +1,30 @@
+{
+  "base": "3fa51b9b25e4c2cc78e3d25868ce8ec1601232c6",
+  "scope": "Eight full-file allocations replaced by shared exact-byte SHA-256",
+  "sources": [
+    {
+      "path": "components/modal/gui_and_reports.py",
+      "original_blob": "bd2be422d94de00cda3c4b1301713ad1cd297c3a",
+      "calls": 3
+    },
+    {
+      "path": "components/model/active_model_selection.py",
+      "original_blob": "0c9a73d8687c3f98f8e72bde8dc13ccf959d0f3e",
+      "calls": 1
+    },
+    {
+      "path": "components/nonlinear_time_history/thesis_quality.py",
+      "original_blob": "9e7a6dbc03c285209c0bf170ae0c6f451521c64e",
+      "calls": 3
+    },
+    {
+      "path": "components/ui/history_inspection.py",
+      "original_blob": "a7c98d2127b6295b9af8a3b463f8c04e87d1604c",
+      "calls": 1
+    }
+  ],
+  "helper": "components/shared/file_hashing.py",
+  "verification": "Inspected exact original guard points and generated modal runner import path; no numerical or provenance policy change; fresh CI pending",
+  "benchmark": "No new timing measured; previous canonical helper benchmark not extrapolated to whole modules",
+  "limitations": "Files expected stable during digest, as before; native Windows solver/GUI and whole-module performance unverified"
+}

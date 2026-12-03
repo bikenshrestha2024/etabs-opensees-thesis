@@ -53,3 +53,7 @@ Modal GUI now offers the shared `PHYSICAL_32`, `SOURCE_76`, `WALL_BASE_97` case 
 # Re-exporting modal evidence
 
 Re-exporting a completed modal run adds a numbered ZIP beside its existing evidence. When the case has identical display files in the solver and organized folders, the archive includes the organized Excel, CSV and figure copies. Original solver data stays readable in `02_RESULTS`.
+
+## 2026-12-03 — canonical file fingerprinting
+
+The generated modal runner imports the shared SHA-256 helper after inserting the actual repository root into sys.path. Modal model-data, configuration and source-script fingerprints continue to use exact bytes, in the original order and at the original validation points. No model script, modal solver settings or output status changes. Hashing never caches path contents; SHA-256 remains the digest of exact bytes. No new timing measurement is claimed. Fresh CI and native execution remain required. See `engineering/agent_edits/2026-12-03/modal-model-history-provenance.json`.
