@@ -36,6 +36,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [concrete_murugesan2009.py](concrete_murugesan2009.py)
 - [dehghani_tobber_2026.py](dehghani_tobber_2026.py)
 - [naseri_amini_2024_pnvd.py](naseri_amini_2024_pnvd.py)
+- [fvd_maxwell_chalarca2022.py](fvd_maxwell_chalarca2022.py)
 - [kolozvari_validation_specimens.py](kolozvari_validation_specimens.py)
 - [sensitivity_nist2254.py](sensitivity_nist2254.py)
 - [rayleigh_damping_charney2008.py](rayleigh_damping_charney2008.py)

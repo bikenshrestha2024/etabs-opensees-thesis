@@ -113,6 +113,14 @@ def yield_strength_rate_ratio(fy: float, strain_rate: float) -> float:
         _k("strain_rate.log_coeff") - _k("strain_rate.log_fy_coeff") * fy) * math.log10(abs(strain_rate))
 
 
+_PSI_PER_MPA = 145.0377
+
+
+def yield_strength_rate_ratio_mpa(fy_mpa: float, strain_rate: float) -> float:
+    """Eq. 2-111 for fy given in MPa (project unit); converts to psi first. The page prints 10^-6 coefficients and no unit for fy; only psi gives a meaningful fy term (MPa or ksi would make it negligible), so psi is inferred, not page-confirmed. [REF L060 Eq. 2-111]"""
+    return yield_strength_rate_ratio(fy_mpa * _PSI_PER_MPA, strain_rate)
+
+
 def strain_rate_ds(strain_rate: float) -> float:
     """Ds = 0.966 (1 + |rate/5000|^(1/6)). [REF L060 Eq. 2-112]"""
     return _k("strain_rate.Ds_coeff") * (1.0 + abs(strain_rate / _k("strain_rate.Ds_rate_ref")) ** _k("strain_rate.Ds_exponent"))

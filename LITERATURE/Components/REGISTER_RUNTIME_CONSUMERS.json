@@ -183,6 +183,635 @@
  "carreno.fy_A706": [
   "components/sections/literature_parameter_sets.py"
  ],
+ "chalarca2022.braced_period.Kd0.25": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.braced_period.Kd0.5": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.braced_period.Kd1": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.braced_period.Kd1.5": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.braced_period.Kd2": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.braced_period.Kd3": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.braced_period.Kd4": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.braced_period.Kd5": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.braced_period.max_diff_pct": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.braced_period.mean_diff_pct": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.efficiency.kd_min_ratio": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.gpr.mean_error.MPFAA": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.gpr.mean_error.MPFASA": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.gpr.mean_error.MPRD": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.gpr.mean_error.MPRV": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.intensity.Sa1s_2pct.0.6DE": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.intensity.Sa1s_2pct.1.33MCE": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.intensity.Sa1s_2pct.DE": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.intensity.Sa1s_2pct.MCE": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.intensity.Sa1s_5pct.0.6DE": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.intensity.Sa1s_5pct.1.33MCE": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.intensity.Sa1s_5pct.DE": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.intensity.Sa1s_5pct.MCE": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.kd_over_kmod.max": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.kd_over_kmod.min": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.n_configurations": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.Kmod": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M1.T": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M1.mass": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M1.omega": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M1.weight": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M2.T": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M2.mass": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M2.omega": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M2.weight": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M3.T": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M3.mass": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M3.omega": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M3.weight": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M4.T": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M4.mass": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M4.omega": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M4.weight": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M5.T": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M5.mass": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M5.omega": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M5.weight": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M6.T": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M6.mass": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M6.omega": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M6.weight": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M7.T": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M7.mass": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M7.omega": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.M7.weight": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.sdof.inherent_damping": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M1.C.a0.1": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M1.C.a0.3": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M1.C.a0.5": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M1.C.a0.7": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M1.C.a0.9": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M1.C.a1.0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M1.x0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M2.C.a0.1": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M2.C.a0.3": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M2.C.a0.5": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M2.C.a0.7": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M2.C.a0.9": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M2.C.a1.0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M2.x0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M3.C.a0.1": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M3.C.a0.3": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M3.C.a0.5": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M3.C.a0.7": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M3.C.a0.9": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M3.C.a1.0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M3.x0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M4.C.a0.1": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M4.C.a0.3": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M4.C.a0.5": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M4.C.a0.7": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M4.C.a0.9": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M4.C.a1.0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M4.x0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M5.C.a0.1": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M5.C.a0.3": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M5.C.a0.5": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M5.C.a0.7": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M5.C.a0.9": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M5.C.a1.0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi10.M5.x0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M1.C.a0.1": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M1.C.a0.3": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M1.C.a0.5": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M1.C.a0.7": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M1.C.a0.9": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M1.C.a1.0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M1.x0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M2.C.a0.1": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M2.C.a0.3": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M2.C.a0.5": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M2.C.a0.7": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M2.C.a0.9": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M2.C.a1.0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M2.x0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M3.C.a0.1": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M3.C.a0.3": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M3.C.a0.5": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M3.C.a0.7": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M3.C.a0.9": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M3.C.a1.0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M3.x0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M4.C.a0.1": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M4.C.a0.3": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M4.C.a0.5": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M4.C.a0.7": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M4.C.a0.9": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M4.C.a1.0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M4.x0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M5.C.a0.1": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M5.C.a0.3": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M5.C.a0.5": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M5.C.a0.7": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M5.C.a0.9": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M5.C.a1.0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi20.M5.x0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M1.C.a0.1": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M1.C.a0.3": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M1.C.a0.5": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M1.C.a0.7": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M1.C.a0.9": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M1.C.a1.0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M1.x0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M2.C.a0.1": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M2.C.a0.3": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M2.C.a0.5": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M2.C.a0.7": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M2.C.a0.9": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M2.C.a1.0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M2.x0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M3.C.a0.1": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M3.C.a0.3": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M3.C.a0.5": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M3.C.a0.7": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M3.C.a0.9": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M3.C.a1.0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M3.x0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M4.C.a0.1": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M4.C.a0.3": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M4.C.a0.5": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M4.C.a0.7": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M4.C.a0.9": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M4.C.a1.0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M4.x0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M5.C.a0.1": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M5.C.a0.3": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M5.C.a0.5": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M5.C.a0.7": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M5.C.a0.9": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M5.C.a1.0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chalarca2022.table2.xi35.M5.x0": [
+  "components/sections/fvd_maxwell_chalarca2022.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
  "chang_mander1994.concrete.cyclic.comp.Epl_coeff": [
   "components/sections/concrete_chang_mander_1994.py",
   "components/sections/literature_parameter_sets.py"

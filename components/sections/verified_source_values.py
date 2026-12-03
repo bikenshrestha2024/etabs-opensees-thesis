@@ -38,9 +38,10 @@ _UNITS = {
     "1": ("ratio", 1.0), "per_mille": ("ratio", 1e-3),
     "kN/(mm/s)^a": ("damping", 1.0),
     "MJ/m3": ("energy_density", 1.0), "kN*m/m3": ("energy_density", 1e-3),
-    "kN": ("force", 1.0), "m": ("length", 1.0), "mm": ("length", 1e-3), "cm": ("length", 1e-2),
+    "kN": ("force", 1.0), "MN": ("force", 1000.0), "m": ("length", 1.0), "mm": ("length", 1e-3), "cm": ("length", 1e-2),
+    "kN*s2/mm": ("mass", 1.0), "s": ("time", 1.0), "rad/s": ("frequency", 1.0), "g": ("acceleration", 1.0),
 }
-CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m"}
+CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g"}
 
 
 @dataclass(frozen=True)
@@ -1426,6 +1427,49 @@ _add("charney2008.example.mass", 228.0, "1", _CH, "same section, text", "storey 
 _add("charney2008.example.k_dashpot_stiffness", 86980.0, "1", _CH, "same section, text", "stiffness (kN/m) multiplying a1 to give the 111 kN s/m stiffness-proportional dashpot", "W10")
 _add("charney2008.example.c_mass_dashpot", 41.7, "1", _CH, "same section, text", "mass-proportional dashpot constant, kN s/m", "W10")
 _add("charney2008.example.c_stiff_dashpot", 111.0, "1", _CH, "same section, text", "stiffness-proportional dashpot constant, kN s/m", "W10")
+
+
+# ------------------------------------------------------------------ Chalarca, Filiatrault, Perrone 2022, Maxwell FVD on SDoF systems (L004)
+_CHL = "L004"
+_RW = "FVD_MAXWELL_SENSITIVITY"
+_T1 = {"M1": (0.2, 31.4, 0.202, 1.99), "M2": (0.5, 12.6, 1.27, 12.4), "M3": (1.0, 6.28, 5.07, 49.7), "M4": (1.5, 4.19, 11.4, 112.0), "M5": (2.0, 3.14, 20.3, 199.0),
+       "M6": (0.8, 7.85, 3.24, 31.8), "M7": (1.7, 3.70, 14.6, 144.0)}
+for _n, (_T, _w, _m, _W) in _T1.items():
+    _tb = "Table 1" if _n in ("M1", "M2", "M3", "M4", "M5") else "Table 4"
+    _add(f"chalarca2022.sdof.{_n}.T", _T, "s", _CHL, _tb, f"elastic period of SDoF system {_n}", _RW)
+    _add(f"chalarca2022.sdof.{_n}.omega", _w, "rad/s", _CHL, _tb, f"circular frequency of {_n}", _RW)
+    _add(f"chalarca2022.sdof.{_n}.mass", _m, "kN*s2/mm", _CHL, _tb, f"mass of {_n}, kN s2/mm", _RW)
+    _add(f"chalarca2022.sdof.{_n}.weight", _W, "MN", _CHL, _tb, f"seismic weight of {_n}", _RW)
+_add("chalarca2022.sdof.Kmod", 200.0, "kN/mm", _CHL, "Sec. 2.1", "main spring stiffness of every SDoF system, kept constant while the mass changes", _RW)
+_add("chalarca2022.sdof.inherent_damping", 0.02, "1", _CHL, "Sec. 2.1", "inherent damping of the SDoF systems, 2 percent of critical", _RW)
+_add("chalarca2022.kd_over_kmod.min", 0.25, "1", _CHL, "Sec. 2.1 and 2.2", "smallest Maxwell spring stiffness ratio Kd/Kmod", _RW)
+_add("chalarca2022.kd_over_kmod.max", 5.0, "1", _CHL, "Sec. 2.1 and 2.2", "largest Maxwell spring stiffness ratio Kd/Kmod", _RW)
+_add("chalarca2022.n_configurations", 735.0, "1", _CHL, "Sec. 2.2.1", "FVD configurations as printed: 720 Maxwell cases plus 15 dashpot cases", _RW)
+_KD = (0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0)
+_BP = (0.89, 0.82, 0.71, 0.63, 0.58, 0.50, 0.45, 0.41)
+for _r, _b in zip(_KD, _BP):
+    _add(f"chalarca2022.braced_period.Kd{_r:g}", _b, "1", _CHL, "Table 3", f"normalized braced period for Kd/Kmod = {_r:g}", _RW)
+for _tag, _g in (("0.6DE", 0.36), ("DE", 0.6), ("MCE", 0.9), ("1.33MCE", 1.2)):
+    _add(f"chalarca2022.intensity.Sa1s_5pct.{_tag}", _g, "g", _CHL, "Sec. 2.3", f"1.0 s spectral acceleration at 5 percent damping, {_tag}", _RW)
+for _tag, _g in (("0.6DE", 0.44), ("DE", 0.73), ("MCE", 1.09), ("1.33MCE", 1.45)):
+    _add(f"chalarca2022.intensity.Sa1s_2pct.{_tag}", _g, "g", _CHL, "Sec. 2.3", f"equivalent 1.0 s spectral acceleration at 2 percent damping, {_tag}", _RW)
+_X0 = {10: (22.3, 125.2, 226.9, 369.6, 420.1), 20: (17.6, 86.8, 182.9, 276.4, 336.7), 35: (13.8, 66.3, 140.4, 205.2, 259.5)}
+_AL = ("1.0", "0.9", "0.7", "0.5", "0.3", "0.1")
+_CT = {10: ((1.3, 2.4, 8.6, 30.3, 107, 375.5), (3.2, 6.5, 27.2, 113.5, 470.5, 1941.1), (6.4, 12.9, 52.9, 216, 878.2, 3552), (9.5, 19.5, 81.3, 337.7, 1395.8, 5739.7), (12.7, 25.6, 103.4, 415.7, 1664.3, 6628.8)),
+       20: ((2.5, 4.7, 15.9, 53.8, 180.9, 605.2), (6.4, 12.6, 48.8, 188.9, 728.2, 2792), (12.7, 25.3, 99.2, 387.8, 1510.4, 5851.5), (19.1, 37.9, 149.1, 583.9, 2277.3, 8835.7), (25.5, 50.1, 193.4, 744.2, 2850.8, 10863)),
+       35: ((4.5, 8, 25.9, 83.5, 267.7, 853.7), (11.1, 21.4, 78.8, 288.9, 1054.9, 3831.9), (22.3, 43, 160.3, 594.6, 2196.2, 8069.6), (33.4, 64.4, 238.6, 880.6, 3236.1, 11830), (44.6, 85.4, 313.1, 1143.4, 4157.6, 15038.4))}
+for _xi in (10, 20, 35):
+    for _i, _n in enumerate(("M1", "M2", "M3", "M4", "M5")):
+        _add(f"chalarca2022.table2.xi{_xi}.{_n}.x0", _X0[_xi][_i], "mm", _CHL, "Table 2", f"(median + 1 sigma) LVD damper elongation at MCE, {_n}, supplemental damping {_xi} percent", _RW)
+        for _j, _a in enumerate(_AL):
+            _add(f"chalarca2022.table2.xi{_xi}.{_n}.C.a{_a}", _CT[_xi][_i][_j], "kN/(mm/s)^a", _CHL, "Table 2", f"C_L or C_NL, {_n}, {_xi} percent, alpha {_a}, kN s^alpha / mm^alpha", _RW)
+_add("chalarca2022.gpr.mean_error.MPFAA", 15.62, "1", _CHL, "Sec. 4.3", "average error percent of the peak floor absolute acceleration model", _RW)
+_add("chalarca2022.gpr.mean_error.MPRV", 17.72, "1", _CHL, "Sec. 4.3", "average error percent of the peak relative velocity model", _RW)
+_add("chalarca2022.gpr.mean_error.MPFASA", 31.14, "1", _CHL, "Sec. 4.3", "average error percent of the peak floor spectral acceleration model", _RW)
+_add("chalarca2022.gpr.mean_error.MPRD", 20.12, "1", _CHL, "Sec. 4.3", "average error percent of the peak relative displacement model", _RW)
+_add("chalarca2022.braced_period.mean_diff_pct", 2.2, "1", _CHL, "Sec. 5", "average difference percent between the peak spectral period and the braced period", _RW)
+_add("chalarca2022.braced_period.max_diff_pct", 4.9, "1", _CHL, "Sec. 5", "largest difference percent between the peak spectral period and the braced period", _RW)
+_add("chalarca2022.efficiency.kd_min_ratio", 2.0, "1", _CHL, "Sec. 5", "Maxwell stiffness below twice the SDoF stiffness leads to inefficient damper implementation", _RW)
 
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
