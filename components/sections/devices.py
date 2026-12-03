@@ -40,6 +40,21 @@ def define_fvd_material(ops, *, material_tag, K, Cd, alpha,
             "calibration_status": "USER MUST RECORD SOURCE; NOT AUTO-CALIBRATED"}
 
 
+def fvd_card_from_literature(source="saxena2022"):
+    """Opt-in FVD card (K, Cd, alpha) from ONE registered paper, in kN-m-s. [REF L058 Saxena 2022, Methodology FVD paragraph]
+
+    Returns keyword arguments for ``define_fvd_material`` plus provenance. The numbers belong to that paper's
+    case-study building; using them here is a transfer, never a calibration, and no module default changes.
+    Only Saxena prints a complete K/Cd/alpha set (alpha = 1, so Cd is force/velocity in kN s/m); other papers
+    give Cd per rated force or no K, and are refused rather than mixed.
+    """
+    if source != "saxena2022":
+        raise ValueError("Only 'saxena2022' prints a complete FVD K, Cd and alpha set; refusing to combine papers.")
+    from components.sections.verified_source_values import value
+    return {"K": value("saxena2022.fvd.stiffness"), "Cd": value("saxena2022.fvd.damping_alpha1"), "alpha": 1.0,
+            "unit_note": "kN-m-s; Cd in kN s/m (alpha=1)", "source": "L058", "status": "TRANSFERRED_NOT_CALIBRATED"}
+
+
 def add_fvd_link(ops, *, element_tag, i_node, j_node, material_tag,
                  do_rayleigh=False):
     """Add a 3D twoNodeLink along the nonzero i-j geometry's local x axis.

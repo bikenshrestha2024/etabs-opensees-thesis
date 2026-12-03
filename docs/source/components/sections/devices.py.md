@@ -26,3 +26,7 @@ Unit/metadata tests, isolated material or wall benchmarks, complete solver log, 
 
 ## 2026-12-02 addition
 `brb_cumulative_ductility_from_hysteresis(force, displacement, Py, uy)` implements Guerrero Bobadilla et al. (2025) Eq. (5): trapezoid integral of P du divided by Py·uy (exact for piecewise-linear histories). It is a demand measure for comparison with a threshold such as the AISC 341 value of 200 quoted by Aguaguiña et al. (2019), not a fatigue-life prediction, and it is a different quantity from `brb_cumulative_plastic_ductility` (normalised plastic travel). Test: `tests/test_brb_cumulative_ductility_hysteresis.py` (hand value 12.5 for a ±5·uy elastic-perfectly-plastic path). Literature context: `LITERATURE/DEVICES_BRB_OUTRIGGER_CATALOG_20261202.md`.
+
+
+## 2026-12-03 addition
+`fvd_card_from_literature("saxena2022")` returns K = 50000 kN/m, Cd = 8e6 kN s/m and alpha = 1 from the register (L058, Methodology FVD paragraph) as keyword arguments for `define_fvd_material`, tagged `TRANSFERRED_NOT_CALIBRATED`. Opt-in only: `define_fvd_material` still has no default K, Cd or alpha, and other papers are refused because none prints a complete set. Test: `tests/test_fvd_literature_card_20261203.py`.
