@@ -60,6 +60,10 @@ def consumers() -> dict:
     # documented differences between this paper's calibration and the PEER 2015/12 specimen listing held in the cards
     out["kolozvari2019.fsam.eta_slender"] = ("PEER_Web_ESFI_Patch fsam.nu (PEER 2015/12 prints 0.8)", fs["nu"], "DIFFERS_DOCUMENTED")
     out["kolozvari2019.steel.a2_default"] = ("PEER_Web_ESFI_Patch wall_steel.cR2 (PEER 2015/12 prints 0.0015)", ws["cR2"], "DIFFERS_DOCUMENTED")
+    # PEER Report 2015/12 (L043) values printed in its RW-A15-P10-S78 example match the cards
+    out["peer2015_12.fsam.example_RW_A15_P10_S78.nu"] = ("PEER_Web_ESFI_Patch fsam.nu", fs["nu"])
+    out["peer2015_12.fsam.example_RW_A15_P10_S78.alfadow"] = ("PEER_Web_ESFI_Patch fsam.alpha", fs["alpha"])
+    out["peer2015_12.steel02.a2_elmorsi"] = ("PEER_Web_ESFI_Patch wall_steel.cR2", ws["cR2"])
     out["kolozvari2019.concrete.et"] = ("PEER_Web_ESFI_Patch wall_concrete.et", wc["et"])
     out["kolozvari2019.concrete.ft_coeff"] = ("PEER_Web_ESFI_Patch wall_concrete.ft / sqrt(f'c)", wc["ft"] / math.sqrt(-wc["fpcc"]))
     # nonlinear concrete models read in their primary papers (2026-12-02)

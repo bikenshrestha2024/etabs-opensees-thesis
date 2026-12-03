@@ -26,3 +26,6 @@ MPa for stress and modulus (`"kN/m2"` is MPa x 1000 for the model layer), kN/m f
 
 ## Limits
 Text-verified is not building-verified. Carreno and TBI values are US bars; PEER values are one specimen; Yang's 700 is an upper limit in another building; Akcelyan tested alpha 0.38 devices. TBI has no Fe500 row. The SFI_MVLEM_3D element defaults (CoR 0.4, ThickMod 0.63, Poisson 0.25 for the out-of-plane plate part) are printed in L047 (read in full) and are in this module as element defaults, not as calibration for this core. The paper prints no FSAM nu or alpha.
+
+## 2026-12-03 addition (L013, L055, L043)
+New prefixes: `cao2024.*` (Cao et al. 2024, Tables 1–3 and 5, Fig. 12 energies), `aguaguina2020.*` (YLR range, Table 1), `peer2015_12.*` (PEER Report 2015/12: MVLEM c, FSAM nu/alfadow ranges and three worked-example sets, SteelMPF and Steel02 recommendations). The PEER nu 0.8 / alfadow 0.01 and Elmorsi a2 0.0015 match the project cards (`MATCH` in the register); the 1.0 in L094 stays `DIFFERS_DOCUMENTED`.

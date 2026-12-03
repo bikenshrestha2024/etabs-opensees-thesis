@@ -1,0 +1,94 @@
+"""Cao 2024 BRB relations and Aguaguina 2020 protocol/data against numbers the papers print. [REF docs/source/components/sections/brb_literature.py.md]"""
+import math
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from components.sections import brb_literature as B  # noqa: E402
+from components.sections import verified_source_values as V  # noqa: E402
+
+
+class Cao2024(unittest.TestCase):
+    def test_design_values_are_consistent(self):
+        # Eq. 4 in N for mm2 and MPa; the area implied by the printed Fy is about 600 mm2 (the core width is not printed in the text)
+        Ay = V.value("cao2024.design.Fy") * 1000.0 / V.value("cao2024.steel.fy")
+        self.assertAlmostEqual(Ay, 600.0, delta=3.0)
+        self.assertAlmostEqual(B.cao2024_yield_force(Ay, V.value("cao2024.steel.fy")) / 1000.0, V.value("cao2024.design.Fy"), places=9)
+        self.assertAlmostEqual(B.cao2024_yield_displacement(V.value("cao2024.design.Fy"), V.value("cao2024.design.K", "kN/mm")),
+                               V.value("cao2024.design.dy", "mm"), delta=0.01)   # kN / (kN/mm) = mm
+
+    def test_measured_yield_displacements(self):
+        for s, tol in (("BRB0", 0.01), ("BRB30", 0.05)):   # BRB30: 146/60.06 = 2.43 against the printed 2.39
+            d = B.cao2024_yield_displacement(V.value(f"cao2024.{s}.Fy"), V.value(f"cao2024.{s}.K", "kN/mm"))
+            self.assertAlmostEqual(d, V.value(f"cao2024.{s}.dy", "mm"), delta=tol)
+
+    def test_eccentric_against_concentric(self):
+        k0, k30 = V.value("cao2024.BRB0.K", "kN/mm"), V.value("cao2024.BRB30.K", "kN/mm")
+        self.assertAlmostEqual(k30 / k0 - 1, -0.1938, places=3)
+        # Table 3 prints -13.8 percent for CPD, which is BRB0 relative to BRB30 (371/326 - 1); BRB30 relative to BRB0 is -12.1 percent
+        self.assertAlmostEqual(V.value("cao2024.BRB0.CPD") / V.value("cao2024.BRB30.CPD") - 1, 0.138, places=3)
+        self.assertAlmostEqual(V.value("cao2024.energy.BRB30") / V.value("cao2024.energy.BRB0") - 1, -0.0297, places=3)
+        self.assertGreater(V.value("cao2024.BRB0.CPD"), V.value("cao2024.CPD_min_code"))
+
+    def test_series_stiffness_and_area(self):
+        self.assertAlmostEqual(B.cao2024_initial_stiffness(10.0, 10.0, 10.0), 10.0 / 5.0)
+        self.assertAlmostEqual(B.cao2024_transition_area(600.0, 600.0), 600.0)
+        At = B.cao2024_transition_area(2000.0, 600.0)
+        self.assertTrue(600.0 < At < 2000.0)
+        self.assertAlmostEqual(B.cao2024_segment_stiffness(205000, 600, 1300) , 205000 * 600 / 1300)
+
+    def test_cpd_equation(self):
+        self.assertAlmostEqual(B.cao2024_cpd([(5.0, -5.0)], 1.0), 16.0)    # 2 (5 + 5) - 4
+        self.assertAlmostEqual(B.cao2024_cpd([(1.0, -1.0)], 1.0), 0.0)
+        self.assertAlmostEqual(B.cao2024_equivalent_damping(2 * math.pi, 1.0), 1.0)
+
+    def test_restrainer_buckling_load(self):
+        self.assertAlmostEqual(B.cao2024_restrainer_buckling_load(205000, 1.0, 1.0), math.pi ** 2 * 205000)
+        with self.assertRaises(ValueError):
+            B.cao2024_initial_stiffness(0.0, 1.0, 1.0)
+
+
+class Aguaguina2020(unittest.TestCase):
+    # Table 5 (printed): specimen -> {protocol: (mu_max, CPD)}; YLR 0.50 where applicable
+    T5 = {"1D": {"US": (29.9, 566), "EU": (15.0, 742), "CN": (17.9, 604), "JP": (22.4, 535), "CA": (5.5, 130)},
+          "99e3": {"US": (19.1, 350), "EU": (9.6, 446), "CN": (11.5, 364), "JP": (14.3, 325), "CA": (5.5, 130)},
+          "TJI-2": {"US": (36.4, 697), "EU": (18.2, 922), "CN": (21.9, 749), "JP": (27.3, 662), "CA": (5.5, 130)}}
+
+    def test_protocol_cpd_and_mu_match_table5(self):
+        for spec, rows in self.T5.items():
+            ey = B.aguaguina2020_specimen(spec)["eps_y_percent"]
+            for proto, (mu, cpd) in rows.items():
+                p = B.aguaguina2020_protocol(proto, None if proto in ("JP", "CA") else 0.5, ey)
+                self.assertAlmostEqual(max(m for _, m in p), mu, delta=0.02 * mu, msg=f"{spec} {proto} mu")
+                self.assertAlmostEqual(B.aguaguina2020_cpd(p), cpd, delta=max(0.015 * cpd, 1.0), msg=f"{spec} {proto} CPD")
+
+    def test_cycle_counts_total(self):
+        totals = {("US", .5): 10, ("EU", .5): 20, ("CN", .5): 18, ("JP", None): 15, ("CA", None): 25, ("GLP-1", .5): 14, ("GLP-2", .6): 14}
+        for (n, y), t in totals.items():
+            self.assertEqual(sum(c for c, _ in B.aguaguina2020_protocol(n, y, 0.14)), t, n)
+
+    def test_table2(self):
+        self.assertEqual(len(B.AGUAGUINA2020_TABLE2), 35)
+        for n, fy, ey, A, L, P, D in B.AGUAGUINA2020_TABLE2:
+            self.assertAlmostEqual(fy * A, P, delta=0.01 * P, msg=n)
+            self.assertAlmostEqual(ey / 100 * L, D, delta=0.015 * D, msg=n)
+        self.assertEqual(B.aguaguina2020_specimen("1D")["Fysc_MPa"], 268.0)
+        with self.assertRaises(ValueError):
+            B.aguaguina2020_protocol("XX", 0.5, 0.1)
+
+    def test_ylr_range(self):
+        self.assertEqual((V.value("aguaguina2020.ylr.typical_min"), V.value("aguaguina2020.ylr.typical_max")), (0.5, 0.7))
+
+
+class PeerReport(unittest.TestCase):
+    def test_fsam_examples_and_limits(self):
+        for ex in ("example_column", "example_RW_A15_P10_S78", "example_wall_frame"):
+            nu, ad = V.value(f"peer2015_12.fsam.{ex}.nu"), V.value(f"peer2015_12.fsam.{ex}.alfadow")
+            self.assertTrue(0 < nu < V.value("peer2015_12.fsam.nu_range_max"))
+            self.assertTrue(0 < ad < V.value("peer2015_12.fsam.alfadow_range_max"))
+        self.assertEqual(V.value("peer2015_12.fsam.example_RW_A15_P10_S78.nu"), 0.8)   # PEER 2015/12 against 1.0 in L094 (DIFFERS_DOCUMENTED)
+
+
+if __name__ == "__main__":
+    unittest.main()
