@@ -60,3 +60,7 @@ Saved modal eigenperiods imported by Linear TH must match source model JSON SHA,
 
 
 2026-11-26: shared history autofill resets automatic periods and modal-reference provenance at the start of each refresh. A missing or different-folder builder cannot retain old references or route automatic output into an unrelated case. Manual output paths are restored even if autofill raises; successful automatic paths use the canonical linear/nonlinear stage. This does not change numerical period calculations, damping ratios, solver tolerances or acceptance gates.
+
+## 2026-12-03 — canonical bounded-memory file fingerprints
+
+The changed file digest call sites delegate to `components.shared.file_hashing.sha256_file`. Exact SHA-256 of raw file bytes, path guards, comparison order, checks before and after execution and existing failure handling are retained. In-memory encoded-input hashing and reads needed for JSON parsing remain distinct. No cross-case fingerprint cache, stale-source reuse, solver or engineering calculation change. The canonical helper's transcribed body was timed locally on a deterministic 44,724,480-byte synthetic file (not a project model): median 39.857 to 29.891 ms, peak Python allocations 44,729,018 to 275,872 bytes, exact digest equality on every trial. This measures standalone hashing, not full-module or native analysis execution. Evidence: `engineering/agent_edits/2026-12-03/mrsm-gravity-input-fingerprints.json`. Existing provenance and regression tests must pass fresh CI before integration.
