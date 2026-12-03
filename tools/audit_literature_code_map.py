@@ -384,6 +384,31 @@ def _required_literal(pattern):
     return "" if pattern.flags & re.IGNORECASE or "(?i" in pattern.pattern else needle
 
 
+def _title_year_candidates(register, master):
+    """Yield possible title/year/author pairs in original traversal order.
+
+    Args:
+        register: Parsed research-register entries keyed by source ID.
+        master: Parsed master-index entries keyed by source ID.
+    Returns:
+        Iterator of register and master entry pairs sharing a parsed year.
+    References:
+        [REF docs/source/tools/audit_literature_code_map.py.md]
+    Limitations:
+        Only a candidate filter for already parsed metadata. The original
+        title, year and author predicate and DOI precedence remain decisive.
+        This does not establish publication validity or full-text review.
+    """
+    by_year = {}
+    for mas in master.values():
+        by_year.setdefault(mas.get("year"), []).append(mas)
+    for reg in register.values():
+        parsed = register_author_year(reg)
+        if parsed:
+            for mas in by_year.get(parsed[1], ()):
+                yield reg, mas
+
+
 def build_map(root):
     """Return sorted row dicts mapping each reference to citing files."""
     root = Path(root).resolve()
@@ -404,10 +429,9 @@ def build_map(root):
             for b in ids:
                 if a != b:
                     links[a][b] = "DOI"
-    for reg in register.values():
-        for mas in master.values():
-            if mas["id"] not in links[reg["id"]] and title_year_author_link(reg, mas):
-                links[reg["id"]][mas["id"]] = links[mas["id"]][reg["id"]] = "TITLE_YEAR_AUTHOR"
+    for reg, mas in _title_year_candidates(register, master):
+        if mas["id"] not in links[reg["id"]] and title_year_author_link(reg, mas):
+            links[reg["id"]][mas["id"]] = links[mas["id"]][reg["id"]] = "TITLE_YEAR_AUTHOR"
     text_patterns = []  # (kind, ref id, regex, fold, required literal) matched against whole lower/original text
     for reg in register.values():
         pattern = url_pattern(reg["url"]) if reg.get("url") else None
