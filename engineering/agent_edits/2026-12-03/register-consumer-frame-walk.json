@@ -1,0 +1,9 @@
+{
+  "base": "449b503ec28dc214b8c6d899d6474fcbf7f45d02",
+  "old_source_blob": "dc66a9bdb6f158e60e84275880d9cff4e8463e84",
+  "scope": "Bound six caller visits rather than materialize full stack and source lines; restore accessor on exception",
+  "preserved": "inspect.getframeinfo filename selection, first qualifying path, six-candidate window, output sorting, original test invocation and status",
+  "tests": "tests/test_register_consumer_frame_walk.py",
+  "benchmark": "not executed; algorithmic reduction only",
+  "verification": "fresh CI pending; full runtime consumer map regeneration and equality pending"
+}
