@@ -402,3 +402,21 @@ class SteelRCap(unittest.TestCase):
         q, fch, r = SC.mp_parameters(0.0, 0.0, 200000.0, 0.01, 450.0, 2000.0, 60.0)
         self.assertLessEqual(r, 25.0 + 1e-9)
         self.assertTrue(0.0 <= q < 1.0)
+
+
+class TestEq2111UnitSafety(unittest.TestCase):
+    """L060 Eq. 2-111: the page prints 10^-6 coefficients and no unit for fy; only psi gives a non-negligible fy term."""
+
+    def test_mpa_wrapper_matches_psi_form(self):
+        from components.sections import steel_damage_chang_mander_1994 as S
+        fy_mpa = 413.685  # 60 ksi
+        a = S.yield_strength_rate_ratio_mpa(fy_mpa, 0.01)
+        b = S.yield_strength_rate_ratio(fy_mpa * 145.0377, 0.01)
+        self.assertAlmostEqual(a, b, places=9)
+
+    def test_wrong_unit_would_be_negligible(self):
+        from components.sections import steel_damage_chang_mander_1994 as S
+        # feeding MPa directly removes the fy dependence: ratio is the fy-independent constant form
+        raw = S.yield_strength_rate_ratio(413.685, 0.01)
+        right = S.yield_strength_rate_ratio_mpa(413.685, 0.01)
+        self.assertGreater(abs(raw - right), 0.01)
