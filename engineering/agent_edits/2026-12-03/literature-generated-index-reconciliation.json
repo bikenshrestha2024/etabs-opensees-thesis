@@ -1,0 +1,17 @@
+{
+  "base_sha": "412e25e0bf0362f81020641d9fd966de3c503dc4",
+  "prior_head": "338934c561a39bfee4bd3066b02840568b62172b",
+  "scope": "Fix two observed stale-literature CI regressions; preserve new brace literature changes",
+  "failed_run": 47005344721,
+  "expected_new_ids": [
+    "L096",
+    "L097",
+    "L098"
+  ],
+  "method": "Incremental rendering of three new unimplemented rows and offline pending-list rows against current generated baseline; existing rows preserved. No Crossref response invented; source search found no indexed code matches but index was older than main. Python generator checks must run in CI.",
+  "limitations": [
+    "CI pending",
+    "No fresh full-text read claimed",
+    "No solver or model changes"
+  ]
+}
