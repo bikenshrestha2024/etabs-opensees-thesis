@@ -242,6 +242,47 @@ _add("akcelyan.tested.Ks_min", 60.0, "kN/mm", "L092", "Table 1", "smallest teste
 _add("akcelyan.tested.Ks_max", 179.0, "kN/mm", "L092", "Table 1", "largest tested damper-with-support (series) stiffness", "D03")
 
 
+# ------------------------------------------------------------------ steel braces
+# Option 1: Uriz and Mahin 2008, PEER 2008/08 (L053) -- brace discretisation
+_U = "L053"
+_uc = "Chapter 4 modelling recommendations 1-3 (p. 93)"
+_add("uriz2008.brace.n_elements", 2.0, "1", _U, _uc, "inelastic beam-column elements per brace (symmetric buckling)", "S02")
+_add("uriz2008.brace.n_elements_asymmetric", 4.0, "1", _U, _uc, "upper count (three or four) if asymmetric buckling is likely", "S02")
+_add("uriz2008.brace.camber_min", 0.0005, "1", _U, _uc, "initial midspan camber, 0.05 percent of brace length (lower end)", "S02")
+_add("uriz2008.brace.camber_max", 0.0010, "1", _U, _uc, "initial midspan camber, 0.1 percent of brace length (upper end)", "S02")
+_add("uriz2008.brace.layers_min", 10.0, "1", _U, _uc, "fibre layers across the section depth, lower end", "S02")
+_add("uriz2008.brace.layers_max", 15.0, "1", _U, _uc, "fibre layers across the section depth, upper end", "S02")
+_add("uriz2008.brace.flange_layers", 5.0, "1", _U, _uc, "layers used near each most-stressed (flange) edge", "S02")
+_add("uriz2008.brace.integration_points", 3.0, "1", _U, "Section 4.4.3 (three recommended; two under-integrates)", "integration points per inelastic element", "S02")
+_add("uriz2008.steel02.b", 0.003, "1", _U, "Chapter 4 OpenSees listing, Steel02 card of the 4 in. pipe specimen", "post-yield ratio of the specimen example (specimen value, not a building value)", "S02")
+_add("uriz2008.steel02.R0", 20.0, "1", _U, "Chapter 4 OpenSees listing, Steel02 card", "Steel02 R0 of the specimen example", "S02")
+_add("uriz2008.steel02.cR1", 0.925, "1", _U, "Chapter 4 OpenSees listing, Steel02 card", "Steel02 cR1 of the specimen example", "S02")
+_add("uriz2008.steel02.cR2", 0.15, "1", _U, "Chapter 4 OpenSees listing, Steel02 card", "Steel02 cR2 of the specimen example", "S02")
+_add("uriz2008.steel02.a1", 0.0005, "1", _U, "Chapter 4 OpenSees listing, Steel02 card", "isotropic hardening a1 of the specimen example", "S02")
+_add("uriz2008.steel02.a2", 0.01, "1", _U, "Chapter 4 OpenSees listing, Steel02 card", "isotropic hardening a2 of the specimen example", "S02")
+_add("uriz2008.steel02.a3", 0.0005, "1", _U, "Chapter 4 OpenSees listing, Steel02 card", "isotropic hardening a3 of the specimen example", "S02")
+_add("uriz2008.steel02.a4", 0.01, "1", _U, "Chapter 4 OpenSees listing, Steel02 card", "isotropic hardening a4 of the specimen example", "S02")
+
+# Option 2: Karamanci and Lignos 2014 (L090) -- material and fatigue for rectangular HSS braces
+_K = "L090"
+_kt = "Table 1 average, rectangular HSS (as recorded in the index note 2026-12-02)"
+_ke = "fatigue model as recorded in the index note 2026-12-02 (equation number not recorded)"
+_add("karamanci2014.mp.b", 0.001, "1", _K, _kt, "Menegotto-Pinto post-yield ratio", "S04")
+_add("karamanci2014.mp.R0", 22.0, "1", _K, _kt, "Menegotto-Pinto R0", "S04")
+_add("karamanci2014.mp.cR1", 0.925, "1", _K, _kt, "Menegotto-Pinto cR1", "S04")
+_add("karamanci2014.mp.cR2", 0.25, "1", _K, _kt, "Menegotto-Pinto cR2", "S04")
+_add("karamanci2014.fatigue.coeff", 0.291, "1", _K, _ke, "eps0 = 0.291 (KL/r)^-0.484 (w/t)^-0.613 (E/Fy)^0.303", "S03")
+_add("karamanci2014.fatigue.exp_klr", -0.484, "1", _K, _ke, "exponent of KL/r", "S03")
+_add("karamanci2014.fatigue.exp_wt", -0.613, "1", _K, _ke, "exponent of w/t", "S03")
+_add("karamanci2014.fatigue.exp_efy", 0.303, "1", _K, _ke, "exponent of E/Fy", "S03")
+_add("karamanci2014.fatigue.m", -0.300, "1", _K, _ke, "Coffin-Manson exponent m", "S03")
+_add("karamanci2014.domain.klr_min", 27.0, "1", _K, _ke, "calibration range of KL/r, lower", "S03")
+_add("karamanci2014.domain.klr_max", 85.0, "1", _K, _ke, "calibration range of KL/r, upper", "S03")
+_add("karamanci2014.domain.wt_min", 4.2, "1", _K, _ke, "calibration range of w/t, lower", "S03")
+_add("karamanci2014.domain.wt_max", 30.4, "1", _K, _ke, "calibration range of w/t, upper", "S03")
+_add("karamanci2014.domain.fy_min", 223.0, "MPa", _K, _ke, "calibration range of Fy, lower", "S03")
+_add("karamanci2014.domain.fy_max", 532.0, "MPa", _K, _ke, "calibration range of Fy, upper", "S03")
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """[REF docs/source/components/sections/verified_source_values.py.md]"""

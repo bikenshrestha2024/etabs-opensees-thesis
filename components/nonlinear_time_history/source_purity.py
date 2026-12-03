@@ -36,10 +36,18 @@ def _unique(items):
     return out
 
 
+BRACE_OPTION_SOURCES = {
+    "URIZ_MAHIN_PEER_2008_08": "L053 Uriz & Mahin 2008 PEER 2008/08 (with L089), components/sections/steel_brace_models.py",
+    "KARAMANCI_LIGNOS_2014": "L090 Karamanci & Lignos 2014 (material and fatigue only), components/sections/steel_brace_models.py",
+}
+
+
 def assess(basis, *, grade_selected=False, confinement_mode="UNCONFINED", material_overrides=None,
-           transition_profile="OPENSEES_DOCUMENTED", boundary_plan=False):
+           transition_profile="OPENSEES_DOCUMENTED", boundary_plan=False, brace_option=None):
     """Source ledger for the selected options. [REF docs/source/components/nonlinear_time_history/source_purity.py.md]"""
     overrides = dict(material_overrides or {})
+    if brace_option is not None and brace_option not in BRACE_OPTION_SOURCES:
+        raise ValueError(f"unknown brace option {brace_option!r}; choose one of {sorted(BRACE_OPTION_SOURCES)}")
     wall_overrides = [k for k in overrides if k.startswith("wall.")]
     other_overrides = [k for k in overrides if not k.startswith("wall.")]
     wall, frame = [], []
@@ -68,7 +76,7 @@ def assess(basis, *, grade_selected=False, confinement_mode="UNCONFINED", materi
     components = {
         "wall panel (ConcreteCM, SteelMPF, FSAM, web rho)": _unique(wall),
         "frame concrete and rebar (Concrete01/04, Steel02)": _unique(frame),
-        "brace steel (Steel01)": [USER],
+        "brace steel (Steel01)": [BRACE_OPTION_SOURCES[brace_option]] if brace_option else [USER],
         "FVD and BRB": [NONE],
     }
     rows = []
