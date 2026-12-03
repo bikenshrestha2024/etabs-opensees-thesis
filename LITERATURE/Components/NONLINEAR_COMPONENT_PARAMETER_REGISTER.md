@@ -291,32 +291,32 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 - **Status:** `AXIAL_IDEALISATION_ONLY`
 - **Limit or action:** Use only for tension-brace or elastic-brace studies, or replace with the fiber-brace route below.
 
-## S02 Brace buckling model (not implemented)
+## S02 Brace buckling model (fibre option)
 
-- **In code:** none; target: force-based fiber elements, corotational, 2 elements per brace, 0.05 to 0.1 percent L camber
+- **In code:** steel_brace_models.define_uriz_fiber_brace; force-based fiber elements, corotational, 2 elements per brace (4 if asymmetric), 0.05 to 0.1 percent L camber, 3 integration points, 10 to 15 layers
 - **Basis:** LITERATURE_FORM_ONLY
 - **Sources:** L089 (all pages read in the 2026-11-17 review); L053 Uriz & Mahin PEER 2008/08 (read 2026-12-02, section 4.4 parametric study and its recommendations: two inelastic beam-column elements per brace, three or four if asymmetric buckling is likely; initial camber 0.05 to 0.1 percent of brace length; 10 to 15 fibre layers across the depth with 5 near the flange edges; at least three integration points per element, two shown to under-integrate)
 - **What was read:** Paper's validated arrangement; Fig. 14 of L089 states a plain fiber model still misses local wall buckling of noncompact HSS. Both sources agree on the 0.05 to 0.1 percent camber and two elements.
-- **Status:** `RECOMMENDED_NOT_BUILT`
-- **Limit or action:** Build a brace fiber option with the paper's discretisation; label it as not capturing local buckling or fracture.
+- **Status:** `OPTION_BUILT_NOT_APPLIED_TO_BUILDING`
+- **Limit or action:** Option built (tests/test_steel_brace_models.py: buckles near the Euler load, yields in tension, degrades post-buckling). The building still uses corotTruss Steel01; switching needs HSS dimensions and a project decision. Does not capture local buckling or fracture. Steel02 shape parameters are the paper's specimen example.
 
 ## S03 Brace low-cycle fatigue and fracture
 
-- **In code:** none; eps0 = 0.291 (kL/r)^-0.484 (w/t)^-0.613 (E/Fy)^0.303, m -0.300
+- **In code:** steel_brace_models.fatigue_parameters; eps0 = 0.291 (kL/r)^-0.484 (w/t)^-0.613 (E/Fy)^0.303, m -0.300
 - **Basis:** LITERATURE_PARAMETER_SET
 - **Sources:** L090 (calibration domain: kL/r 27 to 85, w/t 4.2 to 30.4, Fy 223 to 532 MPa, R2 0.493)
 - **What was read:** Source-fit relation for HSS braces, with its published domain and scatter.
-- **Status:** `AVAILABLE_NOT_WIRED`
-- **Limit or action:** Check the thesis brace sections lie inside the domain before use; R2 0.49 means a wide scatter band.
+- **Status:** `OPTION_WIRED_NOT_APPLIED_TO_BUILDING`
+- **Limit or action:** fatigue_parameters refuses sections outside the calibration domain unless explicitly allowed, and returns E0 and m for the OpenSees Fatigue wrapper. R2 0.49 means a wide scatter band: an indicator, not a limit. The equation number was not recorded in the index note; locate it before citing.
 
 ## S04 Brace Menegotto-Pinto parameters
 
-- **In code:** none; b 0.001, R0 22, cR1 0.925, cR2 0.25 (rectangular HSS, Table 1 average)
+- **In code:** steel_brace_models.menegotto_pinto_parameters; b 0.001, R0 22, cR1 0.925, cR2 0.25 (rectangular HSS, Table 1 average)
 - **Basis:** LITERATURE_PARAMETER_SET
 - **Sources:** L090 Table 1
 - **What was read:** Average calibrated set for the source's modelling arrangement (8 displacement-based segments, 5 integration points).
-- **Status:** `AVAILABLE_NOT_WIRED`
-- **Limit or action:** Do not mix with the 2-element force-based arrangement of L089; the parameter set belongs to its own discretisation.
+- **Status:** `OPTION_WIRED_NOT_APPLIED_TO_BUILDING`
+- **Limit or action:** Kept as a separate option (KARAMANCI_LIGNOS_2014) from the Uriz arrangement; the two option sets are never mixed in one brace. The source's own element arrangement was not read in full, so this option cannot build elements.
 
 ## S05 Damping with degrading braces
 
