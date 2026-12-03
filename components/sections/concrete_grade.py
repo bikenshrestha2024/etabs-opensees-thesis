@@ -10,7 +10,7 @@ Derived values and their basis:
 - fctm = 0.3 f'c^(2/3) : fib Model Code 2010 Eq. 5.1-3a for grades up to C50 (draft chapter 5.1 text read, extraction partly garbled) and EN 1992-1-1:2004 Table 3.1 (secondary tables);
   EN 1992-1-1:2023 Table 5.1 gives the same formula up to 50 MPa and 1.1 fck^(1/3) above, confirmed in the standard text (BS EN 1992-1-1:2023 Table 5.1, read by OCR) and as coded in structuralcodes v0.7.3. Used only for the
   ConcreteCM wall tension card (ft) and et = ft / Ec.
-- eps_c0 = -0.002 : unchanged (register C01). The EN 1992-1-1 strength-dependent eps_c1 = 0.7 fcm^0.31 per mille is reported next to it (not applied); fib MC2010 Table 5.1-8 (read in the March 2010 draft chapter) gives 2.1 / 2.3 / 2.4 / 2.5 per mille for C20 / C30 / C40 / C50, reported by mc2010_eps_c1 (interpolated, not applied). The 2013 table as coded in structuralcodes v0.7.3 also has C25 2.2, C35 2.3, C45 2.5, C50 2.6. EN 1992-1-1:2023 Eq. 5.9 (as coded there): eps_c1 = min(0.7 fcm^(1/3), 2.8) per mille; Eq. 5.1: Ecm = kE fcm^(1/3), kE default 9500.
+- eps_c0 = -0.002 : unchanged (register C01). The EN 1992-1-1 strength-dependent eps_c1 = 0.7 fcm^0.31 per mille is reported next to it (not applied); fib MC2010 Table 5.1-8 (printed in the final text, L066, and in the March 2010 draft) gives 2.1 / 2.3 / 2.4 per mille for C20 / C30 / C40, reported by mc2010_eps_c1 (interpolated, not applied); the final text prints 2.5 at C45 and 2.6 at C50 (the draft chapter printed 2.5 at C50), which matches the structuralcodes v0.7.3 values at every grade. EN 1992-1-1:2023 Eq. 5.9 (as coded there): eps_c1 = min(0.7 fcm^(1/3), 2.8) per mille; Eq. 5.1: Ecm = kE fcm^(1/3), kE default 9500.
 - Cross-check of the 0.8 factor: EN 1992-1-1 classes C20/25 to C50/60 imply 0.78 to 0.83 (en1992_implied_cylinder_ratios); a test of 30 high-strength mixes averaged 0.80 (150x300 cylinder / 150 cube).
 - Confinement, torsion Ec, Concrete01 tangent and the wall card all follow from these through the existing modules.
 The grade does NOT change the ETABS-exported elastic model, hoop steel, or the PEER specimen shape parameters (rc, xcrn).
@@ -29,11 +29,15 @@ EN1992_CLASSES = {
     "C20/25": (20.0, 25.0, 2.21), "C25/30": (25.0, 30.0, 2.56), "C30/37": (30.0, 37.0, 2.90), "C35/45": (35.0, 45.0, 3.21),
     "C40/50": (40.0, 50.0, 3.51), "C45/55": (45.0, 55.0, 3.80), "C50/60": (50.0, 60.0, 4.07),
 }
-# fib Model Code 2010 Table 5.1-8: strain at peak stress eps_c1 [per mille] by characteristic cylinder grade fck. Values as coded in the fib
-# structuralcodes package v0.7.3 (docstring: "fib Model Code 2010 (2013), Eq. 5.1-26 and Table 5.1-8"); the 9 March 2010 draft chapter 5.1 agrees at C20, C30
-# and C40 (2.1, 2.3, 2.4) and prints 2.5 at C50 where the package has 2.6. Neither is the printed 2013 table itself.
-MC2010_EPS_C1_PER_MILLE = {12.0: 1.9, 16.0: 2.0, 20.0: 2.1, 25.0: 2.2, 30.0: 2.3, 35.0: 2.3, 40.0: 2.4, 45.0: 2.5, 50.0: 2.6,
-                           55.0: 2.6, 60.0: 2.7, 70.0: 2.7, 80.0: 2.8, 90.0: 2.9, 100.0: 3.0, 110.0: 3.0, 120.0: 3.0}
+# fib Model Code 2010 Table 5.1-8: strain at peak stress eps_c1 [per mille] by characteristic cylinder grade fck. Read from the register
+# (fib2010.t518.*, printed table of the final Model Code text, L066, checked 2026-12-03). It agrees with the structuralcodes v0.7.3 values at
+# every grade and settles the earlier draft discrepancy: the final text prints 2.6 at C50 (the 9 March 2010 draft chapter printed 2.5).
+def _mc2010_table() -> dict:
+    from components.sections import fib_mc2010_concrete as _fib
+    return {row["fck"]: round(row["eps_c1"] * 1000.0, 9) for row in _fib.table_5_1_8().values()}
+
+
+MC2010_EPS_C1_PER_MILLE = _mc2010_table()
 EN1992_EPS_C1_COEFFICIENTS = (0.7, 0.31, 2.8)  # eps_c1 [per mille] = 0.7 fcm^0.31, capped at 2.8; fcm = fck + 8 MPa
 
 ENV_GRADE = "OPENSEES_CONCRETE_GRADE"

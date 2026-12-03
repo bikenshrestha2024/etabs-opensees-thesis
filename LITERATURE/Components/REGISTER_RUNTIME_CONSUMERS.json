@@ -546,6 +546,34 @@
  "chang_mander1994.unconfined.r.psi_divisor": [
   "components/sections/literature_parameter_sets.py"
  ],
+ "charney2008.example.a0": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/rayleigh_damping_charney2008.py"
+ ],
+ "charney2008.example.a1": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/rayleigh_damping_charney2008.py"
+ ],
+ "charney2008.example.c_mass_dashpot": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/rayleigh_damping_charney2008.py"
+ ],
+ "charney2008.example.c_stiff_dashpot": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/rayleigh_damping_charney2008.py"
+ ],
+ "charney2008.example.k_dashpot_stiffness": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/rayleigh_damping_charney2008.py"
+ ],
+ "charney2008.example.mass": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/rayleigh_damping_charney2008.py"
+ ],
+ "charney2008.example.xi": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/rayleigh_damping_charney2008.py"
+ ],
  "chen2010.c_opt.k1": [
   "components/sections/damped_outrigger_literature.py",
   "components/sections/literature_parameter_sets.py"
@@ -590,6 +618,118 @@
   "components/sections/literature_parameter_sets.py"
  ],
  "chen_moehle2024.beta_min_posttensioned": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.a.near_top": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.a.roof": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.alpha_f.s0": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.alpha_f.s1": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.alpha_f.s2": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.alpha_f.s3": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.alpha_f.s4": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.code_r.asce7_22": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.code_r.nbc2020": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.n_ground_motions": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.n_prototypes_reported": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.n_time_histories_reported": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.rotg.max": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.rotg.min": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.rotg.recommended.high": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.rotg.recommended.low": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.rotg.scaled.0": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.rotg.scaled.1": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.rotg.scaled.2": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.rotg.scaled.3": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.rotg.scaled.4": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.rw_eff.high": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.rw_eff.low": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.rw_eff.mid": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.stories.max": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.stories.min": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.tmax_factor": [
+  "components/sections/dehghani_tobber_2026.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "dehghani2026.tmin_factor": [
+  "components/sections/dehghani_tobber_2026.py",
   "components/sections/literature_parameter_sets.py"
  ],
  "element3d.CoR_default": [
@@ -652,6 +792,458 @@
  ],
  "en2023.kE_min": [
   "components/sections/concrete_grade.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.Ec0": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.aE.basalt_dense_limestone": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.aE.limestone": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.aE.quartzite": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.aE.sandstone": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.delta_f": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.fctm.class_limit": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.fctm.coeff_gt_C50": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.fctm.coeff_le_C50": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.fctm.log_factor": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.lightweight.rho_ref": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C100.Ec1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C100.Eci": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C100.eps_c1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C100.eps_c_lim": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C100.fck": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C100.k": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C110.Ec1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C110.Eci": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C110.eps_c1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C110.eps_c_lim": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C110.fck": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C110.k": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C12.Ec1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C12.Eci": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C12.eps_c1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C12.eps_c_lim": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C12.fck": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C12.k": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C120.Ec1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C120.Eci": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C120.eps_c1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C120.eps_c_lim": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C120.fck": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C120.k": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C16.Ec1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C16.Eci": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C16.eps_c1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C16.eps_c_lim": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C16.fck": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C16.k": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C20.Ec1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C20.Eci": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C20.eps_c1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C20.eps_c_lim": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C20.fck": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C20.k": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C25.Ec1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C25.Eci": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C25.eps_c1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C25.eps_c_lim": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C25.fck": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C25.k": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C30.Ec1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C30.Eci": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C30.eps_c1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C30.eps_c_lim": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C30.fck": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C30.k": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C35.Ec1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C35.Eci": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C35.eps_c1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C35.eps_c_lim": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C35.fck": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C35.k": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C40.Ec1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C40.Eci": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C40.eps_c1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C40.eps_c_lim": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C40.fck": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C40.k": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C45.Ec1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C45.Eci": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C45.eps_c1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C45.eps_c_lim": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C45.fck": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C45.k": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C50.Ec1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C50.Eci": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C50.eps_c1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C50.eps_c_lim": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C50.fck": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C50.k": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C55.Ec1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C55.Eci": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C55.eps_c1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C55.eps_c_lim": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C55.fck": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C55.k": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C60.Ec1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C60.Eci": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C60.eps_c1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C60.eps_c_lim": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C60.fck": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C60.k": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C70.Ec1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C70.Eci": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C70.eps_c1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C70.eps_c_lim": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C70.fck": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C70.k": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C80.Ec1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C80.Eci": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C80.eps_c1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C80.eps_c_lim": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C80.fck": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C80.k": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C90.Ec1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C90.Eci": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C90.eps_c1": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C90.eps_c_lim": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C90.fck": [
+  "components/sections/fib_mc2010_concrete.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "fib2010.t518.C90.k": [
+  "components/sections/fib_mc2010_concrete.py",
   "components/sections/literature_parameter_sets.py"
  ],
  "guerrero2025.aisc_min_cumulative_ductility": [
@@ -1954,6 +2546,150 @@
  "kolozvari2019.steel.a2_default": [
   "components/sections/literature_parameter_sets.py"
  ],
+ "kolozvari2021.TUA.axial_ratio": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.TUA.fc": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.TUA.rho_h_web": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.TUA.tw": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.TUB.axial_ratio": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.TUB.fc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.TUB.rho_h_web": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.TUB.tw": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.TUC.axial_ratio": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.TUC.fc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.TUC.rho_h_web": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.TUC.tw": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.TUD.axial_ratio": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.TUD.fc": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.TUD.rho_h_web": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.TUD.tw": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.flange_width": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.shear_span.ew": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.shear_span.ns": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2021.web_width": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2023.box.eps_c": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2023.box.fc.sd0600": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2023.box.fc.sd0645": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2023.box.fy": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2023.box.hw": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2023.box.lw": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2023.box.rho_h": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2023.box.rho_v": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2023.box.shear_span": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2023.conv.increment_in": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2023.conv.rate.e_sfi_mvlem3d": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2023.conv.rate.sfi_mvlem": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2023.conv.rate.sfi_mvlem3d": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2023.conv.steps": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2023.tuc.axial_ratio": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2023.tuc.fc": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2023.tuc.rho_h_web": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2023.tuc.tw": [
+  "components/sections/kolozvari_validation_specimens.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
  "korkmaz2026.fvd_alpha_linear": [
   "components/sections/literature_parameter_sets.py"
  ],
@@ -2292,6 +3028,350 @@
  ],
  "mander1988b.tests.rho_s_min": [
   "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.Ec.coeff": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.ef_offset": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.eps_c1": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.eps_cc.slope": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.eps_co.base": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.eps_co.divisor": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.eps_sp.base": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.eps_sp.slope": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.Ec": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.b": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.cover": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.eps_c1": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.eps_co": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.eps_sp": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.fc": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.fc1": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.steel.Es": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.steel.Esh": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.steel.db": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.steel.ds": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.steel.esh": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.steel.eu": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.steel.fu": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.steel.fy": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.steel.fyh": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.steel.s": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.timber.Ecw": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.timber.Etw": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.timber.ec1w": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.timber.ecow": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.timber.espcw": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.timber.esptw": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.timber.et1w": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.timber.etow": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.timber.fc1w": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.timber.fcw": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.timber.ft1w": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.example.timber.ftw": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.fcu.intercept": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.timber.alpha": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.timber.beta": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "murugesan2009.xu_confined": [
+  "components/sections/concrete_murugesan2009.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "naseri2024.abstract.r1": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.abstract.r2": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.abstract.r3": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.abstract.r4": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.abstract.r5": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.abstract.r6": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.pnvd.Cd.s50": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "naseri2024.pnvd.Cd.s60": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.pnvd.Cd.s70": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "naseri2024.pnvd.K.s50": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "naseri2024.pnvd.K.s60": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.pnvd.K.s70": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "naseri2024.pnvd.alpha": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.pnvd.inherent_damping": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.pnvd.total_damping": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.records.distance_max_km": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.records.distance_min_km": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.records.mw_max": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.records.mw_min": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.records.n": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.records.vs30_max": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.records.vs30_min": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.site.Sd1": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.site.Sds": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.site.T0": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.site.TL": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.site.Ts": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.text.acc.s50.diagonal": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.text.acc.s50.vertical": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.text.acc.s60.diagonal": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.text.acc.s60.vertical": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.text.acc.s70.diagonal": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.text.acc.s70.vertical": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.text.drift.s50.diagonal": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.text.drift.s50.vertical": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.text.drift.s60.diagonal": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.text.drift.s60.vertical": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.text.drift.s70.diagonal": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "naseri2024.text.drift.s70.vertical": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/naseri_amini_2024_pnvd.py"
+ ],
+ "nist2254.importance.five_point_std_inner": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/sensitivity_nist2254.py"
+ ],
+ "nist2254.importance.five_point_std_outer": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/sensitivity_nist2254.py"
+ ],
+ "nist2254.importance.uncertainty_std": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/sensitivity_nist2254.py"
+ ],
+ "nist2254.oat.pct": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/sensitivity_nist2254.py"
+ ],
+ "nist2254.oat.std_multiple": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/sensitivity_nist2254.py"
+ ],
+ "nist2254.uniform.halfwidth_in_sigma": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/sensitivity_nist2254.py"
  ],
  "peer2015_12.fsam.alfadow_range_max": [
   "components/sections/definitions.py",
