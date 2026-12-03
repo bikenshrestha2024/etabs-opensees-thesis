@@ -23,3 +23,7 @@ Count newlines between successive regex match starts instead of rescanning each 
 ### Regression fixture provenance
 
 Synthetic citation strings in the added tests encode their opening bracket as a Python hexadecimal escape. The runtime fixture text, expected line numbers, source counts and assertions are unchanged. The general literature-code map intentionally scans raw source tags, including strings; the escape avoids misclassifying test data as actual research usage. No changes to either scanner's matching policy or freshness checks. CI run 47124294043 identified the stale map (2,965 passed, 1 failed, 7 skipped); fresh CI is required after this correction.
+
+## 2026-12-03 — three-digit indexed source coverage and wall-map refresh
+
+The previous NLTHA source key pattern and indexed-kind checks accepted only L000–L099. The master catalog now includes L100–L103. Use the complete three-digit ID pattern consistently in the catalogue, renderer and test coverage; an absent matching ID remains indexed and must fail the existing membership assertion when cited, not disappear silently. Reject embedded and overlength IDs. No reading or adoption status changes. Scanned all 32 current NLTHA source files at the pinned production revision and found no existing tags containing L100–L999. The wall projection change retains all nine tags; its generated module coverage line count increases from 442 to 443, so only that Markdown row changes and the CSV source counts remain unchanged. The failed freshness test is preserved and fresh CI is required.

@@ -54,6 +54,19 @@ class NlthaLiteratureUseMap(unittest.TestCase):
                               "line 6: unknown"])
             self.assertEqual(resolve.call_count, 4)
 
+    def test_three_digit_literature_ids_beyond_099_are_resolved(self):
+        """Recognize every three-digit source ID, including absent catalog IDs."""
+        for label in ("L099", "L100", "L101", "L102", "L103", "L999"):
+            labels, internal = tool.resolve(label, self.data["keys"])
+            self.assertEqual(labels, [label])
+            self.assertFalse(internal)
+            self.assertEqual(tool._kind_of(label, self.data["keys"]), ("INDEXED", ""))
+        for label in ("L1000", "XL100", "L100X", "L10"):
+            self.assertEqual(tool.resolve(label, self.data["keys"]), ([], False))
+        self.assertNotIn("L999", self.data["index"])
+        self.assertTrue(all(label in self.data["index"]
+                            for label in ("L100", "L101", "L102", "L103")))
+
     def test_every_module_has_a_module_level_tag(self):
         missing = [m["module"] for m in self.data["modules"] if not m["module_tagged"]]
         self.assertEqual(missing, [], "add a module-docstring [REF ...] tag or [REF none: reason]")
@@ -71,7 +84,7 @@ class NlthaLiteratureUseMap(unittest.TestCase):
         index = self.data["index"]
         register = (ROOT / "docs/00_RESEARCH_REFERENCES.md").read_text(encoding="utf-8")
         for label in self.data["by_source"]:
-            if re.fullmatch(r"L0\d\d", label):
+            if re.fullmatch(r"L\d{3}", label):
                 self.assertIn(label, index)
             if re.fullmatch(r"R\d\d", label):
                 self.assertIn(f"| {label} |", register)
@@ -82,7 +95,7 @@ class NlthaLiteratureUseMap(unittest.TestCase):
         for key in self.data["keys"]:
             self.assertIn(key["Kind"], kinds, key["Key"])
             self.assertTrue(key["Full_citation"].strip(), key["Key"])
-            if key["Kind"] == "INDEXED" and re.fullmatch(r"L0\d\d", key["Resolves_to"]):
+            if key["Kind"] == "INDEXED" and re.fullmatch(r"L\d{3}", key["Resolves_to"]):
                 self.assertIn(key["Resolves_to"], index, key["Key"])
             if key["Kind"] == "CITED_NOT_INDEXED":
                 self.assertEqual(key["Resolves_to"], "NOT_IN_MASTER_INDEX")
