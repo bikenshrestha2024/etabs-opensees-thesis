@@ -55,6 +55,40 @@ class CommonCutTests(unittest.TestCase):
         self.assertAlmostEqual(r["groups"]["PRIMARY_32"]["difference"][4],-10*x)
         self.assertAlmostEqual(r["groups"]["PRIMARY_32"]["sum_abs_local_delta"][2],10)
 
+    def test_pointwise_six_components_expose_cancelling_residuals(self):
+        d = fixture()
+        # Both nodes share y,z and differ in x; local errors cancel by design.
+        errors = [4., 5., 6., 7., 8., 9.]
+        for i, sign in ((0, 1), (1, -1)):
+            d["opensees"][i]["reaction"] = [
+                v + sign * e for v, e in zip(d["opensees"][i]["reaction"], errors)]
+        groups = compare_common_cut(d)["groups"]
+        primary = groups["PRIMARY_32"]
+        local = primary["pointwise"]["local"]
+        self.assertEqual(local["signed_sum"], [0.] * 6)
+        self.assertEqual(local["max_abs"], errors)
+        for got, error in zip(local["rms"], errors):
+            self.assertAlmostEqual(got, error * math.sqrt(2 / 32))
+        self.assertEqual(local["critical_pair"][5],
+                         {"etabs_id": "E0", "opensees_id": "O0"})
+        self.assertNotEqual(primary["pointwise"]["common_origin"]["signed_sum"][4], 0.)
+        self.assertEqual(groups["EXTRA_21"]["pointwise"],
+                         {"local": None, "common_origin": None})
+        self.assertEqual(groups["WALL_TRANSFER_44"]["pointwise"]["local"]["rms"],
+                         [0.] * 6)
+
+    def test_reject_nonfinite_translated_resultant_and_difference(self):
+        d = fixture()
+        for side in ("etabs", "opensees"):
+            d[side][0]["xyz_m"] = [1e308, 0., 0.]
+        with self.assertRaisesRegex(ValueError, "common-origin resultant"):
+            compare_common_cut(d)
+        d = fixture()
+        d["etabs"][0]["reaction"][0] = -1e308
+        d["opensees"][0]["reaction"][0] = 1e308
+        with self.assertRaisesRegex(ValueError, "common-origin residual"):
+            compare_common_cut(d)
+
     def test_new_origin_preserves_force_and_adjusts_both_reference_moments(self):
         d=fixture()
         d["opensees"][0]["reaction"][2]+=10
@@ -113,7 +147,13 @@ class CommonCutTests(unittest.TestCase):
             result=export_report(source,Path(tmp)/"out")
             self.assertAlmostEqual(
                 result["groups"]["PRIMARY_32"]["difference"][5],-2.5)
-            self.assertTrue((Path(tmp)/"out"/"Reaction_Six_DOF_Common_Cut.csv").is_file())
+            csv_path = Path(tmp)/"out"/"Reaction_Six_DOF_Common_Cut.csv"
+            self.assertTrue(csv_path.is_file())
+            import csv
+            with csv_path.open(encoding="utf-8-sig", newline="") as stream:
+                row = next(csv.DictReader(stream))
+            self.assertEqual(float(row["Local_Difference_MZ_kNm"]), -2.5)
+            self.assertEqual(float(row["Difference_MZ_kNm"]), -2.5)
             self.assertEqual(len(result["input_sha256"]),64)
 
 
