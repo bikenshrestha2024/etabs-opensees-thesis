@@ -349,7 +349,10 @@ def archived_v156_research_manifest(data, model_sha256, *, fibers=5):
               if all(abs(v[1-axis]-coord)<=TOL for v in p)]
         if len(keys)!=1 or abs(g["thickness_m"]-.6)>TOL or e["properties"].get("material")!="M45":
             raise ValueError("Archived wall geometry or material differs from reviewed V156 preset")
-        groups[keys[0]].append(g)
+        # Project each validated panel once; keep the original exact bounds.
+        axis, coord = keys[0]
+        a, b = sorted((p[0][axis], p[1][axis]))
+        groups[(axis, coord)].append((a, b, p[0][2], p[3][2], g["source_object"]))
         geometry_by_index[index]=g
         count+=1; total_area+=g["width_m"]*g["height_m"]
     if count!=3400:
@@ -361,11 +364,9 @@ def archived_v156_research_manifest(data, model_sha256, *, fibers=5):
             z0,z1=3.8*story,3.8*(story+1)
             for j,(lo,hi) in enumerate(spans,1):
                 objects=set()
-                for g in groups[(axis,coord)]:
-                    p=g["coordinates_m"]
-                    a,b=sorted((p[0][axis],p[1][axis]))
-                    if min(hi,b)-max(lo,a)>TOL and min(z1,p[3][2])-max(z0,p[0][2])>TOL:
-                        objects.add(g["source_object"])
+                for a, b, bottom, top, obj in groups[(axis,coord)]:
+                    if min(hi,b)-max(lo,a)>TOL and min(z1,top)-max(z0,bottom)>TOL:
+                        objects.add(obj)
                 piers.append(dict(id=f"{'XY'[axis]}{coord:g}_S{story+1:02d}_P{j}",
                     source=source,source_objects=sorted(objects),
                     start_xy_m=[lo,coord] if axis==0 else [coord,lo],

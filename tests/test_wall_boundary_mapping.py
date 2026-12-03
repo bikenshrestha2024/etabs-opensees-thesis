@@ -188,7 +188,42 @@ class ArchivedV156ResearchTests(unittest.TestCase):
         digest=hashlib.sha256(raw).hexdigest()
         self.assertEqual(digest,ARCHIVE_V156_SHA256)
         data=json.loads(raw.decode("utf-8-sig"))
-        manifest=archived_v156_research_manifest(data,digest)
+        from unittest.mock import patch
+        from components.nonlinear_time_history import wall_boundary_mapping as mapping
+
+        with patch.object(mapping, "derive_pier_manifest",
+                          wraps=mapping.derive_pier_manifest) as derive:
+            manifest=archived_v156_research_manifest(data,digest)
+        layout=derive.call_args.args[2]
+        # Reconstruct the original coordinate-sorting lookup independently.
+        planes={(0,6.):((6.,8.),(10.,14.),(16.,18.)),
+                (0,12.):((6.,8.),(10.,14.),(16.,18.)),
+                (1,6.):((6.,12.),), (1,12.):((6.,12.),),
+                (1,18.):((6.,12.),)}
+        groups={key:[] for key in planes}
+        for index, shell in enumerate(data["shells"]):
+            if shell["category"] != "SHEAR WALL":
+                continue
+            g=wall_panel_geometry(data,index)
+            p=g["coordinates_m"]
+            for axis, coord in planes:
+                if all(abs(v[1-axis]-coord)<=mapping.TOL for v in p):
+                    groups[(axis,coord)].append(g)
+        expected=[]
+        for (axis,coord),spans in planes.items():
+            for story in range(25):
+                z0,z1=3.8*story,3.8*(story+1)
+                for lo,hi in spans:
+                    objects=set()
+                    for g in groups[(axis,coord)]:
+                        p=g["coordinates_m"]
+                        a,b=sorted((p[0][axis],p[1][axis]))
+                        if (min(hi,b)-max(lo,a)>mapping.TOL
+                                and min(z1,p[3][2])-max(z0,p[0][2])>mapping.TOL):
+                            objects.add(g["source_object"])
+                    expected.append(sorted(objects))
+        self.assertEqual([row["source_objects"] for row in layout["piers"]],expected)
+        self.assertEqual(len(expected),225)
         s=manifest["summary"]
         for k,v in dict(source_wall_panels=3400,pier_regions=225,pier_covered_panels=3200,
                         opening_header_web_panels=200,mapped_panels=2150,
