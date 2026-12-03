@@ -1,5 +1,5 @@
 Key,Match_type,Resolves_to,Kind,Full_citation,Verification
-L###,regex:\bL0\d\d\b,master index row with that ID,INDEXED,See LITERATURE/MASTER_LITERATURE_INDEX.csv,per master index row
+L###,regex:\bL\d{3}\b,master index row with that ID,INDEXED,See LITERATURE/MASTER_LITERATURE_INDEX.csv,per master index row
 R##,regex:\bR\d\d\b,docs/00_RESEARCH_REFERENCES.md row with that ID,REGISTER,See docs/00_RESEARCH_REFERENCES.md,per register row
 Charney 2008,text:Charney 2008,L045,INDEXED,"Charney F.A. (2008) Unintended Consequences of Modeling Damping in Structures, J. Struct. Eng. 134(4):581-592, doi:10.1061/(ASCE)0733-9445(2008)134:4(581)",master index
 Mander et al. 1988,text:Mander et al.,L031,INDEXED,"Mander J.B., Priestley M.J.N., Park R. (1988) Theoretical stress-strain model for confined concrete, J. Struct. Eng. 114(8):1804-1826, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804)",master index

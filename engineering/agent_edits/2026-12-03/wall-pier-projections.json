@@ -45,5 +45,15 @@
     153000,
     3400
   ],
-  "limitations": "Isolated transcribed lookup comparison only; actual archive regression and full CI pending. No full solver run, current project model, material assignment or new paper read. No memory benchmark."
+  "limitations": "Isolated transcribed lookup comparison only; actual archive regression and full CI pending. No full solver run, current project model, material assignment or new paper read. No memory benchmark.",
+  "integration": {
+    "base": "71cab5873139b6bf03c661001312211902140e22",
+    "prior_head": "42d33fd606d58ca0efca26aee75f0408a32fe10e",
+    "failed_run": 47136015355,
+    "failed_job": 144358201871,
+    "observed": "3043 passed, 1 failed (NLTHA literature map freshness), 7 skipped, 1867 subtests; wall regression not listed as failed",
+    "correction": "Reconcile 443 source lines from exact blob count, unchanged nine tags; extend source ID regex to all three-digit IDs and test catalog membership; 32 module scans found zero additional L100-L999 tags.",
+    "fresh_ci": "PENDING",
+    "native": "NOT_VERIFIED"
+  }
 }
