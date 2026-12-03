@@ -1,0 +1,48 @@
+{
+  "base": "4bff04b79aff651a3d408cf521f84fb9fb8f8441",
+  "source_draft": "e6b26ae14a352cfe009c6174e99e63f5831fbf64",
+  "source_benchmark_base": "4b243518e6f95de3ced58786d57021c06d12ebf0",
+  "source_candidate_sha256": "bd29fee22c50eb39ac412dec2eea577c29dc823ae4eaeeac16f00824b18a8e6c",
+  "fixture_sha256": "1c030af58905810c1245ed3454511a5f297f293669bb3a8c2a040fa3e08e6df1",
+  "environment": {
+    "python": "3.12.14",
+    "platform": "Windows",
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "tcl": "8.6.13",
+    "numpy": "2.5.3"
+  },
+  "grouped_viewer": {
+    "samples_s": [
+      [
+        0.11191899999903399,
+        0.11144769999918935,
+        0.10919860000103654,
+        0.10678969999935362,
+        0.13505020000047807,
+        0.12847709999914514,
+        0.12488690000100178
+      ],
+      [
+        0.02922279999984312,
+        0.03357770000002347,
+        0.02791839999918011,
+        0.028618599999390426,
+        0.04178200000023935,
+        0.028042500000083237,
+        0.04760759999953734
+      ]
+    ],
+    "median_s": [
+      0.11191899999903399,
+      0.02922279999984312
+    ],
+    "python_peak_bytes": [
+      2421855,
+      3206975
+    ],
+    "output_sha256": "6c4945a03ef705c1b68119216b030f230db1fcbfad52b817ecd9489fa9d62336"
+  },
+  "scope": "Only grouped filtering, indexing and shared draw/table selection; existing floor snapshot retained",
+  "verification": "Unique patch contexts, prior regression plus randomized differential tests authored; fresh CI pending",
+  "limitations": "Historical synthetic draft benchmark, not a fresh isolated timing or live GUI; additional grouping index memory; no model or numerical setting changes"
+}
