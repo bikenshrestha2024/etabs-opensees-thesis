@@ -183,6 +183,123 @@
  "carreno.fy_A706": [
   "components/sections/literature_parameter_sets.py"
  ],
+ "chang_mander1994.confinement.balmer_coeff": [
+  "components/sections/concrete_chang_mander_1994.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.confinement.balmer_exponent": [
+  "components/sections/concrete_chang_mander_1994.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.confinement.descending_strain_factor": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.confinement.hobbs_pomeroy_coeff": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.confinement.hobbs_pomeroy_exponent": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.confinement.k2_over_k1": [
+  "components/sections/concrete_chang_mander_1994.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.confinement.mander_K_a": [
+  "components/sections/concrete_chang_mander_1994.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.confinement.mander_K_b": [
+  "components/sections/concrete_chang_mander_1994.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.confinement.mander_K_c": [
+  "components/sections/concrete_chang_mander_1994.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.confinement.mander_K_const": [
+  "components/sections/concrete_chang_mander_1994.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.confinement.richart_k1": [
+  "components/sections/concrete_chang_mander_1994.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.confinement.saatcioglu_razvi_coeff": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.confinement.saatcioglu_razvi_exponent": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.confinement.zahn_k2_over_k1_max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.confinement.zahn_k2_over_k1_min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.confinement.zahn_k2_over_k1_used": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.failure_modes.buckling_s_over_db": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.failure_modes.high_axial_ratio": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.failure_modes.low_axial_ratio": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.softening.model_B.k_coeff": [
+  "components/sections/concrete_chang_mander_1994.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.softening.model_B.k_offset": [
+  "components/sections/concrete_chang_mander_1994.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.tension.ft_aci209_g1": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.tension.ft_carreira_chu_mpa": [
+  "components/sections/concrete_chang_mander_1994.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.tension.ft_collins_mitchell_mpa": [
+  "components/sections/concrete_chang_mander_1994.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.tension.tamai_exponent": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.unconfined.E045_coeff_mpa": [
+  "components/sections/concrete_chang_mander_1994.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.unconfined.Ec_coeff_mpa": [
+  "components/sections/concrete_chang_mander_1994.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.unconfined.Ec_exponent": [
+  "components/sections/concrete_chang_mander_1994.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.unconfined.eps_c.psi_divisor": [
+  "components/sections/concrete_chang_mander_1994.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.unconfined.initial_over_secant": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.unconfined.r.mpa_divisor": [
+  "components/sections/concrete_chang_mander_1994.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.unconfined.r.offset": [
+  "components/sections/concrete_chang_mander_1994.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chang_mander1994.unconfined.r.psi_divisor": [
+  "components/sections/literature_parameter_sets.py"
+ ],
  "chen2010.c_opt.k1": [
   "components/sections/damped_outrigger_literature.py",
   "components/sections/literature_parameter_sets.py"
@@ -813,6 +930,514 @@
  "ji2018.tension.ns.SW6": [
   "components/sections/literature_parameter_sets.py"
  ],
+ "ji2023.concrete.fc_over_fcu": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.concrete.fcu.TSW1_3": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.concrete.fcu.TSW4": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.design.aci.Ash_coeff": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.design.aci.Ash_coeff_min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.design.aci.c_denominator": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.design.aci.drift_limit": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.drift.alpha_eps_cu_aci": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.drift.alpha_range_max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.drift.alpha_range_min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.drift.alpha_used": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.drift.eq5_numerator": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "ji2023.drift.pred_TSW1": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.drift.pred_TSW2_comp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.drift.pred_TSW3": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.drift.tension_strain_limit": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.drift.yield_curvature_coeff": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "ji2023.drift.yield_drift_factor": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "ji2023.model.Ec_coeff": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.concretecm.eps_t_peak": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.concretecm.tension_transition_factor": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.eps_85": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.fsam.alpha": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.fsam.eta": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.ft_coeff": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.mesh.flange": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.mesh.height": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.mesh.web": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.mvlem.c": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.mvlem.shear_modulus_factor": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.residual_confined": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.rigid_beam_E": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.shell.layers": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.shell.shear_retention": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.steelmpf.R0": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.steelmpf.b": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.steelmpf.cR1": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.steelmpf.cR2": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.model.tension_softening_slope": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.spec.axial_force": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.spec.axial_ratio": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.spec.effective_flange_width": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.spec.flange_width": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.spec.height": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.spec.load_height": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.spec.rho_h_flange": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.spec.rho_h_web": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.spec.rho_v": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.spec.s_over_db.TSW1_3": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.spec.s_over_db.TSW2": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.spec.s_over_db.TSW4": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.spec.s_over_db.aci_limit": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.spec.s_over_db.stable_buckling": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.spec.shear_capacity_over_flexure_demand": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.spec.shear_span_ratio": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.spec.thickness": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.spec.web_length": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.steel.D10.fu": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.steel.D10.fy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.steel.D10.uniform_elongation": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.steel.D12.fu": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.steel.D12.fy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.steel.D12.uniform_elongation": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.steel.D16.fu": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.steel.D16.fy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.steel.D16.uniform_elongation": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.steel.D20.fu": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.steel.D20.fy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.steel.D20.uniform_elongation": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.stiffness.adebar_lower_a": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "ji2023.stiffness.adebar_lower_b": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "ji2023.stiffness.adebar_lower_cap": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "ji2023.stiffness.adebar_upper_a": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "ji2023.stiffness.asce41_cracked": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.stiffness.asce41_uncracked": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.stiffness.ratio_n19_max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.stiffness.ratio_n19_min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.strain.max_tension_TSW2": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.strain.unconfined_cu": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.strain.web_toe_TSW1": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.strain.web_toe_TSW3": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW1.flange_web.lambda_v_I": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW1.flange_web.lambda_v_II": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW1.flange_web.lc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW1.web_toe.lambda_v_I": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW1.web_toe.lambda_v_II": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW1.web_toe.lc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW2.web_toe.lambda_v_I": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW2.web_toe.lc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW3.flange_web.lambda_v_I": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW3.flange_web.lambda_v_II": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW3.flange_web.lc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW3.web_toe.lambda_v_I": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW3.web_toe.lambda_v_II": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW3.web_toe.lc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW4.flange_web.lambda_v_I": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW4.flange_web.lambda_v_II": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW4.flange_web.lc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW4.web_toe.lambda_v_I": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW4.web_toe.lambda_v_II": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table3.TSW4.web_toe.lc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW1.comp.Vp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW1.comp.Vy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW1.comp.theta_p": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW1.comp.theta_y": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW1.tens.Vp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW1.tens.Vy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW1.tens.theta_p": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW1.tens.theta_u": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW1.tens.theta_y": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW2.comp.Vp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW2.comp.Vy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW2.comp.theta_p": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW2.comp.theta_u": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW2.comp.theta_y": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW2.tens.Vp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW2.tens.Vy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW2.tens.theta_p": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW2.tens.theta_u": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW2.tens.theta_y": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW3.comp.Vp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW3.comp.Vy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW3.comp.theta_p": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW3.comp.theta_y": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW3.tens.Vp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW3.tens.Vy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW3.tens.theta_p": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW3.tens.theta_u": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW3.tens.theta_y": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW4.comp.Vp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW4.comp.Vy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW4.comp.theta_p": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW4.comp.theta_u": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW4.comp.theta_y": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW4.tens.Vp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW4.tens.Vy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW4.tens.theta_p": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW4.tens.theta_u": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table4.TSW4.tens.theta_y": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.error.MVLEM3D.stiffness_comp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.error.MVLEM3D.stiffness_tens": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.error.MVLEM3D.strength_comp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.error.MVLEM3D.strength_tens": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.error.SFI_MVLEM3D.stiffness_comp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.error.SFI_MVLEM3D.stiffness_tens": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.error.SFI_MVLEM3D.strength_comp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.error.SFI_MVLEM3D.strength_tens": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.error.shell.stiffness_comp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.error.shell.stiffness_tens": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.error.shell.strength_comp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.error.shell.strength_tens": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.test.TSW1.stiffness_comp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.test.TSW1.stiffness_tens": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.test.TSW1.strength_comp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.test.TSW1.strength_tens": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.test.TSW2.stiffness_comp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.test.TSW2.stiffness_tens": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.test.TSW2.strength_comp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.test.TSW2.strength_tens": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.test.TSW3.stiffness_comp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.test.TSW3.stiffness_tens": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.test.TSW3.strength_comp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.test.TSW3.strength_tens": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.test.TSW4.stiffness_comp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.test.TSW4.stiffness_tens": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.test.TSW4.strength_comp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "ji2023.table5.test.TSW4.strength_tens": [
+  "components/sections/literature_parameter_sets.py"
+ ],
  "karamanci2014.domain.fy_max": [
   "components/sections/literature_parameter_sets.py",
   "components/sections/steel_brace_models.py"
@@ -1339,6 +1964,84 @@
  "mander1988.peak_strain_factor": [
   "components/sections/literature_parameter_sets.py"
  ],
+ "mander1988b.age.long_age_days": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.agreement.ecc_exp_over_theory": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.agreement.ecu_exp_over_theory": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.agreement.fcc_exp_over_theory": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.column4.eps_hoop_fracture": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.column4.eps_peak": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.column4.rho_s": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.column7.core_stress_over_fcc_at_fracture": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.column7.eps_hoop_fracture": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.column7.rho_s": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.ke.circular_max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.ke.circular_min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.ke.rect_wall_max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.ke.rect_wall_min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.ke.wall12": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.ke.wall13": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.steel.grade380_fracture_strain_reduction": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.tests.circular_diameter": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.tests.circular_height": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.tests.columns": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.tests.concrete_fc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.tests.fast_rate_circular": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.tests.gauge_length": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.tests.max_strain_rate": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.tests.rho_s_max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988b.tests.rho_s_min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
  "peer2015_12.fsam.alfadow_range_max": [
   "components/sections/definitions.py",
   "components/sections/literature_parameter_sets.py"
@@ -1585,6 +2288,128 @@
  ],
  "scott1982.residual_over_Kfc": [
   "components/sections/column_confinement_option.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "shegay2019.Kd_max.ductile_sdb_ge5": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "shegay2019.Kd_max.ductile_sdb_le4": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "shegay2019.Kd_max.limited": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "shegay2019.accuracy.nz_asce_mean_exp_over_pred_max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "shegay2019.accuracy.nz_asce_mean_exp_over_pred_min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "shegay2019.aci.eps_c_trigger": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "shegay2019.asce41.theta_p.ductile_low_c": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "shegay2019.asce41.theta_p.fourth": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "shegay2019.asce41.theta_p.second": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "shegay2019.asce41.theta_p.third": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "shegay2019.buckling.coeff": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "shegay2019.buckling.exponent": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "shegay2019.chile_ds60.eps_cm": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "shegay2019.database.c_strain": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "shegay2019.database.studies": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "shegay2019.database.walls": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "shegay2019.eps_cm.ductile_lower": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "shegay2019.eps_cm.ductile_probable": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "shegay2019.eps_cm.limited_lower": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "shegay2019.eps_cm.limited_probable": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "shegay2019.eps_y.cap": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "shegay2019.nz.Lp.k_cap": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "shegay2019.nz.Lp.k_coeff": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "shegay2019.nz.Lp.sp_coeff": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "shegay2019.nz.Lp.wall_fraction": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "shegay2019.nz.eps_cm.base": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "shegay2019.nz.eps_cm.cap": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "shegay2019.nz.eps_cm.coeff": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "shegay2019.nz.eps_sm.cap": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "shegay2019.nz.eps_sm.fraction_of_su": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "shegay2019.priestley_kowalsky.eps_cm": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "shegay2019.sdb.lower": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "shegay2019.sdb.upper": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/wall_deformation_capacity.py"
+ ],
+ "shegay2019.shear.demand_threshold_over_sqrt_fc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "shegay2019.welt.eps_cm": [
   "components/sections/literature_parameter_sets.py"
  ],
  "smith2007.alpha_max": [
