@@ -118,3 +118,11 @@ coverage does not establish native model identity or full time-history
 record recovery.
 
 All-case mode writes `ETABS_Beam_Forces_All_Cases.csv` and `ETABS_Beam_Forces_All_Cases_Manifest.json` rather than the legacy gravity filenames, preventing accidental lookup by legacy gravity consumers.
+
+## 2026-12-03 — exact native single-case projection for force equivalence
+
+For F06–F09 analytical element/station matching, use `python -m components.validation.etabs_split_beam_forces NEW_PRIVATE_OUTPUT PART1.xlsx PART2.xlsx PART3.xlsx --native-exact-case "1. DL + LL"`. This opt-in mode uses the same full native identity, exact unit signature, finite six-component values and exact payload duplicate checks as all-case mode. It retains both sides of an analytical element junction, object versus element station, case type and step; it never averages station forces or rounds identities. Only the literal requested case is included, with excluded-case counts. Output filenames are `ETABS_Beam_Forces_Native_Exact_Case.csv` and `ETABS_Beam_Forces_Native_Exact_Case_Manifest.json`, not the legacy gravity filenames. Existing strict and explicit legacy projection modes remain unchanged.
+
+For exact native duplicates, skip decoding the prior JSON payload after serialized equality; legacy tolerance comparisons still decode and check every column. This removes redundant work by inspection, but no elapsed-time speedup is claimed without a benchmark. Regression compares the projected rows exactly against the filtered all-case output and checks conflicts, units, no selected rows, and mode exclusivity. Native EDB identity, local-axis/sign conversion, end offsets and section force matching are still required; no native solve or physical acceptance is implied.
+
+[REF docs/validation/20261128_ETABS_BEAM_FORCE_SHARDS_AUDIT.md] for original archived ETABS station coverage and shard overlap; no additional literature-based constitutive equation is introduced.

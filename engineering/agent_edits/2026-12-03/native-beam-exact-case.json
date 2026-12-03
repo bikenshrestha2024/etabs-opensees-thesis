@@ -1,0 +1,17 @@
+{
+  "base_sha": "84b13a7b40e9c3a5f0438075ff6e90af4530f8e2",
+  "scope": "F06-F09: preserve native beam result identity in one exact case",
+  "source_blob": "dd7f9e23f29b83674c68842570821f2ad53d4b9d",
+  "changes": [
+    "components/validation/etabs_split_beam_forces.py",
+    "tests/test_etabs_split_beam_forces.py",
+    "docs/source/components/validation/etabs_split_beam_forces.py.md"
+  ],
+  "verification": "Regression authored; fresh CI pending. No new project workbook scan or timing benchmark.",
+  "limits": [
+    "Legacy GUI unchanged",
+    "Native axes and end offsets not verified",
+    "No native structural acceptance",
+    "Wall and NBC stages remain open"
+  ]
+}
