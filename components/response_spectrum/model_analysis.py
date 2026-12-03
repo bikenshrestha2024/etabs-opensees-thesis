@@ -1,6 +1,7 @@
 """Model MRSM: mode-by-mode OpenSees RSA, CQC, NBC force scaling and drift."""
 from components.nbc105.constants import GRAVITY_M_S2
 from components.nbc105.clause_05_dynamic_characteristics import drift_limit_ratio
+from components.shared.file_hashing import sha256_file
 from pathlib import Path
 import csv,json,math,time
 import numpy as np
@@ -319,10 +320,9 @@ def run_model_spectrum(folder,config,output_dir):
     if not 0<float(config.get('damping',.05))<=.05:raise ValueError('Damping must be positive and no greater than 5 percent.')
     from components.shared.eigen_solver import validated_mode_count
     requested_modes = validated_mode_count(config.get('nmodes',40), name='nmodes')
-    import hashlib
     from OpenSees_Model_Audit_V130 import implementation_digest,modal_numeric_digest
     source_signature=implementation_digest();numeric_signature=modal_numeric_digest()
-    model_signature=hashlib.sha256((folder/'OpenSees_Complete_Model_Data_V118.json').read_bytes()).hexdigest()
+    model_signature=sha256_file(folder/'OpenSees_Complete_Model_Data_V118.json')
     print('[STIFFNESS REVIEW] Production elastic wall shells retain source gross in-plane stiffness. Review NBC Table 3-1 effective wall EI and match ETABS before design use.',flush=True)
     results={}
     for axis,dof in [('X',1),('Y',2)]:
@@ -448,7 +448,6 @@ def run_model_spectrum(folder,config,output_dir):
                 for r in story_result
             ])
             deformation=dict(nodes=display_nodes,limit_state=state,response_case=case_axis,dof_names=['Ux','Uy','Uz','Rx','Ry','Rz'],dof_availability=[True]*6,eccentricity_sign=ecc_sign,elements=[e['nodes'] for e in data['frames']+data['shells']],displacements={str(n):(u[j]*amp).tolist() for j,n in enumerate(display_ns)},note=state+' '+axis+' MRSM component-wise positive CQC envelope; not a simultaneous physical shape. Force base-shear scale is not applied.')
-            from components.inputs.project_output_layout import sha256_file
             deformation['model_sha256']=model_signature
             deformation_path=out/('Deformation_MRSM_'+state+'_'+case_axis+'_V132.json')
             deformation_path.write_text(json.dumps(deformation),encoding='utf-8')
@@ -742,7 +741,6 @@ def review_saved_mrsm_batch(output_root, source_folder, selected_fields):
     Re-open only the exact recorded canonical run; never discover a nearby
     result through a latest-file scan or historic snapshot.
     """
-    import hashlib
     from components.inputs.output_contract import inspect_case_manifest
     stage = Path(output_root).expanduser()
     ledger_file = stage / "MRSM_Batch_Status_V151.json"
@@ -792,8 +790,7 @@ def review_saved_mrsm_batch(output_root, source_folder, selected_fields):
         if model_file.is_symlink() or not model_file.is_file():
             return reviewed("SOURCE_UNAVAILABLE",
                             "Current serialized model JSON is missing or linked")
-        with model_file.open("rb") as stream:
-            model_sha = hashlib.file_digest(stream, "sha256").hexdigest()
+        model_sha = sha256_file(model_file)
         selected_input_sha = mrsm_input_signature(selected_fields)
         if (provenance.get("model_sha256") != model_sha
                 or provenance.get("state") != state
@@ -896,7 +893,6 @@ def launch(parent,folder):
     ttk.Label(form,text='Each state runs X and Y, with E0 / Eplus / Eminus cases (6 cases/state). E0 is centered; Eplus/Eminus are signed 5% perpendicular-breadth eccentric inertia cases. Soil selection requires site evidence. Acceleration conversion is internal for the kN-m-s model. Workbook / PNG / PDF are exported automatically.',wraplength=1000).pack(anchor='w',pady=6)
     from components.inputs.output_layout import export_root_for
     from components.inputs.output_contract import create_case_run,record_case_status,atomic_json
-    import hashlib
     actions=ttk.Frame(form);actions.pack(fill='x')
     output=export_root_for(folder)/"05_MRSM"
     output.mkdir(parents=True,exist_ok=True)
@@ -980,8 +976,7 @@ def launch(parent,folder):
             data_file=Path(folder)/'OpenSees_Complete_Model_Data_V118.json'
             if data_file.is_symlink() or not data_file.is_file():
                 raise FileNotFoundError('MRSM selected source model JSON missing or linked')
-            with data_file.open('rb') as source_stream:
-                selected_model_sha=hashlib.file_digest(source_stream,'sha256').hexdigest()
+            selected_model_sha=sha256_file(data_file)
             require_source_state(folder,cfg['limit_state'])
             # [REF NBC105-2025 §5.1.3, §7.5] name blank inputs instead of
             # failing with "could not convert string to float: ''".
@@ -1017,7 +1012,7 @@ def launch(parent,folder):
                         data_file=Path(folder)/'OpenSees_Complete_Model_Data_V118.json'
                         if not data_file.is_file() or data_file.is_symlink():
                             raise FileNotFoundError('MRSM source model data missing or linked: '+str(data_file))
-                        model_hash=hashlib.sha256(data_file.read_bytes()).hexdigest()
+                        model_hash=sha256_file(data_file)
                         if model_hash!=selected_model_sha:
                             raise ValueError('MRSM source model changed after batch selection; select current source again')
                         run_root=create_case_run(folder,'MRSM','MRSM_'+current['gravity_profile'],
@@ -1057,7 +1052,7 @@ def launch(parent,folder):
                                     if key.startswith(state+' ') and row['status']!='COMPLETED':ledger.set(key,'FAILED','State child exit '+str(rc)+'; inspect log. Next state will run independently.')
                             else:
                                 try:
-                                    if hashlib.sha256(data_file.read_bytes()).hexdigest()!=model_hash:
+                                    if sha256_file(data_file)!=model_hash:
                                         raise ValueError('MRSM source model changed during solver execution; native output source invalid')
                                     gate=validate_mrsm_case_output(
                                         out,state=state,
@@ -1137,7 +1132,7 @@ def launch(parent,folder):
                             .read_text(encoding='utf-8-sig'))
         model=Path(folder)/'OpenSees_Complete_Model_Data_V118.json'
         if (model.is_symlink() or not model.is_file()
-                or hashlib.sha256(model.read_bytes()).hexdigest()!=manifest.get('model_sha256')):
+                or sha256_file(model)!=manifest.get('model_sha256')):
             raise ValueError('The current model export differs from the saved MRSM case.')
         return selected
 
