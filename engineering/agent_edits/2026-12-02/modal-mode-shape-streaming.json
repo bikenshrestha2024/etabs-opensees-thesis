@@ -1,0 +1,57 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "bc82b9618b02737a3b7a46f45accacec582a1592",
+  "branch": "perf/20261202-modal-mode-shape-streaming",
+  "scope": "Existing modal CSV exporter; one-mode buffer and atomic publication",
+  "changed_files": [
+    "components/modal/analysis.py",
+    "docs/source/components/modal/analysis.py.md",
+    "tests/test_modal_canonical_output_v2.py",
+    "engineering/agent_edits/2026-12-02/modal-mode-shape-streaming.json"
+  ],
+  "environment": "CPython 3.13.5 Linux 6.18.64 x86_64 glibc2.41",
+  "fixture": {
+    "nodes": "i=1..125; story Storey_((i-1)//5+1); roles master/x_min/x_max/y_min/y_max cyclic; x=i*.1,y=i*.2,z=((i-1)//5+1)*3.8",
+    "eigenvalues": "float(i*i), i=1..160",
+    "periods": "6.283185307179586/i",
+    "response": "0.0 if mode%11==0 else (-1)**dof*node*mode*dof*.00001"
+  },
+  "benchmark": {
+    "scope": "transcribed loops with mock response, actual CSV writing; extra production path guard and nested cleanup excluded",
+    "old_s": [
+      0.3942335169999751,
+      0.4438983659999849,
+      0.45750203400007194,
+      0.3673928529999557,
+      0.3831872600001134
+    ],
+    "new_s": [
+      0.38192056100001537,
+      0.38170942900001137,
+      0.363997665999932,
+      0.36355483600004845,
+      0.3602811069999916
+    ],
+    "median_old_s": 0.3942335169999751,
+    "median_new_s": 0.363997665999932,
+    "peak_python_traced_bytes": [
+      13556814,
+      245569
+    ],
+    "csv_bytes": 4369170,
+    "rows": 20000,
+    "sha256": "73bce12d03af9fde524f1a949d52f84936b26e92b7d1ae31298abe6cf75b615a",
+    "equivalence": "byte-identical"
+  },
+  "tests": "Local transcribed benchmark executed; production tests authored, fresh CI pending",
+  "overlap": "PR126 touches a different period-estimation function; test file chosen to avoid #359/#360/#3 overlap. Selected relevant PRs inspected, not exhaustive.",
+  "native_identity": "UNAVAILABLE",
+  "native_acceptance": "NOT_VERIFIED",
+  "preserved": [
+    "32 physical supports and 44 mesh transfer nodes",
+    "full gravity and separate NBC Table 5-1 mass",
+    "all six modal components, normalization, source geometry and native call order",
+    "no solver or physical model changes"
+  ]
+}

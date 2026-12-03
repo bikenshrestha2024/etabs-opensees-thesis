@@ -196,6 +196,74 @@ def _linear_drift_extrema(lines, stories):
     }
 
 
+def _prepare_story_channels(stories):
+    """Prepare ordered LTHA channel keys for one fixed case.
+
+    Args:
+        stories: Ordered source story mappings with node, name and height (m).
+
+    Returns:
+        Immutable ordered tuples including previous-story displacement keys.
+
+    References:
+        [REF docs/source/components/linear_time_history/runner_and_gui.py.md]
+
+    Limitations:
+        Rebuild for each case; stories must not change during sampling.
+        No response values or native solver state are cached.
+    """
+    prepared = []
+    below_x = below_y = None
+    for story in stories:
+        name = story["story_name"]
+        ux, uy = f"{name}_UX_m", f"{name}_UY_m"
+        prepared.append((
+            story["node"], story["height"], ux, uy, f"{name}_RZ_rad",
+            f"{name}_UX_relative_accel_m_s2", f"{name}_UY_relative_accel_m_s2",
+            f"{name}_drift_X", f"{name}_drift_Y", below_x, below_y,
+        ))
+        below_x, below_y = ux, uy
+    return tuple(prepared)
+
+
+def _sample_story_channels(ops, prepared, gravity_offsets, model_length_to_m,
+                           committed):
+    """Record ordered floor displacement, rotation, acceleration and drift.
+
+    Args:
+        ops: Current committed OpenSees domain.
+        prepared: Case-local story channels from _prepare_story_channels.
+        gravity_offsets: Gravity-reference node displacement vectors.
+        model_length_to_m: Model length conversion to metres.
+        committed: Verified committed time-increment report.
+
+    Returns:
+        Ordered history mapping (s, m, rad, m/s2, dimensionless drift).
+
+    References:
+        [REF docs/source/components/linear_time_history/runner_and_gui.py.md]
+
+    Limitations:
+        Preserve native query order, original arithmetic and relative
+        acceleration convention. Caller retains all time and finite-value
+        checks, base shear sampling and history output.
+    """
+    row = {"time_s": committed["end_time_s"]}
+    for node, height, ux, uy, rz, ax, ay, dx, dy, bx, by in prepared:
+        disp = ops.nodeDisp(node)
+        acceleration = ops.nodeAccel(node)
+        initial = gravity_offsets[node]
+        row[ux] = (float(disp[0]) - initial[0]) * model_length_to_m
+        row[uy] = (float(disp[1]) - initial[1]) * model_length_to_m
+        row[rz] = float(disp[5]) - initial[5] if len(disp) > 5 else 0.
+        row[ax] = float(acceleration[0]) * model_length_to_m
+        row[ay] = float(acceleration[1]) * model_length_to_m
+    for node, height, ux, uy, rz, ax, ay, dx, dy, bx, by in prepared:
+        row[dx] = (row[ux] - (row[bx] if bx is not None else 0.0)) / height
+        row[dy] = (row[uy] - (row[by] if by is not None else 0.0)) / height
+    return row
+
+
 def _run_analysis(config):
     from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
     config['gravity_profile']=require_seismic_profile(config.get('gravity_profile'))
@@ -387,6 +455,7 @@ def _run_analysis(config):
                 ops.integrator("Newmark", 0.5, 0.25); ops.analysis("Transient")
                 # SECTION 18.5 — Record floor response at every accepted step.
                 gravity_offsets={s["node"]:list(ops.nodeDisp(s["node"])) for s in stories}
+                story_channels = _prepare_story_channels(stories)
                 csv_path=out / f"NBC105_LTH_{case}_history.csv"
                 stream=HistoryStream(csv_path)
                 history_metadata(csv_path,config['model_script'],stories,config['limit_state'],status='running')
@@ -408,20 +477,8 @@ def _run_analysis(config):
                     sample_clock=time.perf_counter()
                     if rc != 0: raise RuntimeError(f"Transient step {step + 1}/{nsteps} failed with OpenSees code {rc} at t={ops.getTime():.6f}s.")
                     committed=verify_committed_transient_increment(start_time,ops.getTime(),dt_this)
-                    row = {"time_s": committed["end_time_s"]}
-                    for story in stories:
-                        disp = ops.nodeDisp(story["node"])
-                        acceleration = ops.nodeAccel(story["node"])
-                        row[f"{story['story_name']}_UX_m"] = (float(disp[0])-gravity_offsets[story["node"]][0]) * model_length_to_m
-                        row[f"{story['story_name']}_UY_m"] = (float(disp[1])-gravity_offsets[story["node"]][1]) * model_length_to_m
-                        row[f"{story['story_name']}_RZ_rad"] = float(disp[5])-gravity_offsets[story["node"]][5] if len(disp)>5 else 0.
-                        row[f"{story['story_name']}_UX_relative_accel_m_s2"] = float(acceleration[0]) * model_length_to_m
-                        row[f"{story['story_name']}_UY_relative_accel_m_s2"] = float(acceleration[1]) * model_length_to_m
-                    for i, story in enumerate(stories):
-                        for axis, col in (("X", "UX"), ("Y", "UY")):
-                            current = row[f"{story['story_name']}_{col}_m"]
-                            below = row[f"{stories[i-1]['story_name']}_{col}_m"] if i else 0.0
-                            row[f"{story['story_name']}_drift_{axis}"] = (current - below) / story["height"]
+                    row = _sample_story_channels(ops, story_channels, gravity_offsets,
+                                                 model_length_to_m, committed)
                     append_base_shear(
                         row, ops, support_nodes, base_reaction_reference,
                         vectorized=vectorized_reactions)

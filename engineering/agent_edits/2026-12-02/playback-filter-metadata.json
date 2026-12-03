@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-02",
+  "editor": "ChatGPT",
+  "base_sha": "6455d53049e4ee015b5bc30cc79c56e8e23858c6",
+  "source_blob_sha": "dc3ddbeb00b11a03e8b17ebd0b8a2569a6ba397b",
+  "scope": "Executed local transcribed playback visibility kernels with actual headless Tcl StringVars; five selections per timing including new metadata setup once",
+  "environment": "CPython 3.13.5 GCC 14.2.0 Linux, Tcl 8.6.16",
+  "fixture": {
+    "seed": 1928,
+    "nodes": 11097,
+    "frames": 3500,
+    "shells": 10762,
+    "storeys": 25,
+    "construction": "random.Random(1928); nodes[str(n)]=[rng.uniform(-12,12),rng.uniform(-9,9),3.8*rng.randrange(26)] for n=0..11096; groups storey_number=i, master_xyz=[0,0,3.8*i] for i=1..25; frames choose COLUMN/BEAM/BRACE then two rng.randrange(11097) tags, shells choose SHEAR WALL/FLOOR then four tags.",
+    "filters": [
+      [
+        "All types",
+        "All storeys"
+      ],
+      [
+        "SHEAR WALL",
+        "12"
+      ],
+      [
+        "BEAM",
+        "All storeys"
+      ],
+      [
+        "All types",
+        "25"
+      ],
+      [
+        "missing",
+        "All storeys"
+      ]
+    ],
+    "selected_counts": [
+      14262,
+      565,
+      1107,
+      23,
+      0
+    ]
+  },
+  "method": "Warm each implementation once; five alternating timing pairs, original first on even i; time.perf_counter includes StringVar.set for both and original repeated get per element vs new one get per control per selection. New includes one metadata setup per five selections. Compare exact index lists outside timing. Separate tracemalloc runs include output lists; inputs prebuilt.",
+  "legacy_seconds": [
+    0.19391987099999852,
+    0.20346063899999933,
+    0.1912956159999979,
+    0.2621232310000039,
+    0.24791428200000354
+  ],
+  "optimized_seconds": [
+    0.03154672299999817,
+    0.031200710000000242,
+    0.034677436999999145,
+    0.04081193100000036,
+    0.04017784199999852
+  ],
+  "legacy_median_s": 0.20346063899999933,
+  "optimized_median_s": 0.034677436999999145,
+  "speedup": 5.867234046161034,
+  "peak_traced_bytes": {
+    "old": 688930,
+    "new": 1985373
+  },
+  "additional_fixtures": 100,
+  "additional_filter_comparisons": 2500,
+  "exact_index_lists": true,
+  "output_sha256": "9aa3b55905c7e2a2ef4afd5311203f8ebf7aeae7ef50944ecd91fd094e5b70b0",
+  "hash_encoding": "UTF-8 default json.dumps of ordered five index lists",
+  "limitations": [
+    "Transcribed selection kernels only, not production module import",
+    "No Tk window rendering, floor_snapshot or native solver timing",
+    "Synthetic geometry; stable source data and synchronous controls assumed",
+    "Peak traced allocation increases; not RSS",
+    "Malformed geometry may fail at setup rather than draw"
+  ],
+  "ci": "PENDING"
+}

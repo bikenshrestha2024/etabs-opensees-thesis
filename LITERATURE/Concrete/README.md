@@ -32,3 +32,5 @@
 | L062, L063, L064 | Sensitivity of frame and column response to cover and confinement modelling |
 | L065 | Popovics curve used by Concrete04 |
 | L066, L067, L068, L069 | fib MC2010, fib MC2020, EN 1992-1-1:2023, IS 456:2000 (L067 and L068 checked for existence only) |
+
+Rows for reinforcing steel, walls, FVD, BRB and steel braces are in [../Components/NONLINEAR_COMPONENT_PARAMETER_REGISTER.md](../Components/NONLINEAR_COMPONENT_PARAMETER_REGISTER.md); the governing criteria are in [../../docs/validation/20261202_NONLINEAR_MODELLING_CRITERIA.md](../../docs/validation/20261202_NONLINEAR_MODELLING_CRITERIA.md).

@@ -72,14 +72,30 @@ def partition_panel(width, fibers, intervals):
     # Drop only an original subdivision coincident within the geometric
     # tolerance with an exact declared edge; never move the declared edge.
     base=[width*i/fibers for i in range(1,fibers)]
-    cuts=sorted(set([0.,width]+[x for x in base if all(abs(x-y)>TOL for y in boundaries)]+boundaries))
+    # Both lists are ordered by the validated non-overlapping geometry.
+    # The nearest edge on each side suffices; use the original absolute
+    # distance comparison, not an expanded tolerance interval.
+    kept=[]
+    edge=0
+    for x in base:
+        while edge < len(boundaries) and boundaries[edge] < x:
+            edge+=1
+        if (edge and abs(x-boundaries[edge-1])<=TOL) or (edge<len(boundaries) and abs(x-boundaries[edge])<=TOL):
+            continue
+        kept.append(x)
+    cuts=sorted(set([0.,width]+kept+boundaries))
     widths=[]; regions=[]
+    region=0
     for a,b in zip(cuts,cuts[1:]):
         if b-a <= TOL:
             raise ValueError("Boundary creates a near-zero macro-fiber; review exact coordinates or discretization")
         widths.append(b-a)
         mid=(a+b)/2
-        regions.append("BOUNDARY" if any(l<=mid<r for l,r in spans) else "WEB")
+        # Midpoints increase with the sorted cuts. Retain the half-open
+        # interval rule, including touching adjacent confined intervals.
+        while region<len(spans) and spans[region][1]<=mid:
+            region+=1
+        regions.append("BOUNDARY" if region<len(spans) and spans[region][0]<=mid<spans[region][1] else "WEB")
     if not math.isclose(math.fsum(widths),width,rel_tol=1e-12,abs_tol=1e-12):
         raise ValueError("Macro-fiber width conservation failed")
     return dict(widths_m=widths,regions=regions,

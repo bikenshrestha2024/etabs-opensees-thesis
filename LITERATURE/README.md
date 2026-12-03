@@ -15,6 +15,11 @@
 - [NLTHA_LITERATURE_USE_MAP.md](NLTHA_LITERATURE_USE_MAP.md) / [.csv](NLTHA_LITERATURE_USE_MAP.csv) — generated map of which source each NLTHA module cites, with module coverage and the sources cited in code but missing from the master index. Regenerate with `python tools/audit_nltha_literature_use.py`; a test fails when it is stale.
 - [NLTHA_SOURCE_KEYS.csv](NLTHA_SOURCE_KEYS.csv) — how each `[REF ...]` tag in `components/nonlinear_time_history/` resolves to a source, plus the full citation of every source that is not in the master index (Newmark 1959, Chopra, Uang & Bertero 1990, Zareian & Medina 2010, Christopoulos & Filiatrault 2006, LATBSDC 2020, Carreño 2020).
 - [CODE_CITATION_OCCURRENCES.csv](CODE_CITATION_OCCURRENCES.csv) / [CODE_CITATION_SCAN_SCOPE.json](CODE_CITATION_SCAN_SCOPE.json) — DOI and URL scan of the whole repository; `../docs/validation/LITERATURE_CODE_MAP.md` maps R01-R13 and L-IDs to code and tests.
+- [Components/VERIFIED_SOURCE_VALUES.md](Components/VERIFIED_SOURCE_VALUES.md) / [.csv](Components/VERIFIED_SOURCE_VALUES.csv) — generated register of every value in `components/sections/verified_source_values.py` (source, locator, unit, and whether the model consumer matches, differs by a documented source conflict, or does not apply it).
+- [Components/NONLINEAR_COMPONENT_PARAMETER_REGISTER.md](Components/NONLINEAR_COMPONENT_PARAMETER_REGISTER.md) — generated per-component parameter register (fiber sections, walls, FVD, BRB, braces) with source and status.
+- [Concrete/NONLINEAR_CONCRETE_PARAMETER_REGISTER.md](Concrete/NONLINEAR_CONCRETE_PARAMETER_REGISTER.md) — generated concrete parameter register (rows C01-C16) with source and status.
+- [DEVICES_BRB_OUTRIGGER_CATALOG_20261202.md](DEVICES_BRB_OUTRIGGER_CATALOG_20261202.md) — device, BRB and outrigger papers with the values taken from each.
+- [../engineering/rules/LITERATURE_VALUES_AND_NLTHA.md](../engineering/rules/LITERATURE_VALUES_AND_NLTHA.md) — the rules that keep these values single-source and callable from any module.
 - [FREE_PDF_LINKS.md](FREE_PDF_LINKS.md) — verified open publisher landing pages and institutional source routes.
 - **Private local PDF bundle:** user-supplied PDFs are kept out of the public GitHub repo pending explicit redistribution permission or confirmed public license. The included files remain available privately in the downloadable literature ZIP delivered in chat, not through GitHub.
 
@@ -32,7 +37,7 @@
 
 Add new works by unique DOI; preserve existing stable IDs. On each citation refresh store *source, UTC retrieval date, count, and methodology*. Keep the catalog useful offline: URLs are references; private PDFs must not be silently pushed. See [existing curated source registry](../docs/00_RESEARCH_REFERENCES.md) for R01–R13 linkage.
 
-The curated master catalog includes **59 works** (L001-L059). The circular-tube brace surrogate (L049/R09) follows the 2026-11-14 literature intake. The automated source audit reports DOIs outside the curated catalog separately. Incomplete bibliographic fields remain open for verification.
+The curated master catalog includes **98 indexed records** (L001-L098); the 2026-12-02 intake added L092 (Akcelyan et al. 2018 FVD tests), L093 (OpenSees and developer element documentation) and L094 (Kolozvari et al. 2019 wall calibration). L095 is the flat-plate outrigger study; L096–L098 add limited confinement and two wall-response studies (DOI/title rechecked 2026-12-03). Existing L086–L088 remain unchanged; the older PR's conflicting identifiers were remapped before integration. The circular-tube brace surrogate (L049/R09) follows the 2026-11-14 literature intake. The `Notes` column of each row says whether the full text was read. The automated source audit reports DOIs outside the curated catalog separately. Incomplete bibliographic fields remain open for verification.
 
 ## Classification folders
 

@@ -13,11 +13,12 @@ import math
 from pathlib import Path
 
 from components.inputs.output_contract import atomic_json
+from components.sections import verified_source_values
 
 ROOT = Path(__file__).resolve().parents[2]
 DOI = "10.1061/(ASCE)ST.1943-541X.0002505"
-COMMON = dict(E_MPa=202000.0, R0=20.0, cR1=.9, cR2=.08,
-              a1=.039, a2=1.0, a3=.029, a4=1.0)
+_TABLE12 = verified_source_values.carreno_steel02("A615")  # values live in one place; Table 12 text-verified 2026-12-02
+COMMON = {k: _TABLE12[k] for k in ("E_MPa", "R0", "cR1", "cR2", "a1", "a2", "a3", "a4")}
 
 
 def _rebar_parameters(fy, b, common):
@@ -91,7 +92,7 @@ def build_carreno_study(*, nominal_fy_mpa=500.0):
             "NOT experimentally calibrated Fe500: ASTM A615/A706 Grade 60 cannot be identified with the project's Fe500 reinforcement.",
             "Reference Steel02 isotope a1/a3 terms must be evaluated with a native coupon hysteresis protocol; existing frame material section uses only mandatory Steel02 arguments.",
             "A reference material plan does not change E-SFI-MVLEM-3D/SteelMPF, ConcreteCM/FSAM, reinforcement schedule, boundary confinement or FVD/BRB.",
-            "OpenSees documentation defaults cR1=.925, cR2=.15 differ from Carreño calibrated cyclic parameters cR1=.9, cR2=.08.",
+            "OpenSees documentation defaults cR1=.925, cR2=.15 (the original Menegotto-Pinto 1973 constants, a1/R0=18.5/20, as printed in PEER 2015/12) differ from Carreño calibrated cyclic parameters cR1=.9, cR2=.08.",
         ],
     }
 

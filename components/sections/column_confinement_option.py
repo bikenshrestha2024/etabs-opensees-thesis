@@ -50,6 +50,7 @@ import math
 import os
 from typing import Any, Mapping
 
+from components.sections import verified_source_values as _vsv
 from components.sections.mander_confinement import column_confinement_from_detailing
 
 __all__ = [
@@ -79,7 +80,7 @@ ASSUMPTIONS = {
     "fco_basis": "repo research baseline: M30 cube label x 0.8 (ASSUMED conversion, Material_Catalog/M30_Fe500_Concrete01.json)",
     "fyh_mpa": 500.0,
     "fyh_basis": "Fe500 nominal (repo research baseline)",
-    "eps_co": 0.002,
+    "eps_co": _vsv.value("scott1982.peak_strain_coeff"),  # [REF L074 Scott et al. 1982: peak strain 0.002 K, K = 1 unconfined]
     "hoop_ultimate_strain": 0.06,
     "hoop_ultimate_strain_basis": ("0.06 is the ultimate-limit-state design value used by Niroomandi et al. 2016 (L072) citing Kowalsky 2000 and NZSEE 2006; "
                                    "IS 1786:2008 introduced a minimum 'total elongation at maximum force' (uniform elongation, the quantity eps_su stands for) of roughly "
@@ -200,7 +201,7 @@ def literature_core_values(cfg: Mapping[str, Any], *, fco_mpa: float, fyh_mpa: f
         # [REF L074 Scott, Park & Priestley 1982 (modified Kent-Park): descending branch floored at 0.2 f'cc, as tabulated
         #  in ACI Struct. J. 121(2) 2024 Table 1 (L076, secondary); L075 Saatcioglu & Razvi: constant residual at 20 percent.
         #  Applies to the confined core of rectangular-hoop columns; not a Mander (1988) quantity.]
-        "core_fpcu_mpa": 0.2 * fcc,
+        "core_fpcu_mpa": _vsv.value("scott1982.residual_over_Kfc") * fcc,
         "core_epsU": -eps_cu,
         "mander": mander,
         "detailing": det,

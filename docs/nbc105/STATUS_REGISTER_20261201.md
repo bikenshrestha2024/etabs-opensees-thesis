@@ -88,7 +88,7 @@ Not re-read in this pass: Table 5-2 rows, Tables 10-1 to 10-3, §3.2.1 applicabi
 ### 7. FVD
 - **Owner:** `components/sections/devices.py`, `30_CALIBRATE_FVD_FROM_TEST.py`.
 - **Status:** SOURCE_CHECKED + NUMERICALLY_CONVERGED for the constitutive law (above). No device is qualified.
-- **Literature values already in the repo (policy of 2026-11-22, `docs/engineering/20261122_DIRECT_PEER_LITERATURE_NLTHA_PARAMETERS.md`):** C = 700 kN/(mm/s)^0.3, alpha = 0.3 (Yang et al. 2021, initial trial) which is 5560.3 in kN-m-s; the OpenSees Maxwell example K = 300 kN/mm, Cd = 280.3 kN(s/mm)^0.3 (Akcelyan, Lignos, Hikino 2018), a different, smaller device.
+- **Literature values already in the repo (policy of 2026-11-22, `docs/engineering/20261122_DIRECT_PEER_LITERATURE_NLTHA_PARAMETERS.md`):** C = 700 kN/(mm/s)^0.3, alpha = 0.3 (Yang et al. 2021: initial trial and also its stated upper limit for available products; optimised rows 635 and 665) which is 5560.3 in kN-m-s; the OpenSees Maxwell documentation example K = 300 kN/mm, Cd = 280.3 kN(s/mm)^0.3 (these numbers are not in Akcelyan, Lignos, Hikino 2018, whose tested dampers use alpha 0.38), a different, smaller device. alpha 0.3 is a design choice.
 - **Update 2026-12-02 (user supplied the PDFs):** Korkmaz & Kirçil (2026) Table 4 gives C, stroke limit and the damper-with-brace stiffness k_db,NL for 100/250/500/750 kN devices (for example 750 kN: C = 981 kN·(s/m)^0.3, k_db,NL = 126 455 kN/m); see `docs/validation/20261202_LITERATURE_DEVICE_REGISTER.md`. The C = 700 kN·(s/mm)^0.3 device (5560 kN·(s/m)^0.3) is about 5.7 times that table's largest device and is not supported by it. k_db,NL is not a bare Maxwell K; its mapping to `ViscousDamper` K is still a project decision.
 - **Open:** measured-data calibration per device; connection stiffness; double-counting with Rayleigh damping (default off).
 
@@ -109,10 +109,14 @@ Not re-read in this pass: Table 5-2 rows, Tables 10-1 to 10-3, §3.2.1 applicabi
 
 1. ~~Official PDF re-read of Tables 4-1, 5-1, 6-1~~ DONE 2026-12-01 (see "Official PDF re-read"). Remaining PDF items: Table 5-2, Tables 10-1 to 10-3, §3.2.1, §7.5, annexes.
 2. ETABS vs OpenSees per-joint six-DOF reaction comparison at the 32 supports.
-3. Full-record NLTHA of the 8 Soil-C pairs with convergence logs.
-4. Device values: a published damper stiffness K for the C = 700 device and a published BRB parameter set (needs the cited papers; web fetch was not approved). Wall values: the PEER Appendix B.3 set is already adopted; the remaining wall blocker is numerical convergence, not parameters.
+3. Full-record NLTHA of the 8 Soil-C pairs with convergence logs. On 2026-12-02 the exported model folder (`D:\Thesis Opensees\ETABS 11-28-2026\2`) passed the six-file source preflight; the run then needs the registered SeismoMatch `Matched_*.txt` A/B pair (SHA256-bound), which was not in that folder.
+4. Device values: a published damper stiffness K for the C = 700 device and a published BRB parameter set (Akcelyan 2018 and Yang 2021 were read in full and recorded in `verified_source_values`; the project device K for C = 700 and a BRB parameter set remain open). Wall values: the PEER Appendix B.3 set is already adopted; the remaining wall blocker is numerical convergence, not parameters.
 5. Confinement: a switchable confined column core now exists (default off); choosing the baseline and running both cases on Windows are still open.
 
 ## NLTHA step register (2026-12-02)
 
 The integrated step-by-step register is `docs/validation/20261202_NLTHA_VV_REGISTER.md` (12 steps, per-step tests, clauses, literature, blockers) with recorded test runs in `docs/validation/20261202_NLTHA_VV_RUN_EVIDENCE.json`. Hand-calculated Rayleigh (Chopra) and NBC 9.3.2 rule benchmarks are in `tests/test_nltha_literature_benchmarks_20261202.py`. Highest gate for every step is SOURCE_CHECKED. Steps needing a Windows run: S01, S03, S05, S07, S09, S11. Needing your data: S02, S08. Needing your decision: S04, S06, S10, S12.
+
+## Literature values and source purity (2026-12-02)
+
+All literature-based nonlinear values are held in `components/sections/verified_source_values.py` with source, locator and unit (register: `LITERATURE/Components/VERIFIED_SOURCE_VALUES.md`). `components/nonlinear_time_history/source_purity.py` reports which paper supplies each component and `--require-single-source` refuses a mixed run; the default basis `PEER_2015_12_SINGLE_SOURCE` passes. Kolozvari et al. 2019 (L094) was read in full: its FSAM nu 1.0 and SteelMPF a2 0.15 differ from the PEER card (0.8, 0.0015) and are recorded as `DIFFERS_DOCUMENTED` without changing the model. Rules for all assistants: `engineering/rules/LITERATURE_VALUES_AND_NLTHA.md`. Last full suite: 2578 passed, 63 skipped.

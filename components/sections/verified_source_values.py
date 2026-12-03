@@ -1,0 +1,411 @@
+"""Single call point for every nonlinear-model value that was checked against the printed source (2026-12-02).
+
+[REF docs/source/components/sections/verified_source_values.py.md]
+[REF LITERATURE/Components/VERIFIED_SOURCE_VALUES.md (generated register of every value, source, locator and consumer)]
+[REF L068 BS EN 1992-1-1:2023 Table 5.1, Eqs. 5.1, 5.9, 5.10 (OCR of the supplied copy)]
+[REF L091 Carreno et al. 2020 doi:10.1061/(ASCE)ST.1943-541X.0002505 Table 12]
+[REF L006 PEER 2015/12 Appendix B.3 (specimen RW-A15-P10-S78 SFI_MVLEM input listing)]
+[REF L046 PEER TBI 2017 Tables 4-2 and 4-3, Sections 6.7 and 6.9]
+[REF L047 Kolozvari et al. 2021 doi:10.1016/j.jobe.2021.102946 (element defaults)]
+[REF L094 Kolozvari et al. 2019 doi:10.1007/s10518-019-00658-5 Sections 5.2.1-5.2.3 (wall calibration)]
+[REF L057 Yang et al. 2021 (damping coefficient constraint); L092 Akcelyan et al. 2018 Table 1 doi:10.1016/j.soildyn.2018.06.021]
+
+Rules for every module that needs one of these numbers: import it from here, never retype it.
+
+Units (uniform across the project):
+- stress and modulus: MPa canonical (catalog cards use *_MPa; the model layer uses kN/m2 = MPa x 1000, see ``value(key, "kN/m2")``).
+- strain, ratios, exponents: dimensionless (``"1"``); per-mille only for printing (``"per_mille"``).
+- stiffness: kN/m canonical (``"kN/mm"`` accepted); damping coefficient: kN/(m/s)^alpha via ``damping_coefficient``.
+Source units printed in ksi or psi are converted once, here, with 1 ksi = 6.894757293168361 MPa; the printed number is kept in ``printed_value``.
+
+Status of every entry is TEXT_VERIFIED: the number was read in the source document, not taken from a secondary summary. That does NOT make it a
+property of this building: Carreno and TBI values are for US bars, PEER values are for a specimen, Yang's is a limit for another building.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+KSI_TO_MPA = 6.894757293168361
+PSI_TO_MPA = KSI_TO_MPA / 1000.0
+VERIFIED_DATE = "2026-12-02"
+
+# unit -> (dimension, factor to the dimension's canonical unit: MPa, kN/m, 1)
+_UNITS = {
+    "MPa": ("stress", 1.0), "kN/m2": ("stress", 1e-3), "Pa": ("stress", 1e-6), "ksi": ("stress", KSI_TO_MPA), "psi": ("stress", PSI_TO_MPA),
+    "kN/m": ("stiffness", 1.0), "kN/mm": ("stiffness", 1000.0),
+    "1": ("ratio", 1.0), "per_mille": ("ratio", 1e-3),
+    "kN/(mm/s)^a": ("damping", 1.0),
+    "MJ/m3": ("energy_density", 1.0), "kN*m/m3": ("energy_density", 1e-3),
+}
+CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "energy_density": "MJ/m3"}
+
+
+@dataclass(frozen=True)
+class VerifiedValue:
+    """[REF docs/source/components/sections/verified_source_values.py.md]"""
+    key: str
+    value: float            # in the canonical unit of its dimension
+    unit: str               # canonical unit
+    printed_value: float    # number as printed in the source
+    printed_unit: str       # unit as printed ("ksi", "psi", "MPa", "GPa->MPa" is stored as MPa with printed_unit "GPa")
+    source: str             # L-number in LITERATURE/MASTER_LITERATURE_INDEX.csv
+    locator: str
+    meaning: str
+    rows: str = ""          # register rows that cite it
+
+
+def _canonical(printed, unit):
+    if unit == "GPa":
+        return printed * 1000.0, "MPa"
+    dim, f = _UNITS[unit]
+    return printed * f, CANONICAL[dim]
+
+
+_TABLE = {}
+
+
+def _add(key, printed, unit, source, locator, meaning, rows=""):
+    v, cu = _canonical(float(printed), unit)
+    assert key not in _TABLE, key
+    _TABLE[key] = VerifiedValue(key, v, cu, float(printed), unit, source, locator, meaning, rows)
+
+
+# ------------------------------------------------------------------ EN 1992-1-1:2023 (L068)
+_EN = "L068"
+_add("en2023.fcm_offset", 8.0, "MPa", _EN, "Table 5.1: fcm = fck + 8", "mean minus characteristic cylinder strength", "C01 C09 C16")
+_add("en2023.fctm_coeff_le_C50", 0.3, "1", _EN, "Table 5.1", "fctm = 0.3 fck^(2/3) for fck <= 50 MPa", "C16")
+_add("en2023.fctm_coeff_gt_C50", 1.1, "1", _EN, "Table 5.1", "fctm = 1.1 fck^(1/3) for fck > 50 MPa", "C16")
+_add("en2023.fctm_class_limit", 50.0, "MPa", _EN, "Table 5.1", "fck at which the fctm branch changes", "C16")
+_add("en2023.kE_default", 9500.0, "1", _EN, "Eq. 5.1 text (quartzite aggregate)", "kE in Ecm = kE fcm^(1/3), result in MPa for fcm in MPa", "C09")
+_add("en2023.kE_min", 5000.0, "1", _EN, "Eq. 5.1 text", "lower kE for other aggregates", "C09")
+_add("en2023.kE_max", 13000.0, "1", _EN, "Eq. 5.1 text", "upper kE for other aggregates", "C09")
+_add("en2023.eps_c1_coeff", 0.7, "1", _EN, "Eq. 5.9", "eps_c1 [per mille] = 0.7 fcm^(1/3)", "C01")
+_add("en2023.eps_c1_cap", 2.8, "per_mille", _EN, "Eq. 5.9", "upper limit of eps_c1", "C01")
+_add("en2023.eps_cu1_base", 2.8, "per_mille", _EN, "Eq. 5.10", "eps_cu1 = 2.8 + 14 (1 - fcm/108)^4", "C01")
+_add("en2023.eps_cu1_coeff", 14.0, "per_mille", _EN, "Eq. 5.10", "coefficient of the fcm term", "C01")
+_add("en2023.eps_cu1_fcm_ref", 108.0, "MPa", _EN, "Eq. 5.10", "fcm in the denominator", "C01")
+_add("en2023.eps_cu1_cap", 3.5, "per_mille", _EN, "Eq. 5.10", "upper limit of eps_cu1", "C01")
+
+# ------------------------------------------------------------------ Carreno 2020 Table 12, unmachined A615 / A706 (L091)
+_CA = "L091"
+_t12 = "Table 12 (unmachined reinforcing bars)"
+_add("carreno.E", 202.0, "GPa", _CA, _t12, "elastic modulus, A615 and A706", "F02")
+_add("carreno.fy_A615", 480.0, "MPa", _CA, _t12, "recommended yield strength, A615", "F01")
+_add("carreno.fy_A706", 476.0, "MPa", _CA, _t12, "recommended yield strength, A706", "F01")
+_add("carreno.b_A615", 0.02, "1", _CA, _t12, "post-yield ratio, A615", "F03")
+_add("carreno.b_A706", 0.012, "1", _CA, _t12, "post-yield ratio, A706", "F03")
+_add("carreno.R0", 20.0, "1", _CA, _t12, "Steel02 R0", "F04")
+_add("carreno.cR1", 0.9, "1", _CA, _t12, "Steel02 cR1 (Eq. 8)", "F04")
+_add("carreno.cR2", 0.08, "1", _CA, _t12, "Steel02 cR2 (Eq. 8)", "F04")
+_add("carreno.a1", 0.039, "1", _CA, _t12, "isotropic hardening a1", "F05")
+_add("carreno.a2", 1.0, "1", _CA, _t12, "isotropic hardening a2", "F05")
+_add("carreno.a3", 0.029, "1", _CA, _t12, "isotropic hardening a3", "F05")
+_add("carreno.a4", 1.0, "1", _CA, _t12, "isotropic hardening a4", "F05")
+
+# ------------------------------------------------------------------ PEER 2015/12 Appendix B.3 (L006), printed in ksi
+_P = "L006"
+_b3 = "Appendix B.3 input listing, printed pp. 90-91"
+for k, v, m in (("fpc", 8.09, "unconfined (web) peak stress"), ("fpcc", 10.479723, "confined (boundary) peak stress"),
+                ("Ec", 5403.2172, "unconfined Young's modulus"), ("Ecc", 5953.9187, "confined Young's modulus"),
+                ("ft", 0.335798, "peak tensile stress")):
+    _add(f"peer_b3.concrete.{k}", v, "ksi", _P, _b3, m, "W02 W08")
+for k, v, m in (("ec0", -0.002371, "strain at peak, unconfined"), ("ec0c", -0.005873, "strain at peak, confined"), ("et", 0.00008, "strain at peak tension"),
+                ("xcrnu", 1.022, "cracking strain compression, unconfined"), ("xcrnc", 1.023, "cracking strain compression, confined"),
+                ("xcrp", 10000.0, "cracking strain tension"), ("ru", 15.0, "compression shape, unconfined"), ("rc", 12.072964, "compression shape, confined"),
+                ("rt", 1.2, "tension shape")):
+    _add(f"peer_b3.concrete.{k}", v, "1", _P, _b3, m, "W02 W08")
+for k, v, m in (("fyX", 58.4103, "X-bar and Y web yield"), ("fyYb", 69.0, "Y boundary yield"), ("Es", 29000.0, "Young's modulus")):
+    _add(f"peer_b3.steel.{k}", v, "ksi", _P, _b3, m, "W04")
+for k, v, m in (("bx", 0.02, "hardening X"), ("byw", 0.02, "hardening Y web"), ("byb", 0.005, "hardening Y boundary"), ("R0", 20.0, "SteelMPF R0"),
+                ("A1", 18.5, "SteelMPF a1 as printed (absolute); Steel02-style cR1 = A1 / R0"), ("A2", 0.0015, "SteelMPF a2 as printed")):
+    _add(f"peer_b3.steel.{k}", v, "1", _P, _b3, m, "W04")
+for k, v, m in (("rouXw", 0.0074, "X web"), ("rouXb", 0.0082, "X boundary"), ("rouYw", 0.0074, "Y web"), ("rouYb", 0.0587, "Y boundary")):
+    _add(f"peer_b3.rho.{k}", v, "1", _P, "Appendix B.3 FSAM listing", f"reinforcing ratio, {m}", "W07")
+_add("peer_b3.fsam.nu", 0.8, "1", _P, "Appendix B.3 FSAM listing", "shear-friction coefficient", "W05")
+_add("peer_b3.fsam.alfadow", 0.01, "1", _P, "Appendix B.3 FSAM listing", "dowel-action stiffness parameter", "W05")
+_add("peer_b3.element.c", 0.4, "1", _P, "Appendix B.3 SFI_MVLEM element lines", "centre-of-rotation factor (CoR)", "W06")
+_add("peer_b3.element.m", 5.0, "1", _P, "Appendix B.3 SFI_MVLEM element lines", "fibres (macro-fibres) per element", "W01")
+
+# ------------------------------------------------------------------ PEER TBI 2017 (L046), printed in psi and as factors
+_T = "L046"
+for spec, fy, fu in (("A615_Gr60", 70000, 106000), ("A615_Gr75", 82000, 114000), ("A706_Gr60", 69000, 95000), ("A706_Gr80", 85000, 112000)):
+    _add(f"tbi.rebar.fye.{spec}", fy, "psi", _T, "Table 4-2", f"expected yield strength, {spec}", "F01")
+    _add(f"tbi.rebar.fue.{spec}", fu, "psi", _T, "Table 4-2", f"expected ultimate strength, {spec}", "F01")
+for spec, fy, fu in (("A36", 1.5, 1.2), ("A572_Gr50", 1.1, 1.1), ("A913", 1.1, 1.1), ("A992", 1.1, 1.1)):
+    _add(f"tbi.steel.fye_factor.{spec}", fy, "1", _T, "Table 4-2 (hot-rolled shapes)", f"Fye / Fy, {spec}", "")
+    _add(f"tbi.steel.fue_factor.{spec}", fu, "1", _T, "Table 4-2 (hot-rolled shapes)", f"Fue / Fu, {spec}", "")
+_add("tbi.concrete.fce_factor", 1.3, "1", _T, "Table 4-2", "f'ce = 1.3 f'c (about one year or later)", "C03")
+_add("tbi.steel.Es", 29000.0, "ksi", _T, "Section 4.6 text", "elastic modulus of steel (200,000 MPa also printed)", "F02")
+# Table 4-3 effective stiffness factors: key tbi.stiff.<component>.<level>.<axial|flexural|shear>; level service | nonlinear (MCE_R)
+_STIFF = {
+    "wall": ((1.0, 0.75, 0.4), (1.0, 0.35, 0.2)),
+    "basement_wall": ((1.0, 1.0, 0.4), (1.0, 0.8, 0.2)),
+    "beam": ((1.0, 0.5, 0.4), (1.0, 0.3, 0.4)),
+    "column": ((1.0, 0.7, 0.4), (1.0, 0.7, 0.4)),
+}
+for comp, (svc, nl) in _STIFF.items():
+    for level, vals in (("service", svc), ("nonlinear", nl)):
+        for mode, v in zip(("axial", "flexural", "shear"), vals):
+            _add(f"tbi.stiff.{comp}.{level}.{mode}", v, "1", _T, "Table 4-3", f"{comp} {mode} stiffness factor, {level} model (x EcAg or EcIg)", "F07 W09")
+_add("tbi.limit.unconfined.eps_peak", 0.002, "1", _T, "Section 6.9 commentary", "unconfined concrete strain at peak stress", "W09")
+_add("tbi.limit.unconfined.eps_u", 0.003, "1", _T, "Section 6.9 commentary", "strain at 50 percent of peak", "W09")
+_add("tbi.limit.unconfined.residual_ratio", 0.5, "1", _T, "Section 6.9 commentary", "stress ratio at eps_u", "W09")
+_add("tbi.limit.confined.eps_peak", 0.008, "1", _T, "Section 6.9 commentary", "ACI special boundary concrete strain at peak", "W09")
+_add("tbi.limit.confined.eps_u", 0.015, "1", _T, "Section 6.9 commentary", "strain at 80 percent of peak", "W09")
+_add("tbi.limit.confined.residual_ratio", 0.8, "1", _T, "Section 6.9 commentary", "stress ratio at eps_u", "W09")
+_add("tbi.limit.rebar.eps_rupture", 0.05, "1", _T, "Section 6.9 commentary", "rebar tensile rupture strain (low-cycle fatigue)", "W09")
+_add("tbi.limit.drift.transient", 0.045, "1", _T, "Section 6.7.1 item 5", "peak transient story drift ratio, unacceptable above", "W09")
+_add("tbi.limit.drift.residual", 0.015, "1", _T, "Section 6.7.1 item 6", "residual story drift ratio, unacceptable above", "W09")
+
+# SFI_MVLEM_3D / E_SFI_MVLEM_3D element defaults for OUT-OF-PLANE bending (Kirchhoff plate part, Kolozvari 2023 Fig. 2c); not the FSAM friction nu
+_O = "L047"  # primary: Kolozvari et al. 2021 text and input table; L093 (OpenSees documentation) prints the same defaults
+_add("element3d.CoR_default", 0.4, "1", _O, "Kolozvari 2021 element description: c default 0.4, citing Vulcano, Bertero & Colotti 1988; input table: default 0.4 (recommended)", "centre-of-rotation location from the base", "W06")
+_add("element3d.ThickMod_default", 0.63, "1", _O, "Kolozvari 2021 element description: tMod default 0.63 to account for out-of-plane stiffness reduction by cracking; input table: equivalent to 25 percent of uncracked stiffness",
+     "thickness multiplier for out-of-plane bending; 0.63^3 = 0.25", "W06")
+_add("element3d.Poisson_default", 0.25, "1", _O, "Kolozvari 2021 element description: Nu default 0.25, Poisson ratio of the out-of-plane (Kirchhoff plate) stiffness",
+     "Poisson ratio of the out-of-plane plate part (NOT the FSAM shear-friction nu 0.8)", "W06")
+_add("tbi.stiff.wall_out_of_plane.nonlinear.flexural", 0.25, "1", "L046", "Table 4-3 (structural walls, out-of-plane, MCE_R)", "out-of-plane flexural stiffness factor x EcIg; matches ThickMod^3", "W06 W09")
+_add("tbi.stiff.basement_wall_out_of_plane.nonlinear.flexural", 0.25, "1", "L046", "Table 4-3 (basement walls, out-of-plane, MCE_R)", "out-of-plane flexural stiffness factor x EcIg", "W09")
+
+# Kolozvari et al. 2019 (L094), Sections 5.2.1 to 5.2.3: calibrated SFI-MVLEM / SFI-MVLEM-3D wall inputs
+_K = "L094"
+_add("kolozvari2019.fsam.eta_slender", 1.0, "1", _K, "Section 5.2.3", "shear-friction coefficient (FSAM nu) used for slender and medium-rise walls, SFI-MVLEM and SFI-MVLEM-3D", "W05")
+_add("kolozvari2019.fsam.alpha_slender", 0.01, "1", _K, "Section 5.2.3", "dowel-action stiffness coefficient (FSAM alpha) for slender and medium-rise walls", "W05")
+_add("kolozvari2019.fsam.eta_squat", 0.35, "1", _K, "Section 5.2.3", "shear-friction coefficient for squat walls (SFI-MVLEM-SQ only)", "W05")
+_add("kolozvari2019.fsam.alpha_squat", 0.001, "1", _K, "Section 5.2.3", "dowel-action coefficient for squat walls (SFI-MVLEM-SQ only)", "W05")
+_add("kolozvari2019.steel.a2_default", 0.15, "1", _K, "Section 5.2.1", "SteelMPF a2 for all specimens except RW2 and TW2 (this includes RW-A15-P10-S78)", "W04")
+_add("kolozvari2019.steel.a2_RW2_TW2", 0.0015, "1", _K, "Section 5.2.1", "SteelMPF a2 used only for specimens RW2 and TW2 (after Orakcal and Wallace 2006)", "W04")
+_add("kolozvari2019.concrete.ft_coeff", 0.31, "1", _K, "Section 5.2.2", "tensile strength ft = 0.31 sqrt(f'c) with f'c in MPa (coefficient has unit MPa^0.5)", "W03 C16")
+_add("kolozvari2019.concrete.et", 0.00008, "1", _K, "Section 5.2.2", "strain at peak tensile stress (after Belarbi and Hsu 1994)", "W02")
+_add("kolozvari2019.concrete.post_peak_tension_slope", 0.05, "1", _K, "Section 5.2.2", "post-peak tension slope of Concrete02 as a fraction of Ec (Yassin 1994); the paper models concrete with Concrete02, not ConcreteCM", "W02")
+_add("kolozvari2019.solver.tolerance", 1e-5, "1", _K, "Section 5.3", "Newton displacement-norm tolerance; switch to initial stiffness after 100 iterations without convergence", "W01")
+_add("kolozvari2019.min_aspect_ratio_baseline", 1.0, "1", _K, "Section 3.1", "baseline SFI-MVLEM zero horizontal stress assumption holds for cantilever walls with aspect ratio above 1.0; squat walls underpredict strength and stiffness", "W01")
+
+# Nonlinear concrete stress-strain models, read in their primary papers (2026-12-02)
+_S = "L074"   # Scott, Park, Priestley 1982, ACI Journal 79(1), modified Kent-Park, eqs. 1-4
+_add("scott1982.peak_strain_coeff", 0.002, "1", _S, "eq. 1-2", "strain at peak stress is 0.002 K (unconfined K = 1)", "C01")
+_add("scott1982.residual_over_Kfc", 0.2, "1", _S, "eq. 2", "descending branch not less than 0.2 K f'c, K f'c = confined strength", "C04")
+_add("scott1982.Z_coeff", 0.5, "1", _S, "eq. 4", "numerator of the softening slope Zm", "C04")
+_add("scott1982.Z_hoop_coeff", 0.75, "1", _S, "eq. 4", "coefficient of rho_s sqrt(h''/s_h) in Zm", "C04")
+_L = "L075"   # Saatcioglu and Razvi 1992, J. Struct. Eng. 118(6), eqs. 4-5, 12-16
+_add("saatcioglu1992.k1_coeff", 6.7, "1", _L, "eq. 5", "k1 = 6.7 f_le^-0.17 with f_le in MPa", "C05")
+_add("saatcioglu1992.k1_exponent", -0.17, "1", _L, "eq. 5", "exponent of the lateral pressure in k1", "C05")
+_add("saatcioglu1992.peak_strain_factor", 5.0, "1", _L, "eq. 12-13", "eps1 = eps01 (1 + 5 K), K = k1 f_le / f'co", "C06")
+_add("saatcioglu1992.residual_over_fcc", 0.2, "1", _L, "eq. 16, Fig. 7", "constant residual strength at 20 percent of the confined strength", "C04")
+_add("saatcioglu1992.eps085_slow", 0.0038, "1", _L, "eq. 14-15", "strain at 85 percent of unconfined peak, slow loading, when no test value exists", "C07")
+_add("saatcioglu1992.eps85_rho_coeff", 260.0, "1", _L, "eq. 14", "eps85 = 260 rho eps1 + eps085", "C07")
+_P = "L065"   # Popovics 1973, Cem. Concr. Res. 3(5), eqs. 2, 3, 6, 9; printed in psi
+_add("popovics1973.n_slope_per_psi", 0.4e-3, "1", _P, "eq. 3", "n = 0.4e-3 f0 + 1.0 with f0 in psi (normal-weight concrete)", "Concrete04 curve form")
+_add("popovics1973.eps0_coeff_psi", 2.7e-4, "1", _P, "eq. 6", "eps0 = 2.7e-4 f0^(1/4) with f0 in psi", "Concrete04 curve form")
+_add("popovics1973.E_over_Eo_numerator_psi", 2500.0, "1", _P, "eq. 9", "E/Eo = 1 + 2500/f0 with f0 in psi", "Concrete04 curve form")
+_K2 = "L061"  # Karthik and Mander 2011, J. Struct. Eng. 137(2), Table 1
+_add("karthik2011.eps_co_base", 0.0015, "1", _K2, "Table 1", "unconfined peak strain eps_co = 0.0015 + f'c / 70000 (f'c in MPa)", "C01")
+_add("karthik2011.eps_co_fc_divisor", 70000.0, "1", _K2, "Table 1", "divisor of f'c in eps_co", "C01")
+_add("karthik2011.eps_cc_factor", 5.0, "1", _K2, "Table 1", "eps_cc = eps_co [1 + 5 (K - 1)] after Mander 1988", "C06")
+_add("karthik2011.eps_cu_over_eps_cc", 5.0, "1", _K2, "Table 1", "confined ultimate strain eps_cu = 5 eps_cc (a different rule from the Mander energy balance)", "C07")
+_add("karthik2011.ft_coeff", 0.625, "1", _K2, "Table 1", "tensile strength f't = 0.625 sqrt(f'c), f'c in MPa", "C10 C16")
+_add("karthik2011.eps_c1", 0.0036, "1", _K2, "Table 1", "end of the unconfined post-peak branch", "C02")
+_add("karthik2011.fc1", 12.0, "MPa", _K2, "Table 1", "stress at the end of the unconfined post-peak branch", "C02")
+_A = "L070"   # Attard and Setunge 1996, ACI Mater. J. 93(5), eqs. 9-10 (60 to 130 MPa triaxial tests)
+_add("attard1996.eps_c_coeff_crushed", 4.26, "1", _A, "eq. 9", "eps_c = (f'c/Ec) 4.26 / f'c^(1/4), crushed aggregate, f'c in MPa", "C01")
+_add("attard1996.eps_c_coeff_gravel", 3.78, "1", _A, "eq. 10", "same form for gravel aggregate", "C01")
+_C = "L095"   # Chen and Moehle 2024, ACI Struct. J. 121(2), eqs. 2-3, Table A1
+_add("chen_moehle2024.be_c1_coeff", 2.0, "1", _C, "eq. 2", "effective slab width be = 2 c1 + l1/3 at interior slab-column connections (Hwang and Moehle 2000)", "slab outrigger")
+_add("chen_moehle2024.be_span_fraction", 1.0 / 3.0, "1", _C, "eq. 2", "span fraction l1/3 in be", "slab outrigger")
+_add("chen_moehle2024.beta_min_nonprestressed", 1.0 / 3.0, "1", _C, "eq. 3", "cracking factor beta = 4 c1/l1 not below 1/3 (Hwang and Moehle; Vanderbilt and Corley)", "slab outrigger")
+_add("chen_moehle2024.beta_min_posttensioned", 0.5, "1", _C, "text after eq. 3", "lower limit 1/2 for post-tensioned slabs (Kang and Wallace 2005)", "slab outrigger")
+_add("chen_moehle2024.be_over_l2_wall", 0.88, "1", _C, "Table A1", "effective width ratio b/l2 at a flanged-wall connection, lower story", "slab outrigger")
+_add("chen_moehle2024.be_over_l2_column", 0.40, "1", _C, "Table A1", "effective width ratio b/l2 at the column side, lower story", "slab outrigger")
+
+# Mander, Priestley & Park 1988, J. Struct. Eng. 114(8):1804-1826 (L031), read in full 2026-12-02.
+_M = "L031"
+_add("mander1988.Ec_coeff", 5000.0, "1", _M, "eq. 7", "tangent modulus Ec = 5000 sqrt(f'co) MPa (the paper's own value; not EN or ACI)", "C01 C05")
+_add("mander1988.peak_strain_factor", 5.0, "1", _M, "eq. 5", "eps_cc = eps_co [1 + 5 (f'cc/f'co - 1)]; eps_co = 0.002 generally assumed", "C06")
+_add("mander1988.fcc_c1", 1.254, "1", _M, "eq. 29", "f'cc = f'co (-1.254 + 2.254 sqrt(1 + 7.94 f'l/f'co) - 2 f'l/f'co), circular equal-pressure closed form", "C05")
+_add("mander1988.fcc_c2", 2.254, "1", _M, "eq. 29", "second coefficient of the closed form", "C05")
+_add("mander1988.fcc_c3", 7.94, "1", _M, "eq. 29", "third coefficient of the closed form", "C05")
+_add("mander1988.ineffective_parabola_over_6", 1.0 / 6.0, "1", _M, "text before eq. 21", "ineffective plan area per clear bar spacing is (w'i)^2 / 6 (45 degree parabola)", "C05")
+_add("mander1988.Usf_MJ_per_m3", 110.0, "MJ/m3", _M, "eq. 62", "hoop-steel fracture energy per unit volume, independent of bar size and grade within +/-10 percent", "C07")
+_add("mander1988.Uco_coeff_MJ_per_m3", 0.017, "MJ/m3", _M, "eq. 63", "area under the unconfined curve is 0.017 sqrt(f'co) MJ/m3, f'co in MPa", "C07")
+
+# ------------------------------------------------------------------ dampers
+_add("yang.damping_coeff_limit", 700.0, "kN/(mm/s)^a", "L057", "design constraint: below 700 kN/(mm/s)^0.3 (commonly available products)",
+     "design-constraint upper limit on the damping coefficient (commonly available products); also the value of the initial trial rows, unit kN/(mm/s)^alpha; not an optimum", "D02b")
+_add("yang.damping_coeff_optimised_a", 635.0, "kN/(mm/s)^a", "L057", "optimisation result tables", "optimised damping coefficient, kN/(mm/s)^0.3", "D02b")
+_add("yang.damping_coeff_optimised_b", 665.0, "kN/(mm/s)^a", "L057", "optimisation result tables", "optimised damping coefficient, kN/(mm/s)^0.3", "D02b")
+_add("yang.alpha", 0.3, "1", "L057", "design constraint (2)", "damping exponent", "D01")
+_add("akcelyan.tested.alpha", 0.38, "1", "L092", "Table 1", "exponent of the tested nonlinear viscous dampers (not 0.3)", "D01")
+_add("akcelyan.tested.Kd_min", 119.0, "kN/mm", "L092", "Table 1 (value marked estimated)", "smallest tested damper-portion stiffness", "D03")
+_add("akcelyan.tested.Kd_max", 438.0, "kN/mm", "L092", "Table 1", "largest tested damper-portion stiffness", "D03")
+_add("akcelyan.tested.Ks_min", 60.0, "kN/mm", "L092", "Table 1", "smallest tested damper-with-support (series) stiffness", "D03")
+_add("akcelyan.tested.Ks_max", 179.0, "kN/mm", "L092", "Table 1", "largest tested damper-with-support (series) stiffness", "D03")
+
+
+# ------------------------------------------------------------------ access
+def keys(prefix: str = "") -> list:
+    """[REF docs/source/components/sections/verified_source_values.py.md]"""
+    return sorted(k for k in _TABLE if k.startswith(prefix))
+
+
+def get(key: str) -> VerifiedValue:
+    """[REF docs/source/components/sections/verified_source_values.py.md]"""
+    try:
+        return _TABLE[key]
+    except KeyError:
+        raise KeyError(f"no verified value {key!r}; use keys() to list them") from None
+
+
+def convert(value: float, from_unit: str, to_unit: str) -> float:
+    """Convert between units of the same dimension (stress, stiffness, ratio). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    (d1, f1), (d2, f2) = _UNITS[from_unit], _UNITS[to_unit]
+    if d1 != d2:
+        raise ValueError(f"cannot convert {from_unit} ({d1}) to {to_unit} ({d2})")
+    return value * f1 / f2
+
+
+def value(key: str, unit: str | None = None) -> float:
+    """Verified value, in its canonical unit or in ``unit`` (e.g. ``value('carreno.E', 'kN/m2')``). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    v = get(key)
+    return v.value if unit is None else convert(v.value, v.unit, unit)
+
+
+def damping_coefficient(c: float, from_unit: str, to_unit: str, alpha: float) -> float:
+    """Convert C of F = C |v|^alpha between 'kN/(mm/s)^a' and 'kN/(m/s)^a' (velocity unit changes by 1000, so C changes by 1000^alpha). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    ok = ("kN/(mm/s)^a", "kN/(m/s)^a")
+    if from_unit not in ok or to_unit not in ok:
+        raise ValueError(f"units must be one of {ok}")
+    if from_unit == to_unit:
+        return float(c)
+    f = 1000.0 ** float(alpha)
+    return c * f if from_unit == ok[0] else c / f
+
+
+# ------------------------------------------------------------------ EN 1992-1-1:2023 formulas (fck, fcm are cylinder strengths in MPa)
+def en2023_fcm(fck_mpa: float) -> float:
+    """[REF docs/source/components/sections/verified_source_values.py.md]"""
+    return float(fck_mpa) + value("en2023.fcm_offset")
+
+
+def en2023_fctm(fck_mpa: float) -> float:
+    """Table 5.1 mean tensile strength, MPa. [REF docs/source/components/sections/verified_source_values.py.md]"""
+    fck = float(fck_mpa)
+    if fck <= value("en2023.fctm_class_limit"):
+        return value("en2023.fctm_coeff_le_C50") * fck ** (2.0 / 3.0)
+    return value("en2023.fctm_coeff_gt_C50") * fck ** (1.0 / 3.0)
+
+
+def en2023_ecm(fck_mpa: float, kE: float | None = None) -> float:
+    """Eq. 5.1, MPa. kE defaults to 9500 (quartzite) and must lie in 5000-13000. [REF docs/source/components/sections/verified_source_values.py.md]"""
+    k = value("en2023.kE_default") if kE is None else float(kE)
+    if not value("en2023.kE_min") <= k <= value("en2023.kE_max"):
+        raise ValueError("kE must lie between 5000 and 13000")
+    return k * en2023_fcm(fck_mpa) ** (1.0 / 3.0)
+
+
+def en2023_eps_c1(fck_mpa: float) -> float:
+    """Eq. 5.9: eps_c1 = min(0.7 fcm^(1/3) per mille, 2.8 per mille). Positive strain, dimensionless. [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return min(value("en2023.eps_c1_coeff") * en2023_fcm(fck_mpa) ** (1.0 / 3.0) / 1000.0, value("en2023.eps_c1_cap"))
+
+
+def en2023_eps_cu1(fck_mpa: float) -> float:
+    """Eq. 5.10: eps_cu1 = min(2.8 + 14 (1 - fcm/108)^4 per mille, 3.5 per mille). Positive strain, dimensionless. [REF docs/source/components/sections/verified_source_values.py.md]"""
+    r = 1.0 - en2023_fcm(fck_mpa) / value("en2023.eps_cu1_fcm_ref")
+    return min(value("en2023.eps_cu1_base") + value("en2023.eps_cu1_coeff") * r ** 4, value("en2023.eps_cu1_cap"))
+
+
+# ------------------------------------------------------------------ model-ready sets
+def carreno_steel02(bar: str = "A615") -> dict:
+    """Steel02 parameter set of Carreno Table 12 in project units (MPa, dimensionless). bar is 'A615' or 'A706'. [REF docs/source/components/sections/verified_source_values.py.md]"""
+    if bar not in ("A615", "A706"):
+        raise ValueError("bar must be 'A615' or 'A706'")
+    d = {"E_MPa": value("carreno.E"), "Fy_MPa": value(f"carreno.fy_{bar}"), "b": value(f"carreno.b_{bar}")}
+    d.update({k: value(f"carreno.{k}") for k in ("R0", "cR1", "cR2", "a1", "a2", "a3", "a4")})
+    return d
+
+
+def peer_b3_wall_cards() -> dict:
+    """PEER 2015/12 Appendix B.3 specimen cards in MPa: web concrete, confined concrete, steel (web/X and boundary), FSAM, element.
+    SteelMPF cR1 = A1/R0 (see research_building_materials._steelmpf_transition); cR2 is the printed A2. [REF docs/source/components/sections/verified_source_values.py.md]"""
+    c = lambda k: value(f"peer_b3.concrete.{k}")
+    s = lambda k: value(f"peer_b3.steel.{k}")
+    web = dict(fpcc=-c("fpc"), epcc=c("ec0"), Ec=c("Ec"), rc=c("ru"), xcrn=c("xcrnu"), ft=c("ft"), et=c("et"), rt=c("rt"), xcrp=c("xcrp"))
+    conf = dict(fpcc=-c("fpcc"), epcc=c("ec0c"), Ec=c("Ecc"), rc=c("rc"), xcrn=c("xcrnc"), ft=c("ft"), et=c("et"), rt=c("rt"), xcrp=c("xcrp"))
+
+    def steel(fy, b):
+        return dict(fyp=fy, fyn=fy, E0=s("Es"), bp=b, bn=b, R0=s("R0"), cR1=s("A1") / s("R0"), cR2=s("A2"), a1=0.0, a2=1.0, a3=0.0, a4=1.0)
+    return {"web_concrete": web, "confined_concrete": conf, "steel_web": steel(s("fyX"), s("byw")), "steel_boundary": steel(s("fyYb"), s("byb")),
+            "fsam": {"nu": value("peer_b3.fsam.nu"), "alpha": value("peer_b3.fsam.alfadow")},
+            "rho": {k: value(f"peer_b3.rho.{k}") for k in ("rouXw", "rouXb", "rouYw", "rouYb")}, "CoR": value("peer_b3.element.c")}
+
+
+def kolozvari2019_ft_mpa(fc_mpa: float) -> float:
+    """Wall concrete tensile strength used with the calibrated SFI-MVLEM walls: 0.31 sqrt(f'c) in MPa (L094 Section 5.2.2). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return value("kolozvari2019.concrete.ft_coeff") * float(fc_mpa) ** 0.5
+
+
+def scott1982_K(fc_mpa: float, rho_s: float, fyh_mpa: float) -> float:
+    """Strength enhancement K = 1 + rho_s f_yh / f'c of the modified Kent-Park curve (L074 eq. 3). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return 1.0 + rho_s * fyh_mpa / fc_mpa
+
+
+def scott1982_Z(fc_mpa: float, rho_s: float, h_core_mm: float, s_mm: float, K: float) -> float:
+    """Softening slope Zm of the modified Kent-Park curve (L074 eq. 4), f'c in MPa. [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return value("scott1982.Z_coeff") / ((3.0 + 0.29 * fc_mpa) / (145.0 * fc_mpa - 1000.0)
+                                         + value("scott1982.Z_hoop_coeff") * rho_s * (h_core_mm / s_mm) ** 0.5
+                                         - value("scott1982.peak_strain_coeff") * K)
+
+
+def saatcioglu1992_fcc(fco_mpa: float, fle_mpa: float) -> float:
+    """f'cc = f'co + k1 f_le with k1 = 6.7 f_le^-0.17 (L075 eqs. 4-5). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return fco_mpa + value("saatcioglu1992.k1_coeff") * fle_mpa ** value("saatcioglu1992.k1_exponent") * fle_mpa
+
+
+def popovics1973_n(fc_mpa: float) -> float:
+    """Curve exponent n = 0.4e-3 f0 + 1 with f0 converted from MPa to psi (L065 eq. 3). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return value("popovics1973.n_slope_per_psi") * fc_mpa * 145.0377377 + 1.0
+
+
+def popovics1973_eps0(fc_mpa: float) -> float:
+    """Peak strain eps0 = 2.7e-4 f0^(1/4), f0 in psi (L065 eq. 6). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return value("popovics1973.eps0_coeff_psi") * (fc_mpa * 145.0377377) ** 0.25
+
+
+def karthik2011_eps_co(fc_mpa: float) -> float:
+    """Unconfined peak strain 0.0015 + f'c/70000, f'c in MPa (L061 Table 1). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return value("karthik2011.eps_co_base") + fc_mpa / value("karthik2011.eps_co_fc_divisor")
+
+
+def karthik2011_ft_mpa(fc_mpa: float) -> float:
+    """Tensile strength 0.625 sqrt(f'c) in MPa (L061 Table 1). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return value("karthik2011.ft_coeff") * fc_mpa ** 0.5
+
+
+def chen_moehle2024_effective_width(c1: float, l1: float) -> float:
+    """Slab effective beam width be = 2 c1 + l1/3, same length unit in and out (L095 eq. 2). [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return value("chen_moehle2024.be_c1_coeff") * c1 + value("chen_moehle2024.be_span_fraction") * l1
+
+
+def tbi_expected_rebar_yield_mpa(spec: str) -> float:
+    """TBI Table 4-2 expected yield strength, MPa. spec: A615_Gr60, A615_Gr75, A706_Gr60, A706_Gr80. No Fe500 row exists. [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return value(f"tbi.rebar.fye.{spec}")
+
+
+def tbi_expected_concrete_mpa(fc_mpa: float) -> float:
+    """f'ce = 1.3 f'c (TBI Table 4-2). Sensitivity only: the building model does not apply it by default. [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return value("tbi.concrete.fce_factor") * float(fc_mpa)
+
+
+def tbi_effective_stiffness(component: str, mode: str, level: str = "nonlinear") -> float:
+    """Table 4-3 factor on EcAg (axial, shear) or EcIg (flexural). component wall|basement_wall|beam|column; level service|nonlinear. [REF docs/source/components/sections/verified_source_values.py.md]"""
+    return value(f"tbi.stiff.{component}.{level}.{mode}")
+
+
+def _main():  # python -m components.sections.verified_source_values
+    for k in keys():
+        v = _TABLE[k]
+        print(f"{k:42s} {v.value:>14.6g} {v.unit:6s} (printed {v.printed_value:g} {v.printed_unit}) {v.source} {v.locator}")
+
+
+if __name__ == "__main__":
+    _main()

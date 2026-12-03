@@ -33,6 +33,55 @@ class MappingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 partition_panel(2.,5,intervals)
 
+    def test_partition_ordered_sweep_matches_original_arithmetic(self):
+        """[REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]"""
+        import random
+        from components.nonlinear_time_history.wall_boundary_mapping import TOL
+
+        def reference(width, fibers, intervals):
+            spans = sorted(tuple(pair) for pair in intervals)
+            if any(a < 0 or b > width or b-a <= TOL for a,b in spans):
+                raise ValueError("Boundary interval is outside panel or too narrow")
+            if any(b > c for (_,b),(c,_) in zip(spans,spans[1:])):
+                raise ValueError("Overlapping boundary intervals")
+            boundaries = [x for pair in spans for x in pair]
+            base = [width*i/fibers for i in range(1,fibers)]
+            cuts = sorted(set([0.,width]+[x for x in base
+                              if all(abs(x-y)>TOL for y in boundaries)]+boundaries))
+            widths, regions = [], []
+            for a,b in zip(cuts,cuts[1:]):
+                if b-a <= TOL:
+                    raise ValueError("Boundary creates a near-zero macro-fiber; review exact coordinates or discretization")
+                widths.append(b-a)
+                mid = (a+b)/2
+                regions.append("BOUNDARY" if any(l<=mid<r for l,r in spans) else "WEB")
+            if not math.isclose(math.fsum(widths),width,rel_tol=1e-12,abs_tol=1e-12):
+                raise ValueError("Macro-fiber width conservation failed")
+            return dict(widths_m=widths,regions=regions,
+                        boundary_width_m=math.fsum(w for w,r in zip(widths,regions)
+                                                  if r=="BOUNDARY"))
+
+        rng = random.Random(20261202)
+        for _ in range(3000):
+            w = rng.choice([.0001,.6,6.,12.,1e6])
+            n = rng.choice([2,5,8,32,100,250])
+            pts = sorted(rng.uniform(0,w) for i in range(2*rng.randrange(0,15)))
+            intervals = [pts[i:i+2] for i in range(0,len(pts),2)]
+            if rng.random()<.2:
+                intervals = [[0.,w/2],[w/2,w]]
+            if rng.random()<.1:
+                intervals = [[0.,w/n+TOL*rng.choice([-1,0,1])]]
+            rng.shuffle(intervals)
+            try:
+                expected = reference(w,n,intervals)
+            except ValueError as exc:
+                with self.assertRaises(ValueError) as caught:
+                    partition_panel(w,n,intervals)
+                self.assertEqual(str(caught.exception),str(exc))
+            else:
+                self.assertEqual(json.dumps(partition_panel(w,n,intervals),allow_nan=False),
+                                 json.dumps(expected,allow_nan=False))
+
     def test_manifest_identity_orientation_hash_and_unlisted_policy(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"source.json"

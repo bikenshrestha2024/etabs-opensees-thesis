@@ -1,0 +1,141 @@
+"""Register of every text-verified source value in components/sections/verified_source_values.py, with its consumer check.
+
+[REF docs/source/tools/build_verified_values_register.py.md]
+[REF components/sections/verified_source_values.py]
+[REF L068, L091, L006, L046, L057, L092 (see the module for page and table locators)]
+
+Each row: key, canonical value and unit, the number as printed, source L-number and locator, the repo consumer and what it holds, and
+MATCH / MISMATCH / BY_CONSTRUCTION / NOT_APPLIED_TO_MODEL. Writes LITERATURE/Components/VERIFIED_SOURCE_VALUES.{csv,md}.
+Usage: python tools/build_verified_values_register.py [--check]
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import math
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from components.nonlinear_time_history import steel02_carreno_reference as car  # noqa: E402
+from components.sections import verified_source_values as vsv  # noqa: E402
+
+OUT_DIR = ROOT / "LITERATURE" / "Components"
+OUT_CSV, OUT_MD = OUT_DIR / "VERIFIED_SOURCE_VALUES.csv", OUT_DIR / "VERIFIED_SOURCE_VALUES.md"
+FIELDS = ["Key", "Value", "Unit", "Printed", "Source", "Locator", "Meaning", "Register_rows", "Consumer", "Consumer_value", "Check"]
+
+
+def _card(name):
+    return json.loads((ROOT / "Material_Catalog" / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def consumers() -> dict:
+    """key -> (consumer description, consumer value in the key's canonical unit, or None)."""
+    esfi = _card("PEER_Web_ESFI_Patch")
+    wc, ws, fs, wp = esfi["wall_concrete"], esfi["wall_steel"], esfi["fsam"], esfi["parameters"]
+    out = {}
+    for k in ("E_MPa", "R0", "cR1", "cR2", "a1", "a2", "a3", "a4"):
+        out["carreno." + k.replace("_MPa", "")] = ("steel02_carreno_reference.COMMON[" + k + "]", car.COMMON[k])
+    for src, key, cd in (("fpc", "fpcc", -1), ("ec0", "epcc", 1), ("Ec", "Ec", 1), ("ft", "ft", 1), ("et", "et", 1), ("xcrnu", "xcrn", 1),
+                         ("xcrp", "xcrp", 1), ("ru", "rc", 1), ("rt", "rt", 1)):
+        out["peer_b3.concrete." + src] = ("Material_Catalog/PEER_Web_ESFI_Patch.json wall_concrete." + key, cd * wc[key])
+    out["peer_b3.steel.fyX"] = ("PEER_Web_ESFI_Patch wall_steel.fyp", ws["fyp"])
+    out["peer_b3.steel.Es"] = ("PEER_Web_ESFI_Patch wall_steel.E0", ws["E0"])
+    out["peer_b3.steel.byw"] = ("PEER_Web_ESFI_Patch wall_steel.bp", ws["bp"])
+    out["peer_b3.steel.bx"] = ("PEER_Web_ESFI_Patch wall_steel.bp", ws["bp"])
+    out["peer_b3.steel.R0"] = ("PEER_Web_ESFI_Patch wall_steel.R0", ws["R0"])
+    out["peer_b3.steel.A1"] = ("PEER_Web_ESFI_Patch wall_steel.cR1 x R0", ws["cR1"] * ws["R0"])
+    out["peer_b3.steel.A2"] = ("PEER_Web_ESFI_Patch wall_steel.cR2", ws["cR2"])
+    out["peer_b3.rho.rouXw"] = ("PEER_Web_ESFI_Patch parameters.rho_x", wp["rho_x"])
+    out["peer_b3.rho.rouYw"] = ("PEER_Web_ESFI_Patch parameters.rho_y", wp["rho_y"])
+    out["peer_b3.fsam.nu"] = ("PEER_Web_ESFI_Patch fsam.nu", fs["nu"])
+    out["peer_b3.fsam.alfadow"] = ("PEER_Web_ESFI_Patch fsam.alpha", fs["alpha"])
+    out["peer_b3.element.c"] = ("PEER_Web_ESFI_Patch parameters.CoR", wp["CoR"])
+    out["peer_b3.element.m"] = ("PEER_Web_ESFI_Patch parameters.fibers", float(wp["fibers"]))
+    out["kolozvari2019.fsam.alpha_slender"] = ("PEER_Web_ESFI_Patch fsam.alpha", fs["alpha"])
+    # documented differences between this paper's calibration and the PEER 2015/12 specimen listing held in the cards
+    out["kolozvari2019.fsam.eta_slender"] = ("PEER_Web_ESFI_Patch fsam.nu (PEER 2015/12 prints 0.8)", fs["nu"], "DIFFERS_DOCUMENTED")
+    out["kolozvari2019.steel.a2_default"] = ("PEER_Web_ESFI_Patch wall_steel.cR2 (PEER 2015/12 prints 0.0015)", ws["cR2"], "DIFFERS_DOCUMENTED")
+    out["kolozvari2019.concrete.et"] = ("PEER_Web_ESFI_Patch wall_concrete.et", wc["et"])
+    out["kolozvari2019.concrete.ft_coeff"] = ("PEER_Web_ESFI_Patch wall_concrete.ft / sqrt(f'c)", wc["ft"] / math.sqrt(-wc["fpcc"]))
+    # nonlinear concrete models read in their primary papers (2026-12-02)
+    from components.sections import column_confinement_option as cco
+    from components.sections import mander_confinement as mc
+    eco = cco.ASSUMPTIONS["eps_co"]
+    out["scott1982.peak_strain_coeff"] = ("column_confinement_option.ASSUMPTIONS eps_co", eco)
+    out["karthik2011.eps_co_base"] = ("ASSUMPTIONS eps_co 0.002 less f'co/70000 at f'co 24 MPa (Karthik gives 0.00184 at 24 MPa)",
+                                      eco - cco.ASSUMPTIONS["fco_cylinder_mpa"] / vsv.value("karthik2011.eps_co_fc_divisor"), "DIFFERS_DOCUMENTED")
+    out["saatcioglu1992.peak_strain_factor"] = ("mander_confinement.confined_peak_strain factor (same form, eqs. 12-13 of L075)",
+                                                (mc.confined_peak_strain(1.0, 1.0, 2.0) - 1.0) / 1.0)
+    out["karthik2011.eps_cc_factor"] = ("mander_confinement.confined_peak_strain factor", (mc.confined_peak_strain(1.0, 1.0, 2.0) - 1.0) / 1.0)
+    out["karthik2011.ft_coeff"] = ("concrete_grade wall ft override 0.3 fck^(2/3) at M30 divided by sqrt(f'c) (a different tension-strength rule)",
+                                   __import__("components.sections.concrete_grade", fromlist=["x"]).grade_properties("M30")["fctm_mpa"]
+                                   / math.sqrt(__import__("components.sections.concrete_grade", fromlist=["x"]).grade_properties("M30")["fc_cylinder_mpa"]),
+                                   "DIFFERS_DOCUMENTED")
+    out["mander1988.peak_strain_factor"] = ("mander_confinement.confined_peak_strain factor", (mc.confined_peak_strain(1.0, 1.0, 2.0) - 1.0))
+    return out
+
+
+def rows() -> list:
+    cons = consumers()
+    out = []
+    for k in vsv.keys():
+        v = vsv.get(k)
+        if k in cons:
+            desc, cv, *flag = cons[k]
+            ok = math.isclose(cv, v.value, rel_tol=1e-5 if k.endswith("ft_coeff") else 1e-9, abs_tol=1e-12)  # ft_coeff: card ft was converted from ksi
+            check, cvs = ("MATCH" if ok else (flag[0] if flag else "MISMATCH")), f"{cv:.10g}"
+        elif k in ("mander1988.fcc_c1", "mander1988.fcc_c2", "mander1988.fcc_c3"):
+            desc, cvs, check = "mander_confinement.confined_peak_strength literal (equality enforced by tests/test_verified_source_values.py)", "", "BY_CONSTRUCTION"
+        elif k in ("scott1982.residual_over_Kfc", "saatcioglu1992.residual_over_fcc"):
+            desc, cvs, check = "column_confinement_option.literature_core_values core_fpcu = residual x f'cc (reads verified_source_values)", "", "BY_CONSTRUCTION"
+        elif k.startswith("en2023."):
+            desc, cvs, check = "components/sections/concrete_grade.py en1992_2023_* (calls verified_source_values)", "", "BY_CONSTRUCTION"
+        else:
+            desc, cvs, check = "none (available through verified_source_values; not applied to the building model)", "", "NOT_APPLIED_TO_MODEL"
+        out.append(dict(Key=k, Value=f"{v.value:.10g}", Unit=v.unit, Printed=f"{v.printed_value:g} {v.printed_unit}", Source=v.source, Locator=v.locator,
+                        Meaning=v.meaning, Register_rows=v.rows, Consumer=desc, Consumer_value=cvs, Check=check))
+    return out
+
+
+def render():
+    rs = rows()
+    buf = io.StringIO(newline="")
+    w = csv.DictWriter(buf, FIELDS, lineterminator="\n")
+    w.writeheader()
+    w.writerows(rs)
+    n = {c: sum(r["Check"] == c for r in rs) for c in ("MATCH", "MISMATCH", "DIFFERS_DOCUMENTED", "BY_CONSTRUCTION", "NOT_APPLIED_TO_MODEL")}
+    md = ["# Text-verified source values and where the code uses them", "",
+          "Generated by `tools/build_verified_values_register.py` from `components/sections/verified_source_values.py`; do not edit by hand. "
+          "Any module gets a value with `from components.sections import verified_source_values as vsv; vsv.value('carreno.cR1')` "
+          "(units: MPa, kN/m, dimensionless; `vsv.value(key, 'kN/m2')` converts).", "",
+          f"Rows: {len(rs)}; " + ", ".join(f"{c} {v}" for c, v in n.items()) + ". Sources resolve in [`../MASTER_LITERATURE_INDEX.csv`](../MASTER_LITERATURE_INDEX.csv). "
+          "A value being text-verified means it was read in the source, not that it describes the thesis building.", "",
+          "| Key | Value | Unit | Printed | Source | Locator | Consumer | Check |", "|---|---|---|---|---|---|---|---|"]
+    for r in rs:
+        md.append(f"| `{r['Key']}` | {r['Value']} | {r['Unit']} | {r['Printed']} | {r['Source']} | {r['Locator']} | {r['Consumer']} | {r['Check']} |")
+    return buf.getvalue(), "\n".join(md) + "\n"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args()
+    c, m = render()
+    if a.check:
+        ok = OUT_CSV.exists() and OUT_CSV.read_text(encoding="utf-8") == c and OUT_MD.read_text(encoding="utf-8") == m
+        print("UP_TO_DATE" if ok else "STALE")
+        return 0 if ok else 1
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    OUT_CSV.write_text(c, encoding="utf-8")
+    OUT_MD.write_text(m, encoding="utf-8")
+    print(f"rows={len(c.splitlines()) - 1}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

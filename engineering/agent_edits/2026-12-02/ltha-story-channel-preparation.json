@@ -1,0 +1,61 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "cd6aa9e2a91a3cc145e0935840df850f8cef6394",
+  "branch": "perf/20261202-linear-history-story-channels",
+  "scope": "Existing LTHA sampling owner; prepare story keys and static metadata",
+  "changed_files": [
+    "components/linear_time_history/runner_and_gui.py",
+    "docs/source/components/linear_time_history/runner_and_gui.py.md",
+    "tests/test_linear_drift_extrema.py",
+    "engineering/agent_edits/2026-12-02/ltha-story-channel-preparation.json"
+  ],
+  "environment": "CPython 3.13.5 Linux 6.18.64 x86_64 glibc2.41",
+  "fixture": {
+    "stories": "Story1..Story25, node 1..25, height 3.8 m",
+    "baseline": "[n*.0001,-n*.0002,0.,0.,0.,.00001]",
+    "mock_disp": "[n*t*.0001,-n*t*.00023,0.,0.,0.,n*t*.000001]",
+    "mock_accel": "[n*t*.003,-n*t*.002,0.]",
+    "factor": 1,
+    "dt": 0.005,
+    "steps": 5000,
+    "channels": 176
+  },
+  "benchmark": {
+    "scope": "transcribed loops, preparation included, mock native response; no native solve, validation, base shear or CSV",
+    "old_s": [
+      0.3839121729999988,
+      0.34295420600005855,
+      0.3879277539999748,
+      0.4059809000000314,
+      0.36312702300006094
+    ],
+    "new_s": [
+      0.19320577099983893,
+      0.18247697499987225,
+      0.17351865199998429,
+      0.22495976400000472,
+      0.19339316799982953
+    ],
+    "median_old_s": 0.3839121729999988,
+    "median_new_s": 0.19320577099983893,
+    "peak_python_alloc_bytes_200_steps": [
+      44440,
+      34520
+    ],
+    "equivalence": {
+      "entries": 880000,
+      "ordered_keys": "exact",
+      "packed_binary": "exact",
+      "reference_sha256": "0c536680610c3c45f6c01c1ce16d45da90db901be288e8a16bf5a16f50468bf9"
+    }
+  },
+  "tests": "Transcribed benchmark executed; production regression authored not yet executed",
+  "native_identity": "UNAVAILABLE",
+  "native_acceptance": "NOT_VERIFIED",
+  "preserved": [
+    "32 physical supports and 44 mesh transfer nodes",
+    "full 1D+1L including applicable roof live; separate NBC Table 5-1 seismic mass",
+    "native solver queries, exact response arithmetic, accepted-step verification, output schema, no solver changes"
+  ]
+}

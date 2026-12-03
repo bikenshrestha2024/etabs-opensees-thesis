@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-02",
+  "editor": "OpenAI ChatGPT",
+  "base_sha": "cc89d71f873dd84078feafd48848023137acc6f8",
+  "scope": "Existing batched spectrum diagnostic; invariant coefficients only",
+  "changed_paths": [
+    "components/response_spectrum/site_spectrum_and_scaling.py",
+    "tests/test_site_spectrum_newmark_batch.py",
+    "docs/source/components/response_spectrum/site_spectrum_and_scaling.py.md"
+  ],
+  "benchmark": {
+    "scope": "manually transcribed synthetic kernel",
+    "python": "3.13.5",
+    "numpy": "2.3.5",
+    "repetitions": 15,
+    "before_ms": [
+      53.653,
+      51.971,
+      55.445,
+      51.579,
+      52.762,
+      48.678,
+      48.68,
+      49.793,
+      48.763,
+      49.528,
+      50.568,
+      49.233,
+      49.972,
+      49.777,
+      49.911
+    ],
+    "after_ms": [
+      52.854,
+      51.904,
+      51.247,
+      51.298,
+      51.172,
+      48.325,
+      48.568,
+      50.292,
+      49.134,
+      48.806,
+      47.825,
+      49.013,
+      47.823,
+      49.219,
+      48.45
+    ],
+    "before_median_ms": 49.911,
+    "after_median_ms": 49.134,
+    "bitwise_differential_cases": 60,
+    "output_sha256": "054635210933b41d7cbc3c2f52dea2e4e51099c0c808df54d1c5dbc7f5c784a0",
+    "native_timing": "NOT_VERIFIED"
+  },
+  "engineering": {
+    "physical_supports": 32,
+    "mesh_transfer_points": 44,
+    "gravity": "full DL+LL including assigned roof LL",
+    "seismic_mass": "NBC 105:2025 Table 5-1",
+    "model_inputs": "unchanged",
+    "native_equivalence": "NOT_VERIFIED"
+  },
+  "production_tests": "authored, CI pending"
+}

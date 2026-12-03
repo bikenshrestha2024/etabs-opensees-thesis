@@ -136,6 +136,10 @@ def cqc_correlation_matrix(omega_rad_s, damping_ratio=.05):
     This uses the pre-existing production implementation for equal modal
     damping and maintains the exact ratio-based formula. Modal frequencies
     must be positive rad/s; damping is limited to the active MRSM <=5% policy.
+    Return an ordered dimensionless matrix, preserving the original per-pair
+    arithmetic, finite checks and forced unit diagonal. Invariant damping
+    terms are reused within this call only; no symmetric copying or caching.
+    [REF docs/source/components/nbc105/clause_07_modal_response_spectrum.py.md]
     """
     modes=list(omega_rad_s)
     if not modes:
@@ -144,13 +148,17 @@ def cqc_correlation_matrix(omega_rad_s, damping_ratio=.05):
     damping=_pos(damping_ratio,"damping ratio")
     if damping>.05:
         raise ValueError("active MRSM damping must be <=0.05")
+    # Invariant damping factors: keep the original multiplication order.
+    numerator_factor = 8*damping*damping
+    denominator_factor = 4*damping*damping
     result=[]
     for wi in w:
         row=[]
         for wj in w:
             beta=wj/wi
-            numerator=8*damping*damping*(1+beta)*beta**1.5
-            denominator=(1-beta*beta)**2+4*damping*damping*beta*(1+beta)**2
+            one_plus_beta = 1+beta
+            numerator=numerator_factor*one_plus_beta*beta**1.5
+            denominator=(1-beta*beta)**2+denominator_factor*beta*one_plus_beta**2
             value=numerator/denominator
             if not math.isfinite(value):
                 raise ValueError("invalid CQC frequency/damping correlation")

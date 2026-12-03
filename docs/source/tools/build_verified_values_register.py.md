@@ -1,0 +1,13 @@
+# build_verified_values_register.py — source documentation
+
+**Python source:** [tools/build_verified_values_register.py](../../../tools/build_verified_values_register.py)
+**Output:** [LITERATURE/Components/VERIFIED_SOURCE_VALUES.md](../../../LITERATURE/Components/VERIFIED_SOURCE_VALUES.md) and `.csv`
+
+## What it does
+Lists every value in `components/sections/verified_source_values.py` with canonical value, unit, printed value, source and locator, and compares it with its repo consumer (`steel02_carreno_reference.COMMON`, the PEER_Web_ESFI_Patch card). Rows are MATCH, MISMATCH, BY_CONSTRUCTION (the consumer calls the module) or NOT_APPLIED_TO_MODEL. [REF L068] [REF L091] [REF L006] [REF L046] [REF L057] [REF L092]
+
+## Usage
+`python tools/build_verified_values_register.py` writes the files; `--check` prints UP_TO_DATE or STALE. A MISMATCH row fails `tests/test_verified_source_values.py`.
+
+## Limits
+A MATCH shows the code holds the printed number, not that the number suits the thesis building.

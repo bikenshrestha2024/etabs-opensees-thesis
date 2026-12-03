@@ -1,0 +1,80 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "d59b6071d7a72a2aef939e01202ac57b7f493fb4",
+  "branch": "perf/20261202-cqc-invariant-damping",
+  "scope": "Existing canonical CQC kernel; invariant damping factors only",
+  "changed_files": [
+    "components/nbc105/clause_07_modal_response_spectrum.py",
+    "docs/source/components/nbc105/clause_07_modal_response_spectrum.py.md",
+    "tests/test_nbc105_source_numerical_integrity_v2.py",
+    "engineering/agent_edits/2026-12-02/cqc-invariant-damping.json"
+  ],
+  "source": "NBC 105:2025 §7.4 and §7.5 printed p.41; existing equal damping expression",
+  "environment": "CPython 3.13.5 Linux 6.18.64 x86_64 glibc2.41",
+  "benchmark": {
+    "scope": "transcribed loop only",
+    "modes": 160,
+    "frequency_fixture": "0.5+2.3*i, i=0..159",
+    "damping": 0.05,
+    "matrices_per_repetition": 20,
+    "old_s": [
+      0.16144942400001128,
+      0.16176431100006994,
+      0.17210875499995382,
+      0.24512127599996347,
+      0.16721985599997424,
+      0.1684228770000118,
+      0.16702036399999542,
+      0.15977526999995462,
+      0.16017009699999107
+    ],
+    "new_s": [
+      0.13230254500001593,
+      0.13007329199990636,
+      0.13052492600002097,
+      0.133142485999997,
+      0.16170649399998638,
+      0.13695438499996726,
+      0.13385987199990268,
+      0.13303156899996793,
+      0.1341009179999446
+    ],
+    "median_before_s": 0.16702036399999542,
+    "median_after_s": 0.133142485999997,
+    "ratio": 1.2544482908333197,
+    "peak_memory": "NOT_MEASURED"
+  },
+  "equivalence": {
+    "seed": 160,
+    "modes": [
+      1,
+      2,
+      4,
+      40,
+      80,
+      160
+    ],
+    "damping": [
+      0.0001,
+      0.005,
+      0.02,
+      0.05
+    ],
+    "replicates": 5,
+    "frequency": "10**rng.uniform(-1,3); second equals first for n>1",
+    "entries": 672420,
+    "comparison": "packed !d bytes",
+    "result": "EXACT_MATCH"
+  },
+  "tests": "Transcribed kernels benchmarked locally; actual production regression authored, not yet executed",
+  "native_model_identity": "UNAVAILABLE",
+  "native_verification": "NOT_VERIFIED",
+  "preserved": [
+    "32 physical supports +44 mesh transfer points",
+    "full gravity including roof live",
+    "NBC Table 5-1 seismic mass",
+    "same damping and frequencies, all checks and diagonal handling",
+    "no change to physics, integration or precision"
+  ]
+}

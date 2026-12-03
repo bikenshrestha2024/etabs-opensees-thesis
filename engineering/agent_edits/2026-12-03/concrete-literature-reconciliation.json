@@ -1,0 +1,29 @@
+{
+  "base_sha": "ee4aa4879fc18d53193989cfce0b26010863fa95",
+  "previous_branch_sha": "90f181d17c87d2b7a4d0b2b2585fad89aaf1e805",
+  "scope": "Reconcile older documentation branch without replacing newer full-text notes or source IDs",
+  "id_remap": {
+    "L086": "L096",
+    "L087": "L097",
+    "L088": "L098"
+  },
+  "checked": [
+    "98 unique master IDs",
+    "new DOIs absent from pinned main",
+    "exact matching substitutions across generator, CSV and Markdown",
+    "publisher DOI/title matched 2026-12-03",
+    "source_purity.py opt-in gate inspected",
+    "grade_properties high-strength formula limitation inspected"
+  ],
+  "sources": [
+    "10.1186/s40069-026-00963-9",
+    "10.1007/s10518-025-02148-3",
+    "10.3390/buildings16112141"
+  ],
+  "limits": [
+    "Full generator not executed in connector environment; CI pending",
+    "No fresh full-text reading claimed",
+    "No physical or numerical default changes",
+    "Existing December 2 record retained as historical evidence; conflicting IDs in that record are superseded by this map"
+  ]
+}
