@@ -8,15 +8,44 @@ import csv,json,math,time
 import numpy as np
 
 
-def envelope_points(x,y,max_points=4000):
-    """Display decimation preserving every bin's extrema; original data stay intact."""
-    x=np.asarray(x,float);y=np.asarray(y,float)
-    if len(x)<=max_points:return x,y
-    ids={0,len(x)-1}
-    for block in np.array_split(np.arange(len(x)),max(1,max_points//2)):
-        ids.add(int(block[np.argmin(y[block])]))
-        ids.add(int(block[np.argmax(y[block])]))
-    ids=sorted(ids);return x[ids],y[ids]
+def envelope_points(x, y, max_points=4000):
+    """Select each display bin's extrema without allocating a full index array.
+
+    Args:
+        x, y: Original time and response series; converted to float as before.
+        max_points: Existing display bin budget, not a strict output row limit.
+    Returns:
+        Ordered selected x and y values, including both endpoints.
+    References:
+        [REF docs/source/components/ui/history_inspection.py.md]
+    Limitations:
+        Display only; never reduces stored response channels or solver steps.
+        Preserve array_split's first-remainder-bin sizing and NumPy's first
+        extrema selection, including ties and nonfinite values.
+    """
+    x = np.asarray(x, float)
+    y = np.asarray(y, float)
+    if len(x) <= max_points:
+        return x, y
+    ids = {0, len(x) - 1}
+    if (x.ndim == y.ndim == 1 and len(x) == len(y) and len(x) > 0
+            and type(max_points) is int):
+        bins = max(1, max_points // 2)
+        width, extra = divmod(len(x), bins)
+        start = 0
+        for i in range(bins):
+            stop = start + width + (i < extra)
+            block = y[start:stop]
+            ids.add(start + int(np.argmin(block)))
+            ids.add(start + int(np.argmax(block)))
+            start = stop
+    else:
+        # Retain the original handling of unusual shapes or budget types.
+        for block in np.array_split(np.arange(len(x)), max(1, max_points // 2)):
+            ids.add(int(block[np.argmin(y[block])]))
+            ids.add(int(block[np.argmax(y[block])]))
+    ids = sorted(ids)
+    return x[ids], y[ids]
 
 
 def floor_snapshot(data, stories, row):

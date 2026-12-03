@@ -62,6 +62,60 @@ def test_grouping_matches_previous_scan_on_deterministic_inputs():
                     assert new == old
 
 
+def _reference_envelope(x, y, max_points=4000):
+    """Retain the previous index-array implementation as the exact oracle."""
+    import numpy as np
+
+    x = np.asarray(x, float)
+    y = np.asarray(y, float)
+    if len(x) <= max_points:
+        return x, y
+    ids = {0, len(x) - 1}
+    for block in np.array_split(np.arange(len(x)), max(1, max_points // 2)):
+        ids.add(int(block[np.argmin(y[block])]))
+        ids.add(int(block[np.argmax(y[block])]))
+    ids = sorted(ids)
+    return x[ids], y[ids]
+
+
+def test_envelope_avoids_full_index_allocation():
+    import numpy as np
+    from unittest.mock import patch
+    from components.ui.history_inspection import envelope_points
+
+    x = np.arange(10000, dtype=float)
+    y = np.sin(x)
+    expected = _reference_envelope(x, y)
+    with patch.object(np, "arange", side_effect=AssertionError("full index allocation")):
+        actual = envelope_points(x, y)
+    assert all(a.tobytes() == b.tobytes() for a, b in zip(actual, expected))
+
+
+def test_envelope_matches_original_extrema_ties_and_nonfinite_values():
+    import numpy as np
+    from components.ui.history_inspection import envelope_points
+
+    rng = np.random.default_rng(12303)
+    for i in range(300):
+        n = int(rng.integers(1, 2000))
+        budget = int(rng.integers(1, 180))
+        y = rng.choice([0., -0., 1., -1., np.inf, -np.inf, np.nan], size=n)
+        x = np.arange(n, dtype=float)
+        if i % 2:
+            x, y = x[::-1], y[::-1]
+        expected = _reference_envelope(x, y, budget)
+        actual = envelope_points(x, y, budget)
+        assert all(a.tobytes() == b.tobytes() for a, b in zip(actual, expected))
+    # Legacy shape and NumPy-integer budget paths retain existing behavior.
+    for x, y, budget in (
+        (np.arange(20).reshape(20, 1), np.arange(20).reshape(20, 1), 5),
+        (np.arange(20), np.arange(20), np.int64(5)),
+    ):
+        expected = _reference_envelope(x, y, budget)
+        actual = envelope_points(x, y, budget)
+        assert all(a.tobytes() == b.tobytes() for a, b in zip(actual, expected))
+
+
 class HistoryScopeTests(unittest.TestCase):
     def test_prefers_lth_in_mixed_results_without_mixing_nonlinear(self):
         scopes = [

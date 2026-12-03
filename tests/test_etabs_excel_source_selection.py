@@ -16,7 +16,8 @@ class EtabsExcelRoleSelectionTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.root=Path(self.tmp.name)
+        # Production returns canonical paths; Windows TEMP can use an 8.3 alias.
+        self.root = Path(self.tmp.name).resolve(strict=True)
 
     def workbook(self,name,sheets):
         file=self.root/name
@@ -40,6 +41,17 @@ class EtabsExcelRoleSelectionTests(unittest.TestCase):
         self.assertEqual(selected["assignment"],assign)
         self.assertEqual([p.name for p in selected["beam"]],
                          [f"Beam Forces Element {i} latest.xlsx" for i in (1,2,3)])
+
+    def test_noncanonical_input_returns_canonical_workbook_owner(self):
+        """Preserve exact source identity when the input includes a path alias."""
+        source = self.workbook("Analysis Export.xlsx", ["Joint Reactions"])
+        alias_directory = self.root / "alias"
+        alias_directory.mkdir()
+        alias = alias_directory / ".." / source.name
+        selected = select_analysis_lots([alias])
+        self.assertEqual(selected["analysis"], source)
+        self.assertEqual(selected["analysis_files"], [source])
+        self.assertTrue(selected["analysis"].samefile(alias))
 
     def test_three_beam_tables_not_accepted_as_full_table(self):
         wrong=self.workbook("Beam Forces Element 1 latest.xlsx",

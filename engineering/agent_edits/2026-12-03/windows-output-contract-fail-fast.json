@@ -1,0 +1,21 @@
+{
+  "base": "d2aba5e8c1483d895b13b5d4f3478cb4353b65e9",
+  "editor": "ChatGPT via GitHub connector",
+  "classification": "EXTEND existing tests and CI only",
+  "failed_run": 47132111400,
+  "failed_job": 144344315740,
+  "observed": {
+    "workflow_conclusion": "success",
+    "unittest_total": 72,
+    "unittest_failures": 8,
+    "reason": "expected temp paths use 8.3 alias; production paths resolved to long form",
+    "headless_passed": 3030,
+    "headless_skipped": 7
+  },
+  "correction": "Resolve fixture root strictly, preserve all strict assertions, add alias input check; fail-fast shell and PR path filters.",
+  "source_identity": "UNAVAILABLE; synthetic workbook fixtures only",
+  "native": "NOT_VERIFIED",
+  "fresh_ci": "PENDING",
+  "production_changed": false,
+  "limitations": "No new benchmark; regression and Windows CI honesty only. No relaxed source, solver, load, support, or numerical checks."
+}
