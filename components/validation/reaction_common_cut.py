@@ -81,6 +81,42 @@ def _sum(vectors):
     return [math.fsum(v[i] for v in vectors) for i in range(6)]
 
 
+def _pointwise_metrics(items):
+    """Return componentwise local and common-origin mismatch statistics.
+
+    Args:
+        items: Mapped records with local and translated signed residuals.
+    Returns:
+        Six ordered component values for each metric; empty groups use None.
+    References:
+        [REF docs/source/components/validation/reaction_common_cut.py.md]
+    Limitations:
+        No acceptance thresholds are inferred. Local nodal moments and
+        common-origin moments are distinct physical quantities.
+    """
+    result = {}
+    for name, key in (("local", "reaction_delta"), ("common_origin", "delta")):
+        if not items:
+            result[name] = None
+            continue
+        signed, maximum, rms, critical = [], [], [], []
+        for j in range(len(DOF)):
+            values = [row[key][j] for row in items]
+            index = max(range(len(values)), key=lambda i: abs(values[i]))
+            scale = abs(values[index])
+            signed.append(math.fsum(values))
+            maximum.append(scale)
+            # Scaling avoids overflow from squaring large finite residuals.
+            rms.append(scale * math.sqrt(math.fsum(
+                (value / scale) ** 2 for value in values) / len(values))
+                if scale else 0.0)
+            critical.append({"etabs_id": items[index]["etabs_id"],
+                             "opensees_id": items[index]["opensees_id"]})
+        result[name] = {"signed_sum": signed, "max_abs": maximum,
+                        "rms": rms, "critical_pair": critical}
+    return result
+
+
 def compare_common_cut(payload, *, expected_primary_count=32,
                        expected_transfer_count=44):
     """[REF docs/source/components/validation/reaction_common_cut.py.md]
@@ -132,13 +168,14 @@ def compare_common_cut(payload, *, expected_primary_count=32,
         ra, rb = etabs[a], opensees[b]
         if max(abs(x-y) for x,y in zip(ra["xyz"], rb["xyz"])) > 1e-6:
             raise ValueError("Mapped node coordinates differ; do not pair by label")
-        a6 = _resultant(ra, origin)
-        b6 = _resultant(rb, origin)
+        a6 = _vector(_resultant(ra, origin), 6, "ETABS common-origin resultant")
+        b6 = _vector(_resultant(rb, origin), 6, "OpenSees common-origin resultant")
+        delta = _vector([y-x for x,y in zip(a6,b6)], 6, "common-origin residual")
+        local_delta = _vector([y-x for x,y in zip(ra["reaction"], rb["reaction"])],
+                              6, "local nodal residual")
         records.append({"group": group, "etabs_id": a, "opensees_id": b,
                         "etabs_resultant": a6, "opensees_resultant": b6,
-                        "delta": [y-x for x,y in zip(a6,b6)],
-                        "reaction_delta": [y-x for x,y in zip(
-                            ra["reaction"], rb["reaction"])]})
+                        "delta": delta, "reaction_delta": local_delta})
     if len(paired_etabs) != len(etabs) or len(paired_os) != len(opensees):
         raise ValueError("Input contains reactions without unique mappings")
     counts = {g: sum(x["group"] == g for x in records) for g in GROUPS}
@@ -155,7 +192,8 @@ def compare_common_cut(payload, *, expected_primary_count=32,
         metrics[group] = {"count": len(items), "etabs": a,
                           "opensees": b, "difference": delta,
                           "sum_abs_local_delta": [math.fsum(abs(x["reaction_delta"][j])
-                              for x in items) for j in range(6)]}
+                              for x in items) for j in range(6)],
+                          "pointwise": _pointwise_metrics(items)}
     result = {
         "status": "NUMERICAL_DIAGNOSTIC_ONLY_NOT_STRUCTURAL_ACCEPTANCE",
         "source": source, "origin_m": origin, "groups": metrics,
@@ -256,7 +294,7 @@ def export_report(payload_path, output_dir):
     (out / "Reaction_Six_DOF_Common_Cut.json").write_text(
         json.dumps(result, indent=2, allow_nan=False), encoding="utf-8")
     fields = ["group", "etabs_id", "opensees_id", *(
-        prefix + dof for prefix in ("ETABS_", "OpenSees_", "Difference_")
+        prefix + dof for prefix in ("ETABS_", "OpenSees_", "Difference_", "Local_Difference_")
         for dof in DOF)]
     with (out / "Reaction_Six_DOF_Common_Cut.csv").open(
             "w", newline="", encoding="utf-8-sig") as stream:
@@ -266,7 +304,8 @@ def export_report(payload_path, output_dir):
             row = {k: record[k] for k in fields[:3]}
             for prefix, values in (("ETABS_",record["etabs_resultant"]),
                                    ("OpenSees_",record["opensees_resultant"]),
-                                   ("Difference_",record["delta"])):
+                                   ("Difference_",record["delta"]),
+                                   ("Local_Difference_",record["reaction_delta"])):
                 row.update({prefix+dof:v for dof,v in zip(DOF,values)})
             writer.writerow(row)
     return result

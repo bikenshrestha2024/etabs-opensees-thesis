@@ -19,3 +19,9 @@ For each joint, the common-origin moment is `M_origin = M_joint + (xyz-origin) x
 **Not verified:** original native EDB and internal ETABS analysis shell edge/MPC forces; source-identical shell formulation, offsets, restraint topology, true physical wall-base cut and structural engineering tolerance. See `REVIEW_MAIN/01_GRAVITY/20261121_REACTION_RAYLEIGH_INDEPENDENT_EVIDENCE_GATE.md`.
 
 [REF source: native ETABS `JointReact` and six-DOF support work; no new NBC equation introduced.]
+
+## 2026-12-03 — six-component pointwise closure diagnostics
+
+Every group now retains local nodal and common-origin signed residual sums, maximum absolute residuals, RMS residuals and the critical mapped pair per component. The legacy group totals and local L1 values remain unchanged; the new signed sum is computed directly from paired differences with math.fsum, rather than subtracting the two aggregate totals. This exposes cancellation, and the scaled RMS avoids intermediate squared-residual overflow. Tie-breaking uses the first mapped pair, and empty groups have null pointwise statistics. The CSV appends six local residual columns; existing Difference columns remain common-origin residuals. Nonfinite translated resultants and residuals fail before report generation. Units follow the existing DOF order (three kN, three kN m); no mixing force and moment norms. No tolerance is inferred, no restraints/loads/stiffness changed, and neither a matching group sum nor the new metrics constitute structural acceptance.
+
+Regression: cancelling six-component errors, translated moments, empty groups, CSV local residuals, and overflow rejection in tests/test_reaction_common_cut.py. Native ETABS/OpenSees pair, frame station crosswalk and physical interface cut verification remain pending. No runtime speed claim; this is a correctness/evidence extension.

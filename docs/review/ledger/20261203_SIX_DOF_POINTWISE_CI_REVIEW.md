@@ -1,0 +1,7 @@
+# Six-component common-cut source review and CI evidence (2026-12-03)
+
+Scope: `compare_common_cut` and new pointwise residual diagnostics in `components/validation/reaction_common_cut.py`, blob `1b399d02a5b1e1394d4f75d155cf874c8792f013`. Reviewed exact patch against base `84b13a7b40e9c3a5f0438075ff6e90af4530f8e2` and the existing source guide. Old aggregate totals and pointwise L1 remain; new direct signed residual, scaled RMS, maximum and critical ID fields are additive. Derived nonfinite results rejected. No physics or tolerances modified.
+
+Executed GitHub Actions [run 47151536165](https://github.com/bikenshrestha2024/etabs-opensees-thesis/actions/runs/47151536165), job 144414015583: 13 common-cut and seven Rayleigh tests passed, including cancellation and nonfinite regression. The integrated audit after repinning [run 47151939145](https://github.com/bikenshrestha2024/etabs-opensees-thesis/actions/runs/47151939145) still flagged an attestation issue. Inspection of `apply_source_review_attestations` showed source-guide paths are not accepted as review evidence; this dedicated tracked ledger evidence is the correction, not a waiver. Fresh integrated CI required.
+
+Status: SOURCE_INSPECTED_TESTED_NOT_NATIVE_VERIFIED. No native matched model/force runs or performance benchmark. Physical acceptance remains open. See [source guide](../../source/components/validation/reaction_common_cut.py.md) and [previous review](20261201_NATIVE_KOBE_AND_INTEGRATION_REVIEW.md).

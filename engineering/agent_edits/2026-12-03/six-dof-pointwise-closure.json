@@ -1,0 +1,23 @@
+{
+  "base_sha": "84b13a7b40e9c3a5f0438075ff6e90af4530f8e2",
+  "scope": "Step 1 of three: six-component force equivalence; common-cut diagnostics",
+  "classification": "EXTEND existing offline audit",
+  "verified_repository_evidence": [
+    "docs/validation/20261128_ETABS_BEAM_FORCE_SHARDS_AUDIT.md",
+    "docs/validation/20261128_ETABS_LOT_CONSISTENCY_AUDIT.md",
+    "docs/00_THESIS_ACCEPTANCE_GATES.md"
+  ],
+  "changed_files": [
+    "components/validation/reaction_common_cut.py",
+    "tests/test_reaction_common_cut.py",
+    "docs/source/components/validation/reaction_common_cut.py.md"
+  ],
+  "tests": "New synthetic regressions authored; fresh CI required, not run in connector",
+  "limits": [
+    "No native ETABS/OpenSees execution",
+    "Historical 55 additive ETABS internal equilibria are not cross-solver equivalence",
+    "No speed benchmark",
+    "No changes to material, mass, load, support, solver or NBC acceptance",
+    "Project-specific confined wall and NBC acceptance deferred until step 1 evidence is complete"
+  ]
+}
