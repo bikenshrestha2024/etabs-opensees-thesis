@@ -182,6 +182,60 @@ def _export_gravity_tables(sap, out, gravity_combo, mesh, *, log=None,
         _db_restore(sap, before)
 
 
+def _capture_line_axes(api, elements):
+    """Capture raw CSI line-element matrices exactly once per analytical ID.
+
+    Args:
+        api: Native LineElm interface; elements: validated native mesh rows.
+    Returns:
+        Separate axis evidence summary; each line row gets a raw matrix or null.
+    References:
+        [REF docs/source/components/validation/etabs_native_quantity_tables.py.md]
+    Limitations:
+        Matrix ordering and physical section axes remain native-review items.
+        No object-axis fallback, inferred direction or equivalence approval.
+        Connectivity status is independent of this additive axis capture.
+    """
+    import math
+    errors = []
+    count = captured = 0
+    for row in elements:
+        if row["kind"] != "LINE_ELM":
+            continue
+        count += 1
+        row["transformation_matrix_raw"] = None
+        try:
+            raw = api.GetTransformationMatrix(row["id"])
+            if (not isinstance(raw, (list, tuple)) or len(raw) != 2
+                    or type(raw[-1]) is bool or raw[-1] != 0):
+                raise ValueError("Unexpected native LineElm transformation return")
+            values = list(raw[0])
+            if (len(values) != 9 or any(isinstance(v, bool) or
+                    not isinstance(v, (int, float)) for v in values)):
+                raise ValueError("Expected nine numeric direction cosines")
+            values = [float(v) for v in values]
+            if not all(math.isfinite(v) for v in values):
+                raise ValueError("Nonfinite line transformation")
+            # A proper orthogonal matrix is required in either row/column layout.
+            x, y, z = (values[i:i+3] for i in (0, 3, 6))
+            axes = (x, y, z)
+            if (any(abs(math.fsum(u*v for u,v in zip(a,b)) - float(i==j)) > 1e-8
+                    for i,a in enumerate(axes) for j,b in enumerate(axes))
+                    or math.dist((x[1]*y[2]-x[2]*y[1], x[2]*y[0]-x[0]*y[2],
+                                  x[0]*y[1]-x[1]*y[0]), z) > 1e-8):
+                raise ValueError("Line transformation is not right-handed orthonormal")
+        except Exception as exc:
+            errors.append({"id": row["id"], "error": type(exc).__name__ + ": " + str(exc)})
+        else:
+            row["transformation_matrix_raw"] = values
+            captured += 1
+    return {"status": ("RAW_LINE_AXES_CAPTURED_NOT_EQUIVALENCE" if count and captured == count
+                       else "PARTIAL_OR_MISSING_LINE_AXES"),
+            "line_count": count, "captured_count": captured,
+            "missing_count": count-captured, "errors": errors,
+            "matrix_layout": "RAW_NATIVE_ORDER_NOT_INTERPRETED"}
+
+
 def extract_analytical_mesh(sap, *, log=None):
     """[REF docs/source/components/validation/etabs_native_quantity_tables.py.md]
 
@@ -300,6 +354,7 @@ def extract_analytical_mesh(sap, *, log=None):
                 log("ETABS_ANALYTICAL_MESH_PROGRESS","Read "+kind,count=i)
     if not elements and not incomplete_families:
         raise ValueError("No generated analytical line/area elements")
+    line_axis_capture = _capture_line_axes(getattr(sap, "LineElm", None), elements)
     groups={}
     for row in points.values():
         for c in row["constraint_names"] or []:
@@ -317,6 +372,7 @@ def extract_analytical_mesh(sap, *, log=None):
                 incomplete_element_families=incomplete_families,
                 base_elevation_m=base,base_analytical_point_ids=base_points,
                 named_constraint_membership=groups,errors=errors,
+                line_axis_capture=line_axis_capture,
                 internal_mpc_coefficients="NOT_RECOVERED_BY_NAMED_CONSTRAINT_QUERY",
                 limitations=["Native point restraints are local-axis assignments, not physical foundation classification.",
                              "Generated point objects may share coordinates; do not merge by XYZ.",
@@ -452,6 +508,7 @@ def _recover_frame_lines(sap, out, manifest, *, log=None):
         manifest["frame_line_recovery"] = dict(status="BLOCKED", error=str(exc))
     else:
         mesh["elements"].extend(recovered)
+        mesh["line_axis_capture"] = _capture_line_axes(sap.LineElm, recovered)
         mesh.update(line_element_count=len(recovered), incomplete_element_families=[],
                     status="NATIVE_FRAME_TABLE_AND_API_MESH_CAPTURED_NOT_EQUIVALENCE",
                     frame_line_recovery=dict(

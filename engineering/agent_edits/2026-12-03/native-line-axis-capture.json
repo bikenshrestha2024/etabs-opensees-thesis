@@ -1,0 +1,20 @@
+{
+  "base_sha": "6074cd1e8121bbb5a999230a23ae512315df9a22",
+  "scope": "F07 native line axes evidence capture",
+  "source_blob": "1abb1e974c40df91e11f4ec5bc3d3b941a839521",
+  "changes": [
+    "components/validation/etabs_native_quantity_tables.py",
+    "tests/verify_etabs_native_quantity_tables.py",
+    "docs/source/components/validation/etabs_native_quantity_tables.py.md"
+  ],
+  "verification": "Synthetic tests authored before production edit; red/green local execution not available through connector; fresh CI required.",
+  "primary_reference": "https://docs.csiamerica.com/help-files/etabs-api-2016/html/7c35691a-6c81-6a07-c157-eb9e613233ba.htm",
+  "limits": [
+    "No ETABS v23 COM test",
+    "Raw native matrix layout not interpreted",
+    "Geometry screen 1e-8 not acceptance tolerance",
+    "Additional per-line COM query; no measured speedup",
+    "No automatic physical force matching",
+    "No wall or NBC physical approval"
+  ]
+}

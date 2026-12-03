@@ -47,6 +47,9 @@ class EtabsNativeQuantityTests(unittest.TestCase):
             def GetNameList(self):return (1,["l1"],0)
             def GetPoints(self,n):return ("p1","p4",0)
             def GetObj(self,n):return ("Column-A",2,0.,1.,0)
+            def GetTransformationMatrix(self,n):
+                self.calls=getattr(self,"calls",[])+[n]
+                return ([0,0,1,1,0,0,0,1,0],0)
         sap=FakeSap()
         sap.GetPresentUnits=lambda:6
         sap.PointElm=Points();sap.AreaElm=Areas();sap.LineElm=Lines()
@@ -58,6 +61,22 @@ class EtabsNativeQuantityTests(unittest.TestCase):
         self.assertEqual(report["engineering_acceptance"],"NOT_VERIFIED")
         self.assertEqual(report["internal_mpc_coefficients"],"NOT_RECOVERED_BY_NAMED_CONSTRAINT_QUERY")
         self.assertFalse(report["errors"])
+        self.assertEqual(sap.LineElm.calls,["l1"])
+        self.assertEqual(report["elements"][1]["transformation_matrix_raw"],
+                         [0.,0.,1.,1.,0.,0.,0.,1.,0.])
+        self.assertEqual(report["line_axis_capture"]["captured_count"],1)
+        self.assertEqual(report["line_axis_capture"]["missing_count"],0)
+        self.assertNotIn("transformation_matrix_raw",report["elements"][0])
+        for response in (([1]*8,0),([1]*9,1),([float("nan")]*9,0),
+                         ([True]*9,0),(["1"]*9,0),([1]*9,0)):
+            original=sap.LineElm.GetTransformationMatrix
+            sap.LineElm.GetTransformationMatrix=lambda n:response
+            bad=extract_analytical_mesh(sap)
+            self.assertIsNone(bad["elements"][1]["transformation_matrix_raw"])
+            self.assertEqual(bad["line_axis_capture"]["missing_count"],1)
+            self.assertEqual(bad["line_axis_capture"]["errors"][0]["id"],"l1")
+            self.assertEqual(bad["engineering_acceptance"],"NOT_VERIFIED")
+            sap.LineElm.GetTransformationMatrix=original
         sap.LineElm.GetPoints=lambda n:("p1","absent",0)
         sap.PointElm.GetConstraint=lambda n:(1,[],[],0)
         report=extract_analytical_mesh(sap)
@@ -319,6 +338,10 @@ class EtabsNativeQuantityTests(unittest.TestCase):
             self.assertEqual(recovered["incomplete_element_families"], [])
             self.assertEqual(recovered["elements"][0]["source_object"]["name"], "C1")
             self.assertEqual(recovered["elements"][0]["points"], ["J1", "J2"])
+            self.assertIsNone(recovered["elements"][0]["transformation_matrix_raw"])
+            self.assertEqual(recovered["line_axis_capture"]["missing_count"], 1)
+            self.assertEqual(recovered["line_axis_capture"]["errors"][0]["id"], "F1")
+            self.assertEqual(manifest["analytical_mesh_api"]["line_axis_capture"]["missing_count"], 1)
             self.assertEqual(recovered["frame_line_recovery"]["excluded_shell_rows"], 2)
             self.assertEqual(recovered["engineering_acceptance"], "NOT_VERIFIED")
 
