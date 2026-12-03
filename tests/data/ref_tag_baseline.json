@@ -171,7 +171,6 @@
   "components/ui/building_exploratory_gui.py::resolve_runner",
   "components/ui/case_selection.py::label_case",
   "components/ui/case_selection.py::profiles",
-  "components/ui/history_inspection.py::envelope_points",
   "components/ui/history_inspection.py::find_geometry",
   "components/ui/history_results.py::launch",
   "components/ui/literature_demo_gui.py::launch",

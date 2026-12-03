@@ -75,3 +75,7 @@ full-table field and every chosen lot in `etabs_analysis_paths`.
 
 This is routing only. It does not prove that the lots belong to one ETABS
 model or load case; the source-EDB hash and case checks stay independent.
+
+## 2026-12-03 — Windows canonical path regression and fail-fast CI
+
+The Windows output-contract workflow on PR #394 reported success although its unittest command failed eight assertions out of 72 (run 47132111400, job 144344315740). All eight failures compared a resolved long-form path with the same temporary directory expressed as a DOS 8.3 alias. Canonical path identity is the existing production contract. Resolve the fixture root at creation; retain the strict path equality assertions and add a noncanonical input regression checking the selected workbook is the same file. Production classification, worksheet identity, duplicate checks and SHA-256 verification are untouched. Add shell error propagation and trigger the Windows PR workflow on the relevant workbook test files so a successful later static audit cannot hide an earlier failing test. Fresh Windows CI is required; no native ETABS COM or model acceptance is implied.

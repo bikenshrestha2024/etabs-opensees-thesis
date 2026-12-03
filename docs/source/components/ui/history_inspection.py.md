@@ -61,3 +61,9 @@ The draw callback filters the selected study rows once and shares that selection
 ## 2026-12-03 — canonical file fingerprinting
 
 History playback geometry validation uses the canonical bounded-memory SHA-256 helper only when an expected model fingerprint exists. The original mismatch error, metadata load, run status and model-specific playback classification remain unchanged. Hashing never caches path contents; SHA-256 remains the digest of exact bytes. No new timing measurement is claimed. Fresh CI and native execution remain required. See `engineering/agent_edits/2026-12-03/modal-model-history-provenance.json`.
+
+## 2026-12-03 — bounded-memory display envelope
+
+For equal-length one-dimensional float arrays with an ordinary integer display budget, use contiguous bin slices instead of a full-length index vector and indexed copies. Bin widths exactly follow NumPy array_split: the first remainder bins receive one additional point. Retain NumPy argmin/argmax behavior for ties and nonfinite samples, sorted selected indices and both endpoints. Other shapes and budget types retain the original path. This affects only display sampling, not stored histories, integration resolution or engineering acceptance.
+
+Local CPython 3.13.5 / NumPy 2.3.5 Linux isolated transcribed-kernel check: the allocation guard fails before and passes after the change; 300 seeded byte-identical comparisons; one million synthetic points, seven alternating timing pairs, median 14.301 to 6.441 ms; traced allocation peaks 8,504,211 to 307,744 bytes (prebuilt inputs excluded). No native Tk rendering, solver benchmark or Windows validation. Fresh repository CI required. Evidence: `engineering/agent_edits/2026-12-03/history-envelope-slices.json`. Remove only this public function's legacy untagged exception.
