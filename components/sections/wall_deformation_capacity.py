@@ -48,6 +48,60 @@ def moyer_kowalsky_eps_sc(s_over_db: float) -> float:
     return _s("buckling.coeff") * s_over_db ** _s("buckling.exponent")
 
 
+def buckling_kd_max(s_over_db: float, eps_y: float | None = None) -> float:
+    """Eq. 6 with Eq. 7: Kd_max = eps_sc / (2 eps_y) = 3 (s/db)^-2.5 / (2 eps_y), eps_y = 0.0021. The paper prints 22.0, 12.6 and 8.0 for s/db of 4, 5 and 6
+    (the formula gives 22.3, 12.8 and 8.1); Table 4 rounds s/db 4 to 22 and s/db 5 to 12. [REF L073 Eqs. 6-7]"""
+    ey = _s("buckling.eps_y_for_Kd_max") if eps_y is None else eps_y
+    return moyer_kowalsky_eps_sc(s_over_db) / (2.0 * ey)
+
+
+def plastic_rotation_from_kd(kd: float, lp: float, phi_y: float) -> float:
+    """Eq. 9: theta_p = Lp phi_y (Kd - 1), with Kd = phi_p / phi_y + 1. [REF L073 Eq. 9]"""
+    return lp * phi_y * (kd - 1.0)
+
+
+def nzs3101_lp(m_over_v: float, lw: float) -> float:
+    """NZS 3101 plastic hinge length min(0.15 M/V, 0.5 Lw). [REF L073 Table 1]"""
+    return min(_s("nzs3101.Lp.m_over_v_coeff") * m_over_v, _s("nzs3101.Lp.lw_fraction") * lw)
+
+
+def nz_assessment_lp(k_h_eff: float, lw: float, lsp: float) -> float:
+    """NZ Assessment Guideline Lp = k heff + 0.1 Lw + Lsp (pass k heff already multiplied). [REF L073 Table 1]"""
+    return k_h_eff + _s("nz.Lp.wall_fraction") * lw + lsp
+
+
+def nz_k(fu_over_fy: float) -> float:
+    """k = 0.2 (fu/fy - 1), not above 0.08. [REF L073 Table 1 notes]"""
+    return min(_s("nz.Lp.k_cap"), _s("nz.Lp.k_coeff") * (fu_over_fy - 1.0))
+
+
+def nz_lsp(db: float, fy_mpa: float) -> float:
+    """Strain-penetration length Lsp = 0.022 db fy (fy in MPa; result in the unit of db). [REF L073 Table 1 notes]"""
+    return _s("nz.Lp.sp_coeff") * db * fy_mpa
+
+
+def crowe_kd(c_over_lw: float) -> float:
+    """Crowe (2018) unconfined-wall curvature ductility Kd = 15 - 20 c/Lw. [REF L073 Table 1]"""
+    return _s("crowe2018.Kd_coeff_a") - _s("crowe2018.Kd_coeff_b") * c_over_lw
+
+
+def asce41_plastic_rotation(c_over_lw: float, confined: bool) -> float:
+    """ASCE 41-17 plastic rotation (Collapse Prevention, low shear stress): confined 0.020 to 0.012, unconfined 0.015 to 0.005 over c/Lw 0.18 to 0.45, linear between. [REF L073 Table 1]"""
+    kind = "confined" if confined else "unconfined"
+    hi, lo = _s(f"asce41.{kind}.c_le_018"), _s(f"asce41.{kind}.c_ge_045")
+    a, b = _s("asce41.c_over_lw_low"), _s("asce41.c_over_lw_high")
+    if c_over_lw <= a:
+        return hi
+    if c_over_lw >= b:
+        return lo
+    return hi + (lo - hi) * (c_over_lw - a) / (b - a)
+
+
+def aci318_drift_limit(c_over_lw: float) -> float:
+    """ACI 318-14 trigger written as a drift limit theta <= 1 / (600 (1.5 c/Lw)) (Table 1, footnote: theta_p = du/hw). [REF L073 Table 1]"""
+    return 1.0 / (_s("aci318.drift_trigger_coeff") * (_s("aci318.drift_trigger_factor") * c_over_lw))
+
+
 def shegay_curvature_ductility(c_over_lw: float, eps_y: float, s_over_db: float, detailing: str = "ductile",
                                bound: str = "probable", cap_eps_y: bool = True) -> dict:
     """Kd = eps_cm / (2 eps_y c/Lw), not above Kd_max (Eq. 8). eps_y is capped at 0.0021 when cap_eps_y is True, following the
@@ -67,6 +121,25 @@ def nz_eps_cm(rho_st: float, fyh: float, eps_su: float, fcc: float) -> float:
 def nz_eps_sm(eps_su: float) -> float:
     """NZ Assessment Guideline reinforcement strain limit eps_sm = min(0.06, 0.6 eps_su). [REF L073 Table 1]"""
     return min(_s("nz.eps_sm.cap"), _s("nz.eps_sm.fraction_of_su") * eps_su)
+
+
+def load_database_A1() -> list:
+    """The 71 wall tests of Table A1 as dicts (LITERATURE/Components/shegay2019_table_A1.csv). [REF L073 Table A1]"""
+    import csv, pathlib
+    path = pathlib.Path(__file__).resolve().parents[2] / "LITERATURE" / "Components" / "shegay2019_table_A1.csv"
+    with open(path, encoding="utf-8", newline="") as f:
+        out = []
+        for r in csv.DictReader(f):
+            out.append({k: (v if k in ("study", "wall", "shape") else float(v)) for k, v in r.items()})
+    return out
+
+
+def classify_plastic_hinge(s_over_db: float, rho_l_over_limit: float | None = None) -> str:
+    """Table 3 s/db criterion: Ductile at or below 6, Limited Ductile at or below 10, otherwise Nominally Ductile. The reinforcement-ratio and thickness
+    criteria of Table 3 are registered but need wall data not in Table A1. [REF L073 Table 3]"""
+    if s_over_db <= _s("table3.sdb_max.ductile"):
+        return "ductile"
+    return "limited" if s_over_db <= _s("table3.sdb_max.limited") else "nominal"
 
 
 # ---- Ji et al. 2023 -------------------------------------------------------------------------------------------------
