@@ -1,0 +1,61 @@
+{
+  "base": "0d1f203fcd6d339636e7f88747646c4e0504823e",
+  "editor": "ChatGPT via GitHub connector",
+  "classification": "EXTEND existing gravity ledger",
+  "source_blob": "8c22618d7c4f9f1daec89a52073c4165a4447879",
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Linux x86_64"
+  },
+  "fixture": {
+    "samples": 100000,
+    "distinct": 70,
+    "seed": 1203,
+    "components": [
+      "area_load",
+      "frame_load",
+      "self_weight_column",
+      "self_weight_shear wall",
+      "self_weight_slab"
+    ],
+    "patterns": [
+      "Dead",
+      "Floor Finish",
+      "Partition",
+      "Live",
+      "Roof Live",
+      "Storage Live",
+      "Warehouse",
+      "Odd",
+      "Wind"
+    ]
+  },
+  "samples_s": [
+    [
+      0.11206658600000452,
+      0.7661285279999959,
+      0.11554035700000043,
+      0.09218271499999986,
+      0.11051768899999814,
+      0.08791484500000024,
+      0.10917086999999981
+    ],
+    [
+      0.02016665200000034,
+      0.015713226000002578,
+      0.019858108999997626,
+      0.01726900799999953,
+      0.019930617999996514,
+      0.018345911000004378,
+      0.019808964999995737
+    ]
+  ],
+  "median_s": [
+    0.11051768899999814,
+    0.019808964999995737
+  ],
+  "speedup": 5.579175338036183,
+  "exact_comparison": "100000/100000 ordered tuples each trial; 70 combinations and nonstandard/error inputs matched",
+  "red_green": "Transcribed classifier original 100 calls, cached 1 call for 100 repeated rows",
+  "limits": "Isolated transcribed Python classifier, not production import. Fresh full CI and actual ledger comparison pending. No native solver, EDB, workbook or physical acceptance. No memory measurement."
+}
