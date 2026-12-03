@@ -36,7 +36,11 @@ def _read(path):
 
 
 def inspect_case(output_dir, variant, state, earthquake, orientation):
-    """Recheck the recorded time history before counting a case as complete."""
+    """Recheck the recorded time history before counting a case as complete.
+
+    References:
+        [REF docs/source/tools/audit_soil_c_case_completion.py.md]
+    """
     directory=Path(output_dir)/orientation
     result=dict(variant=variant,limit_state=state,event=earthquake,
                 orientation=orientation,status="NOT_RUN")
@@ -103,7 +107,16 @@ def inspect_case(output_dir, variant, state, earthquake, orientation):
             columns = reader.fieldnames or []
             if len(columns) != len(set(columns)):
                 raise ValueError("Recorded history contains duplicate column names")
-            trace = verify_accepted_history(list(reader), record, requested)
+            try:
+                trace = verify_accepted_history(reader, record, requested)
+            except UnicodeError:
+                raise
+            except ValueError:
+                # A later CSV syntax error took priority when the reader
+                # was materialized. Preserve that diagnostic on invalid input.
+                for _ in reader:
+                    pass
+                raise
         if not trace["full_record_completed"] or abs(trace["achieved_time_s"]-achieved)>1e-7:
             raise ValueError("Recorded history duration differs from full-duration gate")
         if trace["accepted_states"] != accepted_states:
