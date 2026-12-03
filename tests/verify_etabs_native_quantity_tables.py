@@ -153,6 +153,27 @@ class EtabsNativeQuantityTests(unittest.TestCase):
                              [["Object","Weight"],["B1","50.0"],["S1","30.0"]])
             self.assertTrue((Path(root)/"ETABS_NATIVE_QUANTITY_MANIFEST.json").is_file())
 
+    def test_raw_table_fingerprint_streams_without_full_csv_allocation(self):
+        """[REF docs/source/components/validation/etabs_native_quantity_tables.py.md]"""
+        import hashlib
+        from unittest.mock import patch
+        original = Path.read_bytes
+
+        def reject_whole_csv(path):
+            if path.suffix == ".csv":
+                raise AssertionError("Native CSV digest must stream file bytes")
+            return original(path)
+
+        with tempfile.TemporaryDirectory() as root:
+            with patch.object(Path, "read_bytes", reject_whole_csv):
+                result = export_native_quantity_tables(FakeSap(), root)
+            row = result["table_exports"][0]
+            self.assertEqual(row["status"], "EXPORTED_RAW_NOT_NORMALIZED")
+            self.assertEqual(row["records"], 2)
+            path = Path(root) / row["file"]
+            self.assertEqual(row["sha256"], hashlib.sha256(original(path)).hexdigest())
+            self.assertEqual(original(path), b"\xef\xbb\xbfObject,Weight\r\nB1,50.0\r\nS1,30.0\r\n")
+
     def test_gravity_selection_and_all_evidence_families(self):
         class Native(FakeDatabase):
             cases=["EQX"]

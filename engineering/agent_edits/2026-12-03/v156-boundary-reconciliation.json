@@ -1,0 +1,22 @@
+{
+  "base": "5f304c44fd9dadd4825decd2e12763cc3132f4e3",
+  "prior_pr": 364,
+  "prior_head": "522697cb82a0dfc686e3bd2f2cd4311a5c8412b0",
+  "prior_ci": {
+    "workflows_passed": 5,
+    "pytest_passed": 2786,
+    "skipped": 7,
+    "subtests": 1833,
+    "run": 46857892944
+  },
+  "archive": {
+    "tracked_blob": "7f2b8a27123def0ee69eaf1a770d31f38b38a3a0",
+    "size_bytes": 44724450,
+    "sha256": "e2afded883d157f522520990cfd9530660b886bac86a84c54ddb93f68d08aebb",
+    "scope": "historical, not current model"
+  },
+  "preserved": "ordered partition algorithm, source identities, existing tolerance, area/coverage checks, source hash and exclusive output",
+  "optimization": "reuse validated geometry for omitted header panels within preset call; 200 fewer redundant geometry reconstructions in documented archive, no timed speedup measured",
+  "verification": "fresh combined CI pending; previous native project solve not verified",
+  "limitations": "900 mm assumed research geometry, PEER specimen FSAM not M45 Mander confinement or verified project detailing; no private manifest committed"
+}

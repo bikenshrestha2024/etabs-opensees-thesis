@@ -4,7 +4,7 @@
 
 About two dozen modules each carried their own copy of this loop. They now delegate here and
 keep their original function names, so no caller changed. The digest is the lowercase hex
-SHA-256 of the exact file bytes, read in blocks so large workbooks are not loaded whole.
+SHA-256 of the exact file bytes, read through a reusable buffer.
 """
 from __future__ import annotations
 
@@ -13,19 +13,29 @@ from pathlib import Path
 
 __all__ = ["sha256_file", "DELEGATING_HELPERS"]
 
-_BLOCK_BYTES = 1024 * 1024
+_SMALL_FILE_BYTES = 8 * 1024
 
 
 def sha256_file(path) -> str:
-    """Return the lowercase hex SHA-256 of the file at ``path``.
+    """Return the lowercase hexadecimal SHA-256 of the file bytes.
 
-    [REF none: standard library SHA-256; no literature basis] Raises ``OSError`` exactly as ``open`` does.
+    Raises:
+        OSError: The file could not be opened or read.
+
+    References:
+        [REF docs/source/components/shared/file_hashing.py.md]
     """
-    digest = hashlib.sha256()
     with Path(path).open("rb") as stream:
-        for block in iter(lambda: stream.read(_BLOCK_BYTES), b""):
-            digest.update(block)
-    return digest.hexdigest()
+        # Avoid allocating the streaming buffer for small provenance files.
+        prefix = stream.read(_SMALL_FILE_BYTES)
+        digest = hashlib.sha256(prefix)
+        if len(prefix) == _SMALL_FILE_BYTES:
+            return hashlib.file_digest(stream, lambda: digest).hexdigest()
+        # Preserve the original read-until-EOF contract on short reads.
+        if prefix:
+            for block in iter(lambda: stream.read(_SMALL_FILE_BYTES), b""):
+                digest.update(block)
+        return digest.hexdigest()
 
 
 # (module, function) pairs that delegate to ``sha256_file``; the test suite checks each one

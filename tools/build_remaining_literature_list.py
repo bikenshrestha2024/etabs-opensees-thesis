@@ -1,7 +1,7 @@
 """Generate the list of papers whose full text has not yet been read, with a Crossref DOI check.
 
 [REF LITERATURE/MASTER_LITERATURE_INDEX.csv]
-A paper counts as read only when its Thesis_relevance note says so (READ, read in full, PRIMARY_READ).
+A paper counts as read when its catalog note records a full read. Explicit partial or scope-only markers remain pending.
 Writes LITERATURE/REMAINING_VERIFICATION_LIST.{csv,md}. Network: api.crossref.org (DOI title check, cached in
 LITERATURE/.doi_check_cache.json). Offline runs reuse the cache. [REF docs/source/tools/build_remaining_literature_list.py.md]
 """
@@ -27,8 +27,25 @@ FIELDS = ["ID", "Authors", "Title", "DOI", "DOI_check", "Read_status", "Needed_f
 
 
 def is_read(row: dict) -> bool:
-    text = " ".join((row["Thesis_relevance"], row["PDF_inventory"], row["Journal_or_report"]))
-    return any(m.lower() in text.lower() for m in READ_MARKERS)
+    """Classify recorded reading evidence, not engineering acceptance.
+
+    Explicit scope-only or partial primary reads remain pending. The access
+    field can record a full-text read independently of redistribution rights.
+    [REF docs/source/tools/build_remaining_literature_list.py.md]
+    """
+    text = " ".join((row["Thesis_relevance"], row["PDF_inventory"],
+                     row["Journal_or_report"])).lower()
+    access = row.get("PDF_access_and_license", "").lower()
+    if re.search(r"primary_read_(?:scope|partial)", text) or re.search(
+        r"\bread\s+\d{4}-\d{2}-\d{2}\s+for\s+eq\.", access
+    ):
+        return False
+    if any(m.lower() in text for m in READ_MARKERS):
+        return True
+    return bool(re.search(
+        r"(?<!not )(?<!never )(?<!not re-)(?:\bfull text read\b|\bread in full\b)",
+        access,
+    ))
 
 
 def crossref_title(doi: str, cache: dict) -> str:

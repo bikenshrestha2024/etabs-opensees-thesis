@@ -1,0 +1,44 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "303062d049114b36b39e3f7d8cc4497e81c4796f",
+  "scope": "EXTEND canonical register, synchronized authored text and bibliography; no constitutive parameter or solver changes",
+  "changed_files": [
+    "tools/build_concrete_parameter_register.py",
+    "LITERATURE/Concrete/NONLINEAR_CONCRETE_PARAMETER_REGISTER.csv",
+    "LITERATURE/Concrete/NONLINEAR_CONCRETE_PARAMETER_REGISTER.md",
+    "LITERATURE/MASTER_LITERATURE_INDEX.csv",
+    "docs/source/components/sections/concrete_grade.py.md",
+    "engineering/agent_edits/2026-12-02/concrete-literature-consistency.json"
+  ],
+  "sources": [
+    {
+      "id": "L086",
+      "doi": "10.1186/s40069-026-00963-9"
+    },
+    {
+      "id": "L087",
+      "doi": "10.1007/s10518-025-02148-3"
+    },
+    {
+      "id": "L088",
+      "doi": "10.3390/buildings16112141"
+    }
+  ],
+  "checks": [
+    "Exact one-occurrence text substitutions verified in generator and generated CSV/Markdown",
+    "New source IDs and DOIs checked against base index",
+    "Current boundary-plan and grade override source paths inspected",
+    "Open concrete PR file sets inspected; no overlap with selected paths"
+  ],
+  "limitations": [
+    "Python register regeneration and native solver tests not executed",
+    "Current source grade override is global; mixed PEER boundary/web basis requires future compatibility validation",
+    "No current ETABS EDB or project coupon data"
+  ],
+  "preserved": [
+    "32 physical supports and 44 mesh transfer nodes",
+    "Full gravity including roof live; NBC 105 Table 5-1 seismic mass",
+    "No physical-model or numerical defaults changed"
+  ]
+}
