@@ -1,0 +1,62 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "e68a77e770df76fdd39d71c2f308ace735d8f1b5",
+  "branch": "perf/20261202-etabs-native-table-stream-hash",
+  "scope": "Canonical raw native table CSV fingerprint; no change to COM queries or native values",
+  "changed_files": [
+    "components/validation/etabs_native_quantity_tables.py",
+    "docs/source/components/validation/etabs_native_quantity_tables.py.md",
+    "tests/verify_etabs_native_quantity_tables.py",
+    "engineering/agent_edits/2026-12-02/etabs-native-table-stream-hash.json"
+  ],
+  "environment": "CPython 3.13.5 Linux",
+  "fixture": {
+    "row": "Element_100001,Dead,Step,123.456789,-0.000001,98765.4321\r\n",
+    "repetitions": 600000,
+    "bytes": 34800000,
+    "block_bytes": 1048576
+  },
+  "benchmark": {
+    "method": "seven alternating timing repetitions, local temporary file; separate tracemalloc runs",
+    "old_s": [
+      0.06643152500009819,
+      0.04291490200012049,
+      0.05220789600025455,
+      0.04824945000018488,
+      0.047093019999920216,
+      0.05772977200012974,
+      0.05177819199980149
+    ],
+    "new_s": [
+      0.035529251000298245,
+      0.033979197000007844,
+      0.03545020999990811,
+      0.03589015900024606,
+      0.034515672999987146,
+      0.035977129000002606,
+      0.03183511799988992
+    ],
+    "median_old_s": 0.05177819199980149,
+    "median_new_s": 0.03545020999990811,
+    "peak_python_traced_bytes": [
+      34804538,
+      2102270
+    ],
+    "sha256": "fce085c5619557a5aabd14df9213712918022f97408e8301f18f7e4156fa35de",
+    "equivalence": "exact digest",
+    "scope": "Transcribed canonical file hashing loop only"
+  },
+  "tests": "Local benchmark executed; fake-CSI production regression authored; CI pending",
+  "native_project": "UNAVAILABLE",
+  "preserved": [
+    "native COM calls, field order, raw table bytes, manifest schema and status",
+    "32 physical supports and 44 mesh points",
+    "full gravity and separate NBC Table 5-1 seismic mass"
+  ],
+  "limitations": [
+    "No native COM overhead measurement",
+    "No change to native result array allocation",
+    "No private data uploaded"
+  ]
+}

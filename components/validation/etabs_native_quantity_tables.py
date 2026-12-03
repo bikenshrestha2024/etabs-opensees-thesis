@@ -332,6 +332,7 @@ def _export_tables(sap,output_dir,*,log=None,selection=None,analytical_mesh=None
     
     [REF docs/source/components/validation/etabs_native_quantity_tables.py.md]
     """
+    from components.inputs.project_output_layout import sha256_file
     out=Path(output_dir)
     out.mkdir(parents=True,exist_ok=True)
     catalog=_table_catalog(sap)
@@ -364,7 +365,7 @@ def _export_tables(sap,output_dir,*,log=None,selection=None,analytical_mesh=None
                 writer.writerows(records)
             entry.update(status="EXPORTED_RAW_NOT_NORMALIZED",
                          file=name_safe,fields=fields,records=len(records),
-                         sha256=hashlib.sha256(file.read_bytes()).hexdigest())
+                         sha256=sha256_file(file))
         except Exception as exc:
             entry.update(status="UNAVAILABLE_OR_API_ERROR",
                          error=type(exc).__name__+": "+str(exc))
@@ -375,7 +376,6 @@ def _export_tables(sap,output_dir,*,log=None,selection=None,analytical_mesh=None
                 records=entry.get("records"),error=entry.get("error"))
     manifest = _quantity_manifest(
         catalog, status, selection=selection, analytical_mesh=analytical_mesh)
-    from components.inputs.project_output_layout import sha256_file
     manifest["table_catalog"] = dict(file=catalog_path.name, sha256=sha256_file(catalog_path))
     _write_quantity_manifest(out, manifest)
     return manifest
