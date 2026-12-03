@@ -18,6 +18,10 @@ Unit test: tests/verify_full_record_gate.py. This is a solver-free input/respons
 
 [Guide index](../../00_SOURCE_GUIDE_INDEX.md) · [Thesis gates](../../../00_THESIS_ACCEPTANCE_GATES.md)
 
+## 2026-12-02 · Validate streamed histories
+
+`verify_accepted_history` accepts a one-shot iterable of ordered rows. It validates the channel schema and every value, computes adjacent time increments once in seconds, and retains their exact extrema. Deferred clock diagnostics preserve precedence for invalid row data. The existing sequence callers, reports, time tolerance and acceptance meanings still apply. Historical draft #373 benchmark evidence: `engineering/agent_edits/2026-12-03/streamed-history-isolation.json`. Fresh CI and timing pending.
+
 
 ## Accepted-state falsifiability improvement (2026-11-04)
 
