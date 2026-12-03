@@ -93,6 +93,8 @@ def rows() -> list:
             desc, cvs, check = "mander_confinement.confined_peak_strength literal (equality enforced by tests/test_verified_source_values.py)", "", "BY_CONSTRUCTION"
         elif k in ("scott1982.residual_over_Kfc", "saatcioglu1992.residual_over_fcc"):
             desc, cvs, check = "column_confinement_option.literature_core_values core_fpcu = residual x f'cc (reads verified_source_values)", "", "BY_CONSTRUCTION"
+        elif k.startswith(("uriz2008.", "karamanci2014.")):
+            desc, cvs, check = "components/sections/steel_brace_models.py (reads verified_source_values; selectable brace option, NOT applied to the building model, which still uses corotTruss Steel01)", "", "BY_CONSTRUCTION"
         elif k.startswith("en2023."):
             desc, cvs, check = "components/sections/concrete_grade.py en1992_2023_* (calls verified_source_values)", "", "BY_CONSTRUCTION"
         else:
