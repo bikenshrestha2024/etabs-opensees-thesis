@@ -24,6 +24,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [steel_brace_models.py](steel_brace_models.py)
 - [damped_outrigger_analysis.py](damped_outrigger_analysis.py)
 - [brb_literature.py](brb_literature.py)
+- [aguaguina2020_results.py](aguaguina2020_results.py)
 - [damped_outrigger_literature.py](damped_outrigger_literature.py)
 - [verified_source_values.py](verified_source_values.py)
 - [mapping_audit.py](mapping_audit.py)

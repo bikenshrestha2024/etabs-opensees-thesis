@@ -117,3 +117,40 @@ class Integration(unittest.TestCase):
         self.assertEqual(N(1.0, 0.01), [])
         self.assertEqual(len(N(1.6, 0.01)), 1)
         self.assertEqual(len(N(0.8, 0.06)), 1)
+
+
+class DataIntegration(unittest.TestCase):
+    def test_all_350_results_reproduced_by_protocol_functions(self):
+        from components.sections.aguaguina2020_results import RESULTS
+        self.assertEqual((len(RESULTS), sum(len(v) for v in RESULTS.values())), (35, 350))
+        for name, _fy, ey, *_ in B.AGUAGUINA2020_TABLE2:
+            for (proto, ylr), (mu, cpd, cps, eh) in RESULTS[name].items():
+                p = B.aguaguina2020_protocol(proto, ylr, ey)
+                self.assertAlmostEqual(max(m for _, m in p), mu, delta=0.025 * mu, msg=f"{name} {proto} {ylr}")
+                self.assertAlmostEqual(B.aguaguina2020_cpd(p), cpd, delta=max(0.02 * cpd, 2.0), msg=f"{name} {proto} {ylr}")
+
+    def test_result_lookup(self):
+        r = B.aguaguina2020_result("1D", "GLP-1", 0.5)
+        self.assertEqual((r["mu_max"], r["CPD"]), (29.9, 716.0))
+        self.assertEqual(B.aguaguina2020_result("TJI-2", "US", 0.6)["CPD"], 569.0)
+        with self.assertRaises(KeyError):
+            B.aguaguina2020_result("1D", "US")
+
+    def test_kolozvari2018_specimens_and_wall_profile(self):
+        from components.sections.definitions import WALL_REFERENCE_PROFILE as W
+        g = W["specimen_geometry_in"]
+        for ours, key in ((g["thickness"], "t"), (g["length"], "L"), (g["height"], "H")):
+            self.assertAlmostEqual(ours * 25.4, V.value(f"kolozvari2018.RW_A15_P10_S78.{key}", "mm"), delta=0.01 * ours * 25.4)
+        self.assertAlmostEqual(W["concrete_unconfined"]["fc_ksi"] * V.KSI_TO_MPA, V.value("kolozvari2018.RW_A15_P10_S78.fc"), delta=0.05)
+        st = W["steel"]
+        self.assertEqual((st["R0"], st["a1"], st["a2"]), (V.value("peer2015_12.steel02.R0"), V.value("peer2015_12.steel02.a1"), V.value("peer2015_12.steel02.a2_elmorsi")))
+        self.assertEqual((W["fsam"]["nu"], W["fsam"]["alfadow"]), (V.value("peer2015_12.fsam.example_RW_A15_P10_S78.nu"), V.value("peer2015_12.fsam.example_RW_A15_P10_S78.alfadow")))
+
+    def test_specimen_axial_ratios(self):
+        for k, A in (("RW2", 1219 * 102), ("RW_A20_P10_S63", 1219 * 152), ("RW_A15_P10_S78", 1219 * 152), ("col2", 457 * 457)):
+            n = V.value(f"kolozvari2018.{k}.N") * 1000 / (A * V.value(f"kolozvari2018.{k}.fc"))
+            self.assertAlmostEqual(n, V.value(f"kolozvari2018.{k}.axial_ratio"), delta=0.002, msg=k)
+        # column 1: circular D = 635 mm gives 0.0725 against the printed 0.070 (3.5 percent); recorded, not corrected
+        import math
+        n1 = V.value("kolozvari2018.col1.N") * 1000 / (math.pi / 4 * 635.0 ** 2 * V.value("kolozvari2018.col1.fc"))
+        self.assertAlmostEqual(n1, 0.0725, places=3)

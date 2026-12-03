@@ -156,3 +156,18 @@ def aguaguina2020_specimen(name: str) -> dict:
         raise KeyError(name)
     n, fy, ey, asc, ly, py, dby = rows[0]
     return {"name": n, "Fysc_MPa": fy * 1000.0, "eps_y_percent": ey, "Asc_mm2": asc, "Ly_mm": ly, "Pysc_kN": py, "Dby_mm": dby}
+
+
+def aguaguina2020_result(specimen: str, protocol: str, ylr: float | None = None) -> dict:
+    """Printed simulation result of Tables 5-6 for one specimen and protocol: mu_max, CPD, CPS (percent) and cumulative hysteretic energy Eh (paper units).
+
+    ``protocol`` US, EU or CN needs ``ylr`` 0.50 or 0.60; JP and CA take None; GLP-1 and GLP-2 take their own YLR. Simulated demand, not a test result.
+    [REF L055 Aguaguina 2020, Tables 5-6]
+    """
+    from components.sections.aguaguina2020_results import RESULTS
+    key = (protocol, None if protocol in ("JP", "CA") else (None if ylr is None else round(float(ylr), 2)))
+    try:
+        mu, cpd, cps, eh = RESULTS[specimen][key]
+    except KeyError:
+        raise KeyError(f"no printed result for {specimen!r}, {protocol!r}, YLR {ylr!r}") from None
+    return {"mu_max": mu, "CPD": cpd, "CPS_percent": cps, "Eh": eh}
