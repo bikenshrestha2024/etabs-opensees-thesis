@@ -24,6 +24,7 @@ property of this building: Carreno and TBI values are for US bars, PEER values a
 from __future__ import annotations
 
 import math
+from bisect import bisect_left
 from dataclasses import dataclass
 
 KSI_TO_MPA = 6.894757293168361
@@ -64,12 +65,15 @@ def _canonical(printed, unit):
 
 
 _TABLE = {}
+_SORTED_KEYS = ()
 
 
 def _add(key, printed, unit, source, locator, meaning, rows=""):
+    global _SORTED_KEYS
     v, cu = _canonical(float(printed), unit)
     assert key not in _TABLE, key
     _TABLE[key] = VerifiedValue(key, v, cu, float(printed), unit, source, locator, meaning, rows)
+    _SORTED_KEYS = ()  # invalidate only on successful registration
 
 
 # ------------------------------------------------------------------ EN 1992-1-1:2023 (L068)
@@ -959,8 +963,35 @@ _add("chang_mander1994.failure_modes.buckling_s_over_db", 6.0, "1", _S_CHANG1994
 
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
-    """[REF docs/source/components/sections/verified_source_values.py.md]"""
-    return sorted(k for k in _TABLE if k.startswith(prefix))
+    """Return sorted register keys matching the supplied prefix.
+
+    Args:
+        prefix: String prefix (empty means all registered keys).
+
+    Returns:
+        A fresh list of exact key strings in the original lexicographic order.
+
+    References:
+        [REF docs/source/components/sections/verified_source_values.py.md]
+
+    Limitations:
+        The register is populated during import; the private registration
+        helper invalidates the key index. Values are never cached here.
+    """
+    global _SORTED_KEYS
+    if type(prefix) is not str:
+        # Preserve startswith tuple, subclass and invalid-type behavior.
+        return sorted(k for k in _TABLE if k.startswith(prefix))
+    if not _SORTED_KEYS:
+        _SORTED_KEYS = tuple(sorted(_TABLE))
+    ordered = _SORTED_KEYS
+    if not prefix:
+        return list(ordered)
+    lo = bisect_left(ordered, prefix)
+    hi = lo
+    while hi < len(ordered) and ordered[hi].startswith(prefix):
+        hi += 1
+    return list(ordered[lo:hi])
 
 
 def get(key: str) -> VerifiedValue:
