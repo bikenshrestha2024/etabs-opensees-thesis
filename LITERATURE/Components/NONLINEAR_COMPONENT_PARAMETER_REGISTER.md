@@ -85,8 +85,8 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 - **In code:** components/nonlinear_time_history/research_building_materials.py; wall_adapters; E_SFI_MVLEM_3D, patch 1.2 x 0.3 x 0.15 m, 5 fibers (verification card)
 - **Basis:** LITERATURE_PARAMETER_SET
 - **Sources:** L047 Kolozvari 2021 (3D SFI-MVLEM); L007 Kolozvari Lopez Massone 2023 (E-SFI); L043 Kolozvari 2018; L006 PEER 2015/12; L036 Lopez & Massone 2022
-- **What was read:** Formulation papers describe the element; the building mapping of walls to elements is a project decision.
-- **Status:** `FORMULATION_SOURCED`
+- **What was read:** Formulation papers describe the element; the building mapping of walls to elements is a project decision. L094 (read in full) states the baseline zero-horizontal-stress assumption holds for cantilever walls of aspect ratio above 1.0 and underpredicts squat walls; it discretises each wall with at least two boundary macro-fibres and the rest as web, and solves with Newton, tolerance 1e-5 on the displacement norm, switching to the initial stiffness after 100 iterations.
+- **Status:** `FORMULATION_SOURCED_APPLICABILITY_LIMIT_READ`
 - **Limit or action:** Planar patch card is a numerical check, not the building core; no experiment of the L-shaped asymmetric core exists in the sources.
 
 ## W02 Wall web concrete ConcreteCM, default basis
@@ -94,7 +94,7 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 - **In code:** OPENSEES_RESEARCH_MATERIAL_BASIS=PUBLISHED_REFERENCE; Material_Catalog/PEER_Web_ESFI_Patch.json; fpcc -55.7786, epcc -0.002371, Ec 37253.9, rc 15, xcrn 1.022, ft 2.31525, et 8e-05, rt 1.2, xcrp 10000
 - **Basis:** PUBLISHED_SPECIMEN_INPUT
 - **Sources:** L006 PEER 2015/12 Appendix B.3 (specimen RW-A15-P10-S78, printed pp. 90-91)
-- **What was read:** These are the test specimen's web concrete values (fpcc 55.8 MPa), not an M30 wall. The default basis therefore does not represent a Nepalese M30 wall.
+- **What was read:** These are the test specimen's web concrete values (fpcc 55.8 MPa), not an M30 wall. The default basis therefore does not represent a Nepalese M30 wall. L094 reports a different concrete model for the same specimen family (Concrete02 after Yassin, with ft = 0.31 sqrt(f'c), et 0.00008 and tension post-peak slope 0.05 Ec) while the PEER listing and this repo use ConcreteCM; ft and et agree.
 - **Status:** `SPECIMEN_VALUES_NOT_BUILDING`
 - **Limit or action:** Run with OPENSEES_CONCRETE_GRADE so fpcc, epcc, Ec, ft and et follow the grade; rc, xcrn, rt and xcrp stay specimen-fitted shape constants and have no M30 calibration.
 
@@ -102,28 +102,28 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 
 - **In code:** components/sections/concrete_grade.py apply_to_wall_concrete; M30 -> fpcc -24, epcc -0.002, Ec 27386.1 MPa, ft 2.4961 MPa
 - **Basis:** LITERATURE_PARAMETER_SET
-- **Sources:** L066 / L084 (fctm 0.3 f'c^(2/3)); L087, L088 (consistency of fctm and Ec)
-- **What was read:** Tensile strength form cross-checked against three independent sources (see C16).
-- **Status:** `GRADE_DRIVEN_NOT_CALIBRATED`
+- **Sources:** L066 / L084 (fctm 0.3 f'c^(2/3)); L087, L088 (consistency of fctm and Ec); L094 Section 5.2.2 (0.31 sqrt(f'c))
+- **What was read:** Tensile strength form cross-checked against three independent sources (see C16). Conflict with the wall source: the PEER card ft 2.315 MPa equals 0.31 sqrt(f'c) at 55.78 MPa, the formula L094 Section 5.2.2 used for the calibrated walls, but the grade override applies 0.3 f'c^(2/3), which is 2.50 MPa at M30 against 1.52 MPa from 0.31 sqrt(f'c) (1.64 times).
+- **Status:** `GRADE_DRIVEN_NOT_CALIBRATED_FT_FORMULA_DIFFERS_FROM_WALL_SOURCE`
 - **Limit or action:** The ConcreteCM tension and compression shape parameters were fitted to a 55.8 MPa specimen; applying them at 24 MPa is an extrapolation.
 
 ## W04 Wall web steel SteelMPF
 
 - **In code:** Material_Catalog/PEER_Web_SteelMPF.json; wall card; fyp 402.725, E0 199948, bp 0.02, R0 20, cR1 0.925, cR2 0.0015
 - **Basis:** PUBLISHED_SPECIMEN_INPUT
-- **Sources:** L006 PEER 2015/12 Appendix B.3 (printed a1 18.5 converted to cR1 0.925)
-- **What was read:** Specimen web bar properties (fy 58.41 ksi = 402.7 MPa, E 29000 ksi, b 0.02, R0 20, a1 18.5, a2 0.0015 printed in Appendix B.3 and verified in the report), unlike the frame's Fe500 at 500 MPa.
+- **Sources:** L006 PEER 2015/12 Appendix B.3 (printed a1 18.5 converted to cR1 0.925); L094 Section 5.2.1
+- **What was read:** Specimen web bar properties (fy 58.41 ksi = 402.7 MPa, E 29000 ksi, b 0.02, R0 20, a1 18.5, a2 0.0015 printed in Appendix B.3 and verified in the report), unlike the frame's Fe500 at 500 MPa. Source conflict: the 2019 paper (L094 Section 5.2.1) used a2 = 0.15 for every specimen except RW2 and TW2, which includes RW-A15-P10-S78, so it is not the 0.0015 that the PEER listing prints for that specimen; both are Menegotto-Pinto constants, 0.0015 after Orakcal and Wallace.
 - **Status:** `SPECIMEN_VALUES_NOT_BUILDING`
-- **Limit or action:** Frame (Fe500) and wall (specimen 403 MPa) steel differ in the default basis: decide one project steel and override wall.* keys; M30_FE500_SENSITIVITY basis exists for that.
+- **Limit or action:** Frame (Fe500) and wall (specimen 403 MPa) steel differ in the default basis: decide one project steel and override wall.* keys; M30_FE500_SENSITIVITY basis exists for that. Run cR2 0.0015 against 0.15 as a sensitivity.
 
 ## W05 Wall panel FSAM constants nu, alpha
 
 - **In code:** wall card fsam; nu 0.8, alpha 0.01
 - **Basis:** LITERATURE_PARAMETER_SET
-- **Sources:** L006 PEER 2015/12 Appendix B.3 (nu 0.8, alfadow 0.01 printed in the input listing; text notes nu is the shear-friction coefficient)
-- **What was read:** Both values verified in the PEER listing (specimen values). L007 does not list FSAM constants in the extracted text. The catalog card states they are not project-calibrated.
-- **Status:** `SPECIMEN_VALUES_VERIFIED_NOT_CALIBRATED`
-- **Limit or action:** Sweep nu and alpha with the wall's shear-to-flexure ratio before using shear demands.
+- **Sources:** L006 PEER 2015/12 Appendix B.3 (nu 0.8, alfadow 0.01); L094 Kolozvari et al. 2019 Section 5.2.3 (read in full: eta 1.0 and alpha 0.01 for slender and medium-rise walls, eta 0.35 and alpha 0.001 for squat walls with SFI-MVLEM-SQ)
+- **What was read:** alpha 0.01 agrees in both sources. The shear-friction coefficient differs: PEER 2015/12 prints 0.8 for the specimen the card reproduces, while the 2019 paper used 1.0 for all its slender and medium-rise walls (RW2, WSH6, RW-A15-P10-S78, R2, TW2, TUB). The 2019 paper does not say why. The squat-wall values do not apply to a cantilever core wall of aspect ratio above 1.
+- **Status:** `ALPHA_AGREES_NU_DIFFERS_BETWEEN_SOURCES`
+- **Limit or action:** Run nu = 0.8 and 1.0 as a sensitivity before using shear demands; neither value is calibrated for this core.
 
 ## W06 SFI_MVLEM_3D element inputs (Poisson, CoR, ThickMod)
 
@@ -266,8 +266,8 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 
 - **In code:** devices.py define_brb_fatigue_material; brb_cumulative_ductility_from_hysteresis; wrapper requires explicit Coffin-Manson inputs; cumulative ductility post-processing present
 - **Basis:** LITERATURE_FORM_ONLY
-- **Sources:** L012 Eq. 5; L054 (AISC minimum cumulative inelastic deformation 200 x brace yield deformation)
-- **What was read:** Post-processing and the fatigue wrapper follow the papers; no project fatigue constants are chosen.
+- **Sources:** L012 Eq. 5; L054 Aguaguina 2019 (read in full 2026-12-02; Table 1 reports the AISC 341-16 protocol: 2 cycles each at Dby, 0.5, 1.0, 1.5 and 2.0 Dbd, then cycles at 1.5 Dbd until cumulative inelastic deformation CID >= 200 Dby, at least 10 cycles, Dbd not below 0.01 story height; the EU protocol imposes the largest CID demand and the US/CN protocols the smallest of the four compared)
+- **What was read:** Post-processing and the fatigue wrapper follow the papers; no project fatigue constants are chosen. The AISC clause is quoted through L054, not from AISC 341-16 itself (not read).
 - **Status:** `METRIC_SOURCED_CONSTANTS_NOT_CHOSEN`
 - **Limit or action:** Choose the fatigue constants from tested data (L012 or L059) and label them.
 
@@ -295,8 +295,8 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 
 - **In code:** none; target: force-based fiber elements, corotational, 2 elements per brace, 0.05 to 0.1 percent L camber
 - **Basis:** LITERATURE_FORM_ONLY
-- **Sources:** L089 (all pages read in the 2026-11-17 review)
-- **What was read:** Paper's validated arrangement; Fig. 14 states a plain fiber model still misses local wall buckling of noncompact HSS.
+- **Sources:** L089 (all pages read in the 2026-11-17 review); L053 Uriz & Mahin PEER 2008/08 (read 2026-12-02, section 4.4 parametric study and its recommendations: two inelastic beam-column elements per brace, three or four if asymmetric buckling is likely; initial camber 0.05 to 0.1 percent of brace length; 10 to 15 fibre layers across the depth with 5 near the flange edges; at least three integration points per element, two shown to under-integrate)
+- **What was read:** Paper's validated arrangement; Fig. 14 of L089 states a plain fiber model still misses local wall buckling of noncompact HSS. Both sources agree on the 0.05 to 0.1 percent camber and two elements.
 - **Status:** `RECOMMENDED_NOT_BUILT`
 - **Limit or action:** Build a brace fiber option with the paper's discretisation; label it as not capturing local buckling or fracture.
 
@@ -323,6 +323,6 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 - **In code:** damping_regions; Rayleigh regions
 - **Basis:** LITERATURE_FORM_ONLY
 - **Sources:** L090 (initial-stiffness Rayleigh damping on degraded braces overestimates collapse capacity); L045 Charney 2008; L035 Chopra & McKenna 2015
-- **What was read:** The paper shows spurious damping forces in degrading braces.
+- **What was read:** L090 shows spurious damping forces in degrading braces. L035 Chopra & McKenna (read in full 2026-12-02) show Rayleigh damping creates spurious forces in concentrated-plasticity models, recommend superposed modal damping, and report that with distributed-plasticity (fibre) elements the response is not sensitive to the damping model; the repo applies two-term initial-stiffness Rayleigh to structural regions only.
 - **Status:** `KNOWN_ISSUE`
 - **Limit or action:** Keep Rayleigh damping off the brace and device elements, as damping_regions allows.

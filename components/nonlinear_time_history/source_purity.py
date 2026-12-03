@@ -1,0 +1,94 @@
+"""Per-component literature source ledger and single-source gate for NLTHA material assignment.
+
+[REF L006 Kolozvari, Orakcal and Wallace 2015, PEER 2015/12 Appendix B.3]
+[REF L094 Kolozvari et al. 2019 doi:10.1007/s10518-019-00658-5]
+[REF L068 EN 1992-1-1:2023]
+[REF L031 Mander, Priestley and Park 1988]
+[REF components/sections/verified_source_values.py]
+
+A modelling component (wall panel, frame concrete and rebar, brace, damper) must take
+its parameters from ONE source. ``assess`` lists, for the options a run selected, which
+source supplies each component and whether any component draws on more than one source
+(``mixed``). Different components may use different papers; the ledger names each.
+``enforce`` raises when OPENSEES_REQUIRE_SINGLE_SOURCE=1 and a component is mixed.
+The ledger reads choices only; it changes no value.
+"""
+from __future__ import annotations
+
+import os
+
+ENV_REQUIRE = "OPENSEES_REQUIRE_SINGLE_SOURCE"
+PEER = "L006 PEER 2015/12 Appendix B.3 (RW-A15-P10-S78)"
+OPENSEES_DOC = "L093 OpenSees SteelMPF documented transition"
+OPENSEES_PRIMER = "OpenSees primer Example 3.1 (Concrete01)"
+NOMINAL = "NOMINAL_ASSUMPTION (M30/Fe500, not a paper)"
+EN2023 = "L068 EN 1992-1-1:2023 (grade driver)"
+MANDER = "L031 Mander et al. 1988 (confined core)"
+USER = "USER_OVERRIDE (not a paper)"
+NONE = "NOT_IN_SOURCE (separate cited device card required)"
+
+
+def _unique(items):
+    out = []
+    for item in items:
+        if item not in out:
+            out.append(item)
+    return out
+
+
+def assess(basis, *, grade_selected=False, confinement_mode="UNCONFINED", material_overrides=None,
+           transition_profile="OPENSEES_DOCUMENTED", boundary_plan=False):
+    """Source ledger for the selected options. [REF docs/source/components/nonlinear_time_history/source_purity.py.md]"""
+    overrides = dict(material_overrides or {})
+    wall_overrides = [k for k in overrides if k.startswith("wall.")]
+    other_overrides = [k for k in overrides if not k.startswith("wall.")]
+    wall, frame = [], []
+    if basis == "PEER_2015_12_SINGLE_SOURCE":
+        wall.append(PEER)
+        frame.append(PEER + " transferred (post-peak terms are assumptions)")
+    elif basis == "PUBLISHED_REFERENCE":
+        wall.append(PEER)
+        if transition_profile != "PEER_APPENDIX_EXACT":
+            wall.append(OPENSEES_DOC)
+        frame += [OPENSEES_PRIMER, NOMINAL]
+    elif basis == "M30_FE500_SENSITIVITY":
+        wall.append(NOMINAL)
+        frame.append(NOMINAL)
+    else:
+        raise ValueError("Unknown material basis: " + str(basis))
+    if grade_selected:
+        wall.append(EN2023)
+        frame.append(EN2023)
+    if wall_overrides:
+        wall.append(USER)
+    if other_overrides:
+        frame.append(USER)
+    if str(confinement_mode).upper() not in ("UNCONFINED", "UNCONFINED_CONSISTENT"):
+        frame.append(MANDER)
+    components = {
+        "wall panel (ConcreteCM, SteelMPF, FSAM, web rho)": _unique(wall),
+        "frame concrete and rebar (Concrete01/04, Steel02)": _unique(frame),
+        "brace steel (Steel01)": [USER],
+        "FVD and BRB": [NONE],
+    }
+    rows = []
+    for name, sources in components.items():
+        literature = [s for s in sources if s not in (USER, NONE) and not s.startswith("NOMINAL")]
+        rows.append(dict(component=name, sources=sources, literature_sources=literature,
+                         mixed=len(sources) > 1 and name.split(" ")[0] in ("wall", "frame")))
+    notes = []
+    if basis == "PEER_2015_12_SINGLE_SOURCE" and boundary_plan:
+        notes.append("Boundary FSAM panel is the same PEER specimen source, region taken from the user's map.")
+    notes.append("Kolozvari 2019 (L094) values are recorded in verified_source_values but are NOT applied; "
+                 "the wall card is PEER 2015/12 (FSAM nu 0.8 vs 1.0 in L094).")
+    return dict(basis=basis, components=rows, mixed=any(r["mixed"] for r in rows), notes=notes)
+
+
+def enforce(ledger, *, require=None):
+    """Raise ValueError naming each mixed component when single-source is required. [REF docs/source/components/nonlinear_time_history/source_purity.py.md]"""
+    if require is None:
+        require = os.environ.get(ENV_REQUIRE, "") == "1"
+    if require and ledger["mixed"]:
+        bad = "; ".join(f"{r['component']}: " + " + ".join(r["sources"]) for r in ledger["components"] if r["mixed"])
+        raise ValueError("Single-source gate failed (" + ENV_REQUIRE + "=1): " + bad)
+    return ledger

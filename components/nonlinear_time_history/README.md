@@ -28,6 +28,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [literature_materials.py](literature_materials.py)
 - [material_draft.py](material_draft.py)
 - [material_source_sets.py](material_source_sets.py)
+- [source_purity.py](source_purity.py)
 - [nbc105_2025_audit.py](nbc105_2025_audit.py)
 - [nbc105_horizontal_input.py](nbc105_horizontal_input.py)
 - [one_storey_wall_probe.py](one_storey_wall_probe.py)

@@ -406,7 +406,10 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
     if boundary_plan is not None:
         source_cards.append(Path(__import__('components.nonlinear_time_history.wall_boundary_mapping',
                                          fromlist=['peer_boundary_materials']).__file__))
-    report=dict(concrete_grade=grade_props,basis=basis,scope='LITERATURE_INFORMED_RESEARCH_NOT_PROJECT_CALIBRATION',
+    from components.nonlinear_time_history import source_purity as _purity
+    purity=_purity.enforce(_purity.assess(basis,grade_selected=bool(grade_props),confinement_mode=confinement_mode,
+        material_overrides=material_overrides,transition_profile=transition_profile,boundary_plan=boundary_plan is not None))
+    report=dict(source_purity=purity,concrete_grade=grade_props,basis=basis,scope='LITERATURE_INFORMED_RESEARCH_NOT_PROJECT_CALIBRATION',
         source_card_sha256={card.name:source_sha256(card) for card in source_cards},
         serialized_model_sha256=source_sha256(Path(folder)/'OpenSees_Complete_Model_Data_V118.json'),
         wall_constitutive_source=wall['source'],wall_source_locator=wall['citation'],
@@ -450,6 +453,7 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
         element_source='https://doi.org/10.1016/j.engstruct.2023.116700',
         stress_units='kN/m2 = MPa*1000 exactly once',approval=False)
     Path(folder,'Research_Material_Assignment_V161.json').write_text(json.dumps(report,indent=2),encoding='utf8')
+    print('[SOURCE PURITY]','MIXED' if purity['mixed'] else 'SINGLE_PER_COMPONENT','|',' ; '.join(r['component'].split(' (')[0]+' <- '+' + '.join(x.split(' ')[0] for x in r['sources']) for r in purity['components']),flush=True)
     print('[RESEARCH MATERIALS]',basis,'| column core',confinement_mode,'| nonlinear frames AND E_SFI_MVLEM_3D walls | material assignment exported',flush=True)
     return dict(property_tags=tags,report=report,boundary_tag=boundary_tag,
                 brace_fy_mpa=brace['fy_mpa'],
