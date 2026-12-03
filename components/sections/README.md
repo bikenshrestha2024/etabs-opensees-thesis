@@ -39,6 +39,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [fvd_maxwell_chalarca2022.py](fvd_maxwell_chalarca2022.py)
 - [steel_cyclic_driver_chang_mander_1994.py](steel_cyclic_driver_chang_mander_1994.py)
 - [concrete_cyclic_driver_chang_mander_1994.py](concrete_cyclic_driver_chang_mander_1994.py)
+- [column_rc_cola_chang_mander_1994.py](column_rc_cola_chang_mander_1994.py)
 - [kolozvari_validation_specimens.py](kolozvari_validation_specimens.py)
 - [sensitivity_nist2254.py](sensitivity_nist2254.py)
 - [rayleigh_damping_charney2008.py](rayleigh_damping_charney2008.py)
