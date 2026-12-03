@@ -133,5 +133,9 @@ class DampedOutriggerLiteratureTests(unittest.TestCase):
         self.assertAlmostEqual(f["OEF"], 0.34, places=2)
 
 
+    def test_saxena_cost_rates(self):
+        self.assertEqual(d.saxena2022_cost(100, 10, n_fvd=2, n_pfd=4, n_brb=5), 65000 + 8500 + 860 + 1000 + 1000)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -260,3 +260,10 @@ def smith2007_failure_check(M_damped: float, M_undamped: float, r: float | None 
     """Damper-failure safeguard: strength design moment must satisfy M_damped > r M_undamped, r about 0.5-0.7 (L001 Section 5). Pass r explicitly or the lower value 0.5 is used. [REF L001 Section 5]"""
     r = value("smith2007.damper_failure_reduction.min") if r is None else float(r)
     return float(M_damped) > r * float(M_undamped)
+
+
+def saxena2022_cost(tonnes_box: float, tonnes_angle: float, n_fvd: int = 0, n_pfd: int = 0, n_brb: int = 0, n_viscoelastic: int = 0) -> float:
+    """Material + device cost in 2022 USD using the rates L058 prints; foundation, labour and transport are excluded as in the paper. [REF L058 Methodology, cost paragraph]"""
+    v = value
+    return (tonnes_box * v("saxena2022.cost.steel_box_usd_per_tonne") + tonnes_angle * v("saxena2022.cost.steel_angle_usd_per_tonne")
+            + (n_fvd + n_viscoelastic) * v("saxena2022.cost.fvd_usd_each") + n_pfd * v("saxena2022.cost.pfd_usd_each") + n_brb * v("saxena2022.cost.brb_usd_each"))

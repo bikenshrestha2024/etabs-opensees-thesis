@@ -378,6 +378,12 @@ _add("saxena2022.pfd.slip_load_best", 350.0, "kN", _SX, "Results, PFD paragraph"
 _add("saxena2022.pfd.slip_load_alt", 600.0, "kN", _SX, "Results, PFD paragraph", "PFD slip load of M_PFD_1 (worse response)", "O05")
 _add("saxena2022.pfd.yield_exponent", 10.0, "1", _SX, "PFD paragraph", "Wen plasticity yielding exponent", "O05")
 _add("saxena2022.pfd.stiffness_ratio", 0.0001, "1", _SX, "PFD paragraph", "Wen plasticity post-yield stiffness ratio", "O05")
+_add("saxena2022.cost.steel_box_usd_per_tonne", 650.0, "1", _SX, "Methodology, cost paragraph", "2022 market rate USD/tonne, box-section core walls, connecting beams, perimeter columns (a price, not a physical property)", "O05")
+_add("saxena2022.cost.steel_angle_usd_per_tonne", 850.0, "1", _SX, "Methodology, cost paragraph", "2022 market rate USD/tonne, Q355 hot-rolled angle truss chords and braces", "O05")
+_add("saxena2022.cost.fvd_usd_each", 430.0, "1", _SX, "Methodology, cost paragraph", "2022 USD per FVD (1000 mm dia, 5 m long); viscoelastic damper taken equal", "O05")
+_add("saxena2022.cost.pfd_usd_each", 250.0, "1", _SX, "Methodology, cost paragraph", "2022 USD per PFD", "O05")
+_add("saxena2022.cost.brb_usd_each", 200.0, "1", _SX, "Methodology, cost paragraph", "2022 USD per BRB", "O05")
+_add("saxena2022.cost.base_model_total_usd", 211389755.7, "1", _SX, "Methodology, cost paragraph", "printed total of the Base Model; excludes foundation, labour, transport", "O05")
 _add("saxena2022.inherent_damping", 0.05, "1", _SX, "Methodology", "damping ratio of the building", "O05")
 
 _KK = "L010"
