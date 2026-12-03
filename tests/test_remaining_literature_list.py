@@ -14,6 +14,22 @@ class RemainingLiteratureListTests(unittest.TestCase):
         index = list(csv.DictReader(b.INDEX.open(encoding="utf-8", newline="")))
         self.assertEqual({r["ID"] for r in index if not b.is_read(r)}, {r["ID"] for r in rows})
 
+    def test_full_read_access_notes_and_partial_scope(self):
+        from tools import build_remaining_literature_list as b
+
+        def row(relevance="", access=""):
+            return dict(Thesis_relevance=relevance, PDF_inventory="",
+                        Journal_or_report="", PDF_access_and_license=access)
+
+        self.assertTrue(b.is_read(row(access="private upload; full text read 2026-12-02")))
+        self.assertTrue(b.is_read(row(access="read in full text 2026-12-02; rights unknown")))
+        self.assertFalse(b.is_read(row(access="not read in full")))
+        self.assertFalse(b.is_read(row(access="publisher HTML reviewed; no PDF copied")))
+        self.assertFalse(b.is_read(row("PRIMARY_READ_SCOPE_AND_CONCLUSIONS")))
+        self.assertFalse(b.is_read(row("PRIMARY_READ_PARTIAL")))
+        self.assertFalse(b.is_read(row("PRIMARY_READ", "read 2026-12-02 for Eq. 2")))
+        self.assertTrue(b.is_read(row("PRIMARY_READ")))
+
     def test_read_papers_not_listed(self):
         ids = {r["ID"] for r in csv.DictReader((ROOT / "LITERATURE" / "REMAINING_VERIFICATION_LIST.csv").open(encoding="utf-8"))}
         for done in ("L074", "L075", "L095"):
