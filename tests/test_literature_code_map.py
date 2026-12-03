@@ -308,6 +308,46 @@ class FastPathEquivalenceTests(unittest.TestCase):
                 self.assertEqual(fast_two, tool.build_map(root_two))
         self.assertNotEqual(fast_one, fast_two)
 
+    def test_year_candidates_preserve_exact_pair_order_and_map(self):
+        import random
+
+        rng = random.Random(1203)
+        register = {
+            str(i): {"id": str(i), "title":
+                     f"Author{i}, Other ({1990+i*2}), Evaluation of nonlinear structural walls {i}"}
+            for i in range(13)
+        }
+        register["unknown"] = {"id": "unknown", "title": "No parsed year"}
+        master = {
+            str(i): {"id": str(i), "title": f"Evaluation of nonlinear structural walls {i%13}",
+                     "authors": f"Author{i%13}; Other", "year": str(1990+(i%13)*2)}
+            for i in range(103)
+        }
+
+        def all_pairs(reg, mas):
+            return ((r, m) for r in reg.values() for m in mas.values())
+
+        def matches(pairs):
+            return [(r["id"], m["id"]) for r, m in pairs
+                    if tool.title_year_author_link(r, m)]
+
+        for _ in range(200):
+            for row in master.values():
+                row["year"] = rng.choice([None, "", str(rng.randrange(1980, 2027))])
+            pairs = list(tool._title_year_candidates(register, master))
+            self.assertEqual(matches(pairs), matches(all_pairs(register, master)))
+            self.assertTrue(all(tool.register_author_year(r)[1] == m["year"]
+                                for r, m in pairs))
+
+        # Actual tracked repository, with original full Cartesian traversal
+        # restored independently. Compare complete rows and both renderings.
+        optimized = tool.build_map(ROOT)
+        with mock.patch.object(tool, "_title_year_candidates", all_pairs):
+            reference = tool.build_map(ROOT)
+        self.assertEqual(optimized, reference)
+        self.assertEqual(tool.render_markdown(optimized), tool.render_markdown(reference))
+        self.assertEqual(tool.render_csv(optimized), tool.render_csv(reference))
+
     def test_required_literal_is_a_true_prefilter(self):
         import re
         cases = {r"(?<![a-z0-9])ab\.c(?![a-z0-9])": "ab.c", r"\bKol(?:,|\s+and)\s+Ora\b": "Kol",

@@ -1,0 +1,49 @@
+{
+  "base": "1469b0658da42f2d2a75e5716fbc84b45b3fc499",
+  "editor": "ChatGPT via GitHub connector",
+  "classification": "EXTEND existing literature map",
+  "source_blob": "cf9364487e4301acdf1db2960342d9a9278214d8",
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Linux x86_64"
+  },
+  "fixture": {
+    "register": 13,
+    "master": 103,
+    "seed": 1203,
+    "prior_doi_links": 1,
+    "synthetic": true
+  },
+  "randomized_trials": 200,
+  "full_predicate_calls": [
+    1338,
+    34
+  ],
+  "ordered_matching_pairs": 15,
+  "samples_s": [
+    [
+      0.010074576000079105,
+      0.010573654000040733,
+      0.009007826000015484,
+      0.009684674000027371,
+      0.009922275000008085,
+      0.010979630999941037,
+      0.008843707000096401
+    ],
+    [
+      0.0005128089999288932,
+      0.00044590699997115735,
+      0.0004574349999302285,
+      0.00041502999999920576,
+      0.00042843099993206124,
+      0.00048473699996520736,
+      0.00044667899999240035
+    ]
+  ],
+  "median_s": [
+    0.009922275000008085,
+    0.00044667899999240035
+  ],
+  "speedup": 22.213435151813492,
+  "limitations": "Transcribed synthetic lookup benchmark; actual tracked-tree map comparison and fresh CI pending. No memory, full tool or native solver benchmark, no source reading or engineering changes."
+}
