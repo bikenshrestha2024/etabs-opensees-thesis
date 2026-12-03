@@ -18,6 +18,42 @@ class NlthaLiteratureUseMap(unittest.TestCase):
     def setUpClass(cls):
         cls.data = tool.build()
 
+    def test_located_tags_match_original_prefix_count(self):
+        import random
+
+        # Encode the opening bracket in synthetic tags so the repository-wide
+        # provenance scanner does not classify test data as literature citations.
+        # Python decodes the escape before the NLTHA scanner sees the fixture.
+        rng = random.Random(1203)
+        fragments = ["plain text\n", "\x5bREF L006]", "\x5bREF\n R01  L043]",
+                     "\x5bREF docs/example.py]", "\x5bREF none: a documented reason]",
+                     "\x5bREF unknown]", "\r\n", "unicode café", "\x5bREF incomplete"]
+        for _ in range(100):
+            source = "".join(rng.choices(fragments, k=200))
+            expected = [(source.count("\n", 0, m.start()) + 1,
+                         tool._norm(m.group(1))) for m in tool.TAG.finditer(source)]
+            self.assertEqual(tool._located_tags(source), expected)
+
+    def test_repeat_tags_keep_all_occurrences_and_line_evidence(self):
+        import tempfile
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "fixture.py"
+            path.write_text('"""\x5bREF L006]"""\n# \x5bREF L006]\n'
+                            '# \x5bREF\n# unknown]\n# \x5bREF unknown]\n'
+                            '# \x5bREF unknown]\n# \x5bREF docs/example.py]\n'
+                            '# \x5bREF docs/example.py]\n', encoding="utf-8")
+            with patch.object(tool, "resolve", wraps=tool.resolve) as resolve:
+                result = tool.scan_module(path, self.data["keys"])
+            self.assertEqual(result["sources"], {"L006": 2})
+            self.assertEqual(result["internal_refs"], 2)
+            self.assertEqual(result["tags"], 7)
+            self.assertEqual(result["unresolved"],
+                             ["line 3: # unknown", "line 5: unknown",
+                              "line 6: unknown"])
+            self.assertEqual(resolve.call_count, 4)
+
     def test_every_module_has_a_module_level_tag(self):
         missing = [m["module"] for m in self.data["modules"] if not m["module_tagged"]]
         self.assertEqual(missing, [], "add a module-docstring [REF ...] tag or [REF none: reason]")
