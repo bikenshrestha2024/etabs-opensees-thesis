@@ -249,10 +249,10 @@ def saxena2022_factors(max_disp: float, base_max_disp: float, cost: float, base_
 
 # ------------------------------------------------------------------ L001 Smith and Willford 2007
 def smith2007_force(C: float, alpha: float, velocity: float) -> float:
-    """F = C |v|^alpha sgn(v), alpha printed in the range 0.4-2.0 (L001 Section 2). [REF L001 Section 2]"""
+    """F = C |v|^alpha sgn(v). L001 prints alpha 0.4-2.0 in Section 2 and 0.1-2 in Section 5.9; the wider range is accepted, the narrower is in the register. [REF L001 Sections 2, 5.9]"""
     a = float(alpha)
-    if not (value("smith2007.alpha_min") <= a <= value("smith2007.alpha_max")):
-        raise ValueError("alpha outside the 0.4-2.0 range quoted by L001")
+    if not (value("smith2007.alpha_min_sec5_9") <= a <= value("smith2007.alpha_max_sec5_9")):
+        raise ValueError("alpha outside the 0.1-2.0 range printed by L001")
     return float(C) * abs(float(velocity)) ** a * math.copysign(1.0, velocity)
 
 

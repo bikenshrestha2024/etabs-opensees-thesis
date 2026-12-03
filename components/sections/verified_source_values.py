@@ -303,6 +303,16 @@ _add("smith2007.alpha_max", 2.0, "1", _SW, "Section 2 text, F = C v^alpha", "upp
 _add("smith2007.damper_failure_reduction.min", 0.5, "1", _SW, "Section 5 mitigation list", "r in M_damped > r M_undamped, lower end of 'likely value'", "O02")
 _add("smith2007.damper_failure_reduction.max", 0.7, "1", _SW, "Section 5 mitigation list", "r in M_damped > r M_undamped, upper end of 'likely value'", "O02")
 
+_add("smith2007.alpha_min_sec5_9", 0.1, "1", _SW, "Section 5.9 text, F = C v^alpha", "lower end of the exponent range printed in Section 5.9 (Section 2 prints 0.4; both are in the paper)", "O02")
+_add("smith2007.alpha_max_sec5_9", 2.0, "1", _SW, "Section 5.9 text, F = C v^alpha", "upper end of the exponent range printed in Section 5.9", "O02")
+_add("smith2007.two_regime.exp_low", 2.0, "1", _SW, "Section 6 'Behaviour of damper'", "F = C1 v^2 below the threshold velocity", "O02")
+_add("smith2007.two_regime.exp_high", 0.1, "1", _SW, "Section 6 'Behaviour of damper'", "F = F1 + C2 v^0.1 above the threshold velocity (pressure release valve)", "O02")
+_add("smith2007.example.added_damping.min", 0.052, "1", _SW, "Section 6.2 'Damping achieved'", "added damping, 100-year wind, lowest of two buildings and two directions", "O02")
+_add("smith2007.example.added_damping.max", 0.112, "1", _SW, "Section 6.2 'Damping achieved'", "added damping, 100-year wind, highest", "O02")
+_add("smith2007.example.stroke_wind", 50.0, "mm", _SW, "Section 6.2 'Damper strokes and forces'", "peak stroke in the design wind storm", "O02")
+_add("smith2007.example.stroke_2475yr_eq", 200.0, "mm", _SW, "Section 6.2 'Damper strokes and forces'", "peak stroke in the 2475-year earthquake", "O02")
+_add("smith2007.example.peak_force", 2200.0, "kN", _SW, "Section 6.2 'Damper strokes and forces'", "peak force per damper (2.2 MN), two dampers per outrigger", "O02")
+
 _MK = "L017"
 _add("malik2023.Kd_over_Kc", 10.0, "1", _MK, "Section 2.2 and Section 5 text", "damper spring stiffness Kd = 10 Kc (gives delta = 0.91)", "O03")
 _add("malik2023.delta_for_Kd_10Kc", 0.91, "1", _MK, "Section 5 text", "delta = Kd/(Kd+Kc) at Kd = 10 Kc (printed 0.91; 10/11 = 0.909)", "O03")
@@ -340,6 +350,24 @@ _add("lin2018.example.ud_y", 5.2, "mm", _LN, "Section 2.5", "BRB yield deformati
 _add("lin2018.example.Ny", 12368.0, "kN", _LN, "Section 2.5", "BRB core yield force of the 32-storey example as printed; kd x ud_y = 12636 kN and 345 MPa x 48576 mm2 = 16759 kN do not reproduce it (paper-internal inconsistency)", "O04")
 _add("lin2018.overstrength", 1.1, "1", _LN, "Section 2.5 text", "overstrength factor in the column design force", "O04")
 _add("lin2018.strain_hardening", 1.3, "1", _LN, "Section 2.5 text", "strain-hardening factor in the column design force", "O04")
+
+_add("lin2018.table4.UM.T1", 2.498, "1", _LN, "Table 4", "UM model first-mode period, s (32-storey example; numeric value in s)", "O04")
+_add("lin2018.table4.UM.T2", 0.512, "1", _LN, "Table 4", "UM second-mode period, s", "O04")
+_add("lin2018.table4.UM.T3", 0.198, "1", _LN, "Table 4", "UM third-mode period, s", "O04")
+_add("lin2018.table4.UM.T4", 0.100, "1", _LN, "Table 4", "UM fourth-mode period, s", "O04")
+_add("lin2018.example.EI", 1.6e10, "1", _LN, "Table 2", "core flexural rigidity of the 32-storey model, kN m2 (numeric value in kN m2)", "O04")
+_add("lin2018.example.h", 128.0, "m", _LN, "Table 2", "height of the 32-storey model", "O04")
+_add("lin2018.example.lt", 16.0, "m", _LN, "Section 2.4", "outrigger truss span", "O04")
+_add("lin2018.example.mass_per_height", 225.0, "1", _LN, "Section 2.4", "UM model mass, ton/m (numeric value in t/m)", "O04")
+_add("lin2018.table6.mass_participation.m1", 0.726, "1", _LN, "Table 6", "mode-1 mass participation ratio (normalised over the four modes)", "O04")
+_add("lin2018.table6.mass_participation.m2", 0.165, "1", _LN, "Table 6", "mode-2 mass participation ratio", "O04")
+_add("lin2018.table6.mass_participation.m3", 0.072, "1", _LN, "Table 6", "mode-3 mass participation ratio", "O04")
+_add("lin2018.table6.mass_participation.m4", 0.037, "1", _LN, "Table 6", "mode-4 mass participation ratio", "O04")
+_add("lin2018.table6.ytop_drift.m1", 0.00133, "1", _LN, "Table 6", "mode-1 yield roof drift ratio (0.133 % rad)", "O04")
+_add("lin2018.table6.ytop_drift.m2", 0.00052, "1", _LN, "Table 6", "mode-2 yield roof drift ratio (0.052 % rad)", "O04")
+_add("lin2018.table6.theta_max", 0.00588, "1", _LN, "Section 3.2 text", "SRSS maximum roof drift ratio of the example (0.588 % rad)", "O04")
+_add("lin2018.table6.mu1", 4.41, "1", _LN, "Table 6", "mode-1 ductility ratio of the example", "O04")
+_add("lin2018.table6.heq1", 0.085, "1", _LN, "Table 6", "mode-1 equivalent damping ratio of the example", "O04")
 
 _SX = "L058"
 _add("saxena2022.fvd.stiffness", 50000.0, "kN/m", _SX, "Methodology, FVD paragraph", "effective stiffness of the base-model FVD link", "O05")

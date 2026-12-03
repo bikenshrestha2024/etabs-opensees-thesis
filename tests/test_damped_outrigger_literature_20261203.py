@@ -123,7 +123,7 @@ class DampedOutriggerLiteratureTests(unittest.TestCase):
     def test_smith_and_saxena(self):
         self.assertEqual(d.smith2007_force(10.0, 1.0, 3.0), 30.0)
         with self.assertRaises(ValueError):
-            d.smith2007_force(10.0, 0.3, 1.0)
+            d.smith2007_force(10.0, 0.05, 1.0)
         self.assertTrue(d.smith2007_failure_check(0.6, 1.0))
         self.assertFalse(d.smith2007_failure_check(0.4, 1.0))
         self.assertEqual(d.saxena2022_outrigger_heights(3, 300.0), [75.0, 150.0, 225.0])

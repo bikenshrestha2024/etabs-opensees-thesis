@@ -26,9 +26,8 @@ Closed-form relations and printed numbers from seven papers, read in full on 202
 Limiting cases (alpha = 1 gives beta = 1 and lambda = pi; Maxwell limits; Lin Eq. 15 identity and Eq. 16 round trip; Guerrero M1 solves its own equation; Saxena Appendix B row M_PFD gives 1.30, 0.33, 0.34 as printed). Korkmaz Figure 7 values (E_D 10.0499, E_S 2.4441) reproduce the printed 32.72 %.
 
 ## Limits and paper-internal inconsistencies
-- Smith quotes alpha 0.4-2.0; other sources in the repo use 0.1-2 (Chen's fit domain, device catalogues): both stay documented, neither overrides the other.
+- Smith prints alpha 0.4-2.0 in Section 2 and 0.1-2 in Section 5.9: both are in the register (`smith2007.alpha_min` and `_sec5_9`).
 - Lin Section 2.5: printed Ny 12368 kN does not equal kd x ud_y (12636 kN) nor 345 MPa x 48576 mm2 (16759 kN). The values are kept as printed.
-- Chen Eq. 50 and 51 are fits of the exact first-mode optimum of an ideal beam with one damper; they are not building results. The exact characteristic equation (Eq. 18) and the Taylor approximation (Eqs. 44-49) are NOT implemented here.
-- Lin's spectral analysis (iteration of Eqs. 18-20 with a design spectrum and SRSS over four modes) is not implemented; only its building blocks are.
+- Chen Eq. 50 and 51 are fits of the exact first-mode optimum of an ideal beam with one damper; they are not building results. The exact Eq. 18, Taylor Eqs. 44-49, Lin's spectral analysis and Smith's two-regime damper are in [damped_outrigger_analysis.py.md](damped_outrigger_analysis.py.md).
 - Malik and Smith results are for a 60-storey steel/RC building with a rigid outrigger; optimum ranges are not transferable to this 25-storey asymmetric RC building without a check.
 - Saxena's damper properties are one ETABS case study (linear-link FVD, PFD, BRB, viscoelastic) and its cost rates are Indian/Chinese 2022 market numbers; only the cost and factor definitions are coded.
