@@ -1,0 +1,1495 @@
+{
+ "aguaguina2020.CPD_min_code": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "aguaguina2020.ylr.table1_max": [
+  "components/sections/devices.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "aguaguina2020.ylr.table1_min": [
+  "components/sections/devices.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "aguaguina2020.ylr.typical_max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "aguaguina2020.ylr.typical_min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "akcelyan.tested.Kd_max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "akcelyan.tested.Kd_min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "akcelyan.tested.Ks_max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "akcelyan.tested.Ks_min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "akcelyan.tested.alpha": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "attard1996.eps_c_coeff_crushed": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "attard1996.eps_c_coeff_gravel": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.BRB0.CPD": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.BRB0.Fy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.BRB0.K": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.BRB0.alpha": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.BRB0.dy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.BRB30.CPD": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.BRB30.Fy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.BRB30.K": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.BRB30.alpha": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.BRB30.dy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.CPD_min_code": [
+  "components/sections/devices.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.design.Fy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.design.K": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.design.dy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.design.restraining_ratio": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.eccentricity": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.energy.BRB0": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.energy.BRB30": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.fe.C1": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.fe.C2": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.fe.C3": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.fe.Qinf": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.fe.b": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.fe.friction": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.fe.gamma1": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.fe.gamma2": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.fe.gamma3": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.fe.imperfection": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.fe.sigma0": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.steel.E": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.steel.elongation": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.steel.fu": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "cao2024.steel.fy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "carreno.E": [
+  "components/nonlinear_time_history/steel02_carreno_reference.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "carreno.R0": [
+  "components/nonlinear_time_history/steel02_carreno_reference.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "carreno.a1": [
+  "components/nonlinear_time_history/steel02_carreno_reference.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "carreno.a2": [
+  "components/nonlinear_time_history/steel02_carreno_reference.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "carreno.a3": [
+  "components/nonlinear_time_history/steel02_carreno_reference.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "carreno.a4": [
+  "components/nonlinear_time_history/steel02_carreno_reference.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "carreno.b_A615": [
+  "components/nonlinear_time_history/steel02_carreno_reference.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "carreno.b_A706": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "carreno.cR1": [
+  "components/nonlinear_time_history/steel02_carreno_reference.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "carreno.cR2": [
+  "components/nonlinear_time_history/steel02_carreno_reference.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "carreno.fy_A615": [
+  "components/nonlinear_time_history/steel02_carreno_reference.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "carreno.fy_A706": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chen2010.c_opt.k1": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chen2010.c_opt.k2": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chen2010.c_opt.k3": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chen2010.xi_max.c0": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chen2010.xi_max.c1": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chen2010.xi_max.c2": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chen2010.xi_max.c3": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chen_moehle2024.be_c1_coeff": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chen_moehle2024.be_over_l2_column": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chen_moehle2024.be_over_l2_wall": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chen_moehle2024.be_span_fraction": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chen_moehle2024.beta_min_nonprestressed": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "chen_moehle2024.beta_min_posttensioned": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "element3d.CoR_default": [
+  "components/sections/area_elements.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "element3d.Poisson_default": [
+  "components/sections/area_elements.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "element3d.ThickMod_default": [
+  "components/sections/area_elements.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "en2023.eps_c1_cap": [
+  "components/sections/concrete_grade.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "en2023.eps_c1_coeff": [
+  "components/sections/concrete_grade.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "en2023.eps_cu1_base": [
+  "components/sections/concrete_grade.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "en2023.eps_cu1_cap": [
+  "components/sections/concrete_grade.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "en2023.eps_cu1_coeff": [
+  "components/sections/concrete_grade.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "en2023.eps_cu1_fcm_ref": [
+  "components/sections/concrete_grade.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "en2023.fcm_offset": [
+  "components/sections/concrete_grade.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "en2023.fctm_class_limit": [
+  "components/sections/concrete_grade.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "en2023.fctm_coeff_gt_C50": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "en2023.fctm_coeff_le_C50": [
+  "components/sections/concrete_grade.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "en2023.kE_default": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "en2023.kE_max": [
+  "components/sections/concrete_grade.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "en2023.kE_min": [
+  "components/sections/concrete_grade.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.aisc_min_cumulative_ductility": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.beta.intercept_max": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.beta.intercept_min": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.beta.slope_max": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.beta.slope_min": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.brb.Ac": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.brb.K_test_compression": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.brb.K_test_tension": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.brb.K_theory": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.brb.Lc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.brb.Le": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.brb.Py": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.brb.Py_test_compression": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.brb.Py_test_tension": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.brb.beta_test": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.brb.post_yield_compression": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.brb.post_yield_tension": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.brb.uy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.fatigue.M1.elastic_coeff": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.fatigue.M1.elastic_exp": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.fatigue.M1.plastic_coeff": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.fatigue.M1.plastic_exp": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.fatigue.M2.coeff": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.fatigue.M2.exp": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.fatigue.M3.elastic_coeff": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.fatigue.M3.elastic_exp": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.fatigue.M3.plastic_coeff": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.fatigue.M3.plastic_exp": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.fatigue.M4.coeff": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.fatigue.M4.exp": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.omega.intercept_max": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.omega.intercept_min": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.omega.slope": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.steel02.brb.Es": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.steel02.brb.R0": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.steel02.brb.a1": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.steel02.brb.a2": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.steel02.brb.a3": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.steel02.brb.a4": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.steel02.brb.b": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.steel02.brb.cR1": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.steel02.brb.cR2": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "guerrero2025.steel02.brb.fye": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "karamanci2014.domain.fy_max": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "karamanci2014.domain.fy_min": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "karamanci2014.domain.klr_max": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "karamanci2014.domain.klr_min": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "karamanci2014.domain.wt_max": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "karamanci2014.domain.wt_min": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "karamanci2014.fatigue.coeff": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "karamanci2014.fatigue.exp_efy": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "karamanci2014.fatigue.exp_klr": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "karamanci2014.fatigue.exp_wt": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "karamanci2014.fatigue.m": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "karamanci2014.mp.R0": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "karamanci2014.mp.b": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "karamanci2014.mp.cR1": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "karamanci2014.mp.cR2": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "karthik2011.eps_c1": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "karthik2011.eps_cc_factor": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "karthik2011.eps_co_base": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "karthik2011.eps_co_fc_divisor": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "karthik2011.eps_cu_over_eps_cc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "karthik2011.fc1": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "karthik2011.ft_coeff": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.B8.H": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.B8.L": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.B8.N": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.B8.axial_ratio": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.B8.fc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.B8.fy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.B8.rho_h": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.B8.rho_v": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.B8.t": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW2.H": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW2.L": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW2.N": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW2.axial_ratio": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW2.fc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW2.fy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW2.rho_h": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW2.rho_v": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW2.t": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW_A15_P10_S78.H": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW_A15_P10_S78.L": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW_A15_P10_S78.N": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW_A15_P10_S78.axial_ratio": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW_A15_P10_S78.fc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW_A15_P10_S78.fy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW_A15_P10_S78.rho_h": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW_A15_P10_S78.rho_v": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW_A15_P10_S78.t": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW_A20_P10_S63.H": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW_A20_P10_S63.L": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW_A20_P10_S63.N": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW_A20_P10_S63.axial_ratio": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW_A20_P10_S63.fc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW_A20_P10_S63.fy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW_A20_P10_S63.rho_h": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW_A20_P10_S63.rho_v": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.RW_A20_P10_S63.t": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.col1.H": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.col1.L": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.col1.N": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.col1.axial_ratio": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.col1.fc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.col1.fy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.col1.rho_h": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.col1.rho_v": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.col2.H": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.col2.L": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.col2.N": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.col2.axial_ratio": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.col2.fc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.col2.fy": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.col2.rho_h": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2018.col2.rho_v": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2019.concrete.et": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2019.concrete.ft_coeff": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2019.concrete.post_peak_tension_slope": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2019.fsam.alpha_slender": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2019.fsam.alpha_squat": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2019.fsam.eta_slender": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2019.fsam.eta_squat": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2019.min_aspect_ratio_baseline": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2019.solver.tolerance": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2019.steel.a2_RW2_TW2": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "kolozvari2019.steel.a2_default": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.fvd_alpha_linear": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.fvd_alpha_nonlinear": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.inherent_damping": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.sdr_economic.max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.sdr_economic.min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.sdr_limited_damage.max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.sdr_limited_damage.min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.table4.F100.C": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.table4.F100.brace_k": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.table4.F100.rated_force": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.table4.F100.stroke": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.table4.F250.C": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.table4.F250.brace_k": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.table4.F250.rated_force": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.table4.F250.stroke": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.table4.F500.C": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.table4.F500.brace_k": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.table4.F500.rated_force": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.table4.F500.stroke": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.table4.F750.C": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.table4.F750.brace_k": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.table4.F750.rated_force": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "korkmaz2026.table4.F750.stroke": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.Rdb_Rdc_range.max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.Rdb_Rdc_range.min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.Rdb_opt.Sbc_1_to_2": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.Rdb_opt.Sbc_2_to_5": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.Rdb_opt.Sbc_lt_1": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.Rdt": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.Sbc_target.max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.Sbc_target.min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.alpha_opt.max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.alpha_opt.min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.brb_post_yield_ratio": [
+  "components/sections/damped_outrigger_analysis.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.brb_yield_stress": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.example.EI": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.example.Ny": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.example.h": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.example.kc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.example.kd": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.example.kt": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.example.lt": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.example.mass_per_height": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.example.ud_y": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.gamma_artificial_waves": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.h0": [
+  "components/sections/damped_outrigger_analysis.py",
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.overstrength": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.strain_hardening": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.table4.UM.T1": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.table4.UM.T2": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.table4.UM.T3": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.table4.UM.T4": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.table6.heq1": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.table6.mass_participation.m1": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.table6.mass_participation.m2": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.table6.mass_participation.m3": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.table6.mass_participation.m4": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.table6.mu1": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.table6.theta_max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.table6.ytop_drift.m1": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.table6.ytop_drift.m2": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.theta_r.max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "lin2018.theta_r.min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "malik2023.Kd_over_Kc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "malik2023.chi1_opt.max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "malik2023.chi1_opt.min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "malik2023.delta_for_Kd_10Kc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "malik2023.eta_opt.max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "malik2023.eta_opt.min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "malik2023.eta_opt_conventional.max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "malik2023.eta_opt_conventional.min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "malik2023.inherent_damping": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "malik2023.p_opt.max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "malik2023.p_opt.min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988.Ec_coeff": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988.Uco_coeff_MJ_per_m3": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988.Usf_MJ_per_m3": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988.fcc_c1": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988.fcc_c2": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988.fcc_c3": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988.ineffective_parabola_over_6": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "mander1988.peak_strain_factor": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.fsam.alfadow_range_max": [
+  "components/sections/definitions.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.fsam.example_RW_A15_P10_S78.alfadow": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.fsam.example_RW_A15_P10_S78.nu": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.fsam.example_column.alfadow": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.fsam.example_column.nu": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.fsam.example_wall_frame.alfadow": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.fsam.example_wall_frame.nu": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.fsam.nu_panel": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.fsam.nu_range_max": [
+  "components/sections/definitions.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.fsam.nu_text_max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.fsam.nu_text_min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.fsam.shear_modulus_ratio": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.mvlem.c": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.steel02.R0": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.steel02.a1": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.steel02.a2_elmorsi": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.steel02.a2_menegotto": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.steelmpf.a1_recommended": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.steelmpf.a2_default": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer2015_12.steelmpf.a2_recommended": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.concrete.Ec": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.concrete.Ecc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.concrete.ec0": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.concrete.ec0c": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.concrete.et": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.concrete.fpc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.concrete.fpcc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.concrete.ft": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.concrete.rc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.concrete.rt": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.concrete.ru": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.concrete.xcrnc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.concrete.xcrnu": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.concrete.xcrp": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.element.c": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.element.m": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.fsam.alfadow": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.fsam.nu": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.rho.rouXb": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.rho.rouXw": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.rho.rouYb": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.rho.rouYw": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.steel.A1": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.steel.A2": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.steel.Es": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.steel.R0": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.steel.bx": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.steel.byb": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.steel.byw": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.steel.fyX": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "peer_b3.steel.fyYb": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "popovics1973.E_over_Eo_numerator_psi": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "popovics1973.eps0_coeff_psi": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "popovics1973.n_slope_per_psi": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saatcioglu1992.eps085_slow": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saatcioglu1992.eps85_rho_coeff": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saatcioglu1992.k1_coeff": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saatcioglu1992.k1_exponent": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saatcioglu1992.peak_strain_factor": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saatcioglu1992.residual_over_fcc": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saxena2022.cost.base_model_total_usd": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saxena2022.cost.brb_usd_each": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saxena2022.cost.fvd_usd_each": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saxena2022.cost.pfd_usd_each": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saxena2022.cost.steel_angle_usd_per_tonne": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saxena2022.cost.steel_box_usd_per_tonne": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saxena2022.fvd.damping_alpha1": [
+  "components/sections/devices.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saxena2022.fvd.stiffness": [
+  "components/sections/devices.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saxena2022.inherent_damping": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saxena2022.pfd.slip_load_alt": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saxena2022.pfd.slip_load_best": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saxena2022.pfd.stiffness_ratio": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saxena2022.pfd.yield_exponent": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saxena2022.viscoelastic.damping": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "saxena2022.viscoelastic.stiffness": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "scott1982.Z_coeff": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "scott1982.Z_hoop_coeff": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "scott1982.peak_strain_coeff": [
+  "components/sections/column_confinement_option.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "scott1982.residual_over_Kfc": [
+  "components/sections/column_confinement_option.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "smith2007.alpha_max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "smith2007.alpha_max_sec5_9": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "smith2007.alpha_min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "smith2007.alpha_min_sec5_9": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "smith2007.damper_failure_reduction.max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "smith2007.damper_failure_reduction.min": [
+  "components/sections/damped_outrigger_literature.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "smith2007.example.added_damping.max": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "smith2007.example.added_damping.min": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "smith2007.example.peak_force": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "smith2007.example.stroke_2475yr_eq": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "smith2007.example.stroke_wind": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "smith2007.two_regime.exp_high": [
+  "components/sections/damped_outrigger_analysis.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "smith2007.two_regime.exp_low": [
+  "components/sections/damped_outrigger_analysis.py",
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.concrete.fce_factor": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.limit.confined.eps_peak": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.limit.confined.eps_u": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.limit.confined.residual_ratio": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.limit.drift.residual": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.limit.drift.transient": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.limit.rebar.eps_rupture": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.limit.unconfined.eps_peak": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.limit.unconfined.eps_u": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.limit.unconfined.residual_ratio": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.rebar.fue.A615_Gr60": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.rebar.fue.A615_Gr75": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.rebar.fue.A706_Gr60": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.rebar.fue.A706_Gr80": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.rebar.fye.A615_Gr60": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.rebar.fye.A615_Gr75": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.rebar.fye.A706_Gr60": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.rebar.fye.A706_Gr80": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.steel.Es": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.steel.fue_factor.A36": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.steel.fue_factor.A572_Gr50": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.steel.fue_factor.A913": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.steel.fue_factor.A992": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.steel.fye_factor.A36": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.steel.fye_factor.A572_Gr50": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.steel.fye_factor.A913": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.steel.fye_factor.A992": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.basement_wall.nonlinear.axial": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.basement_wall.nonlinear.flexural": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.basement_wall.nonlinear.shear": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.basement_wall.service.axial": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.basement_wall.service.flexural": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.basement_wall.service.shear": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.basement_wall_out_of_plane.nonlinear.flexural": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.beam.nonlinear.axial": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.beam.nonlinear.flexural": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.beam.nonlinear.shear": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.beam.service.axial": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.beam.service.flexural": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.beam.service.shear": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.column.nonlinear.axial": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.column.nonlinear.flexural": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.column.nonlinear.shear": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.column.service.axial": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.column.service.flexural": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.column.service.shear": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.wall.nonlinear.axial": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.wall.nonlinear.flexural": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.wall.nonlinear.shear": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.wall.service.axial": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.wall.service.flexural": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.wall.service.shear": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "tbi.stiff.wall_out_of_plane.nonlinear.flexural": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "uriz2008.brace.camber_max": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "uriz2008.brace.camber_min": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "uriz2008.brace.flange_layers": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "uriz2008.brace.integration_points": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "uriz2008.brace.layers_max": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "uriz2008.brace.layers_min": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "uriz2008.brace.n_elements": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "uriz2008.brace.n_elements_asymmetric": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "uriz2008.steel02.R0": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "uriz2008.steel02.a1": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "uriz2008.steel02.a2": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "uriz2008.steel02.a3": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "uriz2008.steel02.a4": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "uriz2008.steel02.b": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "uriz2008.steel02.cR1": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "uriz2008.steel02.cR2": [
+  "components/sections/literature_parameter_sets.py",
+  "components/sections/steel_brace_models.py"
+ ],
+ "yang.alpha": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "yang.damping_coeff_limit": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "yang.damping_coeff_optimised_a": [
+  "components/sections/literature_parameter_sets.py"
+ ],
+ "yang.damping_coeff_optimised_b": [
+  "components/sections/literature_parameter_sets.py"
+ ]
+}

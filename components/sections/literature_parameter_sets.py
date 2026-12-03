@@ -1,0 +1,58 @@
+"""Typed parameter sets for every literature family held in the verified register, so no read paper stays data-only.
+
+Each accessor reads ``verified_source_values`` (the single source), returns canonical units (MPa, kN, kN/m, m, ratios) and
+names the source. None of these sets is applied to the building model: the model defaults and cards are unchanged, and a
+caller must opt in. The Steel02 and FVD sets feed the existing opt-in cards in ``devices``.
+[REF L013 Cao 2024, L012 Guerrero 2025, L010 Korkmaz 2026, L056 Lin 2018, L001 Smith 2007, L058 Saxena 2022, register docs/source/components/sections/verified_source_values.py.md]
+"""
+from __future__ import annotations
+
+from . import verified_source_values as _v
+
+
+def family(prefix: str) -> dict:
+    """All register values under ``prefix`` as {suffix: value in canonical units}. [REF docs/source/components/sections/verified_source_values.py.md]"""
+    p = prefix if prefix.endswith(".") else prefix + "."
+    ks = _v.keys(p)
+    if not ks:
+        raise KeyError(f"no register keys under {prefix!r}")
+    return {k[len(p):]: _v.value(k) for k in ks}
+
+
+def cao2024_brb_calibration() -> dict:
+    """Cao et al. (2024) BRB: steel coupon, ABAQUS combined-hardening constants, design values and the two tested specimens (BRB0, BRB30). [REF L013 Tables 1-3, Sec. 3]"""
+    return {"source": "L013 Cao 2024", "steel": family("cao2024.steel"), "abaqus": family("cao2024.fe"),
+            "design": family("cao2024.design"), "BRB0": family("cao2024.BRB0"), "BRB30": family("cao2024.BRB30"),
+            "energy": family("cao2024.energy"), "eccentricity": _v.value("cao2024.eccentricity")}
+
+
+def guerrero2025_brb_steel02() -> dict:
+    """Guerrero et al. (2025) Steel02 constants calibrated to the tested BRB, with the tested core geometry. Opt-in; the building model keeps Steel01 corotTruss. [REF L012 Steel02 calibration]"""
+    s = family("guerrero2025.steel02.brb")
+    return {"source": "L012 Guerrero 2025", "steel02": {"Fy": s["fye"], "E0": s["Es"], "b": s["b"], "R0": s["R0"], "cR1": s["cR1"], "cR2": s["cR2"],
+                                                     "a1": s["a1"], "a2": s["a2"], "a3": s["a3"], "a4": s["a4"]}, "brb": family("guerrero2025.brb"),
+            "aisc_min_cumulative_ductility": _v.value("guerrero2025.aisc_min_cumulative_ductility")}
+
+
+def korkmaz2026_fvd_catalog() -> dict:
+    """Korkmaz (2026) Table 4 FVD sizes (rated force, stroke, damping constant, brace stiffness) with the alpha values and drift-ratio bands. [REF L010 Table 4]"""
+    sizes = {n: family(f"korkmaz2026.table4.{n}") for n in ("F100", "F250", "F500", "F750")}
+    return {"source": "L010 Korkmaz 2026", "alpha_linear": _v.value("korkmaz2026.fvd_alpha_linear"), "alpha_nonlinear": _v.value("korkmaz2026.fvd_alpha_nonlinear"),
+            "inherent_damping": _v.value("korkmaz2026.inherent_damping"), "sizes": sizes,
+            "sdr_economic": family("korkmaz2026.sdr_economic"), "sdr_limited_damage": family("korkmaz2026.sdr_limited_damage")}
+
+
+def lin2018_example() -> dict:
+    """Lin et al. (2018) worked example: structure inputs and the printed Table 4 UM periods and Table 6 results used as benchmark targets. [REF L056 Sec. 6, Tables 4 and 6]"""
+    return {"source": "L056 Lin 2018", "inputs": family("lin2018.example"), "table4_UM_periods": family("lin2018.table4.UM"),
+            "table6": family("lin2018.table6"), "design_ranges": {k: v for k, v in family("lin2018").items() if "." in k and not k.startswith(("example", "table"))}}
+
+
+def smith2007_example() -> dict:
+    """Smith and Willford (2007) tower example: peak force, strokes and added-damping range, with the 0.1-2.0 exponent guard. [REF L001 Sec. 5.9]"""
+    return {"source": "L001 Smith and Willford 2007", **{k: v for k, v in family("smith2007").items()}}
+
+
+def saxena2022_device_parameters() -> dict:
+    """Saxena (2022) device and cost parameters: PFD, viscoelastic damper, inherent damping and the cost rates (2022 USD). [REF L058 Tables]"""
+    return {"source": "L058 Saxena 2022", **family("saxena2022")}

@@ -81,7 +81,20 @@ def consumers() -> dict:
                                    / math.sqrt(__import__("components.sections.concrete_grade", fromlist=["x"]).grade_properties("M30")["fc_cylinder_mpa"]),
                                    "DIFFERS_DOCUMENTED")
     out["mander1988.peak_strain_factor"] = ("mander_confinement.confined_peak_strain factor", (mc.confined_peak_strain(1.0, 1.0, 2.0) - 1.0))
+    # Kolozvari et al. (2018) RW-A15-P10-S78 (Table 2) against the wall reference profile that the cards were built from
+    from components.sections import definitions as _defs
+    _wp = _defs.WALL_REFERENCE_PROFILE
+    _g = _wp["specimen_geometry_in"]
+    for key, inch in (("t", _g["thickness"]), ("L", _g["length"]), ("H", _g["height"])):
+        out[f"kolozvari2018.RW_A15_P10_S78.{key}"] = (f"definitions.WALL_REFERENCE_PROFILE specimen_geometry_in.{ {'t': 'thickness', 'L': 'length', 'H': 'height'}[key]} x 0.0254 (profile in inches; paper prints rounded SI)",
+                                                      inch * 0.0254, "DIFFERS_DOCUMENTED" if abs(inch * 0.0254 - vsv.value(f"kolozvari2018.RW_A15_P10_S78.{key}")) > 1e-9 else None)
+    out["kolozvari2018.RW_A15_P10_S78.fc"] = ("WALL_REFERENCE_PROFILE concrete_unconfined.fc_ksi x 6.894757 (rounded in the paper)", _wp["concrete_unconfined"]["fc_ksi"] * 6.894757,
+                                              "DIFFERS_DOCUMENTED")
     return out
+
+
+_RT = ROOT / "LITERATURE" / "Components" / "REGISTER_RUNTIME_CONSUMERS.json"
+_RUNTIME = json.loads(_RT.read_text(encoding="utf-8")) if _RT.exists() else {}
 
 
 def rows() -> list:
@@ -91,6 +104,7 @@ def rows() -> list:
         v = vsv.get(k)
         if k in cons:
             desc, cv, *flag = cons[k]
+            flag = [f for f in flag if f]
             ok = math.isclose(cv, v.value, rel_tol=1e-5 if k.endswith("ft_coeff") else 1e-9, abs_tol=1e-12)  # ft_coeff: card ft was converted from ksi
             check, cvs = ("MATCH" if ok else (flag[0] if flag else "MISMATCH")), f"{cv:.10g}"
         elif k in ("mander1988.fcc_c1", "mander1988.fcc_c2", "mander1988.fcc_c3"):
@@ -101,6 +115,10 @@ def rows() -> list:
             desc, cvs, check = "components/sections/steel_brace_models.py (reads verified_source_values; selectable brace option, NOT applied to the building model, which still uses corotTruss Steel01)", "", "BY_CONSTRUCTION"
         elif k.startswith("en2023."):
             desc, cvs, check = "components/sections/concrete_grade.py en1992_2023_* (calls verified_source_values)", "", "BY_CONSTRUCTION"
+        elif k in _RUNTIME:
+            mods = [m for m in _RUNTIME[k] if not m.endswith("literature_parameter_sets.py")]
+            desc, cvs, check = ((", ".join(mods) + " (read at run time; see REGISTER_RUNTIME_CONSUMERS.json)") if mods else
+                                "components/sections/literature_parameter_sets.py typed accessor (benchmark and opt-in data; NOT applied to the building model)"), "", "RUNTIME_CONSUMED"
         else:
             desc, cvs, check = "none (available through verified_source_values; not applied to the building model)", "", "NOT_APPLIED_TO_MODEL"
         out.append(dict(Key=k, Value=f"{v.value:.10g}", Unit=v.unit, Printed=f"{v.printed_value:g} {v.printed_unit}", Source=v.source, Locator=v.locator,
