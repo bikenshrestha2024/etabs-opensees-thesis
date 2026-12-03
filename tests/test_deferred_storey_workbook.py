@@ -103,6 +103,68 @@ class DeferredStoreyWorkbookTests(unittest.TestCase):
         self.assertEqual(result["full_unfactored_gravity_total_kN"], 16.)
         self.assertEqual(result["reconciliation_error_kN"], 0.)
 
+    def test_classification_cache_preserves_complete_gravity_ledger(self):
+        from components.gravity import storey_loads as sl
+
+        # Repeat all source categories, including signed loads, explicit
+        # storage/roof overrides and the gravity-only native-type fallback.
+        additions = [
+            {"node": 2, "source": "AREA:200", "component": "area_load",
+             "pattern": pattern, "downward_kN": weight}
+            for pattern, weight in (("Stock", 4.), ("Roof Live", 3.),
+                                    ("Odd", -1.), ("Wind", 2.))]
+        self.data["load_provenance"] = (self.data["load_provenance"] + additions)*100
+        self.data["total_downward_load_kN"] = 2500.
+        self.cfg["gravity_factors"].update(
+            {"Stock": 1., "Roof Live": 1., "Odd": 1., "Wind": 1.})
+        self.cfg["mass_factors"].update(
+            {"Stock": .6, "Roof Live": 0., "Odd": .3, "Wind": 0.})
+        self.cfg["seismic_load_categories"] = {"Stock": "STORAGE_LIVE",
+                                               "Roof Live": "ROOF_LIVE"}
+        types = {"Odd": 3, "Live": 3}
+        old, new = self.root/"original", self.root/"optimized"
+        with patch.object(sl, "_classification_lookup", return_value=sl.classify):
+            expected = sl.export_storey_gravity(
+                old, self.data, self.cfg, types, generate_workbook=False)
+        with patch.object(sl, "classify", wraps=sl.classify) as classify:
+            actual = sl.export_storey_gravity(
+                new, self.data, self.cfg, types, generate_workbook=False)
+            self.assertEqual(classify.call_count, 7)
+        self.assertEqual(actual, expected)
+        for name in ("Gravity_Storey_Load_Breakdown_V131.json",
+                     "Gravity_Storey_Load_Breakdown_V131.csv",
+                     "Gravity_Source_Load_Detail_V131.csv"):
+            self.assertEqual((new/name).read_bytes(), (old/name).read_bytes())
+        # New export must observe changed native types and explicit categories.
+        self.cfg["seismic_load_categories"]["Stock"] = "OTHER_LIVE"
+        changed = sl.export_storey_gravity(
+            self.root/"changed", self.data, self.cfg, types, generate_workbook=False)
+        self.assertEqual(changed["rows"][1]["storage_live_kN"], 0.)
+        self.assertEqual(changed["rows"][1]["live_kN"], 500.)
+
+    def test_classification_cache_bound_and_nonstandard_input_behavior(self):
+        from components.gravity import storey_loads as sl
+
+        with patch.object(sl, "classify", wraps=sl.classify) as classify:
+            lookup = sl._classification_lookup()
+            for i in range(300):
+                self.assertEqual(lookup("area_load", f"Unknown {i}", 3),
+                                 ("live_kN", "LIVE"))
+            lookup("area_load", "Unknown 0", 3)
+            self.assertEqual(classify.call_count, 301)
+            lookup("area_load", "Unknown 0", 3)
+            self.assertEqual(classify.call_count, 301)
+        for pattern_type in ([], True, 3.0):
+            self.assertEqual(lookup("area_load", "Odd", pattern_type),
+                             sl.classify("area_load", "Odd", pattern_type))
+        for _ in range(2):
+            with self.assertRaisesRegex(ValueError, "Invalid declared load category"):
+                lookup("area_load", "Odd", 3, explicit_category="INVALID")
+        self.assertEqual(lookup("self_weight_column", "Odd", 3,
+                                explicit_category=["INVALID"]),
+                         sl.classify("self_weight_column", "Odd", 3,
+                                     explicit_category=["INVALID"]))
+
     def test_old_workbook_archived_not_mistaken_for_new_model(self):
         old=self.root/"Gravity_Storey_Load_Breakdown_V131.xlsx"
         old.write_bytes(b"old workbook from different source EDB")

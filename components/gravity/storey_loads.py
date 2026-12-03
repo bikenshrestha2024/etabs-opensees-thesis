@@ -47,6 +47,34 @@ def classify(component,pattern,pattern_type=None,*,explicit_category=None):
     if pattern_type in (1,2):return 'other_dead_kN','DEAD'
     return 'unclassified_kN','UNCLASSIFIED'
 
+def _classification_lookup():
+    """Reuse identical load classifications within one gravity ledger export.
+
+    Returns:
+        Callable with the existing classify signature and exact result tuples.
+    References:
+        [REF docs/source/components/gravity/storey_loads.py.md]
+    Limitations:
+        Cache only ordinary immutable source strings and native integer types.
+        Do not cache errors or retain state across exports. This does not
+        classify occupancy independently or change any load or mass factor.
+    """
+    @lru_cache(maxsize=256)
+    def cached(component, pattern, pattern_type, explicit_category):
+        return classify(component, pattern, pattern_type,
+                        explicit_category=explicit_category)
+
+    def lookup(component, pattern, pattern_type=None, *, explicit_category=None):
+        if (type(component) is str and type(pattern) is str
+                and (pattern_type is None or type(pattern_type) is int)
+                and (explicit_category is None or type(explicit_category) is str)):
+            return cached(component, pattern, pattern_type, explicit_category)
+        return classify(component, pattern, pattern_type,
+                        explicit_category=explicit_category)
+
+    return lookup
+
+
 def _floor_lookup(groups):
     """Reuse exact original floor selections within one read-only export."""
     # Do not round elevations or rewrite the comparison at floor boundaries.
@@ -85,6 +113,7 @@ def export_storey_gravity(folder,data,config,pattern_types=None,*,generate_workb
     folder=Path(folder);folder.mkdir(parents=True,exist_ok=True);pattern_types=pattern_types or {}
     groups=sorted(data.get('diaphragms',[]),key=lambda g:g['master_xyz'][2]);nodes=data['nodes'];base=float(data['base_z_m'])
     floor_at = _floor_lookup(groups)
+    classify_at = _classification_lookup()
     rows={};details={}
     def row(key,z):
         if key not in rows:rows[key]=dict(storey=key,elevation_m=z,**{c:0. for c in COLUMNS},dead_total_kN=0.,live_total_kN=0.,unfactored_total_kN=0.,applied_dead_kN=0.,applied_live_kN=0.,applied_unclassified_kN=0.,applied_total_kN=0.)
@@ -94,7 +123,7 @@ def export_storey_gravity(folder,data,config,pattern_types=None,*,generate_workb
         g=floor_at(z)
         label='BASE' if z<=base+1e-7 else ('Storey '+str(g['storey_number']) if g else 'UNASSIGNED ABOVE FLOORS')
         level=base if label=='BASE' else (g['master_xyz'][2] if g else z)
-        out=row(label,level);column,kind=classify(item.get('component','unknown'),item['pattern'],pattern_types.get(item['pattern']),explicit_category=config.get('seismic_load_categories',{}).get(item['pattern']))
+        out=row(label,level);column,kind=classify_at(item.get('component','unknown'),item['pattern'],pattern_types.get(item['pattern']),explicit_category=config.get('seismic_load_categories',{}).get(item['pattern']))
         value=item['downward_kN'];factor=float(config['gravity_factors'][item['pattern']]);applied=value*factor
         out[column]+=value;out['unfactored_total_kN']+=value;out['applied_total_kN']+=applied
         if kind=='DEAD':out['dead_total_kN']+=value;out['applied_dead_kN']+=applied
