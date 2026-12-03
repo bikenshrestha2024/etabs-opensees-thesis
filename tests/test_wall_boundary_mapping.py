@@ -7,7 +7,8 @@ import unittest
 from pathlib import Path
 
 from components.nonlinear_time_history.wall_boundary_mapping import (
-    PROFILE, BOUNDARY_TAG, define_peer_boundary, derive_pier_manifest, inventory, load_boundary_plan,
+    PROFILE, BOUNDARY_TAG, ARCHIVE_V156_SHA256, archived_v156_research_manifest,
+    define_peer_boundary, derive_pier_manifest, inventory, load_boundary_plan,
     partition_panel, peer_boundary_materials, wall_panel_geometry)
 
 
@@ -178,6 +179,37 @@ class PierMappingTests(unittest.TestCase):
             if mode=="duplicate":layout["piers"].append(dict(layout["piers"][0],id="P2"))
             with self.subTest(mode=mode),self.assertRaises(ValueError):
                 derive_pier_manifest(d,sha,layout)
+
+
+class ArchivedV156ResearchTests(unittest.TestCase):
+    def test_exact_archive_mapping_and_manifest_roundtrip(self):
+        path=Path(__file__).resolve().parents[1]/"Saved_Project_V156"/"OpenSees_Complete_Model_Data_V118.json"
+        raw=path.read_bytes()
+        digest=hashlib.sha256(raw).hexdigest()
+        self.assertEqual(digest,ARCHIVE_V156_SHA256)
+        data=json.loads(raw.decode("utf-8-sig"))
+        manifest=archived_v156_research_manifest(data,digest)
+        s=manifest["summary"]
+        for k,v in dict(source_wall_panels=3400,pier_regions=225,pier_covered_panels=3200,
+                        opening_header_web_panels=200,mapped_panels=2150,
+                        fully_boundary_panels=1600,mixed_panels=550,
+                        unmapped_web_panels=1250,added_macro_fibers=750).items():
+            self.assertEqual(s[k],v,k)
+        self.assertAlmostEqual(s["boundary_elevation_area_m2"],1539.,places=5)
+        self.assertAlmostEqual(s["total_wall_elevation_area_m2"],3530.,places=5)
+        self.assertFalse(manifest["project_verified"])
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/"map.json"
+            p.write_text(json.dumps(manifest),encoding="utf-8")
+            plan=load_boundary_plan(data,digest,p,5)
+            self.assertEqual(plan["mapped_count"],2150)
+            self.assertEqual(plan["unlisted_wall_count"],1250)
+            self.assertFalse(plan["code_acceptance"])
+        self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),digest)
+
+    def test_preset_refuses_another_export(self):
+        with self.assertRaisesRegex(ValueError,"exact historical"):
+            archived_v156_research_manifest(source(),"different")
 
 
 class NativeBoundaryTests(unittest.TestCase):
