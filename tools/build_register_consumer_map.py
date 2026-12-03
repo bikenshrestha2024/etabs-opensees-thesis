@@ -15,31 +15,65 @@ sys.path.insert(0, str(ROOT))
 OUT = ROOT / "LITERATURE" / "Components" / "REGISTER_RUNTIME_CONSUMERS.json"
 
 
+def _production_consumer(frame, root):
+    """Return the first eligible caller among at most six frames.
+
+    Args:
+        frame: First candidate caller frame, after skipping the wrappers.
+        root: Resolved repository root.
+
+    Returns:
+        Repository-relative source path or None if no candidate qualifies.
+
+    References:
+        [REF docs/source/tools/build_register_consumer_map.py.md]
+
+    Limitations:
+        Preserve inspect.getframeinfo's filename selection and the previous
+        path exclusions. Attribution is observed during tests, not a proof
+        that all production execution paths consume these values.
+    """
+    for _ in range(6):
+        if frame is None:
+            break
+        filename = inspect.getsourcefile(frame) or inspect.getfile(frame)
+        frame = frame.f_back
+        try:
+            rel = Path(filename).resolve().relative_to(root).as_posix()
+        except ValueError:
+            continue
+        if rel.startswith(("tests/", "tools/")) or rel.endswith("verified_source_values.py"):
+            continue
+        return rel
+    return None
+
+
 def main() -> int:
+    """Run the existing consumer audit and restore the instrumented accessor.
+
+    References:
+        [REF docs/source/tools/build_register_consumer_map.py.md]
+    """
     import pytest
     from components.sections import verified_source_values as vsv
     seen = collections.defaultdict(set)
     orig_get = vsv.get
 
     def _record(key):
-        for fr in inspect.stack()[2:8]:
-            f = Path(fr.filename).resolve()
-            try:
-                rel = f.relative_to(ROOT).as_posix()
-            except ValueError:
-                continue
-            if rel.startswith(("tests/", "tools/")) or rel.endswith("verified_source_values.py"):
-                continue
+        # Skip this wrapper and its immediate caller, exactly as stack()[2:8].
+        rel = _production_consumer(sys._getframe(1).f_back, ROOT)
+        if rel is not None:
             seen[key].add(rel)
-            break
 
     def get(key, *a, **k):
         _record(key)
         return orig_get(key, *a, **k)
 
     vsv.get = get
-    rc = pytest.main(["tests", "-q", "-p", "no:cacheprovider", "--deselect", "tests/test_material_result_display_recovery.py"])
-    vsv.get = orig_get
+    try:
+        rc = pytest.main(["tests", "-q", "-p", "no:cacheprovider", "--deselect", "tests/test_material_result_display_recovery.py"])
+    finally:
+        vsv.get = orig_get
     OUT.write_text(json.dumps({k: sorted(v) for k, v in sorted(seen.items())}, indent=1), encoding="utf-8")
     print(f"keys read by production modules: {len(seen)} of {len(vsv.keys())}; pytest rc={rc}")
     return 0 if rc == 0 else 1

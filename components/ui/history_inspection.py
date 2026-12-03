@@ -314,7 +314,43 @@ def choose_default_history_scope(scopes, previously_selected=""):
     return "All analyses (mixed)"
 
 
+def _filter_history_rows(rows, group, selected_group, query):
+    """Select original rows in order using the current group and text.
+
+    References:
+        [REF docs/source/components/ui/history_inspection.py.md]
+    """
+    token = query.strip().casefold()
+    if selected_group == 'All' and not token:
+        return rows
+    return [
+        row for row in rows
+        if (selected_group == 'All' or str(row.get(group, '')) == selected_group)
+        and (not token or any(token in str(value).casefold() for value in row.values()))
+    ]
+
+
+def _history_plot_groups(rows, group, split_groups):
+    """Collect filtered indices once, retaining the plot's sorted labels.
+
+    References:
+        [REF docs/source/components/ui/history_inspection.py.md]
+    """
+    if not group or not split_groups:
+        return [(None, range(len(rows)))]
+    indices_by_label = {}
+    for index, row in enumerate(rows):
+        label = str(row.get(group, ''))
+        indices_by_label.setdefault(label, []).append(index)
+    return sorted(indices_by_label.items())
+
+
 def launch(parent,folder):
+    """Open the scoped viewer for recorded results and playback.
+
+    References:
+        [REF docs/source/components/ui/history_inspection.py.md]
+    """
     import tkinter as tk
     from tkinter import ttk,messagebox,filedialog
     from matplotlib.figure import Figure
@@ -340,29 +376,33 @@ def launch(parent,folder):
     nav=ttk.Frame(tableframe);nav.pack(fill='x');ttk.Label(nav,text='Text filter').pack(side='left');ttk.Entry(nav,textvariable=search,width=35).pack(side='left');ttk.Label(nav,text='Page').pack(side='left');ttk.Entry(nav,textvariable=page,width=7).pack(side='left');ttk.Label(nav,textvariable=info).pack(side='left',padx=8)
     grid=ttk.Frame(tableframe);grid.pack(fill='both',expand=True);tree=ttk.Treeview(grid,show='headings');sy=ttk.Scrollbar(grid,command=tree.yview);sx=ttk.Scrollbar(grid,orient='horizontal',command=tree.xview);tree.configure(yscrollcommand=sy.set,xscrollcommand=sx.set);grid.rowconfigure(0,weight=1);grid.columnconfigure(0,weight=1);tree.grid(row=0,column=0,sticky='nsew');sy.grid(row=0,column=1,sticky='ns');sx.grid(row=1,column=0,sticky='ew')
     state=dict(rows=[],paths={},keys=[],group=None)
-    def selected_rows():
-        token=search.get().strip().casefold();group=state['group']
-        return [r for r in state['rows'] if (groupvar.get()=='All' or str(r.get(group,''))==groupvar.get()) and (not token or any(token in str(v).casefold() for v in r.values()))]
-    def table():
-        rows=selected_rows();pages=max(1,math.ceil(len(rows)/500))
+    def selected_rows(selected_group=None):
+        if selected_group is None:
+            selected_group = groupvar.get()
+        return _filter_history_rows(state['rows'], state['group'], selected_group, search.get())
+    def table(rows=None):
+        if rows is None:
+            rows = selected_rows()
+        pages=max(1,math.ceil(len(rows)/500))
         try:current=max(1,min(pages,int(page.get())))
         except (ValueError,tk.TclError):current=1
         page.set(current);tree.delete(*tree.get_children())
         for r in rows[(current-1)*500:current*500]:tree.insert('','end',values=[r.get(k,'') for k in state['keys']])
         info.set(f'{len(rows):,} matching / {len(state["rows"]):,} total rows; page {current}/{pages}')
     def draw(*unused):
-        ax.clear();key=series.get();rows=selected_rows();group=state['group']
-        subsets={str(r.get(group,'')) for r in rows} if group and groupvar.get()=='All' else {None}
-        for label in sorted(subsets,key=str):
+        ax.clear();key=series.get();selected_group=groupvar.get()
+        rows=selected_rows(selected_group)
+        subsets=_history_plot_groups(rows,state['group'],selected_group=='All')
+        for label, indices in subsets:
             xy=[]
-            for i,r in enumerate(rows):
-                if label is not None and str(r.get(group,''))!=label:continue
+            for i in indices:
+                r=rows[i]
                 try:xy.append((float(r.get('time_s',r.get('time',i))),float(r[key])))
                 except (KeyError,ValueError,TypeError):pass
             if xy:
                 x,y=envelope_points(*zip(*xy));ax.plot(x,y,lw=.8,label=label)
         if len(subsets)>1 and len(subsets)<=20:ax.legend()
-        ax.set(title=choice.get(),xlabel='Time (s)' if rows and 'time_s' in rows[0] else 'Row / time',ylabel=key);ax.grid(alpha=.25);chart.draw_idle();table()
+        ax.set(title=choice.get(),xlabel='Time (s)' if rows and 'time_s' in rows[0] else 'Row / time',ylabel=key);ax.grid(alpha=.25);chart.draw_idle();table(rows)
     def load(*unused):
         try:
             item=state['paths'][choice.get()]

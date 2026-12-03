@@ -1,0 +1,67 @@
+{
+  "base": "7e03b82072baa7525374b8ddd0a6d0945a8c9370",
+  "scope": [
+    {
+      "path": "components/response_spectrum/model_analysis.py",
+      "old_read_bytes": 4,
+      "new_read_bytes": 0
+    },
+    {
+      "path": "components/gravity/source_load_reconciliation.py",
+      "old_read_bytes": 2,
+      "new_read_bytes": 0
+    },
+    {
+      "path": "components/inputs/analysis_autofill.py",
+      "old_read_bytes": 2,
+      "new_read_bytes": 0
+    },
+    {
+      "path": "components/inputs/project_workbooks.py",
+      "old_read_bytes": 3,
+      "new_read_bytes": 0
+    }
+  ],
+  "python": "3.13.5 GCC 14.2.0",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "fixture": {
+    "bytes": 44724480,
+    "construction": "bytes(range(256))*174705",
+    "sha256": "d2d5a69e083b9586cc6c902ed743bd66380294c91b352a2d58f2701feb9854e5"
+  },
+  "method": "9 alternating warm pairs, separate tracemalloc peaks; original Path.read_bytes SHA-256 vs transcribed canonical helper body; exact digest checked every call",
+  "samples_s": [
+    [
+      0.041237768000002006,
+      0.038007800999992014,
+      0.03985721799999453,
+      0.03828228399999034,
+      0.04020423100000414,
+      0.038119338000001335,
+      0.04106402600000081,
+      0.04755304599999022,
+      0.039800171999999634
+    ],
+    [
+      0.029990276999996013,
+      0.028937171000009698,
+      0.028613251999999534,
+      0.03098009899998999,
+      0.02858423899999707,
+      0.030130818999992925,
+      0.028647944999988795,
+      0.029890557999991074,
+      0.030036796999993953
+    ]
+  ],
+  "median_s": [
+    0.03985721799999453,
+    0.029890557999991074
+  ],
+  "peak_python_bytes": [
+    44729018,
+    275872
+  ],
+  "verification": "Executed synthetic differential hash benchmark; exact source call-site patches uniquely matched; full CI pending",
+  "limitations": "No actual model or native ETABS/OpenSees benchmark; already streaming digest paths not necessarily faster; no solver or source changes"
+}
