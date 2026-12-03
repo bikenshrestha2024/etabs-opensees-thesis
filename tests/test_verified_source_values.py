@@ -15,6 +15,16 @@ from components.sections import verified_source_values as vsv  # noqa: E402
 
 
 class VerifiedValuesTests(unittest.TestCase):
+    def test_report_and_journal_parameter_sources_are_distinct(self):
+        # Assert source metadata, not numerical calibration of the project.
+        for prefix, expected in (("peer2015_12.", "L006"),
+                                 ("peer_b3.", "L006"),
+                                 ("kolozvari2018.", "L043")):
+            keys = vsv.keys(prefix)
+            self.assertTrue(keys)
+            for key in keys:
+                self.assertEqual(vsv.get(key).source, expected, key)
+
     def test_indexed_keys_match_original_prefix_scan(self):
         import random
 

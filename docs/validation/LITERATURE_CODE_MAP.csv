@@ -54,7 +54,7 @@ L039,MASTER,10.2495/fsi050111,,UNKNOWN,UNIMPLEMENTED,,,,Verification and validat
 L040,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,CEO: Convert ETABS to OpenSees - A Tool for Nonlinear Analysis of Reinforced Concrete Structures Subjected to Earthquakes
 L041,MASTER,10.1002/nme.1620210213,,UNKNOWN,UNIMPLEMENTED,,,,A Four-Node Plate Bending Element Based on Mindlin/Reissner Plate Theory and a Mixed Interpolation
 L042,MASTER,10.1155/2020/2589735,,UNKNOWN,UNIMPLEMENTED,,,,Outrigger and Belt-Truss System Design for High-Rise Buildings: A Comprehensive Review Part II—Guideline for Optimum Topology and Size Design
-L043,MASTER,10.1016/j.compstruc.2017.10.010,,UNKNOWN,CITED_IN_CODE,components/sections/definitions.py;components/sections/verified_source_values.py,,ID;REF-tag,New OpenSees models for simulating nonlinear flexural and coupled shear-flexural behavior of RC walls and columns
+L043,MASTER,10.1016/j.compstruc.2017.10.010,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py,,ID;REF-tag,New OpenSees models for simulating nonlinear flexural and coupled shear-flexural behavior of RC walls and columns
 L044,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,An Overview of the ASME Guide for Verification and Validation in Computational Solid Mechanics
 L045,MASTER,10.1061/(asce)0733-9445(2008)134:4(581),,UNKNOWN,CITED_IN_CODE,components/nonlinear_time_history/damping_regions.py;components/nonlinear_time_history/energy_balance.py,tests/verify_damping_regions.py,DOI,Unintended Consequences of Modeling Damping in Structures
 L046,MASTER,,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py,tests/test_fiber_effective_stiffness.py,ID;REF-tag,Guidelines for Performance-Based Seismic Design of Tall Buildings Version 2.03

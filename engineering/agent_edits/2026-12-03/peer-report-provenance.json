@@ -1,0 +1,17 @@
+{
+  "base": "6d2e5c7edefb980fcf46439531d039c91521b251",
+  "report": {
+    "id": "L006",
+    "corrected": 20,
+    "previous": "L043",
+    "source": "existing PEER 2015/12 section and appendix locators"
+  },
+  "journal": {
+    "id": "L043",
+    "retained": 52,
+    "doi": "10.1016/j.compstruc.2017.10.010"
+  },
+  "runtime_consumed": 742,
+  "scope": "Provenance only; unchanged numerical constants and consumer flags; count statuses in one pass",
+  "limits": "No fresh PDF read; inherited review status for journal retained; L006 pending classification unchanged; no timed improvement claim. Generated outputs reconciled to exact expected rows, canonical freshness checks required."
+}
