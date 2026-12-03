@@ -3,6 +3,39 @@ import unittest
 from components.nonlinear_time_history.full_record_gate import (
 verify_accepted_history,compare_time_step_results,verify_numeric_accepted_row)
 class GateTests(unittest.TestCase):
+    def test_empty_inputs_keep_legacy_validation_error(self):
+        for rows in (None, [], (), {}, "", b"", 0, 0.0, False, iter(())):
+            with self.subTest(rows=rows):
+                with self.assertRaisesRegex(ValueError, "^No accepted response samples$"):
+                    verify_accepted_history(rows, 1.0, 1.0)
+        # Empty input historically takes precedence over invalid durations.
+        for rows in (None, [], (), 0, False, iter(())):
+            with self.subTest(rows=rows):
+                with self.assertRaisesRegex(ValueError, "^No accepted response samples$"):
+                    verify_accepted_history(rows, False, "invalid")
+
+    def test_streamed_and_materialized_history_exact_parity(self):
+        import random
+
+        rng = random.Random(1203)
+        for _ in range(100):
+            ticks = [0]
+            for _ in range(rng.randint(1, 40)):
+                ticks.append(ticks[-1] + rng.randint(1, 8))
+            rows = [{"time_s": tick / 1024, "X": rng.uniform(-1, 1),
+                     "Y": rng.uniform(-1, 1)} for tick in ticks]
+            end = rows[-1]["time_s"]
+            expected = verify_accepted_history(rows, end, end)
+            self.assertEqual(expected, verify_accepted_history(iter(rows), end, end))
+            times = [row["time_s"] for row in rows]
+            steps = [b - a for a, b in zip(times, times[1:])]
+            self.assertEqual(expected["accepted_states"], len(rows))
+            self.assertEqual(expected["first_time_s"], times[0])
+            self.assertEqual(expected["achieved_time_s"], times[-1])
+            self.assertEqual(expected["min_accepted_step_s"], min(steps))
+            self.assertEqual(expected["max_accepted_step_s"], max(steps))
+            self.assertFalse(expected["model_verification_complete"])
+
     def test_streamed_rows_preserve_exact_interval_extrema(self):
         def rows():
             row = {"time_s": "0", "drift": "0.01"}
