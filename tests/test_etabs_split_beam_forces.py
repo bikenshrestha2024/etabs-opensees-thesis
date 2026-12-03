@@ -217,6 +217,43 @@ class SplitBeamForceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "mutually exclusive"):
             consolidate([first], self.root / "both", all_cases=True, select_exact_case=True)
 
+        # Native single-case selection must preserve analytical element, element
+        # station and case type exactly as the all-case reference does.
+        projected = consolidate([first, second], self.root / "native_exact",
+                                case="Modal Ritz", native_exact_case=True)
+        self.assertEqual(projected["unique_rows"], 3)
+        self.assertEqual(projected["source_rows"], 4)
+        self.assertEqual(projected["scanned_source_rows"], 5)
+        self.assertEqual(projected["exact_or_tolerance_matched_overlaps"], 1)
+        self.assertEqual(projected["case_selection_policy"], "NATIVE_EXACT_CASE_PROJECTION")
+        self.assertEqual(projected["overlap_policy"], "EXACT_NATIVE_PAYLOAD")
+        self.assertEqual(projected["input_files"][1]["excluded_case_row_counts"],
+                         {"1. DL + LL": 1})
+        self.assertEqual(Path(projected["output"]).name,
+                         "ETABS_Beam_Forces_Native_Exact_Case.csv")
+        self.assertTrue((self.root / "native_exact" /
+                         "ETABS_Beam_Forces_Native_Exact_Case_Manifest.json").is_file())
+        self.assertFalse((self.root / "native_exact" /
+                          "ETABS_Beam_Forces_Consolidated.csv").exists())
+        def read_rows(result):
+            with Path(result["output"]).open(encoding="utf-8-sig", newline="") as stream:
+                return list(csv.DictReader(stream))
+        self.assertEqual(read_rows(projected),
+                         [row for row in read_rows(result) if row["Output Case"] == "Modal Ritz"])
+        with self.assertRaisesRegex(ValueError, "Conflicting duplicate"):
+            consolidate([first, conflict], self.root / "native_conflict",
+                        case="Modal Ritz", native_exact_case=True)
+        self.assertFalse((self.root / "native_conflict").exists())
+        with self.assertRaisesRegex(ValueError, "native.*units"):
+            consolidate([self.part("legacy2.xlsx", [self.row()])],
+                        self.root / "native_legacy", native_exact_case=True)
+        with self.assertRaisesRegex(ValueError, "mutually exclusive"):
+            consolidate([first], self.root / "native_both",
+                        select_exact_case=True, native_exact_case=True)
+        with self.assertRaisesRegex(ValueError, "No beam-force rows"):
+            consolidate([first], self.root / "native_missing",
+                        case="1. DL + LL", native_exact_case=True)
+
     def test_nonempty_output_is_never_overwritten(self):
         a = self.part("one.xlsx", [self.row()])
         out = self.root / "out"

@@ -160,13 +160,23 @@ def _native_exact_identity(row):
 
 
 def consolidate(inputs, output_dir, *, case=CASE_NAME, atol=1e-6, rtol=1e-9,
-                select_exact_case=False, all_cases=False):
+                select_exact_case=False, all_cases=False, native_exact_case=False):
     """[REF docs/source/components/validation/etabs_split_beam_forces.py.md]
     Merge any positive number of workbooks and all their beam-force sheets.
     No partial CSV/manifest is published on input validation failure.
+
+    Args:
+        native_exact_case: Select one literal case with the complete native
+            analytical identity, units and exact duplicate-payload contract.
+            This opt-in mode produces a separate reference-only output.
+    Limitations:
+        Native station identity is not proof of a mapped OpenSees section.
     """
-    if all_cases and select_exact_case:
+    if sum(bool(mode) for mode in (all_cases, select_exact_case,
+                                  native_exact_case)) > 1:
         raise ValueError("All-case and exact-case selection are mutually exclusive")
+    native_identity = all_cases or native_exact_case
+    literal_selection = select_exact_case or native_exact_case
     if not isinstance(case, str) or not case.strip():
         raise ValueError("Specify a nonblank ETABS output case")
     if not inputs:
@@ -195,7 +205,7 @@ def consolidate(inputs, output_dir, *, case=CASE_NAME, atol=1e-6, rtol=1e-9,
             for path in paths:
                 counts, scanned, excluded, selected_cases = {}, {}, {}, {}
                 digest_before = _digest(path)
-                for sheet_name, row in _stream_tables(path, require_native_units=all_cases):
+                for sheet_name, row in _stream_tables(path, require_native_units=native_identity):
                     scanned[sheet_name] = scanned.get(sheet_name, 0) + 1
                     scanned_source_rows += 1
                     keys = list(row)
@@ -206,7 +216,7 @@ def consolidate(inputs, output_dir, *, case=CASE_NAME, atol=1e-6, rtol=1e-9,
                             f"{path} / {sheet_name}: beam-force column schema "
                             "differs between parts")
                     try:
-                        selected = all_cases or _case_is_selected(row, case, select_exact_case=select_exact_case)
+                        selected = all_cases or _case_is_selected(row, case, select_exact_case=literal_selection)
                     except ValueError as exc:
                         raise ValueError(f"{path} / {sheet_name}: {exc}") from exc
                     if not selected:
@@ -215,7 +225,7 @@ def consolidate(inputs, output_dir, *, case=CASE_NAME, atol=1e-6, rtol=1e-9,
                         continue
                     # Preserve local identity, load case, output station, and
                     # response step. Do not collapse unlike histories.
-                    if all_cases:
+                    if native_identity:
                         identity = _native_exact_identity(row)
                     else:
                         identity = [_normalized(row[n]) for n in IDENTITY]
@@ -228,15 +238,18 @@ def consolidate(inputs, output_dir, *, case=CASE_NAME, atol=1e-6, rtol=1e-9,
                     prior = db.execute(
                         "SELECT row_json FROM stations WHERE k=?", (key,)).fetchone()
                     if prior:
-                        if all_cases and prior[0] != serialized:
-                            raise ValueError(f"Conflicting duplicate at {identity}")
-                        previous = json.loads(prior[0])
-                        for col in (() if all_cases else columns):
-                            if not _same_value(previous[col], row[col],
-                                               atol=atol, rtol=rtol):
-                                raise ValueError(
-                                    f"Conflicting duplicate at {identity}, "
-                                    f"column {col}: {previous[col]} vs {row[col]}")
+                        if native_identity:
+                            # Exact serialized equality needs no JSON decoding.
+                            if prior[0] != serialized:
+                                raise ValueError(f"Conflicting duplicate at {identity}")
+                        else:
+                            previous = json.loads(prior[0])
+                            for col in columns:
+                                if not _same_value(previous[col], row[col],
+                                                   atol=atol, rtol=rtol):
+                                    raise ValueError(
+                                        f"Conflicting duplicate at {identity}, "
+                                        f"column {col}: {previous[col]} vs {row[col]}")
                         duplicate_count += 1
                     else:
                         db.execute(
@@ -265,6 +278,7 @@ def consolidate(inputs, output_dir, *, case=CASE_NAME, atol=1e-6, rtol=1e-9,
             # The CSV is emitted only after every source row is validated.
             target.mkdir(parents=True, exist_ok=True)
             output = target / ("ETABS_Beam_Forces_All_Cases.csv" if all_cases else
+                               "ETABS_Beam_Forces_Native_Exact_Case.csv" if native_exact_case else
                                "ETABS_Beam_Forces_Consolidated.csv")
             with output.open("w", newline="", encoding="utf-8-sig") as fp:
                 writer = csv.DictWriter(fp, fieldnames=columns, extrasaction="raise")
@@ -282,9 +296,10 @@ def consolidate(inputs, output_dir, *, case=CASE_NAME, atol=1e-6, rtol=1e-9,
         "source_rows": source_rows,
         "scanned_source_rows": scanned_source_rows,
         "case_selection_policy": ("ALL_NATIVE_CASES_EXACT" if all_cases else
+                                  "NATIVE_EXACT_CASE_PROJECTION" if native_exact_case else
                                   "EXACT_EXPLICIT_PROJECTION" if select_exact_case else
                                   "STRICT_SINGLE_CASE"),
-        "overlap_policy": "EXACT_NATIVE_PAYLOAD" if all_cases else "LEGACY_TOLERANCE",
+        "overlap_policy": "EXACT_NATIVE_PAYLOAD" if native_identity else "LEGACY_TOLERANCE",
         "exact_or_tolerance_matched_overlaps": duplicate_count,
         "unique_rows": unique,
         "output": str(output),
@@ -297,6 +312,7 @@ def consolidate(inputs, output_dir, *, case=CASE_NAME, atol=1e-6, rtol=1e-9,
         ],
     }
     (target / ("ETABS_Beam_Forces_All_Cases_Manifest.json" if all_cases else
+               "ETABS_Beam_Forces_Native_Exact_Case_Manifest.json" if native_exact_case else
                "ETABS_Beam_Forces_Manifest.json")).write_text(
         json.dumps(summary, indent=2, allow_nan=False), encoding="utf-8")
     return summary
@@ -313,11 +329,16 @@ def main(argv=None):
     selection.add_argument("--select-exact-case", metavar="CASE",
                         help="Explicitly select one literal case from all-case exports; "
                              "report excluded rows without claiming complete coverage")
+    selection.add_argument("--native-exact-case", metavar="CASE",
+                           help="Select one literal case with full native station identity and exact overlaps")
     args = parser.parse_args(argv)
+    selected_case = (args.native_exact_case if args.native_exact_case is not None
+                     else args.select_exact_case)
     print(json.dumps(consolidate(args.inputs, args.output_dir,
-                                case=CASE_NAME if args.select_exact_case is None else args.select_exact_case,
+                                case=CASE_NAME if selected_case is None else selected_case,
                                 select_exact_case=args.select_exact_case is not None,
-                                all_cases=args.all_cases), indent=2))
+                                all_cases=args.all_cases,
+                                native_exact_case=args.native_exact_case is not None), indent=2))
 
 
 if __name__ == "__main__":
