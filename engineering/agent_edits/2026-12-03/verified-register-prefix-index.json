@@ -1,0 +1,38 @@
+{
+  "base": "2b6150396b39cef7a1c84329f19578cbea785b3b",
+  "old_blob": "5dd65606fdb57c427384272a8b5617467f6bb3bb",
+  "scope": "key selection only; lazy sorted tuple, bisect, contiguous matching range",
+  "fixture": {
+    "keys": 839,
+    "generation": "family{i%37:02d}.group{(i//37)%7:02d}.value{i:04d}; shuffle seed 1203",
+    "queries": "1000 family/group lookups; every 20th empty prefix",
+    "output_sha256": "bdb3567a9ec6c37f3fe62ee24da7b451040b2b8735c09476b2851534c1135416"
+  },
+  "runtime": "CPython 3.13.5 GCC14.2.0 Linux-6.18.64 x86_64 glibc2.41",
+  "samples_s": [
+    [
+      0.027213627000037377,
+      0.028636760999916078,
+      0.024528280000026825,
+      0.027963591999991877,
+      0.024954922999995688,
+      0.02696831600007954,
+      0.025137868000001617
+    ],
+    [
+      0.04767560900006629,
+      0.0008168309999518897,
+      0.0010343389999434294,
+      0.0006304099999852042,
+      0.0006920030000401312,
+      0.0006576909999012059,
+      0.0006820779999543447
+    ]
+  ],
+  "median_s": [
+    0.02696831600007954,
+    0.0006920030000401312
+  ],
+  "verification": "Executed synthetic differential comparison of transcribed selection kernels; fresh production regression pending",
+  "limits": "Cold index construction and native runtime not timed; no numeric parameters cached; first indexed timing outlier retained; private registration invalidates index"
+}
