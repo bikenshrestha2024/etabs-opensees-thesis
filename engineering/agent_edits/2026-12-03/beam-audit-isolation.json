@@ -1,0 +1,82 @@
+{
+  "scope": "Isolate beam-force hot-path patch from draft PR #373; no other draft changes imported",
+  "base": "28b020eebcbf2f0f9e893b0ddd7087c5d6b1e01e",
+  "source_branch_head": "e6b26ae14a352cfe009c6174e99e63f5831fbf64",
+  "source_benchmark_base": "6aa882a08c9fab8a9a48729a10e53c87044e7fec",
+  "source_benchmark_file": "engineering/agent_edits/2026-12-02/exact-data-path-performance.json",
+  "source_candidate_sha256": "64ed3eb7fd537eaee1cfeeb14016324f7d536649b2b14ccc0895542a45ca4c82",
+  "environment": {
+    "python": "3.12.14",
+    "numpy": "2.5.3",
+    "platform": "Windows",
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel"
+  },
+  "fixtures": {
+    "beam_unique": "fb0c3bfc362bca5e6bbd6849de31b866b1ef6661c5e63e83642dfd0f15bf682b",
+    "beam_overlap": "5fa45efce183e6ea458c6e3d2bbb0a2b379f65de1a2d79ece73203ff671f7975"
+  },
+  "beam_unique": {
+    "samples_s": [
+      [
+        0.27777340000011463,
+        0.2761436999999205,
+        0.2803038000001834,
+        0.2723858999997901,
+        0.27547099999992497,
+        0.2729957999999897,
+        0.2706211999993684
+      ],
+      [
+        0.22225450000041747,
+        0.22230209999997896,
+        0.2241292999997313,
+        0.2236921000003349,
+        0.2214601000005132,
+        0.22146079999947688,
+        0.2244697999994969
+      ]
+    ],
+    "median_s": [
+      0.27547099999992497,
+      0.22230209999997896
+    ],
+    "python_peak_bytes": [
+      10744408,
+      10744368
+    ],
+    "output_sha256": "cbfc0f324a409eaa3ad0b5e5a1002efc90825f61430c06727d4e8681b1938e83"
+  },
+  "beam_overlap": {
+    "samples_s": [
+      [
+        0.3273768999997628,
+        0.30340939999950933,
+        0.30171489999975165,
+        0.30018460000064806,
+        0.2981029000002309,
+        0.3019413000001805,
+        0.2979435999995985
+      ],
+      [
+        0.26043699999991077,
+        0.2569239000004018,
+        0.2414944000001924,
+        0.23913119999997434,
+        0.2500929999996515,
+        0.24075100000027305,
+        0.2424674000003506
+      ]
+    ],
+    "median_s": [
+      0.30171489999975165,
+      0.2424674000003506
+    ],
+    "python_peak_bytes": [
+      10861296,
+      10861256
+    ],
+    "output_sha256": "8282933a8d81dd137975625652efd6a4e5b1f70594e261c15e45d3ed8fc3da5b"
+  },
+  "verification": "Exact unique patch contexts on pinned main; historical benchmark copied with provenance, not rerun. Fresh branch regression and benchmark pending.",
+  "limitations": "Existing 64-bit fingerprints are preserved, not proof of collision-free or native force equivalence. No changes to workbooks, model or precision."
+}

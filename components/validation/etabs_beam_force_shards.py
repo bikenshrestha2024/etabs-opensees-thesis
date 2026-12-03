@@ -10,6 +10,7 @@ changes a model or a workbook and is not engineering acceptance.
 from __future__ import annotations
 
 import hashlib
+import math
 from collections import Counter, defaultdict
 
 SCHEMA = "ETABS_BEAM_FORCE_SHARDS_V1"
@@ -62,13 +63,22 @@ def _incomplete_elements(stations, cell, case_steps):
 
 
 def audit_beam_force_shards(shards, *, frame_elements=None, excel_row_limit=EXCEL_ROW_LIMIT):
-    """[REF docs/source/components/validation/etabs_beam_force_shards.py.md]
+    """Audit beam-force coverage and consistency across ordered ETABS shards.
 
-    ``shards`` is an ordered list of ``(name, rows)``; ``rows`` iterates dicts keyed
-    by the ETABS column names. ``frame_elements`` optionally maps an element name to
-    its story (from ``Objects and Elements - Frames``). Row identity is
-    element + case + step type + step number + station; a 64-bit hash of that key
-    and of the six force values is kept, not the rows.
+    Args:
+        shards: Ordered (name, rows) pairs with rows keyed by ETABS column name.
+        frame_elements: Optional element-to-story map from the frame table.
+        excel_row_limit: Worksheet row limit, including the header.
+
+    Returns:
+        Coverage, repeat conflicts, nonfinite row counts and audit findings.
+
+    References:
+        [REF docs/source/components/validation/etabs_beam_force_shards.py.md]
+
+    Limitations:
+        Row identity and force values use 64-bit fingerprints. The report
+        checks the export and carries no native equivalence or acceptance.
     """
     seen = {}                      # key hash -> value hash
     per_shard = []
@@ -89,22 +99,26 @@ def audit_beam_force_shards(shards, *, frame_elements=None, excel_row_limit=EXCE
             n += 1
             key_parts = [_text(row.get(c)) for c in _KEY]
             vals = []
+            row_is_finite = True
             for c in _VALUES:
                 try:
                     v = float(row.get(c))
                 except (TypeError, ValueError):
                     v = float("nan")
                 vals.append(v)
-            if any(v != v or v in (float("inf"), float("-inf")) for v in vals):
-                nonfinite += 1  # rows with a missing or nonfinite value, counted once
+                if not math.isfinite(v):
+                    row_is_finite = False
+            nonfinite += not row_is_finite
             kh = _digest(key_parts)
-            vh = _digest([repr(v) for v in vals])
             elem = key_parts[0]
             elements.add(elem)
             if kh in keys_here:
                 within[elem] += 1
                 continue
             keys_here.add(kh)
+            # Count invalid duplicate rows above, even when their values are
+            # unused in the cross-shard comparison.
+            vh = _digest([repr(v) for v in vals])
             if kh in seen:
                 cross_repeats[(elem)] += 1
                 if seen[kh] != vh:
