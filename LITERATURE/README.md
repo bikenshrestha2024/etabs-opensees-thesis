@@ -37,7 +37,7 @@
 
 Add new works by unique DOI; preserve existing stable IDs. On each citation refresh store *source, UTC retrieval date, count, and methodology*. Keep the catalog useful offline: URLs are references; private PDFs must not be silently pushed. See [existing curated source registry](../docs/00_RESEARCH_REFERENCES.md) for R01–R13 linkage.
 
-The curated master catalog includes **94 works** (L001-L094); the 2026-12-02 intake added L092 (Akcelyan et al. 2018 FVD tests), L093 (OpenSees and developer element documentation) and L094 (Kolozvari et al. 2019 wall calibration). The circular-tube brace surrogate (L049/R09) follows the 2026-11-14 literature intake. The `Notes` column of each row says whether the full text was read. The automated source audit reports DOIs outside the curated catalog separately. Incomplete bibliographic fields remain open for verification.
+The curated master catalog includes **98 indexed records** (L001-L098); the 2026-12-02 intake added L092 (Akcelyan et al. 2018 FVD tests), L093 (OpenSees and developer element documentation) and L094 (Kolozvari et al. 2019 wall calibration). L095 is the flat-plate outrigger study; L096–L098 add limited confinement and two wall-response studies (DOI/title rechecked 2026-12-03). Existing L086–L088 remain unchanged; the older PR's conflicting identifiers were remapped before integration. The circular-tube brace surrogate (L049/R09) follows the 2026-11-14 literature intake. The `Notes` column of each row says whether the full text was read. The automated source audit reports DOIs outside the curated catalog separately. Incomplete bibliographic fields remain open for verification.
 
 ## Classification folders
 

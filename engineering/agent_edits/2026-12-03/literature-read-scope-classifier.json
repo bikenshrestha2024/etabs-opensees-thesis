@@ -1,0 +1,23 @@
+{
+  "base": "ffc53824417a43a89e1668e1f55ac63f25c9599b",
+  "scope": "Fix recorded full-read access evidence and explicit partial scope classification; no independent reading claim",
+  "removed_from_pending": [
+    "L007",
+    "L047",
+    "L057",
+    "L087",
+    "L092",
+    "L094"
+  ],
+  "returned_to_pending": [
+    "L034",
+    "L052",
+    "L053",
+    "L070",
+    "L071",
+    "L072"
+  ],
+  "pending_count": 82,
+  "tests": "Authored focused regression; JS replay of classifier against all 98 records, Python CI pending",
+  "limitations": "Legacy free-text evidence is not a structured read-state field; negative/qualified phrasing elsewhere needs manual review. No private PDFs published."
+}

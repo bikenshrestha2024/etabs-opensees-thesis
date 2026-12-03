@@ -107,3 +107,6 @@ L092,MASTER,10.1016/j.soildyn.2018.06.021,,UNKNOWN,CITED_IN_CODE,components/sect
 L093,MASTER,,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py,,ID,SFI_MVLEM_3D element documentation (OpenSees manual and element-developer page)
 L094,MASTER,10.1007/s10518-019-00658-5,,UNKNOWN,CITED_IN_CODE,components/nonlinear_time_history/source_purity.py;components/sections/verified_source_values.py,,DOI;ID;REF-tag,Shear-flexure-interaction models for planar and flanged reinforced concrete walls
 L095,MASTER,10.14359/51740250,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py,,ID,Outrigger Action in Tall Core-Wall Buildings with Flat-Plate Framing
+L096,MASTER,10.1186/s40069-026-00963-9,,UNKNOWN,UNIMPLEMENTED,,,,Energy Balance Based Ultimate Strain Capacity Model for Rectangular Concrete Columns with Limited Confinement Details
+L097,MASTER,10.1007/s10518-025-02148-3,,UNKNOWN,UNIMPLEMENTED,,,,A new layered shell model for reinforced concrete walls I: model description and dynamic response simulations
+L098,MASTER,10.3390/buildings16112141,,UNKNOWN,UNIMPLEMENTED,,,,Evaluating State-of-the-Art Models for the Seismic Response of RC Core Walls with Torsion
