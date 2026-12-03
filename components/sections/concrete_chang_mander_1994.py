@@ -2,7 +2,7 @@
 
 Covers the monotonic Tsai-form curve for unconfined concrete (Eqs. 3-42 to 3-46), tensile strength (Eqs. 3-83 to 3-85), the Vecchio-Collins Model B
 softening factor (Eq. 3-89) and the confinement strength relations (Eqs. 3-47, 3-73 to 3-81). The scanned report was read through OCR: values are those
-the OCR returned clearly and that reproduce independently (psi and MPa forms agree); the cyclic rules of Sec. 3.8-3.9 and Chapter 4 are not transcribed.
+the OCR returned clearly and that reproduce independently (psi and MPa forms agree); the dynamic factor (Eq. 3-90) and the cyclic compression and tension unloading regression (Eqs. 3-150 to 3-169) are added below; the rule-by-rule state machine of Sec. 3.9 and the remaining chapters are not.
 Nothing here is applied to the building model. [REF L060 Chang and Mander 1994, NCEER-94-0006]
 """
 from __future__ import annotations
@@ -84,3 +84,43 @@ def confined_peak_strain(eps_co: float, k1: float, x: float, k2_over_k1: float |
     """eps_cc = eps_co (1 + k2 x), k2 = 5 k1 (Richart et al.); Zahn et al. found 1.7 to 5 k1 for high-strength hoops and 3 was used. [REF L060 Eq. 3-81]"""
     ratio = _k("confinement.k2_over_k1") if k2_over_k1 is None else k2_over_k1
     return eps_co * (1.0 + ratio * k1 * x)
+
+
+# ---- dynamic strength factor and cyclic unloading regression (Sec. 3.7, 3.9)
+def dynamic_strength_factor(fc_mpa: float, strain_rate: float) -> float:
+    """Df = f'cd/f'c = (1+|rate/(0.035 f'c^2)|^(1/6)) / (1+|1e-5/(0.035 f'c^2)|^(1/6)), f'c in MPa, rate in 1/s. [REF L060 Eq. 3-90]"""
+    scale = _k("concrete.dynamic.rate_scale_coeff") * fc_mpa ** 2
+    e = _k("concrete.dynamic.exponent")
+    return (1.0 + abs(strain_rate / scale) ** e) / (1.0 + abs(_k("concrete.dynamic.rate_quasistatic") / scale) ** e)
+
+
+def compression_unloading(e_un: float, f_un: float, e_cc: float, e_c: float) -> dict:
+    """Unloading from the compression envelope at (e_un, f_un), magnitudes. Returns Esec, Epl, df, de, e_pl, f_new, E_new, e_re. [REF L060 Eq. 3-150 to 3-157]"""
+    xu = abs(e_un / e_cc)
+    e_sec = e_c * (abs(f_un / (e_c * e_cc)) + _k("concrete.cyclic.comp.sec_offset")) / (xu + _k("concrete.cyclic.comp.sec_offset"))
+    e_pl = _k("concrete.cyclic.comp.Epl_coeff") * e_c * math.exp(_k("concrete.cyclic.comp.Epl_exp") * xu)
+    df = _k("concrete.cyclic.comp.df_coeff") * f_un * math.sqrt(xu)
+    de = e_un / (_k("concrete.cyclic.comp.de_den_const") + _k("concrete.cyclic.comp.de_den_slope") * xu)
+    eps_pl = e_un - f_un / e_sec
+    f_new = f_un - df
+    return {"E_sec": e_sec, "E_pl": e_pl, "df": df, "de": de, "e_pl": eps_pl, "f_new": f_new, "E_new": f_new / (e_un - eps_pl), "e_re": e_un + de}
+
+
+def tension_unloading(e_un: float, f_un: float, e_o: float, e_t: float, e_c: float) -> dict:
+    """Unloading from the tension envelope at (e_un, f_un); e_o = shifted origin, e_t = strain at peak tension stress. [REF L060 Eq. 3-160 to 3-167]"""
+    xu = abs((e_un - e_o) / e_t)
+    e_sec = e_c * (abs(f_un / (e_c * e_t)) + _k("concrete.cyclic.tens.sec_offset")) / (xu + _k("concrete.cyclic.tens.sec_offset"))
+    e_pl = e_c / (xu ** _k("concrete.cyclic.tens.Epl_exponent") + 1.0)
+    df = _k("concrete.cyclic.tens.df_coeff") * f_un
+    de = _k("concrete.cyclic.tens.de_coeff") * e_un
+    eps_pl = e_un - f_un / e_sec
+    f_new = f_un - df
+    return {"E_sec": e_sec, "E_pl": e_pl, "df": df, "de": de, "e_pl": eps_pl, "f_new": f_new, "E_new": f_new / (e_un - eps_pl), "e_re": e_un + de}
+
+
+def transition_curve_stress(e: float, e_i: float, f_i: float, e_f: float, f_f: float, slope_i: float, slope_f: float) -> float:
+    """f = fI + (e-eI)[E_I + A|e-eI|^R], R = (E_F-E_SEC)/(E_SEC-E_I), A = (E_SEC-E_I)/|eF-eI|^R. [REF L060 Eq. 3-145 to 3-149]"""
+    e_sec = (f_f - f_i) / (e_f - e_i)
+    r = (slope_f - e_sec) / (e_sec - slope_i)
+    a = (e_sec - slope_i) / abs(e_f - e_i) ** r
+    return f_i + (e - e_i) * (slope_i + a * abs(e - e_i) ** r)
