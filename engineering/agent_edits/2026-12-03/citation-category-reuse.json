@@ -1,0 +1,12 @@
+{
+  "base": "9382e2cdce90f0dabbd8f087304cc2999975b664",
+  "scope": "Optimize repeated category classification in source citation inventory",
+  "changes": [
+    "Precompile fixed category regexes",
+    "Classify once per cited line",
+    "Compute displayed context once per cited line"
+  ],
+  "operation_count_example": "For a line with 5 distinct references, category regex searches fall from 50 to 10 (10 categories).",
+  "equivalence": "Retain regex flags, insertion order, fallback, sorted references and original context; focused tests authored.",
+  "limits": "No wall-clock benchmark or fresh Python test execution yet; no DOI normalization, source content, source IDs or engineering parameters changed. Existing outputs may drift from unrelated new tracked sources."
+}

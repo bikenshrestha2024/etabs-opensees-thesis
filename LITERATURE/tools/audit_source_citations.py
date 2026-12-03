@@ -40,6 +40,20 @@ CATS = {
     "OpenSees_Methods": r"opensees|integrator|solver|numerical.?method",
     "Material_Calibration": r"calibrat|sensitivity|bayesian|material.?param",
 }
+_CATEGORY_PATTERNS = tuple((name, re.compile(pattern, re.I)) for name, pattern in CATS.items())
+
+
+def _line_categories(path: str, line: str) -> list[str]:
+    """Classify a cited line once, preserving category order and fallback.
+
+    References:
+        [REF LITERATURE/README.md (source citation inventory)]
+    Limitations:
+        Keyword categories are provenance aids, not engineering validation.
+    """
+    context = path + " " + line
+    tags = [name for name, pattern in _CATEGORY_PATTERNS if pattern.search(context)]
+    return tags or ["OpenSees_Methods"]
 
 
 def tracked():
@@ -103,16 +117,16 @@ def generate():
                 url = match.rstrip(".,;:)]}")
                 if "doi.org/" not in url.lower():
                     items.add(("URL", url))
+            if not items:
+                continue
+            tags = _line_categories(p, line)
+            context = line.strip()[:180].rstrip()
             for kind, ref in sorted(items):
                 data = known.get(ref, {}) if kind == "DOI" else {}
                 id_ = data.get("ID", "")
                 title = data.get("Title", "")
-                tags = [c for c, pattern in CATS.items()
-                        if re.search(pattern, p + " " + line, flags=re.I)]
-                if not tags:
-                    tags = ["OpenSees_Methods"]
                 for tag in tags:
-                    entry = [tag, p, no, kind, ref, id_, title, line.strip()[:180].rstrip()]
+                    entry = [tag, p, no, kind, ref, id_, title, context]
                     rows.append(entry)
                     by_category[tag].append(entry)
                 if kind == "DOI" and not id_:

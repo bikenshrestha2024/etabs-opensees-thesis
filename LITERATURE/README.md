@@ -95,3 +95,7 @@ The private hash JSON must not be committed to public GitHub. File equality is e
 ## Citing literature in NLTHA code
 
 Every module in `components/nonlinear_time_history/` carries a module-docstring tag. Use `[REF <source>; <source> (what it supports)]`, or `[REF none: reason]` when no literature underlies the logic. Name a source by master-index ID (`L045`), register ID (`R01`), or the author-year key listed in `NLTHA_SOURCE_KEYS.csv`. A new source needs a row in that file first; `tests/test_nltha_literature_use_map.py` fails on an unresolved tag, a missing module tag or a stale map. A tag records where a source is used; it does not validate the model.
+
+### Citation scanner performance
+
+The scanner compiles its fixed category patterns once, then classifies each cited source line once rather than once for every distinct reference on that line. DOI extraction, canonicalization, ordering, category expansion, unmatched-reference accounting, context length and output formats are unchanged. The focused regression tests compare category matching to the previous regular-expression method and verify complete occurrence rows for a multi-reference line. This is an algorithmic reduction in repeated matching; no elapsed-time speedup is claimed before benchmark execution. Source: `LITERATURE/tools/audit_source_citations.py`; test: `tests/test_source_citation_categories.py`. The scanner does not certify full-text reading or parameter validity.
