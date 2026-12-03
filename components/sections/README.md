@@ -22,6 +22,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [column_confinement_option.py](column_confinement_option.py)
 - [concrete_grade.py](concrete_grade.py)
 - [steel_brace_models.py](steel_brace_models.py)
+- [damped_outrigger_literature.py](damped_outrigger_literature.py)
 - [verified_source_values.py](verified_source_values.py)
 - [mapping_audit.py](mapping_audit.py)
 - [mapping_gui.py](mapping_gui.py)

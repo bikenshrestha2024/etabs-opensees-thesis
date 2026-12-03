@@ -37,8 +37,9 @@ _UNITS = {
     "1": ("ratio", 1.0), "per_mille": ("ratio", 1e-3),
     "kN/(mm/s)^a": ("damping", 1.0),
     "MJ/m3": ("energy_density", 1.0), "kN*m/m3": ("energy_density", 1e-3),
+    "kN": ("force", 1.0), "m": ("length", 1.0), "mm": ("length", 1e-3), "cm": ("length", 1e-2),
 }
-CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "energy_density": "MJ/m3"}
+CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m"}
 
 
 @dataclass(frozen=True)
@@ -282,6 +283,129 @@ _add("karamanci2014.domain.wt_min", 4.2, "1", _K, _ke, "calibration range of w/t
 _add("karamanci2014.domain.wt_max", 30.4, "1", _K, _ke, "calibration range of w/t, upper", "S03")
 _add("karamanci2014.domain.fy_min", 223.0, "MPa", _K, _ke, "calibration range of Fy, lower", "S03")
 _add("karamanci2014.domain.fy_max", 532.0, "MPa", _K, _ke, "calibration range of Fy, upper", "S03")
+
+
+# ------------------------------------------------------------------ damped-outrigger and damper literature (2026-12-03; every value read in the supplied PDF)
+# Printed ranges are DESIGN GUIDANCE from each paper's own building or model, not properties of this building.
+_CH = "L033"
+_ce = "Eq. 50 (fit of exact Eq. 18 optimum)"
+_add("chen2010.xi_max.c0", -0.01233, "1", _CH, "Eq. 50", "xi_max(alpha) = c0 + c1 alpha/(1 + c2 alpha^2 + c3 alpha^3)", "O01")
+_add("chen2010.xi_max.c1", 1.266, "1", _CH, "Eq. 50", "numerator coefficient of Eq. 50", "O01")
+_add("chen2010.xi_max.c2", -5.942, "1", _CH, "Eq. 50", "alpha^2 coefficient in the denominator", "O01")
+_add("chen2010.xi_max.c3", 9.292, "1", _CH, "Eq. 50", "alpha^3 coefficient in the denominator", "O01")
+_add("chen2010.c_opt.k1", 0.1352, "1", _CH, "Eq. 51", "c_opt(alpha) = k1/alpha + k2 alpha + k3", "O01")
+_add("chen2010.c_opt.k2", -0.2272, "1", _CH, "Eq. 51", "alpha coefficient of Eq. 51", "O01")
+_add("chen2010.c_opt.k3", 0.2787, "1", _CH, "Eq. 51", "constant of Eq. 51", "O01")
+
+_SW = "L001"
+_add("smith2007.alpha_min", 0.4, "1", _SW, "Section 2 text, F = C v^alpha", "lower end of the quoted velocity-exponent range", "O02")
+_add("smith2007.alpha_max", 2.0, "1", _SW, "Section 2 text, F = C v^alpha", "upper end of the quoted velocity-exponent range", "O02")
+_add("smith2007.damper_failure_reduction.min", 0.5, "1", _SW, "Section 5 mitigation list", "r in M_damped > r M_undamped, lower end of 'likely value'", "O02")
+_add("smith2007.damper_failure_reduction.max", 0.7, "1", _SW, "Section 5 mitigation list", "r in M_damped > r M_undamped, upper end of 'likely value'", "O02")
+
+_MK = "L017"
+_add("malik2023.Kd_over_Kc", 10.0, "1", _MK, "Section 2.2 and Section 5 text", "damper spring stiffness Kd = 10 Kc (gives delta = 0.91)", "O03")
+_add("malik2023.delta_for_Kd_10Kc", 0.91, "1", _MK, "Section 5 text", "delta = Kd/(Kd+Kc) at Kd = 10 Kc (printed 0.91; 10/11 = 0.909)", "O03")
+_add("malik2023.eta_opt.min", 0.6, "1", _MK, "Section 6 and conclusion 3", "optimum outrigger location eta = z/H, damped outrigger, lower", "O03")
+_add("malik2023.eta_opt.max", 0.9, "1", _MK, "Section 6 and conclusion 3", "optimum outrigger location eta, damped outrigger, upper", "O03")
+_add("malik2023.chi1_opt.min", 0.2, "1", _MK, "Section 6 combined range, conclusion 3", "optimum non-dimensional damping chi1, lower (seismic-only 0.1-0.3, wind-only 0.2-0.5)", "O03")
+_add("malik2023.chi1_opt.max", 0.5, "1", _MK, "Section 6 combined range, conclusion 3", "optimum non-dimensional damping chi1, upper", "O03")
+_add("malik2023.p_opt.min", 0.1, "1", _MK, "Section 6 and conclusion 3", "core-to-column stiffness ratio p, lower", "O03")
+_add("malik2023.p_opt.max", 0.4, "1", _MK, "Section 6 and conclusion 3", "core-to-column stiffness ratio p, upper (p below 0.1 and above 1 'not useful')", "O03")
+_add("malik2023.eta_opt_conventional.min", 0.65, "1", _MK, "Section 6 and conclusion 3", "optimum location of a conventional outrigger, lower", "O03")
+_add("malik2023.eta_opt_conventional.max", 1.0, "1", _MK, "Section 6 and conclusion 3", "optimum location of a conventional outrigger, upper", "O03")
+_add("malik2023.inherent_damping", 0.02, "1", _MK, "Section 2.1", "inherent damping ratio of the first ten modes", "O03")
+
+_LN = "L056"
+_add("lin2018.h0", 0.02, "1", _LN, "Eq. 18 text", "inherent damping ratio h0", "O04")
+_add("lin2018.gamma_artificial_waves", 75.0, "1", _LN, "Eq. 19", "gamma in D_h = sqrt((1+gamma h0)/(1+gamma heq)) for artificial waves", "O04")
+_add("lin2018.alpha_opt.min", 0.6, "1", _LN, "Section 4.4 step (1)", "outrigger elevation alpha = height ratio, lower", "O04")
+_add("lin2018.alpha_opt.max", 0.8, "1", _LN, "Section 4.4 step (1)", "outrigger elevation alpha, upper", "O04")
+_add("lin2018.Sbc_target.min", 2.0, "1", _LN, "Section 4.4 step (2)", "outrigger stiffness parameter Sbc, lower", "O04")
+_add("lin2018.Sbc_target.max", 5.0, "1", _LN, "Section 4.4 step (2)", "outrigger stiffness parameter Sbc, upper", "O04")
+_add("lin2018.Rdb_Rdc_range.min", 1.0, "1", _LN, "Section 4.2", "BRB stiffness ratio Rdb or Rdc, 'greater than 1', lower", "O04")
+_add("lin2018.Rdb_Rdc_range.max", 5.0, "1", _LN, "Section 4.2", "BRB stiffness ratio Rdb or Rdc, 'smaller than 5', upper", "O04")
+_add("lin2018.Rdb_opt.Sbc_2_to_5", 1.0, "1", _LN, "Conclusion 6", "optimum Rdb or Rdc for Sbc between 2 and 5", "O04")
+_add("lin2018.Rdb_opt.Sbc_1_to_2", 3.0, "1", _LN, "Conclusion 6", "optimum Rdb or Rdc for Sbc between 1 and 2", "O04")
+_add("lin2018.Rdb_opt.Sbc_lt_1", 4.0, "1", _LN, "Conclusion 6", "optimum Rdb or Rdc for Sbc below 1", "O04")
+_add("lin2018.Rdt", 0.1, "1", _LN, "Section 4.1", "outrigger-truss to BRB stiffness ratio used afterwards", "O04")
+_add("lin2018.theta_r.min", 1 / 750.0, "1", _LN, "Section 4.4 step (6)", "yield roof drift ratio theta_r, lower (1/750)", "O04")
+_add("lin2018.theta_r.max", 1 / 350.0, "1", _LN, "Section 4.4 step (6)", "yield roof drift ratio theta_r, upper (1/350)", "O04")
+_add("lin2018.brb_post_yield_ratio", 0.01, "1", _LN, "Table 3", "bilinear BRB post-yield stiffness ratio p (SN490)", "O04")
+_add("lin2018.brb_yield_stress", 345.0, "MPa", _LN, "Table 3", "BRB core yield stress (SN490)", "O04")
+_add("lin2018.example.kc", 0.486e6, "kN/m", _LN, "Section 2.5", "perimeter-column axial stiffness of the 32-storey example", "O04")
+_add("lin2018.example.kd", 2.43e6, "kN/m", _LN, "Section 2.5", "BRB axial stiffness of the 32-storey example", "O04")
+_add("lin2018.example.kt", 24.3e6, "kN/m", _LN, "Section 2.5", "outrigger-truss flexural stiffness of the 32-storey example", "O04")
+_add("lin2018.example.ud_y", 5.2, "mm", _LN, "Section 2.5", "BRB yield deformation of the 32-storey example", "O04")
+_add("lin2018.example.Ny", 12368.0, "kN", _LN, "Section 2.5", "BRB core yield force of the 32-storey example as printed; kd x ud_y = 12636 kN and 345 MPa x 48576 mm2 = 16759 kN do not reproduce it (paper-internal inconsistency)", "O04")
+_add("lin2018.overstrength", 1.1, "1", _LN, "Section 2.5 text", "overstrength factor in the column design force", "O04")
+_add("lin2018.strain_hardening", 1.3, "1", _LN, "Section 2.5 text", "strain-hardening factor in the column design force", "O04")
+
+_SX = "L058"
+_add("saxena2022.fvd.stiffness", 50000.0, "kN/m", _SX, "Methodology, FVD paragraph", "effective stiffness of the base-model FVD link", "O05")
+_add("saxena2022.fvd.damping_alpha1", 8000000.0, "1", _SX, "Methodology, FVD paragraph", "printed damping coefficient kN-s/m of the base model (alpha = 1 in that model)", "O05")
+_add("saxena2022.viscoelastic.stiffness", 62750.13, "kN/m", _SX, "Viscoelastic paragraph", "initial stiffness of the viscoelastic damper", "O05")
+_add("saxena2022.viscoelastic.damping", 69676.63, "1", _SX, "Viscoelastic paragraph", "printed damping coefficient kN-s/m, unit exponent", "O05")
+_add("saxena2022.pfd.slip_load_best", 350.0, "kN", _SX, "Results, PFD paragraph", "PFD slip load that gave the best response (M_PFD)", "O05")
+_add("saxena2022.pfd.slip_load_alt", 600.0, "kN", _SX, "Results, PFD paragraph", "PFD slip load of M_PFD_1 (worse response)", "O05")
+_add("saxena2022.pfd.yield_exponent", 10.0, "1", _SX, "PFD paragraph", "Wen plasticity yielding exponent", "O05")
+_add("saxena2022.pfd.stiffness_ratio", 0.0001, "1", _SX, "PFD paragraph", "Wen plasticity post-yield stiffness ratio", "O05")
+_add("saxena2022.inherent_damping", 0.05, "1", _SX, "Methodology", "damping ratio of the building", "O05")
+
+_KK = "L010"
+_add("korkmaz2026.fvd_alpha_linear", 1.0, "1", _KK, "Eq. 5 text", "velocity exponent of a linear FVD", "O06")
+_add("korkmaz2026.fvd_alpha_nonlinear", 0.3, "1", _KK, "Eq. 5 text", "velocity exponent of a nonlinear FVD", "O06")
+_add("korkmaz2026.sdr_economic.min", 0.10, "1", _KK, "Section 4.1 step 1", "supplemental damping ratio, economic range, lower", "O06")
+_add("korkmaz2026.sdr_economic.max", 0.25, "1", _KK, "Section 4.1 step 1", "supplemental damping ratio, economic range, upper", "O06")
+_add("korkmaz2026.sdr_limited_damage.min", 0.25, "1", _KK, "Section 4.1 step 1", "supplemental damping ratio for Limited Damage, lower", "O06")
+_add("korkmaz2026.sdr_limited_damage.max", 0.40, "1", _KK, "Section 4.1 step 1", "supplemental damping ratio for Limited Damage, upper", "O06")
+_add("korkmaz2026.inherent_damping", 0.05, "1", _KK, "Section 3.2", "inherent damping ratio subtracted to get the supplemental ratio", "O06")
+for _fid, _f, _c, _s, _k in ((100, 100.0, 150.0, 7.6, 33095.0), (250, 250.0, 369.0, 7.6, 58300.0), (500, 500.0, 738.0, 10.2, 83320.0), (750, 750.0, 981.0, 10.2, 126455.0)):
+    _add(f"korkmaz2026.table4.F{_fid}.rated_force", _f, "kN", _KK, "Table 4", f"rated force of the {_fid} kN FVD", "O06")
+    _add(f"korkmaz2026.table4.F{_fid}.C", _c, "1", _KK, "Table 4", f"damping coefficient kN (s/m)^a of the {_fid} kN FVD (a = 0.3)", "O06")
+    _add(f"korkmaz2026.table4.F{_fid}.stroke", _s, "cm", _KK, "Table 4", f"stroke limit of the {_fid} kN FVD", "O06")
+    _add(f"korkmaz2026.table4.F{_fid}.brace_k", _k, "kN/m", _KK, "Table 4", f"stiffness k_db,NL of the brace paired with the {_fid} kN FVD", "O06")
+
+_GB = "L012"
+_add("guerrero2025.brb.Ac", 635.0, "1", _GB, "Table 2", "core area, mm2 (printed number; no area unit in this module)", "O07")
+_add("guerrero2025.brb.Lc", 1550.0, "mm", _GB, "Table 2", "core length", "O07")
+_add("guerrero2025.brb.Le", 710.0, "mm", _GB, "Table 2", "end length", "O07")
+_add("guerrero2025.brb.Py", 200.0, "kN", _GB, "Table 2", "theoretical yield load", "O07")
+_add("guerrero2025.brb.uy", 2.9, "mm", _GB, "Table 2", "theoretical yield displacement", "O07")
+_add("guerrero2025.brb.K_theory", 69.0, "kN/mm", _GB, "Section 3.2", "theoretical axial stiffness", "O07")
+_add("guerrero2025.brb.K_test_compression", 67.0, "kN/mm", _GB, "Section 3.2", "average tested compressive stiffness", "O07")
+_add("guerrero2025.brb.K_test_tension", 66.0, "kN/mm", _GB, "Section 3.2", "average tested tensile stiffness", "O07")
+_add("guerrero2025.brb.Py_test_compression", 224.0, "kN", _GB, "Section 3.2", "average tested yield load in compression", "O07")
+_add("guerrero2025.brb.Py_test_tension", 183.0, "kN", _GB, "Section 3.2", "average tested yield load in tension", "O07")
+_add("guerrero2025.brb.post_yield_tension", 0.05, "1", _GB, "Section 3.2", "tested post-yield stiffness ratio, tension", "O07")
+_add("guerrero2025.brb.post_yield_compression", 0.06, "1", _GB, "Section 3.2", "tested post-yield stiffness ratio, compression", "O07")
+_add("guerrero2025.brb.beta_test", 1.2, "1", _GB, "Section 3.3", "tested compressive overstrength factor (almost constant)", "O07")
+_add("guerrero2025.steel02.brb.fye", 300.0, "MPa", _GB, "Table 5", "BRB Steel02 expected yield strength", "O07")
+_add("guerrero2025.steel02.brb.Es", 200.0, "GPa", _GB, "Table 5", "BRB Steel02 elastic modulus", "O07")
+_add("guerrero2025.steel02.brb.b", 0.02, "1", _GB, "Table 5", "BRB Steel02 post-yield ratio (2.0 % of Es)", "O07")
+_add("guerrero2025.steel02.brb.R0", 25.0, "1", _GB, "Table 5", "BRB Steel02 R0", "O07")
+_add("guerrero2025.steel02.brb.cR1", 0.925, "1", _GB, "Table 5", "BRB Steel02 cR1", "O07")
+_add("guerrero2025.steel02.brb.cR2", 0.15, "1", _GB, "Table 5", "BRB Steel02 cR2", "O07")
+_add("guerrero2025.steel02.brb.a1", 0.05, "1", _GB, "Table 5", "BRB Steel02 a1", "O07")
+_add("guerrero2025.steel02.brb.a2", 1.0, "1", _GB, "Table 5", "BRB Steel02 a2", "O07")
+_add("guerrero2025.steel02.brb.a3", 0.05, "1", _GB, "Table 5", "BRB Steel02 a3", "O07")
+_add("guerrero2025.steel02.brb.a4", 1.0, "1", _GB, "Table 5", "BRB Steel02 a4", "O07")
+_add("guerrero2025.aisc_min_cumulative_ductility", 200.0, "1", _GB, "Section 2.2 text", "minimum cumulative ductility capacity required by the AISC code", "O07")
+_add("guerrero2025.omega.slope", 20.63, "1", _GB, "Eq. 8 (Saxey and Daniels)", "omega = slope eps + intercept (lower bound uses 1.04, upper 1.15)", "O07")
+_add("guerrero2025.omega.intercept_min", 1.04, "1", _GB, "Eq. 8", "omega intercept, lower bound", "O07")
+_add("guerrero2025.omega.intercept_max", 1.15, "1", _GB, "Eq. 8", "omega intercept, upper bound", "O07")
+_add("guerrero2025.beta.slope_min", 4.96, "1", _GB, "Eq. 9", "beta slope, lower bound", "O07")
+_add("guerrero2025.beta.slope_max", 4.97, "1", _GB, "Eq. 9", "beta slope, upper bound", "O07")
+_add("guerrero2025.beta.intercept_min", 1.02, "1", _GB, "Eq. 9", "beta intercept, lower bound", "O07")
+_add("guerrero2025.beta.intercept_max", 1.10, "1", _GB, "Eq. 9", "beta intercept, upper bound", "O07")
+for _m, _a, _b, _c, _d in (("M1", 0.0066, -0.1279, 0.1965, -0.5463), ("M3", 0.0061, -0.1279, 0.1430, -0.5463)):
+    _add(f"guerrero2025.fatigue.{_m}.elastic_coeff", _a, "1", _GB, "Eq. 13 / Eq. 15", f"{_m}: elastic term coefficient of d_eps = a Nf^b + c Nf^d", "O07")
+    _add(f"guerrero2025.fatigue.{_m}.elastic_exp", _b, "1", _GB, "Eq. 13 / Eq. 15", f"{_m}: elastic exponent b", "O07")
+    _add(f"guerrero2025.fatigue.{_m}.plastic_coeff", _c, "1", _GB, "Eq. 13 / Eq. 15", f"{_m}: plastic term coefficient c", "O07")
+    _add(f"guerrero2025.fatigue.{_m}.plastic_exp", _d, "1", _GB, "Eq. 13 / Eq. 15", f"{_m}: plastic exponent d", "O07")
+for _m, _a, _b in (("M2", 0.0151, -2.2695), ("M4", 0.0098, -2.2695)):
+    _add(f"guerrero2025.fatigue.{_m}.coeff", _a, "1", _GB, "Eq. 14 / Eq. 16", f"{_m}: Nf = a (d_eps_t)^b", "O07")
+    _add(f"guerrero2025.fatigue.{_m}.exp", _b, "1", _GB, "Eq. 14 / Eq. 16", f"{_m}: exponent b", "O07")
 
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
