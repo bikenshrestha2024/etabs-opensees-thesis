@@ -26,6 +26,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [brb_literature.py](brb_literature.py)
 - [aguaguina2020_results.py](aguaguina2020_results.py)
 - [literature_parameter_sets.py](literature_parameter_sets.py)
+- [wall_axial_tension.py](wall_axial_tension.py)
 - [damped_outrigger_literature.py](damped_outrigger_literature.py)
 - [verified_source_values.py](verified_source_values.py)
 - [mapping_audit.py](mapping_audit.py)
