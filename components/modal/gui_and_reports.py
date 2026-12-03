@@ -56,7 +56,7 @@ try:
                            period_inputs={period_inputs!r},
                            fundamental_mode_x={mode_x!r}, fundamental_mode_y={mode_y!r},
                            story_nodes=story_nodes)
-    import hashlib
+    from components.shared.file_hashing import sha256_file
     data=MODEL.parent/'OpenSees_Complete_Model_Data_V118.json'
     target=OUT/'NBC105_Modal_V111.json'
     result=json.loads(target.read_text(encoding='utf-8-sig'))
@@ -74,9 +74,9 @@ try:
     result['native_etabs_opensees_equivalence']='NOT_VERIFIED'
     print('[MODAL MODEL BASIS]',json.dumps(basis,sort_keys=True),flush=True)
     if data.is_file():
-        result['model_sha256']=hashlib.sha256(data.read_bytes()).hexdigest()
+        result['model_sha256']=sha256_file(data)
     if config_path.is_file():
-        result['model_config_sha256']=hashlib.sha256(config_path.read_bytes()).hexdigest()
+        result['model_config_sha256']=sha256_file(config_path)
     from OpenSees_Model_Audit_V130 import implementation_digest, modal_numeric_digest
     result['implementation_sha256']=implementation_digest(Path({helper_dir!r}))
     result['modal_numeric_sha256']=modal_numeric_digest(Path({helper_dir!r}))
@@ -185,7 +185,7 @@ def prepare_canonical_modal_run(export_dir, limit_state, model_script):
     The SHA here identifies the source Python script, not ETABS EDB or the
     assembled OpenSees numerical model.
     """
-    import hashlib
+    from components.shared.file_hashing import sha256_file
     from components.inputs.output_contract import create_case_run, atomic_json
     from components.inputs.project_workbooks import analysis_output_folder
     from components.inputs.output_layout import export_root_for
@@ -196,7 +196,7 @@ def prepare_canonical_modal_run(export_dir, limit_state, model_script):
     model=Path(model_script).expanduser().resolve(strict=True)
     if not model.is_file() or model.suffix.casefold() != ".py":
         raise ValueError("Modal source must be an existing model-builder Python file")
-    script_sha256=hashlib.sha256(model.read_bytes()).hexdigest()
+    script_sha256=sha256_file(model)
     case_name=analysis_output_folder(export,state).name
     run=create_case_run(export,"MODAL",case_name,state=state,
                         source_script_sha256=script_sha256)
