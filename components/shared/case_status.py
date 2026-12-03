@@ -88,6 +88,13 @@ def update_history_case(ledger,line,current_case=None):
  [REF docs/source/components/shared/case_status.py.md]
  """
  if ledger is None:return current_case
+ # Ordinary stdout cannot match any of the anchored status patterns.
+ # Keep the regex path for non-string inputs and string subclasses.
+ # [REF docs/source/components/shared/case_status.py.md]
+ if type(line) is str and not line.startswith(
+     ('[START]', '[PROGRESS]', '[TRUNCATED]', '[OK]')
+ ):
+  return current_case
  match=_CASE_START.search(line)
  if match:
   case=match.group(1).strip()

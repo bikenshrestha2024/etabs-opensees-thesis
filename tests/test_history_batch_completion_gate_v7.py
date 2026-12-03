@@ -12,6 +12,37 @@ from components.shared.case_status import (
 
 
 class HistoryBatchGateTests(unittest.TestCase):
+    def test_ordinary_stdout_skips_status_regexes(self):
+        from components.shared import case_status
+
+        ledger = Mock()
+        ledger.rows = {"A_XY": {"status": "RUNNING"}}
+        with (
+            patch.object(case_status, "_CASE_START") as start,
+            patch.object(case_status, "_CASE_PROGRESS") as progress,
+            patch.object(case_status, "_CASE_TRUNCATED") as truncated,
+            patch.object(case_status, "_CASE_COMPLETE") as complete,
+        ):
+            for regex in (start, progress, truncated, complete):
+                regex.search.return_value = None
+            for line in ("", "[INFO] loading", "WARNING: diagnostic",
+                         " [OK] A_XY: indented", "[OKAY] A_XY: invalid",
+                         "\n[OK] A_XY: embedded"):
+                self.assertEqual(case_status.update_history_case(
+                    ledger, line, "A_XY"), "A_XY")
+            for regex in (start, progress, truncated, complete):
+                regex.search.assert_not_called()
+        ledger.set.assert_not_called()
+
+    def test_status_prefixes_keep_validation_and_failure_guard(self):
+        ledger = Mock()
+        ledger.rows = {"A_XY": {"status": "TRUNCATED"}}
+        for line in ("[OK]A_XY: malformed", "[OK] UNKNOWN: finished",
+                     "[PROGRESS] A_XY: malformed"):
+            self.assertEqual(update_history_case(ledger, line, "A_XY"), "A_XY")
+        self.assertIsNone(update_history_case(ledger, "[OK] A_XY: complete", "A_XY"))
+        ledger.set.assert_not_called()
+
     def test_no_per_case_ok_is_incomplete_even_if_subprocess_exits_zero(self):
         with tempfile.TemporaryDirectory() as td:
             ledger=CaseLedger(Path(td)/"cases.json",["Kobe_XY","Kobe_YX"])
