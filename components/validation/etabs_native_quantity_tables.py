@@ -334,6 +334,7 @@ def extract_analytical_mesh(sap, *, log=None):
         return dict(name=str(obj),object_type=int(kind),relative_distances_raw=[i,j])
     elements=[]
     incomplete_families=[]
+    line_api = None
     for kind,attribute,nodes_fn,parent_fn in (
         ("AREA_ELM","AreaElm",area_nodes,area_parent),
         ("LINE_ELM","LineElm",line_nodes,line_parent)):
@@ -345,6 +346,8 @@ def extract_analytical_mesh(sap, *, log=None):
             errors.append(dict(kind=kind,id=None,field="name_list",
                                error=type(exc).__name__+": "+str(exc)))
             continue
+        if kind == "LINE_ELM":
+            line_api = api
         for i,n in enumerate(element_names,1):
             row=dict(kind=kind,id=n)
             capture(row,"points",lambda:checked_nodes(nodes_fn(api,n)))
@@ -354,7 +357,7 @@ def extract_analytical_mesh(sap, *, log=None):
                 log("ETABS_ANALYTICAL_MESH_PROGRESS","Read "+kind,count=i)
     if not elements and not incomplete_families:
         raise ValueError("No generated analytical line/area elements")
-    line_axis_capture = _capture_line_axes(getattr(sap, "LineElm", None), elements)
+    line_axis_capture = _capture_line_axes(line_api, elements)
     groups={}
     for row in points.values():
         for c in row["constraint_names"] or []:
