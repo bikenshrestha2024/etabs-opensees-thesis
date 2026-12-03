@@ -7,6 +7,7 @@ requirements remain separate scientific/acceptance gates.
 from __future__ import annotations
 import json
 import math
+from itertools import chain
 from pathlib import Path
 
 def verify_committed_transient_increment(start_time_s, end_time_s, requested_dt_s):
@@ -82,7 +83,9 @@ def verify_numeric_accepted_row(row, *, row_index=None):
         if type(value) is float:
             number = value
         else:
-            if isinstance(value, bool) or value is None:
+            # CSV fields are plain strings. Preserve the general type check
+            # for values from in-memory producers.
+            if type(value) is not str and (isinstance(value, bool) or value is None):
                 raise ValueError(f"Invalid accepted response {name}{where}")
             try:
                 number=float(value)
@@ -98,7 +101,7 @@ def verify_accepted_history(rows, record_end_s, requested_end_s, *,
     """Validate accepted, finite monotonic history and full or truncated duration.
 
     Args:
-        rows: Accepted-state recorder outputs, not attempted Newton iterations.
+        rows: Iterable of accepted-state recorder outputs in sample order.
         record_end_s: Original earthquake duration (s).
         requested_end_s: Requested analysis duration (s).
         time_tolerance_s: Existing finite clock tolerance (s).
@@ -115,7 +118,11 @@ def verify_accepted_history(rows, record_end_s, requested_end_s, *,
     Limitations:
         Does not establish experimental validation or native model equivalence.
     """
-    if not rows:raise ValueError("No accepted response samples")
+    iterator = iter(()) if rows is None else iter(rows)
+    try:
+        first_row = next(iterator)
+    except StopIteration:
+        raise ValueError("No accepted response samples") from None
     if isinstance(record_end_s, bool) or isinstance(requested_end_s, bool):
         raise ValueError("Invalid record duration: boolean")
     try:
@@ -135,12 +142,20 @@ def verify_accepted_history(rows, record_end_s, requested_end_s, *,
     if not math.isfinite(tolerance) or tolerance < 0 or tolerance >= min(end, requested):
         raise ValueError("Invalid time tolerance: must be finite, nonnegative, and below both durations")
     time_tolerance_s = tolerance
-    times=[]
-    expected_columns = set(rows[0])
+    expected_columns = set(first_row)
     if "time_s" not in expected_columns or len(expected_columns) < 2:
         raise ValueError("Accepted history must have time_s and recorded response channels")
-    for i,row in enumerate(rows):
-        if not isinstance(row, dict) or set(row) != expected_columns:
+    first_time = last_time = None
+    min_step = math.inf
+    max_step = 0.0
+    monotonic = True
+    for i, row in enumerate(chain((first_row,), iterator)):
+        if not isinstance(row, dict):
+            raise ValueError(f"Accepted response channels missing or inconsistent at row {i}")
+        # A plain dict's key view supports the same set comparison without
+        # allocating a set for each row. Keep iteration semantics for subclasses.
+        columns = row.keys() if type(row) is dict else set(row)
+        if columns != expected_columns:
             raise ValueError(f"Accepted response channels missing or inconsistent at row {i}")
         try:
             t=float(row["time_s"])
@@ -149,23 +164,35 @@ def verify_accepted_history(rows, record_end_s, requested_end_s, *,
         if not math.isfinite(t):
             raise ValueError(f"Nonfinite history time {i}")
         verify_numeric_accepted_row(row, row_index=i)
-        times.append(t)
-    if len(times)<2:raise ValueError("History lacks post-start accepted steps")
-    if any(b<=a for a,b in zip(times,times[1:])):
+        if last_time is None:
+            first_time = t
+        else:
+            # Defer clock errors so a later invalid channel keeps precedence.
+            if t <= last_time:
+                monotonic = False
+            step = t - last_time
+            if step < min_step:
+                min_step = step
+            if step > max_step:
+                max_step = step
+        last_time = t
+    if i == 0:
+        raise ValueError("History lacks post-start accepted steps")
+    if not monotonic:
         raise ValueError("Accepted history time must increase strictly")
-    if abs(times[0])>time_tolerance_s:
+    if abs(first_time)>time_tolerance_s:
         raise ValueError("Accepted state history does not start at time zero")
-    if abs(times[-1]-requested)>time_tolerance_s:
+    if abs(last_time-requested)>time_tolerance_s:
         raise ValueError("Last accepted state does not reach the requested analysis duration")
     if requested>end+time_tolerance_s:
         raise ValueError("Requested duration exceeds the provided earthquake record")
-    full=abs(times[-1]-end)<=time_tolerance_s
+    full=abs(last_time-end)<=time_tolerance_s
     return dict(
         status="FULL_DURATION_NUMERIC_SCREEN" if full else "TRUNCATED_DIAGNOSTIC",
         full_record_duration_s=end,requested_duration_s=requested,
-        achieved_time_s=times[-1],accepted_states=len(times),
-        first_time_s=times[0],min_accepted_step_s=min(b-a for a,b in zip(times,times[1:])),
-        max_accepted_step_s=max(b-a for a,b in zip(times,times[1:])),
+        achieved_time_s=last_time,accepted_states=i+1,
+        first_time_s=first_time,min_accepted_step_s=min_step,
+        max_accepted_step_s=max_step,
         time_monotonic=True,accepted_channels_finite=True,
         full_record_completed=full,experimental_materials_validated=False,
         device_qualification_verified=False,model_verification_complete=False)

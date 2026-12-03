@@ -3,6 +3,25 @@ import unittest
 from components.nonlinear_time_history.full_record_gate import (
 verify_accepted_history,compare_time_step_results,verify_numeric_accepted_row)
 class GateTests(unittest.TestCase):
+    def test_streamed_rows_preserve_exact_interval_extrema(self):
+        def rows():
+            row = {"time_s": "0", "drift": "0.01"}
+            for time_s in ("0", "0.125", "0.375", "0.5"):
+                row["time_s"] = time_s
+                yield row
+
+        result = verify_accepted_history(rows(), 0.5, 0.5)
+        self.assertEqual(result["status"], "FULL_DURATION_NUMERIC_SCREEN")
+        self.assertEqual(result["accepted_states"], 4)
+        self.assertEqual(result["min_accepted_step_s"], 0.125)
+        self.assertEqual(result["max_accepted_step_s"], 0.25)
+
+    def test_streamed_invalid_response_precedes_earlier_clock_reversal(self):
+        rows = [{"time_s": 0, "drift": 0}, {"time_s": 0, "drift": 1},
+                {"time_s": 1, "drift": "nan"}]
+        with self.assertRaisesRegex(ValueError, "Nonfinite accepted response drift at row 2"):
+            verify_accepted_history(iter(rows), 1.0, 1.0)
+
     def test_full_record(self):
         r=verify_accepted_history([dict(time_s=0.,drift=0.),
                                    dict(time_s=.005,drift=.01)],.005,.005)

@@ -47,6 +47,10 @@ class MatrixAuditTests(unittest.TestCase):
             self.assertEqual(result["status"],"INCOMPLETE")
             self.assertIn("history",result["reason"])
             history=d/"Building_Nonlinear_history.csv"
+            history.write_text('time_s,roof_ux_m\n0,nan\n1,"unclosed\n', encoding="utf-8")
+            malformed = inspect_case(d.parent, "M0", "ULS", "Kobe", "XY")
+            self.assertEqual(malformed["status"], "INCOMPLETE")
+            self.assertIn("unexpected end of data", malformed["reason"])
             for invalid_trace in (
                 "time_s,roof_ux_m\n0,0\n.25,.2\n.5,1\n",
                 "time_s,roof_ux_m\n0,0\n.5,nan\n1,1\n",
