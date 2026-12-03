@@ -8,13 +8,19 @@ Implemented: Eq. 4-1 plane-section strain, Eqs. 4-42 to 4-51 fiber integration (
 (e0, phi) with the symmetric stiffness of Eq. 4-5, the secant / regula-falsi / bracketing solver of the p. 4-29 strategy, steps a.1-a.4 (centroidal strain for a
 given curvature), Eqs. 4-107 to 4-114 flexural deformations, Eqs. 4-115/4-116 elastic shear, Eqs. 4-137/4-138 shear force, Eqs. 4-130 to 4-133 and 4-140 to 4-153
 (CIST forces, transverse strain, shear force, average longitudinal strain).
-Not implemented: biaxial bending (Eqs. 4-53 to 4-102, rectangular mesh), crack length L_cr (Eq. 4-123), crack inclination limit analysis (Eqs. 4-155 to 4-165),
-the form factor and A_q of Eq. 4-116 (inputs), and the hysteretic loop bookkeeping; a column analysis program is not reproduced as a whole.
+Added later: shear zone lengths and deflections (Eqs. 4-122 to 4-125, 4-153, 4-154), the crack inclination limit analysis (Eqs. 4-155 to 4-166), the outer
+shear-distortion loop (step c.9), the P-Delta iteration, and biaxial bending (Eqs. 4-53 to 4-84, rectangular mesh with the five-node parabolic interpolation).
+Not implemented: the form factor and A_q of Eq. 4-116 (inputs), the hysteretic loop bookkeeping, the biaxial cracking/yielding interaction for deformations
+(the report states it was not investigated) and the whole-column analysis program UB-COLA; the biaxial module covers section response only.
+Biaxial tangent: the curvature block follows Eqs. 4-61 to 4-63 (second moments of the interpolated E) and differs from the exact derivative of the interpolated forces by a small step-independent amount; Newton convergence is unaffected.
+Assumptions not printed in the report: L_e is capped at L (uncracked member), L_crc/L_crh clipped at zero, mode 2 of the limit analysis is skipped when rho_sv f_yv >= f_c.
 Nothing is applied to the building model.
 """
 from __future__ import annotations
 
 import math
+
+import numpy as np
 
 
 # ---- Eqs. 4-42 to 4-51: section response ---------------------------------------------------------------------
@@ -246,3 +252,172 @@ def average_longitudinal_strain(m, m_y, y, e0, e_oy, e_ocr, e_oo, l, l_cr, m_cr)
     if y >= l_y:
         return e_star + (e_oy - e_star) * (l_cr - y) / (l_cr - l_y)
     return e_oy + (e0 - e_oy) * ((l_y - y) / l_y) ** 2
+
+
+
+# ---- Eqs. 4-122 to 4-125, 4-153, 4-154: shear zones and deflections -----------------------------------------------
+def shear_zone_lengths(length, m_cr, m_max, l_h, l_pc):
+    """Four shear zones of Fig. 4-6. L_e = L |M_cr / M_max| (4-122), L_cr = L - L_e (4-123); cracked zone outside the hinge L_crc = L_cr - L_h
+    (zero if cracking has not passed the hinge); cracked zone in the hinge L_crh = L_h - L_pc, or L_cr - L_pc if cracking has not passed the hinge;
+    yielded zone L_pc. L_e is capped at L and L_crh at zero (not printed). [REF L060 Eq. 4-122 to 4-124, p. 4-21]"""
+    l_e = length if m_max == 0.0 else min(length, length * abs(m_cr / m_max))
+    l_cr = length - l_e
+    if l_cr > l_h:
+        l_crc, l_crh = l_cr - l_h, l_h - l_pc
+    else:
+        l_crc, l_crh = 0.0, l_cr - l_pc
+    return {"L_e": l_e, "L_cr": l_cr, "L_crc": l_crc, "L_crh": max(l_crh, 0.0), "L_pc": l_pc}
+
+
+def elastic_shear_deflection_zones(v, l_e, l_crc, l_crh, k_ve, k_vc, k_vh):
+    """Delta_se = V (L_e/K_ve + L_crc/K_vc + L_crh/K_vh). [REF L060 Eq. 4-124]"""
+    return v * (l_e / k_ve + l_crc / k_vc + l_crh / k_vh)
+
+
+def inelastic_shear_deflection(gamma, l_pc):
+    """Delta_sp = gamma L_pc. [REF L060 Eq. 4-125, 4-153]"""
+    return gamma * l_pc
+
+
+def total_deflection(d_e, d_p, d_se, d_sp):
+    """Delta = Delta_e + Delta_p + Delta_se + Delta_sp. [REF L060 Eq. 4-154]"""
+    return d_e + d_p + d_se + d_sp
+
+
+# ---- Eqs. 4-155 to 4-166: crack inclination (limit analysis) ------------------------------------------------------
+def long_ratio(a_st, jd, b_w):
+    """rho_s = A_st / (jd b_w). [REF L060 Eq. 4-159]"""
+    return a_st / (jd * b_w)
+
+
+def transverse_ratio(a_sv, s, b_w):
+    """rho_sv = A_sv / (s b_w). [REF L060 Eq. 4-160]"""
+    return a_sv / (s * b_w)
+
+
+def minimum_crack_angle(jd, length):
+    """tan(theta_min) = jd / (2 L), the rocking limit. [REF L060 Eq. 4-166]"""
+    return math.atan(jd / (2.0 * length))
+
+
+def crack_angle_modes(rho_s, rho_sv, f_y, f_yv, f_c):
+    """Three limit-analysis failure modes of a membrane element (Marti and Meyboom 1992); the governing mode has the lowest tau_u.
+    1: both steels yield (4-155 to 4-158, 4-161); 2: transverse steel yields, concrete crushes (4-162, 4-163), skipped if rho_sv f_yv >= f_c;
+    3: concrete crushes, both steels elastic (4-164, 4-165). The effective concrete strength is the uniaxial f_c, as the report states.
+    Returns {'modes': {k: {theta, tau_u}}, 'mode', 'theta', 'tau_u'}. [REF L060 Eq. 4-155 to 4-165]"""
+    modes = {}
+    t1 = math.sqrt(rho_sv * f_yv / (rho_s * f_y))
+    modes[1] = {"theta": math.atan(t1), "tan_theta": t1, "tau_u": math.sqrt(rho_s * rho_sv * f_y * f_yv)}
+    if rho_sv * f_yv < f_c:
+        sin_t = math.sqrt(rho_sv * f_yv / f_c)
+        modes[2] = {"theta": math.asin(sin_t), "tau_u": math.sqrt((f_c - rho_sv * f_yv) * rho_sv * f_yv)}
+    modes[3] = {"theta": math.radians(45.0), "tau_u": 0.5 * f_c}
+    mode = min(modes, key=lambda k: modes[k]["tau_u"])
+    return {"modes": modes, "mode": mode, "theta": modes[mode]["theta"], "tau_u": modes[mode]["tau_u"]}
+
+
+def crack_angle(rho_s, rho_sv, f_y, f_yv, f_c, jd, length):
+    """Crack inclination of the CIST model: the governing mode's angle, not below the rocking minimum of Eq. 4-166. [REF L060 Eq. 4-155 to 4-166]"""
+    return max(crack_angle_modes(rho_s, rho_sv, f_y, f_yv, f_c)["theta"], minimum_crack_angle(jd, length))
+
+
+# ---- Outer loops: step c.9 and Eq. 4-154 -------------------------------------------------------------------------
+def solve_shear_distortion(v_target, e_oe, theta, f_conf, f_unconf, steel, jd_bwc, jd_bwo, a_sv_jd_over_s, gamma_start=0.0, tol=1e-9, **kw):
+    """Step c.9: adjust gamma (step c.2) until the CIST shear force of Eq. 4-152 equals the target of Eq. 4-138; the transverse strain is solved inside
+    for every trial gamma (steps c.3-c.8, p. 4-29 solver). Returns {gamma, e_v, forces, converged, info}. [REF L060 Sec. 4.4.4.1 c.2-c.9, Eq. 4-152]"""
+    state = {"ev": 0.0}
+
+    def resid(g):
+        ev, forces = solve_transverse_strain(e_oe, g, theta, f_conf, f_unconf, steel, jd_bwc, jd_bwo, a_sv_jd_over_s, state["ev"])
+        state["ev"] = ev
+        return forces["V"] - v_target
+
+    g, info = solve_secant_regula_falsi(resid, gamma_start, gamma_start + 1e-4, tol=tol * max(1.0, abs(v_target)), **kw)
+    ev, forces = solve_transverse_strain(e_oe, g, theta, f_conf, f_unconf, steel, jd_bwc, jd_bwo, a_sv_jd_over_s, state["ev"])
+    return {"gamma": g, "e_v": ev, "forces": forces, "converged": info["converged"], "info": info}
+
+
+def solve_p_delta(deflection_of_shear, m, length, p, beta, alpha, tol=1e-10, max_iter=100):
+    """P-Delta loop of Eq. 4-154: V from Eq. 4-138 with the current total deflection, deflection recomputed from V, repeated until it stops changing.
+    `deflection_of_shear(V)` is the whole procedure A-D for a given shear. Returns {delta, V, iterations, converged}. [REF L060 Eq. 4-138, 4-154, p. 4-29]"""
+    d = 0.0
+    for it in range(1, max_iter + 1):
+        v = shear_force(m, length, p, d, beta, alpha)
+        d_new = deflection_of_shear(v)
+        done = abs(d_new - d) <= tol * (1.0 + abs(d_new))
+        d = d_new
+        if done:
+            return {"delta": d, "V": shear_force(m, length, p, d, beta, alpha), "iterations": it, "converged": True}
+    return {"delta": d, "V": shear_force(m, length, p, d, beta, alpha), "iterations": max_iter, "converged": False}
+
+
+# ---- Eqs. 4-53 to 4-84: biaxial bending ---------------------------------------------------------------------------
+def interp_coefficients(m, n):
+    """a_0..a_4 of Eq. 4-78a-e for the integral of eta^m xi^n f over a fiber element with the parabolic interpolation of Eq. 4-64. [REF L060 Eq. 4-78]"""
+    a0 = (1.0 / ((m + 1) * (n + 1))) * (1.0 / ((m + 2) * (m + 3)) + 1.0 / ((n + 2) * (n + 3))) - (1.0 / (2.0 * (m + 2) * (n + 2))) * (1.0 / (m + 1) + 1.0 / (n + 1))
+    a1 = 1.0 / ((m + 3) * (n + 1)) - 1.0 / ((m + 2) * (n + 2))
+    a2 = 1.0 / ((m + 1) * (n + 3)) - 1.0 / ((m + 2) * (n + 2))
+    a3 = 2.0 / ((m + 1) * (n + 2) * (n + 3)) + 2.0 / ((m + 2) * (m + 3) * (n + 1))
+    a4 = 1.0 / ((m + 2) * (n + 2)) - a3 / 4.0
+    return [a0, a1, a2, a3, a4]
+
+
+def element_integrals(nodes, dx, dy, x0, y0):
+    """Integrals of f, y f, x f, x y f, x^2 f, y^2 f over one element from node values f_0..f_4 (nodes: lower-left, lower-right, upper-left, centre,
+    upper-right, Fig. 4-4b), (x0, y0) = lower-left corner. [REF L060 Eq. 4-71 to 4-78]"""
+    def J(m, n):
+        return dx ** (m + 1) * dy ** (n + 1) * sum(a * f for a, f in zip(interp_coefficients(m, n), nodes))
+    i_f = J(0, 0)
+    i_yf = J(0, 1) + y0 * i_f
+    i_xf = J(1, 0) + x0 * i_f
+    i_xyf = J(1, 1) + x0 * i_yf + y0 * i_xf - x0 * y0 * i_f
+    i_x2f = J(2, 0) + 2.0 * x0 * i_xf - x0 * x0 * i_f
+    i_y2f = J(0, 2) + 2.0 * y0 * i_yf - y0 * y0 * i_f
+    return {"f": i_f, "yf": i_yf, "xf": i_xf, "xyf": i_xyf, "x2f": i_x2f, "y2f": i_y2f}
+
+
+def biaxial_section_response(e0, phi_x, phi_y, x0, y0, elements, dx, dy, bars, concrete, steel):
+    """P, M_x, M_y and the 3x3 tangent stiffness [[EA, EZx, EZy], [EZx, EIx, EIxy], [EZy, EIxy, EIy]] by Eqs. 4-53 to 4-63 with strain
+    e = e0 + phi_x (y - y0) - phi_y (x - x0) (4-53). elements = [(x, y) lower-left corners], uniform dx, dy; bars = [(x, y, A_s)]; tension positive.
+    The concrete integrals use the parabolic interpolation of Eq. 4-64 (Eqs. 4-71 to 4-78), the bars are summed (their concrete area is removed, 4-54). [REF L060 Eq. 4-53 to 4-63]"""
+    P = Mx = My = EA = EZx = EZy = EIx = EIy = EIxy = 0.0
+    for ex, ey in elements:
+        pts = [(ex, ey), (ex + dx, ey), (ex, ey + dy), (ex + dx / 2.0, ey + dy / 2.0), (ex + dx, ey + dy)]
+        res = [concrete(e0 + phi_x * (y - y0) - phi_y * (x - x0)) for x, y in pts]
+        f = element_integrals([r[0] for r in res], dx, dy, ex, ey)
+        E = element_integrals([r[1] for r in res], dx, dy, ex, ey)
+        P += f["f"]; Mx += f["yf"]; My -= f["xf"]
+        EA += E["f"]; EZx += E["yf"]; EZy -= E["xf"]
+        EIx += E["y2f"]; EIy += E["x2f"]; EIxy -= E["xyf"]
+    for x, y, a in bars:
+        e = e0 + phi_x * (y - y0) - phi_y * (x - x0)
+        (fs, Es), (fc, Ec) = steel(e), concrete(e)
+        df, dE = (fs - fc) * a, (Es - Ec) * a
+        P += df; Mx += y * df; My -= x * df
+        EA += dE; EZx += y * dE; EZy -= x * dE
+        EIx += y * y * dE; EIy += x * x * dE; EIxy -= x * y * dE
+    Mx -= y0 * P
+    My += x0 * P
+    EZx -= y0 * EA
+    EZy += x0 * EA
+    EIx -= 2.0 * y0 * EZx + y0 * y0 * EA
+    EIy += 2.0 * x0 * EZy - x0 * x0 * EA
+    EIxy += x0 * EZx - y0 * EZy + x0 * y0 * EA
+    return {"P": P, "Mx": Mx, "My": My, "K": [[EA, EZx, EZy], [EZx, EIx, EIxy], [EZy, EIxy, EIy]]}
+
+
+def newton_biaxial(response, p_target, mx_target, my_target, e0=0.0, phi_x=0.0, phi_y=0.0, tol=1e-9, max_iter=50):
+    """Newton-Raphson for (e0, phi_x, phi_y) from P, M_x, M_y with the stiffness matrix of Eq. 4-57. `response(e0, phi_x, phi_y)` returns the dict of
+    biaxial_section_response. [REF L060 Eq. 4-57]"""
+    x = np.array([e0, phi_x, phi_y], float)
+    target = np.array([p_target, mx_target, my_target], float)
+    scale = np.maximum(np.abs(target), 1.0)
+    for it in range(1, max_iter + 1):
+        r = response(*x)
+        res = target - np.array([r["P"], r["Mx"], r["My"]])
+        if np.all(np.abs(res) <= tol * scale):
+            return {"e0": x[0], "phi_x": x[1], "phi_y": x[2], "iterations": it - 1, "converged": True}
+        x = x + np.linalg.solve(np.array(r["K"]), res)
+    r = response(*x)
+    res = target - np.array([r["P"], r["Mx"], r["My"]])
+    return {"e0": x[0], "phi_x": x[1], "phi_y": x[2], "iterations": max_iter, "converged": bool(np.all(np.abs(res) <= tol * scale))}
