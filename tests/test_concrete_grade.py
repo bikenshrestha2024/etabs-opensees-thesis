@@ -72,6 +72,46 @@ class GradeTests(unittest.TestCase):
         self.assertLess(abs(p["eps_c1_en1992_not_applied"] - 0.002), 0.0004)
         self.assertAlmostEqual(cg.grade_properties("M30")["fctm_mpa"], 2.50, places=2)
 
+    def test_mc2010_binary_interval_matches_original_bits(self):
+        import random
+        import struct
+
+        def reference(strength):
+            fc = float(strength)
+            table = cg.MC2010_EPS_C1_PER_MILLE
+            keys = sorted(table)
+            if not keys[0] <= fc <= keys[-1]:
+                raise ValueError("MC2010 Table 5.1-8 interpolation is defined for 12-120 MPa cylinder strength")
+            for lo, hi in zip(keys, keys[1:]):
+                if lo <= fc <= hi:
+                    t = (fc - lo) / (hi - lo)
+                    return (table[lo] * (1 - t) + table[hi] * t) / 1000.0
+
+        rng = random.Random(1203)
+        samples = [rng.uniform(12, 120) for _ in range(10000)]
+        for key in cg.MC2010_EPS_C1_PER_MILLE:
+            samples.extend((key, math.nextafter(key, -math.inf),
+                            math.nextafter(key, math.inf)))
+        samples.extend((0, 121, math.nan, math.inf, -math.inf, "24", None))
+
+        def outcome(fn, strength):
+            try:
+                return ("value", struct.pack("!d", fn(strength)))
+            except (ValueError, TypeError) as exc:
+                return (type(exc).__name__, str(exc))
+
+        for strength in samples:
+            self.assertEqual(outcome(cg.mc2010_eps_c1, strength),
+                             outcome(reference, strength))
+        # Do not persist an index across calls if the comparison table changes.
+        with mock.patch.dict(cg.MC2010_EPS_C1_PER_MILLE, {27.0: 2.25}):
+            for strength in samples:
+                self.assertEqual(outcome(cg.mc2010_eps_c1, strength),
+                                 outcome(reference, strength))
+        expected = reference(87.0)
+        with mock.patch("builtins.zip", side_effect=AssertionError("linear interval scan")):
+            self.assertEqual(cg.mc2010_eps_c1(87.0), expected)
+
     def test_mc2010_table_5_1_8_and_en2023_formulas_as_coded(self):
         self.assertAlmostEqual(cg.mc2010_eps_c1(30.0), 0.0023)
         self.assertAlmostEqual(cg.mc2010_eps_c1(35.0), 0.0023)
