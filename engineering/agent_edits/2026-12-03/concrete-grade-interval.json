@@ -1,0 +1,46 @@
+{
+  "base": "24933f6b8332516b26ee3a57c19eb9826a59142f",
+  "editor": "ChatGPT via GitHub connector",
+  "scope": "Comparison-only fib MC2010 peak strain interpolation",
+  "source_blob": "f6bf2081bbce521f76730b80a33fb8d5af44e8a8",
+  "source_table": "17 printed grade/strain pairs in components/sections/verified_source_values.py; L066, corroborated L101 per existing master index",
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Linux x86_64",
+    "hardware": "not measured"
+  },
+  "fixture": "random.Random(1203), 10000 uniform(12,120) strengths; exact grades and nextafter each direction; invalid inputs; repeat with added test-only grade",
+  "exact_cases": 10058,
+  "mutated_table_cases": 10058,
+  "red_green": "Isolated transcribed kernel: original raises on mocked zip, candidate matches original unpatched output",
+  "samples_s": [
+    [
+      0.010207256999819947,
+      0.01068572599979234,
+      0.010899967999648652,
+      0.010233255000457575,
+      0.011335854999742878,
+      0.010153936000278918,
+      0.010322920999897178,
+      0.010117272000570665,
+      0.00996473099985451
+    ],
+    [
+      0.009316256000602152,
+      0.006904717999532295,
+      0.005083939000542159,
+      0.005593605999820284,
+      0.005094755000754958,
+      0.005086612000013702,
+      0.005597711000518757,
+      0.005103929000142671,
+      0.005562858999837772
+    ]
+  ],
+  "median_s": [
+    0.010233255000457575,
+    0.005562858999837772
+  ],
+  "speedup": 1.8395675678200731,
+  "limitations": "Transcribed isolated kernel; source CI pending; no full paper reread, solver timing, native model or changed material values. Memory not measured."
+}

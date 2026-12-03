@@ -17,6 +17,7 @@ The grade does NOT change the ETABS-exported elastic model, hoop steel, or the P
 """
 from __future__ import annotations
 
+from bisect import bisect_left
 import math
 import os
 import re
@@ -95,16 +96,32 @@ def en1992_2023_ecm(fc_cylinder_mpa: float, kE: float = 9500.0) -> float:
 
 
 def mc2010_eps_c1(fc_cylinder_mpa: float) -> float:
-    """fib MC2010 Table 5.1-8 eps_c1, linearly interpolated between the tabulated grades (C12 to C120, as the structuralcodes package does);
-    positive strain, NOT applied by default. [REF fib MC2010 Table 5.1-8, register row C01] Valid 12-120 MPa."""
+    """Interpolate fib MC2010 Table 5.1-8 peak strain for comparison.
+
+    Args:
+        fc_cylinder_mpa: Cylinder compressive strength in MPa, C12 to C120.
+    Returns:
+        Positive, dimensionless strain; not applied by default.
+    Raises:
+        ValueError: Strength outside the tabulated range.
+    References:
+        [REF fib MC2010 Table 5.1-8, register row C01]
+        [REF docs/source/components/sections/concrete_grade.py.md]
+    Limitations:
+        Linear interpolation is a comparison convention, not a Model Code
+        prescription. Retain the first inclusive interval at exact knots
+        and the original floating-point arithmetic and operation order.
+    """
     fc = float(fc_cylinder_mpa)
     keys = sorted(MC2010_EPS_C1_PER_MILLE)
     if not keys[0] <= fc <= keys[-1]:
         raise ValueError("MC2010 Table 5.1-8 interpolation is defined for 12-120 MPa cylinder strength")
-    for lo, hi in zip(keys, keys[1:]):
-        if lo <= fc <= hi:
-            t = (fc - lo) / (hi - lo)
-            return (MC2010_EPS_C1_PER_MILLE[lo] * (1 - t) + MC2010_EPS_C1_PER_MILLE[hi] * t) / 1000.0
+    if len(keys) < 2:
+        return None
+    upper = max(1, bisect_left(keys, fc))
+    lo, hi = keys[upper - 1], keys[upper]
+    t = (fc - lo) / (hi - lo)
+    return (MC2010_EPS_C1_PER_MILLE[lo] * (1 - t) + MC2010_EPS_C1_PER_MILLE[hi] * t) / 1000.0
 
 
 def resolve_cylinder_factor(value=None) -> float:
