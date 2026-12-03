@@ -1,0 +1,24 @@
+{
+  "base": "449b503ec28dc214b8c6d899d6474fcbf7f45d02",
+  "previous_repair": {
+    "pr": 385,
+    "head": "a1167d6c0cfa1ee17479589e9a47c9b4d91a2c19",
+    "workflow": 47083787421,
+    "passed": 2903,
+    "skipped": 7,
+    "subtests": 1851,
+    "status": "verified on preceding base; current main already includes L055 path"
+  },
+  "failure": {
+    "run": 47091470463,
+    "job": 144201262956,
+    "passed": 2916,
+    "failed": 1,
+    "skipped": 7,
+    "subtests": 1851,
+    "test": "LiteratureCodeMapTests.test_committed_map_is_current"
+  },
+  "inspection": "Changed tracked Python files checked for IDs, REF tags, DOI and register author patterns. Missing current wall_axial_tension.py and corresponding test for linked L014/R11; restore sorted paths and REF-tag match kind.",
+  "verification": "Targeted map reconciliation; untouched canonical generator --check must confirm full parity in fresh CI.",
+  "limits": "No full-tree local generator run; no source parameters or numerical acceptance changed."
+}

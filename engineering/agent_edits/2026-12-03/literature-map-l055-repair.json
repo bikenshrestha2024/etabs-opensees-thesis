@@ -1,0 +1,9 @@
+{
+  "base": "9150419cd29f89b56a511da0d6941c315e255f8e",
+  "failed_workflow": 47082238921,
+  "failed_job": 144168901409,
+  "observed": "1 failed, 2902 passed, 7 skipped, 1851 subtests; LiteratureCodeMapTests.test_committed_map_is_current; both generated outputs stale",
+  "inspection": "Compared current citation map with all changed tracked Python source/test files since previously verified main; found missing L055 code path components/sections/aguaguina2020_results.py with explicit REF and DOI. Existing row kinds and source status unchanged.",
+  "repair": "Add sorted missing code path to both representations; candidate reconciliation, not a full generator run. Existing unmodified Python generator --check must confirm complete byte parity before merge.",
+  "limits": "No source parameters or full-text read status changed. No local full-tree checkout; fresh CI required."
+}
