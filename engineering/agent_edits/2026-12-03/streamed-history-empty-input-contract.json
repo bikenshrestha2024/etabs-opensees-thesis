@@ -1,0 +1,10 @@
+{
+  "base": "b952df873c18f952b96f338553245d75d0b67102",
+  "old_blob": "af82d942ed38ceca0bd99aee76458e017a91b3e5",
+  "legacy_blob": "70dea569ee58f27cbaf50a249c79f6be1f2e6dbe",
+  "issue": "Streaming refactor changed falsey scalar error from ValueError No accepted response samples to TypeError before iteration",
+  "repair": "Restore original truth-value guard; preserve iterator exhaustion guard, streamed extrema, accepted history status and all physical acceptance flags",
+  "tests": "tests/verify_full_record_gate.py; empty inputs and 100 deterministic materialized/streamed interval checks",
+  "verification": "Source inspected and exact replacement applied; fresh CI pending; no timed or native verification claimed",
+  "limitations": "No project solver run; do not interpret history completeness as physical verification; old attestation remains superseded until exact new source tested"
+}

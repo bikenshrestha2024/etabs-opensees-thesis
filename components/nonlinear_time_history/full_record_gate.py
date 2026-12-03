@@ -118,7 +118,9 @@ def verify_accepted_history(rows, record_end_s, requested_end_s, *,
     Limitations:
         Does not establish experimental validation or native model equivalence.
     """
-    iterator = iter(()) if rows is None else iter(rows)
+    if not rows:
+        raise ValueError("No accepted response samples")
+    iterator = iter(rows)
     try:
         first_row = next(iterator)
     except StopIteration:
