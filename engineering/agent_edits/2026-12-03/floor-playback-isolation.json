@@ -1,0 +1,46 @@
+{
+  "base": "55d555b566f39f0fd3ecca5f24bb961ad2551bac",
+  "source_draft": "e6b26ae14a352cfe009c6174e99e63f5831fbf64",
+  "source_benchmark_base": "6aa882a08c9fab8a9a48729a10e53c87044e7fec",
+  "source_candidate_sha256": "256dad2f9838d197ccc6d2eda1a3eddbc192f4d7e813b9d6cc7202e2e6a57eb4",
+  "fixture_sha256": "f0437b4ddf5276657723266677c6efa974617bd9f31b5fd1c2adcace896378a4",
+  "environment": {
+    "python": "3.12.14",
+    "platform": "Windows",
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel"
+  },
+  "floor_snapshot": {
+    "samples_s": [
+      [
+        0.03682750000007218,
+        0.03552350000063598,
+        0.03610599999956321,
+        0.037401400000817375,
+        0.03727020000042103,
+        0.038229199999477714,
+        0.03604709999945044
+      ],
+      [
+        0.01038940000034927,
+        0.010056199999780802,
+        0.013457600000037928,
+        0.010059000000183005,
+        0.010625599999912083,
+        0.010193600000093284,
+        0.009848200000305951
+      ]
+    ],
+    "median_s": [
+      0.03682750000007218,
+      0.010193600000093284
+    ],
+    "python_peak_bytes": [
+      2541016,
+      2545864
+    ],
+    "output_sha256": "9f12982ddb6525e5d798bad08988a8a2d4dee9101b57f92478f5f45c420ce0a9"
+  },
+  "scope": "Isolate only floor_snapshot and cache import; no geometry digest or grouped-viewer changes",
+  "verification": "Retain prior interpolation as differential reference; 240 deterministic samples plus lazy channel regression authored. CI not yet run.",
+  "limitations": "Historical benchmark measured draft source; fresh exact-source timing and live GUI pending. Static recorded dictionaries assumed; no physical model or solver changes."
+}
