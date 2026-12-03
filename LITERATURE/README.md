@@ -99,3 +99,5 @@ Every module in `components/nonlinear_time_history/` carries a module-docstring 
 ### Citation scanner performance
 
 The scanner compiles its fixed category patterns once, then classifies each cited source line once rather than once for every distinct reference on that line. DOI extraction, canonicalization, ordering, category expansion, unmatched-reference accounting, context length and output formats are unchanged. The focused regression tests compare category matching to the previous regular-expression method and verify complete occurrence rows for a multi-reference line. This is an algorithmic reduction in repeated matching; no elapsed-time speedup is claimed before benchmark execution. Source: `LITERATURE/tools/audit_source_citations.py`; test: `tests/test_source_citation_categories.py`. The scanner does not certify full-text reading or parameter validity.
+
+- [DOI intake review, 2026-12-03](DOI_INTAKE_REVIEW_20261203.md) — four verified bibliographic identities, production source cross-references and explicit pending full-text/parameter verification; not yet allocated new master IDs.
