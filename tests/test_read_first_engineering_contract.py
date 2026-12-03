@@ -81,6 +81,9 @@ class ReadFirstEngineeringContractTests(unittest.TestCase):
             ".github/pull_request_template.md",
             ".github/agents/etabs-opensees-engineer.agent.md",
             ".claude/skills/etabs-opensees-read-first/SKILL.md",
+            ".agents/skills/literature-values-nltha/SKILL.md",
+            ".claude/skills/literature-values-nltha/SKILL.md",
+            "engineering/rules/LITERATURE_VALUES_AND_NLTHA.md",
         )
         for path in roots:
             with self.subTest(path=path):
@@ -90,6 +93,15 @@ class ReadFirstEngineeringContractTests(unittest.TestCase):
                 initial = data[:2400]
                 self.assertIn("READ_FIRST_PHYSICAL_MODEL_CONTRACT.md", initial)
                 self.assertIn("etabs-opensees-read-first/SKILL.md", initial)
+
+    def test_literature_rules_reachable_from_every_agent_entry_point(self) -> None:
+        for path in ("AGENTS.md", "CLAUDE.md", "engineering/rules/CORE_RULES.md", "ai/chatgpt/PROJECT_CONTEXT.md",
+                     "ai/deepseek/PROJECT_RULES.md", ".github/copilot-instructions.md",
+                     ".github/agents/etabs-opensees-engineer.agent.md"):
+            with self.subTest(path=path):
+                self.assertIn("LITERATURE_VALUES_AND_NLTHA.md", contents(path))
+        self.assertEqual(contents(".agents/skills/literature-values-nltha/SKILL.md"),
+                         contents(".claude/skills/literature-values-nltha/SKILL.md"))
 
     def test_new_agent_frontmatter(self) -> None:
         data = contents(".github/agents/etabs-opensees-engineer.agent.md")

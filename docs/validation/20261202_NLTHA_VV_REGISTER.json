@@ -197,6 +197,7 @@
         "components/nonlinear_time_history/research_building_materials.py",
         "components/nonlinear_time_history/literature_materials.py",
         "components/nonlinear_time_history/material_source_sets.py",
+        "components/nonlinear_time_history/source_purity.py",
         "components/nonlinear_time_history/material_draft.py",
         "components/sections/column_confinement_option.py",
         "components/sections/mander_confinement.py",
@@ -209,6 +210,7 @@
         "Choice of thesis baseline (unconfined or confined) is open."
       ],
       "tests": [
+        "tests/test_source_purity.py",
         "tests/test_mander_confinement.py",
         "tests/test_column_confinement_option.py",
         "tests/test_literature_confinement_register.py",

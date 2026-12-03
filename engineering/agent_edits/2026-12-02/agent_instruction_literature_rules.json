@@ -1,0 +1,1 @@
+{"tool":"Claude","model":"UNKNOWN","task":"Add canonical literature-values and NLTHA rules and skills for Claude, Codex, ChatGPT, Copilot and DeepSeek entry points","tests_executed":["tests/test_read_first_engineering_contract.py"],"deferred":["Windows/Spyder and full-building NLTHA runs remain PENDING"],"timestamp_utc":"2026-12-02"}

@@ -103,7 +103,11 @@ def effective_lateral_pressure(ke, transverse_area_ratio_x, transverse_area_rati
 def confined_peak_strength(unconfined_strength, effective_pressure):
     """Return f'cc = f'co (-1.254 + 2.254 sqrt(1 + 7.94 f'l/f'co) - 2 f'l/f'co).
 
-    [REF Mander et al. (1988) Eq. 17] ``effective_pressure`` >= 0, same units as f'co.
+    [REF Mander et al. (1988) Eq. 29, read in primary 2026-12-02] This closed form is the paper's
+    equal-lateral-pressure (circular) case; for rectangular sections with unequal f'lx, f'ly the
+    paper reads f'cc from the multiaxial chart of its Fig. 4, so applying this form to the smaller
+    pressure is a documented conservative simplification, not the paper's rectangular procedure.
+    ``effective_pressure`` >= 0, same units as f'co.
     """
     fco = _pos(unconfined_strength, "unconfined_strength")
     fl = _nonneg(effective_pressure, "effective_pressure")
@@ -128,8 +132,9 @@ def ultimate_strain_energy_balance(volumetric_hoop_ratio, hoop_yield_strength,
                                    hoop_ultimate_strain, confined_strength, *, coefficient):
     """Return eps_cu = 0.004 + coefficient * rho_s * fyh * eps_su / f'cc.
 
-    [REF Mander et al. (1988) energy-balance concept; Paulay & Priestley (1992)
-    closed form] ``coefficient`` is deliberately REQUIRED (no default): commonly
+    [REF Mander et al. (1988) energy balance eqs. 59-64 (U_sf = 110 MJ/m3, U_co = 0.017 sqrt(f'co)
+    MJ/m3; solved numerically, NOT this closed form); Paulay & Priestley (1992) closed form, which
+    the 1988 paper does not print] ``coefficient`` is deliberately REQUIRED (no default): commonly
     quoted values are 1.4 (energy-balance estimate) and 0.6 (conservative lower
     bound). The caller must record which value and which source was adopted.
     ``volumetric_hoop_ratio`` is rho_s = rho_x + rho_y for rectangular hoops.

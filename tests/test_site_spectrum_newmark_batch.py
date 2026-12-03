@@ -52,3 +52,16 @@ def test_scalar_fallback_and_validation(monkeypatch):
             site.response_spectrum_5pct(bad, .01, periods)
     with pytest.raises(ValueError, match="positive"):
         site.response_spectrum_5pct(samples, .01, [0., 1.])
+
+
+def test_batch_invariant_coefficients_long_record_bitwise():
+    """Preserve exact ordinates for realistic-size and zero input records."""
+    rng = np.random.default_rng(1928)
+    periods = np.linspace(.36, 6., 100)
+    periods[1] = periods[0]
+    for samples, dt, damping in (
+        (rng.normal(0., .15, 3000), .01, .05),
+        (np.zeros(200), .02, .10),
+    ):
+        actual = site.response_spectrum_5pct(samples, dt, periods, damping)
+        assert_bits_equal(actual, reference(samples, periods, dt, damping))
