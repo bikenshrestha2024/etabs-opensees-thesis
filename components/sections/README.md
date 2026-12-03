@@ -37,6 +37,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [dehghani_tobber_2026.py](dehghani_tobber_2026.py)
 - [naseri_amini_2024_pnvd.py](naseri_amini_2024_pnvd.py)
 - [fvd_maxwell_chalarca2022.py](fvd_maxwell_chalarca2022.py)
+- [steel_cyclic_driver_chang_mander_1994.py](steel_cyclic_driver_chang_mander_1994.py)
+- [concrete_cyclic_driver_chang_mander_1994.py](concrete_cyclic_driver_chang_mander_1994.py)
 - [kolozvari_validation_specimens.py](kolozvari_validation_specimens.py)
 - [sensitivity_nist2254.py](sensitivity_nist2254.py)
 - [rayleigh_damping_charney2008.py](rayleigh_damping_charney2008.py)
