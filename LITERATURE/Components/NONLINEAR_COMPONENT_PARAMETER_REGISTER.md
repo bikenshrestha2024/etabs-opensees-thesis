@@ -266,8 +266,8 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 
 - **In code:** devices.py define_brb_fatigue_material; brb_cumulative_ductility_from_hysteresis; wrapper requires explicit Coffin-Manson inputs; cumulative ductility post-processing present
 - **Basis:** LITERATURE_FORM_ONLY
-- **Sources:** L012 Eq. 5; L054 (AISC minimum cumulative inelastic deformation 200 x brace yield deformation)
-- **What was read:** Post-processing and the fatigue wrapper follow the papers; no project fatigue constants are chosen.
+- **Sources:** L012 Eq. 5; L054 Aguaguina 2019 (read in full 2026-12-02; Table 1 reports the AISC 341-16 protocol: 2 cycles each at Dby, 0.5, 1.0, 1.5 and 2.0 Dbd, then cycles at 1.5 Dbd until cumulative inelastic deformation CID >= 200 Dby, at least 10 cycles, Dbd not below 0.01 story height; the EU protocol imposes the largest CID demand and the US/CN protocols the smallest of the four compared)
+- **What was read:** Post-processing and the fatigue wrapper follow the papers; no project fatigue constants are chosen. The AISC clause is quoted through L054, not from AISC 341-16 itself (not read).
 - **Status:** `METRIC_SOURCED_CONSTANTS_NOT_CHOSEN`
 - **Limit or action:** Choose the fatigue constants from tested data (L012 or L059) and label them.
 
@@ -295,8 +295,8 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 
 - **In code:** none; target: force-based fiber elements, corotational, 2 elements per brace, 0.05 to 0.1 percent L camber
 - **Basis:** LITERATURE_FORM_ONLY
-- **Sources:** L089 (all pages read in the 2026-11-17 review)
-- **What was read:** Paper's validated arrangement; Fig. 14 states a plain fiber model still misses local wall buckling of noncompact HSS.
+- **Sources:** L089 (all pages read in the 2026-11-17 review); L053 Uriz & Mahin PEER 2008/08 (read 2026-12-02, section 4.4 parametric study and its recommendations: two inelastic beam-column elements per brace, three or four if asymmetric buckling is likely; initial camber 0.05 to 0.1 percent of brace length; 10 to 15 fibre layers across the depth with 5 near the flange edges; at least three integration points per element, two shown to under-integrate)
+- **What was read:** Paper's validated arrangement; Fig. 14 of L089 states a plain fiber model still misses local wall buckling of noncompact HSS. Both sources agree on the 0.05 to 0.1 percent camber and two elements.
 - **Status:** `RECOMMENDED_NOT_BUILT`
 - **Limit or action:** Build a brace fiber option with the paper's discretisation; label it as not capturing local buckling or fracture.
 
@@ -323,6 +323,6 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 - **In code:** damping_regions; Rayleigh regions
 - **Basis:** LITERATURE_FORM_ONLY
 - **Sources:** L090 (initial-stiffness Rayleigh damping on degraded braces overestimates collapse capacity); L045 Charney 2008; L035 Chopra & McKenna 2015
-- **What was read:** The paper shows spurious damping forces in degrading braces.
+- **What was read:** L090 shows spurious damping forces in degrading braces. L035 Chopra & McKenna (read in full 2026-12-02) show Rayleigh damping creates spurious forces in concentrated-plasticity models, recommend superposed modal damping, and report that with distributed-plasticity (fibre) elements the response is not sensitive to the damping model; the repo applies two-term initial-stiffness Rayleigh to structural regions only.
 - **Status:** `KNOWN_ISSUE`
 - **Limit or action:** Keep Rayleigh damping off the brace and device elements, as damping_regions allows.

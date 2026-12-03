@@ -200,7 +200,7 @@ def rows() -> list[dict]:
         "Derive core area from the outrigger force target and the yielding length from the drawn brace; compute YLR and the core-strain demand.")
     add("B06", B, "BRB fatigue and cumulative-ductility acceptance", "devices.py define_brb_fatigue_material; brb_cumulative_ductility_from_hysteresis",
         "wrapper requires explicit Coffin-Manson inputs; cumulative ductility post-processing present", "LITERATURE_FORM_ONLY",
-        "L012 Eq. 5; L054 (AISC minimum cumulative inelastic deformation 200 x brace yield deformation)", "Post-processing and the fatigue wrapper follow the papers; no project fatigue constants are chosen.",
+        "L012 Eq. 5; L054 Aguaguina 2019 (read in full 2026-12-02; Table 1 reports the AISC 341-16 protocol: 2 cycles each at Dby, 0.5, 1.0, 1.5 and 2.0 Dbd, then cycles at 1.5 Dbd until cumulative inelastic deformation CID >= 200 Dby, at least 10 cycles, Dbd not below 0.01 story height; the EU protocol imposes the largest CID demand and the US/CN protocols the smallest of the four compared)", "Post-processing and the fatigue wrapper follow the papers; no project fatigue constants are chosen. The AISC clause is quoted through L054, not from AISC 341-16 itself (not read).",
         "METRIC_SOURCED_CONSTANTS_NOT_CHOSEN", "Choose the fatigue constants from tested data (L012 or L059) and label them.")
     add("B07", B, "BRB casing stability, connections, out-of-plane behaviour", "not modelled", "uniform corotTruss core", "UNSUPPORTED_BY_LITERATURE",
         "L013 Cao 2024 (out-of-plane eccentric BRB); L059 Karzad 2022 (measured BRB workbook)", "The brace card states it does not reproduce a tested assembly or casing stability.", "NOT_MODELLED",
@@ -214,7 +214,7 @@ def rows() -> list[dict]:
         "A truss with Steel01 cannot buckle, so compression strength and post-buckling loss are not represented. The 345 MPa value is a user baseline, not a certified grade.",
         "AXIAL_IDEALISATION_ONLY", "Use only for tension-brace or elastic-brace studies, or replace with the fiber-brace route below.")
     add("S02", S, "Brace buckling model (not implemented)", "none", "target: force-based fiber elements, corotational, 2 elements per brace, 0.05 to 0.1 percent L camber",
-        "LITERATURE_FORM_ONLY", "L089 (all pages read in the 2026-11-17 review)", "Paper's validated arrangement; Fig. 14 states a plain fiber model still misses local wall buckling of noncompact HSS.",
+        "LITERATURE_FORM_ONLY", "L089 (all pages read in the 2026-11-17 review); L053 Uriz & Mahin PEER 2008/08 (read 2026-12-02, section 4.4 parametric study and its recommendations: two inelastic beam-column elements per brace, three or four if asymmetric buckling is likely; initial camber 0.05 to 0.1 percent of brace length; 10 to 15 fibre layers across the depth with 5 near the flange edges; at least three integration points per element, two shown to under-integrate)", "Paper's validated arrangement; Fig. 14 of L089 states a plain fiber model still misses local wall buckling of noncompact HSS. Both sources agree on the 0.05 to 0.1 percent camber and two elements.",
         "RECOMMENDED_NOT_BUILT", "Build a brace fiber option with the paper's discretisation; label it as not capturing local buckling or fracture.")
     add("S03", S, "Brace low-cycle fatigue and fracture", "none", "eps0 = 0.291 (kL/r)^-0.484 (w/t)^-0.613 (E/Fy)^0.303, m -0.300", "LITERATURE_PARAMETER_SET",
         "L090 (calibration domain: kL/r 27 to 85, w/t 4.2 to 30.4, Fy 223 to 532 MPa, R2 0.493)", "Source-fit relation for HSS braces, with its published domain and scatter.",
@@ -224,7 +224,7 @@ def rows() -> list[dict]:
         "AVAILABLE_NOT_WIRED", "Do not mix with the 2-element force-based arrangement of L089; the parameter set belongs to its own discretisation.")
     add("S05", S, "Damping with degrading braces", "damping_regions", "Rayleigh regions", "LITERATURE_FORM_ONLY",
         "L090 (initial-stiffness Rayleigh damping on degraded braces overestimates collapse capacity); L045 Charney 2008; L035 Chopra & McKenna 2015",
-        "The paper shows spurious damping forces in degrading braces.", "KNOWN_ISSUE", "Keep Rayleigh damping off the brace and device elements, as damping_regions allows.")
+        "L090 shows spurious damping forces in degrading braces. L035 Chopra & McKenna (read in full 2026-12-02) show Rayleigh damping creates spurious forces in concentrated-plasticity models, recommend superposed modal damping, and report that with distributed-plasticity (fibre) elements the response is not sensitive to the damping model; the repo applies two-term initial-stiffness Rayleigh to structural regions only.", "KNOWN_ISSUE", "Keep Rayleigh damping off the brace and device elements, as damping_regions allows.")
     return r
 
 

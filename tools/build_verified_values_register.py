@@ -76,6 +76,7 @@ def consumers() -> dict:
                                    __import__("components.sections.concrete_grade", fromlist=["x"]).grade_properties("M30")["fctm_mpa"]
                                    / math.sqrt(__import__("components.sections.concrete_grade", fromlist=["x"]).grade_properties("M30")["fc_cylinder_mpa"]),
                                    "DIFFERS_DOCUMENTED")
+    out["mander1988.peak_strain_factor"] = ("mander_confinement.confined_peak_strain factor", (mc.confined_peak_strain(1.0, 1.0, 2.0) - 1.0))
     return out
 
 
@@ -88,6 +89,8 @@ def rows() -> list:
             desc, cv, *flag = cons[k]
             ok = math.isclose(cv, v.value, rel_tol=1e-5 if k.endswith("ft_coeff") else 1e-9, abs_tol=1e-12)  # ft_coeff: card ft was converted from ksi
             check, cvs = ("MATCH" if ok else (flag[0] if flag else "MISMATCH")), f"{cv:.10g}"
+        elif k in ("mander1988.fcc_c1", "mander1988.fcc_c2", "mander1988.fcc_c3"):
+            desc, cvs, check = "mander_confinement.confined_peak_strength literal (equality enforced by tests/test_verified_source_values.py)", "", "BY_CONSTRUCTION"
         elif k in ("scott1982.residual_over_Kfc", "saatcioglu1992.residual_over_fcc"):
             desc, cvs, check = "column_confinement_option.literature_core_values core_fpcu = residual x f'cc (reads verified_source_values)", "", "BY_CONSTRUCTION"
         elif k.startswith("en2023."):
