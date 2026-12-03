@@ -10,11 +10,11 @@ strain and stress), so one set of formulas serves both families. Rule flow follo
   reversal:       1->3, 3->5, 5->7, 7->9, 9->7  (and 2->4, 4->6, 6->8, 8->10, 10->8)
   target reached: 3->2, 5->1, 7->3, 9->5        (and 4->1, 6->2, 8->4, 10->6)
 Interpretations the report does not print in readable form (kept explicit, not hidden):
-- Eq. 2-53 prints 'e_min' > |e_a|: the target compressive excursion is taken as the larger of the previous extreme on that side and the reversal excursion.
+- Eq. 2-53 (rendered p. 2-12) prints '|e_min| > |e_sh-|' as a condition on the actual maximum compressive excursion of a strain-hardened reversal; the driver takes the larger of the previous extreme on that side and the reversal excursion (NOT page-confirmed beyond that condition).
 - An elastic reversal (excursion below the yield strain) leaves the opposite envelope origin unchanged; a plateau reversal uses Eqs. 2-47 to 2-52; a strain-hardened
   reversal uses Eqs. 2-54 to 2-61.
-- Eq. 2-73 prints the amplitude of the returning branch illegibly; half the strain range of that branch is used, as in Eq. 2-68.
-- The target of a transition branch is the start strain of the branch being reversed (Eqs. 2-77, 2-79, extended to the 9->7 reversal of Fig. 2-16).
+- Eq. 2-73 (rendered p. 2-15) reads  d_e_a = (e_b5 - e_a5)/2: half the strain range of the branch, as used (PAGE-CONFIRMED).
+- The target of a transition branch is the start strain of the branch being reversed: Eq. 2-77 e_b7 = e_a5 is PAGE-CONFIRMED (rendered p. 2-24); the extension to the 9->7 reversal of Fig. 2-16 is not.
 - Strength degradation: the scale s is updated at every reversal after the first from half the range between consecutive reversal points (Eqs. 2-81 to 2-85); the
   stored branch state is unscaled and the reported stress is s times it (Eq. 2-83). The unscaled start stress of the new branch is the reported stress divided by the
   new scale, so the reported stress does not jump when s changes at a reversal.
