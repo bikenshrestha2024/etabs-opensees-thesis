@@ -1,0 +1,59 @@
+{
+  "base": "a14edda8008c4af4b3709d757e9d06d629305197",
+  "editor": "ChatGPT via GitHub connector",
+  "scope": "Historical V156 archive pier source-object lookup only",
+  "source_blob": "aed1a8b7439e59ff1222a0e9cb43c6a9d9dd1773",
+  "archive_sha256": "e2afded883d157f522520990cfd9530660b886bac86a84c54ddb93f68d08aebb",
+  "fixture": {
+    "panels": 3400,
+    "panels_per_plane": 680,
+    "piers": 225,
+    "seed": 1203,
+    "description": "Random story, horizontal interval and orientation; not a physical model"
+  },
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Linux x86_64",
+    "hardware": "not measured"
+  },
+  "exact_lists": 225,
+  "samples_s": [
+    [
+      0.04411303400047473,
+      0.046376382999369525,
+      0.044598104000215244,
+      0.042686366000452836,
+      0.040538687999287504,
+      0.043685255000127654,
+      0.04740350700012641
+    ],
+    [
+      0.022503856000184896,
+      0.021436318999803916,
+      0.01907379100066464,
+      0.018518795000090904,
+      0.01926687299965124,
+      0.018713333999585302,
+      0.019440579999354668
+    ]
+  ],
+  "median_s": [
+    0.04411303400047473,
+    0.01926687299965124
+  ],
+  "pair_sort_counts": [
+    153000,
+    3400
+  ],
+  "limitations": "Isolated transcribed lookup comparison only; actual archive regression and full CI pending. No full solver run, current project model, material assignment or new paper read. No memory benchmark.",
+  "integration": {
+    "base": "71cab5873139b6bf03c661001312211902140e22",
+    "prior_head": "42d33fd606d58ca0efca26aee75f0408a32fe10e",
+    "failed_run": 47136015355,
+    "failed_job": 144358201871,
+    "observed": "3043 passed, 1 failed (NLTHA literature map freshness), 7 skipped, 1867 subtests; wall regression not listed as failed",
+    "correction": "Reconcile 443 source lines from exact blob count, unchanged nine tags; extend source ID regex to all three-digit IDs and test catalog membership; 32 module scans found zero additional L100-L999 tags.",
+    "fresh_ci": "PENDING",
+    "native": "NOT_VERIFIED"
+  }
+}

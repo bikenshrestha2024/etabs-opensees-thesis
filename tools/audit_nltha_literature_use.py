@@ -146,7 +146,7 @@ def build() -> dict:
 
 
 def _kind_of(label: str, keys: list[dict]) -> tuple[str, str]:
-    if re.fullmatch(r"L0\d\d", label):
+    if re.fullmatch(r"L\d{3}", label):
         return "INDEXED", ""
     if re.fullmatch(r"R\d\d", label):
         return "REGISTER", ""
