@@ -47,6 +47,10 @@ The 2026-11-15 1.0D+1.0L exported ETABS global `FZ=311367.313600 kN` matches Ope
 
 **G02/G03 remain open.** The 32 user-confirmed physical foundations define the primary OpenSees benchmark. The native 76-row table remains source evidence. The 44 additional points have verified wall-edge associations, and two native thin-shell patches verify the six-component edge interpolation operator. Project-wide force transfer at the 44 points and pointwise support reactions remain unresolved. The measured net gravity shift follows the braces around the core. The underlying model compatibility that produces the different brace-end displacements is still under investigation. [Wall-edge findings](review/ledger/20261130_GRAVITY_COLUMN_628_EDGE_INVESTIGATION.md) · [Brace reconciliation](review/ledger/20261201_NATIVE_KOBE_AND_INTEGRATION_REVIEW.md#gravity-load-path)
 
+## 2026-12-03 engineering evidence checkpoint
+
+The [checkpoint](../engineering/agent_edits/20261203_ENGINEERING_GATE_CHECKPOINT.md) records the six-component gravity reaction comparison, the project wall boundary evidence review and the NBC 105:2025 acceptance intake. All three gate statuses remain open.
+
 ## 2026-11-16 independent verification Studio evidence
 
 The standalone B01–B12 OpenSeesPy Studio (separate from the production thesis model) has user-submitted results of **B01–B11 native PASS** plus **B12 ANALYTICAL_PASS**, 58/58 recorded metrics passed. This is useful `INDEPENDENT_COMPONENT_BENCHMARK` evidence only. B06 proves 54 kN slab-patch gravity equilibrium across MESH_04/08/16; it does not prove ETABS matched load path or deflection mesh convergence. B12 verifies a constitutive equation only, not a native viscous device.
