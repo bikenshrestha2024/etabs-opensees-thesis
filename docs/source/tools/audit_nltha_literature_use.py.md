@@ -1,7 +1,7 @@
 # audit_nltha_literature_use.py — NLTHA literature use map
 
 **Python source:** [tools/audit_nltha_literature_use.py](../../../tools/audit_nltha_literature_use.py)
-**Current Git blob SHA:** b84f4dbcb0e8bd3737164fbb18217ab6e3c34b28 (recompute with `git hash-object` after edits)
+**Previous Git blob SHA:** b84f4dbcb0e8bd3737164fbb18217ab6e3c34b28 (before the 2026-12-03 optimization; current source identity is recorded by Git and CI).
 **Review status:** Source written and covered by `tests/test_nltha_literature_use_map.py`. Metadata and source text only; no PDF is opened.
 
 ## What it implements
@@ -15,3 +15,7 @@ A citation records provenance, not validation, and does not show a PDF was read 
 
 ## How to use
 `python tools/audit_nltha_literature_use.py` regenerates the map; `--check` exits 1 when it is stale. Add a row to `NLTHA_SOURCE_KEYS.csv` before citing a new source.
+
+## 2026-12-03 — incremental citation location and local resolution reuse
+
+Count newlines between successive regex match starts instead of rescanning each full source prefix. Retain the exact one-based line numbers, tag normalization, source resolution and occurrence counts. Within a single module scan, reuse the resolver result for repeated normalized tag text; no persistent cache, no cross-module or cross-catalogue reuse. The CSV and Markdown outputs must remain byte-identical under the existing freshness gate. Added 100 seeded mixed-tag fixtures against the original prefix-count expression and a real temporary-module fixture covering repeated indexed, internal and unresolved tags. No timed speedup or physical validation is claimed. Evidence: `engineering/agent_edits/2026-12-03/nltha-citation-scan.json`.

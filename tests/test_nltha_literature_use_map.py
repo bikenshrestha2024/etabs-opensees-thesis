@@ -18,6 +18,39 @@ class NlthaLiteratureUseMap(unittest.TestCase):
     def setUpClass(cls):
         cls.data = tool.build()
 
+    def test_located_tags_match_original_prefix_count(self):
+        import random
+
+        rng = random.Random(1203)
+        fragments = ["plain text\n", "[REF L006]", "[REF\n R01  L043]",
+                     "[REF docs/example.py]", "[REF none: a documented reason]",
+                     "[REF unknown]", "\r\n", "unicode café", "[REF incomplete"]
+        for _ in range(100):
+            source = "".join(rng.choices(fragments, k=200))
+            expected = [(source.count("\n", 0, m.start()) + 1,
+                         tool._norm(m.group(1))) for m in tool.TAG.finditer(source)]
+            self.assertEqual(tool._located_tags(source), expected)
+
+    def test_repeat_tags_keep_all_occurrences_and_line_evidence(self):
+        import tempfile
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "fixture.py"
+            path.write_text('"""[REF L006]"""\n# [REF L006]\n'
+                            '# [REF\n# unknown]\n# [REF unknown]\n'
+                            '# [REF unknown]\n# [REF docs/example.py]\n'
+                            '# [REF docs/example.py]\n', encoding="utf-8")
+            with patch.object(tool, "resolve", wraps=tool.resolve) as resolve:
+                result = tool.scan_module(path, self.data["keys"])
+            self.assertEqual(result["sources"], {"L006": 2})
+            self.assertEqual(result["internal_refs"], 2)
+            self.assertEqual(result["tags"], 7)
+            self.assertEqual(result["unresolved"],
+                             ["line 3: # unknown", "line 5: unknown",
+                              "line 6: unknown"])
+            self.assertEqual(resolve.call_count, 4)
+
     def test_every_module_has_a_module_level_tag(self):
         missing = [m["module"] for m in self.data["modules"] if not m["module_tagged"]]
         self.assertEqual(missing, [], "add a module-docstring [REF ...] tag or [REF none: reason]")

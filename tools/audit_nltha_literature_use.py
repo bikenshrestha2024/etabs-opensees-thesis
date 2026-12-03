@@ -76,6 +76,26 @@ def module_docstring_span(tree: ast.Module) -> tuple[int, int] | None:
     return None
 
 
+def _located_tags(source: str) -> list[tuple[int, str]]:
+    """Return normalized tags and their original one-based source lines.
+
+    References:
+        [REF docs/source/tools/audit_nltha_literature_use.py.md]
+
+    Limitations:
+        Preserve the original regex and newline-counting convention.
+        This is citation discovery, not validation of cited publications.
+    """
+    line, previous = 1, 0
+    tags = []
+    for match in TAG.finditer(source):
+        start = match.start()
+        line += source.count("\n", previous, start)
+        tags.append((line, _norm(match.group(1))))
+        previous = start
+    return tags
+
+
 def scan_module(path: Path, keys: list[dict]) -> dict:
     source = path.read_text(encoding="utf-8")
     tree = ast.parse(source)
@@ -83,7 +103,7 @@ def scan_module(path: Path, keys: list[dict]) -> dict:
     module_text = ""
     if span:
         module_text = "\n".join(source.splitlines()[span[0] - 1:span[1]])
-    tags = [(source.count("\n", 0, m.start()) + 1, _norm(m.group(1))) for m in TAG.finditer(source)]
+    tags = _located_tags(source)
     module_tags = [_norm(m.group(1)) for m in TAG.finditer(module_text)]
     none_reason = ""
     module_has_tag = bool(module_tags)
@@ -95,10 +115,15 @@ def scan_module(path: Path, keys: list[dict]) -> dict:
     sources: dict[str, int] = defaultdict(int)
     internal = 0
     unresolved: list[str] = []
+    # Catalogue and normalized tag text are fixed within this module scan.
+    # Cache resolution only, not occurrence counts or source-line evidence.
+    resolved = {}
     for line, text in tags:
         if NONE_TAG.match(text):
             continue
-        labels, has_internal = resolve(text, keys)
+        if text not in resolved:
+            resolved[text] = resolve(text, keys)
+        labels, has_internal = resolved[text]
         for label in labels:
             sources[label] += 1
         if has_internal:
