@@ -1,0 +1,16 @@
+{
+  "base": "a82e1c4dd582246b96dcaa4bcbbcfccd5d39eaba",
+  "editor": "ChatGPT via GitHub connector",
+  "scope": "Lossless literature pending-list projection; offline cache side-effect removal",
+  "master_index_blob": "92d66216ee8e905c3307ff935e05cdc97fd6a1b5",
+  "previous_pending_blob": "245c5d98ccf2581f35b8529b021b0cdf26d40fb7",
+  "master_records": 103,
+  "pending_records": 73,
+  "restored_fields": {
+    "authors": 3,
+    "titles": 7,
+    "applicability": 25
+  },
+  "verification": "All 73 previously generated rows exactly matched the legacy projection from the master index; the updated rows preserve IDs, DOI, DOI check and read status in identical order. Source and generated artifacts updated together. Fresh Python CI pending; no measured timing or new paper reading.",
+  "native": "NOT_VERIFIED"
+}

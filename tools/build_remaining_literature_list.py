@@ -76,17 +76,38 @@ def doi_check(row: dict, cache: dict) -> str:
 
 
 def build(offline: bool = False) -> list:
+    """Project unread source records without truncating bibliographic details.
+
+    Args:
+        offline: Reuse existing DOI metadata without network or cache writes.
+    Returns:
+        Pending rows in master-index order, retaining complete source fields.
+    References:
+        [REF docs/source/tools/build_remaining_literature_list.py.md]
+    Limitations:
+        Reading status remains the existing recorded-evidence classifier.
+        DOI title checks do not establish full-text or engineering verification.
+    """
     cache = json.loads(CACHE.read_text(encoding="utf-8")) if CACHE.exists() else {}
-    rows = list(csv.DictReader(INDEX.open(encoding="utf-8", newline="")))
     out = []
-    for r in rows:
-        if is_read(r):
-            continue
-        check = doi_check(r, cache) if not offline or r["DOI"] in cache else "NOT_CHECKED_OFFLINE"
-        need = r["Thesis_relevance"].split(" (")[0][:90]
-        out.append(dict(ID=r["ID"], Authors=r["Authors"][:80], Title=r["Title"][:140], DOI=r["DOI"],
-                        DOI_check=check, Read_status="NOT_READ_IN_FULL", Needed_for=need))
-    CACHE.write_text(json.dumps(cache, indent=0, sort_keys=True), encoding="utf-8")
+    with INDEX.open(encoding="utf-8", newline="") as stream:
+        for row in csv.DictReader(stream):
+            if is_read(row):
+                continue
+            doi = row["DOI"].strip()
+            # Offline classification needs no network for empty or known DOI keys.
+            if offline and doi and doi not in cache and doi not in PUBLISHER_CONFIRMED:
+                check = "NOT_CHECKED_OFFLINE"
+            else:
+                check = doi_check(row, cache)
+            out.append(dict(
+                ID=row["ID"], Authors=row["Authors"], Title=row["Title"],
+                DOI=row["DOI"], DOI_check=check, Read_status="NOT_READ_IN_FULL",
+                Needed_for=row["Thesis_relevance"],
+            ))
+    # An offline audit is read-only with respect to the metadata cache.
+    if not offline:
+        CACHE.write_text(json.dumps(cache, indent=0, sort_keys=True), encoding="utf-8")
     return out
 
 

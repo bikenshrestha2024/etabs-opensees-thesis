@@ -30,6 +30,29 @@ class RemainingLiteratureListTests(unittest.TestCase):
         self.assertFalse(b.is_read(row("PRIMARY_READ", "read 2026-12-02 for Eq. 2")))
         self.assertTrue(b.is_read(row("PRIMARY_READ")))
 
+    def test_offline_projection_preserves_full_source_fields_and_cache(self):
+        from unittest.mock import patch
+        from tools import build_remaining_literature_list as b
+
+        before = b.CACHE.read_bytes()
+        with patch.object(b.urllib.request, "urlopen",
+                          side_effect=AssertionError("offline network access")):
+            rows = b.build(offline=True)
+        self.assertEqual(b.CACHE.read_bytes(), before)
+        with b.INDEX.open(encoding="utf-8", newline="") as stream:
+            index = {row["ID"]: row for row in csv.DictReader(stream)}
+        for row in rows:
+            original = index[row["ID"]]
+            for destination, source in (("Authors", "Authors"), ("Title", "Title"),
+                                        ("Needed_for", "Thesis_relevance")):
+                self.assertEqual(row[destination], original[source])
+            if not original["DOI"].strip():
+                self.assertEqual(row["DOI_check"], "NO_DOI_IN_INDEX")
+        csv_text, md_text = b.render(rows)
+        for name, expected in (("csv", csv_text), ("md", md_text)):
+            path = ROOT / "LITERATURE" / f"REMAINING_VERIFICATION_LIST.{name}"
+            self.assertEqual(path.read_text(encoding="utf-8"), expected)
+
     def test_read_papers_not_listed(self):
         ids = {r["ID"] for r in csv.DictReader((ROOT / "LITERATURE" / "REMAINING_VERIFICATION_LIST.csv").open(encoding="utf-8"))}
         for done in ("L074", "L075", "L095"):
