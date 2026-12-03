@@ -21,3 +21,6 @@ Relevant register IDs: R01 R02 R07 R08 R09 R13. Consult [research reference regi
 Review source syntax and imports, create a focused unit test, then run an isolated OpenSeesPy component or ETABS-comparison benchmark where applicable. For full-building NLTHA require all [thesis acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md).
 
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
+
+## 2026-12-03 addition
+`fsam_parameter_range_notes(nu, alfadow)` compares the FSAM inputs with the PEER Report 2015/12 command limits (0 < nu < 1.5, 0 < alfadow < 0.05, from the register) and returns notes; the wall-material builder now returns them as `fsam_range_notes`. Information only: no value is changed or rejected.

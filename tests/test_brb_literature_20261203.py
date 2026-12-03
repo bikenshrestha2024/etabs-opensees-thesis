@@ -92,3 +92,28 @@ class PeerReport(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Integration(unittest.TestCase):
+    def test_devices_use_register_values(self):
+        from components.sections import devices as D
+        self.assertAlmostEqual(D.brb_cpd_from_cycle_peaks([(5.0, -5.0)], 1.0), 16.0)
+        st = D.brb_cpd_threshold_status(371.0)
+        self.assertTrue(st["meets_published_threshold"])
+        self.assertIn("NOT PROJECT QUALIFICATION", st["status"])
+        self.assertFalse(D.brb_cpd_threshold_status(150.0)["meets_published_threshold"])
+        self.assertTrue(D.brb_ylr_in_published_range(0.55))
+        self.assertFalse(D.brb_ylr_in_published_range(0.30))
+
+    def test_glp_points_come_from_table4(self):
+        from components.sections import devices as D
+        pts = D.brb_glp_turning_points("GLP-1", yield_strain=0.002, yielding_length_m=1.0)["turning_points_m"]
+        self.assertEqual(max(pts), 0.040)
+        self.assertEqual(len(pts), 1 + 3 * 14)
+
+    def test_fsam_range_notes(self):
+        from components.sections.definitions import fsam_parameter_range_notes as N
+        self.assertEqual(N(0.8, 0.01), [])
+        self.assertEqual(N(1.0, 0.01), [])
+        self.assertEqual(len(N(1.6, 0.01)), 1)
+        self.assertEqual(len(N(0.8, 0.06)), 1)

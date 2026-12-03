@@ -107,6 +107,20 @@ def aguaguina2020_protocol(name: str, ylr: float | None, eps_y_percent: float) -
     return out
 
 
+def aguaguina2020_protocol_strains(name: str, ylr: float | None, eps_y_percent: float) -> list:
+    """The same history as ``aguaguina2020_protocol`` but as (cycles, core strain as a fraction); printed percent amplitudes are divided by 100 exactly,
+    the first-yield step uses ``eps_y_percent / 100`` and the CA steps use k times it. [REF L055 Aguaguina 2020, Tables 3-4]"""
+    key = (name, None if name in ("JP", "CA") else (None if ylr is None else round(float(ylr), 2)))
+    try:
+        steps = _PROTOCOLS[key]
+    except KeyError:
+        raise ValueError(f"no protocol {name!r} for YLR {ylr!r} in Tables 3 and 4") from None
+    ey = float(eps_y_percent) / 100.0
+    if ey <= 0:
+        raise ValueError("eps_y_percent must be positive")
+    return [(n, ey if a == "y" else (ey * a[1] if isinstance(a, tuple) else round(a / 100.0, 12))) for n, a in steps]
+
+
 def aguaguina2020_cpd(protocol: Sequence[tuple]) -> float:
     """CPD of symmetric cycles of ductility mu: each contributes 4 (mu - 1) (Eq. 8 with equal tension and compression); cycles with mu <= 1 add nothing. [REF L055 Aguaguina 2020]"""
     return sum(n * 4.0 * max(mu - 1.0, 0.0) for n, mu in protocol)

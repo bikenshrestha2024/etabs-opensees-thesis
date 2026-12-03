@@ -491,6 +491,7 @@ def define_wall_reference_materials(ops, unit_system="kN-m", tags=None):
         ops.uniaxialMaterial("ConcreteCM", *args)
 
     ratios, fsam = cfg["reinforcement_ratio"], cfg["fsam"]
+    fsam_notes = fsam_parameter_range_notes(fsam["nu"], fsam["alfadow"])
     ops.nDMaterial("FSAM", int(tags["fsam_web"]), fsam["rho"],
                    int(tags["steel_x"]), int(tags["steel_y_web"]),
                    int(tags["concrete_web"]), ratios["rouX_web"],
@@ -504,7 +505,23 @@ def define_wall_reference_materials(ops, unit_system="kN-m", tags=None):
         "source_citation": cfg["source_citation"], "unit_system": unit_system,
         "tags": tags, "specimen_geometry_in": dict(cfg["specimen_geometry_in"]),
         "reinforcement_ratio": dict(ratios), "limitations": list(cfg["limitations"]),
+        "fsam_range_notes": fsam_notes,
     }
+
+
+def fsam_parameter_range_notes(nu, alfadow):
+    """Notes (empty when none) on FSAM nu and alfadow against the limits printed in the PEER Report 2015/12 command text.
+
+    Information only: nothing is changed or rejected. The report prints 0 < nu < 1.5 and 0 < alfadow < 0.05 in Appendix A.3, a literature range of
+    0.45 to 1.4 for shear friction in general, and 0.2 for individual panel specimens. [REF L043 Kolozvari, Orakcal and Wallace (2015), PEER 2015/12, Sections 2.2.2, A.3]
+    """
+    from components.sections.verified_source_values import value
+    notes = []
+    if not 0.0 < float(nu) < value("peer2015_12.fsam.nu_range_max"):
+        notes.append("nu %g is outside the printed command range 0 < nu < %g" % (float(nu), value("peer2015_12.fsam.nu_range_max")))
+    if not 0.0 < float(alfadow) < value("peer2015_12.fsam.alfadow_range_max"):
+        notes.append("alfadow %g is outside the printed command range 0 < alfadow < %g" % (float(alfadow), value("peer2015_12.fsam.alfadow_range_max")))
+    return notes
 
 
 def define_all_sections(ops, unit_system="kN-m", include_fvd=False,

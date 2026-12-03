@@ -15,6 +15,8 @@ __release__ = '134'
 
 import math
 
+from components.sections import brb_literature as _brb_lit
+
 DEVICE_ANALYSIS_ENABLED = False  # Explicit opt-in in the user's nonlinear model.
 
 
@@ -259,18 +261,18 @@ def brb_glp_turning_points(protocol, *, yield_strain, yielding_length_m):
     The caller controls interpolation/step size and must preserve cyclic state.
     """
     ey, ly = float(yield_strain), float(yielding_length_m)
-    schedules = {
-        "GLP-1": (0.50, (0.010, 0.018, 0.024, 0.030, 0.040)),
-        "GLP-2": (0.60, (0.008, 0.015, 0.020, 0.025, 0.033)),
-    }
-    if protocol not in schedules:
+    if protocol not in ("GLP-1", "GLP-2"):
         raise ValueError("Choose GLP-1 or GLP-2.")
-    ylr, amplitudes = schedules[protocol]
-    if not (math.isfinite(ey) and math.isfinite(ly)
-            and 0 < ey <= amplitudes[0] and ly > 0):
+    ylr = 0.50 if protocol == "GLP-1" else 0.60
+    # Table 4 of the data article is held once, in brb_literature (strain amplitudes in percent, cycle counts per step)
+    if not (math.isfinite(ey) and math.isfinite(ly) and ly > 0 and 0 < ey):
+        raise ValueError("Require positive finite yielding length and yield strain not exceeding the next amplitude.")
+    steps = _brb_lit.aguaguina2020_protocol_strains(protocol, ylr, ey * 100.0)
+    if steps[1][1] < ey:   # the next amplitude would be below the first-yield strain
         raise ValueError("Require positive finite yielding length and yield strain not exceeding the next amplitude.")
     points = [0.0]
-    for strain, cycles in zip((ey,) + amplitudes, (3, 3, 2, 2, 2, 2)):
+    steps[0] = (steps[0][0], ey)   # first step is the specimen's own first-yield strain, exactly as supplied
+    for cycles, strain in steps:
         amplitude = strain * ly
         if not math.isfinite(amplitude):
             raise ValueError("GLP displacement overflow.")
@@ -605,3 +607,36 @@ def compare_independent_history(data, predicted, *, force_sign, initial_force,
                 comparison_within_declared_bounds=all(a<=b for a,b in zip(values,limits)),
                 status="INDEPENDENT_TEST_COMPARISON_ONLY",
                 experiment_validated=False,valid_for_building=False)
+
+
+def brb_cpd_from_cycle_peaks(cycles, yield_displacement):
+    """CPD = sum [2 (|dt| + |dc|) / dy - 4] over cycles given as (max tension, max compression) deformations (Eq. 8 of Cao et al. 2024).
+
+    Same length unit for the peaks and ``yield_displacement``. Differs from ``brb_cumulative_plastic_ductility`` (plastic travel) and from
+    ``brb_cumulative_ductility_from_hysteresis`` (work). [REF L013 Cao et al. (2024), Eq. 8, DOI 10.1007/s11803-024-2282-4]
+    """
+    return _brb_lit.cao2024_cpd([(float(t), float(c)) for t, c in cycles], float(yield_displacement))
+
+
+def brb_cpd_threshold_status(cpd):
+    """Compare a CPD with the 200 that ANSI/AISC 341-10 and T/CECS 817-2021 require (value from the register); a comparison only.
+
+    Returns a dict whose status never says qualified: qualification needs the project's own device tests.
+    [REF L013 Cao et al. (2024), Section 3.2; L054 Aguaguina et al. (2019)]
+    """
+    from components.sections.verified_source_values import value
+    limit = value("cao2024.CPD_min_code")
+    x = float(cpd)
+    if not math.isfinite(x):
+        raise ValueError("CPD must be finite.")
+    return {"cpd": x, "threshold": limit, "meets_published_threshold": x >= limit, "status": "COMPARISON ONLY; NOT PROJECT QUALIFICATION"}
+
+
+def brb_ylr_in_published_range(ylr):
+    """True when the yield length ratio lies inside the 0.40-0.70 span printed in Table 1 of the data article (typical 0.50-0.70).
+
+    [REF L055 Aguaguina et al. (2020), Table 1, DOI 10.1016/j.dib.2019.104803]
+    """
+    from components.sections.verified_source_values import value
+    y = float(ylr)
+    return value("aguaguina2020.ylr.table1_min") <= y <= value("aguaguina2020.ylr.table1_max")

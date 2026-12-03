@@ -30,3 +30,6 @@ Unit/metadata tests, isolated material or wall benchmarks, complete solver log, 
 
 ## 2026-12-03 addition
 `fvd_card_from_literature("saxena2022")` returns K = 50000 kN/m, Cd = 8e6 kN s/m and alpha = 1 from the register (L058, Methodology FVD paragraph) as keyword arguments for `define_fvd_material`, tagged `TRANSFERRED_NOT_CALIBRATED`. Opt-in only: `define_fvd_material` still has no default K, Cd or alpha, and other papers are refused because none prints a complete set. Test: `tests/test_fvd_literature_card_20261203.py`.
+
+## 2026-12-03 integration (L013, L055)
+`brb_glp_turning_points` now reads the GLP-1/GLP-2 amplitudes and cycle counts from `brb_literature` (Table 4 of the data article, held once); the turning points are unchanged and the existing test passes as before. New: `brb_cpd_from_cycle_peaks` (Cao Eq. 8), `brb_cpd_threshold_status` (compares with the registered 200; status is always "COMPARISON ONLY; NOT PROJECT QUALIFICATION") and `brb_ylr_in_published_range` (0.40–0.70 of Table 1). Tests: `tests/test_brb_literature_20261203.py::Integration`.
