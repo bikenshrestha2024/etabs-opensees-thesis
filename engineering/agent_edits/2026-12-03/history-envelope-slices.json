@@ -1,0 +1,48 @@
+{
+  "base": "bfba59c4890a79981779d7e18dd2d89a6de8441a",
+  "editor": "ChatGPT GitHub connector",
+  "scope": "display envelope only; no structural, recorder, load or solver changes",
+  "environment": {
+    "python": "3.13.5",
+    "numpy": "2.3.5",
+    "platform": "Linux",
+    "hardware": "not measured"
+  },
+  "fixture": "x=arange(1000000,dtype=float); y=sin(x/100); budget=4000; inputs prebuilt",
+  "baseline_source_blob": "72cd5da87377e3d42dd321f410afebe33e5df783",
+  "tests": {
+    "local_transcribed_red": "full index allocation",
+    "local_transcribed_green": "300 seeded byte-identical comparisons and allocation guard",
+    "repository_ci": "PENDING",
+    "native": "NOT_VERIFIED"
+  },
+  "samples_s": [
+    [
+      0.013061164000191638,
+      0.019467043000076956,
+      0.01470871800029272,
+      0.013613395999982458,
+      0.014300722999905702,
+      0.01739511899995705,
+      0.014262444999985746
+    ],
+    [
+      0.005856559999756428,
+      0.006041258000095695,
+      0.0061468680000871245,
+      0.007371243999841681,
+      0.00844492900023397,
+      0.008075535999978456,
+      0.006441001999974105
+    ]
+  ],
+  "median_s": [
+    0.014300722999905702,
+    0.006441001999974105
+  ],
+  "traced_peak_bytes": [
+    8504211,
+    307744
+  ],
+  "limitations": "Transcribed kernel only; timing not whole GUI, Windows or native solver; actual repository regression and source CI pending. Source EDB/workbook unavailable."
+}
