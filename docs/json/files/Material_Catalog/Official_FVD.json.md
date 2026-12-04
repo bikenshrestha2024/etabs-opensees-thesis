@@ -2,8 +2,8 @@
 
 **Source:** [Material_Catalog/Official_FVD.json](../../../../Material_Catalog/Official_FVD.json)
 **Classification:** MATERIAL_PROFILE
-**SHA-256 (source bytes):** 5f34fffad39d9e56d99122ad80c5c175571a4bebdc569a63a1cf42eb25713b60
-**Size:** 3561 bytes
+**SHA-256 (source bytes):** ea1b7ad6aef526b9fbeeadb66b090d856b3b9deffcb433658be798f7a4d973af
+**Size:** 3564 bytes
 **Root JSON type:** object
 **Content inspection:** Directly parsed from checkout; value units and validation status are NOT inferred.
 

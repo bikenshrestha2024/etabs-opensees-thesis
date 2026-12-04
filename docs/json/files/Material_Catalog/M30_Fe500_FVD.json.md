@@ -2,8 +2,8 @@
 
 **Source:** [Material_Catalog/M30_Fe500_FVD.json](../../../../Material_Catalog/M30_Fe500_FVD.json)
 **Classification:** MATERIAL_PROFILE
-**SHA-256 (source bytes):** accc446d8aa411c0dfe56572cb40e3c37dcc0bc7017639e0c63f57eb4a9e5e6d
-**Size:** 3370 bytes
+**SHA-256 (source bytes):** 11d0d86fbf73d813a5a27bac27731b2f03a06c0b18d94594eac703811949c844
+**Size:** 3373 bytes
 **Root JSON type:** object
 **Content inspection:** Directly parsed from checkout; value units and validation status are NOT inferred.
 

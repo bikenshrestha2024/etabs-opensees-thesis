@@ -30,6 +30,7 @@ The table lists the current canonical launchers. Numeric IDs are stable navigati
 | 27 | [`27_COMPARE_OUTRIGGERS.py`](../../27_COMPARE_OUTRIGGERS.py) | [Guide](27_M0_M6_OUTRIGGER_COMPARISON.md) | Compare completed M0-M6 cases with identity and completion gates |
 | 29 | [`29_NATIVE_DEVICE_BENCHMARK.py`](../../29_NATIVE_DEVICE_BENCHMARK.py) | [Guide](29_NATIVE_FVD_BRB_RECORDER_VALIDATION.md) | Native FVD/BRB recorder benchmark |
 | 30 | [`30_CALIBRATE_FVD_FROM_TEST.py`](../../30_CALIBRATE_FVD_FROM_TEST.py) | [Guide](30_FVD_EXPERIMENTAL_CALIBRATION.md) | Fit FVD parameters to supplied experimental data |
+| 31 | No active numbered launcher | — | Number absent from the tracked root and program index at the 2026-12-04 review baseline; no new engineering stage inferred |
 | 32 | [`32_NBC105_PAIR_SPECTRUM_AUDIT.py`](../../32_NBC105_PAIR_SPECTRUM_AUDIT.py) | [Guide](32_NBC105_PAIR_SPECTRUM_AUDIT.md) | Audit paired motion spectra and scaling evidence |
 | 33 | [`33_NBC105_VERTICAL_APPLICABILITY_REVIEW.py`](../../33_NBC105_VERTICAL_APPLICABILITY_REVIEW.py) | [Guide](33_NBC105_XY_YX_VERTICAL_AND_SCALE_GUIDE.md) | Review XY/YX and vertical-action applicability |
 | 34 | [`34_NBC105_RC_DUAL_C_D_TARGETS.py`](../../34_NBC105_RC_DUAL_C_D_TARGETS.py) | [Guide](34_NBC105_RC_DUAL_SOIL_C_D_TARGETS.md) | Generate distinct RC-dual Soil C and D targets |

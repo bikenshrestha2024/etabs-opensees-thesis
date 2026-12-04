@@ -14,6 +14,23 @@ class MaterialCatalogValidationTests(unittest.TestCase):
             with self.subTest(model=model):
                 check(card(model))
 
+    def test_active_fvd_card_stiffness_units_and_native_parameters(self):
+        from components.validation.material_catalog import commands, parameter_rows
+        from components.sections.devices import convert_fvd_cd_mm_to_m
+        for name in ("Official_FVD", "M30_Fe500_FVD"):
+            with self.subTest(name=name):
+                data=json.loads((ROOT/"Material_Catalog"/(name+".json")).read_text(encoding="utf-8-sig"))
+                rows={r["parameter"]:r for r in parameter_rows(data)}
+                self.assertEqual(rows["K_kN_m"]["unit"], "kN/m")
+                self.assertEqual(rows["Cd"]["unit"], "kN*(s/m)^alpha")
+                self.assertEqual(rows["alpha"]["unit"], "dimensionless")
+                self.assertEqual(data["parameters"]["K_kN_m"], 300000.)
+                self.assertAlmostEqual(data["parameters"]["Cd"], convert_fvd_cd_mm_to_m(280.3, .3), places=10)
+                self.assertEqual(data["parameters"]["alpha"], .3)
+                self.assertFalse(data["project_transfer_approved"])
+                self.assertIn("ViscousDamper", commands(data))
+                self.assertIn("300000.0", commands(data))
+
     def test_invalid_material_inputs_are_rejected(self):
         cases = (
             ("Concrete01", "epsU", -0.001),
