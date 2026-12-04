@@ -350,7 +350,11 @@ def launcher_index_text():
 
 
 def launch(parent=None,folder=None):
-    """Open the advisory readiness workbench.\n\n    [REF docs/source/OpenSees_Workflow_V144.py.md]\n    """\n    import tkinter as tk
+    """Open the advisory readiness workbench.
+
+    [REF docs/source/OpenSees_Workflow_V144.py.md]
+    """
+    import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     win=tk.Toplevel(parent) if parent else tk.Tk();win.title('Workflow | evidence checks and launcher index');win.geometry('1100x800')
     path=tk.StringVar(value=str(folder or ''));bar=ttk.Frame(win);bar.pack(fill='x');ttk.Entry(bar,textvariable=path).pack(side='left',fill='x',expand=True)
