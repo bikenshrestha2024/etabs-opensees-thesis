@@ -11,6 +11,10 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Operation:
+    """Immutable navigation record, not an engineering result.
+
+    [REF docs/source/components/shared/workflow_registry.py.md] Navigation contract.
+    """
     module_id: str
     display_number: int
     launcher: str
@@ -84,5 +88,7 @@ def resolve_launcher(key: str) -> str:
 
     Do not accept bare numbers: they are ambiguous in the legacy namespace.
     This is a navigation lookup, not a command executor.
+
+    [REF docs/source/components/shared/workflow_registry.py.md] Alias resolution.
     """
     return _BY_KEY[key].launcher
