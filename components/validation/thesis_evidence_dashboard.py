@@ -5,7 +5,6 @@ Source SHA256 and stage identity do NOT constitute engineering or NBC design app
 from __future__ import annotations
 import argparse
 import csv
-import hashlib
 import json
 from pathlib import Path
 from components.inputs.output_contract import refuse_source_overwrite
@@ -31,7 +30,26 @@ def sha256_file(path):
     return sha256_file(path)
 
 def _valid_hash(x):
+    """Check the syntax of an expected SHA-256 hexadecimal digest."""
     return isinstance(x, str) and len(x) == 64 and all(c in "0123456789abcdefABCDEF" for c in x)
+
+
+def _unique_json_object(pairs):
+    """Reject ambiguous reviewer declarations rather than using the last key.
+
+    [REF docs/source/components/validation/thesis_evidence_dashboard.py.md]
+    """
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate manifest JSON key: " + repr(key))
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(value):
+    """Reject non-standard JSON constants in the evidence manifest."""
+    raise ValueError("Invalid manifest JSON constant: " + value)
 
 def audit(manifest, *, manifest_dir, base_dir=None, evidence_paths=None):
     """Validate reviewer-declared evidence identity and ordered dependencies.
@@ -70,22 +88,32 @@ def audit(manifest, *, manifest_dir, base_dir=None, evidence_paths=None):
             if not isinstance(raw, str) or not raw.strip():
                 issues.append("Missing evidence path")
                 continue
-            path = Path(raw).expanduser()
-            if not path.is_absolute():
-                path = base / path
-            path = path.resolve()
+            try:
+                path = Path(raw).expanduser()
+                if not path.is_absolute():
+                    path = base / path
+                path = path.resolve()
+            except (OSError, RuntimeError, ValueError) as exc:
+                # An unresolved input cannot be safely included in the
+                # report destination protection set. Abort before publication.
+                raise ValueError(f"{stage_id}: cannot resolve evidence path {raw!r}") from exc
             if evidence_paths is not None:
                 evidence_paths.add(path)
             if path in seen:
                 issues.append("Duplicate evidence path")
             seen.add(path)
             digest = entry.get("sha256")
-            if not _valid_hash(digest):
+            valid_digest = _valid_hash(digest)
+            if not valid_digest:
                 issues.append("Absent or invalid expected SHA256: " + raw)
-            if not path.is_file():
-                issues.append("Evidence file not found: " + raw)
-            elif _valid_hash(digest) and sha256_file(path).lower() != digest.lower():
-                issues.append("Evidence SHA256 mismatch: " + raw)
+            try:
+                if not path.is_file():
+                    issues.append("Evidence file not found: " + raw)
+                elif valid_digest and sha256_file(path).lower() != digest.lower():
+                    issues.append("Evidence SHA256 mismatch: " + raw)
+            except OSError as exc:
+                # A missing permission or failed read is not verified evidence.
+                issues.append(f"Evidence file unreadable: {raw} ({type(exc).__name__})")
         if declared == "VERIFIED" and not previous_verified:
             issues.append("Earlier stage not VERIFIED")
         verified = declared == "VERIFIED" and not issues
@@ -147,8 +175,12 @@ def main(argv=None):
     a = p.parse_args(argv)
     path = Path(a.manifest).resolve()
     protected_inputs = {path}
-    result = audit(json.loads(path.read_text(encoding="utf-8-sig")),
-                   manifest_dir=path.parent, base_dir=a.base_dir,
+    manifest = json.loads(
+        path.read_text(encoding="utf-8-sig"),
+        object_pairs_hook=_unique_json_object,
+        parse_constant=_reject_json_constant,
+    )
+    result = audit(manifest, manifest_dir=path.parent, base_dir=a.base_dir,
                    evidence_paths=protected_inputs)
     save_reports(result, a.output_dir, png=a.png, protected_inputs=protected_inputs)
     print(json.dumps({"status": result["status"],

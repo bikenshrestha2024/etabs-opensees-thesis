@@ -6,5 +6,7 @@ python 37_THESIS_EVIDENCE_DASHBOARD.py --manifest "D:/Thesis/Audits/thesis_evide
 A green status verifies local source-file identity, NOT engineering acceptance.
 """
 from components.validation.thesis_evidence_dashboard import main
-if __name__=="__main__":
+
+
+if __name__ == "__main__":
     raise SystemExit(main())
