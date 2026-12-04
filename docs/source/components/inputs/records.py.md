@@ -47,3 +47,7 @@ Executed local CPython 3.13.5 isolated, manually transcribed time-spacing kernel
 ## 2026-12-04 — registered NLTHA waveform snapshot
 
 The optional `expected_sha256` argument binds `_read_peer_text_record` to the exact bytes it decodes. The shared building runner supplies the verified A/B hashes for registered Soil C runs. The default reader path and original parser rules are used by callers without a pinned source. A same-length record with changed acceleration is rejected before native assembly. The file regression exercises UTF-8 BOM and CRLF sources and verifies that a valid snapshot yields the same numeric samples.
+
+## 2026-12-04 — SeismoMatch acceleration-unit spelling
+
+The shared PEER text reader recognizes `Acc (g)` and other whitespace variations of `Acc(g)` as a declaration of g. The Stage 34 plot uses those values directly as input in g, so equivalent headers produce the same spectrum. The regression checks samples passed into the real spectrum engine through the plotting entry point. Native execution and the project waveform bytes require separate verification.

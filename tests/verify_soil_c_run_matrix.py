@@ -1,6 +1,7 @@
 """Stage 36: seven model variants x eight events x two states configuration test."""
 import hashlib
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -205,6 +206,63 @@ class SourceIntegrityTests(unittest.TestCase):
             self.generate(allow_existing=True)
         self.assertEqual(target.read_bytes(), original)
         self.assertFalse((self.out / "configs").exists())
+
+    def test_existing_configuration_aliases_rejected_without_publication(self):
+        self.generate()
+        a = self.out / "configs" / "M0" / "ULS" / "Kobe.json"
+        b = self.out / "configs" / "M0" / "SLS" / "Kobe.json"
+        b.unlink()
+        try:
+            os.link(a, b)
+        except OSError as exc:
+            self.skipTest("Hard-link creation unavailable: " + str(exc))
+        original = {p: p.read_bytes() for p in self.out.rglob("*") if p.is_file()}
+        with self.assertRaisesRegex(ValueError, "Aliased run-matrix outputs"):
+            self.generate(allow_existing=True)
+        self.assertEqual({p: p.read_bytes() for p in original}, original)
+
+    def test_linked_output_root_and_result_directory_rejected(self):
+        target = self.root / "target"
+        target.mkdir()
+        try:
+            self.out.symlink_to(target, target_is_directory=True)
+        except OSError as exc:
+            self.skipTest("Symbolic links unavailable: " + str(exc))
+        with self.assertRaisesRegex(ValueError, "linked run-matrix output"):
+            self.generate()
+        self.assertEqual(list(target.iterdir()), [])
+        self.out.unlink()
+        parent = self.out / "results" / "M0" / "ULS"
+        parent.mkdir(parents=True)
+        (parent / "Kobe").symlink_to(target, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "linked run result directory"):
+            self.generate()
+        self.assertFalse((self.out / "configs").exists())
+        self.assertEqual(list(target.iterdir()), [])
+
+    def test_file_in_required_directory_chain_blocks_publication(self):
+        for subtree in ("configs", "results"):
+            with self.subTest(subtree=subtree):
+                self.out = self.root / f"{subtree}_blocked"
+                blocker = self.out / subtree / "M6" / "SLS"
+                blocker.parent.mkdir(parents=True)
+                blocker.write_bytes(b"existing file")
+                initial_paths = set(self.out.rglob("*"))
+
+                with self.assertRaisesRegex(NotADirectoryError, "Run-matrix destination"):
+                    self.generate()
+
+                self.assertEqual(set(self.out.rglob("*")), initial_paths)
+                self.assertEqual(blocker.read_bytes(), b"existing file")
+
+    def test_valid_overwrite_preserves_matrix_semantics(self):
+        before = self.generate()
+        files = {p: p.read_bytes() for p in self.out.rglob("*") if p.is_file()}
+        after = self.generate(allow_existing=True)
+        self.assertEqual(before, after)
+        self.assertEqual(len(files), 114)
+        self.assertEqual({p: p.read_bytes() for p in files}, files)
+        self.assertEqual(after["intended_total_analyses"], 224)
 
 
 class ResolveSourcesTests(unittest.TestCase):

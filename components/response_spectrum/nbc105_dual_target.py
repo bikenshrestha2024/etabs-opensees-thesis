@@ -107,19 +107,22 @@ def load_target_csv(path, *, expected_soil, expected_units="g"):
         raise ValueError("Expected soil label C or D")
     if expected_units != "g":
         raise ValueError("Expected spectrum ordinates in g")
-    with Path(path).open(newline="", encoding="utf-8-sig") as fh:
-        reader = csv.DictReader(fh)
-        fields = reader.fieldnames or []
-        period_fields = {"T_s", "period_s"}.intersection(fields)
-        if ("Sa_g" not in fields or len(period_fields) != 1
-                or len(fields) != len(set(fields))):
-            raise ValueError("Target CSV requires Sa_g and exactly one of T_s or period_s")
-        period_field = next(iter(period_fields))
-        data = []
-        for row in reader:
-            if None in row or any(value is None for value in row.values()):
-                raise ValueError(f"Malformed target CSV row {reader.line_num}")
-            data.append((_finite(row[period_field], period_field), _finite(row["Sa_g"], "Sa_g")))
+    try:
+        with Path(path).open(newline="", encoding="utf-8-sig") as fh:
+            reader = csv.DictReader(fh, strict=True)
+            fields = reader.fieldnames or []
+            period_fields = {"T_s", "period_s"}.intersection(fields)
+            if ("Sa_g" not in fields or len(period_fields) != 1
+                    or len(fields) != len(set(fields))):
+                raise ValueError("Target CSV requires Sa_g and exactly one of T_s or period_s")
+            period_field = next(iter(period_fields))
+            data = []
+            for row in reader:
+                if None in row or any(value is None for value in row.values()):
+                    raise ValueError(f"Malformed target CSV row {reader.line_num}")
+                data.append((_finite(row[period_field], period_field), _finite(row["Sa_g"], "Sa_g")))
+    except csv.Error as exc:
+        raise ValueError(f"Malformed target CSV: {exc}") from exc
     if len(data) < 3:
         raise ValueError("Target spectrum has fewer than three ordinates")
     previous = -1.

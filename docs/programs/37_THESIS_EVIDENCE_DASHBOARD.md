@@ -34,3 +34,9 @@ Primary standards and interpretation source: [DUDBC NBC 105:2025](https://giwmsc
 ### Manifest integrity and diagnostics
 
 Use unique JSON object keys at every nesting level and standard JSON values only. Duplicate keys and non-standard NaN/Infinity constants cause a validation error before any report is written. An unresolvable evidence path also aborts publication because the input cannot be protected safely. A resolved but unreadable file blocks its stage and subsequent declared VERIFIED stages; the dashboard continues to produce diagnostics. Re-run after correcting the source or access permission. No engineering acceptance is inferred.
+
+### Report publication and manifest provenance (2026-12-04)
+
+The CLI report records `manifest_sha256` from the exact parsed JSON bytes, including any BOM. An audit hashes a stable resolved evidence file once. It checks the file metadata around the read and when another entry reuses that digest. Separate runs read the evidence again. Keep source evidence stable during evaluation.
+
+The command stages JSON, Excel-compatible UTF-8 BOM CSV and optional PNG on the destination filesystem. The PNG presents the stage descriptions and evaluated states in a table. The command checks for aliases to source files and among reports, and rejects linked output paths. A directory lock serializes final writes. CSV and requested PNG are replaced first, with JSON published last. Normal replacement errors restore files already replaced. Each replacement is atomic individually. An abrupt interruption or failed rollback can retain the lock and previous copies in `.stage37-publish/previous`. Inspect that directory and restore the prior report set before clearing the lock and rerunning. Use a fresh output directory when supplying reports to outside readers, who may otherwise see publication in progress. A run without PNG leaves any earlier PNG in place.

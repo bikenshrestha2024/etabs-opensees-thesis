@@ -7,6 +7,7 @@ screening convention, not a codified spectral fitting algorithm or design PASS.
 """
 from __future__ import annotations
 import math
+from itertools import islice
 from pathlib import Path
 from components.inputs.output_contract import atomic_json, refuse_source_overwrite
 from components.shared.file_hashing import sha256_file
@@ -44,10 +45,18 @@ def refuse_matched_as_original(path):
     [REF docs/programs/32_NBC105_PAIR_SPECTRUM_AUDIT.md (owner input policy)]
     """
     path = Path(path)
-    with path.open("rb") as stream:
-        header = stream.read(4096).lower()
+    marker = "time series matched accelerogram"
+    prefix_limit = 4096
+    with path.open(encoding="utf-8-sig", errors="replace") as stream:
+        prefix = stream.read(prefix_limit)
+        matched_header = marker in prefix.lower()
+        if not matched_header and len(prefix) == prefix_limit and prefix.count("\n") < 8:
+            # The strict matched verifier checks the first eight lines, even
+            # when a long comment puts the signature outside the prefix.
+            stream.seek(0)
+            matched_header = any(marker in line.lower() for line in islice(stream, 8))
     if ("matched" in path.name.casefold() or "matched" in path.resolve().name.casefold()
-            or b"time series matched accelerogram" in header):
+            or matched_header):
         raise ValueError("Matched SeismoMatch export requires registered Soil C verification, not original-record scaling")
 
 

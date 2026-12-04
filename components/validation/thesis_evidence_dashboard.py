@@ -5,9 +5,14 @@ Source SHA256 and stage identity do NOT constitute engineering or NBC design app
 from __future__ import annotations
 import argparse
 import csv
+import hashlib
 import json
+import os
+import shutil
+import stat
+import tempfile
 from pathlib import Path
-from components.inputs.output_contract import refuse_source_overwrite
+from components.inputs.output_contract import atomic_json, refuse_source_overwrite, _refuse_linked_output_target
 
 STAGES = (
     ("00_PROVENANCE", "EDB/Excel/records/software source hashes"),
@@ -51,6 +56,10 @@ def _reject_json_constant(value):
     """Reject non-standard JSON constants in the evidence manifest."""
     raise ValueError("Invalid manifest JSON constant: " + value)
 
+def _file_version(info):
+    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+
 def audit(manifest, *, manifest_dir, base_dir=None, evidence_paths=None):
     """Validate reviewer-declared evidence identity and ordered dependencies.
 
@@ -64,8 +73,9 @@ def audit(manifest, *, manifest_dir, base_dir=None, evidence_paths=None):
     unknown = set(manifest["stages"]) - {stage_id for stage_id, _ in STAGES}
     if unknown:
         raise ValueError("Unknown evidence stage(s): " + ", ".join(sorted(map(repr, unknown))))
-    base = Path(base_dir or manifest_dir).resolve()
+    base = Path(base_dir or manifest_dir).expanduser().resolve()
     rows = []
+    checked = {}
     previous_verified = True
     for stage_id, description in STAGES:
         item = manifest["stages"].get(stage_id, {})
@@ -107,10 +117,27 @@ def audit(manifest, *, manifest_dir, base_dir=None, evidence_paths=None):
             if not valid_digest:
                 issues.append("Absent or invalid expected SHA256: " + raw)
             try:
-                if not path.is_file():
+                info = path.stat()
+                if not stat.S_ISREG(info.st_mode):
                     issues.append("Evidence file not found: " + raw)
-                elif valid_digest and sha256_file(path).lower() != digest.lower():
-                    issues.append("Evidence SHA256 mismatch: " + raw)
+                elif valid_digest:
+                    version = _file_version(info)
+                    previous = checked.get(path)
+                    if previous is None:
+                        actual = sha256_file(path)
+                        if _file_version(path.stat()) != version:
+                            issues.append("Evidence file changed during audit: " + raw)
+                            continue
+                        checked[path] = (version, actual)
+                    else:
+                        previous_version, actual = previous
+                        if previous_version != version:
+                            issues.append("Evidence file changed during audit: " + raw)
+                            continue
+                    if actual.lower() != digest.lower():
+                        issues.append("Evidence SHA256 mismatch: " + raw)
+            except (FileNotFoundError, NotADirectoryError):
+                issues.append("Evidence file not found: " + raw)
             except OSError as exc:
                 # A missing permission or failed read is not verified evidence.
                 issues.append(f"Evidence file unreadable: {raw} ({type(exc).__name__})")
@@ -129,41 +156,130 @@ def audit(manifest, *, manifest_dir, base_dir=None, evidence_paths=None):
                 all_stage_identities_verified=all(r["identity_verified"] for r in rows),
                 engineering_accepted=False)
 
+def _render_dashboard_png(result, path):
+    """Render the fixed stage order and readable status labels with Agg."""
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+
+    rows = result["stages"]
+    colors = {"VERIFIED_IDENTITY_ONLY": ("Identity verified", "#205e4a"),
+              "BLOCKED": ("Blocked", "#91372e"),
+              "EVIDENCE_READY": ("Evidence ready", "#34486d"),
+              "IN_PROGRESS": ("In progress", "#34486d"),
+              "NOT_STARTED": ("Not started", "#465064")}
+    fig = Figure(figsize=(10, 6.4), facecolor="#f7f8fa")
+    FigureCanvasAgg(fig)
+    fig.text(.07, .92, "Thesis evidence dashboard", fontsize=24, weight="bold", color="#18243a")
+    verified = sum(row["identity_verified"] for row in rows)
+    fig.text(.07, .86, f"{verified} of {len(rows)} stage identities verified", fontsize=12, color="#465064")
+    fig.text(.07, .055, "File identity screen. Engineering acceptance requires separate review.",
+             fontsize=10, color="#465064")
+    ax = fig.add_axes([.07, .12, .86, .69])
+    ax.set(xlim=(0, 1), ylim=(len(rows), -1))
+    ax.axis("off")
+    ax.axhspan(-1, 0, color="#e4e9f1")
+    ax.text(.025, -.5, "Evidence stage", va="center", fontsize=10, weight="bold", color="#18243a")
+    ax.text(.73, -.5, "Status", va="center", fontsize=10, weight="bold", color="#18243a")
+    for i, row in enumerate(rows):
+        ax.axhspan(i, i + 1, color="#ffffff" if i % 2 == 0 else "#eff2f7")
+        number, _, _ = row["stage"].partition("_")
+        ax.text(.025, i + .5, number, va="center", fontsize=10, color="#465064")
+        ax.text(.085, i + .5, row["description"], va="center", fontsize=10, color="#18243a")
+        label, color = colors[row["evaluated_status"]]
+        ax.text(.73, i + .5, label, va="center", fontsize=10, weight="medium", color=color)
+    fig.savefig(path, dpi=170)
+
+
+def _publish_reports(staging, paths, check_outputs):
+    """Replace complete reports under a directory-scoped publication lock."""
+    lock = paths[0].parent / ".stage37-publish"
+    try:
+        lock.mkdir()
+    except FileExistsError as exc:
+        raise ValueError(f"Dashboard output is already locked for publication: {lock}") from exc
+    backup = lock / "previous"
+    recovery_required = False
+    try:
+        check_outputs()
+        backup.mkdir()
+        for path in paths:
+            if path.exists():
+                shutil.copy2(path, backup / path.name)
+        attempted = []
+        recovery_required = True
+        try:
+            for path in paths:
+                _refuse_linked_output_target(path)
+                attempted.append(path)
+                os.replace(staging / path.name, path)
+        except BaseException as exc:
+            rollback_failed = False
+            for path in reversed(attempted):
+                # A remaining staged file means replacement did not commit.
+                if (staging / path.name).exists():
+                    continue
+                saved = backup / path.name
+                try:
+                    if saved.exists():
+                        os.replace(saved, path)
+                    else:
+                        path.unlink()
+                except OSError as rollback_error:
+                    rollback_failed = True
+                    exc.add_note(f"Could not restore {path}: {rollback_error}")
+            recovery_required = rollback_failed
+            if recovery_required:
+                exc.add_note(f"Publication remains locked. Previous report copies are in {backup}")
+            raise
+        else:
+            recovery_required = False
+    finally:
+        if not recovery_required:
+            shutil.rmtree(lock)
+
+
 def save_reports(result, output_dir, *, png=False, protected_inputs=()):
-    """Write the dashboard JSON, CSV and optional PNG without overwriting inputs. [REF docs/source/components/validation/thesis_evidence_dashboard.py.md (software rule; no external source)]"""
-    out = Path(output_dir)
-    json_path = out / "Thesis_Evidence_Dashboard.json"
-    csv_path = out / "Thesis_Evidence_Dashboard.csv"
-    png_path = out / "Thesis_Evidence_Dashboard.png"
-    for path in (json_path, csv_path, png_path) if png else (json_path, csv_path):
-        refuse_source_overwrite(path, protected_inputs)
-    out.mkdir(parents=True, exist_ok=True)
-    json_path.write_text(
-        json.dumps(result, indent=2, allow_nan=False), encoding="utf-8")
-    with csv_path.open("w", newline="", encoding="utf-8-sig") as f:
-        writer = csv.DictWriter(f, fieldnames=list(result["stages"][0]))
-        writer.writeheader()
-        writer.writerows(result["stages"])
+    """Prepare all requested reports before publishing individual files.
+
+    Serialize report publication and restore prior reports on a replacement
+    failure. Publish JSON last. Each replacement is atomic individually.
+    [REF docs/source/components/validation/thesis_evidence_dashboard.py.md]
+    """
+    out = Path(output_dir).expanduser()
+    names = ["Thesis_Evidence_Dashboard.json", "Thesis_Evidence_Dashboard.csv"]
     if png:
-        import matplotlib
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
-        rows = result["stages"]
-        values = [int(r["identity_verified"]) for r in rows]
-        fig, ax = plt.subplots(figsize=(11, 7))
-        ax.barh(range(len(rows)), values,
-                color=["#297d61" if v else "#b74b4b" for v in values])
-        ax.set_yticks(range(len(rows)), [r["stage"] for r in rows])
-        ax.invert_yaxis()
-        ax.set_xlim(0, 1.15)
-        ax.set_xticks([0, 1], ["Missing or unverified", "Identity verified"])
-        ax.set_title("Thesis evidence identity only — NOT engineering approval")
-        for i, r in enumerate(rows):
-            ax.text(values[i] + 0.02, i, r["evaluated_status"], va="center", fontsize=8)
-        fig.tight_layout()
-        fig.savefig(png_path, dpi=170)
-        plt.close(fig)
+        names.append("Thesis_Evidence_Dashboard.png")
+    targets = [out / name for name in names]
+    sources = tuple(protected_inputs)
+
+    def check_outputs():
+        for target in targets:
+            refuse_source_overwrite(target, sources + tuple(
+                other for other in targets if other != target))
+            _refuse_linked_output_target(target)
+            if target.exists() and not target.is_file():
+                raise ValueError(f"Dashboard report destination must be a regular file: {target}")
+
+    check_outputs()
+    out.mkdir(parents=True, exist_ok=True)
+    check_outputs()
+    # Stage on the destination filesystem so os.replace is atomic per file.
+    # A generation failure, including optional plotting, leaves earlier
+    # published reports unchanged. Concurrent path mutation is not excluded.
+    with tempfile.TemporaryDirectory(prefix=".dashboard_", dir=out) as directory:
+        staging = Path(directory)
+        atomic_json(staging / names[0], result)
+        with (staging / names[1]).open("w", newline="", encoding="utf-8-sig") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(result["stages"][0]))
+            writer.writeheader()
+            writer.writerows(result["stages"])
+            stream.flush()
+            os.fsync(stream.fileno())
+        if png:
+            _render_dashboard_png(result, staging / names[2])
+        _publish_reports(staging, [*targets[1:], targets[0]], check_outputs)
     return out
+
 
 def main(argv=None):
     """Parse arguments, audit the evidence manifest and save the dashboard reports. [REF docs/source/components/validation/thesis_evidence_dashboard.py.md (software rule; no external source)]"""
@@ -173,19 +289,22 @@ def main(argv=None):
     p.add_argument("--base-dir")
     p.add_argument("--png", action="store_true")
     a = p.parse_args(argv)
-    path = Path(a.manifest).resolve()
+    path = Path(a.manifest).expanduser().resolve()
     protected_inputs = {path}
+    manifest_bytes = path.read_bytes()
     manifest = json.loads(
-        path.read_text(encoding="utf-8-sig"),
+        manifest_bytes.decode("utf-8-sig"),
         object_pairs_hook=_unique_json_object,
         parse_constant=_reject_json_constant,
     )
     result = audit(manifest, manifest_dir=path.parent, base_dir=a.base_dir,
                    evidence_paths=protected_inputs)
-    save_reports(result, a.output_dir, png=a.png, protected_inputs=protected_inputs)
+    result["manifest_sha256"] = hashlib.sha256(manifest_bytes).hexdigest()
+    result["manifest_source_binding"] = "EXACT_PARSED_JSON_BYTES"
+    out = save_reports(result, a.output_dir, png=a.png, protected_inputs=protected_inputs)
     print(json.dumps({"status": result["status"],
                       "identity_verified": result["all_stage_identities_verified"],
-                      "output_dir": str(Path(a.output_dir).resolve())}, indent=2))
+                      "output_dir": str(out.resolve())}, indent=2))
     return 0 if result["all_stage_identities_verified"] else 2
 
 if __name__ == "__main__":
