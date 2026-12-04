@@ -1,0 +1,44 @@
+{
+  "base_sha": "ba3a959644c17447acf22fdba58808c530cc6a52",
+  "scope": "F06-F08 ordered analytical line crosswalk and unique incident node validation",
+  "benchmark": {
+    "scope": "synthetic native coordinate comprehension only",
+    "cells": 3400,
+    "incidences": 13600,
+    "unique_incident_nodes": 604,
+    "generated_nodes": 1057,
+    "batches": 9,
+    "repetitions_per_batch": 8,
+    "old_ms": [
+      7.195237624955553,
+      7.28437062497278,
+      7.372578499996507,
+      7.946021250006652,
+      8.024802624959193,
+      8.3023770000068,
+      8.039487125017786,
+      7.422310999970705,
+      7.518293124974207
+    ],
+    "new_ms": [
+      0.9174123750312901,
+      0.8860488750315199,
+      0.9989983749960629,
+      0.9602031249755782,
+      1.0121400000002723,
+      0.9781337500385234,
+      0.9351352500175381,
+      0.906112749987642,
+      0.868791625009635
+    ],
+    "ordered_dict_equal": true,
+    "median_speed_ratio": 8.03979223843097
+  },
+  "verification": "Regression authored; full repository CI pending. Local isolated benchmark is not native execution.",
+  "limits": [
+    "Analytical nodes are not physical force cuts",
+    "No native section offsets or force matching verified",
+    "No project-level speedup claim",
+    "No wall/NBC acceptance"
+  ]
+}

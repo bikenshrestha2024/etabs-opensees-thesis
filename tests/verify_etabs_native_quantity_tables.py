@@ -146,6 +146,41 @@ class EtabsNativeQuantityTests(unittest.TestCase):
             [[base[0][i] for i in (0,2,1,3)]],1e-6)["status"],
             "UNSUPPORTED_OR_INVALID_GEOMETRY")
 
+    def test_ordered_line_end_crosswalk_retains_reversal_and_shared_nodes(self):
+        native=dict(schema="etabs-analytical-mesh-native-v1",units="kN,m,C",
+            points=[dict(id=str(i),xyz_m=[float(i),0.,0.]) for i in (1,2,3)],
+            elements=[dict(kind="LINE_ELM",id="a",points=["1","2"],
+                           source_object=dict(name="A")),
+                      dict(kind="LINE_ELM",id="b",points=["2","3"],
+                           source_object=dict(name="B"))])
+        solved=dict(ok=True,nodes=[dict(tag=i+10,x_m=float(i),y_m=0.,z_m=0.)
+                                  for i in (1,2,3)],
+                    elements=[dict(tag=100001,nodes=[11,12]),
+                              dict(tag=100002,nodes=[13,12])])
+        domain=dict(frames=[dict(object="A",nodes=[11,12]),
+                            dict(object="B",nodes=[13,12])],shells=[])
+        report=compare_analytical_mesh(native,solved,domain)
+        self.assertEqual(report["matched_points"],3)
+        self.assertEqual(report["matched_elements"],2)
+        rows=report["line_end_pairs"]
+        self.assertEqual([row["native_id"] for row in rows],["a","b"])
+        self.assertEqual([row["orientation"] for row in rows],["SAME","REVERSED"])
+        self.assertEqual(rows[1]["source_object"],"B")
+        self.assertEqual(rows[1]["opensees_tag"],100002)
+        self.assertEqual(rows[1]["ends"],[
+            dict(native_end="I",opensees_end="J",native_point_id="2",
+                 opensees_node_tag=12,native_xyz_m=[2.,0.,0.],
+                 opensees_xyz_m=[2.,0.,0.]),
+            dict(native_end="J",opensees_end="I",native_point_id="3",
+                 opensees_node_tag=13,native_xyz_m=[3.,0.,0.],
+                 opensees_xyz_m=[3.,0.,0.])])
+        self.assertEqual(rows[1]["reference_point_kind"],"ANALYTICAL_NODE_NOT_FORCE_SECTION")
+        self.assertEqual(rows[1]["section_equivalence"],"NOT_VERIFIED")
+        self.assertEqual(report["engineering_acceptance"],"NOT_VERIFIED")
+        solved["nodes"][2]["x_m"]=2.
+        ambiguous=compare_analytical_mesh(native,solved,domain)
+        self.assertEqual(ambiguous["line_end_pairs"],[])
+
     def test_line_refinement_coverage(self):
         def line(a,b):return [(a,0,0),(b,0,0)]
         report=_mesh_coverage("LINE_ELM",[line(0,6)],[line(0,3),line(3,6)],1e-6)

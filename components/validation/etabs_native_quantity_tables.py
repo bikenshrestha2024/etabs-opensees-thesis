@@ -648,9 +648,13 @@ def compare_analytical_mesh(native, solved, domain, *, tolerance_m=1e-6):
             or len(set(ns))!=len(ns) or any(n not in np for n in ns)):
             raise ValueError("Incomplete native element geometry: "+str(key))
         nrows[key]=(key[0],str(parent["name"]),ns)
-    nxyz={n:xyz(np[n]["xyz_m"]) for _,_,ns in nrows.values() for n in ns}
+    # Shared nodes have one immutable coordinate record. Validate once per
+    # incident ID in first-seen order, not once per element incidence.
+    native_incident = dict.fromkeys(n for _,_,ns in nrows.values() for n in ns)
+    solved_incident = dict.fromkeys(n for _,_,ns in mapping.values() for n in ns)
+    nxyz={n:xyz(np[n]["xyz_m"]) for n in native_incident}
     oxyz={n:xyz([op[n][k] for k in ("x_m","y_m","z_m")])
-          for _,_,ns in mapping.values() for n in ns}
+          for n in solved_incident}
     def cell(p):return tuple(math.floor(x/tolerance_m) for x in p)
     buckets=defaultdict(list)
     for n,p in oxyz.items():buckets[cell(p)].append(n)
@@ -683,10 +687,30 @@ def compare_analytical_mesh(native, solved, domain, *, tolerance_m=1e-6):
     for kind,parent,ns in nrows.values():groups[kind,parent]["etabs_count"]+=1
     for kind,parent,ns in mapping.values():groups[kind,parent]["opensees_count"]+=1
     reversed_cells=[]
+    line_end_pairs=[]
     for key,tag in matches.items():
         kind,parent,ns=nrows[key]; groups[kind,parent]["matched"]+=1
-        if kind=="AREA_ELM" and tuple(pairs[n] for n in ns) not in cycles(mapping[tag][2]):
+        mapped=tuple(pairs[n] for n in ns)
+        solved_nodes=mapping[tag][2]
+        if kind=="AREA_ELM" and mapped not in cycles(solved_nodes):
             reversed_cells.append(dict(native_id=key[1],opensees_tag=tag))
+        if kind=="LINE_ELM":
+            # The exact parent/connectivity match already excludes ambiguous
+            # identities. Node orientation is not a physical cut-face proof.
+            same = mapped == solved_nodes
+            if not same and mapped != solved_nodes[::-1]:
+                raise ValueError("Unexpected matched line endpoint order")
+            ends = []
+            for i,(n,m) in enumerate(zip(ns,mapped)):
+                ends.append(dict(native_end=("I","J")[i],
+                                 opensees_end=("I","J")[i if same else 1-i],
+                                 native_point_id=n,opensees_node_tag=m,
+                                 native_xyz_m=list(nxyz[n]),
+                                 opensees_xyz_m=list(oxyz[m])))
+            line_end_pairs.append(dict(native_id=key[1],opensees_tag=tag,
+                source_object=parent,orientation="SAME" if same else "REVERSED",
+                ends=ends,reference_point_kind="ANALYTICAL_NODE_NOT_FORCE_SECTION",
+                section_equivalence="NOT_VERIFIED"))
     # Independently assess whether different refinements cover the same
     # parent geometry. Never replace exact connectivity with area parity.
     nby=defaultdict(list);oby=defaultdict(list)
@@ -715,6 +739,7 @@ def compare_analytical_mesh(native, solved, domain, *, tolerance_m=1e-6):
                 unmatched_native_elements=[dict(kind=k[0],id=k[1]) for k in ne if k not in matches],
                 unmatched_opensees_elements=sorted(set(oe)-matched_tags),
                 reversed_area_cycles=reversed_cells,
+                line_end_pairs=line_end_pairs,
                 element_pairs=[dict(kind=k[0],native_id=k[1],opensees_tag=t)
                                for k,t in matches.items()],
                 geometry_coverage_counts=dict(coverage_counts),
