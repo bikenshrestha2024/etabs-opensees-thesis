@@ -66,7 +66,7 @@ class EarthquakeInputTests(unittest.TestCase):
         dest=Path(folder)/"report.json"
         for features,exit_code in (({},2),({TRIGGERS[0][0]:True},2),
                                     ({key:False for key,_ in TRIGGERS},0)):
-            raw=b"\\xef\\xbb\\xbf"+json.dumps(features).encode("utf-8")
+            raw=bytes((239,187,191))+json.dumps(features).encode("utf-8")
             source.write_bytes(raw)
             self.assertEqual(main([str(source),"--output",str(dest),"--Z",".35"]),exit_code)
             report=json.loads(dest.read_text(encoding="utf-8"))
@@ -114,5 +114,22 @@ class EarthquakeInputTests(unittest.TestCase):
         with patch("sys.argv",argv),self.assertRaisesRegex(ValueError,"overwrite input"):
             main()
         self.assertEqual(features.read_bytes(),b"{}")
+
+ def test_vertical_report_rejects_hardlink_to_input(self):
+    import os
+    launcher=Path(__file__).resolve().parents[1]/"33_NBC105_VERTICAL_APPLICABILITY_REVIEW.py"
+    main=runpy.run_path(str(launcher))["main"]
+    with TemporaryDirectory() as folder:
+        source=Path(folder)/"features.json"
+        alias=Path(folder)/"alias.json"
+        source.write_bytes(b"{}")
+        try:
+            os.link(source,alias)
+        except OSError as exc:
+            self.skipTest("Hard links unavailable: "+str(exc))
+        with self.assertRaisesRegex(ValueError,"overwrite input"):
+            main([str(source),"--output",str(alias)])
+        self.assertEqual(source.read_bytes(),b"{}")
+        self.assertEqual(alias.read_bytes(),b"{}")
 
 if __name__=="__main__":unittest.main()
