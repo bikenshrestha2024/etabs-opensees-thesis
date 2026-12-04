@@ -140,19 +140,40 @@ class ExistingModelNLTHATests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td).resolve()
             path = self._matrix_fixture(root)
-            plan = json.loads(path.read_text(encoding="utf-8"))
-            config = load_stage36_research_config(path)
-            for key in ("model_folder", "output_dir", "x_path", "y_path", "variant_id",
-                        "pair_id", "earthquake_event", "limit_state", "dt_s",
-                        "orientations", "scale", "target_workbook_sha256"):
-                self.assertEqual(config[key], plan[key])
-            self.assertEqual(config["duration_s"], 0.)
-            self.assertEqual(config["support_case"], "PHYSICAL_32")
-            self.assertEqual(config["material_basis"], "PEER_2015_12_SINGLE_SOURCE")
-            self.assertTrue(config["source_evidence_not_yet_complete"])
-            self.assertFalse(config["gorkha_processing_reviewed"])
-            self.assertEqual(config["matrix_config_sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
-            self.assertFalse(Path(config["output_dir"]).exists())
+            all_plans = sorted((root / "matrix" / "configs").rglob("*.json"))
+            self.assertEqual(len(all_plans), 112)
+            destinations = set()
+            for candidate in all_plans:
+                with self.subTest(candidate=candidate.name, parent=candidate.parent):
+                    plan = json.loads(candidate.read_text(encoding="utf-8"))
+                    config = load_stage36_research_config(candidate)
+                    for key in ("model_folder", "output_dir", "x_path", "y_path", "variant_id",
+                                "pair_id", "earthquake_event", "limit_state", "dt_s",
+                                "orientations", "scale", "target_workbook_sha256"):
+                        self.assertEqual(config[key], plan[key])
+                    self.assertEqual(config["duration_s"], 0.)
+                    self.assertEqual(config["support_case"], "PHYSICAL_32")
+                    self.assertEqual(config["material_basis"], "PEER_2015_12_SINGLE_SOURCE")
+                    self.assertTrue(config["source_evidence_not_yet_complete"])
+                    self.assertFalse(config["gorkha_processing_reviewed"])
+                    self.assertEqual(config["loma_end_policy"], "reject")
+                    self.assertEqual(config["matrix_config_sha256"],
+                                     hashlib.sha256(candidate.read_bytes()).hexdigest())
+                    self.assertFalse(Path(config["output_dir"]).exists())
+                    destinations.add(config["output_dir"])
+            self.assertEqual(len(destinations), 112)
+            # Retain explicitly supplied review metadata; do not infer review
+            # or native qualification merely because the fields are present.
+            for event, policy in (("Gorkha", {"gorkha_processing_reviewed": True}),
+                                  ("Loma_Prieta", {"loma_end_policy": "append_zero_reviewed"})):
+                candidate = path.with_name(event + ".json")
+                original = json.loads(candidate.read_text(encoding="utf-8"))
+                candidate.write_text(json.dumps(dict(original, engineering_reviewer="synthetic reviewer",
+                                                    **policy)), encoding="utf-8")
+                reviewed = load_stage36_research_config(candidate)
+                for key, value in policy.items():
+                    self.assertEqual(reviewed[key], value)
+                self.assertTrue(reviewed["source_evidence_not_yet_complete"])
             # CLI dispatch only: no fake or actual solver result is asserted.
             with patch("components.nonlinear_time_history.direct_existing_model.run_existing_model_nltha",
                        return_value={}) as execute:
