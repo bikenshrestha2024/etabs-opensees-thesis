@@ -62,18 +62,15 @@ def _target_factors(zoning_Z, importance_I, omega_u):
     omega = _positive(omega_u, "omega_u")
     if not math.isclose(omega, _DUAL_FACTORS["Omega_u"], rel_tol=0., abs_tol=1e-10):
         raise ValueError("RC dual wall system uses omega_u=1.4 in NBC Table 5-2")
-    # Reject unrepresentable ordinates before publishing any output.
-    for shape in (min(spectral_shape_factor(T_MAX_S, soil, method="dynamic")
-                      for soil in SOIL), max(TABLE_4_1[soil]["alpha"] for soil in SOIL)):
-        value = shape * Z * I / omega
-        if not math.isfinite(value) or value <= 0.:
-            raise ValueError("Target acceleration is outside finite positive floating-point range")
     return Z, I, omega
 
 
 def _target_ordinate(T_s, soil, Z, I, omega):
     """Preserve the original multiplication/division order."""
-    return ch_modal_nltha(T_s, soil) * Z * I / omega
+    value = ch_modal_nltha(T_s, soil) * Z * I / omega
+    if not math.isfinite(value) or value <= 0.:
+        raise ValueError("Target acceleration is outside finite positive floating-point range")
+    return value
 
 
 def ch_modal_nltha(T_s, soil):
@@ -146,7 +143,7 @@ def verify_target_csv(path, soil, *, zoning_Z, importance_I,
     return dict(soil=soil, system=RC_DUAL_SHEAR_WALL["system"],
                 target_source=SOURCE, source_rows=len(observed),
                 period_min_s=observed[0][0], period_max_s=observed[-1][0],
-                full_code_period_domain_covered=(observed[0][0] == 0.
+                full_code_period_domain_spanned=(observed[0][0] == 0.
                                                  and observed[-1][0] == T_MAX_S),
                 site_and_system_qualification_verified=False,
                 status="TARGET_ORDINATES_MATCH_REVIEWED_PARAMETERS" if not mismatches
@@ -182,6 +179,11 @@ def write_target_spectra(folder, *, zoning_Z, importance_I,
         raise ValueError("Select a step that evenly divides the period range")
     if count + 1 > _MAX_GRID_POINTS:
         raise ValueError("Target grid exceeds the 1000001-point export limit")
+    # The full published curve extrema bound every exported ordinate.
+    # Check representability before any file or directory is created.
+    for soil in SOIL:
+        for period in (T_MAX_S, TABLE_4_1[soil]["Tc"]):
+            _target_ordinate(period, soil, Z, I, omega)
     root = Path(folder)
     targets = {soil: root / f"NBC105_2025_RC_DUAL_Soil_{soil}_ULS_Target_g.csv"
                for soil in ("C", "D")}

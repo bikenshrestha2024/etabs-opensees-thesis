@@ -48,9 +48,9 @@ class Targets(unittest.TestCase):
                      {"step_s": .000001}, {"step_s": float("inf")},
                      {"start_s": True}, {"end_s": float("nan")},
                      {"zoning_Z": .41}, {"importance_I": True},
-                     {"importance_I": 1.7976931348623157e308}):
+                     {"importance_I": 5e-324}):
             with self.subTest(opts=opts):
-                args = dict(zoning_Z=.35, importance_I=1, **{})
+                args = dict(zoning_Z=.35, importance_I=1)
                 args.update(opts)
                 with self.assertRaises(ValueError):
                     write_target_spectra(root, **args)
@@ -74,7 +74,7 @@ class Targets(unittest.TestCase):
                     target_nltha_g(float(row["T_s"]),soil,zoning_Z=.35,importance_I=1),
                     places=11)
             checked=verify_target_csv(path,soil,zoning_Z=.35,importance_I=1)
-            self.assertFalse(checked["full_code_period_domain_covered"])
+            self.assertFalse(checked["full_code_period_domain_spanned"])
             self.assertFalse(checked["site_and_system_qualification_verified"])
 
  def test_malformed_csv_rejected(self):
