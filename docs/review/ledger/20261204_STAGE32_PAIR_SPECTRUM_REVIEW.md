@@ -27,3 +27,7 @@ components/response_spectrum/nbc_pair_spectrum_audit.py,pair_spectrum_audit,6ae4
 ## Filename and field grouping clarification
 
 Owner confirmed all filenames containing Matched denote already-matched records and study grouping six near-field/two far-field. Reuse canonical FIELD_TYPE in the report; case-insensitive filename substring guard, including supplied alias name, is declaration only. Independent distance/source suitability still unverified. Regression adds substring variants and grouping. Previous matched-mode head 0c4a7d0eb86dc82944252fba1d25d64c33b3f1bb: 3163 passed, 1 failed, 7 skipped, 2171 subtests (run 47283536737); NLTHA quality also failed the same missing public helper REF tag (47283536644). Added internal guide reference, no validation bypass. Fresh CI required; no private source files available.
+
+## Confirmed owner-policy software regression
+
+Exact head `e57daf208973ec4b4a14a37843a17206e493fb7c` passed all six CI workflows, including [headless regression](https://github.com/bikenshrestha2024/etabs-opensees-thesis/actions/runs/47284139914): 3165 passed, 7 skipped, 15 warnings, 2174 subtests passed in 72.93 s. The new source blob `6f880446834b02a16543acf422b9bf82bccd1b4f` is reattested after actual test execution. The filename policy, six near-field/two far-field study grouping, registered A/B verification and unit additional scale remain unchanged. No native acceptance or independent field classification asserted. This documentation-only commit requires exact-head CI.
