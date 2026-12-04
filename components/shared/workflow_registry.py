@@ -1,8 +1,7 @@
 """Stable workflow navigation, separate from physical analysis-stage identifiers.
 
-This registry describes the current executable paths and proposed continuous
-navigation order. It does not assert numerical prerequisites or acceptance.
-Existing numeric labels and forwarding files remain available during migration.
+This registry describes current numbered paths and historical compatibility names.
+Navigation numbers do not assert numerical prerequisites or acceptance.
 """
 from __future__ import annotations
 
@@ -18,16 +17,17 @@ class Operation:
     module_id: str
     display_number: int
     launcher: str
+    historical_launcher: str
     phase: str
     legacy_indexed: bool
     aliases: tuple[str, ...] = ()
 
     @property
     def proposed_launcher(self) -> str:
-        return f"{self.display_number:02d}_{self.launcher[3:]}"
+        return self.launcher
 
 
-# Each row is (stable ID, current path, phase, listed in old canonical index,
+# Each row is (stable ID, historical path, phase, listed in old canonical index,
 # forwarding paths). Display numbering is derived, never used as a model key.
 _ROWS = (
     ("main_gui", "01_MAIN_GUI.py", "A", True, ("01.py", "01_WORKFLOW_START.py")),
@@ -67,14 +67,18 @@ _ROWS = (
     ("thesis_evidence_dashboard", "37_THESIS_EVIDENCE_DASHBOARD.py", "G", True, ()),
 )
 
-OPERATIONS = tuple(Operation(module_id, number, launcher, phase, indexed, aliases)
-                   for number, (module_id, launcher, phase, indexed, aliases)
-                   in enumerate(_ROWS, 1))
+OPERATIONS = tuple(
+    Operation(module_id, number, f"{number:02d}_{launcher[3:]}", launcher,
+              phase, indexed, tuple(dict.fromkeys(
+                  (*aliases, *((launcher,) if launcher != f"{number:02d}_{launcher[3:]}" else ())))))
+    for number, (module_id, launcher, phase, indexed, aliases) in enumerate(_ROWS, 1)
+)
+CANONICAL = {op.display_number: op.launcher for op in OPERATIONS}
 
 # Stage 17 is historically indexed but forwards to the exploratory GUI; it
 # is not a second independent nonlinear implementation. Preserve the old
-# index for callers until the physical migration has been verified.
-LEGACY_CANONICAL = {int(op.launcher[:2]): op.launcher for op in OPERATIONS
+# index as historical data only.
+LEGACY_CANONICAL = {int(op.historical_launcher[:2]): op.historical_launcher for op in OPERATIONS
                     if op.legacy_indexed}
 LEGACY_CANONICAL[17] = "17_BUILDING_FULL_NONLINEAR.py"
 LEGACY_CANONICAL = dict(sorted(LEGACY_CANONICAL.items()))
@@ -102,13 +106,13 @@ def proposed_migration() -> dict[str, str]:
     """Return the collision-checked historical-to-proposed filename map.
 
     [REF docs/source/components/shared/workflow_registry.py.md] Migration preflight.
-    The map describes proposed destinations, not the current executable paths.
+    The map translates baseline paths to current executable destinations.
     """
     targets = [op.proposed_launcher.casefold() for op in OPERATIONS]
     if len(set(targets)) != len(targets):
         raise ValueError("Proposed launcher collision")
-    mapping = {name: op.proposed_launcher for op in OPERATIONS
-               for name in (op.launcher, *op.aliases)}
+    mapping = {name: op.launcher for op in OPERATIONS
+               for name in (op.historical_launcher, *op.aliases)}
     owners = {name.casefold(): target.casefold() for name, target in mapping.items()}
     if len(owners) != len(mapping):
         raise ValueError("Historical launcher case collision")

@@ -241,14 +241,14 @@ def install_extra_tabs(book,frames,win,output,set_status):
     def native_devices():
         folder=filedialog.askdirectory(parent=win,title="Select FVD/BRB native output folder")
         if folder:
-            tool_process([sys.executable,str(ROOT/"29_NATIVE_DEVICE_BENCHMARK.py"),
+            tool_process([sys.executable,str(ROOT/"11_NATIVE_DEVICE_BENCHMARK.py"),
                           "--output",folder],folder,"Native device recorder benchmark")
     def fit_fvd():
         src=filedialog.askopenfilename(parent=win,title="Measured FVD time-displacement-force CSV",filetypes=[("CSV","*.csv")])
         if not src:return
         folder=filedialog.askdirectory(parent=win,title="Calibration results folder")
         if folder:
-            tool_process([sys.executable,str(ROOT/"30_CALIBRATE_FVD_FROM_TEST.py"),
+            tool_process([sys.executable,str(ROOT/"09_CALIBRATE_FVD_FROM_TEST.py"),
                           src,"--output",folder],folder,"Measured FVD fit")
     for name,func in [
         ("Open every catalog material card",open_catalog),

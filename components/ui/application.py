@@ -3768,7 +3768,7 @@ class App:
         except Exception as exc:
             self.log("[EXPORT_ORGANIZATION_NEEDS_REVIEW] "
                      +type(exc).__name__+": "+str(exc)
-                     +" | Original source files preserved. Use 09_ORGANIZE_ETABS_EXPORT.py "
+                     +" | Original source files preserved. Use 03_ORGANIZE_ETABS_EXPORT.py "
                      "after checking pre-existing categorized copies.")
             return None
 
