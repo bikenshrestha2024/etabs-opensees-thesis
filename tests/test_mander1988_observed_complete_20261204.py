@@ -30,7 +30,7 @@ class CircularTable1FromFig1(unittest.TestCase):
             self.assertAlmostEqual(got, r["ke"], delta=0.0006, msg=f"unit {r['unit']}")
 
     def test_worked_example_unit_a(self):
-        # ds = 438, s = 52, R12 -> s' = 40, rho_cc = 0.016: ke = (1 - 40/876)/(1 - 0.016) = 0.9569/0.984... hand value
+        # ds = 438, s = 52, 12 mm round bar -> s' = 40, rho_cc = 0.016: ke = (1 - 40/876)/(1 - 0.016) = 0.9569/0.984... hand value
         self.assertAlmostEqual(MC.confinement_effectiveness_circular(438.0, 40.0, 0.016), (1 - 40.0 / 876.0) / 0.984, places=12)
         self.assertAlmostEqual(MC.confinement_effectiveness_circular(438.0, 40.0, 0.016), 0.970, delta=0.0006)
 
@@ -243,7 +243,7 @@ class PrintedTableConsistency(unittest.TestCase):
         self.assertEqual(V.value("mander1988b.fig4.column7.fy_printed"), 300.0)
         self.assertEqual(_walls()[-3]["fy_MPa"], 290.0)                          # wall 12
         self.assertEqual(V.value("mander1988b.wall.fig11.wall12.fy_printed"), 320.0)
-        # Fig. 5(a) prints R12-109 for column 3; Fig. 1 prints 103 and Table 1 (rho_s 0.010, ke 0.911) reproduce 103
+        # Fig. 5(a) prints bar tag 12-109 for column 3; Fig. 1 prints 12-103 and Table 1 (rho_s 0.010, ke 0.911) reproduce 103
         self.assertEqual(V.value("mander1988b.fig1.unit3.spiral_pitch", "mm"), 103.0)
         self.assertEqual(V.value("mander1988b.fig5.column3.pitch_printed", "mm"), 109.0)
         # captions of Figs. 2(b), 3(b) vs Table 2: 0.036/0.035 and 0.061/0.060
