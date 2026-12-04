@@ -49,3 +49,8 @@ Use this inventory when checking old 95 m ETABS/ULS long run folders. The folder
 ## 2026-12-04 — explicit hash coverage and exclusive audit publication
 
 Validate lexical input paths before resolving their export owner in CLI and direct audit calls. Linked ancestors (including detectable Windows junctions) are refused. The report adds `mirror_hash_verification_requested` and `mirror_pairs_hash_checked`; skipped hashes produce a REVIEW finding. Eligible workbook bytes may be hashed; no worksheet is parsed. Reuse root and stage directory listings within one audit, preserving sorting. Timestamped JSON/Markdown are preflighted together and created exclusively; this is not a multi-file transaction. Tests: `tests/test_folder_audit.py`. No measured wall-clock speedup or native engineering validation.
+
+
+## 2026-12-04 — shared eligibility and independent-copy checks
+
+The auditor uses the mirror's eligibility and link predicates (symbolic links and detectable Windows junctions). With full hash verification enabled, even byte-identical hardlinks to the source are flagged in the existing conflict list: an alias is not an independent copy. Module 03 now resolves the same export owner for every output, like Module 04. Existing field names and report semantics are retained; linked-path handling is a preflight, not an operating-system transaction.

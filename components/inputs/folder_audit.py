@@ -12,7 +12,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from components.inputs.export_mirror import (
-    EXTS, PRIVATE_NAMES, classification, _digest, require_unlinked_export_path,
+    classification, _digest, require_unlinked_export_path,
+    is_linked_path, eligible_export_artifact,
 )
 from components.inputs.output_layout import ALL_STAGE_FOLDERS, STAGE_FOLDERS, AUXILIARY_FOLDERS, export_root_for
 
@@ -45,8 +46,8 @@ def _long_case_directories(root):
     for stage,runs in parents:
         # A stage symlink can hide above the RUNS component. Do not follow
         # it merely because the child RUNS path itself is not a symlink.
-        if (runs.is_symlink() or
-                (stage!="LEGACY" and runs.parent.is_symlink()) or
+        if (is_linked_path(runs) or
+                (stage!="LEGACY" and is_linked_path(runs.parent)) or
                 not runs.is_dir()):
             continue
         if stage=="LEGACY":
@@ -54,10 +55,10 @@ def _long_case_directories(root):
         else:
             cases=[]
             for state in sorted(runs.iterdir(),key=lambda p:p.name.casefold()):
-                if state.is_dir() and not state.is_symlink():
+                if state.is_dir() and not is_linked_path(state):
                     cases.extend(sorted(state.iterdir(),key=lambda p:p.name.casefold()))
         for case in cases:
-            if not case.is_dir() or case.is_symlink():
+            if not case.is_dir() or is_linked_path(case):
                 continue
             component_chars=len(case.name)
             full_chars=len(str(case))
@@ -97,27 +98,27 @@ def audit_export_structure(export_dir, *, verify_copies=True):
     root_entries = sorted(root.iterdir(), key=lambda x: x.name.casefold())
     legacy_analysis = root / "OpenSees_Analysis_Results"
     for p in root_entries:
-        if not p.is_file() or p.is_symlink():
+        if not p.is_file() or is_linked_path(p):
             continue
         name_lower = p.name.casefold()
         if name_lower.endswith(IGNORED_SOURCE_SUFFIXES):
             excluded_sidecars.append(p.name)
             continue
         root_files.append(p.name)
-        if p.suffix.casefold() not in EXTS or name_lower in PRIVATE_NAMES:
+        if not eligible_export_artifact(p):
             continue
         category = classification(p.name)
         expected = mirror / category / p.name
         source_evidence.append({"file": p.name, "category": category,
                                 "mirror": expected.relative_to(root).as_posix()})
-        if mirror.is_symlink() or expected.parent.is_symlink() or expected.is_symlink():
+        if is_linked_path(mirror) or is_linked_path(expected.parent) or is_linked_path(expected):
             unsafe_mirror_paths.append(expected.relative_to(root).as_posix())
             continue
         if not expected.is_file():
             missing_mirrors.append(p.name)
         elif verify_copies:
             hash_checked += 1
-            if _digest(p) != _digest(expected):
+            if _digest(p) != _digest(expected) or p.samefile(expected):
                 conflicting_mirrors.append({"source": p.name,
                                             "copy": expected.relative_to(root).as_posix()})
     stage_details = {}
@@ -125,21 +126,21 @@ def audit_export_structure(export_dir, *, verify_copies=True):
     symlinked_stages = []
     for key, stage_name in {**STAGE_FOLDERS, **AUXILIARY_FOLDERS}.items():
         stage = root / stage_name
-        if stage.is_symlink():
+        if is_linked_path(stage):
             symlinked_stages.append(stage_name)
-        usable = stage.is_dir() and not stage.is_symlink()
+        usable = stage.is_dir() and not is_linked_path(stage)
         entries = list(stage.iterdir()) if usable else []
         loose = sorted(p.name for p in entries
-                       if p.is_file() and not p.is_symlink())
+                       if p.is_file() and not is_linked_path(p))
         if loose:
             loose_stage_files.append({"stage": key, "directory": stage_name,
                                       "files": loose, "count": len(loose)})
         stage_details[key] = {
             "path": stage_name,
             "exists": usable,
-            "symlink_refused": stage.is_symlink(),
+            "symlink_refused": is_linked_path(stage),
             "subfolders": sorted(p.name for p in entries
-                                 if p.is_dir() and not p.is_symlink()),
+                                 if p.is_dir() and not is_linked_path(p)),
             "loose_files": loose,
             "engineering_status": "NOT_CHECKED_BY_FOLDER_AUDIT",
         }
@@ -147,12 +148,12 @@ def audit_export_structure(export_dir, *, verify_copies=True):
     # A legacy result tree must not be traversed through a symbolic link.
     # Unlike canonical stage roots this directory is not enumerated above,
     # so report its redirected state as a separate filesystem finding.
-    linked_legacy_analysis = legacy_analysis.is_symlink()
+    linked_legacy_analysis = is_linked_path(legacy_analysis)
     if legacy_analysis.is_dir() and not linked_legacy_analysis:
         legacy_cases = sorted(p.name for p in legacy_analysis.iterdir()
-                              if p.is_dir() and not p.is_symlink())
+                              if p.is_dir() and not is_linked_path(p))
     unexpected_folders = sorted(p.name for p in root_entries
-                                if p.is_dir() and not p.is_symlink()
+                                if p.is_dir() and not is_linked_path(p)
                                 and p.name not in KNOWN_PROJECT_FOLDERS
                                 and p.name not in LEGACY_COMPAT_FOLDERS)
     long_case_directories=_long_case_directories(root)
@@ -254,7 +255,7 @@ def write_folder_audit(export_dir, *, verify_copies=True):
     json_path = folder / ("Folder_Audit_" + stamp + ".json")
     md_path = folder / ("Folder_Audit_" + stamp + ".md")
     for destination in (json_path, md_path):
-        if destination.exists() or destination.is_symlink():
+        if destination.exists() or is_linked_path(destination):
             raise FileExistsError("Existing folder audit retained: " + str(destination))
     json_text = json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
     lines = [

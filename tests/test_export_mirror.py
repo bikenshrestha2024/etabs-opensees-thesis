@@ -133,3 +133,56 @@ def test_manifest_write_failure_cleans_temporary_file(tmp_path, monkeypatch):
     folder = tmp_path / "01_ETABS_EXPORT" / "00_MANIFEST"
     assert not list(folder.iterdir())
     assert (tmp_path / "source.json").read_text() == "source"
+
+
+def test_size_conflict_stops_before_hashing(tmp_path, monkeypatch):
+    source = tmp_path / "source.json"
+    source.write_bytes(b"source bytes")
+    dest = tmp_path / "01_ETABS_EXPORT" / "01_SOURCE" / source.name
+    dest.parent.mkdir(parents=True)
+    dest.write_bytes(b"different size")
+
+    def unexpected_digest(path):
+        raise AssertionError("unequal lengths need no SHA read")
+
+    monkeypatch.setattr(mirror_module, "_digest", unexpected_digest)
+    with pytest.raises(ValueError, match="differs"):
+        export_mirror(tmp_path)
+    assert source.read_bytes() == b"source bytes"
+
+
+def test_existing_copy_rechecks_changed_source_before_manifest(tmp_path, monkeypatch):
+    source = tmp_path / "source.json"
+    source.write_bytes(b"source A")
+    manifest = export_mirror(tmp_path)
+    old_manifest = manifest.read_bytes()
+    dest = tmp_path / "01_ETABS_EXPORT" / "01_SOURCE" / source.name
+    digest = mirror_module._digest
+
+    def change_after_preflight(path):
+        value = digest(path)
+        if path == dest:
+            source.write_bytes(b"source B")
+        return value
+
+    monkeypatch.setattr(mirror_module, "_digest", change_after_preflight)
+    with pytest.raises(OSError, match="Source changed after preflight"):
+        export_mirror(tmp_path)
+    assert manifest.read_bytes() == old_manifest
+    assert dest.read_bytes() == b"source A"
+
+
+def test_hardlinked_copy_is_not_independent_evidence(tmp_path):
+    source = tmp_path / "source.json"
+    source.write_bytes(b"source")
+    dest = tmp_path / "01_ETABS_EXPORT" / "01_SOURCE" / source.name
+    dest.parent.mkdir(parents=True)
+    try:
+        os.link(source, dest)
+    except OSError:
+        pytest.skip("Hardlinks unavailable")
+    with pytest.raises(ValueError, match="aliases original"):
+        export_mirror(tmp_path)
+    assert source.samefile(dest)
+    from components.inputs.folder_audit import audit_export_structure
+    assert audit_export_structure(tmp_path)["conflicting_categorized_copies"]

@@ -264,3 +264,32 @@ class FolderAuditTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_organizer_uses_same_root_for_all_outputs(tmp_path):
+    launcher = Path(__file__).resolve().parents[1] / "03_ORGANIZE_ETABS_EXPORT.py"
+    main = runpy.run_path(str(launcher))["main"]
+    root = tmp_path.resolve()
+    nested = root / "04_MODAL" / "RUNS" / "ULS"
+    nested.mkdir(parents=True)
+    source = root / "OpenSees_Element_Connectivity.json"
+    source.write_text('{"nodes":[1]}')
+    manifest = main([str(nested)])
+    directory = root / "01_ETABS_EXPORT" / "00_MANIFEST"
+    assert manifest == directory / "export_mirror_manifest.json"
+    assert (directory / "analysis_stage_index.json").is_file()
+    report = json.loads(next((directory / "FOLDER_AUDITS").glob("*.json")).read_text())
+    assert report["selected_export"] == str(root)
+    assert report["mirror_pairs_hash_checked"] == 1
+    assert not report["conflicting_categorized_copies"]
+    assert not (nested / "01_ETABS_EXPORT").exists()
+    assert source.read_text() == '{"nodes":[1]}'
+
+
+def test_organizer_refuses_missing_selection(tmp_path):
+    import pytest
+    launcher = Path(__file__).resolve().parents[1] / "03_ORGANIZE_ETABS_EXPORT.py"
+    main = runpy.run_path(str(launcher))["main"]
+    with pytest.raises(NotADirectoryError):
+        main([str(tmp_path / "04_MODAL" / "missing")])
+    assert not (tmp_path / "01_ETABS_EXPORT").exists()

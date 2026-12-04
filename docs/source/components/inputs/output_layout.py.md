@@ -35,3 +35,8 @@ The selected native/legacy analysis-output folder remains a **read-only source**
 ## 2026-11-23 — Stage-filtered saved result discovery
 
 The read-only `result_roots(source, stages=..., include_legacy=...)` honors the requested owning stage even when the user GUI passes a selected directory nested under a different module. A selection inside `03_ESM/REVIEW_SNAPSHOTS` must not be appended to a `MODAL`-only or `MRSM`-only search, because that could mix response evidence from independent stages. A selected case beneath the requested canonical stage, its compatible LTHA/NLTHA aliases, or an explicitly included legacy shared results tree remains discoverable. Unknown unstructured directories are not treated as solved cases solely because they exist. Only directories are selected, never engineering-approved responses: model SHA, support policy, mass policy, state and solver completeness remain reader acceptance gates. This change does not rename, copy or delete any existing results. Regression: `tests/test_unified_output_contract.py`.
+
+
+## 2026-12-04 — stage-index publication
+
+The index writer reuses the canonical atomic JSON helper and validates the lexical destination including the final filename. Detectable junctions are treated like symlinks for this index scan. The file remains a replaceable navigation index; the schema and semantic fields are unchanged, while JSON ordering/formatting may differ. No old solver outputs are moved. Tests: `tests/test_output_layout.py`.

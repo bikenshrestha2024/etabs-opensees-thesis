@@ -38,3 +38,10 @@ Source-file byte fingerprints now use the existing `components.inputs.project_ou
 ## 2026-12-04 — input and manifest preflight
 
 Check lexical selected path and ancestors before resolution (symlinks and Python 3.12 junctions). Reject non-directory manifest/category parents and non-file manifest destinations before copying. Reuse canonical atomic JSON for the replaceable navigation manifest, including cleanup after serialization failure; formatting changes but manifest fields do not. No arbitrary concurrent path-substitution or whole-batch rollback guarantee. Tests: `tests/test_export_mirror.py`.
+
+
+## 2026-12-04 — one selected owner and independent copy integrity
+
+The canonical Module 03 CLI resolves an existing nested canonical/legacy selection to the owning export once, after the lexical link check. Mirror, index and folder audit use that same root. Direct mirror callers still pass an explicit export directory. The shared eligibility predicate keeps audit and mirror exclusions identical. Source aliases (hardlinks to the original) are refused; an existing copy with unequal size is rejected before any content hash, since unequal lengths cannot be identical bytes. Equal-size candidates still undergo full SHA-256 checks. Existing-copy reuse rechecks the source SHA after preflight, and new copies retain temporary-file length and SHA checks plus a link preflight before publication. No persistent hash cache, timestamps-as-hash substitute, file moves or overwrite of source/categorized evidence. This is not a concurrent filesystem transaction.
+
+Regression tests cover nested selection, missing selection, unequal length early rejection, source mutation during preflight, hardlink aliases and linked stage-index output. No speedup percentage is claimed before actual benchmarking. The intentional extra source hash for reusing existing copies is a correctness cost, not a performance claim.
