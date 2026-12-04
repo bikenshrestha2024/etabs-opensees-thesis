@@ -22,14 +22,13 @@ def _sha256(path: Path) -> str:
 def _local_source(root: Path, path: Path) -> bool:
     """Accept only real files inside the selected export, never linked paths."""
     try:
-        root=root.resolve()
-        path=Path(path)
-        relative=path.relative_to(root)
-        if '..' in relative.parts or not relative.parts:
+        from components.inputs.export_mirror import require_unlinked_export_path
+        root = require_unlinked_export_path(root).resolve()
+        path = Path(path)
+        relative = path.relative_to(root)
+        if ".." in relative.parts or not relative.parts:
             return False
-        if any((root / Path(*relative.parts[:i])).is_symlink()
-               for i in range(1,len(relative.parts)+1)):
-            return False
+        require_unlinked_export_path(path)
         return path.is_file() and path.resolve().is_relative_to(root)
     except (OSError, ValueError):
         return False
@@ -86,29 +85,43 @@ def _modal_candidate(root, data_sha):
     valid_by_state={}
     source_by_state={}
     ambiguous=[]
-    seen=0
-    for state in ("ULS","SLS"):
-        scanned=[]
-        # Avoid selecting only one arbitrary run if the folder holds multiple
-        # sources with identical model hash/state; force explicit reconciliation.
-        for path in sorted(stage.glob(state+"/*/*/02_RESULTS/NBC105_Modal_V111.json"))[:40]:
-            if not _local_source(root,path):
-                continue
-            try:
-                value=_read_obj(path)
-                scanned.append((path,value))
-            except (OSError,ValueError,UnicodeError):
-                continue
-        seen+=len(scanned)
-        matching=[(p,v) for p,v in scanned if (data_sha is not None
-                  and v.get("model_sha256")==data_sha
-                  and str(v.get("limit_state",state)).upper()==state)]
-        if len(matching)>1:
+    seen = 0
+    rejected = 0
+    incomplete = []
+    for state in ("ULS", "SLS"):
+        match = None
+        match_count = 0
+        state_rejected = 0
+        # Read every canonical candidate; retain at most one matching payload.
+        # A second matching source, even after the former 40-file cap, blocks reuse.
+        try:
+            for path in stage.glob(state + "/*/*/02_RESULTS/NBC105_Modal_V111.json"):
+                if not _local_source(root, path):
+                    state_rejected += 1
+                    continue
+                try:
+                    value = _read_obj(path)
+                except (OSError, ValueError, UnicodeError):
+                    state_rejected += 1
+                    continue
+                seen += 1
+                if (data_sha is not None and value.get("model_sha256") == data_sha
+                        and str(value.get("limit_state", state)).upper() == state):
+                    match_count += 1
+                    if match_count == 1:
+                        match = (path, value)
+                    else:
+                        match = None
+        except OSError:
+            state_rejected += 1
+        rejected += state_rejected
+        if state_rejected:
+            incomplete.append(state)
+        if match_count > 1:
             ambiguous.append(state)
+        if match_count != 1 or state_rejected:
             continue
-        if len(matching)!=1:
-            continue
-        path,result=matching[0]
+        path, result = match
         rows=result.get("rows",[])
         if not isinstance(rows,list):
             rows=[]
@@ -127,7 +140,9 @@ def _modal_candidate(root, data_sha):
             "meaning":"ELASTIC_MODAL_SOURCE_MATCH_ONLY_NOT_NONLINEAR_INITIAL_STIFFNESS",
         }
         source_by_state[state]=_source_record(path)
-    if ambiguous and not valid_by_state:
+    if incomplete:
+        status = "PARTIAL_MODAL_SCAN_REVIEW_REQUIRED" if valid_by_state else "MODAL_SCAN_INCOMPLETE_NOT_REUSED"
+    elif ambiguous and not valid_by_state:
         status="AMBIGUOUS_MATCHED_MODAL_SOURCES_NOT_REUSED"
     elif valid_by_state:
         status=("PARTIAL_MODAL_MATCH_OTHER_STATE_AMBIGUOUS_REVIEW_REQUIRED" if ambiguous
@@ -139,6 +154,8 @@ def _modal_candidate(root, data_sha):
         "source_by_state":source_by_state,
         "ambiguous_states":ambiguous,
         "candidate_count":seen,
+        "rejected_candidate_count":rejected,
+        "incomplete_states":incomplete,
         "matched_state_count":len(valid_by_state),
     },valid_by_state
 
@@ -149,8 +166,9 @@ def collect_available_project_values(model_script) -> dict:
     Reuse only available *actual selected export* facts and the installed
     cited PEER research baseline; never turn a candidate into an approval.
     """
-    model=Path(model_script).expanduser().resolve()
-    if not model.is_file() or model.is_symlink():
+    from components.inputs.export_mirror import require_unlinked_export_path
+    model = require_unlinked_export_path(model_script).resolve()
+    if not model.is_file():
         raise FileNotFoundError("Select an existing non-linked nonlinear builder")
     root=model.parent
     sources={}
@@ -232,9 +250,12 @@ def collect_available_project_values(model_script) -> dict:
         raw=Path(cfg["nonlinear_materials_file"]).expanduser()
         mat=raw if raw.is_absolute() else root/raw
         if _local_source(root,mat):
-            sources["PROJECT_NONLINEAR_MATERIAL_FILE"]=_source_record(mat)
+            # One digest binds both views of this advisory source snapshot.
+            # Re-read on each refresh; never cache across model selections.
+            record = _source_record(mat)
+            sources["PROJECT_NONLINEAR_MATERIAL_FILE"] = record
             values["selected_material_file"]={
-                "path":str(mat),"source_sha256":_sha256(mat),
+                "path":str(mat),"source_sha256":record["sha256"],
                 "meaning":"CONFIGURED_NOT_CALIBRATION_APPROVED"}
         else:
             missing.append("nonlinear_materials_file_not_verified_locally")

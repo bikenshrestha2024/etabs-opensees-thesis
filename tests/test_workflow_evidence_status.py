@@ -223,3 +223,186 @@ def test_inventory_rejects_malformed_config_object(tmp_path):
     (tmp_path / "OpenSees_Complete_Model_Config_V118.json").write_text("[]")
     with pytest.raises(ValueError, match="Expected JSON object"):
         inventory(tmp_path)
+
+
+def test_snapshot_worker_coalesces_pending_requests_and_reports_latest():
+    from threading import Event
+    from OpenSees_Workflow_V144 import _SnapshotWorker
+
+    entered = Event()
+    release = Event()
+    latest = Event()
+    calls = []
+
+    def scan(folder):
+        calls.append(folder)
+        if folder == "first":
+            entered.set()
+            assert release.wait(5)
+        if folder == "latest":
+            latest.set()
+        return folder
+
+    worker = _SnapshotWorker(scan)
+    try:
+        worker.submit(1, "first")
+        assert entered.wait(5)
+        worker.submit(2, "superseded")
+        worker.submit(3, "latest")
+        release.set()
+        assert latest.wait(5)
+        while True:
+            generation, result, error = worker.results.get(timeout=5)
+            if generation == 3:
+                break
+        assert result == "latest" and error is None
+        assert calls == ["first", "latest"]
+    finally:
+        release.set()
+        worker.close()
+        worker._thread.join(5)
+    assert not worker._thread.is_alive()
+
+
+def test_snapshot_worker_reports_error_without_terminating():
+    from OpenSees_Workflow_V144 import _SnapshotWorker
+
+    def scan(folder):
+        if folder == "bad":
+            raise ValueError("invalid fixture")
+        return folder
+
+    worker = _SnapshotWorker(scan)
+    try:
+        worker.submit(1, "bad")
+        assert worker.results.get(timeout=5) == (1, None, "invalid fixture")
+        worker.submit(2, "ok")
+        assert worker.results.get(timeout=5) == (2, "ok", None)
+    finally:
+        worker.close()
+        worker._thread.join(5)
+
+
+def test_synthetic_readiness_benchmark(tmp_path, monkeypatch):
+    """Compare full synthetic inventory and report pipeline at fixed baseline.
+
+    Timings are diagnostic only; output equivalence is the regression gate.
+    [REF docs/source/OpenSees_Workflow_V144.py.md]
+    """
+    import copy
+    import importlib
+    import os
+    import platform
+    import statistics
+    import subprocess
+    import sys
+    import time
+    import tracemalloc
+    import types
+    import pytest
+
+    if os.environ.get("RUN_READINESS_BENCHMARK") != "1":
+        pytest.skip("Opt-in full inventory benchmark; executed separately in CI")
+
+    root = tmp_path / "export"
+    root.mkdir()
+    (root / "OpenSees_Complete_Nonlinear_Model.py").write_text("# synthetic model")
+    (root / "materials.py").write_bytes(b"#" * (8 * 1024 * 1024))
+    (root / "OpenSees_Complete_Model_Config_V118.json").write_text(json.dumps({
+        "nonlinear_materials_file": "materials.py",
+        "gravity_factors": {"Dead": 1, "Live": 1},
+        "mass_factors": {"Dead": 1, "Live": 0.3},
+    }))
+    model = root / "OpenSees_Complete_Model_Data_V118.json"
+    model.write_text(json.dumps({
+        "nodes": {str(i): [0, 0, i] for i in range(1057)},
+        "frames": [{"tag": i} for i in range(750)],
+        "shells": [{"category": "SHEAR WALL",
+                    "properties": {"property": "W600", "thickness": 0.6}}
+                   for _ in range(2900)],
+        "diaphragms": [{"id": i} for i in range(25)],
+        "gravity_by_pattern_kN": {"Dead": 100, "Live": 10},
+    }))
+    digest = hashlib.sha256(model.read_bytes()).hexdigest()
+    for state in ("ULS", "SLS"):
+        for i in range(12):
+            p = root / "04_MODAL" / "RUNS" / state / f"case{i:02}" / "run" / "02_RESULTS" / "NBC105_Modal_V111.json"
+            p.parent.mkdir(parents=True)
+            p.write_text(json.dumps({
+                "model_sha256": digest if i == 11 else "0" * 64,
+                "limit_state": state,
+                "rows": [{"mode": 1, "period_s": 2.4,
+                          "UX_cumulative_percent": 91, "UY_cumulative_percent": 92}],
+            }))
+
+    baseline = "f2891404a9483fd986c8f273c4216cee8aa54b8f"
+    checkout = Path(__file__).resolve().parents[1]
+
+    def load_old(name, path):
+        source = subprocess.check_output(["git", "show", f"{baseline}:{path}"], cwd=checkout)
+        module = types.ModuleType(name)
+        module.__file__ = str(checkout / path)
+        module.__package__ = name.rpartition(".")[0]
+        exec(compile(source, module.__file__, "exec"), module.__dict__)
+        return module
+
+    old_gui = load_old("components.model.readiness_gui", "components/model/readiness_gui.py")
+    old_values = load_old("components.model.readiness_available_values",
+                          "components/model/readiness_available_values.py")
+    old_workflow = load_old("OpenSees_Workflow_V144", "OpenSees_Workflow_V144.py")
+    current = importlib.import_module("OpenSees_Workflow_V144")
+    importlib.import_module("OpenSees_Readiness_GUI_V134")
+    importlib.import_module("components.model.readiness_available_values")
+
+    def run(old):
+        with monkeypatch.context() as patch:
+            if old:
+                patch.setitem(sys.modules, "OpenSees_Readiness_GUI_V134", old_gui)
+                patch.setitem(sys.modules, "components.model.readiness_gui", old_gui)
+                patch.setitem(sys.modules, "components.model.readiness_available_values", old_values)
+            owner = old_workflow if old else current
+            facts = owner.workflow_snapshot(root)
+            assert facts.get("direct_available_values_error") is None
+            report = owner.write_inventory_report(facts)
+            loaded = json.loads(report.read_text(encoding="utf-8"))
+            report.unlink()
+            assert loaded == facts
+            return facts
+
+    def comparable(facts):
+        data = copy.deepcopy(facts)
+        modal = data["direct_available_values"]["modal_reference"]
+        # New diagnostic fields are additive, and must not hide scan failures.
+        assert modal.pop("rejected_candidate_count", 0) == 0
+        assert modal.pop("incomplete_states", []) == []
+        return data
+
+    reference = comparable(run(True))
+    assert comparable(run(False)) == reference
+    timings = {"before": [], "after": []}
+    for i in range(7):
+        for old in ((True, False) if i % 2 == 0 else (False, True)):
+            start = time.perf_counter()
+            result = run(old)
+            timings["before" if old else "after"].append(time.perf_counter() - start)
+            assert comparable(result) == reference
+    peaks = {}
+    for old in (True, False):
+        tracemalloc.start()
+        try:
+            result = run(old)
+            peaks["before" if old else "after"] = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        assert comparable(result) == reference
+    before, after = (statistics.median(timings[key]) for key in ("before", "after"))
+    print("READINESS_BENCHMARK_JSON=" + json.dumps({
+        "baseline": baseline, "candidate": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=checkout, text=True).strip(),
+        "environment": platform.platform(), "python": platform.python_version(),
+        "scope": "synthetic workflow_snapshot through write_inventory_report and readback",
+        "repetitions": 7, "before_median_s": before, "after_median_s": after,
+        "speedup": before / after, "python_allocation_peak_bytes": peaks,
+        "exact_equivalence_except_additive_diagnostics": True,
+        "native_engineering_verification": "NOT_VERIFIED",
+    }, sort_keys=True))
