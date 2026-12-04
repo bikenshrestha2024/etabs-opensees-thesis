@@ -11,7 +11,6 @@ The source files are private and must NOT be copied into GitHub.
 from __future__ import annotations
 from components.nbc105.constants import GRAVITY_M_S2
 import argparse
-import csv
 import json
 from pathlib import Path
 
@@ -19,7 +18,7 @@ from components.nonlinear_time_history.soil_c_nltha_suite import (
     EVENT_ORDER, FIELD_TYPE, REGISTER, register_rows,
 )
 
-from components.inputs.output_contract import refuse_source_overwrite
+from components.inputs.output_contract import atomic_json, refuse_source_overwrite, write_table
 from components.shared.file_hashing import sha256_file
 
 VARIANTS=tuple("M"+str(i) for i in range(7))
@@ -162,7 +161,10 @@ def create_configs(*,models_json,matched_dir,output_dir,dt_s=.005,
     sources=normalized
     if source_map is not None:
         _verify_explicit_sources(sources)
-    root=Path(output_dir).expanduser().resolve()
+    root=Path(output_dir).expanduser().absolute()
+    if any(part.is_symlink() for part in (root, *root.parents)):
+        raise ValueError("Refusing linked run-matrix output: " + str(root))
+    root = root.resolve()
     configurations=[]
     for variant in VARIANTS:
         for state in STATES:
@@ -211,10 +213,12 @@ def create_configs(*,models_json,matched_dir,output_dir,dt_s=.005,
     manifest=root/"00_SOIL_C_M0_M6_RUN_MATRIX.csv"
     summary_path=root/"00_SOIL_C_RESEARCH_RUN_MATRIX.json"
     destinations = [p for p, *_ in configurations] + [manifest, summary_path]
+    required_directories = {parent for path in destinations for parent in path.parents}
     protected = [model_path, REGISTER, *map(Path, sources.values())]
     # Check all output destinations before publication, including aliases to
     # the model map or registered waveform bytes. The overwrite opt-in is
     # for derived outputs only, never source evidence.
+    seen_outputs = {}
     for path in destinations:
         resolved = path.resolve()
         if any(resolved.is_relative_to(Path(folder)) for folder in models.values()):
@@ -225,27 +229,49 @@ def create_configs(*,models_json,matched_dir,output_dir,dt_s=.005,
             refuse_source_overwrite(path, protected)
             if not allow_existing:
                 raise FileExistsError("Refusing to overwrite existing analysis configs: " + str(path))
+            if not path.is_file():
+                raise ValueError("Run-matrix output must be a regular file: " + str(path))
+            identity = path.stat()
+            if identity.st_ino:
+                key = (identity.st_dev, identity.st_ino)
+                if key in seen_outputs:
+                    raise ValueError("Aliased run-matrix outputs: " + str(seen_outputs[key]) + " and " + str(path))
+                seen_outputs[key] = path
     # A planned solver output may not point into a model export either.
+    seen_result_dirs = set()
     for _, cfg, *_ in configurations:
-        result_dir = Path(cfg["output_dir"]).resolve()
+        planned = Path(cfg["output_dir"])
+        required_directories.update(planned.parents)
+        if any(part.is_symlink() for part in (planned, *planned.parents)):
+            raise ValueError("Refusing linked run result directory: " + str(planned))
+        result_dir = planned.resolve()
+        if result_dir in seen_result_dirs:
+            raise ValueError("Aliased run result directories: " + str(result_dir))
+        seen_result_dirs.add(result_dir)
+        if planned.exists() and not planned.is_dir():
+            raise ValueError("Run result destination is not a directory: " + str(planned))
         if any(result_dir.is_relative_to(Path(folder)) or Path(folder).is_relative_to(result_dir)
                for folder in models.values()):
             raise ValueError("Run result directory overlaps a model export: " + str(result_dir))
+    for directory in sorted(required_directories):
+        if directory.exists() and not directory.is_dir():
+            raise NotADirectoryError("Run-matrix destination requires a directory: " + str(directory))
     root.mkdir(parents=True,exist_ok=True)
     for path,cfg,*_ in configurations:
-        path.parent.mkdir(parents=True,exist_ok=True)
-        path.write_text(json.dumps(cfg,indent=2,allow_nan=False),encoding="utf-8")
-    with manifest.open("w",newline="",encoding="utf-8") as fh:
-        writer=csv.writer(fh)
-        writer.writerow(["order","variant","limit_state","earthquake","orientations",
-                         "expected_analysis_count","study_field_group","config_file",
-                         "output_directory","status","blocking_review"])
-        for i,(path,cfg,variant,state,event) in enumerate(configurations,1):
-            blocking=("GORKHA_ORIGINAL_120S_VS_MATCHED_322_94S" if event=="Gorkha"
+        refuse_source_overwrite(path, protected)
+        atomic_json(path, cfg)
+    columns = ("order","variant","limit_state","earthquake","orientations",
+               "expected_analysis_count","study_field_group","config_file",
+               "output_directory","status","blocking_review")
+    rows = []
+    for i,(path,cfg,variant,state,event) in enumerate(configurations,1):
+        blocking=("GORKHA_ORIGINAL_120S_VS_MATCHED_322_94S" if event=="Gorkha"
                   else "LOMA_ONE_SAMPLE_DIFFERENCE" if event=="Loma Prieta" else
                     "MATERIAL_AND_MODAL_VERIFICATION_NOT_COMPLETE")
-            writer.writerow([i,variant,state,event,"XY + YX",2,FIELD_TYPE[event],
-                             str(path),cfg["output_dir"],"NOT_EXECUTED",blocking])
+        rows.append(dict(zip(columns, (i,variant,state,event,"XY + YX",2,FIELD_TYPE[event],
+                             str(path),cfg["output_dir"],"NOT_EXECUTED",blocking))))
+    refuse_source_overwrite(manifest, protected)
+    write_table(manifest, rows, columns=columns)
     summary={
         "status":"CONFIGURATION_ONLY_NOT_EXECUTED",
         "soil_type":"C", "models":list(VARIANTS), "states":list(STATES),
@@ -263,8 +289,8 @@ def create_configs(*,models_json,matched_dir,output_dir,dt_s=.005,
         "review_before_execution":True,
         "manifest":str(manifest),
     }
-    (root/"00_SOIL_C_RESEARCH_RUN_MATRIX.json").write_text(
-        json.dumps(summary,indent=2,allow_nan=False),encoding="utf-8")
+    refuse_source_overwrite(summary_path, protected)
+    atomic_json(summary_path, summary)
     return summary
 
 
