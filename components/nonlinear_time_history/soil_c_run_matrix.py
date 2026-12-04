@@ -213,6 +213,7 @@ def create_configs(*,models_json,matched_dir,output_dir,dt_s=.005,
     manifest=root/"00_SOIL_C_M0_M6_RUN_MATRIX.csv"
     summary_path=root/"00_SOIL_C_RESEARCH_RUN_MATRIX.json"
     destinations = [p for p, *_ in configurations] + [manifest, summary_path]
+    required_directories = {parent for path in destinations for parent in path.parents}
     protected = [model_path, REGISTER, *map(Path, sources.values())]
     # Check all output destinations before publication, including aliases to
     # the model map or registered waveform bytes. The overwrite opt-in is
@@ -240,6 +241,7 @@ def create_configs(*,models_json,matched_dir,output_dir,dt_s=.005,
     seen_result_dirs = set()
     for _, cfg, *_ in configurations:
         planned = Path(cfg["output_dir"])
+        required_directories.update(planned.parents)
         if any(part.is_symlink() for part in (planned, *planned.parents)):
             raise ValueError("Refusing linked run result directory: " + str(planned))
         result_dir = planned.resolve()
@@ -251,6 +253,9 @@ def create_configs(*,models_json,matched_dir,output_dir,dt_s=.005,
         if any(result_dir.is_relative_to(Path(folder)) or Path(folder).is_relative_to(result_dir)
                for folder in models.values()):
             raise ValueError("Run result directory overlaps a model export: " + str(result_dir))
+    for directory in sorted(required_directories):
+        if directory.exists() and not directory.is_dir():
+            raise NotADirectoryError("Run-matrix destination requires a directory: " + str(directory))
     root.mkdir(parents=True,exist_ok=True)
     for path,cfg,*_ in configurations:
         refuse_source_overwrite(path, protected)

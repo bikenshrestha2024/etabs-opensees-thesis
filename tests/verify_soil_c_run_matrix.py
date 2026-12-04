@@ -240,6 +240,21 @@ class SourceIntegrityTests(unittest.TestCase):
         self.assertFalse((self.out / "configs").exists())
         self.assertEqual(list(target.iterdir()), [])
 
+    def test_file_in_required_directory_chain_blocks_publication(self):
+        for subtree in ("configs", "results"):
+            with self.subTest(subtree=subtree):
+                self.out = self.root / f"{subtree}_blocked"
+                blocker = self.out / subtree / "M6" / "SLS"
+                blocker.parent.mkdir(parents=True)
+                blocker.write_bytes(b"existing file")
+                initial_paths = set(self.out.rglob("*"))
+
+                with self.assertRaisesRegex(NotADirectoryError, "Run-matrix destination"):
+                    self.generate()
+
+                self.assertEqual(set(self.out.rglob("*")), initial_paths)
+                self.assertEqual(blocker.read_bytes(), b"existing file")
+
     def test_valid_overwrite_preserves_matrix_semantics(self):
         before = self.generate()
         files = {p: p.read_bytes() for p in self.out.rglob("*") if p.is_file()}
