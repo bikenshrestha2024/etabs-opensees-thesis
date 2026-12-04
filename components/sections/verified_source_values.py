@@ -2171,6 +2171,159 @@ _add(_k + "discrepancy.fig14_text_max_reduction_pct", 50.0, "1", _L22, "Sec. 4 a
 _add(_k + "discrepancy.fig14_text_higher_rw_larger_reduction", 1.0, "1", _L22, "Sec. 4 on Fig. 14", _L22X + "text says higher Rw gives greater relative base-rotation reduction; the digitised 20-story curve at alpha_f = 0.9 rises with Rw (0.255, 0.32, 0.35), i.e. a smaller reduction; value 1 = the text asserts it", "W05")
 _add(_k + "discrepancy.fig6_beta_defined_as_moment_ratio", 1.0, "1", _L22, "Fig. 6 step 3 against Sec. 3 and Table 3", _L22X + "Fig. 6 calls beta the ratio of forward to reverse activation moment; Sec. 3, Table 3 and Table 1 call it the ratio of activation forces; value 1 = flag", "W05")
 
+# ------------------------------------------------------------------ Tian, Lv and Dong 2026 (L049), Buildings 16(18), 3751, doi:10.3390/buildings16183751
+# Time-aware BiLSTM-PSO-SVR surrogate for hysteresis of PIN-ENDED CIRCULAR steel tube braces. Read in full 2026-12-04 (19 of 19 pages, see MASTER_LITERATURE_INDEX L049).
+# Data-driven surrogate trained on OpenSees simulations (one qualitative test comparison): reference/background only, NOT an NLTHA production input.
+# Provenance classes: DIRECT_PUBLISHED (printed number), DERIVED_FROM_PUBLISHED (arithmetic on printed numbers), DOCUMENTED_DISCREPANCY (paper-internal inconsistency, not resolved).
+_L49 = "L049"
+_L49P = "DIRECT_PUBLISHED: "
+_L49D = "DERIVED_FROM_PUBLISHED: "
+_L49X = "DOCUMENTED_DISCREPANCY: "
+_k = "tian2026."
+for _n, _v, _u, _loc, _m in (
+    # Sec. 2.2 OpenSees brace model
+    ("model.n_subelements", 8.0, "1", "Sec. 2.2, Fig. 2a (8 DBE)", "serial dispBeamColumn subelements per brace"),
+    ("model.integration_points_per_subelement", 5.0, "1", "Sec. 2.2", "integration points per subelement"),
+    ("model.fiber_divisions_first", 12.0, "1", "Sec. 2.2", "circular-tube section discretisation printed as 12 x 4 fiber divisions (first number; the paper does not say which direction)"),
+    ("model.fiber_divisions_second", 4.0, "1", "Sec. 2.2", "second number of the printed 12 x 4 fiber divisions"),
+    ("model.imperfection_ratio", 1.0 / 1000.0, "1", "Sec. 2.2, Fig. 2a", "sinusoidal initial imperfection, mid-length amplitude L/1000 (0.1 percent of the first-to-last node distance)"),
+    ("steel02.b", 0.005, "1", "Sec. 2.2", "Steel02 post-yield stiffness ratio b of the circular-tube model"),
+    ("steel02.R0", 24.0, "1", "Sec. 2.2", "Steel02 R0"),
+    ("steel02.cR1", 0.925, "1", "Sec. 2.2", "Steel02 cR1"),
+    ("steel02.cR2", 0.250, "1", "Sec. 2.2", "Steel02 cR2"),
+    ("steel02.a1", 0.020, "1", "Sec. 2.2", "Steel02 isotropic-hardening a1"),
+    ("steel02.a2", 1.000, "1", "Sec. 2.2", "Steel02 isotropic-hardening a2"),
+    ("steel02.a3", 0.020, "1", "Sec. 2.2", "Steel02 isotropic-hardening a3"),
+    ("steel02.a4", 1.000, "1", "Sec. 2.2", "Steel02 isotropic-hardening a4"),
+    ("fatigue.m", -0.300, "1", "Sec. 2.2", "Fatigue-material Coffin-Manson exponent m wrapped around Steel02 (same number as the Karamanci and Lignos value)"),
+    ("eq1.coeff", 0.748, "1", "Eq. (1), p. 4", "eps0 = 0.748 (kL/r)^-0.399 (D/t)^-0.628 (E/Fy)^0.201, circular tube; the paper cites no source for the coefficients and prints no validity range"),
+    ("eq1.exp_klr", -0.399, "1", "Eq. (1), p. 4", "exponent of the effective slenderness kL/r"),
+    ("eq1.exp_dt", -0.628, "1", "Eq. (1), p. 4", "exponent of the diameter-to-thickness ratio D/t"),
+    ("eq1.exp_efy", 0.201, "1", "Eq. (1), p. 4", "exponent of E/Fy"),
+    # Sec. 2.3 validation specimen (Black et al. 1980, Pipe4 x 0.237)
+    ("validation.length", 3.07, "m", "Sec. 2.3", "length of the validation specimen Pipe4 x 0.237 (Black, Wenger and Popov 1980)"),
+    ("validation.slenderness", 80.0, "1", "Sec. 2.3", "slenderness ratio of the validation specimen"),
+    ("validation.fy", 328.0, "MPa", "Sec. 2.3", "yield stress of the validation specimen"),
+    # Sec. 2.4 loading
+    ("ground_motion.magnitude", 6.5, "1", "Table 1", "1987 Superstition Hills, Poe Road, SUPERST/B-POE360, magnitude"),
+    ("ground_motion.pga_unscaled", 0.286, "g", "Table 1, Sec. 2.4", "PGA of the unscaled record"),
+    ("ground_motion.duration", 22.0, "s", "Table 1, Sec. 2.4", "record duration, X direction"),
+    ("ground_motion.frame_scale_pga", 0.4, "g", "Sec. 2.4", "record amplitude-scaled to 0.4 g for the separate CBF frame analysis"),
+    ("loading.random_history_scale", 0.5, "1", "Sec. 2.4", "factor applied to the frame-derived first-story brace axial-displacement history before imposing it on the isolated braces"),
+    # Sec. 2.5 database and Table 2
+    ("database.length.0", 3000.0, "mm", "Sec. 2.5", "member length 1"), ("database.length.1", 4000.0, "mm", "Sec. 2.5", "member length 2"),
+    ("database.length.2", 5000.0, "mm", "Sec. 2.5", "member length 3"),
+    ("database.fy.0", 345.0, "MPa", "Sec. 2.5", "yield strength 1"), ("database.fy.1", 407.0, "MPa", "Sec. 2.5", "yield strength 2"),
+    ("database.fy.2", 460.0, "MPa", "Sec. 2.5", "yield strength 3"),
+    ("database.E", 200000.0, "MPa", "Sec. 2.2 and 2.5 (200 GPa)", "elastic modulus, fixed in every database case; printed 200 GPa"),
+    ("database.parallel_elastic_modulus", 0.200, "MPa", "Sec. 2.2", "small elastic material placed in parallel with the Fatigue-wrapped Steel02 for numerical stability, printed 0.200 MPa (1e-6 of E; magnitude not checked here)"),
+    ("database.sections_per_length_fy", 60.0, "1", "Sec. 2.5", "D-t combinations selected for each length and yield-strength combination"),
+    ("database.configurations_per_protocol", 540.0, "1", "Sec. 2.5", "60 sections x 3 lengths x 3 yield strengths"),
+    ("database.cyclic_protocols", 3.0, "1", "Sec. 2.4 and 2.5", "ATC-24 and two repeated-cycle variants"),
+    ("database.cyclic_curves", 1620.0, "1", "Sec. 2.5, Abstract", "cyclic hysteresis curves"),
+    ("database.random_curves", 180.0, "1", "Sec. 2.5, Abstract", "random-history curves, all with l = 5000 mm and Fy = 345, 407 or 460 MPa"),
+    ("database.random_length", 5000.0, "mm", "Sec. 2.5", "member length of every random-history brace"),
+    ("database.total_curves", 1800.0, "1", "Sec. 2.5, Abstract, Conclusion (2)", "total curves in the database"),
+    ("table2.dt_limit.level1", 38.0, "1", "Table 2", "circular-tube D/t limit, level 1 (GB 50011-2010 as summarised by the paper; no Fy factor printed)"),
+    ("table2.dt_limit.level2", 40.0, "1", "Table 2", "D/t limit, level 2"), ("table2.dt_limit.level3", 40.0, "1", "Table 2", "D/t limit, level 3"),
+    ("table2.dt_limit.level4", 42.0, "1", "Table 2", "D/t limit, level 4"),
+    # Sec. 2.6 training procedure
+    ("ml.n_model_families", 6.0, "1", "Sec. 2.6", "LSTM, GRU, two-layer LSTM, two-layer GRU, BiLSTM, BiGRU"),
+    ("ml.n_configurations", 36.0, "1", "Sec. 2.6, Table 4", "6 families x 6 hidden-unit counts"),
+    ("ml.input_features", 6.0, "1", "Sec. 2.5", "baseline inputs D, t, l, Fy, E and axial displacement; target is axial force"),
+    ("ml.input_features_time_aware", 7.0, "1", "Sec. 2.7", "the six inputs plus the data-occurrence (sequence-position) index"),
+    ("ml.window_length", 40.0, "1", "Sec. 2.6", "sliding window of consecutive points per sample, response reconstruction rather than forecasting"),
+    ("ml.window_stride", 1.0, "1", "Sec. 2.6", "stride of the sliding window"),
+    ("ml.padding_rows", 39.0, "1", "Sec. 2.6", "zero-valued padding rows prepended to each response history (sequence-position feature follows record order)"),
+    ("ml.train_fraction", 0.8, "1", "Sec. 2.6", "curve-level training share of the 8:2 train:test split"),
+    ("ml.test_fraction", 0.2, "1", "Sec. 2.6", "curve-level test share"),
+    ("ml.validation_fraction_of_train", 0.10, "1", "Sec. 2.6", "share of the training curves held out for validation and early stopping"),
+    ("ml.scaler_lower", 0.0, "1", "Sec. 2.6", "MinMaxScaler lower bound, fitted on the training data only"),
+    ("ml.scaler_upper", 1.0, "1", "Sec. 2.6", "MinMaxScaler upper bound"),
+    ("ml.random_seed", 42.0, "1", "Sec. 2.6", "fixed seed for Python, NumPy and TensorFlow (single-run results)"),
+    ("ml.max_epochs", 200.0, "1", "Sec. 2.6", "maximum training epochs"),
+    ("ml.early_stopping_patience", 10.0, "1", "Sec. 2.6", "early-stopping patience in epochs"),
+    ("ml.batch_size", 64.0, "1", "Sec. 2.6", "batch size"),
+    ("ml.output_neurons", 1.0, "1", "Sec. 2.6", "output layer size"),
+    # Sec. 2.8 SVR, PSO, fusion
+    ("svr.c_min", 1.0, "1", "Sec. 2.8, Conclusion (4)", "PSO search interval of the SVR penalty C, lower"),
+    ("svr.c_max", 500.0, "1", "Sec. 2.8, Conclusion (4)", "PSO search interval of C, upper"),
+    ("svr.gamma_min", 0.001, "1", "Sec. 2.8, Conclusion (4)", "PSO search interval of the RBF gamma, lower"),
+    ("svr.gamma_max", 0.01, "1", "Sec. 2.8, Conclusion (4)", "PSO search interval of gamma, upper"),
+    ("svr.pso_swarm_size", 10.0, "1", "Sec. 2.8", "PSO swarm size (objective: mean squared error)"),
+    ("svr.pso_max_iterations", 20.0, "1", "Sec. 2.8", "PSO maximum iterations"),
+    ("svr.n_kernels_compared", 3.0, "1", "Sec. 2.8", "linear, polynomial and radial-basis-function kernels compared by cross-validation with Ek and Rk^2; RBF retained"),
+    ("svr.n_peak_outputs", 12.0, "1", "Sec. 2.8, Sec. 3.4", "selected axial-force peak outputs"),
+    ("fusion.savgol_polyorder", 2.0, "1", "Sec. 2.8", "Savitzky-Golay polynomial order used to smooth the trend and corrected peaks"),
+    ("fusion.savgol_window", 7.0, "1", "Sec. 2.8", "Savitzky-Golay window length in points (corrected peaks are restored after filtering)"),
+    # example braces named in the text
+    ("example.fig6.D", 145.0, "mm", "Sec. 2.7, Fig. 6", "circular tube D of the three-repeated-cycle comparison"),
+    ("example.fig6.t", 9.0, "mm", "Sec. 2.7, Fig. 6", "wall thickness of the same example"),
+    ("example.fig7.D", 205.0, "mm", "Sec. 2.8, Fig. 7", "circular tube D of the peak-correction example"),
+    ("example.fig7.t", 14.0, "mm", "Sec. 2.8, Fig. 7", "wall thickness of the peak-correction example"),
+    ("example.fig7.fy", 460.0, "MPa", "Sec. 2.8, Fig. 7", "yield strength of the peak-correction example"),
+):
+    _add(_k + _n, _v, _u, _L49, _loc, _L49P + _m)
+for _i, _p in enumerate((3, 6, 7, 9, 10, 12, 13, 15, 16, 18, 19, 21)):
+    _add(_k + f"svr.peak_index.{_i}", float(_p), "1", _L49, "Sec. 2.8, Sec. 3.4, Fig. 7c", _L49P + f"index i of the selected output P_i (axial-force peak output vector component), entry {_i + 1} of 12")
+# Table 3: 60 sections for l = 3000 mm and Fy = 345 MPa (D mm, t mm, D/t, lambda as printed)
+_T3 = ((135, 6, 22.5, 65.71), (135, 7, 19.29, 66.19), (135, 8, 16.88, 66.68), (135, 9, 15.0, 67.17), (135, 10, 13.5, 67.67), (145, 6, 24.17, 60.99), (145,
+    7, 20.71, 61.41), (145, 8, 18.13, 61.83), (145, 9, 16.11, 62.26), (145, 10, 14.5, 62.68), (145, 11, 13.18, 63.11), (155, 6, 25.83, 56.9), (155, 7,
+    22.14, 57.27), (155, 8, 19.38, 57.64), (155, 9, 17.22, 58.01), (155, 10, 15.5, 58.38), (155, 11, 14.09, 58.75), (155, 12, 12.92, 59.13), (165, 6,
+    27.5, 53.33), (165, 7, 23.57, 53.65), (165, 8, 20.63, 53.98), (165, 9, 18.33, 54.3), (165, 10, 16.5, 54.63), (165, 11, 15.0, 54.96), (165, 12,
+    13.75, 55.29), (175, 7, 25.0, 50.46), (175, 8, 21.88, 50.75), (175, 9, 19.44, 51.04), (175, 10, 17.5, 51.33), (175, 11, 15.91, 51.62), (175, 12,
+    14.58, 51.92), (175, 13, 13.46, 52.21), (185, 8, 23.13, 47.89), (185, 9, 20.56, 48.15), (185, 10, 18.5, 48.41), (185, 11, 16.82, 48.67), (185, 12,
+    15.42, 48.93), (185, 13, 14.23, 49.19), (185, 14, 13.21, 49.46), (195, 8, 24.38, 45.33), (195, 9, 21.67, 45.57), (195, 10, 19.5, 45.8), (195, 11,
+    17.73, 46.03), (195, 12, 16.25, 46.27), (195, 13, 15.0, 46.5), (195, 14, 13.93, 46.74), (195, 15, 13.0, 46.98), (205, 9, 22.78, 43.25), (205, 10,
+    20.5, 43.46), (205, 11, 18.64, 43.67), (205, 12, 17.08, 43.88), (205, 13, 15.77, 44.09), (205, 14, 14.64, 44.31), (205, 15, 13.67, 44.52), (215,
+    10, 21.5, 41.34), (215, 11, 19.55, 41.53), (215, 12, 17.92, 41.73), (215, 13, 16.54, 41.92), (215, 14, 15.36, 42.11), (215, 15, 14.33, 42.31))
+for _i, (_D, _t, _dt, _lam) in enumerate(_T3):
+    _add(_k + f"table3.{_i:02d}.D", float(_D), "mm", _L49, "Table 3", _L49P + f"outer diameter of section {_i + 1} of 60 (l = 3000 mm, Fy = 345 MPa)")
+    _add(_k + f"table3.{_i:02d}.t", float(_t), "mm", _L49, "Table 3", _L49P + f"wall thickness of section {_i + 1} of 60")
+    _add(_k + f"table3.{_i:02d}.D_over_t", _dt, "1", _L49, "Table 3", _L49P + f"printed D/t of section {_i + 1} of 60")
+    _add(_k + f"table3.{_i:02d}.lambda", _lam, "1", _L49, "Table 3", _L49P + f"printed slenderness lambda of section {_i + 1} of 60 (reproduced by l/r with r = sqrt(D^2 + (D-2t)^2)/4, see the guide)")
+# Table 4: test-set metrics of the 36 recurrent configurations (MAE kN, MSE kN^2, RMSE kN, R2); MSE kN^2 is stored with the dimensionless unit "1"
+_T4 = (("LSTM-4n", 347.87, 227825.31, 477.31, 0.855), ("LSTM-8n", 223.85, 89895.14, 299.83, 0.943), ("LSTM-16n", 192.55, 69226.02, 263.11, 0.956),
+    ("LSTM-32n", 174.4, 57638.42, 240.08, 0.963), ("LSTM-64n", 136.07, 36862.15, 192.0, 0.976), ("LSTM-128n", 141.3, 39561.44, 198.9, 0.975),
+    ("GRU-4n", 370.1, 247945.41, 497.94, 0.843), ("GRU-8n", 236.3, 101212.46, 318.14, 0.936), ("GRU-16n", 198.34, 74146.46, 272.3, 0.953), ("GRU-32n",
+    149.24, 43561.07, 208.71, 0.972), ("GRU-64n", 143.93, 39904.34, 199.76, 0.975), ("GRU-128n", 150.33, 44843.65, 211.76, 0.972), ("LSTM-2h4n",
+    293.45, 161626.57, 402.93, 0.897), ("LSTM-2h8n", 186.37, 67725.13, 260.24, 0.957), ("LSTM-2h16n", 150.91, 45625.59, 213.6, 0.971), ("LSTM-2h32n",
+    140.03, 39326.71, 198.31, 0.975), ("LSTM-2h64n", 138.1, 39814.93, 199.54, 0.975), ("LSTM-2h128n", 141.92, 41859.74, 204.6, 0.974), ("GRU-2h4n",
+    292.23, 160262.94, 400.33, 0.898), ("GRU-2h8n", 223.24, 94890.67, 308.04, 0.94), ("GRU-2h16n", 163.65, 53475.92, 231.25, 0.966), ("GRU-2h32n",
+    137.22, 37975.91, 194.87, 0.976), ("GRU-2h64n", 136.03, 38314.1, 195.74, 0.976), ("GRU-2h128n", 141.24, 40644.98, 201.61, 0.974), ("BiLSTM-4n",
+    244.1, 112692.97, 335.7, 0.928), ("BiLSTM-8n", 241.87, 115560.19, 339.94, 0.927), ("BiLSTM-16n", 174.05, 56981.84, 238.71, 0.964), ("BiLSTM-32n",
+    148.04, 41390.28, 203.45, 0.974), ("BiLSTM-64n", 138.44, 38847.14, 197.1, 0.975), ("BiLSTM-128n", 128.72, 34850.94, 186.68, 0.978), ("BiGRU-4n",
+    299.86, 170374.56, 412.76, 0.892), ("BiGRU-8n", 208.84, 82237.11, 286.77, 0.948), ("BiGRU-16n", 166.0, 53162.65, 230.57, 0.966), ("BiGRU-32n",
+    164.85, 50933.74, 225.69, 0.968), ("BiGRU-64n", 149.15, 44664.22, 211.34, 0.972), ("BiGRU-128n", 155.5, 47048.33, 216.91, 0.97))
+for _name, _mae, _mse, _rmse, _r2 in _T4:
+    _add(_k + f"table4.{_name}.mae", _mae, "kN", _L49, "Table 4", _L49P + f"MAE of {_name} on the reported test subset, kN")
+    _add(_k + f"table4.{_name}.mse", _mse, "1", _L49, "Table 4", _L49P + f"MSE of {_name}, kN^2")
+    _add(_k + f"table4.{_name}.rmse", _rmse, "kN", _L49, "Table 4", _L49P + f"RMSE of {_name}, kN")
+    _add(_k + f"table4.{_name}.r2", _r2, "1", _L49, "Table 4", _L49P + f"R2 of {_name}")
+for _i, _h in enumerate((4, 8, 16, 32, 64, 128)):
+    _add(_k + f"ml.hidden_units.{_i}", float(_h), "1", _L49, "Sec. 2.6, Table 4", _L49P + f"hidden-unit count tested, entry {_i + 1} of 6")
+# Table 5 / Sec. 3.3: the time-aware configuration (the BiLSTM-128n row of Table 5 repeats Table 4 and is not registered twice)
+for _n, _v, _u, _m in (("mae", 64.69, "kN", "MAE"), ("mse", 7898.09, "1", "MSE, kN^2"), ("rmse", 88.87, "kN", "RMSE"), ("r2", 0.995, "1", "R2")):
+    _add(_k + f"table5.tBiLSTM-128n.{_n}", _v, _u, _L49, "Table 5, Sec. 3.3, Abstract", _L49P + f"{_m} of tBiLSTM-128n (BiLSTM-128n plus the sequence-position index) on the reported test subset")
+# derived counts (arithmetic on printed numbers; the rounding rule of the curve split is not printed, the counts below are exact)
+for _n, _v, _m, _loc in (
+    ("derived.curves_test", 360.0, "0.2 x 1800 curves held out for the test subset", "Sec. 2.6 and 2.5"),
+    ("derived.curves_train_total", 1440.0, "0.8 x 1800 training curves before the validation hold-out", "Sec. 2.6 and 2.5"),
+    ("derived.curves_validation", 144.0, "10 percent of the 1440 training curves", "Sec. 2.6"),
+    ("derived.curves_fit", 1296.0, "1440 - 144 curves that update the network weights", "Sec. 2.6"),
+    ("derived.windows_per_curve_equals_points", 1.0, "N points + 39 padding rows with a window of 40 and stride 1 gives (N + 39) - 40 + 1 = N windows, one per original point (factor to N)", "Sec. 2.6"),
+    ("derived.random_curves_per_fy", 60.0, "180 random-history curves / 3 yield strengths (the 60 sections of one length)", "Sec. 2.5"),
+    ("derived.validation_implied_radius_of_gyration", 38.375, "r = 3070 mm / 80 for the Pipe4 x 0.237 specimen, mm", "Sec. 2.3"),
+    ("derived.table4.implied_test_variance_kN2_bilstm128", 1584134.0, "MSE / (1 - R2) = 34850.94 / 0.022 for BiLSTM-128n; rounding of R2 to three decimals makes this approximate (about +-2 percent)", "Table 4, Eq. (2)"),
+):
+    _add(_k + _n, _v, "1", _L49, _loc, _L49D + _m)
+# documented paper-internal discrepancies (value = the number that disagrees; the computation is in the test and the guide)
+_add(_k + "discrepancy.table4_lstm2h4n_rmse_printed", 402.93, "kN", _L49, "Table 4, row LSTM-2h4n", _L49X + "RMSE printed 402.93 kN while sqrt(MSE) = sqrt(161,626.57) = 402.03 kN; the other 35 rows agree with sqrt(MSE) to 0.01 percent in squares; kept as printed")
+_add(_k + "discrepancy.table4_lstm2h4n_rmse_from_mse", 402.0281, "kN", _L49, "Table 4, row LSTM-2h4n", _L49X + "sqrt of the printed MSE of LSTM-2h4n, the value that matches R2 and the other rows (possible digit transposition of 402.03)")
+_add(_k + "discrepancy.fig4a_acceleration_unit", 0.286, "g", _L49, "Fig. 4a axis label against Table 1", _L49X + "Fig. 4a labels its ordinate m/s^2 but the trace peaks near 0.29, equal to the PGA printed in g (0.286 g) in Table 1; the record is in g, the axis label is wrong or the plot is normalised")
+_add(_k + "discrepancy.fig7c_metric_axis_labels", 1.0, "1", _L49, "Fig. 7c axis titles against Sec. 2.9 and Eqs. (5), (6)", _L49X + "text compares kernels with Ek and Rk^2 (Eqs. 5, 6) but the axes read mean squared error and mean coefficient of determination; Ek has the form of MSE (Eq. 3) over m peak samples and Rk^2 is a squared Pearson correlation, not the Eq. (2) R2 (1 means one disagreement of naming)")
+_add(_k + "discrepancy.eq2_ybar_subscript", 1.0, "1", _L49, "Eq. (2), p. 13", _L49X + "the denominator is printed with the mean carrying an index (ybar_i); the intended quantity is the constant mean ybar defined next to it (1 means one notation inconsistency)")
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.

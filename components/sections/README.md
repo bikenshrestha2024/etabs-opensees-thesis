@@ -35,6 +35,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [fib_mc2010_concrete.py](fib_mc2010_concrete.py)
 - [concrete_murugesan2009.py](concrete_murugesan2009.py)
 - [dehghani_tobber_2026.py](dehghani_tobber_2026.py)
+- [tian_lv_dong_2026_circular_brace.py](tian_lv_dong_2026_circular_brace.py)
 - [naseri_amini_2024_pnvd.py](naseri_amini_2024_pnvd.py)
 - [fvd_maxwell_chalarca2022.py](fvd_maxwell_chalarca2022.py)
 - [steel_cyclic_driver_chang_mander_1994.py](steel_cyclic_driver_chang_mander_1994.py)
