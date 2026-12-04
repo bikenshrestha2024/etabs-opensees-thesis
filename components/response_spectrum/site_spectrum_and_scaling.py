@@ -38,7 +38,7 @@ SOIL_DESCRIPTIONS = {
 
 
 def spectral_shape_ch(period_s, soil_type, method="dynamic"):
-    """Evaluate NBC Ch(T); method is 'esm' or 'dynamic' (MRSM/NLTHA)."""
+    """Evaluate NBC Ch(T); method is 'esm' or 'dynamic' (MRSM/NLTHA). [REF NBC105-2025 §4.1.2 Eq. 4.1(2), Table 4-1, printed p. 23]"""
     soil = str(soil_type).strip().upper()
     if soil not in NBC105_SOIL_PARAMETERS:
         raise ValueError("Soil type must be A, B, C or D.")
@@ -61,7 +61,7 @@ def spectral_shape_ch(period_s, soil_type, method="dynamic"):
 
 def elastic_site_spectrum_g(periods_s, soil_type, zoning_factor_Z,
                             importance_factor_I=1.0, method="dynamic"):
-    """Return C(T)=Ch(T) Z I in units of g, per NBC §4.1.1."""
+    """Return C(T)=Ch(T) Z I in units of g, per NBC §4.1.1. [REF NBC105-2025 §4.1.1, printed p. 22]"""
     Z, I = float(zoning_factor_Z), float(importance_factor_I)
     if Z <= 0 or I <= 0:
         raise ValueError("Z and I must be positive values verified for this project.")
@@ -179,7 +179,7 @@ def _response_spectrum_batched(ag, periods, dt, zeta):
 def candidate_scale_factor(record_path, *, soil_type, Z, I, omega_u,
                            R_mu, T1_s, Tn_s, periods_s=None,
                            damping_ratio=0.05):
-    """Return transparent mean-target/mean-record candidate for one component."""
+    """Return transparent mean-target/mean-record candidate for one component. [REF NBC105-2025 §9.3.2.2, printed p. 46]"""
     omega_u, R_mu = float(omega_u), float(R_mu)
     T1_s, Tn_s = float(T1_s), float(Tn_s)
     upper = math.sqrt(R_mu) * T1_s
@@ -212,6 +212,7 @@ def candidate_scale_factor(record_path, *, soil_type, Z, I, omega_u,
 
 
 class SpectrumScalingGUI:
+    """Build the Tk window for site spectrum generation and record scale checks. [REF docs/source/components/response_spectrum/site_spectrum_and_scaling.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     def __init__(self, parent=None):
         self.win = tk.Toplevel(parent) if parent else tk.Tk()
         self.win.title("NBC 105:2025 — Soil Spectrum + Scale Check")

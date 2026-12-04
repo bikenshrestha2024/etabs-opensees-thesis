@@ -182,6 +182,8 @@ def source_limit_state(export_dir):
     not infer stiffness from a successful gravity analysis. Ambiguous and
     unlabelled EDBs require explicit user review rather than silently using
     a case from the wrong stiffness model.
+
+    [REF docs/source/components/inputs/project_workbooks.py.md (software rule; no external source)]
     """
     path=_source_edb_path(export_dir)
     if not path:
@@ -197,7 +199,7 @@ def source_limit_state(export_dir):
 
 
 def require_source_state(export_dir,selected_state):
-    """Prevent accidental cross-stiffness apples-to-oranges analysis."""
+    """Prevent accidental cross-stiffness apples-to-oranges analysis. [REF docs/source/components/inputs/project_workbooks.py.md (software rule; no external source)]"""
     source,note=source_limit_state(export_dir)
     selected=str(selected_state).strip().upper()
     if selected not in ('ULS','SLS'):
@@ -213,6 +215,8 @@ def analysis_output_folder(export_dir,limit_state='ULS', *, stage=None):
     Legacy callers still resolve OpenSees_Analysis_Results. New ESM producers
     explicitly request stage='ESM' and write beneath 03_ESM/RUNS/<state>/<case>.
     Stage selection does not migrate or delete historical result files.
+
+    [REF docs/source/components/inputs/project_workbooks.py.md (software rule; no external source)]
     """
     folder=Path(export_dir)
     source_edb=_source_edb_path(folder)
@@ -569,6 +573,8 @@ def read_explicit_excel_calculation(workbook_path, export_dir, limit_state):
     Different/missing source identity stays a visible research-comparison
     restriction, not verified NBC code input. This function NEVER alters
     a workbook, EDB, OpenSees model or existing source selection.
+
+    [REF docs/source/components/inputs/project_workbooks.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
     from openpyxl import load_workbook
     from zipfile import BadZipFile
@@ -655,7 +661,7 @@ def read_explicit_excel_calculation(workbook_path, export_dir, limit_state):
 
 
 def scaling_workbook_diagnostics(root,export_dir,limit_state='ULS'):
-    """Review candidates without treating unmatched workbooks as valid data."""
+    """Review candidates without treating unmatched workbooks as valid data. [REF docs/source/components/inputs/project_workbooks.py.md (software rule; no external source)]"""
     from openpyxl import load_workbook
     from zipfile import BadZipFile
     export_dir=Path(export_dir);root=Path(root)
@@ -722,6 +728,8 @@ def source_workbooks(root, export_dir,limit_state='ULS'):
     Selecting a workbook is NOT physical validation of wall Aw or periods;
     use the per-cell audit from import_project_inputs and real ETABS checks.
     Read source files only; never modify their values or formula caches.
+
+    [REF docs/source/components/inputs/project_workbooks.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
     root=Path(root);export_dir=Path(export_dir)
     cfg_file=export_dir/'OpenSees_Complete_Model_Config_V118.json'
@@ -908,6 +916,8 @@ def import_project_inputs(root, export_dir,limit_state='ULS'):
     Rayleigh cache values are accepted only when model/weight/state/Aw hashes
     and metadata match; ETABS eigenperiods remain references, not Rayleigh T.
     Side effects: none on the source ETABS files or Excel workbooks.
+
+    [REF docs/source/components/inputs/project_workbooks.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
     from openpyxl import load_workbook
     from zipfile import BadZipFile
@@ -1186,6 +1196,7 @@ def import_project_inputs(root, export_dir,limit_state='ULS'):
 
 
 def populate(gui, root, folder):
+    """Populate project input fields from the discovered source workbooks. [REF docs/source/components/inputs/project_workbooks.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     state=getattr(gui,'ls',getattr(gui,'limit_state',getattr(gui,'state',None)))
     state=state.get() if state is not None else 'ULS'
     import_state='ULS' if str(state).strip().upper()=='BOTH' else state
@@ -1209,7 +1220,7 @@ def populate(gui, root, folder):
 
 
 def connect_etabs():
-    """Use CSI Helper attachment first; tolerate ROT registration differences."""
+    """Use CSI Helper attachment first; tolerate ROT registration differences. [REF docs/source/components/inputs/project_workbooks.py.md (software rule; no external source)]"""
     import comtypes.client
     errors=[]
     try:

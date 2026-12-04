@@ -66,6 +66,8 @@ def add_fvd_link(ops, *, element_tag, i_node, j_node, material_tag,
     the intended combination with explicit device damping to avoid double count.
     Use separate nodes at the device ends and connect them to the surrounding
     frame/brace geometry with an explicitly modeled and reviewed detail.
+
+    [REF OpenSees 'twoNodeLink' element command (OpenSees wiki)]
     """
     ele, ni, nj, mat = map(int, (element_tag, i_node, j_node, material_tag))
     if min(ele, ni, nj, mat) <= 0 or ni == nj:
@@ -87,6 +89,8 @@ def define_brb_core_material(ops, *, material_tag, Fy, E0, b,
     Fy and E0 use the model's force/area units; b and Steel02 transition and
     isotropic-hardening constants are dimensionless. Supply all parameters
     from the selected experimental calibration; this function has no defaults.
+
+    [REF OpenSees 'Steel02' uniaxialMaterial command (OpenSees wiki)]
     """
     vals = [float(x) for x in (Fy, E0, b, R0, cR1, cR2, a1, a2, a3, a4, initial_stress)]
     Fy, E0, b, R0, cR1, cR2, a1, a2, a3, a4, initial_stress = vals
@@ -106,7 +110,7 @@ def define_brb_core_material(ops, *, material_tag, Fy, E0, b,
 
 def add_brb_corot_truss(ops, *, element_tag, i_node, j_node,
                         core_area, material_tag):
-    """Add an axial corotTruss BRB idealization using core area (not casing area)."""
+    """Add an axial corotTruss BRB idealization using core area (not casing area). [REF OpenSees 'corotTruss' element command (OpenSees wiki)]"""
     ele, ni, nj, mat = map(int, (element_tag, i_node, j_node, material_tag))
     area = float(core_area)
     # A NaN core area passes `area <= 0`; never send nonfinite geometry to the solver.
@@ -120,7 +124,7 @@ def add_brb_corot_truss(ops, *, element_tag, i_node, j_node,
 
 
 def assert_nonlinear_execution_enabled():
-    """Fail closed until the model author deliberately enables device NLTHA."""
+    """Fail closed until the model author deliberately enables device NLTHA. [REF docs/source/components/sections/devices.py.md (software rule; no external source)]"""
     if not DEVICE_ANALYSIS_ENABLED:
         raise RuntimeError("FVD/BRB nonlinear execution is OFF. After model, parameters, calibration, damping and analysis controls are verified, deliberately set DEVICE_ANALYSIS_ENABLED=True in the model-builder.")
 
@@ -178,6 +182,8 @@ def summarize_fvd_history(time_s, relative_displacement_m,
     dissipation. OpenSees recorder direction and force sign must be verified
     before labeling it physical dissipated energy. No capacity is assumed.
     All time samples must be strictly increasing, finite and equal-length.
+
+    [REF docs/source/components/sections/devices.py.md (source not stated in repo; physics rule to be sourced)]
     """
     vectors=[time_s,relative_displacement_m,relative_velocity_m_s,device_force_kN]
     if any(len(v)<2 for v in vectors) or len(set(map(len,vectors)))!=1:

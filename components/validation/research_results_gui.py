@@ -4,10 +4,12 @@ import json,csv,os,sys,threading,subprocess
 ROOT=Path(__file__).resolve().parents[2]
 MODELS=('Concrete01','Concrete02','ConcreteCM','Steel02','SteelMPF','FVD','BRB','SFI_MVLEM_3D')
 def latest():
+ """Return the most recently modified completed component run folder. [REF docs/source/components/validation/research_results_gui.py.md (software rule; no external source)]"""
  roots=[ROOT/'Research_Components/results',ROOT/'results',ROOT.parent/'OR157/results',ROOT.parent/'Outrigger_Research_Basis_V157/results']
  candidates=[f.parent for root in roots if root.exists() for f in root.glob('Components_*/Run_Summary.json')]
  return max(candidates,key=lambda p:p.stat().st_mtime) if candidates else ROOT/'results'
 def launch(parent,folder=None):
+ """Open the integrated component results window. [REF docs/source/components/validation/research_results_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
  import tkinter as tk
  from tkinter import ttk,filedialog,messagebox
  from matplotlib.figure import Figure
@@ -73,6 +75,7 @@ def launch(parent,folder=None):
  runbutton=ttk.Button(bar,text='Run new baselines',command=run);runbutton.pack(side='left');load();win._results_load=load;win._results_panels=panels;return win
 
 def main(folder=None):
+ """Start the results window in its own Tk root. [REF docs/source/components/validation/research_results_gui.py.md (software rule; no external source)]"""
  import tkinter as tk
  root=tk.Tk();root.withdraw();win=launch(root,folder);win.protocol('WM_DELETE_WINDOW',root.destroy)
  if os.environ.get('OPENSEES_RESULTS_GUI_SMOKE')=='1':root.after(1000,root.destroy)

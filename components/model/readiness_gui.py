@@ -48,7 +48,7 @@ def review_metadata_problems(checks, evidence, reviewers, review_dates):
 
 
 def prepare(model_script,template=None):
-    """Create or reuse the model-bound UNAPPROVED draft (shared non-GUI implementation)."""
+    """Create or reuse the model-bound UNAPPROVED draft (shared non-GUI implementation). [REF docs/source/components/model/readiness_gui.py.md (software rule; no external source)]"""
     from components.model.readiness import bind_readiness_draft
     model=Path(model_script).resolve()
     if template is None:
@@ -65,6 +65,8 @@ def available_evidence(model_script, *, with_metadata=False):
 
     with_metadata=True additionally returns a local-only mapping of requirement
     keys to source paths. Historical GUI hint strings remain unchanged.
+
+    [REF docs/source/components/model/readiness_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
     model=Path(model_script).resolve();folder=model.parent;out=folder/'OpenSees_Analysis_Results';result={};discovered={}
     from components.inputs.project_workbooks import analysis_output_folder
@@ -200,6 +202,7 @@ def readiness_status_summary(checks, evidence, config, approved):
 
 
 def launch(parent,model_script,readiness_variable):
+    """Open the readiness window. [REF docs/source/components/model/readiness_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     import tkinter as tk
     from tkinter import ttk,messagebox
     model=Path(model_script).resolve();path=prepare(model);data=json.loads(path.read_text(encoding='utf-8-sig'))

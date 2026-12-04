@@ -19,6 +19,8 @@ def pair_spectrum_audit(x_path,y_path,*,soil_type,Z,I,omega_u,R_mu,
 
     evaluator is an injected test hook; production evaluates actual accelerogram
     spectra using site_spectrum_and_scaling.candidate_scale_factor.
+
+    [REF NBC105-2025 §9.3.2.2, printed p. 46]
     """
     x,y=(Path(p).expanduser().resolve() for p in (x_path,y_path))
     for path in (x,y):
@@ -77,6 +79,7 @@ def pair_spectrum_audit(x_path,y_path,*,soil_type,Z,I,omega_u,R_mu,
     }
 
 def write_pair_audit(destination,x_path,y_path,**kwargs):
+    """Run the pair spectrum audit and write its report to a JSON file. [REF docs/source/components/response_spectrum/nbc_pair_spectrum_audit.py.md (software rule; no external source)]"""
     path=Path(destination).expanduser()
     refuse_source_overwrite(path,(x_path,y_path))
     report=pair_spectrum_audit(x_path,y_path,**kwargs)

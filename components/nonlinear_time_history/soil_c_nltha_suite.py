@@ -50,7 +50,7 @@ EXPLICIT_REVIEW = {
 
 
 def register_rows(register=REGISTER):
-    """Read a strictly paired A/B manifest; source paths may not escape a directory."""
+    """Read a strictly paired A/B manifest; source paths may not escape a directory. [REF AGENTS.md "Soil C primary NLTHA data invariants"]"""
     with Path(register).open(newline="", encoding="utf-8-sig") as fh:
         rows = list(csv.DictReader(fh))
     if len(rows) != 16:
@@ -206,7 +206,7 @@ def audit_suite(matched_root, *, t1_x_s=None, t1_y_s=None, tn90_x_s=None,
 
 
 def write_suite_report(destination, matched_root, *, register=REGISTER, **kwargs):
-    """Write preflight JSON to a path distinct from the register and waveforms."""
+    """Write preflight JSON to a path distinct from the register and waveforms. [REF docs/source/components/nonlinear_time_history/soil_c_nltha_suite.py.md (software rule; no external source)]"""
     source = Path(matched_root).expanduser().resolve()
     data = audit_suite(source, register=register, **kwargs)
     waveforms = [source / component["source_filename"]
@@ -226,6 +226,8 @@ def verify_runner_pair(x_path, y_path, *, registered_event=None,
     Filenames may have a browser's '(1)' suffix; hashes are canonical.
     This check NEVER regards record source as proof of SeismoMatch source
     scale logs or the approved target, merely the waveforms being used.
+
+    [REF AGENTS.md "Soil C primary NLTHA data invariants"]
     """
     files = [Path(x_path).resolve(), Path(y_path).resolve()]
     if not all(p.is_file() for p in files):
@@ -285,6 +287,8 @@ def reconcile_loma_runtime_pair(records, *, policy="reject", reviewer=None):
 
     Only accept exactly one timestep duration difference, identical dt and
     a named reviewer. No scaling, interpolation or truncation is performed.
+
+    [REF AGENTS.md "Soil C primary NLTHA data invariants"]
     """
     if len(records)!=2:
         raise ValueError("Exactly two source component arrays required")

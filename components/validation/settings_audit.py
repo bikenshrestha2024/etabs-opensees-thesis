@@ -102,6 +102,7 @@ def audit(folder):
 
 
 def launch(parent,folder):
+    """Open the NBC settings audit report window. [REF docs/source/components/validation/settings_audit.py.md (software rule; no external source)]"""
     import tkinter as tk
     from tkinter import ttk,messagebox
     try:

@@ -32,6 +32,8 @@ def get_element_force_record(ops, element_tag, node_i=None, node_j=None):
     ``ops.eleResponse(tag, 'localForce')`` is the local resisting-force vector.
     Both are element resisting forces and exclude inertial forces. The result
     is not a code design envelope; call it after the desired load case/step.
+
+    [REF OpenSees 'eleForce' / eleResponse localForce commands (12-component 3D beam-column mapping)]
     """
     tag = int(element_tag)
     global_force = _float_list(ops.eleForce(tag))
@@ -65,6 +67,8 @@ def write_element_force_snapshot(ops, element_rows, output_dir, case_name="analy
 
     Capture immediately after each case/step of interest. ``element_rows``
     can contain tuples of length one, two, or three: tag[, i-node[, j-node]].
+
+    [REF OpenSees 'eleForce' / eleResponse localForce commands (12-component 3D beam-column mapping)]
     """
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -103,6 +107,8 @@ def normalized_mode_shape(ops, node_ids, mode, dof=1):
     The returned normalization is for plotting/comparison only; eigenvectors
     are arbitrarily scaled and this does not change physical response.
     Supply nodes ordered by floor/position for a meaningful profile.
+
+    [REF OpenSees 'nodeEigenvector' command (plot-only normalization)]
     """
     mode, dof = int(mode), int(dof)
     raw = [float(ops.nodeEigenvector(int(node), mode, dof)) for node in node_ids]
@@ -119,6 +125,8 @@ def write_modal_shape_snapshot(ops, mode_specs, output_dir, periods_s=None,
 
     ``mode_specs`` is an iterable of dicts with ``mode``, ``dof``, ``axis``
     and floor-ordered ``node_ids``. Modal character labels remain user-reviewed.
+
+    [REF OpenSees 'nodeEigenvector' command (plot-only normalization)]
     """
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -141,7 +149,7 @@ def write_modal_shape_snapshot(ops, mode_specs, output_dir, periods_s=None,
 
 
 def period_from_eigenvalue(eigenvalue):
-    """Convert a positive eigenvalue lambda=omega**2 to period in seconds."""
+    """Convert a positive eigenvalue lambda=omega**2 to period in seconds. [REF OpenSees 'eigen' command (lambda = omega^2; T = 2*pi/omega)]"""
     value = float(eigenvalue)
     if not math.isfinite(value) or value <= 0:
         raise ValueError("Eigenvalue must be finite and positive")

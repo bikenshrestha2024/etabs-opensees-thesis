@@ -16,10 +16,12 @@ SCHEMAS={
 'BRB':(dict(STEEL,core_area_m2=.002,yielding_length_m=3.),'corotTruss.html'),
 'SFI_MVLEM_3D':(dict(width_m=1.2,height_m=.3,thickness_m=.15,fibers=5,axial_kN=60.,rho_x=.01,rho_y=.01,nu=.25,CoR=.4,ThickMod=.63,steel_Fy_MPa=355.,steel_E_MPa=200000.,concrete_fc_MPa=-30.),'SFI_MVLEM_3D.html')}
 def card(model):
+ """Build a default parameter card for a material or component model. [REF components/validation/parameter_studies.py SCHEMAS (OpenSees openseespydoc pages; illustrative starting values)]"""
  data=dict(model=model,parameters=dict(SCHEMAS[model][0]),parameter_basis='ILLUSTRATIVE STARTING VALUES - replace with specimen-specific measurements; not a verified grade or wall specimen',specimen_id='',citation='',source=DOC+SCHEMAS[model][1],protocol_csv='',measured_csv='',fit_bounds={},train_fraction=.75,scope='Ordered same-specimen fit is not independent validation or project design approval',wall_formulation='SFI_MVLEM_3D',targets=([.0005,-.0005,.002,-.002,.005,-.005,0.] if model.startswith('Steel') else [.001,-.001,.003,-.003,0.] if model=='BRB' else [.00001,-.00001,.0001,-.0001,0.] if model=='SFI_MVLEM_3D' else [-.0005,0.,-.001,0.,-.002,0.,-.004,0.,-.006,0.,.001]),samples_per_leg=30,dt_s=.005)
  if model=='SFI_MVLEM_3D':data.update(wall_concrete=dict(CM),wall_steel=dict(MPF),fsam=dict(nu=.1,alpha=.01),boundary_scope='Base fixed; top out-of-plane and torsional DOFs restrained; equal top UX. Numerical planar patch, not a nonplanar core specimen.')
  return data
 def check(d):
+ """Validate card parameters are finite and physically signed for the model. [REF components/validation/parameter_studies.py SCHEMAS (OpenSees parameter schema sanity checks; no external source)]"""
  p=d['parameters'];model=d['model']
  for k in SCHEMAS[model][0]:
   if k not in p or not math.isfinite(float(p[k])):raise ValueError('Finite parameter required: '+k)
@@ -41,6 +43,7 @@ def check(d):
  if model=='BRB' and not(p['core_area_m2']>0 and p['yielding_length_m']>0):raise ValueError('BRB area and yielding length must be positive')
  if model=='SFI_MVLEM_3D' and not(all(p[k]>0 for k in ('width_m','height_m','thickness_m','steel_Fy_MPa','steel_E_MPa')) and int(p['fibers'])==p['fibers'] and p['fibers']>=2 and 0<p['rho_x']<1 and 0<p['rho_y']<1 and p['axial_kN']>=0 and p['concrete_fc_MPa']<0):raise ValueError('Invalid panel geometry, reinforcement or material values')
 def protocol(d):
+ """Build the loading protocol values from a CSV or ramp targets. [REF docs/source/components/validation/parameter_studies.py.md (software rule; no external source)]"""
  from components.validation.visual_materials import ramp
  if d.get('protocol_csv'):
   with Path(d['protocol_csv']).open(encoding='utf-8-sig') as f:r=list(csv.DictReader(f))
@@ -53,6 +56,7 @@ def protocol(d):
   raise ValueError('Loading protocol must contain nonempty finite samples')
  return values
 def native(d,x):
+ """Run the native OpenSees response for a card and loading protocol. [REF components/validation/parameter_studies.py SCHEMAS (OpenSees material documentation via DOC)]"""
  check(d);p=d['parameters'];m=d['model']
  from components.validation.visual_materials import uniaxial,damper_history
  if m=='FVD':
@@ -66,6 +70,7 @@ def native(d,x):
   for r in rows:r['x']*=p['yielding_length_m'];r['y']*=1000*p['core_area_m2']
  return rows
 def wall(d,x):
+ """Run a small SFI_MVLEM_3D wall patch model and return its response history. [REF R02 Kolozvari 2023 SFI_MVLEM_3D (numerical patch; illustrative parameters)]"""
  import openseespy.opensees as o
  partial_dir=Path(d.get('_output','.'))
  partial_dir.mkdir(parents=True,exist_ok=True)
@@ -118,6 +123,7 @@ def checked_native(d,x):
  return rows
 
 def run(d,out):
+ """Run a parameter study with optional measured-curve fit and write outputs. [REF docs/source/components/validation/parameter_studies.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
  import numpy as np
  from scipy.optimize import least_squares
  from components.validation.visual_materials import write

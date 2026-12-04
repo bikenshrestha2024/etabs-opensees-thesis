@@ -26,16 +26,18 @@ CHECKS={
  'building_transfer':'Actual unconfined core reinforcement/materials and gravity/modal checks'}
 
 def write_csv(path,rows):
+ """Write rows to a CSV file. [REF docs/source/components/validation/wall_validation.py.md (software rule; no external source)]"""
  if not rows:return
  with Path(path).open('w',newline='',encoding='utf-8-sig') as f:
   w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
 
 def analysis(o,step):
+ """Configure an OpenSees static analysis with load control. [REF OpenSees static analysis commands (constraints/numberer/system/test/algorithm/integrator)]"""
  o.constraints('Transformation');o.numberer('RCM');o.system('UmfPack')
  o.test('NormDispIncr',1e-9,80);o.algorithm('Newton');o.integrator('LoadControl',step);o.analysis('Static')
 
 def esfi(out,element='E_SFI_MVLEM_3D'):
- """PEER-2015-material numerical smoke test of the 2023 element, NOT SD-06 validation."""
+ """PEER-2015-material numerical smoke test of the 2023 element, NOT SD-06 validation. [REF R02 Kolozvari 2023 E-SFI-MVLEM-3D; R01 PEER 2015/12 materials (numerical smoke test, not SD-06 validation)]"""
  import openseespy.opensees as o
  from Define_Section_V109 import define_wall_reference_materials
  o.wipe();o.model('basic','-ndm',3,'-ndf',6)
@@ -61,7 +63,7 @@ def esfi(out,element='E_SFI_MVLEM_3D'):
  return {'status':'NUMERICAL_SMOKE_COMPLETED','gravity_relative_error':abs(reaction-600)/600,'history_rows':len(rows),'material_scope':'PEER 2015 RW-A15-P10-S78 web card; not Kolozvari 2023 SD-06 or project calibration','boundary_scope':'Single restrained patch; not a core corner/biaxial benchmark','loading':'0.05 s low-amplitude synthetic acceleration in m/s2; not earthquake validation'}
 
 def lu(out,full=False):
- """Run checked official model construction; replace unchecked original solver loop."""
+ """Run checked official model construction; replace unchecked original solver loop. [REF components/validation/wall_validation.py SOURCES lu2015 (Lu 2015 doi:10.1016/j.finel.2015.01.006; OpenSeesPyDoc RCshearwall)]"""
  import openseespy.opensees as o
  source=ROOT/'wall_validation_sources/RCshearwall.py'
  tree=ast.parse(source.read_text(encoding='utf-8-sig'))
@@ -93,7 +95,7 @@ def lu(out,full=False):
  return {'status':'CYCLIC_RUN_COMPLETED' if full else 'NUMERICAL_SMOKE_COMPLETED','gravity_relative_error':abs(reaction-246000)/246000,'history_rows':len(rows),'experimental_validation':'NOT_ACCEPTED: needs protocol alignment, metric review and independent validation','native_units':'N,m,s; outputs converted to kN,m','source_sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'boundary_scope':'Official specimen includes special boundary reinforcement. Do not copy into unconfined core.'}
 
 def compare(reference,simulation,out):
- """Compare signed peaks/whole-path work without unsafe cyclic displacement interpolation."""
+ """Compare signed peaks/whole-path work without unsafe cyclic displacement interpolation. [REF components/validation/wall_validation.py CHECKS cyclic_experiment (signed peaks and work; no external source)]"""
  def read(p):
   with Path(p).open(encoding='utf-8-sig') as f:r=list(csv.DictReader(f))
   data=[(float(x['displacement_m']),float(x['base_shear_kN'])) for x in r]
@@ -114,6 +116,7 @@ def new_run_directory(root):
  return Path(mkdtemp(prefix='Run_',dir=parent))
 
 def run(out,route='both',full=False):
+ """Run the selected wall validation routes and write the report files. [REF components/validation/wall_validation.py SOURCES and CHECKS (R01/R02 wall benchmarks; numerical verification only)]"""
  out=Path(out).resolve();out.mkdir(parents=True,exist_ok=True)
  # A wall result directory belongs to exactly one attempt, including failures.
  artifacts=('wall_validation.json','validation_matrix.csv','wall_diagnostics.png',

@@ -40,6 +40,8 @@ def resolve_esm_state_periods(*, height_m, aw_by_axis, factor, states,
     A ULS Rayleigh period cannot be silently reused for a separately modeled
     SLS stiffness state. Workbook-adopted references are not Rayleigh results.
     Values in seconds and wall indices in square metres.
+
+    [REF NBC105-2025 §5.1 (empirical and Rayleigh adopted period; clause_05_dynamic_characteristics.py)]
     """
     h=float(height_m)
     fac=float(factor)
@@ -74,6 +76,8 @@ def validated_pdelta_sidecar_path(model_script):
     and wrote OpenSees_Initial_PDelta_Input_V124.json into the current process
     working directory. This can overwrite an unrelated source file. Returning
     None preserves standalone ESM calculation without creating that sidecar.
+
+    [REF docs/source/components/equivalent_static/calculation_and_gui.py.md (software rule; no external source)]
     """
     value=str(model_script or "").strip()
     if not value:
@@ -89,6 +93,8 @@ def state_rayleigh_provenance(state, selected_axis, gui_by_axis, sls_by_axis=Non
 
     Does not generate a period or substitute ETABS modal data. For SLS in a
     joint export, use only independently imported source-matched SLS values.
+
+    [REF docs/source/components/equivalent_static/calculation_and_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
     selected=str(state).strip().upper()
     if selected not in ("ULS","SLS"):
@@ -108,6 +114,8 @@ def recommended_story_weight_input(export_dir):
 
     This verifies import consistency, NOT seismic mass or NBC compliance.
     Original exports are never modified.
+
+    [REF docs/source/components/equivalent_static/calculation_and_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
     export_dir=Path(export_dir)
     manual=export_dir/'NBC105_ESM_Story_Weights_Input_V108.csv'
@@ -143,6 +151,7 @@ def recommended_story_weight_input(export_dir):
 
 
 def read_story_csv(path):
+    """Read and validate the story CSV rows, converting numeric columns and master node tags. [REF docs/source/components/equivalent_static/calculation_and_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     rows=[]
     with open(path, newline="", encoding="utf-8-sig") as f:
         for line, r in enumerate(csv.DictReader(f),2):
@@ -172,11 +181,13 @@ def read_story_csv(path):
 
 
 def safe_write(path, text):
+    """Write text to a path as UTF-8 without newline translation. [REF docs/source/components/equivalent_static/calculation_and_gui.py.md (software rule; no external source)]"""
     Path(path).write_text(text,encoding="utf-8",newline="")
 
 
 @timed_outputs('Equivalent-static calculations and case export','outdir')
 def write_outputs(template_path, rows, result, direction, polarity, accidental, breadth, outdir, model_script="", support_case="PHYSICAL_32", mass_policy="SOURCE_DISTRIBUTED"):
+    """Write the ESM report, force tables and case export files into the output folder. [REF docs/source/components/equivalent_static/calculation_and_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     out=Path(outdir); out.mkdir(parents=True,exist_ok=True)
     ecc_case=(f"E{'+' if int(breadth[1])>0 else '-'}" if accidental and int(breadth[1])!=0 else "E0")
     suffix=f"{result['limit_state']}_{direction}{'+' if polarity>0 else '-'}_{ecc_case}"
@@ -635,6 +646,7 @@ def verify_generated_esm_result(script_path, export_dir):
 
 
 class ESMGui:
+    """Build the Tk window for NBC 105 equivalent-static analysis and wire its inputs to the calculators. [REF docs/source/components/equivalent_static/calculation_and_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     def __init__(self,root):
         self.root=root; root.title("NBC 105:2025 — Earthquake Analysis — Equivalent Static Method")
         self.export_dir=None  # initialized after locating the selected export
@@ -2400,5 +2412,6 @@ class ESMGui:
 
 
 def main():
+    """Create the Tk root, open ESMGui and run the event loop. [REF docs/source/components/equivalent_static/calculation_and_gui.py.md (software rule; no external source)]"""
     root=tk.Tk(); ESMGui(root); root.mainloop()
 if __name__=="__main__": main()

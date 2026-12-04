@@ -25,6 +25,8 @@ def extract_centered_from_sap(sap,geometry,*,source_edb,limit_state,case,
     function intentionally reads only the already-reviewed perimeter nodes.
     CSI JointDispl signature: n,Obj,Elm,LoadCase,StepType,StepNum,
     U1,U2,U3,R1,R2,R3,ret. Open-model selection/units are always restored.
+
+    [REF NBC105-2025 §5.4.2]
     """
     if reviewed_centered_cm is not True:
         raise ValueError("Explicit independent centered-CM loading review required")
@@ -92,7 +94,7 @@ def extract_centered_from_sap(sap,geometry,*,source_edb,limit_state,case,
 
 def connect_and_extract(geometry,*,source_edb,limit_state,case,axis,
                         step_type,step_number,reviewed_centered_cm):
-    """Attach to an existing ETABS instance; source .EDB stays read-only."""
+    """Attach to an existing ETABS instance; source .EDB stays read-only. [REF docs/source/components/validation/etabs_floor_end_api.py.md (software rule; no external source)]"""
     from OpenSees_Project_Inputs_V123 import connect_etabs
     app=connect_etabs()
     return extract_centered_from_sap(app.SapModel,geometry,source_edb=source_edb,

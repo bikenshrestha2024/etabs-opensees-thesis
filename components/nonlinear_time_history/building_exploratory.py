@@ -105,11 +105,12 @@ def configure_transient_system(ops,system):
     else:ops.system('UmfPack')
 
 def profile_for_config(config):
-    """Return the research profile selected by the exploratory configuration."""
+    """Return the research profile selected by the exploratory configuration. [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md (software rule; no external source)]"""
     return 'LITERATURE_BUILDING_NL_V161' if bool(config.get('nonlinear_walls',False)) else PROFILE
 
 
 def validate_output_separation(source, output):
+    """Resolve source and output folders and reject identical paths. [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md (software rule; no external source)]"""
     source_path=Path(source).resolve()
     output_path=Path(output).resolve()
     if output_path==source_path:
@@ -118,7 +119,7 @@ def validate_output_separation(source, output):
 
 
 def diagnostic_record_inputs(records,orientation,excitation):
-    """Return records assigned to global X/Y, zeroing only inactive probe axes."""
+    """Return records assigned to global X/Y, zeroing only inactive probe axes. [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md (software rule; no external source)]"""
     if orientation not in ('XY','YX'):
         raise ValueError('orientation must be XY or YX')
     excitation=str(excitation).upper()
@@ -1250,7 +1251,7 @@ def _run(config):
     result=dict(cases=summary,elapsed_s=time.perf_counter()-start,scope=assumptions['scope']);(out/'Exploratory_Summary.json').write_text(json.dumps(result,indent=2));_set_run_stage('completed',output_dir=str(out));return result
 
 def recover_saved_report(folder,output_dir):
-    """Recover postprocessing from accepted CSV rows; never rerun/approve a solver."""
+    """Recover postprocessing from accepted CSV rows; never rerun/approve a solver. [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     source=Path(folder).resolve();out=Path(output_dir).resolve()
     if out==source or source in out.parents:raise ValueError('Recovery output must be outside the original run folder')
     out.mkdir(parents=True,exist_ok=True)

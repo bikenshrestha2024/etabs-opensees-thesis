@@ -215,7 +215,7 @@ REFERENCE_CATEGORIES: Dict[str, List[dict[str, str]]] = {
 
 
 def iter_references() -> List[dict[str, str]]:
-    """Return a flat copy suitable for GUI display, citation reports, or export."""
+    """Return a flat copy suitable for GUI display, citation reports, or export. [REF docs/source/components/validation/reference_library.py.md (software rule; no external source)]"""
     return [dict(category=category, **item)
             for category, items in REFERENCE_CATEGORIES.items()
             for item in items]

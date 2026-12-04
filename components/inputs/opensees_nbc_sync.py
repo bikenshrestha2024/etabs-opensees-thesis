@@ -268,6 +268,8 @@ def compare_wall_profiles(opensees_profile, etabs_profile, *, tolerance_m=0.001)
     projected intervals on each (direction, wall plane, thickness). A mismatch
     in any X/Y pier or opening is a failure. The tolerance is a numerical
     geometry screening setting (1 mm default), NOT an NBC acceptance tolerance.
+
+    [REF docs/source/components/inputs/opensees_nbc_sync.py.md (source not stated in repo; physics rule to be sourced)]
     """
     if not math.isfinite(tolerance_m) or tolerance_m<=0:
         raise ValueError('Geometry comparison tolerance must be positive')
@@ -322,6 +324,8 @@ def opening_reduction_audit(profile, height_m):
     Net: intersection of physical material available at *every* elevation.
     The difference is a geometry reduction in cross-section contribution;
     it is NOT the vertical opening area nor a blanket NBC deduction rule.
+
+    [REF docs/source/components/inputs/opensees_nbc_sync.py.md (source not stated in repo; physics rule to be sourced)]
     """
     from components.inputs.project_workbooks import (
         _wall_aw_from_lines,_continuous_wall_pier_diagnostic)
@@ -375,6 +379,8 @@ def read_etabs_wall_profile(export_dir, *, sap=None):
     Connect ONLY to the existing current instance; fail if the displayed
     EDB does not match the original export source. ETABS is not required for
     the primary OpenSees sync. A height-varying footprint still blocks Aw.
+
+    [REF docs/source/components/inputs/opensees_nbc_sync.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
     folder=Path(export_dir).resolve()
     expected=_source_edb_path(folder)
@@ -494,7 +500,7 @@ def export_wall_grouping_review_template(export_dir, state):
 
 
 def export_sync_report(report, output_dir, template=None):
-    """Write local JSON + a NEW Excel copy; original source never overwritten."""
+    """Write local JSON + a NEW Excel copy; original source never overwritten. [REF docs/source/components/inputs/opensees_nbc_sync.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     from openpyxl import Workbook,load_workbook
     from openpyxl.styles import Font,PatternFill,Alignment
     output=Path(output_dir)
@@ -683,6 +689,7 @@ def write_local_aw_review(report, output_dir):
 
 
 def synchronize(export_dir,state='ULS',template=None,output_dir=None,etabs_fallback=False):
+    """Build the source snapshot, run optional ETABS cross-check and assemble the sync report. [REF docs/source/components/inputs/opensees_nbc_sync.py.md (software rule; no external source)]"""
     report=_source_snapshot(export_dir,state)
     if etabs_fallback:
         try:
@@ -712,6 +719,7 @@ def synchronize(export_dir,state='ULS',template=None,output_dir=None,etabs_fallb
 
 
 def main(argv=None):
+    """Parse command-line arguments and run the NBC input synchronization. [REF docs/source/components/inputs/opensees_nbc_sync.py.md (software rule; no external source)]"""
     import argparse
     p=argparse.ArgumentParser(description='OpenSees-first NBC input audit; optional read-only ETABS fallback')
     p.add_argument('--export',required=True,help='Current ETABS-to-OpenSees export directory')

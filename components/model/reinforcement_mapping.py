@@ -24,6 +24,8 @@ def read_approved_frame_register(path, expected_sections):
 
     All sizes are in mm. The source hash must correspond to the actual reviewed
     ETABS schedule/drawing, not to a made-up or self-reported model identifier.
+
+    [REF docs/source/components/model/reinforcement_mapping.py.md (software rule; no external source)]
     """
     path=Path(path)
     if not path.is_file():
@@ -72,7 +74,7 @@ def read_approved_frame_register(path, expected_sections):
 
 
 def apply_approved_frame_register(section_configs, register):
-    """Only update geometric/rebar keys, not unmeasured concrete confinement."""
+    """Only update geometric/rebar keys, not unmeasured concrete confinement. [REF docs/source/components/model/reinforcement_mapping.py.md (software rule; no external source)]"""
     new={key:dict(value) for key,value in section_configs.items()}
     for name,record in register.items():
         if name not in new:

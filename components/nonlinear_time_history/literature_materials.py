@@ -20,7 +20,7 @@ def define_materials(ops):
     return profile
 
 def probe(out):
-    """One four-node planar cell. Numerical capability check, not specimen test."""
+    """One four-node planar cell. Numerical capability check, not specimen test. [REF PEER 2015 Kolozvari Orakcal Wallace webpeer report (URL in literature_materials.py PEER); E-SFI-MVLEM-3D]"""
     import openseespy.opensees as ops
     from Define_Section_V109 import define_wall_reference_materials
     out=Path(out);export_cards(out);start=time.perf_counter();inch=.0254

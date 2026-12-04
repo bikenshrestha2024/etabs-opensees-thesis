@@ -3,6 +3,7 @@ from pathlib import Path
 import json,sys,os,subprocess,threading,datetime
 ROOT=Path(__file__).resolve().parents[2]
 def launch(parent,folder=None,initial_card=None):
+ """Open the individual material setup, validation and tuning window. [REF docs/source/components/validation/parameter_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
  import tkinter as tk
  from tkinter import ttk,filedialog,messagebox
  from components.validation.parameter_studies import SCHEMAS,card

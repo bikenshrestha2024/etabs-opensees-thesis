@@ -3,9 +3,14 @@ from pathlib import Path
 import json,csv,datetime,hashlib
 ROOT=Path(__file__).resolve().parents[2]
 CAT=ROOT/'Material_Catalog'
-def profiles():return json.loads((CAT/'index.json').read_text(encoding='utf8'))
-def read_profile(entry):return json.loads((CAT/entry['file']).read_text(encoding='utf-8-sig'))
+def profiles():
+    """Return the material catalog index entries from JSON. [REF docs/source/components/validation/material_catalog.py.md (software rule; no external source)]"""
+    return json.loads((CAT/'index.json').read_text(encoding='utf8'))
+def read_profile(entry):
+    """Read one catalog profile card from its JSON file. [REF docs/source/components/validation/material_catalog.py.md (software rule; no external source)]"""
+    return json.loads((CAT/entry['file']).read_text(encoding='utf-8-sig'))
 def parameter_rows(d):
+ """Flatten card parameter groups into provenance rows with unit, basis and source. [REF docs/source/components/validation/material_catalog.py.md (software rule; no external source)]"""
  rows=[]
  for group in ('parameters','wall_concrete','wall_steel','fsam'):
   for key,value in d.get(group,{}).items():
@@ -23,6 +28,7 @@ FORMULAS={
  'BRB':'Idealized uniform Steel02 core: strain=extension/Lyield; F=Acore*sigma; initial stiffness=E*Acore/Lyield; nominal yield force=Fy*Acore. This is not complete BRB qualification or Black et al. specimen reproduction; casing, end zones, fatigue and compression overstrength absent.',
  'SFI_MVLEM_3D':'Native E_SFI_MVLEM_3D/SFI_MVLEM_3D elements use ConcreteCM+SteelMPF inside FSAM at wall macro-fibers. Sum(width_i*thickness_i)=wall area. FSAM includes biaxial normal/shear interaction, friction and dowel parameters. CoR=.4 and ThickMod=.63 are author defaults, not NBC wall stiffness prescriptions.'}
 def commands(d,tag=960001):
+ """Build OpenSees material command text for a parameter card. [REF OpenSees uniaxialMaterial / nDMaterial command syntax; units kN, m (MPa converted once)]"""
  p=d['parameters'];m=d['model'];lines=[]
  from components.validation.parameter_studies import SCHEMAS,CM,MPF,STEEL
  def uni(name,t,keys,values,stress):
@@ -39,6 +45,7 @@ def commands(d,tag=960001):
   lines.extend([uni('SteelMPF',tag,list(MPF),steel,{'fyp','fyn','E0'}),uni('ConcreteCM',tag+1,list(CM),c,{'fpcc','Ec','ft'}),"ops.nDMaterial('FSAM', "+str(tag+2)+", 0.0, "+str(tag)+", "+str(tag)+", "+str(tag+1)+", "+', '.join(repr(v) for v in [p['rho_x'],p['rho_y'],d['fsam']['nu'],d['fsam']['alpha']])+")",'# Wall FSAM tag = '+str(tag+2)+'; actual element '+d['wall_formulation']+' requires reviewed geometry, connectivity and macro-fiber layout.'])
  return '\n'.join(lines)
 def export_bundle(d,folder):
+ """Write the selected card, parameter provenance CSV and setup script to a folder. [REF docs/source/components/validation/material_catalog.py.md (software rule; no external source)]"""
  out=Path(folder);out.mkdir(parents=True,exist_ok=True);(out/'Selected_Card.json').write_text(json.dumps(d,indent=2),encoding='utf8');rows=parameter_rows(d)
  with (out/'Parameter_Provenance.csv').open('w',newline='',encoding='utf-8-sig') as f:
   w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
@@ -50,6 +57,7 @@ def export_bundle(d,folder):
  return out
 
 def launch(parent,folder=None):
+ """Open the literature materials and parameter setup window. [REF docs/source/components/validation/material_catalog.py.md (software rule; no external source)]"""
  import tkinter as tk
  from tkinter import ttk,filedialog,messagebox
  import os,subprocess,sys,threading

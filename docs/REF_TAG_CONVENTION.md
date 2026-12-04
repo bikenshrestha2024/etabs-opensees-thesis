@@ -55,3 +55,35 @@ function must be tagged from the start.
 ## Consistent documentation for maintained source (2026-12-01)
 
 Use an imperative summary and, when applicable, Args, Returns, Raises, Units, Assumptions, References, Validation and Limitations. Keep the mandatory REF tag in the docstring. Use internal source guides for software-only rules, and verified scientific locators only where applicable. Do not add gratuitous citations or change historical source IDs. After adding tags to previously exempt symbols, remove only the resolved baseline entries in the same commit; never loosen the test. See [performance and documentation standard](../KNOWLEDGE_BASE/03_UI_PERFORMANCE/README.md).
+
+
+## Baseline closed (2026-12-04)
+The 2026-11-07 baseline of untagged public symbols (291 entries by the time of this change) is now empty, so every public function and class in `components/` carries a docstring `[REF ...]` tag and the ratchet allows no exceptions. 145 of those symbols had no docstring; each now has a one-line imperative summary taken from reading the code.
+
+| Tag kind | Count | Meaning |
+|---|---:|---|
+| Source stated in repo | 97 | NBC 105:2025 clause or table, IS clause, R-ID, author-year or OpenSees command that the repo itself already states. Clause numbers were checked as present in the repo text; they were not re-checked against the official PDF. |
+| Software rule | 102 | Points to the module's own source guide; no external scientific source. |
+| Orchestration or I/O | 75 | GUI, import/export or pipeline function whose body also touches engineering quantities; the rules are cited where they are implemented. |
+| Placeholder | 17 | The repo states no source for the physics rule. The tag names the guide and says so. **These need your decision or a verified source.** |
+
+A tag records provenance, not validation (rule 1 above). Printed-page numbers that the repo text does not itself state were removed from the proposed tags rather than kept.
+
+### Placeholders awaiting a source
+- `components/inputs/opensees_nbc_sync.py` → `compare_wall_profiles`
+- `components/inputs/opensees_nbc_sync.py` → `opening_reduction_audit`
+- `components/model/assembly.py` → `apply_gravity_profile`
+- `components/model/load_accounting.py` → `gravity_udl_local_components_kN_m`
+- `components/model/load_accounting.py` → `perimeter_equivalent_line_load_kN_m`
+- `components/model/load_accounting.py` → `self_weight_policy`
+- `components/nonlinear_time_history/research_building_materials.py` → `brace_steel_parameters`
+- `components/nonlinear_time_history/research_building_materials.py` → `check_project_material_qualification`
+- `components/nonlinear_time_history/thesis_quality.py` → `audit_ground_motion_pair`
+- `components/nonlinear_time_history/thesis_quality.py` → `classify_case_result`
+- `components/sections/definitions.py` → `define_all_fiber_sections`
+- `components/sections/definitions.py` → `define_all_sections`
+- `components/sections/definitions.py` → `define_brb_core_material`
+- `components/sections/definitions.py` → `rectangular_torsion_J`
+- `components/sections/definitions.py` → `shs_closed_section_torsion_J`
+- `components/sections/devices.py` → `summarize_fvd_history`
+- `components/ui/results.py` → `modal_classification`

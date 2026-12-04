@@ -26,6 +26,7 @@ STAGES = (
 VALID = {"NOT_STARTED", "IN_PROGRESS", "BLOCKED", "EVIDENCE_READY", "VERIFIED"}
 
 def sha256_file(path):
+    """Return the SHA-256 digest of a file via the shared hashing helper. [REF docs/source/components/validation/thesis_evidence_dashboard.py.md (software rule; no external source)]"""
     from components.shared.file_hashing import sha256_file
     return sha256_file(path)
 
@@ -37,6 +38,8 @@ def audit(manifest, *, manifest_dir, base_dir=None, evidence_paths=None):
 
     A VERIFIED claim is screened only for referenced local file identities.
     It does not verify that the contents establish physical correctness.
+
+    [REF docs/source/components/validation/thesis_evidence_dashboard.py.md (software rule; no external source)]
     """
     if not isinstance(manifest, dict) or not isinstance(manifest.get("stages"), dict):
         raise ValueError("Manifest must contain a stages object")
@@ -99,6 +102,7 @@ def audit(manifest, *, manifest_dir, base_dir=None, evidence_paths=None):
                 engineering_accepted=False)
 
 def save_reports(result, output_dir, *, png=False, protected_inputs=()):
+    """Write the dashboard JSON, CSV and optional PNG without overwriting inputs. [REF docs/source/components/validation/thesis_evidence_dashboard.py.md (software rule; no external source)]"""
     out = Path(output_dir)
     json_path = out / "Thesis_Evidence_Dashboard.json"
     csv_path = out / "Thesis_Evidence_Dashboard.csv"
@@ -134,6 +138,7 @@ def save_reports(result, output_dir, *, png=False, protected_inputs=()):
     return out
 
 def main(argv=None):
+    """Parse arguments, audit the evidence manifest and save the dashboard reports. [REF docs/source/components/validation/thesis_evidence_dashboard.py.md (software rule; no external source)]"""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--manifest", required=True)
     p.add_argument("--output-dir", required=True)

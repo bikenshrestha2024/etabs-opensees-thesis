@@ -24,7 +24,7 @@ INVARIANTS=("geometry_basis_sha256","mass_basis_sha256",
 
 
 def validate_variant_manifest(payload):
-    """Accept only explicit source provenance, not assumed equal models."""
+    """Accept only explicit source provenance, not assumed equal models. [REF docs/source/components/nonlinear_time_history/variant_comparison.py.md (software rule; no external source)]"""
     if not isinstance(payload,dict):
         raise ValueError("Variant manifest must be an object")
     rows=payload.get("variants")
@@ -278,6 +278,7 @@ def compare_completed_cases(payload, summaries, *, require_pairs=3):
 
 
 def load_case_manifest(path, *, output=None):
+    """Read a variant manifest and load each variant case summary file. [REF docs/source/components/nonlinear_time_history/variant_comparison.py.md (software rule; no external source)]"""
     manifest=Path(path)
     payload=json.loads(manifest.read_text(encoding="utf-8-sig"))
     variants=validate_variant_manifest(payload)

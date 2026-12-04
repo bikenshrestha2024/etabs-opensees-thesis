@@ -189,6 +189,7 @@ def _load_draft(model):
 
 
 def audit(folder, model_script=None, *, reference_index=None, reference_beam_paths=None):
+    """Run the readiness audit and return its results. [REF docs/source/components/model/readiness_dashboard.py.md (software rule; no external source)]"""
     root = Path(folder).expanduser().resolve()
     model = Path(model_script).expanduser().resolve() if model_script else None
     draft, draft_state = _load_draft(model)
@@ -281,7 +282,7 @@ def audit(folder, model_script=None, *, reference_index=None, reference_beam_pat
 
 
 def export_report(report, output_folder):
-    """Write audit only to requested project output folder. Never edit the draft."""
+    """Write audit only to requested project output folder. Never edit the draft. [REF docs/source/components/model/readiness_dashboard.py.md (software rule; no external source)]"""
     destination = Path(output_folder).expanduser().resolve()
     destination.mkdir(parents=True, exist_ok=True)
     json_path = destination / "Nonlinear_Readiness_Audit.json"

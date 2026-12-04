@@ -1,0 +1,19 @@
+{
+  "base_sha": "9efc5b9a9a5b7cfb6f3329eb9608d7bf2daea1c4",
+  "model_label": "UNKNOWN",
+  "tool": "Claude (claude.ai Projects session; exact model label not observed by the harness)",
+  "scope": "Close tests/data/ref_tag_baseline.json: add [REF ...] tags (and one-line summaries where no docstring existed) to 291 public symbols in 78 components files; regenerate literature maps",
+  "local_fixture": "CPython 3.13.18, openseespy 3.8.0.0; full suite 2894 passed / 64 skipped after the change",
+  "sources": [
+    "docs/REF_TAG_CONVENTION.md",
+    "docs/00_RESEARCH_REFERENCES.md",
+    "components/nbc105/*"
+  ],
+  "limits": [
+    "Provenance only; no validation or calibration implied",
+    "Clause numbers checked against repo text, not the official NBC PDF",
+    "17 placeholders need a source or a user decision",
+    "Summaries for 145 undocumented functions were written from code reading by delegated helpers and spot-checked, not line-by-line reviewed",
+    "Native Windows ETABS/OpenSees unavailable; no physical acceptance; fresh CI required"
+  ]
+}
