@@ -1,7 +1,7 @@
 # building_exploratory.py — Research full-building nonlinear runner
 
 **Python source:** [components/nonlinear_time_history/building_exploratory.py](../../../../components/nonlinear_time_history/building_exploratory.py)
-**Current Git blob SHA:** 11d1667a2335a37ef4c33bd21c8d54aef8dd00a6
+**Historical review Git blob SHA:** 11d1667a2335a37ef4c33bd21c8d54aef8dd00a6
 **Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed.
 
 ## What this file currently implements
@@ -21,6 +21,8 @@ References are indexed in [the research source register](../../../00_RESEARCH_RE
 Unit/metadata tests, isolated material or wall benchmarks, complete solver log, model+record hashes, type-safe status, full-record duration and independent ETABS/experiment comparison. Avoid marking a case verified if any gate remains unresolved.
 
 [Source module index](../../00_SOURCE_GUIDE_INDEX.md) · [G00–G10 acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)
+
+The case-summary `record_sha256` uses the shared [ground-motion identity function](seismomatch_audit.py.md). Stage 38 uses the same serialization to check the reported fingerprint against the registered Soil C inputs. The digest format and case-summary fields remain compatible with existing valid results.
 
 
 ## First rejected interval evidence
@@ -70,3 +72,5 @@ Stage 38 delegates to this runner, not the reviewed-model runner's four-stage fo
 ## 2026-11-29 — opt-in Stage 38 focused transition diagnostics
 
 Append `--first-step-focus-tags 110280 112778` to the existing Stage 38 CLI only after verifying these tags against the current model map. The default is off, with no new native queries. This explicitly enables the shared `capture_transition`, `compare_first_step_stages` and `require_accepted_focused_step` functions in the exploratory runner. Each independently built XY/YX case owns `09_SOFTWARE_DIAGNOSTICS/NLTHA_FIRST_STEP/`; a preexisting directory is rejected to avoid mixing runs. Capture after the builder returns from its gravity preload (existing gravity stack freezes loads), after eigenanalysis, before excitation commands, and on the first accepted transient increment (not the initial time-zero CSV baseline). The final gate runs before ordinary response recording. A comparison is published after each stage so earlier evidence survives later failure. In focused mode failed-attempt evidence is not cleared by successful recovery; the existing failed-attempt path may be replaced by a later failed attempt. A failed native step or rejected clock that never invokes the accepted callback cannot produce FIRST_ACCEPTED_STEP evidence. The configuration remains exploratory, no solver/physics parameters changed, and unsupported response channels are not evidence of calibration. Local isolated argparse reproduction (existing declarations) rejected the new option with exit 2 before, accepted exact tag inputs after, and default stayed off. Full CLI, configuration and existing shared diagnostic tests are submitted to CI; full native execution and four-stage sequencing are not dynamically verified locally. No original source files were uploaded.
+
+The registered Soil C branch verifies the A/B registry identity before loading arrays, then passes each registered digest to the shared reader. The reader hashes the exact bytes it parses. The input audit checks that the current paths still match these digests. The isolated model handoff owns all optional source copies and the recorded model fingerprint comes from that staged snapshot.

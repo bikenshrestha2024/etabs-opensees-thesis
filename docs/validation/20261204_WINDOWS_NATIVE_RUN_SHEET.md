@@ -10,7 +10,7 @@
 
 1. `git pull` on `main`, then `git rev-parse HEAD` and keep the hash.
 2. Python 3.12 from conda-forge, Spyder environment as in `AGENTS.md`.
-3. `certutil -hashfile "<your .EDB>" SHA256` and the same for the model workbook. Every run below must quote these two hashes (gate G00).
+3. `certutil -hashfile "<your .EDB>" SHA256` and the same for the model workbook. Record the two hashes and the exact run case (gate G00); do not put private source files in the repository.
 4. `python -m pytest tests -q -p no:cacheprovider --deselect tests/test_material_result_display_recovery.py`. The container skipped 64 tests because `tkinter` is missing; on Windows they run. Send the last line.
 
 ## The ten gates
@@ -25,7 +25,7 @@
 | 6 | Rigid-end zones and mesh force transfer | S01/S05, G02 | `python tools/audit_shell_gravity_transfer.py --model-json "<OpenSees_Complete_Model_Data_V118.json>" --out "<new .json>"`; the rigid-zone coverage audit runs inside the rebuild and logs `[ETABS SOURCE RIGID END-ZONE COVERAGE]` | the audit JSON; the coverage log lines | The audit refuses to overwrite and never invents offsets. 1200 source frames carry rigid ends (750 beams, 450 columns); coverage is a source check, not a force match. |
 | 7 | Six-component ETABS–OpenSees force equivalence | S02, G02 | Build the input JSON described in the header of `components/validation/reaction_common_cut.py` (source hashes, common origin, mapped ETABS and OpenSees reactions, groups `PRIMARY_32`, `WALL_TRANSFER_44`, `EXTRA_21`), then `python components/validation/reaction_common_cut.py "<source.json>" "<output dir>"` | the output directory's report | Fx, Fy, Fz, Mx, My, Mz about one origin. A missing solver reaction is never replaced by zero. Needs solved results for the same source and case on both sides. |
 | 8 | Project-specific confined wall boundary | S04/S05, G04/G05 | Write `Wall_Boundaries.json` from your drawings (format in [wall_boundary_mapping guide](../source/components/nonlinear_time_history/wall_boundary_mapping.py.md)), then the Stage 38 CLI with `--material-basis PEER_2015_12_SINGLE_SOURCE --wall-boundary-manifest Wall_Boundaries.json --check-only`. Columns: `--column-core-confinement` and `--column-confinement-ecu-coefficient` (0.6 or 1.4); case pair in `20261202_COLUMN_CONFINEMENT_CASE_PAIR.md` | the `--check-only` output; the manifest with drawing references | This is your data decision (S04). Without a source-bound manifest the walls stay `UNCONFINED_WEB`; the repo will not fill boundary reinforcement from a paper. |
-| 9 | Execute and validate M0–M6 | S11, G09 | `python 29_SOIL_C_NLTHA_PREFLIGHT.py --matched-dir "<matched records>" --output "<dir>"`, then `python 30_SOIL_C_NLTHA_RUN_MATRIX.py --models-json "<M0_M6_Directories.json>" --matched-dir "<matched records>" --output-dir "<dir>"` (8 pairs × M0–M6 × ULS/SLS configs), run each case, then `python 33_COMPARE_OUTRIGGERS.py "<manifest.json>" --output "<M0_M6_Research_Comparison.json>"` | the comparison JSON and the manifest | The comparison fails closed on a missing or mismatched case. Needs identical geometry, mass, motion-set and settings hashes across the seven variants. This is the largest compute item: 8 pairs × 7 variants × 2 limit states. |
+| 9 | Execute and validate M0–M6 | S11, G09 | `python 29_SOIL_C_NLTHA_PREFLIGHT.py --matched-dir "<matched records>" --output "<new report.json>"`, then `python 30_SOIL_C_NLTHA_RUN_MATRIX.py --models-json "<M0_M6_Directories.json>" --matched-dir "<matched records>" --output-dir "<dir>"` (8 pairs × M0–M6 × ULS/SLS configs), run each case, then `python 33_COMPARE_OUTRIGGERS.py "<manifest.json>" --output "<M0_M6_Research_Comparison.json>"` | the comparison JSON and the manifest | The comparison fails closed on a missing or mismatched case. Needs identical geometry, mass, motion-set and settings hashes across the seven variants. This is the largest compute item: 8 pairs × 7 variants × 2 limit states. |
 | 10 | NBC 105:2025 engineering acceptance | S12, G10 | `python -m components.nbc105 --audit` and `--clause N` for any clause you want shown | the audit output | Cannot be closed by a command. It needs your reviewed acceptance limits and the evidence from gates 1 to 9. |
 
 ## Command trios for the gates that run the NLTHA
@@ -34,9 +34,11 @@ Gates 2, 3 and 9 are the only gates with a short and a full-record variant. Gate
 
 | Stage | Command | What it proves |
 |---|---|---|
-| Check only | `python -m components.nonlinear_time_history.direct_existing_model "<model folder>" --check-only` | Inputs load and the model builds; no analysis is run. |
-| 1 s trial | `python -m components.nonlinear_time_history.direct_existing_model "<model folder>" --trial-duration-s 1` | The first steps run natively. It does not prove the first-step wall failure is resolved beyond the steps run. |
-| Full record | `python tools/run_nltha_headless.py run "<model folder>"` | Only after `preflight` and the 1 s trial are green. A pass is a solver pass, not NBC 105:2025 acceptance. |
+| Check only | `python 31_DIRECT_EXISTING_NLTHA.py --matrix-config "<matrix>/configs/M0/ULS/Kobe.json" --check-only --output-dir "<fresh preflight folder>"` | Verifies source and section evidence; no native model build or analysis is run. |
+| 1 s trial | `python 31_DIRECT_EXISTING_NLTHA.py --model-folder "<model folder>" --x-path "<registered A>" --y-path "<registered B>" --output-dir "<fresh trial folder>" --event Kobe --variant-id M0 --limit-state ULS --dt-s 0.005 --trial-duration-s 1` | Native diagnostic only; preserve failed steps. |
+| Full record | `python 31_DIRECT_EXISTING_NLTHA.py --matrix-config "<matrix>/configs/M0/ULS/Kobe.json"` | Only after reviewed source preflight and the short trial; uses the planned fresh output directory. A full paired numerical screen is not NBC 105:2025 acceptance. |
+
+The matrix commands require the Stage 38 review candidate containing the new adapter; the original explicit CLI also works for full execution by using a fresh output directory and replacing the trial duration with zero. The M0 label is valid only if independently established from the original model; otherwise use the explicit CLI with `--variant-id UNVERIFIED` and do not use the output for M0–M6 comparisons. Retain the actual reviewed material and solver options consistently across the trial and full run. For advanced flags, follow [Stage 38 guide](../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md).
 
 Send back the files the runbook names for each stage; the results are read from those files, not from the console.
 

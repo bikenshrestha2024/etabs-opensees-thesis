@@ -62,3 +62,14 @@ Example per-case invocation must use the project's existing runner/launcher; thi
 ### Source-identity and output-safety update (2026-12-04)
 
 An explicit Python `source_map` now requires the actual sixteen registered files, not merely distinct paths: missing files, swapped A/B assignments and changed bytes are rejected before output. Synthetic callers must use temporary byte fixtures and a mocked register in tests only. Directory discovery and explicit maps use the shared SHA-256 helper; ambiguous registered digests are rejected. The model-directory JSON rejects duplicate keys. Derived files may not be placed inside model exports or overwrite the model-map JSON, register or waveforms (even with the Python overwrite opt-in). Linked output paths are rejected. These checks establish configuration source identity only; they do not clear the existing review gates.
+
+## Direct Stage 38 handoff (review candidate)
+
+The Stage 38 integration candidate supports `--matrix-config` for one generated plan. Its loader preserves all case/source identities and unapproved research flags, supplies the existing direct runner's canonical physical-32 and PEER research defaults, records the exact config SHA-256, and invokes the existing source/motion preflight. This is not a batch solver or a new material approval.
+
+```powershell
+python 31_DIRECT_EXISTING_NLTHA.py --matrix-config "D:/Thesis/RunMatrix_Soil_C/configs/M0/ULS/Kobe.json" --check-only --output-dir "D:/Thesis/NLTHA_Check/M0_Kobe_ULS"
+python 31_DIRECT_EXISTING_NLTHA.py --matrix-config "D:/Thesis/RunMatrix_Soil_C/configs/M0/ULS/Kobe.json"
+```
+
+Use the reviewed candidate that includes the adapter. Only explicit invocation starts a single full-duration pair; the preliminary check and solver outputs must be separate. For a truncated trial or advanced material/diagnostic choices use the explicit Stage 38 CLI and identical reviewed source parameters. See [Stage 38 program guide](38_DIRECT_EXISTING_MODEL_NLTHA.md) and [Windows native run sheet](../validation/20261204_WINDOWS_NATIVE_RUN_SHEET.md). No native run is inferred from the 112 generated configurations.

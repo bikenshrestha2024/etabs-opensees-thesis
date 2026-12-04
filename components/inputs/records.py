@@ -49,11 +49,12 @@ for _base in (Path(__file__).resolve().parent,Path(__file__).resolve().parent.pa
         LTH_DEFAULT_Y_RECORDS=[item['y_path'] for item in LTH_DEFAULT_PEER_PAIRS]
         break
 
-def _read_peer_text_record(path):
+def _read_peer_text_record(path, *, expected_sha256=None):
     """Read and validate PEER/SeismoMatch time-column or AT2 acceleration.
 
     Args:
         path: Source text record or AT2 file.
+        expected_sha256: Optional digest of the original file bytes.
 
     Returns:
         Original ordered acceleration samples, time interval (s), and units
@@ -67,7 +68,17 @@ def _read_peer_text_record(path):
         declared AT2 sample count and zero start. It does not establish
         spectrum compatibility, record independence or engineering acceptance.
     """
-    lines = Path(path).read_text(encoding="utf-8-sig", errors="replace").splitlines()
+    source = Path(path)
+    if expected_sha256 is None:
+        lines = source.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+    else:
+        import hashlib
+
+        payload = source.read_bytes()
+        if hashlib.sha256(payload).hexdigest() != expected_sha256:
+            raise ValueError(f"Source waveform SHA256 differs from the expected digest: {source}")
+        # Decode the same bytes that passed verification, independent of later file edits.
+        lines = payload.decode("utf-8-sig", errors="replace").splitlines()
     dt = None
     for line in lines[:30]:
         m = re.search(r"(?:Time\s*Step\s*:\s*|\bDT\s*=\s*)([-+]?(?:\d+\.?\d*|\.\d+)(?:[Ee][-+]?\d+)?)", line, re.I)

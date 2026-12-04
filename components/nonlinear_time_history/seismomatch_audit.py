@@ -7,8 +7,26 @@ All records remain read-only; acceleration units require explicit reporting.
 """
 from __future__ import annotations
 import hashlib
+import json
 import math
 from pathlib import Path
+
+MATCHED_SOURCE_PROCESSING = "MATCHED_EXPORTS_ONLY_UNIT_CONVERSION_AT_IMPORT"
+
+
+def ground_motion_pair_fingerprint(*, source_sha256_a, source_sha256_b, dt_s,
+                                   source_units, scale, source_processing):
+    """Compute the saved case SHA256 for A/B bytes and input settings.
+
+    ``dt_s`` is source digitization in seconds and ``scale`` is the
+    dimensionless spectral multiplier. Supply source units in A/B order.
+    Keep the serialized fields compatible with previously saved cases.
+    [REF docs/source/components/nonlinear_time_history/seismomatch_audit.py.md]
+    """
+    identity = {"x": source_sha256_a, "y": source_sha256_b, "dt": dt_s,
+                "units": source_units, "scale": scale,
+                "source_processing": source_processing}
+    return hashlib.sha256(json.dumps(identity, sort_keys=True).encode("utf-8")).hexdigest()
 
 
 def assess_preprocessed_sources(x_path,y_path,*,open_sees_scale=1.0,
@@ -42,7 +60,7 @@ def assess_preprocessed_sources(x_path,y_path,*,open_sees_scale=1.0,
         raise ValueError("OpenSees scale must be finite positive")
     if both and not math.isclose(scale,1.0,rel_tol=0,abs_tol=1e-12):
         raise ValueError("SeismoMatch accelerations already matched: OpenSees 'scale' MUST be 1.0")
-    return dict(status="MATCHED_EXPORTS_ONLY_UNIT_CONVERSION_AT_IMPORT" if both
+    return dict(status=MATCHED_SOURCE_PROCESSING if both
                      else "ORIGINAL_OR_UNKNOWN_SOURCE_REVIEW_REQUIRED",
        both_headers_identify_matched_outputs=both,
        source_files=rows,additional_opensees_spectral_scale=scale,
