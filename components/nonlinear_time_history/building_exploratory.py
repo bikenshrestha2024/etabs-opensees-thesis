@@ -530,9 +530,6 @@ def _run(config):
         os.environ['OPENSEES_APPROVED_REINFORCEMENT_REGISTER']=str(target_register)
     else:
         os.environ.pop('OPENSEES_APPROVED_REINFORCEMENT_REGISTER',None)
-    for name in ('OpenSees_Element_Overrides_V125.json',
-                 'OpenSees_Complete_Element_Map_V118.json'):
-        if (source/name).is_file():shutil.copy2(source/name,model/name)
     data=json.loads((model/'OpenSees_Complete_Model_Data_V118.json').read_text(encoding='utf-8-sig'));start=time.perf_counter();unit_factor={'g':GRAVITY_M_S2,'m/s2':1.};records=[]
     section_ledger=literature_section_inventory(
         data,json.loads((model/'OpenSees_Complete_Model_Config_V118.json').read_text(encoding='utf-8-sig')))
@@ -576,8 +573,6 @@ def _run(config):
             warning='No independently checked ETABS opening schedule supplied'),indent=2),
             encoding='utf-8')
     write_rows(out/'Frame_Solver_Tag_Catalog.csv',frame_solver_tag_catalog(data['frames']))
-    for key in ('x_path','y_path'):
-        values,step,units=_read_peer_text_record(config[key]);records.append((np.asarray(values),step,units))
     # Soil-C research suite is hash-bound to the verified 16 matched exports.
     # Requires opt-in, so unrelated pre-existing exploratory workflows are
     # not silently forced onto the Soil-C thesis record catalogue.
@@ -605,6 +600,14 @@ def _run(config):
             gorkha_processing_approved=config.get('gorkha_processing_reviewed') is True,
             reviewer=config.get('engineering_reviewer'),
             loma_end_policy=config.get('loma_end_policy','reject'))
+
+    source_hashes = ([source_pair_audit['source_sha256_A'], source_pair_audit['source_sha256_B']]
+                     if suite_mode else [None, None])
+    for key, digest in zip(('x_path', 'y_path'), source_hashes):
+        values, step, units = _read_peer_text_record(config[key], expected_sha256=digest)
+        records.append((np.asarray(values), step, units))
+
+    if suite_mode:
         if source_pair_audit['event']=='Loma Prieta':
             records,endpoint_policy=reconcile_loma_runtime_pair(
                 records, policy=config.get('loma_end_policy','reject'),
@@ -618,9 +621,10 @@ def _run(config):
     from components.nonlinear_time_history.thesis_quality import audit_ground_motion_pair
     input_quality=audit_ground_motion_pair(records,[config['x_path'],config['y_path']])
     if suite_mode:
+        if [row['sha256'] for row in input_quality['records']] != source_hashes:
+            raise ValueError('Registered Soil C source waveform changed after parsing')
         input_quality['reviewed_runtime_extension']=endpoint_policy
-        input_quality['original_input_source_sha256']=[
-            source_pair_audit['source_sha256_A'],source_pair_audit['source_sha256_B']]
+        input_quality['original_input_source_sha256']=source_hashes
     # Read the selected scale BEFORE computing the paired source fingerprint.
     # Previous versions referenced 'scale' before assignment here.
     scale=float(config.get('scale',1.))
@@ -682,7 +686,7 @@ def _run(config):
     brace_fy=brace['fy_mpa']
     brace_b=brace['hardening_ratio']
     brace_e='source-section modulus' if brace['E_mpa'] is None else f'{brace["E_mpa"]:g} MPa'
-    assumptions=dict(profile=profile,scope='EXPLORATORY_ASSUMED_MATERIALS_NOT_DESIGN_ACCEPTANCE',source_model_sha256=hashlib.sha256((source/'OpenSees_Complete_Model_Data_V118.json').read_bytes()).hexdigest(),frame_materials='Existing illustrative M35 / Fe550 RC templates; not source M45 project calibration',wall_materials='ELASTIC WALLS: source E/thickness; flexural factor ULS0.5 / SLS0.7 through plate modifier. Frame-nonlinear exploratory model; full FSAM wall trial failed and is not substituted silently.',braces=f'112 hinged SHS objects: corotTruss / Steel01, source area, E={brace_e}, Fy={brace_fy:g} MPa, b={brace_b:g}; ordinary axial brace idealization only, no flexural buckling/fatigue/fracture and not a BRB core qualification',material_overrides=material_overrides,floors='Source geometry, IS16700 ULS0.25/SLS0.35 elastic slab bending and gross membrane stiffness',gravity='Assembled source preload and nodal masses retained',limitation='Exploratory response and runtime only. No NBC design acceptance, reinforcement or collapse assessment.',records=[dict(path=str(config[k]),source_units=r[2],unit_conversion=unit_factor[r[2]],motion_scale=scale,total_Path_factor=unit_factor[r[2]]*scale) for k,r in zip(('x_path','y_path'),records)])
+    assumptions=dict(profile=profile,scope='EXPLORATORY_ASSUMED_MATERIALS_NOT_DESIGN_ACCEPTANCE',source_model_sha256=stage_hashes['OpenSees_Complete_Model_Data_V118.json'],frame_materials='Existing illustrative M35 / Fe550 RC templates; not source M45 project calibration',wall_materials='ELASTIC WALLS: source E/thickness; flexural factor ULS0.5 / SLS0.7 through plate modifier. Frame-nonlinear exploratory model; full FSAM wall trial failed and is not substituted silently.',braces=f'112 hinged SHS objects: corotTruss / Steel01, source area, E={brace_e}, Fy={brace_fy:g} MPa, b={brace_b:g}; ordinary axial brace idealization only, no flexural buckling/fatigue/fracture and not a BRB core qualification',material_overrides=material_overrides,floors='Source geometry, IS16700 ULS0.25/SLS0.35 elastic slab bending and gross membrane stiffness',gravity='Assembled source preload and nodal masses retained',limitation='Exploratory response and runtime only. No NBC design acceptance, reinforcement or collapse assessment.',records=[dict(path=str(config[k]),source_units=r[2],unit_conversion=unit_factor[r[2]],motion_scale=scale,total_Path_factor=unit_factor[r[2]]*scale) for k,r in zip(('x_path','y_path'),records)])
     if full_wall:
         assumptions.update(frame_materials=('PEER 2015/12 Appendix B.3 concrete (fpcc, epcc) and same-card steel in Steel02; Concrete01 post-peak terms assumed; bar-layout templates remain assumptions' if config.get('material_basis')=='PEER_2015_12_SINGLE_SOURCE' else 'Literature unconfined Concrete01 + nominal Fe500 Steel02; existing bar-layout templates remain assumptions'),wall_materials='Nonlinear E_SFI_MVLEM_3D + ConcreteCM / SteelMPF / FSAM; exact selected parameters exported per property',material_basis=config.get('material_basis','PUBLISHED_REFERENCE'),steelmpf_transition_profile=config.get('steelmpf_transition','OPENSEES_DOCUMENTED'),limitation='Research material transfer and reinforcement templates, not experimental building calibration or NBC design acceptance')
     from Define_Section_V109 import RC_SECTION_CONFIG

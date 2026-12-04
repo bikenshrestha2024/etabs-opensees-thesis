@@ -227,6 +227,26 @@ class ExistingModelNLTHATests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,"sampling interval"):
                     preflight_existing_model(cfg)
 
+    def test_trial_at_registered_endpoint_is_rejected_before_execution(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = self._source(root / "source")
+            a, b = root / "A.txt", root / "B.txt"
+            a.write_bytes(b"A")
+            b.write_bytes(b"B")
+            config = make_research_nltha_config(
+                model_folder=source, x_path=a, y_path=b, output_dir=root / "out",
+                event="Kobe", variant_id="M0", trial_duration_s=10.,
+            )
+            def unexpected_execution(_):
+                self.fail("The native executor must not run for an invalid trial duration")
+
+            with patch("components.nonlinear_time_history.soil_c_nltha_suite.verify_runner_pair",
+                       return_value=dict(runtime_dt_s=.005, runtime_duration_s=10.)):
+                with self.assertRaisesRegex(ValueError, "trial.*shorter than"):
+                    run_existing_model_nltha(config, executor=unexpected_execution)
+            self.assertFalse((root / "out").exists())
+
     def test_exploratory_environment_restored_even_on_failure(self):
         import os
         from components.nonlinear_time_history import building_exploratory as engine

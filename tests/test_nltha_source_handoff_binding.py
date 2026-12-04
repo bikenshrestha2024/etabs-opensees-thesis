@@ -1,8 +1,10 @@
 """Source handoff tests using actual local bytes; not a native building run."""
 import hashlib
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from components.inputs.project_output_layout import sha256_file
 
@@ -13,6 +15,57 @@ from components.nonlinear_time_history.source_model_handoff import (
 
 
 class HandoffBindingTests(unittest.TestCase):
+    def test_engine_keeps_staged_optional_bytes_and_uses_staged_model_identity(self):
+        from components.nonlinear_time_history.building_exploratory import run
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source, output = root / 'source', root / 'results'
+            source.mkdir()
+            initial = {}
+            for name in (*REQUIRED_SOURCE_FILES, *OPTIONAL_SOURCE_FILES):
+                initial[name] = '{}'
+            model_name = 'OpenSees_Complete_Model_Data_V118.json'
+            initial['OpenSees_Complete_Model_Config_V118.json'] = json.dumps({
+                'frame_section_mapping': {'fixture': 'RC_BEAM_600x800_FIBER'},
+            })
+            initial[model_name] = json.dumps({
+                'frames': [{'category': 'BEAM', 'nodes': [3, 4],
+                            'properties': {'section': 'fixture'}}],
+                'nodes': {'1': [0, 0, 0], '2': [1, 0, 0],
+                          '3': [1, 0, 1], '4': [0, 0, 1]},
+                'shells': [{'category': 'SHEAR WALL', 'nodes': [1, 2, 3, 4],
+                            'properties': {'property': 'fixture', 'thickness': .6}}],
+            })
+            for name, contents in initial.items():
+                (source / name).write_text(contents, encoding='utf-8')
+            motions = [root / 'A.txt', root / 'B.txt']
+            for path, amplitude in zip(motions, (.1, -.1)):
+                path.write_text(f'Time Step: 0.005 s\nTime(sec) Acc(g)\n0 0\n'
+                                f'0.005 {amplitude}\n0.01 0\n', encoding='utf-8')
+            expected = source_file_fingerprints(source)
+
+            def stage_then_change_original(*args, **kwargs):
+                result = stage_existing_model_sources(*args, **kwargs)
+                for name in (model_name, *OPTIONAL_SOURCE_FILES):
+                    (source / name).write_text('{"changed": true}', encoding='utf-8')
+                return result
+
+            config = dict(model_folder=str(source), output_dir=str(output),
+                          x_path=str(motions[0]), y_path=str(motions[1]),
+                          expected_source_fingerprints=expected)
+            with patch('components.nonlinear_time_history.source_model_handoff.stage_existing_model_sources',
+                       side_effect=stage_then_change_original), patch(
+                       'OpenSees_Complete_Export_V118.build_complete_model',
+                       side_effect=RuntimeError('test stops at assembly boundary')):
+                with self.assertRaisesRegex(RuntimeError, 'test stops at assembly boundary'):
+                    run(config)
+            staged = output / 'isolated_model'
+            actual = {name: source_sha256(staged / name) for name in expected}
+            assumptions = json.loads((output / 'ASSUMPTIONS_NOT_DESIGN.json').read_text(encoding='utf-8'))
+            self.assertEqual((actual, assumptions['source_model_sha256']),
+                             (expected, expected[model_name]))
+
     def test_stale_optional_rejected(self):
         for filename in OPTIONAL_SOURCE_FILES:
             with self.subTest(filename=filename), tempfile.TemporaryDirectory() as td:

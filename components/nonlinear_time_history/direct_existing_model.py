@@ -110,8 +110,9 @@ def preflight_existing_model(config):
                 or not math.isfinite(requested_dt) or requested_dt<=0
                 or requested_dt>paired_source["runtime_dt_s"]+1e-12):
             raise ValueError("Requested NLTHA step exceeds the registered waveform sampling interval or is invalid; select an admissible step before assembly")
-        if config.get("duration_s",0)>paired_source["runtime_duration_s"]+1e-12:
-            raise ValueError("Diagnostic trial exceeds registered motion duration")
+        trial_duration = config.get("duration_s") or 0.0
+        if trial_duration >= paired_source["runtime_duration_s"]:
+            raise ValueError("Diagnostic trial must be shorter than the registered motion; use --trial-duration-s 0 for the full record")
     # Resolve the same published material baseline used by the native builder.
     # [REF docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md]
     from components.nonlinear_time_history.material_source_sets import source_table
@@ -362,6 +363,21 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
             if not math.isclose(motion_evidence["digitization_interval_s"],
                                 source_pair["runtime_dt_s"], rel_tol=0., abs_tol=1e-10):
                 raise ValueError("Applied digitization interval differs from verified input waveform")
+            if direction == "XY":
+                from components.nonlinear_time_history.seismomatch_audit import (
+                    MATCHED_SOURCE_PROCESSING, ground_motion_pair_fingerprint,
+                )
+
+                expected_record_sha = ground_motion_pair_fingerprint(
+                    source_sha256_a=source_pair["source_sha256_A"],
+                    source_sha256_b=source_pair["source_sha256_B"],
+                    dt_s=source_pair["runtime_dt_s"],
+                    source_units=["g", "g"],
+                    scale=1.0,
+                    source_processing=MATCHED_SOURCE_PROCESSING,
+                )
+                if saved["record_sha256"] != expected_record_sha:
+                    raise ValueError("Saved record fingerprint differs from verified input waveform pair")
         if direction == "YX" and abs(end - results["XY"]["full_record_duration_s"]) > 1e-7:
             raise ValueError("XY/YX full-record durations differ for the same input pair")
         first = None
@@ -436,23 +452,9 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
             "applied_input_command_evidence": motion_evidence,
         }
     if source_pair is not None:
-        from components.nonlinear_time_history.seismomatch_audit import (
-            MATCHED_SOURCE_PROCESSING, ground_motion_pair_fingerprint,
-        )
-
         for key, label in (("x_path", "A"), ("y_path", "B")):
             if source_sha256(Path(config[key])) != source_pair["source_sha256_" + label]:
                 raise ValueError("Input waveform changed after source preflight: " + label)
-        expected_record_sha = ground_motion_pair_fingerprint(
-            source_sha256_a=source_pair["source_sha256_A"],
-            source_sha256_b=source_pair["source_sha256_B"],
-            dt_s=source_pair["runtime_dt_s"],
-            source_units=["g", "g"],
-            scale=1.0,
-            source_processing=MATCHED_SOURCE_PROCESSING,
-        )
-        if by_orientation["XY"]["record_sha256"] != expected_record_sha:
-            raise ValueError("Saved record fingerprint differs from verified input waveform pair")
     return results
 
 
