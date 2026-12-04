@@ -102,7 +102,7 @@ For real modal evidence (replace ALL following illustration-only periods):
 python 35_SOIL_C_NLTHA_PREFLIGHT.py --matched-dir "D:/Thesis/Target Spectra/Soil Type C Matching 0.05-6/Matched" --output "D:/Thesis/NLTHA_Audits/35_Soil_C_Modal_Screen.json" --t1-x 2.8 --t1-y 3.1 --tn90-x 0.12 --tn90-y 0.13 --analysis-dt 0.005
 ```
 
-Exit status `0` means registered source hash and pair timing checks have no failures; **not** a design pass. Exit `3` indicates Loma timing review, and `2` indicates source-file mismatches or missing files. Review the actual JSON for all listed cases. The preflight **never** edits or copies the waveform samples.
+Exit status `0` means no source-file failures or reported review requirements; **not** a design pass. Exit `3` indicates unresolved timing, Gorkha processing provenance, or a failed supplied modal screen; `2` indicates source-file mismatches or missing files and takes precedence. The canonical suite always retains the Gorkha review requirement; Stage 35 does not record engineering approval. Review the actual JSON for all listed cases. The preflight **never** edits or copies the waveform samples.
 
 Use a separate report file. The preflight rejects an output path that identifies the source register or any registered waveform.
 
@@ -198,3 +198,7 @@ The modern OpenSees procedure must also preserve failed solver states, accepted 
 - Complete actual ETABS member reinforcement and nonlinear wall element setup with openings, shear-flexure/torsional calibration; resolve the X-direction first-step core wall failure.
 - FVD/BRB native recorders, force sign/energy and device calibration, nonlinear damping model, 3D core torsional checks, full duration successful transient and time step refinement.
 - Independent member acceptance and NBC drift checks, stage-by-stage documented in linked `.json`, `.csv` and source-specific `.md` files.
+
+## 2026-12-04 — register and preflight integrity
+
+The register now rejects duplicate case-insensitive filenames and exact waveform digests, invalid numeric metadata, missing/duplicate headers and malformed rows. Hashes are normalized to lowercase; the runner uses the existing streaming file digest helper for initial identification, then retains the strict parser's exact-byte check. A named reviewer must be nonblank text. Modal screening uses the smaller of the two registered sample intervals when they differ, without declaring a mismatched pair synchronized. The JSON report is atomically published by the common output contract, after source-overwrite protection. No new scaling or structural rule is introduced; real source bytes and original session evidence remain local and unavailable in this review.

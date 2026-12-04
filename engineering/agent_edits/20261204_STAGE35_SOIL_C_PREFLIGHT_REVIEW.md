@@ -1,0 +1,17 @@
+# Stage 35 scoped source review — 2026-12-04
+
+Editor OpenAI ChatGPT (GPT-6.2). Baseline `45c6b82a29e857a4993b7602a190848c44dc9133`. Read-first triad inspected. 32 physical foundations + 44 wall mesh points, full 1D+1L (including assigned roof LL) and NBC Table 5-1 mass remain distinct and untouched. No private sources uploaded. See existing [source guide](../../docs/source/components/nonlinear_time_history/soil_c_nltha_suite.py.md) for details and [Stage 35 runbook](../../docs/programs/35_SOIL_C_PRIMARY_NLTHA_RUNBOOK.md).
+
+| Inspected source | Scope |
+|---|---|
+| 35_SOIL_C_NLTHA_PREFLIGHT.py | complete baseline, 36 lines |
+| components/nonlinear_time_history/soil_c_nltha_suite.py | complete baseline, 310 lines |
+| tools/verify_matched_waveforms.py | complete baseline, 295 lines; parser and standalone CLI reviewed; standalone output safety remains separate follow-up |
+| tests/verify_soil_c_nltha_suite.py | complete baseline, 143 lines |
+| matched_component_register.csv | all 16 records and header, unchanged |
+| shared/file_hashing.py | complete helper |
+| inputs/output_contract.py | atomic_json and previously inspected source overwrite guard |
+| nbc105_2025_audit.py | scaling period, timestep and aggregation helpers |
+| soil_c_run_matrix and direct_existing_model | previous scoped review; current caller search, no physics changes |
+
+Corrections: register validation; explicit processing/modal exit review; smaller component dt for screen; named reviewer validation; shared hashing and atomic report. Generated literature map metadata reconciled with scanner convention. New tests written; exact-head CI required. No new measured runtime or actual native waveform/model verification. Original source scaling logs, Gorkha/Loma review, modal evidence, vertical hazard applicability and native 224 histories remain open. Full downstream semantic review and standalone waveform CLI output safety not complete. Software correction only; not structural acceptance.
