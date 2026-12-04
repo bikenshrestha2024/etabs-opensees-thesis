@@ -62,6 +62,45 @@ class TestChalarca2022(unittest.TestCase):
         stiff = max(abs(x) for x in F.maxwell_integrate(v, dt, c, a, 1e6))
         self.assertLess(soft, 0.5 * stiff)
 
+    @staticmethod
+    def _reference_integrate(velocity_history, dt, c, alpha, kd, f0=0.0, substeps=20):
+        """Original closure-based backward-Euler integrator, kept verbatim as the exactness oracle. [REF L004 Eq. 2]"""
+        f, out = float(f0), []
+        h = dt / substeps
+        for k in range(len(velocity_history) - 1):
+            v0, v1 = velocity_history[k], velocity_history[k + 1]
+            for s in range(substeps):
+                v = v0 + (v1 - v0) * (s + 1) / substeps
+                fq = F.damper_force(v, c, alpha)
+                lo, hi = (f, fq) if f <= fq else (fq, f)
+
+                def g(x, f0=f, v=v):
+                    return x - f0 - h * kd * (v - (math.copysign((abs(x) / c) ** (1.0 / alpha), x) if x != 0.0 else 0.0))
+
+                for _ in range(80):
+                    mid = 0.5 * (lo + hi)
+                    if g(mid) > 0.0:
+                        hi = mid
+                    else:
+                        lo = mid
+                f = 0.5 * (lo + hi)
+            out.append(f)
+        return out
+
+    def test_integrator_matches_reference_bitwise(self):
+        """The optimized integrator must return exactly the same floats as the original form (no tolerance)."""
+        import random
+
+        rng = random.Random(20261204)
+        cases = [(2.0, 0.5, 1e6, 0.01, 20), (1.3, 1.0, 50.0, 0.005, 20), (0.8, 0.1, 200.0, 0.02, 7), (3.0, 0.7, 1e3, 0.01, 1), (5.0, 0.3, 0.05, 0.002, 20)]
+        for c, a, kd, dt, sub in cases:
+            with self.subTest(c=c, alpha=a, kd=kd, substeps=sub):
+                v = [rng.uniform(-300.0, 300.0) for _ in range(60)]
+                v[5] = v[6] = 0.0  # zero velocity exercises the sgn(0) branches
+                for f0 in (0.0, 12.5, -7.25):
+                    self.assertEqual(F.maxwell_integrate(v, dt, c, a, kd, f0=f0, substeps=sub),
+                                     self._reference_integrate(v, dt, c, a, kd, f0=f0, substeps=sub))
+
 
 if __name__ == "__main__":
     unittest.main()

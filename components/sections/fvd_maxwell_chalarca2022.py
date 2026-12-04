@@ -43,19 +43,28 @@ def maxwell_integrate(velocity_history, dt: float, c: float, alpha: float, kd: f
     """
     f, out = float(f0), []
     h = dt / substeps
+    # Loop invariants hoisted out of the 80-iteration bisection. Each is the same
+    # expression the residual used to rebuild on every call, so results are
+    # bit-identical (``h * kd * (...)`` already associated as ``(h * kd) * (...)``).
+    # Verified against the original closure form in
+    # tests/test_fvd_maxwell_chalarca2022_20261203.py::test_integrator_matches_reference_bitwise.
+    hk = h * kd
+    inv_alpha = 1.0 / alpha
+    copysign = math.copysign
     for k in range(len(velocity_history) - 1):
         v0, v1 = velocity_history[k], velocity_history[k + 1]
+        dv = v1 - v0
         for s in range(substeps):
-            v = v0 + (v1 - v0) * (s + 1) / substeps
+            v = v0 + dv * (s + 1) / substeps
             fq = damper_force(v, c, alpha)
             lo, hi = (f, fq) if f <= fq else (fq, f)
-
-            def g(x, f0=f, v=v):
-                return x - f0 - h * kd * (v - (math.copysign((abs(x) / c) ** (1.0 / alpha), x) if x != 0.0 else 0.0))
-
+            f_start = f
+            # Fixed 80 halvings, deliberately without an early exit: stopping when the
+            # bracket collapses can differ from the full loop in the last ulp.
             for _ in range(80):
                 mid = 0.5 * (lo + hi)
-                if g(mid) > 0.0:
+                quasi = copysign((abs(mid) / c) ** inv_alpha, mid) if mid != 0.0 else 0.0
+                if mid - f_start - hk * (v - quasi) > 0.0:
                     hi = mid
                 else:
                     lo = mid
