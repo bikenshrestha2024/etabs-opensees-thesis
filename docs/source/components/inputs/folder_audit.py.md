@@ -49,3 +49,22 @@ Use this inventory when checking old 95 m ETABS/ULS long run folders. The folder
 ## 2026-12-04 — explicit hash coverage and exclusive audit publication
 
 Validate lexical input paths before resolving their export owner in CLI and direct audit calls. Linked ancestors (including detectable Windows junctions) are refused. The report adds `mirror_hash_verification_requested` and `mirror_pairs_hash_checked`; skipped hashes produce a REVIEW finding. Eligible workbook bytes may be hashed; no worksheet is parsed. Reuse root and stage directory listings within one audit, preserving sorting. Timestamped JSON/Markdown are preflighted together and created exclusively; this is not a multi-file transaction. Tests: `tests/test_folder_audit.py`. No measured wall-clock speedup or native engineering validation.
+
+
+## 2026-12-04 — shared eligibility and independent-copy checks
+
+The auditor uses the mirror's eligibility and link predicates (symbolic links and detectable Windows junctions). With full hash verification enabled, even byte-identical hardlinks to the source are flagged in the existing conflict list: an alias is not an independent copy. Module 03 now resolves the same export owner for every output, like Module 04. Existing field names and report semantics are retained; linked-path handling is a preflight, not an operating-system transaction.
+
+
+## 2026-12-04 — Module 04 audit coverage and fail-closed findings
+
+Require the selected directory itself to exist before resolving its owner, including direct audit and report calls. The report writer reuses the validated root returned in the audit rather than resolving it again. The long-case scanner streams candidates and sorts only reported findings, avoiding lists of all case paths. Root and nested run links are explicitly recorded without descending through them.
+
+For full verification, unequal byte lengths and hardlink aliases are sufficient to establish a conflict without content hashing. Equal-length independent copies still receive full SHA-256 comparisons; only completed two-digest comparisons increment `mirror_pairs_hash_checked`. New additive fields separate matched SHA pairs, metadata-only conflicts, unreadable pairs, and refused linked inventory paths. Unreadable pairs produce BLOCKED findings rather than being treated as matches or aborting the entire pair inventory. Directory-enumeration errors may still abort the audit; this is not a filesystem transaction. Skip-hash mode remains presence-only. No source files are moved or deleted, no solver/calculation code changes. Historical report schemas retain prior keys; new counters are additive, and the hash-checked count now precisely excludes metadata-only conflicts and failed reads.
+
+Regression coverage: missing nested selections, mixed same-size/unequal-size/read-error cases, linked nested paths. Full native project run and timed whole-audit benchmark remain pending. The Module 03 missing public-function REF tag reported by CI was fixed in the same combined PR to avoid conflicting edits to shared owners.
+
+
+### Reproducible Module 04 audit benchmark
+
+Run `RUN_FOLDER_AUDIT_BENCHMARK=1 python -m pytest -q -s tests/test_folder_audit.py -k synthetic_folder_audit_benchmark` (set the environment variable using the shell-specific syntax on Windows). The full-history headless CI runs this separately. It compares the exact preceding candidate `a1c08aa4fbae4ad75454bc86bc08bf17b4576f7e` against the updated implementation on synthetic files: 12 independent source/mirror pairs of which four have unequal lengths, plus 1,200 case directories. Five alternating paired timing repetitions and separate tracemalloc peaks are printed as JSON. The normalized full reports must match, with only documented additive fields and refined SHA-coverage count semantics excluded. Timings are observational, not flaky speed thresholds. Python allocation peaks are not process RSS. No native data or ETABS solve is involved. Actual benchmark result is pending CI.

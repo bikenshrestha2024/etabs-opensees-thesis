@@ -18,6 +18,14 @@ PRIVATE_NAMES = {"project_sources.private.json", "gravity_evidence_manifest.json
 LIVE_CONVERSION_LOG = "etabs_opensees_conversion_log.txt"
 
 
+def is_linked_path(path):
+    """Refuse symbolic links and detectable Windows junctions.
+
+    [REF docs/source/components/inputs/export_mirror.py.md]
+    """
+    return path.is_symlink() or getattr(path, "is_junction", lambda: False)()
+
+
 def require_unlinked_export_path(path):
     """Check lexical input and ancestors before resolution (including junctions).
 
@@ -25,10 +33,20 @@ def require_unlinked_export_path(path):
     This preflight is not a lock against concurrent directory substitution.
     """
     supplied = Path(path).expanduser().absolute()
-    if any(p.is_symlink() or getattr(p, "is_junction", lambda: False)()
-           for p in (supplied, *supplied.parents)):
+    if any(is_linked_path(p) for p in (supplied, *supplied.parents)):
         raise ValueError("Refusing symlinked selected export root or linked path: " + str(supplied))
     return supplied
+
+
+def eligible_export_artifact(path):
+    """Shared mirror/audit eligibility; never interpret engineering contents.
+
+    [REF docs/source/components/inputs/export_mirror.py.md]
+    """
+    lowered = path.name.casefold()
+    return (path.suffix.casefold() in EXTS and lowered not in PRIVATE_NAMES
+            and not lowered.endswith((".processing.json", ".processing.log",
+                                       ".partial", ".tmp")))
 
 
 def classification(name):
@@ -82,16 +100,13 @@ def export_mirror(export_dir, *, exclude_live_conversion_log=False):
     plan = []
     excluded_live_logs = []
     for original in sorted(root.iterdir()):
-        if not original.is_file() or original.is_symlink():
+        if is_linked_path(original) or not original.is_file():
             continue
         lowered = original.name.casefold()
         if exclude_live_conversion_log and lowered == LIVE_CONVERSION_LOG:
             excluded_live_logs.append(str(original))
             continue
-        if (original.suffix.lower() not in EXTS
-                or lowered in PRIVATE_NAMES
-                or lowered.endswith((".processing.json", ".processing.log",
-                                     ".partial", ".tmp"))):
+        if not eligible_export_artifact(original):
             continue
         relative = Path(classification(original.name)) / original.name
         dest = target / relative
@@ -100,17 +115,29 @@ def export_mirror(export_dir, *, exclude_live_conversion_log=False):
             raise ValueError("Categorized destination parent is not a directory: " + str(dest.parent))
         if dest.exists() and not dest.is_file():
             raise ValueError("Categorized destination is not a regular file: " + str(dest))
+        size = original.stat().st_size
+        if dest.exists():
+            if original.samefile(dest):
+                raise ValueError("Categorized copy aliases original; review manually: " + str(dest))
+            # Unequal byte lengths prove nonidentity without reading large files.
+            if dest.stat().st_size != size:
+                raise ValueError("Existing categorized copy differs; review manually: " + str(dest))
         original_hash = _digest(original)
         if dest.exists() and _digest(dest) != original_hash:
             raise ValueError("Existing categorized copy differs; review manually: " + str(dest))
-        plan.append((original, dest, relative, original_hash, original.stat().st_size))
+        plan.append((original, dest, relative, original_hash, size))
 
     # No directory is created before preflight completes successfully.
     entries = []
     for original, dest, relative, original_hash, size in plan:
+        require_unlinked_export_path(original)
         require_unlinked_export_path(dest)
         dest.parent.mkdir(parents=True, exist_ok=True)
         if dest.is_file():
+            if original.samefile(dest):
+                raise ValueError("Categorized copy aliases original; review manually: " + str(dest))
+            if _digest(original) != original_hash:
+                raise IOError("Source changed after preflight; review manually: " + original.name)
             if _digest(dest) != original_hash:
                 raise ValueError("Existing categorized copy changed during mirroring: " + str(dest))
         else:
@@ -119,7 +146,9 @@ def export_mirror(export_dir, *, exclude_live_conversion_log=False):
                 part = Path(temp.name)
             try:
                 shutil.copy2(original, part)
-                if _digest(part) != original_hash:
+                require_unlinked_export_path(original)
+                require_unlinked_export_path(dest)
+                if part.stat().st_size != size or _digest(part) != original_hash:
                     raise IOError("Source changed during copy; review manually: " + original.name)
                 # Publish without replacing a path another producer just created.
                 try:

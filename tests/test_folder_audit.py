@@ -264,3 +264,176 @@ class FolderAuditTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_organizer_uses_same_root_for_all_outputs(tmp_path):
+    launcher = Path(__file__).resolve().parents[1] / "03_ORGANIZE_ETABS_EXPORT.py"
+    main = runpy.run_path(str(launcher))["main"]
+    root = tmp_path.resolve()
+    nested = root / "04_MODAL" / "RUNS" / "ULS"
+    nested.mkdir(parents=True)
+    source = root / "OpenSees_Element_Connectivity.json"
+    source.write_text('{"nodes":[1]}')
+    manifest = main([str(nested)])
+    directory = root / "01_ETABS_EXPORT" / "00_MANIFEST"
+    assert manifest == directory / "export_mirror_manifest.json"
+    assert (directory / "analysis_stage_index.json").is_file()
+    report = json.loads(next((directory / "FOLDER_AUDITS").glob("*.json")).read_text())
+    assert report["selected_export"] == str(root)
+    assert report["mirror_pairs_hash_checked"] == 1
+    assert not report["conflicting_categorized_copies"]
+    assert not (nested / "01_ETABS_EXPORT").exists()
+    assert source.read_text() == '{"nodes":[1]}'
+
+
+def test_organizer_refuses_missing_selection(tmp_path):
+    import pytest
+    launcher = Path(__file__).resolve().parents[1] / "03_ORGANIZE_ETABS_EXPORT.py"
+    main = runpy.run_path(str(launcher))["main"]
+    with pytest.raises(NotADirectoryError):
+        main([str(tmp_path / "04_MODAL" / "missing")])
+    assert not (tmp_path / "01_ETABS_EXPORT").exists()
+
+
+def test_auditor_refuses_missing_nested_selection(tmp_path):
+    import pytest
+    missing = tmp_path / "04_MODAL" / "missing"
+    launcher = Path(__file__).resolve().parents[1] / "04_AUDIT_EXPORT_FOLDERS.py"
+    main = runpy.run_path(str(launcher))["main"]
+    for call in (lambda: main([str(missing)]),
+                 lambda: audit_export_structure(missing),
+                 lambda: write_folder_audit(missing)):
+        with pytest.raises(NotADirectoryError):
+            call()
+    assert not (tmp_path / "01_ETABS_EXPORT").exists()
+
+
+def test_audit_counts_only_completed_hash_pairs(tmp_path, monkeypatch):
+    from components.inputs import folder_audit as owner
+    for name in ("a.json", "b.json", "c.json", "d.json"):
+        (tmp_path / name).write_bytes(b"abcd")
+    export_mirror(tmp_path)
+    copies = tmp_path / "01_ETABS_EXPORT" / "01_SOURCE"
+    (copies / "a.json").write_bytes(b"longer")
+    (copies / "b.json").write_bytes(b"wxyz")
+    real = owner._digest
+    calls = []
+
+    def digest(path):
+        calls.append(path.name)
+        if path == copies / "c.json":
+            raise PermissionError("synthetic unreadable copy")
+        return real(path)
+
+    monkeypatch.setattr(owner, "_digest", digest)
+    report = audit_export_structure(tmp_path)
+    assert "a.json" not in calls
+    assert report["mirror_pairs_hash_checked"] == 2
+    assert report["mirror_pairs_sha256_matched"] == 1
+    assert report["mirror_pairs_metadata_conflict"] == 1
+    assert {p["source"] for p in report["conflicting_categorized_copies"]} == {"a.json", "b.json"}
+    assert [p["source"] for p in report["unreadable_mirror_pairs"]] == ["c.json"]
+    assert "EXPORT_MIRROR_PAIR_UNREADABLE" in {p["id"] for p in report["findings"]}
+    assert all((tmp_path / name).read_bytes() == b"abcd" for name in ("a.json", "b.json", "c.json", "d.json"))
+
+
+def test_nested_link_is_explicitly_reported_without_traversal(tmp_path):
+    import pytest
+    root = tmp_path / "export"
+    state = root / "04_MODAL" / "RUNS" / "ULS"
+    state.mkdir(parents=True)
+    outside = tmp_path / "outside"
+    (outside / ("PRIVATE_CASE_" * 6)).mkdir(parents=True)
+    try:
+        (state / "linked_case").symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks unavailable")
+    report = audit_export_structure(root)
+    assert "04_MODAL/RUNS/ULS/linked_case" in report["linked_inventory_paths_refused"]
+    assert "PRIVATE_CASE_" not in str(report)
+    assert "LINKED_INVENTORY_PATHS_REFUSED" in {p["id"] for p in report["findings"]}
+
+
+def test_synthetic_folder_audit_benchmark(tmp_path):
+    """Opt-in full audit benchmark using the exact preceding candidate source.
+
+    [REF docs/source/components/inputs/folder_audit.py.md]
+    """
+    import os
+    import platform
+    import statistics
+    import subprocess
+    import time
+    import tracemalloc
+    import pytest
+
+    if os.environ.get("RUN_FOLDER_AUDIT_BENCHMARK") != "1":
+        pytest.skip("Opt-in benchmark; enabled by the separate CI step")
+    import components.inputs.folder_audit as current
+
+    baseline = "a1c08aa4fbae4ad75454bc86bc08bf17b4576f7e"
+    repo = Path(__file__).resolve().parents[1]
+    source = subprocess.check_output(
+        ["git", "show", baseline + ":components/inputs/folder_audit.py"], cwd=repo)
+    namespace = {"__name__": "_folder_audit_baseline"}
+    exec(compile(source, "baseline/folder_audit.py", "exec"), namespace)
+    before = namespace["audit_export_structure"]
+    after = current.audit_export_structure
+
+    for i in range(12):
+        (tmp_path / f"source_{i:02}.json").write_bytes(bytes([i]) * (1024 * 1024))
+    export_mirror(tmp_path)
+    categorized = tmp_path / "01_ETABS_EXPORT" / "01_SOURCE"
+    for i in range(4):
+        (categorized / f"source_{i:02}.json").write_bytes(b"unequal length")
+    for stage in ("02_GRAVITY", "03_ESM", "04_MODAL", "05_MRSM",
+                  "06_LINEAR_TIME_HISTORY", "07_NONLINEAR_TIME_HISTORY"):
+        for state in ("ULS", "SLS"):
+            for i in range(100):
+                (tmp_path / stage / "RUNS" / state / f"case_{i:03}").mkdir(parents=True)
+
+    def comparable(report):
+        result = dict(report)
+        result.pop("created_utc")
+        # The former count included metadata-proven conflicts; the new count
+        # includes completed two-digest comparisons only.
+        result["mirror_pairs_hash_checked"] += result.pop("mirror_pairs_metadata_conflict", 0)
+        for key in ("mirror_pairs_sha256_matched", "unreadable_mirror_pairs",
+                    "linked_inventory_paths_refused"):
+            result.pop(key, None)
+        return result
+
+    expected = comparable(before(tmp_path))
+    observed = after(tmp_path)
+    assert comparable(observed) == expected
+    assert observed["mirror_pairs_hash_checked"] == 8
+    assert observed["mirror_pairs_metadata_conflict"] == 4
+    assert observed["mirror_pairs_sha256_matched"] == 8
+    elapsed = {"before": [], "after": []}
+    methods = {"before": before, "after": after}
+    for i in range(5):
+        for label in (("before", "after") if i % 2 == 0 else ("after", "before")):
+            start = time.perf_counter()
+            result = methods[label](tmp_path)
+            elapsed[label].append(time.perf_counter() - start)
+            assert comparable(result) == expected
+    peaks = {}
+    for label, method in methods.items():
+        tracemalloc.start()
+        try:
+            result = method(tmp_path)
+            peaks[label] = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        assert comparable(result) == expected
+    medians = {k: statistics.median(v) for k, v in elapsed.items()}
+    print("FOLDER_AUDIT_BENCHMARK=" + json.dumps({
+        "baseline": baseline,
+        "candidate": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip(),
+        "python": platform.python_version(), "platform": platform.platform(),
+        "files": 12, "source_bytes": 12 * 1024 * 1024,
+        "metadata_conflicts": 4, "case_directories": 1200, "paired_repeats": 5,
+        "median_seconds": medians, "python_allocation_peak_bytes": peaks,
+        "speedup_ratio": medians["before"] / medians["after"],
+        "comparable_report_equal": True,
+    }, sort_keys=True))

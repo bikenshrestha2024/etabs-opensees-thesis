@@ -36,3 +36,7 @@ jobs:
         env:
           RUN_READINESS_BENCHMARK: "1"
         run: python -m pytest -q -s tests/test_workflow_evidence_status.py -k synthetic_readiness_benchmark
+      - name: Benchmark synthetic export folder audit
+        env:
+          RUN_FOLDER_AUDIT_BENCHMARK: "1"
+        run: python -m pytest -q -s tests/test_folder_audit.py -k synthetic_folder_audit_benchmark

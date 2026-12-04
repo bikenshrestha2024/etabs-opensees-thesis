@@ -21,6 +21,10 @@ from components.inputs.output_layout import export_root_for
 
 
 def main(argv=None):
+    """Audit one existing export owner and return the two local report paths.
+
+    [REF docs/source/components/inputs/folder_audit.py.md]
+    """
     parser = argparse.ArgumentParser(description="Audit categorized ETABS/OpenSees case folders safely.")
     parser.add_argument("export_dir", type=Path)
     parser.add_argument("--mirror", action="store_true",
@@ -31,6 +35,8 @@ def main(argv=None):
     # Validate before export_root_for resolves the original path.
     # [REF docs/source/components/inputs/folder_audit.py.md]
     selected = require_unlinked_export_path(args.export_dir)
+    if not selected.is_dir():
+        raise NotADirectoryError(selected)
     root = export_root_for(selected)
     if args.mirror:
         copied = export_mirror(root)
