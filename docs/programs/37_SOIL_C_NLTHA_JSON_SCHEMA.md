@@ -134,3 +134,7 @@ The `variant_comparison.py` response table now distinguishes:
 - [OpenSees Rayleigh damping](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/damping/rayleigh.html)
 
 **Status:** Documentation/schema and pure Python tests are not native OpenSees validation. Future model-specific JSON outputs must be retained with source SHA256, code edition and solver version.
+
+### 2026-12-04 Stage 35 additive fields
+
+`processing_history_review_required` lists Gorkha independently of pair timing; `modal_screen_review_required` is true when a supplied fit-range or integration-step screen fails. `records[].conservative_record_dt_s` is the smaller registered A/B sample interval for screening only; existing `dt_s` remains component A. These are additive report fields, not approval flags. The CLI returns 2 for source failures and otherwise 3 for any of these review requirements or pair timing review. No native solver or source session approval is inferred.

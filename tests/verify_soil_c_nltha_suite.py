@@ -60,6 +60,63 @@ class SoilCPreflightTests(unittest.TestCase):
             self.assertEqual(report["nbc_105_9_3_3_response_rule_for_eight_pairs"],"AVERAGE")
             self.assertFalse(report["site_and_earthquake_input_design_approval"])
 
+    def test_register_rejects_duplicate_and_invalid_metadata(self):
+        with tempfile.TemporaryDirectory() as d:
+            reg, rows = self._register(d)
+            original = rows[1].copy()
+            for field, value in (
+                ("source_filename", rows[0]["source_filename"].upper()),
+                ("matched_sha256", rows[0]["matched_sha256"]),
+                ("matched_dt_s", "nan"),
+                ("matched_end_time_s", "-1"),
+                ("matched_pga_g", "inf"),
+                ("source_filename", ".."),
+            ):
+                with self.subTest(field=field, value=value):
+                    rows[1] = dict(original, **{field: value})
+                    with reg.open("w", newline="", encoding="utf-8") as fh:
+                        writer = csv.DictWriter(fh, fieldnames=rows[0].keys())
+                        writer.writeheader()
+                        writer.writerows(rows)
+                    with self.assertRaises(ValueError):
+                        register_rows(reg)
+
+    def test_modal_and_processing_review_are_explicit(self):
+        with tempfile.TemporaryDirectory() as d:
+            reg, rows = self._register(d)
+            report = audit_suite(d, register=reg, t1_x_s=3.526, t1_y_s=3.2,
+                                 tn90_x_s=.13, tn90_y_s=.15, analysis_dt_s=.006)
+            self.assertEqual(report["processing_history_review_required"], ["Gorkha"])
+            self.assertTrue(report["modal_screen_review_required"])
+            self.assertFalse(report["current_modal_period_screen"]["time_step_screen_pass"])
+            self.assertFalse(report["current_modal_period_screen"]["record_fit_range_covered"])
+
+    def test_cli_review_and_source_failure_exit_codes(self):
+        import runpy
+        from contextlib import redirect_stdout
+        from io import StringIO
+        with tempfile.TemporaryDirectory() as d:
+            reg, rows = self._register(d)
+            report = audit_suite(d, register=reg)
+            cli = runpy.run_path(str(Path(__file__).resolve().parents[1] /
+                                     "35_SOIL_C_NLTHA_PREFLIGHT.py"))["main"]
+            argv = ["--matched-dir", d, "--output", str(Path(d) / "report.json")]
+            with redirect_stdout(StringIO()):
+                for changes, code in (
+                    ({"timing_policy_review_required": [], "processing_history_review_required": ["Gorkha"]}, 3),
+                    ({"timing_policy_review_required": [], "processing_history_review_required": [], "modal_screen_review_required": True}, 3),
+                    ({"component_source_failures": ["failure"]}, 2),
+                    ({"timing_policy_review_required": [], "processing_history_review_required": [], "modal_screen_review_required": False}, 0),
+                ):
+                    with self.subTest(code=code, changes=changes):
+                        with patch.dict(cli.__globals__, {"write_suite_report": lambda *a, **kw: dict(report, **changes)}):
+                            self.assertEqual(cli(argv), code)
+
+    def test_blank_endpoint_reviewer_rejected(self):
+        with self.assertRaisesRegex(ValueError, "ONE zero"):
+            reconcile_loma_runtime_pair([([0., .1], .005, "g"), ([0., .2, .1], .005, "g")],
+                                        policy="append_zero_reviewed", reviewer=" ")
+
     def test_hash_change_detected(self):
         with tempfile.TemporaryDirectory() as d:
             reg,rows=self._register(d)
