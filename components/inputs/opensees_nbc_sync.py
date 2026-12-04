@@ -12,10 +12,12 @@ promotes a wall with nonuniform height slices to an adopted NBC Aw.
 from __future__ import annotations
 
 import csv
-import hashlib
 import json
 import math
 from pathlib import Path
+
+from components.inputs.export_mirror import require_unlinked_export_path
+from components.shared.file_hashing import sha256_file
 
 from components.inputs.project_workbooks import (
     import_project_inputs, require_source_state, _source_edb_path,
@@ -23,14 +25,8 @@ from components.inputs.project_workbooks import (
 )
 
 def _hash(path):
-    p=Path(path)
-    if not p.is_file():
-        return None
-    digest=hashlib.sha256()
-    with p.open("rb") as reader:
-        for chunk in iter(lambda:reader.read(1048576),b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    p = require_unlinked_export_path(path)
+    return sha256_file(p) if p.is_file() else None
 
 
 def _positive(value):
@@ -42,7 +38,7 @@ def _positive(value):
 
 
 def _source_snapshot(export_dir,state):
-    folder=Path(export_dir).resolve()
+    folder = require_unlinked_export_path(export_dir).resolve()
     state=str(state).upper().strip()
     if state not in ('ULS','SLS'):
         raise ValueError('Select one source state: Ultimate→ULS or Service→SLS.')
@@ -51,6 +47,13 @@ def _source_snapshot(export_dir,state):
     ledger=folder/'NBC105_ESM_Story_Weights_Assembled_V118.csv'
     if not model.is_file() or not ledger.is_file():
         raise FileNotFoundError('Current assembled OpenSees model and story-weight ledger required.')
+    # Bind the assembled-model and story ledger bytes before importing values.
+    # [REF docs/source/components/inputs/opensees_nbc_sync.py.md]
+    model_hash = _hash(model)
+    ledger_hash = _hash(ledger)
+    if not model_hash or not ledger_hash:
+        raise FileNotFoundError("Source model or story-weight ledger disappeared")
+    source_edb = _source_edb_path(folder)
     data=import_project_inputs(Path(__file__).resolve().parents[2],folder,state)
     v=data['values']
     profile=v.get('wall_aw_profile')
@@ -119,7 +122,6 @@ def _source_snapshot(export_dir,state):
     grouped=None
     grouping_error=None
     native_geometry_check=None
-    source_edb=_source_edb_path(folder)
     if not source_edb or not Path(source_edb).is_file():
         grouping_error=("Current original source EDB unavailable: cannot "
                         "mark the export as source-linked; no 12m auto adoption.")
@@ -131,7 +133,7 @@ def _source_snapshot(export_dir,state):
                 profile,v.get("wall_aw_height_m"))
             grouped["source_edb"]=source_edb
             grouped["source_edb_sha256"]=_hash(source_edb)
-            grouped["assembled_model_sha256"]=_hash(model)
+            grouped["assembled_model_sha256"]=model_hash
             native_geometry_check=grouped["wall_geometry_verification"]
         except (OSError, ValueError, TypeError, KeyError) as exc:
             grouping_error="TWO_12M_WALL_NODE_VERIFICATION_BLOCKED: "+str(exc)
@@ -142,7 +144,7 @@ def _source_snapshot(export_dir,state):
     try:
         manual=source_matched_grouping(
             folder,state,profile,v.get("wall_aw_height_m"),
-            source_edb,_hash(model))
+            source_edb,model_hash)
         if manual is not None and grouped is not None:
             for axis in ('X','Y'):
                 if not math.isclose(
@@ -199,13 +201,18 @@ def _source_snapshot(export_dir,state):
         stories=len(rows)
     except (OSError,KeyError,ValueError,TypeError) as exc:
         data['notes'].append('Story ledger could not establish H/stories: '+str(exc))
+    # Never relabel imported values with a later digest.
+    if _hash(model) != model_hash or _hash(ledger) != ledger_hash:
+        raise ValueError("Assembled model or story-weight ledger changed during sync")
+    if _source_edb_path(folder) != source_edb:
+        raise ValueError("Source EDB reference changed during sync")
     result={
         'workflow':'OPEN_SEES_FIRST_NBC105_INPUT_SYNC',
         'classification':'RESEARCH_INPUT_AUDIT_NOT_NBC_ACCEPTANCE',
         'limit_state':state,
-        'source_edb':_source_edb_path(folder),
-        'assembled_model_sha256':_hash(model),
-        'story_weights_sha256':_hash(ledger),
+        'source_edb':source_edb,
+        'assembled_model_sha256':model_hash,
+        'story_weights_sha256':ledger_hash,
         'source_export_directory':str(folder),
         'story_count':stories,'seismic_height_m':roof_height,
         'wall_aw_height_m':v.get('wall_aw_height_m'),
@@ -367,6 +374,8 @@ def _etabs_numeric_triplet(response,expected=3):
     # final field is a return code. Never mistake the trailing 0 for Z.
     if len(response)<expected:
         raise ValueError('ETABS returned too few coordinates')
+    if len(response) > expected and response[-1] != 0:
+        raise ValueError('ETABS coordinate call returned a failure status')
     values=[float(x) for x in response[:expected]]
     if not all(math.isfinite(v) for v in values):
         raise ValueError('ETABS returned nonfinite coordinates')
@@ -382,7 +391,7 @@ def read_etabs_wall_profile(export_dir, *, sap=None):
 
     [REF docs/source/components/inputs/opensees_nbc_sync.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
-    folder=Path(export_dir).resolve()
+    folder = require_unlinked_export_path(export_dir).resolve()
     expected=_source_edb_path(folder)
     if not expected:
         raise ValueError('Missing original EDB reference in current OpenSees export')
@@ -472,9 +481,8 @@ def export_wall_grouping_review_template(export_dir, state):
     profile=snap.get('wall_aw_profile')
     if not profile or not profile.get('rows'):
         raise ValueError("No first-storey wall slices were exported for grouping review")
-    out=Path(export_dir)/"REVIEW_MAIN"/"02_ESM"
-    out.mkdir(parents=True, exist_ok=True)
-    destination=out/"NBC105_Wall_Grouping_TEMPLATE.json"
+    out=require_unlinked_export_path(Path(export_dir)/"REVIEW_MAIN"/"02_ESM")
+    destination=require_unlinked_export_path(out/"NBC105_Wall_Grouping_TEMPLATE.json")
     if destination.exists():
         raise FileExistsError("Existing grouping template retained: "+str(destination))
     payload={
@@ -501,7 +509,11 @@ def export_wall_grouping_review_template(export_dir, state):
     # A first-storey height is NOT a valid replacement for full building H.
     if not snap.get('wall_aw_profile'):
         raise ValueError("Cannot establish wall profile")
-    destination.write_text(json.dumps(payload,indent=2),encoding="utf-8")
+    text = json.dumps(payload, indent=2, allow_nan=False)
+    out.mkdir(parents=True, exist_ok=True)
+    require_unlinked_export_path(destination)
+    with destination.open("x", encoding="utf-8") as stream:
+        stream.write(text)
     return destination
 
 
@@ -509,20 +521,23 @@ def export_sync_report(report, output_dir, template=None):
     """Write local JSON + a NEW Excel copy; original source never overwritten. [REF docs/source/components/inputs/opensees_nbc_sync.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     from openpyxl import Workbook,load_workbook
     from openpyxl.styles import Font,PatternFill,Alignment
-    output=Path(output_dir)
-    output.mkdir(parents=True,exist_ok=True)
-    json_path=output/'NBC105_OpenSees_Input_Sync.json'
-    excel_path=output/'NBC105_OpenSees_Input_Sync.xlsx'
+    output=require_unlinked_export_path(output_dir)
+    json_path=require_unlinked_export_path(output/'NBC105_OpenSees_Input_Sync.json')
+    excel_path=require_unlinked_export_path(output/'NBC105_OpenSees_Input_Sync.xlsx')
     if any(path.exists() or path.is_symlink() for path in (json_path,excel_path)):
         raise FileExistsError('Sync evidence exists; choose a new output folder to retain provenance')
     # Validate JSON before saving the workbook.
     report_json=json.dumps(report,indent=2,default=str,allow_nan=False)
+    if template:
+        require_unlinked_export_path(template)
     wb=load_workbook(template) if template else Workbook()
     if template and Path(template).resolve()==excel_path.resolve():
         raise ValueError('Input template and output paths must differ')
     if not template:wb.active.title='Workbook Notes'
     name='OpenSees Source Sync'
-    if name in wb.sheetnames:raise ValueError('Template already contains OpenSees sync; do not overwrite')
+    if name in wb.sheetnames or 'Source Review Notes' in wb.sheetnames:
+        wb.close()
+        raise ValueError('Template already contains OpenSees sync; do not overwrite')
     ws=wb.create_sheet(name,0)
     rows=[
         ('OPENSees-FIRST NBC 105 INPUT SYNCHRONIZATION','SOURCE EVIDENCE ONLY'),
@@ -609,8 +624,17 @@ def export_sync_report(report, output_dir, template=None):
     notes.sheet_view.showGridLines=False
     # Existing Calculator formulas and ETABS result tables are intentionally
     # preserved without replacement; the new sheet carries candidates.
-    wb.save(excel_path)
-    json_path.write_text(report_json,encoding='utf-8')
+    output.mkdir(parents=True, exist_ok=True)
+    require_unlinked_export_path(excel_path)
+    require_unlinked_export_path(json_path)
+    # Exclusive creation protects previous evidence, not a multi-file transaction.
+    try:
+        with excel_path.open("xb") as stream:
+            wb.save(stream)
+        with json_path.open("x", encoding="utf-8") as stream:
+            stream.write(report_json)
+    finally:
+        wb.close()
     return json_path,excel_path
 
 
@@ -623,8 +647,7 @@ def write_local_aw_review(report, output_dir):
     ETABS/structural equivalence or official NBC design acceptance.
     """
     from datetime import datetime, timezone
-    root=Path(output_dir).resolve()
-    root.mkdir(parents=True,exist_ok=True)
+    root=require_unlinked_export_path(output_dir)
     selected=report.get("grouped_wall_aw_review") or {}
     reviewed=(selected.get("status")==
               "EXPORT_NODE_GEOMETRY_MATCHED_12M_X_WALL_POLICY")
@@ -658,14 +681,14 @@ def write_local_aw_review(report, output_dir):
         ],
         "generated_at_utc":datetime.now(timezone.utc).isoformat(),
     }
-    path=root/"AwX_Node_Geometry_Decision_20261112.json"
-    md=root/"AW_ENGINEERING_DECISION.md"
+    path=require_unlinked_export_path(root/"AwX_Node_Geometry_Decision_20261112.json")
+    md=require_unlinked_export_path(root/"AW_ENGINEERING_DECISION.md")
     # Preflight both evidence destinations before publishing either.
     # [REF docs/source/components/inputs/opensees_nbc_sync.py.md]
     for destination in (path, md):
         if destination.exists() or destination.is_symlink():
             raise FileExistsError("Existing Aw review evidence retained: "+str(destination))
-    path.write_text(json.dumps(record,indent=2,allow_nan=False),encoding="utf-8")
+    record_json = json.dumps(record, indent=2, allow_nan=False)
     lines=[
         "# Aw Validation — 12m structural-wall grouping",
         "",
@@ -693,7 +716,13 @@ def write_local_aw_review(report, output_dir):
         "wall/reinforcement connectivity and physical response equivalence "
         "must still be checked before NBC design acceptance.",
     ]
-    md.write_text("\n".join(lines)+"\n",encoding="utf-8")
+    root.mkdir(parents=True, exist_ok=True)
+    require_unlinked_export_path(path)
+    require_unlinked_export_path(md)
+    with path.open("x", encoding="utf-8") as stream:
+        stream.write(record_json)
+    with md.open("x", encoding="utf-8") as stream:
+        stream.write("\n".join(lines)+"\n")
     return path,md
 
 
@@ -722,10 +751,10 @@ def synchronize(export_dir,state='ULS',template=None,output_dir=None,etabs_fallb
                 'status':'NOT_AVAILABLE','reason':str(exc)}
     if output_dir is None:
         output_dir=analysis_output_folder(export_dir,state,stage='ESM')/'NBC105_Input_Sync'
-    review_dir=Path(output_dir)/"REVIEW_MAIN"/"02_ESM"/"Aw_Validation"
+    review_dir=require_unlinked_export_path(Path(output_dir)/"REVIEW_MAIN"/"02_ESM"/"Aw_Validation")
     for name in ("AwX_Node_Geometry_Decision_20261112.json",
                  "AW_ENGINEERING_DECISION.md"):
-        destination=review_dir/name
+        destination=require_unlinked_export_path(review_dir/name)
         if destination.exists() or destination.is_symlink():
             raise FileExistsError("Existing Aw review evidence retained: "+str(destination))
     paths=export_sync_report(report,output_dir,template=template)

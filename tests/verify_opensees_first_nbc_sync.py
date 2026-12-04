@@ -188,5 +188,64 @@ class SyncTests(unittest.TestCase):
             self.assertEqual(sap.calls,[])
 
 
+
+
+class SyncIntegrityTests(unittest.TestCase):
+    def test_model_or_ledger_change_during_import_refused(self):
+        for filename in ("OpenSees_Complete_Model_Data_V118.json",
+                         "NBC105_ESM_Story_Weights_Assembled_V118.csv"):
+            with self.subTest(filename=filename), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                data = SyncTests().with_snapshot(root, True)
+
+                def mutate(*args):
+                    path = root / filename
+                    path.write_bytes(path.read_bytes() + b"\n")
+                    return data
+
+                with patch.object(sync, "require_source_state"), \
+                     patch.object(sync, "_source_edb_path", return_value=None), \
+                     patch.object(sync, "import_project_inputs", side_effect=mutate):
+                    with self.assertRaisesRegex(ValueError, "changed during sync"):
+                        sync._source_snapshot(root, "ULS")
+
+    def test_linked_output_ancestor_refused_before_writes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            outside = root / "outside"
+            outside.mkdir()
+            alias = root / "alias"
+            try:
+                alias.symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks unavailable")
+            for writer in (sync.export_sync_report, sync.write_local_aw_review):
+                with self.assertRaisesRegex(ValueError, "linked"):
+                    writer({}, alias / "nested")
+            self.assertEqual(list(outside.iterdir()), [])
+
+    def test_coordinate_failure_status_not_geometry(self):
+        with self.assertRaisesRegex(ValueError, "failure status"):
+            sync._etabs_numeric_triplet((1.0, 2.0, 3.0, 7))
+        self.assertEqual(sync._etabs_numeric_triplet((1.0, 2.0, 3.0, 0)),
+                         [1.0, 2.0, 3.0])
+
+    def test_no_workbook_reuses_single_source_snapshot(self):
+        from components.inputs import aw_sources
+        snapshot = {
+            "aw_candidate_m2": {"X": 2.1, "Y": 1.7},
+            "aw_evidence": {axis: {"status": "OPEN_SEES_GEOMETRY_CANDIDATE_REVIEW_REQUIRED"}
+                            for axis in ("X", "Y")},
+            "assembled_model_sha256": "a" * 64,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(sync, "_source_snapshot", return_value=snapshot) as reader, \
+                 patch.object(aw_sources, "latest_linked_reference", return_value=(None, "missing")):
+                result = aw_sources.resolve_aw(tmp, "ULS")
+                reader.assert_called_once_with(tmp, "ULS")
+            self.assertEqual((result["X"], result["Y"]), (2.1, 1.7))
+            self.assertEqual(result["assembled_model_sha256"], "a" * 64)
+
+
 if __name__=='__main__':
     unittest.main(verbosity=2)

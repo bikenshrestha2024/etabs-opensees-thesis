@@ -30,3 +30,12 @@ Check both downstream Aw decision filenames before publishing upstream Excel/JSO
 
 ### Live-session unit restoration follow-up
 The optional COM fallback now refuses to change display units if original units are unavailable or invalid. A nonzero restoration status or exception propagates as a failed fallback, rather than returning successful geometry. Mock regressions cover both failure paths; actual ETABS v23 verification remains pending. No geometric or code equation changes.
+
+
+## 2026-12-04 — bounded source snapshots and exclusive output publication
+
+The assembled JSON and story-weight CSV are fingerprinted before import and checked again before returning the snapshot. A changed file or changed EDB reference blocks the snapshot instead of assigning a new SHA to previously imported values. Model digests used for grouped/manual evidence and the result come from the initial snapshot. Hashing delegates to the existing streaming SHA-256 owner. This is a before/after identity screen, not a filesystem transaction; other imported inputs, workbook caches and the native EDB still require independent checks.
+
+Lexical linked paths (including detectable junctions) are refused for the export root, fingerprints, template and report destinations. New Excel and text files use exclusive creation, not replacement. Existing template review-sheet names are rejected; nonfinite grouping JSON fails before publication. A disk failure can leave an incomplete new file; no four-file atomic transaction is claimed. A nonzero status in the coordinate COM tuple is rejected; the mock does not qualify the native ETABS v23 API or all other COM return layouts.
+
+Regression: `tests/verify_opensees_first_nbc_sync.py`. The Aw equations, geometry policy, units and adoption priority remain unchanged. No measured end-to-end speedup or native acceptance claimed.
