@@ -42,7 +42,7 @@ If (and only if) **Z=.35**, **I=1.0**, these parameters produce C peak `2.5*.35/
 Python 3.12, Spyder or terminal. All program dependencies are Python standard library.
 
 ```powershell
-python 34_NBC105_RC_DUAL_C_D_TARGETS.py --Z 0.35 --I 1.0 --output "D:/Thesis/Target_Spectra" --step 0.005
+python 19_NBC105_RC_DUAL_C_D_TARGETS.py --Z 0.35 --I 1.0 --output "D:/Thesis/Target_Spectra" --step 0.005
 ```
 
 Replace both Z and I with **actual reviewed** design values. Outputs:
@@ -65,7 +65,7 @@ The generator refuses extrapolation outside the Figure 4-2 0–6 s published dom
 ## 5. CI and limitations
 
 - Core implementation: [`nbc105_dual_target.py`](../../components/response_spectrum/nbc105_dual_target.py).
-- Program: [`34_NBC105_RC_DUAL_C_D_TARGETS.py`](../../34_NBC105_RC_DUAL_C_D_TARGETS.py).
+- Program: [`19_NBC105_RC_DUAL_C_D_TARGETS.py`](../../19_NBC105_RC_DUAL_C_D_TARGETS.py).
 - Regression: [`tests/verify_nbc105_dual_target.py`](../../tests/verify_nbc105_dual_target.py).
 - This change **does not rerun the actual 16 matched accelerograms against Soil D** and does not alter any accelerogram. It corrects the scope, creates independent source targets, and provides auditable inputs for full matching verification.
 

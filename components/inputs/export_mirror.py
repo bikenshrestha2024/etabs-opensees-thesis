@@ -7,7 +7,6 @@ REF docs/source/components/inputs/export_mirror.py.md
 from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
-import json
 import os
 import shutil
 import tempfile
@@ -17,6 +16,19 @@ from components.inputs.project_output_layout import sha256_file as _digest
 EXTS = {".json", ".csv", ".xlsx", ".xlsm", ".html", ".py", ".txt"}
 PRIVATE_NAMES = {"project_sources.private.json", "gravity_evidence_manifest.json"}
 LIVE_CONVERSION_LOG = "etabs_opensees_conversion_log.txt"
+
+
+def require_unlinked_export_path(path):
+    """Check lexical input and ancestors before resolution (including junctions).
+
+    [REF docs/source/components/inputs/export_mirror.py.md]
+    This preflight is not a lock against concurrent directory substitution.
+    """
+    supplied = Path(path).expanduser().absolute()
+    if any(p.is_symlink() or getattr(p, "is_junction", lambda: False)()
+           for p in (supplied, *supplied.parents)):
+        raise ValueError("Refusing symlinked selected export root or linked path: " + str(supplied))
+    return supplied
 
 
 def classification(name):
@@ -53,17 +65,18 @@ def export_mirror(export_dir, *, exclude_live_conversion_log=False):
     This is not a filesystem transaction: an unexpected I/O error during the
     copy phase can still leave copies; a manifest is published only on success.
     """
-    supplied = Path(export_dir).expanduser()
-    if supplied.is_symlink():
-        raise ValueError("Refusing symlinked selected export root")
+    supplied = require_unlinked_export_path(export_dir)
     root = supplied.resolve()
     if not root.is_dir():
         raise FileNotFoundError(root)
     target = root / "01_ETABS_EXPORT"
     manifest_dir = target / "00_MANIFEST"
     manifest_path = manifest_dir / "export_mirror_manifest.json"
-    if any(path.is_symlink() for path in (target, manifest_dir, manifest_path)):
-        raise ValueError("Refusing categorized export symlink")
+    require_unlinked_export_path(manifest_path)
+    if any(p.exists() and not p.is_dir() for p in (target, manifest_dir)):
+        raise ValueError("Categorized manifest parent is not a directory")
+    if manifest_path.exists() and not manifest_path.is_file():
+        raise ValueError("Categorized manifest destination is not a regular file")
     # A complete source/destination plan is necessary: failing halfway through
     # the copy phase creates a misleading partially refreshed mirror.
     plan = []
@@ -82,8 +95,9 @@ def export_mirror(export_dir, *, exclude_live_conversion_log=False):
             continue
         relative = Path(classification(original.name)) / original.name
         dest = target / relative
-        if dest.parent.is_symlink() or dest.is_symlink():
-            raise ValueError("Refusing categorized destination symlink: " + str(dest))
+        require_unlinked_export_path(dest)
+        if dest.parent.exists() and not dest.parent.is_dir():
+            raise ValueError("Categorized destination parent is not a directory: " + str(dest.parent))
         if dest.exists() and not dest.is_file():
             raise ValueError("Categorized destination is not a regular file: " + str(dest))
         original_hash = _digest(original)
@@ -94,8 +108,7 @@ def export_mirror(export_dir, *, exclude_live_conversion_log=False):
     # No directory is created before preflight completes successfully.
     entries = []
     for original, dest, relative, original_hash, size in plan:
-        if dest.parent.is_symlink() or dest.is_symlink():
-            raise ValueError("Refusing categorized destination symlink: " + str(dest))
+        require_unlinked_export_path(dest)
         dest.parent.mkdir(parents=True, exist_ok=True)
         if dest.is_file():
             if _digest(dest) != original_hash:
@@ -126,25 +139,6 @@ def export_mirror(export_dir, *, exclude_live_conversion_log=False):
                 "created_utc": datetime.now(timezone.utc).isoformat(),
                 "selected_export": str(root), "files": entries,
                 "excluded_live_logs": excluded_live_logs}
-    if manifest_dir.is_symlink() or manifest_path.is_symlink():
-        raise ValueError("Refusing mirror manifest destination symlink")
-    manifest_dir.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
-                                     dir=manifest_dir, suffix=".partial",
-                                     delete=False) as out:
-        part = Path(out.name)
-        try:
-            json.dump(manifest, out, indent=2)
-            out.flush()
-            os.fsync(out.fileno())
-        except BaseException:
-            # Windows cannot remove a NamedTemporaryFile while open. The
-            # enclosing context closes it before the cleanup below.
-            raise
-    try:
-        if manifest_path.is_symlink():
-            raise ValueError("Refusing mirror manifest destination symlink")
-        os.replace(part, manifest_path)
-    finally:
-        part.unlink(missing_ok=True)
-    return manifest_path
+    require_unlinked_export_path(manifest_path)
+    from components.inputs.output_contract import atomic_json
+    return atomic_json(manifest_path, manifest)

@@ -1,7 +1,7 @@
 # 18 — Performance criteria and results
 
-**Current launcher:** [`18_NONLINEAR_PERFORMANCE.py`](../../18_NONLINEAR_PERFORMANCE.py)  
-**Previous launcher:** [`12_NONLINEAR_PERFORMANCE.py`](../../12_NONLINEAR_PERFORMANCE.py) (compatibility alias)
+**Current launcher:** [`32_NONLINEAR_PERFORMANCE.py`](../../32_NONLINEAR_PERFORMANCE.py)  
+**Historical command:** `python tools/run_workflow.py 12_NONLINEAR_PERFORMANCE.py` (compatibility dispatcher).
 
 ## Goal
 Performance criteria and results. Run from the complete repository with a compatible Windows Python/OpenSeesPy environment. This entry point retains the original launcher's numerical implementation unchanged.
@@ -10,7 +10,7 @@ Performance criteria and results. Run from the complete repository with a compat
 Confirm the current export folder, validated geometry and section mapping, gravity and mass data, analysis units, selected material cards, and output destination as applicable to this subprogram. Do not mix old saved V156 exports with source modules from the new checkout.
 
 ## Execution
-In Spyder open `18_NONLINEAR_PERFORMANCE.py` and run. Alternatively from the repository root invoke `python 18_NONLINEAR_PERFORMANCE.py`. If the script requires arguments (particularly the two diagnostic scripts), inspect the Python source usage and supply an appropriate export or failed-run folder.
+In Spyder open `32_NONLINEAR_PERFORMANCE.py` and run. Alternatively from the repository root invoke `python 32_NONLINEAR_PERFORMANCE.py`. If the script requires arguments (particularly the two diagnostic scripts), inspect the Python source usage and supply an appropriate export or failed-run folder.
 
 ## Validation and results
 The demand CSV supplies the pair, orientation, completion status, model hash, and result path. The current assessor checks that the path exists and reads the other values from the CSV. Before relying on a criterion result, reconcile each demand with its result file, including the limit state and full-record evidence. The GUI does not directly import the exploratory case summaries.

@@ -5,7 +5,7 @@ The codebase already implemented NBC dynamic site spectra and record-by-record c
 Run the launcher (Spyder-compatible Python 3.12, NumPy/OpenSees signal reader installed) with actual ground motion paths and independently verified site parameters. Example only (numbers are NOT design inputs):
 
 ```powershell
-python 32_NBC105_PAIR_SPECTRUM_AUDIT.py --x "D:/Records/Kobe_X.AT2" --y "D:/Records/Kobe_Y.AT2" --soil C --Z 0.35 --I 1 --omega-u 1.4 --r-mu 3.5 --t1-x 3.0 --t1-y 3.0 --tn-x 0.15 --tn-y 0.12 --output "D:/Thesis/Audits/Kobe_Pair_NBC105.json"
+python 20_NBC105_PAIR_SPECTRUM_AUDIT.py --x "D:/Records/Kobe_X.AT2" --y "D:/Records/Kobe_Y.AT2" --soil C --Z 0.35 --I 1 --omega-u 1.4 --r-mu 3.5 --t1-x 3.0 --t1-y 3.0 --tn-x 0.15 --tn-y 0.12 --output "D:/Thesis/Audits/Kobe_Pair_NBC105.json"
 ```
 
 **Mathematics implemented by the existing project:** (Sa_{target}(T)=C(T)/\Omega_u), mean-ordinate screening factor (f=\overline{Sa_{target}}/\overline{Sa_{record}}); apply the smaller of fX, fY to both horizontal histories. NBC does not prescribe this mean-ordinate fitting algorithm or specify a numeric spectral-error tolerance; therefore it is recorded as *candidate scale only*, requiring independent approval of actual spectral matching and record selection. Axial wall and device calibration, P-Delta and the complete paired XY/YX transient remain separate gates.

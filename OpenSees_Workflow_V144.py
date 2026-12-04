@@ -2,16 +2,17 @@
 from pathlib import Path
 import json
 from components.nbc105.constants import GRAVITY_M_S2
+from components.shared.workflow_registry import OPERATIONS, resolve_launcher
 STEPS=[
-('1 Export','01_MAIN_GUI.py','Read source EDB; verify model hash, counts and physical units.'),
-('2 Inputs','02_INPUT_READINESS.py','Verify source identity and incomplete section, load and diaphragm evidence.'),
-('3 Gravity','10_GRAVITY.py','Compare exactly matched gravity cases and support reactions with ETABS.'),
-('4 Modal','11_MODAL_ULS_SLS.py','Run ULS/SLS; check X/Y/Rz mass and eigenperiods.'),
-('5 Static','12_EQUIVALENT_STATIC.py','Review NBC force profiles and ULS ESM eligibility.'),
-('6 MRSM','13_RESPONSE_SPECTRUM.py','Review source-matched CQC ULS/SLS response.'),
-('7 Linear history','14_LINEAR_TIME_HISTORY.py','Check paired records, conversion and full duration.'),
-('8 Building trial','15_BUILDING_NONLINEAR_TRIAL.py','Short exploratory trials are not complete nonlinear history.'),
-('9 Reviewed nonlinear','16_NONLINEAR_REVIEWED_MODEL.py','Requires actual project reinforcement and material calibration.')
+('1 Export',resolve_launcher('main_gui'),'Read source EDB; verify model hash, counts and physical units.'),
+('2 Inputs',resolve_launcher('input_readiness'),'Verify source identity and incomplete section, load and diaphragm evidence.'),
+('3 Gravity',resolve_launcher('gravity'),'Compare exactly matched gravity cases and support reactions with ETABS.'),
+('4 Modal',resolve_launcher('modal_uls_sls'),'Run ULS/SLS; check X/Y/Rz mass and eigenperiods.'),
+('5 Static',resolve_launcher('equivalent_static'),'Review NBC force profiles and ULS ESM eligibility.'),
+('6 MRSM',resolve_launcher('response_spectrum'),'Review source-matched CQC ULS/SLS response.'),
+('7 Linear history',resolve_launcher('linear_time_history'),'Check paired records, conversion and full duration.'),
+('8 Building trial',resolve_launcher('building_nonlinear_trial'),'Short exploratory trials are not complete nonlinear history.'),
+('9 Reviewed nonlinear',resolve_launcher('nonlinear_reviewed_model'),'Requires actual project reinforcement and material calibration.')
 ]
 GUIDE={
 'wall_nonlinear_materials_and_reinforcement_cited_calibrated':'Obtain wall thickness, web/boundary reinforcement ratios, bar grades, concrete strength, confinement and axial load from drawings/tests. Define ConcreteCM + SteelMPF + FSAM per wall region; benchmark cyclic force-drift and axial response against applicable experiments. Enter material file and property-to-FSAM tags in model config. Do not substitute specimen reinforcement for project data.',
@@ -234,22 +235,50 @@ def workflow_evidence_status(folder):
     return reviewed
 
 
+def launcher_index_text():
+    """Render the registry's live launchers without starting any analysis.
+
+    [REF docs/source/OpenSees_Workflow_V144.py.md] Read-only navigation index.
+    """
+    phase_names = {
+        "A": "Initialization and source inputs",
+        "B": "Materials and components",
+        "C": "Structural model and gravity",
+        "D": "Seismic inputs and linear analysis",
+        "E": "Nonlinear preparation and diagnostics",
+        "F": "Production nonlinear analysis",
+        "G": "Results and thesis evidence",
+    }
+    lines = ["Launcher numbers are navigation labels, not mandatory analysis prerequisites.",
+             "Run the desired file from the complete repository, or use tools/run_workflow.py."]
+    phase = None
+    for operation in OPERATIONS:
+        if operation.phase != phase:
+            phase = operation.phase
+            lines.extend(("", f"{phase} — {phase_names[phase]}"))
+        lines.append(operation.launcher)
+    return "\n".join(lines)
+
+
 def launch(parent=None,folder=None):
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
-    win=tk.Toplevel(parent) if parent else tk.Tk();win.title('1–9 workflow | available inputs and how to obtain values');win.geometry('1100x800')
+    win=tk.Toplevel(parent) if parent else tk.Tk();win.title('Workflow | evidence checks and launcher index');win.geometry('1100x800')
     path=tk.StringVar(value=str(folder or ''));bar=ttk.Frame(win);bar.pack(fill='x');ttk.Entry(bar,textvariable=path).pack(side='left',fill='x',expand=True)
     ttk.Button(bar,text='Select export',command=lambda:path.set(filedialog.askdirectory(parent=win))).pack(side='left')
     tabs=ttk.Notebook(win);tabs.pack(fill='both',expand=True)
     def page(title):
         frame=ttk.Frame(tabs);tabs.add(frame,text=title);text=tk.Text(frame,wrap='word');scroll=ttk.Scrollbar(frame,command=text.yview);text.configure(yscrollcommand=scroll.set);scroll.pack(side='right',fill='y');text.pack(fill='both',expand=True);return text
-    guide=page('1–9 run order')
+    guide=page('Evidence checks (1–9)')
+    launchers=page(f'Launcher index (01–{len(OPERATIONS):02d})')
+    launchers.insert('end', launcher_index_text())
+    launchers.configure(state='disabled')
     values=page('Available values / provenance');missing=page('Obtain missing values');missing.insert('end','\n\n'.join(k.replace('_',' ')+'\n'+v for k,v in GUIDE.items()))
     def refresh():
         if not path.get():return
         try:
             facts=inventory(path.get());values.delete('1.0','end');values.insert('end',json.dumps(facts,indent=2))
-            statuses=workflow_evidence_status(path.get());guide.delete('1.0','end');guide.insert('end','Workflow status checks canonical run identity where available, but numerical completion and engineering acceptance require independent evidence. Linear time history is optional for nonlinear execution.\n\n'+'\n\n'.join(a+' — '+b+'\n'+statuses[i][0]+' | '+statuses[i][1]+'\n'+c for i,(a,b,c) in enumerate(STEPS)));return facts
+            statuses=workflow_evidence_status(path.get());guide.delete('1.0','end');guide.insert('end','Evidence checks 1–9 are review rows, not launcher numbers. The launcher index lists the current files. Workflow status checks canonical run identity where available, but numerical completion and engineering acceptance require independent evidence. Linear time history is optional for nonlinear execution.\n\n'+'\n\n'.join(a+' — '+b+'\n'+statuses[i][0]+' | '+statuses[i][1]+'\n'+c for i,(a,b,c) in enumerate(STEPS)));return facts
         except Exception as exc:messagebox.showerror('Inventory',str(exc),parent=win)
     def export():
         facts=refresh()

@@ -356,7 +356,7 @@ def launch(parent, folder):
 
     def open_materials():
         try:
-            _spawn_tool(["06_MATERIAL_DEVICE_VALIDATION.py"], "Material and device validation")
+            _spawn_tool(["10_MATERIAL_DEVICE_VALIDATION.py"], "Material and device validation")
         except Exception as exc:
             messagebox.showerror("Material workbench", str(exc), parent=win)
 
@@ -387,7 +387,7 @@ def launch(parent, folder):
             from components.inputs.output_layout import owned_run_destination
             destination = owned_run_destination(
                 project_var.get(), "SOFTWARE_DIAGNOSTICS", "WALL_PROBES")
-            _spawn_tool(["21_NLTHA_TRIAGE.py", "--config", source,
+            _spawn_tool(["26_NLTHA_TRIAGE.py", "--config", source,
                          "--output", str(destination)],
                         "Wall first-step diagnostic configurations")
         except Exception as exc:
@@ -398,7 +398,7 @@ def launch(parent, folder):
             from components.inputs.output_layout import owned_run_destination
             destination = owned_run_destination(
                 project_var.get(), "SOFTWARE_DIAGNOSTICS", "NATIVE_DEVICE_BENCHMARK")
-            _spawn_tool(["29_NATIVE_DEVICE_BENCHMARK.py", "--output", str(destination)],
+            _spawn_tool(["11_NATIVE_DEVICE_BENCHMARK.py", "--output", str(destination)],
                         "Isolated native FVD/BRB benchmark")
         except Exception as exc:
             messagebox.showerror("Device diagnostics", str(exc), parent=win)

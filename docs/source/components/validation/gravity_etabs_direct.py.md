@@ -2,7 +2,7 @@
 
 [REF components/validation/gravity_etabs_direct.py]
 
-The OpenSees gravity analysis interface (`10_GRAVITY.py`) now includes
+The OpenSees gravity analysis interface (`17_GRAVITY.py`) now includes
 **Extract ETABS + compare gravity**. It invokes `components.validation.gravity_etabs_direct.connect_and_compare`
 without opening another app.
 

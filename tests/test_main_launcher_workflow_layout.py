@@ -87,7 +87,7 @@ class LauncherWorkflowLayoutTests(unittest.TestCase):
         from components.linear_time_history import runner_and_gui
 
         window = Mock()
-        with patch.object(runner_and_gui.sys, "argv", ["14_LINEAR_TIME_HISTORY.py"]), \
+        with patch.object(runner_and_gui.sys, "argv", ["24_LINEAR_TIME_HISTORY.py"]), \
              patch.object(runner_and_gui, "LinearTimeHistoryGUI", return_value=window) as gui:
             runner_and_gui.main()
         gui.assert_called_once_with()

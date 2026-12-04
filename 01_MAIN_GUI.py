@@ -1,4 +1,8 @@
-"""Start the workbench in a fresh process and preserve its startup log."""
+"""Start the workbench in a fresh process and preserve its startup log.
+
+Workflow ID: main_gui
+[REF docs/programs/01_MAIN_GUI.md] Launcher usage and engineering scope.
+"""
 import datetime
 import os
 from pathlib import Path

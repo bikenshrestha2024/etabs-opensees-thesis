@@ -1,19 +1,22 @@
 """Audit ETABS-export folders, optionally mirror flat source artifacts safely.
 
 Examples (Windows / Spyder-compatible Python):
-    python 22_AUDIT_EXPORT_FOLDERS.py "D:\\Thesis Opensees\\ETABS 11-14-2026\\3"
-    python 22_AUDIT_EXPORT_FOLDERS.py "D:\\Thesis Opensees\\ETABS 11-14-2026\\3" --mirror
+    python 04_AUDIT_EXPORT_FOLDERS.py "D:\\Thesis Opensees\\ETABS 11-14-2026\\3"
+    python 04_AUDIT_EXPORT_FOLDERS.py "D:\\Thesis Opensees\\ETABS 11-14-2026\\3" --mirror
 
 --mirror copies eligible flat export files into 01_ETABS_EXPORT with hashes
 but NEVER moves or removes originals. Existing different copies fail closed.
 All reports remain LOCAL to the selected case; do not commit confidential data.
+
+Workflow ID: audit_export_folders
+[REF docs/source/components/inputs/folder_audit.py.md] Launcher usage and engineering scope.
 """
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
 from components.inputs.folder_audit import write_folder_audit
-from components.inputs.export_mirror import export_mirror
+from components.inputs.export_mirror import export_mirror, require_unlinked_export_path
 from components.inputs.output_layout import export_root_for
 
 
@@ -25,11 +28,11 @@ def main(argv=None):
     parser.add_argument("--skip-hash", action="store_true",
                         help="Skip potentially expensive original-vs-mirror hash comparison.")
     args = parser.parse_args(argv)
-    selected = args.export_dir.expanduser()
+    # Validate before export_root_for resolves the original path.
+    # [REF docs/source/components/inputs/folder_audit.py.md]
+    selected = require_unlinked_export_path(args.export_dir)
     root = export_root_for(selected)
     if args.mirror:
-        if selected.is_symlink():
-            raise ValueError("Refusing symlinked selected export root")
         copied = export_mirror(root)
         print("SOURCE_MIRROR_MANIFEST=" + str(copied))
     json_file, md_file = write_folder_audit(root,

@@ -31,7 +31,7 @@ Prepare a PRIVATE local `M0_M6_Directories.json` containing seven model-export d
 Execute from repository root (Spyder Python 3.12 environment, no extra nonstandard dependencies for this stage):
 
 ```powershell
-python 36_SOIL_C_NLTHA_RUN_MATRIX.py --models-json "D:/Thesis/ETABS_Export/M0_M6_Directories.json" --matched-dir "D:/Thesis/Soil_C_Matched" --output-dir "D:/Thesis/RunMatrix_Soil_C" --dt 0.005
+python 30_SOIL_C_NLTHA_RUN_MATRIX.py --models-json "D:/Thesis/ETABS_Export/M0_M6_Directories.json" --matched-dir "D:/Thesis/Soil_C_Matched" --output-dir "D:/Thesis/RunMatrix_Soil_C" --dt 0.005
 ```
 
 Each `configs/M#/ULS|SLS/Event.json` includes: actual model folder, input SHA-identified files, soil `C`, `scale=1.0`, source `g`, both `XY/YX`, `diagnostic_excitation=XY`, `nonlinear_walls=true`, `duration_s=null`, and **`analysis_intent=RESEARCH_DIAGNOSTIC`**. Reviewers must not promote `THESIS_NLTHA` until source material, wall, gravity, FVD, BRB and modal evidence are complete.
@@ -68,8 +68,8 @@ An explicit Python `source_map` now requires the actual sixteen registered files
 The Stage 38 integration candidate supports `--matrix-config` for one generated plan. Its loader preserves all case/source identities and unapproved research flags, supplies the existing direct runner's canonical physical-32 and PEER research defaults, records the exact config SHA-256, and invokes the existing source/motion preflight. This is not a batch solver or a new material approval.
 
 ```powershell
-python 38_DIRECT_EXISTING_NLTHA.py --matrix-config "D:/Thesis/RunMatrix_Soil_C/configs/M0/ULS/Kobe.json" --check-only --output-dir "D:/Thesis/NLTHA_Check/M0_Kobe_ULS"
-python 38_DIRECT_EXISTING_NLTHA.py --matrix-config "D:/Thesis/RunMatrix_Soil_C/configs/M0/ULS/Kobe.json"
+python 31_DIRECT_EXISTING_NLTHA.py --matrix-config "D:/Thesis/RunMatrix_Soil_C/configs/M0/ULS/Kobe.json" --check-only --output-dir "D:/Thesis/NLTHA_Check/M0_Kobe_ULS"
+python 31_DIRECT_EXISTING_NLTHA.py --matrix-config "D:/Thesis/RunMatrix_Soil_C/configs/M0/ULS/Kobe.json"
 ```
 
 Use the reviewed candidate that includes the adapter. Only explicit invocation starts a single full-duration pair; the preliminary check and solver outputs must be separate. For a truncated trial or advanced material/diagnostic choices use the explicit Stage 38 CLI and identical reviewed source parameters. See [Stage 38 program guide](38_DIRECT_EXISTING_MODEL_NLTHA.md) and [Windows native run sheet](../validation/20261204_WINDOWS_NATIVE_RUN_SHEET.md). No native run is inferred from the 112 generated configurations.

@@ -1,6 +1,6 @@
 # Stage 06 — controlled M0–M6 seismic response comparisons
 
-Once all seven model variations have complete experimental and numerical input validation, use 27_COMPARE_OUTRIGGERS.py with M0_M6_Comparison_Manifest.json. The manifest must list one entry per variant M0–M6, source geometry/mass/record-settings SHA256 invariants, distinct model export SHA, outrigger floor lists, and paths to explicit case summary JSON files.
+Once all seven model variations have complete experimental and numerical input validation, use 33_COMPARE_OUTRIGGERS.py with M0_M6_Comparison_Manifest.json. The manifest must list one entry per variant M0–M6, source geometry/mass/record-settings SHA256 invariants, distinct model export SHA, outrigger floor lists, and paths to explicit case summary JSON files.
 
 Every case summary must identify pair_id, ULS/SLS, XY/YX, record SHA, finite full-duration evidence and comparable peak metrics. The comparator rejects missing pairs, partial runs, inconsistent input hashes and missing sources. It computes only numerical maximum reductions relative to M0; it never calls a design or device acceptance.
 
@@ -11,3 +11,6 @@ Reference: NBC 105:2025 Section 9.3.2.1; Korkmaz & Kircil (2026), DOI 10.3390/bu
 Additional integrity gate: every case summary must contain a matching variant_id and the exact source model SHA-256 specified for that variant in the manifest. Cross-assignment of M2 results to M4 is blocked even when motions match.
 
 Each variant must have different model export bytes. Renaming or copying an export cannot establish a separate variant. The comparison report also refuses destinations that alias the input manifest or any referenced case summary.
+
+## Output publication follow-up (2026-12-04)
+The launcher uses `components.inputs.output_contract.atomic_json` after the existing source-overwrite checks. Failed serialization retains the previous derived report; canonical JSON has sorted keys and a trailing newline, with unchanged numeric values and schema. This is not verification of source model bytes. Regression: `tests/verify_variant_comparison.py`.

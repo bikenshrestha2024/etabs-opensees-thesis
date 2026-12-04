@@ -1,6 +1,8 @@
 # Stage 38 — Direct NLTHA from the existing OpenSees thesis model (literature-based research baseline)
 
-Stage 38 runs the existing 25-storey research model and reports source and solver evidence. The two CLI entry points are `38_DIRECT_EXISTING_NLTHA.py` and `tools/run_existing_nltha.py`. Both call `components/nonlinear_time_history/direct_existing_model.py`. Engineering acceptance depends on the [thesis acceptance gates](../00_THESIS_ACCEPTANCE_GATES.md) and the [physical-model contract](../../engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md).
+**Status:** operational source/solver orchestration, NOT an assertion that the user's nonlinear 25-storey building has converged or been experimentally calibrated. **Owner:** `components/nonlinear_time_history/`. **Primary single-file runner:** `tools/run_existing_nltha.py`. **Engineering source-of-truth:** `AGENTS.md`, `engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md`, and NBC105:2025. This is intentionally **not** a new ETABS converter or an independently invented model.
+
+Stage 38 runs the existing 25-storey research model and reports source and solver evidence. The two CLI entry points are `31_DIRECT_EXISTING_NLTHA.py` and `tools/run_existing_nltha.py`. Both call `components/nonlinear_time_history/direct_existing_model.py`. Engineering acceptance depends on the [thesis acceptance gates](../00_THESIS_ACCEPTANCE_GATES.md) and the [physical-model contract](../../engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md).
 
 ## 1. Thesis intent and source identity
 
@@ -145,7 +147,7 @@ A missing/corrupted/short response **fails closed** despite a positive runner re
 
 ## 7. Final integration and first-case source validation (2026-11-22)
 
-One canonical numbered entry point now exists: `python 38_DIRECT_EXISTING_NLTHA.py --model-folder ... --x-path ... --y-path ... --output-dir ... --event Kobe --variant-id UNVERIFIED`. It is only a thin alias to the same direct module used by `python tools/run_existing_nltha.py`. The physical model is neither rebuilt differently nor duplicated. All current local example paths are placeholders and private user-owned inputs stay local.
+One canonical numbered entry point now exists: `python 31_DIRECT_EXISTING_NLTHA.py --model-folder ... --x-path ... --y-path ... --output-dir ... --event Kobe --variant-id UNVERIFIED`. It is only a thin alias to the same direct module used by `python tools/run_existing_nltha.py`. The physical model is neither rebuilt differently nor duplicated. All current local example paths are placeholders and private user-owned inputs stay local.
 
 Along with full saved history, `verify_full_duration_pair_outputs` inspects both saved `OpenSees_Bidirectional_Input_Commands.json` files for original A/B bytes-source path identities, correct XY/YX global DOF assignment, and recorded OpenSees Path acceleration factor. The manifest SHA and orientation mapping are written to `DIRECT_EXISTING_NLTHA_STATUS.json`. Recorded command provenance is **not** proof that the first-step X-wall nonfinite was corrected.
 
@@ -234,8 +236,8 @@ The engine verifies the bytes it actually decodes for both motion arrays and rej
 Use the actual generated local JSON without retyping its model, event, state, pair or source paths:
 
 ```powershell
-python 38_DIRECT_EXISTING_NLTHA.py --matrix-config "D:/Thesis/RunMatrix_Soil_C/configs/M0/ULS/Kobe.json" --check-only --output-dir "D:/Thesis/NLTHA_Check/M0_Kobe_ULS"
-python 38_DIRECT_EXISTING_NLTHA.py --matrix-config "D:/Thesis/RunMatrix_Soil_C/configs/M0/ULS/Kobe.json"
+python 31_DIRECT_EXISTING_NLTHA.py --matrix-config "D:/Thesis/RunMatrix_Soil_C/configs/M0/ULS/Kobe.json" --check-only --output-dir "D:/Thesis/NLTHA_Check/M0_Kobe_ULS"
+python 31_DIRECT_EXISTING_NLTHA.py --matrix-config "D:/Thesis/RunMatrix_Soil_C/configs/M0/ULS/Kobe.json"
 ```
 
 Both paths are illustrative. The first invocation writes only input/section preflight; the second explicitly starts one planned paired research run in the reserved result directory (or a fresh explicit `--output-dir`). The adapter rejects missing/extra/duplicate keys, conflicting CLI overrides, nonfinite constants, incorrect identities, other support/physics settings, unreviewed approval flags and changed scale/orientations/duration. It fingerprints the exact plan bytes and retains its declared source metadata; the Stage 38 canonical defaults remain 32 physical supports and the uncalibrated PEER single-source research material basis, with full record and default existing solver tolerance. Gorkha and Loma review still require the existing named-reviewer and registered-pair gates. No matrix-wide auto-execution or native approval occurs. The normal explicit CLI remains the route for advanced material, trial and first-step diagnostics. Do not use the same folder for check-only and execution. Native source, waveform and solver acceptance remain required.
