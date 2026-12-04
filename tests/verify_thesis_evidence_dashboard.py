@@ -241,6 +241,42 @@ class EvidenceDashboardChecks(unittest.TestCase):
         self.assertTrue(any(str(recovery.parent) in note for note in failure.exception.__notes__))
         self.assertEqual(json_path.read_bytes(), b"previous JSON")
 
+    def test_interrupt_after_replacement_restores_previous_report(self):
+        csv_path = self.root / "Thesis_Evidence_Dashboard.csv"
+        csv_path.write_bytes(b"previous CSV")
+        replace = os.replace
+
+        def interrupt_after_replace(source, destination):
+            replace(source, destination)
+            if destination == csv_path and Path(source).parent.name != "previous":
+                raise KeyboardInterrupt
+
+        with patch.object(os, "replace", interrupt_after_replace):
+            with self.assertRaises(KeyboardInterrupt):
+                save_reports(self.check(self.payload(1)), self.root)
+        self.assertEqual(csv_path.read_bytes(), b"previous CSV")
+        self.assertFalse((self.root / ".stage37-publish").exists())
+
+    def test_interrupted_rollback_keeps_previous_report(self):
+        json_path = self.root / "Thesis_Evidence_Dashboard.json"
+        csv_path = self.root / "Thesis_Evidence_Dashboard.csv"
+        json_path.write_bytes(b"previous JSON")
+        csv_path.write_bytes(b"previous CSV")
+        replace = os.replace
+
+        def interrupt_rollback(source, destination):
+            if destination == json_path:
+                raise PermissionError("existing JSON in use")
+            if destination == csv_path and Path(source).parent.name == "previous":
+                raise KeyboardInterrupt
+            replace(source, destination)
+
+        with patch.object(os, "replace", interrupt_rollback):
+            with self.assertRaises(KeyboardInterrupt):
+                save_reports(self.check(self.payload(1)), self.root)
+        recovery = self.root / ".stage37-publish" / "previous" / csv_path.name
+        self.assertEqual(recovery.read_bytes(), b"previous CSV")
+
     def test_cli_summary_reports_the_actual_expanded_output_directory(self):
         manifest = self.root / "manifest.json"
         manifest.write_text(json.dumps(self.payload(1)), encoding="utf-8")

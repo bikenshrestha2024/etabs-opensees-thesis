@@ -205,14 +205,19 @@ def _publish_reports(staging, paths, check_outputs):
         for path in paths:
             if path.exists():
                 shutil.copy2(path, backup / path.name)
-        published = []
+        attempted = []
+        recovery_required = True
         try:
             for path in paths:
                 _refuse_linked_output_target(path)
+                attempted.append(path)
                 os.replace(staging / path.name, path)
-                published.append(path)
         except BaseException as exc:
-            for path in reversed(published):
+            rollback_failed = False
+            for path in reversed(attempted):
+                # A remaining staged file means replacement did not commit.
+                if (staging / path.name).exists():
+                    continue
                 saved = backup / path.name
                 try:
                     if saved.exists():
@@ -220,11 +225,14 @@ def _publish_reports(staging, paths, check_outputs):
                     else:
                         path.unlink()
                 except OSError as rollback_error:
-                    recovery_required = True
+                    rollback_failed = True
                     exc.add_note(f"Could not restore {path}: {rollback_error}")
+            recovery_required = rollback_failed
             if recovery_required:
                 exc.add_note(f"Publication remains locked. Previous report copies are in {backup}")
             raise
+        else:
+            recovery_required = False
     finally:
         if not recovery_required:
             shutil.rmtree(lock)
