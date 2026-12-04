@@ -130,5 +130,65 @@ class Tests(unittest.TestCase):
                 m.compare_independent_history(data,[0.,10.,0.],force_sign=1,
                     initial_force=0.,maximum_nrmse=bound,maximum_peak_error=0.,maximum_work_error=0.)
 
+
+    def test_duplicate_and_malformed_headers_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"test.csv"
+            for header, row in (
+                ("time_s,displacement_m,force_kN,force_kN", "0,0,0,0"),
+                ("time_s,displacement_m,force_kN", "0,0,0,0"),
+                ("time_s,displacement_m,force_kN", "0,0"),
+            ):
+                with self.subTest(header=header,row=row):
+                    p.write_text(header+"\n"+row+"\n")
+                    with self.assertRaises(ValueError):
+                        m.read_experiment(p)
+
+    def test_linear_maxwell_constant_velocity_analytical_solution(self):
+        import numpy as np
+        t=np.linspace(0.,2.,101)
+        K,Cd,v,f0=1000.,200.,.04,-3.
+        expected=Cd*v+(f0-Cd*v)*np.exp(-K*t/Cd)
+        actual=m.maxwell_force(t,np.full_like(t,v),f0,K,Cd,1.)
+        np.testing.assert_allclose(actual,expected,rtol=3e-5,atol=3e-5)
+        for ts,vs in (([0.,0.],[1.,1.]),([0.,1.],[1.]),([0.,1.],[1.,float("nan")])):
+            with self.assertRaises(ValueError):
+                m.maxwell_force(ts,vs,0.,K,Cd,1.)
+
+    def test_source_digest_binds_parsed_snapshot_and_curve_sign(self):
+        import hashlib
+        import json
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            p=root/"measured.csv"
+            raw=("time_s,displacement_m,force_kN\n"+
+                 "".join(f"{i*.01},{i*.001},{-i}\n" for i in range(40))).encode()
+            p.write_bytes(raw)
+            def fit(data):
+                # Simulate source mutation after parsing, not actual test data.
+                p.write_bytes(b"changed after read")
+                return dict(status="MEASURED_DATA_FITTED_NOT_INDEPENDENTLY_VALIDATED",
+                    load_cell_sign_to_internal=-1,fitted_series=[float(i) for i in range(40)])
+            out=root/"output"
+            with patch.object(m,"fit_measured_fvd",side_effect=fit):
+                self.assertEqual(m.main([str(p),"--output",str(out)]),0)
+            report=json.loads((out/"FVD_Calibration_Report.json").read_text())
+            self.assertEqual(report["source_sha256"],hashlib.sha256(raw).hexdigest())
+            self.assertEqual(report["source_hash_basis"],"EXACT_PARSED_CSV_BYTES")
+            self.assertFalse(report["valid_for_building"])
+            with (out/"FVD_Measured_vs_Maxwell.csv").open(newline="") as f:
+                rows=list(csv.DictReader(f))
+            self.assertEqual(float(rows[-1]["measured_force_kN"]),-39.)
+            self.assertEqual(float(rows[-1]["measured_internal_force_kN"]),39.)
+            self.assertEqual(float(rows[-1]["simulated_internal_force_kN"]),39.)
+
+    def test_direct_fit_rejects_bad_shapes_before_optimization(self):
+        import numpy as np
+        t=np.arange(40)*.01
+        for update in ({"force_kN":t[:-1]}, {"velocity_m_s":np.full(40,np.nan)},
+                       {"time_s":t[::-1]}, {"displacement_m":t.reshape(40,1)}):
+            with self.subTest(update=list(update)),self.assertRaises(ValueError):
+                m.fit_measured_fvd(dict(dict(time_s=t,displacement_m=t,force_kN=t),**update))
+
 if __name__=="__main__":
     unittest.main()
