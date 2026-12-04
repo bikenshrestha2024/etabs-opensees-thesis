@@ -41,8 +41,11 @@ _UNITS = {
     "kN": ("force", 1.0), "MN": ("force", 1000.0), "m": ("length", 1.0), "mm": ("length", 1e-3), "cm": ("length", 1e-2),
     "kN*s2/mm": ("mass", 1.0), "s": ("time", 1.0), "rad/s": ("frequency", 1.0), "g": ("acceleration", 1.0),
     "m/s": ("velocity", 1.0), "mm/s": ("velocity", 1e-3),
+    "N": ("force", 1e-3), "N/m": ("stiffness", 1e-3), "N*s/m": ("damping_linear", 1e-3), "kN*s/m": ("damping_linear", 1.0),
+    "kg/m": ("linear_mass", 1.0), "kg/m3": ("density", 1.0), "m2": ("area", 1.0), "m4": ("inertia", 1.0), "Hz": ("frequency_hz", 1.0),
 }
-CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g", "velocity": "m/s"}
+CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g", "velocity": "m/s",
+             "damping_linear": "kN*s/m", "linear_mass": "kg/m", "density": "kg/m3", "area": "m2", "inertia": "m4", "frequency_hz": "Hz"}
 
 
 @dataclass(frozen=True)
@@ -1864,6 +1867,118 @@ _add("stokley_lowes2024.mesh.dkgq.hl_min", 1.0, "1", _S_SL2024, "Sec. 3.5.1.1", 
 _add("stokley_lowes2024.mesh.dkgq.hl_max", 3.0, "1", _S_SL2024, "Sec. 3.5.1.1", "DKGQ element height-to-length ratio upper limit used", "W07")
 _add("stokley_lowes2024.mesh.mitc4.hl_min", 1.0, "1", _S_SL2024, "Sec. 3.5.1.1", "MITC4 requires h/l between 1 and 2; larger ratios gave overstrength (shear locking)", "W07")
 _add("stokley_lowes2024.mesh.mitc4.hl_max", 2.0, "1", _S_SL2024, "Sec. 3.5.1.1", "MITC4 upper h/l limit", "W07")
+
+
+# ------------------------------------------------------------------ Xing, Gardoni, Zhou and Aguaguina 2021 (L034), Eng. Struct. 245, 112868
+# Complete read 2026-12-04 (17 PDF pages; garbled text layer, so OCR plus rendered-page inspection of every page). Provenance class is the first word of each meaning.
+_X21 = "L034"
+_XD = "DIRECT_PUBLISHED: "
+_XC = "DIRECT_PUBLISHED (authors' Bayesian posterior fit): "
+_add("xing2021.zeta0", 0.02, "1", _X21, "Eq. 8 text, p. 3", _XD + "inherent damping ratio zeta0 in Ceq = 2 zeta0 w' (OR1) and Ceq = 2 zeta0 w (OBRB1 before yield)", "O08")
+_add("xing2021.excitation.omega_g", 16.664, "Hz", _X21, "Sec. 3 first paragraph, p. 5", _XD + "Clough-Penzien soil-layer frequency, printed in Hz (Eq. 14 uses w in rad/s elsewhere: unit ambiguity documented)", "O08")
+_add("xing2021.excitation.xi_g", 0.8, "1", _X21, "Sec. 3, p. 5", _XD + "soil-layer damping ratio of Eq. 14", "O08")
+_add("xing2021.excitation.omega_f", 0.26, "Hz", _X21, "Sec. 3, p. 5", _XD + "second-filter frequency of Eq. 14, printed in Hz", "O08")
+_add("xing2021.excitation.xi_f", 0.742, "1", _X21, "Sec. 3, p. 5", _XD + "second-filter damping ratio of Eq. 14 (OCR first read 0.742 as an epsilon-glyph; checked on the rendered page)", "O08")
+_add("xing2021.excitation.t1", 1.2, "s", _X21, "Sec. 3, p. 5", _XD + "t1 printed with omega_g, xi_g, omega_f, xi_f, c; not used by Eq. 14 as printed (role not stated)", "O08")
+_add("xing2021.excitation.t2", 9.0, "s", _X21, "Sec. 3, p. 5", _XD + "t2 printed with t1; not used by Eq. 14 as printed (role not stated)", "O08")
+_add("xing2021.excitation.c", 0.25, "1", _X21, "Sec. 3, p. 5", _XD + "c = 0.25 printed with the soil parameters for medium-soft soil; not defined in Eq. 14 (role not stated)", "O08")
+_add("xing2021.wind.rho_air", 1.293, "kg/m3", _X21, "Sec. 3, p. 5", _XD + "air density in Eq. 31", "O08")
+_add("xing2021.wind.v10", 24.9, "m/s", _X21, "Sec. 3, p. 5", _XD + "mean wind speed at 10 m height in Eq. 31", "O08")
+_add("xing2021.wind.alpha", 0.3, "1", _X21, "Sec. 3, p. 5", _XD + "wind velocity profile exponent in Eq. 31", "O08")
+_add("xing2021.integration.omega_max", 20.0, "rad/s", _X21, "Sec. 3, p. 5", _XD + "upper limit of the frequency integration range of Eq. 29", "O08")
+_add("xing2021.integration.d_omega", 0.05, "rad/s", _X21, "Sec. 3, p. 5", _XD + "frequency integration interval of Eq. 29", "O08")
+_add("xing2021.table1.E", 200.0, "GPa", _X21, "Table 1, p. 5", _XD + "Young's modulus of the baseline structure", "O08")
+_add("xing2021.table1.nu", 0.3, "1", _X21, "Table 1, p. 5", _XD + "Poisson's ratio of the baseline structure", "O08")
+_add("xing2021.table1.m", 2.0e5, "kg/m", _X21, "Table 1, p. 5", _XD + "linear mass of the core (uniform building mass per height)", "O08")
+_add("xing2021.table1.r", 25.0, "m", _X21, "Table 1, p. 5", _XD + "distance between column and core (outrigger span)", "O08")
+_add("xing2021.table1.I_core", 512.4, "m4", _X21, "Table 1, p. 5", _XD + "moment of inertia of the core", "O08")
+_add("xing2021.table1.I_out", 0.2, "m4", _X21, "Table 1, p. 5", _XD + "moment of inertia of the outrigger", "O08")
+_add("xing2021.table1.A_c", 8.0, "m2", _X21, "Table 1, p. 5", _XD + "area of the perimeter column", "O08")
+_add("xing2021.table1.H", 300.0, "m", _X21, "Table 1, p. 5", _XD + "total height of the baseline structure", "O08")
+_add("xing2021.table1.C_d", 8.0e9, "N*s/m", _X21, "Table 1, p. 5", _XD + "linear viscous damping coefficient (printed N/(m s^-1)); velocity exponent is 1.0 (Sec. 2)", "O08")
+_add("xing2021.table1.F_y", 7.2e6, "N", _X21, "Table 1, p. 5", _XD + "BRB yield force", "O08")
+_add("xing2021.table1.k_B", 1.6e9, "N/m", _X21, "Table 1, p. 5", _XD + "BRB initial stiffness", "O08")
+_add("xing2021.table1.eta", 0.04, "1", _X21, "Table 1, p. 5", _XD + "BRB post-yield stiffness ratio", "O08")
+_add("xing2021.table1.T1_OBRB1", 7.098, "s", _X21, "Sec. 3, p. 5", _XD + "first period of the baseline OBRB1 structure, quoted from ref. [30]", "O08")
+_add("xing2021.table1.T2_OBRB1", 1.133, "s", _X21, "Sec. 3, p. 5", _XD + "second period of the baseline OBRB1 structure", "O08")
+_add("xing2021.table1.T3_OBRB1", 0.405, "s", _X21, "Sec. 3, p. 5", _XD + "third period of the baseline OBRB1 structure (OCR first read 0.4055; rendered page prints 0.405)", "O08")
+for _h in (200.0, 250.0, 300.0, 350.0):
+    _add(f"xing2021.height_case.{int(_h)}", _h, "m", _X21, "Sec. 3.1, p. 5", _XD + "structure height used in every single-parameter analysis (Figs. 3, 6, 9)", "O08")
+_add("xing2021.omega_range.min", 0.0, "1", _X21, "Sec. 3.1, p. 7", _XD + "lower end of the omega parameter range used to fit Eq. 39 (Figs. 4, 5, 7, 8, 10, 11)", "O08")
+_add("xing2021.omega_range.max", 2.0, "1", _X21, "Sec. 3.1, p. 7", _XD + "upper end of the omega parameter range used to fit Eq. 39", "O08")
+_add("xing2021.omega_d.Omega_beta0", 0.2, "Hz", _X21, "Eq. 40 text, p. 9", _XD + "excitation frequency in the beta0 of Eq. 40, printed 0.2 Hz (rad/s versus Hz conversion not stated: documented)", "O08")
+_add("xing2021.omega_d.a_beta0", 0.7, "1", _X21, "Eq. 40 text, p. 9", _XD + "outrigger location a = 0.7 used to evaluate beta0 in Eq. 40; EAc fixed at its base value", "O08")
+_add("xing2021.nu1", 4.0e-3, "1", _X21, "Sec. 4.1, p. 11", _XD + "arbitrary constant nu1 in gamma_cd = Cdopt Omega/(nu1 E h0)", "O08")
+_add("xing2021.nu2", 9.0e-4, "1", _X21, "Sec. 4.2, p. 13", _XD + "arbitrary constant nu2 in gamma_Fy = Fyopt/(nu2 kB h0)", "O08")
+for _n, _v, _u in (("OR1", 0.278, "omega_0"), ("OVD1", 0.198, "omega_d"), ("OBRB1", 0.291, "omega_B")):
+    _add(f"xing2021.ool.{_n}.wind_top.breakpoint", _v, "1", _X21, "Sec. 3.4 p. 11; Figs. 5a, 8a, 11a", _XD + f"{_u} at which the wind top-displacement OOL switches from the lower to the upper segment", "O08")
+for _n, _lo, _hi in (("OR1", 0.385, 0.740), ("OVD1", 0.388, 0.797), ("OBRB1", 0.374, 0.737)):
+    _add(f"xing2021.ool.{_n}.wind_top.annot_lower", _lo, "1", _X21, "Figs. 5a, 8a, 11a annotation", _XD + "printed OOL at the breakpoint, lower segment end", "O08")
+    _add(f"xing2021.ool.{_n}.wind_top.annot_upper", _hi, "1", _X21, "Figs. 5a, 8a, 11a annotation", _XD + "printed OOL at the breakpoint, upper segment start", "O08")
+
+# Posterior statistics. Rows: (table, tag) -> {response: ((mean, sd) for each theta, then (mean, sd) of sigma)}. Correlation matrices are NOT registered.
+_XOOL = {
+ ("OR1", "eq", 2): {"top": ((.239, 2.71e-3), (.492, 9.79e-3), (.576, 2.13e-3), (9.44e-3, 4.04e-4)),
+                    "drift": ((.200, 5.58e-3), (.617, 2.66e-2), (.623, 4.13e-3), (1.74e-2, 7.71e-4)),
+                    "base": ((-.334, 1.33e-1), (-.149, 4.26e-2), (.803, 1.33e-1), (3.54e-2, 1.69e-3))},
+ ("OR1", "wind", 3): {"top_lower": ((-1.732, 4.87e-1), (-.019, 4.82e-3), (2.140, 4.87e-1), (8.61e-3, 4.76e-4)),
+                      "top_upper": ((-.112, 9.66e-3), (-.726, 4.89e-2), (1.024, 9.00e-3), (7.03e-3, 4.00e-4)),
+                      "drift": ((.405, 4.98e-2), (.331, 4.96e-2), (.484, 4.78e-2), (3.57e-2, 1.74e-3)),
+                      "base": ((-.415, 1.16e-1), (-.049, 1.10e-2), (.675, 1.16e-1), (6.49e-3, 3.01e-4))},
+ ("OVD1", "eq", 4): {"top": ((.150, 3.14e-3), (.780, 2.02e-2), (.619, 2.29e-3), (8.64e-3, 4.14e-4)),
+                     "drift": ((.175, 9.38e-3), (.695, 4.33e-2), (.676, 7.61e-3), (1.87e-2, 9.37e-4)),
+                     "base": ((.083, 1.25e-2), (.324, 6.29e-2), (.387, 1.19e-2), (1.45e-2, 6.63e-4))},
+ ("OVD1", "wind", 5): {"top_lower": ((-2.016, 7.90e-1), (-.012, 4.99e-3), (2.407, 7.92e-1), (1.10e-2, 6.35e-4)),
+                       "top_upper": ((-.074, 8.95e-3), (-.667, 5.80e-2), (1.011, 8.67e-3), (7.15e-3, 3.90e-4)),
+                       "drift": ((.219, 2.05e-2), (.266, 3.45e-2), (.722, 1.98e-2), (1.86e-2, 8.51e-4)),
+                       "base": ((2.731, 6.95e-1), (.009, 2.12e-3), (-2.464, 6.95e-1), (5.91e-3, 2.70e-4))},
+ ("OBRB1", "eq", 6): {"top": ((.244, 3.50e-3), (.472, 8.92e-3), (.566, 2.90e-3), (7.10e-3, 3.13e-4)),
+                      "drift": ((.194, 6.03e-3), (.588, 2.30e-2), (.622, 4.55e-3), (1.72e-2, 7.90e-4)),
+                      "base": ((-.234, 6.79e-2), (-.192, 4.08e-2), (.698, 6.82e-2), (3.51e-2, 1.60e-3))},
+ ("OBRB1", "wind", 7): {"top_lower": ((.331, 4.00e-2), (1.129, 1.00e-1), (.292, 2.34e-3), (5.38e-3, 2.97e-4)),
+                        "top_upper": ((-.142, 1.34e-2), (-.634, 4.86e-2), (1.046, 1.26e-2), (7.62e-3, 4.22e-4)),
+                        "drift": ((.333, 3.12e-2), (.317, 3.52e-2), (.548, 2.95e-2), (2.20e-2, 1.09e-3)),
+                        "base": ((-.532, 1.52e-1), (-.037, 9.89e-3), (.825, 1.52e-1), (6.05e-3, 2.81e-4))},
+}
+for (_sys, _exc, _tab), _resp in _XOOL.items():
+    for _r, _rows in _resp.items():
+        for _i, (_m, _sd) in enumerate(_rows):
+            _nm = f"theta{_i + 1}" if _i < 3 else "sigma"
+            _loc = f"Table {_tab} ({_sys}, {'earthquake' if _exc == 'eq' else 'wind'}, {_r}), p. {7 if _tab < 4 else 9 if _tab < 6 else 11}"
+            _add(f"xing2021.ool.{_sys}.{_exc}.{_r}.{_nm}.mean", _m, "1", _X21, _loc, _XC + "mean of " + _nm + " in a(w) = theta1 w^theta2 + theta3 (Eq. 39)", "O08")
+            _add(f"xing2021.ool.{_sys}.{_exc}.{_r}.{_nm}.sd", _sd, "1", _X21, _loc, _XC + "posterior standard deviation of " + _nm, "O08")
+
+_XODP = {
+ ("OVD1", "eq", 8): {"top": ((-1.678, 7.26e-2), (1.451, 1.26e-1), (-.912, 1.99e-1), (-.150, 9.49e-3), (-2.317, 2.05e-1), (5.837, 2.38e-1), (8.59e-3, 3.68e-4)),
+                    "drift": ((1.737, 9.20e-2), (1.931, 1.40e-1), (-8.586, 1.85e-1), (-.028, 2.52e-3), (-2.756, 2.07e-1), (8.871, 1.99e-1), (1.14e-2, 4.76e-4)),
+                    "base": ((90.259, 1.23), (-8.169, 6.01e-1), (-442.163, 6.18), (.106, 1.15e-2), (19.789, 1.49), (541.605, 7.93), (3.16e-2, 1.30e-3))},
+ ("OVD1", "wind", 9): {"top": ((2.302, 6.02e-1), (5.302, 6.16e-1), (-3.638, 3.03), (.128, 5.68e-2), (-17.637, 1.75), (-10.815, 3.72), (2.74e-1, 1.14e-2)),
+                       "drift": ((66.813, 1.60), (-5.464, 5.39e-1), (-167.982, 3.99), (.111, 2.02e-2), (6.776, 6.77e-1), (105.522, 2.52), (7.30e-2, 2.93e-3)),
+                       "base": ((15.502, 8.75e-1), (-.893, 3.56e-1), (-160.647, 7.55), (-.118, 6.17e-2), (6.215, 1.34), (411.011, 1.63e1), (1.76e-1, 7.26e-3))},
+ ("OBRB1", "eq", 10): {"top": ((5.308, 4.58e-3), (.060, 9.21e-4), (-19.154, 1.03e-2), (-.001, 3.48e-5), (-.083, 1.26e-3), (17.163, 5.75e-3), (3.16e-4, 1.30e-5)),
+                       "drift": ((.270, 3.86e-2), (.501, 1.34e-2), (-5.978, 8.09e-2), (-.008, 2.66e-4), (-.683, 2.08e-2), (8.384, 4.26e-2), (3.15e-3, 1.31e-4)),
+                       "base": ((-32.885, 1.07), (9.019, 3.02e-1), (71.597, 3.19), (-.490, 2.02e-2), (-14.160, 4.73e-1), (-2.508, 2.59), (1.42e-1, 6.03e-3))},
+ ("OBRB1", "wind", 11): {"top": ((19.962, 1.85), (-4.601, 6.29e-1), (-64.160, 4.03), (.306, 5.29e-2), (6.955, 6.57e-1), (47.416, 2.27), (1.96e-1, 8.32e-3)),
+                         "drift": ((16.465, 1.79e-1), (-1.210, 4.37e-2), (-45.108, 3.82e-1), (.035, 2.14e-3), (1.517, 4.79e-2), (31.184, 2.04e-1), (1.52e-2, 6.47e-4)),
+                         "base": ((-27.810, 1.65), (6.697, 2.41e-1), (89.161, 1.01e1), (-.181, 1.03e-2), (-20.140, 7.05e-1), (29.134, 1.58e1), (1.12e-1, 4.70e-3))},
+}
+for (_sys, _exc, _tab), _resp in _XODP.items():
+    for _r, _rows in _resp.items():
+        for _i, (_m, _sd) in enumerate(_rows):
+            _nm = f"theta{_i + 1}" if _i < 6 else "sigma"
+            _loc = f"Table {_tab} ({_sys}, {'earthquake' if _exc == 'eq' else 'wind'}, {_r}), p. {13 if _tab < 10 else 15}"
+            _eq = "Eq. 42" if _sys == "OVD1" else "Eq. 43"
+            _add(f"xing2021.odp.{_sys}.{_exc}.{_r}.{_nm}.mean", _m, "1", _X21, _loc, _XC + "mean of " + _nm + " in " + _eq + " (omega_0 as a quadratic surface of the damper variable and a)", "O08")
+            _add(f"xing2021.odp.{_sys}.{_exc}.{_r}.{_nm}.sd", _sd, "1", _X21, _loc, _XC + "posterior standard deviation of " + _nm, "O08")
+_add("xing2021.odp.OVD1.log10_gamma_range.min", -2.0, "1", _X21, "Figs. 12-13 axes", _XD + "lower end of the log10(gamma_cd) axis of the fitted surfaces (figure axis, not a stated validity limit)", "O08")
+_add("xing2021.odp.OVD1.log10_gamma_range.max", 2.0, "1", _X21, "Figs. 12-13 axes", _XD + "upper end of the log10(gamma_cd) axis of the fitted surfaces (figure axis, not a stated validity limit)", "O08")
+_add("xing2021.odp.OBRB1.gamma_Fy_range.min", 0.0, "1", _X21, "Figs. 14-15 axes", _XD + "lower end of the gamma_Fy axis of the fitted surfaces (figure axis, not a stated validity limit)", "O08")
+_add("xing2021.odp.OBRB1.gamma_Fy_range.max", 5.0, "1", _X21, "Figs. 14-15 axes", _XD + "upper end of the gamma_Fy axis of the fitted surfaces (figure axis, not a stated validity limit)", "O08")
+# documented paper-internal discrepancies (value = the number the paper prints; computation is in the test and the guide)
+_XX = "DOCUMENTED_DISCREPANCY: "
+_add("xing2021.discrepancy.or1_lower_segment_at_break", 0.385, "1", _X21, "Fig. 5a annotation vs Table 3 top-displacement lower segment", _XX + "Eq. 39 with the printed Table 3 lower-segment means gives 0.365 at w0 = 0.278; the figure prints 0.385 (upper segment reproduces 0.740 within 0.001)", "O08")
+_add("xing2021.discrepancy.ovd1_lower_segment_at_break", 0.388, "1", _X21, "Fig. 8a annotation vs Table 5 top-displacement lower segment", _XX + "Eq. 39 with the printed Table 5 lower-segment means gives 0.352 at wd = 0.198; the figure prints 0.388 (upper gives 0.793 against 0.797)", "O08")
+
 
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
