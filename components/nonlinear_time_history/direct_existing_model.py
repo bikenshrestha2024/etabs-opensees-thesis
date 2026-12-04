@@ -23,6 +23,9 @@ from components.nonlinear_time_history.thesis_quality import (
     DEFAULT_CONVERGENCE_TOLERANCE, STRICT_CONVERGENCE_TOLERANCE,
 )
 
+# Match verify_accepted_history's absolute completion tolerance in seconds.
+HISTORY_TIME_TOLERANCE_S = 1e-7
+
 def make_research_nltha_config(*, model_folder, x_path, y_path, output_dir,
                                event, variant_id, limit_state="ULS",
                                dt_s=0.005, trial_duration_s=0.0, strict_tolerance=False):
@@ -111,7 +114,7 @@ def preflight_existing_model(config):
                 or requested_dt>paired_source["runtime_dt_s"]+1e-12):
             raise ValueError("Requested NLTHA step exceeds the registered waveform sampling interval or is invalid; select an admissible step before assembly")
         trial_duration = config.get("duration_s") or 0.0
-        if trial_duration >= paired_source["runtime_duration_s"]:
+        if trial_duration and paired_source["runtime_duration_s"] - trial_duration <= HISTORY_TIME_TOLERANCE_S:
             raise ValueError("Diagnostic trial must be shorter than the registered motion; use --trial-duration-s 0 for the full record")
     # Resolve the same published material baseline used by the native builder.
     # [REF docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md]
@@ -352,13 +355,13 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
             raise ValueError(direction + " invalid full-duration gate numbers") from exc
         if (not all(math.isfinite(v) and v > 0 for v in (end, last, physical_end, summary_end, requested))
                 or count_expected < 2
-                or abs(last - end) > 1e-7
-                or abs(physical_end - end) > 1e-7
-                or abs(summary_end - end) > 1e-7
-                or abs(requested - end) > 1e-7):
+                or abs(last - end) > HISTORY_TIME_TOLERANCE_S
+                or abs(physical_end - end) > HISTORY_TIME_TOLERANCE_S
+                or abs(summary_end - end) > HISTORY_TIME_TOLERANCE_S
+                or abs(requested - end) > HISTORY_TIME_TOLERANCE_S):
             raise ValueError(direction + " full-duration end/achieved time mismatch")
         if source_pair is not None:
-            if abs(end - source_pair["runtime_duration_s"]) > 1e-7:
+            if abs(end - source_pair["runtime_duration_s"]) > HISTORY_TIME_TOLERANCE_S:
                 raise ValueError("Full-record duration differs from verified input waveform")
             if not math.isclose(motion_evidence["digitization_interval_s"],
                                 source_pair["runtime_dt_s"], rel_tol=0., abs_tol=1e-10):
@@ -378,7 +381,8 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
                 )
                 if saved["record_sha256"] != expected_record_sha:
                     raise ValueError("Saved record fingerprint differs from verified input waveform pair")
-        if direction == "YX" and abs(end - results["XY"]["full_record_duration_s"]) > 1e-7:
+        if (direction == "YX" and abs(end - results["XY"]["full_record_duration_s"])
+                > HISTORY_TIME_TOLERANCE_S):
             raise ValueError("XY/YX full-record durations differ for the same input pair")
         first = None
         previous = None
@@ -423,8 +427,8 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
                     first = t
                 previous = t
                 count += 1
-        if (first is None or abs(first) > 1e-7 or count != count_expected
-                or previous is None or abs(previous - end) > 1e-7):
+        if (first is None or abs(first) > HISTORY_TIME_TOLERANCE_S or count != count_expected
+                or previous is None or abs(previous - end) > HISTORY_TIME_TOLERANCE_S):
             raise ValueError(direction + " accepted states / recorded duration does not match completion gate")
         # Independently compare the writer's complete numerical gate with the
         # streamed CSV. Valid adaptive substeps need not be uniform.

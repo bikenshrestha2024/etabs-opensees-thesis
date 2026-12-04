@@ -234,3 +234,7 @@ The integrated audit correctly rejected three stale source attestations after fu
 [Source-bound elastic gravity replay and readiness checkpoint](20261129_AF39D189_NATIVE_GRAVITY_REPLAY.md).
 
 [Transient first rejection preservation and native component witness](20261130_7FE190C_NLTHA_FIRST_REJECTION.md).
+
+## 2026-12-04 — Stage 38 existing-model NLTHA
+
+The Stage 38 launcher and its shared owner were reviewed against the current registered Soil C source contract. The corrections bind native motion arrays and saved results to the registered bytes, keep the staged model snapshot, and enforce a matching XY/YX result for the requested duration mode. The software checks and native component witness are recorded. Production acceptance remains **BLOCKED** pending a source-matched Windows building run and engineering review. [Stage 38 review and verification record](../../../engineering/agent_edits/20261204_STAGE38_EXISTING_NLTHA_REVIEW.md)
