@@ -22,6 +22,18 @@ Review source syntax and imports, create a focused unit test, then run an isolat
 
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
 
+## 2026-12-04 — L035 complete read: Chopra and McKenna 2016 (viscous damping in nonlinear RHA)
+[REF L035 Chopra & McKenna 2016, Earthquake Eng. Struct. Dyn. 45(2), 193-211, DOI 10.1002/eqe.2622] All 19 PDF pages read (Sections 1-11, Appendix A; Fig. 1 to 12 and Table I checked, Table I on a page image). This is a qualitative record: no numeric value is registered, because every number in the paper (2 percent modal damping, hinge multipliers 10/100/1000, periods of the 2D 20-story SAC frame, Table I run times) belongs to one illustrative steel-frame model and is not a transferable parameter.
+
+What the paper shows (and does not)
+- Rayleigh damping with concentrated plastic hinges develops spurious damping forces once hinges yield (unbalanced moments at beam-column joints) and the response becomes sensitive to the assumed hinge initial stiffness. The forces vanish in the elastic range, and in the linear range the damping model hardly matters.
+- A damping matrix built by superposition of modal damping matrices removes the spurious forces for any number of modes and any damping ratios; omitted modes then have zero damping, so ratios are needed for all modes that matter (more for local quantities such as hinge rotations) and an unconditionally stable integrator is advised. This is the recommended model; OpenSees was extended with it and stores one vector per mode instead of forming the full matrix (Table I: two approximations c* of the matrix, both accurate in the distributed-plasticity model, 1.65 and 4.80 percent error in one concentrated-plasticity case).
+- Rayleigh damping on the tangent stiffness improves results but is not recommended (hysteretic damping force-velocity relation, negative damping at large displacement, conflict with the constant-damping basis of inelastic response concepts).
+- With a distributed-plasticity (force-based, fibre) model the response is not sensitive to the damping model and even Rayleigh damping is acceptable.
+- Other remedies surveyed (bounded damping force, time-varying coefficients, undamped yielding components, 15 percent of the fibre stiffness in PERFORM-3D) have no consensus.
+
+Applicability to this thesis: reference only. It supports using modal damping or checking sensitivity to the damping model, and it is consistent with the project rule that damping is an assumption that must be sensitivity-checked and that explicit device damping (FVD, BRB) is not double counted. It is a 2D steel moment frame, so it does not set any damping value, coefficient or default for the 3D building, and it is not NLTHA or engineering acceptance of this model.
+
 ## Literature links (indexed)
 The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
 - L035: Anil K. Chopra et al., *Modeling viscous damping in nonlinear response history analysis of buildings for earthquake excitation*, doi:10.1002/eqe.2622. Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
