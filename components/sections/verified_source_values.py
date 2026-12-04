@@ -2625,6 +2625,126 @@ _add(_k + "discrepancy.R0_prior_text_vs_table4", 20.0, "1", _L3, "Sec. 5.1 text 
 _add(_k + "discrepancy.table3_4_cov_a1", 375.0, "1", _L3, "Tables 3 and 4, a1 row", _L3X + "printed a1 prior c.o.v. 375 percent (and 500 percent for a3) gives a standard deviation (0.15 for a1) far above the mean 0.04 and the printed bounds 0.02 to 0.06 (a3 0.01 to 0.05) and against posterior c.o.v. of 25 to 60 percent; 37.5 and 50 percent would fit the bounds; kept as printed")
 _add(_k + "note.table9_fig9_fy_E_sample_correlation_gap", -0.11, "1", _L3, "Table 9 against Fig. 9 panel text", _L3D + "NOT A PAPER INCONSISTENCY, sampling noise: the Fy - E sample correlation printed in Fig. 9 for 300 A615 draws (0.19) is 0.11 below the matrix value 0.3 used for the sampling (b - cR2 -0.36 against -0.3, b - a3 -0.06 against 0); 300 draws, recorded only")
 
+# ------------------------------------------------------------------ Lopez, Massone and Kolozvari 2022 (L036), Eng. Struct. 252, 113590, doi:10.1016/j.engstruct.2021.113590
+# E-SFI (Efficient Shear-Flexure Interaction) planar wall element validated on a 252-wall shear database and 10 cyclic tests. Whole paper (12 pages) read 2026-12-04 by
+# pdftotext -layout; pages 2, 3, 4 and 5 (Eq. of eps_x, Figs. 1, 3, 4, 5, Tables 1-3) checked on page images. Provenance class is the first token of each meaning:
+# DIRECT_PUBLISHED = printed number or equation constant (also numbers printed inside Fig. 1 and Fig. 3a); CODE_SPECIFIED = ACI 318-19 expression as reported in the paper;
+# DERIVED_FROM_PUBLISHED = arithmetic on printed numbers; DOCUMENTED_DISCREPANCY = a number that disagrees with another number of the paper or of another registered paper.
+_L36 = "L036"
+_k = "lopez2022."
+_L36D, _L36C, _L36X = "DIRECT_PUBLISHED: ", "CODE_SPECIFIED: ", "DOCUMENTED_DISCREPANCY: "
+for _n, _v, _u, _loc, _m, _r in (
+    ("esfi.nodes", 2.0, "1", "Sec. 2, Fig. 1", "nodes per E-SFI element", "W06"),
+    ("esfi.dof_per_node", 3.0, "1", "Sec. 2", "degrees of freedom per node", "W06"),
+    ("esfi.dof_per_element", 6.0, "1", "Sec. 2", "degrees of freedom per element once eps_x is no longer an extra degree of freedom per RC panel", "W06"),
+    ("esfi.c", 0.4, "1", "Sec. 2, Fig. 1", "rotation concentrated at height c h of the element (c recommended from comparison with tests; Vulcano et al. 1988)", "W06"),
+    ("esfi.epsx.coeff", 0.55, "1", "Sec. 2 equation for eps_x", "eps_x = 0.55 (1 + rho_h)^-60 (1 - 3^(-800 |gamma_xy|)) |gamma_xy|: leading coefficient", "W06"),
+    ("esfi.epsx.exponent", -60.0, "1", "Sec. 2 equation for eps_x", "exponent of (1 + rho_h)", "W06"),
+    ("esfi.epsx.base", 3.0, "1", "Sec. 2 equation for eps_x", "base of the saturating term 3^(-800 |gamma_xy|)", "W06"),
+    ("esfi.epsx.gamma_factor", 800.0, "1", "Sec. 2 equation for eps_x", "factor of |gamma_xy| in the saturating exponent", "W06"),
+    ("fsam.eta", 0.35, "1", "Sec. 4.2 (after Massone et al. 2021)", "shear friction (aggregate interlock) coefficient used for ALL ten specimens; Fig. 3a prints tau_cr = eta sigma_cr", "W05"),
+    ("fsam.alpha_flexure_medium", 0.005, "1", "Sec. 4.2", "dowel action coefficient (fraction of Es) for flexure-controlled and medium-rise walls", "W05"),
+    ("fsam.alpha_shear_controlled", 0.0001, "1", "Sec. 4.2", "dowel action coefficient for shear-controlled walls (reduced because the linear-elastic dowel model distorts the response at high shear deformation)", "W05"),
+    ("fsam.Gc_over_Ec", 0.4, "1", "Fig. 3a (printed inside the figure: Gc = 0.4 Ec)", "elastic shear modulus of the aggregate interlock hysteresis as a fraction of Ec", "W05"),
+    ("steel.E0", 200000.0, "MPa", "Sec. 4.2 (printed 200.000 MPa, decimal-point thousands separator)", "initial tangent modulus of the Menegotto-Pinto steel model", "W04"),
+    ("steel.R0", 20.0, "1", "Sec. 4.2", "initial curvature parameter R0 (after Menegotto and Pinto)", "W04"),
+    ("steel.a1", 18.5, "1", "Sec. 4.2", "curvature degradation parameter a1", "W04"),
+    ("steel.a2", 0.15, "1", "Sec. 4.2", "curvature degradation parameter a2 for every specimen except RW2", "W04"),
+    ("steel.a2_RW2", 0.0015, "1", "Sec. 4.2", "a2 used for RW2 only, from prior work (Orakcal and Wallace 2006)", "W04"),
+    ("concrete.ft_coeff", 0.31, "1", "Sec. 4.2 (Belarbi and Hsu 1994)", "tensile strength ft = 0.31 sqrt(f'c), f'c in MPa (coefficient unit MPa^0.5)", "W03"),
+    ("concrete.et", 0.00008, "1", "Sec. 4.2", "strain at peak tensile stress", "W02"),
+    ("concrete.rt", 1.2, "1", "Sec. 4.2 (Orakcal and Wallace 2006)", "Tsai shape factor of concrete in tension", "W02"),
+    ("mesh.elements", 6.0, "1", "Sec. 4.2", "vertical wall elements of each cyclic specimen model except RW2", "W06"),
+    ("mesh.macro_fibres", 6.0, "1", "Sec. 4.2", "horizontal macro-fibres of each cyclic specimen model except RW2", "W06"),
+    ("mesh.elements_RW2", 8.0, "1", "Sec. 4.2", "vertical wall elements of RW2 (flexure-controlled; better damage distribution)", "W06"),
+    ("mesh.macro_fibres_RW2", 8.0, "1", "Sec. 4.2", "horizontal macro-fibres of RW2", "W06"),
+    ("mesh.database_elements", 8.0, "1", "Sec. 3", "vertical elements in the 252-wall shear strength database models", "W06"),
+    ("mesh.database_fibres", 8.0, "1", "Sec. 3", "horizontal fibres in the database models", "W06"),
+    ("hinge.lw_factor", 0.5, "1", "Sec. 4.2", "plastic hinge length Lp = 0.5 lw for M/(V lw) greater than 1.0 (height of the most strained element)", "W06"),
+    ("hinge.tw_factor", 2.0, "1", "Sec. 4.2 (Arteta 2015)", "Lp = 2.0 tw for M/(V lw) at or below 1.0", "W06"),
+    ("hinge.m_over_vlw_threshold", 1.0, "1", "Sec. 4.2", "M/(V lw) separating the two Lp rules", "W06"),
+    ("class.shear_controlled_below", 1.5, "1", "Sec. 1", "shear-controlled walls: M/(V lw) below 1.5", "W06"),
+    ("class.flexure_controlled_above", 2.5, "1", "Sec. 1", "flexure-controlled walls: M/(V lw) above 2.5 (medium-rise between 1.5 and 2.5)", "W06"),
+    ("aci318.alpha_c_squat", 0.25, "1", "Sec. 3 (ACI 318-19 Eq. 18.10.4.1)", "alpha_c for hw/lw at or below 1.5", "W06"),
+    ("aci318.alpha_c_slender", 0.17, "1", "Sec. 3", "alpha_c for hw/lw at or above 2.0 (linear between)", "W06"),
+    ("aci318.aspect_low", 1.5, "1", "Sec. 3", "hw/lw below which alpha_c = 0.25", "W06"),
+    ("aci318.aspect_high", 2.0, "1", "Sec. 3", "hw/lw above which alpha_c = 0.17", "W06"),
+    ("aci318.vn_cap_coeff", 0.83, "1", "Sec. 3", "Vn not greater than 0.83 Acw sqrt(f'c) (SI units, MPa)", "W06"),
+    ("aci318.lambda_normal_weight", 1.0, "1", "Sec. 3", "lambda for normal-weight concrete", "W06"),
+    ("database.walls", 252.0, "1", "Abstract, Sec. 3", "wall tests in the shear strength database", "W06"),
+    ("database.vratio_mean", 1.04, "1", "Abstract, Sec. 3, Sec. 5", "mean Vmodel / Vtest of the E-SFI model", "W06"),
+    ("database.vratio_cov", 0.23, "1", "Abstract, Sec. 3, Sec. 5", "coefficient of variation of Vmodel / Vtest", "W06"),
+    ("database.vratio_max", 1.83, "1", "Sec. 3", "largest Vmodel / Vtest", "W06"),
+    ("database.vratio_min", 0.54, "1", "Sec. 3", "smallest Vmodel / Vtest", "W06"),
+    ("database.vratio_share_0p8_1p2_pct", 70.0, "1", "Sec. 3", "percent of walls with Vmodel / Vtest between 0.8 and 1.2", "W06"),
+    ("database.aci318_cov", 0.37, "1", "Sec. 3", "COV of ACI 318 strength ratio on the same database (Massone 2010 [30])", "W06"),
+    ("database.aci318_max", 1.93, "1", "Sec. 3", "largest ACI 318 strength ratio", "W06"),
+    ("database.aci318_min", 0.21, "1", "Sec. 3", "smallest ACI 318 strength ratio", "W06"),
+    ("database.flexure_expected_pct", 19.0, "1", "Sec. 3", "percent of database walls expected to fail in flexure (ACI 318-19 Mn); removed from the ACI comparison", "W06"),
+    ("database.with_axial_load_pct", 28.0, "1", "Sec. 3", "percent of database walls under axial load", "W06"),
+    ("database.axial_above_0p01_pct", 15.0, "1", "Sec. 3.1", "percent of database walls with axial load above 0.01 f'c tw lw", "W06"),
+    ("database.aspect_min", 0.29, "1", "Table 1", "shear span-to-depth ratio, lower", "W06"),
+    ("database.aspect_max", 2.0, "1", "Table 1", "shear span-to-depth ratio, upper", "W06"),
+    ("database.cantilever_pct", 85.0, "1", "Table 1", "cantilever boundary condition share", "W06"),
+    ("database.double_curvature_pct", 15.0, "1", "Table 1", "double curvature share", "W06"),
+    ("database.rectangular_pct", 32.0, "1", "Table 1", "rectangular cross-section share", "W06"),
+    ("database.enlarged_pct", 68.0, "1", "Table 1", "enlarged (flanged or barbell) cross-section share", "W06"),
+    ("database.rho_boundary_min_pct", 0.7, "1", "Table 1", "longitudinal boundary reinforcement ratio, lower (percent)", "W06"),
+    ("database.rho_boundary_max_pct", 11.0, "1", "Table 1", "upper (percent)", "W06"),
+    ("database.rho_web_min_pct", 0.0, "1", "Table 1", "vertical/horizontal web reinforcement ratio, lower (percent)", "W06"),
+    ("database.rho_web_max_pct", 3.7, "1", "Table 1", "upper (percent)", "W06"),
+    ("database.fy_min", 209.0, "MPa", "Table 1", "steel yield stress, lower", "W04"),
+    ("database.fy_max", 624.0, "MPa", "Table 1", "steel yield stress, upper", "W04"),
+    ("database.fc_min", 12.4, "MPa", "Table 1", "concrete compressive strength, lower", "W06"),
+    ("database.fc_max", 63.4, "MPa", "Table 1", "concrete compressive strength, upper", "W06"),
+    ("database.axial_max_ratio", 0.27, "1", "Sec. 3 text (0.27 f'c lw tw)", "largest axial load level of the database as a fraction of f'c lw tw", "W06"),
+    ("sensitivity.var_boundary_fc_shape_bc_pct", 10.0, "1", "Sec. 3.1", "variation of Vmodel/Vtest over the whole range of boundary steel, f'c, cross-section, boundary condition: less than", "W06"),
+    ("sensitivity.var_web_shear_aspect_pct", 20.0, "1", "Sec. 3.1", "variation over web reinforcement, average shear stress, M/(V lw): less than", "W06"),
+    ("sensitivity.var_axial_pct", 30.0, "1", "Sec. 3.1", "variation over the axial load level", "W06"),
+):
+    _add(_k + _n, _v, _u, _L36, _loc, (_L36C if _n.startswith('aci318.') else _L36D) + _m + (' (ACI 318-19 Eq. 18.10.4.1, Vn = (alpha_c lambda sqrt(f\'c) + rho_t fyt) Acv, as reported in the paper)' if _n == 'aci318.alpha_c_squat' else ''), _r)
+
+# Table 2 (main properties) and Table 3 (material properties) of the ten cyclic specimens, Table 4 (cyclic response comparison). Percent values kept as printed (suffix _pct).
+_LSPEC = ("rw2", "rw_a20_p10_s38", "rw_a20_p10_s63", "rw_a15_p10_s51", "rw_a15_p10_s78", "sw_t2_s3_4", "sw_t4_s1_6", "sw_t6_s1_8", "wp_t5_n0_s1", "wp_t5_n5_s1")
+_T2 = (  # hw, lw, tw (mm), rho_h_web, rho_v_web, rho_b (percent), M/(V lw), P/(Ag f'c), Vmax/(Acw sqrt(f'c)), Vmax/Vn
+    (3660, 1220, 102, 0.33, 0.33, 2.93, 3.00, 0.09, 0.20, 0.52), (2440, 1220, 152, 0.27, 0.27, 3.23, 2.00, 0.10, 0.36, 0.98),
+    (2440, 1220, 152, 0.61, 0.61, 7.11, 2.00, 0.10, 0.56, 1.02), (1830, 1220, 152, 0.32, 0.32, 3.23, 1.50, 0.10, 0.46, 0.93),
+    (1830, 1220, 152, 0.73, 0.73, 6.06, 1.50, 0.10, 0.61, 0.89), (950, 1500, 120, 0.68, 0.68, 5.15, 0.63, 0.00, 0.84, 1.01),
+    (700, 1500, 120, 0.68, 0.68, 3.95, 0.47, 0.00, 0.82, 0.99), (1720, 1500, 120, 0.68, 0.68, 9.75, 1.15, 0.00, 0.86, 1.03),
+    (1220, 1370, 152, 0.28, 0.23, 1.33, 0.44, 0.00, 0.36, 0.76), (1220, 1370, 152, 0.28, 0.23, 1.33, 0.44, 0.05, 0.55, 1.20))
+for _s, _row in zip(_LSPEC, _T2):
+    for _n, _v, _u in zip(("hw", "lw", "tw", "rho_h_web_pct", "rho_v_web_pct", "rho_b_pct", "m_over_vlw", "axial_ratio", "vmax_over_acw_sqrt_fc", "vmax_over_vn"),
+                          _row, ("mm", "mm", "mm", "1", "1", "1", "1", "1", "1", "1")):
+        _add(f"{_k}table2.{_s}.{_n}", _v, _u, _L36, "Table 2", _L36D + f"specimen {_s}: {_n}", "W06")
+_T3 = (  # fc unconf, fc conf (None = dash), ec unconf, ec conf, ft, fyh_web, fyv_web, b_web, fy_boundary, b_boundary
+    (42.8, 47.6, 0.0021, 0.0033, 2.03, 448, 448, 0.020, 434, 0.020), (47.1, 62.2, 0.0023, 0.0060, 2.13, 516, 450, 0.020, 473, 0.010),
+    (48.6, 65.4, 0.0020, 0.0055, 2.16, 443, 443, 0.020, 477, 0.010), (48.8, 63.9, 0.0022, 0.0056, 2.16, 516, 450, 0.020, 473, 0.010),
+    (55.8, 72.2, 0.0024, 0.0059, 2.31, 443, 443, 0.020, 476, 0.010), (29.0, None, 0.0020, None, 1.67, 584, 584, 0.008, 473, 0.008),
+    (34.8, None, 0.0021, None, 1.83, 584, 584, 0.008, 519, 0.008), (22.6, None, 0.0019, None, 1.47, 584, 584, 0.008, 528, 0.008),
+    (29.9, None, 0.0025, None, 1.70, 424, 424, 0.008, 424, 0.008), (31.9, None, 0.0023, None, 1.75, 424, 424, 0.008, 424, 0.008))
+for _s, _row in zip(_LSPEC, _T3):
+    for _n, _v, _u in zip(("fc_unconfined", "fc_confined", "ec_unconfined", "ec_confined", "ft", "fyh_web", "fyv_web", "b_web", "fy_boundary", "b_boundary"),
+                          _row, ("MPa", "MPa", "1", "1", "MPa", "MPa", "MPa", "1", "MPa", "1")):
+        if _v is not None:  # the printed dash (no confined concrete model) is not registered
+            _add(f"{_k}table3.{_s}.{_n}", _v, _u, _L36, "Table 3", _L36D + f"specimen {_s}: {_n}", "W06")
+_T4 = ((1.00, 0.93, 0.57, 1.07), (0.98, 1.05, 0.81, 1.15), (1.09, 1.00, 0.98, 1.17), (1.14, 1.08, 0.86, 1.15), (1.18, 1.22, 0.81, 1.24), (0.88, 0.76, 1.07, 0.75),
+       (0.93, 0.40, 1.24, 1.11), (0.89, 0.57, 1.44, 1.05), (1.00, 0.34, 1.08, 0.74), (1.08, 0.40, 1.03, 1.11))
+_T4N = ("vmax_ratio", "uf_max_ratio", "ush_max_ratio", "ed_ratio")
+for _s, _row in zip(_LSPEC, _T4):
+    for _n, _v in zip(_T4N, _row):
+        _add(f"{_k}table4.{_s}.{_n}", _v, "1", _L36, "Table 4", _L36D + f"model over test ratio of specimen {_s}: {_n}", "W06")
+for _n, _a, _c in zip(_T4N, (1.02, 0.78, 0.99, 1.05), (0.10, 0.42, 0.25, 0.16)):
+    _add(f"{_k}table4.average.{_n}", _a, "1", _L36, "Table 4, Average row", _L36D + f"average of the ten specimens: {_n}", "W06")
+    _add(f"{_k}table4.cov.{_n}", _c, "1", _L36, "Table 4, COV row", _L36D + f"coefficient of variation of the ten specimens: {_n}", "W06")
+# derived check (arithmetic on printed numbers; repeated in the tests)
+_add(_k + "derived.esfi_dof_per_element", 6.0, "1", _L36, "Sec. 2 (2 nodes x 3 dof)", "DERIVED_FROM_PUBLISHED: 2 nodes times 3 dof equals the printed 6", "W06")
+# documented inconsistencies (value = the number that disagrees; comparison in the tests and the guide)
+_add(_k + "discrepancy.table1_axial_unit", 0.27, "1", _L36, "Table 1 against Sec. 3 text", _L36X + "Table 1 prints the axial load level range as 0.0%-0.27% but the text says up to 0.27 f'c lw tw (27 percent); Fig. 5f axis runs to 0.3; the range is read as a fraction, not percent", "W06")
+_add(_k + "discrepancy.specimen_label_typos", 2.0, "1", _L36, "Sec. 4.5", _L36X + "Sec. 4.5 writes RW-A5-P10-S78 and RW-A15-P10-78 for RW-A15-P10-S78 (two misprinted labels)", "W06")
+_add(_k + "discrepancy.fsam_alpha_vs_kolozvari2019_squat", 0.0001, "1", _L36, "Sec. 4.2 against L094 Sec. 5.2.3", _L36X + "shear-controlled dowel alpha 0.0001 here; Kolozvari 2019 (SFI-MVLEM-SQ, squat) prints 0.001; both kept, different elements", "W05")
+_add(_k + "discrepancy.fsam_eta_vs_kolozvari2019_slender", 0.35, "1", _L36, "Sec. 4.2 against L094 Sec. 5.2.3 and PEER 2015/12", _L36X + "E-SFI uses eta 0.35 for all walls; kolozvari2019 uses 1.0 for slender and medium-rise walls and PEER 2015/12 prints 0.8; both kept, different elements", "W05")
+_add(_k + "discrepancy.fsam_alpha_vs_slender_cards", 0.005, "1", _L36, "Sec. 4.2 against L094 Sec. 5.2.3 and PEER 2015/12", _L36X + "E-SFI dowel alpha 0.005 for flexure-controlled and medium-rise walls; kolozvari2019 and the PEER card print 0.01; both kept", "W05")
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.
