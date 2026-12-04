@@ -58,10 +58,102 @@ class ShortLauncherTests(unittest.TestCase):
                 self.assertIn("CHILD_MARKER", log.read_text(encoding="utf-8"))
                 self.assertIn("Cannot update LATEST.txt", stderr.getvalue())
                 self.assertIn(str(log), stderr.getvalue())
+                self.assertFalse(list(logs.glob("*.latest.tmp")))
                 if status:
                     show_error.assert_called_once_with(status, log)
                 else:
                     show_error.assert_not_called()
+
+    def test_log_tail_is_bounded_and_preserves_unicode(self):
+        import importlib
+        from io import BytesIO
+
+        launcher = importlib.import_module("01_MAIN_GUI")
+        class TrackedStream(BytesIO):
+            def read(self, size=-1):
+                self.read_size = size
+                return super().read(size)
+
+        tail = "🧱" * 3000
+        stream = TrackedStream(b"x" * 1000000 + tail.encode("utf-8"))
+        with patch.object(Path, "open", return_value=stream):
+            self.assertEqual(launcher._log_tail(Path("synthetic.log")), tail)
+        self.assertEqual(stream.read_size, 12000)
+
+    def test_missing_error_log_does_not_mask_child_exit(self):
+        import importlib
+        from io import StringIO
+
+        launcher = importlib.import_module("01_MAIN_GUI")
+        with TemporaryDirectory() as directory, redirect_stderr(StringIO()) as err, \
+             patch("tkinter.Tk", side_effect=RuntimeError("display unavailable")):
+            launcher._show_startup_error(7, Path(directory) / "missing.log")
+        self.assertIn("Exit code 7", err.getvalue())
+        self.assertIn("Cannot read startup log", err.getvalue())
+
+    def test_repeated_same_stamp_launch_preserves_both_logs(self):
+        import importlib
+        from datetime import datetime
+        from unittest.mock import Mock
+
+        launcher = importlib.import_module("01_MAIN_GUI")
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            child = Mock()
+            child.wait.return_value = 0
+            with patch.object(launcher, "ROOT", root), \
+                 patch.object(launcher.sys, "argv", ["01_MAIN_GUI.py"]), \
+                 patch.object(launcher.datetime, "datetime") as clock, \
+                 patch.object(launcher.subprocess, "Popen", return_value=child) as spawn:
+                clock.now.return_value = datetime(2026, 12, 4)
+                self.assertEqual(launcher.main(), 0)
+                logs = root / "Startup_Logs"
+                first, = logs.glob("startup_*.log")
+                previous = first.read_bytes()
+                self.assertEqual(launcher.main(), 0)
+            self.assertEqual(len(list(logs.glob("startup_*.log"))), 2)
+            self.assertEqual(first.read_bytes(), previous)
+            self.assertNotEqual(Path((logs / "LATEST.txt").read_text()), first)
+            self.assertEqual(spawn.call_args.kwargs["env"]["PYTHONUNBUFFERED"], "1")
+            self.assertFalse(list(logs.glob("*.latest.tmp")))
+
+    def test_blocked_log_directory_does_not_spawn_unlogged_child(self):
+        import importlib
+        from io import StringIO
+
+        launcher = importlib.import_module("01_MAIN_GUI")
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "Startup_Logs").write_text("retain", encoding="utf-8")
+            with patch.object(launcher, "ROOT", root), \
+                 patch.object(launcher.sys, "argv", ["01_MAIN_GUI.py"]), \
+                 patch.object(launcher.subprocess, "Popen") as spawn, \
+                 redirect_stderr(StringIO()) as err:
+                self.assertEqual(launcher.main(), 1)
+            spawn.assert_not_called()
+            self.assertIn("Cannot create startup log", err.getvalue())
+            self.assertEqual((root / "Startup_Logs").read_text(), "retain")
+
+    def test_linked_log_directory_refused_before_spawn(self):
+        import importlib
+        from io import StringIO
+
+        launcher = importlib.import_module("01_MAIN_GUI")
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            outside = root / "outside"
+            outside.mkdir()
+            try:
+                (root / "Startup_Logs").symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory links unavailable")
+            with patch.object(launcher, "ROOT", root), \
+                 patch.object(launcher.sys, "argv", ["01_MAIN_GUI.py"]), \
+                 patch.object(launcher.subprocess, "Popen") as spawn, \
+                 redirect_stderr(StringIO()):
+                self.assertEqual(launcher.main(), 1)
+            spawn.assert_not_called()
+            self.assertEqual(list(outside.iterdir()), [])
 
     def test_fresh_child_preserves_intentional_exit_status(self):
         with TemporaryDirectory() as directory:
