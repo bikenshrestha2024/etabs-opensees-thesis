@@ -24,3 +24,9 @@ OpenSees Rayleigh evidence is only populated when the earlier model/weight/state
 `tests/verify_opensees_first_nbc_sync.py`: uniform OpenSees source, nonuniform opening, original Excel copy preservation, output collision, mock ETABS read-only calls/restored units, wrong EDB rejection.
 
 Native ETABS 23 and actual project model data are not exercised by GitHub CI.
+
+## 2026-12-04 — evidence-output preflight
+Check both downstream Aw decision filenames before publishing upstream Excel/JSON; the direct writer checks both before either write. Nonfinite JSON is rejected before workbook save. Existing links at output filenames are rejected. This is not a multi-file transaction or a concurrent-directory mutation guarantee. No Aw formula, grouping, load or Rayleigh calculation changes. Regression: `tests/verify_opensees_first_nbc_sync.py`.
+
+### Live-session unit restoration follow-up
+The optional COM fallback now refuses to change display units if original units are unavailable or invalid. A nonzero restoration status or exception propagates as a failed fallback, rather than returning successful geometry. Mock regressions cover both failure paths; actual ETABS v23 verification remains pending. No geometric or code equation changes.

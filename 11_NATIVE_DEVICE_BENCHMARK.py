@@ -27,6 +27,17 @@ from components.sections.devices import (
     add_brb_corot_truss,
 )
 
+def _require_fresh_outputs(*destinations):
+    """Reject reused evidence destinations before native execution.
+
+    This is a preflight for sequential local runs, not a filesystem lock.
+    [REF docs/programs/29_NATIVE_FVD_BRB_RECORDER_VALIDATION.md]
+    """
+    for destination in destinations:
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError("Existing benchmark evidence retained: "+str(destination))
+
+
 def _vector(raw):
     if raw is None:return []
     if isinstance(raw,(float,int)):return [float(raw)]
@@ -42,6 +53,8 @@ def _query(ops,element,response):
 
 def _case(ops,kind,out,*,dt=0.002,duration=2.0):
     """Build the model from scratch, run 2s of dynamic harmonic forcing."""
+    csv_path=out/(kind+"_Accepted_History.csv")
+    _require_fresh_outputs(csv_path)
     ops.wipe()
     ops.model("basic","-ndm",3,"-ndf",6)
     ops.node(1,0,0,0)
@@ -92,11 +105,17 @@ def _case(ops,kind,out,*,dt=0.002,duration=2.0):
                     "last_accepted_time_s": last_accepted, "return_code": rc,
                     "reason": "Native clock did not reach the prescribed step time",
                     "rows": len(rows), "source_parameters": params}
-        last_accepted = reached
-        r={"time_s":last_accepted,
+        r={"time_s":reached,
            "displacement_m":float(ops.nodeDisp(2,1)),
            "velocity_m_s":float(ops.nodeVel(2,1)),
-           "applied_force_kN":amplitude*math.sin(2*math.pi*last_accepted)}
+           "applied_force_kN":amplitude*math.sin(2*math.pi*reached)}
+        # A successful solve and clock do not establish finite nodal response.
+        if not all(math.isfinite(value) for value in r.values()):
+            return {"status":"FAILED_NATIVE_STEP","kind":kind,"step":step+1,
+                    "last_accepted_time_s":last_accepted,"return_code":rc,
+                    "reason":"Nonfinite required nodal response",
+                    "rows":len(rows),"source_parameters":params}
+        last_accepted = reached
         for name in queries:
             q=_query(ops,20,name)
             values = q["values"] if q["supported"] else []
@@ -109,8 +128,7 @@ def _case(ops,kind,out,*,dt=0.002,duration=2.0):
                 r[name+"_value"] = scalar
         rows.append(r)
     out.mkdir(parents=True,exist_ok=True)
-    csv_path=out/(kind+"_Accepted_History.csv")
-    with csv_path.open("w",newline="",encoding="utf-8") as handle:
+    with csv_path.open("x",newline="",encoding="utf-8") as handle:
         w=csv.DictWriter(handle,fieldnames=list(rows[0]))
         w.writeheader();w.writerows(rows)
     required="basicForce_value" if kind=="FVD" else "axialForce_value"
@@ -123,6 +141,10 @@ def _case(ops,kind,out,*,dt=0.002,duration=2.0):
                           rows[i][required]*rows[i]["velocity_m_s"])*
                       (rows[i]["time_s"]-rows[i-1]["time_s"])
                       for i in range(1,len(rows)))
+    if not math.isfinite(signed_power):
+        return {"status":"RECORDER_UNSUPPORTED","kind":kind,
+                "history_csv":str(csv_path),"source_parameters":params,
+                "reason":"Nonfinite diagnostic force-velocity work"}
     return {"status":"NATIVE_COMPLETED_RECORDER_OBSERVED",
             "kind":kind,"history_csv":str(csv_path),
             "source_parameters":params,"samples":len(rows),
@@ -210,6 +232,7 @@ def measured_brb_main(csv_path, config_path, out):
     curve=out/"BRB_Independent_Comparison.csv"
     for destination in (report_path,curve):
         refuse_source_overwrite(destination,(csv_path,config_path))
+    _require_fresh_outputs(report_path,curve)
     raw=csv_path.read_bytes()
     config_raw=config_path.read_bytes()
     config=json.loads(config_raw.decode("utf-8-sig"))
@@ -255,7 +278,7 @@ def measured_brb_main(csv_path, config_path, out):
         report.update(result)
         report["status"]=("INDEPENDENT_COMPARISON_WITHIN_DECLARED_BOUNDS" if result["comparison_within_declared_bounds"]
                           else "INDEPENDENT_COMPARISON_OUTSIDE_DECLARED_BOUNDS")
-        with curve.open("w",newline="",encoding="utf-8") as file:
+        with curve.open("x",newline="",encoding="utf-8") as file:
             w=csv.writer(file)
             w.writerow(["sample","core_displacement_m","measured_internal_force_kN","predicted_internal_force_kN"])
             for i,(u,f,p) in enumerate(zip(data["displacement_m"],data["force_kN"],predicted)):
@@ -263,7 +286,9 @@ def measured_brb_main(csv_path, config_path, out):
         report["comparison_csv"]=str(curve)
     except Exception as exc:
         report.update(status="FAILED_OR_NATIVE_UNAVAILABLE",error=str(exc),error_type=type(exc).__name__)
-    report_path.write_text(json.dumps(report,indent=2,allow_nan=False),encoding="utf-8")
+    report_text=json.dumps(report,indent=2,allow_nan=False)
+    with report_path.open("x",encoding="utf-8") as file:
+        file.write(report_text)
     print(json.dumps(dict(status=report["status"],report=str(report_path)),indent=2))
     return 0 if report["status"]=="INDEPENDENT_COMPARISON_WITHIN_DECLARED_BOUNDS" else 2
 
@@ -278,6 +303,10 @@ def main(argv=None):
     if opts.brb_measured_csv is not None:
         return measured_brb_main(opts.brb_measured_csv,opts.brb_measured_config,opts.output)
     out=opts.output.resolve()
+    report_path=out/"Native_Device_Benchmark_Report.json"
+    _require_fresh_outputs(report_path,
+                           out/"FVD"/"FVD_Accepted_History.csv",
+                           out/"BRB"/"BRB_Accepted_History.csv")
     out.mkdir(parents=True,exist_ok=True)
     report={"status":"NATIVE_NOT_RUN","python":sys.version,"platform":platform.platform(),
             "units":"kN-m-s","cases":[],"device_parameters":"ILLUSTRATIVE_NOT_CALIBRATED"}
@@ -301,8 +330,9 @@ def main(argv=None):
         report["error"]=str(exc)
         report["traceback"]=traceback.format_exc()
     finally:
-        (out/"Native_Device_Benchmark_Report.json").write_text(
-            json.dumps(report,indent=2,allow_nan=False),encoding="utf-8")
+        report_text=json.dumps(report,indent=2,allow_nan=False)
+        with report_path.open("x",encoding="utf-8") as file:
+            file.write(report_text)
     print(json.dumps({"status":report["status"],
                       "report":str(out/"Native_Device_Benchmark_Report.json")},indent=2))
     return 0 if report["status"]=="NATIVE_EXECUTED_REVIEW_REQUIRED" else 2

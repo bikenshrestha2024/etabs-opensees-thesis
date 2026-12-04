@@ -398,9 +398,14 @@ def read_etabs_wall_profile(export_dir, *, sap=None):
     if not filename or str(Path(str(filename)).resolve()).casefold()!=str(Path(expected).resolve()).casefold():
         raise ValueError('ETABS active EDB differs from OpenSees export source; no fallback imported. '
                          f'Active={filename!r}, expected={expected!r}')
-    try:original_units=sap.GetPresentUnits()
-    except Exception:original_units=None
-    if isinstance(original_units,(list,tuple)):original_units=original_units[0]
+    # Do not change the live ETABS display units unless they can be restored.
+    # [REF docs/source/components/inputs/opensees_nbc_sync.py.md]
+    original_units=sap.GetPresentUnits()
+    if isinstance(original_units,(list,tuple)):
+        original_units=original_units[0] if original_units else None
+    if (isinstance(original_units,bool) or
+            not isinstance(original_units,int) or original_units<=0):
+        raise RuntimeError("Cannot establish original ETABS display units")
     patches=[];errors=[];skipped=0
     try:
         ret=sap.SetPresentUnits(6)  # kN-m-C; restore in finally
@@ -447,9 +452,10 @@ def read_etabs_wall_profile(export_dir, *, sap=None):
                 'errors':errors[:100], 'status':('UNIFORM_CANDIDATE_REVIEW_REQUIRED'
                   if result['uniform_footprint'] else 'NONUNIFORM_OPENINGS_REVIEW_REQUIRED')}
     finally:
-        if isinstance(original_units,int) and original_units>0:
-            try:sap.SetPresentUnits(original_units)
-            except Exception:pass
+        # A restoration failure must not be reported as a successful read.
+        restored=sap.SetPresentUnits(original_units)
+        if isinstance(restored,int) and restored!=0:
+            raise RuntimeError("Cannot restore original ETABS display units")
 
 
 def export_wall_grouping_review_template(export_dir, state):
@@ -507,8 +513,10 @@ def export_sync_report(report, output_dir, template=None):
     output.mkdir(parents=True,exist_ok=True)
     json_path=output/'NBC105_OpenSees_Input_Sync.json'
     excel_path=output/'NBC105_OpenSees_Input_Sync.xlsx'
-    if json_path.exists() or excel_path.exists():
+    if any(path.exists() or path.is_symlink() for path in (json_path,excel_path)):
         raise FileExistsError('Sync evidence exists; choose a new output folder to retain provenance')
+    # Validate JSON before saving the workbook.
+    report_json=json.dumps(report,indent=2,default=str,allow_nan=False)
     wb=load_workbook(template) if template else Workbook()
     if template and Path(template).resolve()==excel_path.resolve():
         raise ValueError('Input template and output paths must differ')
@@ -602,7 +610,7 @@ def export_sync_report(report, output_dir, template=None):
     # Existing Calculator formulas and ETABS result tables are intentionally
     # preserved without replacement; the new sheet carries candidates.
     wb.save(excel_path)
-    json_path.write_text(json.dumps(report,indent=2,default=str),encoding='utf-8')
+    json_path.write_text(report_json,encoding='utf-8')
     return json_path,excel_path
 
 
@@ -651,9 +659,13 @@ def write_local_aw_review(report, output_dir):
         "generated_at_utc":datetime.now(timezone.utc).isoformat(),
     }
     path=root/"AwX_Node_Geometry_Decision_20261112.json"
-    if path.is_file():
-        raise FileExistsError("Existing Aw review evidence retained: "+str(path))
-    path.write_text(json.dumps(record,indent=2),encoding="utf-8")
+    md=root/"AW_ENGINEERING_DECISION.md"
+    # Preflight both evidence destinations before publishing either.
+    # [REF docs/source/components/inputs/opensees_nbc_sync.py.md]
+    for destination in (path, md):
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError("Existing Aw review evidence retained: "+str(destination))
+    path.write_text(json.dumps(record,indent=2,allow_nan=False),encoding="utf-8")
     lines=[
         "# Aw Validation — 12m structural-wall grouping",
         "",
@@ -681,9 +693,6 @@ def write_local_aw_review(report, output_dir):
         "wall/reinforcement connectivity and physical response equivalence "
         "must still be checked before NBC design acceptance.",
     ]
-    md=root/"AW_ENGINEERING_DECISION.md"
-    if md.is_file():
-        raise FileExistsError("Existing Aw decision retained: "+str(md))
     md.write_text("\n".join(lines)+"\n",encoding="utf-8")
     return path,md
 
@@ -713,8 +722,14 @@ def synchronize(export_dir,state='ULS',template=None,output_dir=None,etabs_fallb
                 'status':'NOT_AVAILABLE','reason':str(exc)}
     if output_dir is None:
         output_dir=analysis_output_folder(export_dir,state,stage='ESM')/'NBC105_Input_Sync'
+    review_dir=Path(output_dir)/"REVIEW_MAIN"/"02_ESM"/"Aw_Validation"
+    for name in ("AwX_Node_Geometry_Decision_20261112.json",
+                 "AW_ENGINEERING_DECISION.md"):
+        destination=review_dir/name
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError("Existing Aw review evidence retained: "+str(destination))
     paths=export_sync_report(report,output_dir,template=template)
-    write_local_aw_review(report,Path(output_dir)/"REVIEW_MAIN"/"02_ESM"/"Aw_Validation")
+    write_local_aw_review(report,review_dir)
     return report,paths
 
 
