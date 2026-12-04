@@ -1,0 +1,13 @@
+# Stage 32 scoped review — 2026-12-04
+
+Editor OpenAI ChatGPT (GPT-6.2). Base `b7a0391c06baf9e2ac5a1f6531e4aabb40af2fbf`. Read-first triad unchanged from prior complete reads. 32 physical +44 mesh points, full gravity including applicable roof live separate from NBC Table 5-1 seismic weight, 12 m X-wall policy and solver parameters preserved. Private source data unavailable, no upload.
+
+Complete launcher (30 lines), owner (89), spectrum engine/GUI (379), pair tests (91), Newmark tests and program/source guides read; relevant Clause 4/9 helpers, parser and facades, attestation verifier and prior output writer reviewed. Caller search includes plotting/history spectrum consumers; no exhaustive indirect review. Official DUDBC printed pp.24,46,47 inspected (https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf). Corrected example .45 and 7.2 s upper to illustrative .35, 1.4, 3.5, T1=3. Shared validation, atomic report, direct parser, GUI rejection, synthetic AT2 scalar replay, explicit nonapproval. Newmark arithmetic unchanged. Actual source units, processing, matching, site/model and swapped orientation coverage open. Pre/post digest is not immutable parser snapshot. Tail limit is a software policy. CI pending, no new benchmark.
+
+Prior source attestation invalidated by source edit; preserved here rather than claiming tested status before execution:
+
+```csv
+components/response_spectrum/nbc_pair_spectrum_audit.py,pair_spectrum_audit,0954d0c02970424b3042904105fae1a5a9bc9b80,OpenAI_ChatGPT_20261204,docs/review/ledger/20261204_STAGE36_38_INTEGRATION_REVIEW.md,tests/verify_nbc105_pair_spectrum_audit.py,SOURCE_INSPECTED_TESTED_NOT_NATIVE_VERIFIED
+```
+
+Reissue exact-blob attestation only after observed successful tests. No validator weakening.

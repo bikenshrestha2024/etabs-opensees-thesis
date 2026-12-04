@@ -6,12 +6,37 @@ smaller factor for BOTH components. Its mean-ordinate fitting method is a
 screening convention, not a codified spectral fitting algorithm or design PASS.
 """
 from __future__ import annotations
-import json
 import math
 from pathlib import Path
-from components.inputs.output_contract import refuse_source_overwrite
-from components.inputs.project_output_layout import sha256_file
+from components.inputs.output_contract import atomic_json, refuse_source_overwrite
+from components.shared.file_hashing import sha256_file
+from components.nbc105.clause_04_seismic_hazard import TABLE_4_1, T_MAX_S, validate_zoning_factor
 from components.nonlinear_time_history.nbc105_2025_audit import paired_ground_motion_scale,scaling_period_range
+
+def validate_candidate_inputs(*, soil_type, Z, I, omega_u, R_mu, T1_s, Tn_s):
+    """Validate declared ULS inputs and the entire required spectral window.
+
+    Reject unsupported periods instead of clipping the code interval.
+    [REF NBC105-2025 §§4.1.2,9.3.2.2]
+    """
+    soil = str(soil_type).strip().upper()
+    if soil not in TABLE_4_1:
+        raise ValueError("Soil type must be A, B, C or D")
+    values = {}
+    for name, value in (("Z", Z), ("I", I), ("omega_u", omega_u),
+                        ("R_mu", R_mu), ("T1_s", T1_s), ("Tn_s", Tn_s)):
+        if isinstance(value, bool):
+            raise ValueError(name + " must be numeric, not boolean")
+        number = float(value)
+        if not math.isfinite(number) or number <= 0:
+            raise ValueError(name + " must be finite positive")
+        values[name] = number
+    values["Z"] = validate_zoning_factor(values["Z"])
+    low, high = scaling_period_range(values["Tn_s"], values["T1_s"], values["R_mu"])
+    if not math.isfinite(high) or high > T_MAX_S:
+        raise ValueError("Required matching interval exceeds NBC spectrum domain 0..6 s; no clipping or extrapolation")
+    return dict(soil_type=soil, **values), (low, high)
+
 
 def pair_spectrum_audit(x_path,y_path,*,soil_type,Z,I,omega_u,R_mu,
                         t1_x_s,t1_y_s,tn90_x_s,tn90_y_s,evaluator=None):
@@ -30,22 +55,28 @@ def pair_spectrum_audit(x_path,y_path,*,soil_type,Z,I,omega_u,R_mu,
     source_hashes = {path: sha256_file(path) for path in (x, y)}
     if source_hashes[x] == source_hashes[y]:
         raise ValueError("Paired orthogonal components cannot have identical contents")
-    scaling_period_range(tn90_x_s,t1_x_s,R_mu)
-    scaling_period_range(tn90_y_s,t1_y_s,R_mu)
+    inputs = []
+    for path, t1, tn in ((x, t1_x_s, tn90_x_s), (y, t1_y_s, tn90_y_s)):
+        parameters, window = validate_candidate_inputs(
+            soil_type=soil_type, Z=Z, I=I, omega_u=omega_u, R_mu=R_mu,
+            T1_s=t1, Tn_s=tn)
+        inputs.append((path, parameters, window))
+    injected_evaluator = evaluator is not None
     if evaluator is None:
         from components.response_spectrum.site_spectrum_and_scaling import candidate_scale_factor
         evaluator=candidate_scale_factor
-    inputs=((x,t1_x_s,tn90_x_s),(y,t1_y_s,tn90_y_s))
     items=[]
-    for path,t1,tn in inputs:
-        r=evaluator(str(path),soil_type=soil_type,Z=Z,I=I,omega_u=omega_u,
-                   R_mu=R_mu,T1_s=t1,Tn_s=tn)
+    for path, parameters, window in inputs:
+        r = evaluator(str(path), **parameters)
+        if isinstance(r["candidate_factor"], bool):
+            raise ValueError("Component factor must be numeric, not boolean")
         factor=float(r["candidate_factor"])
         if not math.isfinite(factor) or factor<=0:
             raise ValueError("Nonfinite/nonpositive derived component factor")
         items.append({"source_file":str(path),
           "source_sha256":source_hashes[path],
           "independent_candidate_scale":factor,
+          "required_period_range_s":list(window),
           "spectral_diagnostic":r})
     for path, digest in source_hashes.items():
         if sha256_file(path) != digest:
@@ -61,6 +92,10 @@ def pair_spectrum_audit(x_path,y_path,*,soil_type,Z,I,omega_u,R_mu,
                  else "PAIR_FACTOR_COMPUTED_SPECTRAL_SCREEN_ONLY",
         "nbc_clause":"NBC 105:2025 §§9.3.2.2(a–d), 9.3.2.3",
         "components":items,"shared_scale_both_components":lower if allowed else None,
+        "spectral_evaluator_injected":injected_evaluator,
+        "input_snapshot_binding":"PRE_POST_FILE_DIGESTS_ONLY",
+        "input_record_processing_and_units_verified":False,
+        "both_orientation_period_coverage_verified":False,
         "both_component_factors_in_code_range":allowed,
         "scaling_method":"Existing 5pct Newmark candidate_scale_factor: ratio of mean target to mean recorded spectral ordinates",
         "target_basis":"ULS elastic C(T) / Omega_u; not the ESM Cd spectrum",
@@ -83,6 +118,6 @@ def write_pair_audit(destination,x_path,y_path,**kwargs):
     path=Path(destination).expanduser()
     refuse_source_overwrite(path,(x_path,y_path))
     report=pair_spectrum_audit(x_path,y_path,**kwargs)
-    path.parent.mkdir(parents=True,exist_ok=True)
-    path.write_text(json.dumps(report,indent=2,allow_nan=False),encoding="utf-8")
+    refuse_source_overwrite(path,(x_path,y_path))
+    atomic_json(path, report)
     return report

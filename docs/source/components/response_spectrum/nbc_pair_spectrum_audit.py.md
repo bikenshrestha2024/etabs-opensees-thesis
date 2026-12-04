@@ -11,3 +11,7 @@
 Stage 32 rejects a pair that refers to the same file or to byte-identical copies before spectral evaluation. Verify event, station and component orientations from source metadata for each proposed pair. `write_pair_audit` refuses an output path that refers to either accelerogram, including an alias to the same file.
 
 [Complete stage guide](../../../programs/32_NBC105_PAIR_SPECTRUM_AUDIT.md)
+
+## 2026-12-04
+
+Shared declared-input validator, canonical hash, atomic writer and explicit required windows/evaluator/nonapproval metadata. GUI reuses paired audit. Source hashes are pre/post checks only. Actual matching, processing, orientation and site approval remain separate.

@@ -16,8 +16,8 @@ class PairScalingTests(unittest.TestCase):
     x.write_text("x original");y.write_text("y original")
     return x,y
  def evaluate_pair(self,x,y,evaluator):
-    return pair_spectrum_audit(x,y,soil_type="C",Z=.45,I=1.,omega_u=1.5,
-     R_mu=4.,t1_x_s=3.6,t1_y_s=3.2,tn90_x_s=.15,tn90_y_s=.12,
+    return pair_spectrum_audit(x,y,soil_type="C",Z=.35,I=1.,omega_u=1.4,
+     R_mu=3.5,t1_x_s=3.0,t1_y_s=3.0,tn90_x_s=.15,tn90_y_s=.12,
      evaluator=evaluator)
  def test_select_lower_component_factor(self):
     with tempfile.TemporaryDirectory() as d:
@@ -67,8 +67,8 @@ class PairScalingTests(unittest.TestCase):
         x,y=self.paths(d)
         for destination in (x,y):
             with self.subTest(destination=destination), self.assertRaisesRegex(ValueError,"overwrite input"):
-                write_pair_audit(destination,x,y,soil_type="C",Z=.45,I=1.,
-                    omega_u=1.5,R_mu=4.,t1_x_s=3.6,t1_y_s=3.2,
+                write_pair_audit(destination,x,y,soil_type="C",Z=.35,I=1.,
+                    omega_u=1.4,R_mu=3.5,t1_x_s=3.0,t1_y_s=3.0,
                     tn90_x_s=.15,tn90_y_s=.12,evaluator=self.factory(1.3,1.1))
         self.assertEqual(x.read_text(),"x original")
         self.assertEqual(y.read_text(),"y original")
@@ -82,9 +82,64 @@ class PairScalingTests(unittest.TestCase):
         except OSError as exc:
             self.skipTest(f"Filesystem disallows hard links: {exc}")
         with self.assertRaisesRegex(ValueError,"overwrite input"):
-            write_pair_audit(alias,x,y,soil_type="C",Z=.45,I=1.,
-                omega_u=1.5,R_mu=4.,t1_x_s=3.6,t1_y_s=3.2,
+            write_pair_audit(alias,x,y,soil_type="C",Z=.35,I=1.,
+                omega_u=1.4,R_mu=3.5,t1_x_s=3.0,t1_y_s=3.0,
                 tn90_x_s=.15,tn90_y_s=.12,evaluator=self.factory(1.3,1.1))
         self.assertEqual(y.read_text(),"y original")
+
+ def test_invalid_window_rejected_before_evaluator(self):
+    with tempfile.TemporaryDirectory() as d:
+        x,y=self.paths(d)
+        base=dict(soil_type="C",Z=.35,I=1.,omega_u=1.4,R_mu=3.5,
+                  t1_x_s=3.,t1_y_s=3.,tn90_x_s=.15,tn90_y_s=.12)
+        for change in ({"Z":.45},{"t1_x_s":3.6},{"I":float("nan")},
+                       {"omega_u":True},{"R_mu":0.},{"soil_type":"E"}):
+            with self.subTest(change=change),self.assertRaises(ValueError):
+                pair_spectrum_audit(x,y,**dict(base,**change),
+                    evaluator=lambda *a,**k:self.fail("invalid input reached evaluator"))
+
+ def test_real_at2_spectral_replay(self):
+    import numpy as np
+    from components.response_spectrum import site_spectrum_and_scaling as site
+    with tempfile.TemporaryDirectory() as d:
+        x,y=self.paths(d)
+        samples=np.sin(np.arange(201)*.10)*.25
+        for path,values in ((x,samples),(y,samples*2)):
+            path.write_text("PEER synthetic fixture\nNPTS=201, DT=0.01 SEC\n"+
+                            " ".join(format(v,".17g") for v in values)+"\n")
+        original=(x.read_bytes(),y.read_bytes())
+        r=self.evaluate_pair(x,y,None)
+        self.assertFalse(r["spectral_evaluator_injected"])
+        for item,values in zip(r["components"],(samples,samples*2)):
+            diag=item["spectral_diagnostic"]
+            periods=np.asarray(diag["periods_s"])
+            tail=int(np.ceil(5*max(periods)/.01))
+            ref=site._response_spectrum_scalar(np.concatenate(
+                (values*site.GRAVITY_M_S2,np.zeros(tail))),periods,.01,.05)
+            np.testing.assert_array_equal(np.asarray(diag["record_Sa_g"]),ref)
+            self.assertTrue(diag["period_grid_spans_declared_interval"])
+        self.assertEqual((x.read_bytes(),y.read_bytes()),original)
+
+ def test_gui_uses_pair_rejection_not_lower_factor_only(self):
+    from unittest.mock import Mock, patch
+    from components.response_spectrum.site_spectrum_and_scaling import SpectrumScalingGUI
+    app=Mock()
+    for key,value in dict(z=".35",imp="1",omega="1.4",rmu="3.5",
+                          xfile="x.at2",yfile="y.at2",soil="C",
+                          t1x="3",t1y="3",tnx=".15",tny=".12").items():
+        getattr(app,key).get.return_value=value
+    with tempfile.TemporaryDirectory() as d:
+        x,y=self.paths(d)
+        result=self.evaluate_pair(x,y,self.factory(3.1,1.1))
+        for item in result["components"]:
+            diag=item["spectral_diagnostic"]
+            diag.update(mean_record_Sa_g=.1,mean_target_Sa_g=.2,
+                        **{"within_NBC_0.33_3_limit":diag["candidate_factor"]<=3.})
+        with patch("components.response_spectrum.nbc_pair_spectrum_audit.pair_spectrum_audit",
+                   return_value=result) as audit:
+            SpectrumScalingGUI._scale(app)
+            audit.assert_called_once()
+            self.assertIn("REJECT PAIR",str(app.output.insert.call_args_list))
+            self.assertIn("Pair rejected",str(app.status.set.call_args))
 
 if __name__=="__main__":unittest.main()
