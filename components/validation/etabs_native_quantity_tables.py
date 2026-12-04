@@ -182,6 +182,60 @@ def _export_gravity_tables(sap, out, gravity_combo, mesh, *, log=None,
         _db_restore(sap, before)
 
 
+def _capture_line_axes(api, elements):
+    """Capture raw CSI line-element matrices exactly once per analytical ID.
+
+    Args:
+        api: Native LineElm interface; elements: validated native mesh rows.
+    Returns:
+        Separate axis evidence summary; each line row gets a raw matrix or null.
+    References:
+        [REF docs/source/components/validation/etabs_native_quantity_tables.py.md]
+    Limitations:
+        Matrix ordering and physical section axes remain native-review items.
+        No object-axis fallback, inferred direction or equivalence approval.
+        Connectivity status is independent of this additive axis capture.
+    """
+    import math
+    errors = []
+    count = captured = 0
+    for row in elements:
+        if row["kind"] != "LINE_ELM":
+            continue
+        count += 1
+        row["transformation_matrix_raw"] = None
+        try:
+            raw = api.GetTransformationMatrix(row["id"])
+            if (not isinstance(raw, (list, tuple)) or len(raw) != 2
+                    or type(raw[-1]) is bool or raw[-1] != 0):
+                raise ValueError("Unexpected native LineElm transformation return")
+            values = list(raw[0])
+            if (len(values) != 9 or any(isinstance(v, bool) or
+                    not isinstance(v, (int, float)) for v in values)):
+                raise ValueError("Expected nine numeric direction cosines")
+            values = [float(v) for v in values]
+            if not all(math.isfinite(v) for v in values):
+                raise ValueError("Nonfinite line transformation")
+            # A proper orthogonal matrix is required in either row/column layout.
+            x, y, z = (values[i:i+3] for i in (0, 3, 6))
+            axes = (x, y, z)
+            if (any(abs(math.fsum(u*v for u,v in zip(a,b)) - float(i==j)) > 1e-8
+                    for i,a in enumerate(axes) for j,b in enumerate(axes))
+                    or math.dist((x[1]*y[2]-x[2]*y[1], x[2]*y[0]-x[0]*y[2],
+                                  x[0]*y[1]-x[1]*y[0]), z) > 1e-8):
+                raise ValueError("Line transformation is not right-handed orthonormal")
+        except Exception as exc:
+            errors.append({"id": row["id"], "error": type(exc).__name__ + ": " + str(exc)})
+        else:
+            row["transformation_matrix_raw"] = values
+            captured += 1
+    return {"status": ("RAW_LINE_AXES_CAPTURED_NOT_EQUIVALENCE" if count and captured == count
+                       else "PARTIAL_OR_MISSING_LINE_AXES"),
+            "line_count": count, "captured_count": captured,
+            "missing_count": count-captured, "errors": errors,
+            "matrix_layout": "RAW_NATIVE_ORDER_NOT_INTERPRETED"}
+
+
 def extract_analytical_mesh(sap, *, log=None):
     """[REF docs/source/components/validation/etabs_native_quantity_tables.py.md]
 
@@ -280,6 +334,7 @@ def extract_analytical_mesh(sap, *, log=None):
         return dict(name=str(obj),object_type=int(kind),relative_distances_raw=[i,j])
     elements=[]
     incomplete_families=[]
+    line_api = None
     for kind,attribute,nodes_fn,parent_fn in (
         ("AREA_ELM","AreaElm",area_nodes,area_parent),
         ("LINE_ELM","LineElm",line_nodes,line_parent)):
@@ -291,6 +346,8 @@ def extract_analytical_mesh(sap, *, log=None):
             errors.append(dict(kind=kind,id=None,field="name_list",
                                error=type(exc).__name__+": "+str(exc)))
             continue
+        if kind == "LINE_ELM":
+            line_api = api
         for i,n in enumerate(element_names,1):
             row=dict(kind=kind,id=n)
             capture(row,"points",lambda:checked_nodes(nodes_fn(api,n)))
@@ -300,6 +357,7 @@ def extract_analytical_mesh(sap, *, log=None):
                 log("ETABS_ANALYTICAL_MESH_PROGRESS","Read "+kind,count=i)
     if not elements and not incomplete_families:
         raise ValueError("No generated analytical line/area elements")
+    line_axis_capture = _capture_line_axes(line_api, elements)
     groups={}
     for row in points.values():
         for c in row["constraint_names"] or []:
@@ -317,6 +375,7 @@ def extract_analytical_mesh(sap, *, log=None):
                 incomplete_element_families=incomplete_families,
                 base_elevation_m=base,base_analytical_point_ids=base_points,
                 named_constraint_membership=groups,errors=errors,
+                line_axis_capture=line_axis_capture,
                 internal_mpc_coefficients="NOT_RECOVERED_BY_NAMED_CONSTRAINT_QUERY",
                 limitations=["Native point restraints are local-axis assignments, not physical foundation classification.",
                              "Generated point objects may share coordinates; do not merge by XYZ.",
@@ -452,6 +511,7 @@ def _recover_frame_lines(sap, out, manifest, *, log=None):
         manifest["frame_line_recovery"] = dict(status="BLOCKED", error=str(exc))
     else:
         mesh["elements"].extend(recovered)
+        mesh["line_axis_capture"] = _capture_line_axes(sap.LineElm, recovered)
         mesh.update(line_element_count=len(recovered), incomplete_element_families=[],
                     status="NATIVE_FRAME_TABLE_AND_API_MESH_CAPTURED_NOT_EQUIVALENCE",
                     frame_line_recovery=dict(
@@ -588,9 +648,13 @@ def compare_analytical_mesh(native, solved, domain, *, tolerance_m=1e-6):
             or len(set(ns))!=len(ns) or any(n not in np for n in ns)):
             raise ValueError("Incomplete native element geometry: "+str(key))
         nrows[key]=(key[0],str(parent["name"]),ns)
-    nxyz={n:xyz(np[n]["xyz_m"]) for _,_,ns in nrows.values() for n in ns}
+    # Shared nodes have one immutable coordinate record. Validate once per
+    # incident ID in first-seen order, not once per element incidence.
+    native_incident = dict.fromkeys(n for _,_,ns in nrows.values() for n in ns)
+    solved_incident = dict.fromkeys(n for _,_,ns in mapping.values() for n in ns)
+    nxyz={n:xyz(np[n]["xyz_m"]) for n in native_incident}
     oxyz={n:xyz([op[n][k] for k in ("x_m","y_m","z_m")])
-          for _,_,ns in mapping.values() for n in ns}
+          for n in solved_incident}
     def cell(p):return tuple(math.floor(x/tolerance_m) for x in p)
     buckets=defaultdict(list)
     for n,p in oxyz.items():buckets[cell(p)].append(n)
@@ -623,10 +687,30 @@ def compare_analytical_mesh(native, solved, domain, *, tolerance_m=1e-6):
     for kind,parent,ns in nrows.values():groups[kind,parent]["etabs_count"]+=1
     for kind,parent,ns in mapping.values():groups[kind,parent]["opensees_count"]+=1
     reversed_cells=[]
+    line_end_pairs=[]
     for key,tag in matches.items():
         kind,parent,ns=nrows[key]; groups[kind,parent]["matched"]+=1
-        if kind=="AREA_ELM" and tuple(pairs[n] for n in ns) not in cycles(mapping[tag][2]):
+        mapped=tuple(pairs[n] for n in ns)
+        solved_nodes=mapping[tag][2]
+        if kind=="AREA_ELM" and mapped not in cycles(solved_nodes):
             reversed_cells.append(dict(native_id=key[1],opensees_tag=tag))
+        if kind=="LINE_ELM":
+            # The exact parent/connectivity match already excludes ambiguous
+            # identities. Node orientation is not a physical cut-face proof.
+            same = mapped == solved_nodes
+            if not same and mapped != solved_nodes[::-1]:
+                raise ValueError("Unexpected matched line endpoint order")
+            ends = []
+            for i,(n,m) in enumerate(zip(ns,mapped)):
+                ends.append(dict(native_end=("I","J")[i],
+                                 opensees_end=("I","J")[i if same else 1-i],
+                                 native_point_id=n,opensees_node_tag=m,
+                                 native_xyz_m=list(nxyz[n]),
+                                 opensees_xyz_m=list(oxyz[m])))
+            line_end_pairs.append(dict(native_id=key[1],opensees_tag=tag,
+                source_object=parent,orientation="SAME" if same else "REVERSED",
+                ends=ends,reference_point_kind="ANALYTICAL_NODE_NOT_FORCE_SECTION",
+                section_equivalence="NOT_VERIFIED"))
     # Independently assess whether different refinements cover the same
     # parent geometry. Never replace exact connectivity with area parity.
     nby=defaultdict(list);oby=defaultdict(list)
@@ -655,6 +739,7 @@ def compare_analytical_mesh(native, solved, domain, *, tolerance_m=1e-6):
                 unmatched_native_elements=[dict(kind=k[0],id=k[1]) for k in ne if k not in matches],
                 unmatched_opensees_elements=sorted(set(oe)-matched_tags),
                 reversed_area_cycles=reversed_cells,
+                line_end_pairs=line_end_pairs,
                 element_pairs=[dict(kind=k[0],native_id=k[1],opensees_tag=t)
                                for k,t in matches.items()],
                 geometry_coverage_counts=dict(coverage_counts),
