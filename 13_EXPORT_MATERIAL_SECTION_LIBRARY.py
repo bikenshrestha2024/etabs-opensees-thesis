@@ -5,6 +5,9 @@ Run from any working directory:
 This exports the same four tables used by the current UI; the source EDB
 and solver are not modified.
 REF docs/source/components/sections/library_excel.py.md
+
+Workflow ID: export_material_section_library
+[REF docs/source/components/sections/library_excel.py.md] Launcher usage and engineering scope.
 """
 from __future__ import annotations
 

@@ -1,3 +1,12 @@
+"""Open the NBC 105 equivalent static analysis workbench.
+
+Owner: components/equivalent_static/calculation_and_gui.py
+Inputs and outputs: Use the selected source model and NBC input basis.
+Limitations: Calculated seismic forces do not by themselves prove code acceptance.
+
+Workflow ID: equivalent_static
+[REF docs/programs/12_EQUIVALENT_STATIC.md] Launcher usage and engineering scope.
+"""
 from pathlib import Path
 import runpy
 import sys

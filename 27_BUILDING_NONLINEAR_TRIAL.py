@@ -1,3 +1,12 @@
+"""Open exploratory nonlinear building trials.
+
+Owner: components/ui/building_exploratory_gui.py
+Inputs and outputs: Select an assembled export folder; cancel closes the launcher.
+Limitations: Short or exploratory trials are not full accepted nonlinear histories.
+
+Workflow ID: building_nonlinear_trial
+[REF docs/programs/15_BUILDING_NONLINEAR_TRIAL.md] Launcher usage and engineering scope.
+"""
 from pathlib import Path
 import sys
 import tkinter as tk

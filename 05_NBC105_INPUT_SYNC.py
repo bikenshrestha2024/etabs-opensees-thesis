@@ -6,6 +6,9 @@ Run from Spyder with parameters in run configuration, or from a console:
 
 Always creates a new Excel audit copy; never modifies EDB, source workbook
 or ETABS response-spectrum scaling. Source-specific wall indices require review.
+
+Workflow ID: nbc105_input_sync
+[REF docs/programs/22_NBC105_OPENSEES_FIRST_INPUT_SYNC.md] Launcher usage and engineering scope.
 """
 from components.inputs.opensees_nbc_sync import main
 

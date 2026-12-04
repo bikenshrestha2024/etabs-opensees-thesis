@@ -7,6 +7,9 @@ Examples (Windows / Spyder-compatible Python):
 --mirror copies eligible flat export files into 01_ETABS_EXPORT with hashes
 but NEVER moves or removes originals. Existing different copies fail closed.
 All reports remain LOCAL to the selected case; do not commit confidential data.
+
+Workflow ID: audit_export_folders
+[REF docs/source/components/inputs/folder_audit.py.md] Launcher usage and engineering scope.
 """
 from __future__ import annotations
 

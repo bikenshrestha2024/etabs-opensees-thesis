@@ -1,3 +1,12 @@
+"""Open the component results viewer.
+
+Owner: components/validation/research_results_gui.py
+Inputs and outputs: Select existing component result folders and inspect their records.
+Limitations: Displaying results is not independent numerical verification.
+
+Workflow ID: component_results
+[REF docs/programs/08_COMPONENT_RESULTS.md] Launcher usage and engineering scope.
+"""
 from pathlib import Path
 import sys,tkinter as tk
 sys.path.insert(0,str(Path(__file__).resolve().parent))

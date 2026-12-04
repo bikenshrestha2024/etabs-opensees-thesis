@@ -6,6 +6,9 @@ Usage:
 
 Run each generated config separately with the V168 exploratory nonlinear runner.
 This script does NOT start a solver or silently overwrite earlier runs.
+
+Workflow ID: nltha_triage
+[REF docs/programs/21_NLTHA_TRIAGE.md] Launcher usage and engineering scope.
 """
 import argparse
 import json
