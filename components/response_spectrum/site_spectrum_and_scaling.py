@@ -377,7 +377,6 @@ class SpectrumScalingGUI:
                 self.output.insert("end", "No records selected. Use Plot NBC Ch(T) to inspect curves, or select X and Y files to calculate a candidate.\n")
                 self.status.set("No input motion changed; no scaling factor applied.")
         except Exception as exc:
-        except Exception as exc:
             self._scale_results = []
             self.output.delete("1.0", "end")
             self.status.set("Spectrum evaluation failed; no candidate available.")
