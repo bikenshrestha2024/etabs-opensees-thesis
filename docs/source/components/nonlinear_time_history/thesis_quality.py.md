@@ -32,3 +32,7 @@ Saved wall controls must carry a truncated interval and match the manifest's mod
 ## 2026-12-03 — canonical file fingerprinting
 
 Paired motion and isolation-probe inputs use the canonical bounded-memory SHA-256 helper at the original guard points. Waveform checks, sample counts, acceleration units, dt comparison, collision handling, duration and convergence policy remain unchanged. Hashing never caches path contents; SHA-256 remains the digest of exact bytes. No new timing measurement is claimed. Fresh CI and native execution remain required. See `engineering/agent_edits/2026-12-03/modal-model-history-provenance.json`.
+
+## 2026-12-04 — reported-duration classifier guard
+
+`classify_case_result` now rejects boolean, nonfinite, negative or oversized clock allowances. The allowance may be tightened below the existing default 1e-6 s but may not exceed it, and must be below a valid record duration. Boolean or nonpositive elapsed/record duration is invalid evidence and cannot enter further engineering review. This is a repository clock-roundoff screen, not a new NBC or experimental acceptance tolerance. No convergence norm, load, timestep or solver is changed. The absolute clock difference is checked directly. Regression includes incomplete, malformed and successful exploratory summaries, plus a failed status at full reported duration. The canonical accepted-history gate remains separate and unchanged. No full native run or speed improvement is claimed by this change.

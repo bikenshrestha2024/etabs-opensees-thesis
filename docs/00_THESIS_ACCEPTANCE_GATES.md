@@ -54,3 +54,22 @@ The standalone B01–B12 OpenSeesPy Studio (separate from the production thesis 
 A local private evidence importer validates JSON reports and exports a sanitized `EVIDENCE_CONSISTENT` status; **this does not promote G00–G10 thesis qualification**, the 32 physical support-equivalence gate, wall calibration or X-wall NLTHA convergence.
 
 See [12-case review](../REVIEW_MAIN/00_MODEL/20261116_B01_B12_STUDIO_RESULTS_AND_ACCEPTANCE.md) and [verification matrix](../tools/verification_studio/THESIS_VALIDATION_MATRIX.md).
+
+## 2026-12-04 — consolidated physical closure sequence (all ten outstanding items)
+
+Use the G00–G10 gates above as the single canonical acceptance register. This is a dependency index, not another set of acceptance criteria or a declaration that any physical gate has passed. Current evidence links are historical or software-level until source-matched native execution is reviewed. Keep all prior evidence additive and do not replace original workbooks or source hashes.
+
+| Outstanding requirement | Existing gate(s) | Existing evidence / next required native closure |
+|---|---|---|
+| Combined NLTHA acceptance | G00–G10 | [Runbook and evidence](validation/20261202_FULL_NLTHA_RUN_RUNBOOK_AND_EVIDENCE.md); bind approved inputs, material/device qualification, full accepted histories, and independent review. |
+| First-step wall failure | G04–G05, G07 | Same original model/config/record ZERO/X/Y/XY probes; inspect tags 110280 and 112778. The 2026-12-02 substitute model accepted two nonlinear X steps, not a source-identical resolution. |
+| One full-duration NLTHA | G07–G08 | Complete actual record with accepted-state history, clock, finite channels and convergence evidence; prior 40.940 s Kobe target and partial runs are not a completion. |
+| 768.045 kN gravity discrepancy | G02 | [Gravity investigation](review/ledger/20261201_NATIVE_KOBE_AND_INTEGRATION_REVIEW.md#gravity-load-path); reconcile pointwise 32 physical supports and 44 mesh transfer points, not merely totals. |
+| Native floor mass and rotational inertia | G02–G03 | Reconcile source occupancy and native mass matrices by floor; full gravity loads remain separate from NBC Table 5-1 seismic weight. |
+| Rigid-end zones and mesh force transfer | G01–G03 | [Wall-edge investigation](review/ledger/20261130_GRAVITY_COLUMN_628_EDGE_INVESTIGATION.md); match actual force cuts, offsets and transfer resultants. |
+| Six-component force equivalence | G02–G03 | [Common-cut diagnostics](source/components/validation/reaction_common_cut.py.md) and [frame section normalization](source/components/validation/result_interpretation.py.md); compare source-identical forces at matching physical cuts; PR #405 axis/crosswalk evidence still requires fresh CI. |
+| Project-specific confined wall boundaries | G01, G04–G05 | Verify actual boundary and core dimensions, longitudinal/transverse reinforcement, material assumptions and each native fiber/panel assignment; no specimen substitution. |
+| M0–M6 model validation | G06–G09 | [Variant comparison](source/components/nonlinear_time_history/variant_comparison.py.md); run distinct source-hashed variants with matching motion/settings and review all outcomes including failures. |
+| NBC 105:2025 engineering acceptance | G10 | [Clause register](nbc105/EXHAUSTIVE_REQUIREMENTS_ACCEPTANCE_REGISTER_20261121.md); verify each applicable clause against model-specific evidence, including the approved motion set, not a generic pass label. |
+
+A software test pass, isolated component benchmark, historical archive, or reported-duration classifier does not close any native physical requirement by itself. The reported-duration classifier has been strengthened to prevent invalid or oversized clock allowances from making partial history eligible for review; the existing solver accepted-history gate is still mandatory. No new native execution or independent engineering approval was performed in this iteration.
