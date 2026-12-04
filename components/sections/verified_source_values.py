@@ -1490,6 +1490,29 @@ _add("chalarca2022.gpr.R2", 0.99, "1", _CHL, "Sec. 4.2", "coefficient of determi
 for _k, _r in (("MPFAA", 0.137), ("MPFASA", 0.150), ("MPRV", 0.081), ("MPRD", 0.072)):
     _add(f"chalarca2022.gpr.max_residual.{_k}", _r, "1", _CHL, "Sec. 4.2", f"maximum absolute residual of the {_k} prediction model (normalized response)", _RW)
 
+# Second, complete read of L004 (2026-12-04). Provenance class is the first token of each meaning: DIRECT_PUBLISHED = printed number or counted printed item;
+# DERIVED_FROM_PUBLISHED = arithmetic on printed numbers. Qualitative text thresholds are the authors' statements about their SDoF study (not design limits).
+_add("chalarca2022.gm.p695.n_pairs", 22.0, "1", _CHL, "Sec. 2.3", "DIRECT_PUBLISHED: FEMA P-695 far-field set, horizontal record pairs", _RW)
+_add("chalarca2022.gm.p695.n_records", 44.0, "1", _CHL, "Sec. 2.3", "DIRECT_PUBLISHED: records whose 5 percent median spectrum is matched to the ASCE 7-16 spectrum", _RW)
+_add("chalarca2022.gm.scaling_period", 1.0, "s", _CHL, "Sec. 2.3", "DIRECT_PUBLISHED: period at which the median spectrum is matched to the design spectrum (seismic design category Dmax)", _RW)
+_add("chalarca2022.gm.fema355f.n_pairs", 10.0, "1", _CHL, "Sec. 4.3", "DIRECT_PUBLISHED: FEMA-355F record pairs of the application example (Los Angeles, 10 percent in 50 years)", _RW)
+_add("chalarca2022.gm.fema355f.n_records", 20.0, "1", _CHL, "Sec. 4.3", "DIRECT_PUBLISHED: FEMA-355F ground motions in total", _RW)
+_add("chalarca2022.gm.fema355f.magnitude_min", 6.0, "1", _CHL, "Sec. 4.3", "DIRECT_PUBLISHED: smallest magnitude of the FEMA-355F set", _RW)
+_add("chalarca2022.gm.fema355f.magnitude_max", 7.3, "1", _CHL, "Sec. 4.3", "DIRECT_PUBLISHED: largest magnitude of the FEMA-355F set", _RW)
+# Sec. 4.3 gives 'Kd/Kmod values of 1.2 and 2.5' for 'M6 and M7'; the pairing M6=1.2, M7=2.5 follows the order of listing (not tied to a system by an explicit label).
+_add("chalarca2022.examples.M6.kd_over_kmod", 1.2, "1", _CHL, "Sec. 4.3 text (order of listing)", "DIRECT_PUBLISHED: Maxwell stiffness ratio of example system M6 (pairing by listing order)", _RW)
+_add("chalarca2022.examples.M7.kd_over_kmod", 2.5, "1", _CHL, "Sec. 4.3 text (order of listing)", "DIRECT_PUBLISHED: Maxwell stiffness ratio of example system M7 (pairing by listing order)", _RW)
+_add("chalarca2022.freq_response.input_amplitude", 0.1, "g", _CHL, "Sec. 3.4.3, Eq. 6 and Fig. 18 discussion", "DIRECT_PUBLISHED: sinusoidal input acceleration amplitude of the frequency-response analysis (SDoF system M2)", _RW)
+_add("chalarca2022.freq_response.control_peak_daf", 25.0, "1", _CHL, "Fig. 18 caption", "DIRECT_PUBLISHED: peak dynamic amplification factor of the control system (equals 1/(2 x 0.02))", _RW)
+_add("chalarca2022.fig11.M3_peak_period_extreme", 0.41, "s", _CHL, "Sec. 3.4 text (Fig. 11 discussion)", "DIRECT_PUBLISHED: median period of the peak floor spectral acceleration, M3, Kd/Kmod = 5.0, alpha = 0.1 (equals Table 3 value x T1)", _RW)
+_add("chalarca2022.conclusion.max_accel_amplification", 1.5, "1", _CHL, "Sec. 5 conclusions", "DIRECT_PUBLISHED: up to 1.5 times the median peak floor absolute or spectral acceleration in the extreme case (high xi, low alpha)", _RW)
+_add("chalarca2022.conclusion.high_damping_threshold", 0.20, "1", _CHL, "Sec. 5 conclusions", "DIRECT_PUBLISHED: supplemental damping above which low alpha raises acceleration demand", _RW)
+_add("chalarca2022.conclusion.low_alpha_threshold", 0.5, "1", _CHL, "Sec. 5 conclusions", "DIRECT_PUBLISHED: velocity exponent below which high supplemental damping raises acceleration demand", _RW)
+_add("chalarca2022.mprd.negligible_kd.xi10_low_intensity", 1.5, "1", _CHL, "Sec. 3.1", "DIRECT_PUBLISHED: Kd/Kmod above which the normalized MPRD no longer depends on Kd (xi = 10 percent, 0.6DE and DE)", _RW)
+_add("chalarca2022.mprd.negligible_kd.xi35_low_intensity", 3.0, "1", _CHL, "Sec. 3.1", "DIRECT_PUBLISHED: same, xi = 35 percent", _RW)
+_add("chalarca2022.mprd.negligible_kd.high_intensity", 1.5, "1", _CHL, "Sec. 3.1", "DIRECT_PUBLISHED: same, MCE and 1.33MCE", _RW)
+_add("chalarca2022.mprd.negligible_kd.pure_viscous_vs_maxwell_lvd", 2.0, "1", _CHL, "Sec. 3.1", "DIRECT_PUBLISHED: Kd/Kmod above which linear dampers modelled as pure viscous and as Maxwell give similar MPRD", _RW)
+
 # ------------------------------------------------------------------ Stokley and Lowes 2024, PEER report (L009; OCR of the scanned report)
 # Provenance class PUBLISHED_CALIBRATED: calibrated by the authors on 16 planar-wall tests (OpenSees 3.3.0 layered DKGQ shell); not recalibrated here.
 _S_SL2024 = "L009"

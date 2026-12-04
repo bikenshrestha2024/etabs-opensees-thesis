@@ -187,3 +187,79 @@ class TestGaussianProcessRegression:
         s = F.reported_gpr_fit()
         assert s["n_training"] == 2880 and s["R2"] == 0.99
         assert s["max_residual"] == {"MPFAA": 0.137, "MPFASA": 0.150, "MPRV": 0.081, "MPRD": 0.072}
+
+
+class TestCompleteReadL004_20261204:
+    """Second, complete read of L004 (20261204): Eq. 3 correction, Eqs. 6-7 frequency response, remaining printed values."""
+
+    def test_eq3_uses_two_connections_one_brace_as_printed(self):
+        # Eq. 3 and Fig. 2: 1/Kd = 2/Kconnection + 1/Kbrace + 1/Kdamper (a connection at each end, one brace).
+        # Distinct stiffnesses: 2/200 + 1/100 + 1/50 = 0.04 -> 25 (the earlier 1/Kc + 2/Kb form would give 22.22).
+        assert F.series_stiffness(200.0, 100.0, 50.0) == pytest.approx(25.0)
+        assert F.series_stiffness(100.0, 200.0, 50.0) == pytest.approx(1.0 / (2 / 100 + 1 / 200 + 1 / 50))
+
+    def test_eq7_control_peak_dynamic_amplification_is_25(self):
+        # Fig. 18 caption: peak DAF of the control system = 25 = 1/(2 xi) for the 2 percent inherent damping.
+        assert V.value("chalarca2022.freq_response.control_peak_daf") == 25.0
+        assert F.dynamic_amplification_factor(1.0, V.value("chalarca2022.sdof.inherent_damping")) == pytest.approx(25.0)
+        import numpy as np
+        r = np.linspace(0.9, 1.1, 20001)
+        assert F.dynamic_amplification_factor(r, 0.02).max() == pytest.approx(25.0, rel=2e-3)
+
+    def test_eq7_static_limit_and_high_frequency_limit(self):
+        assert F.dynamic_amplification_factor(0.0, 0.02) == pytest.approx(1.0)
+        assert F.dynamic_amplification_factor(100.0, 0.02) < 1e-3
+
+    def test_linear_maxwell_frequency_response_limits(self):
+        s = F.sdof("M2")
+        kmod = V.value("chalarca2022.sdof.Kmod", "kN/mm")
+        m, xi_i = s["mass_kNs2_per_mm"], V.value("chalarca2022.sdof.inherent_damping")
+        w0 = math.sqrt(kmod / m)  # consistent with Kmod and m; the printed 12.6 rad/s and 1.27 are rounded (m w^2 = 201.6, not 200)
+        cl = F.table2_C(20, "M2", 1.0)
+        # Kd -> infinity: Maxwell element becomes the pure dashpot, total damping = inherent + supplemental (Eq. 4 gives xi = 20 percent)
+        assert F.maxwell_linear_dynamic_amplification(1.0, kmod, m, xi_i, cl, 1e12, w0) == pytest.approx(1.0 / (2 * (xi_i + 0.20)), rel=0.01)
+        # Kd -> 0: the damper is disconnected, control system, peak 25
+        assert F.maxwell_linear_dynamic_amplification(1.0, kmod, m, xi_i, cl, 1e-9, w0) == pytest.approx(25.0, rel=1e-6)
+
+    def test_locked_damper_resonance_equals_table3_braced_period(self):
+        # Locking limit (w C >> Kd): the Maxwell element acts as the spring Kd in parallel with Kmod, so the resonance is at
+        # T/T1 = 1/sqrt(1 + Kd/Kmod), i.e. the Table 3 normalized braced period (printed to two decimals).
+        import numpy as np
+        s = F.sdof("M2")
+        kmod = V.value("chalarca2022.sdof.Kmod", "kN/mm")
+        m, xi_i = s["mass_kNs2_per_mm"], V.value("chalarca2022.sdof.inherent_damping")
+        w0 = math.sqrt(kmod / m)
+        for ratio in (0.25, 1.5, 4.0):
+            r = np.linspace(0.8, 2.6, 36001)
+            daf = [F.maxwell_linear_dynamic_amplification(x, kmod, m, xi_i, 1e9, ratio * kmod, w0) for x in r]
+            assert 1.0 / r[int(np.argmax(daf))] == pytest.approx(F.table3_braced_period(ratio), abs=0.006)
+
+    def test_fig11_extreme_peak_period_equals_table3_braced_period_times_T1(self):
+        # Sec. 3.4: 0.41 s for M3 (T1 = 1.0 s) at Kd/Kmod = 5.0, alpha = 0.1; Table 3 gives 0.41 for Kd/Kmod = 5.0.
+        t = V.value("chalarca2022.fig11.M3_peak_period_extreme", "s")
+        assert t == pytest.approx(F.table3_braced_period(5.0) * F.sdof("M3")["T_s"])
+
+    def test_ground_motion_set_counts(self):
+        assert V.value("chalarca2022.gm.p695.n_records") == 2 * V.value("chalarca2022.gm.p695.n_pairs") == 44
+        assert V.value("chalarca2022.gm.fema355f.n_records") == 2 * V.value("chalarca2022.gm.fema355f.n_pairs") == 20
+        assert (V.value("chalarca2022.gm.fema355f.magnitude_min"), V.value("chalarca2022.gm.fema355f.magnitude_max")) == (6.0, 7.3)
+        assert V.value("chalarca2022.gm.scaling_period", "s") == 1.0
+
+    def test_intensity_levels_are_scalings_of_design_earthquake(self):
+        de = F.intensity_sa1s_g("DE")
+        assert F.intensity_sa1s_g("0.6DE") == pytest.approx(0.6 * de)
+        assert F.intensity_sa1s_g("MCE") == pytest.approx(1.5 * de)
+        assert F.intensity_sa1s_g("1.33MCE") == pytest.approx(4.0 / 3.0 * F.intensity_sa1s_g("MCE"), rel=1e-6)
+
+    def test_example_systems_kd_ratio_and_frequency_response_inputs(self):
+        assert (V.value("chalarca2022.examples.M6.kd_over_kmod"), V.value("chalarca2022.examples.M7.kd_over_kmod")) == (1.2, 2.5)
+        assert V.value("chalarca2022.freq_response.input_amplitude", "g") == pytest.approx(0.1)
+
+    def test_published_threshold_statements(self):
+        assert V.value("chalarca2022.conclusion.max_accel_amplification") == 1.5
+        assert V.value("chalarca2022.conclusion.high_damping_threshold") == 0.20
+        assert V.value("chalarca2022.conclusion.low_alpha_threshold") == 0.5
+        assert V.value("chalarca2022.mprd.negligible_kd.xi10_low_intensity") == 1.5
+        assert V.value("chalarca2022.mprd.negligible_kd.xi35_low_intensity") == 3.0
+        assert V.value("chalarca2022.mprd.negligible_kd.high_intensity") == 1.5
+        assert V.value("chalarca2022.mprd.negligible_kd.pure_viscous_vs_maxwell_lvd") == 2.0
