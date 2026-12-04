@@ -21,3 +21,18 @@ This module implements the request to **take already available model/project/lit
 The readiness GUI button **Load existing project + PEER research values (no manual re-entry)** displays the source snapshot; **Use these available values in UNAPPROVED draft** stores it locally with no human approval. An already present separate action can prepare a cited PEER-only **isolated exploratory copy** and material parameters for numerical trials; the production configuration is untouched.
 
 Tests: `tests/test_nltha_direct_available_values_20261123.py` (source values, matching/mismatched modal result, rejection of approved or mismatched manifests, missing material fields).
+
+
+## 2026-12-04 — request-local material digest reuse
+
+When the configured material is a local candidate, the collector uses the single SHA-256 already stored by `_source_record` for the selected-material view. It hashes the bytes again on every new scan. The original output fields and digest algorithm are unchanged for immutable input; the two report fields cannot disagree simply because the same file was independently hashed twice. This is not an atomic source transaction or calibration approval.
+
+**Measured scope:** isolated copy of the actual shared `sha256_file` implementation and the before/after material-record operations from base `f2891404a9483fd986c8f273c4216cee8aa54b8f`, not the entire collector or a native solver. Linux x86_64, CPython 3.13.5, synthetic fixed byte files, warm file cache, 21 alternating paired repetitions, median elapsed milliseconds. Each pair produced identical record fields and SHA-256 against hashlib. Peak memory not measured.
+
+| Synthetic bytes | Before (ms) | After (ms) | Speedup |
+| ---: | ---: | ---: | ---: |
+| 4096 | 0.0258 | 0.0136 | 1.89x |
+| 1048576 | 1.4178 | 0.6892 | 2.057x |
+| 8388608 | 11.7537 | 5.7923 | 2.029x |
+
+Regression: `tests/test_nltha_direct_available_values_20261123.py::test_material_digest_is_read_once_per_snapshot_and_recomputed_on_refresh`. Native Windows Python 3.12, whole-inventory runtime and concurrent source-change behavior are not verified by this microbenchmark. No physics, materials, approvals or engineering thresholds changed.

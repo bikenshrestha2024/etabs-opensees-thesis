@@ -1,0 +1,22 @@
+{
+  "editor": "ChatGPT",
+  "base": "f2891404a9483fd986c8f273c4216cee8aa54b8f",
+  "classification": "EXTEND_EXISTING",
+  "scope": "Module 02 direct available-values dependency; request-local material SHA reuse",
+  "reviewed": [
+    "components/model/readiness_available_values.py (entire file)",
+    "OpenSees_Readiness_GUI_V134.py (entire file)",
+    "components/shared/workflow_registry.py (entire file)",
+    "components/model/readiness_gui.py::available_evidence",
+    "components/inputs/output_contract.py::inspect_case_manifest",
+    "components/inputs/output_layout.py::export_root_for",
+    "components/inputs/project_output_layout.py::sha256_file",
+    "components/shared/file_hashing.py (entire file)",
+    "tests/test_nltha_direct_available_values_20261123.py (entire file)"
+  ],
+  "physical_contract": "32 physical + 44 mesh; full gravity 1D+1L including applicable roof live; separate NBC Table 5-1 seismic weight unchanged",
+  "test": "New deterministic regression; not executed on complete repository at commit",
+  "benchmark": "Synthetic isolated material-record operation, exact output equality, 21 paired repetitions, Linux Python 3.13.5; see owner guide",
+  "native": "NOT_VERIFIED",
+  "limitations": "Full transitive review, end-to-end timing, native Windows ETABS/OpenSees, GUI event responsiveness and concurrent source changes remain unverified."
+}

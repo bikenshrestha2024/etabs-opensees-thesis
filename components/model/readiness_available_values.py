@@ -232,9 +232,12 @@ def collect_available_project_values(model_script) -> dict:
         raw=Path(cfg["nonlinear_materials_file"]).expanduser()
         mat=raw if raw.is_absolute() else root/raw
         if _local_source(root,mat):
-            sources["PROJECT_NONLINEAR_MATERIAL_FILE"]=_source_record(mat)
+            # One digest binds both views of this advisory source snapshot.
+            # Re-read on each refresh; never cache across model selections.
+            record = _source_record(mat)
+            sources["PROJECT_NONLINEAR_MATERIAL_FILE"] = record
             values["selected_material_file"]={
-                "path":str(mat),"source_sha256":_sha256(mat),
+                "path":str(mat),"source_sha256":record["sha256"],
                 "meaning":"CONFIGURED_NOT_CALIBRATION_APPROVED"}
         else:
             missing.append("nonlinear_materials_file_not_verified_locally")
