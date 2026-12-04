@@ -156,6 +156,7 @@ EARTHQUAKE_MASS_SOURCE = {
 
 
 def live_load_factor(occupancy):
+    """Return the seismic live-load factor for storage or other occupancy. [REF NBC105-2025 §5.2 Table 5-1, printed p. 30]"""
     key = str(occupancy).strip().lower()
     if key in {"storage", "storage facility", "storage facilities"}:
         return LIVE_LOAD_FACTORS["storage_facilities"]
@@ -163,7 +164,7 @@ def live_load_factor(occupancy):
 
 
 def flexural_stiffness_modifier(component, stage="ultimate"):
-    """Legacy compatible Table 3-1 adapter; Clause 3 owns coefficients."""
+    """Legacy compatible Table 3-1 adapter; Clause 3 owns coefficients. [REF NBC105-2025 §3.4 Table 3-1]"""
     from components.nbc105.clause_03_scope_of_analysis import cracked_flexural_factor
     key = str(component).strip().lower().replace(" ", "_")
     st = str(stage).strip().lower()
@@ -188,6 +189,8 @@ def mass_source_factor(pattern_name, is_roof_live=False):
     identify individual roof assignments with ``is_roof_live=True`` or split
     the patterns before applying mass. Pattern-name matching alone cannot
     distinguish roof from floor assignments in a shared pattern.
+
+    [REF NBC105-2025 §5.2 Table 5-1, printed p. 30]
     """
     name = str(pattern_name).strip().casefold()
     spec = EARTHQUAKE_MASS_SOURCE
@@ -242,6 +245,8 @@ def esm_spectral_shape_factor(period_s, soil_type):
 
     With Ta=0 for ESM: Ch=alpha through Tc; alpha*Tc/T through Td;
     alpha*Tc*Td/T**2 at and beyond Td.
+
+    [REF NBC105-2025 §4.1.2 Eq. 4.1(2), Table 4-1, Figure 4-1(a), printed p. 23]
     """
     T = float(period_s)
     soil = str(soil_type).strip().upper()
@@ -262,13 +267,13 @@ def esm_spectral_shape_factor(period_s, soil_type):
 
 
 def esm_period_exponent(period_s):
-    """Compatibility shim: single NBC §6.3 owner is Clause 6."""
+    """Compatibility shim: single NBC §6.3 owner is Clause 6. [REF NBC105-2025 §6.3]"""
     from components.nbc105.clause_06_equivalent_static import distribution_exponent
     return distribution_exponent(period_s)
 
 
 def soil_type_from_vs30(vs30_m_s):
-    """Classify a site by NBC 105:2025 Table 4-2 Vs,30 thresholds."""
+    """Classify a site by NBC 105:2025 Table 4-2 Vs,30 thresholds. [REF NBC105-2025 Table 4-2 (Vs,30 thresholds)]"""
     value = float(vs30_m_s)
     if not math.isfinite(value) or value <= 0:
         raise ValueError("Vs,30 must be a finite positive value in m/s.")
@@ -282,7 +287,7 @@ def soil_type_from_vs30(vs30_m_s):
 
 
 def soil_type_from_n_spt(n_spt_blow_30cm):
-    """Classify a non-rock site by NBC 105:2025 Table 4-2 N-SPT ranges."""
+    """Classify a non-rock site by NBC 105:2025 Table 4-2 N-SPT ranges. [REF NBC105-2025 Table 4-2 (N-SPT ranges)]"""
     value = float(n_spt_blow_30cm)
     if not math.isfinite(value) or value < 0:
         raise ValueError("N-SPT must be a finite nonnegative blow count per 30 cm.")
@@ -294,7 +299,7 @@ def soil_type_from_n_spt(n_spt_blow_30cm):
 
 
 def esm_eligibility(height_m, period_s, limit_state, irregular=None):
-    """§3.2.1 compatibility tuple; method eligibility owned by Clause 3."""
+    """§3.2.1 compatibility tuple; method eligibility owned by Clause 3. [REF NBC105-2025 §3.2.1]"""
     from components.nbc105.clause_03_scope_of_analysis import esm_applicability
     H, T = float(height_m), float(period_s)
     state = str(limit_state).strip().upper()
@@ -347,6 +352,8 @@ def calculate_esm(stories, *, period_s, soil_type, zoning_factor_z,
     ``importance_classification`` record from NBC 105 Table 4-4. It never
     changes the supplied I; ``importance_factor_matches_table_4_4`` is False when
     the supplied I is below the table factor.
+
+    [REF NBC105-2025 §§3.2.1, 4.1.1-4.1.5, 4.2, 5.1-5.2, 6.1-6.4 (repo citation)]
     """
     if not stories:
         raise ValueError("At least one story row is required.")

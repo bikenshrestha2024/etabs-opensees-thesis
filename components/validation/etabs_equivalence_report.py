@@ -26,6 +26,8 @@ def evaluate(open_rows, ref_rows, fields, policy=None):
     Evidence gate: policy.assumptions_verified may only be explicitly signed
     after model mass, stiffness, gravity, spectrum/damping, CQC, scales,
     eccentricity and same response location are independently reviewed.
+
+    [REF docs/source/components/validation/etabs_equivalence_report.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
     policy=policy or {}
     if not isinstance(policy,dict):
@@ -144,7 +146,7 @@ def evaluate(open_rows, ref_rows, fields, policy=None):
 
 
 def export_excel(outdir, rows, etabs_rows, compared, policy):
-    """Create read-only-to-sources Excel comparison with charts and provenance."""
+    """Create read-only-to-sources Excel comparison with charts and provenance. [REF docs/source/components/validation/etabs_equivalence_report.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     from openpyxl import Workbook
     from openpyxl.chart import ScatterChart, Reference, Series
     from openpyxl.styles import Font, PatternFill, Alignment

@@ -13,9 +13,11 @@ STEPS='''1. Choose a material/device and read its source and parameter basis. De
 9. Review monotonic/cyclic response, mesh/time-step sensitivity, axial-load dependence, energy, fatigue, boundary/corner compatibility and independent specimen validation before building transfer. Nothing here automatically approves nonlinear readiness.'''
 
 def read(path):
+ """Read a CSV file into rows of floats. [REF docs/source/components/validation/visual_workbench.py.md (software rule; no external source)]"""
  with Path(path).open(encoding='utf-8-sig') as f:return [{k:float(v) for k,v in r.items()} for r in csv.DictReader(f)]
 
 def reference_metrics(sim,reference):
+ """Compare simulated and reference histories sample by sample and return metrics. [REF docs/source/components/validation/visual_workbench.py.md (software rule; no external source)]"""
  if len(sim)!=len(reference):raise ValueError('Reference must use the same ordered sample count; resampling/alignment needs explicit engineering review.')
  import math
  if not all(math.isfinite(r[k]) for rows in (sim,reference) for r in rows for k in ('step','x','y')):raise ValueError('Reference and simulation require finite step,x,y')
@@ -23,6 +25,7 @@ def reference_metrics(sim,reference):
  return dict(status='METRICS_ONLY_NOT_VALIDATED',x_max_absolute_difference=max(abs(a['x']-b['x']) for a,b in zip(sim,reference)),y_RMSE=(sum((a['y']-b['y'])**2 for a,b in zip(sim,reference))/len(sim))**.5,note='Identical row/step IDs are not proof of matching physical protocols. Confirm units, loading, specimen and measurement uncertainties. No universal acceptance tolerance.')
 
 def playback(parent,file,xlabel,ylabel,title):
+ """Open a window that plays back a recorded response curve. [REF docs/source/components/validation/visual_workbench.py.md (software rule; no external source)]"""
  import tkinter as tk
  from tkinter import ttk,filedialog,messagebox
  from matplotlib.figure import Figure
@@ -55,6 +58,7 @@ def playback(parent,file,xlabel,ylabel,title):
  ttk.Button(bar,text='Export GIF',command=gif).pack(side='left');show(0);win.protocol('WM_DELETE_WINDOW',lambda:(pause(),win.destroy()));return win
 
 def launch(parent=None):
+ """Open the visual material workbench window. [REF docs/source/components/validation/visual_workbench.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
  import tkinter as tk
  from tkinter import ttk,messagebox,filedialog
  from components.validation.visual_materials import SOURCES,figure,SCOPE

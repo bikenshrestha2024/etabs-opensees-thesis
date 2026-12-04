@@ -65,6 +65,7 @@ def _signed_gravity_factors(patterns, category_overrides=None):
 
 @timed_outputs('Initial signed P-Delta checks','folder')
 def ensure_initial_checks(folder):
+    """Verify the initial P-Delta input and model files exist and are consistent for the export folder. [REF IS 16700:2023 §7.2(d) (repo citation); docs/source/components/model/initial_pdelta.py.md]"""
     folder=Path(folder)
     names=['OpenSees_Complete_Model_Data_V118.json','OpenSees_Complete_Model_Config_V118.json','OpenSees_Initial_PDelta_Input_V124.json']
     import OpenSees_Complete_Export_V118 as assembly

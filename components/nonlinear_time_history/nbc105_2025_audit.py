@@ -15,6 +15,7 @@ NBC105_URL="https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design
 SCALING_TARGET="ULS_ELASTIC_SITE_C_OVER_OMEGA_U"
 
 def positive(value,name):
+    """Convert a value to a finite positive float or raise a named ValueError. [REF docs/source/components/nonlinear_time_history/nbc105_2025_audit.py.md (software rule; no external source)]"""
     try: v=float(value)
     except (TypeError,ValueError,OverflowError) as exc:
         raise ValueError("Missing or invalid NBC input: "+name) from exc
@@ -118,6 +119,7 @@ def validate_nbc105_design_metadata(evidence,*,record_dt_s,integration_dt_s,
                 gravity_pdelta_torsion_materials_approved=False)
 
 def write_preflight(target,evidence,**kwargs):
+    """Validate NBC 105 design metadata and write the report as JSON. [REF docs/source/components/nonlinear_time_history/nbc105_2025_audit.py.md (software rule; no external source)]"""
     report=validate_nbc105_design_metadata(evidence,**kwargs)
     file=Path(target);file.parent.mkdir(parents=True,exist_ok=True)
     file.write_text(json.dumps(report,indent=2,allow_nan=False),encoding="utf-8")

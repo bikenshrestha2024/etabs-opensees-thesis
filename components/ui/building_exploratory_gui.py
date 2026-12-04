@@ -18,7 +18,7 @@ def _runtime_repo_root():
     return runtime_repo_root(__file__, globals().get("_component_source"))
 
 def resolve_runner():
-    """Resolve the installed facade, whether this code is imported or exec-loaded."""
+    """Resolve the installed facade, whether this code is imported or exec-loaded. [REF docs/source/components/ui/building_exploratory_gui.py.md (software rule; no external source)]"""
     spec=importlib.util.find_spec('OpenSees_Building_Exploratory_V138')
     if spec is None or not spec.origin:
         raise FileNotFoundError('Cannot locate OpenSees_Building_Exploratory_V138.py in the active package. Extract the complete package and launch its main script.')
@@ -27,6 +27,7 @@ def resolve_runner():
     return runner
 
 def launch(parent,model_folder,output_folder=None):
+    """Open the building nonlinear research history window. [REF docs/source/components/ui/building_exploratory_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     from OpenSees_Input_Records_V130 import LTH_DEFAULT_PEER_PAIRS

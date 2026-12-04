@@ -212,6 +212,8 @@ def run_etabs_excel(edb,workbook,engine_path,output_dir,log=print,*,wall_policy=
 
     Read-only ETABS: no EQ pattern writes, no analysis or EDB save.
     Workbook is never overwritten; provenance and source cells are recorded.
+
+    [REF docs/source/components/equivalent_static/etabs_linked_excel.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
     edb=Path(edb).expanduser().resolve()
     workbook=Path(workbook).expanduser().resolve()

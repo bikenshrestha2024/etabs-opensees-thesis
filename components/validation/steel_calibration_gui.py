@@ -3,6 +3,7 @@ from pathlib import Path
 import json,csv,sys,subprocess,threading,datetime,os
 ROOT=Path(__file__).resolve().parents[2]
 def launch(parent,folder=None):
+ """Open the experimental Steel02 calibration window. [REF docs/source/components/validation/steel_calibration_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
  import tkinter as tk
  from tkinter import ttk,filedialog,messagebox
  from matplotlib.figure import Figure

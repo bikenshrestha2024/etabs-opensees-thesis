@@ -3,6 +3,7 @@ from pathlib import Path
 import json,hashlib
 
 def merge_saved_stiffness(folder,result):
+ """Merge model-matching saved static stiffness results into the result record. [REF docs/source/components/validation/saved_stiffness.py.md (software rule; no external source)]"""
  from components.inputs.output_layout import export_root_for
  folder=export_root_for(folder)
  source=folder/'OpenSees_Complete_Model_Data_V118.json'

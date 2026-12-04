@@ -9,6 +9,7 @@ _sessions=[]
 
 
 def source_edb(folder):
+    """Return the source EDB path for the given export folder. [REF docs/source/components/inputs/etabs_periods.py.md (software rule; no external source)]"""
     folder=Path(folder)
     for name in ('OpenSees_Element_Connectivity.json','OpenSees_Section_Assignment_Audit.json'):
         file=folder/name
@@ -19,6 +20,7 @@ def source_edb(folder):
 
 
 def attach_or_open(folder,open_if_needed=False):
+    """Attach to a running ETABS instance or open the source model file. [REF docs/source/components/inputs/etabs_periods.py.md (software rule; no external source)]"""
     from OpenSees_Project_Inputs_V123 import connect_etabs
     desired=source_edb(folder)
     try:
@@ -45,6 +47,7 @@ def attach_or_open(folder,open_if_needed=False):
 
 
 def workbook_references(root,folder):
+    """Collect the workbook references that supply period values. [REF docs/source/components/inputs/etabs_periods.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     from OpenSees_Project_Inputs_V123 import source_workbooks
     from components.inputs.project_workbooks import _scaling_summary
     from openpyxl import load_workbook
@@ -95,6 +98,7 @@ def workbook_references(root,folder):
 
 
 def populate(gui,root,folder):
+    """Read modal periods from ETABS and populate the period inputs. [REF docs/source/components/inputs/etabs_periods.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     refs=workbook_references(root,folder)
     for axis in ('X','Y'):
         r=refs.get('adopted_'+axis)
@@ -116,6 +120,7 @@ def populate(gui,root,folder):
 
 
 def save_live(folder,tx,ty,metadata):
+    """Save the live ETABS period results to the output location. [REF docs/source/components/inputs/etabs_periods.py.md (software rule; no external source)]"""
     file=source_edb(folder)
     result=dict(source_edb=file,source_edb_mtime_ns=Path(file).stat().st_mtime_ns if file else None,
                 X=dict(period_s=float(tx)),Y=dict(period_s=float(ty)),metadata=metadata)

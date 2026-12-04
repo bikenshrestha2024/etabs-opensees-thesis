@@ -12,6 +12,7 @@ NIST='https://nvlpubs.nist.gov/nistpubs/gcr/2017/NIST.GCR.17-917-46v3.pdf'
 FIELDS=['pair_id','orientation','status','model_sha256','metric','demand','unit','result_file']
 
 def template(state='ULS'):
+ """Build a performance criteria template with drift limits for the chosen limit state. [REF R10 NBC105-2025 §5.5.3 (drift limits); §9.3.3.1 cross-reference flagged for review]"""
  if state not in ('ULS','SLS'):raise ValueError('Choose ULS or SLS')
  criteria=[]
  for axis in ('X','Y'):
@@ -21,6 +22,7 @@ def template(state='ULS'):
  return dict(release='V151',performance_objective='PROJECT INPUT REQUIRED',limit_state=state,model_sha256='',expected_pair_ids=[],orientations=['XY','YX'],torsion_sensitive=True,criteria=criteria,notes='Each metric must identify its member/station/axis when needed. Supply component limits for actual detailing and axial load. No generic IO/LS/CP strains or rotations are assumed. Residual drift is not defined as the last sample of a truncated record. Drift limits are screens pending review of the 9.3.3.1 reference to 5.6, which is accidental eccentricity in this edition.')
 
 def finite(v):
+ """Return the value as a float and raise if it is not finite. [REF docs/source/components/validation/nonlinear_performance.py.md (software rule; no external source)]"""
  n=float(v)
  if not math.isfinite(n):raise ValueError('Non-finite demand or limit')
  return n
@@ -77,6 +79,7 @@ def _verify_full_record(row, limit_state, model_sha256):
 
 
 def assess(config,rows):
+ """Assess configured performance criteria against demand rows and return statuses. [REF R10 NBC105-2025 §§5.5.3 and 9.3.3.1; project criteria are user input]"""
  expected=config.get('expected_pair_ids',[]);orientations=config.get('orientations',[]);digest=config.get('model_sha256','');out=[]
  verified_results=set()
  if len(expected)!=len(set(expected)):raise ValueError('Duplicate expected pair IDs')
@@ -121,6 +124,7 @@ def assess(config,rows):
  return dict(overall='FAIL' if any(r['status']=='FAIL' for r in out) else 'INCOMPLETE' if not out or any(r['status']=='NOT EVALUATED' for r in out) else 'SUPPLIED CRITERIA PASS',checks=out,scope='Only supplied metrics assessed. Convergence, drift or coupon PASS is not building acceptance.',finished=datetime.datetime.now().astimezone().isoformat())
 
 def launch(parent,folder):
+ """Open the nonlinear performance objectives and acceptance window. [REF docs/source/components/validation/nonlinear_performance.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
  import tkinter as tk
  from tkinter import ttk,filedialog,messagebox
  win=tk.Toplevel(parent);win.title('Nonlinear performance objectives and acceptance - V151');win.geometry('1150x780')

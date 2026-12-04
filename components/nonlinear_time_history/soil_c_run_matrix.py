@@ -25,7 +25,7 @@ STATES=("ULS","SLS")
 
 
 def resolve_sources(folder, *, register=None):
-    """Locate 16 registered sources by SHA; independent of browser suffixes."""
+    """Locate 16 registered sources by SHA; independent of browser suffixes. [REF AGENTS.md "Soil C primary NLTHA data invariants"]"""
     src=Path(folder).expanduser().resolve()
     if not src.is_dir():
         raise NotADirectoryError(src)
@@ -57,7 +57,7 @@ def resolve_sources(folder, *, register=None):
 
 def create_configs(*,models_json,matched_dir,output_dir,dt_s=.005,
                    allow_existing=False,source_map=None):
-    """Do not approve user rebar, wall materials or source scale from this tool."""
+    """Do not approve user rebar, wall materials or source scale from this tool. [REF AGENTS.md "Soil C primary NLTHA data invariants"]"""
     dt=float(dt_s)
     if not 0<dt<=.005:
         raise ValueError("Use a positive preliminary dt<=0.005s; current modal bound may require less")
@@ -203,6 +203,7 @@ def create_configs(*,models_json,matched_dir,output_dir,dt_s=.005,
 
 
 def main():
+    """Parse CLI arguments and print the Soil C run-matrix configs as JSON. [REF docs/source/components/nonlinear_time_history/soil_c_run_matrix.py.md (software rule; no external source)]"""
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--models-json",required=True)
     p.add_argument("--matched-dir",required=True)

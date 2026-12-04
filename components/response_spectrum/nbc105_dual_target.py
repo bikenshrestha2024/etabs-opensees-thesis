@@ -38,7 +38,7 @@ def _positive(value, name):
 
 
 def ch_modal_nltha(T_s, soil):
-    """Exact published Figure 4-2 / Eq 4.1(2), strictly 0 <= T <= 6 s."""
+    """Exact published Figure 4-2 / Eq 4.1(2), strictly 0 <= T <= 6 s. [REF NBC105-2025 §4.1.2 Eq. 4.1(2), Table 4-1, Figure 4-2, printed pp. 22-24]"""
     if soil not in SOIL:
         raise ValueError("Select soil C or D explicitly")
     T = float(T_s)
@@ -60,6 +60,8 @@ def target_nltha_g(T_s, soil, *, zoning_Z, importance_I,
     """Dimensionless C(T)/Omega_u in gravitational-acceleration units g.
 
     Do not apply this formula to SLS without a separate reviewed SLS target.
+
+    [REF NBC105-2025 §4.1.2 Eq. 4.1(2) and §5.3 Table 5-2 (omega_u=1.4, RC dual wall)]
     """
     Z = _positive(zoning_Z, "zoning_Z")
     I = _positive(importance_I, "importance_I")
@@ -74,6 +76,8 @@ def load_target_csv(path, *, expected_soil, expected_units="g"):
 
     CSV itself is only a target data carrier. The caller must separately
     establish its originating Z, I, Omega, code edition and source SHA.
+
+    [REF docs/source/components/response_spectrum/nbc105_dual_target.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
     if expected_soil not in SOIL:
         raise ValueError("Expected soil label C or D")
@@ -97,6 +101,7 @@ def load_target_csv(path, *, expected_soil, expected_units="g"):
 
 def verify_target_csv(path, soil, *, zoning_Z, importance_I,
                       abs_tolerance_g=1e-4):
+    """Compare a target spectrum CSV with the NBC formula and report any mismatching ordinates. [REF NBC105-2025 §4.1.2 Eq. 4.1(2) target ordinates (compared via target_nltha_g)]"""
     observed = load_target_csv(path, expected_soil=soil)
     tolerance = _positive(abs_tolerance_g, "abs_tolerance_g")
     mismatches = []
@@ -118,7 +123,7 @@ def verify_target_csv(path, soil, *, zoning_Z, importance_I,
 
 def write_target_spectra(folder, *, zoning_Z, importance_I,
                          start_s=0., end_s=6., step_s=.005):
-    """Build distinct Soil C/D reference data; no event is assumed to match both."""
+    """Build distinct Soil C/D reference data; no event is assumed to match both. [REF NBC105-2025 §4.1.2 Eq. 4.1(2) and §5.3 Table 5-2 (via target_nltha_g)]"""
     start = float(start_s)
     end = float(end_s)
     step = _positive(step_s, "step_s")

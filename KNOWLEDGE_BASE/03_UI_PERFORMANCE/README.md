@@ -82,3 +82,7 @@ After the 388-exception snapshot above, the proposed design-check patch resolves
 ## 2026-12-01 — action vector and mapping lookup follow-up
 
 At base `09811dbed069a86f8b89c25beec708b188e029c8` the exception count is 378; this proposed change resolves nine section mapping references, leaving 369 (sections owner: 30). Two isolated exact-output performance comparisons are documented in the [V135 design-check guide](../../docs/source/components/validation/design_checks.py.md) and [mapping guide](../../docs/source/components/sections/mapping_audit.py.md). No solver time or native model equivalence claim. Native execution, all-module total-time comparisons and remaining citation review remain open.
+
+
+## 2026-12-04 — reference-tag ratchet closed
+The enforced ratchet file `tests/data/ref_tag_baseline.json` held 291 untagged public symbols at base `9efc5b9a` and is now empty; see [REF_TAG_CONVENTION.md](../../docs/REF_TAG_CONVENTION.md) for the counts and the 17 placeholders that still need a source. The 369 and 378 figures in the entries above came from a separate frozen exception list that is not part of the enforced test; it was not re-counted here. This is a documentation and provenance change only: no executable code, tolerance or solver setting changed, and no performance claim is made.

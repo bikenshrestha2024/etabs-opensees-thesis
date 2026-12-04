@@ -37,6 +37,8 @@ def collect(folder, issues=None, *, results_root=None, expected_support_case='PH
     Historical model outputs without a model hash remain on disk but are not
     silently imported. A result with a different hash is excluded. Separate
     model and limit-state identity is more important than a filename match.
+
+    [REF docs/source/components/validation/etabs_comparison.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
     import hashlib
     from components.inputs.project_workbooks import (
@@ -216,7 +218,7 @@ def collect(folder, issues=None, *, results_root=None, expected_support_case='PH
     return rows
 
 def compare(rows, etabs, policy=None):
-    """Compare exact normalized response bases with explicit evidence gates."""
+    """Compare exact normalized response bases with explicit evidence gates. [REF docs/source/components/validation/etabs_comparison.py.md (software rule; no external source)]"""
     from components.validation.etabs_equivalence_report import evaluate
     results=evaluate(rows, etabs, FIELDS, policy)
     for row in results:
@@ -259,6 +261,8 @@ def save(folder,etabs_path=None,etabs_rows=None,policy=None,*,results_root=None,
     as etabs_rows and never require hand-editing a normalized input CSV.
     Programmatic confidence is limited to software checks; comparability
     is gated by the explicitly approved policy, not assumed.
+
+    [REF docs/source/components/validation/etabs_comparison.py.md (software rule; no external source)]
     """
     start=time.perf_counter();folder=Path(folder)
     out=(Path(results_root).expanduser().resolve() if results_root is not None
@@ -429,6 +433,7 @@ def find_native_reference_csv(source_folder, results_root):
 
 
 def launch(parent,folder,results_root=None):
+ """Open the ETABS comparison window with filters, load and export actions. [REF docs/source/components/validation/etabs_comparison.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
  import tkinter as tk
  from tkinter import ttk,filedialog,messagebox
  win=tk.Toplevel(parent);win.title('ETABS comparison — verified source / cases');win.geometry('1200x750')

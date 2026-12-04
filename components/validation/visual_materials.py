@@ -10,15 +10,18 @@ SOURCES={
 SCOPE='Numerical verification / literature-informed examples only. No project calibration, experimental validation or NBC design approval is inferred.'
 
 def write(path,rows):
+ """Write rows to a CSV file. [REF docs/source/components/validation/visual_materials.py.md (software rule; no external source)]"""
  with Path(path).open('w',newline='',encoding='utf-8-sig') as f:
   w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
 def ramp(targets,n=80):
+ """Build a piecewise-linear displacement history through the target values. [REF docs/source/components/validation/visual_materials.py.md (software rule; no external source)]"""
  values=[0.]
  for b in targets:
   a=values[-1];values.extend(a+(b-a)*i/n for i in range(1,n+1))
  return values
 
 def uniaxial(name,parameters,values):
+ """Run an OpenSees uniaxial material through a strain history and return rows. [REF OpenSees 'testUniaxialMaterial' command (coupon strain protocol)]"""
  values=[float(e) for e in values]
  if not values or not all(math.isfinite(e) for e in values):
   raise ValueError('Coupon protocol requires nonempty finite strain samples')
@@ -36,6 +39,7 @@ def uniaxial(name,parameters,values):
 
 def concrete(out):
  # Stress MPa in the material coupon only. Structural models use kN,m.
+ """Run Concrete01 monotonic and cyclic coupon cases and compare with the exact curve. [REF Kent and Park 1971; Karsan and Jirsa 1969 (Concrete01 formulation attribution; illustrative values)]"""
  fc,e0,fu,eu=-30.,-.002,-6.,-.006
  monotonic=uniaxial('Concrete01',[fc,e0,fu,eu],ramp([-.008],400));cyclic=uniaxial('Concrete01',[fc,e0,fu,eu],ramp([-.0005,0.,-.001,0.,-.002,0.,-.004,0.,-.006,0.,.001]))
  def exact(e):
@@ -48,6 +52,7 @@ def concrete(out):
  return dict(parameters=dict(fpc_MPa=fc,epsc0=e0,fpcu_MPa=fu,epsU=eu),checks=dict(monotonic_envelope_max_error_MPa=error,zero_tension_MPa=cyclic[-1]['y']),status='NUMERICAL_ENVELOPE_CHECK',parameter_basis='Illustrative unconfined coupon, not M45 project data',x_label='Strain',y_label='Stress (MPa)',files=['Concrete01_monotonic.csv','Concrete01_cyclic.csv'])
 
 def steel(out,brb=False):
+ """Run Steel02 or BRB coupon cases and check the initial modulus. [REF Menegotto and Pinto 1973 (Steel02); Black, Makris and Aiken 2002 for BRB illustration]"""
  fy,E,b=355.,200000.,.01
  values=ramp([.0005,-.0005,.002,-.002,.005,-.005,.01,-.01,0.])
  rr=uniaxial('Steel02',[fy,E,b,20.,.925,.15,0.,1.,0.,1.],values)
@@ -110,6 +115,7 @@ def _check_damper_response_grid(rows,dt,duration):
    raise ValueError('Native FVD response clock or step mismatch at sample '+str(i))
 
 def damper_history(K,C,alpha,dt=.002,analytic=False):
+ """Run a viscous damper imposed-displacement history and return rows. [REF Akcelyan Lignos Hikino 2018 (ViscousDamper material, 12/24/36 mm 0.5 Hz history)]"""
  amplitudes=[.012] if analytic else [.012,.024,.036];duration=4.*len(amplitudes);dt,count=_damper_time_grid(dt,duration);w=math.pi
  import openseespy.opensees as o
  o.wipe()
@@ -142,6 +148,7 @@ def damper_history(K,C,alpha,dt=.002,analytic=False):
  finally:o.wipe()
 
 def fvd(out):
+ """Run linear and nonlinear viscous damper cases and report errors. [REF Akcelyan Lignos Hikino 2018 (ViscousDamper example K=300 kN/mm, alpha=0.30); illustrative]"""
  K=300.*1000;C=280.3*1000**.3
  linear=damper_history(K,5000.,1.,analytic=True);fine=damper_history(K,5000.,1.,dt=.001,analytic=True);nonlinear=damper_history(K,C,.3)
  for name,r in [('FVD_linear_reference.csv',linear),('FVD_linear_refined.csv',fine),('FVD_nonlinear.csv',nonlinear)]:write(out/name,r)
@@ -150,6 +157,7 @@ def fvd(out):
  return dict(parameters=dict(K_kN_m=K,Cd_kN_s_m_alpha=C,alpha=.3,frequency_Hz=.5,amplitudes_m=[.012,.024,.036],dt_s=.002,penalty_kN_m=1e12),checks=dict(linear_steady_cycle_work_kNm=work,linear_steady_cycle_reference_kNm=expected_work,linear_cycle_work_relative_error=abs(work-expected_work)/expected_work,linear_Maxwell_error_kN=err(linear),refined_error_kN=err(fine),prescribed_motion_error_m=max(abs(r['x']-r['prescribed_m']) for r in nonlinear)),status='NUMERICAL_LINEAR_REFERENCE_AND_NONLINEAR_EXAMPLE',parameter_basis='Nonlinear values from official ViscousDamper example converted from mm to m. Linear alpha=1,C=5000 selected for independent analytical ODE check, not experimental device.',x_label='Device extension (m)',y_label='Device force (kN)',files=['FVD_linear_reference.csv','FVD_nonlinear.csv'])
 
 def figure(out,name,case):
+ """Draw the response, history and notes figure for a validation case. [REF docs/source/components/validation/visual_materials.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
  from matplotlib.figure import Figure
  fig=Figure(figsize=(11,7),layout='constrained');ax=fig.add_subplot(221);history=fig.add_subplot(222);scheme=fig.add_subplot(223);notes=fig.add_subplot(224)
  for file in case['files']:
@@ -170,6 +178,7 @@ def figure(out,name,case):
  notes.axis('off');notes.text(0,1,'\n'.join(textwrap.wrap(case['parameter_basis']+' '+SCOPE,58)),va='top',fontsize=9);fig.suptitle(name+' | '+case['status'],fontsize=13);return fig
 
 def run(out,wall=False):
+ """Run all material validation cases and write the report and files. [REF docs/source/components/validation/visual_materials.py.md (software rule; no external source)]"""
  out=Path(out).resolve();out.mkdir(parents=True,exist_ok=True);start=time.perf_counter();report=dict(scope=SCOPE,sources=SOURCES,cases={},started=__import__('datetime').datetime.now().astimezone().isoformat())
  for name,func in [('Concrete01',concrete),('Steel02',steel),('FVD',fvd),('BRB',lambda p:steel(p,True))]:
   t=time.perf_counter();print('[VALIDATION START]',name,flush=True)

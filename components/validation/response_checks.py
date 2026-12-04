@@ -6,6 +6,7 @@ from OpenSees_Timing_V130 import timed_outputs
 
 
 def write_csv(path,rows):
+    """Write rows to a CSV file using the union of row keys as columns. [REF docs/source/components/validation/response_checks.py.md (software rule; no external source)]"""
     if rows:
         with Path(path).open('w',newline='',encoding='utf-8-sig') as stream:
             w=csv.DictWriter(stream,fieldnames=list(dict.fromkeys(k for row in rows for k in row)));w.writeheader();w.writerows(rows)
@@ -16,6 +17,8 @@ def drift_check(rows,limit_state,drift_basis=None):
     ``drift_basis`` is ETABS_COMPARISON (design-scaled, ESM/MRSM, like ETABS) or
     OPENSEES_ACTUAL (unscaled history response); it is written to every row.
     None keeps the legacy schema and labels the row UNLABELLED_LEGACY.
+
+    [REF NBC105-2025 §5.5.3]
     """
     from components.nbc105.clause_05_dynamic_characteristics import interstory_drift_check, drift_basis as _basis
     label='UNLABELLED_LEGACY' if drift_basis is None else _basis(drift_basis)
@@ -190,6 +193,7 @@ def irregularity(data,story_rows=None,capacity_rows=None,mass_exempt_storeys=(),
 
 @timed_outputs('Static drift, deformation and irregularity export','output')
 def export_static_response(ops,model_script,output,story_rows,limit_state,baseline=None,design_factor=1.):
+    """Export static story response and drift rows from the built OpenSees model. [REF NBC105-2025 §5.5.3; §§5.4.2.1-5.4.2.2]"""
     output=Path(output);source=Path(model_script).parent/'OpenSees_Complete_Model_Data_V118.json'
     if not source.is_file():return
     data=json.loads(source.read_text(encoding='utf-8-sig'));tag=str(story_rows[0].get('limit_state',limit_state))+'_'+str(story_rows[0].get('direction','case'))
@@ -366,11 +370,13 @@ def export_history_checks(lines,stories,output,case,limit_state,model_script=Non
     return edge_peaks
 
 def launch_response_viewer(parent,folder):
+    """Open the response viewer window. [REF docs/source/components/validation/response_checks.py.md (software rule; no external source)]"""
     from OpenSees_Response_Viewer_V134 import launch
     return launch(parent,folder)
 
 
 def launch_irregularity_legacy(parent,folder):
+    """Open the legacy NBC clause 5.4 irregularity review window. [REF docs/source/components/validation/response_checks.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     import tkinter as tk
     from tkinter import ttk,messagebox,filedialog
     folder=Path(folder);win=tk.Toplevel(parent);win.title('NBC 105:2025 clause 5.4 structural irregularity review');win.geometry('1200x700')
@@ -436,5 +442,6 @@ def launch_irregularity_legacy(parent,folder):
 
 
 def launch_irregularity(parent,folder):
+    """Open the irregularity review window. [REF docs/source/components/validation/response_checks.py.md (software rule; no external source)]"""
     from OpenSees_Irregularity_Review_V134 import launch
     return launch(parent,folder)

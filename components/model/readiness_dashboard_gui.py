@@ -18,6 +18,7 @@ from components.model.readiness_dashboard import audit, export_report, discover_
 
 
 def launch(parent, folder):
+    """Open the readiness dashboard window. [REF docs/source/components/model/readiness_dashboard_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     import tkinter as tk
     from tkinter import ttk, filedialog, messagebox
     from tkinter.scrolledtext import ScrolledText

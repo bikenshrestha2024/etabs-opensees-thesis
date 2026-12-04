@@ -21,10 +21,12 @@ ALL_MODELS=("Concrete01","Concrete02","ConcreteCM","Steel02","SteelMPF","FVD","B
 EXTRA_MODELS=("Concrete02","ConcreteCM","SteelMPF","SFI_MVLEM_3D")
 
 def catalog_for(model, entries=None):
+    """Return catalog entries whose model matches the given model name. [REF docs/source/components/validation/expanded_workbench_tabs.py.md (software rule; no external source)]"""
     from components.validation.material_catalog import profiles
     return [x for x in (profiles() if entries is None else entries) if x.get("model")==model]
 
 def source_card(model,entry=None):
+    """Load a catalog or default parameter card for a model and validate it. [REF docs/source/components/validation/expanded_workbench_tabs.py.md (software rule; no external source)]"""
     from components.validation.material_catalog import read_profile
     from components.validation.parameter_studies import card,check
     data=read_profile(entry) if entry else card(model)
@@ -33,6 +35,7 @@ def source_card(model,entry=None):
     return data
 
 def validate_measured_csv(path):
+    """Validate that a measured reference CSV has ordered finite x,y rows. [REF docs/source/components/validation/expanded_workbench_tabs.py.md (software rule; no external source)]"""
     import math
     with Path(path).open(newline="",encoding="utf-8-sig") as stream:
         reader=csv.DictReader(stream)
@@ -46,6 +49,7 @@ def validate_measured_csv(path):
     return len(rows)
 
 def add_material_tab(book,frames,win,model):
+    """Add a material research tab with card, catalog, run and playback controls to the workbench. [REF docs/source/components/validation/expanded_workbench_tabs.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     from matplotlib.figure import Figure
@@ -201,6 +205,7 @@ def add_material_tab(book,frames,win,model):
     return state
 
 def install_extra_tabs(book,frames,win,output,set_status):
+    """Install the extra material model tabs and the full library tab in the workbench. [REF docs/source/components/validation/expanded_workbench_tabs.py.md (software rule; no external source)]"""
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     panels={model:add_material_tab(book,frames,win,model) for model in EXTRA_MODELS}

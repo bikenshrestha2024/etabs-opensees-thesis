@@ -1295,6 +1295,7 @@ if __name__=="__main__": main()
 # ============================================================================
 @timed_outputs('ETABS complete conversion','outdir')
 def convert_model(edb, outdir, log, include_live=True, *, expected_edb_sha256=None):
+    """Convert an ETABS model to OpenSeesPy export files with step logging. [REF docs/source/components/ui/application.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     if ops is None: raise RuntimeError("OpenSeesPy not installed in this environment.")
     os.makedirs(outdir,exist_ok=True)
     etabs=sap=None; _edb_copies=[]
@@ -2336,6 +2337,7 @@ def convert_model(edb, outdir, log, include_live=True, *, expected_edb_sha256=No
 # SECTION 13 — ETABS IMPORT / OPENSEES ANALYSIS GUI ENTRY POINT
 # ============================================================================
 class App:
+    """Build the main Tk window for the ETABS to OpenSeesPy workflow. [REF docs/source/components/ui/application.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     def __init__(self,root):
         self.root=root; root.title("ETABS → OpenSeesPy | NBC 105:2025 Research Workflow")
         root.geometry("1320x880"); root.minsize(1000,700); root.configure(bg="#eef2f7")
@@ -3838,6 +3840,7 @@ def _report_gui_error(root, error_type, error, traceback_frames):
 
 
 def main():
+    """Create the Tk root, install the windows menu and run the application loop. [REF docs/source/components/ui/application.py.md (software rule; no external source)]"""
     root=tk.Tk()
     from OpenSees_Window_Manager_V129 import install_windows_menu
     install_windows_menu(root)

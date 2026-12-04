@@ -13,9 +13,11 @@ SOURCES={
  'BRB tests':'https://peer.berkeley.edu/publications/2002-08',
  'E-SFI wall formulation':'https://kkolozvari.github.io/E-SFI-MVLEM-3D/' }
 def card(model,grade):
+ """Build an uncalibrated parameter card for a material model and grade. [REF components/validation/grade_cards.py SOURCES (uncalibrated input card; M label is cube grade)]"""
  params={'fpc_MPa':None,'epsc0':None,'fpcu_MPa':None,'epsU':None} if model=='Concrete01' else dict(Fy_MPa=None,E_MPa=None,b=None,R0=20.,cR1=.925,cR2=.15,a1=None,a2=1.,a3=None,a4=1.)
  return dict(model=model,grade=grade,status='UNCALIBRATED INPUT CARD',parameters=params,experimental_source='',specimen_id='',strength_basis='Measured cylinder compression required; M label alone is cube grade' if model=='Concrete01' else 'Measured cyclic coupon; Fe grade is not a Steel02 calibration',protocol_csv='',units='strain, MPa',sources=SOURCES,notes='Null values require measured or explicitly justified parameters. R0/cR values are documentation recommendations, not Fe-specific experiments. UCSD Grade60 ASTM A615/A706 is not equivalent to Fe415/500/550 without evidence. FVD/BRB/walls require independent component parameters.')
 def simulate(data,out):
+ """Run the native coupon history for a card and write the response CSV. [REF components/validation/visual_materials.py SOURCES (Concrete01/Steel02 formulations; uncalibrated card)]"""
  from components.validation.visual_materials import uniaxial,ramp,write
  pars=data['parameters'];keys=['fpc_MPa','epsc0','fpcu_MPa','epsU'] if data['model']=='Concrete01' else ['Fy_MPa','E_MPa','b','R0','cR1','cR2','a1','a2','a3','a4'];values=[float(pars[k]) for k in keys]
  if not all(math.isfinite(v) for v in values):raise ValueError('Finite parameters required')
@@ -51,6 +53,7 @@ def simulate(data,out):
  data=dict(data,finished_at=datetime.datetime.now().astimezone().isoformat(),status='NATIVE CURVE GENERATED - CALIBRATION NOT ESTABLISHED');(out/'card.json').write_text(json.dumps(data,indent=2),encoding='utf8');return rows
 
 def launch(parent):
+ """Open the grade cards and native cyclic curve window. [REF docs/source/components/validation/grade_cards.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
  import tkinter as tk
  from tkinter import ttk,filedialog,messagebox
  from components.validation.visual_workbench import playback

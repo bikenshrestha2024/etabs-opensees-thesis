@@ -15,6 +15,7 @@ from OpenSees_Timing_V130 import timed_outputs
 
 
 def plan_checks(data):
+    """Compute plan geometry irregularity rows and slab outlines from the model data. [REF NBC105-2025 §5.4.2.3]"""
     rows=[];outlines=[]
     try:
         from shapely.geometry import Polygon
@@ -46,6 +47,7 @@ def plan_checks(data):
 
 @timed_outputs('NBC irregularity centered model response and plan review','output_dir')
 def run_model_review(folder,output_dir,states=('SLS','ULS'),review_file=None):
+    """Run the model irregularity review for the requested limit states and write its outputs. [REF NBC105-2025 §§5.4.1.1, 5.4.2.1-5.4.2.2 (repo citation)]"""
     import os
     from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
     from components.model.support_case_contract import normalize_support_case, solver_reaction_support_tags
@@ -122,6 +124,7 @@ def run_model_review(folder,output_dir,states=('SLS','ULS'),review_file=None):
     return result
 
 def launch(parent,folder):
+    """Open the NBC 5.4 geometry, soft-storey and torsion review window. [REF docs/source/components/validation/irregularity_review.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     import subprocess,threading,sys
@@ -191,6 +194,7 @@ def launch(parent,folder):
     ttk.Button(win,text='Create storey strength input template',command=template).pack(anchor='w');load();win._irregularity_tree=tree;return win
 
 def plan_figure(result,storey):
+    """Draw the plan outline and corner markers for one storey. [REF docs/source/components/validation/irregularity_review.py.md (software rule; no external source)]"""
     from matplotlib.figure import Figure
     fig=Figure(figsize=(9,7),layout='constrained');ax=fig.add_subplot()
     for shape in result['plan_outlines']:
@@ -201,6 +205,7 @@ def plan_figure(result,storey):
 
 
 def show_plans(parent,folder,result=None):
+    """Show plan outline figures from a result or saved review file. [REF docs/source/components/validation/irregularity_review.py.md (software rule; no external source)]"""
     import tkinter as tk
     from tkinter import ttk
     from OpenSees_Research_UI_V123 import embed_figures

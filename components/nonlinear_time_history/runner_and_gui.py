@@ -939,6 +939,7 @@ def _run_analysis(config):
 
 
 class NonlinearTimeHistoryGUI:
+    """Provide the Tk window that configures and launches nonlinear time-history runs. [REF docs/source/components/nonlinear_time_history/runner_and_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     def __init__(self, parent=None):
         self.win = tk.Toplevel(parent) if parent else tk.Tk()
         self.win.title("OpenSeesPy — Nonlinear Time History | NBC 105:2025")
@@ -1512,7 +1513,7 @@ class NonlinearTimeHistoryGUI:
 
 
 def launch_nonlinear_time_history_gui(parent=None):
-    """Open the NBC 105:2025 readiness-gated nonlinear time-history GUI."""
+    """Open the NBC 105:2025 readiness-gated nonlinear time-history GUI. [REF docs/source/components/nonlinear_time_history/runner_and_gui.py.md (software rule; no external source)]"""
     gui = NonlinearTimeHistoryGUI(parent)
     gui.run()
     if parent is None:
@@ -1521,6 +1522,7 @@ def launch_nonlinear_time_history_gui(parent=None):
 
 
 def main():
+    """Run a config JSON via --run or open the nonlinear time-history GUI. [REF docs/source/components/nonlinear_time_history/runner_and_gui.py.md (software rule; no external source)]"""
     parser = argparse.ArgumentParser()
     parser.add_argument("--run", help="Run an analysis config JSON")
     parser.add_argument("--strict-tolerance", action="store_true", help="Use NormDispIncr 1e-7 with --run")
