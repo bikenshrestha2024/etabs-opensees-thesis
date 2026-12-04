@@ -19,40 +19,30 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ROOTS = ("components", "src", "tests", "tools")
-CANONICAL = {
-    1: "01_MAIN_GUI.py",
-    2: "02_INPUT_READINESS.py",
-    3: "03_MATERIAL_PARAMETER_SETUP.py",
-    4: "04_LITERATURE_MATERIAL_PROFILES.py",
-    5: "05_STEEL02_CALIBRATION.py",
-    6: "06_MATERIAL_DEVICE_VALIDATION.py",
-    7: "07_WALL_VALIDATION.py",
-    8: "08_COMPONENT_RESULTS.py",
-    9: "09_LITERATURE_COMPONENT_DEMO.py",
-    10: "10_GRAVITY.py",
-    11: "11_MODAL_ULS_SLS.py",
-    12: "12_EQUIVALENT_STATIC.py",
-    13: "13_RESPONSE_SPECTRUM.py",
-    14: "14_LINEAR_TIME_HISTORY.py",
-    15: "15_BUILDING_NONLINEAR_TRIAL.py",
-    16: "16_NONLINEAR_REVIEWED_MODEL.py",
-    17: "17_BUILDING_FULL_NONLINEAR.py",
-    18: "18_NONLINEAR_PERFORMANCE.py",
-    19: "19_AUDIT_LOAD_CONNECTIONS.py",
-    20: "20_TRACE_FAILED_ELEMENT.py",
-    21: "21_NLTHA_TRIAGE.py",
-    22: "22_NBC105_INPUT_SYNC.py",
-    27: "27_COMPARE_OUTRIGGERS.py",
-    29: "29_NATIVE_DEVICE_BENCHMARK.py",
-    30: "30_CALIBRATE_FVD_FROM_TEST.py",
-    32: "32_NBC105_PAIR_SPECTRUM_AUDIT.py",
-    33: "33_NBC105_VERTICAL_APPLICABILITY_REVIEW.py",
-    34: "34_NBC105_RC_DUAL_C_D_TARGETS.py",
-    35: "35_SOIL_C_NLTHA_PREFLIGHT.py",
-    36: "36_SOIL_C_NLTHA_RUN_MATRIX.py",
-    37: "37_THESIS_EVIDENCE_DASHBOARD.py",
-    38: "38_DIRECT_EXISTING_NLTHA.py",
-}
+# Support both direct script and package import from a fresh checkout.
+import sys
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from components.shared.workflow_registry import OPERATIONS, LEGACY_CANONICAL
+
+CANONICAL = LEGACY_CANONICAL
+_REFERENCE_NAMES = {name: name for op in OPERATIONS for name in (op.launcher, *op.aliases)}
+_REFERENCE_NAMES.update({name[:-3]: name for name in tuple(_REFERENCE_NAMES) if "_" in name})
+_REFERENCE_PATTERN = re.compile(
+    r"(?<![A-Za-z0-9_])(?:" + "|".join(re.escape(name) for name in
+        sorted(_REFERENCE_NAMES, key=lambda name: (-len(name), name))) + r")(?![A-Za-z0-9_])")
+
+
+def launcher_references(source):
+    """Return literal filename/stem candidates, including comments and strings.
+
+    This deliberately does not claim to resolve dynamically built paths or
+    distinguish every live dependency from documentation or fixture text.
+    """
+    return [{"launcher": name, "line": number}
+            for number, line in enumerate(source.splitlines(), 1)
+            for name in sorted({_REFERENCE_NAMES[m.group()] for m in _REFERENCE_PATTERN.finditer(line)})]
+
 STAGE = [
     ("00", "Target and source provenance", "Target workbook, soil C, Z/I, SeismoMatch SHA"),
     ("01", "ETABS export/input readiness", "Actual geometry/mass, floor diaphragms, openings, rebar register"),
@@ -85,7 +75,8 @@ def inspect_one_python(path, root=ROOT):
                     parse_status="SOURCE_READ_ERROR", classes=[], functions=[],
                     imports=[], source_error=type(exc).__name__)
     data = dict(path=rel, lines=len(source.splitlines()), sha256=digest,
-                parse_status="OK", classes=[], functions=[], imports=[])
+                parse_status="OK", classes=[], functions=[], imports=[],
+                launcher_references=launcher_references(source))
     try:
         parsed = ast.parse(source, filename=str(path))
         # AST parsing alone accepts repeated keywords and misplaced break/return.
@@ -171,8 +162,20 @@ def inventory(root=ROOT):
                  "components/model/reinforcement_mapping.py",
                  "components/nonlinear_time_history/soil_c_physics_preflight.py")
     important_entries = [e for e in entries if e["path"] in important]
+    reverse_references = defaultdict(list)
+    for entry in entries:
+        for reference in entry.get("launcher_references", []):
+            reverse_references[reference["launcher"]].append(
+                {"path": entry["path"], "line": reference["line"]})
     return {
         "kind": "STATIC_REPOSITORY_REVIEW_NOT_NATIVE_ENGINEERING_VALIDATION",
+        "workflow_operations": [
+            dict(module_id=op.module_id, display_number=op.display_number,
+                 current_launcher=op.launcher, phase=op.phase,
+                 aliases=list(op.aliases), exists=(root/op.launcher).is_file())
+            for op in OPERATIONS],
+        "launcher_reverse_references": dict(sorted(reverse_references.items())),
+        "launcher_reference_scope": "ACTIVE_PYTHON_LITERAL_CANDIDATES_NOT_RUNTIME_DEPENDENCY_PROOF",
         "canonical_workflow": [
             dict(step=f"{i:02d}", launch_file=name, exists=(root/name).is_file())
             for i,name in sorted(CANONICAL.items())],

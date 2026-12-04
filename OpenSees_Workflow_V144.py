@@ -2,16 +2,17 @@
 from pathlib import Path
 import json
 from components.nbc105.constants import GRAVITY_M_S2
+from components.shared.workflow_registry import resolve_launcher
 STEPS=[
-('1 Export','01_MAIN_GUI.py','Read source EDB; verify model hash, counts and physical units.'),
-('2 Inputs','02_INPUT_READINESS.py','Verify source identity and incomplete section, load and diaphragm evidence.'),
-('3 Gravity','10_GRAVITY.py','Compare exactly matched gravity cases and support reactions with ETABS.'),
-('4 Modal','11_MODAL_ULS_SLS.py','Run ULS/SLS; check X/Y/Rz mass and eigenperiods.'),
-('5 Static','12_EQUIVALENT_STATIC.py','Review NBC force profiles and ULS ESM eligibility.'),
-('6 MRSM','13_RESPONSE_SPECTRUM.py','Review source-matched CQC ULS/SLS response.'),
-('7 Linear history','14_LINEAR_TIME_HISTORY.py','Check paired records, conversion and full duration.'),
-('8 Building trial','15_BUILDING_NONLINEAR_TRIAL.py','Short exploratory trials are not complete nonlinear history.'),
-('9 Reviewed nonlinear','16_NONLINEAR_REVIEWED_MODEL.py','Requires actual project reinforcement and material calibration.')
+('1 Export',resolve_launcher('main_gui'),'Read source EDB; verify model hash, counts and physical units.'),
+('2 Inputs',resolve_launcher('input_readiness'),'Verify source identity and incomplete section, load and diaphragm evidence.'),
+('3 Gravity',resolve_launcher('gravity'),'Compare exactly matched gravity cases and support reactions with ETABS.'),
+('4 Modal',resolve_launcher('modal_uls_sls'),'Run ULS/SLS; check X/Y/Rz mass and eigenperiods.'),
+('5 Static',resolve_launcher('equivalent_static'),'Review NBC force profiles and ULS ESM eligibility.'),
+('6 MRSM',resolve_launcher('response_spectrum'),'Review source-matched CQC ULS/SLS response.'),
+('7 Linear history',resolve_launcher('linear_time_history'),'Check paired records, conversion and full duration.'),
+('8 Building trial',resolve_launcher('building_nonlinear_trial'),'Short exploratory trials are not complete nonlinear history.'),
+('9 Reviewed nonlinear',resolve_launcher('nonlinear_reviewed_model'),'Requires actual project reinforcement and material calibration.')
 ]
 GUIDE={
 'wall_nonlinear_materials_and_reinforcement_cited_calibrated':'Obtain wall thickness, web/boundary reinforcement ratios, bar grades, concrete strength, confinement and axial load from drawings/tests. Define ConcreteCM + SteelMPF + FSAM per wall region; benchmark cyclic force-drift and axial response against applicable experiments. Enter material file and property-to-FSAM tags in model config. Do not substitute specimen reinforcement for project data.',

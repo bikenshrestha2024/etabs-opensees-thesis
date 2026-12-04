@@ -1,0 +1,48 @@
+"""Launcher registry and reference inventory regression tests, solver-free."""
+import tempfile
+import unittest
+from pathlib import Path
+
+from tools import audit_active_repository as audit
+
+
+class WorkflowRegistryMigrationTests(unittest.TestCase):
+    def test_registry_has_unique_semantic_ids_and_contiguous_display_order(self):
+        from components.shared.workflow_registry import OPERATIONS, LEGACY_CANONICAL, resolve_launcher
+
+        self.assertEqual(len(OPERATIONS), 34)
+        self.assertEqual(len({op.module_id for op in OPERATIONS}), len(OPERATIONS))
+        self.assertEqual([op.display_number for op in OPERATIONS], list(range(1, 35)))
+        self.assertEqual(LEGACY_CANONICAL, audit.CANONICAL)
+        self.assertEqual(LEGACY_CANONICAL[17], "17_BUILDING_FULL_NONLINEAR.py")
+        self.assertEqual(resolve_launcher("17_BUILDING_FULL_NONLINEAR.py"), "15_BUILDING_NONLINEAR_TRIAL.py")
+        self.assertEqual(resolve_launcher("18_BUILDING_FULL_NONLINEAR.py"), "15_BUILDING_NONLINEAR_TRIAL.py")
+        self.assertEqual(resolve_launcher("38_DIRECT_EXISTING_NLTHA.py"), "38_DIRECT_EXISTING_NLTHA.py")
+        self.assertEqual(resolve_launcher("gravity"), "10_GRAVITY.py")
+        with self.assertRaises(KeyError):
+            resolve_launcher("17")  # Historical numbers alone are ambiguous.
+
+    def test_reference_inventory_distinguishes_exact_stems_and_short_aliases(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "consumer.py"
+            path.write_text('import importlib\nimportlib.import_module("10_GRAVITY")\n'
+                            'target = "01.py"\nother = "X10_GRAVITY.py"\n'
+                            'number = 1\n', encoding="utf-8")
+            result = audit.inspect_one_python(path, root)
+            self.assertEqual(result["launcher_references"], [
+                {"launcher": "10_GRAVITY.py", "line": 2},
+                {"launcher": "01.py", "line": 3},
+            ])
+            report = audit.inventory(root)
+            self.assertEqual(report["launcher_reverse_references"]["10_GRAVITY.py"],
+                             [{"path": "consumer.py", "line": 2}])
+
+    def test_readiness_gui_routes_use_registry_without_changing_evidence_rows(self):
+        from components.shared.workflow_registry import resolve_launcher
+        from OpenSees_Workflow_V144 import STEPS, _RESULT_SEARCH, _EXPLORATORY_ROW
+
+        self.assertEqual(len(STEPS), len(_RESULT_SEARCH))
+        self.assertEqual(STEPS[_EXPLORATORY_ROW][1], resolve_launcher("building_nonlinear_trial"))
+        self.assertEqual(STEPS[2][1], resolve_launcher("gravity"))
+        self.assertEqual(STEPS[-1][1], resolve_launcher("nonlinear_reviewed_model"))
