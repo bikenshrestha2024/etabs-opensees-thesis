@@ -16,3 +16,7 @@ NBC 105:2025 §5.5.3, §9.3.3, §4.1.2 (R10); Chopra, Dynamics of Structures. Ta
 Test: `tests/verify_plot_and_dashboard.py`. Passing tests establish solver behaviour on small test models or synthetic data. They do **not** establish convergence, calibration or NBC acceptance of the thesis building.
 
 [Guide index](../00_SOURCE_GUIDE_INDEX.md) · [Thesis gates](../../../docs/00_THESIS_ACCEPTANCE_GATES.md)
+
+## 2026-12-04 Stage 34 compatibility
+
+The spectrum overlay uses `nbc105_dual_target.load_target_csv`, accepting canonical `T_s,Sa_g` exports and the previous `period_s,Sa_g` format without maintaining another parser. It rejects ambiguous, invalid or nonfinite target rows and identifies external CSV targets as source-unverified. The supplied soil argument is a declaration, not independent site validation. The test invokes the actual plot entry point with both CSV schemas and no native cases.
