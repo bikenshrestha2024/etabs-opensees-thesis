@@ -2324,6 +2324,237 @@ _add(_k + "discrepancy.fig4a_acceleration_unit", 0.286, "g", _L49, "Fig. 4a axis
 _add(_k + "discrepancy.fig7c_metric_axis_labels", 1.0, "1", _L49, "Fig. 7c axis titles against Sec. 2.9 and Eqs. (5), (6)", _L49X + "text compares kernels with Ek and Rk^2 (Eqs. 5, 6) but the axes read mean squared error and mean coefficient of determination; Ek has the form of MSE (Eq. 3) over m peak samples and Rk^2 is a squared Pearson correlation, not the Eq. (2) R2 (1 means one disagreement of naming)")
 _add(_k + "discrepancy.eq2_ybar_subscript", 1.0, "1", _L49, "Eq. (2), p. 13", _L49X + "the denominator is printed with the mean carrying an index (ybar_i); the intended quantity is the constant mean ybar defined next to it (1 means one notation inconsistency)")
 
+# ------------------------------------------------------------------ Birrell, Astroza, Carreno, Restrepo and Araya-Letelier 2021 (L003), Structural Safety 90, 102062, doi:10.1016/j.strusafe.2020.102062
+# Bayesian (Metropolis-Hastings) calibration, sensitivity analysis (I/O correlation and Sobol indices) and a joint multivariate-normal PDF of the Giuffre-Menegotto-Pinto (OpenSees Steel02) parameters,
+# from cyclic tests of 36 machined #4 ASTM A615 / A706 Grade 60 coupons. Read in full 2026-12-04 (14 of 14 pages, see MASTER_LITERATURE_INDEX L003).
+# Values are for US Grade 60 bars tested as 9 mm machined coupons: reference / sensitivity background, NOT applied to the building model, NOT Fe500 / Fe500D. Percentages are stored as printed (unit "1", key suffix _pct).
+# Provenance classes: DIRECT_PUBLISHED (printed number, incl. numbers printed inside a figure), DIGITIZED (axis range read from a figure), DERIVED_FROM_PUBLISHED (arithmetic on printed numbers),
+# DOCUMENTED_DISCREPANCY (paper-internal inconsistency, not resolved).
+_L3 = "L003"
+_L3P = "DIRECT_PUBLISHED: "
+_L3G = "DIGITIZED: "
+_L3D = "DERIVED_FROM_PUBLISHED: "
+_L3X = "DOCUMENTED_DISCREPANCY: "
+_k = "birrell2021."
+_B_PARAMS = ("Fy", "E", "b", "cR1", "cR2", "a1", "a3")
+_B_UNIT = {"Fy": "MPa", "E": "MPa"}
+_B_GROUPS = ("A6", "B6", "C6", "A7", "B7", "C7")
+# Sec. 2 test programme
+for _n, _v, _u, _loc, _m in (
+    ("test.n_coupons_cyclic", 36.0, "1", "Abstract, Sec. 2.1", "reinforcing steel coupons cyclically tested (6 groups x 6 coupons)"),
+    ("test.n_groups", 6.0, "1", "Sec. 2.1", "coupon groups: 3 mills x 2 ASTM standards"),
+    ("test.n_mills", 3.0, "1", "Sec. 2.1", "steel mills A, B and C"),
+    ("test.n_cyclic_per_group", 6.0, "1", "Sec. 2.1", "cyclic coupons per group (coupon numbers 4 to 9)"),
+    ("test.n_monotonic_per_group", 3.0, "1", "Sec. 2.1", "monotonic coupons per group (one machined, two unmachined)"),
+    ("test.bar_size_number", 4.0, "1", "Sec. 2.1", "straight #4 bars, two per mill (one A615, one A706)"),
+    ("test.coupon_length", 250.0, "mm", "Sec. 2.1", "length of every coupon"),
+    ("test.machined_diameter", 9.0, "mm", "Sec. 2.1", "machined central diameter of the cyclic coupons"),
+    ("test.machined_length", 18.0, "mm", "Sec. 2.1", "machined central length of the cyclic coupons"),
+    ("test.rate_low", 0.001, "1", "Sec. 2.2", "low strain rate, 1/s"),
+    ("test.rate_high", 0.02, "1", "Sec. 2.2", "high strain rate, 1/s"),
+    ("test.n_histories_low", 4.0, "1", "Sec. 2.2, Fig. 1", "low-rate strain histories SH1-L to SH4-L"),
+    ("test.n_histories_high", 2.0, "1", "Sec. 2.2, Fig. 1", "high-rate strain histories SH1-H and SH2-H"),
+    ("test.n_strain_gauges", 2.0, "1", "Sec. 2.2", "high-yield strain gauges placed diametrically opposite on the machined portion"),
+    ("test.sampling_rate", 256.0, "Hz", "Sec. 2.2", "data collection rate"),
+    ("test.strain_amplitude_limit_pct", 5.0, "1", "Sec. 2.2, Fig. 1", "strain amplitude limited to +-5 percent (gauge working range)"),
+):
+    _add(_k + _n, _v, _u, _L3, _loc, _L3P + _m)
+_add(_k + "fig1.low_rate_axis_end", 600.0, "s", _L3, "Fig. 1 time axis of SH1-L to SH4-L", _L3G + "end of the printed time axis of the low-rate histories (axis tick, not a stated test duration)")
+_add(_k + "fig1.high_rate_axis_end", 15.0, "s", _L3, "Fig. 1 time axis of SH1-H and SH2-H", _L3G + "end of the printed time axis of the high-rate histories (axis tick, not a stated test duration)")
+# Table 1 chemical composition (percent by mass); B6 vanadium is printed as a dash and is not registered
+_T1 = {"A6": (0.42, 1.13, 0.23, 0.11, 0.18, 0.0046, 0.023, 0.009, 0.036, 0.2, 0.64), "B6": (0.42, 1.14, 0.24, 0.08, 0.07, None, 0.017, 0.014, 0.035, 0.2, 0.62),
+       "C6": (0.26, 0.75, 0.34, 0.11, 0.11, 0.001, 0.020, 0.015, 0.038, 0.21, 0.44), "A7": (0.28, 1.20, 0.29, 0.11, 0.11, 0.027, 0.025, 0.014, 0.040, 0.21, 0.50),
+       "B7": (0.28, 1.21, 0.3, 0.09, 0.13, 0.023, 0.020, 0.006, 0.025, 0.18, 0.51), "C7": (0.27, 1.10, 0.31, 0.12, 0.12, 0.001, 0.028, 0.012, 0.041, 0.21, 0.47)}
+for _g, _row in _T1.items():
+    for _el, _x in zip(("C", "Mn", "Cu", "Ni", "Cr", "V", "Mo", "P", "S", "Si", "CE"), _row):
+        if _x is not None:
+            _add(_k + f"table1.{_g}.{_el}_pct", _x, "1", _L3, "Table 1", _L3P + f"{_el} content of coupon group {_g}, percent by mass" + (" (carbon equivalent; formula not printed)" if _el == "CE" else ""))
+# Table 2 monotonic results of machined coupons (taken from Carreno et al. 2020, not used for calibration)
+_T2 = {"A6": (438, 0.37, 10.4, 839, 1.91), "B6": (537, 0.78, 11.0, 837, 1.56), "C6": (483, 0.66, 14.3, 724, 1.50),
+       "B7": (475, 0.42, 12.1, 765, 1.61), "A7": (430, 1.26, 16.2, 653, 1.52), "C7": (522, 1.80, 14.1, 690, 1.32)}
+for _g, (_fy, _esh, _eu, _fu, _r) in _T2.items():
+    _add(_k + f"table2.{_g}.fy", _fy, "MPa", _L3, "Table 2", _L3P + f"yield strength, machined monotonic coupon {_g}")
+    _add(_k + f"table2.{_g}.eps_sh_pct", _esh, "1", _L3, "Table 2", _L3P + f"strain at the start of hardening, percent, {_g}")
+    _add(_k + f"table2.{_g}.eps_u_pct", _eu, "1", _L3, "Table 2", _L3P + f"ultimate strain, percent, {_g}")
+    _add(_k + f"table2.{_g}.fu", _fu, "MPa", _L3, "Table 2", _L3P + f"tensile strength, {_g}")
+    _add(_k + f"table2.{_g}.fu_over_fy", _r, "1", _L3, "Table 2", _L3P + f"Fu/Fy as printed, {_g}")
+# Sec. 3 model definition
+for _n, _v, _loc, _m in (
+    ("model.shift_exponent", 0.8, "Eqs. (7), (8)", "exponent of the isotropic-hardening yield-asymptote shift (Steel02 formulation of Filippou et al.)"),
+    ("model.a2_fixed", 1.0, "Sec. 4 after Eq. (8)", "a2 fixed to 1 so that the shift depends on a1 only (compression)"),
+    ("model.a4_fixed", 1.0, "Sec. 4 after Eq. (8)", "a4 fixed to 1 so that the shift depends on a3 only (tension)"),
+    ("model.R0_fixed", 20.0, "Sec. 4.3.2, Sec. 5", "R0 fixed to 20 in the calibration (literature value; R0 and cR1 uncertainty aggregated into cR1)"),
+    ("model.n_parameters_full", 10.0, "Sec. 3", "governing parameters of the model: Fy, E, b, R0, cR1, cR2, a1, a2, a3, a4"),
+    ("model.n_parameters_sensitivity", 8.0, "Sec. 4", "parameters sampled in the sensitivity analysis: Fy, E, b, R0, cR1, cR2, a1, a3"),
+    ("model.n_parameters_estimated", 7.0, "Sec. 5, Table 4", "parameters estimated by Bayesian updating: Fy, E, b, cR1, cR2, a1, a3"),
+):
+    _add(_k + _n, _v, "1", _L3, _loc, _L3P + _m)
+# Table 3 distributions and bounds used for LSA and GSA (all lognormal)
+_T3 = {"Fy": (480.0, 15, 420.0, 540.0), "E": (205000.0, 15, 180000.0, 230000.0), "b": (0.02, 15, 0.01, 0.03), "R0": (20.0, 20, 16.0, 24.0),
+       "cR1": (0.915, 5, 0.85, 0.95), "cR2": (0.15, 25, 0.05, 0.2), "a1": (0.04, 375, 0.02, 0.06), "a3": (0.03, 500, 0.01, 0.05)}
+for _p, (_mu, _cv, _lo, _hi) in _T3.items():
+    _u = _B_UNIT.get(_p, "1")
+    _add(_k + f"table3.{_p}.mean", _mu, _u, _L3, "Table 3", _L3P + f"lognormal sampling distribution mean of {_p} for LSA and GSA")
+    _add(_k + f"table3.{_p}.cov_pct", _cv, "1", _L3, "Table 3", _L3P + f"c.o.v. (percent) of {_p} for LSA and GSA")
+    _add(_k + f"table3.{_p}.lower", _lo, _u, _L3, "Table 3", _L3P + f"lower sampling bound of {_p}")
+    _add(_k + f"table3.{_p}.upper", _hi, _u, _L3, "Table 3", _L3P + f"upper sampling bound of {_p}")
+# Sec. 4 sensitivity analysis set-up and the values the text quotes (approximate levels read from the text, not from the plots)
+for _n, _v, _loc, _m in (
+    ("sa.n_mc_samples", 7000.0, "Sec. 4.3", "Monte Carlo samples n for the local sensitivity analysis and the base of the Sobol sampling"),
+    ("sa.n_sobol_evaluations", 70000.0, "Sec. 4.3", "model evaluations printed for the Sobol indices, n (k + 2) with n = 7000 and k = 8"),
+    ("sa.gsa_to_lsa_wallclock_ratio", 20.0, "Sec. 4.3", "wall-clock time of the global analysis relative to the local one (printed as about twenty times)"),
+    ("sa.rho_fy_first_yield", 1.0, "Sec. 4.3.1", "correlation of Fy with the stress at first yield (printed as close to 1)"),
+    ("sa.rho_fy_end", 0.7, "Sec. 4.3.1", "correlation of Fy at the end of the excitation (printed as of the order of 0.7)"),
+    ("sa.sobol_fy_end", 0.4, "Sec. 4.3.1", "first and total Sobol index of Fy at the end (printed as of the order of 0.4)"),
+    ("sa.sobol_e_after_two_cycles", 0.15, "Sec. 4.3.1", "Sobol index of E after two large strain cycles (printed as of the order of 0.15)"),
+    ("sa.sobol_b_max", 0.25, "Sec. 4.3.1", "upper end of the printed 0 to 0.25 range of the Sobol indices of b"),
+    ("sa.sobol_cR1_peak", 0.8, "Sec. 4.3.2", "peak of the total Sobol index of cR1 (printed as of the order of 0.8)"),
+    ("sa.sobol_R0_peak", 0.2, "Sec. 4.3.2", "peak of the total Sobol index of R0 (printed as of the order of 0.2)"),
+    ("sa.sobol_a1_peak", 0.5, "Sec. 4.3.3", "peak Sobol index of a1 (printed as 0.5)"),
+    ("sa.sobol_a3_peak", 0.4, "Sec. 4.3.3", "peak Sobol index of a3 (printed as 0.4)"),
+):
+    _add(_k + _n, _v, "1", _L3, _loc, _L3P + _m)
+# Table 4 priors (lognormal; R0 is not estimated) and Sec. 5.1 MCMC settings
+_T4 = {"Fy": (480.0, 15), "E": (205000.0, 15), "b": (0.02, 15), "cR1": (0.915, 5), "cR2": (0.15, 25), "a1": (0.04, 375), "a3": (0.03, 500)}
+for _p, (_mu, _cv) in _T4.items():
+    _add(_k + f"table4.{_p}.mean", _mu, _B_UNIT.get(_p, "1"), _L3, "Table 4", _L3P + f"lognormal prior mean of {_p}")
+    _add(_k + f"table4.{_p}.cov_pct", _cv, "1", _L3, "Table 4", _L3P + f"lognormal prior c.o.v. (percent) of {_p}")
+for _n, _v, _loc, _m in (
+    ("mcmc.likelihood_std_pct", 10.0, "Sec. 5.1", "standard deviation of the normal likelihood, constant, percent"),
+    ("mcmc.n_chains", 3.0, "Sec. 5.2", "Metropolis-Hastings chains per coupon"),
+    ("mcmc.samples_per_chain", 17000.0, "Sec. 5.2", "samples generated per chain"),
+    ("mcmc.burn_in", 2000.0, "Sec. 5.2", "first samples of each chain discarded"),
+    ("mcmc.combined_samples", 45000.0, "Sec. 5.2, Fig. 4", "samples of the three chains used for the posterior, printed 3 x (17000 - 2000)"),
+    ("mcmc.min_mess", 2880.0, "Sec. 5.2", "minimum multivariate effective sample size (Vats et al.) for 7 parameters, confidence 0.99, relative precision 0.1"),
+    ("mcmc.mess_confidence", 0.99, "Sec. 5.2", "confidence level of the minimum-ESS rule"),
+    ("mcmc.mess_relative_precision", 0.1, "Sec. 5.2", "relative precision of the minimum-ESS rule"),
+    ("mcmc.n_datasets", 36.0, "Sec. 5", "independent posteriors, one per coupon"),
+):
+    _add(_k + _n, _v, "1", _L3, _loc, _L3P + _m)
+# Table 5 posterior of coupon C67 (mu, sigma, MCSE, 2.5 and 97.5 percent quantiles, R-hat); the fifth row is printed as cR1 and is cR2 (see the discrepancy keys)
+_T5 = {"Fy": (473, 3.7, 0.192, 466, 480, 1.001), "E": (216184, 2184.5, 66.77, 211931, 220550, 1.002), "b": (0.014, 0.001, 3.25e-05, 0.012, 0.015, 1.001),
+       "cR1": (0.902, 0.002, 9.60e-05, 0.897, 0.906, 1.002), "cR2": (0.092, 0.010, 2.93e-04, 0.073, 0.112, 1.000), "a1": (0.036, 0.001, 7.32e-05, 0.033, 0.039, 1.000),
+       "a3": (0.018, 0.002, 9.76e-05, 0.015, 0.022, 1.000)}
+for _p, _row in _T5.items():
+    _u = _B_UNIT.get(_p, "1")
+    for _s, _x, _su in zip(("mu", "sigma", "mcse", "q025", "q975", "rhat"), _row, (_u, _u, _u, _u, _u, "1")):
+        _add(_k + f"table5.C67.{_p}.{_s}", _x, _su, _L3, "Table 5", _L3P + f"posterior statistic {_s} of {_p} for coupon C67")
+# Table 6 summary of the 6 coupon groups: mean of the posterior means [c.o.v. percent] over the coupons of a group; RRMSE row last
+_T6 = {"Fy": ((517, 529, 491, 512, 477, 412), (4.93, 4.50, 4.25, 3.83, 4.44, 5.43)), "E": ((206037, 208532, 205491, 204958, 206099, 206329), (3.90, 3.68, 4.07, 3.82, 2.99, 4.43)),
+       "b": ((0.027, 0.026, 0.015, 0.020, 0.017, 0.015), (12.42, 9.89, 15.05, 11.93, 14.09, 18.55)), "cR1": ((0.901, 0.891, 0.889, 0.883, 0.886, 0.899), (1.26, 1.34, 1.43, 1.44, 1.44, 1.33)),
+       "cR2": ((0.084, 0.095, 0.100, 0.090, 0.095, 0.099), (32.44, 30.38, 31.77, 23.51, 26.88, 31.27)), "a1": ((0.041, 0.042, 0.020, 0.040, 0.039, 0.038), (33.16, 30.63, 59.97, 29.84, 30.89, 29.72)),
+       "a3": ((0.026, 0.029, 0.012, 0.029, 0.030, 0.029), (32.17, 32.95, 76.74, 32.70, 29.49, 27.93)), "RRMSE": ((6.28, 5.29, 5.31, 5.96, 5.80, 5.74), (11.58, 18.00, 12.85, 11.95, 13.95, 15.27))}
+for _p, (_means, _covs) in _T6.items():
+    for _g, _x, _c in zip(_B_GROUPS, _means, _covs):
+        _u = _B_UNIT.get(_p, "1")
+        _add(_k + f"table6.{_g}.{_p}.mean", _x, _u, _L3, "Table 6", _L3P + (f"average over the coupons of group {_g} of the posterior-mean {_p}" if _p != "RRMSE" else f"average RRMSE (percent) of the posterior-mean prediction, group {_g}"))
+        _add(_k + f"table6.{_g}.{_p}.cov_pct", _c, "1", _L3, "Table 6", _L3P + f"c.o.v. (percent) within group {_g} of {_p}")
+# Tables 7 (A615) and 8 (A706): marginals of the MVN fits over subsets; ABC456789 is the proposed set
+_SUBS = ("AB4567", "AC4567", "BC4567", "ABC456", "ABC456789")
+_T7 = {"Fy": ((525, 4), (506, 5), (512, 5), (521, 4), (512, 5)), "E": ((210389, 3), (209485, 3), (210291, 3), (207235, 2), (206686, 4)),
+       "b": ((0.027, 10), (0.021, 33), (0.020, 32), (0.023, 28), (0.023, 27)), "cR1": ((0.896, 1), (0.897, 1), (0.891, 1), (0.891, 1), (0.893, 1)),
+       "cR2": ((0.075, 26), (0.079, 26), (0.084, 22), (0.078, 28), (0.093, 31)), "a1": ((0.041, 29), (0.031, 49), (0.031, 48), (0.029, 40), (0.035, 45)),
+       "a3": ((0.029, 30), (0.021, 51), (0.022, 53), (0.023, 53), (0.022, 51))}
+_T8 = {"Fy": ((499, 5), (463, 11), (446, 8), (474, 9), (467, 10)), "E": ((207485, 3), (209348, 3), (209383, 3), (206582, 2), (205795, 4)),
+       "b": ((0.019, 14), (0.017, 20), (0.016, 16), (0.017, 18), (0.018, 18)), "cR1": ((0.885, 1), (0.894, 2), (0.894, 1), (0.888, 2), (0.889, 2)),
+       "cR2": ((0.084, 25), (0.084, 24), (0.085, 25), (0.079, 26), (0.095, 27)), "a1": ((0.041, 25), (0.039, 27), (0.039, 27), (0.035, 21), (0.039, 28)),
+       "a3": ((0.032, 25), (0.031, 26), (0.031, 25), (0.030, 29), (0.029, 28))}
+for _tn, _tab, _gr in (("table7", _T7, "A615"), ("table8", _T8, "A706")):
+    for _p, _cells in _tab.items():
+        for _s, (_x, _c) in zip(_SUBS, _cells):
+            _add(_k + f"{_tn}.{_s}.{_p}.mean", _x, _B_UNIT.get(_p, "1"), _L3, "Table " + _tn[5:], _L3P + f"{_gr} MVN-fit marginal mean of {_p}, calibration subset {_s}")
+            _add(_k + f"{_tn}.{_s}.{_p}.cov_pct", _c, "1", _L3, "Table " + _tn[5:], _L3P + f"{_gr} MVN-fit marginal c.o.v. (percent) of {_p}, subset {_s}")
+# Table 9 proposed multivariate normal distribution (grade-specific means and c.o.v.; one common correlation matrix, upper triangle)
+# The E mean is printed as 206 under a header that says MPa; it is 206 GPa = 206000 MPa (see the discrepancy keys), stored in GPa.
+_T9 = {"A615": {"Fy": (512, 5), "E": (206, 4), "b": (0.023, 27), "cR1": (0.893, 1), "cR2": (0.093, 31), "a1": (0.035, 45), "a3": (0.022, 51)},
+       "A706": {"Fy": (467, 10), "E": (206, 4), "b": (0.018, 18), "cR1": (0.889, 2), "cR2": (0.095, 27), "a1": (0.039, 28), "a3": (0.029, 28)}}
+for _gr, _cells in _T9.items():
+    for _p, (_x, _c) in _cells.items():
+        _add(_k + f"table9.{_gr}.{_p}.mean", _x, "GPa" if _p == "E" else _B_UNIT.get(_p, "1"), _L3, "Table 9", _L3P + f"proposed MVN mean of {_p}, {_gr}" + (" (printed 206 under an MPa header; 206 GPa)" if _p == "E" else ""))
+        _add(_k + f"table9.{_gr}.{_p}.cov_pct", _c, "1", _L3, "Table 9", _L3P + f"proposed MVN c.o.v. (percent) of {_p}, {_gr}")
+_C9 = {("Fy", "E"): 0.3, ("Fy", "b"): -0.2, ("Fy", "cR1"): 0.2, ("Fy", "cR2"): -0.4, ("Fy", "a1"): -0.9, ("Fy", "a3"): -0.7,
+       ("E", "b"): -0.4, ("E", "cR1"): 0.7, ("E", "cR2"): 0.0, ("E", "a1"): -0.2, ("E", "a3"): -0.2,
+       ("b", "cR1"): -0.8, ("b", "cR2"): -0.3, ("b", "a1"): 0.0, ("b", "a3"): 0.0, ("cR1", "cR2"): 0.3, ("cR1", "a1"): 0.0, ("cR1", "a3"): 0.0,
+       ("cR2", "a1"): 0.4, ("cR2", "a3"): 0.4, ("a1", "a3"): 0.8}
+for (_p, _q), _x in _C9.items():
+    _add(_k + f"table9.corr.{_p}_{_q}", _x, "1", _L3, "Table 9 matrix (also Fig. 8)", _L3P + f"proposed correlation coefficient of {_p} and {_q} (one matrix for both grades)")
+# Fig. 6 (posterior of coupon C67) and Fig. 9 (300 samples of the proposed A615 distribution): correlation coefficients printed in the panels
+_FIG6 = {("Fy", "E"): 0.41, ("Fy", "b"): -0.22, ("E", "b"): -0.33, ("Fy", "cR1"): 0.24, ("E", "cR1"): 0.58, ("b", "cR1"): -0.77, ("Fy", "cR2"): -0.31, ("E", "cR2"): -0.20,
+         ("b", "cR2"): -0.18, ("cR1", "cR2"): 0.35, ("Fy", "a1"): -0.90, ("E", "a1"): -0.34, ("b", "a1"): 0.12, ("cR1", "a1"): -0.11, ("cR2", "a1"): 0.28, ("Fy", "a3"): -0.61,
+         ("E", "a3"): -0.14, ("b", "a3"): -0.57, ("cR1", "a3"): 0.39, ("cR2", "a3"): 0.37, ("a1", "a3"): 0.63}
+_FIG9 = {("Fy", "E"): 0.19, ("Fy", "b"): -0.12, ("E", "b"): -0.23, ("Fy", "cR1"): 0.06, ("E", "cR1"): 0.60, ("b", "cR1"): -0.77, ("Fy", "cR2"): -0.37, ("E", "cR2"): -0.02,
+         ("b", "cR2"): -0.36, ("cR1", "cR2"): 0.35, ("Fy", "a1"): -0.92, ("E", "a1"): -0.11, ("b", "a1"): -0.06, ("cR1", "a1"): 0.13, ("cR2", "a1"): 0.39, ("Fy", "a3"): -0.73,
+         ("E", "a3"): -0.12, ("b", "a3"): -0.06, ("cR1", "a3"): 0.10, ("cR2", "a3"): 0.43, ("a1", "a3"): 0.80}
+for _fn, _tab, _what in (("fig6", _FIG6, "posterior sample of coupon C67"), ("fig9", _FIG9, "300 samples of the proposed A615 distribution")):
+    for (_p, _q), _x in _tab.items():
+        _add(_k + f"{_fn}.corr.{_p}_{_q}", _x, "1", _L3, f"Fig. {_fn[3:]} panel text", _L3P + f"correlation coefficient of {_p} and {_q} printed in the figure ({_what})")
+_add(_k + "fig7.C67.rrmse_pct", 3.93, "1", _L3, "Fig. 7 legend, Sec. 5.2 text", _L3P + "RRMSE of the posterior-mean prediction of coupon C67 (printed as as low as 3.93 percent)")
+# Tables 10 (A615) and 11 (A706): RRMSE (percent) of the MVN fits over subsets, columns AB NAB AC NAC BC NBC ABC NABC (N = uncorrelated sampling)
+_COLS = ("AB", "NAB", "AC", "NAC", "BC", "NBC", "ABC", "NABC")
+_T10 = {"A64": (8.7, 10.4, 12.1, 13.5, 11.7, 13.4, 10.1, 10.2), "A65": (8.8, 10.3, 10.1, 11.8, 10.1, 12.0, 8.9, 8.9), "A66": (8.7, 10.3, 13.8, 14.9, 12.7, 14.3, 10.9, 10.9),
+        "A67": (8.0, 9.5, 11.6, 12.6, 11.0, 12.5, 9.2, 9.9), "A68": (9.3, 10.8, 12.9, 14.2, 12.5, 14.2, 10.6, 11.0), "A69": (8.6, 10.2, 10.8, 12.3, 10.5, 12.3, 8.3, 9.2),
+        "B64": (7.9, 9.6, 13.5, 14.5, 12.2, 13.8, 10.5, 10.6), "B65": (6.9, 8.8, 10.9, 12.3, 9.7, 11.6, 8.3, 8.3), "B66": (9.6, 11.0, 15.7, 16.4, 14.1, 15.4, 12.4, 12.4),
+        "B67": (7.4, 8.9, 12.5, 13.3, 11.4, 12.7, 9.0, 10.1), "B68": (8.7, 10.2, 14.0, 15.0, 12.9, 14.4, 10.0, 11.4), "B69": (7.4, 9.1, 11.8, 12.9, 10.4, 12.1, 9.0, 9.0),
+        "C64": (24.9, 25.4, 14.3, 16.7, 15.6, 17.2, 18.3, 18.3), "C65": (21.8, 22.4, 12.6, 14.9, 14.3, 15.9, 16.4, 16.6), "C66": (22.6, 23.1, 13.2, 15.3, 13.4, 14.9, 14.6, 14.9),
+        "C67": (22.0, 22.5, 12.2, 14.5, 13.5, 15.1, 16.2, 16.4), "C68": (23.9, 24.5, 13.8, 16.2, 14.9, 16.6, 15.6, 17.6), "C69": (23.4, 23.9, 14.5, 16.6, 16.2, 17.6, 15.8, 18.2)}
+_T11 = {"A74": (7.4, 9.1, 11.3, 13.6, 14.0, 15.4, 10.7, 11.9), "A75": (6.6, 8.4, 10.3, 12.6, 12.8, 14.2, 9.4, 10.8), "A76": (9.1, 10.2, 13.6, 15.2, 16.6, 17.8, 13.1, 13.8),
+        "A77": (7.1, 8.6, 11.5, 13.3, 14.2, 15.3, 10.9, 11.8), "A78": (8.6, 10.1, 12.6, 14.5, 15.3, 16.6, 12.1, 13.1), "A79": (7.9, 9.4, 11.3, 13.6, 13.7, 15.1, 10.5, 11.7),
+        "B74": (8.3, 10.2, 8.8, 12.3, 9.6, 12.0, 8.3, 10.5), "B75": (8.7, 10.5, 8.0, 11.6, 8.3, 10.7, 7.5, 9.7), "B76": (7.6, 9.5, 9.2, 12.5, 10.7, 12.8, 8.3, 10.3),
+        "B77": (7.7, 9.6, 8.6, 11.8, 9.4, 11.4, 8.2, 10.1), "B78": (8.4, 10.3, 9.1, 12.5, 10.1, 12.3, 8.6, 10.7), "B79": (8.8, 10.6, 8.3, 11.8, 8.6, 11.0, 7.7, 9.9),
+        "C74": (20.6, 21.8, 14.5, 17.4, 10.6, 12.7, 15.0, 16.8), "C75": (22.2, 23.4, 15.5, 18.0, 11.5, 13.2, 16.5, 17.9), "C76": (19.3, 20.3, 13.6, 16.7, 9.8, 11.9, 13.3, 15.2),
+        "C77": (21.6, 22.8, 15.1, 17.8, 10.7, 12.8, 16.1, 17.6), "C78": (21.7, 22.8, 15.8, 18.7, 12.0, 14.0, 16.2, 17.9), "C79": (22.7, 23.8, 16.2, 18.7, 12.3, 14.0, 17.1, 18.5)}
+for _tn, _tab, _gr in (("table10", _T10, "A615"), ("table11", _T11, "A706")):
+    for _cp, _row in _tab.items():
+        for _c, _x in zip(_COLS, _row):
+            _add(_k + f"{_tn}.{_cp}.{_c}", _x, "1", _L3, "Table " + _tn[5:], _L3P + f"{_gr} coupon {_cp} RRMSE (percent) of the MVN fit, case {_c}")
+# Table 12 impact of parameter correlations on RRMSE (percent) for the proposed MVN (ABC456789): proposed (correlated) and uncorrelated sampling; the Average row exists for the whole table
+_T12A = {"A64": (10.2, 12.5), "A65": (8.8, 11.3), "A66": (11.6, 13.4), "A67": (9.9, 11.7), "A68": (11.0, 13.1), "A69": (9.2, 11.6), "B64": (11.1, 12.9), "B65": (8.7, 11.1),
+         "B66": (13.3, 14.7), "B67": (10.5, 12.0), "B68": (11.8, 13.5), "B69": (9.5, 11.6), "C64": (17.3, 19.1), "C65": (15.4, 17.3), "C66": (15.8, 17.4), "C67": (15.0, 16.5),
+         "C68": (16.5, 18.4), "C69": (17.1, 18.8)}
+_T12B = {"A74": (11.3, 13.2), "A75": (10.0, 12.1), "A76": (13.7, 15.1), "A77": (11.5, 13.0), "A78": (12.5, 14.1), "A79": (11.1, 13.0), "B74": (8.4, 11.3), "B75": (7.5, 10.5),
+         "B76": (9.1, 11.8), "B77": (8.1, 10.7), "B78": (8.7, 11.5), "B79": (7.8, 10.7), "C74": (14.1, 16.1), "C75": (15.5, 17.0), "C76": (13.7, 15.5), "C77": (14.6, 16.4),
+         "C78": (15.1, 17.1), "C79": (16.0, 17.5)}
+for _tab in (_T12A, _T12B):
+    for _cp, (_pr, _un) in _tab.items():
+        _add(_k + f"table12.{_cp}.proposed", _pr, "1", _L3, "Table 12", _L3P + f"RRMSE (percent), coupon {_cp}, proposed correlated MVN, mean of 300 samples")
+        _add(_k + f"table12.{_cp}.uncorrelated", _un, "1", _L3, "Table 12", _L3P + f"RRMSE (percent), coupon {_cp}, same distribution sampled without correlation")
+for _gr, _pr, _un in (("A615", 12.4, 14.3), ("A706", 11.6, 13.7)):
+    _add(_k + f"table12.{_gr}.average.proposed", _pr, "1", _L3, "Table 12 Average row, Sec. 5.4 text", _L3P + f"average RRMSE (percent) over the 18 {_gr} coupons, correlated sampling")
+    _add(_k + f"table12.{_gr}.average.uncorrelated", _un, "1", _L3, "Table 12 Average row, Sec. 5.4 text", _L3P + f"average RRMSE (percent) over the 18 {_gr} coupons, uncorrelated sampling")
+# Sec. 5.3 and 5.4 statements
+for _n, _v, _loc, _m in (
+    ("validation.n_samples", 300.0, "Sec. 5.4", "samples drawn from each fitted distribution for the validation"),
+    ("validation.n_correlated_cases", 5.0, "Sec. 5.3, 5.4", "MVN fits over subsets: AB4567, AC4567, BC4567, ABC456, ABC456789 (each with a no-correlation twin)"),
+    ("validation.bc_a615_min_pct", 9.7, "Sec. 5.4 text on Table 10", "lowest RRMSE of the A615 BC4567 fit over manufacturers A, B, C (percent)"),
+    ("validation.bc_a615_max_pct", 16.2, "Sec. 5.4 text on Table 10", "highest RRMSE of the A615 BC4567 fit over manufacturers A, B, C (percent)"),
+    ("validation.max_rrmse_excl_ab_pct", 20.0, "Sec. 5.4", "no case other than AB and NAB exceeds 20 percent RRMSE on any dataset"),
+    ("validation.text_corr_min_a615_pct", 8.7, "Sec. 5.4 text on Table 12", "printed lowest correlated-sampling RRMSE, A615 (percent)"),
+    ("validation.text_corr_max_a615_pct", 17.3, "Sec. 5.4 text on Table 12", "printed highest correlated-sampling RRMSE, A615 (percent)"),
+    ("validation.text_corr_min_a706_pct", 7.5, "Sec. 5.4 text on Table 12", "printed lowest correlated-sampling RRMSE, A706 (percent)"),
+    ("validation.text_corr_max_a706_pct", 16.0, "Sec. 5.4 text on Table 12", "printed highest correlated-sampling RRMSE, A706 (percent)"),
+    ("validation.text_uncorr_min_a615_pct", 11.1, "Sec. 5.4 text on Table 12", "printed lowest uncorrelated-sampling RRMSE, A615 (percent)"),
+    ("validation.text_uncorr_max_a615_pct", 19.2, "Sec. 5.4 text on Table 12", "printed highest uncorrelated-sampling RRMSE, A615 (percent)"),
+    ("validation.text_uncorr_min_a706_pct", 10.6, "Sec. 5.4 text on Table 12", "printed lowest uncorrelated-sampling RRMSE, A706 (percent)"),
+    ("validation.text_uncorr_max_a706_pct", 18.2, "Sec. 5.4 text on Table 12", "printed highest uncorrelated-sampling RRMSE, A706 (percent)"),
+    ("posterior.rrmse_range_low_pct", 4.0, "Sec. 5.2 text", "lower end of the printed 4 to 7 percent range of the posterior-mean prediction error"),
+    ("posterior.rrmse_range_high_pct", 7.0, "Sec. 5.2 text", "upper end of the printed 4 to 7 percent range"),
+):
+    _add(_k + _n, _v, "1", _L3, _loc, _L3P + _m)
+# derived checks (arithmetic on printed numbers; the arithmetic is repeated in the tests)
+_add(_k + "derived.machined_slenderness_L_over_D", 2.0, "1", _L3, "Sec. 2.1 (18 mm / 9 mm)", _L3D + "length-to-diameter ratio of the machined gauge portion, printed as 2")
+_add(_k + "derived.n_monotonic_coupons", 18.0, "1", _L3, "Sec. 2.1 (6 groups x 3)", _L3D + "monotonic coupons in total")
+_add(_k + "derived.n_cyclic_datasets", 36.0, "1", _L3, "Sec. 2.1 (6 groups x 6)", _L3D + "cyclic coupons, equal to the 36 printed datasets")
+_add(_k + "derived.vats_min_ess_p7", 2879.1994301871478, "1", _L3, "Sec. 5.2 with Vats et al. formula (not printed in the paper)", _L3D + "minimum mESS 2^(2/p) pi / (p Gamma(p/2))^(2/p) chi2(0.99, p) / 0.1^2 with p = 7, which rounds up to the printed 2880")
+# documented paper-internal inconsistencies (value = the number that disagrees; the comparison is in the tests and the guide)
+_add(_k + "discrepancy.table5_row5_label", 0.092, "1", _L3, "Table 5, fifth row", _L3X + "the fifth row is labelled cR1 like the fourth row but its mean 0.092 (95 percent interval 0.073 to 0.112) is cR2: it equals the cR2 axis of Fig. 4 and Fig. 6 and is not cR1 (0.902)")
+_add(_k + "discrepancy.table9_E_unit", 206.0, "1", _L3, "Table 9 row E against Tables 7 and 8", _L3X + "E mean printed 206 under the header E (MPa) while Tables 7 and 8 print 206686 and 205795 MPa for the same fit; 206 is GPa")
+_add(_k + "discrepancy.corr_b_a3_text_vs_matrix", 0.0, "1", _L3, "Sec. 5.3 text against Table 9 and Fig. 8", _L3X + "text lists b - a3 among the moderate correlations but the proposed matrix and Fig. 8 give 0 for b - a3 (b - cR2 is -0.3); only coupon C67 (Fig. 6) shows b - a3 = -0.57")
+_add(_k + "discrepancy.text_uncorr_max_a706_vs_table12", 18.2, "1", _L3, "Sec. 5.4 text against Table 12", _L3X + "text gives the uncorrelated A706 range 10.6 to 18.2 percent but Table 12 holds 10.5 (B75) to 17.5 (C79); A615 max 19.2 against 19.1 (C64)")
+_add(_k + "discrepancy.tables10_11_vs_table12", 36.0, "1", _L3, "Table 10/11 columns ABC and NABC against Table 12", _L3X + "the ABC and NABC columns are the same fit and sampling as the Proposed and Uncorrelated columns of Table 12 yet none of the 36 coupon rows agrees in both columns (up to 1.8 percentage points for ABC, 2.8 for NABC); Table 12 matches Figs. 10 and 11, Tables 10 and 11 do not")
+_add(_k + "discrepancy.R0_prior_text_vs_table4", 20.0, "1", _L3, "Sec. 5.1 text against Sec. 4.3.2, Sec. 5 and Table 4", _L3X + "Sec. 5.1 lists R0 among the parameters given a lognormal prior while Table 4, Sec. 4.3.2 and the seven-parameter statement fix R0 at 20 and do not estimate it")
+_add(_k + "discrepancy.table3_4_cov_a1", 375.0, "1", _L3, "Tables 3 and 4, a1 row", _L3X + "printed a1 prior c.o.v. 375 percent (and 500 percent for a3) gives a standard deviation (0.15 for a1) far above the mean 0.04 and the printed bounds 0.02 to 0.06 (a3 0.01 to 0.05) and against posterior c.o.v. of 25 to 60 percent; 37.5 and 50 percent would fit the bounds; kept as printed")
+_add(_k + "discrepancy.table9_fig9_correlation_samples", 0.19, "1", _L3, "Table 9 against Fig. 9 panel text", _L3X + "the sample correlation of Fy and E printed in Fig. 9 for 300 A615 samples (0.19) differs from the matrix value 0.3 used for the sampling (b - cR2 -0.36 against -0.3, b - a3 -0.06 against 0); sampling noise of 300 draws, recorded only")
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.

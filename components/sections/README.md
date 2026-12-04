@@ -36,6 +36,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [concrete_murugesan2009.py](concrete_murugesan2009.py)
 - [dehghani_tobber_2026.py](dehghani_tobber_2026.py)
 - [tian_lv_dong_2026_circular_brace.py](tian_lv_dong_2026_circular_brace.py)
+- [birrell_2021_gmp_steel.py](birrell_2021_gmp_steel.py) — [REF L003] Steel02 (Giuffre-Menegotto-Pinto) parameter MVN of Grade 60 bars, Eqs. 2-10 and Sobol/Vats tools (reference only)
 - [naseri_amini_2024_pnvd.py](naseri_amini_2024_pnvd.py)
 - [fvd_maxwell_chalarca2022.py](fvd_maxwell_chalarca2022.py)
 - [steel_cyclic_driver_chang_mander_1994.py](steel_cyclic_driver_chang_mander_1994.py)
