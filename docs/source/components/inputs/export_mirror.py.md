@@ -34,3 +34,7 @@ New files publish with a no-replacement operation after their SHA-256 check. A c
 ## Shared file fingerprint implementation
 
 Source-file byte fingerprints now use the existing `components.inputs.project_output_layout.sha256_file` streaming SHA-256 implementation. The export mirror's `_digest` and gravity staging's `file_sha256` remain compatibility aliases; all existing caller-side link, source identity, copy and atomic-publication checks remain in place. This change does not establish workbook contents or physical engineering acceptance. Regression: `tests/test_project_output_layout_v171.py`, `tests/test_export_mirror.py`, `tests/test_gravity_evidence_stage.py`, `tests/test_folder_audit.py`.
+
+## 2026-12-04 — input and manifest preflight
+
+Check lexical selected path and ancestors before resolution (symlinks and Python 3.12 junctions). Reject non-directory manifest/category parents and non-file manifest destinations before copying. Reuse canonical atomic JSON for the replaceable navigation manifest, including cleanup after serialization failure; formatting changes but manifest fields do not. No arbitrary concurrent path-substitution or whole-batch rollback guarantee. Tests: `tests/test_export_mirror.py`.
