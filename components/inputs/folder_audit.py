@@ -32,7 +32,7 @@ STAGE_HINTS = {
 }
 
 
-def _long_case_directories(root):
+def _long_case_directories(root, refused):
     """List only immediate RUNS/<state>/<case> directory metadata.
 
     Never traverse a source EDB/Excel file, symlink or solver result tree.
@@ -46,19 +46,31 @@ def _long_case_directories(root):
     for stage,runs in parents:
         # A stage symlink can hide above the RUNS component. Do not follow
         # it merely because the child RUNS path itself is not a symlink.
-        if (is_linked_path(runs) or
-                (stage!="LEGACY" and is_linked_path(runs.parent)) or
-                not runs.is_dir()):
+        if stage != "LEGACY" and is_linked_path(runs.parent):
+            refused.add(runs.parent.relative_to(root).as_posix())
             continue
-        if stage=="LEGACY":
-            cases=sorted(runs.iterdir(),key=lambda p:p.name.casefold())
-        else:
-            cases=[]
-            for state in sorted(runs.iterdir(),key=lambda p:p.name.casefold()):
-                if state.is_dir() and not is_linked_path(state):
-                    cases.extend(sorted(state.iterdir(),key=lambda p:p.name.casefold()))
-        for case in cases:
-            if not case.is_dir() or is_linked_path(case):
+        if is_linked_path(runs):
+            refused.add(runs.relative_to(root).as_posix())
+            continue
+        if not runs.is_dir():
+            continue
+
+        def iter_cases():
+            if stage == "LEGACY":
+                yield from runs.iterdir()
+                return
+            for state in runs.iterdir():
+                if is_linked_path(state):
+                    refused.add(state.relative_to(root).as_posix())
+                elif state.is_dir():
+                    yield from state.iterdir()
+
+        # Stream candidates and sort only the retained findings at the end.
+        for case in iter_cases():
+            if is_linked_path(case):
+                refused.add(case.relative_to(root).as_posix())
+                continue
+            if not case.is_dir():
                 continue
             component_chars=len(case.name)
             full_chars=len(str(case))
@@ -84,9 +96,10 @@ def audit_export_structure(export_dir, *, verify_copies=True):
     exist and verify_copies is true. Source paths are recorded as local diagnostic data:
     do not commit a report generated against a confidential project export.
     """
-    root = export_root_for(require_unlinked_export_path(export_dir))
-    if not root.is_dir():
-        raise NotADirectoryError(root)
+    selected = require_unlinked_export_path(export_dir)
+    if not selected.is_dir():
+        raise NotADirectoryError(selected)
+    root = export_root_for(selected)
     mirror = root / STAGE_FOLDERS["ETABS_EXPORT"]
     root_files = []
     missing_mirrors = []
@@ -95,10 +108,17 @@ def audit_export_structure(export_dir, *, verify_copies=True):
     excluded_sidecars = []
     source_evidence = []
     hash_checked = 0
+    metadata_conflicts = 0
+    verified_matches = 0
+    unreadable_pairs = []
+    linked_paths = set()
     root_entries = sorted(root.iterdir(), key=lambda x: x.name.casefold())
     legacy_analysis = root / "OpenSees_Analysis_Results"
     for p in root_entries:
-        if not p.is_file() or is_linked_path(p):
+        if is_linked_path(p):
+            linked_paths.add(p.name)
+            continue
+        if not p.is_file():
             continue
         name_lower = p.name.casefold()
         if name_lower.endswith(IGNORED_SOURCE_SUFFIXES):
@@ -117,10 +137,24 @@ def audit_export_structure(export_dir, *, verify_copies=True):
         if not expected.is_file():
             missing_mirrors.append(p.name)
         elif verify_copies:
-            hash_checked += 1
-            if _digest(p) != _digest(expected) or p.samefile(expected):
-                conflicting_mirrors.append({"source": p.name,
-                                            "copy": expected.relative_to(root).as_posix()})
+            pair = {"source": p.name, "copy": expected.relative_to(root).as_posix()}
+            try:
+                require_unlinked_export_path(p)
+                require_unlinked_export_path(expected)
+                if p.samefile(expected) or p.stat().st_size != expected.stat().st_size:
+                    metadata_conflicts += 1
+                    conflicting_mirrors.append(pair)
+                    continue
+                source_digest = _digest(p)
+                copy_digest = _digest(expected)
+                hash_checked += 1
+                if source_digest != copy_digest:
+                    conflicting_mirrors.append(pair)
+                else:
+                    verified_matches += 1
+            except (OSError, ValueError) as exc:
+                # A failed read is not a match, and must not erase other findings.
+                unreadable_pairs.append({**pair, "error_type": type(exc).__name__})
     stage_details = {}
     loose_stage_files = []
     symlinked_stages = []
@@ -156,8 +190,16 @@ def audit_export_structure(export_dir, *, verify_copies=True):
                                 if p.is_dir() and not is_linked_path(p)
                                 and p.name not in KNOWN_PROJECT_FOLDERS
                                 and p.name not in LEGACY_COMPAT_FOLDERS)
-    long_case_directories=_long_case_directories(root)
+    long_case_directories = _long_case_directories(root, linked_paths)
     findings = []
+    if linked_paths:
+        findings.append({"id": "LINKED_INVENTORY_PATHS_REFUSED", "severity": "BLOCKED",
+                         "count": len(linked_paths),
+                         "action": "Linked paths were not traversed; review local path ownership."})
+    if unreadable_pairs:
+        findings.append({"id": "EXPORT_MIRROR_PAIR_UNREADABLE", "severity": "BLOCKED",
+                         "count": len(unreadable_pairs),
+                         "action": "Resolve inaccessible or changed paths before asserting copy identity."})
     if not verify_copies:
         findings.append({"id": "EXPORT_MIRROR_HASH_CHECK_SKIPPED",
                          "severity": "REVIEW", "count": 1,
@@ -219,6 +261,10 @@ def audit_export_structure(export_dir, *, verify_copies=True):
         "status": "FOLDER_NAVIGATION_AND_COPY_CHECK_ONLY_NOT_ENGINEERING_VALIDATION",
         "mirror_hash_verification_requested": bool(verify_copies),
         "mirror_pairs_hash_checked": hash_checked,
+        "mirror_pairs_sha256_matched": verified_matches,
+        "mirror_pairs_metadata_conflict": metadata_conflicts,
+        "unreadable_mirror_pairs": unreadable_pairs,
+        "linked_inventory_paths_refused": sorted(linked_paths),
         "files_in_export_root": root_files,
         "excluded_processing_sidecars": excluded_sidecars,
         "eligible_source_artifacts": source_evidence,
@@ -241,8 +287,8 @@ def write_folder_audit(export_dir, *, verify_copies=True):
 
     Only an audit output is created. Existing audit files aren't overwritten.
     """
-    root = export_root_for(require_unlinked_export_path(export_dir))
-    report = audit_export_structure(root, verify_copies=verify_copies)
+    report = audit_export_structure(export_dir, verify_copies=verify_copies)
+    root = Path(report["selected_export"])
     stage_root = root / "01_ETABS_EXPORT"
     manifest_root = stage_root / "00_MANIFEST"
     folder = manifest_root / "FOLDER_AUDITS"
@@ -267,6 +313,10 @@ def write_folder_audit(export_dir, *, verify_copies=True):
         f"- Missing categorized copies: {len(report['missing_categorized_copies'])}",
         f"- Mirror SHA-256 checks requested: {report['mirror_hash_verification_requested']}",
         f"- Source/copy pairs SHA-256 checked: {report['mirror_pairs_hash_checked']}",
+        f"- Source/copy pairs SHA-256 matched: {report['mirror_pairs_sha256_matched']}",
+        f"- Metadata-only conflicts: {report['mirror_pairs_metadata_conflict']}",
+        f"- Unreadable mirror pairs: {len(report['unreadable_mirror_pairs'])}",
+        f"- Linked inventory paths refused: {len(report['linked_inventory_paths_refused'])}",
         f"- Mirror hash conflicts: {len(report['conflicting_categorized_copies'])}",
         f"- Unsafe mirror symlinks refused: {len(report['unsafe_mirror_paths'])}",
         f"- Processing sidecars excluded: {len(report['excluded_processing_sidecars'])}",

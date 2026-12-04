@@ -1,0 +1,20 @@
+{
+  "editor": "ChatGPT",
+  "base": "a1c08aa4fbae4ad75454bc86bc08bf17b4576f7e",
+  "classification": "EXTEND_EXISTING",
+  "scope": "Module 04 audit integrity, coverage and streaming; combined PR 439 to avoid shared-file conflict",
+  "reviewed": [
+    "04_AUDIT_EXPORT_FOLDERS.py full",
+    "components/inputs/folder_audit.py full",
+    "components/inputs/export_mirror.py full",
+    "components/inputs/output_layout.py export_root_for and index",
+    "components/inputs/project_output_layout.py hash delegation",
+    "tests/test_folder_audit.py full across this and preceding review",
+    "docs/REF_TAG_CONVENTION.md"
+  ],
+  "baseline_ci": "PR 439 head a1c08aa: 9/11 successful; headless and quality failed on eligible_export_artifact missing REF tag; 3273 tests passed, 1 failed, 8 skipped, 2318 subtests passed. Corrected tag; fresh CI required.",
+  "contracts": "32 physical supports +44 mesh points; full 1D+1L incl assigned roof; separate NBC Table 5-1 weight preserved; no engineering parameters changed",
+  "native": "NOT_VERIFIED",
+  "tests": "Three new regression functions written; execution pending",
+  "limitations": "Full dependency review, native case access, performance and memory benchmark, directory read failure recovery and transactional publication remain pending."
+}

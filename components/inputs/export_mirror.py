@@ -39,7 +39,10 @@ def require_unlinked_export_path(path):
 
 
 def eligible_export_artifact(path):
-    """Shared mirror/audit eligibility; never interpret engineering contents."""
+    """Shared mirror/audit eligibility; never interpret engineering contents.
+
+    [REF docs/source/components/inputs/export_mirror.py.md]
+    """
     lowered = path.name.casefold()
     return (path.suffix.casefold() in EXTS and lowered not in PRIVATE_NAMES
             and not lowered.endswith((".processing.json", ".processing.log",

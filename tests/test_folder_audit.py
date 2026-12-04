@@ -293,3 +293,62 @@ def test_organizer_refuses_missing_selection(tmp_path):
     with pytest.raises(NotADirectoryError):
         main([str(tmp_path / "04_MODAL" / "missing")])
     assert not (tmp_path / "01_ETABS_EXPORT").exists()
+
+
+def test_auditor_refuses_missing_nested_selection(tmp_path):
+    import pytest
+    missing = tmp_path / "04_MODAL" / "missing"
+    launcher = Path(__file__).resolve().parents[1] / "04_AUDIT_EXPORT_FOLDERS.py"
+    main = runpy.run_path(str(launcher))["main"]
+    for call in (lambda: main([str(missing)]),
+                 lambda: audit_export_structure(missing),
+                 lambda: write_folder_audit(missing)):
+        with pytest.raises(NotADirectoryError):
+            call()
+    assert not (tmp_path / "01_ETABS_EXPORT").exists()
+
+
+def test_audit_counts_only_completed_hash_pairs(tmp_path, monkeypatch):
+    from components.inputs import folder_audit as owner
+    for name in ("a.json", "b.json", "c.json", "d.json"):
+        (tmp_path / name).write_bytes(b"abcd")
+    export_mirror(tmp_path)
+    copies = tmp_path / "01_ETABS_EXPORT" / "01_SOURCE"
+    (copies / "a.json").write_bytes(b"longer")
+    (copies / "b.json").write_bytes(b"wxyz")
+    real = owner._digest
+    calls = []
+
+    def digest(path):
+        calls.append(path.name)
+        if path == copies / "c.json":
+            raise PermissionError("synthetic unreadable copy")
+        return real(path)
+
+    monkeypatch.setattr(owner, "_digest", digest)
+    report = audit_export_structure(tmp_path)
+    assert "a.json" not in calls
+    assert report["mirror_pairs_hash_checked"] == 2
+    assert report["mirror_pairs_sha256_matched"] == 1
+    assert report["mirror_pairs_metadata_conflict"] == 1
+    assert {p["source"] for p in report["conflicting_categorized_copies"]} == {"a.json", "b.json"}
+    assert [p["source"] for p in report["unreadable_mirror_pairs"]] == ["c.json"]
+    assert "EXPORT_MIRROR_PAIR_UNREADABLE" in {p["id"] for p in report["findings"]}
+    assert all((tmp_path / name).read_bytes() == b"abcd" for name in ("a.json", "b.json", "c.json", "d.json"))
+
+
+def test_nested_link_is_explicitly_reported_without_traversal(tmp_path):
+    import pytest
+    root = tmp_path / "export"
+    state = root / "04_MODAL" / "RUNS" / "ULS"
+    state.mkdir(parents=True)
+    outside = tmp_path / "outside"
+    (outside / ("PRIVATE_CASE_" * 6)).mkdir(parents=True)
+    try:
+        (state / "linked_case").symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks unavailable")
+    report = audit_export_structure(root)
+    assert "04_MODAL/RUNS/ULS/linked_case" in report["linked_inventory_paths_refused"]
+    assert "PRIVATE_CASE_" not in str(report)
+    assert "LINKED_INVENTORY_PATHS_REFUSED" in {p["id"] for p in report["findings"]}
