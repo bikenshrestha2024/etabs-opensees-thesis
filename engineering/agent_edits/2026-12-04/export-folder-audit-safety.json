@@ -23,5 +23,22 @@
   "tests_at_commit": "NOT_EXECUTED",
   "native": "NOT_VERIFIED",
   "performance": "Directory listings reduced; elapsed time NOT_MEASURED",
-  "limitations": "No multi-file transaction or concurrent directory substitution guarantee; existing canonical stage readers untouched."
+  "limitations": "No multi-file transaction or concurrent directory substitution guarantee; existing canonical stage readers untouched.",
+  "ci": {
+    "tested_commit": "bf5b455f681d35e2beb7fb983927261a2aac5ed7",
+    "workflows_passed": 9,
+    "workflows_failed": 1,
+    "pytest": {
+      "passed": 3223,
+      "failed": 1,
+      "skipped": 7,
+      "subtests_passed": 2195
+    },
+    "failure": "test_literature_code_map.py::LiteratureCodeMapTests::test_committed_map_is_current",
+    "cause": "Concurrent main L033 Chen source and test absent from both generated maps; audit patch introduced no literature IDs",
+    "correction": "Targeted map row regenerated from verified source/test docstring and tag identities; full generator not locally executed",
+    "focused_filesystem_tests": 34,
+    "windows_contract_tests": 73,
+    "job": 145024129605
+  }
 }
