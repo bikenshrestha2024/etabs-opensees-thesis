@@ -159,7 +159,11 @@ class PairScalingTests(unittest.TestCase):
                 matched_dt_s=".01",matched_end_time_s=".02",matched_pga_g=str(amp))
         before=(x.read_bytes(),y.read_bytes())
         with patch("components.nonlinear_time_history.soil_c_nltha_suite.register_rows",return_value=rows):
-            result=self.evaluate_pair(x,y,None)
+            with patch("components.inputs.records._read_peer_text_record",
+                       side_effect=AssertionError("must use checked snapshot, not a second parser")):
+                result=self.evaluate_pair(x,y,None)
+            self.assertEqual(result["input_snapshot_binding"],
+                "EXACT_PARSED_MATCHED_BYTES_WITH_PRE_POST_DIGESTS")
             self.assertEqual(result["input_kind"],"matched-soil-c")
             self.assertEqual(result["research_field_type"],"Near-field")
             self.assertEqual(result["research_suite_pair_counts"],{"Near-field":6,"Far-field":2})
@@ -184,6 +188,22 @@ class PairScalingTests(unittest.TestCase):
                 pair_spectrum_audit(x,y,**dict(base,soil_type="D"))
         with self.assertRaisesRegex(ValueError,"Matched SeismoMatch"):
             self.evaluate_pair(x,y,None)
+
+ def test_matched_snapshot_preserves_zero_start_guard(self):
+    import hashlib
+    from unittest.mock import patch
+    with tempfile.TemporaryDirectory() as d:
+        x,y=self.paths(d)
+        rows={}
+        for path,comp,amp in ((x,"A",.1),(y,"B",.2)):
+            path.write_text("Time Series Matched Accelerogram\nTime Step: 0.01 s\n"
+                            "Time(sec) Acc(g)\n0 .01\n0.01 "+str(amp)+"\n0.02 0\n")
+            rows["Kobe",comp]=dict(event="Kobe",component=comp,
+                matched_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                matched_dt_s=".01",matched_end_time_s=".02",matched_pga_g=str(amp))
+        with patch("components.nonlinear_time_history.soil_c_nltha_suite.register_rows",return_value=rows):
+            with self.assertRaisesRegex(ValueError,"zero acceleration"):
+                self.evaluate_pair(x,y,None)
 
  def test_matched_filename_substring_never_enters_original_fit(self):
     from components.response_spectrum.nbc_pair_spectrum_audit import refuse_matched_as_original

@@ -27,8 +27,8 @@ REGISTER = (ROOT / "docs" / "ground_motions" / "seismomatch_20261104"
             / "matched_component_register.csv")
 
 
-def parse_matched(path):
-    """Read a SeismoMatch two-column (time seconds, acceleration g) export."""
+def _parse_matched_snapshot(path):
+    """Return metadata and the ordered acceleration samples from the same bytes."""
     source = Path(path)
     if not source.is_file():
         raise FileNotFoundError(str(source))
@@ -78,7 +78,7 @@ def parse_matched(path):
         raise ValueError(f"Source time must begin at 0: {source.name}")
     max_dt_error = max(abs((b - a) - header_dt)
                        for a, b in zip(time, time[1:]))
-    if max_dt_error > max(1e-8, header_dt*1e-5):
+    if any(b <= a for a, b in zip(time, time[1:])) or max_dt_error > max(1e-8, header_dt*1e-5):
         raise ValueError(f"Nonuniform or decreasing sample time: {source.name}")
     return {
         "name": source.name,
@@ -90,11 +90,21 @@ def parse_matched(path):
         "sample_dt_max_error_s": max_dt_error,
         "units": "g",
         "header_verified": True,
-    }
+    }, acceleration
 
 
-def check_source(source, row):
-    record = parse_matched(source)
+def parse_matched(path):
+    """Read SeismoMatch time/acceleration metadata without exposing samples."""
+    return _parse_matched_snapshot(path)[0]
+
+
+def read_checked_matched(source, row):
+    """Return checked metadata and ordered acceleration from one byte snapshot.
+
+    The SHA-256 covers the same bytes used for every returned sample. Registry
+    identity is not spectral or engineering approval. [REF docs/programs/32_NBC105_PAIR_SPECTRUM_AUDIT.md]
+    """
+    record, acceleration = _parse_matched_snapshot(source)
     errors = []
     if record["sha256"] != row["matched_sha256"]:
         errors.append("SHA256_MISMATCH")
@@ -110,7 +120,12 @@ def check_source(source, row):
         errors.append("PGA_MISMATCH")
     return {**record, "event": row["event"], "component": row["component"],
             "status": "SOURCE_REGISTER_MATCH" if not errors else "MISMATCH",
-            "errors": errors}
+            "errors": errors}, acceleration
+
+
+def check_source(source, row):
+    """Keep the existing metadata-only interface for source register audits."""
+    return read_checked_matched(source, row)[0]
 
 
 def audit(matched_dir, register=REGISTER):

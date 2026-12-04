@@ -23,3 +23,7 @@ The supplied primary suite is already matched in SeismoMatch. Default auto mode 
 ### Filename and study grouping clarification
 
 Owner confirms any filename containing `Matched` (case-insensitive, not just a prefix) denotes a matched record. Such files may not enter original-record fitting, even if unregistered. Use the registered source identity and header to verify them; a filename alone is not proof of matching quality. The eight pairs are six near-field (Gorkha, Landers, Northridge, Kobe, Kocaeli, Chi-Chi) and two far-field (Hector Mine, Loma Prieta), using the existing Stage 35 canonical grouping. Reports identify the event's study field type and suite pair counts and keep independent field-classification verification false. No new scale applied.
+
+### Checked-snapshot follow-up (2026-12-04)
+
+The registered matched branch now consumes the ordered samples returned by `tools/verify_matched_waveforms.py::read_checked_matched`, with the digest computed from those same bytes. It does not reopen the record through the generic PEER reader. Existing pre/post digest checks, exact registered identity, zero-start check, source dt, original sample order and unit additional scale are retained; duplicate or decreasing sample times are rejected even for tiny declared dt. The original/unmatched branch still has only pre/post digests, and the native runner is unchanged. No actual waveform, site or design approval. No new measured performance claim.
