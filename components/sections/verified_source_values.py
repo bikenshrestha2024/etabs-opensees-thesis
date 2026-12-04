@@ -1255,7 +1255,7 @@ _add("chang_mander1994.steel.deg.eps_p_factor", 19.5, "1", _S_CHANG1994, "Eq. 2-
 _add("chang_mander1994.steel.deg.eps_p_exponent", 2.5, "1", _S_CHANG1994, "Eq. 2-81", "exponent of |19.5 ep|", "W07")
 _add("chang_mander1994.steel.deg.fy_exponent", 0.3333333333333333, "1", _S_CHANG1994, "Eq. 2-81", "exponent of fy/Es in k_i", "W07")
 
-# ---- L060 complete-read additions (2026-12-04): Sec. 3.2 review, Sec. 3.4 confinement, Sec. 3.5-3.6, Sec. 3.8.2, Sec. 3.11, Sec. 4.5 -------------
+# ---- L060 partial re-read additions (2026-12-04; not a page-by-page read, see MASTER_LITERATURE_INDEX L060): Sec. 3.2 review, Sec. 3.4 confinement, Sec. 3.5-3.6, Sec. 3.8.2, Sec. 3.11, Sec. 4.5 -------------
 # Provenance classes: DP = DIRECT_PUBLISHED (number printed in L060, for equations of other authors reproduced there), DD = DERIVED_FROM_PUBLISHED,
 # X = DOCUMENTED_DISCREPANCY (paper-internal inconsistency recorded, not resolved). Comparison data only; nothing is applied to the building model.
 _DP = "DIRECT_PUBLISHED: "
@@ -1413,13 +1413,19 @@ _L060_ROWS = (
     ("energy.Usf_hoop_ksi", 16.0, "1", "Eq. 3-205", "same energy printed in ksi"),
     ("energy.Usf_tolerance", 0.10, "1", "Eq. 3-205", "scatter of the hoop fracture energy"),
 )
+_AS = "ASSUMED: "
 for _k, _p, _u, _loc, _m in _L060_ROWS:
-    _add("chang_mander1994." + _k, _p, _u, _S_CHANG1994, _loc, _DP + _m, "W07")
+    _cls = _AS if _k == "confinement.review.shah_fafitis_b" else _DP  # the unit of this numerator is not printed on the page
+    _add("chang_mander1994." + _k, _p, _u, _S_CHANG1994, _loc, _cls + _m, "W07")
+# Documented paper-internal discrepancies. Keys whose value is an equation number are LOCATORS (printed label), not model parameters; nothing reads them.
 _add("chang_mander1994.discrepancy.eps_c_mpa_divisor_printed", 28.0, "1", _S_CHANG1994, "Eq. 3-44 and p. 3-19", _X + "printed MPa form eps'c = f'c^(1/4)/28 gives 0.084 at 30 MPa; the psi form (/4000) gives 0.0020 and Eq. 3-46b (n = 7.2/f'c^(3/8) MPa) only matches the psi-equivalent divisor 1153; the psi form is used in code", "W07")
 _add("chang_mander1994.discrepancy.eps_saenz_mpa_printed_a", 14.3, "1", _S_CHANG1994, "Eq. 3-29 MPa line", _X + "printed MPa form (14.3 - 29.4 f'c^0.25) f'c^0.25 is negative at 30 MPa and cannot be the conversion of the psi form; code converts the psi form", "W07")
-_add("chang_mander1994.discrepancy.tulin_gerstle_label_n", 1.5, "1", _S_CHANG1994, "Eq. 3-10 text", _X + "text says Eq. 3-10 is Eq. 3-8 with n = 1.5, but 3x/(2 + x^3) equals Popovics Eq. 3-12 with n = 1.5 (r = 3), not Saenz Eq. 3-8", "W07")
-_add("chang_mander1994.discrepancy.eq3_204_integrand", 1.0, "1", _S_CHANG1994, "Eq. 3-204 vs 3-205", _X + "Eq. 3-204 prints the integrand as eps_s d eps_s; the text and Eq. 3-205 (fs d eps_s) show it is the stress f_s; f_s d eps_s used", "W07")
-_add("chang_mander1994.discrepancy.equation_number_3_46_reused", 2.0, "1", _S_CHANG1994, "pp. 3-18 to 3-19 and 3-23", _X + "Eq. numbers 3-46a/b are used twice (Tsai unconfined curve and n, r on pp. 3-18/19; Richart relations on p. 3-23) and no Eq. 3-77 is printed", "W07")
+_add("chang_mander1994.discrepancy.tulin_gerstle_printed_tsai_n", 1.5, "1", _S_CHANG1994, "Eq. 3-10 text", _X + "printed n = 1.5 (value is the printed number). The text calls Eq. 3-10 a case of Saenz Eq. 3-8 with n = 1.5, but 3x/(2 + x^3) is Popovics Eq. 3-12 with r = 3, i.e. Tsai n = r/(r-1) = 1.5; Eq. 3-8 with n = 1.5 gives 0.75 at x = 2 against 0.60", "W07")
+_add("chang_mander1994.discrepancy.label.eq_3_204_integrand", 204.0, "1", _S_CHANG1994, "Eq. 3-204 vs 3-205 (p. 3-68)", _X + "LOCATOR (equation number, not a parameter): Eq. 3-204 prints the integrand eps_s d eps_s while the text and Eq. 3-205 use the stress f_s; f_s d eps_s is used. Eq. 3-204 also names the energy U_sh while Eqs. 3-205 and 3-206 use U_sf (same quantity)", "W07")
+_add("chang_mander1994.discrepancy.label.eq_3_46_used_twice", 46.0, "1", _S_CHANG1994, "pp. 3-18/3-19 and p. 3-23", _X + "LOCATOR (equation number, not a parameter): numbers 3-46a/b label both the Tsai unconfined curve (pp. 3-18/19) and the Richart relations (p. 3-23); no Eq. 3-77 is printed", "W07")
+_add("chang_mander1994.discrepancy.label.eq_2_106_used_twice", 106.0, "1", _S_CHANG1994, "p. 2-41", _X + "LOCATOR (equation number, not a parameter): number 2-106 labels both u = 2 (Di - Dm)/sigma and the factor Fr (the equation numbers 2-106 to 2-110 follow); no model uses the label", "W07")
+_add("chang_mander1994.discrepancy.label.eq_3_86_eps_t", 86.0, "1", _S_CHANG1994, "Eq. 3-86 (p. 3-36)", _X + "LOCATOR (equation number, not a parameter): the denominator is printed 1 + sqrt(500 eps_t) with eps_t defined as the strain at peak tension stress, which would make the post-peak stress constant; the current tensile strain is the only usable reading (Vecchio and Collins form) and is what the code uses", "W07")
+_add("chang_mander1994.discrepancy.aycardi_31_cycles_failure_mode", 31.0, "1", _S_CHANG1994, "p. 4-34 vs p. 4-36", _X + "printed 31 cycles in both places, but p. 4-34 (Fig. 4-14) says the model predicts fracture of the LONGITUDINAL bars after 31 cycles while the conclusions on p. 4-36 say failure by HOOP fracture after 31 cycles; tested value is 40 cycles to longitudinal bar fracture (p. 4-34)", "W07")
 # Sec. 4.5 validation specimens (Aycardi et al. 1992, Specimens 2 and 4) and the other columns described there; benchmark data, not the thesis building.
 _AY = "Table 4-1/4-2 and p. 4-32 text"
 for _k, _p, _u, _loc, _m in (
@@ -1462,12 +1468,36 @@ for _k, _p, _u, _loc, _m in (
     ("aycardi.hollow_columns.cover", 20.0, "mm", "p. 4-34", "cover"),
     ("aycardi.hollow_columns.axial_ratio_A", 0.1, "1", "p. 4-34", "Column A, P = 0.1 f'c Ag"),
     ("aycardi.hollow_columns.axial_ratio_CD", 0.3, "1", "p. 4-34", "Columns C and D, P = 0.3 f'c Ag"),
-    ("aycardi.hollow_columns.fatigue_cycles_predicted", 31.0, "1", "p. 4-34 and 4-36", "Column A: cycles to longitudinal bar fracture predicted"),
+    ("aycardi.hollow_columns.fatigue_cycles_predicted", 31.0, "1", "p. 4-34 and 4-36", "Column A: cycles predicted by the model (31); p. 4-34 says longitudinal bar fracture, p. 4-36 says hoop fracture (see discrepancy key aycardi_31_cycles_failure_mode)"),
     ("aycardi.hollow_columns.fatigue_cycles_tested", 40.0, "1", "p. 4-36", "Column A: dynamic cycles to fracture in the test"),
     ("aycardi.shear_pier.section", 0.910, "m", "p. 4-35", "average square section of the cap-to-column pier (Mander et al. 1993)"),
     ("aycardi.shear_pier.n_bars", 16.0, "1", "p. 4-35", "#7 longitudinal bars"),
     ("aycardi.shear_pier.hoop_spacing", 0.305, "m", "p. 4-35", "single perimeter hoops at 305 mm"),
     ("aycardi.shear_pier.fc", 51.0, "MPa", "p. 4-35", "concrete strength printed 7.4 ksi (51 MPa)"),
+):
+    _conv = _k.startswith("aycardi.column.") or _k in ("aycardi.specimen2.axial_load", "aycardi.specimen4.axial_const")
+    _add("chang_mander1994." + _k, _p, _u, _S_CHANG1994, _loc, (_DD + "converted from the printed inches or kips: " if _conv else _DP) + _m, "W07")
+
+# L060 fix round 1 (2026-12-04): equations of Secs. 3.2, 3.4, 3.5 not registered in the first pass (read on the rendered pages 85, 87, 90, 93, 99, 106, 108, 118, 119, 150).
+for _k, _p, _u, _loc, _m in (
+    ("review.forms.bach_m_min", 0.45, "1", "Eq. 3-1 text", "Smith and Young (1955) lower m of y = k x^m (higher m for higher strength)"),
+    ("review.forms.bach_m_max", 0.70, "1", "Eq. 3-1 text", "Smith and Young (1955) upper m"),
+    ("review.forms.young_exp_fixed_n", math.e, "1", "Eq. 3-3 text", "Young Eq. 3-3, y = x exp(1 - x), has the fixed initial-slope ratio n = e"),
+    ("review.forms.young_sin_fixed_n", math.pi / 2.0, "1", "Eq. 3-4 text", "Young Eq. 3-4, y = sin(pi x/2), has the fixed initial-slope ratio n = pi/2"),
+    ("review.forms.desayi_krishnan_n", 2.0, "1", "Eq. 3-5 text", "Desayi and Krishnan: fixed n = 2, y = 2x/(1 + x^2) (Saenz Eq. 3-8 with n = 2)"),
+    ("review.forms.saenz_parabola_n", 2.0, "1", "Eq. 3-7 text", "Saenz Eq. 3-7, y = x(2 - x), is the cubic Eq. 3-2 with n = 2"),
+    ("review.forms.tulin_gerstle_a", 2.0, "1", "Eq. 3-10, 3-11", "a of Eq. 3-11 y = (a+1)x/(a + x^r) that gives Eq. 3-10 (r = a + 1 = 3)"),
+    ("review.descending.kent_park_psi_const", 3.0, "1", "Eq. 3-36a psi", "eps_f = (3 + 0.002 f'c)/(f'c - 1000), f'c in psi"),
+    ("review.descending.kent_park_psi_den", 1000.0, "psi", "Eq. 3-36a psi", "subtracted strength in psi (6.9 MPa)"),
+    ("review.descending.sulayfani_psi_den", 18100.0, "psi", "Eq. 3-37a psi", "eps_f = (1.68 - f'c/18100) eps'c, f'c in psi (125 MPa)"),
+    ("review.descending.muguruma_stress", 0.0, "1", "Eq. 3-38b", "f_f = 0 at eps_f = 0.004 (linear descent to zero stress)"),
+    ("review.descending.sakai_psi_coeff", 3.3, "1", "Eq. 3-39b psi", "f_f = 3.3 f'c^0.83, f'c in psi"),
+    ("review.descending.collins_mitchell_r_psi_den", 2500.0, "psi", "Eq. 3-40b psi", "r = 0.8 + f'c/2500, f'c in psi"),
+    ("review.descending.collins_mitchell_k_psi_den", 9000.0, "psi", "Eq. 3-40c psi", "k = 0.67 + f'c/9000, f'c in psi"),
+    ("tension.ft_carreira_chu_psi", 6.0, "1", "Eq. 3-84 psi", "ft = 6 sqrt(f'c) psi (0.5 sqrt(f'c) MPa)"),
+    ("tension.ft_collins_mitchell_psi", 4.0, "1", "Eq. 3-85 psi", "ft = 4 sqrt(f'c) psi (0.33 sqrt(f'c) MPa)"),
+    ("confinement.review.iyengar_spiral_factor", 2.0, "1", "Eq. 3-50", "fl = (2 Ash fyh/d)(1/s - 1/s') for circular spirals (Iyengar, Desayi and Reddy 1970)"),
+    ("confinement.review.priestley_spiral_factor", 2.0, "1", "Eq. 3-55", "fl = 2 Asp fyh/(ds sh) for spirally confined concrete (Priestley, Park and Potangaroa 1981)"),
 ):
     _add("chang_mander1994." + _k, _p, _u, _S_CHANG1994, _loc, _DP + _m, "W07")
 
