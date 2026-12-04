@@ -10,7 +10,7 @@ python 32_NBC105_PAIR_SPECTRUM_AUDIT.py --x "D:/Records/Kobe_X.AT2" --y "D:/Reco
 
 **Mathematics implemented by the existing project:** (Sa_{target}(T)=C(T)/\Omega_u), mean-ordinate screening factor (f=\overline{Sa_{target}}/\overline{Sa_{record}}); apply the smaller of fX, fY to both horizontal histories. NBC does not prescribe this mean-ordinate fitting algorithm or specify a numeric spectral-error tolerance; therefore it is recorded as *candidate scale only*, requiring independent approval of actual spectral matching and record selection. Axial wall and device calibration, P-Delta and the complete paired XY/YX transient remain separate gates.
 
-The CLI verifies candidate ranges only. It does not automatically satisfy all parts of NBC 105, nor does it approve the model. Official source: https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf, §9.3.2.2. Code tests use deliberately injected candidate factors and do not claim a numerical site spectrum was run in CI.
+The CLI verifies candidate ranges only. It does not automatically satisfy all parts of NBC 105, nor does it approve the model. Official source: https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf, §9.3.2.2. Tests include deliberately injected factor logic checks and a synthetic AT2 numerical spectrum comparison, not actual project motion or building response.
 
 ## 2026-12-04 — paired-screen integrity
 

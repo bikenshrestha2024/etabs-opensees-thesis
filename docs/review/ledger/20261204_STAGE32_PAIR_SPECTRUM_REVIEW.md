@@ -11,3 +11,7 @@ components/response_spectrum/nbc_pair_spectrum_audit.py,pair_spectrum_audit,0954
 ```
 
 Reissue exact-blob attestation only after observed successful tests. No validator weakening.
+
+## Executed software verification
+
+Initial candidate `a422e5db5434ee24324a84b6f133645af74f0030` had duplicate GUI exception header; corrected in `278808f02dec576e4c17d105cd9940a37957c21f`. Corrected exact head passed six of six workflows, including [headless regression](https://github.com/bikenshrestha2024/etabs-opensees-thesis/actions/runs/47280847332): 3163 passed, 7 skipped, 15 warnings, 2171 subtests passed in 95.94s (0:01:35). Source owner exact Git blob `6ae45257e8f790cf1ad97386dc89002c668df3f3` is reattested SOURCE_INSPECTED_TESTED_NOT_NATIVE_VERIFIED only now, after completed tests. Existing historical attestation preserved above. New final documentation/attestation head requires fresh CI. No native source validation. Printed p.23 Eq.4.1(2) also independently inspected, confirming upper 6 s spectrum domain.
