@@ -1,3 +1,7 @@
+"""Canonical isolated wall diagnostics launcher.
+
+[REF docs/programs/07_WALL_VALIDATION.md]
+"""
 from pathlib import Path
 import runpy
 
