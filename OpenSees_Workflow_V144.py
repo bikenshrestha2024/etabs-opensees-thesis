@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 from components.nbc105.constants import GRAVITY_M_S2
+from components.inputs.export_mirror import require_unlinked_export_path
 from components.shared.workflow_registry import OPERATIONS, resolve_launcher
 STEPS=[
 ('1 Export',resolve_launcher('main_gui'),'Read source EDB; verify model hash, counts and physical units.'),
@@ -30,20 +31,57 @@ GUIDE={
     f'Convert Acc(g) to m/s² once using {GRAVITY_M_S2:g} m/s² per g. '
     'For input already in m/s², use a conversion factor of 1. '
     'Record the dimensionless motion scale separately.')}
+def _selected_folder(folder):
+    """Validate the selected model directory before resolving its identity."""
+    if not str(folder or "").strip():
+        raise ValueError("Select an existing export directory")
+    selected = require_unlinked_export_path(folder).resolve()
+    if not selected.is_dir():
+        raise ValueError("Select an existing export directory: " + str(selected))
+    return selected
+
+
+def _safe_candidate(path):
+    try:
+        require_unlinked_export_path(path)
+        return path.is_file()
+    except (OSError, ValueError):
+        return False
+
+
+def _read_input_object(path):
+    require_unlinked_export_path(path)
+    value = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(value, dict):
+        raise ValueError("Expected JSON object in selected export: " + str(path))
+    return value
+
+
 def inventory(folder):
-    folder=Path(folder);cfgpath=folder/'OpenSees_Complete_Model_Config_V118.json';cfg=json.loads(cfgpath.read_text(encoding='utf-8-sig')) if cfgpath.is_file() else {}
+    """Read factual inventory only; never grant engineering readiness.
+
+    [REF docs/source/OpenSees_Workflow_V144.py.md]
+    """
+    folder = _selected_folder(folder)
+    cfgpath = folder / "OpenSees_Complete_Model_Config_V118.json"
+    require_unlinked_export_path(cfgpath)
+    cfg = _read_input_object(cfgpath) if cfgpath.is_file() else {}
     facts={'folder':str(folder),'config_file':str(cfgpath),'configuration':cfg}
     for name,key in [('OpenSees_Complete_Export_Report_V118.json','assembly'),('OpenSees_Complete_Gravity_Check_V118.json','gravity')]:
         path=folder/name
-        if path.is_file():facts[key]=json.loads(path.read_text(encoding='utf-8-sig'))
+        require_unlinked_export_path(path)
+        if path.is_file():
+            facts[key] = _read_input_object(path)
     data=folder/'OpenSees_Complete_Model_Data_V118.json'
+    require_unlinked_export_path(data)
     if data.is_file():
-        d=json.loads(data.read_text(encoding='utf-8-sig'));facts['model_counts']={k:len(d.get(k,[])) for k in ['nodes','frames','shells','diaphragms']};facts['gravity_by_pattern_kN']=d.get('gravity_by_pattern_kN');facts['total_downward_load_kN']=d.get('total_downward_load_kN')
+        d=_read_input_object(data);facts['model_counts']={k:len(d.get(k,[])) for k in ['nodes','frames','shells','diaphragms']};facts['gravity_by_pattern_kN']=d.get('gravity_by_pattern_kN');facts['total_downward_load_kN']=d.get('total_downward_load_kN')
     from OpenSees_Readiness_GUI_V134 import available_evidence
-    facts['available_evidence']=available_evidence(folder/'OpenSees_Complete_Nonlinear_Model.py');facts['how_to_obtain_missing_values']=GUIDE
+    builder = folder / "OpenSees_Complete_Nonlinear_Model.py"
+    require_unlinked_export_path(builder)
+    facts['available_evidence']=available_evidence(builder);facts['how_to_obtain_missing_values']=GUIDE
     # Reuse project inputs and cited PEER values directly, but do not infer a
     # review check, auto-approve NLTHA, or alter the configured material file.
-    builder=folder/'OpenSees_Complete_Nonlinear_Model.py'
     if builder.is_file():
         from components.model.readiness_available_values import collect_available_project_values
         try:
@@ -84,7 +122,11 @@ def _candidates(root, stage, *patterns):
         root / STAGE_FOLDERS[stage], root / "OpenSees_Analysis_Results")
     seen = set()
     for base in bases:
-        if not base.is_dir() or base.is_symlink():
+        try:
+            require_unlinked_export_path(base)
+        except (OSError, ValueError):
+            continue
+        if not base.is_dir():
             continue
         for pattern in patterns:
             try:
@@ -92,8 +134,9 @@ def _candidates(root, stage, *patterns):
             except (OSError, ValueError):
                 continue
             for path in matches:
-                if (path not in seen and path.is_file() and not path.is_symlink()
-                        and not path.name.casefold().endswith(".processing.json")):
+                if (path not in seen
+                        and not path.name.casefold().endswith(".processing.json")
+                        and _safe_candidate(path)):
                     seen.add(path)
                     yield path
 
@@ -107,7 +150,7 @@ def workflow_status(folder):
     """[REF docs/source/OpenSees_Workflow_V144.py.md] Discover candidate filenames."""
     from components.inputs.output_layout import export_root_for
 
-    selected = Path(folder).expanduser().resolve()
+    selected = _selected_folder(folder)
     root = export_root_for(selected)
     results = []
     for stage, *patterns in _RESULT_SEARCH:
@@ -164,7 +207,9 @@ def _result_evidence(path, stage_dir, stage, source_sha):
 def _manifest_only_evidence(stage_dir, stage, source_sha):
     from components.inputs.output_contract import inspect_case_manifest
 
-    if stage_dir.is_symlink():
+    try:
+        require_unlinked_export_path(stage_dir)
+    except (OSError, ValueError):
         return None
     try:
         paths = sorted(stage_dir.glob("RUNS/*/*/*/00_INPUT_SOURCE/CASE_MANIFEST.json"),
@@ -173,11 +218,13 @@ def _manifest_only_evidence(stage_dir, stage, source_sha):
         return None
     fallback = None
     for manifest in paths:
+        if not _safe_candidate(manifest):
+            continue
         if stage == "NLTHA":
             # Stage 16 writes this provenance. Unlabelled NLTHA manifests
             # cannot be assigned to the reviewed or research workflow row.
             history = manifest.with_name("HISTORY_INPUT_PROVENANCE.json")
-            if not history.is_file() or history.is_symlink():
+            if not _safe_candidate(history):
                 continue
         identity = inspect_case_manifest(manifest.parents[1], expected_stage=stage)
         if not identity["valid"]:
@@ -203,11 +250,11 @@ def workflow_evidence_status(folder):
     from components.inputs.output_layout import STAGE_FOLDERS, export_root_for
     from components.inputs.project_output_layout import sha256_file
 
-    selected = Path(folder).expanduser().resolve()
+    selected = _selected_folder(folder)
     root = export_root_for(selected)
     model = selected / "OpenSees_Complete_Model_Data_V118.json"
     source_sha = None
-    if model.is_file() and not model.is_symlink():
+    if _safe_candidate(model):
         try:
             source_sha = sha256_file(model)
         except OSError:
@@ -233,6 +280,48 @@ def workflow_evidence_status(folder):
                 _, best_status, best_description = manifest
         reviewed.append((best_status, best_description))
     return reviewed
+
+
+def workflow_snapshot(folder):
+    """Collect the inventory and the exact nine displayed workflow statuses.
+
+    [REF docs/source/OpenSees_Workflow_V144.py.md]
+    This is an advisory snapshot, not a transactional capture of active runs.
+    """
+    selected = _selected_folder(folder)
+    facts = inventory(selected)
+    statuses = workflow_evidence_status(selected)
+    facts["workflow_steps"] = [
+        dict(label=label, launcher=launcher, guidance=guidance,
+             status=status, description=description)
+        for (label, launcher, guidance), (status, description) in zip(STEPS, statuses, strict=True)
+    ]
+    facts["engineering_acceptance"] = "NOT_VERIFIED"
+    return facts
+
+
+def write_inventory_report(facts):
+    """Create a local immutable report; never serialize nonfinite JSON values.
+
+    [REF docs/source/OpenSees_Workflow_V144.py.md]
+    """
+    from datetime import datetime
+    from uuid import uuid4
+    from components.inputs.output_layout import export_root_for
+
+    selected = _selected_folder(facts["folder"])
+    root = export_root_for(selected)
+    target_dir = root / "01_ETABS_EXPORT" / "00_MANIFEST" / "INPUT_READINESS"
+    require_unlinked_export_path(target_dir)
+    content = json.dumps(facts, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    require_unlinked_export_path(target_dir)
+    target = target_dir / ("Available_Inputs_And_Steps_V144_"
+                          + datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+                          + "_" + uuid4().hex[:8] + ".json")
+    with target.open("x", encoding="utf-8") as stream:
+        stream.write(content)
+    return target
 
 
 def launcher_index_text():
@@ -261,11 +350,16 @@ def launcher_index_text():
 
 
 def launch(parent=None,folder=None):
-    import tkinter as tk
+    """Open the advisory readiness workbench.\n\n    [REF docs/source/OpenSees_Workflow_V144.py.md]\n    """\n    import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     win=tk.Toplevel(parent) if parent else tk.Tk();win.title('Workflow | evidence checks and launcher index');win.geometry('1100x800')
     path=tk.StringVar(value=str(folder or ''));bar=ttk.Frame(win);bar.pack(fill='x');ttk.Entry(bar,textvariable=path).pack(side='left',fill='x',expand=True)
-    ttk.Button(bar,text='Select export',command=lambda:path.set(filedialog.askdirectory(parent=win))).pack(side='left')
+    def select_export():
+        selected = filedialog.askdirectory(parent=win)
+        if selected:
+            path.set(selected)
+            refresh()
+    ttk.Button(bar,text='Select export',command=select_export).pack(side='left')
     tabs=ttk.Notebook(win);tabs.pack(fill='both',expand=True)
     def page(title):
         frame=ttk.Frame(tabs);tabs.add(frame,text=title);text=tk.Text(frame,wrap='word');scroll=ttk.Scrollbar(frame,command=text.yview);text.configure(yscrollcommand=scroll.set);scroll.pack(side='right',fill='y');text.pack(fill='both',expand=True);return text
@@ -274,30 +368,46 @@ def launch(parent=None,folder=None):
     launchers.insert('end', launcher_index_text())
     launchers.configure(state='disabled')
     values=page('Available values / provenance');missing=page('Obtain missing values');missing.insert('end','\n\n'.join(k.replace('_',' ')+'\n'+v for k,v in GUIDE.items()))
+    def clear_display(*_):
+        for widget in (guide, values):
+            widget.delete("1.0", "end")
+            widget.insert("end", "Refresh the selected export to inspect current evidence.")
+
+    path.trace_add("write", clear_display)
+
     def refresh():
-        if not path.get():return
+        clear_display()
+        if not path.get().strip():
+            return None
         try:
-            facts=inventory(path.get());values.delete('1.0','end');values.insert('end',json.dumps(facts,indent=2))
-            statuses=workflow_evidence_status(path.get());guide.delete('1.0','end');guide.insert('end','Evidence checks 1–9 are review rows, not launcher numbers. The launcher index lists the current files. Workflow status checks canonical run identity where available, but numerical completion and engineering acceptance require independent evidence. Linear time history is optional for nonlinear execution.\n\n'+'\n\n'.join(a+' — '+b+'\n'+statuses[i][0]+' | '+statuses[i][1]+'\n'+c for i,(a,b,c) in enumerate(STEPS)));return facts
-        except Exception as exc:messagebox.showerror('Inventory',str(exc),parent=win)
+            facts = workflow_snapshot(path.get())
+            payload = json.dumps(facts, indent=2, ensure_ascii=False, allow_nan=False)
+            summary = ('Evidence checks 1–9 are review rows, not launcher numbers. '
+                       'The launcher index lists the current files. '
+                       'Workflow status checks canonical run identity where available, '
+                       'but numerical completion and engineering acceptance require independent evidence. '
+                       'Linear time history is optional for nonlinear execution.\n\n'
+                       + '\n\n'.join(
+                           row['label']+' — '+row['launcher']+'\n'+row['status']+' | '
+                           +row['description']+'\n'+row['guidance']
+                           for row in facts['workflow_steps']))
+            values.delete('1.0','end')
+            values.insert('end', payload)
+            guide.delete('1.0','end')
+            guide.insert('end', summary)
+            return facts
+        except Exception as exc:
+            messagebox.showerror('Inventory', str(exc), parent=win)
+            return None
+
     def export():
-        facts=refresh()
-        if facts:
-            from datetime import datetime
-            from uuid import uuid4
-            from components.inputs.output_layout import export_root_for
-            root=export_root_for(path.get())
-            stage=root/'01_ETABS_EXPORT'
-            manifest=stage/'00_MANIFEST'
-            target_dir=manifest/'INPUT_READINESS'
-            if any(p.is_symlink() for p in (stage,manifest,target_dir)):
-                raise ValueError('Refusing linked workflow output folder')
-            target_dir.mkdir(parents=True,exist_ok=True)
-            target=target_dir/('Available_Inputs_And_Steps_V144_'
-                +datetime.now().strftime('%Y%m%d_%H%M%S_%f')+'_'+uuid4().hex[:8]+'.json')
-            with target.open('x',encoding='utf-8') as stream:
-                json.dump(facts,stream,indent=2)
-            messagebox.showinfo('Saved',str(target),parent=win)
+        facts = refresh()
+        if facts is not None:
+            try:
+                target = write_inventory_report(facts)
+                messagebox.showinfo('Saved', str(target), parent=win)
+            except (OSError, ValueError, TypeError) as exc:
+                messagebox.showerror('Inventory export', str(exc), parent=win)
     ttk.Button(bar,text='Refresh available data',command=refresh).pack(side='left');ttk.Button(bar,text='Export inventory + steps',command=export).pack(side='left');refresh()
     if parent is None:win.mainloop()
     return win

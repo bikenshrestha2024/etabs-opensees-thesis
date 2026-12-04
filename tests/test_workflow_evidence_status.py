@@ -154,3 +154,72 @@ def test_reviewed_history_manifest_reports_failure_before_result_exists(tmp_path
     assert results[7][0].startswith("NO FILE")
     assert results[8][0] == "SAVED RUN - ASSEMBLED MODEL IDENTITY UNVERIFIED"
     assert "FAILED" in results[8][1]
+
+
+def test_snapshot_export_contains_exact_nine_statuses(tmp_path, monkeypatch):
+    import OpenSees_Workflow_V144 as workflow
+
+    expected = workflow.workflow_evidence_status(tmp_path)
+    monkeypatch.setattr(workflow, "inventory", lambda selected: {"folder": str(selected)})
+    facts = workflow.workflow_snapshot(tmp_path)
+    assert [(row["status"], row["description"]) for row in facts["workflow_steps"]] == expected
+    assert len(facts["workflow_steps"]) == 9
+    assert facts["engineering_acceptance"] == "NOT_VERIFIED"
+    first = workflow.write_inventory_report(facts)
+    second = workflow.write_inventory_report(facts)
+    assert first != second
+    assert json.loads(first.read_text(encoding="utf-8")) == facts
+    assert json.loads(second.read_text(encoding="utf-8")) == facts
+
+
+def test_missing_selection_and_linked_ancestor_are_refused(tmp_path):
+    import pytest
+    import OpenSees_Workflow_V144 as workflow
+
+    for path in ("", tmp_path / "missing"):
+        for operation in (workflow.inventory, workflow.workflow_status, workflow.workflow_evidence_status):
+            with pytest.raises(ValueError, match="existing export"):
+                operation(path)
+    outside = tmp_path / "outside"
+    (outside / "case").mkdir(parents=True)
+    alias = tmp_path / "alias"
+    try:
+        alias.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory links unavailable")
+    for operation in (workflow.inventory, workflow.workflow_status, workflow.workflow_evidence_status):
+        with pytest.raises(ValueError, match="linked"):
+            operation(alias / "case")
+
+
+def test_linked_nested_result_is_not_a_candidate(tmp_path):
+    import pytest
+    outside = tmp_path / "private"
+    outside.mkdir()
+    (outside / "NBC105_Modal_V111.json").write_text("{}")
+    state = tmp_path / "04_MODAL" / "RUNS" / "ULS"
+    state.mkdir(parents=True)
+    try:
+        (state / "outside_case").symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory links unavailable")
+    assert workflow_status(tmp_path)[3][0].startswith("NO FILE")
+    assert workflow_evidence_status(tmp_path)[3][0].startswith("NO FILE")
+
+
+def test_nonfinite_snapshot_cannot_create_report(tmp_path):
+    import pytest
+    from OpenSees_Workflow_V144 import write_inventory_report
+
+    with pytest.raises(ValueError, match="JSON"):
+        write_inventory_report({"folder": str(tmp_path), "bad": float("nan")})
+    assert not (tmp_path / "01_ETABS_EXPORT").exists()
+
+
+def test_inventory_rejects_malformed_config_object(tmp_path):
+    import pytest
+    from OpenSees_Workflow_V144 import inventory
+
+    (tmp_path / "OpenSees_Complete_Model_Config_V118.json").write_text("[]")
+    with pytest.raises(ValueError, match="Expected JSON object"):
+        inventory(tmp_path)

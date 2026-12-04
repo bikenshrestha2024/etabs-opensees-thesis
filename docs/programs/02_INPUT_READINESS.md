@@ -16,3 +16,8 @@ In Spyder open `02_INPUT_READINESS.py` and run. Alternatively from the repositor
 Review the program's actual run logs, input assumptions, generated files and solver status before interpreting engineering output. Material examples and smoke tests are not experimental calibration, and an incomplete nonlinear earthquake history must not be ranked. The building transient first-step failure remains unresolved.
 
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
+
+
+## Selection-bound evidence snapshot
+
+Select an existing local export directory. Refresh clears stale status and obtains the nine advisory evidence rows and factual inventory together. Export writes those same rows and `engineering_acceptance=NOT_VERIFIED` under the owning export's `01_ETABS_EXPORT/00_MANIFEST/INPUT_READINESS`. Linked paths and nonfinite JSON are refused; cancelling Browse preserves selection. The separate registry-driven launcher index remains navigation only. Reports can contain private paths; keep them local. See [source guide](../source/OpenSees_Workflow_V144.py.md).

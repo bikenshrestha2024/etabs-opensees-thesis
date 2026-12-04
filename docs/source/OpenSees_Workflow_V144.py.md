@@ -27,3 +27,8 @@ When a recognized result is unavailable, the workbench can show the recorded sta
 ## 2026-12-04 — Registry-driven launcher index
 
 The evidence review still has nine rows, with the original engineering evidence mapping. The separate read-only launcher-index tab renders all current registry paths grouped by phase; its displayed range derives from the registry size. It is navigation help, not a new analysis or automatic run-all sequence. Retired names are resolved by `tools/run_workflow.py`. Text rendering and evidence routes are covered by solver-free regression tests; native Windows/Spyder visual verification remains pending.
+
+
+## 2026-12-04 — selection-bound snapshot replay on the registry baseline
+
+Replays the focused changes from [PR #431](https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/431) onto the numbering closeout baseline, preserving the registry-driven navigation. The shared lexical export-path guard checks known inputs and candidates, known JSON inputs must be objects, and a single advisory snapshot carries all nine displayed rows. Strict finite JSON is serialized before exclusive report creation. Selection edits clear stale displays and cancelling Browse preserves selection. This is synchronous, not a transaction across active files, and does not establish model or solver acceptance. Tests: `tests/test_workflow_evidence_status.py`. No runtime benchmark or native GUI check performed in this replay.
