@@ -205,7 +205,7 @@ class ExistingModelNLTHATests(unittest.TestCase):
                     path.write_text(json.dumps(dict(plan, **change)), encoding="utf-8")
                     with self.assertRaises(ValueError):
                         load_stage36_research_config(path)
-            path.write_text(original[:-1] + ', "variant_id": "M4"}', encoding="utf-8")
+            path.write_text(original.rstrip()[:-1] + ', "variant_id": "M4"}', encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "Duplicate matrix"):
                 load_stage36_research_config(path)
             path.write_text(json.dumps(dict(plan, dt_s=float("nan"))), encoding="utf-8")
