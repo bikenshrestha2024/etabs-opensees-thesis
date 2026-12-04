@@ -66,7 +66,7 @@ Use [docs/rtfc/README.md](docs/rtfc/README.md) for concise **ROLE → TASK → F
 
 ## Active repository engineering review and naming safety
 
-Read [physical engineering code-review register](docs/review/00_ACTIVE_CODE_ENGINEERING_REVIEW.md) and [canonical work order](docs/review/00_CANONICAL_RUN_ORDER_AND_NAMING.md) before any structural physics or repository organization change. Do not use root filename sorting as a work order: old aliases duplicate several 01–21 prefixes. Run `python tools/audit_active_repository.py --output audit/active_inventory.json --fail-on-missing-canonical` before moving modules; preserve import stability and data provenance. Every line-level review report must distinguish *inspected source lines* from static AST symbol discovery; never claim a whole-repo line-by-line audit without an actual ledger for each file.
+Read the [physical engineering code-review register](docs/review/00_ACTIVE_CODE_ENGINEERING_REVIEW.md) and [canonical work order](docs/review/00_CANONICAL_RUN_ORDER_AND_NAMING.md) before structural physics or repository organization changes. Follow engineering prerequisites from the work order and use the [program index](docs/programs/00_PROGRAM_INDEX.md) for the current 01–34 display numbers. Run `python tools/audit_active_repository.py --strict-numbering --strict-navigation --fail-on-missing-canonical` before moving modules. Preserve import stability and data provenance. Record actual inspected source lines separately from static AST symbol discovery and base line-by-line review claims on the per-file ledger.
 
 ## Mandatory 3D E-SFI wall geometry/physics gate
 

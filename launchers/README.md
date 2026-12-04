@@ -1,8 +1,8 @@
-# Numbered launch order
+# Numbered launcher index
 
 Start [01_MAIN_GUI.py](../01_MAIN_GUI.py). Use the stable ID or old filename with `python tools/run_workflow.py MODULE` for historical commands. Numbers are navigation labels, not analysis-stage or case IDs.
 
-| Order | Canonical launcher |
+| Number | Canonical launcher |
 |---|---|
 | 01 | [01_MAIN_GUI.py](../01_MAIN_GUI.py) |
 | 02 | [02_INPUT_READINESS.py](../02_INPUT_READINESS.py) |

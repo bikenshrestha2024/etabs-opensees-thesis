@@ -4,6 +4,8 @@
 
 Engineering ownership and physical evidence remain separate. Native Windows/Spyder and numerical regression remain unverified.
 
+`Operation.compatibility_aliases` exposes all supported command names. For the main GUI it includes two earlier startup aliases kept in the [startup archive](../../../../archive/launchers/README.md). `proposed_migration()` still describes the 56-path numbering baseline.
+
 ## Launcher module documentation contract
 
 All live numbered launchers carry a module docstring with `Workflow ID: <stable semantic identifier>` and an existing `[REF docs/...]` program-guide reference. Preserve original technical descriptions, units, limitations and historical engineering stage IDs. The registry regression checks these fields without importing or running the launchers. New thin GUI wrappers must identify the delegated implementation and distinguish startup from verified engineering results.

@@ -96,14 +96,20 @@ class RootNumberingTests(unittest.TestCase):
                 dirty = audit.inspect_program_index(root)
                 index.write_text(rows + rows, encoding='utf-8')
                 duplicate = audit.inspect_program_index(root)
+                index.write_text(rows, encoding='utf-8')
+                (docs / 'inputs.md').write_text('[Old startup](../../01.py)', encoding='utf-8')
+                broken_guide = audit.inspect_program_index(root)
             self.assertEqual(clean['status'], 'CLEAN')
             self.assertEqual(dirty['status'], 'VIOLATIONS')
             self.assertEqual(dirty['invalid_launcher_links'], ['02_INPUT_READINESS.py'])
             self.assertEqual(dirty['invalid_guide_links'], ['02_INPUT_READINESS.py'])
             self.assertTrue(duplicate['registry_order_mismatch'])
+            self.assertEqual(broken_guide['broken_program_links'], {'docs/programs/inputs.md': ['../../01.py']})
+            self.assertEqual(broken_guide['status'], 'VIOLATIONS')
             for report, expected in ((clean, 0), (dirty, 2)):
                 output = root / 'navigation.json'
                 with patch.object(audit, 'inventory', return_value={'program_index': report,
+                                  'launcher_readme': {'status': 'CLEAN'},
                                   'kind': 'fixture', 'active_python_module_count': 0,
                                   'canonical_missing': [], 'missing_source_guides': [],
                                   'syntax_errors': []}), contextlib.redirect_stdout(io.StringIO()):
@@ -118,3 +124,38 @@ class RootNumberingTests(unittest.TestCase):
             {'launcher': '32_NBC105_PAIR_SPECTRUM_AUDIT.py', 'line': 2},
             {'launcher': '32_NBC105_PAIR_SPECTRUM_AUDIT.py', 'line': 3},
         ])
+
+    def test_launchers_readme_rejects_wrong_order_wrong_target_and_broken_links(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            launchers = root / 'launchers'
+            launchers.mkdir()
+            canonical = {1: '01_MAIN_GUI.py', 2: '02_INPUT_READINESS.py'}
+            for name in canonical.values():
+                (root / name).write_text('pass\n', encoding='utf-8')
+            readme = launchers / 'README.md'
+            first = '| 01 | [01_MAIN_GUI.py](../01_MAIN_GUI.py) |\n'
+            second = '| 02 | [02_INPUT_READINESS.py](../02_INPUT_READINESS.py) |\n'
+            with patch.object(audit, 'CANONICAL', canonical):
+                readme.write_text(first + second, encoding='utf-8')
+                self.assertEqual(audit.inspect_launcher_readme(root)['status'], 'CLEAN')
+                readme.write_text(second + first.replace('../01_MAIN_GUI.py', '../02_INPUT_READINESS.py')
+                                  + '[Old startup](../01.py)\n', encoding='utf-8')
+                result = audit.inspect_launcher_readme(root)
+            self.assertEqual(result['status'], 'VIOLATIONS')
+            self.assertTrue(result['registry_order_mismatch'])
+            self.assertEqual(result['invalid_launcher_links'], ['01_MAIN_GUI.py'])
+            self.assertEqual(result['broken_local_links'], ['../01.py'])
+            output = root / 'navigation.json'
+            inventory = {
+                'program_index': {'status': 'CLEAN'},
+                'launcher_readme': result,
+                'kind': 'fixture',
+                'active_python_module_count': 0,
+                'canonical_missing': [],
+                'missing_source_guides': [],
+                'syntax_errors': [],
+            }
+            with patch.object(audit, 'inventory', return_value=inventory), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(audit.main(['--output', str(output), '--strict-navigation']), 2)
+            self.assertEqual(json.loads(output.read_text())['launcher_readme'], result)

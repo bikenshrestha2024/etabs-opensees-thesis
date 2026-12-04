@@ -1,3 +1,3 @@
 # Legacy guide for 12_NONLINEAR_PERFORMANCE.py
 
-Renamed for work-order navigation to [`18_NONLINEAR_PERFORMANCE.py`](../../18_NONLINEAR_PERFORMANCE.py). Read its [current guide](18_NONLINEAR_PERFORMANCE.md). The original launcher name continues to forward to the current file.
+Run [`32_NONLINEAR_PERFORMANCE.py`](../../32_NONLINEAR_PERFORMANCE.py) from the complete checkout. To use the historical name, run `python tools/run_workflow.py 12_NONLINEAR_PERFORMANCE.py`. See the [current guide](18_NONLINEAR_PERFORMANCE.md).

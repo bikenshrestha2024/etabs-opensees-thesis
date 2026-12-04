@@ -3,6 +3,15 @@
 ## Applied
 Canonical root entry points are listed in the [current program index](programs/00_PROGRAM_INDEX.md). The 34 launcher files have continuous numbers 01–34. The registry maps retired filenames to their live owners; use `python tools/run_workflow.py OLD_FILENAME.py` for historical commands. Each launcher has a linked guide. Original displaced source blobs are retained in the [2026-12-04 migration archive](../archive/launchers/20261204_numbering_baseline/README.md).
 
+Root launchers own entry-point arguments and GUI startup. The shared
+[workflow registry](source/components/shared/workflow_registry.py.md) owns
+display order, stable IDs and alias resolution. Engineering implementations
+live under `components/` and `src/`; some root facades retain stable import
+names. `tools/` contains dispatch, audits and research utilities, `tests/`
+contains regression fixtures, `docs/` contains the guides and acceptance
+register, and `archive/launchers/` preserves historical source copies. The
+physical-model and source-data rules are documented under `engineering/rules/`.
+
 ## Stable names required
 Internal `components/` modules must keep importable module names and their data filenames until dependency graph and regression audit. Experimental records, archived reports and binary outputs are not executable programs and should not be mechanically renamed by run sequence, as that could invalidate paths or provenance.
 

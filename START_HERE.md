@@ -2,7 +2,7 @@
 
 # V138 - compact gravity view, ULS/SLS comparison and staged building trial
 
-Launch `01_MAIN_GUI.py` or `01_MAIN_GUI.py` to use the canonical `01_MAIN_GUI.py` workbench. Rebuild the saved export to refresh its runtime.
+Launch [`01_MAIN_GUI.py`](01_MAIN_GUI.py) from the complete checkout. Use the [program index](docs/programs/00_PROGRAM_INDEX.md) to find individual operations and the [migration guide](docs/00_WORK_ORDER_RENAME_MAP.md) to translate historical commands. Rebuild the saved export to refresh its runtime.
 
 ## Gravity view
 Plot controls now occupy two compact rows above the chart, with a narrow navigation row below. Camera presets and zoom remain available. The 3D model is enlarged with its physical aspect ratio retained. A native 1200x850 window check measured a 1196x705 plot canvas. Its size still depends on the available window height and screen scaling; no model geometry is stretched to fill the horizontal space.
