@@ -1,9 +1,12 @@
 """Fail-closed thesis evidence dashboard tests, with optional Matplotlib checks."""
 import csv
 import hashlib
+import io
 import json
+import os
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 from components.validation.thesis_evidence_dashboard import STAGES, audit, main, save_reports
@@ -202,6 +205,26 @@ class EvidenceDashboardChecks(unittest.TestCase):
         self.assertEqual(list(self.root.glob(".stage37-*")), [lock])
         self.assertFalse((self.root / "Thesis_Evidence_Dashboard.csv").exists())
 
+    def test_failed_rollback_retains_previous_report_for_recovery(self):
+        json_path = self.root / "Thesis_Evidence_Dashboard.json"
+        csv_path = self.root / "Thesis_Evidence_Dashboard.csv"
+        json_path.write_bytes(b"previous JSON")
+        csv_path.write_bytes(b"previous CSV")
+        replace = Path.replace
+
+        def fail_publication_and_rollback(source, destination):
+            if destination == json_path or (destination == csv_path and source.parent.name == "previous"):
+                raise PermissionError(f"File in use: {destination.name}")
+            return replace(source, destination)
+
+        with patch.object(Path, "replace", fail_publication_and_rollback):
+            with self.assertRaises(PermissionError) as failure:
+                save_reports(self.check(self.payload(1)), self.root)
+        recovery = self.root / ".stage37-publish" / "previous" / csv_path.name
+        self.assertEqual(recovery.read_bytes(), b"previous CSV")
+        self.assertTrue(any(str(recovery.parent) in note for note in failure.exception.__notes__))
+        self.assertEqual(json_path.read_bytes(), b"previous JSON")
+
     def test_linked_report_names_are_published_as_separate_files(self):
         json_path = self.root / "Thesis_Evidence_Dashboard.json"
         csv_path = self.root / "Thesis_Evidence_Dashboard.csv"
@@ -225,6 +248,16 @@ class EvidenceDashboardChecks(unittest.TestCase):
         saved = json.loads((output / "Thesis_Evidence_Dashboard.json").read_text(encoding="utf-8"))
         self.assertEqual(saved["manifest_sha256"], hashlib.sha256(payload).hexdigest())
         self.assertFalse(saved["engineering_accepted"])
+
+    def test_cli_summary_reports_the_actual_expanded_output_directory(self):
+        manifest = self.root / "manifest.json"
+        manifest.write_text(json.dumps(self.payload(1)), encoding="utf-8")
+        stdout = io.StringIO()
+        with patch.dict(os.environ, {"HOME": str(self.root), "USERPROFILE": str(self.root)}):
+            with redirect_stdout(stdout):
+                code = main(["--manifest", str(manifest), "--output-dir", "~/review"])
+        self.assertEqual(code, 2)
+        self.assertEqual(Path(json.loads(stdout.getvalue())["output_dir"]), (self.root / "review").resolve())
 
 if __name__=="__main__":
     unittest.main()

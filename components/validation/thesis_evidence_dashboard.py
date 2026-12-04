@@ -91,7 +91,7 @@ def audit(manifest, *, manifest_dir, base_dir=None, evidence_paths=None):
     unknown = set(manifest["stages"]) - {stage_id for stage_id, _ in STAGES}
     if unknown:
         raise ValueError("Unknown evidence stage(s): " + ", ".join(sorted(map(repr, unknown))))
-    base = Path(base_dir or manifest_dir).resolve()
+    base = Path(base_dir or manifest_dir).expanduser().resolve()
     rows = []
     checked = {}
     previous_verified = True
@@ -162,9 +162,10 @@ def _publish_reports(staging, paths, protected_inputs):
         lock.mkdir()
     except FileExistsError as exc:
         raise ValueError(f"Dashboard output is already locked for publication: {lock}") from exc
+    backup = lock / "previous"
+    recovery_required = False
     try:
         _check_report_targets(paths, protected_inputs)
-        backup = staging / "previous"
         backup.mkdir()
         for path in paths:
             if path.exists():
@@ -183,10 +184,14 @@ def _publish_reports(staging, paths, protected_inputs):
                     else:
                         path.unlink()
                 except OSError as rollback_error:
+                    recovery_required = True
                     exc.add_note(f"Could not restore {path}: {rollback_error}")
+            if recovery_required:
+                exc.add_note(f"Publication remains locked. Previous report copies are in {backup}")
             raise
     finally:
-        lock.rmdir()
+        if not recovery_required:
+            shutil.rmtree(lock)
 
 
 def _render_png(rows, path):
@@ -258,17 +263,17 @@ def main(argv=None):
     p.add_argument("--base-dir")
     p.add_argument("--png", action="store_true")
     a = p.parse_args(argv)
-    path = Path(a.manifest).resolve()
+    path = Path(a.manifest).expanduser().resolve()
     protected_inputs = {path}
     payload = path.read_bytes()
     result = audit(json.loads(payload.decode("utf-8-sig"), object_pairs_hook=_unique_object),
                    manifest_dir=path.parent, base_dir=a.base_dir,
                    evidence_paths=protected_inputs)
     result["manifest_sha256"] = hashlib.sha256(payload).hexdigest()
-    save_reports(result, a.output_dir, png=a.png, protected_inputs=protected_inputs)
+    output = save_reports(result, a.output_dir, png=a.png, protected_inputs=protected_inputs)
     print(json.dumps({"status": result["status"],
                       "identity_verified": result["all_stage_identities_verified"],
-                      "output_dir": str(Path(a.output_dir).resolve())}, indent=2))
+                      "output_dir": str(output.resolve())}, indent=2))
     return 0 if result["all_stage_identities_verified"] else 2
 
 if __name__ == "__main__":

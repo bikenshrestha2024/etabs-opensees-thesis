@@ -234,3 +234,7 @@ The integrated audit correctly rejected three stale source attestations after fu
 [Source-bound elastic gravity replay and readiness checkpoint](20261129_AF39D189_NATIVE_GRAVITY_REPLAY.md).
 
 [Transient first rejection preservation and native component witness](20261130_7FE190C_NLTHA_FIRST_REJECTION.md).
+
+## 2026-12-04 — Stage 37 thesis evidence dashboard
+
+Stage 37 now rejects ambiguous manifests, binds its JSON report to the manifest bytes, checks that files stay stable during an audit, and publishes only after preparing the requested reports. The optional PNG presents all stage statuses in fixed columns. The review records red/green regressions, report publication tests and repeated-file benchmark parity. [Stage 37 review and evidence](../../../engineering/agent_edits/20261204_STAGE37_EVIDENCE_DASHBOARD_REVIEW.md)
