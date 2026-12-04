@@ -104,7 +104,7 @@ python 35_SOIL_C_NLTHA_PREFLIGHT.py --matched-dir "D:/Thesis/Target Spectra/Soil
 
 Exit status `0` means no source-file failures or reported review requirements; **not** a design pass. Exit `3` indicates unresolved timing, Gorkha processing provenance, or a failed supplied modal screen; `2` indicates source-file mismatches or missing files and takes precedence. The canonical suite always retains the Gorkha review requirement; Stage 35 does not record engineering approval. Review the actual JSON for all listed cases. The preflight **never** edits or copies the waveform samples.
 
-Use a separate report file. The preflight rejects an output path that identifies the source register or any registered waveform.
+Use a separate report file. The preflight rejects an output path that identifies a registered waveform or either the canonical or supplied source register. Each waveform must resolve directly within the selected matched directory. A symlink to a waveform in that directory still undergoes the exact registered hash and metadata checks.
 
 ## 06. Building runner config: research vs accepted thesis intent
 
