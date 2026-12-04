@@ -15,7 +15,7 @@
 - `reconcile_loma_runtime_pair`: strictly one zero sample **only in the shorter runtime array** when opted-in with reviewer; does not alter original waveform file.
 - `write_suite_report` exports the JSON evidence and rejects destinations that identify the canonical register, a supplied custom register, or a registered waveform, including aliases.
 
-**Output/exit:** `35_SOIL_C_NLTHA_PREFLIGHT.py` writes JSON for all eight pairs; exit code `2` if files do not match and `3` if timing, processing provenance or the supplied modal screen requires review. The existing exploratory runner writes `Soil_C_Matched_Source_Gate.json` for one case.
+**Output/exit:** `29_SOIL_C_NLTHA_PREFLIGHT.py` writes JSON for all eight pairs; exit code `2` if files do not match and `3` if timing, processing provenance or the supplied modal screen requires review. The existing exploratory runner writes `Soil_C_Matched_Source_Gate.json` for one case.
 
 **Code clauses:** NBC 105:2025 §§4.1, 4.3, 9.3.1–9.3.3 and Table 5-2. The source files are not sufficient to approve the original SeismoMatch initial 0.33–3 factors nor lower common scale: require session logs. See [full Stage 35 guide](../../../programs/35_SOIL_C_PRIMARY_NLTHA_RUNBOOK.md).
 

@@ -145,7 +145,7 @@ A missing/corrupted/short response **fails closed** despite a positive runner re
 
 ## 7. Final integration and first-case source validation (2026-11-22)
 
-One canonical numbered entry point now exists: `python 38_DIRECT_EXISTING_NLTHA.py --model-folder ... --x-path ... --y-path ... --output-dir ... --event Kobe --variant-id UNVERIFIED`. It is only a thin alias to the same direct module used by `python tools/run_existing_nltha.py`. The physical model is neither rebuilt differently nor duplicated. All current local example paths are placeholders and private user-owned inputs stay local.
+One canonical numbered entry point now exists: `python 31_DIRECT_EXISTING_NLTHA.py --model-folder ... --x-path ... --y-path ... --output-dir ... --event Kobe --variant-id UNVERIFIED`. It is only a thin alias to the same direct module used by `python tools/run_existing_nltha.py`. The physical model is neither rebuilt differently nor duplicated. All current local example paths are placeholders and private user-owned inputs stay local.
 
 Along with full saved history, `verify_full_duration_pair_outputs` inspects both saved `OpenSees_Bidirectional_Input_Commands.json` files for original A/B bytes-source path identities, correct XY/YX global DOF assignment, and recorded OpenSees Path acceleration factor. The manifest SHA and orientation mapping are written to `DIRECT_EXISTING_NLTHA_STATUS.json`. Recorded command provenance is **not** proof that the first-step X-wall nonfinite was corrected.
 

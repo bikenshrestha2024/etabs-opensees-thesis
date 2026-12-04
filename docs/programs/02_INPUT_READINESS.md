@@ -1,7 +1,7 @@
 # 02 — Input and export reconciliation
 
 **Current launcher:** [`02_INPUT_READINESS.py`](../../02_INPUT_READINESS.py)  
-**Previous launcher:** [`02_MODEL_INPUTS_AND_READINESS.py`](../../02_MODEL_INPUTS_AND_READINESS.py) (compatibility alias)
+**Historical command:** `python tools/run_workflow.py 02_MODEL_INPUTS_AND_READINESS.py` (compatibility dispatcher).
 
 ## Goal
 Input and export reconciliation. Run from the complete repository with a compatible Windows Python/OpenSeesPy environment. This entry point retains the original launcher's numerical implementation unchanged.

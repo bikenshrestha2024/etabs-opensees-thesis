@@ -23,9 +23,7 @@ SOURCE_ROOTS = ("components", "src", "tests", "tools")
 import sys
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from components.shared.workflow_registry import OPERATIONS, LEGACY_CANONICAL, proposed_migration
-
-CANONICAL = LEGACY_CANONICAL
+from components.shared.workflow_registry import OPERATIONS, CANONICAL, proposed_migration
 _REFERENCE_NAMES = {name: name for op in OPERATIONS for name in (op.launcher, *op.aliases)}
 _REFERENCE_NAMES.update({name[:-3]: name for name in tuple(_REFERENCE_NAMES) if "_" in name})
 _REFERENCE_PATTERN = re.compile(

@@ -11,7 +11,7 @@ from components.inputs.export_mirror import export_mirror
 
 class FolderAuditTests(unittest.TestCase):
     def test_numbered_mirror_uses_the_same_export_owner_as_the_audit(self):
-        launcher = Path(__file__).resolve().parents[1] / "22_AUDIT_EXPORT_FOLDERS.py"
+        launcher = Path(__file__).resolve().parents[1] / "04_AUDIT_EXPORT_FOLDERS.py"
         main = runpy.run_path(str(launcher))["main"]
         with TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
@@ -212,7 +212,7 @@ class FolderAuditTests(unittest.TestCase):
             self.assertEqual(audit_export_structure(root)["mirror_pairs_hash_checked"], 1)
 
     def test_audit_and_launcher_reject_linked_ancestor_before_resolution(self):
-        launcher = Path(__file__).resolve().parents[1] / "22_AUDIT_EXPORT_FOLDERS.py"
+        launcher = Path(__file__).resolve().parents[1] / "04_AUDIT_EXPORT_FOLDERS.py"
         main = runpy.run_path(str(launcher))["main"]
         with TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()

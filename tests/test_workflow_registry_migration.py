@@ -13,12 +13,12 @@ class WorkflowRegistryMigrationTests(unittest.TestCase):
         self.assertEqual(len(OPERATIONS), 34)
         self.assertEqual(len({op.module_id for op in OPERATIONS}), len(OPERATIONS))
         self.assertEqual([op.display_number for op in OPERATIONS], list(range(1, 35)))
-        self.assertEqual(LEGACY_CANONICAL, audit.CANONICAL)
+        self.assertEqual(audit.CANONICAL, {op.display_number: op.launcher for op in OPERATIONS})
         self.assertEqual(LEGACY_CANONICAL[17], "17_BUILDING_FULL_NONLINEAR.py")
-        self.assertEqual(resolve_launcher("17_BUILDING_FULL_NONLINEAR.py"), "15_BUILDING_NONLINEAR_TRIAL.py")
-        self.assertEqual(resolve_launcher("18_BUILDING_FULL_NONLINEAR.py"), "15_BUILDING_NONLINEAR_TRIAL.py")
-        self.assertEqual(resolve_launcher("38_DIRECT_EXISTING_NLTHA.py"), "38_DIRECT_EXISTING_NLTHA.py")
-        self.assertEqual(resolve_launcher("gravity"), "10_GRAVITY.py")
+        self.assertEqual(resolve_launcher("17_BUILDING_FULL_NONLINEAR.py"), "27_BUILDING_NONLINEAR_TRIAL.py")
+        self.assertEqual(resolve_launcher("18_BUILDING_FULL_NONLINEAR.py"), "27_BUILDING_NONLINEAR_TRIAL.py")
+        self.assertEqual(resolve_launcher("38_DIRECT_EXISTING_NLTHA.py"), "31_DIRECT_EXISTING_NLTHA.py")
+        self.assertEqual(resolve_launcher("gravity"), "17_GRAVITY.py")
         with self.assertRaises(KeyError):
             resolve_launcher("17")  # Historical numbers alone are ambiguous.
 

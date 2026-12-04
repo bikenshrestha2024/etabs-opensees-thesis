@@ -2,7 +2,7 @@
 
 **Purpose:** read-only NBC 105:2025 source-input synchronization with OpenSees-exported geometry/hashed directional Rayleigh results primary, source-matched Excel secondary, and read-only existing-ETABS OAPI geometry fallback.
 
-**Main launcher:** [22_NBC105_INPUT_SYNC.py](../../../../22_NBC105_INPUT_SYNC.py)  
+**Main launcher:** [05_NBC105_INPUT_SYNC.py](../../../../05_NBC105_INPUT_SYNC.py)  
 **Runbook:** [22_NBC105_OPENSEES_FIRST_INPUT_SYNC.md](../../../programs/22_NBC105_OPENSEES_FIRST_INPUT_SYNC.md)
 
 ## Main functions

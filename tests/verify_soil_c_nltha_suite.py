@@ -108,7 +108,7 @@ class SoilCPreflightTests(unittest.TestCase):
             reg, rows = self._register(d)
             report = audit_suite(d, register=reg)
             cli = runpy.run_path(str(Path(__file__).resolve().parents[1] /
-                                     "35_SOIL_C_NLTHA_PREFLIGHT.py"))["main"]
+                                     "29_SOIL_C_NLTHA_PREFLIGHT.py"))["main"]
             argv = ["--matched-dir", d, "--output", str(Path(d) / "report.json")]
             with redirect_stdout(StringIO()):
                 for changes, code in (

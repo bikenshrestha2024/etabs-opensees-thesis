@@ -1,7 +1,7 @@
 # 04 — Published specimen parameters
 
-**Current launcher:** [`04_LITERATURE_MATERIAL_PROFILES.py`](../../04_LITERATURE_MATERIAL_PROFILES.py)  
-**Previous launcher:** [`15_LITERATURE_MATERIAL_PROFILES.py`](../../15_LITERATURE_MATERIAL_PROFILES.py) (compatibility alias)
+**Current launcher:** [`07_LITERATURE_MATERIAL_PROFILES.py`](../../07_LITERATURE_MATERIAL_PROFILES.py)  
+**Historical command:** `python tools/run_workflow.py 15_LITERATURE_MATERIAL_PROFILES.py` (compatibility dispatcher).
 
 ## Goal
 Published specimen parameters. Run from the complete repository with a compatible Windows Python/OpenSeesPy environment. This entry point retains the original launcher's numerical implementation unchanged.
@@ -10,7 +10,7 @@ Published specimen parameters. Run from the complete repository with a compatibl
 Confirm the current export folder, validated geometry and section mapping, gravity and mass data, analysis units, selected material cards, and output destination as applicable to this subprogram. Do not mix old saved V156 exports with source modules from the new checkout.
 
 ## Execution
-In Spyder open `04_LITERATURE_MATERIAL_PROFILES.py` and run. Alternatively from the repository root invoke `python 04_LITERATURE_MATERIAL_PROFILES.py`. If the script requires arguments (particularly the two diagnostic scripts), inspect the Python source usage and supply an appropriate export or failed-run folder.
+In Spyder open `07_LITERATURE_MATERIAL_PROFILES.py` and run. Alternatively from the repository root invoke `python 07_LITERATURE_MATERIAL_PROFILES.py`. If the script requires arguments (particularly the two diagnostic scripts), inspect the Python source usage and supply an appropriate export or failed-run folder.
 
 ## Validation and results
 Review the program's actual run logs, input assumptions, generated files and solver status before interpreting engineering output. Material examples and smoke tests are not experimental calibration, and an incomplete nonlinear earthquake history must not be ranked. The building transient first-step failure remains unresolved.

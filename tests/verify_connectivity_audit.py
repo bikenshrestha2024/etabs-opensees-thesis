@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location("load_connection_audit", ROOT / "20_AUDIT_LOAD_CONNECTIONS.py")
+SPEC = importlib.util.spec_from_file_location("load_connection_audit", ROOT / "16_AUDIT_LOAD_CONNECTIONS.py")
 AUDIT = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(AUDIT)
 

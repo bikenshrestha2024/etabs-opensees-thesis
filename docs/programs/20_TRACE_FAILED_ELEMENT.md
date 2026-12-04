@@ -1,7 +1,7 @@
 # 20 — Trace failed solver element
 
-**Current launcher:** [`20_TRACE_FAILED_ELEMENT.py`](../../20_TRACE_FAILED_ELEMENT.py)  
-**Previous launcher:** [`21_TRACE_FAILED_ELEMENT.py`](../../21_TRACE_FAILED_ELEMENT.py) (compatibility alias)
+**Current launcher:** [`25_TRACE_FAILED_ELEMENT.py`](../../25_TRACE_FAILED_ELEMENT.py)  
+**Historical command:** `python tools/run_workflow.py 21_TRACE_FAILED_ELEMENT.py` (compatibility dispatcher).
 
 ## Goal
 Trace a reported solver tag to its source object and its frame segment or mesh cell using the isolated model from the failed run.
@@ -11,7 +11,7 @@ Confirm the current export folder, validated geometry and section mapping, gravi
 
 ## Execution
 ```powershell
-python 20_TRACE_FAILED_ELEMENT.py "<failed run or isolated_model folder>" --tag 110280
+python 25_TRACE_FAILED_ELEMENT.py "<failed run or isolated_model folder>" --tag 110280
 ```
 
 The trace writes `Failed_Element_110280_Trace.json` by default. When the saved element map is present, the tag must appear in it. The trace uses the ordered tags for a source object to select the matching serialized segment. If the two sources disagree on the segment count or order, the report identifies the mapped object and marks its geometry unavailable. If the map is absent, the trace reports when it inferred a candidate from the serialized tag range.
