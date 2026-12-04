@@ -43,3 +43,7 @@ components/response_spectrum/nbc_pair_spectrum_audit.py,pair_spectrum_audit,6f88
 ### Executed snapshot regression
 
 Exact head `0bb4355ace33f14899c32cd47dda20943444ab11` passed 6/6 workflows, including [headless regression](https://github.com/bikenshrestha2024/etabs-opensees-thesis/actions/runs/47291041407): 3171 passed, 7 skipped, 15 warnings, 2181 subtests passed in 101.93s (0:01:41). Reattest exact source blob `953eac8c4261354548d6487b2e50709876348561` after actual execution; no native/source record qualification. Documentation-only candidate requires exact-head combined CI.
+
+### Matched header window follow-up
+
+An unregistered, neutrally named export can place the SeismoMatch signature after the initial read prefix by starting with a long comment. The original-record gate now checks the strict matched verifier's eight-line signature window when the prefix cannot cover it. The regression first confirmed that the canonical matched parser accepted such a sample, then required the original-record scale fitter to reject it. The existing paired-spectra and plotting regression set passed 94 tests and 234 subtests with the Stage 32 and Stage 34 changes. This check does not attest to private waveforms, original SeismoMatch scale logs or site/modal provenance.

@@ -23,3 +23,7 @@ Regression coverage added for duplicate keys, invalid constants, unreadable file
 ### 2026-12-04 follow-up — exact declaration and report protection
 
 The launcher binds its output to one manifest byte snapshot using SHA-256. Report outputs are mutually alias-protected and staged before individual atomic publication; preserve CSV BOM and close the plotting figure on failure. Previous reports survive a generation failure. This is not a multi-file transaction or proof of immutable evidence during concurrent file changes. See the program guide for operational limitations. Tests cover snapshot identity after source mutation, hard-link collision and plot failure. No solver/model or numerical policy changed, no new runtime benchmark.
+
+### 2026-12-04 follow-up on `6391a924`
+
+The audit reuses digests only within one run for the same resolved path and observed device, inode, size, nanosecond mtime and ctime. It checks metadata before and after hashing and on reuse. The new tests exercise changed bytes during a hash, repeated evidence, concurrent publishers, partial replacement failure, retained recovery files, and expanded home paths. The PNG uses an isolated Agg canvas. See the [program guide](../../../programs/37_THESIS_EVIDENCE_DASHBOARD.md) for the report lock and recovery procedure.

@@ -137,6 +137,28 @@ class Tools(unittest.TestCase):
                           encoding='utf-8')
         self.assertEqual(plot_spectra([], folder, soil='C', target_csv=legacy), [])
 
+    def test_stage34_plot_preserves_declared_g_waveform_units(self):
+        from unittest.mock import patch
+        from components.response_spectrum.site_spectrum_and_scaling import response_spectrum_5pct
+        from tools.plot_results import plot_spectra
+        from tools.verify_matched_waveforms import parse_matched
+
+        folder = Path(self.tmp.name)
+        x, y = folder / 'Matched_A.txt', folder / 'Matched_B.txt'
+        for path, amplitude in ((x, .1), (y, .2)):
+            path.write_text('Time Series Matched Accelerogram\nTime Step: .01 s\n'
+                            f'Time(sec) Acc (g)\n0 0\n.01 {amplitude}\n.02 0\n',
+                            encoding='utf-8')
+            self.assertEqual(parse_matched(path)['units'], 'g')
+        (folder / 'RunConfig.json').write_text(
+            json.dumps(dict(x_path=str(x), y_path=str(y))), encoding='utf-8')
+        with patch('components.response_spectrum.site_spectrum_and_scaling.response_spectrum_5pct',
+                   wraps=response_spectrum_5pct) as spectrum:
+            figures = plot_spectra([dict(run_dir=folder, event='Unit fixture')], folder)
+        self.assertEqual(len(figures), 1)
+        self.assertEqual([call.args[0] for call in spectrum.call_args_list],
+                         [[0., .1, 0.], [0., .2, 0.]])
+
     def test_gates(self):
         cases = {(c['variant'], c['orientation']): c for c in discover_cases(self.root)}
         ok = case_row(cases[('M0', 'XY')])

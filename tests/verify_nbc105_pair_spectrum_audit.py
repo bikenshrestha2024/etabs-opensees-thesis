@@ -222,4 +222,18 @@ class PairScalingTests(unittest.TestCase):
                     self.evaluate_pair(candidate,y,lambda *a,**k:self.fail("Matched declaration reached scaling"))
         refuse_matched_as_original(x)
 
+ def test_matched_header_after_prefix_never_enters_original_fit(self):
+    from tools.verify_matched_waveforms import parse_matched
+    with tempfile.TemporaryDirectory() as folder:
+        _, y = self.paths(folder)
+        candidate = Path(folder) / "record.txt"
+        candidate.write_text(
+            "Comment: " + "x" * 4100 + "\n"
+            "Time Series Matched Accelerogram\nTime Step: .01 s\n"
+            "Time(sec) Acc(g)\n0 0\n.01 .1\n.02 0\n", encoding="utf-8")
+        self.assertTrue(parse_matched(candidate)["header_verified"])
+        with self.assertRaisesRegex(ValueError, "Matched SeismoMatch"):
+            self.evaluate_pair(candidate, y,
+                               lambda *args, **kwargs: self.fail("Matched header reached scaling"))
+
 if __name__=="__main__":unittest.main()

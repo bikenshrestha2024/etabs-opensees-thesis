@@ -102,17 +102,48 @@ def maxwell_force(time_s, velocity_m_s, initial_force, K, Cd, alpha):
     if (not math.isfinite(initial_force)
             or not all(math.isfinite(x) and x > 0 for x in (K,Cd,alpha)) or alpha > 1):
         raise ValueError("Invalid Maxwell parameters or initial force")
+    sample_durations = np.diff(t)
+    if not np.all(np.isfinite(sample_durations)):
+        raise ValueError("Maxwell ODE requires finite sample durations")
+
+    # t_eval only samples the solution. Cap the solver step at the shortest
+    # measured interval so Radau cannot step over a complete velocity pulse.
+    # Group intervals within a factor of four so one short interval does not
+    # impose a small step on the rest of the history.
+    blocks = []
+    start = 0
+    shortest = longest = sample_durations[0]
+    for index, duration in enumerate(sample_durations[1:], start=1):
+        lower, upper = min(shortest, duration), max(longest, duration)
+        if upper / 4.0 > lower:
+            blocks.append((start, index, shortest))
+            start = index
+            shortest = longest = duration
+        else:
+            shortest, longest = lower, upper
+    blocks.append((start, len(t) - 1, shortest))
+
     inv_alpha = 1.0 / alpha
-    def rate(time,force):
-        v=np.interp(time,t,vel)
-        f=float(force[0])
-        v_dash=math.copysign((abs(f)/Cd)**inv_alpha,f) if f else 0.0
-        return [K*(v-v_dash)]
-    result=solve_ivp(rate,(float(t[0]),float(t[-1])),[float(initial_force)],
-                     t_eval=t,method="Radau",rtol=1e-5,atol=1e-7)
-    if not result.success or result.y.shape != (1, len(t)) or not np.all(np.isfinite(result.y)):
-        raise RuntimeError("Maxwell ODE did not solve: "+str(result.message))
-    return result.y[0]
+    history = np.empty_like(t)
+    history[0] = initial_force
+    for start, stop, max_step in blocks:
+        block_time = t[start:stop + 1] - t[start]
+        block_velocity = vel[start:stop + 1]
+
+        def rate(time, force):
+            v = np.interp(time, block_time, block_velocity)
+            f = float(force[0])
+            v_dash = math.copysign((abs(f) / Cd)**inv_alpha, f) if f else 0.0
+            return [K * (v - v_dash)]
+
+        result = solve_ivp(rate, (0.0, float(block_time[-1])), [float(history[start])],
+                           t_eval=block_time[1:], max_step=max_step,
+                           method="Radau", rtol=1e-5, atol=1e-7)
+        if (not result.success or result.y.shape != (1, stop - start)
+                or not np.all(np.isfinite(result.y))):
+            raise RuntimeError("Maxwell ODE did not solve: " + str(result.message))
+        history[start + 1:stop + 1] = result.y[0]
+    return history
 
 def fit_measured_fvd(data,train_fraction=0.75):
     """Fit actual experimental data; preserve held-out comparison evidence."""

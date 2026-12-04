@@ -1,5 +1,7 @@
 """Fail-closed thesis evidence dashboard regression tests (standard library)."""
 import hashlib
+import io
+from contextlib import redirect_stdout
 import json
 import os
 import tempfile
@@ -162,7 +164,128 @@ class EvidenceDashboardChecks(unittest.TestCase):
             main(["--manifest", str(manifest), "--output-dir", str(output)])
         self.assertFalse(output.exists())
 
+    def test_same_stable_file_is_hashed_once_per_audit(self):
+        from components.validation import thesis_evidence_dashboard as dashboard
 
+        with patch.object(dashboard, "sha256_file", wraps=dashboard.sha256_file) as digest:
+            result = self.check(self.payload(len(STAGES)))
+        self.assertTrue(result["all_stage_identities_verified"])
+        self.assertEqual(digest.call_count, 1)
+
+    def test_file_changed_during_hash_cannot_pass(self):
+        from components.validation import thesis_evidence_dashboard as dashboard
+
+        real_digest = dashboard.sha256_file
+
+        def read_then_change(path):
+            original = real_digest(path)
+            path.write_bytes(b"evidence changed after a read")
+            return original
+
+        with patch.object(dashboard, "sha256_file", side_effect=read_then_change):
+            result = self.check(self.payload(1))
+        self.assertFalse(result["stages"][0]["identity_verified"])
+        self.assertIn("Evidence file changed during audit", result["stages"][0]["issues"])
+
+    def test_publication_failure_restores_reports_already_replaced(self):
+        out = self.root / "reports"
+        out.mkdir()
+        json_path = out / "Thesis_Evidence_Dashboard.json"
+        csv_path = out / "Thesis_Evidence_Dashboard.csv"
+        json_path.write_bytes(b"previous JSON")
+        csv_path.write_bytes(b"previous CSV")
+        replace = os.replace
+        attempted = []
+
+        def fail_second_publication(source, destination):
+            if Path(destination) in (json_path, csv_path):
+                attempted.append(destination)
+                if len(attempted) == 2:
+                    raise PermissionError("existing report in use")
+            return replace(source, destination)
+
+        with patch.object(os, "replace", fail_second_publication):
+            with self.assertRaisesRegex(PermissionError, "existing report in use"):
+                save_reports(self.check(self.payload(1)), out)
+        self.assertEqual({path.name: path.read_bytes() for path in out.iterdir()},
+                         {json_path.name: b"previous JSON", csv_path.name: b"previous CSV"})
+
+    def test_concurrent_publisher_leaves_active_writer_and_reports_intact(self):
+        report = self.root / "Thesis_Evidence_Dashboard.json"
+        report.write_bytes(b"previous dashboard")
+        lock = self.root / ".stage37-publish"
+        lock.mkdir()
+        with self.assertRaisesRegex(ValueError, "already locked for publication"):
+            save_reports(self.check(self.payload(1)), self.root)
+        self.assertEqual(report.read_bytes(), b"previous dashboard")
+        self.assertEqual(list(self.root.glob(".stage37-*")), [lock])
+        self.assertFalse((self.root / "Thesis_Evidence_Dashboard.csv").exists())
+
+    def test_failed_rollback_retains_previous_report_for_recovery(self):
+        json_path = self.root / "Thesis_Evidence_Dashboard.json"
+        csv_path = self.root / "Thesis_Evidence_Dashboard.csv"
+        json_path.write_bytes(b"previous JSON")
+        csv_path.write_bytes(b"previous CSV")
+        replace = os.replace
+
+        def fail_publication_and_rollback(source, destination):
+            if destination == json_path or (destination == csv_path and Path(source).parent.name == "previous"):
+                raise PermissionError(f"File in use: {destination.name}")
+            return replace(source, destination)
+
+        with patch.object(os, "replace", fail_publication_and_rollback):
+            with self.assertRaises(PermissionError) as failure:
+                save_reports(self.check(self.payload(1)), self.root)
+        recovery = self.root / ".stage37-publish" / "previous" / csv_path.name
+        self.assertEqual(recovery.read_bytes(), b"previous CSV")
+        self.assertTrue(any(str(recovery.parent) in note for note in failure.exception.__notes__))
+        self.assertEqual(json_path.read_bytes(), b"previous JSON")
+
+    def test_interrupt_after_replacement_restores_previous_report(self):
+        csv_path = self.root / "Thesis_Evidence_Dashboard.csv"
+        csv_path.write_bytes(b"previous CSV")
+        replace = os.replace
+
+        def interrupt_after_replace(source, destination):
+            replace(source, destination)
+            if destination == csv_path and Path(source).parent.name != "previous":
+                raise KeyboardInterrupt
+
+        with patch.object(os, "replace", interrupt_after_replace):
+            with self.assertRaises(KeyboardInterrupt):
+                save_reports(self.check(self.payload(1)), self.root)
+        self.assertEqual(csv_path.read_bytes(), b"previous CSV")
+        self.assertFalse((self.root / ".stage37-publish").exists())
+
+    def test_interrupted_rollback_keeps_previous_report(self):
+        json_path = self.root / "Thesis_Evidence_Dashboard.json"
+        csv_path = self.root / "Thesis_Evidence_Dashboard.csv"
+        json_path.write_bytes(b"previous JSON")
+        csv_path.write_bytes(b"previous CSV")
+        replace = os.replace
+
+        def interrupt_rollback(source, destination):
+            if destination == json_path:
+                raise PermissionError("existing JSON in use")
+            if destination == csv_path and Path(source).parent.name == "previous":
+                raise KeyboardInterrupt
+            replace(source, destination)
+
+        with patch.object(os, "replace", interrupt_rollback):
+            with self.assertRaises(KeyboardInterrupt):
+                save_reports(self.check(self.payload(1)), self.root)
+        recovery = self.root / ".stage37-publish" / "previous" / csv_path.name
+        self.assertEqual(recovery.read_bytes(), b"previous CSV")
+
+    def test_cli_summary_reports_the_actual_expanded_output_directory(self):
+        manifest = self.root / "manifest.json"
+        manifest.write_text(json.dumps(self.payload(1)), encoding="utf-8")
+        stdout = io.StringIO()
+        with patch.dict(os.environ, {"HOME": str(self.root), "USERPROFILE": str(self.root)}):
+            with redirect_stdout(stdout):
+                code = main(["--manifest", str(manifest), "--output-dir", "~/review"])
+        self.assertEqual(code, 2)
+        self.assertEqual(Path(json.loads(stdout.getvalue())["output_dir"]), (self.root / "review").resolve())
 
     def test_manifest_digest_identifies_exact_consumed_bytes(self):
         from components.validation import thesis_evidence_dashboard as dashboard

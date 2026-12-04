@@ -131,7 +131,9 @@ def _read_peer_text_record(path):
         raise ValueError(f"Invalid time interval or acceleration data in {path}")
     if abs(samples[0]) > 1e-8:
         raise ValueError(f"OpenSees Path records must start at zero acceleration; first sample in {path} is {samples[0]:g} g")
-    units = "g" if any("acc(g)" in line.lower() for line in lines[:50]) or Path(path).suffix.lower() == ".at2" else "m/s2"
+    has_g_header = any(re.search(r"acc\s*\(\s*g\s*\)", line, re.I)
+                       for line in lines[:50])
+    units = "g" if has_g_header or Path(path).suffix.lower() == ".at2" else "m/s2"
     return samples, dt, units
 
 def _read_csv(path):

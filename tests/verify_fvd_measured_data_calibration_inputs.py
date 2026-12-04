@@ -155,6 +155,34 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 m.maxwell_force(ts,vs,0.,K,Cd,1.)
 
+    def test_linear_maxwell_resolves_a_short_sampled_velocity_pulse(self):
+        import numpy as np
+
+        stiffness, coefficient, peak_velocity = 1000., 200., .1
+        decay = stiffness / coefficient
+        for half_width, extra_sample in ((.01, None), (.013, 1e-6)):
+            with self.subTest(half_width=half_width, extra_sample=extra_sample):
+                time = np.linspace(0., 2., 201)
+                time[19:22] = .20 + half_width * np.array([-1., 0., 1.])
+                velocity = np.zeros_like(time)
+                velocity[20] = peak_velocity
+                pulse_end = time[21]
+                if extra_sample is not None:
+                    # A very short interval in the force-decay tail forces the
+                    # solver to carry a nonzero state across block boundaries.
+                    time = np.insert(time, 101, time[100] + extra_sample)
+                    velocity = np.insert(velocity, 101, 0.)
+
+                # Integrate K*v(s)*exp(-decay*(pulse_end-s)) over the two ramps.
+                force_at_pulse_end = (
+                    stiffness * peak_velocity / (half_width * decay**2)
+                    * np.expm1(-decay * half_width)**2
+                )
+                after_pulse = time >= pulse_end
+                expected = force_at_pulse_end * np.exp(-decay * (time[after_pulse] - pulse_end))
+                actual = m.maxwell_force(time, velocity, 0., stiffness, coefficient, 1.)
+                np.testing.assert_allclose(actual[after_pulse], expected, rtol=3e-5, atol=3e-5)
+
     def test_source_digest_binds_parsed_snapshot_and_curve_sign(self):
         import hashlib
         import json

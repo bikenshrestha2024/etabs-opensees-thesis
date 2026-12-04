@@ -9,11 +9,11 @@
 **Parameters:** Soil `C`, RC dual wall system `R_mu=3.5,Omega_u=1.4,Z=.35,I=1.0` from the user workbook/code target. Soil C `Ta=.1,Tc=1,Td=4,alpha=2.5`, fitting period `[.05,6]s`, input unit `g`, additional spectral factor `1.0`, conversion to `m/s²` `9.81`.
 
 **Functions:**
-- `register_rows`: exact sixteen manifest rows; unique A/B keys; path and digest restrictions.
-- `audit_suite`: source hashes and metadata; 8 pair identities, expected timing; optional actual modal-based dt/period screen. Missing inputs are **UNKNOWN**, not PASS.
-- `verify_runner_pair`: SHA mapping to real input without reliance on download suffix and explicit review gate.
+- `register_rows`: strict CSV quoting, exactly sixteen manifest rows, unique A/B keys, and validation of paths and digests.
+- `audit_suite`: requires each source to resolve directly within the selected matched directory before checking its hash and metadata. Audits eight pair identities and timing, with an optional modal dt/period screen. Missing modal inputs remain **UNKNOWN**.
+- `verify_runner_pair`: maps exact SHA-256 values to the selected A/B pair. Gorkha requires the Boolean `True` and a nonblank reviewer name.
 - `reconcile_loma_runtime_pair`: strictly one zero sample **only in the shorter runtime array** when opted-in with reviewer; does not alter original waveform file.
-- `write_suite_report` exports the JSON evidence and rejects destinations that identify the source register or a registered waveform.
+- `write_suite_report` exports the JSON evidence and rejects destinations that identify the canonical register, a supplied custom register, or a registered waveform, including aliases.
 
 **Output/exit:** `35_SOIL_C_NLTHA_PREFLIGHT.py` writes JSON for all eight pairs; exit code `2` if files do not match and `3` if timing, processing provenance or the supplied modal screen requires review. The existing exploratory runner writes `Soil_C_Matched_Source_Gate.json` for one case.
 
