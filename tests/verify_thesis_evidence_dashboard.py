@@ -1,9 +1,11 @@
-"""Fail-closed thesis evidence dashboard regression tests (standard library)."""
+"""Fail-closed thesis evidence dashboard tests, with optional Matplotlib checks."""
+import csv
 import hashlib
 import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from components.validation.thesis_evidence_dashboard import STAGES, audit, main, save_reports
 
 class EvidenceDashboardChecks(unittest.TestCase):
@@ -112,6 +114,117 @@ class EvidenceDashboardChecks(unittest.TestCase):
             main(["--manifest",str(manifest),"--output-dir",str(self.root)])
         self.assertEqual(evidence.read_bytes(),b"previous CSV evidence")
         self.assertFalse((self.root/"Thesis_Evidence_Dashboard.json").exists())
+
+    def test_duplicate_json_stage_cannot_override_a_blocked_declaration(self):
+        stage = STAGES[0][0]
+        verified = self.payload(len(STAGES))["stages"]
+        manifest = self.root / "manifest.json"
+        manifest.write_text('{"stages": {' + json.dumps(stage) + ': {"status":"BLOCKED"},'
+                            + json.dumps(verified)[1:] + '}', encoding="utf-8")
+        out = self.root / "reports"
+        with self.assertRaisesRegex(ValueError, "Duplicate manifest key"):
+            main(["--manifest", str(manifest), "--output-dir", str(out)])
+        self.assertFalse(out.exists())
+
+    def test_invalid_evidence_path_blocks_its_stage_and_later_claims(self):
+        payload = self.payload(2)
+        payload["stages"][STAGES[0][0]]["evidence"][0]["path"] = "invalid\x00path"
+        result = self.check(payload)
+        self.assertIn("Invalid evidence path", result["stages"][0]["issues"])
+        self.assertIn("Earlier stage", result["stages"][1]["issues"])
+
+    def test_same_stable_file_is_hashed_once_per_audit(self):
+        from components.validation import thesis_evidence_dashboard as dashboard
+
+        with patch.object(dashboard, "sha256_file", wraps=dashboard.sha256_file) as digest:
+            result = self.check(self.payload(len(STAGES)))
+        self.assertTrue(result["all_stage_identities_verified"])
+        self.assertEqual(digest.call_count, 1)
+
+    def test_file_changed_during_hash_cannot_pass(self):
+        from components.validation import thesis_evidence_dashboard as dashboard
+
+        real_digest = dashboard.sha256_file
+
+        def read_then_change(path):
+            original = real_digest(path)
+            path.write_bytes(b"evidence changed after a read")
+            return original
+
+        with patch.object(dashboard, "sha256_file", side_effect=read_then_change):
+            result = self.check(self.payload(1))
+        self.assertFalse(result["stages"][0]["identity_verified"])
+        self.assertIn("Evidence file changed during audit", result["stages"][0]["issues"])
+
+    def test_png_render_failure_preserves_existing_report_set(self):
+        try:
+            from matplotlib.figure import Figure
+        except ImportError:
+            self.skipTest("Matplotlib is required to exercise PNG publication")
+        out = self.root / "reports"
+        out.mkdir()
+        for suffix in ("json", "csv", "png"):
+            (out / f"Thesis_Evidence_Dashboard.{suffix}").write_bytes(b"previous reports")
+        with patch.object(Figure, "savefig", side_effect=OSError("render failed")):
+            with self.assertRaisesRegex(OSError, "render failed"):
+                save_reports(self.check(self.payload(1)), out, png=True)
+        self.assertEqual({path.suffix: path.read_bytes() for path in out.iterdir()},
+                         {f".{suffix}": b"previous reports" for suffix in ("json", "csv", "png")})
+
+    def test_publication_failure_restores_reports_already_replaced(self):
+        out = self.root / "reports"
+        out.mkdir()
+        json_path = out / "Thesis_Evidence_Dashboard.json"
+        csv_path = out / "Thesis_Evidence_Dashboard.csv"
+        json_path.write_bytes(b"previous JSON")
+        csv_path.write_bytes(b"previous CSV")
+        replace = Path.replace
+
+        def replace_except_locked_json(source, destination):
+            if destination == json_path:
+                raise PermissionError("existing JSON in use")
+            return replace(source, destination)
+
+        with patch.object(Path, "replace", replace_except_locked_json):
+            with self.assertRaisesRegex(PermissionError, "existing JSON in use"):
+                save_reports(self.check(self.payload(1)), out)
+        self.assertEqual({path.name: path.read_bytes() for path in out.iterdir()},
+                         {json_path.name: b"previous JSON", csv_path.name: b"previous CSV"})
+
+    def test_concurrent_publisher_leaves_active_writer_and_reports_intact(self):
+        report = self.root / "Thesis_Evidence_Dashboard.json"
+        report.write_bytes(b"previous dashboard")
+        lock = self.root / ".stage37-publish"
+        lock.mkdir()
+        with self.assertRaisesRegex(ValueError, "already locked for publication"):
+            save_reports(self.check(self.payload(1)), self.root)
+        self.assertEqual(report.read_bytes(), b"previous dashboard")
+        self.assertEqual(list(self.root.glob(".stage37-*")), [lock])
+        self.assertFalse((self.root / "Thesis_Evidence_Dashboard.csv").exists())
+
+    def test_linked_report_names_are_published_as_separate_files(self):
+        json_path = self.root / "Thesis_Evidence_Dashboard.json"
+        csv_path = self.root / "Thesis_Evidence_Dashboard.csv"
+        json_path.write_bytes(b"shared derived output inode")
+        try:
+            csv_path.hardlink_to(json_path)
+        except OSError as exc:
+            self.skipTest(f"Hard links unavailable: {exc}")
+        result = self.check(self.payload(1))
+        save_reports(result, self.root)
+        self.assertEqual(json.loads(json_path.read_text(encoding="utf-8")), result)
+        with csv_path.open(newline="", encoding="utf-8-sig") as stream:
+            self.assertEqual(next(csv.DictReader(stream))["evaluated_status"], "VERIFIED_IDENTITY_ONLY")
+
+    def test_cli_report_records_hash_of_manifest_bytes(self):
+        manifest = self.root / "manifest.json"
+        payload = b"\xef\xbb\xbf" + json.dumps(self.payload(len(STAGES))).encode("utf-8")
+        manifest.write_bytes(payload)
+        output = self.root / "reports"
+        self.assertEqual(main(["--manifest", str(manifest), "--output-dir", str(output)]), 0)
+        saved = json.loads((output / "Thesis_Evidence_Dashboard.json").read_text(encoding="utf-8"))
+        self.assertEqual(saved["manifest_sha256"], hashlib.sha256(payload).hexdigest())
+        self.assertFalse(saved["engineering_accepted"])
 
 if __name__=="__main__":
     unittest.main()

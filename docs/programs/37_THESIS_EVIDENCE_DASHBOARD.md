@@ -23,6 +23,10 @@ python 37_THESIS_EVIDENCE_DASHBOARD.py --manifest "D:/Thesis/Audits/thesis_evide
 
 Outputs: `Thesis_Evidence_Dashboard.json`, `Thesis_Evidence_Dashboard.csv` (open in Excel), optionally `Thesis_Evidence_Dashboard.png` (Matplotlib). Exit code **2** means the identity screen is incomplete, not a solver failure; exit code **0** only means that all user-declared stage evidence file identities matched and were declared verified, NOT that the engineering passed.
 
+Relative evidence paths use the manifest's directory by default. Use `--base-dir` to choose a different directory. Each evidence entry needs a `path` and an independently recorded `sha256`. Use each JSON object key once. The dashboard rejects invalid manifests before publication and reports unreadable or changed evidence as a blocked stage. The JSON output includes the digest of the exact manifest bytes it read.
+
+The command prepares all requested reports before replacing any existing report. Use `--png` each time you want to update the PNG in an existing output folder. The optional image shows a count of verified identities and a row for each stage, with the same status as the JSON and CSV. See the [source guide](../source/components/validation/thesis_evidence_dashboard.py.md) for the publication and retry behavior.
+
 For a reference evidence entry, compute the independent file digest using Windows PowerShell `Get-FileHash -Algorithm SHA256 "D:/Thesis/..." `. For a stage to be declared VERIFIED, attach its actual evidence (for example ETABS source exports and comparison, native gravity/modal logs, native wall experiment overlay, accepted full time histories). These SHA digests do not analyze physical response.
 
 Review existing native analysis/calibration gates under `components/nonlinear_time_history/`, especially `full_record_gate.py`, `soil_c_physics_preflight.py`, `variant_comparison.py` and `device_recording.py`. This dashboard is an organizational record only.
