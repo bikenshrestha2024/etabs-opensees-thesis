@@ -56,6 +56,21 @@ class MigrationPreflightTests(unittest.TestCase):
                     run_workflow.main(['gravity_missing'])
                 self.assertEqual(run.call_count, 1)
 
+    def test_pre_numbering_startup_names_resolve_without_rewriting_the_baseline_map(self):
+        mapping = registry.proposed_migration()
+        for name in ('01_START_ETABS_TO_OPENSEES.py', 'RUN_ETABS_TO_OPENSEES.py'):
+            with self.subTest(name=name):
+                self.assertNotIn(name, mapping)
+                self.assertEqual(registry.resolve_launcher(name), '01_MAIN_GUI.py')
+
+    def test_published_numbering_map_matches_registry(self):
+        root = Path(__file__).resolve().parents[1]
+        lines = (root / 'archive/launchers/20261204_numbering_baseline/README.md').read_text(
+            encoding='utf-8').splitlines()
+        rows = [tuple(line.split('`')[1::2]) for line in lines if line.startswith('| `')]
+        self.assertEqual(len(rows), len(registry.proposed_migration()))
+        self.assertEqual(dict(rows), registry.proposed_migration())
+
 
 if __name__ == '__main__':
     unittest.main()

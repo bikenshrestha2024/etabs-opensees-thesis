@@ -7,6 +7,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+# The startup archive predates the frozen 56-path numbering inventory.
+_PRE_NUMBERING_STARTUP_ALIASES = ("01_START_ETABS_TO_OPENSEES.py", "RUN_ETABS_TO_OPENSEES.py")
+
 
 @dataclass(frozen=True)
 class Operation:
@@ -25,6 +28,13 @@ class Operation:
     @property
     def proposed_launcher(self) -> str:
         return self.launcher
+
+    @property
+    def compatibility_aliases(self) -> tuple[str, ...]:
+        """Return supported aliases across both startup and numbering migrations."""
+        if self.module_id == "main_gui":
+            return (*self.aliases, *_PRE_NUMBERING_STARTUP_ALIASES)
+        return self.aliases
 
 
 # Each row is (stable ID, historical path, phase, listed in old canonical index,
@@ -85,7 +95,7 @@ LEGACY_CANONICAL = dict(sorted(LEGACY_CANONICAL.items()))
 
 _BY_KEY = {}
 for _op in OPERATIONS:
-    for _key in (_op.module_id, _op.launcher, *_op.aliases):
+    for _key in (_op.module_id, _op.launcher, *_op.compatibility_aliases):
         if _key in _BY_KEY:
             raise ValueError(f"Duplicate workflow registry key: {_key}")
         _BY_KEY[_key] = _op

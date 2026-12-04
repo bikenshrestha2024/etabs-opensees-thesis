@@ -31,7 +31,7 @@ See [dashboard guide](../programs/37_THESIS_EVIDENCE_DASHBOARD.md).
 ## Root numbering policy
 
 - Current canonical tools are listed in [the launcher index](../programs/00_PROGRAM_INDEX.md). Begin with the [start page](../../00_READ_FIRST_RUN_ORDER.md).
-- Root launchers use consecutive 01–34 numbers; historical names are resolved by `tools/run_workflow.py` and preserved in the [archive map](../../archive/launchers/20261204_numbering_baseline/README.md).
+- Root launchers use consecutive 01–34 numbers. The [migration guide](../00_WORK_ORDER_RENAME_MAP.md) records historical names accepted by `tools/run_workflow.py`.
 - **Do not mechanically rename historical aliases or internal `components/` imports**. A safe migration requires an import/call graph, launcher smoke tests, known Windows references and retained source hashes.
 - All *new* engineering code goes into stable named packages under `components/`, not `V171, V172` root forks; new numbered launchers require the guide and test.
 - Historical results belong in immutable versioned archives; source files and experiment provenance must not be rewritten to improve appearance.
@@ -40,7 +40,7 @@ See [dashboard guide](../programs/37_THESIS_EVIDENCE_DASHBOARD.md).
 ## How to update the review inventory
 
 ```powershell
-python tools/audit_active_repository.py --output "D:/Thesis/Review/Active_Repository_Inventory.json" --fail-on-missing-canonical
+python tools/audit_active_repository.py --output audit/active_inventory.json --fail-on-missing-canonical --strict-numbering --strict-navigation --tracked-launcher-references
 python tests/verify_active_repository_audit.py
 ```
 
@@ -48,4 +48,4 @@ The JSON contains **module names, code line counts, SHA256, top-level symbol/lin
 
 For each module, after the static index, add a review ledger item with: exact lines, structural hypothesis, unit conventions, source clause/DOI, native test, accepted model state, reviewer and remaining blocker.
 
-[Full physical code review](00_ACTIVE_CODE_ENGINEERING_REVIEW.md) · [RTFC prompt](../../.github/prompts/soil-c-nltha-rtfc.prompt.md)
+[Migration verification](20261204_WORKFLOW_MIGRATION_VERIFICATION.md) · [Full physical code review](00_ACTIVE_CODE_ENGINEERING_REVIEW.md) · [RTFC prompt](../../.github/prompts/soil-c-nltha-rtfc.prompt.md)

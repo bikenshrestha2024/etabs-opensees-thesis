@@ -1,6 +1,6 @@
 # Retired main launchers
 
-These are byte-exact historical source copies. Start the workbench from the repository root with [01_MAIN_GUI.py](../../01_MAIN_GUI.py), [01.py](../../01.py), or [01_WORKFLOW_START.py](../../01_WORKFLOW_START.py).
+These are byte-exact historical source copies. Start the workbench from the repository root with [01_MAIN_GUI.py](../../01_MAIN_GUI.py). To use any original startup name listed below, run `python tools/run_workflow.py OLD_FILENAME.py` from the complete checkout.
 
 Baseline: `78b98668e97ad240b9588927e097a13099ec5d56`.
 

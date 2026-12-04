@@ -17,7 +17,7 @@ New `tools/run_native_wall_probes.py` prepares **ZERO, X, Y, XY** independent 0.
 python tools/run_native_wall_probes.py --config "D:/Thesis/Research_Diagnostic.json" --output "D:/Thesis/Probes_20261104"
 # Review Probe_ZERO.json, Probe_X.json, Probe_Y.json, Probe_XY.json before execution:
 python tools/run_native_wall_probes.py --manifest "D:/Thesis/Probes_20261104/00_WALL_PROBE_EXECUTION_MANIFEST.json" --execute --research-only
-python 21_NLTHA_TRIAGE.py --review "D:/Thesis/Probes_20261104"
+python 26_NLTHA_TRIAGE.py --review "D:/Thesis/Probes_20261104"
 ```
 
 The project `model_folder` must contain the real `OpenSees_Complete_Model_Data_V118.json`; provide `OpenSees_Complete_Element_Map_V118.json` and actual reinforcement/opening schedules for source-tag mapping. Do not upload or modify the private ETABS source. Preserve last **accepted** response state, first failed integration step, tags and material response. A symptom located after failure does not establish cause.
@@ -58,8 +58,8 @@ A computed comparison returns `COMPARISON_COMPUTED_NO_ACCEPTANCE_THRESHOLD`, **n
 **Status: NOT RUN — no project-validated optimum.** Stage 36 plans M0–M6 × ULS/SLS × eight *already matched Soil C* earthquake pairs = 112 configurations; both simultaneous XY and YX orientations = **224 intended complete transient cases**, not solved runs. A new `tools/audit_soil_c_case_completion.py` reads `00_SOIL_C_M0_M6_RUN_MATRIX.csv` and checks all 224 real case outputs, independent record/model hashes, exact identity, full-duration and finite channel gates. It reports `NOT_RUN`, `FAILED`, `INCOMPLETE`, `RESEARCH_ONLY_FULL_RECORD` and always refuses to declare an optimum without validated project materials and acceptance criteria.
 
 ```powershell
-python 35_SOIL_C_NLTHA_PREFLIGHT.py --matched-dir "D:/Thesis/Matched" --output "D:/Thesis/Audit/soil_c.json"
-python 36_SOIL_C_NLTHA_RUN_MATRIX.py --models-json "D:/Thesis/Models/M0_M6.json" --matched-dir "D:/Thesis/Matched" --output-dir "D:/Thesis/RunMatrix"
+python 29_SOIL_C_NLTHA_PREFLIGHT.py --matched-dir "D:/Thesis/Matched" --output "D:/Thesis/Audit/soil_c.json"
+python 30_SOIL_C_NLTHA_RUN_MATRIX.py --models-json "D:/Thesis/Models/M0_M6.json" --matched-dir "D:/Thesis/Matched" --output-dir "D:/Thesis/RunMatrix"
 python tools/audit_soil_c_case_completion.py --matrix "D:/Thesis/RunMatrix/00_SOIL_C_M0_M6_RUN_MATRIX.csv" --output "D:/Thesis/Audit/soil_c_case_status.json"
 ```
 

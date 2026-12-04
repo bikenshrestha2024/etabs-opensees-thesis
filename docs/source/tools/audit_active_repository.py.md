@@ -25,3 +25,5 @@ The audit now derives the live canonical list from the shared [workflow registry
 ## Post-migration navigation gate
 
 Use `python tools/audit_active_repository.py --strict-numbering --strict-navigation --fail-on-missing-canonical` in the complete checkout. The strict navigation check validates the ordered live program index, exact launcher-link destinations and existing local Markdown guide paths within `docs/`. Linked root launchers are a numbering violation. The reference matcher excludes guide filename suffixes such as `.md` and retains exact launcher filenames and bare module stems. It still reports literal candidates, not a complete dynamic runtime call graph. Exit code 2 indicates a selected gate failed. This does not certify the semantics of a guide, native GUI operation or any engineering result.
+
+The same gate checks the [quick launcher list](../../../launchers/README.md) against the registry. It checks that inline local link paths in the quick list and `docs/programs/*.md` resolve inside the checkout. The report shows defects under `launcher_readme` and `program_index`. It skips external URLs and checks file paths without resolving Markdown anchors.

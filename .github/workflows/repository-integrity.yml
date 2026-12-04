@@ -2,10 +2,10 @@ name: Repository compilation and navigation
 
 on:
   pull_request:
-    paths: ['*.py', 'components/**', 'tools/**', 'tests/**', 'docs/**', 'KNOWLEDGE_BASE/**', '00_READ_FIRST_RUN_ORDER.md', 'LITERATURE/**', '.github/workflows/repository-integrity.yml']
+    paths: ['*.py', 'components/**', 'tools/**', 'tests/**', 'docs/**', 'KNOWLEDGE_BASE/**', 'launchers/**', 'archive/launchers/**', '00_READ_FIRST_RUN_ORDER.md', 'LITERATURE/**', '.github/workflows/repository-integrity.yml']
   push:
     branches: [main]
-    paths: ['*.py', 'components/**', 'tools/**', 'tests/**', 'docs/**', 'KNOWLEDGE_BASE/**', '00_READ_FIRST_RUN_ORDER.md', '.github/workflows/repository-integrity.yml']
+    paths: ['*.py', 'components/**', 'tools/**', 'tests/**', 'docs/**', 'KNOWLEDGE_BASE/**', 'launchers/**', 'archive/launchers/**', '00_READ_FIRST_RUN_ORDER.md', '.github/workflows/repository-integrity.yml']
   workflow_dispatch:
 
 permissions:

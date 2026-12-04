@@ -1,3 +1,3 @@
 # Legacy guide for 10_WALL_VALIDATION.py
 
-Renamed for work-order navigation to [`07_WALL_VALIDATION.py`](../../07_WALL_VALIDATION.py). Read its [current guide](07_WALL_VALIDATION.md). The original launcher name continues to forward to the current file.
+Run [`12_WALL_VALIDATION.py`](../../12_WALL_VALIDATION.py) from the complete checkout. To use the historical name, run `python tools/run_workflow.py 10_WALL_VALIDATION.py`. See the [current guide](07_WALL_VALIDATION.md).
