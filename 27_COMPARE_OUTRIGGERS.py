@@ -6,6 +6,7 @@ import argparse
 import json
 from pathlib import Path
 from components.nonlinear_time_history.variant_comparison import load_case_manifest
+from components.inputs.output_contract import atomic_json
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
@@ -14,8 +15,9 @@ def main(argv=None):
     opts=parser.parse_args(argv)
     target=opts.output or opts.manifest.parent/"M0_M6_Research_Comparison.json"
     result=load_case_manifest(opts.manifest,output=target)
-    target.parent.mkdir(parents=True,exist_ok=True)
-    target.write_text(json.dumps(result,indent=2,allow_nan=False),encoding="utf-8")
+    # Publish the validated derived result via the canonical atomic writer.
+    # [REF docs/source/components/inputs/output_contract.py.md]
+    atomic_json(target,result)
     print(json.dumps({"status":result["status"],"cases":result["paired_case_keys"],
                       "output":str(target)},indent=2))
     return result

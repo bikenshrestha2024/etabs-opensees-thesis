@@ -11,3 +11,6 @@ Reference: NBC 105:2025 Section 9.3.2.1; Korkmaz & Kircil (2026), DOI 10.3390/bu
 Additional integrity gate: every case summary must contain a matching variant_id and the exact source model SHA-256 specified for that variant in the manifest. Cross-assignment of M2 results to M4 is blocked even when motions match.
 
 Each variant must have different model export bytes. Renaming or copying an export cannot establish a separate variant. The comparison report also refuses destinations that alias the input manifest or any referenced case summary.
+
+## Output publication follow-up (2026-12-04)
+The launcher uses `components.inputs.output_contract.atomic_json` after the existing source-overwrite checks. Failed serialization retains the previous derived report; canonical JSON has sorted keys and a trailing newline, with unchanged numeric values and schema. This is not verification of source model bytes. Regression: `tests/verify_variant_comparison.py`.

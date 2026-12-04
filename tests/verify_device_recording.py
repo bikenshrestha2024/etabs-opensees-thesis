@@ -172,6 +172,31 @@ class Tests(unittest.TestCase):
         self.assertEqual(result["last_accepted_time_s"],0.0)
         self.assertEqual(result["rows"],0)
 
+    def test_existing_device_history_blocks_rerun_before_native_calls(self):
+        launcher=Path(__file__).resolve().parents[1]/"29_NATIVE_DEVICE_BENCHMARK.py"
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            history=root/"BRB"/"BRB_Accepted_History.csv"
+            history.parent.mkdir()
+            history.write_text("prior evidence",encoding="utf-8")
+            main=runpy.run_path(str(launcher))["main"]
+            with self.assertRaisesRegex(FileExistsError,"Existing benchmark evidence"):
+                main(["--output",d])
+            self.assertEqual(history.read_text(encoding="utf-8"),"prior evidence")
+            self.assertFalse((root/"Native_Device_Benchmark_Report.json").exists())
+
+    def test_measured_mode_retains_existing_report_before_reading_sources(self):
+        launcher=Path(__file__).resolve().parents[1]/"29_NATIVE_DEVICE_BENCHMARK.py"
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            report=root/"BRB_Independent_Comparison.json"
+            report.write_text("prior evidence",encoding="utf-8")
+            main=runpy.run_path(str(launcher))["main"]
+            with self.assertRaisesRegex(FileExistsError,"Existing benchmark evidence"):
+                main(["--output",d,"--brb-measured-csv",str(root/"data.csv"),
+                      "--brb-measured-config",str(root/"config.json")])
+            self.assertEqual(report.read_text(encoding="utf-8"),"prior evidence")
+
     def test_zero_return_with_stationary_solver_clock_is_failed_step(self):
         launcher = Path(__file__).resolve().parents[1] / "29_NATIVE_DEVICE_BENCHMARK.py"
         ops = ModuleType("openseespy.opensees")

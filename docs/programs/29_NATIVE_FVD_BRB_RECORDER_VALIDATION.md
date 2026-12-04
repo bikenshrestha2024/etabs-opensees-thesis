@@ -26,3 +26,6 @@ The CSV has core_displacement_m and force_kN, at least 40 finite observations in
 
 ## 2026-12-04 — finite response safeguard
 Reject nonfinite nodal time/displacement/velocity/applied force before accepting a sample; preserve preceding accepted sample time and return `FAILED_NATIVE_STEP`. Nonfinite diagnostic force-velocity work returns `RECORDER_UNSUPPORTED`. Neither establishes force sign, calibration or building acceptance. Regression: `tests/verify_device_recording.py` (mock only).
+
+### Rerun evidence protection
+Select a fresh output location for each run. An existing device history or report blocks the run before native execution, including measured BRB mode. CSV and JSON files are created exclusively rather than truncated. This protects sequential reruns, not concurrent directory substitution; no physical or numerical settings change.

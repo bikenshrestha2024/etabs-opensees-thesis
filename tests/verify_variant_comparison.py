@@ -41,6 +41,24 @@ class CompareTests(unittest.TestCase):
             self.assertEqual(model.read_text(encoding="utf-8"),"original model")
 
 
+    def test_launcher_failed_serialization_preserves_previous_report(self):
+        import runpy
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        launcher=Path(__file__).resolve().parents[1]/"27_COMPARE_OUTRIGGERS.py"
+        with TemporaryDirectory() as directory:
+            root=Path(directory)
+            target=root/"comparison.json"
+            target.write_text("previous report",encoding="utf-8")
+            with patch("components.nonlinear_time_history.variant_comparison.load_case_manifest",
+                       return_value={"invalid":float("nan")}):
+                main=runpy.run_path(str(launcher))["main"]
+                with self.assertRaises(ValueError):
+                    main([str(root/"manifest.json"),"--output",str(target)])
+            self.assertEqual(target.read_text(encoding="utf-8"),"previous report")
+            self.assertEqual(list(root.iterdir()),[target])
+
     def test_reused_baseline_aggregation_exact(self):
         rng = random.Random(8317)
         for n in (3, 6, 7, 8, 16):

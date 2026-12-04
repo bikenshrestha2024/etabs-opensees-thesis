@@ -153,6 +153,30 @@ class SyncTests(unittest.TestCase):
             self.assertEqual(sap.calls,[('units',6),('units',3)])
             self.assertFalse(any('Save' in str(x) for x in sap.calls))
 
+    def test_unknown_original_units_prevents_mutating_live_session(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            edb=root/"ULTIMATE.EDB"
+            sap=FakeSap(edb)
+            sap.present=None
+            with patch.object(sync,"_source_edb_path",return_value=str(edb)):
+                with self.assertRaisesRegex(RuntimeError,"original ETABS display units"):
+                    sync.read_etabs_wall_profile(root,sap=sap)
+            self.assertEqual(sap.calls,[])
+
+    def test_failed_restore_is_not_successful_geometry_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            model_files(root)
+            edb=root/"ULTIMATE.EDB"
+            edb.write_bytes(b"synthetic")
+            sap=FakeSap(edb)
+            setter=sap.SetPresentUnits
+            sap.SetPresentUnits=lambda value: 7 if value==3 else setter(value)
+            with patch.object(sync,"_source_edb_path",return_value=str(edb)):
+                with self.assertRaisesRegex(RuntimeError,"restore original ETABS"):
+                    sync.read_etabs_wall_profile(root,sap=sap)
+
     def test_other_edb_rejected_before_geometry_read(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);model_files(root)

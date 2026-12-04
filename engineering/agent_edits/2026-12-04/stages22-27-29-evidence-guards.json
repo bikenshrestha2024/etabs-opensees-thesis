@@ -17,5 +17,15 @@
   "tests": "Four deterministic regressions added; not executed at commit creation",
   "native_verification": "NOT_VERIFIED",
   "performance": "NOT_MEASURED",
-  "acceptance": "IN_PROGRESS"
+  "acceptance": "IN_PROGRESS",
+  "follow_up": {
+    "parent": "685c599a5cc34fd4d171bb690dbaaa2c3b4e67d7",
+    "scope": "Fail-closed live display-unit restoration; canonical atomic comparison JSON; exclusive device evidence creation",
+    "regression_tests_added": 5,
+    "tests_at_commit": "NOT_EXECUTED",
+    "prior_ci_snapshot": "9/10 workflows passed; headless pytest in progress",
+    "native": "NOT_VERIFIED",
+    "performance": "NOT_MEASURED",
+    "output_changes": "comparison JSON key order/format canonicalized; device reruns require fresh artifacts"
+  }
 }
