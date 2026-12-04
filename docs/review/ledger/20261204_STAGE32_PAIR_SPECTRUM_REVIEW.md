@@ -39,3 +39,7 @@ Base `d720f24c0cfb394a94b4e49eaf94c51fbfa7704e`. Read-first blobs unchanged from
 ```csv
 components/response_spectrum/nbc_pair_spectrum_audit.py,pair_spectrum_audit,6f880446834b02a16543acf422b9bf82bccd1b4f,OpenAI_ChatGPT_20261204,docs/review/ledger/20261204_STAGE32_PAIR_SPECTRUM_REVIEW.md,tests/verify_nbc105_pair_spectrum_audit.py,SOURCE_INSPECTED_TESTED_NOT_NATIVE_VERIFIED
 ```
+
+### Executed snapshot regression
+
+Exact head `0bb4355ace33f14899c32cd47dda20943444ab11` passed 6/6 workflows, including [headless regression](https://github.com/bikenshrestha2024/etabs-opensees-thesis/actions/runs/47291041407): 3171 passed, 7 skipped, 15 warnings, 2181 subtests passed in 101.93s (0:01:41). Reattest exact source blob `953eac8c4261354548d6487b2e50709876348561` after actual execution; no native/source record qualification. Documentation-only candidate requires exact-head combined CI.
