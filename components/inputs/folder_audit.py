@@ -180,7 +180,7 @@ def audit_export_structure(export_dir, *, verify_copies=True):
         findings.append({"id": "EXPORT_MIRROR_INCOMPLETE",
                          "severity": "ORGANIZATION",
                          "count": len(missing_mirrors),
-                         "action": "Run 09_ORGANIZE_ETABS_EXPORT.py to make SHA-verified copies. Do not move active source files."})
+                         "action": "Run 03_ORGANIZE_ETABS_EXPORT.py to make SHA-verified copies. Do not move active source files."})
     if conflicting_mirrors:
         findings.append({"id": "EXPORT_MIRROR_HASH_MISMATCH",
                          "severity": "BLOCKED",

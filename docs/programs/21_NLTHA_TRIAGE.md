@@ -9,7 +9,7 @@ This diagnostic extension addresses the current first-step transient failure wit
 Use the same complete current source environment and a known existing exploratory `RunConfig.json`. Generate four separate configs with:
 
 ```powershell
-python 21_NLTHA_TRIAGE.py --config "D:\\Existing_Run\\RunConfig.json" --output "D:\\NLTHA_Probes"
+python 26_NLTHA_TRIAGE.py --config "D:\\Existing_Run\\RunConfig.json" --output "D:\\NLTHA_Probes"
 ```
 
 The command writes four configurations, `Probe_ZERO.json`, `Probe_X.json`, `Probe_Y.json` and `Probe_XY.json`. Run each config in a fresh process with an independently rebuilt model. The probes preserve the source ULS/SLS state, use XY orientation and zero Rayleigh damping, and default to one time step. Each has a separate output directory.
@@ -29,7 +29,7 @@ Run serially in separate processes, recording the exact active environment and s
 After running, review:
 
 ```powershell
-python 21_NLTHA_TRIAGE.py --review "D:\\NLTHA_Probes"
+python 26_NLTHA_TRIAGE.py --review "D:\\NLTHA_Probes"
 ```
 
 The review classifies missing, failed and passing probes and prints an evidence-based interpretation. Keep each manifested probe's `NLTHA_Input_Quality.json` with its results. The review checks the ordered record digests against the manifest and checks the case summary for XY orientation, matching model and limit state, requested duration and matching diagnostic damping flags. A passing probe covers only its requested short trial.

@@ -1,5 +1,11 @@
 # 00 — Work-order rename map
 
+## Current mapping (2026-12-04)
+
+The [complete 56-path migration map](../archive/launchers/20261204_numbering_baseline/README.md) supersedes the earlier mapping below for execution. All 34 current root launchers are listed in the [program index](programs/00_PROGRAM_INDEX.md). To run a retired name, use `python tools/run_workflow.py OLD_FILENAME.py`. The original mapping is retained as historical provenance; it is not a live executable index.
+
+## Historical mapping — pre-2026-12-04
+
 | Original root executable filename | New preferred filename |
 |---|---|
 | `01_START_ETABS_TO_OPENSEES.py` | `01_MAIN_GUI.py` (2026-11-29; main aliases archived) |

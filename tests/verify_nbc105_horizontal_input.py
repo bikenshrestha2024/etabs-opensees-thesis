@@ -59,7 +59,7 @@ class EarthquakeInputTests(unittest.TestCase):
     self.assertIsNone(vertical_acceleration_review({})["vertical_elastic_spectrum_coefficient_g"])
 
  def test_cli_snapshot_and_exit_contract(self):
-    launcher=Path(__file__).resolve().parents[1]/"33_NBC105_VERTICAL_APPLICABILITY_REVIEW.py"
+    launcher=Path(__file__).resolve().parents[1]/"21_NBC105_VERTICAL_APPLICABILITY_REVIEW.py"
     main=runpy.run_path(str(launcher))["main"]
     with TemporaryDirectory() as folder:
         source=Path(folder)/"features.json"
@@ -105,7 +105,7 @@ class EarthquakeInputTests(unittest.TestCase):
     self.assertEqual([r["source_component"] for r in y["commands"]],["B","A"])
     self.assertAlmostEqual(y["commands"][0]["path_factor_m_s2"],1.45)
  def test_vertical_report_cannot_overwrite_features(self):
-    launcher=Path(__file__).resolve().parents[1]/"33_NBC105_VERTICAL_APPLICABILITY_REVIEW.py"
+    launcher=Path(__file__).resolve().parents[1]/"21_NBC105_VERTICAL_APPLICABILITY_REVIEW.py"
     with TemporaryDirectory() as folder:
         features=Path(folder)/"features.json"
         features.write_bytes(b"{}")
@@ -117,7 +117,7 @@ class EarthquakeInputTests(unittest.TestCase):
 
  def test_vertical_report_rejects_hardlink_to_input(self):
     import os
-    launcher=Path(__file__).resolve().parents[1]/"33_NBC105_VERTICAL_APPLICABILITY_REVIEW.py"
+    launcher=Path(__file__).resolve().parents[1]/"21_NBC105_VERTICAL_APPLICABILITY_REVIEW.py"
     main=runpy.run_path(str(launcher))["main"]
     with TemporaryDirectory() as folder:
         source=Path(folder)/"features.json"

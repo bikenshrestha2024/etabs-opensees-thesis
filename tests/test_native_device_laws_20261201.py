@@ -192,7 +192,7 @@ class NativeMeasuredBRBReplayTests(unittest.TestCase):
 
     def test_elastic_reversal_and_repeated_measured_points(self):
         import importlib
-        tool=importlib.import_module("29_NATIVE_DEVICE_BENCHMARK")
+        tool=importlib.import_module("11_NATIVE_DEVICE_BENCHMARK")
         selection=dict(target="BRB_STEEL02",citation="Illustrative replay unit test",
             parameters=dict(core_area=.001,Fy=350000.,E0=2e8,b=.01,
                 R0=20.,cR1=.925,cR2=.15,a1=.04,a2=1.,a3=.02,a4=1.,

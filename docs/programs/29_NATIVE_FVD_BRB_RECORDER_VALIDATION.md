@@ -2,7 +2,7 @@
 
 **Run on Windows in the user's verified Python 3.12 OpenSeesPy/conda-forge environment:**
 
-    python 29_NATIVE_DEVICE_BENCHMARK.py --output "D:/Thesis/Device_Benchmark"
+    python 11_NATIVE_DEVICE_BENCHMARK.py --output "D:/Thesis/Device_Benchmark"
 
 The script constructs independent 3D two-node FVD and corotTruss BRB models and applies two seconds of sinusoidal external force. It records accepted displacement, velocity and queried OpenSees element forces. The FVD profile uses K=2000 kN/m, Cd=20 kN(s/m)^0.3, alpha=0.3; BRB uses an illustrative Steel02 law (Fy=350000 kN/m2, E0=200000000 kN/m2, A=0.001 m2). **These are arbitrary isolated numerical smoke-test values, not experimental calibration and not the thesis FVD settings.**
 
@@ -20,6 +20,6 @@ References: [twoNodeLink](https://opensees.github.io/OpenSeesDocumentation/user/
 
 ## Independent BRB core-history comparison (optional)
 
-    python 29_NATIVE_DEVICE_BENCHMARK.py --output Local_BRB_Comparison --brb-measured-csv measured_core.csv --brb-measured-config reviewed_config.json
+    python 11_NATIVE_DEVICE_BENCHMARK.py --output Local_BRB_Comparison --brb-measured-csv measured_core.csv --brb-measured-config reviewed_config.json
 
 The CSV has core_displacement_m and force_kN, at least 40 finite observations in chronological order, starting at zero displacement in a verified virgin core. The measured coordinate must be the yielding core extension, not actuator stroke. Configuration fields (no numerical defaults): test_id, calibration_test_id, calibration_sha256, measured_sha256, citation, geometry_source, yielding_core_displacement_verified=true, virgin_initial_state_verified=true, selection (existing BRB_STEEL02 mapping with reviewed parameters and citation), yielding_length_m, max_core_strain_increment, force_sign (+1 or -1), comparison_bounds (maximum_nrmse, maximum_peak_error, maximum_work_error). The calibration fingerprint must identify independent evidence; a hash and declaration do not prove physical independence. All numerical tolerances are explicitly reviewed. Native force is compared at original measured displacement points in acquisition order. No automatic parameter fitting or acceptance certification. See the cumulative FVD/BRB report for the candidate public experimental dataset.

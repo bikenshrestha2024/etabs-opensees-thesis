@@ -1,6 +1,6 @@
 # Solver-independent shared utilities and runtime conventions
 
-**Active owner:** `components/shared/` · **Current Python modules:** 10 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/shared/` · **Current Python modules:** 11 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -24,5 +24,6 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [runtime_utilities.py](runtime_utilities.py)
 - [timing.py](timing.py)
 - [transient_runtime.py](transient_runtime.py)
+- [workflow_registry.py](workflow_registry.py)
 
 > This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/shared/` where available.

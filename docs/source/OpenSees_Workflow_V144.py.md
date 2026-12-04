@@ -23,3 +23,7 @@ Even a matching model SHA and `COMPLETED_SOLVER_ONLY` status produce only **MANI
 The current export's assembled-model SHA is streamed once per refresh. Candidate inspection prefers a matching completed manifest over stale, malformed or unverified candidates. A manifest with only a script SHA is reported as unverified for the assembled model. Stage 14 summaries are found directly in the canonical results directory, and the Stage 38 status file appears in the research diagnostic row.
 
 When a recognized result is unavailable, the workbench can show the recorded status from a validated stage manifest under `RUNS`. A model SHA match is required for a current-model status. A script-only run shows its recorded state as unverified for the assembled model. Stage 16 uses the history provenance marker to keep its run status separate from Stage 38. A recorded running status does not establish that the process is still active.
+
+## 2026-12-04 — Registry-driven launcher index
+
+The evidence review still has nine rows, with the original engineering evidence mapping. The separate read-only launcher-index tab renders all current registry paths grouped by phase; its displayed range derives from the registry size. It is navigation help, not a new analysis or automatic run-all sequence. Retired names are resolved by `tools/run_workflow.py`. Text rendering and evidence routes are covered by solver-free regression tests; native Windows/Spyder visual verification remains pending.

@@ -10,13 +10,14 @@ import re
 from pathlib import Path
 from unittest.mock import patch
 from tools.audit_active_repository import inventory, inspect_one_python, CANONICAL
+from components.shared.workflow_registry import resolve_launcher
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class NumberedLauncherTests(unittest.TestCase):
     def test_gui_launchers_and_legacy_aliases_do_not_open_windows_on_import(self):
-        names = (
+        names = tuple(dict.fromkeys(resolve_launcher(name + ".py")[:-3] for name in (
             "02_INPUT_READINESS", "02_MODEL_INPUTS_AND_READINESS",
             "03_GRAVITY", "04_MODAL_ULS_SLS", "05_EQUIVALENT_STATIC",
             "06_RESPONSE_SPECTRUM", "07_LINEAR_TIME_HISTORY", "07_WALL_VALIDATION",
@@ -25,7 +26,7 @@ class NumberedLauncherTests(unittest.TestCase):
             "12_EQUIVALENT_STATIC", "13_RESPONSE_SPECTRUM", "14_LINEAR_TIME_HISTORY",
             "15_BUILDING_NONLINEAR_TRIAL", "16_NONLINEAR_REVIEWED_MODEL",
             "17_BUILDING_FULL_NONLINEAR", "18_BUILDING_FULL_NONLINEAR",
-        )
+        )))
         load = runpy.run_path
         facade_calls = []
 
@@ -49,7 +50,7 @@ class NumberedLauncherTests(unittest.TestCase):
                 window.assert_not_called()
 
     def test_connectivity_audit_usage_names_the_invoked_launcher(self):
-        for name in ("19_AUDIT_LOAD_CONNECTIONS.py", "20_AUDIT_LOAD_CONNECTIONS.py"):
+        for name in (resolve_launcher("19_AUDIT_LOAD_CONNECTIONS.py"),):
             with self.subTest(name=name):
                 result = subprocess.run(
                     [sys.executable, "-B", str(ROOT / name)],
@@ -66,7 +67,7 @@ class NumberedLauncherTests(unittest.TestCase):
             data.write_text('{"shells":[]}')
             original = data.read_bytes()
             result = subprocess.run(
-                [sys.executable, str(ROOT / "20_TRACE_FAILED_ELEMENT.py"), str(model),
+                [sys.executable, str(ROOT / resolve_launcher("trace_failed_element")), str(model),
                  "--output", str(data)], capture_output=True, text=True, check=False,
             )
             self.assertEqual(data.read_bytes(), original)
@@ -80,7 +81,7 @@ class NumberedLauncherTests(unittest.TestCase):
             report = model / "saved_result.json"
             report.write_bytes(b"historical evidence")
             result = subprocess.run(
-                [sys.executable, str(ROOT / "20_TRACE_FAILED_ELEMENT.py"), str(model),
+                [sys.executable, str(ROOT / resolve_launcher("trace_failed_element")), str(model),
                  "--output", str(report)], capture_output=True, text=True, check=False,
             )
             self.assertNotEqual(result.returncode, 0)
@@ -105,7 +106,8 @@ class NumberedLauncherTests(unittest.TestCase):
                 return {}
             return load(path, run_name=run_name)
 
-        for name, facade in facade_launchers.items():
+        for historical, facade in facade_launchers.items():
+            name = resolve_launcher(historical + ".py")[:-3]
             with self.subTest(name=name), \
                  patch.object(sys, "path", sys.path.copy()), \
                  patch("runpy.run_path", side_effect=record_facade):
@@ -114,7 +116,7 @@ class NumberedLauncherTests(unittest.TestCase):
                 self.assertEqual(facade_calls, [(facade, "__main__")])
 
     def test_element_trace_selects_the_mapped_cell_of_a_meshed_area(self):
-        trace_module = importlib.import_module("20_TRACE_FAILED_ELEMENT")
+        trace_module = importlib.import_module(resolve_launcher("trace_failed_element")[:-3])
         with tempfile.TemporaryDirectory() as folder:
             model = Path(folder)
             (model / trace_module.MAP_FILE).write_text(
@@ -142,7 +144,7 @@ class NumberedLauncherTests(unittest.TestCase):
             self.assertNotIn("node_tags", match)
 
     def test_element_trace_does_not_infer_tag_omitted_from_existing_map(self):
-        trace_module = importlib.import_module("20_TRACE_FAILED_ELEMENT")
+        trace_module = importlib.import_module(resolve_launcher("trace_failed_element")[:-3])
         with tempfile.TemporaryDirectory() as folder:
             model = Path(folder)
             (model / trace_module.MAP_FILE).write_text("{}", encoding="utf-8")
@@ -157,16 +159,16 @@ class AuditTests(unittest.TestCase):
     def test_project_launchers_present(self):
         result=inventory()
         self.assertFalse(result["canonical_missing"])
-        self.assertEqual(CANONICAL[22], "22_NBC105_INPUT_SYNC.py")
-        self.assertEqual(CANONICAL[37], "37_THESIS_EVIDENCE_DASHBOARD.py")
+        self.assertEqual(CANONICAL[5], "05_NBC105_INPUT_SYNC.py")
+        self.assertEqual(CANONICAL[34], "34_THESIS_EVIDENCE_DASHBOARD.py")
         self.assertGreater(len(result["active_python_modules"]),50)
         self.assertEqual(result["kind"],"STATIC_REPOSITORY_REVIEW_NOT_NATIVE_ENGINEERING_VALIDATION")
-    def test_legacy_number_collisions_are_exposed(self):
-        result=inventory()
-        self.assertEqual(result["numbered_alias_conflicts"]["01"],
-                         ["01_MAIN_GUI.py", "01_WORKFLOW_START.py"])
+    def test_no_numbering_collisions_in_live_root(self):
+        result = inventory()
+        self.assertFalse(result["numbered_alias_conflicts"])
+        self.assertEqual(result["root_numbering"]["status"], "CLEAN")
         self.assertEqual(CANONICAL[1], "01_MAIN_GUI.py")
-        self.assertIn("17", result["numbered_alias_conflicts"])
+        self.assertEqual(list(CANONICAL), list(range(1, 35)))
     def test_syntax_error_is_evidence_not_silent_fallback(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
@@ -193,8 +195,8 @@ class AuditTests(unittest.TestCase):
             result=inventory(root)
             self.assertEqual({e["path"] for e in result["syntax_errors"]},
                              {"01_MAIN_GUI.py", "OpenSees_Runtime.py"})
-            self.assertIn("22_NBC105_INPUT_SYNC.py", result["canonical_missing"])
-            self.assertIn("37_THESIS_EVIDENCE_DASHBOARD.py", result["canonical_missing"])
+            self.assertIn("05_NBC105_INPUT_SYNC.py", result["canonical_missing"])
+            self.assertIn("34_THESIS_EVIDENCE_DASHBOARD.py", result["canonical_missing"])
 
     def test_new_src_packages_are_inventoried_and_invalid_utf8_is_reported(self):
         with tempfile.TemporaryDirectory() as d:

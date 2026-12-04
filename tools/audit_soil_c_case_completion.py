@@ -1,7 +1,7 @@
 """Read-only completeness audit for 7 variants x 2 limits x 8 Soil C pairs x XY/YX.
 
 Does not execute the solver and never promote exploratory outputs to a
-qualified optimum. Inputs are from 36_SOIL_C_NLTHA_RUN_MATRIX.py.
+qualified optimum. Inputs are from 30_SOIL_C_NLTHA_RUN_MATRIX.py.
 """
 from __future__ import annotations
 import argparse
