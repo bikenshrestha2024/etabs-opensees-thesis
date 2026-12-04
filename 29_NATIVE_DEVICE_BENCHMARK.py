@@ -89,11 +89,17 @@ def _case(ops,kind,out,*,dt=0.002,duration=2.0):
                     "last_accepted_time_s": last_accepted, "return_code": rc,
                     "reason": "Native clock did not reach the prescribed step time",
                     "rows": len(rows), "source_parameters": params}
-        last_accepted = reached
-        r={"time_s":last_accepted,
+        r={"time_s":reached,
            "displacement_m":float(ops.nodeDisp(2,1)),
            "velocity_m_s":float(ops.nodeVel(2,1)),
-           "applied_force_kN":amplitude*math.sin(2*math.pi*last_accepted)}
+           "applied_force_kN":amplitude*math.sin(2*math.pi*reached)}
+        # A successful solve and clock do not establish finite nodal response.
+        if not all(math.isfinite(value) for value in r.values()):
+            return {"status":"FAILED_NATIVE_STEP","kind":kind,"step":step+1,
+                    "last_accepted_time_s":last_accepted,"return_code":rc,
+                    "reason":"Nonfinite required nodal response",
+                    "rows":len(rows),"source_parameters":params}
+        last_accepted = reached
         for name in queries:
             q=_query(ops,20,name)
             values = q["values"] if q["supported"] else []
@@ -120,6 +126,10 @@ def _case(ops,kind,out,*,dt=0.002,duration=2.0):
                           rows[i][required]*rows[i]["velocity_m_s"])*
                       (rows[i]["time_s"]-rows[i-1]["time_s"])
                       for i in range(1,len(rows)))
+    if not math.isfinite(signed_power):
+        return {"status":"RECORDER_UNSUPPORTED","kind":kind,
+                "history_csv":str(csv_path),"source_parameters":params,
+                "reason":"Nonfinite diagnostic force-velocity work"}
     return {"status":"NATIVE_COMPLETED_RECORDER_OBSERVED",
             "kind":kind,"history_csv":str(csv_path),
             "source_parameters":params,"samples":len(rows),

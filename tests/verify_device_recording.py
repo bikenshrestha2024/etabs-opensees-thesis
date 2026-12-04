@@ -156,6 +156,22 @@ class Tests(unittest.TestCase):
         self.assertEqual(query(Recorder(), 20, "material 1 stressStrain")["values"],
                          [12.0, 0.004])
 
+    def test_nonfinite_nodal_response_is_not_an_accepted_sample(self):
+        launcher = Path(__file__).resolve().parents[1] / "29_NATIVE_DEVICE_BENCHMARK.py"
+        ops = ModuleType("openseespy.opensees")
+        ops.analyze = lambda *_: 0
+        ops.getTime = lambda: .002
+        ops.nodeDisp = lambda *_: float("nan")
+        ops.nodeVel = lambda *_: 0.0
+        ops.eleResponse = lambda *_: [1.0]
+        ops.__getattr__ = lambda name: lambda *_: None
+        with tempfile.TemporaryDirectory() as d:
+            result = runpy.run_path(str(launcher))["_case"](ops,"FVD",Path(d))
+        self.assertEqual(result["status"],"FAILED_NATIVE_STEP")
+        self.assertEqual(result["reason"],"Nonfinite required nodal response")
+        self.assertEqual(result["last_accepted_time_s"],0.0)
+        self.assertEqual(result["rows"],0)
+
     def test_zero_return_with_stationary_solver_clock_is_failed_step(self):
         launcher = Path(__file__).resolve().parents[1] / "29_NATIVE_DEVICE_BENCHMARK.py"
         ops = ModuleType("openseespy.opensees")

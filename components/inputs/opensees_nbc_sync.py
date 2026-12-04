@@ -507,8 +507,10 @@ def export_sync_report(report, output_dir, template=None):
     output.mkdir(parents=True,exist_ok=True)
     json_path=output/'NBC105_OpenSees_Input_Sync.json'
     excel_path=output/'NBC105_OpenSees_Input_Sync.xlsx'
-    if json_path.exists() or excel_path.exists():
+    if any(path.exists() or path.is_symlink() for path in (json_path,excel_path)):
         raise FileExistsError('Sync evidence exists; choose a new output folder to retain provenance')
+    # Validate JSON before saving the workbook.
+    report_json=json.dumps(report,indent=2,default=str,allow_nan=False)
     wb=load_workbook(template) if template else Workbook()
     if template and Path(template).resolve()==excel_path.resolve():
         raise ValueError('Input template and output paths must differ')
@@ -602,7 +604,7 @@ def export_sync_report(report, output_dir, template=None):
     # Existing Calculator formulas and ETABS result tables are intentionally
     # preserved without replacement; the new sheet carries candidates.
     wb.save(excel_path)
-    json_path.write_text(json.dumps(report,indent=2,default=str),encoding='utf-8')
+    json_path.write_text(report_json,encoding='utf-8')
     return json_path,excel_path
 
 
@@ -651,9 +653,13 @@ def write_local_aw_review(report, output_dir):
         "generated_at_utc":datetime.now(timezone.utc).isoformat(),
     }
     path=root/"AwX_Node_Geometry_Decision_20261112.json"
-    if path.is_file():
-        raise FileExistsError("Existing Aw review evidence retained: "+str(path))
-    path.write_text(json.dumps(record,indent=2),encoding="utf-8")
+    md=root/"AW_ENGINEERING_DECISION.md"
+    # Preflight both evidence destinations before publishing either.
+    # [REF docs/source/components/inputs/opensees_nbc_sync.py.md]
+    for destination in (path, md):
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError("Existing Aw review evidence retained: "+str(destination))
+    path.write_text(json.dumps(record,indent=2,allow_nan=False),encoding="utf-8")
     lines=[
         "# Aw Validation — 12m structural-wall grouping",
         "",
@@ -681,9 +687,6 @@ def write_local_aw_review(report, output_dir):
         "wall/reinforcement connectivity and physical response equivalence "
         "must still be checked before NBC design acceptance.",
     ]
-    md=root/"AW_ENGINEERING_DECISION.md"
-    if md.is_file():
-        raise FileExistsError("Existing Aw decision retained: "+str(md))
     md.write_text("\n".join(lines)+"\n",encoding="utf-8")
     return path,md
 
@@ -713,8 +716,14 @@ def synchronize(export_dir,state='ULS',template=None,output_dir=None,etabs_fallb
                 'status':'NOT_AVAILABLE','reason':str(exc)}
     if output_dir is None:
         output_dir=analysis_output_folder(export_dir,state,stage='ESM')/'NBC105_Input_Sync'
+    review_dir=Path(output_dir)/"REVIEW_MAIN"/"02_ESM"/"Aw_Validation"
+    for name in ("AwX_Node_Geometry_Decision_20261112.json",
+                 "AW_ENGINEERING_DECISION.md"):
+        destination=review_dir/name
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError("Existing Aw review evidence retained: "+str(destination))
     paths=export_sync_report(report,output_dir,template=template)
-    write_local_aw_review(report,Path(output_dir)/"REVIEW_MAIN"/"02_ESM"/"Aw_Validation")
+    write_local_aw_review(report,review_dir)
     return report,paths
 
 

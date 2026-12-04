@@ -116,6 +116,30 @@ class SyncTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 sync.export_sync_report(report,root/'audit',template)
 
+    def test_existing_aw_decision_preflights_both_report_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            review=root/"REVIEW_MAIN"/"02_ESM"/"Aw_Validation"
+            review.mkdir(parents=True)
+            existing=review/"AW_ENGINEERING_DECISION.md"
+            existing.write_text("retained",encoding="utf-8")
+            with patch.object(sync,"_source_snapshot",return_value={}):
+                with patch.object(sync,"export_sync_report") as export:
+                    with self.assertRaises(FileExistsError):
+                        sync.synchronize(root,output_dir=root)
+                    export.assert_not_called()
+            with self.assertRaises(FileExistsError):
+                sync.write_local_aw_review({},review)
+            self.assertFalse((review/"AwX_Node_Geometry_Decision_20261112.json").exists())
+            self.assertEqual(existing.read_text(encoding="utf-8"),"retained")
+
+    def test_nonfinite_report_rejected_before_workbook(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            with self.assertRaises(ValueError):
+                sync.export_sync_report({"invalid":float("nan")},root)
+            self.assertEqual(list(root.iterdir()),[])
+
     def test_readonly_etabs_fallback_and_restored_units(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);model_files(root)

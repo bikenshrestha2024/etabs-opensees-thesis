@@ -282,7 +282,19 @@ def load_case_manifest(path, *, output=None):
     manifest=Path(path)
     payload=json.loads(manifest.read_text(encoding="utf-8-sig"))
     variants=validate_variant_manifest(payload)
+    # Model exports are inputs too; resolve relative paths beside the manifest.
+    # [REF docs/source/components/nonlinear_time_history/variant_comparison.py.md]
     protected=[manifest]
+    for record in variants:
+        model_path=Path(record["model_export_path"]).expanduser()
+        if not model_path.is_absolute():
+            # Protect legacy working-directory-relative references as well.
+            protected.append(model_path)
+            model_path=manifest.parent/model_path
+        protected.append(model_path)
+    if output is not None:
+        from components.inputs.output_contract import refuse_source_overwrite
+        refuse_source_overwrite(output,protected)
     collected={}
     for record in variants:
         files=record.get("case_summary_files",[])

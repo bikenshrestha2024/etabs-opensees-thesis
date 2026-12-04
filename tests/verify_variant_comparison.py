@@ -26,6 +26,21 @@ def suite():
         data[model]=cases
     return data
 class CompareTests(unittest.TestCase):
+    def test_comparison_output_cannot_alias_manifest_relative_model(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from components.nonlinear_time_history.variant_comparison import load_case_manifest
+        with TemporaryDirectory() as directory:
+            root=Path(directory)
+            model=root/"M0"
+            model.write_text("original model",encoding="utf-8")
+            source=root/"manifest.json"
+            source.write_text(json.dumps(manifest()),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"overwrite input"):
+                load_case_manifest(source,output=model)
+            self.assertEqual(model.read_text(encoding="utf-8"),"original model")
+
+
     def test_reused_baseline_aggregation_exact(self):
         rng = random.Random(8317)
         for n in (3, 6, 7, 8, 16):
