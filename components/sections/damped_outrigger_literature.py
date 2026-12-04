@@ -289,12 +289,12 @@ def xing2021_kt(EI_out: float, r: float) -> float:
 
 
 def xing2021_keq_or1(r: float, kc: float, kt: float, m: float, H: float) -> float:
-    """OR1 equivalent rotational stiffness keq = 2 r^2 kc kt / (m H (kc + kt)) (Eq. 7); per unit core mass, so units 1/s^2 x length^0. [REF L034 Eq. 7]"""
+    """OR1 equivalent rotational stiffness keq = 2 r^2 kc kt / (m H (kc + kt)) (Eq. 7); per unit core mass (m in kg/m), so units m^2/s^2 with r, H in m (checked against Eq. 5-6 dimensions). [REF L034 Eq. 7]"""
     return 2.0 * r ** 2 * kc * kt / (m * H * (kc + kt))
 
 
 def xing2021_ceq_or1(omega_prime: float, zeta0: float | None = None) -> float:
-    """OR1 equivalent damping Ceq = 2 zeta0 w' with zeta0 = 0.02 and w' the OR1 natural frequency (Eq. 8). [REF L034 Eq. 8]"""
+    """OR1 equivalent damping Ceq = 2 zeta0 w' with zeta0 = 0.02 and w' the OR1 natural frequency (Eq. 8). Units 1/s as printed, whereas Eq. 10 and post-yield Eq. 12 give m^2/s (documented discrepancy xing2021.discrepancy.ceq_length_exponent_mismatch); do not add this to xing2021_ovd1 output without a length-squared factor. [REF L034 Eq. 8]"""
     z = value("xing2021.zeta0") if zeta0 is None else float(zeta0)
     return 2.0 * z * float(omega_prime)
 

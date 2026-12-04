@@ -79,8 +79,8 @@ class Xing2021Tests(unittest.TestCase):
         self.assertEqual(py["branch"], "post-yield")
         # hand value of the printed bracket at xu = 3 xy: 1/3 + ln 3 - 1 = 0.43195
         br = 1.0 / 3.0 + math.log(3.0) - 1.0
-        ref = 8 * 625.0 * (1 - eta) * kB * xy / (math.pi * 1.0 * 3 * xy * 2e5 * 300.0) * br
-        self.assertAlmostEqual(py["Ceq"] / ref, 1.0, places=12)
+        # literal hand value for r=25, eta=0.04, kB=1.6e9, xy=0.0045, xu=3xy, m=2e5, H=300, w=1: 13581.5 x 0.43195 (bracket) = 5866.35
+        self.assertAlmostEqual(py["Ceq"], 5866.35, delta=0.01)
         # documented observation: bracket -> 0 at xu = xy, so Ceq drops from 2 zeta0 w to 0 there; the usual bilinear form would be (1 - xy/xu)
         self.assertAlmostEqual(d.xing2021_obrb1(25.0, 7.6e9, 2.0e9, kB, eta, xy, xy * (1 + 1e-12), 2e5, 300.0, 1.0)["Ceq"], 0.0, places=6)
         self.assertNotAlmostEqual(br, 1.0 - 1.0 / 3.0, places=2)
@@ -151,9 +151,8 @@ class Xing2021Tests(unittest.TestCase):
 
     def test_eq42_43_surface_against_contour_labels(self):
         # Fig. 12b top-left contour label about 4 at (log10 gamma = -1, a = 1): Eq. 42 gives 3.963
-        self.assertAlmostEqual(d.xing2021_odp_omega0("OVD1", "eq", "top", -1.0, 1.0), 1.678 * -1 + 1.451 * -1 + -0.912 + -0.150 + 2.317 + 5.837, places=9)
         self.assertAlmostEqual(d.xing2021_odp_omega0("OVD1", "eq", "top", -1.0, 1.0), 3.963, places=9)
-        # Fig. 14b contours at gamma_Fy = 0: about 3.5 near a = 1 (Eq. 43 gives 3.317) and 2 at a = 0.9 (gives 1.971)
+        # Fig. 14b contours at gamma_Fy = 0: about 3.5 near a = 1 (Eq. 43 gives 3.317, so the contour is only approximate) and 2 at a = 0.9 (gives 1.971)
         self.assertAlmostEqual(d.xing2021_odp_omega0("OBRB1", "eq", "top", 0.0, 1.0), 5.308 - 19.154 + 17.163, places=9)
         self.assertAlmostEqual(d.xing2021_odp_omega0("OBRB1", "eq", "top", 0.0, 0.9), 1.9714, places=3)
         # Eq. 43 is linear in gamma (not log10): slope at x = 0, a = 1 is th2 + th5 a

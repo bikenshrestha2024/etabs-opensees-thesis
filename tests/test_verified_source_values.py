@@ -59,8 +59,7 @@ class VerifiedValuesTests(unittest.TestCase):
         self.assertGreater(len(vsv.keys()), 100)
         for k in vsv.keys():
             v = vsv.get(k)
-            self.assertIn(v.unit, ("MPa", "kN/m", "1", "kN/(mm/s)^a", "MJ/m3", "kN", "m", "kN*s2/mm", "s", "rad/s", "g", "m/s",
-                                       "kN*s/m", "kg/m", "kg/m3", "m2", "m4", "Hz"), k)  # L034 additions 2026-12-04
+            self.assertIn(v.unit, set(vsv.CANONICAL.values()), k)
             self.assertIn(v.source, ids, k)
             self.assertTrue(v.locator and v.meaning, k)
             back = v.printed_value * (1000.0 if v.printed_unit == "GPa" else 1.0)

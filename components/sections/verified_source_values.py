@@ -1934,8 +1934,8 @@ _add("xing2021.table1.T2_OBRB1", 1.133, "s", _X21, "Sec. 3, p. 5", _XD + "second
 _add("xing2021.table1.T3_OBRB1", 0.405, "s", _X21, "Sec. 3, p. 5", _XD + "third period of the baseline OBRB1 structure (OCR first read 0.4055; rendered page prints 0.405)", "O08")
 for _h in (200.0, 250.0, 300.0, 350.0):
     _add(f"xing2021.height_case.{int(_h)}", _h, "m", _X21, "Sec. 3.1, p. 5", _XD + "structure height used in every single-parameter analysis (Figs. 3, 6, 9)", "O08")
-_add("xing2021.omega_range.min", 0.0, "1", _X21, "Sec. 3.1, p. 7", _XD + "lower end of the omega parameter range used to fit Eq. 39 (Figs. 4, 5, 7, 8, 10, 11)", "O08")
-_add("xing2021.omega_range.max", 2.0, "1", _X21, "Sec. 3.1, p. 7", _XD + "upper end of the omega parameter range used to fit Eq. 39", "O08")
+_add("xing2021.omega_range.min", 0.0, "1", _X21, "Sec. 3.1, p. 6 (above Eq. 38)", _XD + "lower end of the omega parameter range used to fit Eq. 39 (Figs. 4, 5, 7, 8, 10, 11)", "O08")
+_add("xing2021.omega_range.max", 2.0, "1", _X21, "Sec. 3.1, p. 6 (above Eq. 38)", _XD + "upper end of the omega parameter range used to fit Eq. 39", "O08")
 _add("xing2021.omega_d.Omega_beta0", 0.2, "Hz", _X21, "Eq. 40 text, p. 9", _XD + "excitation frequency in the beta0 of Eq. 40, printed 0.2 Hz (rad/s versus Hz conversion not stated: documented)", "O08")
 _add("xing2021.omega_d.a_beta0", 0.7, "1", _X21, "Eq. 40 text, p. 9", _XD + "outrigger location a = 0.7 used to evaluate beta0 in Eq. 40; EAc fixed at its base value", "O08")
 _add("xing2021.nu1", 4.0e-3, "1", _X21, "Sec. 4.1, p. 11", _XD + "arbitrary constant nu1 in gamma_cd = Cdopt Omega/(nu1 E h0)", "O08")
@@ -2008,6 +2008,7 @@ _add("xing2021.odp.OBRB1.gamma_Fy_range.max", 5.0, "1", _X21, "Figs. 14-15 axes"
 _XX = "DOCUMENTED_DISCREPANCY: "
 _add("xing2021.discrepancy.or1_lower_segment_at_break", 0.385, "1", _X21, "Fig. 5a annotation vs Table 3 top-displacement lower segment", _XX + "Eq. 39 with the printed Table 3 lower-segment means gives 0.365 at w0 = 0.278; the figure prints 0.385 (upper segment reproduces 0.740 within 0.001)", "O08")
 _add("xing2021.discrepancy.ovd1_lower_segment_at_break", 0.388, "1", _X21, "Fig. 8a annotation vs Table 5 top-displacement lower segment", _XX + "Eq. 39 with the printed Table 5 lower-segment means gives 0.352 at wd = 0.198; the figure prints 0.388 (upper gives 0.793 against 0.797)", "O08")
+_add("xing2021.discrepancy.ceq_length_exponent_mismatch", 2.0, "1", _X21, "Eqs. 7, 8, 10, 11a, 12 (p. 3)", _XX + "keq (Eqs. 7, 9, 11a) is in m^2/s^2 and Eq. 10 and the post-yield Eq. 12 Ceq are in m^2/s (factor r^2, per unit core mass), but Eq. 8 (Ceq = 2 zeta0 w') and the elastic branch of Eq. 12 (2 zeta0 w) are in 1/s: the value is the power of length that differs; the printed forms are kept and not combined silently", "O08")
 
 
 # ------------------------------------------------------------------ access
