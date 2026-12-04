@@ -11,3 +11,7 @@ Choose a fresh output folder for each target set. The writer validates the facto
 **Tests:** `tests/verify_nbc105_dual_target.py` verifies the official piecewise formulas for both types and checks that a D curve fails a C-target comparison.
 
 [Full instructions](../../../programs/34_NBC105_RC_DUAL_SOIL_C_D_TARGETS.md).
+
+## 2026-12-04 — scoped review
+
+The authoritative numerical shape and soil table are in `components.nbc105.clause_04_seismic_hazard`; system factors use `table_5_2_system_factors(19)` from Clause 5. Module 34 retains its compatibility exports, filenames and CSV columns. The generator checks the complete integer nanosecond grid and finite factors before writing, keeps the arithmetic order, and evaluates the exact serialized periods. No extrapolation or SLS target is introduced. Metadata gains target SHA-256 hashes and period count; the verifier reports observed domain and does not claim missing-period coverage or engineering approval. See the program guide and the official PDF for the checked printed provisions. Tests cover invalid grids, exact endpoints, manifest hashes, every exported ordinate and malformed CSV rows. The point cap is a software resource policy, not a seismic requirement; multi-file publication is nontransactional. Native ETABS, source matching and site evidence remain unverified.

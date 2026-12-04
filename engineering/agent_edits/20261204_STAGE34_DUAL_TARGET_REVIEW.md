@@ -1,0 +1,17 @@
+# Stage 34 — scoped review, 2026-12-04
+
+Editor: OpenAI ChatGPT (GPT-6.2). Base: `45c6b82a29e857a4993b7602a190848c44dc9133`. Read-first contracts matched to the previously read unchanged blobs; 32 physical supports, 44 mesh points, full 1D+1L including assigned roof LL, and NBC Table 5-1 preserved. No private data or physical model changes.
+
+| File | Scope |
+|---|---|
+| 34_NBC105_RC_DUAL_C_D_TARGETS.py | Complete 20 baseline lines |
+| components/response_spectrum/nbc105_dual_target.py | Complete baseline source |
+| tests/verify_nbc105_dual_target.py | Complete 55 baseline lines |
+| tests/test_nbc105_clause04_parity.py | Relevant dynamic shape, target, table and rejection tests |
+| components/nbc105/clause_04_seismic_hazard.py | Relevant Table 4-1, shape, Z and site qualification helpers |
+| components/nbc105/clause_05_dynamic_characteristics.py | Table 5-2 row 19 and factor accessor |
+| tools/plot_results.py | Target caller located; full caller review pending |
+| docs/programs/34_NBC105_RC_DUAL_SOIL_C_D_TARGETS.md | Complete |
+| docs/source/components/response_spectrum/nbc105_dual_target.py.md | Complete |
+
+Official PDF: https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf. Actual page images inspected for printed pp.23,24,32,46. Existing C/D equations and factors confirmed; no alternative spectrum or code interpretation introduced. Changes: canonical owner delegation, one factor validation per export/comparison, exact serialized grid and resource limit, malformed CSV rejection, explicit observed domain, manifest hashes. Existing output filenames preserved. Tests written; exact-head CI pending. Benchmark and native/site-specific acceptance pending. Actual EDB/workbook, soil Vs30, hazard/importance classification, original SeismoMatch targets/scaling evidence unavailable. No source motion changes. The standalone plot caller and full dependency chain were not exhaustively inspected; bundle publication remains nontransactional.
