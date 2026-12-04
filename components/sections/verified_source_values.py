@@ -1490,6 +1490,24 @@ _add("chalarca2022.gpr.R2", 0.99, "1", _CHL, "Sec. 4.2", "coefficient of determi
 for _k, _r in (("MPFAA", 0.137), ("MPFASA", 0.150), ("MPRV", 0.081), ("MPRD", 0.072)):
     _add(f"chalarca2022.gpr.max_residual.{_k}", _r, "1", _CHL, "Sec. 4.2", f"maximum absolute residual of the {_k} prediction model (normalized response)", _RW)
 
+# ------------------------------------------------------------------ Stokley and Lowes 2024, PEER report (L009; OCR of the scanned report)
+# Provenance class PUBLISHED_CALIBRATED: calibrated by the authors on 16 planar-wall tests (OpenSees 3.3.0 layered DKGQ shell); not recalibrated here.
+_S_SL2024 = "L009"
+_add("stokley_lowes2024.shear_retention", 0.056, "1", _S_SL2024, "Table 5.1 average; Sec. 5.3.1; Eq. 3.13", "cracked-concrete shear retention factor stc, average of 16 walls (calibrated range 0.01 to 0.15)", "W07")
+_add("stokley_lowes2024.steel_rupture_strain_ratio", 0.29, "1", _S_SL2024, "Table 5.2 average; Sec. 5.4; Eq. 3.16", "srs = eps_fracture_cyclic / eps_fracture_monotonic, average of 7 buckling-rupture walls", "W07")
+_add("stokley_lowes2024.confined_crushing_energy_ratio", 2.64, "1", _S_SL2024, "Table 5.2 average; Sec. 5.4; Eq. 3.12", "rev = Gf_cc / Gf_c used in the report's simulations (Sec. 5.4)", "W07")
+_add("stokley_lowes2024.confined_crushing_energy_ratio_ch6", 2.56, "1", _S_SL2024, "Sec. 6.1.1", "rev printed as 2.56 in the Chapter 6 summary; differs from the 2.64 of Table 5.2 and Sec. 5.4 (recorded, not reconciled)", "W07")
+_add("stokley_lowes2024.unconfined_crushing_energy_coeff", 2.0, "mm", _S_SL2024, "Eq. 3.9b", "Gfc = 2 f'c N/mm with f'c in MPa (coefficient 2 mm); US form 0.0134 f'c k/in with f'c in psi (Eq. 3.9a)", "W07")
+_add("stokley_lowes2024.confined_residual_ratio", 0.2, "1", _S_SL2024, "Eq. 3.6; Sec. 3.3.1", "residual-to-peak strength ratio of confined concrete (Marafi et al. 2019)", "W07")
+_add("stokley_lowes2024.unconfined_residual_ratio", 0.01, "1", _S_SL2024, "Eq. 3.7; Sec. 3.3.1", "residual-to-peak strength ratio of unconfined concrete (Marafi et al. 2019)", "W07")
+_add("stokley_lowes2024.poisson_ratio", 0.2, "1", _S_SL2024, "Eq. 3.14", "v used for G = Ec / (2 (1 + v)) per ACI 318-25", "W07")
+_add("stokley_lowes2024.steel02_R0.min", 10.0, "1", _S_SL2024, "Sec. 3.3.2", "recommended lower bound of Steel02 R0; default CR1 and CR2 kept", "W07")
+_add("stokley_lowes2024.steel02_R0.max", 20.0, "1", _S_SL2024, "Sec. 3.3.2", "recommended upper bound of Steel02 R0", "W07")
+_add("stokley_lowes2024.mesh.dkgq.hl_min", 1.0, "1", _S_SL2024, "Sec. 3.5.1.1", "DKGQ element height-to-length ratio lower limit used (h/l below 1 failed to converge in the RW1 study)", "W07")
+_add("stokley_lowes2024.mesh.dkgq.hl_max", 3.0, "1", _S_SL2024, "Sec. 3.5.1.1", "DKGQ element height-to-length ratio upper limit used", "W07")
+_add("stokley_lowes2024.mesh.mitc4.hl_min", 1.0, "1", _S_SL2024, "Sec. 3.5.1.1", "MITC4 requires h/l between 1 and 2; larger ratios gave overstrength (shear locking)", "W07")
+_add("stokley_lowes2024.mesh.mitc4.hl_max", 2.0, "1", _S_SL2024, "Sec. 3.5.1.1", "MITC4 upper h/l limit", "W07")
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.

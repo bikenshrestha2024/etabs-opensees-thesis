@@ -40,6 +40,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [steel_cyclic_driver_chang_mander_1994.py](steel_cyclic_driver_chang_mander_1994.py)
 - [concrete_cyclic_driver_chang_mander_1994.py](concrete_cyclic_driver_chang_mander_1994.py)
 - [column_rc_cola_chang_mander_1994.py](column_rc_cola_chang_mander_1994.py)
+- [layered_shell_wall_stokley_lowes_2024.py](layered_shell_wall_stokley_lowes_2024.py) — [REF L009] layered DKGQ shell calibrated parameters and mesh rules (planar walls)
 - [kolozvari_validation_specimens.py](kolozvari_validation_specimens.py)
 - [sensitivity_nist2254.py](sensitivity_nist2254.py)
 - [rayleigh_damping_charney2008.py](rayleigh_damping_charney2008.py)
