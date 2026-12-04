@@ -1,0 +1,25 @@
+{
+  "utc": "2026-12-04T11:06:17Z",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "pr": 425,
+  "branch": "fix/20261204-stage36-matrix-publication",
+  "base": "6391a924dab21f5e4017289cfe7835062d21acb2",
+  "starting_head": "c5052a052ae7568ed364242cfe3a2f664b6a9370",
+  "classification": "EXTEND existing Stage 36 destination checks",
+  "edited_paths": [
+    "components/nonlinear_time_history/soil_c_run_matrix.py",
+    "tests/verify_soil_c_run_matrix.py",
+    "docs/source/components/nonlinear_time_history/soil_c_run_matrix.py.md",
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md"
+  ],
+  "existing_code_search": "Checked the Stage 36 planner, shared atomic output writers, Stage 38 plan reader, and existing destination tests.",
+  "correction": "Reject required directory chains blocked by existing files before publishing plans or manifests. Regenerate the Markdown literature inventory with its canonical generator.",
+  "tests": [
+    "python -m pytest -q tests/verify_soil_c_run_matrix.py -k required_directory_chain: both new subtests failed before the correction",
+    "python -m pytest -q -ra tests/verify_soil_c_run_matrix.py: 17 passed and 2 subtests passed after the correction",
+    "python tools/audit_nltha_literature_use.py --check: UP_TO_DATE after regeneration"
+  ],
+  "source_identity": "UNAVAILABLE; synthetic filesystem and registered-waveform fixtures only",
+  "native_acceptance": "NOT_VERIFIED"
+}
