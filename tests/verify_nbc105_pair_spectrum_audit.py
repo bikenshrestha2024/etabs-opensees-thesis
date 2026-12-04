@@ -161,6 +161,9 @@ class PairScalingTests(unittest.TestCase):
         with patch("components.nonlinear_time_history.soil_c_nltha_suite.register_rows",return_value=rows):
             result=self.evaluate_pair(x,y,None)
             self.assertEqual(result["input_kind"],"matched-soil-c")
+            self.assertEqual(result["research_field_type"],"Near-field")
+            self.assertEqual(result["research_suite_pair_counts"],{"Near-field":6,"Far-field":2})
+            self.assertFalse(result["field_classification_independently_verified"])
             self.assertEqual(result["shared_scale_both_components"],1.)
             self.assertIsNone(result["both_component_factors_in_code_range"])
             self.assertFalse(result["original_SeismoMatch_0_33_to_3_scale_logs_verified"])
@@ -181,5 +184,22 @@ class PairScalingTests(unittest.TestCase):
                 pair_spectrum_audit(x,y,**dict(base,soil_type="D"))
         with self.assertRaisesRegex(ValueError,"Matched SeismoMatch"):
             self.evaluate_pair(x,y,None)
+
+ def test_matched_filename_substring_never_enters_original_fit(self):
+    from components.response_spectrum.nbc_pair_spectrum_audit import refuse_matched_as_original
+    from components.nonlinear_time_history.soil_c_nltha_suite import FIELD_TYPE
+    self.assertEqual(sum(v=="Near-field" for v in FIELD_TYPE.values()),6)
+    self.assertEqual(sum(v=="Far-field" for v in FIELD_TYPE.values()),2)
+    with tempfile.TemporaryDirectory() as d:
+        x,y=self.paths(d)
+        for name in ("Matched_Kobe.txt","Kobe_MATCHED_A.txt","kobe-matched.txt"):
+            with self.subTest(name=name):
+                candidate=Path(d)/name
+                candidate.write_bytes(x.read_bytes())
+                with self.assertRaisesRegex(ValueError,"Matched SeismoMatch"):
+                    refuse_matched_as_original(candidate)
+                with self.assertRaisesRegex(ValueError,"Matched SeismoMatch"):
+                    self.evaluate_pair(candidate,y,lambda *a,**k:self.fail("Matched declaration reached scaling"))
+        refuse_matched_as_original(x)
 
 if __name__=="__main__":unittest.main()

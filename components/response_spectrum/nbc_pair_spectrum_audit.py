@@ -39,11 +39,15 @@ def validate_candidate_inputs(*, soil_type, Z, I, omega_u, R_mu, T1_s, Tn_s):
 
 
 def refuse_matched_as_original(path):
-    """Do not fit an additional factor to a declared matched export."""
+    """Reject matched filename/header declarations before original scaling.
+
+    [REF docs/programs/32_NBC105_PAIR_SPECTRUM_AUDIT.md (owner input policy)]
+    """
     path = Path(path)
     with path.open("rb") as stream:
         header = stream.read(4096).lower()
-    if path.name.lower().startswith("matched_") or b"time series matched accelerogram" in header:
+    if ("matched" in path.name.casefold() or "matched" in path.resolve().name.casefold()
+            or b"time series matched accelerogram" in header):
         raise ValueError("Matched SeismoMatch export requires registered Soil C verification, not original-record scaling")
 
 
@@ -114,6 +118,10 @@ def _matched_pair_audit(x, y, source_hashes, entries, event, *,
             raise ValueError("Ground motion source changed during spectral evaluation: " + str(path))
     return dict(status="MATCHED_SOIL_C_SPECTRAL_REVIEW_REQUIRED",
         input_kind="matched-soil-c", registered_event=event, components=items,
+        research_field_type=suite.FIELD_TYPE[event],
+        research_suite_pair_counts={field: sum(v == field for v in suite.FIELD_TYPE.values())
+                                    for field in ("Near-field", "Far-field")},
+        field_classification_independently_verified=False,
         source_records_already_scaled=True, shared_scale_both_components=1.0,
         additional_spectral_scale=1.0, both_component_factors_in_code_range=None,
         original_SeismoMatch_0_33_to_3_scale_logs_verified=False,
@@ -165,8 +173,8 @@ def pair_spectrum_audit(x_path,y_path,*,soil_type,Z,I,omega_u,R_mu,
         return _matched_pair_audit(x, y, source_hashes, entries, a[0],
             soil_type=soil_type,Z=Z,I=I,omega_u=omega_u,R_mu=R_mu,
             t1_x_s=t1_x_s,t1_y_s=t1_y_s,tn90_x_s=tn90_x_s,tn90_y_s=tn90_y_s)
-    for path in (x, y):
-        refuse_matched_as_original(path)
+    for path in (x_path, y_path):
+        refuse_matched_as_original(Path(path).expanduser())
     inputs = []
     for path, t1, tn in ((x, t1_x_s, tn90_x_s), (y, t1_y_s, tn90_y_s)):
         parameters, window = validate_candidate_inputs(

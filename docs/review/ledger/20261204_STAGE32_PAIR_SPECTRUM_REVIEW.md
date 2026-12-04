@@ -23,3 +23,7 @@ The registered suite is 8 A/B pairs, matching interval .05–6 s and target fact
 ```csv
 components/response_spectrum/nbc_pair_spectrum_audit.py,pair_spectrum_audit,6ae45257e8f790cf1ad97386dc89002c668df3f3,OpenAI_ChatGPT_20261204,docs/review/ledger/20261204_STAGE32_PAIR_SPECTRUM_REVIEW.md,tests/verify_nbc105_pair_spectrum_audit.py,SOURCE_INSPECTED_TESTED_NOT_NATIVE_VERIFIED
 ```
+
+## Filename and field grouping clarification
+
+Owner confirmed all filenames containing Matched denote already-matched records and study grouping six near-field/two far-field. Reuse canonical FIELD_TYPE in the report; case-insensitive filename substring guard, including supplied alias name, is declaration only. Independent distance/source suitability still unverified. Regression adds substring variants and grouping. Previous matched-mode head 0c4a7d0eb86dc82944252fba1d25d64c33b3f1bb: 3163 passed, 1 failed, 7 skipped, 2171 subtests (run 47283536737); NLTHA quality also failed the same missing public helper REF tag (47283536644). Added internal guide reference, no validation bypass. Fresh CI required; no private source files available.
