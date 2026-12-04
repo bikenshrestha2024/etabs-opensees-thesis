@@ -40,3 +40,7 @@ jobs:
         env:
           RUN_FOLDER_AUDIT_BENCHMARK: "1"
         run: python -m pytest -q -s tests/test_folder_audit.py -k synthetic_folder_audit_benchmark
+      - name: Benchmark synthetic NBC combined-workbook import
+        env:
+          RUN_NBC_SYNC_BENCHMARK: "1"
+        run: python -m pytest -q -s tests/verify_esm_aw_period_provenance.py -k synthetic_combined_workbook_benchmark
