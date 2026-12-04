@@ -41,11 +41,11 @@ _UNITS = {
     "kN": ("force", 1.0), "MN": ("force", 1000.0), "m": ("length", 1.0), "mm": ("length", 1e-3), "cm": ("length", 1e-2),
     "kN*s2/mm": ("mass", 1.0), "s": ("time", 1.0), "rad/s": ("frequency", 1.0), "g": ("acceleration", 1.0),
     "m/s": ("velocity", 1.0), "mm/s": ("velocity", 1e-3),
-    "N": ("force", 1e-3), "N/m": ("stiffness", 1e-3), "N*s/m": ("damping_linear", 1e-3), "kN*s/m": ("damping_linear", 1.0),
+    "N": ("force", 1e-3), "kN*m": ("moment", 1.0), "N/m": ("stiffness", 1e-3), "N*s/m": ("damping_linear", 1e-3), "kN*s/m": ("damping_linear", 1.0),
     "kg/m": ("linear_mass", 1.0), "kg/m3": ("density", 1.0), "m2": ("area", 1.0), "m4": ("inertia", 1.0), "Hz": ("frequency_hz", 1.0),
 }
 CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g", "velocity": "m/s",
-             "damping_linear": "kN*s/m", "linear_mass": "kg/m", "density": "kg/m3", "area": "m2", "inertia": "m4", "frequency_hz": "Hz"}
+             "damping_linear": "kN*s/m", "moment": "kN*m", "linear_mass": "kg/m", "density": "kg/m3", "area": "m2", "inertia": "m4", "frequency_hz": "Hz"}
 
 
 @dataclass(frozen=True)
@@ -3085,6 +3085,80 @@ _add(_p + "derived.draft2017_over_en2023_kE_quartzite", 10000.0 / 9500.0, "1", _
 _add(_p + "discrepancy.draft2017_kE_vs_en2023_default", 10000.0, "1", _L86, "Table 1 Eq. 7, p. 103 against en2023.kE_default (L068 Eq. 5.1)", _P_DX + "the October 2017 draft prints Ecm = alpha 10000 fcm^(1/3); the published EN 1992-1-1:2023 default kE is 9500 (5 percent lower). Both are kept; the register's en2023 value is used by the model layer", "C09")
 _add(_p + "discrepancy.GR_ratio_100_150_actual_vs_recommended", 1.05, "1", _L86, "Table 2 footnote, p. 109", _P_DX + "actual 100/150 mm ratio found for granite is 1.05, above 1.0 and not physically meaningful; 0.90 is recommended instead (Table 2 and table2.ratio_100_150.GR)", "C09")
 
+# ------------------------------------------------------------------ Ruiz, De La Rosa, Poveda, Zanon, Schafer and Wolf 2023 (L087), Hormigon y Acero 74(299-300), 187-198, doi:10.33586/hya.2022.3092
+# Compressive model of prEN 1992-1-1:2022 (draft of 10 November 2022): Sargin curve with k = 1.05 eps_c1 Ecm / fcm for plain concrete and the steel-fibre (SFRC) changes of Annex L.
+# Whole paper (12 PDF pages = journal pp. 187-198) read 2026-12-04; pdftotext reading order is scrambled by overlaid text, so pages 3-10 were read on page images (Eqs. 1-23, Tables 1-4, Figs. 1-7).
+# Provenance class is the first token of each meaning: CODE_SPECIFIED = constant of the draft as quoted; DIRECT_PUBLISHED = number printed by the authors; DERIVED_FROM_PUBLISHED = arithmetic on printed
+# numbers; DOCUMENTED_DISCREPANCY = printed number that disagrees with its own equations. The SFRC rows are REFERENCE_ONLY: the building model uses plain concrete.
+# Per-mille quantities are stored with unit per_mille; the printed 0.03 and 2.2 of the SFRC equations are per MPa of fR,1k and are kept as plain numbers.
+_L87 = "L087"
+_r = "ruiz2023."
+_R_CS, _R_DP, _R_DV, _R_DX = "CODE_SPECIFIED: ", "DIRECT_PUBLISHED: ", "DERIVED_FROM_PUBLISHED: ", "DOCUMENTED_DISCREPANCY: "
+for _n, _v, _u, _loc, _m, _c in (
+    ("plain.sargin_k_coeff", 1.05, "1", "Eq. 4, p. 189", _R_CS + "k = 1.05 eps_c1 Ecm / fcm of the Sargin curve (Formula 5.6 of the draft), up to the peak; k is dimensionless", "C01"),
+    ("plain.eps_c1_coeff", 0.7, "1", "Eq. 5, p. 189", _R_CS + "eps_c1 [per mille] = 0.7 fcm^(1/3), fcm in MPa", "C01"),
+    ("plain.eps_c1_cap", 2.8, "per_mille", "Eq. 5, p. 189", _R_CS + "upper limit of eps_c1", "C01"),
+    ("plain.eps_cu1_base", 2.8, "per_mille", "Eq. 7, p. 189", _R_CS + "eps_cu1 [per mille] = 2.8 + 14 (1 - fcm/108)^4", "C01"),
+    ("plain.eps_cu1_coeff", 14.0, "per_mille", "Eq. 7, p. 189", _R_CS + "coefficient of the fcm term of eps_cu1", "C01"),
+    ("plain.eps_cu1_fcm_ref", 108.0, "MPa", "Eq. 7, p. 189", _R_CS + "fcm in the denominator of eps_cu1", "C01"),
+    ("plain.eps_cu1_cap", 3.5, "per_mille", "Eq. 7, p. 189", _R_CS + "upper limit of eps_cu1 (the 3.5 per mille cap)", "C01"),
+    ("plain.uls_eps_c2", 0.0020, "1", "Sec. 2.2, p. 188 and Eq. 15, p. 190", _R_CS + "parabola-rectangle peak strain of plain concrete", "C01"),
+    ("plain.uls_eps_cu", 0.0035, "1", "Sec. 2.2, p. 188 and Eq. 15, p. 190", _R_CS + "parabola-rectangle ultimate strain of plain concrete", "C01"),
+    ("sfrc.eps_c1_fR1k_coeff", 0.03, "1", "Eq. 1, p. 188", _R_CS + "SFRC eps_c1 = 0.7 fcm^(1/3) (1 + 0.03 fR,1k), fR,1k in MPa (0.03 per MPa); REFERENCE_ONLY", "C01"),
+    ("sfrc.k_numerator", 20.0, "1", "Eq. 2, p. 188", _R_CS + "SFRC descending branch k = 1 + 20 / sqrt(82 - 2.2 fR,1k), eps_cu1 = k eps_c1; numerator", "C01"),
+    ("sfrc.k_radicand_const", 82.0, "1", "Eq. 2, p. 188", _R_CS + "constant inside the square root of the SFRC k", "C01"),
+    ("sfrc.k_radicand_slope", 2.2, "1", "Eq. 2, p. 188", _R_CS + "per MPa of fR,1k inside the square root of the SFRC k", "C01"),
+    ("sfrc.uls_eps_c2", 0.0025, "1", "Annex L.8.1 (4) quoted on p. 188", _R_CS + "SFRC parabola-rectangle peak strain", "C01"),
+    ("sfrc.uls_eps_cu", 0.0060, "1", "Annex L.8.1 (4) quoted on p. 188", _R_CS + "SFRC parabola-rectangle ultimate strain", "C01"),
+    ("sfrc.sigR_over_fcm_const", 0.1839, "1", "Eq. 12, p. 190", _R_DP + "sigma_R / fcm = 0.1839 + 0.02203 fR,1k (residual compressive strength, eta = 3), constant", "C01"),
+    ("sfrc.sigR_over_fcm_slope", 0.02203, "1", "Eq. 12, p. 190", _R_DP + "slope per MPa of fR,1k of sigma_R / fcm", "C01"),
+    ("sfrc.eq20_const", -1.77, "1", "Eq. 20, p. 192", _R_DP + "sigma_R [MPa] = -1.77 + 1.807 fR,1k + 9.12 fR,3k / fR,1k, constant", "C01"),
+    ("sfrc.eq20_fR1k_coeff", 1.807, "1", "Eq. 20, p. 192", _R_DP + "coefficient of fR,1k (MPa) in Eq. 20", "C01"),
+    ("sfrc.eq20_ratio_coeff", 9.12, "1", "Eq. 20, p. 192", _R_DP + "coefficient of fR,3k / fR,1k in Eq. 20", "C01"),
+    ("sfrc.table1.W1.mean", 1.45, "1", "Table 1, p. 191", _R_DP + "mean unit toughness increase up to the peak, W_f1 / W_c1", "C01"),
+    ("sfrc.table1.W1.std", 0.52, "1", "Table 1, p. 191", _R_DP + "standard deviation of W_f1 / W_c1", "C01"),
+    ("sfrc.table1.W1.min", 0.91, "1", "Table 1, p. 191", _R_DP + "minimum of W_f1 / W_c1", "C01"),
+    ("sfrc.table1.W1.max", 3.73, "1", "Table 1, p. 191", _R_DP + "maximum of W_f1 / W_c1", "C01"),
+    ("sfrc.table1.W2.mean", 2.83, "1", "Table 1, p. 191", _R_DP + "mean unit toughness increase after the peak up to 3 eps_f1, W_f2 / W_c2", "C01"),
+    ("sfrc.table1.W2.std", 1.09, "1", "Table 1, p. 191", _R_DP + "standard deviation of W_f2 / W_c2", "C01"),
+    ("sfrc.table1.W2.min", 1.12, "1", "Table 1, p. 191", _R_DP + "minimum of W_f2 / W_c2", "C01"),
+    ("sfrc.table1.W2.max", 5.49, "1", "Table 1, p. 191", _R_DP + "maximum of W_f2 / W_c2", "C01"),
+    ("sfrc.text.eps_f2_from_W1", 0.0029, "1", "Sec. 3.2, p. 191", _R_DP + "eps_f2 from eps_c2 x 1.45, printed 0.0029 and rounded down to 0.0025", "C01"),
+    ("sfrc.text.eps_fu_over_eps_f2", 2.30, "1", "Sec. 3.2, p. 191 (Eq. 19)", _R_DP + "printed ratio eps_fu / eps_f2 from Table 1 means", "C01"),
+    ("sfrc.text.eps_fu_for_0029", 0.0067, "1", "Sec. 3.2, p. 191", _R_DP + "eps_fu obtained for eps_f2 = 0.0029", "C01"),
+    ("sfrc.text.eps_fu_for_0025", 0.0057, "1", "Sec. 3.2, p. 191", _R_DP + "eps_fu obtained for eps_f2 = 0.0025, rounded to 0.0060 for Annex L", "C01"),
+    ("sfrc.text.energy_up_to_peak_increase_pct", 45.0, "1", "Sec. 3.2, p. 191", _R_DP + "average increase of the energy up to the peak against the base concrete, percent", "C01"),
+    ("sfrc.text.energy_post_peak_increase_pct", 183.0, "1", "Sec. 3.2, p. 191", _R_DP + "average increase of the post-peak energy up to 3 eps_f1, percent", "C01"),
+    ("sfrc.database.compression_tests", 197.0, "1", "Abstract, p. 187", _R_DP + "well-documented SFRC compressive tests in the database (hooked-end fibres only)", "C01"),
+    ("sfrc.database.flexural_tests", 484.0, "1", "Abstract, p. 187", _R_DP + "flexural tests in the database", "C01"),
+    ("sfrc.table2.ratio_a", 0.5, "1", "Table 2, p. 192", _R_DP + "fR,3k >= 0.5 SC, ductility class a", "C01"),
+    ("sfrc.table2.ratio_b", 0.7, "1", "Table 2, p. 192", _R_DP + "fR,3k >= 0.7 SC, class b", "C01"),
+    ("sfrc.table2.ratio_c", 0.9, "1", "Table 2, p. 192", _R_DP + "fR,3k >= 0.9 SC, class c", "C01"),
+    ("sfrc.table2.ratio_d", 1.1, "1", "Table 2, p. 192", _R_DP + "fR,3k >= 1.1 SC, class d", "C01"),
+    ("sfrc.table2.ratio_e", 1.3, "1", "Table 2, p. 192", _R_DP + "fR,3k >= 1.3 SC, class e", "C01"),
+    ("example.fcd", 19.8, "MPa", "Fig. 6, p. 194", _R_DP + "design compressive strength of the C35/45 slab in the composite example", "C01"),
+    ("example.slab_width", 850.0, "mm", "Fig. 6, p. 194", _R_DP + "concrete flange width of the composite example", "C01"),
+    ("example.slab_thickness", 150.0, "mm", "Fig. 6, p. 194", _R_DP + "concrete flange thickness (steel section HEM400, S460)", "C01"),
+    ("example.M_full_plastic", 3132.0, "kN*m", "Fig. 6, p. 194", _R_DP + "full-plastic resistance of the composite section", "C01"),
+    ("example.M_simple_en1994_2005", 2662.0, "kN*m", "Fig. 6, p. 194", _R_DP + "simplified method EN 1994-1-1 (2005), reference for the percentages", "C01"),
+    ("example.M_simple_pren1994_2021", 2818.0, "kN*m", "Fig. 6, p. 194", _R_DP + "simplified method prEN 1994-1-1 (2021), plain concrete", "C01"),
+    ("example.M_advanced_plain", 2864.0, "kN*m", "Fig. 6, p. 194", _R_DP + "advanced method prEN 1994-1-1 (2021), plain C35/45 slab", "C01"),
+    ("example.M_advanced_sfrc", 3071.0, "kN*m", "Fig. 6, p. 194", _R_DP + "advanced method, SFRC C35/45 4.0b slab", "C01"),
+    ("example.gain_simple_pct", 5.9, "1", "Fig. 6, p. 194", _R_DP + "simplified prEN method against EN 1994-1-1 (2005), percent", "C01"),
+    ("example.gain_advanced_plain_pct", 7.6, "1", "Fig. 6, p. 194", _R_DP + "advanced method, plain slab, against EN 1994-1-1 (2005), percent", "C01"),
+    ("example.gain_advanced_sfrc_pct", 15.4, "1", "Fig. 6, p. 194 and Conclusions p. 196", _R_DP + "advanced method, SFRC slab, against EN 1994-1-1 (2005), percent (abstract: 15 percent)", "C01"),
+    ("example.fig7_plain_ratio_pct", 91.8, "1", "Fig. 7, p. 195", _R_DP + "moment over full-plastic moment at the end of the plain-concrete curve, percent", "C01"),
+    ("example.fig7_sfrc_ratio_pct", 98.1, "1", "Fig. 7, p. 195", _R_DP + "moment over full-plastic moment at the end of the SFRC curve, percent", "C01"),
+    ("example.ductility_gain_pct", 100.0, "1", "Abstract, p. 187", _R_DP + "ductility gain of the SFRC section stated in the abstract, percent (text: more than doubled)", "C01"),
+):
+    _add(_r + _n, _v, _u, _L87, _loc, _m, _c)
+# derived checks (arithmetic on printed numbers; repeated in the tests)
+_add(_r + "derived.eps_fu_over_eps_f2_from_table1", 2.0 / 3.0 * 2.83 / 1.45 + 1.0, "1", _L87, "Eq. 19 with Table 1 means", _R_DV + "2/3 x 2.83 / 1.45 + 1 = 2.301, equals the printed 2.30", "C01")
+_add(_r + "derived.eps_f2_from_W1", 0.0020 * 1.45, "1", _L87, "Eq. 16 with Table 1 mean", _R_DV + "eps_c2 x 1.45 = 0.0029 as printed", "C01")
+_add(_r + "derived.k_plain_C30", 1.05 * (0.7 * 38.0 ** (1.0 / 3.0) / 1000.0) * (9500.0 * 38.0 ** (1.0 / 3.0)) / 38.0, "1", _L87, "Eq. 4 with en2023.eps_c1 and en2023.kE_default, fck 30 (fcm 38)", _R_DV + "plain-concrete Sargin k for C30 with kE 9500 (the draft gives no Ecm formula in this paper)", "C01")
+# documented inconsistency (both numbers kept; computation in the tests)
+_add(_r + "discrepancy.table3_fcm_class_a_SC45_printed", 37.0, "MPa", _L87, "Table 3, p. 192 against Eqs. 20 and 21", _R_DX + "printed fcm 37 MPa for class a, SC 4.5; Eq. 21 with fR,1k 4.5 and fR,3k 0.5 x 4.5 gives 38.6 (neighbours 36 and 40 fit Eq. 21 within 1 MPa)", "C01")
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.
@@ -3235,6 +3309,48 @@ def pacheco2019_design_theta(average_theta: float, cov: float, beta: float | Non
     if average_theta <= 0.0 or cov < 0.0 or b < 0.0 or a < 0.0:
         raise ValueError("average_theta must be positive; cov, beta and alpha_r non-negative")
     return float(average_theta) * (1.0 - a * b * float(cov))
+
+
+# ------------------------------------------------------------------ Ruiz et al. 2023 (L087): Sargin curve of the prEN 1992-1-1:2022 draft, reference only
+def ruiz2023_sargin_k(fck_mpa: float, ecm_mpa: float | None = None) -> float:
+    """Eq. 4: k = 1.05 eps_c1 Ecm / fcm (dimensionless). eps_c1 and fcm follow EN 1992-1-1:2023 (en2023_eps_c1, fck + 8); Ecm defaults to en2023_ecm (kE 9500) because the paper gives no Ecm formula. Reference only. [REF L087 Ruiz et al. 2023 doi:10.33586/hya.2022.3092 Eq. 4 p. 189; docs/source/components/sections/verified_source_values.py.md]"""
+    ecm = en2023_ecm(fck_mpa) if ecm_mpa is None else float(ecm_mpa)
+    if ecm <= 0.0:
+        raise ValueError("ecm_mpa must be positive")
+    return value("ruiz2023.plain.sargin_k_coeff") * en2023_eps_c1(fck_mpa) * ecm / en2023_fcm(fck_mpa)
+
+
+def ruiz2023_sargin_stress_ratio(eta: float, k: float) -> float:
+    """Eq. 3: sigma_c / fcm = (k eta - eta^2) / (1 + (k - 2) eta), eta = eps_c / eps_c1 >= 0. The ratio is 1 at eta = 1 and 0 at eta = k whatever k. Reference only. [REF L087 Eq. 3 p. 189; docs/source/components/sections/verified_source_values.py.md]"""
+    if eta < 0.0 or k <= 0.0:
+        raise ValueError("eta must be non-negative and k positive")
+    d = 1.0 + (k - 2.0) * eta
+    if d <= 0.0:
+        raise ValueError("denominator 1 + (k - 2) eta must be positive")
+    return (k * eta - eta * eta) / d
+
+
+def ruiz2023_sfrc_eps_c1(fcm_mpa: float, fr1k_mpa: float) -> float:
+    """Eq. 1 of Annex L (steel-fibre concrete): eps_c1 = 0.7 fcm^(1/3) (1 + 0.03 fR,1k) per mille, returned as a strain (not per mille). REFERENCE_ONLY, plain concrete is used by the model. [REF L087 Eq. 1 p. 188; docs/source/components/sections/verified_source_values.py.md]"""
+    if fcm_mpa <= 0.0 or fr1k_mpa < 0.0:
+        raise ValueError("fcm must be positive and fR,1k non-negative")
+    return value("ruiz2023.plain.eps_c1_coeff") * float(fcm_mpa) ** (1.0 / 3.0) * (1.0 + value("ruiz2023.sfrc.eps_c1_fR1k_coeff") * float(fr1k_mpa)) / 1000.0
+
+
+def ruiz2023_sfrc_k_descending(fr1k_mpa: float) -> float:
+    """Eq. 2 of Annex L: k = 1 + 20 / sqrt(82 - 2.2 fR,1k) for the descending branch (eps_cu1 = k eps_c1). REFERENCE_ONLY. [REF L087 Eq. 2 p. 188; docs/source/components/sections/verified_source_values.py.md]"""
+    r = value("ruiz2023.sfrc.k_radicand_const") - value("ruiz2023.sfrc.k_radicand_slope") * float(fr1k_mpa)
+    if fr1k_mpa < 0.0 or r <= 0.0:
+        raise ValueError("fR,1k must be non-negative and below 82 / 2.2 MPa")
+    return 1.0 + value("ruiz2023.sfrc.k_numerator") / math.sqrt(r)
+
+
+def ruiz2023_sfrc_fcm_for_class(fr1k_mpa: float, fr3k_mpa: float) -> float:
+    """Eq. 21: fcm = (-1.77 + 1.807 fR,1k + 9.12 fR,3k / fR,1k) / (0.1839 + 0.02203 fR,1k), MPa; hooked-end fibres only. REFERENCE_ONLY. [REF L087 Eq. 21 p. 192; docs/source/components/sections/verified_source_values.py.md]"""
+    if fr1k_mpa <= 0.0 or fr3k_mpa < 0.0:
+        raise ValueError("fR,1k must be positive and fR,3k non-negative")
+    num = value("ruiz2023.sfrc.eq20_const") + value("ruiz2023.sfrc.eq20_fR1k_coeff") * fr1k_mpa + value("ruiz2023.sfrc.eq20_ratio_coeff") * fr3k_mpa / fr1k_mpa
+    return num / (value("ruiz2023.sfrc.sigR_over_fcm_const") + value("ruiz2023.sfrc.sigR_over_fcm_slope") * fr1k_mpa)
 
 
 # ------------------------------------------------------------------ model-ready sets

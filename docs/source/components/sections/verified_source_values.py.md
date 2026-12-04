@@ -55,6 +55,19 @@ Documented differences (both numbers kept)
 
 Not coded: Figs. 1-2 (mix counts per aggregate type, pie-chart numbers), the per-dataset statistics of the Appendix (Tables A.1-A.4) and the scatter plots. Applicability: statistics of laboratory cylinders of 28-day concrete for SLS reliability analyses; REFERENCE_ONLY, not applied to the building model.
 
+## 2026-12-04 — L087 complete read: Ruiz, De La Rosa, Poveda, Zanon, Schäfer and Wolf 2023
+[REF L087 Ruiz et al. 2023, Hormigón y Acero 74(299-300), 187-198, DOI 10.33586/hya.2022.3092] All 12 PDF pages read; the text layer is scrambled by overlaid copies of the text, so pages 3-10 were read on page images (Eqs. 1-23, Tables 1-4, Figs. 1-7). 59 `ruiz2023.*` keys: the plain-concrete Sargin constants of the draft prEN 1992-1-1:2022 of 10 November 2022 (K = 1.05 eps_c1 Ecm/fcm, Eq. 4; eps_c1 and eps_cu1 with the 3.5 per mille cap; parabola-rectangle strains 0.0020 and 0.0035), the steel-fibre (SFRC) constants of Annex L (REFERENCE_ONLY), Table 1 toughness statistics, Table 2 ratios, the composite-section example, 3 derived and 1 documented-discrepancy keys. New unit `kN*m` (dimension moment). Reference-only functions: `ruiz2023_sargin_k` (Eq. 4), `ruiz2023_sargin_stress_ratio` (Eq. 3), `ruiz2023_sfrc_eps_c1`, `ruiz2023_sfrc_k_descending`, `ruiz2023_sfrc_fcm_for_class` (Eqs. 1, 2, 21).
+
+Cross-checks (tests/test_ruiz_2023_l087_20261204.py)
+- The draft eps_c1 and eps_cu1 constants and the 3.5 per mille cap equal the published EN 1992-1-1:2023 values already registered as `en2023.*` (L068); the register flags them MATCH. The 3.5 cap binds for fcm below 56.9 MPa (fck 48.9 MPa).
+- The Sargin curve is 1 at eta = 1 and 0 at eta = k for every k; its initial tangent is 1.05 Ecm; the secant to 0.4 fcm is 0.88 to 1.0 of Ecm for fck 20-60 MPa.
+- Table 2 ratios give the printed fR,3k rows; Table 3 (fcm) reproduces from Eq. 21 within 1 MPa and Table 4 (eps_f1, eps_fu, eps_fu1) from Eqs. 1, 2, 12 and 23 within 0.05 per mille (printed Tables 2-4 are transcribed in the test as expected values).
+- The example gains (5.9, 7.6 and 15.4 percent) reproduce from the printed moment resistances against 2662 kNm.
+
+Documented difference (both numbers kept): Table 3 prints fcm 37 MPa for class a, SC 4.5; Eq. 21 gives 38.6 MPa (its neighbours 36 and 40 fit within 1 MPa).
+
+Not coded: the SFRC curve is hooked-end-fibre specific and the model uses plain concrete; the 12-row Tables 3-4 are not registered, only their equations. The paper gives no Ecm formula (Ecm from Table 5.1 of the draft), so `ruiz2023_sargin_k` uses the registered `en2023_ecm` (kE 9500). Applicability: reference only, not applied to the building model.
+
 ## Literature links (indexed)
 The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
 - L031: J. B. Mander et al., *Theoretical stress-strain model for confined concrete*, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.

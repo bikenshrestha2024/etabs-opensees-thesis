@@ -82,6 +82,11 @@ def consumers() -> dict:
     out["pacheco2019.Ecm.mc2010.coeff"] = ("fib2010.Ec0", vsv.value("fib2010.Ec0"))
     out["pacheco2019.Ecm.aci.coeff"] = ("ji2023.model.Ec_coeff", vsv.value("ji2023.model.Ec_coeff"))
     out["pacheco2019.Ecm.draft2017.coeff"] = ("en2023.kE_default (published EN 1992-1-1:2023 prints 9500; the 2017 draft prints 10000)", vsv.value("en2023.kE_default"), "DIFFERS_DOCUMENTED")
+    # Ruiz et al. 2023 (L087): plain-concrete strains of the prEN 1992-1-1:2022 draft against the published EN 1992-1-1:2023 copies
+    for _k, _e in (("eps_c1_coeff", "eps_c1_coeff"), ("eps_c1_cap", "eps_c1_cap"), ("eps_cu1_base", "eps_cu1_base"), ("eps_cu1_coeff", "eps_cu1_coeff"),
+                   ("eps_cu1_fcm_ref", "eps_cu1_fcm_ref"), ("eps_cu1_cap", "eps_cu1_cap")):
+        out["ruiz2023.plain." + _k] = ("en2023." + _e, vsv.value("en2023." + _e))
+    out["ruiz2023.plain.uls_eps_cu"] = ("en2023.eps_cu1_cap (3.5 per mille)", vsv.value("en2023.eps_cu1_cap"))
     out["kolozvari2019.concrete.et"] = ("PEER_Web_ESFI_Patch wall_concrete.et", wc["et"])
     out["kolozvari2019.concrete.ft_coeff"] = ("PEER_Web_ESFI_Patch wall_concrete.ft / sqrt(f'c)", wc["ft"] / math.sqrt(-wc["fpcc"]))
     # nonlinear concrete models read in their primary papers (2026-12-02)
