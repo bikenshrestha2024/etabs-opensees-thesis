@@ -5,6 +5,9 @@ Usage: python 20_NBC105_PAIR_SPECTRUM_AUDIT.py --x recordX.AT2 --y recordY.AT2
     --t1-x 3.0 --t1-y 3.0 --tn-x .15 --tn-y .12 --output audit.json
 
 All numbers in this example are illustrative. Replace with project inputs.
+
+Workflow ID: nbc105_pair_spectrum_audit
+[REF docs/programs/32_NBC105_PAIR_SPECTRUM_AUDIT.md] Launcher usage and engineering scope.
 """
 import argparse
 import json

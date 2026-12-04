@@ -2,6 +2,9 @@
 
 Shared node tags are a necessary connectivity check, not proof of correct
 load distribution, stiffness, or agreement with ETABS. No input is modified.
+
+Workflow ID: audit_load_connections
+[REF docs/programs/19_AUDIT_LOAD_CONNECTIONS.md] Launcher usage and engineering scope.
 """
 import json, sys
 from pathlib import Path

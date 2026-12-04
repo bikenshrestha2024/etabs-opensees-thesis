@@ -7,6 +7,9 @@ fabricated; output is never labeled experimental validation automatically.
 
 Run:
  python 09_CALIBRATE_FVD_FROM_TEST.py measured.csv --output D:/Thesis/FVD_Fit
+
+Workflow ID: calibrate_fvd_from_test
+[REF docs/programs/30_FVD_EXPERIMENTAL_CALIBRATION.md] Launcher usage and engineering scope.
 """
 from __future__ import annotations
 import argparse

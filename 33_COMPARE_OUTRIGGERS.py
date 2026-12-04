@@ -1,6 +1,9 @@
 """Stage 06 M0-M6 outrigger comparison, research evidence only.
 
 python 33_COMPARE_OUTRIGGERS.py "D:/Thesis/M0_M6_Comparison_Manifest.json"
+
+Workflow ID: outrigger_comparison
+[REF docs/programs/27_M0_M6_OUTRIGGER_COMPARISON.md] Launcher usage and engineering scope.
 """
 import argparse
 import json

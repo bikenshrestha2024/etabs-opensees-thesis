@@ -5,6 +5,9 @@ python 29_SOIL_C_NLTHA_PREFLIGHT.py --matched-dir "D:/Thesis/Records/Matched" --
 python 29_SOIL_C_NLTHA_PREFLIGHT.py --matched-dir "D:/Thesis/Records/Matched" --output "D:/Thesis/Audits/soil_c_inputs.json" --t1-x 2.8 --t1-y 3.1 --tn90-x 0.12 --tn90-y 0.13 --analysis-dt 0.005
 
 Example modal periods are NOT the building's accepted periods.
+
+Workflow ID: soil_c_nltha_preflight
+[REF docs/programs/35_SOIL_C_PRIMARY_NLTHA_RUNBOOK.md] Launcher usage and engineering scope.
 """
 import argparse
 import json

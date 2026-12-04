@@ -1,4 +1,8 @@
-"""NBC 105:2025 §4.3 applicability report; no native analysis or approval."""
+"""NBC 105:2025 §4.3 applicability report; no native analysis or approval.
+
+Workflow ID: nbc105_vertical_applicability_review
+[REF docs/programs/33_NBC105_XY_YX_VERTICAL_AND_SCALE_GUIDE.md] Launcher usage and engineering scope.
+"""
 import argparse
 import hashlib
 import json

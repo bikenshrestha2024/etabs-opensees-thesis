@@ -8,6 +8,9 @@ device nor thesis building selection.
 OpenSees refs:
 https://opensees.github.io/OpenSeesDocumentation/user/manual/model/elements/TwoNodeLink.html
 https://opensees.github.io/OpenSeesDocumentation/user/manual/model/elements/CorotationalTruss.html
+
+Workflow ID: native_device_benchmark
+[REF docs/programs/29_NATIVE_FVD_BRB_RECORDER_VALIDATION.md] Launcher usage and engineering scope.
 """
 from __future__ import annotations
 import argparse

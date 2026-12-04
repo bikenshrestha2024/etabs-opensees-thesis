@@ -1,4 +1,8 @@
-"""Non-destructive categorized mirror of current ETABS export."""
+"""Non-destructive categorized mirror of current ETABS export.
+
+Workflow ID: organize_etabs_export
+[REF docs/source/components/inputs/export_mirror.py.md] Launcher usage and engineering scope.
+"""
 import argparse
 from pathlib import Path
 from components.inputs.export_mirror import export_mirror

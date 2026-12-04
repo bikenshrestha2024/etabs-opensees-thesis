@@ -3,6 +3,9 @@
 Example *only*: python 19_NBC105_RC_DUAL_C_D_TARGETS.py --Z 0.35 --I 1.0
     --output D:/Thesis/TargetSpectra
 Supply ACTUAL project Z and I before interpreting as design targets.
+
+Workflow ID: nbc105_rc_dual_c_d_targets
+[REF docs/programs/34_NBC105_RC_DUAL_SOIL_C_D_TARGETS.md] Launcher usage and engineering scope.
 """
 import argparse
 import json

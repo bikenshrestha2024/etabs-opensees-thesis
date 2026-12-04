@@ -5,6 +5,9 @@ Usage:
 
 Run against the *same isolated_model directory* that generated the failure.
 Does not run, modify or approve structural analysis.
+
+Workflow ID: trace_failed_element
+[REF docs/programs/20_TRACE_FAILED_ELEMENT.md] Launcher usage and engineering scope.
 """
 from __future__ import annotations
 

@@ -58,3 +58,15 @@ class WorkflowRegistryMigrationTests(unittest.TestCase):
         self.assertIn('31_DIRECT_EXISTING_NLTHA.py', filenames)
         self.assertNotIn('38_DIRECT_EXISTING_NLTHA.py', filenames)
         self.assertIn('Production nonlinear analysis', rendered)
+
+    def test_all_live_launchers_have_registry_bound_module_documentation(self):
+        import ast
+        from components.shared.workflow_registry import OPERATIONS
+
+        root = Path(__file__).resolve().parents[1]
+        defects = []
+        for op in OPERATIONS:
+            doc = ast.get_docstring(ast.parse((root / op.launcher).read_text(encoding='utf-8-sig'))) or ''
+            if f'Workflow ID: {op.module_id}' not in doc or '[REF docs/' not in doc:
+                defects.append(op.launcher)
+        self.assertEqual(defects, [])

@@ -1,3 +1,12 @@
+"""Open the linear time history workbench.
+
+Owner: components/linear_time_history/runner_and_gui.py
+Inputs and outputs: Use the selected model, motion records and analysis settings.
+Limitations: Linear histories do not establish nonlinear convergence or acceptance.
+
+Workflow ID: linear_time_history
+[REF docs/programs/14_LINEAR_TIME_HISTORY.md] Launcher usage and engineering scope.
+"""
 from pathlib import Path
 import runpy
 import sys
