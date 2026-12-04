@@ -1,8 +1,8 @@
 """Audit ETABS-export folders, optionally mirror flat source artifacts safely.
 
 Examples (Windows / Spyder-compatible Python):
-    python 22_AUDIT_EXPORT_FOLDERS.py "D:\\Thesis Opensees\\ETABS 11-14-2026\\3"
-    python 22_AUDIT_EXPORT_FOLDERS.py "D:\\Thesis Opensees\\ETABS 11-14-2026\\3" --mirror
+    python 04_AUDIT_EXPORT_FOLDERS.py "D:\\Thesis Opensees\\ETABS 11-14-2026\\3"
+    python 04_AUDIT_EXPORT_FOLDERS.py "D:\\Thesis Opensees\\ETABS 11-14-2026\\3" --mirror
 
 --mirror copies eligible flat export files into 01_ETABS_EXPORT with hashes
 but NEVER moves or removes originals. Existing different copies fail closed.

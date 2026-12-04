@@ -1,6 +1,6 @@
 """Isolated native OpenSeesPy recorder/energy diagnostic for FVD and BRB.
 
-Usage: python 29_NATIVE_DEVICE_BENCHMARK.py --output D:/Thesis/Device_Benchmark
+Usage: python 11_NATIVE_DEVICE_BENCHMARK.py --output D:/Thesis/Device_Benchmark
 Runs only with a working native OpenSeesPy binary; no simulated PASS fallback.
 Units: kN, m, s. Parameter profiles are illustrative, NOT a published measured
 device nor thesis building selection.

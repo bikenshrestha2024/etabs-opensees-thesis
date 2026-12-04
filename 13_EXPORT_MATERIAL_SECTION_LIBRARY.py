@@ -1,7 +1,7 @@
 """Direct, read-only export of the selected model's OpenSees material library.
 
 Run from any working directory:
-  python 08_EXPORT_MATERIAL_SECTION_LIBRARY.py "D:/Thesis Opensees/ETABS .../1"
+  python 13_EXPORT_MATERIAL_SECTION_LIBRARY.py "D:/Thesis Opensees/ETABS .../1"
 This exports the same four tables used by the current UI; the source EDB
 and solver are not modified.
 REF docs/source/components/sections/library_excel.py.md

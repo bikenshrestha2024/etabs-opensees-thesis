@@ -6,7 +6,7 @@ Prepare a CSV with exact columns time_s, displacement_m, force_kN and optionally
 
 Run from Spyder-compatible repository root:
 
-    python 30_CALIBRATE_FVD_FROM_TEST.py "D:/Thesis/FVD_Test/measured.csv" --output "D:/Thesis/FVD_Test/Calibrated"
+    python 09_CALIBRATE_FVD_FROM_TEST.py "D:/Thesis/FVD_Test/measured.csv" --output "D:/Thesis/FVD_Test/Calibrated"
 
 The launcher checks both output paths before fitting. It rejects `FVD_Measured_vs_Maxwell.csv` or `FVD_Calibration_Report.json` if either path identifies the measured input file.
 
@@ -20,7 +20,7 @@ References: [ViscousDamper material](https://opensees.berkeley.edu/wiki/index.ph
 
 Use a second measured CSV and a physically independent test identity. Example (replace all example paths, IDs and bounds with reviewed values):
 
-    python 30_CALIBRATE_FVD_FROM_TEST.py train.csv --output Local_FVD_Comparison --validation-csv independent.csv --training-test-id A --validation-test-id B --validation-citation "reviewed test report and measurement convention" --validation-sign 1 --validation-initial-force-kn 0 --maximum-nrmse 0.05 --maximum-peak-error 0.10 --maximum-work-error 0.10
+    python 09_CALIBRATE_FVD_FROM_TEST.py train.csv --output Local_FVD_Comparison --validation-csv independent.csv --training-test-id A --validation-test-id B --validation-citation "reviewed test report and measurement convention" --validation-sign 1 --validation-initial-force-kn 0 --maximum-nrmse 0.05 --maximum-peak-error 0.10 --maximum-work-error 0.10
 
 The example limits are illustrations only; they are not project or code requirements. The sign and initial force must be determined independently of model agreement. The new report stores a separate input fingerprint and fixed-parameter prediction. A comparison within declared bounds does not grant experimental or building acceptance. No raw data are supplied or uploaded by this command.
 

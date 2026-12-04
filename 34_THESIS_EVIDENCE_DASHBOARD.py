@@ -1,7 +1,7 @@
 """37 — read-only NLTHA thesis evidence dashboard (JSON, Excel CSV, PNG).
 
 Example:
-python 37_THESIS_EVIDENCE_DASHBOARD.py --manifest "D:/Thesis/Audits/thesis_evidence.json" --output-dir "D:/Thesis/Audits/Dashboard" --png
+python 34_THESIS_EVIDENCE_DASHBOARD.py --manifest "D:/Thesis/Audits/thesis_evidence.json" --output-dir "D:/Thesis/Audits/Dashboard" --png
 
 A green status verifies local source-file identity, NOT engineering acceptance.
 """

@@ -1,6 +1,6 @@
 """Pair-specific NBC 105:2025 source-spectrum check (no accelerogram mutation).
 
-Usage: python 32_NBC105_PAIR_SPECTRUM_AUDIT.py --x recordX.AT2 --y recordY.AT2
+Usage: python 20_NBC105_PAIR_SPECTRUM_AUDIT.py --x recordX.AT2 --y recordY.AT2
     --soil C --Z 0.35 --I 1.0 --omega-u 1.4 --r-mu 3.5
     --t1-x 3.0 --t1-y 3.0 --tn-x .15 --tn-y .12 --output audit.json
 

@@ -1,6 +1,6 @@
 """Export separate NBC105:2025 RC dual wall Soil C and D ULS target spectra.
 
-Example *only*: python 34_NBC105_RC_DUAL_C_D_TARGETS.py --Z 0.35 --I 1.0
+Example *only*: python 19_NBC105_RC_DUAL_C_D_TARGETS.py --Z 0.35 --I 1.0
     --output D:/Thesis/TargetSpectra
 Supply ACTUAL project Z and I before interpreting as design targets.
 """

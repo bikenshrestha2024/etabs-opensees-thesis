@@ -1,6 +1,6 @@
 # 37 — Thesis Evidence Dashboard
 
-**Entry point:** [37_THESIS_EVIDENCE_DASHBOARD.py](../../37_THESIS_EVIDENCE_DASHBOARD.py). Core: [thesis_evidence_dashboard.py](../../components/validation/thesis_evidence_dashboard.py).
+**Entry point:** [34_THESIS_EVIDENCE_DASHBOARD.py](../../34_THESIS_EVIDENCE_DASHBOARD.py). Core: [thesis_evidence_dashboard.py](../../components/validation/thesis_evidence_dashboard.py).
 
 A stand-alone, read-only **stage and file identity screen** for the thesis. It does not run OpenSees or ETABS, and does not qualify NBC 105 compliance. It uses a user-authored manifest containing stage status and independently recorded SHA256 of actual local evidence files. Missing files, changed SHA256 and premature stage VERIFICATION are blocked. The status `EVIDENCE_READY` is never promoted automatically.
 
@@ -18,7 +18,7 @@ Example manifest (replace each stage after actual experiments with its own files
 Run from repository root:
 
 ```powershell
-python 37_THESIS_EVIDENCE_DASHBOARD.py --manifest "D:/Thesis/Audits/thesis_evidence.json" --output-dir "D:/Thesis/Audits/Dashboard" --png
+python 34_THESIS_EVIDENCE_DASHBOARD.py --manifest "D:/Thesis/Audits/thesis_evidence.json" --output-dir "D:/Thesis/Audits/Dashboard" --png
 ```
 
 Outputs: `Thesis_Evidence_Dashboard.json`, `Thesis_Evidence_Dashboard.csv` (open in Excel), optionally `Thesis_Evidence_Dashboard.png` (Matplotlib). Exit code **2** means the identity screen is incomplete, not a solver failure; exit code **0** only means that all user-declared stage evidence file identities matched and were declared verified, NOT that the engineering passed.

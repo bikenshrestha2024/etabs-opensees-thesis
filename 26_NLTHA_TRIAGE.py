@@ -1,8 +1,8 @@
 """Generate separate reproducible NLTHA diagnostic probe configs or review saved outcomes.
 
 Usage:
-  python 21_NLTHA_TRIAGE.py --config existing_RunConfig.json --output D:/NLTHA_Probes
-  python 21_NLTHA_TRIAGE.py --review D:/NLTHA_Probes
+  python 26_NLTHA_TRIAGE.py --config existing_RunConfig.json --output D:/NLTHA_Probes
+  python 26_NLTHA_TRIAGE.py --review D:/NLTHA_Probes
 
 Run each generated config separately with the V168 exploratory nonlinear runner.
 This script does NOT start a solver or silently overwrite earlier runs.

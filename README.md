@@ -24,7 +24,7 @@
 
 **[00 — Ordered launchers](00_READ_FIRST_RUN_ORDER.md)** · **[Per-program manuals](docs/programs/00_PROGRAM_INDEX.md)** · **[Historical rename map](docs/00_WORK_ORDER_RENAME_MAP.md)** · **[Baseline handoff](START_HERE_V167.md)**
 
-Use the [current launcher index](docs/programs/00_PROGRAM_INDEX.md) for all canonical entry points, including input synchronization, device benchmarks, motion audits and the evidence dashboard. Launcher numbers are stable navigation IDs; the [00-09 engineering dependency map](docs/review/00_CANONICAL_RUN_ORDER_AND_NAMING.md) defines progression. Legacy aliases remain supported. Experimental sources and historical outputs keep their provenance names.
+Use the [current launcher index](docs/programs/00_PROGRAM_INDEX.md) for all canonical entry points, including input synchronization, device benchmarks, motion audits and the evidence dashboard. Launcher numbers are sequential display IDs (01–34); the [00-09 engineering dependency map](docs/review/00_CANONICAL_RUN_ORDER_AND_NAMING.md) defines progression. Historical launcher filenames remain supported through `python tools/run_workflow.py OLD_FILENAME.py`. Experimental sources and historical outputs keep their provenance names.
 
 **Open blocker:** The full-building nonlinear time history still has an unresolved first-step transient failure; no complete validated NLTHA or certified optimum is claimed. The rename itself has not been validated by a native solver run.
 
@@ -117,7 +117,7 @@ For new Codex, ChatGPT and GitHub coding tasks, use the [numbered RTFC (ROLE–T
 
 Start with the [thesis engineering evidence and workflow review](docs/review/03_THESIS_REVIEW_2026_11_04.md) for the distinction between modal coverage, numerical screening and validated nonlinear response.
 
-For the asymmetric high-rise RCC-core/damped-outrigger thesis, use [the active-source engineering review](docs/review/00_ACTIVE_CODE_ENGINEERING_REVIEW.md) and [canonical 00–09 verification order](docs/review/00_CANONICAL_RUN_ORDER_AND_NAMING.md) instead of sorting the duplicate numbered legacy launchers. A [static source compilation and inventory utility](tools/audit_active_repository.py) inventories active code, symbol lines, SHA, syntax status, missing source guides and numbered alias collisions. It **does not** claim native solver convergence or a line-by-line semantic review of all archived files.
+For the asymmetric high-rise RCC-core/damped-outrigger thesis, use [the active-source engineering review](docs/review/00_ACTIVE_CODE_ENGINEERING_REVIEW.md) and [canonical 00–09 verification order](docs/review/00_CANONICAL_RUN_ORDER_AND_NAMING.md) rather than treating launcher display numbers as mandatory analysis dependencies. A [static source compilation and inventory utility](tools/audit_active_repository.py) inventories active code, symbol lines, SHA, syntax status, missing source guides and numbered alias collisions. It **does not** claim native solver convergence or a line-by-line semantic review of all archived files.
 
 
 ### P0 RCC core wall / nonlinear material source review

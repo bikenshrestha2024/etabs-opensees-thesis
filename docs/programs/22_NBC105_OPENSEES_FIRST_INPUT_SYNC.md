@@ -1,6 +1,6 @@
 # OpenSees-first NBC 105:2025 inputs, with read-only ETABS fallback
 
-**Application:** `22_NBC105_INPUT_SYNC.py` (single Python launcher, Spyder-compatible),
+**Application:** `05_NBC105_INPUT_SYNC.py` (single Python launcher, Spyder-compatible),
 `components/inputs/opensees_nbc_sync.py`, and ESM GUI buttons.
 
 ## Why the previous ETABS script filled the workbook automatically
@@ -30,13 +30,13 @@ From a GitHub checkout updated to current main:
 git pull --ff-only origin main
 conda install -c conda-forge openpyxl comtypes
 
-python 22_NBC105_INPUT_SYNC.py --export "D:\Thesis Opensees\ETABS  3 - BELT TRUSS, OUTRIGGER CAP TRUSS 11-6-2026" --state ULS --template "D:\YourFiles\NBC105_2025_Seismic_Calculator_ETABS_Direct Interaction - Copy.xlsx"
+python 05_NBC105_INPUT_SYNC.py --export "D:\Thesis Opensees\ETABS  3 - BELT TRUSS, OUTRIGGER CAP TRUSS 11-6-2026" --state ULS --template "D:\YourFiles\NBC105_2025_Seismic_Calculator_ETABS_Direct Interaction - Copy.xlsx"
 ```
 
 To use currently OPEN and matching ETABS v23 as an optional **read-only** check:
 
 ```powershell
-python 22_NBC105_INPUT_SYNC.py --export "D:\Thesis Opensees\ETABS  3 - BELT TRUSS, OUTRIGGER CAP TRUSS 11-6-2026" --state ULS --etabs-fallback --output "D:\Thesis Opensees\ESM_Sync_Review_2"
+python 05_NBC105_INPUT_SYNC.py --export "D:\Thesis Opensees\ETABS  3 - BELT TRUSS, OUTRIGGER CAP TRUSS 11-6-2026" --state ULS --etabs-fallback --output "D:\Thesis Opensees\ESM_Sync_Review_2"
 ```
 
 If using the ESM application directly, click `Sync from OpenSees model` first; it uses the same export directory and ULS selection, saves evidence and only prepopulates uniform-geometry candidate inputs. Use the explicit `Check live ETABS geometry (read-only)` button for cross-checks.

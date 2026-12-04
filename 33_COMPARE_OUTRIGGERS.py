@@ -1,6 +1,6 @@
 """Stage 06 M0-M6 outrigger comparison, research evidence only.
 
-python 27_COMPARE_OUTRIGGERS.py "D:/Thesis/M0_M6_Comparison_Manifest.json"
+python 33_COMPARE_OUTRIGGERS.py "D:/Thesis/M0_M6_Comparison_Manifest.json"
 """
 import argparse
 import json

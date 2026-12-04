@@ -6,7 +6,7 @@ spring+power-law dashpot ODE in kN-m-s units. No paper example data are
 fabricated; output is never labeled experimental validation automatically.
 
 Run:
- python 30_CALIBRATE_FVD_FROM_TEST.py measured.csv --output D:/Thesis/FVD_Fit
+ python 09_CALIBRATE_FVD_FROM_TEST.py measured.csv --output D:/Thesis/FVD_Fit
 """
 from __future__ import annotations
 import argparse

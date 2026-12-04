@@ -27,7 +27,7 @@ The following physical building features trigger consideration of the NBC vertic
 Use the committed input template `docs/examples/NBC105_Vertical_Feature_Check_Template.json`, save an approved version in your PRIVATE project results (do not publish sensitive drawings), and run:
 
 ```powershell
-python 33_NBC105_VERTICAL_APPLICABILITY_REVIEW.py "D:/Thesis/NBC105_Vertical_Features.json" --output "D:/Thesis/Checks/NBC105_Vertical_Applicability.json"
+python 21_NBC105_VERTICAL_APPLICABILITY_REVIEW.py "D:/Thesis/NBC105_Vertical_Features.json" --output "D:/Thesis/Checks/NBC105_Vertical_Applicability.json"
 ```
 
 Absent keys or `null` mean UNKNOWN, not false. Only JSON booleans or null are valid feature answers; unknown keys, duplicate keys and nonfinite JSON constants are rejected. `_note` is optional descriptive text.
@@ -51,7 +51,7 @@ For an original unscaled horizontal acceleration record pair A and B:
 
 **EXAMPLE (NOT the user's Kobe scales):** f_A=1.80, f_B=1.45, hence f_pair=1.45. If the file data contain acceleration values in g, the Path factor is 14.2245 m/s² per stored 1 g sample. If the file is already in m/s², Path factor is 1.45. Do NOT also set `-fact 1.45` in UniformExcitation; keep that implicit factor at 1.
 
-**Existing spectrum estimator limitation:** `components/response_spectrum/site_spectrum_and_scaling.py` computes a candidate factor from mean target/mean record spectral ordinates, not a code-prescribed fitting tolerance or independently approved spectrum match. `32_NBC105_PAIR_SPECTRUM_AUDIT.py` reuses that method, preserves the original record SHA256 and chooses the smaller candidate when in range. All spectrum selections remain subject to engineering review.
+**Existing spectrum estimator limitation:** `components/response_spectrum/site_spectrum_and_scaling.py` computes a candidate factor from mean target/mean record spectral ordinates, not a code-prescribed fitting tolerance or independently approved spectrum match. `20_NBC105_PAIR_SPECTRUM_AUDIT.py` reuses that method, preserves the original record SHA256 and chooses the smaller candidate when in range. All spectrum selections remain subject to engineering review.
 
 ## 4. EXACT OpenSeesPy commands for a 3D kN-m-s model
 
