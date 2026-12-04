@@ -53,7 +53,7 @@
   "provenance": {
     "K_kN_m": {
       "value": 300000.0,
-      "unit": "m",
+      "unit": "kN/m",
       "basis": "DIRECT PUBLISHED NUMERICAL EXAMPLE",
       "source": "https://opensees.berkeley.edu/wiki/index.php/ViscousDamper_Material",
       "locator": "Example 1; Akcelyan, Lignos and Hikino (2018), SD&EE 113, 488-502"
