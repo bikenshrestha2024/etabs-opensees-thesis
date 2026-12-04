@@ -1,4 +1,6 @@
 """Exact NBC 105:2025 soil C/D dual-system regression, no recorded-motion claims."""
+import csv
+import hashlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -39,6 +41,53 @@ class Targets(unittest.TestCase):
             write_target_spectra(root,zoning_Z=.35,importance_I=1)
         self.assertEqual(previous.read_bytes(),b"prior target spectrum")
         self.assertEqual(list(root.iterdir()),[previous])
+ def test_invalid_grid_and_factors_have_no_output(self):
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder) / "unused"
+        for opts in ({"step_s": .0000000001}, {"step_s": .007},
+                     {"step_s": .000001}, {"step_s": float("inf")},
+                     {"start_s": True}, {"end_s": float("nan")},
+                     {"zoning_Z": .41}, {"importance_I": True},
+                     {"importance_I": 5e-324}):
+            with self.subTest(opts=opts):
+                args = dict(zoning_Z=.35, importance_I=1)
+                args.update(opts)
+                with self.assertRaises(ValueError):
+                    write_target_spectra(root, **args)
+                self.assertFalse(root.exists())
+
+ def test_grid_endpoint_and_manifest_hashes(self):
+    with tempfile.TemporaryDirectory() as folder:
+        result = write_target_spectra(folder, zoning_Z=.35, importance_I=1,
+                                      start_s=.05, end_s=6., step_s=.005)
+        self.assertEqual(result["period_count"],1191)
+        for soil, path in result["target_files"].items():
+            self.assertEqual(result["target_files_sha256"][soil],
+                             hashlib.sha256(Path(path).read_bytes()).hexdigest())
+            with Path(path).open(newline="", encoding="utf-8") as stream:
+                rows = list(csv.DictReader(stream))
+            self.assertEqual(rows[0]["T_s"],"0.050000000")
+            self.assertEqual(rows[-1]["T_s"],"6.000000000")
+            self.assertEqual(len(rows),1191)
+            for row in rows:
+                self.assertAlmostEqual(float(row["Sa_g"]),
+                    target_nltha_g(float(row["T_s"]),soil,zoning_Z=.35,importance_I=1),
+                    places=11)
+            checked=verify_target_csv(path,soil,zoning_Z=.35,importance_I=1)
+            self.assertFalse(checked["full_code_period_domain_spanned"])
+            self.assertFalse(checked["site_and_system_qualification_verified"])
+
+ def test_malformed_csv_rejected(self):
+    with tempfile.TemporaryDirectory() as folder:
+        path=Path(folder)/"target.csv"
+        for content in ("T_s,Sa_g,Sa_g\n0,.25,.25\n1,.625,.625\n2,.3125,.3125\n",
+                        "T_s,period_s,Sa_g\n0,0,.25\n1,1,.625\n2,2,.3125\n",
+                        "T_s,Sa_g\n0,.25\n1\n2,.3125\n",
+                        "T_s,Sa_g\n0,.25\n1,.625,extra\n2,.3125\n"):
+            path.write_text(content,encoding="utf-8")
+            with self.assertRaises(ValueError):
+                verify_target_csv(path,"C",zoning_Z=.35,importance_I=1)
+
  def test_separate_csv_roundtrip(self):
     with tempfile.TemporaryDirectory() as root:
         data=write_target_spectra(root,zoning_Z=.35,importance_I=1,step_s=.05)

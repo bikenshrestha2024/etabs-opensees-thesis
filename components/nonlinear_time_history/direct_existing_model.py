@@ -8,6 +8,7 @@ The actual native solver is imported only after source/motion preflight.
 from __future__ import annotations
 import argparse
 import datetime
+import hashlib
 import json
 import math
 import os
@@ -69,6 +70,95 @@ def make_research_nltha_config(*, model_folder, x_path, y_path, output_dir,
         research_basis_not_project_approval=True,
         material_parameter_status="PEER_SPECIMEN_TRANSFER_UNCALIBRATED",
     )
+
+
+def load_stage36_research_config(path, *, output_dir=None):
+    """Import one generated matrix plan, not an approval or batch executor.
+
+    Only the Stage 36 research schema and explicitly reviewed endpoint flags
+    are accepted. The original bytes are fingerprinted as consumed; execution
+    still goes through the existing registered-motion and native-model gates.
+    [REF docs/programs/36_SOIL_C_M0_M6_RUN_MATRIX.md]
+    """
+    from components.nonlinear_time_history.soil_c_run_matrix import VARIANTS, STATES, EVENT_ORDER
+
+    def unique_keys(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("Duplicate matrix config key: " + repr(key))
+            result[key] = value
+        return result
+
+    def reject_constant(value):
+        raise ValueError("Nonfinite matrix config constant: " + value)
+
+    source = Path(path).expanduser().resolve()
+    raw = source.read_bytes()
+    plan = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_keys,
+                      parse_constant=reject_constant)
+    fixed = {
+        "analysis_intent": "RESEARCH_DIAGNOSTIC",
+        "soil_type": "C", "soil_c_primary_nltha": True,
+        "source_records_already_scaled": True, "scale": 1.0,
+        "orientations": ["XY", "YX"], "diagnostic_excitation": "XY",
+        "nonlinear_walls": True, "duration_s": None,
+        "nbc105_2025_design_evidence": None, "damping_reference_modes": None,
+        "seismomatch_original_pair_scale_evidence": None,
+        "rayleigh_device_exclusion_reviewed": False,
+        "sls_seismic_input_basis_reviewed": False,
+        "target_spectrum_kind": "SOIL_C_ULS_C_OVER_OMEGA_U",
+        "input_record_class": "MATCHED_SEISMOMATCH_SOIL_C",
+        "source_evidence_not_yet_complete": True,
+    }
+    variable = {"model_folder", "output_dir", "x_path", "y_path", "earthquake_event",
+                "variant_id", "pair_id", "limit_state", "dt_s",
+                "target_workbook_sha256", "gorkha_processing_reviewed",
+                "loma_end_policy", "engineering_reviewer"}
+    if not isinstance(plan, dict) or set(plan) != set(fixed) | variable:
+        raise ValueError("Expected the exact Stage 36 research matrix configuration fields")
+    for key, expected in fixed.items():
+        if type(plan[key]) is not type(expected) or plan[key] != expected:
+            raise ValueError("Unsupported matrix research setting: " + key)
+    event = plan["earthquake_event"]
+    if (event not in EVENT_ORDER or plan["pair_id"] != event
+            or plan["variant_id"] not in VARIANTS or plan["limit_state"] not in STATES):
+        raise ValueError("Invalid Stage 36 variant, event, pair or limit-state identity")
+    for key in ("model_folder", "output_dir", "x_path", "y_path"):
+        value = plan[key]
+        if not isinstance(value, str) or not value.strip() or not Path(value).is_absolute():
+            raise ValueError("Expected an absolute Stage 36 path for " + key)
+    dt = plan["dt_s"]
+    if type(dt) not in (int, float) or not math.isfinite(dt) or not 0 < dt <= .005:
+        raise ValueError("Stage 36 requires positive preliminary dt <= 0.005 s")
+    digest = plan["target_workbook_sha256"]
+    if (not isinstance(digest, str) or len(digest) != 64
+            or any(ch not in "0123456789abcdef" for ch in digest.lower())):
+        raise ValueError("Invalid declared matrix target-workbook SHA256")
+    gorkha = plan["gorkha_processing_reviewed"]
+    loma = plan["loma_end_policy"]
+    reviewer = plan["engineering_reviewer"]
+    if type(gorkha) is not bool or (gorkha and event != "Gorkha"):
+        raise ValueError("Invalid matrix Gorkha processing policy")
+    if loma not in ("reject", "append_zero_reviewed") or (
+            loma == "append_zero_reviewed" and event != "Loma Prieta"):
+        raise ValueError("Invalid matrix Loma endpoint policy")
+    if reviewer is not None and (not isinstance(reviewer, str) or not reviewer.strip()):
+        raise ValueError("Matrix reviewer must be nonblank text or null")
+    if (gorkha or loma == "append_zero_reviewed") and reviewer is None:
+        raise ValueError("Named reviewer required for matrix motion processing review")
+    config = make_research_nltha_config(
+        model_folder=plan["model_folder"], x_path=plan["x_path"],
+        y_path=plan["y_path"], output_dir=plan["output_dir"] if output_dir is None else output_dir,
+        event=event, variant_id=plan["variant_id"], limit_state=plan["limit_state"],
+        dt_s=dt)
+    # Preserve the canonical direct-run defaults and all additional plan
+    # evidence. Stage 36 null duration maps to Stage 38 zero (full record).
+    config.update({key: value for key, value in plan.items() if key not in config})
+    config.update(matrix_config_sha256=hashlib.sha256(raw).hexdigest(),
+                  matrix_config_path=str(source),
+                  matrix_planned_output_dir=plan["output_dir"])
+    return config
 
 
 def preflight_existing_model(config):
@@ -174,6 +264,7 @@ def preflight_existing_model(config):
             "REGISTERED_FILE_SHA256_ONLY_ORIGINAL_SCALING_EVIDENCE_PENDING"
             if paired_source else "NOT_VERIFIED_BY_THIS_PRECHECK"),
         source_gravity_profile="AS_CONFIGURED_SEPARATE_FROM_FULL_1D_1L_COMPARISON",
+        matrix_config_sha256=config.get("matrix_config_sha256"),
     )
 
 
@@ -505,6 +596,7 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
                     output_dir=str(output),
                     recorded_at=datetime.datetime.now().astimezone().isoformat(),
                     model_sha256=preflight["model_files_sha256"]["OpenSees_Complete_Model_Data_V118.json"],
+                    matrix_config_sha256=config.get("matrix_config_sha256"),
                     **values)
         target.write_text(json.dumps(record,indent=2,allow_nan=False),encoding="utf-8")
         return record
@@ -568,8 +660,25 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
 
 def main(argv=None):
     """[REF docs/source/components/nonlinear_time_history/direct_existing_model.py.md] Execute the one-file local NLTHA CLI."""
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if any(arg == "--matrix-config" or arg.startswith("--matrix-config=") for arg in argv):
+        # Deliberately separate accepted options: never silently ignore a
+        # conflicting source, material, scale, trial or solver CLI override.
+        matrix = argparse.ArgumentParser(description="Run one Stage 36 research matrix plan")
+        matrix.add_argument("--matrix-config", required=True)
+        matrix.add_argument("--output-dir", help="Explicit fresh destination; required for check-only")
+        matrix.add_argument("--check-only", action="store_true")
+        opts = matrix.parse_args(argv)
+        config = load_stage36_research_config(opts.matrix_config, output_dir=opts.output_dir)
+        if opts.check_only and (opts.output_dir is None or Path(config["output_dir"]).resolve()
+                                == Path(config["matrix_planned_output_dir"]).resolve()):
+            matrix.error("--check-only requires a separate fresh --output-dir")
+        result = run_existing_model_nltha(config, check_only=opts.check_only)
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return result
     p=argparse.ArgumentParser(
-        description="Run the already exported 3D OpenSees model with literature-baseline nonlinear RC walls and XY/YX motions; research-only until calibrated.")
+        description="Run the already exported 3D OpenSees model with literature-baseline nonlinear RC walls and XY/YX motions; research-only until calibrated.",
+        epilog="Alternatively use --matrix-config PLAN.json [--output-dir DIR] [--check-only].")
     p.add_argument("--model-folder",required=True)
     p.add_argument("--x-path",required=True,help="Existing matched horizontal component A, NOT a fabricated motion")
     p.add_argument("--y-path",required=True,help="Existing matched horizontal component B")

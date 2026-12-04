@@ -228,3 +228,14 @@ A full request requires `COMPLETED_EXPLORATORY_RECORD` for both XY and YX. An ex
 For a full registered Soil C case, the Stage 38 evidence check recomputes the saved pair fingerprint from the registered A/B byte hashes, source digitization in seconds, `g` units, and the dimensionless multiplier of 1.0. Both command manifests must identify preprocessed matched records. The check also confirms the current input files still match the preflight hashes. Original SeismoMatch factor logs, mechanical response, and project calibration remain independent checks. See the [runner guide](../source/components/nonlinear_time_history/direct_existing_model.py.md) and [Windows native run sheet](../validation/20261204_WINDOWS_NATIVE_RUN_SHEET.md).
 
 The engine verifies the bytes it actually decodes for both motion arrays and rejects source drift during its input audit. Assembly uses the staged model snapshot and reports its model fingerprint. A trial at or within 1e-7 s of the registered endpoint stops in preflight before assembly. The allowance matches the accepted-history completion tolerance.
+
+## 2026-12-04 — explicit Stage 36 single-plan handoff
+
+Use the actual generated local JSON without retyping its model, event, state, pair or source paths:
+
+```powershell
+python 38_DIRECT_EXISTING_NLTHA.py --matrix-config "D:/Thesis/RunMatrix_Soil_C/configs/M0/ULS/Kobe.json" --check-only --output-dir "D:/Thesis/NLTHA_Check/M0_Kobe_ULS"
+python 38_DIRECT_EXISTING_NLTHA.py --matrix-config "D:/Thesis/RunMatrix_Soil_C/configs/M0/ULS/Kobe.json"
+```
+
+Both paths are illustrative. The first invocation writes only input/section preflight; the second explicitly starts one planned paired research run in the reserved result directory (or a fresh explicit `--output-dir`). The adapter rejects missing/extra/duplicate keys, conflicting CLI overrides, nonfinite constants, incorrect identities, other support/physics settings, unreviewed approval flags and changed scale/orientations/duration. It fingerprints the exact plan bytes and retains its declared source metadata; the Stage 38 canonical defaults remain 32 physical supports and the uncalibrated PEER single-source research material basis, with full record and default existing solver tolerance. Gorkha and Loma review still require the existing named-reviewer and registered-pair gates. No matrix-wide auto-execution or native approval occurs. The normal explicit CLI remains the route for advanced material, trial and first-step diagnostics. Do not use the same folder for check-only and execution. Native source, waveform and solver acceptance remain required.
