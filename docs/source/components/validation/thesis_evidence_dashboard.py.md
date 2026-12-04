@@ -11,3 +11,11 @@ Unknown stage IDs are rejected before evidence collection or report writes, incl
 The command checks the destination of every requested report against the manifest and every evidence path before writing any report. It refuses paths that refer to any of those input files.
 
 Run tests: [verify_thesis_evidence_dashboard.py](../../../../tests/verify_thesis_evidence_dashboard.py).
+
+### 2026-12-04 scoped integrity review
+
+Baseline: `c9adc174aae6a4f83534778bebf25ce49ee67024`. The launcher and complete dashboard implementation and regression test source were inspected, along with the shared hash helper, relevant output guard and earlier Stage 37 ledger. The JSON decoder now rejects duplicate keys (including nested evidence entries) and non-standard constants before output. Unresolvable paths abort before publication; file-read errors block identity rather than terminating the audit. SHA-256 validation is evaluated once per evidence entry; no file digest is cached, so separate stage references are still checked against actual file bytes. The public v1 schema, filenames, exit codes for valid manifests, stage order and non-approval semantics are unchanged.
+
+References: [Python JSON decoder](https://docs.python.org/3.12/library/json.html#json.loads), [Python pathlib](https://docs.python.org/3.12/library/pathlib.html), [shared file hashing](../shared/file_hashing.py.md), [prior Stage 37 review](../../../review/ledger/20261129_AF39D18_STAGE37_MANIFEST.json). These are software rules, not new NBC clauses or numerical modeling parameters.
+
+Regression coverage added for duplicate keys, invalid constants, unreadable files and invalid paths. CI execution and Windows/native evidence verification are separate acceptance gates; no measured speedup or native solver acceptance is claimed. Reports remain individually written rather than transactionally published as a bundle; concurrent source modification is outside this identity screen's guarantee.
