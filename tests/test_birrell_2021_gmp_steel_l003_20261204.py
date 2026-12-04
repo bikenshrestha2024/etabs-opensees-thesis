@@ -38,10 +38,10 @@ class RegistryBlock(unittest.TestCase):
 
     def test_discrepancy_keys_carry_the_discrepancy_class(self):
         ks = vsv.keys(S + "discrepancy.")
-        self.assertEqual(len(ks), 8)
+        self.assertEqual(len(ks), 7)  # 6 paper-internal, 1 ambiguous label
         for k in ks:
             self.assertTrue(vsv.get(k).meaning.startswith("DOCUMENTED_DISCREPANCY: "), k)
-        self.assertEqual(len([k for k in vsv.keys(S) if vsv.get(k).meaning.startswith("DOCUMENTED_DISCREPANCY: ")]), 8)
+        self.assertEqual(len([k for k in vsv.keys(S) if vsv.get(k).meaning.startswith("DOCUMENTED_DISCREPANCY: ")]), 7)
 
     def test_units_and_percent_convention(self):
         self.assertAlmostEqual(v("test.machined_diameter", "m"), 0.009)
@@ -62,7 +62,7 @@ class Tables1And2(unittest.TestCase):
         self.assertAlmostEqual(v("table1.A6.CE_pct"), 0.64)
 
     def test_carbon_equivalent_with_assumed_astm_a706_formula(self):
-        # the paper prints no CE formula; the ASTM A706 formula is ASSUMED here and reproduces the printed CE within 0.035
+        # ASSUMPTION ONLY: the paper prints no CE formula; the ASTM A706 formula is assumed here and the loose 0.035 tolerance is not a paper value
         for g in GROUPS6:
             x = {el: (v(f"table1.{g}.{el}_pct") if g != "B6" or el != "V" else 0.0) for el in ("C", "Mn", "Cu", "Ni", "Cr", "V", "Mo")}
             ce = x["C"] + x["Mn"] / 6 + x["Cu"] / 40 + x["Ni"] / 20 + x["Cr"] / 10 - x["Mo"] / 50 - x["V"] / 10
@@ -190,6 +190,8 @@ class Tables6To9(unittest.TestCase):
         for key in ("Fy_a1", "b_cR1", "cR1_cR2", "a1_a3", "Fy_a3"):
             self.assertAlmostEqual(v(f"fig9.corr.{key}"), v(f"table9.corr.{key}"), delta=0.1, msg=key)
         self.assertAlmostEqual(v("fig9.corr.Fy_E") - v("table9.corr.Fy_E"), -0.11, places=9)
+        self.assertEqual(v("note.table9_fig9_fy_E_sample_correlation_gap"), -0.11)
+        self.assertTrue(vsv.get(S + "note.table9_fig9_fy_E_sample_correlation_gap").meaning.startswith("DERIVED_FROM_PUBLISHED: NOT A PAPER INCONSISTENCY"))
 
     def test_c_o_v_is_largest_for_isotropic_hardening(self):
         for g in B.GRADES:
@@ -229,7 +231,8 @@ class Tables10To12(unittest.TestCase):
         self.assertNotEqual(max(ub), v("validation.text_uncorr_max_a706_pct"))
         self.assertEqual(v("discrepancy.text_uncorr_max_a706_vs_table12"), 18.2)
 
-    def test_tables_10_11_abc_columns_disagree_with_table12(self):
+    def test_tables_10_11_abc_columns_differ_from_table12_label_is_ambiguous(self):
+        # Sec. 5.3 has five cases but Tables 10/11 show four pairs, so ABC may be ABC456; a possible inconsistency, not a proven one
         diffs_abc, diffs_nabc, agree = [], [], 0
         for tn, labels in (("table10", self.A615), ("table11", self.A706)):
             for c in labels:
@@ -242,6 +245,9 @@ class Tables10To12(unittest.TestCase):
         self.assertAlmostEqual(max(diffs_abc), 1.8, places=6)
         self.assertAlmostEqual(max(diffs_nabc), 2.8, places=6)
         self.assertEqual(v("discrepancy.tables10_11_vs_table12"), 36.0)
+        self.assertIn("AMBIGUOUS LABEL", vsv.get(S + "discrepancy.tables10_11_vs_table12").meaning)
+        self.assertAlmostEqual(sum(v(f"table10.{c}.ABC") for c in self.A615) / 18.0, 11.9, delta=0.06)  # against 12.4 in Table 12
+        self.assertAlmostEqual(sum(v(f"table10.{c}.NABC") for c in self.A615) / 18.0, 12.4, delta=0.1)  # against 14.3 in Table 12
 
     def test_text_claims_on_subset_fits(self):
         bc = [v(f"table10.{c}.BC") for c in self.A615]  # BC4567 fit over all A615 coupons
@@ -301,7 +307,7 @@ class Equations(unittest.TestCase):
             B.plastic_range_xi(0.0, 0.0, 0.0)
 
     def test_eq5_with_published_mean_card_stays_positive_and_decreases(self):
-        card = B.steel02_mean_card("A615")
+        card = B.reference_us_grade60_mean_set("A615")
         values = [B.bauschinger_curvature(xi, card["R0"], card["cR1"], card["cR2"]) for xi in (0.0, 0.5, 1.0, 5.0, 50.0)]
         self.assertEqual(values[0], 20.0)
         self.assertTrue(all(a > b for a, b in zip(values, values[1:])))
@@ -365,14 +371,14 @@ class ProposedDistribution(unittest.TestCase):
         self.assertAlmostEqual(B.proposed_mvn("A706")["std"][0], 46.7)
 
     def test_mean_card_is_reference_only_and_not_carreno(self):
-        card = B.steel02_mean_card("A615")
+        card = B.reference_us_grade60_mean_set("A615")
         self.assertEqual((card["Fy"], card["b"], card["R0"], card["a2"], card["a4"]), (512.0, 0.023, 20.0, 1.0, 1.0))
         self.assertEqual(card["E"], 206000.0)
         self.assertNotEqual(card["cR2"], vsv.value("carreno.cR2"))
         self.assertIn("REFERENCE_ONLY", B.APPLICABILITY)
 
     def test_difference_to_carreno_table12_is_recorded_not_merged(self):
-        a615, a706 = B.steel02_mean_card("A615"), B.steel02_mean_card("A706")
+        a615, a706 = B.reference_us_grade60_mean_set("A615"), B.reference_us_grade60_mean_set("A706")
         self.assertAlmostEqual(a615["Fy"] / vsv.value("carreno.fy_A615") - 1.0, 0.0667, places=3)
         self.assertAlmostEqual(a615["b"] / vsv.value("carreno.b_A615") - 1.0, 0.15, places=9)
         self.assertAlmostEqual(a706["b"] / vsv.value("carreno.b_A706") - 1.0, 0.5, places=9)

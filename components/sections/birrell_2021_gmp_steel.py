@@ -235,7 +235,7 @@ def sample_proposed_mvn(grade: str, n: int, seed: int = 0, correlated: bool = Tr
     return np.random.default_rng(seed).multivariate_normal(d["mean"], cov, size=int(n))
 
 
-def steel02_mean_card(grade: str) -> Dict[str, float]:
+def reference_us_grade60_mean_set(grade: str) -> Dict[str, float]:
     """Steel02 parameters at the Table 9 means (Fy, E in MPa) with R0 = 20, a2 = a4 = 1 as fixed in the paper. REFERENCE ONLY, US Grade 60 machined coupons, not a project card. [REF docs/source/components/sections/birrell_2021_gmp_steel.py.md]"""
     card = {p: table9_mean(p, grade) for p in PARAMETERS}
     card["R0"] = vsv.value(_P + "model.R0_fixed")

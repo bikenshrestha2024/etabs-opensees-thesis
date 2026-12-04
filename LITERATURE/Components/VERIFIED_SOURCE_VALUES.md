@@ -27,8 +27,7 @@ Rows: 4270; MATCH 40, MISMATCH 0, DIFFERS_DOCUMENTED 8, BY_CONSTRUCTION 49, NOT_
 | `birrell2021.discrepancy.table3_4_cov_a1` | 375 | 1 | 375 1 | L003 | Tables 3 and 4, a1 row | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `birrell2021.discrepancy.table5_row5_label` | 0.092 | 1 | 0.092 1 | L003 | Table 5, fifth row | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `birrell2021.discrepancy.table9_E_unit` | 206 | 1 | 206 1 | L003 | Table 9 row E against Tables 7 and 8 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
-| `birrell2021.discrepancy.table9_fig9_correlation_samples` | 0.19 | 1 | 0.19 1 | L003 | Table 9 against Fig. 9 panel text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
-| `birrell2021.discrepancy.tables10_11_vs_table12` | 36 | 1 | 36 1 | L003 | Table 10/11 columns ABC and NABC against Table 12 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
+| `birrell2021.discrepancy.tables10_11_vs_table12` | 36 | 1 | 36 1 | L003 | Table 10/11 columns ABC and NABC against Table 12 and Secs. 5.3, 5.4 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `birrell2021.discrepancy.text_uncorr_max_a706_vs_table12` | 18.2 | 1 | 18.2 1 | L003 | Sec. 5.4 text against Table 12 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `birrell2021.fig1.high_rate_axis_end` | 15 | s | 15 s | L003 | Fig. 1 time axis of SH1-H and SH2-H | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `birrell2021.fig1.low_rate_axis_end` | 600 | s | 600 s | L003 | Fig. 1 time axis of SH1-L to SH4-L | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
@@ -91,6 +90,7 @@ Rows: 4270; MATCH 40, MISMATCH 0, DIFFERS_DOCUMENTED 8, BY_CONSTRUCTION 49, NOT_
 | `birrell2021.model.n_parameters_full` | 10 | 1 | 10 1 | L003 | Sec. 3 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `birrell2021.model.n_parameters_sensitivity` | 8 | 1 | 8 1 | L003 | Sec. 4 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `birrell2021.model.shift_exponent` | 0.8 | 1 | 0.8 1 | L003 | Eqs. (7), (8) | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
+| `birrell2021.note.table9_fig9_fy_E_sample_correlation_gap` | -0.11 | 1 | -0.11 1 | L003 | Table 9 against Fig. 9 panel text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `birrell2021.posterior.rrmse_range_high_pct` | 7 | 1 | 7 1 | L003 | Sec. 5.2 text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `birrell2021.posterior.rrmse_range_low_pct` | 4 | 1 | 4 1 | L003 | Sec. 5.2 text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `birrell2021.sa.gsa_to_lsa_wallclock_ratio` | 20 | 1 | 20 1 | L003 | Sec. 4.3 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |

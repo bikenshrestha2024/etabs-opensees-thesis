@@ -1,6 +1,6 @@
 # birrell_2021_gmp_steel.py
 
-[REF L003] Birrell, Astroza, Carreno, Restrepo and Araya-Letelier (2021), *Bayesian parameter and joint probability distribution estimation for a hysteretic constitutive model of reinforcing steel*, Structural Safety 90, 102062, doi:10.1016/j.strusafe.2020.102062. Read in full 2026-12-04: all 14 pages by text layer (`pdftotext -layout`) and every page as an image (equations, Figs. 1-11, Tables 1-12; the typeset Eqs. 2, 7 and 8 and the Table 9 matrix were checked on the image because the text layer garbles exponents and brackets). Register keys `birrell2021.*` (948 keys, source `L003`).
+[REF L003] Birrell, Astroza, Carreno, Restrepo and Araya-Letelier (2021), *Bayesian parameter and joint probability distribution estimation for a hysteretic constitutive model of reinforcing steel*, Structural Safety 90, 102062, doi:10.1016/j.strusafe.2020.102062. Read in full 2026-12-04: all 14 pages by text layer (`pdftotext -layout`) and every page as an image (equations, Figs. 1-11, Tables 1-12; the typeset Eqs. 2, 7 and 8 and the Table 9 matrix were checked on the image because the text layer garbles exponents and brackets). Register keys `birrell2021.*` (948 keys, 7 discrepancy keys, source `L003`).
 
 ## Applicability (read this first)
 REFERENCE / SENSITIVITY BACKGROUND ONLY. The paper calibrates the Giuffre-Menegotto-Pinto law (OpenSees Steel02) by Metropolis-Hastings on 36 cyclic tests of 9 mm machined #4 ASTM A615 / A706 Grade 60 coupons (three mills, four low-rate and two high-rate strain histories, strain limited to +-5 percent, L/D = 2 so no buckling) and proposes a grade-specific multivariate-normal distribution of Fy, E, b, cR1, cR2, a1, a3 with one correlation matrix (Table 9).
@@ -14,7 +14,7 @@ REFERENCE / SENSITIVITY BACKGROUND ONLY. The paper calibrates the Giuffre-Menego
 ## Contents
 - Constitutive law: `normalized_strain` (Eq. 3), `normalized_stress` (Eq. 4), `gmp_normalized_stress` (Eq. 2), `plastic_range_xi` (Eq. 6), `bauschinger_curvature` (Eq. 5), `asymptote_shift_tension` / `asymptote_shift_compression` (Eqs. 7, 8, a2 = a4 = 1 as fixed in the paper).
 - Statistics: `rrmse_percent` (Eq. 10), `io_correlation` (Eq. 9), `sobol_evaluation_count`, `janon_estimator` (Eq. 19), `sobol_total_index` (Eq. 20), `vats_min_ess`, `chain_sample_count`.
-- Distribution: `table9_mean`, `table9_cov`, `table9_correlation_matrix`, `covariance_from_correlation`, `proposed_mvn`, `sample_proposed_mvn`, `probability_negative`, `steel02_mean_card` (R0 = 20, a2 = a4 = 1), `table12_rrmse`, `table6_group_means`.
+- Distribution: `table9_mean`, `table9_cov`, `table9_correlation_matrix`, `covariance_from_correlation`, `proposed_mvn`, `sample_proposed_mvn`, `probability_negative`, `reference_us_grade60_mean_set` (R0 = 20, a2 = a4 = 1), `table12_rrmse`, `table6_group_means`.
 
 ## Page and item coverage (14 of 14 pages)
 | Page | Content | Read as |
@@ -40,15 +40,15 @@ REFERENCE / SENSITIVITY BACKGROUND ONLY. The paper calibrates the Giuffre-Menego
 - DERIVED_FROM_PUBLISHED: L/D = 2, 18 monotonic coupons, 36 cyclic datasets, Vats minimum mESS 2879.2 (rounds up to the printed 2880).
 - Not registered: curves read off Figs. 3, 4, 5, 7, 10, 11 (qualitative here; the tables hold the numbers), references, the Sobol sample sequences.
 
-## Paper-internal inconsistencies (recorded, none resolved; `birrell2021.discrepancy.*`)
+## Paper-internal inconsistencies (recorded, none resolved; `birrell2021.discrepancy.*`: 6 paper-internal, 1 ambiguous label (item 5); item 8 is a noise note)
 1. Table 5, fifth row: labelled cR1 like the fourth row, but 0.092 (0.073 to 0.112) is cR2 (Figs. 4 and 6 axes, Table 6 magnitude).
 2. Table 9, E: printed 206 under an MPa header; Tables 7 and 8 print 206686 and 205795 MPa. It is 206 GPa.
 3. Sec. 5.3 text names b - a3 among the moderate correlations; the proposed matrix and Fig. 8 give 0 for b - a3 and -0.3 for b - cR2 (only coupon C67 shows -0.57).
 4. Sec. 5.4 text: uncorrelated range 10.6 to 18.2 percent (A706) and up to 19.2 (A615); Table 12 holds 10.5 to 17.5 and 19.1. The correlated ranges (8.7 to 17.3 and 7.5 to 16.0) agree.
-5. Tables 10 and 11 (columns ABC and NABC) against Table 12 (Proposed and Uncorrelated): described as the same fit and sampling, yet none of the 36 rows agrees in both columns (up to 1.8 and 2.8 percentage points). Table 12 agrees with Figs. 10 and 11; Tables 10 and 11 do not.
+5. AMBIGUOUS LABEL, possible inconsistency (not proven): Sec. 5.3 defines five cases (AB4567, AC4567, BC4567, ABC456, ABC456789) but Tables 10 and 11 show four pairs with coupon numbers omitted, so their ABC may be ABC456 rather than the proposed ABC456789 of Table 12; Sec. 5.4 does call them the proposed PDF. None of the 36 rows has ABC and NABC equal to Table 12 Proposed and Uncorrelated (up to 1.8 and 2.8 percentage points; A615 averages 11.9 and 12.4 against 12.4 and 14.3). Table 12 agrees with the panel values read on the page images of Fig. 10 (15 panels, A64 to C68) and Fig. 11 (A64 to A68); Tables 10 and 11 were not found to agree.
 6. Sec. 5.1 lists R0 among the lognormal-prior parameters while Table 4, Sec. 4.3.2 and the seven-parameter statement fix R0 at 20.
 7. Tables 3 and 4: a1 and a3 prior c.o.v. printed as 375 and 500 percent, implying a standard deviation (0.15 for a1) far above the mean and the printed bounds; 37.5 and 50 percent would fit. Kept as printed.
-8. Fig. 9 sample correlations (300 draws) differ from the matrix used for sampling (Fy - E 0.19 against 0.3, b - cR2 -0.36 against -0.3); sampling noise, recorded only.
+8. Not a paper inconsistency: Fig. 9 sample correlations (300 draws) differ from the matrix used for sampling (Fy - E 0.19 against 0.3, b - cR2 -0.36 against -0.3); sampling noise, registered as `birrell2021.note.table9_fig9_fy_E_sample_correlation_gap`, not as a discrepancy.
 
 ## Other checks and limits (not numeric keys)
 - Table 2: Fu/Fy equals the printed ratio for all six rows (largest rounding gap 0.006).
