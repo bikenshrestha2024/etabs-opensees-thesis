@@ -106,6 +106,43 @@ def inspect_one_python(path, root=ROOT):
             data["imports"].append(node.module or "<relative>")
     return data
 
+def inspect_root_numbering(root):
+    """Audit numbered root Python paths without inferring alias equivalence.
+
+    The current two-digit display policy covers 01–99. Legacy aliases are
+    reported as unregistered paths; no source files are executed or moved.
+    """
+    groups = defaultdict(list)
+    folded = defaultdict(list)
+    invalid = []
+    names = set()
+    for path in sorted(Path(root).iterdir(), key=lambda item: item.name):
+        name = path.name
+        match = re.fullmatch(r"([0-9]+).*\.py", name, flags=re.IGNORECASE)
+        if not match or not (path.is_file() or path.is_symlink()):
+            continue
+        prefix = int(match.group(1))
+        names.add(name)
+        groups[prefix].append(name)
+        folded[name.casefold()].append(name)
+        if not re.fullmatch(r"(?:0[1-9]|[1-9][0-9])_[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*\.py", name):
+            invalid.append(name)
+    registered = set(CANONICAL.values())
+    highest = max((n for n in groups if 1 <= n <= 99), default=0)
+    findings = {
+        "duplicate_prefixes": {f"{n:02d}": paths for n, paths in sorted(groups.items()) if len(paths) > 1},
+        "missing_prefixes": [f"{n:02d}" for n in range(1, highest + 1) if n not in groups],
+        "invalid_filenames": invalid,
+        "unregistered_root_files": sorted(names - registered),
+        "missing_registered_files": sorted(registered - names),
+        "case_insensitive_collisions": [paths for _, paths in sorted(folded.items()) if len(paths) > 1],
+        "registry_prefix_mismatches": [name for n, name in sorted(CANONICAL.items())
+                                      if not name.startswith(f"{n:02d}_")],
+    }
+    return {"status": "VIOLATIONS" if any(findings.values()) else "CLEAN",
+            "numbered_file_count": len(names), **findings}
+
+
 def inventory(root=ROOT):
     root = Path(root)
     entries = []
@@ -140,6 +177,7 @@ def inventory(root=ROOT):
             dict(step=f"{i:02d}", launch_file=name, exists=(root/name).is_file())
             for i,name in sorted(CANONICAL.items())],
         "numbered_alias_conflicts": duplication,
+        "root_numbering": inspect_root_numbering(root),
         "active_python_module_count": len(entries),
         "active_python_modules": entries,
         "missing_source_guides": docs_missing,
@@ -149,7 +187,7 @@ def inventory(root=ROOT):
         "stages": [{"step": n, "name": name, "evidence": evidence}
                    for n,name,evidence in STAGE],
         "warnings": [
-            "Duplicate NN root launchers are compatibility aliases: do not bulk rename.",
+            "Duplicate prefixes may include both aliases and independent tools: verify dependencies before renaming.",
             "Static parsing/compilation is not a line-by-line semantic/engineering review.",
             "Archived Saved_Project_ trees are not the currently maintained modules.",
             "First-step X core-wall failure and member experimental calibration remain unresolved.",
@@ -161,6 +199,8 @@ def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--output", type=Path, default=Path("audit/active_inventory.json"))
     cli.add_argument("--fail-on-missing-canonical", action="store_true")
+    cli.add_argument("--strict-numbering", action="store_true",
+                     help="Fail on any numbered root path or registry inconsistency.")
     args = cli.parse_args(argv)
     result = inventory()
     path = args.output
@@ -169,6 +209,9 @@ def main(argv=None):
     print(json.dumps({key: result[key] for key in (
         "kind", "active_python_module_count",
         "canonical_missing", "missing_source_guides", "syntax_errors")}, indent=2))
+    if args.strict_numbering and result["root_numbering"]["status"] != "CLEAN":
+        print(json.dumps(result["root_numbering"], indent=2))
+        return 2
     return 2 if (args.fail_on_missing_canonical and
                  (result["canonical_missing"] or result["syntax_errors"])) else 0
 

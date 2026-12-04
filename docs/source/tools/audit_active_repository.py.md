@@ -1,0 +1,15 @@
+# Root launcher numbering audit
+
+The existing `tools/audit_active_repository.py` remains the canonical static inventory. Its `root_numbering` result counts all digit-prefixed root Python paths, including `01.py`, and reports duplicate numeric prefixes, gaps, invalid names, unregistered root files, missing registered files, case-insensitive collisions and registry-prefix mismatches. Historical nested archives are outside this check. An unregistered path is not proof of a redundant implementation. The legacy `numbered_alias_conflicts` field remains unchanged for compatibility.
+
+Run from the repository root:
+
+```powershell
+python tools/audit_active_repository.py --output audit/active_inventory.json --fail-on-missing-canonical
+python tools/audit_active_repository.py --output audit/numbering_inventory.json --strict-numbering
+python -m unittest discover -s tests -p 'test_root_numbering.py' -v
+```
+
+Strict mode writes its report and exits 2 if numbering violations remain. Do not enable it as a mandatory green CI gate until the migration removes the existing conflicts and gaps; the focused fixture tests run in existing repository-integrity CI. The active filename policy is two digits (01–99), and the check deliberately distinguishes root navigation from engineering IDs. It does not validate imports, GUI routes, mathematical equivalence or solver convergence.
+
+Verification: the exact baseline audit blob `83a1fe43660d20cda16f666761600326d83e6eda` was reconstructed locally and checked with `git hash-object`. Three focused fixture tests initially errored because `root_numbering` was absent. After the patch, all three passed and the local audit and test files compiled. Full repository and native model tests were unavailable locally (GitHub DNS resolution blocked). No engineering parameters or filenames were changed. The two-digit policy and strict opt-in behavior are limited to this migration stage.

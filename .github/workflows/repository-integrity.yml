@@ -43,6 +43,7 @@ jobs:
           }
           check python tools/audit_active_repository.py --output audit/active_inventory.json --fail-on-missing-canonical
           check python -m unittest tests.verify_active_repository_audit tests.verify_gravity_reactions_3d -v
+          check python -m unittest discover -s tests -p 'test_root_numbering.py' -v
           check python -m unittest tests.verify_gravity_support_scenarios -v
           check python -m unittest tests.test_etabs_split_beam_forces tests.test_gravity_partial_source_comparison -v
           check python -m unittest tests.test_assembled_mesh_view -v
