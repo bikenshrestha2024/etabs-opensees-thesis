@@ -27,5 +27,19 @@
     "native": "NOT_VERIFIED",
     "performance": "NOT_MEASURED",
     "output_changes": "comparison JSON key order/format canonicalized; device reruns require fresh artifacts"
+  },
+  "prior_ci": {
+    "commit": "685c599a5cc34fd4d171bb690dbaaa2c3b4e67d7",
+    "passed_workflows": 9,
+    "failed_workflows": 1,
+    "pytest": {
+      "passed": 3208,
+      "failed": 1,
+      "skipped": 7,
+      "subtests_passed": 2195
+    },
+    "failure": "tests/test_nltha_literature_use_map.py::NlthaLiteratureUseMap::test_committed_map_is_current",
+    "correction": "Programmatically refresh changed module's generated Markdown coverage row from exact source newline/tag counts; source citation counts unchanged; full generator not executed in this environment",
+    "job": 145018791560
   }
 }
