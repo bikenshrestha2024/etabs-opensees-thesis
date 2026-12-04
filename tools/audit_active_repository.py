@@ -23,7 +23,7 @@ SOURCE_ROOTS = ("components", "src", "tests", "tools")
 import sys
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from components.shared.workflow_registry import OPERATIONS, LEGACY_CANONICAL
+from components.shared.workflow_registry import OPERATIONS, LEGACY_CANONICAL, proposed_migration
 
 CANONICAL = LEGACY_CANONICAL
 _REFERENCE_NAMES = {name: name for op in OPERATIONS for name in (op.launcher, *op.aliases)}
@@ -134,6 +134,59 @@ def inspect_root_numbering(root):
             "numbered_file_count": len(names), **findings}
 
 
+def tracked_launcher_references(root=ROOT):
+    """Read tracked text and OOXML members; report only paths and reference names.
+
+    Historical mentions remain candidates. Binary, oversized, missing and
+    undecodable files are explicitly listed rather than treated as reviewed.
+    No workbooks, source files or engineering evidence are modified.
+    """
+    import subprocess
+    import os
+    import zipfile
+
+    root = Path(root).resolve()
+    paths = sorted(os.fsdecode(raw) for raw in subprocess.check_output(
+        ["git", "-C", str(root), "ls-files", "-z"], stderr=subprocess.PIPE
+    ).split(b"\0") if raw)
+    text_types = {".py", ".md", ".rst", ".txt", ".json", ".jsonl", ".csv", ".tsv",
+                  ".yml", ".yaml", ".toml", ".ini", ".cfg", ".bat", ".cmd", ".ps1",
+                  ".sh", ".ipynb", ".xml", ".tcl", ".html", ".js"}
+    limit = 8 * 1024 * 1024
+    references, not_scanned = [], []
+    scanned = 0
+    for name in paths:
+        path = root / name
+        suffix = path.suffix.lower()
+        try:
+            if path.is_symlink() or not path.is_file():
+                raise ValueError("not a regular tracked file")
+            if suffix in {".xlsx", ".xlsm", ".xltx", ".xltm"}:
+                with zipfile.ZipFile(path) as book:
+                    members = [m for m in book.infolist() if m.filename.startswith("xl/")
+                               and m.filename.endswith((".xml", ".rels"))]
+                    if sum(m.file_size for m in members) > limit:
+                        raise ValueError("OOXML scan exceeds size limit")
+                    for member in sorted(members, key=lambda m: m.filename):
+                        for hit in launcher_references(book.read(member).decode("utf-8-sig")):
+                            references.append(dict(path=name, part=member.filename, **hit))
+            elif suffix in text_types or path.name in {"Makefile", "Dockerfile"}:
+                if path.stat().st_size > limit:
+                    raise ValueError("text scan exceeds size limit")
+                raw = path.read_bytes()
+                encoding = "utf-16" if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
+                for hit in launcher_references(raw.decode(encoding)):
+                    references.append(dict(path=name, **hit))
+            else:
+                raise ValueError("unsupported file type")
+            scanned += 1
+        except (OSError, UnicodeError, ValueError, zipfile.BadZipFile, RuntimeError) as exc:
+            not_scanned.append(dict(path=name, reason=type(exc).__name__ if not isinstance(exc, ValueError) else str(exc)))
+    return dict(scope="TRACKED_LITERAL_CANDIDATES_NOT_RUNTIME_DEPENDENCY_PROOF",
+                tracked_paths=len(paths), scanned_paths=scanned,
+                references=references, not_scanned=not_scanned)
+
+
 def inventory(root=ROOT):
     root = Path(root)
     entries = []
@@ -169,9 +222,10 @@ def inventory(root=ROOT):
                 {"path": entry["path"], "line": reference["line"]})
     return {
         "kind": "STATIC_REPOSITORY_REVIEW_NOT_NATIVE_ENGINEERING_VALIDATION",
+        "proposed_launcher_migration": proposed_migration(),
         "workflow_operations": [
             dict(module_id=op.module_id, display_number=op.display_number,
-                 current_launcher=op.launcher, phase=op.phase,
+                 current_launcher=op.launcher, proposed_launcher=op.proposed_launcher, phase=op.phase,
                  aliases=list(op.aliases), exists=(root/op.launcher).is_file())
             for op in OPERATIONS],
         "launcher_reverse_references": dict(sorted(reverse_references.items())),
@@ -204,8 +258,12 @@ def main(argv=None):
     cli.add_argument("--fail-on-missing-canonical", action="store_true")
     cli.add_argument("--strict-numbering", action="store_true",
                      help="Fail on any numbered root path or registry inconsistency.")
+    cli.add_argument("--tracked-launcher-references", action="store_true",
+                     help="Scan tracked text and workbook XML for literal launcher references.")
     args = cli.parse_args(argv)
     result = inventory()
+    if args.tracked_launcher_references:
+        result["tracked_launcher_references"] = tracked_launcher_references()
     path = args.output
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(result, indent=2), encoding="utf-8")

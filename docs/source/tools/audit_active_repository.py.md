@@ -17,3 +17,7 @@ Verification: the exact baseline audit blob `83a1fe43660d20cda16f666761600326d83
 ## Registry and reverse-reference report
 
 The audit now derives the legacy canonical list from the shared [workflow registry](../components/shared/workflow_registry.py.md), reports all independent operations, and indexes literal launcher filename/stem references by source path and line. Matches include comments, documentation strings and tests; they are candidate dependencies, not verified runtime dispatch. Non-Python documents, binary workbooks, constructed paths and external commands require separate review. Existing strict root numbering behavior is unchanged.
+
+### Tracked-file migration candidates
+
+`python tools/audit_active_repository.py --tracked-launcher-references --output audit/numbering_inventory.json` adds a tracked-file scan of supported UTF-8/UTF-16 text and workbook OOXML XML/relationship parts. The report contains paths, line/part locations, launcher names and unscanned paths/reasons, never cell contents. It does not resolve dynamically constructed references, unsupported binaries or distinguish all immutable history from active consumers. Text and workbook XML are capped at 8 MiB per file. Integrated CI publishes this report. No source file is rewritten.

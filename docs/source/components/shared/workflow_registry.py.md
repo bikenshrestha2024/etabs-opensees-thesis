@@ -7,3 +7,5 @@ The source review found that 17_BUILDING_FULL_NONLINEAR.py forwards to the same 
 The readiness workflow's nine evidence rows retain their original evidence order and route names, now resolved by stable IDs. Existing engineering ownership CSV and physical analysis-stage identifiers have different purposes and are unchanged. No physical model, solver, numerical settings or scientific evidence is changed.
 
 Tests: `python -m unittest discover -s tests -p 'test_workflow_registry_migration.py' -v`.
+
+`proposed_migration()` returns all 56 current and historical names mapped to the proposed 34 paths. It rejects case-insensitive collisions and cross-owner overwrites. Proposed names do not become executable until migration. See [compatibility CLI](../../tools/run_workflow.py.md).

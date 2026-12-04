@@ -22,6 +22,10 @@ class Operation:
     legacy_indexed: bool
     aliases: tuple[str, ...] = ()
 
+    @property
+    def proposed_launcher(self) -> str:
+        return f"{self.display_number:02d}_{self.launcher[3:]}"
+
 
 # Each row is (stable ID, current path, phase, listed in old canonical index,
 # forwarding paths). Display numbering is derived, never used as a model key.
@@ -92,3 +96,22 @@ def resolve_launcher(key: str) -> str:
     [REF docs/source/components/shared/workflow_registry.py.md] Alias resolution.
     """
     return _BY_KEY[key].launcher
+
+
+def proposed_migration() -> dict[str, str]:
+    """Return the collision-checked historical-to-proposed filename map.
+
+    [REF docs/source/components/shared/workflow_registry.py.md] Migration preflight.
+    The map describes proposed destinations, not the current executable paths.
+    """
+    targets = [op.proposed_launcher.casefold() for op in OPERATIONS]
+    if len(set(targets)) != len(targets):
+        raise ValueError("Proposed launcher collision")
+    mapping = {name: op.proposed_launcher for op in OPERATIONS
+               for name in (op.launcher, *op.aliases)}
+    owners = {name.casefold(): target.casefold() for name, target in mapping.items()}
+    if len(owners) != len(mapping):
+        raise ValueError("Historical launcher case collision")
+    if any(target in owners and owners[target] != target for target in targets):
+        raise ValueError("Proposed path would overwrite a different operation")
+    return mapping
