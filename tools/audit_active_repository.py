@@ -28,7 +28,7 @@ _REFERENCE_NAMES = {name: name for op in OPERATIONS for name in (op.launcher, *o
 _REFERENCE_NAMES.update({name[:-3]: name for name in tuple(_REFERENCE_NAMES) if "_" in name})
 _REFERENCE_PATTERN = re.compile(
     r"(?<![A-Za-z0-9_])(?:" + "|".join(re.escape(name) for name in
-        sorted(_REFERENCE_NAMES, key=lambda name: (-len(name), name))) + r")(?![A-Za-z0-9_])")
+        sorted(_REFERENCE_NAMES, key=lambda name: (-len(name), name))) + r")(?![A-Za-z0-9_]|\.[A-Za-z0-9])")
 
 
 def launcher_references(source):
@@ -104,6 +104,7 @@ def inspect_root_numbering(root):
     groups = defaultdict(list)
     folded = defaultdict(list)
     invalid = []
+    linked = []
     names = set()
     for path in sorted(Path(root).iterdir(), key=lambda item: item.name):
         name = path.name
@@ -111,6 +112,8 @@ def inspect_root_numbering(root):
         if not match or not (path.is_file() or path.is_symlink()):
             continue
         prefix = int(match.group(1))
+        if path.is_symlink():
+            linked.append(name)
         names.add(name)
         groups[prefix].append(name)
         folded[name.casefold()].append(name)
@@ -122,6 +125,7 @@ def inspect_root_numbering(root):
         "duplicate_prefixes": {f"{n:02d}": paths for n, paths in sorted(groups.items()) if len(paths) > 1},
         "missing_prefixes": [f"{n:02d}" for n in range(1, highest + 1) if n not in groups],
         "invalid_filenames": invalid,
+        "linked_launchers": linked,
         "unregistered_root_files": sorted(names - registered),
         "missing_registered_files": sorted(registered - names),
         "case_insensitive_collisions": [paths for _, paths in sorted(folded.items()) if len(paths) > 1],
@@ -130,6 +134,45 @@ def inspect_root_numbering(root):
     }
     return {"status": "VIOLATIONS" if any(findings.values()) else "CLEAN",
             "numbered_file_count": len(names), **findings}
+
+
+def inspect_program_index(root):
+    """Validate the live launcher table and its local guide targets, read-only.
+
+    The registry owns the order; historical guide filenames may remain stable.
+    [REF docs/source/tools/audit_active_repository.py.md] Navigation audit.
+    """
+    root = Path(root).resolve()
+    index = root / "docs/programs/00_PROGRAM_INDEX.md"
+    findings = dict(index_read_error=None, registry_order_mismatch=False,
+                    invalid_launcher_links=[], invalid_guide_links=[])
+    rows = []
+    try:
+        if index.is_symlink():
+            raise OSError("Linked program index is not trusted")
+        source = index.read_text(encoding="utf-8-sig")
+        rows = re.findall(
+            r"^\| (\d{2}) \| \[`([^`]+)`\]\(([^)]+)\) \| \[Guide\]\(([^)]+)\)",
+            source, re.M)
+    except (OSError, UnicodeError) as exc:
+        findings["index_read_error"] = type(exc).__name__
+    expected = [(f"{number:02d}", name) for number, name in sorted(CANONICAL.items())]
+    findings["registry_order_mismatch"] = [(n, name) for n, name, _, _ in rows] != expected
+    for _, name, launcher, guide in rows:
+        try:
+            target = (index.parent / launcher).resolve()
+            if name not in CANONICAL.values() or target != root / name or not target.is_file():
+                findings["invalid_launcher_links"].append(name)
+        except (OSError, RuntimeError, ValueError):
+            findings["invalid_launcher_links"].append(name)
+        try:
+            target = (index.parent / guide).resolve()
+            if not target.is_relative_to(root / "docs") or target.suffix != ".md" or not target.is_file():
+                findings["invalid_guide_links"].append(name)
+        except (OSError, RuntimeError, ValueError):
+            findings["invalid_guide_links"].append(name)
+    return {"status": "VIOLATIONS" if any(findings.values()) else "CLEAN",
+            "row_count": len(rows), **findings}
 
 
 def tracked_launcher_references(root=ROOT):
@@ -233,6 +276,7 @@ def inventory(root=ROOT):
             for i,name in sorted(CANONICAL.items())],
         "numbered_alias_conflicts": duplication,
         "root_numbering": inspect_root_numbering(root),
+        "program_index": inspect_program_index(root),
         "active_python_module_count": len(entries),
         "active_python_modules": entries,
         "missing_source_guides": docs_missing,
@@ -256,6 +300,8 @@ def main(argv=None):
     cli.add_argument("--fail-on-missing-canonical", action="store_true")
     cli.add_argument("--strict-numbering", action="store_true",
                      help="Fail on any numbered root path or registry inconsistency.")
+    cli.add_argument("--strict-navigation", action="store_true",
+                     help="Fail on an inconsistent program index or missing guide link.")
     cli.add_argument("--tracked-launcher-references", action="store_true",
                      help="Scan tracked text and workbook XML for literal launcher references.")
     args = cli.parse_args(argv)
@@ -270,6 +316,9 @@ def main(argv=None):
         "canonical_missing", "missing_source_guides", "syntax_errors")}, indent=2))
     if args.strict_numbering and result["root_numbering"]["status"] != "CLEAN":
         print(json.dumps(result["root_numbering"], indent=2))
+        return 2
+    if args.strict_navigation and result["program_index"]["status"] != "CLEAN":
+        print(json.dumps(result["program_index"], indent=2))
         return 2
     return 2 if (args.fail_on_missing_canonical and
                  (result["canonical_missing"] or result["syntax_errors"])) else 0

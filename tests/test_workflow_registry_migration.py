@@ -46,3 +46,15 @@ class WorkflowRegistryMigrationTests(unittest.TestCase):
         self.assertEqual(STEPS[_EXPLORATORY_ROW][1], resolve_launcher("building_nonlinear_trial"))
         self.assertEqual(STEPS[2][1], resolve_launcher("gravity"))
         self.assertEqual(STEPS[-1][1], resolve_launcher("nonlinear_reviewed_model"))
+
+    def test_readiness_launcher_index_shows_all_live_paths_and_not_retired_aliases(self):
+        from OpenSees_Workflow_V144 import launcher_index_text
+        from components.shared.workflow_registry import CANONICAL
+
+        rendered = launcher_index_text()
+        filenames = [line for line in rendered.splitlines() if line.endswith('.py')]
+        self.assertEqual(filenames, list(CANONICAL.values()))
+        self.assertIn('17_GRAVITY.py', filenames)
+        self.assertIn('31_DIRECT_EXISTING_NLTHA.py', filenames)
+        self.assertNotIn('38_DIRECT_EXISTING_NLTHA.py', filenames)
+        self.assertIn('Production nonlinear analysis', rendered)

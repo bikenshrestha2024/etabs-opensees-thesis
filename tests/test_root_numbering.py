@@ -61,3 +61,60 @@ class RootNumberingTests(unittest.TestCase):
             self.assertEqual(report["case_insensitive_collisions"], [["01_MAIN_GUI.py", "01_main_gui.PY"]])
             self.assertEqual(report["missing_registered_files"], ["02_INPUT_READINESS.py"])
             self.assertEqual(report["status"], "VIOLATIONS")
+
+    def test_linked_canonical_launcher_is_a_numbering_violation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'source.py'
+            source.write_text('pass\n', encoding='utf-8')
+            try:
+                (root / '01_MAIN_GUI.py').symlink_to(source)
+            except OSError as exc:
+                self.skipTest(f'Symlink unavailable: {exc}')
+            with patch.object(audit, 'CANONICAL', {1: '01_MAIN_GUI.py'}):
+                report = audit.inspect_root_numbering(root)
+            self.assertEqual(report['linked_launchers'], ['01_MAIN_GUI.py'])
+            self.assertEqual(report['status'], 'VIOLATIONS')
+
+    def test_program_index_requires_exact_order_targets_and_existing_guides(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            docs = root / 'docs/programs'
+            docs.mkdir(parents=True)
+            for name in ('01_MAIN_GUI.py', '02_INPUT_READINESS.py'):
+                (root / name).write_text('pass\n', encoding='utf-8')
+            (docs / 'main.md').write_text('# Main', encoding='utf-8')
+            (docs / 'inputs.md').write_text('# Inputs', encoding='utf-8')
+            index = docs / '00_PROGRAM_INDEX.md'
+            rows = ('| 01 | [`01_MAIN_GUI.py`](../../01_MAIN_GUI.py) | [Guide](main.md) | Main |\n'
+                    '| 02 | [`02_INPUT_READINESS.py`](../../02_INPUT_READINESS.py) | [Guide](inputs.md) | Inputs |\n')
+            index.write_text(rows, encoding='utf-8')
+            with patch.object(audit, 'CANONICAL', {1: '01_MAIN_GUI.py', 2: '02_INPUT_READINESS.py'}):
+                clean = audit.inspect_program_index(root)
+                index.write_text(rows.replace('../../02_INPUT_READINESS.py', '../../01_MAIN_GUI.py')
+                                 .replace('inputs.md', 'missing.md'), encoding='utf-8')
+                dirty = audit.inspect_program_index(root)
+                index.write_text(rows + rows, encoding='utf-8')
+                duplicate = audit.inspect_program_index(root)
+            self.assertEqual(clean['status'], 'CLEAN')
+            self.assertEqual(dirty['status'], 'VIOLATIONS')
+            self.assertEqual(dirty['invalid_launcher_links'], ['02_INPUT_READINESS.py'])
+            self.assertEqual(dirty['invalid_guide_links'], ['02_INPUT_READINESS.py'])
+            self.assertTrue(duplicate['registry_order_mismatch'])
+            for report, expected in ((clean, 0), (dirty, 2)):
+                output = root / 'navigation.json'
+                with patch.object(audit, 'inventory', return_value={'program_index': report,
+                                  'kind': 'fixture', 'active_python_module_count': 0,
+                                  'canonical_missing': [], 'missing_source_guides': [],
+                                  'syntax_errors': []}), contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(audit.main(['--output', str(output), '--strict-navigation']), expected)
+                self.assertEqual(json.loads(output.read_text())['program_index'], report)
+
+    def test_guide_filenames_are_not_launcher_stem_references(self):
+        text = ('See docs/programs/32_NBC105_PAIR_SPECTRUM_AUDIT.md.\n'
+                'Run 32_NBC105_PAIR_SPECTRUM_AUDIT.py.\n'
+                'importlib.import_module("32_NBC105_PAIR_SPECTRUM_AUDIT")\n')
+        self.assertEqual(audit.launcher_references(text), [
+            {'launcher': '32_NBC105_PAIR_SPECTRUM_AUDIT.py', 'line': 2},
+            {'launcher': '32_NBC105_PAIR_SPECTRUM_AUDIT.py', 'line': 3},
+        ])
