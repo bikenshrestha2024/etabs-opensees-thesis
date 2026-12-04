@@ -199,3 +199,29 @@ class CommonCutTests(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+
+def test_pointwise_reads_each_residual_vector_once():
+    """[REF docs/source/components/validation/reaction_common_cut.py.md]"""
+    from components.validation.reaction_common_cut import _pointwise_metrics
+
+    class CountedPair(dict):
+        def __getitem__(self, key):
+            if key in self.vector_reads:
+                self.vector_reads[key] += 1
+            return super().__getitem__(key)
+
+    pairs = [
+        CountedPair(etabs_id="first", opensees_id="1", reaction_delta=[-2., 0., 0., 0., 0., 0.],
+                    delta=[2., 0., 0., 0., 0., 0.]),
+        CountedPair(etabs_id="second", opensees_id="2", reaction_delta=[2., 0., 0., 0., 0., 0.],
+                    delta=[-2., 0., 0., 0., 0., 0.]),
+    ]
+    for pair in pairs:
+        pair.vector_reads = {"reaction_delta": 0, "delta": 0}
+    metrics = _pointwise_metrics(pairs)
+    for frame in ("local", "common_origin"):
+        assert metrics[frame]["max_abs"][0] == 2.
+        assert metrics[frame]["signed_sum"][0] == 0.
+        assert metrics[frame]["rms"][0] == 2.
+        assert metrics[frame]["critical_pair"][0] == {"etabs_id": "first", "opensees_id": "1"}
+    assert [pair.vector_reads for pair in pairs] == [{"reaction_delta": 1, "delta": 1}] * 2

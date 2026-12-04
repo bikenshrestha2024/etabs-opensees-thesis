@@ -115,7 +115,6 @@
   "components/nonlinear_time_history/soil_c_run_matrix.py::main",
   "components/nonlinear_time_history/soil_c_run_matrix.py::resolve_sources",
   "components/nonlinear_time_history/thesis_quality.py::audit_ground_motion_pair",
-  "components/nonlinear_time_history/thesis_quality.py::classify_case_result",
   "components/nonlinear_time_history/thesis_quality.py::generate_isolation_configs",
   "components/nonlinear_time_history/thesis_quality.py::review_isolation_runs",
   "components/nonlinear_time_history/thesis_quality.py::write_quality_report",
