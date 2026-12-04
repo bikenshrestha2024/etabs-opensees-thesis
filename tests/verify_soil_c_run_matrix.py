@@ -24,8 +24,15 @@ class RunMatrixTests(unittest.TestCase):
       sources={(evt,c):str(root/(evt.replace(" ","_")+"_"+c+".txt"))
                 for evt in EVENT_ORDER for c in ("A","B")}
       dest=root/"generated"
-      r=create_configs(models_json=meta,matched_dir=root,
-                       output_dir=dest,source_map=sources)
+      rows = {}
+      for key, name in sources.items():
+          data = repr(key).encode()
+          Path(name).write_bytes(data)
+          rows[key] = {"matched_sha256": hashlib.sha256(data).hexdigest()}
+      with patch("components.nonlinear_time_history.soil_c_run_matrix.register_rows",
+                 return_value=rows):
+          r=create_configs(models_json=meta,matched_dir=root,
+                           output_dir=dest,source_map=sources)
       self.assertEqual(r["configs_generated"],112)
       self.assertEqual(r["intended_total_analyses"],224)
       self.assertFalse(r["all_materials_and_wall_geometry_approved"])
@@ -41,8 +48,10 @@ class RunMatrixTests(unittest.TestCase):
       self.assertEqual(conf["analysis_intent"],"RESEARCH_DIAGNOSTIC")
       self.assertTrue(conf["source_records_already_scaled"])
       self.assertFalse(conf["gorkha_processing_reviewed"])
-      with self.assertRaises(FileExistsError):
-          create_configs(models_json=meta,matched_dir=root,output_dir=dest,source_map=sources)
+      with patch("components.nonlinear_time_history.soil_c_run_matrix.register_rows",
+                 return_value=rows):
+          with self.assertRaises(FileExistsError):
+              create_configs(models_json=meta,matched_dir=root,output_dir=dest,source_map=sources)
  def test_duplicate_m0_m6_model_export_is_rejected_without_outputs(self):
     with tempfile.TemporaryDirectory() as d:
       root=Path(d)
@@ -123,6 +132,79 @@ class RunMatrixTests(unittest.TestCase):
           create_configs(models_json=model_file,matched_dir=root,
                          output_dir=output,source_map={})
       self.assertFalse(output.exists())
+
+
+class SourceIntegrityTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.models = {}
+        for variant in VARIANTS:
+            folder = self.root / "models" / variant
+            folder.mkdir(parents=True)
+            self.models[variant] = str(folder)
+        self.meta = self.root / "models.json"
+        self.meta.write_text(json.dumps(self.models), encoding="utf-8")
+        self.sources, self.rows = {}, {}
+        for event in EVENT_ORDER:
+            for comp in ("A", "B"):
+                key = (event, comp)
+                path = self.root / f"{event}_{comp}.txt"
+                data = repr(key).encode()
+                path.write_bytes(data)
+                self.sources[key] = str(path)
+                self.rows[key] = {"matched_sha256": hashlib.sha256(data).hexdigest()}
+        self.out = self.root / "out"
+
+    def generate(self, **kwargs):
+        with patch("components.nonlinear_time_history.soil_c_run_matrix.register_rows",
+                   return_value=self.rows):
+            return create_configs(models_json=self.meta, matched_dir=self.root,
+                                  output_dir=self.out, source_map=self.sources, **kwargs)
+
+    def test_explicit_missing_and_wrong_bytes_fail_before_output(self):
+        key = (EVENT_ORDER[0], "A")
+        path = Path(self.sources[key])
+        path.unlink()
+        with self.assertRaises(FileNotFoundError):
+            self.generate()
+        self.assertFalse(self.out.exists())
+        path.write_bytes(b"wrong waveform")
+        with self.assertRaisesRegex(ValueError, "SHA256 mismatch"):
+            self.generate()
+        self.assertFalse(self.out.exists())
+
+    def test_swapped_pair_is_rejected(self):
+        a, b = (EVENT_ORDER[0], "A"), (EVENT_ORDER[0], "B")
+        self.sources[a], self.sources[b] = self.sources[b], self.sources[a]
+        with self.assertRaisesRegex(ValueError, "SHA256 mismatch"):
+            self.generate()
+        self.assertFalse(self.out.exists())
+
+    def test_duplicate_model_json_keys_rejected(self):
+        content = json.dumps(self.models)
+        self.meta.write_text(content[:-1] + ', "M0": "duplicate"}', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Duplicate model JSON key"):
+            self.generate()
+        self.assertFalse(self.out.exists())
+
+    def test_output_in_model_export_rejected(self):
+        self.out = Path(self.models["M0"]) / "matrix"
+        with self.assertRaisesRegex(ValueError, "inside a model export"):
+            self.generate()
+        self.assertFalse(self.out.exists())
+
+    def test_overwrite_opt_in_cannot_destroy_model_map(self):
+        self.out.mkdir()
+        target = self.out / "00_SOIL_C_RESEARCH_RUN_MATRIX.json"
+        target.write_bytes(self.meta.read_bytes())
+        self.meta = target
+        original = target.read_bytes()
+        with self.assertRaisesRegex(ValueError, "overwrite input"):
+            self.generate(allow_existing=True)
+        self.assertEqual(target.read_bytes(), original)
+        self.assertFalse((self.out / "configs").exists())
 
 
 class ResolveSourcesTests(unittest.TestCase):
