@@ -1,6 +1,7 @@
 """Fail-closed thesis evidence dashboard regression tests (standard library)."""
 import hashlib
 import json
+import os
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -161,6 +162,59 @@ class EvidenceDashboardChecks(unittest.TestCase):
             main(["--manifest", str(manifest), "--output-dir", str(output)])
         self.assertFalse(output.exists())
 
+
+
+    def test_manifest_digest_identifies_exact_consumed_bytes(self):
+        from components.validation import thesis_evidence_dashboard as dashboard
+        manifest = self.root / "manifest.json"
+        original = json.dumps(self.payload(1), indent=2).encode("utf-8-sig")
+        manifest.write_bytes(original)
+        real_audit = dashboard.audit
+
+        def mutate_after_parse(*args, **kwargs):
+            manifest.write_text('{"stages": {}}', encoding="utf-8")
+            return real_audit(*args, **kwargs)
+
+        out = self.root / "out"
+        with patch.object(dashboard, "audit", side_effect=mutate_after_parse):
+            self.assertEqual(main(["--manifest", str(manifest), "--output-dir", str(out)]), 2)
+        report = json.loads((out/"Thesis_Evidence_Dashboard.json").read_text())
+        self.assertEqual(report["manifest_sha256"], hashlib.sha256(original).hexdigest())
+        self.assertEqual(report["manifest_source_binding"], "EXACT_PARSED_JSON_BYTES")
+        self.assertTrue(report["stages"][0]["identity_verified"])
+        self.assertFalse(report["engineering_accepted"])
+        self.assertTrue((out/"Thesis_Evidence_Dashboard.csv").read_bytes().startswith(bytes((239,187,191))))
+
+    def test_report_aliases_rejected_before_any_publication(self):
+        result = self.check(self.payload())
+        out = self.root / "out"
+        out.mkdir()
+        a = out / "Thesis_Evidence_Dashboard.json"
+        b = out / "Thesis_Evidence_Dashboard.csv"
+        a.write_bytes(b"previous report")
+        try:
+            os.link(a, b)
+        except OSError as exc:
+            self.skipTest("Hard-link creation unavailable: " + str(exc))
+        with self.assertRaisesRegex(ValueError, "overwrite input"):
+            save_reports(result, out)
+        self.assertEqual(a.read_bytes(), b"previous report")
+        self.assertEqual(b.read_bytes(), b"previous report")
+
+    def test_plot_generation_failure_preserves_previous_bundle(self):
+        result = self.check(self.payload())
+        out = self.root / "out"
+        out.mkdir()
+        names = ("Thesis_Evidence_Dashboard.json", "Thesis_Evidence_Dashboard.csv",
+                 "Thesis_Evidence_Dashboard.png")
+        for name in names:
+            (out/name).write_bytes(name.encode())
+        with patch("components.validation.thesis_evidence_dashboard._render_dashboard_png",
+                   side_effect=RuntimeError("plot failure")):
+            with self.assertRaisesRegex(RuntimeError, "plot failure"):
+                save_reports(result, out, png=True)
+        self.assertEqual({p.name:p.read_bytes() for p in out.iterdir()},
+                         {name:name.encode() for name in names})
 
 if __name__ == "__main__":
     unittest.main()
