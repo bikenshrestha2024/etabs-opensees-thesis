@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from components.nonlinear_time_history.soil_c_nltha_suite import (
-    EVENT_ORDER, FIELD_TYPE, register_rows, audit_suite, verify_runner_pair,
+    EVENT_ORDER, FIELD_TYPE, REGISTER, register_rows, audit_suite, verify_runner_pair,
     reconcile_loma_runtime_pair, write_suite_report
 )
 
@@ -81,6 +81,15 @@ class SoilCPreflightTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         register_rows(reg)
 
+    def test_register_rejects_malformed_csv_quoting(self):
+        with tempfile.TemporaryDirectory() as d:
+            register, _ = self._register(d)
+            lines = register.read_text(encoding="utf-8").splitlines()
+            lines[1] = lines[1].rsplit(",", 1)[0] + ',"3.0" '
+            register.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Malformed .*register"):
+                register_rows(register)
+
     def test_modal_and_processing_review_are_explicit(self):
         with tempfile.TemporaryDirectory() as d:
             reg, rows = self._register(d)
@@ -124,6 +133,29 @@ class SoilCPreflightTests(unittest.TestCase):
             report=audit_suite(d,register=reg)
             self.assertTrue(report["component_source_failures"])
 
+    def test_waveform_symlinks_must_resolve_within_selected_directory(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            matched = root / "matched"
+            matched.mkdir()
+            register, rows = self._register(matched)
+            for row, target in zip(rows[:2], (matched / "internal.txt", root / "external.txt")):
+                source = matched / row["source_filename"]
+                source.rename(target)
+                try:
+                    source.symlink_to(target)
+                except OSError as exc:
+                    self.skipTest(f"Cannot create waveform symlink: {exc}")
+
+            report = audit_suite(matched, register=register)
+            component_a, component_b = report["records"][0]["components"]
+            self.assertEqual(component_a["status"], "SOURCE_REGISTER_MATCH")
+            self.assertEqual(component_b["status"], "SOURCE_PARSE_FAILED")
+            self.assertEqual(len(report["component_source_failures"]), 1)
+            failure = report["component_source_failures"][0]
+            self.assertEqual((failure["event"], failure["component"]), ("Gorkha", "B"))
+            self.assertIn("outside selected matched directory", failure["reason"][0])
+
     def test_preflight_report_cannot_replace_input_waveform_or_register(self):
         with tempfile.TemporaryDirectory() as d:
             register,rows=self._register(d)
@@ -133,6 +165,14 @@ class SoilCPreflightTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError,"overwrite input"):
                         write_suite_report(source,d,register=register)
                     self.assertEqual(source.read_bytes(),original)
+
+    def test_custom_register_report_cannot_replace_canonical_register(self):
+        with tempfile.TemporaryDirectory() as d:
+            register, _ = self._register(d)
+            with patch("components.nonlinear_time_history.soil_c_nltha_suite.atomic_json") as publish:
+                with self.assertRaisesRegex(ValueError, "overwrite input"):
+                    write_suite_report(REGISTER, d, register=register)
+                publish.assert_not_called()
 
     def test_unknown_modal_periods_not_assumed(self):
         with tempfile.TemporaryDirectory() as d:
@@ -195,6 +235,18 @@ class SoilCPreflightTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"ONE zero"):
             reconcile_loma_runtime_pair([([0.],.005,"g"),([0.,.1,.2],.005,"g")],
                                         policy="append_zero_reviewed",reviewer="engineer")
+
+    def test_gorkha_runner_requires_explicit_boolean_approval(self):
+        with tempfile.TemporaryDirectory() as d:
+            register, _ = self._register(d)
+            entries = register_rows(register)
+            a, b = (Path(d) / entries["Gorkha", component]["source_filename"] for component in "AB")
+            with patch("components.nonlinear_time_history.soil_c_nltha_suite.register_rows", return_value=entries):
+                for approval in (False, "false", "true", 1):
+                    with self.subTest(approval=approval), self.assertRaisesRegex(ValueError, "Gorkha"):
+                        verify_runner_pair(a, b, gorkha_processing_approved=approval, reviewer="source-reviewer")
+                pair = verify_runner_pair(a, b, gorkha_processing_approved=True, reviewer="source-reviewer")
+                self.assertTrue(pair["gorkha_provenance_reviewed"])
 
 if __name__=="__main__":
     unittest.main()

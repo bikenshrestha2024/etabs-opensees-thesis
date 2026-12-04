@@ -51,14 +51,17 @@ EXPLICIT_REVIEW = {
 def register_rows(register=REGISTER):
     """Read a strictly paired A/B manifest; source paths may not escape a directory. [REF AGENTS.md "Soil C primary NLTHA data invariants"]"""
     with Path(register).open(newline="", encoding="utf-8-sig") as fh:
-        reader = csv.DictReader(fh)
+        reader = csv.DictReader(fh, strict=True)
         required = {"event", "component", "source_filename", "matched_sha256",
                     "matched_dt_s", "matched_end_time_s", "matched_pga_g",
                     "mean_abs_conditional_psa_error_percent"}
-        headers = reader.fieldnames or []
-        if not required.issubset(headers) or len(headers) != len(set(headers)):
-            raise ValueError("Missing or duplicate source-register columns")
-        rows = list(reader)
+        try:
+            headers = reader.fieldnames or []
+            if not required.issubset(headers) or len(headers) != len(set(headers)):
+                raise ValueError("Missing or duplicate source-register columns")
+            rows = list(reader)
+        except csv.Error as exc:
+            raise ValueError("Malformed Soil C source-register CSV") from exc
     if len(rows) != 16:
         raise ValueError("Soil C source register must contain exactly 16 components")
     found = {}
@@ -128,25 +131,21 @@ def audit_suite(matched_root, *, t1_x_s=None, t1_y_s=None, tn90_x_s=None,
         comps = []
         for label in ("A", "B"):
             row = entries[event, label]
-            path = source / row["source_filename"]
-            if not path.is_file():
-                source_failures.append({"event":event, "component":label,
-                                        "reason":"SOURCE_FILE_MISSING"})
-                comps.append({"component":label, "status":"MISSING",
-                              **_metadata(row)})
-                continue
-            if verify_waveforms:
-                try:
+            try:
+                path = (source / row["source_filename"]).resolve()
+                if path.parent != source:
+                    raise ValueError("Source resolves outside selected matched directory")
+                if not path.is_file():
+                    inspected = {"status":"MISSING","errors":"SOURCE_FILE_MISSING"}
+                elif verify_waveforms:
                     inspected = check_source(path, row)
-                    if inspected["status"] != "SOURCE_REGISTER_MATCH":
-                        source_failures.append({"event":event, "component":label,
-                                                "reason":inspected["errors"]})
-                except (OSError, ValueError) as exc:
-                    inspected = {"status":"SOURCE_PARSE_FAILED","errors":[str(exc)]}
-                    source_failures.append({"event":event, "component":label,
-                                            "reason":[str(exc)]})
-            else:
-                inspected = {"status":"NOT_CHECKED"}
+                else:
+                    inspected = {"status":"NOT_CHECKED"}
+            except (OSError, ValueError, RuntimeError) as exc:
+                inspected = {"status":"SOURCE_PARSE_FAILED","errors":[str(exc)]}
+            if inspected.get("errors"):
+                source_failures.append({"event":event, "component":label,
+                                        "reason":inspected["errors"]})
             comps.append({"component":label, **_metadata(row),
                           "status":inspected["status"]})
         a, b = (entries[event, x] for x in ("A", "B"))
@@ -236,13 +235,13 @@ def audit_suite(matched_root, *, t1_x_s=None, t1_y_s=None, tn90_x_s=None,
 
 
 def write_suite_report(destination, matched_root, *, register=REGISTER, **kwargs):
-    """Write preflight JSON to a path distinct from the register and waveforms. [REF docs/source/components/nonlinear_time_history/soil_c_nltha_suite.py.md (software rule; no external source)]"""
+    """Write preflight JSON to a path distinct from the registers and waveforms. [REF docs/source/components/nonlinear_time_history/soil_c_nltha_suite.py.md (software rule; no external source)]"""
     source = Path(matched_root).expanduser().resolve()
     data = audit_suite(source, register=register, **kwargs)
     waveforms = [source / component["source_filename"]
                  for pair in data["records"] for component in pair["components"]]
     p=Path(destination)
-    refuse_source_overwrite(p, [register, *waveforms])
+    refuse_source_overwrite(p, [register, REGISTER, *waveforms])
     atomic_json(p, data)
     return data
 
@@ -273,7 +272,7 @@ def verify_runner_pair(x_path, y_path, *, registered_event=None,
         raise ValueError("Matched waveforms do not correspond to one approved-register A/B pair in their A/B order")
     if registered_event is not None and registered_event != event:
         raise ValueError("Selected event does not match source waveform SHA256")
-    if event == "Gorkha" and not gorkha_processing_approved:
+    if event == "Gorkha" and gorkha_processing_approved is not True:
         raise ValueError("Gorkha source expands 120s to 322.94s; explicit project-source review required")
     if event == "Loma Prieta" and loma_end_policy != "append_zero_reviewed":
         raise ValueError("Loma Prieta original matched A/B differ by 0.005s; explicitly review zero-extension or revise source")
@@ -305,7 +304,7 @@ def verify_runner_pair(x_path, y_path, *, registered_event=None,
         "source_sha256_B":sha[1], "additional_spectral_scale":1.,
         "acceleration_source_units":"g", "opensees_path_unit_factor":GRAVITY_M_S2,
         "orientations_required":["XY","YX"],
-        "gorkha_provenance_reviewed":event=="Gorkha" and bool(gorkha_processing_approved),
+        "gorkha_provenance_reviewed":event=="Gorkha" and gorkha_processing_approved is True,
         "loma_end_policy":loma_end_policy if event=="Loma Prieta" else "as_recorded",
         "reviewer":reviewer,
         "seismomatch_source_scaling_logs_verified":False,
