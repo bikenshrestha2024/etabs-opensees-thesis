@@ -13,8 +13,8 @@ Changed
 
 Findings (documented, both numbers kept)
 - Text COV of NZ Assessment Guideline (Ductile) 20 percent against 22 percent in Table 5 and Fig. 6a.
-- Fig. 6a R2 0.16 and 0.01 against Table 5 0.17 and 0.1; Fig. 11c Ductile m -0.14 against Table 5 -0.16.
-- Table 4 Kd_max 12 at s/db 5 against 12.6 (text) and 12.8 (Eqs. 6-7); NZS 3101 overestimate count 20 against about 17.7 implied by Table 5.
+- Fig. 6 R2 0.16 and 0.01 against Table 5 0.17 and 0.1 (c/Lw), in the panel carrying the NZ Assessment data, printed first in row 2 under the caption (e); the panels captioned (a) and (e) look swapped and row 2 has two captions (e); Fig. 11c Ductile m -0.14 against Table 5 -0.16.
+- Table 4 Kd_max 12 at s/db 5 against 12.6 (text) and 12.8 (Eqs. 6-7), printed 22.0/8.0 against 22.3/8.1; NZS 3101 overestimate count 20 against about 17.7 implied by Table 5 (reading "% under-predicted" as overestimated, group sizes 32-33/38-39 assumed).
 - Fig. 4a is only roughly reproduced from Table A1 (about 21 - 24 c/Lw, R2 0.24 against 24 - 29 c/Lw, R2 0.33): per-wall eps_y, fy, db are not tabulated.
 
 Applicability and status

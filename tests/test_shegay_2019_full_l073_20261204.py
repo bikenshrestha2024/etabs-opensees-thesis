@@ -91,13 +91,22 @@ class TrendLinesAndTable5(unittest.TestCase):
         pa = t("proposed_assessment", "ductile", "s_over_db")
         self.assertEqual((pa["m"], pa["R2"]), (0.17, 0.31))                                # text "m = 0.17 (tracked edit of 0.19); R2 = 0.31"
 
-    def test_signs_of_m_follow_the_trend_direction(self):
+    def test_table5_statistics_are_in_plausible_ranges(self):
         for method in ("nz_assessment", "asce41", "proposed_assessment", "nzs3101", "proposed_design"):
             for det in ("ductile", "nominally_limited"):
                 for par in ("c_over_Lw", "s_over_db", "shear"):
                     s = W.shegay_trend_stats(method, det, par)
                     self.assertTrue(0.0 <= s["R2"] <= 1.0)
                     self.assertTrue(-0.7 <= s["m"] <= 0.7)
+
+    def test_signs_of_m_for_printed_trends(self):
+        t = W.shegay_trend_stats
+        for d in ("ductile", "nominally_limited"):
+            self.assertLess(t("nzs3101", d, "c_over_Lw")["m"], 0.0)          # NZS 3101 over-predicts at high c/Lw (text)
+            self.assertLess(t("asce41", d, "c_over_Lw")["m"], 0.0)
+            self.assertGreater(t("proposed_design", d, "shear")["m"], 0.0)
+        self.assertGreater(t("nz_assessment", "nominally_limited", "s_over_db")["m"], 0.0)
+        self.assertLess(t("proposed_assessment", "nominally_limited", "c_over_Lw")["m"], 0.0)
 
     def test_cov_and_mean_ranges_in_text(self):
         a = W.shegay_prediction_accuracy
@@ -194,7 +203,7 @@ class DocumentedDiscrepancies(unittest.TestCase):
         self.assertEqual(V.value(_S + "table5.nz_assessment.duct.cov_percent"), 22.0)
         self.assertEqual(W.shegay_prediction_accuracy("nz_assessment")["cov_percent"], 22.0)
 
-    def test_fig6a_and_fig11c_annotations_vs_table5(self):
+    def test_fig6_c_over_lw_panel_and_fig11c_annotations_vs_table5(self):
         self.assertNotEqual(V.value(_S + "disc.fig6a_duct_R2_figure"), W.shegay_trend_stats("nz_assessment", "ductile", "c_over_Lw")["R2"])
         self.assertAlmostEqual(abs(V.value(_S + "disc.fig6a_duct_R2_figure") - 0.17), 0.01)
         self.assertAlmostEqual(abs(V.value(_S + "disc.fig6a_nomlim_R2_figure") - W.shegay_trend_stats("nz_assessment", "nominally_limited", "c_over_Lw")["R2"]), 0.09)
@@ -206,8 +215,13 @@ class DocumentedDiscrepancies(unittest.TestCase):
         self.assertGreater(W.buckling_kd_max(5.0), 12.0)
 
     def test_overestimate_counts_plausibility(self):
+        # ASSUMPTION: Table 5 "% walls under-predicted" is the text's "walls that overestimate Kd" (4, 5, 20 walls)
         n_nl = (V.value(_S + "db.overestimated_nz_assessment") / 0.12 + V.value(_S + "db.overestimated_asce41") / 0.16) / 2.0
-        self.assertAlmostEqual(n_nl, V.value(_S + "derived.nomlim_group_size"), delta=1.0)
+        self.assertAlmostEqual(n_nl, V.value(_S + "derived.nomlim_group_size"), delta=1.5)
+        for n in (32, 33):                       # integer sizes reproducing the printed 12 and 16 percent after rounding
+            self.assertEqual(round(100 * 4 / n), 12)
+        self.assertEqual(round(100 * 5 / 32), 16)
+        self.assertNotEqual(round(100 * 5 / 33), 16)
         n_d = V.value(_S + "database.walls") - V.value(_S + "derived.nomlim_group_size")
         self.assertEqual(n_d, V.value(_S + "derived.ductile_group_size"))
         implied = 0.31 * n_d + 0.18 * V.value(_S + "derived.nomlim_group_size")
@@ -226,6 +240,16 @@ class Provenance(unittest.TestCase):
             v = V.get(k)
             self.assertEqual(v.source, "L073", k)
             self.assertEqual(sum(v.meaning.startswith(c) for c in classes), 1, k)
+
+    def test_kd_max_conservative_key_states_direction_and_scope(self):
+        m = V.get(_S + "buckling.kd_max_conservative_c_over_lw").meaning
+        self.assertIn("at or below 0.25", m)
+        self.assertIn("Nominally/Limited Ductile walls only", m)
+        # physical check of the direction: the Kd_max = 12 cap governs below c/Lw = 0.012 / (2 x 0.0021 x 12)
+        self.assertAlmostEqual(0.012 / (2 * 0.0021 * 12.0), 0.238, places=3)
+        self.assertEqual(W.shegay_curvature_ductility(0.2, 0.0021, 5.0, "limited")["governs"], "buckling s/db")
+        self.assertEqual(W.shegay_curvature_ductility(0.3, 0.0021, 5.0, "limited")["governs"], "concrete strain")
+        self.assertEqual(V.get(_S + "shear.demand_threshold_over_sqrt_fc").locator, "Conclusion 4")
 
     def test_registered_counts(self):
         keys = _keys()
