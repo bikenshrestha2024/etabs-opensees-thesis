@@ -3,6 +3,7 @@ import hashlib
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from components.validation.thesis_evidence_dashboard import STAGES, audit, main, save_reports
 
@@ -113,5 +114,53 @@ class EvidenceDashboardChecks(unittest.TestCase):
         self.assertEqual(evidence.read_bytes(),b"previous CSV evidence")
         self.assertFalse((self.root/"Thesis_Evidence_Dashboard.json").exists())
 
-if __name__=="__main__":
+    def test_duplicate_json_keys_rejected_before_report_writes(self):
+        manifest = self.root / "manifest.json"
+        output = self.root / "out"
+        samples = (
+            '{"stages": {}, "stages": {}}',
+            '{"stages": {"00_PROVENANCE": {}, "00_PROVENANCE": {}}}',
+            '{"stages": {"00_PROVENANCE": {"status": "BLOCKED", "status": "VERIFIED"}}}',
+            '{"stages": {"00_PROVENANCE": {"evidence": [{"path": "a", "path": "b"}]}}}',
+        )
+        for sample in samples:
+            with self.subTest(sample=sample):
+                manifest.write_text(sample, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "Duplicate manifest JSON key"):
+                    main(["--manifest", str(manifest), "--output-dir", str(output)])
+                self.assertFalse(output.exists())
+
+    def test_nonstandard_json_constants_rejected(self):
+        manifest = self.root / "manifest.json"
+        output = self.root / "out"
+        for constant in ("NaN", "Infinity", "-Infinity"):
+            with self.subTest(constant=constant):
+                manifest.write_text('{"stages": {}, "extra": ' + constant + '}',
+                                    encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "Invalid manifest JSON constant"):
+                    main(["--manifest", str(manifest), "--output-dir", str(output)])
+                self.assertFalse(output.exists())
+
+    def test_unreadable_evidence_blocks_stage_and_successor(self):
+        with patch("components.validation.thesis_evidence_dashboard.sha256_file",
+                   side_effect=PermissionError("read denied")):
+            result = self.check(self.payload(2))
+        self.assertEqual(result["stages"][0]["evaluated_status"], "BLOCKED")
+        self.assertIn("Evidence file unreadable", result["stages"][0]["issues"])
+        self.assertIn("Earlier stage not VERIFIED", result["stages"][1]["issues"])
+        self.assertFalse(result["all_stage_identities_verified"])
+        self.assertFalse(result["engineering_accepted"])
+
+    def test_unresolvable_evidence_prevents_publication(self):
+        manifest = self.root / "manifest.json"
+        output = self.root / "out"
+        payload = self.payload(1)
+        payload["stages"][STAGES[0][0]]["evidence"][0]["path"] = "bad\x00path"
+        manifest.write_text(json.dumps(payload), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "cannot resolve evidence path"):
+            main(["--manifest", str(manifest), "--output-dir", str(output)])
+        self.assertFalse(output.exists())
+
+
+if __name__ == "__main__":
     unittest.main()
