@@ -2011,6 +2011,166 @@ _add("xing2021.discrepancy.ovd1_lower_segment_at_break", 0.388, "1", _X21, "Fig.
 _add("xing2021.discrepancy.ceq_length_exponent_mismatch", 2.0, "1", _X21, "Eqs. 7, 8, 10, 11a, 12 (p. 3)", _XX + "keq (Eqs. 7, 9, 11a) is in m^2/s^2 and Eq. 10 and the post-yield Eq. 12 Ceq are in m^2/s (factor r^2, per unit core mass), but Eq. 8 (Ceq = 2 zeta0 w') and the elastic branch of Eq. 12 (2 zeta0 w) are in 1/s: the value is the power of length that differs; the printed forms are kept and not combined silently", "O08")
 
 
+# ------------------------------------------------------------------ Dehghani and Tobber 2026 (L022), Soil Dyn. Earthq. Eng. 210, 110576, damped outriggers on controlled rocking walls
+# Read in full 2026-12-04 (16 of 16 pages, see MASTER_LITERATURE_INDEX L022). Sibling paper of L020 (keys dehghani2026.*); this block uses the prefix dehghanisde2026.
+# Provenance classes: DIRECT_PUBLISHED (number or figure annotation printed in L022), DERIVED_FROM_PUBLISHED (arithmetic on printed numbers), DIGITIZED (read off a plot),
+# DOCUMENTED_DISCREPANCY (paper-internal inconsistency recorded, not resolved). Comparison data only; nothing here is applied to the building model.
+_L22 = "L022"
+_L22P = "DIRECT_PUBLISHED: "
+_L22D = "DERIVED_FROM_PUBLISHED: "
+_L22G = "DIGITIZED: "
+_L22X = "DOCUMENTED_DISCREPANCY: "
+_k = "dehghanisde2026."
+for _n, _v, _u, _loc, _m in (
+    ("eq2.av_fraction", 5.0 / 6.0, "1", "Sec. 2 text after Eq. 2", "Av = (5/6) Ao,g for a rectangular section (shear area of the outrigger beam in Eq. 2)"),
+    ("wall.eff_stiffness_factor", 0.7, "1", "Sec. 2 text after Eq. 6", "effective elastic flexural stiffness 0.7 Ec Ig of the core wall, kept over the full height"),
+    ("floor.superimposed_dead_kg_m2", 100.0, "1", "Sec. 2 text after Eq. 6", "superimposed dead load added to the structural self-weight for floor masses, kg/m2"),
+    ("spec.stories_prototype", 24.0, "1", "Sec. 2.2", "stories of the Vancouver prototype (Van24) that the shake-table specimen represents"),
+    ("spec.geometric_scale_inverse", 6.5, "1", "Sec. 2.2", "geometric scale factor 1/6.5; material properties not scaled"),
+    ("spec.force_scale_inverse", 43.0, "1", "Sec. 2.2", "approximate force scale factor 1/43"),
+    ("spec.moment_scale_inverse", 275.0, "1", "Sec. 2.2", "moment scale factor 1/275"),
+    ("spec.mass_scale_inverse", 184.0, "1", "Sec. 2.2", "mass scale approximately 1/184"),
+    ("spec.acceleration_scale", 4.36, "1", "Sec. 2.2", "approximate acceleration scale factor"),
+    ("spec.time_scale", 0.19, "1", "Sec. 2.2", "approximate time scale factor"),
+    ("spec.mass_tonne", 97.0, "1", "Sec. 2.2", "specimen mass, tonne"),
+    ("spec.prototype_mass_tonne", 17812.0, "1", "Sec. 2.2", "prototype mass, tonne"),
+    ("spec.lumped_mass_levels", 8.0, "1", "Sec. 2.2", "the 24 prototype floors idealised as eight lumped mass levels"),
+    ("spec.strand.count", 8.0, "1", "Sec. 2.2", "unbonded post-tensioning strands, 0.5 in ASTM A416 Grade 270"),
+    ("spec.strand.force_kN", 125.0, "kN", "Sec. 2.2", "approximate axial force per strand"),
+    ("spec.damper.post_yield_stiffness", 15.0, "kN/mm", "Sec. 2.2", "targeted post-yield stiffness of the friction dampers in the scaled configuration"),
+    ("spec.daq.channels", 272.0, "1", "Sec. 2.2", "data-acquisition channels"),
+    ("spec.daq.sampling", 256.0, "Hz", "Sec. 2.2", "sampling rate"),
+    ("spec.record.rsn", 832.0, "1", "Sec. 2.2", "PEER RSN of the 1992 Landers record used for every intensity of the test (the suite of Table 6 does not contain RSN 832)"),
+    ("spec.height", 15.4, "m", "Sec. 2.2, Fig. 4a", "specimen height (roof level)"),
+    ("spec.core.plan_side", 1.42, "m", "Sec. 2.2, Fig. 4c", "core footprint 1.42 m x 1.42 m"),
+    ("spec.core.flange_thickness_text", 0.152, "m", "Sec. 2.2", "flange thickness printed as 152 mm in the text (Fig. 4c prints 150 mm)"),
+    ("spec.core.flange_thickness_fig", 0.150, "m", "Fig. 4c", "flange thickness annotation 150 mm"),
+    ("spec.core.flange_length", 0.520, "m", "Sec. 2.2, Fig. 4c", "flange length 520 mm"),
+    ("spec.core.web_thickness", 0.090, "m", "Sec. 2.2, Fig. 4c", "web thickness 90 mm"),
+    ("spec.core.web_length", 1.420, "m", "Sec. 2.2, Fig. 4c", "web length 1420 mm"),
+    ("spec.outrigger.length_overall", 4.318, "m", "Fig. 4d", "outrigger beam overall length 4318 mm"),
+    ("spec.outrigger.support_spacing", 3.960, "m", "Fig. 4d", "outrigger length between the column supports 3960 mm (also 1270 + 1420 + 1270 mm in Fig. 4e)"),
+    ("spec.outrigger.plan_arm", 1.270, "m", "Fig. 4e", "outrigger plan dimension from the core face to the column line, 1270 mm each side"),
+    ("spec.outrigger.plan_width", 0.900, "m", "Fig. 4e", "outrigger plan width 900 mm"),
+):
+    _add(_k + _n, _v, _u, _L22, _loc, _L22P + _m, "W05")
+# Fig. 4a level elevations (m): Ground 0, Level 1..8 and Roof
+for _i, _z in enumerate((1.875, 3.750, 5.625, 7.500, 9.375, 11.250, 13.125, 15.000), start=1):
+    _add(_k + f"spec.level.{_i}.elevation", _z, "m", _L22, "Fig. 4a", _L22P + f"elevation of lumped-mass level {_i} (annotation)", "W05")
+# Table 1: validation inputs (as printed; Ko printed unit is inconsistent with alpha_f, see the discrepancy block)
+for _n, _v, _u, _m in (
+    ("table1.Ec", 35734.7, "MPa", "concrete elastic modulus from CSA A23.3-19"),
+    ("table1.Io", 0.00057, "m4", "outrigger beam moment of inertia"),
+    ("table1.Iw", 0.0737, "m4", "core-wall moment of inertia"),
+    ("table1.Ko_as_printed", 2.84e8, "1", "equivalent outrigger rotational stiffness as printed, header unit kN.m/rad (see discrepancy.table1_ko_unit_reading)"),
+    ("table1.alpha_f", 0.61, "1", "relative outrigger stiffness of the validation specimen"),
+    ("table1.Mo_y", 257.6, "1", "outrigger yield moment, kN m"),
+    ("table1.Fb_y", 120.0, "kN", "base damper yield force"),
+    ("table1.beta", 1.2, "1", "ratio of forward to reverse activation force of the SelfCentering base spring (outside the 0.25 and 1.0 of Table 3)"),
+    ("table1.Mb_y", 422.517, "1", "base yield moment, kN m"),
+):
+    _add(_k + _n, _v, _u, _L22, "Table 1", _L22P + _m, "W05")
+# Table 2: experiment against simulation
+for _n, _v, _u, _m in (
+    ("table2.exp.Tn", 0.53, "s", "natural period, experiment"), ("table2.num.Tn", 0.53, "s", "natural period, numerical"),
+    ("table2.exp.M_DBE60", 1449.0, "1", "peak moment demand DBE-60 percent, experiment, kN m"), ("table2.num.M_DBE60", 1460.0, "1", "same, numerical, kN m"),
+    ("table2.exp.M_DBE100", 1762.0, "1", "DBE-100 percent, experiment, kN m"), ("table2.num.M_DBE100", 1741.0, "1", "same, numerical, kN m"),
+    ("table2.exp.M_MCE200", 2208.0, "1", "MCE-200 percent, experiment, kN m"), ("table2.num.M_MCE200", 2257.0, "1", "same, numerical, kN m"),
+    ("table2.exp.drift", 0.51, "1", "peak roof story drift, experiment, percent"), ("table2.num.drift", 0.48, "1", "same, numerical, percent"),
+    ("table2.diff.Tn", 0.0, "1", "printed difference of the period, percent"), ("table2.diff.M_DBE60", 0.8, "1", "printed difference, percent"),
+    ("table2.diff.M_DBE100", 1.2, "1", "printed difference, percent"), ("table2.diff.M_MCE200", 2.2, "1", "printed difference, percent"),
+    ("table2.diff.drift", 5.8, "1", "printed difference of the roof drift, percent"),
+):
+    _add(_k + _n, _v, _u, _L22, "Table 2", _L22P + _m, "W05")
+# Table 3: parametric design space (same for 20, 30 and 40 stories)
+for _i, _v in enumerate((0.7, 1.0)):
+    _add(_k + f"table3.a.{_i}", _v, "1", _L22, "Table 3", _L22P + "outrigger location a = z/H", "W05")
+for _i, _v in enumerate((3.0, 4.5, 6.0)):
+    _add(_k + f"table3.rw_eff.{_i}", _v, "1", _L22, "Table 3", _L22P + "effective seismic reduction factor of the wall", "W05")
+for _i, _v in enumerate((0.0, 0.3, 0.5, 0.7, 0.9)):
+    _add(_k + f"table3.alpha_f.{_i}", _v, "1", _L22, "Table 3", _L22P + "outrigger relative stiffness (0 = without outrigger)", "W05")
+for _i, _v in enumerate((1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0)):
+    _add(_k + f"table3.r_otg.{_i}", _v, "1", _L22, "Table 3", _L22P + "seismic reduction factor of the outrigger", "W05")
+for _i, _v in enumerate((0.25, 1.0)):
+    _add(_k + f"table3.beta.{_i}", _v, "1", _L22, "Table 3", _L22P + "ratio of forward to reverse activation force at the rocking base", "W05")
+for _s in (20, 30, 40):
+    _add(_k + f"table3.stories.{_s}", float(_s), "1", _L22, "Table 3", _L22P + "prototype height in stories", "W05")
+# Table 4: prototype geometry (m) and Ig/h (m3); the story height is not printed
+for _s, _b, _l, _tw, _tf, _igh in ((20, 33.0, 7.5, 0.50, 0.50, 1.63), (30, 36.5, 9.0, 0.60, 0.65, 2.44), (40, 40.0, 10.5, 0.70, 0.80, 3.58)):
+    for _n, _v, _u in (("B", _b, "m"), ("Lcore", _l, "m"), ("tw", _tw, "m"), ("tf", _tf, "m"), ("Ig_over_h", _igh, "1")):
+        _add(_k + f"table4.s{_s}.{_n}", _v, _u, _L22, "Table 4", _L22P + ("plan dimension B" if _n == "B" else "core dimension Lcore = Wcore" if _n == "Lcore" else
+             "web thickness tw" if _n == "tw" else "flange thickness tf" if _n == "tf" else "Ig/h, m3 (core gross inertia over height)") + f", {_s} stories", "W05")
+# Table 5: fundamental periods (s), rows a = 0.7 and a = 1.0, columns alpha_f = 0.0 .. 0.9
+for _s, _a, _row in ((20, "0.7", (1.228, 1.066, 0.943, 0.802, 0.635)), (20, "1.0", (1.228, 1.072, 0.976, 0.886, 0.799)),
+                     (30, "0.7", (2.091, 1.816, 1.608, 1.370, 1.088)), (30, "1.0", (2.091, 1.827, 1.666, 1.514, 1.369)),
+                     (40, "0.7", (2.991, 2.598, 2.301, 1.962, 1.560)), (40, "1.0", (2.991, 2.616, 2.386, 2.170, 1.963))):
+    for _af, _t in zip(("0.0", "0.3", "0.5", "0.7", "0.9"), _row):
+        _add(_k + f"table5.s{_s}.a{_a}.af{_af}", _t, "s", _L22, "Table 5", _L22P + f"fundamental period, {_s} stories, a = {_a}, alpha_f = {_af}", "W05")
+# parametric study counts and ground-motion selection
+for _n, _v, _u, _loc, _m in (
+    ("study.n_prototypes", 990.0, "1", "Sec. 3", "unique prototypes analysed (same number as L020; see discrepancy.table3_full_factorial_count)"),
+    ("study.n_ground_motions", 23.0, "1", "Sec. 3", "ground motions of the suite"),
+    ("study.n_time_histories_min", 45000.0, "1", "Sec. 3", "more than 45,000 time-history analyses across linear and nonlinear evaluations"),
+    ("study.run_days", 14.0, "1", "Sec. 3", "computation time with parallel processing, days"),
+    ("gm.mag_min", 5.0, "1", "Sec. 3", "lowest magnitude of the selection"),
+    ("gm.mag_max", 8.0, "1", "Sec. 3", "highest magnitude of the selection"),
+    ("gm.max_per_event", 2.0, "1", "Sec. 3", "no more than two records from any single seismic event (violated by Table 6, see discrepancy)"),
+    ("gm.scaling.tmin_factor", 0.2, "1", "Sec. 3", "scaling period range starts at 0.2 times the fundamental period of the shortest prototype"),
+    ("gm.scaling.tmax_factor", 2.0, "1", "Sec. 3", "scaling period range ends at 2.0 times the fundamental period of the tallest prototype (L020 prints 1.5)"),
+    ("gm.scaling.t_low", 0.4, "s", "Sec. 3", "scaling range stated as periods between 0.4 s"),
+    ("gm.scaling.t_high", 7.0, "s", "Sec. 3", "scaling range stated as periods up to 7.0 s"),
+    ("gm.target.poe_percent", 2.0, "1", "Sec. 3", "target spectrum: 2 percent probability of exceedance in 50 years (San Diego, Site Class C, ASCE 41-23 hazard tool)"),
+    ("study.beta_fig_note", 1.0, "1", "Sec. 4", "figures show only beta = 0.25 (the other beta in the Supplemental Material)"),
+):
+    _add(_k + _n, _v, _u, _L22, _loc, _L22P + _m, "W05")
+# Table 6: ground-motion suite (RSN, year, scale factor, Mw, Rrup km, Rjb km, EpiD km, Vs30 m/s, near-fault flag from the printed Field Classification)
+_T6 = ((1149, 1999, 4.04, 7.51, 58.3, 56.5, 99.6, 310.0, 0), (1158, 1999, 1.3, 7.51, 15.4, 13.6, 98.1, 281.9, 1), (1188, 1999, 2.63, 7.62, 66.6, 66.6, 97.5, 200.9, 0),
+       (1200, 1999, 3.43, 7.62, 43.8, 43.8, 70.5, 197.6, 0), (1425, 1999, 3.2, 7.62, 94.8, 93.2, 144.1, 308.9, 0), (1633, 1990, 2.04, 7.37, 12.6, 12.6, 40.4, 724.0, 1),
+       (175, 1979, 2.95, 6.53, 17.9, 17.9, 32.0, 196.9, 1), (180, 1979, 1.36, 6.53, 4.0, 1.8, 27.8, 205.6, 1), (266, 1980, 2.83, 6.33, 19.0, 18.5, 36.6, 242.1, 1),
+       (316, 1981, 1.72, 5.9, 16.7, 16.5, 20.5, 348.7, 1), (322, 1983, 2.63, 6.36, 24.0, 23.8, 30.0, 274.7, 0), (3671, 1986, 2.56, 7.3, 56.2, 56.2, 76.3, 275.8, 0),
+       (36, 1968, 2.92, 6.63, 45.7, 45.1, 70.7, 213.4, 0), (3750, 1992, 1.6, 7.01, 25.9, 23.5, 35.3, 515.7, 0), (68, 1971, 4.65, 6.61, 22.8, 22.8, 39.5, 316.5, 0),
+       (6915, 2010, 3.03, 7.0, 24.5, 24.4, 53.3, 422.0, 0), (721, 1987, 1.73, 6.54, 18.2, 18.2, 35.8, 192.1, 1), (739, 1989, 3.74, 6.93, 20.3, 19.9, 26.6, 488.8, 0),
+       (801, 1989, 4.17, 6.93, 14.7, 14.2, 20.1, 671.8, 1), (827, 1992, 2.97, 7.01, 20.0, 16.0, 29.5, 457.1, 1), (838, 1992, 3.67, 7.28, 34.9, 34.9, 94.7, 370.1, 0),
+       (878, 1992, 4.31, 7.28, 157.4, 157.4, 158.2, 267.4, 0), (900, 1992, 1.51, 7.28, 23.6, 23.6, 85.9, 353.6, 0))
+for _i, _r in enumerate(_T6, start=1):
+    for _n, _v, _u, _m in (("rsn", _r[0], "1", "PEER NGA-West2 record sequence number"), ("year", _r[1], "1", "year of the event"), ("scale", _r[2], "1", "amplitude scale factor"),
+                           ("mw", _r[3], "1", "moment magnitude"), ("rrup", _r[4], "1", "closest distance to the rupture, km"),
+                           ("rjb", _r[5], "1", "Joyner-Boore distance, km"), ("epid", _r[6], "1", "epicentral distance, km"), ("vs30", _r[7], "1", "Vs30, m/s")):
+        _add(_k + f"table6.gm{_i:02d}.{_n}", _v, _u, _L22, "Table 6", _L22P + f"record {_i}: {_m}", "W05")
+    _add(_k + f"table6.gm{_i:02d}.near_fault", float(_r[8]), "1", _L22, "Table 6", _L22P + f"record {_i}: printed Field Classification, 1 = Near-fault and 0 = Far-field", "W05")
+# results stated in the text (figures not digitised except where noted below)
+for _n, _v, _loc, _m in (
+    ("res.drift_ratio_min_pct", 38.0, "Sec. 4 on Fig. 9", "lowest peak-drift ratio to the no-outrigger case, percent (depends on alpha_f)"),
+    ("res.drift_ratio_max_pct", 82.0, "Sec. 4 on Fig. 9", "highest peak-drift ratio to the no-outrigger case, percent"),
+    ("res.optimal_rotg_drift_low", 2.0, "Sec. 4 on Fig. 9", "R_OTG for minimum drift, lower end of the printed 2 to 3 (depends on alpha_f)"),
+    ("res.optimal_rotg_drift_high", 3.0, "Sec. 4 on Fig. 9", "R_OTG for minimum drift, upper end"),
+    ("res.mmb_20story_noout_rw6", 1.57, "Sec. 4 on Fig. 13", "maximum wall moment over base moment, 20 stories, no outrigger, Rw = 6"),
+    ("res.mmb_40story_noout_rw6", 1.9, "Sec. 4 on Fig. 13", "same, 40 stories (printed as up to 1.9)"),
+    ("res.mmb_reduction_af05_pct", 50.0, "Sec. 4 on Fig. 13", "moderate stiffness alpha_f of about 0.5 reduces the higher-mode moments by up to about this percent"),
+    ("res.rotg_fig13_representative", 4.0, "Sec. 4 on Fig. 13", "R_OTG used in Fig. 13 because M/Mb is insensitive to R_OTG for most configurations"),
+    ("res.base_rotation_reduction_stiff_pct", 50.0, "Sec. 4 on Fig. 14 and Sec. 6", "base rotation reduction up to about this percent for stiff outriggers (alpha_f about 1.0)"),
+    ("res.base_rotation_reduction_40story_pct", 40.0, "Sec. 4 on Fig. 14", "40 stories with alpha_f of at least 0.5 and R_OTG about 4: base rotation reduced by about this percent"),
+    ("res.base_rotation_best_rotg", 4.0, "Sec. 4 on Fig. 14", "moderate outrigger strength R_OTG of about 4 gives the most effective base-rotation reduction"),
+    ("res.fourier_peak_low_hz", 0.8, "Sec. 4 on Fig. 11", "secondary mid-frequency peak of the Story-15 moment spectrum, lower bound, Hz"),
+    ("res.fourier_peak_high_hz", 1.8, "Sec. 4 on Fig. 11", "secondary mid-frequency peak, upper bound, Hz"),
+):
+    _add(_k + _n, _v, "1", _L22, _loc, _L22P + _m, "W05")
+# digitised from Fig. 14 (20-story, a = 0.7, alpha_f = 0.9, R_OTG = 5, beta = 0.25), read to about +-0.02 on the plot axes
+for _rw, _v in ((3.0, 0.255), (4.5, 0.32), (6.0, 0.35)):
+    _add(_k + f"fig14.digitized.s20.a0.7.af0.9.rotg5.rw{_rw:g}", _v, "1", _L22, "Fig. 14a", _L22G + f"base rotation over base rotation without outrigger, 20 stories, a = 0.7, alpha_f = 0.9, R_OTG = 5, Rw = {_rw:g} (approximate, +-0.02)", "W05")
+# documented paper-internal discrepancies (value = the number or count that disagrees with a printed number; computation is in the test and the guide)
+_add(_k + "discrepancy.eq2_shear_term_lo_power", 1.0, "1", _L22, "Eq. 2 first term 2 Ls / (Go Av Lo)", _L22X + "as printed the shear term has the dimension 1/force while the other two terms of Eq. 2 are 1/(force x length); a power of Lo of 2 is dimensionally consistent and equals the Timoshenko result for Lo = 2 Ls (hand derivation in the test); the printed power is 1", "W05")
+_add(_k + "discrepancy.table1_ko_unit_reading", 2.84e5, "1", _L22, "Table 1 Ko against alpha_f, Eq. 3", _L22X + "Eq. 3 with Ec Iw = 2.634e6 kN m2 and a H = 15.4 m gives alpha_f = 0.9994 for the printed Ko = 2.84e8 kN m/rad but 0.624 (printed 0.61) when 2.84e8 is read as N m/rad = 2.84e5 kN m/rad; value = Ko in kN m/rad under that reading", "W05")
+_add(_k + "discrepancy.table3_full_factorial_count", 1260.0, "1", _L22, "Table 3 against Sec. 3 (990 prototypes)", _L22X + "3 heights x 2 a x 3 Rw x 5 alpha_f x 7 R_OTG x 2 beta = 1260 combinations; 990 is not reproduced by any crossing of Table 3 that the text suggests (collapsing alpha_f = 0 gives 1026 or 1044) and equals the count printed in L020 for its different design space", "W05")
+_add(_k + "discrepancy.max_records_per_event_observed", 3.0, "1", _L22, "Table 6 against Sec. 3", _L22X + "Sec. 3 says no more than two records from any single event; Table 6 lists three Chi-Chi (RSN 1188, 1200, 1425) and three Landers (838, 878, 900) records", "W05")
+_add(_k + "discrepancy.scaling_range.implied_t_shortest", 2.0, "s", _L22, "Sec. 3 scaling range against Table 5", _L22X + "0.2 T = 0.4 s would need a shortest-prototype period of 2.0 s although Table 5 has 0.635 s (0.2 T = 0.127 s)", "W05")
+_add(_k + "discrepancy.scaling_range.implied_t_tallest", 3.5, "s", _L22, "Sec. 3 scaling range against Table 5", _L22X + "2.0 T = 7.0 s would need a tallest-prototype period of 3.5 s although Table 5 has 2.991 s (2.0 T = 5.98 s)", "W05")
+_add(_k + "discrepancy.table2_drift_difference_recomputed_pct", 5.8824, "1", _L22, "Table 2 last column", _L22X + "(0.51 - 0.48)/0.51 = 5.88 percent (printed 5.8, truncated rather than rounded); the text calls the quantity peak roof displacement while Table 2 labels it peak roof story drift", "W05")
+_add(_k + "discrepancy.flange_thickness_text_minus_fig_mm", 2.0, "1", _L22, "Sec. 2.2 text against Fig. 4c", _L22X + "flange thickness 152 mm in the text, 150 mm on Fig. 4c; value = difference in mm", "W05")
+_add(_k + "discrepancy.fig14_text_max_reduction_pct", 50.0, "1", _L22, "Sec. 4 and Sec. 6 against Fig. 14", _L22X + "text: base rotation reduced by up to about 50 percent; Fig. 14a (20 stories, a = 0.7, alpha_f = 0.9, R_OTG = 5, Rw = 3) shows a ratio near 0.26, a 74 percent reduction (digitised keys fig14.digitized.*); value = printed percent", "W05")
+_add(_k + "discrepancy.fig14_text_higher_rw_larger_reduction", 1.0, "1", _L22, "Sec. 4 on Fig. 14", _L22X + "text says higher Rw gives greater relative base-rotation reduction; the digitised 20-story curve at alpha_f = 0.9 rises with Rw (0.255, 0.32, 0.35), i.e. a smaller reduction; value 1 = the text asserts it", "W05")
+_add(_k + "discrepancy.fig6_beta_defined_as_moment_ratio", 1.0, "1", _L22, "Fig. 6 step 3 against Sec. 3 and Table 3", _L22X + "Fig. 6 calls beta the ratio of forward to reverse activation moment; Sec. 3, Table 3 and Table 1 call it the ratio of activation forces; value 1 = flag", "W05")
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.

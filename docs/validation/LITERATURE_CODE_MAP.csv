@@ -33,7 +33,7 @@ L018,MASTER,10.1016/j.istruc.2026.112348,,UNKNOWN,UNIMPLEMENTED,,,,Optimal desig
 L019,MASTER,10.1016/j.jobe.2026.115439,,UNKNOWN,UNIMPLEMENTED,,,,H2-norm-based tuning design for tuned viscous mass damper outriggers
 L020,MASTER,10.1016/j.istruc.2025.110897,,UNKNOWN,CITED_IN_CODE,components/sections/dehghani_tobber_2026.py;components/sections/verified_source_values.py,,DOI;ID;REF-tag,Influence of seismic force reduction factors for wall and outrigger systems on the seismic performance of high-rise outrigger structures
 L021,MASTER,10.1016/j.istruc.2026.112056,,UNKNOWN,UNIMPLEMENTED,,,,A novel damped substructure outrigger (DSO) system for seismic response control of high-rise buildings
-L022,MASTER,10.1016/j.soildyn.2026.110576,,UNKNOWN,UNIMPLEMENTED,,,,Mitigation of higher-mode flexural demands in controlled rocking walls using outriggers
+L022,MASTER,10.1016/j.soildyn.2026.110576,,UNKNOWN,CITED_IN_CODE,components/sections/dehghani_tobber_2026.py;components/sections/verified_source_values.py,,DOI;ID;REF-tag,Mitigation of higher-mode flexural demands in controlled rocking walls using outriggers
 L023,MASTER,10.1016/j.istruc.2025.110753,,UNKNOWN,UNIMPLEMENTED,,,,A systematic review on seismic resilience in high-rise structures to enhance outrigger systems
 L024,MASTER,10.1002/tal.1098,,UNKNOWN,UNIMPLEMENTED,,,,Analysis of a high-rise steel structure with viscous damped outriggers
 L025,MASTER,10.1002/eqe.3831,,UNKNOWN,UNIMPLEMENTED,,,,Shaking table test of a damped-outrigger system incorporating friction dampers
