@@ -16,3 +16,7 @@ In Spyder open `12_WALL_VALIDATION.py` and run. Alternatively from the repositor
 Review the program's actual run logs, input assumptions, generated files and solver status before interpreting engineering output. Material examples and smoke tests are not experimental calibration, and an incomplete nonlinear earthquake history must not be ranked. The building transient first-step failure remains unresolved.
 
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
+
+## Diagnostic execution and evidence (2026-12-04)
+
+Launcher `12_WALL_VALIDATION.py` (historical Stage 07) opens the existing isolated wall-validation GUI. For a local CLI run use `python components/validation/wall_validation.py --route kolozvari2023` or `--route lu2015`; add `--full-lu-cyclic` for the full prescribed Lu protocol. A failed route now produces a nonzero standalone CLI exit. A zero exit denotes numerical diagnostics only, never specimen or project acceptance. The GUI displays a bounded log tail; the complete log remains local. No project boundary confinement is inferred. See [implementation guide](../source/components/validation/wall_validation.py.md).
