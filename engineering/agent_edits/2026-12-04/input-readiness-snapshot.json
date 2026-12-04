@@ -1,0 +1,27 @@
+{
+  "editor": "ChatGPT",
+  "base": "19cffca2407635dfa74af9edb478e824b5dc980e",
+  "classification": "EXTEND_EXISTING",
+  "reviewed": [
+    "02_INPUT_READINESS.py",
+    "02_MODEL_INPUTS_AND_READINESS.py",
+    "OpenSees_Workflow_V144.py",
+    "tests/test_workflow_evidence_status.py",
+    "selected functions of readiness_gui/readiness_available_values/output_contract/output_layout"
+  ],
+  "physical_contract": "32 supports + 44 mesh, 1D+1L gravity and separate NBC Table 5-1 seismic weight preserved",
+  "source_identity": "UNAVAILABLE",
+  "changes": [
+    "lexical selection guard",
+    "candidate path checks",
+    "input JSON object validation",
+    "shared snapshot with nine workflow rows",
+    "exclusive strict report export",
+    "stale UI display clearing"
+  ],
+  "tests_added": 5,
+  "tests_at_commit": "NOT_EXECUTED",
+  "native": "NOT_VERIFIED",
+  "performance": "No timing measured; avoid claiming speedup",
+  "limitations": "Synchronous scan; no active-run transactional snapshot, exhaustive dependency review or native Windows GUI test."
+}
