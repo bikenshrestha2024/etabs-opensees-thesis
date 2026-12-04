@@ -107,3 +107,29 @@ def test_symlinked_export_root_rejected(tmp_path):
     with pytest.raises(ValueError, match="symlinked selected export root"):
         export_mirror(alias)
     assert not (actual / "01_ETABS_EXPORT").exists()
+
+
+def test_manifest_directory_conflict_preflights_before_copy(tmp_path):
+    (tmp_path / "source.json").write_text("source")
+    target = tmp_path / "01_ETABS_EXPORT"
+    target.mkdir()
+    (target / "00_MANIFEST").write_text("retain")
+    with pytest.raises(ValueError, match="not a directory"):
+        export_mirror(tmp_path)
+    assert not (target / "01_SOURCE").exists()
+    assert (target / "00_MANIFEST").read_text() == "retain"
+
+
+def test_manifest_write_failure_cleans_temporary_file(tmp_path, monkeypatch):
+    from components.inputs import output_contract
+    (tmp_path / "source.json").write_text("source")
+
+    def fail(*args, **kwargs):
+        raise OSError("synthetic serialization error")
+
+    monkeypatch.setattr(output_contract.json, "dump", fail)
+    with pytest.raises(OSError, match="synthetic serialization error"):
+        export_mirror(tmp_path)
+    folder = tmp_path / "01_ETABS_EXPORT" / "00_MANIFEST"
+    assert not list(folder.iterdir())
+    assert (tmp_path / "source.json").read_text() == "source"

@@ -197,6 +197,59 @@ class FolderAuditTests(unittest.TestCase):
             self.assertNotIn("PRIVATE_LONG_CASE_",str(report))
             self.assertIn("03_ESM",report["symlinked_stage_directories"])
 
+    def test_skip_hash_is_explicit_not_verified(self):
+        from unittest.mock import patch
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "source.json").write_text("source")
+            export_mirror(root)
+            with patch("components.inputs.folder_audit._digest", side_effect=AssertionError):
+                report = audit_export_structure(root, verify_copies=False)
+            self.assertFalse(report["mirror_hash_verification_requested"])
+            self.assertEqual(report["mirror_pairs_hash_checked"], 0)
+            self.assertIn("EXPORT_MIRROR_HASH_CHECK_SKIPPED",
+                          {item["id"] for item in report["findings"]})
+            self.assertEqual(audit_export_structure(root)["mirror_pairs_hash_checked"], 1)
+
+    def test_audit_and_launcher_reject_linked_ancestor_before_resolution(self):
+        launcher = Path(__file__).resolve().parents[1] / "22_AUDIT_EXPORT_FOLDERS.py"
+        main = runpy.run_path(str(launcher))["main"]
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            actual = root / "outside"
+            selected = actual / "case"
+            selected.mkdir(parents=True)
+            alias = root / "alias"
+            try:
+                alias.symlink_to(actual, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks unavailable")
+            for call in (lambda: audit_export_structure(alias / "case"),
+                         lambda: write_folder_audit(alias / "case"),
+                         lambda: main([str(alias / "case")]),
+                         lambda: main([str(alias / "case"), "--mirror"])):
+                with self.assertRaisesRegex(ValueError, "linked"):
+                    call()
+            self.assertEqual(list(selected.iterdir()), [])
+
+    def test_same_timestamp_does_not_overwrite_either_report(self):
+        from datetime import datetime, timezone
+        from unittest.mock import patch
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with patch("components.inputs.folder_audit.datetime") as clock:
+                clock.now.return_value = datetime(2026, 12, 4, tzinfo=timezone.utc)
+                paths = write_folder_audit(root)
+                previous = [p.read_bytes() for p in paths]
+                with self.assertRaises(FileExistsError):
+                    write_folder_audit(root)
+                self.assertEqual([p.read_bytes() for p in paths], previous)
+                paths[0].unlink()
+                with self.assertRaises(FileExistsError):
+                    write_folder_audit(root)
+                self.assertFalse(paths[0].exists())
+                self.assertEqual(paths[1].read_bytes(), previous[1])
+
     def test_saved_audit_is_local_and_contains_no_compliance_claim(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

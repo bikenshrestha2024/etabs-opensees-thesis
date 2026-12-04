@@ -1,0 +1,27 @@
+{
+  "editor": "ChatGPT",
+  "base": "7d044e2efec3b466ee22505a88197f12e937f9a9",
+  "classification": "EXTEND_EXISTING",
+  "scope": "22_AUDIT_EXPORT_FOLDERS.py and canonical folder_audit/export_mirror owners",
+  "source_identity": "UNAVAILABLE; synthetic fixtures only",
+  "physical_contract": {
+    "supports": 32,
+    "mesh_points": 44,
+    "gravity": "1D+1L",
+    "seismic": "NBC105:2025 Table 5-1",
+    "impact": "NONE"
+  },
+  "changes": [
+    "lexical link preflight",
+    "manifest type checks before copy",
+    "explicit SHA check coverage",
+    "reuse directory listings",
+    "exclusive audit publication",
+    "canonical atomic mirror manifest"
+  ],
+  "tests_added": 5,
+  "tests_at_commit": "NOT_EXECUTED",
+  "native": "NOT_VERIFIED",
+  "performance": "Directory listings reduced; elapsed time NOT_MEASURED",
+  "limitations": "No multi-file transaction or concurrent directory substitution guarantee; existing canonical stage readers untouched."
+}
