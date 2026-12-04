@@ -6,7 +6,7 @@ from pathlib import Path
 from importlib.machinery import SourceFileLoader
 from unittest.mock import patch
 from types import SimpleNamespace
-SRC=Path(__file__).resolve().parents[1]/"30_CALIBRATE_FVD_FROM_TEST.py"
+SRC=Path(__file__).resolve().parents[1]/"09_CALIBRATE_FVD_FROM_TEST.py"
 m=SourceFileLoader("fvd_calibration_cli",str(SRC)).load_module()
 class Tests(unittest.TestCase):
     def test_reject_missing_measured_data(self):

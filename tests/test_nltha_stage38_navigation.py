@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class DirectNLTHAStage38Navigation(unittest.TestCase):
     def test_stage38_single_canonical_alias(self):
-        self.assertEqual(CANONICAL[38], "38_DIRECT_EXISTING_NLTHA.py")
-        source = ROOT / CANONICAL[38]
+        self.assertEqual(CANONICAL[31], "31_DIRECT_EXISTING_NLTHA.py")
+        source = ROOT / CANONICAL[31]
         self.assertTrue(source.is_file())
         code = source.read_text(encoding="utf-8")
         self.assertIn("components.nonlinear_time_history.direct_existing_model", code)
@@ -26,7 +26,7 @@ class DirectNLTHAStage38Navigation(unittest.TestCase):
     def test_stage38_documented_in_both_indices(self):
         for path in ("docs/programs/00_PROGRAM_INDEX.md", "launchers/README.md"):
             text = (ROOT / path).read_text(encoding="utf-8")
-            self.assertIn("38_DIRECT_EXISTING_NLTHA.py", text, path)
+            self.assertIn("31_DIRECT_EXISTING_NLTHA.py", text, path)
 
     def test_single_owner_in_registry(self):
         with (ROOT/"engineering/registry/CANONICAL_MODULES.csv").open(newline="",encoding="utf-8") as f:
@@ -37,7 +37,7 @@ class DirectNLTHAStage38Navigation(unittest.TestCase):
             ["components/nonlinear_time_history/direct_existing_model.py"])
 
     def test_alias_help_needs_no_native_solver_or_source_data(self):
-        cli = ROOT / "38_DIRECT_EXISTING_NLTHA.py"
+        cli = ROOT / "31_DIRECT_EXISTING_NLTHA.py"
         result = subprocess.run([sys.executable, str(cli), "--help"],
                                 cwd=ROOT, capture_output=True,text=True,timeout=30)
         self.assertEqual(result.returncode,0,result.stderr)

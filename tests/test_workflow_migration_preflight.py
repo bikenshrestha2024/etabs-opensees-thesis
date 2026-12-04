@@ -45,11 +45,11 @@ class MigrationPreflightTests(unittest.TestCase):
         from tools import run_workflow
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / '10_GRAVITY.py').write_text('pass\n', encoding='utf-8')
+            (root / '17_GRAVITY.py').write_text('pass\n', encoding='utf-8')
             with patch.object(run_workflow, 'ROOT', root), patch.object(run_workflow.subprocess, 'run') as run:
                 run.return_value.returncode = 7
                 self.assertEqual(run_workflow.main(['03_GRAVITY.py', '--folder', 'a b', '--flag']), 7)
-                run.assert_called_once_with([sys.executable, str(root / '10_GRAVITY.py'), '--folder', 'a b', '--flag'], check=False)
+                run.assert_called_once_with([sys.executable, str(root / '17_GRAVITY.py'), '--folder', 'a b', '--flag'], check=False)
                 with self.assertRaises(SystemExit):
                     run_workflow.main(['../10_GRAVITY.py'])
                 with self.assertRaises(SystemExit):
