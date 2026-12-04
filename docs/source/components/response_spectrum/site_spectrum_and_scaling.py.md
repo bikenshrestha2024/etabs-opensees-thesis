@@ -50,3 +50,5 @@ A manually transcribed A/B recurrence benchmark in CPython 3.13.5 / NumPy 2.3.5 
 ## 2026-12-04 — Stage 32
 
 Direct shared record parser avoids the unrelated linear-runner import. Guard nonfinite/invalid dt, periods, acceleration and target/candidate values, and refuse excessive free-vibration tail allocation (1,000,000 samples, software guard only). Newmark recurrence, damping and default grid unchanged. GUI delegates two-component calculation to paired audit and clears stale output on exceptions. Synthetic AT2 and mocked GUI regression; native GUI and model evidence remain open. No new performance measurement.
+
+Owner clarification: GUI pair audit automatically recognizes registered Soil C matched sources; shows deviation statistics rather than candidate scale factors. Single matched export is rejected by the original-factor calculation. Original unscaled-record diagnostic remains separate. No new recurrence or native modification.

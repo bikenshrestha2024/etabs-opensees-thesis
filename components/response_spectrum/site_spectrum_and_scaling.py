@@ -187,7 +187,10 @@ def candidate_scale_factor(record_path, *, soil_type, Z, I, omega_u,
                            R_mu, T1_s, Tn_s, periods_s=None,
                            damping_ratio=0.05):
     """Return transparent mean-target/mean-record candidate for one component. [REF NBC105-2025 §9.3.2.2, printed p. 46]"""
-    from components.response_spectrum.nbc_pair_spectrum_audit import validate_candidate_inputs
+    from components.response_spectrum.nbc_pair_spectrum_audit import (
+        validate_candidate_inputs, refuse_matched_as_original,
+    )
+    refuse_matched_as_original(record_path)
     validated, (_, upper) = validate_candidate_inputs(
         soil_type=soil_type, Z=Z, I=I, omega_u=omega_u, R_mu=R_mu,
         T1_s=T1_s, Tn_s=Tn_s)
@@ -352,6 +355,16 @@ class SpectrumScalingGUI:
                     soil_type=self.soil.get(), Z=Z, I=I, omega_u=om, R_mu=rm,
                     t1_x_s=float(self.t1x.get()), t1_y_s=float(self.t1y.get()),
                     tn90_x_s=float(self.tnx.get()), tn90_y_s=float(self.tny.get()))
+                if pair.get("input_kind") == "matched-soil-c":
+                    self.output.delete("1.0", "end")
+                    self.output.insert("end", "Registered Soil C matched pair: " + pair["registered_event"] +
+                                       "\nAdditional spectral scale = 1.0 (no rescaling).\n")
+                    for item in pair["components"]:
+                        diag = item["spectral_diagnostic"]
+                        self.output.insert("end", f"{item['source_component']}: mean absolute deviation={diag['mean_abs_percent_deviation']:.4f}%; max={diag['max_abs_percent_deviation']:.4f}%\n")
+                    self.output.insert("end", f"Declared windows within registered interval: {pair['declared_windows_within_registered_interval']}\n")
+                    self.status.set("Matched spectral review only; no additional factor or engineering approval.")
+                    return
                 factors = [(label, item["spectral_diagnostic"])
                            for label, item in zip(("X", "Y"), pair["components"])]
             else:

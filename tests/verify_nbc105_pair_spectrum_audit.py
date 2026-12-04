@@ -142,4 +142,44 @@ class PairScalingTests(unittest.TestCase):
             self.assertIn("REJECT PAIR",str(app.output.insert.call_args_list))
             self.assertIn("Pair rejected",str(app.status.set.call_args))
 
+ def test_registered_matched_pair_never_rescaled(self):
+    import hashlib
+    from unittest.mock import patch
+    from components.response_spectrum.nbc_pair_spectrum_audit import pair_spectrum_audit
+    with tempfile.TemporaryDirectory() as d:
+        x,y=self.paths(d)
+        rows={}
+        for path,comp,amp in ((x,"A",.1),(y,"B",.2)):
+            path=path.rename(path.with_suffix(".txt"))
+            if comp=="A": x=path
+            else: y=path
+            path.write_text("Time Series Matched Accelerogram\nTime Step: 0.01 s\nTime(sec) Acc(g)\n0 0\n0.01 "+str(amp)+"\n0.02 0\n")
+            rows["Kobe",comp]=dict(event="Kobe",component=comp,
+                matched_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                matched_dt_s=".01",matched_end_time_s=".02",matched_pga_g=str(amp))
+        before=(x.read_bytes(),y.read_bytes())
+        with patch("components.nonlinear_time_history.soil_c_nltha_suite.register_rows",return_value=rows):
+            result=self.evaluate_pair(x,y,None)
+            self.assertEqual(result["input_kind"],"matched-soil-c")
+            self.assertEqual(result["shared_scale_both_components"],1.)
+            self.assertIsNone(result["both_component_factors_in_code_range"])
+            self.assertFalse(result["original_SeismoMatch_0_33_to_3_scale_logs_verified"])
+            self.assertFalse(result["final_nbc_design_approval"])
+            self.assertTrue(result["declared_windows_within_registered_interval"])
+            self.assertTrue(all(i["independent_candidate_scale"] is None for i in result["components"]))
+            self.assertEqual((x.read_bytes(),y.read_bytes()),before)
+            with self.assertRaisesRegex(ValueError,"A/B pair"):
+                self.evaluate_pair(y,x,None)
+            base=dict(soil_type="C",Z=.35,I=1.,omega_u=1.4,R_mu=3.5,
+                      t1_x_s=3.6,t1_y_s=3.,tn90_x_s=.15,tn90_y_s=.12)
+            r=pair_spectrum_audit(x,y,**base,input_kind="matched-soil-c")
+            self.assertFalse(r["declared_windows_within_registered_interval"])
+            self.assertEqual(r["additional_spectral_scale"],1.)
+            with self.assertRaisesRegex(ValueError,"cannot be treated"):
+                pair_spectrum_audit(x,y,**base,input_kind="original")
+            with self.assertRaisesRegex(ValueError,"Soil C only"):
+                pair_spectrum_audit(x,y,**dict(base,soil_type="D"))
+        with self.assertRaisesRegex(ValueError,"Matched SeismoMatch"):
+            self.evaluate_pair(x,y,None)
+
 if __name__=="__main__":unittest.main()

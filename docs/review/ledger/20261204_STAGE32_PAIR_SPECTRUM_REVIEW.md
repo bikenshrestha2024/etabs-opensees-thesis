@@ -15,3 +15,11 @@ Reissue exact-blob attestation only after observed successful tests. No validato
 ## Executed software verification
 
 Initial candidate `a422e5db5434ee24324a84b6f133645af74f0030` had duplicate GUI exception header; corrected in `278808f02dec576e4c17d105cd9940a37957c21f`. Corrected exact head passed six of six workflows, including [headless regression](https://github.com/bikenshrestha2024/etabs-opensees-thesis/actions/runs/47280847332): 3163 passed, 7 skipped, 15 warnings, 2171 subtests passed in 95.94s (0:01:35). Source owner exact Git blob `6ae45257e8f790cf1ad97386dc89002c668df3f3` is reattested SOURCE_INSPECTED_TESTED_NOT_NATIVE_VERIFIED only now, after completed tests. Existing historical attestation preserved above. New final documentation/attestation head requires fresh CI. No native source validation. Printed p.23 Eq.4.1(2) also independently inspected, confirming upper 6 s spectrum domain.
+
+## Owner clarification: supplied records already matched to Soil C (2026-12-04)
+
+The registered suite is 8 A/B pairs, matching interval .05–6 s and target factors from the canonical Stage 35 owner. Changed Stage 32 candidate to automatically recognize exact registered hashes (explicit matched-soil-c available); never rescale, report additional factor 1.0 and no original-factor range approval. Distinct raw path retained. Recalculate PSA at as-supplied amplitude and report deviations and both declared axis window coverage; no acceptance tolerance or actual source approval. Header/filename guard prevents apparent matched exports being treated as originals. Strict registry metadata check plus shared record parser and pre/post hashes; no immutable parser snapshot guarantee. Source files unavailable; new synthetic registered-pair regression only, CI pending. Previous exact tested attestation archived below, reissue only after fresh tests.
+
+```csv
+components/response_spectrum/nbc_pair_spectrum_audit.py,pair_spectrum_audit,6ae45257e8f790cf1ad97386dc89002c668df3f3,OpenAI_ChatGPT_20261204,docs/review/ledger/20261204_STAGE32_PAIR_SPECTRUM_REVIEW.md,tests/verify_nbc105_pair_spectrum_audit.py,SOURCE_INSPECTED_TESTED_NOT_NATIVE_VERIFIED
+```

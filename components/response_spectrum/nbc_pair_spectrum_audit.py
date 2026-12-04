@@ -38,8 +38,101 @@ def validate_candidate_inputs(*, soil_type, Z, I, omega_u, R_mu, T1_s, Tn_s):
     return dict(soil_type=soil, **values), (low, high)
 
 
+def refuse_matched_as_original(path):
+    """Do not fit an additional factor to a declared matched export."""
+    path = Path(path)
+    with path.open("rb") as stream:
+        header = stream.read(4096).lower()
+    if path.name.lower().startswith("matched_") or b"time series matched accelerogram" in header:
+        raise ValueError("Matched SeismoMatch export requires registered Soil C verification, not original-record scaling")
+
+
+def _matched_pair_audit(x, y, source_hashes, entries, event, *,
+                        soil_type, Z, I, omega_u, R_mu,
+                        t1_x_s, t1_y_s, tn90_x_s, tn90_y_s):
+    """Recompute as-supplied spectra; never propose a second scale.
+
+    [REF NBC105-2025 §9.3.2.2, printed p. 46]
+    """
+    import numpy as np
+    from components.inputs.records import _read_peer_text_record
+    from components.nonlinear_time_history import soil_c_nltha_suite as suite
+    from components.response_spectrum.site_spectrum_and_scaling import (
+        elastic_site_spectrum_g, response_spectrum_5pct,
+    )
+    from tools.verify_matched_waveforms import check_source
+
+    if str(soil_type).strip().upper() != suite.SOIL:
+        raise ValueError("Registered matched records are for Soil C only")
+    for value, expected in ((Z, suite.Z), (I, suite.I),
+                            (omega_u, suite.OMEGA_U), (R_mu, suite.R_MU)):
+        if isinstance(value, bool) or float(value) != expected:
+            raise ValueError("Declared target factors must match registered Soil C target")
+    windows = {}
+    for axis, t1, tn in (("X", t1_x_s, tn90_x_s), ("Y", t1_y_s, tn90_y_s)):
+        if any(isinstance(v, bool) or not math.isfinite(float(v)) or float(v) <= 0
+               for v in (t1, tn)):
+            raise ValueError("Modal periods must be finite positive")
+        low, high = scaling_period_range(float(tn), float(t1), suite.R_MU)
+        if not math.isfinite(high):
+            raise ValueError("Nonfinite required period interval")
+        windows[axis] = [low, high]
+    start, end = suite.MATCHED_INTERVAL_S
+    covered = all(start <= w[0] < w[1] <= end for w in windows.values())
+    # Include every available required window endpoint on a common diagnostic
+    # grid so both A and B are evaluated over both axes, without clipping a
+    # required range or pretending that the original matching session is proven.
+    periods = np.unique(np.concatenate((np.linspace(start, end, 100),
+        np.asarray([v for w in windows.values() for v in w if start <= v <= end]))))
+    target = elastic_site_spectrum_g(periods, suite.SOIL, suite.Z, suite.I) / suite.OMEGA_U
+    items = []
+    for path, component in ((x, "A"), (y, "B")):
+        metadata = check_source(path, entries[event, component])
+        if metadata["status"] != "SOURCE_REGISTER_MATCH" or metadata["sha256"] != source_hashes[path]:
+            raise ValueError("Registered matched source metadata mismatch")
+        values, dt, units = _read_peer_text_record(path)
+        if (units != "g" or len(values) != metadata["samples"]
+                or not math.isclose(dt, metadata["dt_s"], rel_tol=0, abs_tol=1e-10)
+                or not math.isclose(max(map(abs, values)), metadata["max_abs_acceleration_g"],
+                                    rel_tol=0, abs_tol=1e-10)):
+            raise ValueError("Matched spectrum parser disagrees with registered waveform metadata")
+        actual = response_spectrum_5pct(values, dt, periods)
+        errors = 100. * np.abs(actual / target - 1.)
+        if not np.all(np.isfinite(errors)):
+            raise ValueError("Nonfinite matched spectrum deviation")
+        items.append(dict(source_file=str(path), source_sha256=source_hashes[path],
+            source_component=component, independent_candidate_scale=None,
+            source_units="g", record_dt_s=dt, record_sample_count=len(values),
+            spectral_diagnostic=dict(periods_s=periods.tolist(),
+                target_Sa_g=target.tolist(), record_Sa_g=actual.tolist(),
+                damping_ratio=.05, mean_abs_percent_deviation=float(np.mean(errors)),
+                max_abs_percent_deviation=float(np.max(errors)),
+                absolute_percent_deviation=errors.tolist(),
+                independently_approved=False)))
+    for path, digest in source_hashes.items():
+        if sha256_file(path) != digest:
+            raise ValueError("Ground motion source changed during spectral evaluation: " + str(path))
+    return dict(status="MATCHED_SOIL_C_SPECTRAL_REVIEW_REQUIRED",
+        input_kind="matched-soil-c", registered_event=event, components=items,
+        source_records_already_scaled=True, shared_scale_both_components=1.0,
+        additional_spectral_scale=1.0, both_component_factors_in_code_range=None,
+        original_SeismoMatch_0_33_to_3_scale_logs_verified=False,
+        declared_required_period_ranges_s=windows,
+        registered_matching_interval_s=list(suite.MATCHED_INTERVAL_S),
+        declared_windows_within_registered_interval=covered,
+        both_orientation_period_coverage_verified=False,
+        source_register_metadata_verified=True,
+        input_snapshot_binding="PRE_POST_FILE_DIGESTS_ONLY",
+        original_record_files_modified=False, spectral_match_independently_approved=False,
+        final_nbc_design_approval=False, native_execution_approved=False,
+        source_processing_review_required=suite.EXPLICIT_REVIEW.get(event),
+        limitations=["Additional scale 1.0 is a no-rescaling policy, not run approval.",
+            "Errors are recomputed on a finite diagnostic grid; no acceptance tolerance is inferred.",
+            "Original matching logs, site, modal evidence and timing policies require review."])
+
+
 def pair_spectrum_audit(x_path,y_path,*,soil_type,Z,I,omega_u,R_mu,
-                        t1_x_s,t1_y_s,tn90_x_s,tn90_y_s,evaluator=None):
+                        t1_x_s,t1_y_s,tn90_x_s,tn90_y_s,evaluator=None,input_kind="auto"):
     """Generate a reproducible research-only paired component spectrum report.
 
     evaluator is an injected test hook; production evaluates actual accelerogram
@@ -55,6 +148,25 @@ def pair_spectrum_audit(x_path,y_path,*,soil_type,Z,I,omega_u,R_mu,
     source_hashes = {path: sha256_file(path) for path in (x, y)}
     if source_hashes[x] == source_hashes[y]:
         raise ValueError("Paired orthogonal components cannot have identical contents")
+    from components.nonlinear_time_history.soil_c_nltha_suite import register_rows
+    if input_kind not in ("auto", "original", "matched-soil-c"):
+        raise ValueError("Unknown spectrum input kind")
+    entries = register_rows()
+    by_hash = {row["matched_sha256"]: key for key, row in entries.items()}
+    identities = [by_hash.get(source_hashes[path]) for path in (x, y)]
+    if input_kind == "matched-soil-c" or any(identity is not None for identity in identities):
+        if input_kind == "original":
+            raise ValueError("Registered matched motions cannot be treated as original records")
+        a, b = identities
+        if a is None or b is None or a[0] != b[0] or a[1] != "A" or b[1] != "B":
+            raise ValueError("Expected exact registered Soil C A/B pair in A/B order")
+        if evaluator is not None:
+            raise ValueError("Matched source verification cannot use injected scaling evaluator")
+        return _matched_pair_audit(x, y, source_hashes, entries, a[0],
+            soil_type=soil_type,Z=Z,I=I,omega_u=omega_u,R_mu=R_mu,
+            t1_x_s=t1_x_s,t1_y_s=t1_y_s,tn90_x_s=tn90_x_s,tn90_y_s=tn90_y_s)
+    for path in (x, y):
+        refuse_matched_as_original(path)
     inputs = []
     for path, t1, tn in ((x, t1_x_s, tn90_x_s), (y, t1_y_s, tn90_y_s)):
         parameters, window = validate_candidate_inputs(
@@ -92,6 +204,7 @@ def pair_spectrum_audit(x_path,y_path,*,soil_type,Z,I,omega_u,R_mu,
                  else "PAIR_FACTOR_COMPUTED_SPECTRAL_SCREEN_ONLY",
         "nbc_clause":"NBC 105:2025 §§9.3.2.2(a–d), 9.3.2.3",
         "components":items,"shared_scale_both_components":lower if allowed else None,
+        "input_kind":"original", "source_records_already_scaled":False,
         "spectral_evaluator_injected":injected_evaluator,
         "input_snapshot_binding":"PRE_POST_FILE_DIGESTS_ONLY",
         "input_record_processing_and_units_verified":False,

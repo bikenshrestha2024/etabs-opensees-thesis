@@ -15,3 +15,5 @@ Stage 32 rejects a pair that refers to the same file or to byte-identical copies
 ## 2026-12-04
 
 Shared declared-input validator, canonical hash, atomic writer and explicit required windows/evaluator/nonapproval metadata. GUI reuses paired audit. Source hashes are pre/post checks only. Actual matching, processing, orientation and site approval remain separate.
+
+Owner clarification: auto-detect registered A/B hashes and verify as-supplied Soil C spectra, additional factor 1.0. Explicit matched-soil-c mode refuses unknown or swapped sources. Original candidates are not computed for matched sources; original range evidence remains unverified. The matched report records both axis windows, common diagnostic grid and deviations without approval. See program guide.
