@@ -13,7 +13,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 from components.inputs.folder_audit import write_folder_audit
-from components.inputs.export_mirror import export_mirror
+from components.inputs.export_mirror import export_mirror, require_unlinked_export_path
 from components.inputs.output_layout import export_root_for
 
 
@@ -25,11 +25,11 @@ def main(argv=None):
     parser.add_argument("--skip-hash", action="store_true",
                         help="Skip potentially expensive original-vs-mirror hash comparison.")
     args = parser.parse_args(argv)
-    selected = args.export_dir.expanduser()
+    # Validate before export_root_for resolves the original path.
+    # [REF docs/source/components/inputs/folder_audit.py.md]
+    selected = require_unlinked_export_path(args.export_dir)
     root = export_root_for(selected)
     if args.mirror:
-        if selected.is_symlink():
-            raise ValueError("Refusing symlinked selected export root")
         copied = export_mirror(root)
         print("SOURCE_MIRROR_MANIFEST=" + str(copied))
     json_file, md_file = write_folder_audit(root,

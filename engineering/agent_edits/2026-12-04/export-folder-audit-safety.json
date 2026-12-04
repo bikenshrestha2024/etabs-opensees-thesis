@@ -1,0 +1,44 @@
+{
+  "editor": "ChatGPT",
+  "base": "7d044e2efec3b466ee22505a88197f12e937f9a9",
+  "classification": "EXTEND_EXISTING",
+  "scope": "22_AUDIT_EXPORT_FOLDERS.py and canonical folder_audit/export_mirror owners",
+  "source_identity": "UNAVAILABLE; synthetic fixtures only",
+  "physical_contract": {
+    "supports": 32,
+    "mesh_points": 44,
+    "gravity": "1D+1L",
+    "seismic": "NBC105:2025 Table 5-1",
+    "impact": "NONE"
+  },
+  "changes": [
+    "lexical link preflight",
+    "manifest type checks before copy",
+    "explicit SHA check coverage",
+    "reuse directory listings",
+    "exclusive audit publication",
+    "canonical atomic mirror manifest"
+  ],
+  "tests_added": 5,
+  "tests_at_commit": "NOT_EXECUTED",
+  "native": "NOT_VERIFIED",
+  "performance": "Directory listings reduced; elapsed time NOT_MEASURED",
+  "limitations": "No multi-file transaction or concurrent directory substitution guarantee; existing canonical stage readers untouched.",
+  "ci": {
+    "tested_commit": "bf5b455f681d35e2beb7fb983927261a2aac5ed7",
+    "workflows_passed": 9,
+    "workflows_failed": 1,
+    "pytest": {
+      "passed": 3223,
+      "failed": 1,
+      "skipped": 7,
+      "subtests_passed": 2195
+    },
+    "failure": "test_literature_code_map.py::LiteratureCodeMapTests::test_committed_map_is_current",
+    "cause": "Concurrent main L033 Chen source and test absent from both generated maps; audit patch introduced no literature IDs",
+    "correction": "Targeted map row regenerated from verified source/test docstring and tag identities; full generator not locally executed",
+    "focused_filesystem_tests": 34,
+    "windows_contract_tests": 73,
+    "job": 145024129605
+  }
+}
