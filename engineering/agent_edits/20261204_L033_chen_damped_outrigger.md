@@ -1,10 +1,10 @@
-# 2026-12-04 L033 Chen 2010 damped-outrigger beam-damper model
+# 2026-12-04 L033 Chen 2010: duplicate removed, independent cross-check added
 
 Model label: UNKNOWN (not observed).
 
-Changed: 7 `chen2010.*` values registered (PUBLISHED_CALIBRATED, Eqs. 50-51); new `components/sections/damped_outrigger_chen_2010.py` (Eqs. 11, 27, 44-51 plus an independent check solver), guide, 14 tests; README catalog, registers, code map regenerated.
+Correction: the earlier commit 7d044e2e added `components/sections/damped_outrigger_chen_2010.py` and 7 `chen2010.*` register keys. The repository already had Eq. 18, Eqs. 44-49 and the Eq. 50/51 constants (`damped_outrigger_analysis.py`, keys `chen2010.xi_max.c*`, `chen2010.c_opt.k*`, see 20261203_damped_outrigger_seven_papers.md). My module duplicated them, so the module, its guide, README line and the 7 duplicate keys were removed.
 
-Verification: independent solution reproduces Table 1 limits and the paper's quoted xi = 0.93 at alpha 0.51, c 0.47. Debug note: the first continuation loop stalled because its step halving was ignored for c >= 0.1; fixed and covered by the tests.
+Kept: `tests/test_chen_2010_independent_crosscheck_20261204.py`, a solver derived from Eqs. 10-13 that shares no code with `chen2010_f`. It agrees with the repository solver (damping ratio within 1e-4 at 4 test points, 0.9299 at alpha 0.51, c 0.47 against the paper's 0.93) and reproduces Table 1 limits. This confirms the Eq. 18 transcription.
 
-Not done: L056, L017, L001, L042, L010, L027/L104, L024, L025, L057, L058, L016, L011, L015 and the other batch papers; no production consumer; no native ETABS-OpenSees or NLTHA run.
-Tests: full suite 2977 passed, 63 skipped, 4 deselected.
+Also: index record L104 (added 2026-12-04) duplicated L034 (same DOI) and was removed; L027 and L034 notes corrected.
+Not engineering acceptance; no native ETABS-OpenSees or NLTHA run.

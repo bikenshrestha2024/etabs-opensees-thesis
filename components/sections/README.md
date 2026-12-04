@@ -41,7 +41,6 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [concrete_cyclic_driver_chang_mander_1994.py](concrete_cyclic_driver_chang_mander_1994.py)
 - [column_rc_cola_chang_mander_1994.py](column_rc_cola_chang_mander_1994.py)
 - [layered_shell_wall_stokley_lowes_2024.py](layered_shell_wall_stokley_lowes_2024.py) — [REF L009] layered DKGQ shell calibrated parameters and mesh rules (planar walls)
-- [damped_outrigger_chen_2010.py](damped_outrigger_chen_2010.py) — [REF L033] beam-damper model of a damped outrigger (empirical optimum fits, independent check solver)
 - [kolozvari_validation_specimens.py](kolozvari_validation_specimens.py)
 - [sensitivity_nist2254.py](sensitivity_nist2254.py)
 - [rayleigh_damping_charney2008.py](rayleigh_damping_charney2008.py)
