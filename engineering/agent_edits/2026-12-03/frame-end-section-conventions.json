@@ -1,0 +1,19 @@
+{
+  "base_sha": "fb393b12fdad135adc1be7bea1c28d951a473258",
+  "source_blob": "583efde2c407fecffb94e39468eb261da4986df8",
+  "scope": "F07-F08: analytical coincident ElasticBeam3d end-section comparison",
+  "local_fixture": "Transcribed relevant module subset; seven tests errored on absent helper, then seven passed after implementation; not full repository or native solver",
+  "sources": [
+    "CSI Frame Element Internal Forces Output Conventions",
+    "CSI ETABS 2016 FrameForce API",
+    "OpenSees ElasticBeam3d.cpp setResponse/getResponse case 3",
+    "OpenSees Linear Transformation documentation"
+  ],
+  "limits": [
+    "Native ETABS/OpenSees unavailable",
+    "No automatic element or case crosswalk",
+    "No interior station or end-zone force transport",
+    "No GUI changes or benchmark",
+    "No physical acceptance; fresh CI required"
+  ]
+}
