@@ -28,6 +28,18 @@
 | 9 | Execute and validate M0–M6 | S11, G09 | `python 35_SOIL_C_NLTHA_PREFLIGHT.py --matched-dir "<matched records>" --output "<dir>"`, then `python 36_SOIL_C_NLTHA_RUN_MATRIX.py --models-json "<M0_M6_Directories.json>" --matched-dir "<matched records>" --output-dir "<dir>"` (8 pairs × M0–M6 × ULS/SLS configs), run each case, then `python 27_COMPARE_OUTRIGGERS.py "<manifest.json>" --output "<M0_M6_Research_Comparison.json>"` | the comparison JSON and the manifest | The comparison fails closed on a missing or mismatched case. Needs identical geometry, mass, motion-set and settings hashes across the seven variants. This is the largest compute item: 8 pairs × 7 variants × 2 limit states. |
 | 10 | NBC 105:2025 engineering acceptance | S12, G10 | `python -m components.nbc105 --audit` and `--clause N` for any clause you want shown | the audit output | Cannot be closed by a command. It needs your reviewed acceptance limits and the evidence from gates 1 to 9. |
 
+## Command trios for the gates that run the NLTHA
+
+Gates 2, 3 and 9 are the only gates with a short and a full-record variant. Gates 1, 4, 5, 6, 7, 8 and 10 are one-shot checks with no 1 s or full-record form. Replace `<model folder>` with your model folder. Flags are those printed by `--help` in the repo; run `--help` first if a flag is rejected.
+
+| Stage | Command | What it proves |
+|---|---|---|
+| Check only | `python -m components.nonlinear_time_history.direct_existing_model "<model folder>" --check-only` | Inputs load and the model builds; no analysis is run. |
+| 1 s trial | `python -m components.nonlinear_time_history.direct_existing_model "<model folder>" --trial-duration-s 1` | The first steps run natively. It does not prove the first-step wall failure is resolved beyond the steps run. |
+| Full record | `python tools/run_nltha_headless.py run "<model folder>"` | Only after `preflight` and the 1 s trial are green. A pass is a solver pass, not NBC 105:2025 acceptance. |
+
+Send back the files the runbook names for each stage; the results are read from those files, not from the console.
+
 ## Order that wastes the least compute
 
 `0` → `4`, `6`, `5`, `7` (gravity and mass; minutes to an hour each) → `2` (short wall probes) → `8` (your data) → `3` (one full record, hours) → `9` (matrix) → `1` and `10`.

@@ -3,13 +3,13 @@ file,sha12,pages,chars_per_page_first6,text_layer,matched_ID,match_method,index_
 094b444c-charney2008_3_-_L045.pdf,608e22225f2a,12,14685,text,L045,filename,Unintended Consequences of Modeling Damping in Structures,not read,,,
 09ad5342-1-s2.0-S2352710221008044-main_1.pdf,e7acce2217d0,18,7688,text,L047,doi-in-text,Three-dimensional shear-flexure interaction model for analysis of non-planar reinforced co,READ,,,
 09c81333-1-s2.0-S014102962301115X-main_4.pdf,2c86d9b768fa,13,5972,text,L007,doi-in-text,Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls,READ,,,
-0ab11e90-shegay2019.pdf,0eb0bbac4879,101,3365,text,,,,unmatched,,L073,"title-token match, confirm by eye"
+0ab11e90-shegay2019.pdf,0eb0bbac4879,101,3365,text,L073,index-row-names-file,Deformation Capacity Limits for Reinforced Concrete Walls,not read,,,
 0adaa161-94-0006_-L060.pdf,b46a96e14361,244,333,text,L060,filename,Seismic Energy Based Fatigue Damage Analysis of Bridge Columns: Part I - Evaluation of Sei,not read,,,
 0b70b8f1-buildings-16-00711-with-cover_3.pdf,80c6c278e11f,39,3846,text,L010,doi-in-text,A Procedure for the Estimation of the Supplemental Damping for Design and Retrofit of RC B,READ,,,
 0be8645c-Cumulative-ductility-and-fatigue-life-of-Buckling-Restrained-Braces-under-severe-seismic.pdf,719149fbc3af,12,6985,text,L012,doi-in-text,Cumulative ductility and fatigue life of Buckling-Restrained Braces under severe seismic l,READ,,,
 0c3c52d9-fib-Model-Code-for-Concrete-Structures-2010_-_L066.pdf,6f3ea53a4853,436,953,text,L066,filename,fib Model Code for Concrete Structures 2010,not read,,,
 1504b057-webpeer-2015-12-kristijan_kolozvari_kutay_orakcal_john_wallace_4.pdf,c330b7401053,143,712,text,,,,unmatched,,L006,"title-token match, confirm by eye"
-1d5a1dd4-mander1988_5.pdf,5d003be4be32,23,8664,text,,,,unmatched,,L031,"title-token match, confirm by eye"
+1d5a1dd4-mander1988_5.pdf,5d003be4be32,23,8664,text,L031,index-row-names-file,Theoretical stress-strain model for confined concrete,READ,,,
 1d8067bb-31-Xiaodongetal.2023T-shapedwallsunderhighaxialloadEESD_3_-_L008.pdf,2687d9bbf562,22,5582,text,L008,filename,Seismic behavior and modeling of T-shaped reinforced concrete walls under high axial force,READ,,,
 1f02be6e-Earthq_Engng_Struct_Dyn_-_2018_-_Lin_-_Seismic_performance_evaluation_of_single_damped_outrigger_system_incorporating_-_L056.pdf,6cdb48217082,23,5369,text,L056,filename,Seismic performance evaluation of single damped-outrigger system incorporating buckling-re,READ,,,
 20f381d2-10.1016j.engstruct.2019.03.094.pdf,64393f927151,18,8648,text,L054,doi-in-text,Loading protocols for qualification testing of BRBs considering global performance require,READ,,,
@@ -17,7 +17,7 @@ file,sha12,pages,chars_per_page_first6,text_layer,matched_ID,match_method,index_
 293caa41-ji2018_-_L014.pdf,7ab9f7b85ddf,11,7183,text,L014,filename,Coupled axial tension-shear behavior of reinforced concrete walls,READ,,,
 2b184277-0001.KSCE12-640re.pdf,1b696609488b,10,7508,text,L052,doi-in-text,Optimal Seismic Design of Reinforced Concrete Shear Wall-Frame Structures,not read,,,
 2d74f84a-akcelyan2018_2.pdf,67aaf4f918fd,15,6629,text,L092,doi-in-text,Adaptive numerical method algorithms for nonlinear viscous and bilinear oil damper models ,READ,,,
-2d8215e8-shegay2019.pdf,0eb0bbac4879,101,3365,text,,,,unmatched,0ab11e90-shegay2019.pdf,L073,"title-token match, confirm by eye"
+2d8215e8-shegay2019.pdf,0eb0bbac4879,101,3365,text,L073,index-row-names-file,Deformation Capacity Limits for Reinforced Concrete Walls,not read,0ab11e90-shegay2019.pdf,,
 30b58e84-karthik2011.pdf,e8e9f7c68c70,4,20094,text,,,,unmatched,,L061,"title-token match, confirm by eye"
 33427e43-31-Xiaodongetal.2023T-shapedwallsunderhighaxialloadEESD_3_-_L008.pdf,2687d9bbf562,22,5582,text,L008,filename,Seismic behavior and modeling of T-shaped reinforced concrete walls under high axial force,READ,1d8067bb-31-Xiaodongetal.2023T-shapedwallsunderhighaxialloadEESD_3_-_L008.pdf,,
 39e563ce-1-s2.0-S235201242200532X-main_3_-_L004.pdf,1170207cb15a,19,6344,text,L004,filename,Parametric study and prediction models of the seismic response of single-degree-of-freedom,not read,,,
@@ -39,7 +39,7 @@ file,sha12,pages,chars_per_page_first6,text_layer,matched_ID,match_method,index_
 6c68a0c1-saatcioglu1992.pdf,a2c5b5c0aa1f,20,9323,text,,,,unmatched,,,Saatcioglu and Razvi 1992: not the Attard-Setunge title: check
 6e41c5a7-3092_galerada.pdf,8775a870b79e,12,25607,text,L087,doi-in-text,Compressive behavior of steel-fiber reinforced concrete in Annex L of new Eurocode 2,READ,57439f19-3092_galerada.pdf,,
 70e7d13e-Structural_Design_Tall_Build_-_2007_-_Smith_-_The_damped_outrigger_concept_for_tall_buildings_-_L001.pdf,0bf90cc69866,17,3075,text,L001,filename,The damped outrigger concept for tall buildings,READ,,,
-72a17023-web_peer808_uriz_patxi_uriz_stephen_a._mahin.pdf,0e183d161f42,401,1811,text,,,,unmatched,,L053,"title-token match, confirm by eye"
+72a17023-web_peer808_uriz_patxi_uriz_stephen_a._mahin.pdf,0e183d161f42,401,1811,text,L053,index-row-names-file,Toward Earthquake-Resistant Design of Concentrically Braced Steel-Frame Structures,not read,,,
 73ee47e8-Optimal-parameters-for-tall-buildings-with-a-single-viscously-damped-outrigger-considering_-_L017.pdf,56f072c9f2f5,27,6380,text,L017,filename,Optimal parameters for tall buildings with a single viscously damped outrigger considering,READ,,,
 76a05fcb-Experimental-and-numerical-study-of-buckling-restrained-braces-configured-with-out-of-plane_-_L013.pdf,16ec465bf8a0,15,4379,text,L013,filename,Experimental and numerical study of buckling-restrained braces configured with out-of-plan,READ,,,
 7ce5b24b-1-s2.0-S014102962301115X-main_-_L007.pdf,db81e9391ec2,13,5972,text,L007,filename,Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls,READ,,,
@@ -62,7 +62,7 @@ a1b1faa0-webpeer-2015-12-kristijan_kolozvari_kutay_orakcal_john_wallace_4.pdf,c3
 a27d1d0a-content.pdf,6eb136d13fb9,24,7450,text,L086,doi-in-text,Scatter of Constitutive Models of the Mechanical Properties of Concrete: Comparison of Maj,READ,7ff60516-content.pdf,,
 a8f25605-10.1016j.engstruct.2019.03.094.pdf,64393f927151,18,8648,text,L054,doi-in-text,Loading protocols for qualification testing of BRBs considering global performance require,READ,20f381d2-10.1016j.engstruct.2019.03.094.pdf,,
 abece371-contents-fib-model-code-for-concrete-structures-2020-ernst-amp-sohn-2023_compress.pdf,781d1d0a49d5,20,5057,text,,,,unmatched,,L066,"title-token match, confirm by eye"
-ad43d940-fib_Bull65_NMG.pdf,25cfa96e6523,357,2637,text,,,,unmatched,,,"fib Bulletin 65, not the 2010 Model Code: check"
+ad43d940-fib_Bull65_NMG.pdf,25cfa96e6523,357,2637,text,L101,index-row-names-file,"fib Model Code 2010 Final draft, Volume 1 (fib Bulletin 65)",not read,,,
 af26cafb-1-s2.0-S2352340919311588-main_-_L055.pdf,f28d73124ba1,12,5004,text,L055,filename,Data supporting the development of loading protocols for seismic qualification of BRBs con,READ,,,
 b3e7f9dc-Stress-Strain-Behavior-of-Concrete-Confined-by-Overlapping-Hoops-at-Low-and-High-Strain-Rates_3.pdf,4968437d7e73,15,0,scanned/low-text,,,,unmatched,,L074,"title-token match, confirm by eye"
 b94d1b0f-Stress-Strain-Behavior-of-Concrete-Confined-by-Overlapping-Hoops-at-Low-and-High-Strain-Rates_2.pdf,4968437d7e73,15,0,scanned/low-text,,,,unmatched,b3e7f9dc-Stress-Strain-Behavior-of-Concrete-Confined-by-Overlapping-Hoops-at-Low-and-High-Strain-Rates_3.pdf,L074,"title-token match, confirm by eye"
@@ -85,9 +85,9 @@ dfd42f75-Experimental-and-numerical-study-of-buckling-restrained-braces-configur
 dff31ba0-NSCConfinementModel.pdf,4ced9b92e23c,20,3080,text,,,,unmatched,,,NSC confinement model: check
 e1276cfb-final_tbi_report_10.9.2017_0.pdf,2d8ba0cc836a,147,771,text,,,,unmatched,,L046,"title-token match, confirm by eye"
 e17b2788-94-0006_-L060.pdf,b46a96e14361,244,333,text,L060,filename,Seismic Energy Based Fatigue Damage Analysis of Bridge Columns: Part I - Evaluation of Sei,not read,0adaa161-94-0006_-L060.pdf,,
-e2dfb151-web_peer808_uriz_patxi_uriz_stephen_a._mahin.pdf,0e183d161f42,401,1811,text,,,,unmatched,72a17023-web_peer808_uriz_patxi_uriz_stephen_a._mahin.pdf,L053,"title-token match, confirm by eye"
+e2dfb151-web_peer808_uriz_patxi_uriz_stephen_a._mahin.pdf,0e183d161f42,401,1811,text,L053,index-row-names-file,Toward Earthquake-Resistant Design of Concentrically Braced Steel-Frame Structures,not read,72a17023-web_peer808_uriz_patxi_uriz_stephen_a._mahin.pdf,,
 e341ef75-0001.KSCE12-640re.pdf,1b696609488b,10,7508,text,L052,doi-in-text,Optimal Seismic Design of Reinforced Concrete Shear Wall-Frame Structures,not read,2b184277-0001.KSCE12-640re.pdf,,
-e6f6ea9c-14_08-02-0067.pdf,881313ff4d8a,8,4566,text,,,,unmatched,,L071,"title-token match, confirm by eye"
+e6f6ea9c-14_08-02-0067.pdf,881313ff4d8a,8,4566,text,L071,index-row-names-file,Force-displacement relationships for R/C members in seismic design,not read,,,
 eb3ce4ac-Structural_Design_Tall_Build_-_2007_-_Smith_-_The_damped_outrigger_concept_for_tall_buildings_-_L001.pdf,0bf90cc69866,17,3075,text,L001,filename,The damped outrigger concept for tall buildings,READ,70e7d13e-Structural_Design_Tall_Build_-_2007_-_Smith_-_The_damped_outrigger_concept_for_tall_buildings_-_L001.pdf,,
 eb4d6844-kolozvari2019.pdf,91bcc4b371e0,27,3381,text,L094,doi-in-text,Shear-flexure-interaction models for planar and flanged reinforced concrete walls,READ,c52e85a4-kolozvari2019.pdf,,
 ecfc2c39-popovics1973.pdf,c8a556a2ab02,17,2385,text,,,,unmatched,,,Popovics 1973: check vs L065

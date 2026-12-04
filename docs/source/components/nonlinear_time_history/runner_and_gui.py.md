@@ -71,3 +71,7 @@ The standard LTHA and NLTHA runners retain their positive-time accepted rows, wi
 ## 2026-12-01 — prepare fixed device axes once per nonlinear case
 
 The accepted-step callback now invokes the case-local samplers prepared after the same verified device tag membership check and gravity-state projection. Source coordinates are loaded once per case; the sampler retains only initial axis, mapping and baseline, not current displacement/velocity/force/time. Every accepted step still queries the same device responses, checks scalar/finite channels and appends all device records in original order. See [device recorder source guide](device_recording.py.md) for mock-solver benchmark and verification limits. No change to reaction recovery, accepted-clock checks, integration, source model or completion gates. Native full-duration convergence and performance remain NOT_VERIFIED.
+
+## Literature links (indexed)
+The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
+- L035: Anil K. Chopra et al., *Modeling viscous damping in nonlinear response history analysis of buildings for earthquake excitation*, doi:10.1002/eqe.2622. Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.

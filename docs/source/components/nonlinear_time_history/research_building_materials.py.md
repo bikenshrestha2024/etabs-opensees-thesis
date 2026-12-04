@@ -28,3 +28,7 @@ Source-level tests: `tests/test_peer_direct_literature_fsam_transfer_20261122.py
 ## Consistent confinement provenance and native fiber assignment
 
 The new LITERATURE_CONSISTENT mode applies cover/steel overrides before deriving column core values, then applies explicit core overrides last. The column report distinguishes the Mander-derived core and final actual inputs and includes the hoop-centreline patch boundary. All preexisting options remain selectable. Concrete01 remains the frame material; the Mander parameters approximate its envelope, not a separate fully calibrated cyclic law. The unconfined cover, beam law and PEER wall web are unchanged. Wall boundary regions require explicit geometry and reinforcement mapping; no uniform boundary confinement enhancement. See [confinement options](../sections/column_confinement_option.py.md) and [Stage 38](../../../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md).
+
+## Literature links (indexed)
+The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
+- L031: J. B. Mander et al., *Theoretical stress-strain model for confined concrete*, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.

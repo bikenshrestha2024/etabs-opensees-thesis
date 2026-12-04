@@ -117,6 +117,12 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
   - L032, J. B. Mander; M. J. N. Priestley; R. Park, *Observed stress-strain behavior of confined concrete*, DOI 10.1061/(ASCE)0733-9445(1988)114:8(1827). Use: Companion experimental observations for the Mander model.
   - L003, Matías Birrell; Rodrigo Astroza; Rodrigo Carreño; José I. Restrepo; Gerardo Araya-Letelier, *Bayesian parameter and joint probability distribution estimation for a hysteretic constitutive model of reinforcing steel*, DOI 10.1016/j.strusafe.2020.102062. Use: Calibration of a hysteretic reinforcing-steel model.
   - L005, Matías Birrell; Rodrigo Astroza; José I. Restrepo; Koorosh Loftizadeh; Rodrigo Carreño; Ramiro Bazáez; Francisco Hernández, *Bayesian inference for calibration and validation of uniaxial reinforcing steel models*, DOI 10.1016/j.engstruct.2021.112386. Use: Calibration and validation of uniaxial reinforcing-steel models.
+  - L061, Karthik, M. M.; Mander, J. B., *Stress-Block Parameters for Unconfined and Confined Concrete Based on a Unified Stress-Strain Model*, DOI 10.1061/(ASCE)ST.1943-541X.0000294. Use: Karthik and Mander stress-block parameters for unconfined and confined concrete (Table 1 defaults); read 2026-12-02.
+  - L065, S. Popovics, *A numerical approach to the complete stress-strain curve of concrete*, DOI 10.1016/0008-8846(73)90096-3. Use: Popovics stress-strain curve, the basis of the Concrete04 curve; read 2026-12-02.
+  - L074, B. D. Scott; R. Park; M. J. N. Priestley, *Stress-strain behavior of concrete confined by overlapping hoops at low and high strain rates*, DOI 10.14359/10875. Use: Modified Kent-Park confinement for overlapping hoops (K, Zm); read 2026-12-02.
+  - L075, not shown on retrieved page (recalled: Saatcioglu and Razvi, J. Struct. Eng. ASCE 1992; unverified), *Strength and Ductility of Confined Concrete*, DOI 10.1061/(ASCE)0733-9445(1992)118:6(1590). Use: Saatcioglu and Razvi confinement strength and ductility (k1, eps85); read 2026-12-02.
+  - L086, Pacheco J.; de Brito J.; Chastre C.; Evangelista L., *Scatter of Constitutive Models of the Mechanical Properties of Concrete: Comparison of Major International Codes*, DOI 10.3151/jact.17.3.102. Use: EC2, Model Code 2010 and 2017 EC2-draft concrete relations compared for fctm and Ec consistency (register only; no code citation).
+  - L087, Ruiz G.; De La Rosa A.; Poveda E.; Zanon R.; Schaefer M.; Wolf S., *Compressive behavior of steel-fiber reinforced concrete in Annex L of new Eurocode 2*, DOI 10.33586/hya.2022.3092. Use: prEN 1992-1-1:2022 plain-concrete relations for eps_c1, eps_cu1 (register only; no code citation; SFRC part not used).
 
 ## S05 Shear walls and core
 
@@ -136,6 +142,9 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
   - L047, Kristijan Kolozvari; Kamiar Kalbasi; Kutay Orakcal; John Wallace, *Three-dimensional shear-flexure interaction model for analysis of non-planar reinforced concrete walls*, DOI 10.1016/j.jobe.2021.102946. Use: FSAM extension to non-planar walls.
   - L043, Kristijan Kolozvari; Kutay Orakcal; John W. Wallace, *New OpenSees models for simulating nonlinear flexural and coupled shear-flexural behavior of RC walls and columns*, DOI 10.1016/j.compstruc.2017.10.010. Use: OpenSees wall models for coupled shear-flexure behaviour.
   - L009, Joshua Stokley; Laura N. Lowes, *Evaluation and Calibration of an OpenSees Layered Shell Element Model for Simulating the Earthquake Response of Flexure-Controlled Reinforced Concrete Walls*, DOI 10.55461/AMQF4907. Use: Layered-shell wall model evaluation.
+  - L008, Xiaodong Ji; Lei Sun; Shuo Wang; Kristijan Kolozvari, *Seismic behavior and modeling of T-shaped reinforced concrete walls under high axial force ratios*, DOI 10.1002/eqe.4060. Use: T-shaped RC walls under high axial force ratio: axial-load sensitivity; not a calibration of this core.
+  - L014, Xiaodong Ji; Xiaowei Cheng; Mengchao Xu, *Coupled axial tension-shear behavior of reinforced concrete walls*, DOI 10.1016/j.engstruct.2018.04.015. Use: Six low-aspect-ratio walls under axial tension and cyclic shear (ji2018.* register values); not this building's walls.
+  - L094, Kristijan Kolozvari; Kamiar Kalbasi; Kutay Orakcal; Leonardo M. Massone; John W. Wallace, *Shear-flexure-interaction models for planar and flanged reinforced concrete walls*, DOI 10.1007/s10518-019-00658-5. Use: SFI-MVLEM calibration inputs (Section 5.2: FSAM eta, alpha, SteelMPF a2, Concrete02 tension); a different element family from L036.
 
 ## S06 Dampers: FVD and BRB
 
@@ -158,6 +167,10 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
   - L035, Anil K. Chopra; Frank McKenna, *Modeling viscous damping in nonlinear response history analysis of buildings for earthquake excitation*, DOI 10.1002/eqe.2622. Use: Viscous damping modelling in nonlinear response history analysis.
   - L056, Pao-Chun Lin; Toru Takeuchi; Ryota Matsui, *Seismic performance evaluation of single damped-outrigger system incorporating buckling-restrained braces*, DOI 10.1002/eqe.3072. Use: Damped outrigger with BRB, performance evaluation.
   - L053, Patxi Uriz; Stephen A. Mahin, *Toward Earthquake-Resistant Design of Concentrically Braced Steel-Frame Structures*, DOI none recorded. Use: BRB fatigue and concentrically braced frame design.
+  - L013, Yongsheng Cao; Yun Zhou; Jiro Takagi; Ke Jiang; Xuesong Deng; Xiaojun Fang, *Experimental and numerical study of buckling-restrained braces configured with out-of-plane eccentricity under cyclic loading*, DOI 10.1007/s11803-024-2282-4. Use: BRB out-of-plane eccentricity: series stiffness, yield force, restraining ratio and CPD (cao2024.* register values).
+  - L092, Akcelyan S., Lignos D.G., Hikino T., *Adaptive numerical method algorithms for nonlinear viscous and bilinear oil damper models subjected to dynamic loading*, DOI 10.1016/j.soildyn.2018.06.021. Use: Tested FVD stiffness and Maxwell-model guidance (Akcelyan et al. 2018); does not contain the OpenSees example set.
+  - L029, Ali Naseri; Mohsen Amini; Hasan Haji Kazemi, *Seismic responses evaluation of tall tubular structures using viscous dampers in outriggers under far fault excitations*, DOI 10.1007/s41062-024-01574-7. Use: FVD location study in tall tubular structures under far-field motions.
+  - L057, Yue Yang; Xin Zhao; Weixing Shi; Jiayue Li, *Optimal Design of Mega-Frame Core Wall Structures Equipped with Viscous Damped Outriggers for Human Comfort Performance under Wind Loading*, DOI 10.1155/2021/6673682. Use: Damped-outrigger optimisation with viscous dampers; the 700 kN/(mm/s)^0.3 value is a product limit, not a seismic calibration.
 
 ## S07 Damping model
 
@@ -237,6 +250,9 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
   - L034, Lili Xing; Paolo Gardoni; Ying Zhou; Mario Aguaguiña, *Optimal outrigger locations and damping parameters for single-outrigger systems considering earthquake and wind excitations*, DOI 10.1016/j.engstruct.2021.112868. Use: Outrigger location and damping parameters.
   - L020, S. Dehghani; L. Tobber, *Influence of seismic force reduction factors for wall and outrigger systems on the seismic performance of high-rise outrigger structures*, DOI 10.1016/j.istruc.2025.110897. Use: Force reduction factors for wall and outrigger systems.
   - L056, Pao-Chun Lin; Toru Takeuchi; Ryota Matsui, *Seismic performance evaluation of single damped-outrigger system incorporating buckling-restrained braces*, DOI 10.1002/eqe.3072. Use: Single damped outrigger with BRB, performance evaluation.
+  - L017, Faisal Nissar Malik; Chinmoy Kolay, *Optimal parameters for tall buildings with a single viscously damped outrigger considering earthquake and wind loads*, DOI 10.1002/tal.2003. Use: Optimal parameters for a single viscously damped outrigger.
+  - L058, Ritik Saxena; S. P. Singh; M. Abdul Akbar, *Determination of optimum design parameters of non-linear damped outrigger system for high-rise buildings*, DOI 10.1007/s42107-022-00507-y. Use: Optimum parameters of non-linear damped outriggers: parameter and placement sensitivity.
+  - L095, Connie I. Chen; Jack P. Moehle, *Outrigger Action in Tall Core-Wall Buildings with Flat-Plate Framing*, DOI 10.14359/51740250. Use: Outrigger action with flat-plate framing: effective slab width and stiffness; read in full 2026-12-02.
 
 ## S12 Acceptance and thesis-quality gate
 

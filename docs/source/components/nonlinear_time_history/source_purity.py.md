@@ -14,3 +14,7 @@
 ## Tests
 
 `tests/test_source_purity.py`.
+
+## Literature links (indexed)
+The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
+- L031: J. B. Mander et al., *Theoretical stress-strain model for confined concrete*, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.

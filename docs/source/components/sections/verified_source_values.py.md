@@ -39,3 +39,12 @@ Executed isolated CPython 3.13.5 Linux benchmark of the original scan and transc
 ## 2026-12-03 — report versus journal provenance
 
 The 20 `peer2015_12.*` report command/example rows now cite L006, not L043. The 52 `kolozvari2018.*` specimen rows retain L043 (2018 journal article, Tables 1–2). The existing `peer_b3.*` report rows already cite L006. Numeric values, locators, units, consumer observations and model defaults are unchanged. The report remains in the outstanding verification queue: inherited combined review notes are not independent proof of a complete report reading. The source-value generator now counts statuses in a single pass and includes RUNTIME_CONSUMED in its totals; runtime access does not imply native calibration. Both generated registers and the citation map must pass their unchanged freshness checks. See `engineering/agent_edits/2026-12-03/peer-report-provenance.json`.
+
+## Literature links (indexed)
+The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
+- L031: J. B. Mander et al., *Theoretical stress-strain model for confined concrete*, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
+- L061: Karthik, M. M. et al., *Stress-Block Parameters for Unconfined and Confined Concrete Based on a Unified Stress-Strain Model*, doi:10.1061/(ASCE)ST.1943-541X.0000294. Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
+- L065: S. Popovics et al., *A numerical approach to the complete stress-strain curve of concrete*, doi:10.1016/0008-8846(73)90096-3. Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
+- L074: B. D. Scott et al., *Stress-strain behavior of concrete confined by overlapping hoops at low and high strain rates*, doi:10.14359/10875. Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
+- L075: authors per index et al., *Strength and Ductility of Confined Concrete*, doi:10.1061/(ASCE)0733-9445(1992)118:6(1590). Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
+- L095: Connie I. Chen et al., *Outrigger Action in Tall Core-Wall Buildings with Flat-Plate Framing*, doi:10.14359/51740250. Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
