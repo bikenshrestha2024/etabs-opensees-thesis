@@ -40,6 +40,21 @@ Executed isolated CPython 3.13.5 Linux benchmark of the original scan and transc
 
 The 20 `peer2015_12.*` report command/example rows now cite L006, not L043. The 52 `kolozvari2018.*` specimen rows retain L043 (2018 journal article, Tables 1–2). The existing `peer_b3.*` report rows already cite L006. Numeric values, locators, units, consumer observations and model defaults are unchanged. The report remains in the outstanding verification queue: inherited combined review notes are not independent proof of a complete report reading. The source-value generator now counts statuses in a single pass and includes RUNTIME_CONSUMED in its totals; runtime access does not imply native calibration. Both generated registers and the citation map must pass their unchanged freshness checks. See `engineering/agent_edits/2026-12-03/peer-report-provenance.json`.
 
+## 2026-12-04 — L086 complete read: Pacheco, de Brito, Chastre and Evangelista 2019
+[REF L086 Pacheco et al. 2019, J. Adv. Concr. Technol. 17(3), 102-125, DOI 10.3151/jact.17.3.102] All 24 PDF pages read (journal pp. 102-125); Table 1 and Tables 2, 4 and 5 checked on page images. 95 `pacheco2019.*` keys: the Table 1 code relations (EC2:2008, Model Code 2010, the October 2017 draft of EC2, ACI 318) with the aggregate factor alpha, the model-uncertainty factors theta of Ec (Table 2) and of fct (Table 4), the design values (Tables 3 and 5), CoV 0.12 and 0.15, beta 1.5 and alpha_R 0.8 of Eq. 10, 4 derived and 2 documented-discrepancy keys. Reference-only functions: `pacheco2019_alpha`, `pacheco2019_fctm_draft2017` (Eq. 3), `pacheco2019_ecm_draft2017` (Eq. 7), `pacheco2019_mean_theta_E` (Table 2 with the 100/150 mm ratio), `pacheco2019_design_theta` (Eq. 10).
+
+Cross-checks (tests/test_pacheco_2019_l086_20261204.py)
+- The draft fctm, written in fcm - 8, equals the published `en2023_fctm` written in fck for every grade tested.
+- The Model Code 2010 coefficient 21500, the 2.12 ln coefficient and the ACI 4700 equal the copies already registered (`fib2010.*`, `ji2023.*`, `chang_mander1994.*`); these are not merged, only compared.
+- Tables 3 and 5 reproduce from Eq. 10 within 0.006; the Table 2 ratio between the EC2:2008 and Model Code columns follows the ratio of the two Ec formulas within the 0.05 rounding of the paper.
+
+Documented differences (both numbers kept)
+- The 2017 draft prints Ecm = alpha 10000 fcm^(1/3); the published EN 1992-1-1:2023 default kE in this register is 9500 (5 percent lower). The model layer keeps `en2023.kE_default`.
+- Granite: the 100/150 mm ratio found is 1.05, above 1, and 0.90 is recommended conservatively.
+- The text gives no alpha for granite, so `pacheco2019_alpha` rejects it.
+
+Not coded: Figs. 1-2 (mix counts per aggregate type, pie-chart numbers), the per-dataset statistics of the Appendix (Tables A.1-A.4) and the scatter plots. Applicability: statistics of laboratory cylinders of 28-day concrete for SLS reliability analyses; REFERENCE_ONLY, not applied to the building model.
+
 ## Literature links (indexed)
 The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
 - L031: J. B. Mander et al., *Theoretical stress-strain model for confined concrete*, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.

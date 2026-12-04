@@ -3000,6 +3000,91 @@ _add(_a + "discrepancy.glp_vs_eu_eh_text_vs_tables", 10.0, "1", _L54, "Sec. 6.3,
 _add(_a + "discrepancy.table7_glp2_g2_eh_vs_l055_group_mean", 669.4, "1", _L54, "Table 7, p. 455 against L055 Tables 5-6 per-specimen results", _A4X + "GLP-2 group G2 normalised hysteretic energy is printed 669.4 here, while the mean of the 19 mild-steel specimens in the data article (L055) is 664.1; the 21 other group averages of Tables 5 and 7 reproduce from L055 within rounding", "O06")
 _add(_a + "discrepancy.cn_ylr060_g1_cps_reaches_jp_minimum", 66.0, "1", _L54, "Sec. 5.1.2, p. 452 against Table 5", _A4X + "text says neither US nor CN histories reach the Japanese minimum at YLR 0.60, but the CN group G1 average CPS is 66.0 percent, equal to the minimum", "O06")
 
+# ------------------------------------------------------------------ Pacheco, de Brito, Chastre and Evangelista 2019 (L086), J. Adv. Concr. Technol. 17(3), 102-125, doi:10.3151/jact.17.3.102
+# Model uncertainty theta of code relations fc -> Ecm and fc -> fctm (EC2:2008, Model Code 2010, the October 2017 draft of EC2 called "Eurocode 2 (2020)" in the paper, ACI 318-14).
+# Whole paper (24 PDF pages = journal pp. 102-125) read 2026-12-04 by pdftotext (reading order and -layout); Table 1 (p. 103), Tables 2 and 4-5 (pp. 109, 113) checked on page images.
+# Provenance class is the first token of each meaning: CODE_SPECIFIED = formula constant of a code as restated in Table 1; DIRECT_PUBLISHED = printed number of the paper;
+# DERIVED_FROM_PUBLISHED = arithmetic on printed numbers; DOCUMENTED_DISCREPANCY = number that disagrees with another registered source (both kept).
+# All strengths are cylinder strengths in MPa; theta = experimental value over code estimate (Eq. 1). theta of Ec uses alpha as specified in each code.
+_L86 = "L086"
+_p = "pacheco2019."
+_P_CS, _P_DP, _P_DV, _P_DX = "CODE_SPECIFIED: ", "DIRECT_PUBLISHED: ", "DERIVED_FROM_PUBLISHED: ", "DOCUMENTED_DISCREPANCY: "
+for _n, _v, _u, _loc, _m, _r in (
+    ("fcm_offset", 8.0, "MPa", "Sec. 3.1, p. 104", _P_CS + "fcm = fck + 8 MPa used to convert characteristic to mean strength (EC2:2008, EC2 draft 2017, Model Code 2010)", "C01 C09 C16"),
+    ("fctm.class_limit", 50.0, "MPa", "Table 1 Eqs. 2 and 3, p. 103 (strength class C50)", _P_CS + "strength class at which the fctm branch changes (fck, MPa)", "C16"),
+    ("fctm.ec2008.coeff_le_C50", 0.30, "1", "Table 1 Eq. 2, p. 103", _P_CS + "fctm = 0.30 (fcm - 8)^(2/3) for classes up to C50 (EC2:2008 and Model Code 2010)", "C16"),
+    ("fctm.ec2008.exp_le_C50", 2.0 / 3.0, "1", "Table 1 Eq. 2, p. 103", _P_CS + "exponent of (fcm - 8) up to C50", "C16"),
+    ("fctm.ec2008.ln_coeff_gt_C50", 2.12, "1", "Table 1 Eq. 2, p. 103", _P_CS + "fctm = 2.12 ln(1 + fcm/10) above C50 (EC2:2008 and Model Code 2010)", "C16"),
+    ("fctm.ec2008.ln_divisor_gt_C50", 10.0, "MPa", "Table 1 Eq. 2, p. 103", _P_CS + "fcm divisor inside the logarithm above C50", "C16"),
+    ("fctm.draft2017.coeff_le_C50", 0.30, "1", "Table 1 Eq. 3, p. 103", _P_CS + "fctm = 0.30 (fcm - 8)^(2/3) up to C50 (October 2017 draft of EC2)", "C16"),
+    ("fctm.draft2017.exp_le_C50", 2.0 / 3.0, "1", "Table 1 Eq. 3, p. 103", _P_CS + "exponent of (fcm - 8) up to C50 in the 2017 draft", "C16"),
+    ("fctm.draft2017.coeff_gt_C50", 1.10, "1", "Table 1 Eq. 3, p. 103", _P_CS + "fctm = 1.10 (fcm - 8)^(1/3) above C50 in the 2017 draft", "C16"),
+    ("fctm.draft2017.exp_gt_C50", 1.0 / 3.0, "1", "Table 1 Eq. 3, p. 103", _P_CS + "exponent of (fcm - 8) above C50 in the 2017 draft", "C16"),
+    ("fctm.aci.splitting_coeff", 0.56, "1", "Table 1 Eq. 4, p. 103", _P_CS + "ACI 318 mean splitting tensile strength 0.56 sqrt(fcm), MPa", "C16"),
+    ("fctm.aci.splitting_exp", 0.5, "1", "Table 1 Eq. 4, p. 103", _P_CS + "exponent of fcm in the ACI 318 splitting strength", "C16"),
+    ("fctm.fractile_005_factor", 0.7, "1", "Sec. 5.4, p. 114", _P_CS + "EC2 and Model Code 2010 take fctk,0.05 as 0.7 fctm", "C16"),
+    ("fctm.fractile_095_factor", 1.3, "1", "Sec. 5.4, p. 114", _P_CS + "EC2 and Model Code 2010 take fctk,0.95 as 1.3 fctm", "C16"),
+    ("fctm.splitting_to_uniaxial", 1.0, "1", "Sec. 3.1, p. 104", _P_DP + "factor taken between splitting and uniaxial tensile strength (Malarics and Muller 2010; Model Code 2010)", "C16"),
+    ("Ecm.ec2008.coeff", 22000.0, "1", "Table 1 Eq. 5, p. 103", _P_CS + "Ecm = alpha 22000 (fcm/10)^0.3, MPa (EC2:2008)", "C09"),
+    ("Ecm.ec2008.exp", 0.3, "1", "Table 1 Eq. 5, p. 103", _P_CS + "exponent of fcm/10 in EC2:2008", "C09"),
+    ("Ecm.mc2010.coeff", 21500.0, "1", "Table 1 Eq. 6, p. 103", _P_CS + "Ecm = alpha 21500 (fcm/10)^(1/3), MPa (Model Code 2010)", "C09"),
+    ("Ecm.mc2010.exp", 1.0 / 3.0, "1", "Table 1 Eq. 6, p. 103", _P_CS + "exponent of fcm/10 in Model Code 2010", "C09"),
+    ("Ecm.draft2017.coeff", 10000.0, "1", "Table 1 Eq. 7, p. 103", _P_CS + "Ecm = alpha 10000 fcm^(1/3), MPa (October 2017 draft of EC2)", "C09"),
+    ("Ecm.draft2017.exp", 1.0 / 3.0, "1", "Table 1 Eq. 7, p. 103", _P_CS + "exponent of fcm in the 2017 draft", "C09"),
+    ("Ecm.aci.coeff", 4700.0, "1", "Table 1 Eq. 8, p. 103", _P_CS + "Ecm = 4700 sqrt(fcm), MPa (ACI 318, no alpha)", "C09"),
+    ("Ecm.aci.exp", 0.5, "1", "Table 1 Eq. 8, p. 103", _P_CS + "exponent of fcm in ACI 318", "C09"),
+    ("alpha.quartzite", 1.0, "1", "Sec. 3.1, p. 103", _P_CS + "aggregate factor alpha of Eqs. 5-7 for quartzite", "C09"),
+    ("alpha.basalt", 1.2, "1", "Sec. 3.1, p. 103", _P_CS + "alpha for basalt", "C09"),
+    ("alpha.sandstone", 0.7, "1", "Sec. 3.1, p. 103", _P_CS + "alpha for sandstone", "C09"),
+    ("alpha.limestone", 0.9, "1", "Sec. 3.1, p. 103", _P_CS + "alpha for limestone", "C09"),
+    ("alpha.recycled", 0.7, "1", "Sec. 3.1, p. 103", _P_DP + "alpha used by the authors for recycled concrete aggregate (analysis choice after Silva et al. 2016, not a code value); granite has no alpha in the text", "C09"),
+    ("cylinder.standard_diameter", 150.0, "mm", "Sec. 2, p. 103", _P_DP + "standard cylinder 150 mm x 300 mm", "C09"),
+    ("cylinder.small_diameter", 100.0, "mm", "Sec. 2, p. 103", _P_DP + "small cylinder 100 mm x 200 mm", "C09"),
+    ("database.age_days", 28.0, "1", "Sec. 3.3, p. 104", _P_DP + "all test data at 28 days", "C09"),
+    ("theta.E.cov", 0.12, "1", "Sec. 4.4, p. 109 and Table 2", _P_DP + "coefficient of variation of theta_E, all codes, both cylinder sizes, all aggregates", "C09"),
+    ("theta.fct.cov", 0.15, "1", "Sec. 5.4, p. 113 and Table 4", _P_DP + "coefficient of variation of theta_fct, all codes", "C16"),
+    ("theta.fct.rounding", 0.05, "1", "Sec. 5.4, p. 113", _P_DP + "theta_fct data rounded to multiples of this value", "C16"),
+    ("sls.beta", 1.5, "1", "Sec. 4.4, p. 110", _P_DP + "target reliability index of irreversible SLS over 50 years (probability of failure about 7 percent)", "C09"),
+    ("sls.alpha_R_form", 0.8, "1", "Sec. 4.4, p. 110 (Eurocode 0)", _P_DP + "FORM sensitivity factor of a leading resistance variable, used in Eq. 10", "C09"),
+    ("sls.service_life_years", 50.0, "1", "Table 3 caption, p. 110", _P_DP + "design service life of Table 3", "C09"),
+    ("weighting.mid_range_factor", 3.0, "1", "Sec. 4.4, p. 109", _P_DP + "mixes in the 30-50 and 50-70 MPa ranges weigh three times those of 10-30, 70-90 and 90-110 MPa when averaging theta_E", "C09"),
+    ("aci.fct_rel_error_70_90_pct", 20.0, "1", "Sec. 5.4, p. 113", _P_DP + "relative error of the ACI 318 theta_fctd for concrete of 70-90 MPa, percent (conservative, accepted)", "C16"),
+    ("fct.test_above_fc", 70.0, "MPa", "Sec. 6, p. 114", _P_DP + "if fc exceeds this value splitting tensile strength should be tested", "C16"),
+):
+    _add(_p + _n, _v, _u, _L86, _loc, _m, _r)
+# Table 2: average theta_E, 150 mm cylinders. Columns: EC2:2008, Model Code 2010 and EC2 draft 2017, ACI 318.
+for _agg, _e, _m, _a in (("LS", 1.20, 1.15, 1.15), ("QZ", 1.00, 0.95, 1.05), ("BS", 0.90, 0.90, 1.10), ("GR", 0.85, 0.80, 0.85), ("RA", 1.20, 1.20, 0.90)):
+    for _code, _v in (("ec2008", _e), ("mc2010_draft2017", _m), ("aci", _a)):
+        _add(_p + f"table2.theta_E.{_agg}.{_code}", _v, "1", _L86, "Table 2, p. 109",
+             _P_DP + f"average theta_E of {_agg} concrete (150 mm cylinders), {_code}; Ec,actual = theta_E Ec,code (Eq. 9)", "C09")
+for _agg, _v in (("LS", 0.90), ("GR", 0.90), ("RA", 0.95)):
+    _add(_p + f"table2.ratio_100_150.{_agg}", _v, "1", _L86, "Table 2, p. 109",
+         _P_DP + f"factor on theta_E when fc comes from 100 mm cylinders, {_agg}, all codes (not developed for QZ and BS)", "C09")
+# Table 3: estimated design theta_Ed, beta 1.5, 50 years.
+for _agg, _e, _m, _a in (("LS", 1.03, 0.98, 0.98), ("QZ", 0.86, 0.81, 0.90), ("BS", 0.77, 0.77, 0.94), ("GR", 0.73, 0.68, 0.73), ("RA", 1.03, 1.03, 0.77)):
+    for _code, _v in (("ec2008", _e), ("mc2010_draft2017", _m), ("aci", _a)):
+        _add(_p + f"table3.theta_Ed.{_agg}.{_code}", _v, "1", _L86, "Table 3, p. 110",
+             _P_DP + f"estimated design value theta_Ed of {_agg} concrete (beta 1.5, 50 years, Eq. 10), {_code}", "C09")
+# Table 4: average theta_fct, 150 mm cylinders; Table 5: design value and 5 / 95 percent fractiles.
+for _morph, _e, _a, _re, _ra in (("CNA", 1.25, 1.15, 0.90, 0.90), ("CRA", 1.20, 1.00, 0.85, 0.90)):
+    _add(_p + f"table4.theta_fct.{_morph}.ec2008_mc2010_draft2017", _e, "1", _L86, "Table 4, p. 113", _P_DP + f"average theta_fct, {_morph}, EC2 (2008 and 2017 draft) and Model Code 2010; fct,actual = theta_fct fct,code (Eq. 11)", "C16")
+    _add(_p + f"table4.theta_fct.{_morph}.aci", _a, "1", _L86, "Table 4, p. 113", _P_DP + f"average theta_fct, {_morph}, ACI 318", "C16")
+    _add(_p + f"table4.ratio_100_150.{_morph}.ec2008_mc2010_draft2017", _re, "1", _L86, "Table 4, p. 113", _P_DP + f"factor on theta_fct for 100 mm cylinders, {_morph}, EC2 and Model Code 2010", "C16")
+    _add(_p + f"table4.ratio_100_150.{_morph}.aci", _ra, "1", _L86, "Table 4, p. 113", _P_DP + f"factor on theta_fct for 100 mm cylinders, {_morph}, ACI 318", "C16")
+for _morph, _d, _da, _k5, _k95 in (("CNA", 1.03, 0.94, 0.94, 1.56), ("CRA", 0.98, 0.82, 0.90, 1.50)):
+    _add(_p + f"table5.theta_fctd.{_morph}.ec2008_mc2010_draft2017", _d, "1", _L86, "Table 5, p. 113", _P_DP + f"estimated design theta_fctd, {_morph}, EC2 and Model Code 2010", "C16")
+    _add(_p + f"table5.theta_fctd.{_morph}.aci", _da, "1", _L86, "Table 5, p. 113", _P_DP + f"estimated design theta_fctd, {_morph}, ACI 318", "C16")
+    _add(_p + f"table5.theta_fctk005.{_morph}", _k5, "1", _L86, "Table 5, p. 113", _P_DP + f"theta_fctk,0.05, {_morph}, EC2 and Model Code 2010 (ACI 318 gives none)", "C16")
+    _add(_p + f"table5.theta_fctk095.{_morph}", _k95, "1", _L86, "Table 5, p. 113", _P_DP + f"theta_fctk,0.95, {_morph}, EC2 and Model Code 2010 (ACI 318 gives none)", "C16")
+# derived checks (arithmetic on printed numbers; repeated in the tests)
+_add(_p + "derived.design_factor_E", 1.0 - 0.8 * 1.5 * 0.12, "1", _L86, "Eq. 10 with Sec. 4.4 (1 - alpha_R beta CoV)", _P_DV + "theta_Ed / average theta_E = 0.856; reproduces every entry of Table 3 within 0.006", "C09")
+_add(_p + "derived.design_factor_fct", 1.0 - 0.8 * 1.5 * 0.15, "1", _L86, "Eq. 10 with Sec. 5.4 (1 - alpha_R beta CoV)", _P_DV + "theta_fctd / average theta_fct = 0.82; reproduces the theta_fctd entries of Table 5 within 0.006", "C16")
+_add(_p + "derived.alpha_effective_recycled_draft2017", 0.7 * 1.20, "1", _L86, "Table 2 (RA, draft 2017) times alpha 0.7", _P_DV + "alpha x average theta_E for recycled aggregate under the 2017 draft: the Ec of such concrete is on average 0.84 of the draft formula with alpha 1", "C09")
+_add(_p + "derived.draft2017_over_en2023_kE_quartzite", 10000.0 / 9500.0, "1", _L86, "Table 1 Eq. 7 against en2023.kE_default", _P_DV + "ratio of the 2017 draft coefficient (alpha 1.0) to the kE default of the published EN 1992-1-1:2023 (L068)", "C09")
+# documented inconsistencies (both numbers are kept; comparison in the tests and the guide)
+_add(_p + "discrepancy.draft2017_kE_vs_en2023_default", 10000.0, "1", _L86, "Table 1 Eq. 7, p. 103 against en2023.kE_default (L068 Eq. 5.1)", _P_DX + "the October 2017 draft prints Ecm = alpha 10000 fcm^(1/3); the published EN 1992-1-1:2023 default kE is 9500 (5 percent lower). Both are kept; the register's en2023 value is used by the model layer", "C09")
+_add(_p + "discrepancy.GR_ratio_100_150_actual_vs_recommended", 1.05, "1", _L86, "Table 2 footnote, p. 109", _P_DX + "actual 100/150 mm ratio found for granite is 1.05, above 1.0 and not physically meaningful; 0.90 is recommended instead (Table 2 and table2.ratio_100_150.GR)", "C09")
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.
@@ -3097,6 +3182,59 @@ def en2023_eps_cu1(fck_mpa: float) -> float:
     """Eq. 5.10: eps_cu1 = min(2.8 + 14 (1 - fcm/108)^4 per mille, 3.5 per mille). Positive strain, dimensionless. [REF docs/source/components/sections/verified_source_values.py.md]"""
     r = 1.0 - en2023_fcm(fck_mpa) / value("en2023.eps_cu1_fcm_ref")
     return min(value("en2023.eps_cu1_base") + value("en2023.eps_cu1_coeff") * r ** 4, value("en2023.eps_cu1_cap"))
+
+
+# ------------------------------------------------------------------ Pacheco et al. 2019 (L086): code relations and model-uncertainty factors, reference only
+_PACHECO_AGGREGATES = ("quartzite", "basalt", "sandstone", "limestone", "recycled")
+_PACHECO_TABLE_AGG = {"LS": "limestone", "QZ": "quartzite", "BS": "basalt", "GR": "granite", "RA": "recycled"}
+_PACHECO_CODES = ("ec2008", "mc2010_draft2017", "aci")
+
+
+def pacheco2019_alpha(aggregate: str) -> float:
+    """Aggregate factor alpha of the code Ecm relations (quartzite 1.0, basalt 1.2, sandstone 0.7, limestone 0.9; recycled 0.7 as used by the authors). [REF L086 Pacheco et al. 2019 doi:10.3151/jact.17.3.102 Sec. 3.1 p. 103; docs/source/components/sections/verified_source_values.py.md]"""
+    if aggregate not in _PACHECO_AGGREGATES:
+        raise ValueError(f"aggregate must be one of {_PACHECO_AGGREGATES}")
+    return value("pacheco2019.alpha." + aggregate)
+
+
+def pacheco2019_fctm_draft2017(fcm_mpa: float) -> float:
+    """Eq. 3 (October 2017 draft of EC2), MPa: 0.30 (fcm - 8)^(2/3) up to C50, 1.10 (fcm - 8)^(1/3) above; the class follows fck = fcm - 8. Reference only. [REF L086 Table 1 p. 103; docs/source/components/sections/verified_source_values.py.md]"""
+    fck = float(fcm_mpa) - value("pacheco2019.fcm_offset")
+    if fck <= 0.0:
+        raise ValueError("fcm must exceed 8 MPa")
+    if fck <= value("pacheco2019.fctm.class_limit"):
+        return value("pacheco2019.fctm.draft2017.coeff_le_C50") * fck ** value("pacheco2019.fctm.draft2017.exp_le_C50")
+    return value("pacheco2019.fctm.draft2017.coeff_gt_C50") * fck ** value("pacheco2019.fctm.draft2017.exp_gt_C50")
+
+
+def pacheco2019_ecm_draft2017(fcm_mpa: float, aggregate: str = "quartzite") -> float:
+    """Eq. 7 (October 2017 draft of EC2), MPa: alpha 10000 fcm^(1/3). The published EN 1992-1-1:2023 default is 9500 (see en2023_ecm); reference only. [REF L086 Table 1 p. 103; docs/source/components/sections/verified_source_values.py.md]"""
+    if float(fcm_mpa) <= 0.0:
+        raise ValueError("fcm must be positive")
+    return pacheco2019_alpha(aggregate) * value("pacheco2019.Ecm.draft2017.coeff") * float(fcm_mpa) ** value("pacheco2019.Ecm.draft2017.exp")
+
+
+def pacheco2019_mean_theta_E(aggregate: str, code: str = "mc2010_draft2017", cylinder_mm: int = 150) -> float:
+    """Table 2 average theta_E (Ec,actual = theta_E Ec,code) for LS, QZ, BS, GR or RA; code is ec2008, mc2010_draft2017 or aci. For 100 mm cylinders the printed ratio multiplies it (LS, GR, RA only). [REF L086 Table 2 p. 109; docs/source/components/sections/verified_source_values.py.md]"""
+    if aggregate not in _PACHECO_TABLE_AGG or code not in _PACHECO_CODES:
+        raise ValueError("aggregate must be LS, QZ, BS, GR or RA and code one of " + str(_PACHECO_CODES))
+    theta = value(f"pacheco2019.table2.theta_E.{aggregate}.{code}")
+    if int(cylinder_mm) == 150:
+        return theta
+    if int(cylinder_mm) != 100:
+        raise ValueError("cylinder_mm must be 150 or 100")
+    if aggregate not in ("LS", "GR", "RA"):
+        raise ValueError("the 100/150 ratio is not developed for QZ and BS")
+    return theta * value(f"pacheco2019.table2.ratio_100_150.{aggregate}")
+
+
+def pacheco2019_design_theta(average_theta: float, cov: float, beta: float | None = None, alpha_r: float | None = None) -> float:
+    """Eq. 10: theta_d = average - alpha_R beta CoV average, with the printed beta 1.5 and alpha_R 0.8 unless given. [REF L086 Eq. 10 p. 110; docs/source/components/sections/verified_source_values.py.md]"""
+    b = value("pacheco2019.sls.beta") if beta is None else float(beta)
+    a = value("pacheco2019.sls.alpha_R_form") if alpha_r is None else float(alpha_r)
+    if average_theta <= 0.0 or cov < 0.0 or b < 0.0 or a < 0.0:
+        raise ValueError("average_theta must be positive; cov, beta and alpha_r non-negative")
+    return float(average_theta) * (1.0 - a * b * float(cov))
 
 
 # ------------------------------------------------------------------ model-ready sets
