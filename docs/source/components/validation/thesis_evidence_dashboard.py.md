@@ -19,3 +19,7 @@ Baseline: `c9adc174aae6a4f83534778bebf25ce49ee67024`. The launcher and complete 
 References: [Python JSON decoder](https://docs.python.org/3.12/library/json.html#json.loads), [Python pathlib](https://docs.python.org/3.12/library/pathlib.html), [shared file hashing](../shared/file_hashing.py.md), [prior Stage 37 review](../../../review/ledger/20261129_AF39D18_STAGE37_MANIFEST.json). These are software rules, not new NBC clauses or numerical modeling parameters.
 
 Regression coverage added for duplicate keys, invalid constants, unreadable files and invalid paths. CI execution and Windows/native evidence verification are separate acceptance gates; no measured speedup or native solver acceptance is claimed. Reports remain individually written rather than transactionally published as a bundle; concurrent source modification is outside this identity screen's guarantee.
+
+### 2026-12-04 follow-up — exact declaration and report protection
+
+The launcher binds its output to one manifest byte snapshot using SHA-256. Report outputs are mutually alias-protected and staged before individual atomic publication; preserve CSV BOM and close the plotting figure on failure. Previous reports survive a generation failure. This is not a multi-file transaction or proof of immutable evidence during concurrent file changes. See the program guide for operational limitations. Tests cover snapshot identity after source mutation, hard-link collision and plot failure. No solver/model or numerical policy changed, no new runtime benchmark.

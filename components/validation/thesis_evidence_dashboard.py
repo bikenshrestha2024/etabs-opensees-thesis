@@ -5,9 +5,12 @@ Source SHA256 and stage identity do NOT constitute engineering or NBC design app
 from __future__ import annotations
 import argparse
 import csv
+import hashlib
 import json
+import os
+import tempfile
 from pathlib import Path
-from components.inputs.output_contract import refuse_source_overwrite
+from components.inputs.output_contract import atomic_json, refuse_source_overwrite, _refuse_linked_output_target
 
 STAGES = (
     ("00_PROVENANCE", "EDB/Excel/records/software source hashes"),
@@ -129,28 +132,15 @@ def audit(manifest, *, manifest_dir, base_dir=None, evidence_paths=None):
                 all_stage_identities_verified=all(r["identity_verified"] for r in rows),
                 engineering_accepted=False)
 
-def save_reports(result, output_dir, *, png=False, protected_inputs=()):
-    """Write the dashboard JSON, CSV and optional PNG without overwriting inputs. [REF docs/source/components/validation/thesis_evidence_dashboard.py.md (software rule; no external source)]"""
-    out = Path(output_dir)
-    json_path = out / "Thesis_Evidence_Dashboard.json"
-    csv_path = out / "Thesis_Evidence_Dashboard.csv"
-    png_path = out / "Thesis_Evidence_Dashboard.png"
-    for path in (json_path, csv_path, png_path) if png else (json_path, csv_path):
-        refuse_source_overwrite(path, protected_inputs)
-    out.mkdir(parents=True, exist_ok=True)
-    json_path.write_text(
-        json.dumps(result, indent=2, allow_nan=False), encoding="utf-8")
-    with csv_path.open("w", newline="", encoding="utf-8-sig") as f:
-        writer = csv.DictWriter(f, fieldnames=list(result["stages"][0]))
-        writer.writeheader()
-        writer.writerows(result["stages"])
-    if png:
-        import matplotlib
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
-        rows = result["stages"]
-        values = [int(r["identity_verified"]) for r in rows]
-        fig, ax = plt.subplots(figsize=(11, 7))
+def _render_dashboard_png(result, path):
+    """Render the identity-only plot; always release the figure."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    rows = result["stages"]
+    values = [int(r["identity_verified"]) for r in rows]
+    fig, ax = plt.subplots(figsize=(11, 7))
+    try:
         ax.barh(range(len(rows)), values,
                 color=["#297d61" if v else "#b74b4b" for v in values])
         ax.set_yticks(range(len(rows)), [r["stage"] for r in rows])
@@ -161,9 +151,54 @@ def save_reports(result, output_dir, *, png=False, protected_inputs=()):
         for i, r in enumerate(rows):
             ax.text(values[i] + 0.02, i, r["evaluated_status"], va="center", fontsize=8)
         fig.tight_layout()
-        fig.savefig(png_path, dpi=170)
+        fig.savefig(path, dpi=170)
+    finally:
         plt.close(fig)
+
+
+def save_reports(result, output_dir, *, png=False, protected_inputs=()):
+    """Prepare all requested reports before publishing individual files.
+
+    Preserve the Excel UTF-8 BOM and the existing report schema. Each final
+    replacement is atomic, but the group is not a filesystem transaction.
+    [REF docs/source/components/validation/thesis_evidence_dashboard.py.md]
+    """
+    out = Path(output_dir).expanduser()
+    names = ["Thesis_Evidence_Dashboard.json", "Thesis_Evidence_Dashboard.csv"]
+    if png:
+        names.append("Thesis_Evidence_Dashboard.png")
+    targets = [out / name for name in names]
+    sources = tuple(protected_inputs)
+
+    def check_outputs():
+        for target in targets:
+            refuse_source_overwrite(target, sources + tuple(
+                other for other in targets if other != target))
+            _refuse_linked_output_target(target)
+
+    check_outputs()
+    out.mkdir(parents=True, exist_ok=True)
+    check_outputs()
+    # Stage on the destination filesystem so os.replace is atomic per file.
+    # A generation failure, including optional plotting, leaves earlier
+    # published reports unchanged. Concurrent path mutation is not excluded.
+    with tempfile.TemporaryDirectory(prefix=".dashboard_", dir=out) as directory:
+        staging = Path(directory)
+        atomic_json(staging / names[0], result)
+        with (staging / names[1]).open("w", newline="", encoding="utf-8-sig") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(result["stages"][0]))
+            writer.writeheader()
+            writer.writerows(result["stages"])
+            stream.flush()
+            os.fsync(stream.fileno())
+        if png:
+            _render_dashboard_png(result, staging / names[2])
+        check_outputs()
+        for name, target in zip(names, targets):
+            _refuse_linked_output_target(target)
+            os.replace(staging / name, target)
     return out
+
 
 def main(argv=None):
     """Parse arguments, audit the evidence manifest and save the dashboard reports. [REF docs/source/components/validation/thesis_evidence_dashboard.py.md (software rule; no external source)]"""
@@ -175,13 +210,16 @@ def main(argv=None):
     a = p.parse_args(argv)
     path = Path(a.manifest).resolve()
     protected_inputs = {path}
+    manifest_bytes = path.read_bytes()
     manifest = json.loads(
-        path.read_text(encoding="utf-8-sig"),
+        manifest_bytes.decode("utf-8-sig"),
         object_pairs_hook=_unique_json_object,
         parse_constant=_reject_json_constant,
     )
     result = audit(manifest, manifest_dir=path.parent, base_dir=a.base_dir,
                    evidence_paths=protected_inputs)
+    result["manifest_sha256"] = hashlib.sha256(manifest_bytes).hexdigest()
+    result["manifest_source_binding"] = "EXACT_PARSED_JSON_BYTES"
     save_reports(result, a.output_dir, png=a.png, protected_inputs=protected_inputs)
     print(json.dumps({"status": result["status"],
                       "identity_verified": result["all_stage_identities_verified"],
