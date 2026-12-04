@@ -30,9 +30,9 @@ Use the committed input template `docs/examples/NBC105_Vertical_Feature_Check_Te
 python 33_NBC105_VERTICAL_APPLICABILITY_REVIEW.py "D:/Thesis/NBC105_Vertical_Features.json" --output "D:/Thesis/Checks/NBC105_Vertical_Applicability.json"
 ```
 
-Absent keys or `null` mean UNKNOWN, not false.
+Absent keys or `null` mean UNKNOWN, not false. Only JSON booleans or null are valid feature answers; unknown keys, duplicate keys and nonfinite JSON constants are rejected. `_note` is optional descriptive text.
 
-The feature JSON and the report must be separate files. The launcher checks their file identities before writing the report.
+The feature JSON and the report must be separate files. The launcher checks their file identities before writing the report, records SHA-256 of the exact consumed questionnaire bytes and uses the shared atomic JSON writer. Exit 0 means all five answers are declared false; exit 2 means one or more triggers or unknowns. Neither exit value establishes engineering approval. The report always explicitly retains source-feature review and vertical-exclusion nonapproval. Optional `--Z 0.35` reports Eq. 4.3(1) using the shared Clause 4 coefficient (0.2333333333333333 g for Z=0.35); it does not verify the site factor or apply vertical excitation. Without `--Z` the coefficient is null. The legacy horizontal capability flags do not authorize horizontal-only design.
 
 ## 3. Exact adopted scale and unit-conversion chain: §9.3.2.2, p46–47
 
@@ -49,7 +49,7 @@ For an original unscaled horizontal acceleration record pair A and B:
    - Original source acceleration in `cm/s2`: currently UNSUPPORTED by this strict runner; convert the actual record with a documented traceable transform first.
    - Original record already scaled/matched: DO NOT multiply by the spectral factor a second time; supply independently confirmed original values or a separately reviewed provenance-aware workflow.
 
-**EXAMPLE (NOT the user's Kobe scales):** f_A=1.80, f_B=1.45, hence f_pair=1.45. If the file data contain acceleration values in g, the Path factor is 14.2196425 m/s² per stored 1 g sample. If the file is already in m/s², Path factor is 1.45. Do NOT also set `-fact 1.45` in UniformExcitation; keep that implicit factor at 1.
+**EXAMPLE (NOT the user's Kobe scales):** f_A=1.80, f_B=1.45, hence f_pair=1.45. If the file data contain acceleration values in g, the Path factor is 14.2245 m/s² per stored 1 g sample. If the file is already in m/s², Path factor is 1.45. Do NOT also set `-fact 1.45` in UniformExcitation; keep that implicit factor at 1.
 
 **Existing spectrum estimator limitation:** `components/response_spectrum/site_spectrum_and_scaling.py` computes a candidate factor from mean target/mean record spectral ordinates, not a code-prescribed fitting tolerance or independently approved spectrum match. `32_NBC105_PAIR_SPECTRUM_AUDIT.py` reuses that method, preserves the original record SHA256 and chooses the smaller candidate when in range. All spectrum selections remain subject to engineering review.
 

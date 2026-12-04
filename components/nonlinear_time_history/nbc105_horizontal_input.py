@@ -12,38 +12,91 @@ columns and base isolation must be independently checked.
 """
 from __future__ import annotations
 from components.nbc105.constants import GRAVITY_M_S2
+from components.nbc105.clause_04_seismic_hazard import (
+    VERTICAL_LOADING_CASES, validate_zoning_factor, vertical_spectrum_coefficient,
+)
 import json
 import math
 from pathlib import Path
 
 HORIZONTAL_AXES={"X":1,"Y":2}
 UNITS_TO_M_S2={"g":GRAVITY_M_S2,"m/s2":1.0}
+# Stable questionnaire keys; clause descriptions come from the canonical
+# Clause 4 owner so nearly-horizontal components are not silently omitted.
 TRIGGERS=(
-    ("unsupported_horizontal_span_ge_20m","Horizontal or nearly horizontal structural member spans >=20 m"),
-    ("horizontal_cantilever_gt_5m","Horizontal cantilever longer than 5 m"),
-    ("prestressed_horizontal_component","Prestressed horizontal member"),
-    ("beam_supporting_column","Beam supporting a column"),
-    ("base_isolation","Base-isolated structural system"),
+    ("unsupported_horizontal_span_ge_20m", VERTICAL_LOADING_CASES[0]),
+    ("horizontal_cantilever_gt_5m", VERTICAL_LOADING_CASES[1]),
+    ("prestressed_horizontal_component", VERTICAL_LOADING_CASES[2]),
+    ("beam_supporting_column", VERTICAL_LOADING_CASES[3]),
+    ("base_isolation", VERTICAL_LOADING_CASES[4]),
 )
 
-def vertical_acceleration_review(features):
-    """Only confidently verified *negative* answers can exclude §4.3 triggers. [REF NBC105-2025 §4.3]"""
-    if not isinstance(features,dict):
+def vertical_acceleration_review(features, *, zoning_z=None):
+    """Screen declared §4.3 features; never certify omission of vertical action.
+
+    Parameters
+    ----------
+    features : dict
+        Five stable feature keys, each true, false or null (missing = unknown).
+        Optional _note is descriptive text, not engineering evidence.
+    zoning_z : float or None
+        Optional declared dimensionless zoning factor; the shared Clause 4
+        coefficient is reported only, not applied as a load or record.
+
+    Returns
+    -------
+    dict
+        Declaration status, all five normalized answers, trigger and unknown
+        lists, explicit nonapproval fields and optional spectral coefficient.
+
+    [REF NBC105-2025 §4.3]
+    """
+    if not isinstance(features, dict):
         raise ValueError("NBC 4.3 structural features must be an object")
-    found=[];unknown=[]
-    for key,note in TRIGGERS:
-        value=features.get(key)
-        if value is True:found.append({"key":key,"condition":note})
-        elif value is not False:unknown.append({"key":key,"condition":note})
-    if found:status="VERTICAL_ACTION_CONSIDERATION_TRIGGERED"
-    elif unknown:status="INCOMPLETE_REVIEW_NO_VERTICAL_EXCLUSION"
-    else:status="NO_CLAUSE_4_3_TRIGGER_DECLARED_REVIEW_REQUIRED"
-    return dict(status=status,clause="NBC 105:2025 §4.3",
-                triggers=found,unknown=unknown,
+    keys = {key for key, _ in TRIGGERS}
+    if set(features) - keys - {"_note"}:
+        raise ValueError("Unknown NBC 4.3 feature key(s): " +
+                         ", ".join(sorted(map(str, set(features) - keys - {"_note"}))))
+    if "_note" in features and not isinstance(features["_note"], str):
+        raise ValueError("Feature _note must be text")
+    found, unknown, answers = [], [], {}
+    for key, note in TRIGGERS:
+        value = features.get(key)
+        if value is not None and type(value) is not bool:
+            raise ValueError("Feature " + key + " must be true, false or null")
+        answers[key] = value
+        if value is True:
+            found.append({"key": key, "condition": note})
+        elif value is None:
+            unknown.append({"key": key, "condition": note})
+    if found:
+        status = "VERTICAL_ACTION_CONSIDERATION_TRIGGERED"
+    elif unknown:
+        status = "INCOMPLETE_REVIEW_NO_VERTICAL_EXCLUSION"
+    else:
+        status = "NO_CLAUSE_4_3_TRIGGER_DECLARED_REVIEW_REQUIRED"
+    if zoning_z is not None and isinstance(zoning_z, bool):
+        raise ValueError("Z must be a numeric zoning factor, not boolean")
+    declared_z = None if zoning_z is None else validate_zoning_factor(zoning_z)
+    coefficient = None if declared_z is None else vertical_spectrum_coefficient(declared_z)
+    return dict(status=status, clause="NBC 105:2025 §4.3",
+                triggers=found, unknown=unknown, declared_features=answers,
+                all_feature_answers_declared=not unknown,
+                vertical_action_consideration_required=True if found else None if unknown else False,
+                # Legacy capability flags, NOT a compliance or exclusion decision.
                 horizontal_nltha_xy_yx_allowed=True,
                 vertical_record_automatically_required=False,
-                engineering_scope="Vertical design action applicability; not proof a Z record is necessary or unnecessary",
+                horizontal_only_design_approved=False,
+                vertical_action_exclusion_approved=False,
+                source_feature_evidence_verified=False,
+                site_zoning_verified=False,
+                engineering_review_required=True,
+                declared_zoning_factor=declared_z,
+                vertical_elastic_spectrum_coefficient_g=coefficient,
+                vertical_spectrum_applied=False,
+                engineering_scope="Declared vertical-action applicability only; horizontal research capability is not design approval; Z record requirement remains unreviewed",
                 source="Official NBC 105:2025 page 27")
+
 
 def component_direction_mapping(orientation):
     """Both accelerograms act simultaneously; no Z input in XY/YX. [REF NBC105-2025 §9.3.1.1; OpenSees documentation: UniformExcitation pattern]"""
