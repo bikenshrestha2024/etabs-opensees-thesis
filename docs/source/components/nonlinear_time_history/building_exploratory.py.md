@@ -1,7 +1,7 @@
 # building_exploratory.py — Research full-building nonlinear runner
 
 **Python source:** [components/nonlinear_time_history/building_exploratory.py](../../../../components/nonlinear_time_history/building_exploratory.py)
-**Current Git blob SHA:** 11d1667a2335a37ef4c33bd21c8d54aef8dd00a6
+**Historical review Git blob SHA:** 11d1667a2335a37ef4c33bd21c8d54aef8dd00a6
 **Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed.
 
 ## What this file currently implements
@@ -21,6 +21,8 @@ References are indexed in [the research source register](../../../00_RESEARCH_RE
 Unit/metadata tests, isolated material or wall benchmarks, complete solver log, model+record hashes, type-safe status, full-record duration and independent ETABS/experiment comparison. Avoid marking a case verified if any gate remains unresolved.
 
 [Source module index](../../00_SOURCE_GUIDE_INDEX.md) · [G00–G10 acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)
+
+The case-summary `record_sha256` uses the shared [ground-motion identity function](seismomatch_audit.py.md). Stage 38 uses the same serialization to check the reported fingerprint against the registered Soil C inputs. The digest format and case-summary fields remain compatible with existing valid results.
 
 
 ## First rejected interval evidence

@@ -1,6 +1,6 @@
 # Stage 38 — Direct NLTHA from the existing OpenSees thesis model (literature-based research baseline)
 
-**Status:** operational source/solver orchestration, NOT an assertion that the user's nonlinear 25-storey building has converged or been experimentally calibrated. **Owner:** `components/nonlinear_time_history/`. **Primary single-file runner:** `tools/run_existing_nltha.py`. **Engineering source-of-truth:** `AGENTS.md`, `engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md`, and NBC105:2025. This is intentionally **not** a new ETABS converter or an independently invented model.
+Stage 38 runs the existing 25-storey research model and reports source and solver evidence. The two CLI entry points are `38_DIRECT_EXISTING_NLTHA.py` and `tools/run_existing_nltha.py`. Both call `components/nonlinear_time_history/direct_existing_model.py`. Engineering acceptance depends on the [thesis acceptance gates](../00_THESIS_ACCEPTANCE_GATES.md) and the [physical-model contract](../../engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md).
 
 ## 1. Thesis intent and source identity
 
@@ -25,7 +25,7 @@ Source count and source original names are read at run time from local JSON. No 
 **Formulation sources (not proof of this building's calibration):**
 - **R01:** Kolozvari, Orakcal & Wallace, *Shear–Flexure Interaction Modeling of Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading*, PEER Report 2015/12, specifically the paper's appendix material constants and ConcreteCM, SteelMPF, FSAM cyclic panel formulations. https://peer.berkeley.edu/publications/2015-12 ; https://peer.berkeley.edu/sites/default/files/webpeer-2015-12-kristijan_kolozvari_kutay_orakcal_john_wallace.pdf
 - **R02:** Kolozvari, López & Massone, *Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls*, Engineering Structures 294 (2023) 116700; https://doi.org/10.1016/j.engstruct.2023.116700 ; https://opensees.github.io/OpenSeesDocumentation/user/manual/model/elements/E_SFI_MVLEM_3D.html
-- **R03:** Kolozvari et al., *New OpenSees models for simulating nonlinear flexural and coupled shear-flexural behavior of RC walls and columns*, Computers & Structures 196 (2018), 246–262; https://www.sciencedirect.com/science/article/pii/S0045794917303693
+- **R03:** Ji, Sun, Wang and Kolozvari (2024), *Seismic behavior and modeling of T-shaped reinforced concrete walls under high axial force ratios*, Earthquake Engineering & Structural Dynamics 53(3), 1085–1106. [Research reference register](../00_RESEARCH_REFERENCES.md) · [DOI record](https://doi.org/10.1002/eqe.4060)
 - **R10:** Nepal NBC 105:2025, especially §5.2 and §9.3; https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf
 - Reference: https://github.com/nirajkyadav/Framework_for_Seismic_Assessment_of_RC_Buildings (MIT). Its nonlinear RC frame/time-history structure informs run sequencing; its arbitrary fallback time steps, 2020 NBC and low-rise reinforcement details are **not** transplanted.
 
@@ -220,3 +220,9 @@ For many wall mesh panels, declare reviewed solid pier rectangles and start/end 
 ### Archived V156 research mapping (actual source geometry)
 
 The source-bound local preset `--archived-v156-research` maps the historical 600 mm M45 wall model using the previously documented C12 900 mm assumed boundary widths. It refuses any other model SHA-256 and maps 225 solid pier-storey rectangles, 2150 boundary panels, and excludes 200 opening headers. The independent geometry audit found 1539 m2 confined elevation area out of 3530 m2; 750 added macro-fibers at five base fibers. This is an extensive sensitivity (including wall junctions) with the PEER B.3 specimen FSAM, not the C12 Mander material estimates or actual project detailing. Generate locally using the command in [wall boundary mapping](../source/components/nonlinear_time_history/wall_boundary_mapping.py.md#actual-historical-v156-geometry--c12-900-mm-sensitivity). Do not upload the resulting private manifest. No native building result is claimed, no alteration to mass, gravity, support, model or convergence assumptions. Use the reviewed generic layout for the current export.
+
+## 2026-12-04 — Stage 38 completion and registered input identity
+
+A full request requires `COMPLETED_EXPLORATORY_RECORD` for both XY and YX. An explicit short trial requires `COMPLETED_TRUNCATED_TRIAL` for both. A mismatch writes `NATIVE_NLTHA_INCOMPLETE` and exits unsuccessfully. Use `--trial-duration-s 0` for the complete record and a duration strictly below the record endpoint for a diagnostic trial.
+
+For a full registered Soil C case, the Stage 38 evidence check recomputes the saved pair fingerprint from the registered A/B byte hashes, source digitization in seconds, `g` units, and the dimensionless multiplier of 1.0. Both command manifests must identify preprocessed matched records. The check also confirms the current input files still match the preflight hashes. Original SeismoMatch factor logs, mechanical response, and project calibration remain independent checks. See the [runner guide](../source/components/nonlinear_time_history/direct_existing_model.py.md) and [Windows native run sheet](../validation/20261204_WINDOWS_NATIVE_RUN_SHEET.md).

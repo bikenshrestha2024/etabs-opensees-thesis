@@ -632,7 +632,7 @@ def _run(config):
     # File names/headers establish processing provenance, not proof that
     # NBC 105 §9.3.2.2(c,d) scaling factors were within range/shared.
     from components.nonlinear_time_history.seismomatch_audit import (
-        assess_preprocessed_sources)
+        assess_preprocessed_sources, ground_motion_pair_fingerprint)
     matching_preflight=assess_preprocessed_sources(
         config['x_path'],config['y_path'],open_sees_scale=scale,
         declared_already_matched=config.get('source_records_already_scaled'))
@@ -643,12 +643,12 @@ def _run(config):
 
     # Pair fingerprint is constant across XY/YX and binds the input files,
     # sampling, units and selected scale. This is NOT spectrum-match proof.
-    record_pair_sha256=hashlib.sha256(json.dumps(dict(
-        x=input_quality['records'][0]['sha256'],
-        y=input_quality['records'][1]['sha256'],
-        dt=input_quality['records'][0]['dt_s'],
-        units=[r['source_units'] for r in input_quality['records']],
-        scale=scale,source_processing=matching_preflight['status']),sort_keys=True).encode('utf-8')).hexdigest()
+    record_pair_sha256=ground_motion_pair_fingerprint(
+        source_sha256_a=input_quality['records'][0]['sha256'],
+        source_sha256_b=input_quality['records'][1]['sha256'],
+        dt_s=input_quality['records'][0]['dt_s'],
+        source_units=[r['source_units'] for r in input_quality['records']],
+        scale=scale,source_processing=matching_preflight['status'])
     (out/'NLTHA_Input_Quality.json').write_text(json.dumps(input_quality,indent=2,allow_nan=False),encoding='utf-8')
     _safe_print('[NLTHA INPUT QUALITY] finite records, matching sampling and file hashes verified',flush=True)
     if abs(records[0][1]-records[1][1])>1e-10 or len(records[0][0])!=len(records[1][0]):raise ValueError('Pair duration/digitization mismatch; reconcile records explicitly')

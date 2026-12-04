@@ -209,6 +209,10 @@ def _verify_bidirectional_input_manifest(path, config, orientation):
     if not math.isfinite(applied_scale) or not math.isclose(
             applied_scale, scale, rel_tol=0., abs_tol=1e-12):
         raise ValueError(orientation + " manifest source spectral scale mismatch")
+    matched_header = audit.get("input_is_preprocessed_matched_record")
+    if (config.get("soil_c_primary_nltha") is True
+            and (matched_header is not True or scale != 1.0)):
+        raise ValueError(orientation + " registered Soil-C input must be already matched with scale 1.0")
     sample_dts = []
     for (component, dof), axis, cmd in zip(
             component_direction_mapping(orientation), ("X", "Y"), commands):
@@ -253,7 +257,7 @@ def _verify_bidirectional_input_manifest(path, config, orientation):
             dict(global_axis=axis, component=cmd["source_component"])
             for axis, cmd in zip(("X", "Y"), commands)],
         digitization_interval_s=sample_dts[0],
-        matched_header_detected=bool(audit.get("input_is_preprocessed_matched_record")),
+        matched_header_detected=bool(matched_header),
         independently_verified_native_solver_execution=False,
     )
 
@@ -367,23 +371,27 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
         max_step = 0.
         step_limit = min(configured_dt, motion_evidence["digitization_interval_s"])
         with history_path.open(encoding="utf-8-sig", newline="") as handle:
-            reader = csv.DictReader(handle)
-            if not reader.fieldnames or "time_s" not in reader.fieldnames or len(reader.fieldnames) < 2:
+            reader = csv.reader(handle)
+            channels = next(reader, [])
+            width = len(channels)
+            if width < 2 or "time_s" not in channels:
                 raise ValueError(direction + " history has no numeric response channels")
-            if len(set(reader.fieldnames)) != len(reader.fieldnames):
+            if len(set(channels)) != width:
                 raise ValueError(direction + " history contains duplicated channel headers")
+            time_column = channels.index("time_s")
             for row in reader:
-                if set(row) != set(reader.fieldnames):
+                if not row:
+                    continue
+                if len(row) != width:
                     raise ValueError(direction + " history row has inconsistent channels")
-                for key, raw in row.items():
+                for key, raw in zip(channels, row):
                     try:
                         number = float(raw)
                     except (TypeError, ValueError, OverflowError) as exc:
                         raise ValueError(direction + " history contains invalid numeric response: " + key) from exc
                     if not math.isfinite(number):
                         raise ValueError(direction + " Nonfinite accepted history response: " + key)
-                    if key == "time_s":
-                        t = number
+                t = float(row[time_column])
                 if previous is not None:
                     if t <= previous:
                         raise ValueError(direction + " history must have strictly increasing accepted time")
@@ -428,9 +436,23 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
             "applied_input_command_evidence": motion_evidence,
         }
     if source_pair is not None:
+        from components.nonlinear_time_history.seismomatch_audit import (
+            MATCHED_SOURCE_PROCESSING, ground_motion_pair_fingerprint,
+        )
+
         for key, label in (("x_path", "A"), ("y_path", "B")):
             if source_sha256(Path(config[key])) != source_pair["source_sha256_" + label]:
                 raise ValueError("Input waveform changed after source preflight: " + label)
+        expected_record_sha = ground_motion_pair_fingerprint(
+            source_sha256_a=source_pair["source_sha256_A"],
+            source_sha256_b=source_pair["source_sha256_B"],
+            dt_s=source_pair["runtime_dt_s"],
+            source_units=["g", "g"],
+            scale=1.0,
+            source_processing=MATCHED_SOURCE_PROCESSING,
+        )
+        if by_orientation["XY"]["record_sha256"] != expected_record_sha:
+            raise ValueError("Saved record fingerprint differs from verified input waveform pair")
     return results
 
 
@@ -497,14 +519,16 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
             from components.nonlinear_time_history.building_exploratory import run as executor
         result=executor(config)
         cases=result.get("cases") if isinstance(result,dict) else None
+        is_full = not config.get("duration_s")
+        expected_status = ("COMPLETED_EXPLORATORY_RECORD" if is_full
+                           else "COMPLETED_TRUNCATED_TRIAL")
         if (not isinstance(cases,list) or len(cases)!=2
-                or {c.get("orientation") for c in cases}!={"XY","YX"}
-                or any(c.get("status") not in (
-                    "COMPLETED_EXPLORATORY_RECORD","COMPLETED_TRUNCATED_TRIAL")
-                    for c in cases)):
+                or any(not isinstance(c, dict) or c.get("status") != expected_status
+                       for c in cases)
+                or {c.get("orientation") for c in cases}!={"XY","YX"}):
             raise RuntimeError(
-                "Existing NLTHA engine returned no complete, independently identified XY/YX results")
-        is_full=all(c["status"]=="COMPLETED_EXPLORATORY_RECORD" for c in cases)
+                f"Existing NLTHA engine returned inconsistent XY/YX results for "
+                f"{config['pair_id']}; expected {expected_status} in both orientations.")
         source_pair = preflight.get("matched_component_pair_source")
         if is_full and config.get("soil_c_primary_nltha") is True and source_pair is None:
             raise ValueError("Full Soil C run requires verified source waveform timing")

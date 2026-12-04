@@ -54,3 +54,9 @@ Stage 38 preflight previously hashed four of six mandatory model source files, a
 ## 2026-11-30 — independently verified accepted increments
 
 Stage 38 now requires the complete numerical gate metadata written by `full_record_gate.py`: requested duration, finite/monotonic flags, initial time and minimum/maximum accepted increments. The streaming CSV reader recomputes both increment bounds, rejects any increment exceeding the configured integration or input digitization interval (with the existing committed-clock roundoff allowance), and reports the actual bounds. Valid subdivisions and final remainder steps remain permitted. Existing incomplete saved metadata cannot qualify as a fresh full-record screen. This is not a modal-period dt check, constitutive validation or native full-building solve. No physics, solver tolerances, supports, loads or source files changed. Synthetic file regressions are in `tests/test_nltha_full_duration_result_verification.py`.
+
+## 2026-12-04 — bind completed histories to registered A/B inputs
+
+`verify_full_duration_pair_outputs` re-derives `record_sha256` from the verified Soil C pair supplied by preflight. It shares the solver's existing digest format and compares the exact expected value to the saved XY and YX case identities. Each applied command manifest must identify the sources as already matched and use scale 1.0. The standalone verifier with no `source_pair` checks consistency among the supplied files and solver summaries.
+
+The streamed CSV scan validates each row's width against the unique header before converting every field to a finite float. It retains the channel names for diagnostics and uses the original time, accepted-state count, increment and file-hash checks. The full and trial return statuses both require matching outcomes in XY and YX. See the [Stage 38 program guide](../../../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md) for run modes and error handling.
