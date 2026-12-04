@@ -1,0 +1,117 @@
+"""Stable workflow navigation, separate from physical analysis-stage identifiers.
+
+This registry describes the current executable paths and proposed continuous
+navigation order. It does not assert numerical prerequisites or acceptance.
+Existing numeric labels and forwarding files remain available during migration.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Operation:
+    """Immutable navigation record, not an engineering result.
+
+    [REF docs/source/components/shared/workflow_registry.py.md] Navigation contract.
+    """
+    module_id: str
+    display_number: int
+    launcher: str
+    phase: str
+    legacy_indexed: bool
+    aliases: tuple[str, ...] = ()
+
+    @property
+    def proposed_launcher(self) -> str:
+        return f"{self.display_number:02d}_{self.launcher[3:]}"
+
+
+# Each row is (stable ID, current path, phase, listed in old canonical index,
+# forwarding paths). Display numbering is derived, never used as a model key.
+_ROWS = (
+    ("main_gui", "01_MAIN_GUI.py", "A", True, ("01.py", "01_WORKFLOW_START.py")),
+    ("input_readiness", "02_INPUT_READINESS.py", "A", True, ("02_MODEL_INPUTS_AND_READINESS.py",)),
+    ("organize_etabs_export", "09_ORGANIZE_ETABS_EXPORT.py", "A", False, ()),
+    ("audit_export_folders", "22_AUDIT_EXPORT_FOLDERS.py", "A", False, ()),
+    ("nbc105_input_sync", "22_NBC105_INPUT_SYNC.py", "A", True, ()),
+    ("material_parameter_setup", "03_MATERIAL_PARAMETER_SETUP.py", "B", True, ("14_MATERIAL_PARAMETER_SETUP.py",)),
+    ("literature_material_profiles", "04_LITERATURE_MATERIAL_PROFILES.py", "B", True, ("15_LITERATURE_MATERIAL_PROFILES.py",)),
+    ("steel02_calibration", "05_STEEL02_CALIBRATION.py", "B", True, ("13_STEEL02_CALIBRATION.py",)),
+    ("calibrate_fvd_from_test", "30_CALIBRATE_FVD_FROM_TEST.py", "B", True, ()),
+    ("material_device_validation", "06_MATERIAL_DEVICE_VALIDATION.py", "B", True, ("11_MATERIAL_DEVICE_VALIDATION.py",)),
+    ("native_device_benchmark", "29_NATIVE_DEVICE_BENCHMARK.py", "B", True, ()),
+    ("wall_validation", "07_WALL_VALIDATION.py", "B", True, ("10_WALL_VALIDATION.py",)),
+    ("export_material_section_library", "08_EXPORT_MATERIAL_SECTION_LIBRARY.py", "B", False, ()),
+    ("component_results", "08_COMPONENT_RESULTS.py", "B", True, ("16_COMPONENT_RESULTS.py",)),
+    ("literature_component_demo", "09_LITERATURE_COMPONENT_DEMO.py", "B", True, ("17_LITERATURE_COMPONENT_DEMO.py",)),
+    ("audit_load_connections", "19_AUDIT_LOAD_CONNECTIONS.py", "C", True, ("20_AUDIT_LOAD_CONNECTIONS.py",)),
+    ("gravity", "10_GRAVITY.py", "C", True, ("03_GRAVITY.py",)),
+    ("modal_uls_sls", "11_MODAL_ULS_SLS.py", "D", True, ("04_MODAL_ULS_SLS.py",)),
+    ("nbc105_rc_dual_c_d_targets", "34_NBC105_RC_DUAL_C_D_TARGETS.py", "D", True, ()),
+    ("nbc105_pair_spectrum_audit", "32_NBC105_PAIR_SPECTRUM_AUDIT.py", "D", True, ()),
+    ("nbc105_vertical_applicability_review", "33_NBC105_VERTICAL_APPLICABILITY_REVIEW.py", "D", True, ()),
+    ("equivalent_static", "12_EQUIVALENT_STATIC.py", "D", True, ("05_EQUIVALENT_STATIC.py",)),
+    ("response_spectrum", "13_RESPONSE_SPECTRUM.py", "D", True, ("06_RESPONSE_SPECTRUM.py",)),
+    ("linear_time_history", "14_LINEAR_TIME_HISTORY.py", "D", True, ("07_LINEAR_TIME_HISTORY.py",)),
+    ("trace_failed_element", "20_TRACE_FAILED_ELEMENT.py", "E", True, ("21_TRACE_FAILED_ELEMENT.py",)),
+    ("nltha_triage", "21_NLTHA_TRIAGE.py", "E", True, ()),
+    ("building_nonlinear_trial", "15_BUILDING_NONLINEAR_TRIAL.py", "E", True,
+     ("08_BUILDING_NONLINEAR_TRIAL.py", "17_BUILDING_FULL_NONLINEAR.py", "18_BUILDING_FULL_NONLINEAR.py")),
+    ("nonlinear_reviewed_model", "16_NONLINEAR_REVIEWED_MODEL.py", "E", True, ("09_NONLINEAR_REVIEWED_MODEL.py",)),
+    ("soil_c_nltha_preflight", "35_SOIL_C_NLTHA_PREFLIGHT.py", "E", True, ()),
+    ("soil_c_nltha_run_matrix", "36_SOIL_C_NLTHA_RUN_MATRIX.py", "F", True, ()),
+    ("direct_existing_nltha", "38_DIRECT_EXISTING_NLTHA.py", "F", True, ()),
+    ("nonlinear_performance", "18_NONLINEAR_PERFORMANCE.py", "G", True, ("12_NONLINEAR_PERFORMANCE.py",)),
+    ("outrigger_comparison", "27_COMPARE_OUTRIGGERS.py", "G", True, ()),
+    ("thesis_evidence_dashboard", "37_THESIS_EVIDENCE_DASHBOARD.py", "G", True, ()),
+)
+
+OPERATIONS = tuple(Operation(module_id, number, launcher, phase, indexed, aliases)
+                   for number, (module_id, launcher, phase, indexed, aliases)
+                   in enumerate(_ROWS, 1))
+
+# Stage 17 is historically indexed but forwards to the exploratory GUI; it
+# is not a second independent nonlinear implementation. Preserve the old
+# index for callers until the physical migration has been verified.
+LEGACY_CANONICAL = {int(op.launcher[:2]): op.launcher for op in OPERATIONS
+                    if op.legacy_indexed}
+LEGACY_CANONICAL[17] = "17_BUILDING_FULL_NONLINEAR.py"
+LEGACY_CANONICAL = dict(sorted(LEGACY_CANONICAL.items()))
+
+_BY_KEY = {}
+for _op in OPERATIONS:
+    for _key in (_op.module_id, _op.launcher, *_op.aliases):
+        if _key in _BY_KEY:
+            raise ValueError(f"Duplicate workflow registry key: {_key}")
+        _BY_KEY[_key] = _op
+
+
+def resolve_launcher(key: str) -> str:
+    """Resolve a stable ID or exact historical filename to its current owner.
+
+    Do not accept bare numbers: they are ambiguous in the legacy namespace.
+    This is a navigation lookup, not a command executor.
+
+    [REF docs/source/components/shared/workflow_registry.py.md] Alias resolution.
+    """
+    return _BY_KEY[key].launcher
+
+
+def proposed_migration() -> dict[str, str]:
+    """Return the collision-checked historical-to-proposed filename map.
+
+    [REF docs/source/components/shared/workflow_registry.py.md] Migration preflight.
+    The map describes proposed destinations, not the current executable paths.
+    """
+    targets = [op.proposed_launcher.casefold() for op in OPERATIONS]
+    if len(set(targets)) != len(targets):
+        raise ValueError("Proposed launcher collision")
+    mapping = {name: op.proposed_launcher for op in OPERATIONS
+               for name in (op.launcher, *op.aliases)}
+    owners = {name.casefold(): target.casefold() for name, target in mapping.items()}
+    if len(owners) != len(mapping):
+        raise ValueError("Historical launcher case collision")
+    if any(target in owners and owners[target] != target for target in targets):
+        raise ValueError("Proposed path would overwrite a different operation")
+    return mapping

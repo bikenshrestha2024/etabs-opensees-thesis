@@ -19,40 +19,30 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ROOTS = ("components", "src", "tests", "tools")
-CANONICAL = {
-    1: "01_MAIN_GUI.py",
-    2: "02_INPUT_READINESS.py",
-    3: "03_MATERIAL_PARAMETER_SETUP.py",
-    4: "04_LITERATURE_MATERIAL_PROFILES.py",
-    5: "05_STEEL02_CALIBRATION.py",
-    6: "06_MATERIAL_DEVICE_VALIDATION.py",
-    7: "07_WALL_VALIDATION.py",
-    8: "08_COMPONENT_RESULTS.py",
-    9: "09_LITERATURE_COMPONENT_DEMO.py",
-    10: "10_GRAVITY.py",
-    11: "11_MODAL_ULS_SLS.py",
-    12: "12_EQUIVALENT_STATIC.py",
-    13: "13_RESPONSE_SPECTRUM.py",
-    14: "14_LINEAR_TIME_HISTORY.py",
-    15: "15_BUILDING_NONLINEAR_TRIAL.py",
-    16: "16_NONLINEAR_REVIEWED_MODEL.py",
-    17: "17_BUILDING_FULL_NONLINEAR.py",
-    18: "18_NONLINEAR_PERFORMANCE.py",
-    19: "19_AUDIT_LOAD_CONNECTIONS.py",
-    20: "20_TRACE_FAILED_ELEMENT.py",
-    21: "21_NLTHA_TRIAGE.py",
-    22: "22_NBC105_INPUT_SYNC.py",
-    27: "27_COMPARE_OUTRIGGERS.py",
-    29: "29_NATIVE_DEVICE_BENCHMARK.py",
-    30: "30_CALIBRATE_FVD_FROM_TEST.py",
-    32: "32_NBC105_PAIR_SPECTRUM_AUDIT.py",
-    33: "33_NBC105_VERTICAL_APPLICABILITY_REVIEW.py",
-    34: "34_NBC105_RC_DUAL_C_D_TARGETS.py",
-    35: "35_SOIL_C_NLTHA_PREFLIGHT.py",
-    36: "36_SOIL_C_NLTHA_RUN_MATRIX.py",
-    37: "37_THESIS_EVIDENCE_DASHBOARD.py",
-    38: "38_DIRECT_EXISTING_NLTHA.py",
-}
+# Support both direct script and package import from a fresh checkout.
+import sys
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from components.shared.workflow_registry import OPERATIONS, LEGACY_CANONICAL, proposed_migration
+
+CANONICAL = LEGACY_CANONICAL
+_REFERENCE_NAMES = {name: name for op in OPERATIONS for name in (op.launcher, *op.aliases)}
+_REFERENCE_NAMES.update({name[:-3]: name for name in tuple(_REFERENCE_NAMES) if "_" in name})
+_REFERENCE_PATTERN = re.compile(
+    r"(?<![A-Za-z0-9_])(?:" + "|".join(re.escape(name) for name in
+        sorted(_REFERENCE_NAMES, key=lambda name: (-len(name), name))) + r")(?![A-Za-z0-9_])")
+
+
+def launcher_references(source):
+    """Return literal filename/stem candidates, including comments and strings.
+
+    This deliberately does not claim to resolve dynamically built paths or
+    distinguish every live dependency from documentation or fixture text.
+    """
+    return [{"launcher": name, "line": number}
+            for number, line in enumerate(source.splitlines(), 1)
+            for name in sorted({_REFERENCE_NAMES[m.group()] for m in _REFERENCE_PATTERN.finditer(line)})]
+
 STAGE = [
     ("00", "Target and source provenance", "Target workbook, soil C, Z/I, SeismoMatch SHA"),
     ("01", "ETABS export/input readiness", "Actual geometry/mass, floor diaphragms, openings, rebar register"),
@@ -85,7 +75,8 @@ def inspect_one_python(path, root=ROOT):
                     parse_status="SOURCE_READ_ERROR", classes=[], functions=[],
                     imports=[], source_error=type(exc).__name__)
     data = dict(path=rel, lines=len(source.splitlines()), sha256=digest,
-                parse_status="OK", classes=[], functions=[], imports=[])
+                parse_status="OK", classes=[], functions=[], imports=[],
+                launcher_references=launcher_references(source))
     try:
         parsed = ast.parse(source, filename=str(path))
         # AST parsing alone accepts repeated keywords and misplaced break/return.
@@ -105,6 +96,96 @@ def inspect_one_python(path, root=ROOT):
         elif isinstance(node, ast.ImportFrom):
             data["imports"].append(node.module or "<relative>")
     return data
+
+def inspect_root_numbering(root):
+    """Audit numbered root Python paths without inferring alias equivalence.
+
+    The current two-digit display policy covers 01–99. Legacy aliases are
+    reported as unregistered paths; no source files are executed or moved.
+    """
+    groups = defaultdict(list)
+    folded = defaultdict(list)
+    invalid = []
+    names = set()
+    for path in sorted(Path(root).iterdir(), key=lambda item: item.name):
+        name = path.name
+        match = re.fullmatch(r"([0-9]+).*\.py", name, flags=re.IGNORECASE)
+        if not match or not (path.is_file() or path.is_symlink()):
+            continue
+        prefix = int(match.group(1))
+        names.add(name)
+        groups[prefix].append(name)
+        folded[name.casefold()].append(name)
+        if not re.fullmatch(r"(?:0[1-9]|[1-9][0-9])_[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*\.py", name):
+            invalid.append(name)
+    registered = set(CANONICAL.values())
+    highest = max((n for n in groups if 1 <= n <= 99), default=0)
+    findings = {
+        "duplicate_prefixes": {f"{n:02d}": paths for n, paths in sorted(groups.items()) if len(paths) > 1},
+        "missing_prefixes": [f"{n:02d}" for n in range(1, highest + 1) if n not in groups],
+        "invalid_filenames": invalid,
+        "unregistered_root_files": sorted(names - registered),
+        "missing_registered_files": sorted(registered - names),
+        "case_insensitive_collisions": [paths for _, paths in sorted(folded.items()) if len(paths) > 1],
+        "registry_prefix_mismatches": [name for n, name in sorted(CANONICAL.items())
+                                      if not name.startswith(f"{n:02d}_")],
+    }
+    return {"status": "VIOLATIONS" if any(findings.values()) else "CLEAN",
+            "numbered_file_count": len(names), **findings}
+
+
+def tracked_launcher_references(root=ROOT):
+    """Read tracked text and OOXML members; report only paths and reference names.
+
+    Historical mentions remain candidates. Binary, oversized, missing and
+    undecodable files are explicitly listed rather than treated as reviewed.
+    No workbooks, source files or engineering evidence are modified.
+    """
+    import subprocess
+    import os
+    import zipfile
+
+    root = Path(root).resolve()
+    paths = sorted(os.fsdecode(raw) for raw in subprocess.check_output(
+        ["git", "-C", str(root), "ls-files", "-z"], stderr=subprocess.PIPE
+    ).split(b"\0") if raw)
+    text_types = {".py", ".md", ".rst", ".txt", ".json", ".jsonl", ".csv", ".tsv",
+                  ".yml", ".yaml", ".toml", ".ini", ".cfg", ".bat", ".cmd", ".ps1",
+                  ".sh", ".ipynb", ".xml", ".tcl", ".html", ".js"}
+    limit = 8 * 1024 * 1024
+    references, not_scanned = [], []
+    scanned = 0
+    for name in paths:
+        path = root / name
+        suffix = path.suffix.lower()
+        try:
+            if path.is_symlink() or not path.is_file():
+                raise ValueError("not a regular tracked file")
+            if suffix in {".xlsx", ".xlsm", ".xltx", ".xltm"}:
+                with zipfile.ZipFile(path) as book:
+                    members = [m for m in book.infolist() if m.filename.startswith("xl/")
+                               and m.filename.endswith((".xml", ".rels"))]
+                    if sum(m.file_size for m in members) > limit:
+                        raise ValueError("OOXML scan exceeds size limit")
+                    for member in sorted(members, key=lambda m: m.filename):
+                        for hit in launcher_references(book.read(member).decode("utf-8-sig")):
+                            references.append(dict(path=name, part=member.filename, **hit))
+            elif suffix in text_types or path.name in {"Makefile", "Dockerfile"}:
+                if path.stat().st_size > limit:
+                    raise ValueError("text scan exceeds size limit")
+                raw = path.read_bytes()
+                encoding = "utf-16" if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
+                for hit in launcher_references(raw.decode(encoding)):
+                    references.append(dict(path=name, **hit))
+            else:
+                raise ValueError("unsupported file type")
+            scanned += 1
+        except (OSError, UnicodeError, ValueError, zipfile.BadZipFile, RuntimeError) as exc:
+            not_scanned.append(dict(path=name, reason=type(exc).__name__ if not isinstance(exc, ValueError) else str(exc)))
+    return dict(scope="TRACKED_LITERAL_CANDIDATES_NOT_RUNTIME_DEPENDENCY_PROOF",
+                tracked_paths=len(paths), scanned_paths=scanned,
+                references=references, not_scanned=not_scanned)
+
 
 def inventory(root=ROOT):
     root = Path(root)
@@ -134,12 +215,26 @@ def inventory(root=ROOT):
                  "components/model/reinforcement_mapping.py",
                  "components/nonlinear_time_history/soil_c_physics_preflight.py")
     important_entries = [e for e in entries if e["path"] in important]
+    reverse_references = defaultdict(list)
+    for entry in entries:
+        for reference in entry.get("launcher_references", []):
+            reverse_references[reference["launcher"]].append(
+                {"path": entry["path"], "line": reference["line"]})
     return {
         "kind": "STATIC_REPOSITORY_REVIEW_NOT_NATIVE_ENGINEERING_VALIDATION",
+        "proposed_launcher_migration": proposed_migration(),
+        "workflow_operations": [
+            dict(module_id=op.module_id, display_number=op.display_number,
+                 current_launcher=op.launcher, proposed_launcher=op.proposed_launcher, phase=op.phase,
+                 aliases=list(op.aliases), exists=(root/op.launcher).is_file())
+            for op in OPERATIONS],
+        "launcher_reverse_references": dict(sorted(reverse_references.items())),
+        "launcher_reference_scope": "ACTIVE_PYTHON_LITERAL_CANDIDATES_NOT_RUNTIME_DEPENDENCY_PROOF",
         "canonical_workflow": [
             dict(step=f"{i:02d}", launch_file=name, exists=(root/name).is_file())
             for i,name in sorted(CANONICAL.items())],
         "numbered_alias_conflicts": duplication,
+        "root_numbering": inspect_root_numbering(root),
         "active_python_module_count": len(entries),
         "active_python_modules": entries,
         "missing_source_guides": docs_missing,
@@ -149,7 +244,7 @@ def inventory(root=ROOT):
         "stages": [{"step": n, "name": name, "evidence": evidence}
                    for n,name,evidence in STAGE],
         "warnings": [
-            "Duplicate NN root launchers are compatibility aliases: do not bulk rename.",
+            "Duplicate prefixes may include both aliases and independent tools: verify dependencies before renaming.",
             "Static parsing/compilation is not a line-by-line semantic/engineering review.",
             "Archived Saved_Project_ trees are not the currently maintained modules.",
             "First-step X core-wall failure and member experimental calibration remain unresolved.",
@@ -161,14 +256,23 @@ def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--output", type=Path, default=Path("audit/active_inventory.json"))
     cli.add_argument("--fail-on-missing-canonical", action="store_true")
+    cli.add_argument("--strict-numbering", action="store_true",
+                     help="Fail on any numbered root path or registry inconsistency.")
+    cli.add_argument("--tracked-launcher-references", action="store_true",
+                     help="Scan tracked text and workbook XML for literal launcher references.")
     args = cli.parse_args(argv)
     result = inventory()
+    if args.tracked_launcher_references:
+        result["tracked_launcher_references"] = tracked_launcher_references()
     path = args.output
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(json.dumps({key: result[key] for key in (
         "kind", "active_python_module_count",
         "canonical_missing", "missing_source_guides", "syntax_errors")}, indent=2))
+    if args.strict_numbering and result["root_numbering"]["status"] != "CLEAN":
+        print(json.dumps(result["root_numbering"], indent=2))
+        return 2
     return 2 if (args.fail_on_missing_canonical and
                  (result["canonical_missing"] or result["syntax_errors"])) else 0
 
