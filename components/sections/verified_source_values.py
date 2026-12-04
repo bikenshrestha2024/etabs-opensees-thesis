@@ -1508,6 +1508,17 @@ _add("stokley_lowes2024.mesh.dkgq.hl_max", 3.0, "1", _S_SL2024, "Sec. 3.5.1.1", 
 _add("stokley_lowes2024.mesh.mitc4.hl_min", 1.0, "1", _S_SL2024, "Sec. 3.5.1.1", "MITC4 requires h/l between 1 and 2; larger ratios gave overstrength (shear locking)", "W07")
 _add("stokley_lowes2024.mesh.mitc4.hl_max", 2.0, "1", _S_SL2024, "Sec. 3.5.1.1", "MITC4 upper h/l limit", "W07")
 
+# ------------------------------------------------------------------ Chen, McFarland, Wang, Spencer and Bergman 2010 (L033; equations read from the rendered pages)
+# Provenance class PUBLISHED_CALIBRATED: empirical fits of the authors' numerical results for a cantilever beam with one intermediate rotational viscous damper.
+_S_CHEN2010 = "L033"
+_add("chen2010.xi_max.a0", -0.01233, "1", _S_CHEN2010, "Eq. 50", "xi_max = a0 + a1 alpha / (1 - a2 alpha^2 + a3 alpha^3): constant term", "W07")
+_add("chen2010.xi_max.a1", 1.266, "1", _S_CHEN2010, "Eq. 50", "xi_max fit: numerator coefficient", "W07")
+_add("chen2010.xi_max.a2", 5.942, "1", _S_CHEN2010, "Eq. 50", "xi_max fit: alpha^2 coefficient in the denominator", "W07")
+_add("chen2010.xi_max.a3", 9.292, "1", _S_CHEN2010, "Eq. 50", "xi_max fit: alpha^3 coefficient in the denominator", "W07")
+_add("chen2010.c_opt.a0", 0.1352, "1", _S_CHEN2010, "Eq. 51", "c_opt = a0 / alpha - a1 alpha + a2: coefficient of 1/alpha", "W07")
+_add("chen2010.c_opt.a1", 0.2272, "1", _S_CHEN2010, "Eq. 51", "c_opt fit: coefficient of alpha (subtracted)", "W07")
+_add("chen2010.c_opt.a2", 0.2787, "1", _S_CHEN2010, "Eq. 51", "c_opt fit: constant term", "W07")
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.
