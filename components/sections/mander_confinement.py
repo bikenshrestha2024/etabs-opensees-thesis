@@ -27,7 +27,8 @@ from typing import Sequence
 __all__ = [
     "confinement_effectiveness_rectangular", "effective_lateral_pressure",
     "confined_peak_strength", "confined_peak_strain", "ultimate_strain_energy_balance",
-    "column_confinement_from_detailing",
+    "column_confinement_from_detailing", "confinement_effectiveness_circular", "effective_lateral_pressure_circular",
+    "popovics_confined_stress", "ultimate_strain_numerical_energy_balance",
 ]
 
 
@@ -207,3 +208,101 @@ def column_confinement_from_detailing(*, width_mm, depth_mm, cover_mm, hoop_diam
             "rho_x": rho_x, "rho_y": rho_y, "effective_lateral_pressure_mpa": fl,
             "fcc_mpa": fcc, "fcc_over_fco": fcc / fco, "eps_cc": ecc,
             "eps_cu_by_coefficient": ecu}
+
+
+def confinement_effectiveness_circular(core_diameter, clear_spacing, longitudinal_ratio_core, *, spiral=True):
+    """Return ke of a circular section, ke = (1 - s'/(2 ds)) / (1 - rho_cc) for spirals (Eq. 15) or its square for circular hoops (Eq. 14).
+
+    [REF L031 Eqs. 14-15; reproduced for all 15 spiral columns of L032 Table 1 to the printed three digits, see
+    tests/test_mander1988_observed_complete_20261204.py] ``core_diameter`` ds is measured between spiral bar centres, ``clear_spacing`` s' is the clear
+    distance between spiral turns (pitch minus bar diameter), ``longitudinal_ratio_core`` is rho_cc = Ast / Acc. The result may exceed 1.0 when rho_cc
+    is high (L032 Table 1 note e, unit 11: 1.002). Same units for ds and s'.
+    """
+    ds = _pos(core_diameter, "core_diameter")
+    s = _nonneg(clear_spacing, "clear_spacing")
+    rho = _nonneg(longitudinal_ratio_core, "longitudinal_ratio_core")
+    if rho >= 1.0 or s >= 2.0 * ds:
+        raise ValueError("rho_cc must be < 1 and s' < 2 ds")
+    first = 1.0 - s / (2.0 * ds)
+    return (first if spiral else first * first) / (1.0 - rho)
+
+
+def effective_lateral_pressure_circular(ke, volumetric_hoop_ratio, hoop_yield_strength):
+    """Return f'l = 0.5 ke rho_s fyh (Eq. 19) for a circular spiral or hoop (uniform pressure, Eqs. 16-18 give fl = 0.5 rho_s fyh before ke).
+
+    [REF L031 Eqs. 16-19; reproduces the f'l column of L032 Table 1 within 1 percent] rho_s = 4 Asp / (ds s) is the volume ratio of transverse steel to
+    confined core.
+    """
+    return 0.5 * _pos(ke, "ke") * _pos(volumetric_hoop_ratio, "volumetric_hoop_ratio") * _pos(hoop_yield_strength, "hoop_yield_strength")
+
+
+def popovics_confined_stress(strain, confined_strength, confined_peak_strain_value, elastic_modulus):
+    """Return fc = f'cc x r / (r - 1 + x^r), x = eps/eps_cc, r = Ec / (Ec - Esec), Esec = f'cc / eps_cc (Eqs. 3, 4, 6, 8, monotonic quasi-static).
+
+    [REF L031 Eqs. 3-8] Stress and modulus in one unit (MPa); strain positive in compression. The tangent modulus Ec is an input (the paper's Eq. 7
+    value is 5000 sqrt(f'co) MPa, key mander1988.Ec_coeff); Ec must exceed Esec.
+    """
+    e = _nonneg(strain, "strain")
+    fcc = _pos(confined_strength, "confined_strength")
+    ecc = _pos(confined_peak_strain_value, "confined_peak_strain_value")
+    ec = _pos(elastic_modulus, "elastic_modulus")
+    esec = fcc / ecc
+    if ec <= esec:
+        raise ValueError("Ec must exceed Esec = f'cc / eps_cc")
+    r = ec / (ec - esec)
+    x = e / ecc
+    return fcc * x * r / (r - 1.0 + x ** r)
+
+
+def ultimate_strain_numerical_energy_balance(volumetric_hoop_ratio, unconfined_strength, confined_strength, confined_peak_strain_value, elastic_modulus,
+                                             longitudinal_ratio_core=0.0, longitudinal_yield=0.0, longitudinal_modulus=200000.0, *,
+                                             hoop_fracture_energy=None, unconfined_energy_coefficient=None, strain_limit=0.5):
+    """Solve Eq. 64 for the strain eps_cu of first hoop fracture: Usf rho_s = int fc de + rho_cc int fsl de - Uco (MJ/m3 = MPa x strain).
+
+    [REF L031 Eqs. 59-64; compared with the theoretical eps_cu columns of L032 Tables 2 and 4 in tests/test_mander1988_observed_complete_20261204.py]
+    fc is the Popovics curve (``popovics_confined_stress``), fsl the longitudinal steel as elastic-perfectly-plastic (the paper does not print its
+    steel curve), Uco = 0.017 sqrt(f'co) and Usf = 110 MJ/m3 (registry keys mander1988.Uco_coeff_MJ_per_m3 and mander1988.Usf_MJ_per_m3, both
+    overridable). Bisection on the monotone left-minus-right balance; returns None if no root below ``strain_limit``.
+    Documented deviations: for the 15 spiral columns the result is 1.01 to 1.15 times the printed theoretical value (mean 1.08, inputs rounded as printed);
+    for the rectangular walls the printed rho_s = rho_x + rho_y gives about 2 times the printed value, while rho_s / 2 reproduces it (9 of 12 walls).
+    The paper does not print how its rectangular values were obtained, so this function is not used for walls without that caveat.
+    """
+    if hoop_fracture_energy is None or unconfined_energy_coefficient is None:
+        from . import verified_source_values as _v
+        if hoop_fracture_energy is None:
+            hoop_fracture_energy = _v.value("mander1988.Usf_MJ_per_m3")
+        if unconfined_energy_coefficient is None:
+            unconfined_energy_coefficient = _v.value("mander1988.Uco_coeff_MJ_per_m3")
+    rho_s = _pos(volumetric_hoop_ratio, "volumetric_hoop_ratio")
+    fco = _pos(unconfined_strength, "unconfined_strength")
+    fcc = _pos(confined_strength, "confined_strength")
+    ecc = _pos(confined_peak_strain_value, "confined_peak_strain_value")
+    ec = _pos(elastic_modulus, "elastic_modulus")
+    rho_cc = _nonneg(longitudinal_ratio_core, "longitudinal_ratio_core")
+    fyl = _nonneg(longitudinal_yield, "longitudinal_yield")
+    es = _pos(longitudinal_modulus, "longitudinal_modulus")
+    target = _pos(hoop_fracture_energy, "hoop_fracture_energy") * rho_s + _pos(unconfined_energy_coefficient, "unconfined_energy_coefficient") * math.sqrt(fco)
+    ey = fyl / es
+
+    def work(eps):
+        n = max(200, int(eps / 2.0e-5))
+        h = eps / n
+        total = 0.0
+        prev = 0.0
+        for i in range(1, n + 1):  # trapezoid; fc(0) = 0
+            cur = popovics_confined_stress(i * h, fcc, ecc, ec)
+            total += 0.5 * (prev + cur) * h
+            prev = cur
+        steel = 0.5 * es * min(eps, ey) ** 2 + fyl * max(eps - ey, 0.0)
+        return total + rho_cc * steel
+
+    lo, hi = 1.0e-4, float(strain_limit)
+    if work(hi) < target:
+        return None
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        if work(mid) < target:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)

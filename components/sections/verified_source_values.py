@@ -1008,32 +1008,150 @@ _add("shegay2019.table5.proposed_assessment.duct.gradient_sdb", 0.17, "1", _S_SH
 _add("shegay2019.eq9.plastic_rotation_offset", 1.0, "1", _S_SHEGAY2019, "Eq. 9", "theta_p = Lp phi_y (Kd - 1)", "W07")
 
 _S_MANDER1988B = "L032"
-_add("mander1988b.tests.columns", 31.0, "1", _S_MANDER1988B, "Abstract", "nearly full-size columns tested", "W07")
-_add("mander1988b.tests.max_strain_rate", 0.0167, "1", _S_MANDER1988B, "Abstract", "highest axial strain rate, per second", "W07")
-_add("mander1988b.tests.circular_diameter", 500, "mm", _S_MANDER1988B, "Circular columns", "cylinder diameter", "W07")
-_add("mander1988b.tests.circular_height", 1500, "mm", _S_MANDER1988B, "Circular columns", "height", "W07")
-_add("mander1988b.tests.gauge_length", 450, "mm", _S_MANDER1988B, "Instrumentation", "central strain gauge length, circular columns", "W07")
-_add("mander1988b.tests.fast_rate_circular", 0.013, "1", _S_MANDER1988B, "Details of the Columns", "fast strain rate per second used to simulate seismic loading", "W07")
-_add("mander1988b.tests.concrete_fc", 28.0, "MPa", _S_MANDER1988B, "Fig. 1 notes", "specified concrete strength, circular series", "W07")
-_add("mander1988b.tests.rho_s_min", 0.006, "1", _S_MANDER1988B, "Details of the Columns", "lowest spiral volumetric ratio", "W07")
-_add("mander1988b.tests.rho_s_max", 0.025, "1", _S_MANDER1988B, "Details of the Columns", "highest spiral volumetric ratio in series 1", "W07")
-_add("mander1988b.ke.rect_wall_min", 0.4, "1", _S_MANDER1988B, "Conclusions 2", "confinement effectiveness range, rectangular walls, lower", "W07")
-_add("mander1988b.ke.rect_wall_max", 0.7, "1", _S_MANDER1988B, "Conclusions 2", "upper", "W07")
-_add("mander1988b.ke.circular_min", 0.89, "1", _S_MANDER1988B, "Conclusions 2", "circular, lower", "W07")
-_add("mander1988b.ke.circular_max", 1.0, "1", _S_MANDER1988B, "Conclusions 2", "circular, upper", "W07")
-_add("mander1988b.ke.wall12", 0.63, "1", _S_MANDER1988B, "Rectangular wall tests", "ke of wall 12 (16 bars, rho_cc 0.0306)", "W07")
-_add("mander1988b.ke.wall13", 0.4, "1", _S_MANDER1988B, "Rectangular wall tests", "ke of wall 13 (12 bars, rho_cc 0.0108)", "W07")
-_add("mander1988b.agreement.fcc_exp_over_theory", 1.017, "1", _S_MANDER1988B, "Comparison of Theory and Experiment", "mean experimental over predicted f'cc, spirals (1.7 percent higher)", "W07")
-_add("mander1988b.agreement.ecc_exp_over_theory", 0.987, "1", _S_MANDER1988B, "same", "mean experimental over predicted strain at peak (1.3 percent lower)", "W07")
-_add("mander1988b.agreement.ecu_exp_over_theory", 1.095, "1", _S_MANDER1988B, "same", "mean experimental over predicted strain at first hoop fracture (9.5 percent higher)", "W07")
-_add("mander1988b.column4.rho_s", 0.006, "1", _S_MANDER1988B, "Figs. 2, 4", "low-confinement spiral column", "W07")
-_add("mander1988b.column4.eps_peak", 0.004, "1", _S_MANDER1988B, "Fig. 2a", "axial strain just after peak load", "W07")
-_add("mander1988b.column4.eps_hoop_fracture", 0.036, "1", _S_MANDER1988B, "Fig. 2b", "axial strain at first hoop fracture", "W07")
-_add("mander1988b.column7.rho_s", 0.02, "1", _S_MANDER1988B, "Figs. 3, 4", "moderate-high confinement spiral column", "W07")
-_add("mander1988b.column7.eps_hoop_fracture", 0.061, "1", _S_MANDER1988B, "Fig. 3b", "axial strain at first hoop fracture", "W07")
-_add("mander1988b.column7.core_stress_over_fcc_at_fracture", 0.85, "1", _S_MANDER1988B, "Measured Stress-Strain Curves", "core still carried more than 0.85 f'cc at axial strain 0.06", "W07")
-_add("mander1988b.steel.grade380_fracture_strain_reduction", 0.4, "1", _S_MANDER1988B, "Effect of Grade of Transverse Reinforcement", "fracture strain of grade 380 about 40 percent lower than grade 275", "W07")
-_add("mander1988b.age.long_age_days", 940.0, "1", _S_MANDER1988B, "Effect of Age at Testing", "five columns tested at more than 940 days", "W07")
+_add("mander1988b.tests.columns", 31.0, "1", _S_MANDER1988B, "Abstract", "DIRECT_PUBLISHED: nearly full-size columns tested", "W07")
+_add("mander1988b.tests.max_strain_rate", 0.0167, "1", _S_MANDER1988B, "Abstract", "DIRECT_PUBLISHED: highest axial strain rate, per second", "W07")
+_add("mander1988b.tests.circular_diameter", 500, "mm", _S_MANDER1988B, "Circular columns", "DIRECT_PUBLISHED: cylinder diameter", "W07")
+_add("mander1988b.tests.circular_height", 1500, "mm", _S_MANDER1988B, "Circular columns", "DIRECT_PUBLISHED: height", "W07")
+_add("mander1988b.tests.gauge_length", 450, "mm", _S_MANDER1988B, "Instrumentation", "DIRECT_PUBLISHED: central strain gauge length, circular columns", "W07")
+_add("mander1988b.tests.fast_rate_circular", 0.013, "1", _S_MANDER1988B, "Details of the Columns", "DIRECT_PUBLISHED: fast strain rate per second used to simulate seismic loading", "W07")
+_add("mander1988b.tests.concrete_fc", 28.0, "MPa", _S_MANDER1988B, "Fig. 1 notes", "DIRECT_PUBLISHED: specified concrete strength, circular series", "W07")
+_add("mander1988b.tests.rho_s_min", 0.006, "1", _S_MANDER1988B, "Details of the Columns", "DIRECT_PUBLISHED: lowest spiral volumetric ratio", "W07")
+_add("mander1988b.tests.rho_s_max", 0.025, "1", _S_MANDER1988B, "Details of the Columns", "DIRECT_PUBLISHED: highest spiral volumetric ratio in series 1", "W07")
+_add("mander1988b.ke.rect_wall_min", 0.4, "1", _S_MANDER1988B, "Conclusions 2", "DIRECT_PUBLISHED: confinement effectiveness range, rectangular walls, lower", "W07")
+_add("mander1988b.ke.rect_wall_max", 0.7, "1", _S_MANDER1988B, "Conclusions 2", "DIRECT_PUBLISHED: upper", "W07")
+_add("mander1988b.ke.circular_min", 0.89, "1", _S_MANDER1988B, "Conclusions 2", "DIRECT_PUBLISHED: circular, lower", "W07")
+_add("mander1988b.ke.circular_max", 1.0, "1", _S_MANDER1988B, "Conclusions 2", "DIRECT_PUBLISHED: circular, upper", "W07")
+_add("mander1988b.ke.wall12", 0.63, "1", _S_MANDER1988B, "Rectangular wall tests", "DIRECT_PUBLISHED: ke of wall 12 (16 bars, rho_cc 0.0306)", "W07")
+_add("mander1988b.ke.wall13", 0.4, "1", _S_MANDER1988B, "Rectangular wall tests", "DIRECT_PUBLISHED: ke of wall 13 (12 bars, rho_cc 0.0108)", "W07")
+_add("mander1988b.agreement.fcc_exp_over_theory", 1.017, "1", _S_MANDER1988B, "Comparison of Theory and Experiment", "DIRECT_PUBLISHED: mean experimental over predicted f'cc, spirals (1.7 percent higher)", "W07")
+_add("mander1988b.agreement.ecc_exp_over_theory", 0.987, "1", _S_MANDER1988B, "same", "DIRECT_PUBLISHED: mean experimental over predicted strain at peak (1.3 percent lower)", "W07")
+_add("mander1988b.agreement.ecu_exp_over_theory", 1.095, "1", _S_MANDER1988B, "same", "DIRECT_PUBLISHED: mean experimental over predicted strain at first hoop fracture (9.5 percent higher)", "W07")
+_add("mander1988b.column4.rho_s", 0.006, "1", _S_MANDER1988B, "Figs. 2, 4", "DIRECT_PUBLISHED: low-confinement spiral column", "W07")
+_add("mander1988b.column4.eps_peak", 0.004, "1", _S_MANDER1988B, "Fig. 2a", "DIRECT_PUBLISHED: axial strain just after peak load", "W07")
+_add("mander1988b.column4.eps_hoop_fracture", 0.036, "1", _S_MANDER1988B, "Fig. 2b", "DIRECT_PUBLISHED: axial strain at first hoop fracture", "W07")
+_add("mander1988b.column7.rho_s", 0.02, "1", _S_MANDER1988B, "Figs. 3, 4", "DIRECT_PUBLISHED: moderate-high confinement spiral column", "W07")
+_add("mander1988b.column7.eps_hoop_fracture", 0.061, "1", _S_MANDER1988B, "Fig. 3b", "DIRECT_PUBLISHED: axial strain at first hoop fracture", "W07")
+_add("mander1988b.column7.core_stress_over_fcc_at_fracture", 0.85, "1", _S_MANDER1988B, "Measured Stress-Strain Curves", "DIRECT_PUBLISHED: core still carried more than 0.85 f'cc at axial strain 0.06", "W07")
+_add("mander1988b.steel.grade380_fracture_strain_reduction", 0.4, "1", _S_MANDER1988B, "Effect of Grade of Transverse Reinforcement", "DIRECT_PUBLISHED: fracture strain of grade 380 about 40 percent lower than grade 275", "W07")
+_add("mander1988b.age.long_age_days", 940.0, "1", _S_MANDER1988B, "Effect of Age at Testing", "DIRECT_PUBLISHED: five columns tested at more than 940 days", "W07")
+
+# Second, complete read of L032 (2026-12-04), all 23 pages incl. Tables 1-4 and Figs. 1-12 checked on page images. Provenance class is the first token of each
+# meaning: DIRECT_PUBLISHED = printed number or counted printed item; DERIVED_FROM_PUBLISHED = arithmetic on printed numbers (not printed in the paper);
+# DOCUMENTED_DISCREPANCY = a printed number that disagrees with another printed number of the same paper (both kept, see tests/test_mander1988_observed_complete_20261204.py).
+# L032 is the EXPERIMENTAL companion (J. Struct. Eng. 114(8):1827-1849). The equations f'cc, eps_cc, Ec, ke and the energy balance are L031 (keys mander1988.*).
+_D = "DIRECT_PUBLISHED: "
+_DD = "DERIVED_FROM_PUBLISHED: "
+_X = "DOCUMENTED_DISCREPANCY: "
+_add("mander1988b.circ.machine_capacity", 10.0, "MN", _S_MANDER1988B, "Tests on circular columns, General", _D + "DARTEC servohydraulic testing machine capacity", "W07")
+_add("mander1988b.circ.machine_max_strain_rate", 0.015, "1", _S_MANDER1988B, "Tests on circular columns, General", _D + "strain rate the machine could apply, per second (text); Table 1 columns were tested at 0.013/s", "W07")
+_add("mander1988b.circ.peak_load_time", 0.2, "s", _S_MANDER1988B, "Tests on circular columns, General", _D + "shortest time to peak load at the high strain rate", "W07")
+_add("mander1988b.circ.cover_to_spiral", 25.0, "mm", _S_MANDER1988B, "Fig. 1", _D + "cover to the spiral, circular columns", "W07")
+_add("mander1988b.circ.end_zone_length", 250.0, "mm", _S_MANDER1988B, "Fig. 1 elevation", _D + "length of each end region with reduced spiral pitch (force failure into the central instrumented region)", "W07")
+_add("mander1988b.circ.end_zone_pitch_factor", 0.7, "1", _S_MANDER1988B, "Fig. 1 elevation", _D + "end-region spiral pitch is 0.7 x s", "W07")
+_add("mander1988b.circ.n_pilot", 3.0, "1", _S_MANDER1988B, "Details of the Columns", _D + "pilot series columns a, b, c", "W07")
+_add("mander1988b.circ.n_series1", 6.0, "1", _S_MANDER1988B, "Details of the Columns", _D + "series 1 columns 1-6 (varying spiral) plus companion CYL. 1", "W07")
+_add("mander1988b.circ.n_series2", 6.0, "1", _S_MANDER1988B, "Details of the Columns", _D + "series 2 columns 7-12 (varying longitudinal steel) plus companion CYL. 2", "W07")
+_add("mander1988b.circ.n_potentiometers", 4.0, "1", _S_MANDER1988B, "Instrumentation", _D + "linear potentiometers at 90 degrees around the circumference (also used for squares and walls)", "W07")
+_add("mander1988b.circ.n_spiral_gauges", 9.0, "1", _S_MANDER1988B, "Instrumentation", _D + "spiral strain gauge locations over the central gauge length", "W07")
+_add("mander1988b.circ.unit_a.strain_rate", 0.000003, "1", _S_MANDER1988B, "Table 1", _D + "quasi-static rate of pilot unit a, per second (other units 0.013; unit c dynamic cyclic)", "W07")
+_add("mander1988b.circ.spiral_pitch_over_diameter", 0.19, "1", _S_MANDER1988B, "Comparison of Theory and Experiment", _D + "93 mm pitch printed as 19 percent of the column diameter ('close enough to effectively confine')", "W07")
+_add("mander1988b.circ.cyl1.ecu", 0.008, "1", _S_MANDER1988B, "Fig. 4a inset", _D + "ultimate strain of the plain companion cylinder 1", "W07")
+_add("mander1988b.circ.cyl2.ecu", 0.0045, "1", _S_MANDER1988B, "Fig. 4b inset", _D + "ultimate strain of the plain companion cylinder 2", "W07")
+_add("mander1988b.column7.eps_falling_branch_photo", 0.012, "1", _S_MANDER1988B, "General Observations, Fig. 3(a)", _D + "axial strain of column 7 when photographed on the falling branch", "W07")
+_add("mander1988b.column4.ecu_fig2b_over_table2", 0.036 / 0.035, "1", _S_MANDER1988B, "Fig. 2(b) caption vs Table 2 unit 4", _X + "hoop fracture strain printed 0.036 in the Fig. 2(b) caption and 0.035 in Table 2 and Fig. 4(a); ratio of the two", "W07")
+_add("mander1988b.column7.ecu_fig3b_over_table2", 0.061 / 0.060, "1", _S_MANDER1988B, "Fig. 3(b) caption vs Table 2 unit 7", _X + "hoop fracture strain printed 0.061 in the Fig. 3(b) caption and 0.060 in Table 2 and Fig. 4(b); ratio of the two", "W07")
+_add("mander1988b.fig4.column4.fy_printed", 310.0, "MPa", _S_MANDER1988B, "Fig. 4(a) inset", _X + "longitudinal yield printed 310 MPa; Table 1 prints 295 MPa for unit 4", "W07")
+_add("mander1988b.fig4.column7.fy_printed", 300.0, "MPa", _S_MANDER1988B, "Fig. 4(b) inset", _X + "longitudinal yield printed 300 MPa; Table 1 prints 296 MPa for unit 7", "W07")
+_add("mander1988b.fig5.column3.pitch_printed", 109.0, "mm", _S_MANDER1988B, "Fig. 5(a) legend", _X + "spiral R12-109 printed for column 3; Fig. 1 prints R12-103 and Table 1 rho_s = 0.010 and ke = 0.911 reproduce 103 mm", "W07")
+_add("mander1988b.steel.grade275_nominal", 275.0, "MPa", _S_MANDER1988B, "Fig. 1 note 2, Fig. 6", _D + "New Zealand grade 275 reinforcement (printed fyh >= 40 ksi)", "W07")
+_add("mander1988b.steel.grade380_nominal", 380.0, "MPa", _S_MANDER1988B, "Fig. 1 note 2, Fig. 6", _D + "New Zealand grade 380 reinforcement (printed fyh >= 55 ksi); longitudinal bars of column 12 only", "W07")
+_add("mander1988b.steel.ecu_ratio_grade380_over_275", 0.72, "1", _S_MANDER1988B, "Effect of Grade of Transverse Reinforcement", _D + "eps_cu with grade 380 hoops is about 275/380 = 0.72 of that with grade 275 hoops (rho_s reduced inversely to fyh)", "W07")
+_add("mander1988b.steel.ecu_ratio_grade_check", 275.0 / 380.0, "1", _S_MANDER1988B, "Effect of Grade of Transverse Reinforcement", _DD + "275/380 unrounded", "W07")
+_add("mander1988b.wall.width", 700.0, "mm", _S_MANDER1988B, "Details of the Units", _D + "rectangular wall unit long side", "W07")
+_add("mander1988b.wall.thickness", 150.0, "mm", _S_MANDER1988B, "Details of the Units", _D + "rectangular wall unit short side", "W07")
+_add("mander1988b.wall.height", 1200.0, "mm", _S_MANDER1988B, "Details of the Units", _D + "overall wall unit height", "W07")
+_add("mander1988b.wall.aspect_ratio", 8.0, "1", _S_MANDER1988B, "Testing Procedure", _D + "1,200/150 = 8, cause of the lateral instability of wall 1", "W07")
+_add("mander1988b.wall.prototype_box_side", 1900.0, "mm", _S_MANDER1988B, "Details of the Units", _D + "square hollow prototype column side", "W07")
+_add("mander1988b.wall.prototype_wall_thickness", 300.0, "mm", _S_MANDER1988B, "Details of the Units", _D + "prototype wall thickness; units model one-half of full size", "W07")
+_add("mander1988b.wall.cover_to_hoop", 25.0, "mm", _S_MANDER1988B, "Details of the Units, Fig. 9 note 3", _D + "cover to the outside hoop steel", "W07")
+_add("mander1988b.wall.gauge_length", 400.0, "mm", _S_MANDER1988B, "Instrumentation", _D + "central gauge length of the four potentiometers", "W07")
+_add("mander1988b.wall.rod_offset_from_end", 175.0, "mm", _S_MANDER1988B, "Instrumentation", _D + "potentiometer rods located in from each end face", "W07")
+_add("mander1988b.wall.end_zone_length", 300.0, "mm", _S_MANDER1988B, "Fig. 9", _D + "length of each end region with reduced hoop spacing", "W07")
+_add("mander1988b.wall.end_zone_spacing_factor", 0.8, "1", _S_MANDER1988B, "Fig. 9", _D + "end-region hoop spacing is 0.8 x s", "W07")
+_add("mander1988b.wall.central_zone_length", 600.0, "mm", _S_MANDER1988B, "Fig. 9", _D + "central region with hoop spacing s", "W07")
+_add("mander1988b.wall.n_units", 16.0, "1", _S_MANDER1988B, "Details of the Units", _D + "rectangular wall units", "W07")
+_add("mander1988b.wall.n_unreinforced", 4.0, "1", _S_MANDER1988B, "Fig. 9, Table 3 (walls 7, 8, 15, 16)", _D + "plain concrete walls: two per batch, one slow and one fast", "W07")
+_add("mander1988b.wall.n_batches", 2.0, "1", _S_MANDER1988B, "Details of the Units", _D + "casting batches of eight units each", "W07")
+_add("mander1988b.wall.n_cyclic", 3.0, "1", _S_MANDER1988B, "Testing Procedure", _D + "wall units unloaded and reloaded once or more", "W07")
+_add("mander1988b.wall.aggregate_size", 13.0, "mm", _S_MANDER1988B, "Fig. 9 note 2", _D + "aggregate size, walls (single Fig. 9 note)", "W07")
+_add("mander1988b.wall.slump", 150.0, "mm", _S_MANDER1988B, "Fig. 9 note 2", _D + "slump, walls", "W07")
+_add("mander1988b.wall.slow_rate", 0.00001, "1", _S_MANDER1988B, "Table 3, Testing Procedure", _D + "quasi-static strain rate, per second", "W07")
+_add("mander1988b.wall.fast_rate", 0.0133, "1", _S_MANDER1988B, "Table 3, Testing Procedure", _D + "high strain rate, per second", "W07")
+_add("mander1988b.wall.average_age", 240.0, "1", _S_MANDER1988B, "Table 3 note a", _D + "approximate average age at testing, days", "W07")
+_add("mander1988b.wall.cover_spall_strain", 0.003, "1", _S_MANDER1988B, "Results (Fig. 11 discussion)", _D + "approximate axial strain of the pronounced load drop from cover spalling", "W07")
+_add("mander1988b.wall.fig11.wall12.flat_printed", 8.08, "MPa", _S_MANDER1988B, "Fig. 11 inset", _D + "f'l of wall 12 as printed; equals the mean of Table 3 fly (6.66) and flx (9.49)", "W07")
+_add("mander1988b.wall.fig11.wall12.fy_printed", 320.0, "MPa", _S_MANDER1988B, "Fig. 11 legend", _X + "longitudinal yield printed 320 MPa; Table 3 prints 290 MPa for wall 12", "W07")
+_add("mander1988b.wall.table4.wall14.ecc_ratio_printed", 1.70, "1", _S_MANDER1988B, "Table 4 wall 14", _X + "experimental/theoretical eps_cc printed 1.70; the printed 0.0046 and 0.0043 give 1.07", "W07")
+_add("mander1988b.wall.text.wall13.rho_s_printed", 0.0786, "1", _S_MANDER1988B, "Results text and Fig. 12(d)", _X + "rho_s of wall 13 printed 0.0786; Table 3 prints 0.0787 (= 0.0205 + 0.0582)", "W07")
+_add("mander1988b.wall.mean_fcc_ratio", 1.0233333333, "1", _S_MANDER1988B, "Table 4 col. 7 (12 walls)", _DD + "mean of the printed experimental/theoretical f'cc ratios of the 12 reinforced walls (the paper prints averages only for the circular columns)", "W07")
+_add("mander1988b.wall.mean_ecc_ratio", 1.295, "1", _S_MANDER1988B, "Table 4 col. 10 (12 walls)", _DD + "mean of the printed eps_cc ratios, including the wall 14 value 1.70", "W07")
+_add("mander1988b.wall.mean_ecc_ratio_wall14_recomputed", 1.2424806202, "1", _S_MANDER1988B, "Table 4 col. 8, 9, 10", _DD + "same mean with the wall 14 ratio recomputed as 0.0046/0.0043", "W07")
+_add("mander1988b.wall.mean_ecu_ratio", 0.9225, "1", _S_MANDER1988B, "Table 4 col. 13 (12 walls)", _DD + "mean of the printed eps_cu ratios, including walls 1 (buckled, no hoop fracture) and 3 (overlapping hoops)", "W07")
+_add("mander1988b.nzs3101.hoop_spacing_fraction", 0.2, "1", _S_MANDER1988B, "Details of the Units (quoting NZS 3101:1982)", _D + "maximum hoop-set spacing as a fraction of the least lateral dimension, as quoted by the paper (not checked against NZS 3101)", "W07")
+_add("mander1988b.nzs3101.model_max_hoop_spacing", 30.0, "mm", _S_MANDER1988B, "Details of the Units", _D + "150/5 = 30 mm in the model walls (60 mm in prototype dimension)", "W07")
+_add("mander1988b.nzs3101.prototype_max_hoop_spacing", 60.0, "mm", _S_MANDER1988B, "Details of the Units", _D + "prototype dimension of the same limit", "W07")
+_add("mander1988b.nzs3101.max_bar_spacing", 200.0, "mm", _S_MANDER1988B, "Details of the Units", _D + "maximum longitudinal bar spacing as quoted by the paper", "W07")
+_add("mander1988b.nzs3101.walls13_14.prototype_bar_spacing", 320.0, "mm", _S_MANDER1988B, "Details of the Units", _D + "centre-to-centre longitudinal bar spacing of walls 13 and 14 in prototype terms (exceeds the quoted 200 mm)", "W07")
+_add("mander1988b.square.n_units_scott1982", 30.0, "1", _S_MANDER1988B, "Tests on square columns", _D + "square column units of Scott et al. (1982)", "W07")
+_add("mander1988b.square.side", 450.0, "mm", _S_MANDER1988B, "Tests on square columns", _D + "square column cross-section side", "W07")
+_add("mander1988b.square.height", 1200.0, "mm", _S_MANDER1988B, "Tests on square columns", _D + "square column height", "W07")
+_add("mander1988b.square.gauge_length", 400.0, "mm", _S_MANDER1988B, "Effect of Age at Testing", _D + "central gauge length of the potentiometers", "W07")
+_add("mander1988b.square.slow_rate", 0.0000033, "1", _S_MANDER1988B, "Effect of Age at Testing, Fig. 8(b)", _D + "quasi-static strain rate of column 6, per second", "W07")
+_add("mander1988b.square.fast_rate", 0.0167, "1", _S_MANDER1988B, "Effect of Age at Testing, Fig. 8(b)", _D + "strain rate of the other age-study columns, per second", "W07")
+_add("mander1988b.square.cover_to_hoop", 20.0, "mm", _S_MANDER1988B, "Figs. 7(a), 8(a)", _D + "cover to the hoops", "W07")
+_add("mander1988b.square.hoop_pitch", 72.0, "mm", _S_MANDER1988B, "Figs. 7(a), 8(a)", _D + "R10-72 hoops, central region", "W07")
+for _k, _v, _u, _loc, _m in (
+        ("fig7.n_bars", 12.0, "1", "Fig. 7(a)", "12-DH20 longitudinal bars, columns 13 and 16"),
+        ("fig7.rho_l", 0.0186, "1", "Fig. 7(a)", "longitudinal steel ratio, columns 13 and 16"),
+        ("fig7.fy", 434.0, "MPa", "Fig. 7(a)", "longitudinal yield stress, columns 13 and 16"),
+        ("fig7.rho_s", 0.0197, "1", "Fig. 7(a)", "lateral steel ratio, columns 13 and 16"),
+        ("fig7.fyh", 309.0, "MPa", "Fig. 7(a)", "lateral steel yield stress, columns 13 and 16"),
+        ("fig7.fc_28d", 23.0, "MPa", "Fig. 7(a)", "concrete strength at 28 days"),
+        ("fig7.fc_67d", 24.8, "MPa", "Fig. 7(a)", "concrete strength at 67 days (column 13 test age)"),
+        ("fig7.age_col13", 67.0, "1", "Fig. 7, text", "test age of column 13, days"),
+        ("fig7.age_col16", 942.0, "1", "Fig. 7, text", "test age of column 16, days"),
+        ("fig8.n_bars", 8.0, "1", "Fig. 8(a)", "8-DH24 longitudinal bars, columns 6, 7, 10"),
+        ("fig8.rho_l", 0.0179, "1", "Fig. 8(a)", "longitudinal steel ratio, columns 6, 7, 10"),
+        ("fig8.fy", 394.0, "MPa", "Fig. 8(a)", "longitudinal yield stress, columns 6, 7, 10"),
+        ("fig8.rho_s", 0.0186, "1", "Fig. 8(a)", "lateral steel ratio, columns 6, 7, 10"),
+        ("fig8.fyh", 309.0, "MPa", "Fig. 8(a)", "lateral steel yield stress, columns 6, 7, 10"),
+        ("fig8.fc_28d", 22.0, "MPa", "Fig. 8(a) (image; OCR of the PDF text reads 26 days)", "concrete strength at 28 days"),
+        ("fig8.fc_75d", 25.3, "MPa", "Fig. 8(a)", "concrete strength at 75 days (column 6 test age)"),
+        ("fig8.age_col6", 75.0, "1", "Fig. 8(b), text", "test age of column 6, days"),
+        ("fig8.age_col7", 76.0, "1", "Fig. 8(b), text", "test age of column 7, days"),
+        ("fig8.age_col10", 983.0, "1", "Fig. 8(b), text", "test age of column 10, days")):
+    _add("mander1988b.square." + _k, _v, _u, _S_MANDER1988B, _loc, _D + _m, "W07")
+# Fig. 10 plain-concrete walls (the f'co, eps_co, Ec used as theory input in Table 4 and the unconfined reference of Fig. 12)
+for _w, _fco, _eco, _ecu, _Ec in ((7, 29.0, 0.0018, 0.0082, 24.0), (8, 26.0, 0.0022, 0.010, 22.0), (15, 43.0, 0.0018, 0.0045, 32.0), (16, 38.0, 0.0019, 0.0046, 30.0)):
+    _add(f"mander1988b.plainwall{_w}.fco", _fco, "MPa", _S_MANDER1988B, "Fig. 10 inset", _D + f"unconfined strength f'co of plain wall {_w}", "W07")
+    _add(f"mander1988b.plainwall{_w}.eco", _eco, "1", _S_MANDER1988B, "Fig. 10 inset", _D + f"strain at f'co of plain wall {_w}", "W07")
+    _add(f"mander1988b.plainwall{_w}.ecu", _ecu, "1", _S_MANDER1988B, "Fig. 10 inset", _D + f"ultimate (falling-branch end) strain of plain wall {_w}", "W07")
+    _add(f"mander1988b.plainwall{_w}.Ec", _Ec, "GPa", _S_MANDER1988B, "Fig. 10 inset", _D + f"modulus of plain wall {_w}", "W07")
+# Fig. 1 (circular columns): longitudinal bars (count, diameter) and spiral (bar diameter, pitch) per unit; the same table feeds the ke/rho_s reproduction in the tests.
+for _u, _n, _d, _sd, _sp in (("a", 12, 16, 12, 52), ("b", 12, 16, 12, 52), ("c", 12, 16, 12, 52), ("1", 12, 16, 12, 41), ("2", 12, 16, 12, 69), ("3", 12, 16, 12, 103),
+                             ("4", 12, 16, 10, 119), ("5", 12, 16, 10, 36), ("6", 12, 16, 16, 93), ("7", 8, 28, 12, 52), ("8", 11, 24, 12, 52), ("9", 16, 20, 12, 52),
+                             ("10", 24, 16, 12, 52), ("11", 36, 16, 12, 52), ("12", 24, 16, 12, 52)):
+    _add(f"mander1988b.fig1.unit{_u}.n_long_bars", _n, "1", _S_MANDER1988B, "Fig. 1 table", _D + f"number of longitudinal bars, unit {_u}", "W07")
+    _add(f"mander1988b.fig1.unit{_u}.long_bar_diameter", _d, "mm", _S_MANDER1988B, "Fig. 1 table", _D + f"longitudinal bar diameter, unit {_u} (D and DH deformed)", "W07")
+    _add(f"mander1988b.fig1.unit{_u}.spiral_bar_diameter", _sd, "mm", _S_MANDER1988B, "Fig. 1 table", _D + f"round spiral bar diameter, unit {_u}", "W07")
+    _add(f"mander1988b.fig1.unit{_u}.spiral_pitch", _sp, "mm", _S_MANDER1988B, "Fig. 1 table", _D + f"spiral pitch s (central region), unit {_u}", "W07")
+# Fig. 9 (walls): 16 longitudinal bars D12 (or D16) or 10-D12, hoop bar and pitch per wall (reinforced walls only)
+for _w, _n, _d, _hd, _hp in ((1, 16, 12, 6, 25), (2, 16, 12, 6, 25), (3, 16, 12, 6, 50), (4, 16, 12, 6, 25), (5, 16, 12, 6, 72), (6, 16, 12, 10, 42),
+                             (9, 16, 12, 6, 25), (10, 16, 16, 6, 25), (11, 16, 16, 6, 50), (12, 16, 16, 10, 42), (13, 10, 12, 10, 30), (14, 10, 12, 6, 30)):
+    _add(f"mander1988b.fig9.wall{_w}.n_long_bars", _n, "1", _S_MANDER1988B, "Fig. 9 table", _D + f"number of longitudinal bars, wall {_w}", "W07")
+    _add(f"mander1988b.fig9.wall{_w}.long_bar_diameter", _d, "mm", _S_MANDER1988B, "Fig. 9 table", _D + f"longitudinal bar diameter, wall {_w}", "W07")
+    _add(f"mander1988b.fig9.wall{_w}.hoop_bar_diameter", _hd, "mm", _S_MANDER1988B, "Fig. 9 table", _D + f"round hoop bar diameter (R6 or R10), wall {_w}", "W07")
+    _add(f"mander1988b.fig9.wall{_w}.hoop_pitch", _hp, "mm", _S_MANDER1988B, "Fig. 9 table", _D + f"hoop-set spacing s (central region), wall {_w}", "W07")
 
 
 # ------------------------------------------------------------------ Chang and Mander 1994 NCEER-94-0006 (L060; OCR of the scanned report)
