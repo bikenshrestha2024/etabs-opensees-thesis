@@ -59,12 +59,11 @@ def _matched_pair_audit(x, y, source_hashes, entries, event, *,
     [REF NBC105-2025 §9.3.2.2, printed p. 46]
     """
     import numpy as np
-    from components.inputs.records import _read_peer_text_record
     from components.nonlinear_time_history import soil_c_nltha_suite as suite
     from components.response_spectrum.site_spectrum_and_scaling import (
         elastic_site_spectrum_g, response_spectrum_5pct,
     )
-    from tools.verify_matched_waveforms import check_source
+    from tools.verify_matched_waveforms import read_checked_matched
 
     if str(soil_type).strip().upper() != suite.SOIL:
         raise ValueError("Registered matched records are for Soil C only")
@@ -91,15 +90,14 @@ def _matched_pair_audit(x, y, source_hashes, entries, event, *,
     target = elastic_site_spectrum_g(periods, suite.SOIL, suite.Z, suite.I) / suite.OMEGA_U
     items = []
     for path, component in ((x, "A"), (y, "B")):
-        metadata = check_source(path, entries[event, component])
+        metadata, values = read_checked_matched(path, entries[event, component])
         if metadata["status"] != "SOURCE_REGISTER_MATCH" or metadata["sha256"] != source_hashes[path]:
             raise ValueError("Registered matched source metadata mismatch")
-        values, dt, units = _read_peer_text_record(path)
-        if (units != "g" or len(values) != metadata["samples"]
-                or not math.isclose(dt, metadata["dt_s"], rel_tol=0, abs_tol=1e-10)
-                or not math.isclose(max(map(abs, values)), metadata["max_abs_acceleration_g"],
-                                    rel_tol=0, abs_tol=1e-10)):
-            raise ValueError("Matched spectrum parser disagrees with registered waveform metadata")
+        dt = metadata["dt_s"]
+        # Keep the existing solver-input zero-start eligibility check; do not
+        # prepend a zero, change acceleration, or adjust the actual time step.
+        if abs(values[0]) > 1e-8:
+            raise ValueError("Matched accelerogram must start at zero acceleration")
         actual = response_spectrum_5pct(values, dt, periods)
         errors = 100. * np.abs(actual / target - 1.)
         if not np.all(np.isfinite(errors)):
@@ -130,7 +128,7 @@ def _matched_pair_audit(x, y, source_hashes, entries, event, *,
         declared_windows_within_registered_interval=covered,
         both_orientation_period_coverage_verified=False,
         source_register_metadata_verified=True,
-        input_snapshot_binding="PRE_POST_FILE_DIGESTS_ONLY",
+        input_snapshot_binding="EXACT_PARSED_MATCHED_BYTES_WITH_PRE_POST_DIGESTS",
         original_record_files_modified=False, spectral_match_independently_approved=False,
         final_nbc_design_approval=False, native_execution_approved=False,
         source_processing_review_required=suite.EXPLICIT_REVIEW.get(event),

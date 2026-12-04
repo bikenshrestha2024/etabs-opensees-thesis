@@ -31,3 +31,11 @@ Owner confirmed all filenames containing Matched denote already-matched records 
 ## Confirmed owner-policy software regression
 
 Exact head `e57daf208973ec4b4a14a37843a17206e493fb7c` passed all six CI workflows, including [headless regression](https://github.com/bikenshrestha2024/etabs-opensees-thesis/actions/runs/47284139914): 3165 passed, 7 skipped, 15 warnings, 2174 subtests passed in 72.93 s. The new source blob `6f880446834b02a16543acf422b9bf82bccd1b4f` is reattested after actual test execution. The filename policy, six near-field/two far-field study grouping, registered A/B verification and unit additional scale remain unchanged. No native acceptance or independent field classification asserted. This documentation-only commit requires exact-head CI.
+
+## Exact checked waveform snapshot follow-up
+
+Base `d720f24c0cfb394a94b4e49eaf94c51fbfa7704e`. Read-first blobs unchanged from prior full reviews; 32+44 supports, full gravity versus NBC seismic mass, 12 m wall and matched suite policies unchanged. Full pair audit source inspected, strict matched verifier parse/check/audit and CLI inspected, generic record parser inspected, existing matched waveform and relevant pair tests inspected. Stage 32 previously parsed a registered source twice (strict metadata and generic waveform); now the strict verifier returns its checked samples from the same bytes as the SHA256. The metadata-only public interfaces remain unchanged. Keep pre/post source digests, no interpolation, no scaling, no modified solver; preserve zero-acceleration start. Reject repeated/decreasing times even inside absolute spacing tolerance. Synthetic tests check exact byte/sample binding, one parse read, unchanged metadata, no generic-reader call, strict chronological and zero-start checks. Original-mode binding and native solver path remain unchanged. No actual source records or native model supplied. No benchmark claimed, fresh CI pending. Previous tested attestation preserved, reissue only after test execution:
+
+```csv
+components/response_spectrum/nbc_pair_spectrum_audit.py,pair_spectrum_audit,6f880446834b02a16543acf422b9bf82bccd1b4f,OpenAI_ChatGPT_20261204,docs/review/ledger/20261204_STAGE32_PAIR_SPECTRUM_REVIEW.md,tests/verify_nbc105_pair_spectrum_audit.py,SOURCE_INSPECTED_TESTED_NOT_NATIVE_VERIFIED
+```

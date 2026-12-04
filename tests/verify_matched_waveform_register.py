@@ -4,7 +4,7 @@ import hashlib
 import tempfile
 import unittest
 from pathlib import Path
-from tools.verify_matched_waveforms import parse_matched, check_source, audit
+from tools.verify_matched_waveforms import parse_matched, check_source, read_checked_matched, audit
 
 class WaveformTests(unittest.TestCase):
     def test_parse_declared_g_and_timing(self):
@@ -22,6 +22,14 @@ class WaveformTests(unittest.TestCase):
                 "matched_dt_s": "0.005", "matched_end_time_s": "0.010",
                 "matched_pga_g": "0.3", "event": "Example", "component": "A"}
             self.assertEqual(check_source(p, row)["status"], "SOURCE_REGISTER_MATCH")
+            from unittest.mock import patch
+            raw = p.read_bytes()
+            with patch.object(Path, "read_bytes", autospec=True, return_value=raw) as read:
+                checked, values = read_checked_matched(p, row)
+                read.assert_called_once_with(p)
+            self.assertEqual(checked, check_source(p, row))
+            self.assertEqual(values, [0., -.1, .3])
+            self.assertEqual(checked["sha256"], hashlib.sha256(raw).hexdigest())
             row["matched_sha256"] = "0" * 64
             self.assertIn("SHA256_MISMATCH", check_source(p, row)["errors"])
     def test_reject_wrong_units(self):
@@ -100,6 +108,15 @@ class WaveformTests(unittest.TestCase):
             self.assertEqual(result["pair_synchronization_review_count"],1)
             self.assertEqual(result["status"],"SOURCE_INTEGRITY_PASSED_PAIR_REVIEW_REQUIRED")
             self.assertFalse(result["nbc105_common_lower_factor_verified"])
+
+
+    def test_tiny_dt_does_not_permit_repeated_times(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"tiny.txt"
+            p.write_text("Time Series matched accelerogram: x\nTime Step: 1e-9 s\n"
+                         "Time(sec) Acc(g)\n0 0\n0 .1\n0 .2\n")
+            with self.assertRaisesRegex(ValueError, "Nonuniform"):
+                parse_matched(p)
 
 if __name__ == "__main__":
     unittest.main()
