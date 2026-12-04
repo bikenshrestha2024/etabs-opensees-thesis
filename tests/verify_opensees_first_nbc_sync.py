@@ -209,6 +209,23 @@ class SyncIntegrityTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "changed during sync"):
                         sync._source_snapshot(root, "ULS")
 
+    def test_geometry_sidecar_change_during_import_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            data=SyncTests().with_snapshot(root,True)
+            path=root/"OpenSees_Element_Connectivity.json"
+            path.write_text("{}")
+
+            def mutate(*args):
+                path.write_text('{"changed": true}')
+                return data
+
+            with patch.object(sync,"require_source_state"), \
+                 patch.object(sync,"_source_edb_path",return_value=None), \
+                 patch.object(sync,"import_project_inputs",side_effect=mutate):
+                with self.assertRaisesRegex(ValueError,"geometry/configuration changed"):
+                    sync._source_snapshot(root,"ULS")
+
     def test_linked_output_ancestor_refused_before_writes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -195,5 +195,63 @@ class ESMProvenanceTests(unittest.TestCase):
                 rayleigh_by_state={"ULS":{"X":1.5,"Y":2.4}, "SLS":{}})
 
 
+
+    def test_calculator_role_not_overwritten_by_scaling_book(self):
+        from unittest.mock import patch
+        from components.inputs.project_workbooks import import_project_inputs
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            calculator=root/'calculator.xlsx'
+            scaling=root/'scaling.xlsx'
+            for path, soil, z in ((calculator,'C',.35),(scaling,'D',.25)):
+                wb=Workbook()
+                ws=wb.active
+                ws.title='NBC Calculator'
+                ws['B9']=soil
+                ws['B10']=z
+                ws['B11']=1
+                ws['B15']=True
+                summary=wb.create_sheet('SCALING SUMMARY')
+                summary['B14']=2.0
+                summary['B15']=3.0
+                wb.save(path)
+                wb.close()
+            with patch('components.inputs.project_workbooks.source_workbooks',
+                       return_value=[calculator,scaling]):
+                result=import_project_inputs(root,root,'ULS')
+            self.assertEqual(result['values']['soil'],'C')
+            self.assertEqual(result['values']['Z'],.35)
+            self.assertEqual(result['values']['awx'],2.0)
+            self.assertNotIn('period_factor',result['values'])
+            self.assertEqual([row['source'] for row in result['audit']
+                              if row['field']=='Z'],[str(calculator)])
+
+    def test_combined_workbook_read_once_for_both_roles(self):
+        from unittest.mock import patch
+        from openpyxl import load_workbook
+        from components.inputs.project_workbooks import import_project_inputs
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            source=root/'combined.xlsx'
+            wb=Workbook()
+            ws=wb.active
+            ws.title='NBC Calculator'
+            ws['B9']='C'
+            ws['B10']=.35
+            ws['B11']=1
+            summary=wb.create_sheet('SCALING SUMMARY')
+            summary['B14']=2.
+            summary['B15']=3.
+            wb.save(source)
+            wb.close()
+            with patch('components.inputs.project_workbooks.source_workbooks',
+                       return_value=[source,source]), \
+                 patch('openpyxl.load_workbook',wraps=load_workbook) as load:
+                result=import_project_inputs(root,root,'ULS')
+            load.assert_called_once_with(source,data_only=True,read_only=True)
+            self.assertEqual(result['values']['awx'],2.)
+            self.assertEqual(result['values']['soil'],'C')
+            self.assertEqual(sum(row['field']=='Z' for row in result['audit']),1)
+
 if __name__=="__main__":
     unittest.main(verbosity=2)

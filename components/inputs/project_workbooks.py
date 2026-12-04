@@ -935,6 +935,9 @@ def import_project_inputs(root, export_dir,limit_state='ULS'):
     def put(key,value,path,sheet,cell):
         if value is None or (isinstance(value,str) and value.startswith('=')):return
         if key in positive_fields:
+            if isinstance(value, bool):
+                notes.append(f'Invalid {key} in {Path(path).name} {sheet}!{cell}: boolean is not a numeric engineering input.')
+                return
             try:
                 numeric=float(value)
             except (ValueError,TypeError,OverflowError):
@@ -952,7 +955,11 @@ def import_project_inputs(root, export_dir,limit_state='ULS'):
         notes.extend(scaling_workbook_diagnostics(root,export_dir,limit_state))
     if source_books[0] is None:
         notes.append('No NBC Calculator workbook selected: soil, Z, I and system factors require reviewed inputs.')
-    for path in source_books:
+    # The calculator and scaling roles can refer to the same workbook.
+    # Read it once, and never let an incidental scaling-book calculator
+    # tab overwrite the independently selected calculator role.
+    # [REF docs/source/components/inputs/project_workbooks.py.md]
+    for path in dict.fromkeys(source_books):
         if path is None:continue
         try:
             wb=load_workbook(path,data_only=True,read_only=True)
@@ -961,7 +968,7 @@ def import_project_inputs(root, export_dir,limit_state='ULS'):
                          f'{exc}. The file was not opened or modified. '
                          'Verify a genuine Excel .xlsx archive, then reselect.')
             continue
-        if 'NBC Calculator' in wb:
+        if 'NBC Calculator' in wb and path == source_books[0]:
             ws=wb['NBC Calculator']
             for key,cell in {'soil':'B9','Z':'B10','I':'B11','period_factor':'B15','system_excel':'E10'}.items():put(key,ws[cell].value,path,ws.title,cell)
             system=ws['E10'].value
@@ -1159,7 +1166,8 @@ def import_project_inputs(root, export_dir,limit_state='ULS'):
                         or not isinstance(axis_result.get('Aw_m2'),(int,float))
                         or isinstance(axis_result.get('Aw_m2'),bool)
                         or not math.isfinite(axis_result['Aw_m2']) or axis_result['Aw_m2']<=0
-                        or (aw is not None and not math.isclose(axis_result['Aw_m2'],float(aw),rel_tol=1e-8,abs_tol=1e-9))):
+                        or aw is None
+                        or not math.isclose(axis_result['Aw_m2'],float(aw),rel_tol=1e-8,abs_tol=1e-9)):
                     valid=False
                     break
                 try:

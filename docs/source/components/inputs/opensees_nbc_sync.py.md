@@ -39,3 +39,8 @@ The assembled JSON and story-weight CSV are fingerprinted before import and chec
 Lexical linked paths (including detectable junctions) are refused for the export root, fingerprints, template and report destinations. New Excel and text files use exclusive creation, not replacement. Existing template review-sheet names are rejected; nonfinite grouping JSON fails before publication. A disk failure can leave an incomplete new file; no four-file atomic transaction is claimed. A nonzero status in the coordinate COM tuple is rejected; the mock does not qualify the native ETABS v23 API or all other COM return layouts.
 
 Regression: `tests/verify_opensees_first_nbc_sync.py`. The Aw equations, geometry policy, units and adoption priority remain unchanged. No measured end-to-end speedup or native acceptance claimed.
+
+
+### Critical thesis input follow-up
+
+The snapshot now fingerprints the optional connectivity, assignment audit and model configuration before/after import as well as the assembled JSON and seismic weight ledger. The additive `source_sidecar_sha256` field records the actual digests or null for absent optional files. A changed or newly created sidecar blocks the snapshot. This does not bind every workbook, EDB, cached Rayleigh file, or native session to a transactional snapshot. Calculator/scaling role isolation and current-Aw gating are implemented in the shared workbook importer; see its source guide. No change to NBC equations or candidate grouping policy.

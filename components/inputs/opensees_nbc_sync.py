@@ -53,6 +53,16 @@ def _source_snapshot(export_dir,state):
     ledger_hash = _hash(ledger)
     if not model_hash or not ledger_hash:
         raise FileNotFoundError("Source model or story-weight ledger disappeared")
+    # Geometry and model-config sidecars may affect the imported Aw and
+    # Rayleigh proof independently of assembled model bytes.
+    sidecars = {
+        name: _hash(folder / name)
+        for name in (
+            "OpenSees_Element_Connectivity.json",
+            "OpenSees_Section_Assignment_Audit.json",
+            "OpenSees_Complete_Model_Config_V118.json",
+        )
+    }
     source_edb = _source_edb_path(folder)
     data=import_project_inputs(Path(__file__).resolve().parents[2],folder,state)
     v=data['values']
@@ -204,6 +214,9 @@ def _source_snapshot(export_dir,state):
     # Never relabel imported values with a later digest.
     if _hash(model) != model_hash or _hash(ledger) != ledger_hash:
         raise ValueError("Assembled model or story-weight ledger changed during sync")
+    for name, digest in sidecars.items():
+        if _hash(folder / name) != digest:
+            raise ValueError("Source geometry/configuration changed during sync: " + name)
     if _source_edb_path(folder) != source_edb:
         raise ValueError("Source EDB reference changed during sync")
     result={
@@ -213,6 +226,7 @@ def _source_snapshot(export_dir,state):
         'source_edb':source_edb,
         'assembled_model_sha256':model_hash,
         'story_weights_sha256':ledger_hash,
+        'source_sidecar_sha256':sidecars,
         'source_export_directory':str(folder),
         'story_count':stories,'seismic_height_m':roof_height,
         'wall_aw_height_m':v.get('wall_aw_height_m'),
