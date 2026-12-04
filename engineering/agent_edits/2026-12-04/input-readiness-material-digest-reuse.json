@@ -16,7 +16,8 @@
   ],
   "physical_contract": "32 physical + 44 mesh; full gravity 1D+1L including applicable roof live; separate NBC Table 5-1 seismic weight unchanged",
   "test": "New deterministic regression; not executed on complete repository at commit",
-  "benchmark": "Synthetic isolated material-record operation, exact output equality, 21 paired repetitions, Linux Python 3.13.5; see owner guide",
+  "benchmark": "Actual isolated rerun on Linux 6.18.64 x86_64, Python 3.13.5; 21 alternating paired repetitions, exact equality asserted, tracemalloc peak separately measured. Supersedes earlier unverified timing figures; no whole-inventory speedup claim.",
   "native": "NOT_VERIFIED",
-  "limitations": "Full transitive review, end-to-end timing, native Windows ETABS/OpenSees, GUI event responsiveness and concurrent source changes remain unverified."
+  "limitations": "Full transitive review, end-to-end timing, native Windows ETABS/OpenSees, GUI event responsiveness and concurrent source changes remain unverified.",
+  "tests_at_prior_head": "3264 passed, 7 skipped, 2318 subtests; six workflows successful at 851c6230d18b33c5b316fc637dcaed0865ad3c30"
 }

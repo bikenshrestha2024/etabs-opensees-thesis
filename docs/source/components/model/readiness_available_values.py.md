@@ -27,12 +27,12 @@ Tests: `tests/test_nltha_direct_available_values_20261123.py` (source values, ma
 
 When the configured material is a local candidate, the collector uses the single SHA-256 already stored by `_source_record` for the selected-material view. It hashes the bytes again on every new scan. The original output fields and digest algorithm are unchanged for immutable input; the two report fields cannot disagree simply because the same file was independently hashed twice. This is not an atomic source transaction or calibration approval.
 
-**Measured scope:** isolated copy of the actual shared `sha256_file` implementation and the before/after material-record operations from base `f2891404a9483fd986c8f273c4216cee8aa54b8f`, not the entire collector or a native solver. Linux x86_64, CPython 3.13.5, synthetic fixed byte files, warm file cache, 21 alternating paired repetitions, median elapsed milliseconds. Each pair produced identical record fields and SHA-256 against hashlib. Peak memory not measured.
+**Measured scope:** isolated copy of the actual shared `sha256_file` implementation and the before/after material-record operations from base `f2891404a9483fd986c8f273c4216cee8aa54b8f`, not the entire collector or a native solver. Linux x86_64, CPython 3.13.5, synthetic fixed byte files, warm file cache, 21 alternating paired repetitions, median elapsed milliseconds. Each pair produced identical record fields and SHA-256 against hashlib. The earlier timing figures lacked retained execution evidence and are superseded by the actual rerun below. Python allocation peaks were measured separately using tracemalloc (not process RSS).
 
-| Synthetic bytes | Before (ms) | After (ms) | Speedup |
-| ---: | ---: | ---: | ---: |
-| 4096 | 0.0258 | 0.0136 | 1.89x |
-| 1048576 | 1.4178 | 0.6892 | 2.057x |
-| 8388608 | 11.7537 | 5.7923 | 2.029x |
+| Synthetic bytes | Before (ms) | After (ms) | Speedup | Python allocation peak before/after (bytes) |
+| ---: | ---: | ---: | ---: | ---: |
+| 4096 | 0.02494 | 0.01365 | 1.827x | 17690 / 17489 |
+| 1048576 | 1.31151 | 0.68507 | 1.914x | 276082 / 275881 |
+| 8388608 | 11.38814 | 5.58152 | 2.040x | 276082 / 275881 |
 
 Regression: `tests/test_nltha_direct_available_values_20261123.py::test_material_digest_is_read_once_per_snapshot_and_recomputed_on_refresh`. Native Windows Python 3.12, whole-inventory runtime and concurrent source-change behavior are not verified by this microbenchmark. No physics, materials, approvals or engineering thresholds changed.
