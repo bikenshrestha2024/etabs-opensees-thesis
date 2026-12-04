@@ -81,6 +81,7 @@ class Targets(unittest.TestCase):
     with tempfile.TemporaryDirectory() as folder:
         path=Path(folder)/"target.csv"
         for content in ("T_s,Sa_g,Sa_g\n0,.25,.25\n1,.625,.625\n2,.3125,.3125\n",
+                        "T_s,period_s,Sa_g\n0,0,.25\n1,1,.625\n2,2,.3125\n",
                         "T_s,Sa_g\n0,.25\n1\n2,.3125\n",
                         "T_s,Sa_g\n0,.25\n1,.625,extra\n2,.3125\n"):
             path.write_text(content,encoding="utf-8")

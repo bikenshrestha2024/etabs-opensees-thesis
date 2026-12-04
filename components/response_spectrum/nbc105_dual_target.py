@@ -96,7 +96,7 @@ def target_nltha_g(T_s, soil, *, zoning_Z, importance_I,
 
 
 def load_target_csv(path, *, expected_soil, expected_units="g"):
-    """Explicit CSV input schema: T_s,Sa_g; reject hidden soil/unit changes.
+    """Read T_s,Sa_g (or legacy period_s,Sa_g) with strict numeric validation.
 
     CSV itself is only a target data carrier. The caller must separately
     establish its originating Z, I, Omega, code edition and source SHA.
@@ -110,13 +110,16 @@ def load_target_csv(path, *, expected_soil, expected_units="g"):
     with Path(path).open(newline="", encoding="utf-8-sig") as fh:
         reader = csv.DictReader(fh)
         fields = reader.fieldnames or []
-        if not {"T_s", "Sa_g"}.issubset(fields) or len(fields) != len(set(fields)):
-            raise ValueError("Target CSV columns must include unique T_s,Sa_g")
+        period_fields = {"T_s", "period_s"}.intersection(fields)
+        if ("Sa_g" not in fields or len(period_fields) != 1
+                or len(fields) != len(set(fields))):
+            raise ValueError("Target CSV requires Sa_g and exactly one of T_s or period_s")
+        period_field = next(iter(period_fields))
         data = []
         for row in reader:
             if None in row or any(value is None for value in row.values()):
                 raise ValueError(f"Malformed target CSV row {reader.line_num}")
-            data.append((_finite(row["T_s"], "T_s"), _finite(row["Sa_g"], "Sa_g")))
+            data.append((_finite(row[period_field], period_field), _finite(row["Sa_g"], "Sa_g")))
     if len(data) < 3:
         raise ValueError("Target spectrum has fewer than three ordinates")
     previous = -1.

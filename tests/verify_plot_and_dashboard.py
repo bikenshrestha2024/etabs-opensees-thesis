@@ -123,6 +123,20 @@ class Tools(unittest.TestCase):
         matrix = list(wb['Run_Matrix'].iter_rows(min_row=2, values_only=True))
         self.assertEqual(len(matrix), 4)          # 2 planned configs x XY/YX
 
+    def test_stage34_target_csv_handoff(self):
+        from components.response_spectrum.nbc105_dual_target import write_target_spectra
+        from tools.plot_results import plot_spectra
+        folder = Path(self.tmp.name) / 'targets'
+        metadata = write_target_spectra(folder, zoning_Z=.35, importance_I=1, step_s=.05)
+        # No cases: the exact plotting entry point must still read the canonical
+        # Stage 34 file without a KeyError. No structural response is simulated.
+        self.assertEqual(plot_spectra([], folder, soil='C',
+                                      target_csv=metadata['target_files']['C']), [])
+        legacy = folder / 'legacy.csv'
+        legacy.write_text('period_s,Sa_g\n0.1,0.625\n0.5,0.625\n1.0,0.625\n',
+                          encoding='utf-8')
+        self.assertEqual(plot_spectra([], folder, soil='C', target_csv=legacy), [])
+
     def test_gates(self):
         cases = {(c['variant'], c['orientation']): c for c in discover_cases(self.root)}
         ok = case_row(cases[('M0', 'XY')])
