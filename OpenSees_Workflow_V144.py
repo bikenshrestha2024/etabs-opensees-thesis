@@ -349,6 +349,66 @@ def launcher_index_text():
     return "\n".join(lines)
 
 
+
+class _SnapshotWorker:
+    """One daemon scanner; at most one pending request, no Tk calls."""
+
+    def __init__(self, scan):
+        import queue
+        import threading
+        self._queue = queue
+        self._requests = queue.Queue(maxsize=1)
+        self.results = queue.Queue(maxsize=1)
+        self._closed = False
+        self._thread = threading.Thread(target=self._run, args=(scan,),
+                                        name="input-readiness-scan", daemon=True)
+        self._thread.start()
+
+    def _replace(self, queue, item):
+        try:
+            queue.get_nowait()
+        except self._queue.Empty:
+            pass
+        queue.put_nowait(item)
+
+    def submit(self, generation, folder):
+        if not self._closed:
+            self._replace(self._requests, (generation, folder))
+
+    def close(self):
+        self._closed = True
+        self._replace(self._requests, None)
+
+    def _run(self, scan):
+        while True:
+            job = self._requests.get()
+            if job is None:
+                return
+            generation, folder = job
+            try:
+                result = (generation, scan(folder), None)
+            except Exception as exc:
+                result = (generation, None, str(exc))
+            self._replace(self.results, result)
+
+
+def _render_snapshot(folder):
+    """Collect and serialize off the Tk thread; no solver or UI operations."""
+    facts = workflow_snapshot(folder)
+    payload = json.dumps(facts, indent=2, ensure_ascii=False, allow_nan=False)
+    summary = (
+        "Evidence checks 1–9 are review rows, not launcher numbers. "
+        "The launcher index lists the current files. "
+        "Workflow status checks canonical run identity where available, "
+        "but numerical completion and engineering acceptance require independent evidence. "
+        "Linear time history is optional for nonlinear execution.\n\n"
+        + "\n\n".join(
+            row["label"] + " — " + row["launcher"] + "\n" + row["status"] + " | "
+            + row["description"] + "\n" + row["guidance"]
+            for row in facts["workflow_steps"]))
+    return facts, payload, summary
+
+
 def launch(parent=None,folder=None):
     """Open the advisory readiness workbench.
 
@@ -372,46 +432,73 @@ def launch(parent=None,folder=None):
     launchers.insert('end', launcher_index_text())
     launchers.configure(state='disabled')
     values=page('Available values / provenance');missing=page('Obtain missing values');missing.insert('end','\n\n'.join(k.replace('_',' ')+'\n'+v for k,v in GUIDE.items()))
-    def clear_display(*_):
+    import queue
+    worker = _SnapshotWorker(_render_snapshot)
+    state = {"generation": 0, "facts": None, "closed": False}
+
+    def display_message(message):
         for widget in (guide, values):
             widget.delete("1.0", "end")
-            widget.insert("end", "Refresh the selected export to inspect current evidence.")
+            widget.insert("end", message)
 
-    path.trace_add("write", clear_display)
+    def clear_display(*_):
+        state["generation"] += 1
+        state["facts"] = None
+        export_button.configure(state="disabled")
+        display_message("Refresh the selected export to inspect current evidence.")
 
     def refresh():
         clear_display()
-        if not path.get().strip():
-            return None
+        selected = path.get()
+        if selected.strip():
+            display_message("Scanning selected export in background…")
+            worker.submit(state["generation"], selected)
+
+    def poll_results():
+        if state["closed"]:
+            return
         try:
-            facts = workflow_snapshot(path.get())
-            payload = json.dumps(facts, indent=2, ensure_ascii=False, allow_nan=False)
-            summary = ('Evidence checks 1–9 are review rows, not launcher numbers. '
-                       'The launcher index lists the current files. '
-                       'Workflow status checks canonical run identity where available, '
-                       'but numerical completion and engineering acceptance require independent evidence. '
-                       'Linear time history is optional for nonlinear execution.\n\n'
-                       + '\n\n'.join(
-                           row['label']+' — '+row['launcher']+'\n'+row['status']+' | '
-                           +row['description']+'\n'+row['guidance']
-                           for row in facts['workflow_steps']))
-            values.delete('1.0','end')
-            values.insert('end', payload)
-            guide.delete('1.0','end')
-            guide.insert('end', summary)
-            return facts
-        except Exception as exc:
-            messagebox.showerror('Inventory', str(exc), parent=win)
-            return None
+            generation, result, error = worker.results.get_nowait()
+        except queue.Empty:
+            pass
+        else:
+            if generation == state["generation"]:
+                if error is not None:
+                    display_message("Inventory failed: " + error)
+                else:
+                    facts, payload, summary = result
+                    values.delete("1.0", "end")
+                    values.insert("end", payload)
+                    guide.delete("1.0", "end")
+                    guide.insert("end", summary)
+                    state["facts"] = facts
+                    export_button.configure(state="normal")
+        if not state["closed"]:
+            win.after(100, poll_results)
 
     def export():
-        facts = refresh()
+        # Export the exact displayed advisory snapshot; refresh explicitly to
+        # observe subsequent edits. The selection guard is rechecked on write.
+        facts = state["facts"]
         if facts is not None:
             try:
                 target = write_inventory_report(facts)
-                messagebox.showinfo('Saved', str(target), parent=win)
+                messagebox.showinfo("Saved", str(target), parent=win)
             except (OSError, ValueError, TypeError) as exc:
-                messagebox.showerror('Inventory export', str(exc), parent=win)
-    ttk.Button(bar,text='Refresh available data',command=refresh).pack(side='left');ttk.Button(bar,text='Export inventory + steps',command=export).pack(side='left');refresh()
+                messagebox.showerror("Inventory export", str(exc), parent=win)
+
+    def on_destroy(event):
+        if event.widget is win and not state["closed"]:
+            state["closed"] = True
+            worker.close()
+
+    ttk.Button(bar, text="Refresh available data", command=refresh).pack(side="left")
+    export_button = ttk.Button(bar, text="Export displayed inventory", command=export,
+                               state="disabled")
+    export_button.pack(side="left")
+    path.trace_add("write", clear_display)
+    win.bind("<Destroy>", on_destroy, add="+")
+    refresh()
+    win.after(100, poll_results)
     if parent is None:win.mainloop()
     return win

@@ -223,3 +223,61 @@ def test_inventory_rejects_malformed_config_object(tmp_path):
     (tmp_path / "OpenSees_Complete_Model_Config_V118.json").write_text("[]")
     with pytest.raises(ValueError, match="Expected JSON object"):
         inventory(tmp_path)
+
+
+def test_snapshot_worker_coalesces_pending_requests_and_reports_latest():
+    from threading import Event
+    from OpenSees_Workflow_V144 import _SnapshotWorker
+
+    entered = Event()
+    release = Event()
+    latest = Event()
+    calls = []
+
+    def scan(folder):
+        calls.append(folder)
+        if folder == "first":
+            entered.set()
+            assert release.wait(5)
+        if folder == "latest":
+            latest.set()
+        return folder
+
+    worker = _SnapshotWorker(scan)
+    try:
+        worker.submit(1, "first")
+        assert entered.wait(5)
+        worker.submit(2, "superseded")
+        worker.submit(3, "latest")
+        release.set()
+        assert latest.wait(5)
+        while True:
+            generation, result, error = worker.results.get(timeout=5)
+            if generation == 3:
+                break
+        assert result == "latest" and error is None
+        assert calls == ["first", "latest"]
+    finally:
+        release.set()
+        worker.close()
+        worker._thread.join(5)
+    assert not worker._thread.is_alive()
+
+
+def test_snapshot_worker_reports_error_without_terminating():
+    from OpenSees_Workflow_V144 import _SnapshotWorker
+
+    def scan(folder):
+        if folder == "bad":
+            raise ValueError("invalid fixture")
+        return folder
+
+    worker = _SnapshotWorker(scan)
+    try:
+        worker.submit(1, "bad")
+        assert worker.results.get(timeout=5) == (1, None, "invalid fixture")
+        worker.submit(2, "ok")
+        assert worker.results.get(timeout=5) == (2, "ok", None)
+    finally:
+        worker.close()
+        worker._thread.join(5)

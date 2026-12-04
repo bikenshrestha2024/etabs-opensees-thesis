@@ -85,7 +85,7 @@ def available_evidence(model_script, *, with_metadata=False):
     modal_canonical=[
         item for state in ('ULS','SLS')
         for item in sorted(modal_stage.glob(
-            state+'/*/*/02_RESULTS/NBC105_Modal_V111.json'))[:30]
+            state+'/*/*/02_RESULTS/NBC105_Modal_V111.json'))
     ]
     add('modal_periods_modes_and_mass_participation_reviewed',[
         analysis_output_folder(folder,state)/('Modal_'+state)/'NBC105_Modal_V111.json'

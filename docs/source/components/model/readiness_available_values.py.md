@@ -36,3 +36,10 @@ When the configured material is a local candidate, the collector uses the single
 | 8388608 | 11.38814 | 5.58152 | 2.040x | 276082 / 275881 |
 
 Regression: `tests/test_nltha_direct_available_values_20261123.py::test_material_digest_is_read_once_per_snapshot_and_recomputed_on_refresh`. Native Windows Python 3.12, whole-inventory runtime and concurrent source-change behavior are not verified by this microbenchmark. No physics, materials, approvals or engineering thresholds changed.
+
+
+## 2026-12-04 — complete canonical modal candidate discovery
+
+The former first-40 sorted-file cap could falsely select a unique match or miss a matching result. Examine every discovered canonical ULS/SLS result, retaining at most one matching payload per state. Multiple matches refuse reuse; unreadable or linked candidates make that state incomplete and also refuse reuse. Report rejected candidate count and incomplete states. These are candidate JSON source matches, not manifest-level solver certification. Filesystem glob discovery cannot prove an inaccessible directory was fully enumerated; keep actual source review separate. The selected builder and candidate paths now use the existing lexical symlink/junction preflight. No historical files are rewritten.
+
+Regression fixtures cover 47 candidates, a match beyond the old cap, a second late match and malformed evidence. Native modal acceptance remains unverified.

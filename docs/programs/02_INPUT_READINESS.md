@@ -21,3 +21,8 @@ Review the program's actual run logs, input assumptions, generated files and sol
 ## Selection-bound evidence snapshot
 
 Select an existing local export directory. Refresh clears stale status and obtains the nine advisory evidence rows and factual inventory together. Export writes those same rows and `engineering_acceptance=NOT_VERIFIED` under the owning export's `01_ETABS_EXPORT/00_MANIFEST/INPUT_READINESS`. Linked paths and nonfinite JSON are refused; cancelling Browse preserves selection. The separate registry-driven launcher index remains navigation only. Reports can contain private paths; keep them local. See [source guide](../source/OpenSees_Workflow_V144.py.md).
+
+
+## Background refresh
+
+Select an export or press Refresh available data to begin a read-only background scan. The displayed evidence is cleared immediately on selection change. Export displayed inventory becomes available after the current scan completes and saves that exact advisory snapshot; refresh before export if source files changed. No analysis or engineering approval is performed.

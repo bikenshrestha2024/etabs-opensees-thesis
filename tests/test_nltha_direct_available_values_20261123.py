@@ -179,3 +179,37 @@ def test_material_digest_is_read_once_per_snapshot_and_recomputed_on_refresh(tmp
         assert snapshot["available_values"]["selected_material_file"]["source_sha256"] == expected
         assert len(calls) == index
         assert snapshot["approved_for_nltha"] is False
+
+
+def test_all_modal_candidates_are_examined_beyond_old_caps(tmp_path):
+    model, first = project(tmp_path)
+    payload = json.loads(first.read_text())
+    for i in range(45):
+        candidate = tmp_path / "04_MODAL" / "RUNS" / "ULS" / f"a{i:03}" / "run" / "02_RESULTS" / first.name
+        candidate.parent.mkdir(parents=True)
+        candidate.write_text(json.dumps(dict(payload, model_sha256="0" * 64)))
+    result = collect_available_project_values(model)
+    assert result["modal_reference"]["candidate_count"] == 46
+    assert result["modal_reference"]["matched_state_count"] == 1
+    duplicate = tmp_path / "04_MODAL" / "RUNS" / "ULS" / "zzzz" / "run" / "02_RESULTS" / first.name
+    duplicate.parent.mkdir(parents=True)
+    duplicate.write_bytes(first.read_bytes())
+    result = collect_available_project_values(model)
+    assert result["modal_reference"]["candidate_count"] == 47
+    assert result["modal_reference"]["status"] == "AMBIGUOUS_MATCHED_MODAL_SOURCES_NOT_REUSED"
+    assert "modal_mass_screen" not in result["available_values"]
+    from components.model.readiness_gui import available_evidence
+    _, found = available_evidence(model, with_metadata=True)
+    assert str(duplicate) in found["modal_periods_modes_and_mass_participation_reviewed"]
+
+
+def test_unreadable_modal_candidate_does_not_prove_unique_match(tmp_path):
+    model, first = project(tmp_path)
+    broken = tmp_path / "04_MODAL" / "RUNS" / "ULS" / "broken" / "run" / "02_RESULTS" / first.name
+    broken.parent.mkdir(parents=True)
+    broken.write_text("{invalid")
+    result = collect_available_project_values(model)
+    assert result["modal_reference"]["status"] == "MODAL_SCAN_INCOMPLETE_NOT_REUSED"
+    assert result["modal_reference"]["rejected_candidate_count"] == 1
+    assert result["modal_reference"]["incomplete_states"] == ["ULS"]
+    assert "modal_mass_screen" not in result["available_values"]
