@@ -259,17 +259,20 @@ def brb_cumulative_plastic_ductility(plastic_deformation_m, yield_displacement_m
 def brb_glp_turning_points(protocol, *, yield_strain, yielding_length_m):
     """Return quasi-static displacement turning points (m), not a time history.
 
-    [REF Aguaguiña, Zhou & Zhou (2019), DOI 10.1016/j.engstruct.2019.03.094,
-    Table 6; companion data Table 4, DOI 10.1016/j.dib.2019.104803]
+    [REF L054 Aguaguiña, Zhou & Zhou (2019), DOI 10.1016/j.engstruct.2019.03.094,
+    Table 6, p. 453; companion data Table 4, DOI 10.1016/j.dib.2019.104803]
     GLP-1 and GLP-2 use YLR 0.50 and 0.60 respectively. Each has 14
     fully reversed cycles; strain amplitudes are fractions, not percent.
+    Cycle counts, amplitudes, YLR and the total of 14 are read from the register
+    keys ``aguaguina2019.table6.*`` (no behaviour change against the earlier literals).
     The first amplitude is the specimen's first-yield core strain.
     The caller controls interpolation/step size and must preserve cyclic state.
     """
     ey, ly = float(yield_strain), float(yielding_length_m)
     if protocol not in ("GLP-1", "GLP-2"):
         raise ValueError("Choose GLP-1 or GLP-2.")
-    ylr = 0.50 if protocol == "GLP-1" else 0.60
+    from components.sections.verified_source_values import value
+    ylr = value("aguaguina2019.table6.glp1.ylr") if protocol == "GLP-1" else value("aguaguina2019.table6.glp2.ylr")
     # Table 4 of the data article is held once, in brb_literature (strain amplitudes in percent, cycle counts per step)
     if not (math.isfinite(ey) and math.isfinite(ly) and ly > 0 and 0 < ey):
         raise ValueError("Require positive finite yielding length and yield strain not exceeding the next amplitude.")
@@ -284,7 +287,7 @@ def brb_glp_turning_points(protocol, *, yield_strain, yielding_length_m):
             raise ValueError("GLP displacement overflow.")
         for _ in range(cycles):
             points.extend((amplitude, -amplitude, 0.0))
-    return {"protocol": protocol, "reference_ylr": ylr, "cycles": 14,
+    return {"protocol": protocol, "reference_ylr": ylr, "cycles": int(value("aguaguina2019.table6.glp1.total_cycles")),
             "yielding_length_m": ly, "turning_points_m": points,
             "status": "PUBLISHED RESEARCH PROTOCOL; NOT PROJECT QUALIFICATION"}
 

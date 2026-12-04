@@ -2745,6 +2745,261 @@ _add(_k + "discrepancy.fsam_alpha_vs_kolozvari2019_squat", 0.0001, "1", _L36, "S
 _add(_k + "discrepancy.fsam_eta_vs_kolozvari2019_slender", 0.35, "1", _L36, "Sec. 4.2 against L094 Sec. 5.2.3 and PEER 2015/12", _L36X + "E-SFI uses eta 0.35 for all walls; kolozvari2019 uses 1.0 for slender and medium-rise walls and PEER 2015/12 prints 0.8; both kept, different elements", "W05")
 _add(_k + "discrepancy.fsam_alpha_vs_slender_cards", 0.005, "1", _L36, "Sec. 4.2 against L094 Sec. 5.2.3 and PEER 2015/12", _L36X + "E-SFI dowel alpha 0.005 for flexure-controlled and medium-rise walls; kolozvari2019 and the PEER card print 0.01; both kept", "W05")
 
+# ------------------------------------------------------------------ Aguaguina, Zhou and Zhou 2019 (L054), Eng. Struct. 189, 440-457, doi:10.1016/j.engstruct.2019.03.094
+# Loading protocols (AISC 341-16 / EN 15129 / Chinese / Japanese / Canadian) for BRB qualification and the proposed GLP-1 / GLP-2. Whole paper (18 PDF pages = journal
+# pp. 440-457) read 2026-12-04 by pdftotext (reading order and -layout); Tables 1, 4, 5, 6, 7, Eqs. 1-7 and Figs. 3, 9, 10, 11 checked on page images. Locators carry the journal page.
+# Provenance class is the first token of each meaning: DIRECT_PUBLISHED = printed number or number printed inside a figure; DERIVED_FROM_PUBLISHED = arithmetic on printed numbers;
+# DOCUMENTED_DISCREPANCY = a number that disagrees with another number of the same paper (both kept; see tests/test_aguaguina_2019_l054_20261204.py).
+# Core strains are percent as printed (suffix _pct); amplitudes of the US/EU/CN codes are fractions of the design deformation Dbd; cycle counts are plain numbers.
+_L54 = "L054"
+_a = "aguaguina2019."
+_A4D, _A4X, _A4V = "DIRECT_PUBLISHED: ", "DOCUMENTED_DISCREPANCY: ", "DERIVED_FROM_PUBLISHED: "
+for _n, _v, _u, _loc, _m in (
+    ("eq1.alpha_deg", 45.0, "1", "Sec. 2.2, p. 442 (Eq. 2 text)", "brace inclination alpha at which the largest brace deformation is obtained; Eq. 2 is Eq. 1.2 with alpha = 45 degrees"),
+    ("eq3.Es", 200.0, "GPa", "Sec. 2.2, p. 443 (printed 200 kN/mm2)", "modulus of elasticity of steel used in the ductility demand mu = (eps_sc / YLR-form) Es / Fysc"),
+    ("drift.asce7_max", 0.02, "1", "Sec. 3.1.1, pp. 443-444", "ASCE 7-16 maximum inter-story drift ratio of BRBF"),
+    ("drift.aisc341_design_min", 0.01, "1", "Sec. 3.1.1, p. 443", "AISC 341-16: design story drift not less than 0.01 times story height for computing Dbd"),
+    ("drift.cn_major_eq_limit", 0.02, "1", "Sec. 3.3.2, p. 445 (1/50)", "Chinese inter-story drift limit for steel buildings, major earthquake"),
+    ("ylr.typical_min", 0.50, "1", "Sec. 2.2, p. 442", "typical YLR range of actual BRBFs, lower (studies [10, 11])"),
+    ("ylr.typical_max", 0.70, "1", "Sec. 2.2, p. 442", "typical YLR range of actual BRBFs, upper"),
+    ("ylr.fullscale_min", 0.40, "1", "Sec. 2.2, p. 443", "YLR of full-scale specimens in the 12 compiled campaigns, lower"),
+    ("ylr.fullscale_max", 0.70, "1", "Sec. 2.2, p. 443", "YLR of full-scale specimens, upper"),
+    ("ylr.majority_min", 0.50, "1", "Sec. 2.2, p. 443", "range where the majority of specimens were found, lower"),
+    ("ylr.majority_max", 0.60, "1", "Sec. 2.2, p. 443", "range where the majority of specimens were found, upper"),
+    ("ylr.campaigns", 12.0, "1", "Sec. 2.2, p. 442", "experimental BRBF campaigns compiled to investigate YLR"),
+    ("ylr.analysis_low", 0.50, "1", "Sec. 4.3, p. 448", "YLR value of the upper-demand analysis case"),
+    ("ylr.analysis_high", 0.60, "1", "Sec. 4.3, p. 448", "YLR value of the lower-demand analysis case"),
+    ("eps_bd.ylr050_pct", 2.0, "1", "Sec. 4.3, p. 448", "design steel core strain, Dbd = 2.0 percent Ly at YLR 0.50 (drift = code limit)"),
+    ("eps_bd.ylr060_pct", 1.65, "1", "Sec. 4.3, p. 448", "design steel core strain, Dbd = 1.65 percent Ly at YLR 0.60; intermediate values by linear interpolation (Fig. 3b)"),
+    ("cid.aisc341_min_cpd", 200.0, "1", "Sec. 3.1.1, p. 443; Sec. 4.4.1, p. 449", "AISC 341-16 minimum cumulative inelastic deformation 200 Dby (cumulative plastic ductility CPD 200)"),
+    ("cid.jp_min_cps_pct", 66.0, "1", "Sec. 3.4.3, p. 446; Sec. 4.4.1, p. 449", "Japanese minimum cumulative plastic strain CPS, percent of Ly"),
+    ("cid.jp_min_cps_as_cpd_text", 355.0, "1", "Sec. 5.1.2, p. 452", "CPS 66.0 percent stated as equivalent to CPD 355 at least"),
+    ("cid.us_min_cpd_as_cps_text_pct", 37.2, "1", "Sec. 5.1.2, p. 452", "CPD 200 stated as equivalent to CPS 37.2 percent at most"),
+    ("cid.us_min_cps_fig9_pct", 36.7, "1", "Fig. 9a, p. 451 (printed inside the figure)", "minimum CID in US code, CPS = 36.7 percent (specimen S11)"),
+    ("cid.jp_min_cpd_fig9", 360.0, "1", "Fig. 9a, p. 451 (printed inside the figure)", "minimum CID in JP code, CPD = 360 (specimen S11)"),
+    ("jp.fatigue_strain_a_pct", 2.0, "1", "Sec. 3.4.3, p. 446", "BCJ-16 fatigue test amplitude, option 1 (percent core strain)"),
+    ("jp.fatigue_strain_b_pct", 3.0, "1", "Sec. 3.4.3, p. 446", "BCJ-16 fatigue test amplitude, option 2"),
+    ("jp.constant_amplitude_tests_min", 3.0, "1", "Sec. 3.4.3 item 3, p. 446", "constant amplitude tests to failure, at least"),
+    ("jp.out_of_plane_drift_rad", 0.01, "1", "Sec. 3.4.3 item 2, p. 446", "recommended initial out-of-plane drift"),
+    ("cn.jgt209.min_deformation_over_dbd", 1.2, "1", "Sec. 3.3.1, p. 445", "JG/T 209-2012: BRBs sustain at least 1.2 Dbd without strength or stiffness degradation"),
+    ("cn.jgt209.cycles_each", 3.0, "1", "Sec. 3.3.1, p. 445", "3 cycles each at Dby, Dbd, 1.2 Dbd"),
+    ("cn.jgt209.minimum_total_cycles", 9.0, "1", "Sec. 3.3.1, p. 445", "minimum protocol 3@Dby, 3@Dbd, 3@1.2Dbd"),
+    ("cn.jgt209.fatigue_cycles_min", 30.0, "1", "Sec. 3.3.1, p. 445", "constant amplitude cycles at Dbd"),
+    ("cn.dbj.cycles_each", 3.0, "1", "Sec. 3.3.2, p. 445", "DBJ/CT 105-2011: 3 cycles at each of five levels"),
+    ("cn.dbj.fatigue_cycles_min", 30.0, "1", "Sec. 3.3.2, p. 445", "constant amplitude cycles at l/150"),
+    ("cn.dbj.level_denominator_1", 300.0, "1", "Sec. 3.3.2, p. 445", "deformation l/300 (l = overall BRB length)"),
+    ("cn.dbj.level_denominator_2", 200.0, "1", "Sec. 3.3.2, p. 445", "l/200"),
+    ("cn.dbj.level_denominator_3", 150.0, "1", "Sec. 3.3.2, p. 445", "l/150"),
+    ("cn.dbj.level_denominator_4", 100.0, "1", "Sec. 3.3.2, p. 445", "l/100 (= Dbd at design drift 1/50)"),
+    ("cn.dbj.level_denominator_5", 80.0, "1", "Sec. 3.3.2, p. 445", "l/80"),
+    ("iwata.pgv_L1", 0.25, "m/s", "Sec. 3.4.1, p. 445", "peak ground velocity of level L1"),
+    ("iwata.pgv_L4", 1.0, "m/s", "Sec. 3.4.1, p. 445", "peak ground velocity of level L4"),
+    ("iwata.drift_L1", 0.005, "1", "Sec. 3.4.1, p. 445 (1/200)", "maximum inter-story drift at L1"),
+    ("iwata.drift_L2", 0.01, "1", "Sec. 3.4.1, p. 445 (1/100)", "maximum inter-story drift at L2"),
+    ("takeuchi.elastic_pct", 0.1, "1", "Sec. 3.4.2, p. 446", "Takeuchi protocol first (elastic) amplitude, 3 cycles"),
+    ("sabelli.models", 5.0, "1", "Sec. 3.1.1, p. 444", "planar BRBF models (two 3-story, three 6-story) behind the AISC protocol"),
+    ("sabelli.suites", 3.0, "1", "Sec. 3.1.1, p. 444", "suites of ground motions (Los Angeles)"),
+    ("sabelli.motions_per_suite", 20.0, "1", "Sec. 3.1.1, p. 444", "ground motions per suite"),
+    ("sabelli.target_dbd_factor", 2.0, "1", "Sec. 3.1.1, p. 444", "AISC target deformation 2.0 Dbd = mean DBE-level BRB maximum deformation demand"),
+    ("fahnestock.mce_ductility_min", 20.0, "1", "Sec. 3.1.1, p. 444", "mean plus standard deviation MCE-level BRB maximum ductility demand, lower"),
+    ("fahnestock.mce_ductility_max", 25.0, "1", "Sec. 3.1.1, p. 444", "upper"),
+    ("db.specimens", 35.0, "1", "Sec. 4.2, p. 447", "BRB specimens in the test database"),
+    ("db.studies", 16.0, "1", "Sec. 4.2, p. 447", "experimental studies, published 2002-2018"),
+    ("db.country_us", 2.0, "1", "Sec. 4.2, p. 447", "studies conducted in the United States"),
+    ("db.country_hungary", 1.0, "1", "Sec. 4.2, p. 447", "Hungary"),
+    ("db.country_turkey", 1.0, "1", "Sec. 4.2, p. 447", "Turkey"),
+    ("db.country_china", 3.0, "1", "Sec. 4.2, p. 447", "China"),
+    ("db.country_taiwan", 2.0, "1", "Sec. 4.2, p. 447", "Taiwan"),
+    ("db.country_japan", 5.0, "1", "Sec. 4.2, p. 447", "Japan"),
+    ("db.country_canada", 2.0, "1", "Sec. 4.2, p. 447", "Canada"),
+    ("db.type_typical", 20.0, "1", "Sec. 4.2, p. 447", "typical BRBs"),
+    ("db.type_all_steel", 7.0, "1", "Sec. 4.2, p. 447", "all-steel BRBs"),
+    ("db.type_steel_mortar_planks", 8.0, "1", "Sec. 4.2, p. 447", "BRBs with steel mortar planks"),
+    ("db.small_normal_size", 33.0, "1", "Sec. 4.2, p. 447", "small and normal size BRBs"),
+    ("db.ly_small_min", 945.0, "mm", "Sec. 4.2, p. 447", "yielding length of small and normal BRBs, lower"),
+    ("db.ly_small_max", 3450.0, "mm", "Sec. 4.2, p. 447", "upper"),
+    ("db.jumbo", 2.0, "1", "Sec. 4.2, p. 447", "jumbo-size BRBs"),
+    ("db.ly_jumbo_1", 8000.0, "mm", "Sec. 4.2, p. 447", "yielding length of the first jumbo BRB"),
+    ("db.ly_jumbo_2", 9500.0, "mm", "Sec. 4.2, p. 447", "second jumbo BRB"),
+    ("db.core_low_yield", 4.0, "1", "Sec. 4.2, p. 447", "cores of low-yield-point steel (group G1)"),
+    ("db.core_mild", 19.0, "1", "Sec. 4.2, p. 447", "cores of mild steel (G2)"),
+    ("db.core_high_strength", 12.0, "1", "Sec. 4.2, p. 447", "cores of high-strength steel (G3)"),
+    ("db.g1_fysc_min", 0.226, "GPa", "Sec. 4.2, p. 447 (printed kN/mm2)", "G1 measured yield strength, lower (kN/mm2 = GPa)"),
+    ("db.g1_fysc_max", 0.257, "GPa", "Sec. 4.2, p. 447", "G1 upper"),
+    ("db.g1_eps_y_min_pct", 0.11, "1", "Sec. 4.2, p. 447", "G1 yield strain, lower (percent)"),
+    ("db.g1_eps_y_max_pct", 0.125, "1", "Sec. 4.2, p. 447", "G1 upper"),
+    ("db.g2_fysc_min", 0.263, "GPa", "Sec. 4.2, p. 447", "G2 yield strength, lower"),
+    ("db.g2_fysc_max", 0.303, "GPa", "Sec. 4.2, p. 447", "G2 upper"),
+    ("db.g2_eps_y_min_pct", 0.13, "1", "Sec. 4.2, p. 447", "G2 yield strain, lower (percent)"),
+    ("db.g2_eps_y_max_pct", 0.152, "1", "Sec. 4.2, p. 447", "G2 upper"),
+    ("db.g3_fysc_min", 0.334, "GPa", "Sec. 4.2, p. 447", "G3 yield strength, lower"),
+    ("db.g3_fysc_max", 0.419, "GPa", "Sec. 4.2, p. 447", "G3 upper"),
+    ("db.g3_eps_y_min_pct", 0.167, "1", "Sec. 4.2, p. 447", "G3 yield strain, lower (percent)"),
+    ("db.g3_eps_y_max_pct", 0.209, "1", "Sec. 4.2, p. 447", "G3 upper"),
+    ("model.symmetric_tension_compression_tol_pct", 5.0, "1", "Sec. 4.3, p. 448", "Steel02 suits BRBs whose tension-compression difference is less than 5 percent"),
+    ("model.asymmetry_calibrated_min_pct", 10.0, "1", "Sec. 4.3, p. 448", "asymmetric BRBs (difference 10 to 15 percent) still calibrated accurately enough: lower"),
+    ("model.asymmetry_calibrated_max_pct", 15.0, "1", "Sec. 4.3, p. 448", "upper"),
+    ("eq4.cpd_offset", 4.0, "1", "Eqs. 4.1 and 4.2, p. 449", "CPD of a symmetric cycle = 2 (|D+| + |D-|) / Dby - 4 (4 mu - 4 for equal peaks)"),
+    ("eq4.peak_sum_factor", 2.0, "1", "Eqs. 4.2 and 5, p. 449", "factor 2 on the sum of tension and compression peak core strains"),
+    ("eq5.cps_offset_eps_y_factor", 4.0, "1", "Eq. 5, p. 449", "CPS per cycle = 2 (|eps+| + |eps-|) - 4 eps_y"),
+    ("eq6.normalisation", 1.0, "1", "Eq. 6, p. 450", "hysteretic energy normalised by Pysc Dby (factor 1)"),
+    ("sec5.growth_1", 0.25, "1", "Sec. 5.2 and Table 6, pp. 452-453", "GLP amplitude-growth rule: first inelastic amplitude as a fraction of a_max"),
+    ("sec5.growth_2", 0.45, "1", "Sec. 5.2 and Table 6", "second"),
+    ("sec5.growth_3", 0.60, "1", "Sec. 5.2 and Table 6", "third"),
+    ("sec5.growth_4", 0.75, "1", "Sec. 5.2 and Table 6", "fourth"),
+    ("sec5.growth_5", 1.00, "1", "Sec. 5.2 and Table 6", "fifth (a_max)"),
+    ("sec5.min_cycles_per_amplitude", 2.0, "1", "Sec. 5.2(c), p. 452", "GLP number of cycles per deformation amplitude is at least 2"),
+    ("sec5.average_total_cycles_text", 18.0, "1", "Sec. 5.2(d), p. 452", "average of the total number of cycles of the five code histories"),
+    ("sec5.reference_total_cycles", 15.0, "1", "Sec. 5.2(d), p. 452", "reference value set for the total number of cycles"),
+    ("sec5.min_cps_pct", 66.0, "1", "Sec. 5.1.2, p. 452", "the Japanese requirement CPS >= 66.0 percent is taken as the minimum CID of the global protocol"),
+    ("sec5.max_strain_in_past_tests_pct", 3.9, "1", "Sec. 6.3, p. 455", "maximum steel core strain observed in past BRB tests [48]"),
+    ("sec6.cpd_hs_vs_mild_min_pct", 34.0, "1", "Sec. 6.2, p. 455", "CPD of mild-steel specimens larger than high-strength ones by 34 to 38 percent: lower"),
+    ("sec6.cpd_hs_vs_mild_max_pct", 38.0, "1", "Sec. 6.2, p. 455", "upper"),
+    ("sec6.cpd_hs_vs_lyp_min_pct", 58.0, "1", "Sec. 6.2, p. 455", "CPD of low-yield-point specimens larger than high-strength ones by 58 to 64 percent: lower"),
+    ("sec6.cpd_hs_vs_lyp_max_pct", 64.0, "1", "Sec. 6.2, p. 455", "upper"),
+    ("sec6.cps_hs_vs_mild_min_pct", 2.0, "1", "Sec. 6.2, p. 455", "CPS of mild-steel specimens larger by 2 to 5 percent: lower"),
+    ("sec6.cps_hs_vs_mild_max_pct", 5.0, "1", "Sec. 6.2, p. 455", "upper"),
+    ("sec6.cps_hs_vs_lyp_min_pct", 3.0, "1", "Sec. 6.2, p. 455", "CPS of low-yield-point specimens larger by 3 to 7 percent: lower"),
+    ("sec6.cps_hs_vs_lyp_max_pct", 7.0, "1", "Sec. 6.2, p. 455", "upper"),
+    ("sec6.eu_vs_jp_ylr060_min_pct", 10.0, "1", "Sec. 6.2, p. 455", "EU CPD and CPS larger than JP by 10 to 12 percent at YLR 0.60: lower"),
+    ("sec6.eu_vs_jp_ylr060_max_pct", 12.0, "1", "Sec. 6.2, p. 455", "upper"),
+    ("sec6.eu_vs_cn_ylr050_min_pct", 22.0, "1", "Sec. 6.2, p. 455", "EU CPD and CPS larger than CN by 22 to 23 percent at YLR 0.50: lower"),
+    ("sec6.eu_vs_cn_ylr050_max_pct", 23.0, "1", "Sec. 6.2, p. 455", "upper"),
+    ("sec6.eu_vs_us_eh_ylr050_min_pct", 11.0, "1", "Sec. 6.2, p. 455", "EU total hysteretic energy larger than US by 11 to 13 percent at YLR 0.50: lower"),
+    ("sec6.eu_vs_us_eh_ylr050_max_pct", 13.0, "1", "Sec. 6.2, p. 455", "upper"),
+    ("sec6.glp1_vs_glp2_min_pct", 22.0, "1", "Sec. 6.3, p. 455", "GLP-1 cumulative inelastic deformation larger than GLP-2 by 22 to 23 percent: lower"),
+    ("sec6.glp1_vs_glp2_max_pct", 23.0, "1", "Sec. 6.3, p. 455", "upper"),
+    ("sec6.glp_vs_eu_cid_min_pct", 2.0, "1", "Sec. 6.3, p. 455", "GLP CPD and CPS smaller than EU by 2 to 4 percent: lower"),
+    ("sec6.glp_vs_eu_cid_max_pct", 4.0, "1", "Sec. 6.3, p. 456", "upper"),
+    ("sec6.glp_vs_eu_eh_min_pct", 12.0, "1", "Sec. 6.3, p. 456", "GLP hysteretic energy larger than EU by 12 to 13 percent: lower"),
+    ("sec6.glp_vs_eu_eh_max_pct", 13.0, "1", "Sec. 6.3, p. 456", "upper"),
+    ("sec6.glp2_cps_min_pct", 76.0, "1", "Sec. 6.3, p. 456", "GLP-2 CPS 76 to 79 percent for any material grade: lower"),
+    ("sec6.glp2_cps_max_pct", 79.0, "1", "Sec. 6.3, p. 456", "upper"),
+    ("sec6.glp1_cps_min_pct", 93.0, "1", "Sec. 6.3, p. 456", "GLP-1 CPS 93 to 96 percent: lower"),
+    ("sec6.glp1_cps_max_pct", 96.0, "1", "Sec. 6.3, p. 456", "upper"),
+    ("sec6.glp1_mu_hs", 22.0, "1", "Sec. 6.3, p. 455", "GLP-1 maximum ductility demand, high-strength steel (about)"),
+    ("sec6.glp1_mu_mild", 28.0, "1", "Sec. 6.3, p. 455", "mild steel (about)"),
+    ("sec6.glp1_mu_lyp", 33.0, "1", "Sec. 6.3, p. 455", "low-yield-point steel (about)"),
+    ("sec6.glp2_mu_hs", 18.0, "1", "Sec. 6.3, p. 455", "GLP-2 maximum ductility demand, high-strength steel (about)"),
+    ("sec6.glp2_mu_mild", 23.0, "1", "Sec. 6.3, p. 455", "mild steel (about)"),
+    ("sec6.glp2_mu_lyp", 27.0, "1", "Sec. 6.3, p. 455", "low-yield-point steel (about)"),
+    ("sec6.glp1_cpd_hs", 500.0, "1", "Sec. 6.3, p. 456", "GLP-1 CPD, high-strength steel (about)"),
+    ("sec6.glp1_cpd_mild", 675.0, "1", "Sec. 6.3, p. 456", "mild steel (about)"),
+    ("sec6.glp1_cpd_lyp", 800.0, "1", "Sec. 6.3, p. 456", "low-yield-point steel (about)"),
+    ("sec6.glp2_cpd_hs", 400.0, "1", "Sec. 6.3, p. 456", "GLP-2 CPD, high-strength steel (about)"),
+    ("sec6.glp2_cpd_mild", 550.0, "1", "Sec. 6.3, p. 456", "mild steel (about)"),
+    ("sec6.glp2_cpd_lyp", 650.0, "1", "Sec. 6.3, p. 456", "low-yield-point steel (about)"),
+    ("sec6.specimens_without_fatigue_failure", 35.0, "1", "Sec. 6.3, p. 456", "none of the 35 BRB specimens showed a low-cycle fatigue failure under GLP-1 or GLP-2"),
+    ("ca.west_intra.duration_s", 20.0, "s", "Table 3, p. 447", "Canadian west intra-plate protocol duration, 25 cycles"),
+    ("ca.west_intra.cd", 230.0, "1", "Table 3, p. 447", "cumulative ductility CD"),
+    ("ca.west_intra.cpd", 130.0, "1", "Table 3, p. 447", "cumulative plastic ductility CPD"),
+    ("ca.east_intra.duration_s", 10.0, "s", "Table 3, p. 447", "east intra-plate protocol duration, 22 cycles"),
+    ("ca.east_intra.cd", 164.0, "1", "Table 3, p. 447", "CD"),
+    ("ca.east_intra.cpd", 76.0, "1", "Table 3, p. 447", "CPD"),
+    ("ca.west_inter.duration_s", 150.0, "s", "Table 3, p. 447", "west inter-plate protocol duration, 30 cycles"),
+    ("ca.west_inter.cd", 200.0, "1", "Table 3, p. 447", "CD (printed CD = 200CPD = 80, the two entries run together)"),
+    ("ca.west_inter.cpd", 80.0, "1", "Table 3, p. 447", "CPD"),
+):
+    _add(_a + _n, _v, _u, _L54, _loc, _A4D + _m, "O06")
+# Table 1 (p. 444): cycles per amplitude and amplitude as a fraction of Dbd (step 1 of US and CN, and of GLP, is the first-yield deformation Dby)
+for _code, _steps, _tot in (("us", ((2, "y"), (2, 0.5), (2, 1.0), (2, 1.5), (2, 2.0)), 10.0),
+                            ("eu", ((5, 0.25), (5, 0.5), (10, 1.0)), 20.0),
+                            ("cn", ((3, "y"), (3, 0.33), (3, 0.5), (3, 0.67), (3, 1.0), (3, 1.2)), 18.0)):
+    for _i, (_c, _f) in enumerate(_steps, 1):
+        _add(f"{_a}table1.{_code}.step{_i}.cycles", _c, "1", _L54, "Table 1, p. 444", _A4D + f"{_code.upper()} step {_i}: cycles per amplitude", "O06")
+        if _f == "y":
+            _add(f"{_a}table1.{_code}.step{_i}.is_first_yield", 1.0, "1", _L54, "Table 1, p. 444", _A4D + f"{_code.upper()} step {_i} amplitude is Dby (first yield of the specimen)", "O06")
+        else:
+            _add(f"{_a}table1.{_code}.step{_i}.dbd_factor", _f, "1", _L54, "Table 1, p. 444", _A4D + f"{_code.upper()} step {_i}: amplitude as a multiple of Dbd", "O06")
+    _add(f"{_a}table1.{_code}.total_cycles", _tot, "1", _L54, "Table 1, p. 444", _A4D + f"{_code.upper()} total number of cycles" + (" (at least; the last US step 1.5 Dbd repeats until CID >= 200 Dby)" if _code == "us" else ""), "O06")
+_add(_a + "table1.us.step6.dbd_factor", 1.5, "1", _L54, "Table 1, p. 444", _A4D + "US step 6: @1.5 Dbd until CID >= 200 Dby (cycle count not fixed)", "O06")
+# Table 2 (p. 447): Japanese protocol in core strain
+for _i, (_c, _a_pct) in enumerate(((3, "y"), (3, 0.5), (3, 1.0), (3, 2.0), (3, 3.0)), 1):
+    _add(f"{_a}table2.jp.step{_i}.cycles", _c, "1", _L54, "Table 2, p. 447", _A4D + f"JP step {_i}: cycles per amplitude", "O06")
+    if _a_pct == "y":
+        _add(f"{_a}table2.jp.step{_i}.is_first_yield", 1.0, "1", _L54, "Table 2, p. 447", _A4D + "JP step 1 amplitude is eps_y (first yield)", "O06")
+    else:
+        _add(f"{_a}table2.jp.step{_i}.eps_pct", _a_pct, "1", _L54, "Table 2, p. 447", _A4D + f"JP step {_i}: core strain amplitude, percent", "O06")
+_add(_a + "table2.jp.total_cycles_min", 15.0, "1", _L54, "Table 2, p. 447", _A4D + "JP total number of cycles, at least (then 3.0 percent until fracture)", "O06")
+# Table 3 (p. 447): Canadian protocols (Dehghani and Tremblay), cycles and frequency per amplitude (multiples of Dby)
+for _name, _rows, _tot in (("west_intra", ((8, 1.0, 2.87), (6, 1.5, 1.92), (4, 2.5, 1.15), (3, 3.5, 0.82), (2, 4.5, 0.65), (2, 5.5, 0.52)), 25.0),
+                           ("east_intra", ((8, 1.0, 4.10), (6, 1.5, 2.74), (4, 2.5, 1.64), (4, 3.5, 1.17)), 22.0),
+                           ("west_inter", ((12, 1.0, 0.333), (10, 1.5, 0.222), (5, 2.5, 0.133), (3, 3.5, 0.095)), 30.0)):
+    for _i, (_c, _m, _f) in enumerate(_rows, 1):
+        _add(f"{_a}table3.ca.{_name}.step{_i}.cycles", _c, "1", _L54, "Table 3, p. 447", _A4D + f"CA {_name} step {_i}: cycles", "O06")
+        _add(f"{_a}table3.ca.{_name}.step{_i}.dby_factor", _m, "1", _L54, "Table 3, p. 447", _A4D + f"CA {_name} step {_i}: amplitude as a multiple of Dby", "O06")
+        _add(f"{_a}table3.ca.{_name}.step{_i}.frequency_hz", _f, "Hz", _L54, "Table 3, p. 447", _A4D + f"CA {_name} step {_i}: cyclic frequency", "O06")
+    _add(f"{_a}table3.ca.{_name}.total_cycles", _tot, "1", _L54, "Table 3, p. 447", _A4D + f"CA {_name} total number of cycles", "O06")
+# Table 4 (p. 449): the five code histories in core strain, YLR 0.50 and 0.60 (None = first-yield strain eps_y; amplitudes are percent core strain)
+_T4 = {("us", "050"): ((2, None), (2, 1.0), (2, 2.0), (2, 3.0), (2, 4.0)), ("us", "060"): ((2, None), (2, 0.83), (2, 1.65), (2, 2.48), (2, 3.3)),
+       ("eu", "050"): ((5, 0.5), (5, 1.0), (10, 2.0)), ("eu", "060"): ((5, 0.41), (5, 0.83), (10, 1.65)),
+       ("cn", "050"): ((3, None), (3, 0.67), (3, 1.0), (3, 1.33), (3, 2.0), (3, 2.4)), ("cn", "060"): ((3, None), (3, 0.55), (3, 0.83), (3, 1.1), (3, 1.65), (3, 1.98))}
+for (_code, _y), _steps in _T4.items():
+    for _i, (_c, _e) in enumerate(_steps, 1):
+        _add(f"{_a}table4.{_code}.ylr{_y}.step{_i}.cycles", _c, "1", _L54, "Table 4, p. 449", _A4D + f"{_code.upper()} YLR 0.{_y[1:]} step {_i}: cycles", "O06")
+        if _e is None:
+            _add(f"{_a}table4.{_code}.ylr{_y}.step{_i}.is_first_yield", 1.0, "1", _L54, "Table 4, p. 449", _A4D + f"{_code.upper()} YLR 0.{_y[1:]} step {_i} amplitude is eps_y", "O06")
+        else:
+            _add(f"{_a}table4.{_code}.ylr{_y}.step{_i}.eps_pct", _e, "1", _L54, "Table 4, p. 449", _A4D + f"{_code.upper()} YLR 0.{_y[1:]} step {_i}: core strain amplitude, percent", "O06")
+for _code, _tot in (("us", 10.0), ("eu", 20.0), ("cn", 18.0)):
+    for _y in ("050", "060"):
+        _add(f"{_a}table4.{_code}.ylr{_y}.total_cycles", _tot, "1", _L54, "Table 4, p. 449", _A4D + f"{_code.upper()} YLR 0.{_y[1:]} total number of cycles", "O06")
+_add(_a + "table4.jp.total_cycles", 15.0, "1", _L54, "Table 4, p. 449", _A4D + "JP total number of cycles", "O06")
+_add(_a + "table4.ca.total_cycles", 25.0, "1", _L54, "Table 4, p. 449", _A4D + "CA total number of cycles (west intra-plate protocol in core ductility)", "O06")
+# Table 5 (p. 451): group averages of the code histories: (mu_max, CPD, CPS percent, normalised hysteretic energy)
+_T5 = {"us": {("g1", "050"): (33.2, 631, 76.1, 943.7), ("g1", "060"): (27.4, 515, 62.1, 722.1), ("g2", "050"): (28.3, 535, 75.5, 703.2), ("g2", "060"): (23.4, 435, 61.5, 538.5),
+              ("g3", "050"): (21.5, 399, 74.0, 479.2), ("g3", "060"): (17.8, 323, 60.0, 370.8)},
+       "eu": {("g1", "050"): (16.6, 832, 100.3, 1050.5), ("g1", "060"): (13.7, 672, 81.1, 806.2), ("g2", "050"): (14.2, 699, 98.7, 778.5), ("g2", "060"): (11.7, 563, 79.4, 595.0),
+              ("g3", "050"): (10.8, 512, 95.1, 540.9), ("g3", "060"): (8.9, 409, 75.9, 413.9)},
+       "cn": {("g1", "050"): (19.9, 676, 81.5, 860.9), ("g1", "060"): (16.4, 547, 66.0, 661.3), ("g2", "050"): (17.0, 569, 80.3, 639.0), ("g2", "060"): (14.0, 459, 64.8, 488.9),
+              ("g3", "050"): (12.9, 418, 77.6, 444.6), ("g3", "060"): (10.7, 334, 62.1, 341.0)}}
+_T5N = ("mu_max", "cpd", "cps_pct", "eh")
+for _code, _d in _T5.items():
+    for (_g, _y), _row in _d.items():
+        for _n, _v in zip(_T5N, _row):
+            _add(f"{_a}table5.{_code}.{_g}.ylr{_y}.{_n}", _v, "1", _L54, "Table 5, p. 451", _A4D + f"{_code.upper()} {_g.upper()} YLR 0.{_y[1:]}: {_n}", "O06")
+for _code, _d in (("jp", {"g1": (24.9, 599, 72.2, 810.9), "g2": (21.2, 504, 71.2, 602.7), "g3": (16.1, 372, 69.1, 415.2)}),
+                  ("ca", {"g1": (5.5, 130, 15.7, 99.5), "g2": (5.5, 130, 18.4, 108.2), "g3": (5.5, 130, 24.2, 129.3)})):
+    for _g, _row in _d.items():
+        for _n, _v in zip(_T5N, _row):
+            _add(f"{_a}table5.{_code}.{_g}.{_n}", _v, "1", _L54, "Table 5, p. 451", _A4D + f"{_code.upper()} {_g.upper()}: {_n}", "O06")
+# Fig. 9 and Fig. 10a legends (specimen S11, YLR 0.60), numbers printed inside the figures
+for _code, _cpd, _cps, _eh, _nc in (("us", 328, 60.1, 388.6, 10), ("eu", 415, 76.1, 435.0, 20), ("cn", 340, 62.3, 358.7, 18), ("jp", 377, 69.2, 435.1, 15), ("ca", 130, 23.8, 158.5, 25)):
+    _add(f"{_a}fig9.s11.{_code}.cpd", _cpd, "1", _L54, "Fig. 9a, p. 451 (printed in the figure)", _A4D + f"specimen S11, {_code.upper()} protocol: CPD", "O06")
+    _add(f"{_a}fig9.s11.{_code}.cps_pct", _cps, "1", _L54, "Fig. 9a, p. 451", _A4D + f"specimen S11, {_code.upper()}: CPS percent", "O06")
+    _add(f"{_a}fig9.s11.{_code}.eh_total", _eh, "1", _L54, "Fig. 9b and Fig. 10a legend, p. 451", _A4D + f"specimen S11, {_code.upper()}: total normalised hysteretic energy", "O06")
+    _add(f"{_a}fig10.s11.{_code}.nc_total", _nc, "1", _L54, "Fig. 10a legend, p. 451", _A4D + f"specimen S11, {_code.upper()}: total number of cycles", "O06")
+# Table 6 (p. 453): the proposed global loading protocols; step 1 is the first-yield strain, steps 2-6 are 0.25, 0.45, 0.6, 0.75, 1.0 of a_max
+for _g, _y, _steps in (("glp1", "050", ((3, None), (3, 1.0), (2, 1.8), (2, 2.4), (2, 3.0), (2, 4.0))), ("glp2", "060", ((3, None), (3, 0.8), (2, 1.5), (2, 2.0), (2, 2.5), (2, 3.3)))):
+    _add(f"{_a}table6.{_g}.ylr", float(_y) / 100.0, "1", _L54, "Table 6, p. 453", _A4D + f"{_g.upper()} is the protocol for YLR 0.{_y[1:]}", "O06")
+    _add(f"{_a}table6.{_g}.total_cycles", 14.0, "1", _L54, "Table 6, p. 453", _A4D + f"{_g.upper()} total number of cycles", "O06")
+    for _i, (_c, _e) in enumerate(_steps, 1):
+        _add(f"{_a}table6.{_g}.step{_i}.cycles", _c, "1", _L54, "Table 6, p. 453", _A4D + f"{_g.upper()} step {_i}: cycles per amplitude", "O06")
+        if _e is None:
+            _add(f"{_a}table6.{_g}.step{_i}.is_first_yield", 1.0, "1", _L54, "Table 6, p. 453", _A4D + f"{_g.upper()} step 1 amplitude is eps_y (first yield of the specimen)", "O06")
+        else:
+            _add(f"{_a}table6.{_g}.step{_i}.eps_pct", _e, "1", _L54, "Table 6, p. 453", _A4D + f"{_g.upper()} step {_i}: core strain amplitude, percent", "O06")
+_add(_a + "table6.glp1.amax_pct", 4.0, "1", _L54, "Sec. 6.3, p. 455 and Table 6", _A4D + "GLP-1 target deformation a_max = 4.0 percent Ly", "O06")
+_add(_a + "table6.glp2.amax_pct", 3.3, "1", _L54, "Sec. 6.3, p. 455 and Table 6", _A4D + "GLP-2 target deformation a_max = 3.3 percent Ly", "O06")
+# Table 7 (p. 455): group averages of GLP-1 (YLR 0.50) and GLP-2 (YLR 0.60)
+for _g, _rows in (("glp1", {"g1": (33.2, 798, 96.3, 1169.4), "g2": (28.3, 676, 95.4, 870.6), "g3": (21.5, 503, 93.4, 594.9)}),
+                  ("glp2", {"g1": (27.4, 652, 78.7, 899.0), "g2": (23.4, 551, 77.8, 669.4), "g3": (17.8, 408, 75.8, 461.7)})):
+    for _gr, _row in _rows.items():
+        for _n, _v in zip(_T5N, _row):
+            _add(f"{_a}table7.{_g}.{_gr}.{_n}", _v, "1", _L54, "Table 7, p. 455", _A4D + f"{_g.upper()} {_gr.upper()}: {_n}", "O06")
+# derived checks (arithmetic on printed numbers; repeated in the tests)
+_add(_a + "derived.glp_total_cycles", 14.0, "1", _L54, "Table 6 (3+3+2+2+2+2)", _A4V + "cycles of GLP-1 and GLP-2 added up, equals the printed 14", "O06")
+_add(_a + "derived.glp_elastic_cycle_fraction", 3.0 / 14.0, "1", _L54, "Table 6 and Fig. 15 (3 elastic of 14 cycles)", _A4V + "elastic cycles over all cycles, about 0.21 (the dotted line at N/Ntotal 0.2 in Fig. 15)", "O06")
+_add(_a + "derived.ca_west_intra_cpd_from_table3", 130.0, "1", _L54, "Table 3 (sum n 4 (mu - 1))", _A4V + "Canadian west intra-plate CPD recomputed from its cycles equals the printed 130", "O06")
+_add(_a + "derived.group_eps_y_g3_from_us_ylr050_pct", 80.0 / (399.0 + 32.0), "1", _L54, "Table 5 and Table 4 (US YLR 0.50: CPD = 80 / eps_y - 32)", _A4V + "mean yield strain of group G3 implied by the US CPD of 399, percent (L055 Table 2 gives 0.1861)", "O06")
+# documented inconsistencies (value = the number that disagrees; comparison in the tests and the guide)
+_add(_a + "discrepancy.eq2_ylr060_vs_printed_165", 1.6749, "1", _L54, "Eq. 2 at drift 0.02 against Sec. 4.3, p. 448", _A4X + "Eq. 2 with theta 0.02 and YLR 0.60 gives 1.675 percent (Fig. 3b point reads about 1.68) while the text prints 1.65 percent; YLR 0.50 gives 2.010 against the printed 2.0; the printed 1.65 is what Table 4 uses", "O06")
+_add(_a + "discrepancy.cid_equivalence_text_vs_fig9a", 355.0, "1", _L54, "Sec. 5.1.2, p. 452 against Fig. 9a, p. 451", _A4X + "text gives CPS 66.0 percent = CPD 355 and CPD 200 = CPS 37.2 percent, Fig. 9a (specimen S11) prints CPD 360 and CPS 36.7 percent; the ratios 0.186 and 0.1835 are different yield strains", "O06")
+_add(_a + "discrepancy.glp_vs_eu_cid_text_vs_tables", 0.2, "1", _L54, "Sec. 6.3, p. 455 against Tables 5 and 7", _A4X + "text says GLP CPD and CPS are 2 to 4 percent smaller than EU; the tables give CPD 0.2 to 4.1 percent smaller (GLP-2 G3: 408 against 409)", "O06")
+_add(_a + "discrepancy.glp_vs_eu_eh_text_vs_tables", 10.0, "1", _L54, "Sec. 6.3, p. 456 against Tables 5 and 7", _A4X + "text says GLP hysteretic energy is 12 to 13 percent larger than EU; Tables 5 and 7 give 10.0 (GLP-1 G3) to 12.5 percent (GLP-2 G2)", "O06")
+_add(_a + "discrepancy.table7_glp2_g2_eh_vs_l055_group_mean", 669.4, "1", _L54, "Table 7, p. 455 against L055 Tables 5-6 per-specimen results", _A4X + "GLP-2 group G2 normalised hysteretic energy is printed 669.4 here, while the mean of the 19 mild-steel specimens in the data article (L055) is 664.1; the 21 other group averages of Tables 5 and 7 reproduce from L055 within rounding", "O06")
+_add(_a + "discrepancy.cn_ylr060_g1_cps_reaches_jp_minimum", 66.0, "1", _L54, "Sec. 5.1.2, p. 452 against Table 5", _A4X + "text says neither US nor CN histories reach the Japanese minimum at YLR 0.60, but the CN group G1 average CPS is 66.0 percent, equal to the minimum", "O06")
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.
