@@ -31,7 +31,7 @@ Prepare a PRIVATE local `M0_M6_Directories.json` containing seven model-export d
 Execute from repository root (Spyder Python 3.12 environment, no extra nonstandard dependencies for this stage):
 
 ```powershell
-python 36_SOIL_C_NLTHA_RUN_MATRIX.py --models-json "D:/Thesis/ETABS_Export/M0_M6_Directories.json" --matched-dir "D:/Thesis/Soil_C_Matched" --output-dir "D:/Thesis/RunMatrix_Soil_C" --dt 0.005
+python 30_SOIL_C_NLTHA_RUN_MATRIX.py --models-json "D:/Thesis/ETABS_Export/M0_M6_Directories.json" --matched-dir "D:/Thesis/Soil_C_Matched" --output-dir "D:/Thesis/RunMatrix_Soil_C" --dt 0.005
 ```
 
 Each `configs/M#/ULS|SLS/Event.json` includes: actual model folder, input SHA-identified files, soil `C`, `scale=1.0`, source `g`, both `XY/YX`, `diagnostic_excitation=XY`, `nonlinear_walls=true`, `duration_s=null`, and **`analysis_intent=RESEARCH_DIAGNOSTIC`**. Reviewers must not promote `THESIS_NLTHA` until source material, wall, gravity, FVD, BRB and modal evidence are complete.

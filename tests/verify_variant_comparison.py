@@ -46,7 +46,7 @@ class CompareTests(unittest.TestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from unittest.mock import patch
-        launcher=Path(__file__).resolve().parents[1]/"27_COMPARE_OUTRIGGERS.py"
+        launcher=Path(__file__).resolve().parents[1]/"33_COMPARE_OUTRIGGERS.py"
         with TemporaryDirectory() as directory:
             root=Path(directory)
             target=root/"comparison.json"

@@ -1,6 +1,6 @@
 # Start here - ETABS to OpenSeesPy research workflow
 
-Run **`01.py`**, **`01_WORKFLOW_START.py`** or **`01_MAIN_GUI.py`** from the complete checkout. All three entries start the canonical workbench.
+Run **`01_MAIN_GUI.py`** from the complete checkout. Historical names may be dispatched with `python tools/run_workflow.py OLD_FILENAME.py`.
 For individual tools, use the [current launcher index](docs/programs/00_PROGRAM_INDEX.md).
 Keep the package intact, including `components/`, runtime facades and source guides.
 
@@ -9,15 +9,15 @@ explains the evidence needed at each stage. Launcher numbers are navigation IDs,
 not a mandatory run-all sequence. Linear time history is a useful cross-check;
 it is not a prerequisite analysis whose results must be loaded before NLTHA.
 
-1. Establish source/model identity and review inputs (`01`, `02`, `22`).
-2. Configure and benchmark sections, materials and devices (`03`-`09`, `29`, `30`).
-3. Verify gravity load paths, restraints and P-Delta basis (`10`, `19`, `20`).
+1. Establish source/model identity and review inputs (`01`–`05`).
+2. Configure and benchmark sections, materials and devices (`06`–`15`).
+3. Verify gravity load paths, restraints and P-Delta basis (`16`, `17`, `25`).
    For an unfactored gravity comparison use **1.0D + 1.0L**, including assigned
    roof live. Seismic preload and seismic mass factors have separate purposes;
    inspect the actual configuration, occupancy and applicable NBC provisions.
-4. Review modal/damping evidence and linear cross-checks (`11`-`14`, `32`-`35`).
-5. Diagnose isolated nonlinear cases before full paired histories (`15`-`17`, `21`).
-6. Interpret only completed, qualified cases (`18`, `27`, `36`, `37`).
+4. Review modal/damping evidence and linear cross-checks (`18`–`24`, `29`).
+5. Diagnose isolated nonlinear cases before full paired histories (`25`–`29`).
+6. Interpret only completed, qualified cases (`30`–`34`).
    The matrix generator plans cases; the dashboard reports evidence presence.
    Neither executes or certifies a full earthquake suite.
 

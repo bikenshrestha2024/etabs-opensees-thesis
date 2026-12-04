@@ -10,6 +10,6 @@
 
 **Research:** PEER Report 2015/12 Appendix B.3, Kolozvari et al. (2023), DOI 10.1016/j.engstruct.2023.116700, and OpenSees official material/element documentation. These references support benchmark formulations only. The actual nonlinear 25-storey building, material calibration and independent experiments are not verified by UI plotting.
 
-**Tests:** tests/verify_expanded_workbench_tabs.py (source/card validation and CSV checks, solver-free); manually run 06_MATERIAL_DEVICE_VALIDATION.py in Windows Python 3.12 and perform native component runs for each tab.
+**Tests:** tests/verify_expanded_workbench_tabs.py (source/card validation and CSV checks, solver-free); manually run 10_MATERIAL_DEVICE_VALIDATION.py in Windows Python 3.12 and perform native component runs for each tab.
 
 [Source index](../../00_SOURCE_GUIDE_INDEX.md) · [Engineering gates](../../../00_THESIS_ACCEPTANCE_GATES.md)

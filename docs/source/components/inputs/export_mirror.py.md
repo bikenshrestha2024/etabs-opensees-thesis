@@ -2,7 +2,7 @@
 
 **Purpose**: Make the selected original ETABS-to-OpenSees export easier to inspect without breaking the numerous legacy flat-path readers.
 
-**Run**: python 09_ORGANIZE_ETABS_EXPORT.py "<selected-export-folder>"
+**Run**: python 03_ORGANIZE_ETABS_EXPORT.py "<selected-export-folder>"
 
 **Inputs**: selected local ETABS export directory, with generated root-level JSON, CSV, XLSX, XLSM, HTML, Python and text artifacts. The original EDB is not copied or modified. No recursive scan is performed. Private source registries are excluded.
 
@@ -24,7 +24,7 @@ The mirroring tool now hashes and checks **all** candidate destination files bef
 
 ## 2026-11-15 — automatically requested copy-only categorized files
 
-The export UI now calls this existing fail-closed copier (default-on option) after conversion/rebuild, instead of requiring the user to know to run `09_ORGANIZE_ETABS_EXPORT.py`. Flat path consumers remain unchanged: no generic root-file deletion or unsafe migration. Existing categorized SHA conflicts stop the mirror copy, report an explicit diagnostic, and preserve the original source and prior snapshot. Full stage-native outputs require coordinated writer+reader migrations, tracked separately.
+The export UI now calls this existing fail-closed copier (default-on option) after conversion/rebuild, instead of requiring the user to know to run `03_ORGANIZE_ETABS_EXPORT.py`. Flat path consumers remain unchanged: no generic root-file deletion or unsafe migration. Existing categorized SHA conflicts stop the mirror copy, report an explicit diagnostic, and preserve the original source and prior snapshot. Full stage-native outputs require coordinated writer+reader migrations, tracked separately.
 
 The conversion worker excludes `ETABS_OpenSees_Conversion_Log.txt` during automatic mirroring. The GUI appends to it until the worker exits. The manifest records the exclusion and the original live log remains at the export root. The completion dialog reports the categorized-copy outcome separately from the assembly outcome. A manual mirror run after the conversion can include the closed log.
 
@@ -34,3 +34,7 @@ New files publish with a no-replacement operation after their SHA-256 check. A c
 ## Shared file fingerprint implementation
 
 Source-file byte fingerprints now use the existing `components.inputs.project_output_layout.sha256_file` streaming SHA-256 implementation. The export mirror's `_digest` and gravity staging's `file_sha256` remain compatibility aliases; all existing caller-side link, source identity, copy and atomic-publication checks remain in place. This change does not establish workbook contents or physical engineering acceptance. Regression: `tests/test_project_output_layout_v171.py`, `tests/test_export_mirror.py`, `tests/test_gravity_evidence_stage.py`, `tests/test_folder_audit.py`.
+
+## 2026-12-04 — input and manifest preflight
+
+Check lexical selected path and ancestors before resolution (symlinks and Python 3.12 junctions). Reject non-directory manifest/category parents and non-file manifest destinations before copying. Reuse canonical atomic JSON for the replaceable navigation manifest, including cleanup after serialization failure; formatting changes but manifest fields do not. No arbitrary concurrent path-substitution or whole-batch rollback guarantee. Tests: `tests/test_export_mirror.py`.

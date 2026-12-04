@@ -6,6 +6,7 @@ from types import ModuleType
 from unittest.mock import Mock
 
 import pytest
+from components.shared.workflow_registry import resolve_launcher
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -29,7 +30,7 @@ def test_nltha_launcher_requires_selected_export(monkeypatch, name, selection):
     owner.launch = facade.launch
     monkeypatch.setitem(sys.modules, owner.__name__, owner)
     monkeypatch.setattr(sys, 'path', sys.path.copy())
-    runpy.run_path(str(ROOT / name), run_name='__main__')
+    runpy.run_path(str(ROOT / resolve_launcher(name)), run_name='__main__')
     tk.filedialog.askdirectory.assert_called_once()
     if selection:
         facade.launch.assert_called_once_with(root, selection)

@@ -10,10 +10,10 @@ Create a repeatable, non-destructive inventory of source export files and the re
 
 - `audit_export_structure(export_dir, verify_copies=True)`: accepts a local export root Path or an existing path inside a recognized canonical/legacy stage. Reads **directory listings**, file names and sizes; hashes only the source and categorized **mirror copies** when both are present and SHA checking is selected. Returns JSON-compatible dictionary. It doesn't create files or modify any model data.
 - `write_folder_audit(export_dir, verify_copies=True)`: uses the read-only audit above and **creates** timestamped `Folder_Audit_*.json` and `.md` under `01_ETABS_EXPORT/00_MANIFEST/FOLDER_AUDITS/`. Never overwrites an older report. Reports include local absolute paths and must not be committed to public GitHub.
-- `22_AUDIT_EXPORT_FOLDERS.py <export_root> [--mirror] [--skip-hash]`: optional `--mirror` creates classified copies with SHA verification using `export_mirror()`; originals and legacy result files remain unmoved. `--skip-hash` only inventories names and presence, so cannot certify mirror identity.
+- `04_AUDIT_EXPORT_FOLDERS.py <export_root> [--mirror] [--skip-hash]`: optional `--mirror` creates classified copies with SHA verification using `export_mirror()`; originals and legacy result files remain unmoved. `--skip-hash` only inventories names and presence, so cannot certify mirror identity.
 
 The launcher resolves a path inside a known analysis stage to its owning export root before mirroring or writing the audit.
-- `09_ORGANIZE_ETABS_EXPORT.py` now additionally writes this audit after its existing mirror and stage-index procedures, preserving its existing return value and console status.
+- `03_ORGANIZE_ETABS_EXPORT.py` now additionally writes this audit after its existing mirror and stage-index procedures, preserving its existing return value and console status.
 
 ## Classification and observed limitations
 
@@ -45,3 +45,7 @@ The read-only folder auditor now refuses to traverse `OpenSees_Analysis_Results`
 A case is flagged when its folder component exceeds **48 characters** or its path exceeds **220 characters**; 220 is an advisory Windows path budget reserved for future run ID and result filenames, not a claim that Windows always rejects the path. Each report row records source stage, relative folder, case label length, lexical path length, reason and status `REVIEW_ONLY_NO_FILES_CHANGED`. Summary includes `LONG_CASE_DIRECTORY_NAMES` as an ORGANIZATION finding, never structural or solver failure. `write_folder_audit` adds the total to the local Markdown audit.
 
 Use this inventory when checking old 95 m ETABS/ULS long run folders. The folder audit does not shorten or migrate them. A source SHA is required to derive the documented compact new-manifested-run label, and old solver readers/Windows scripts must remain intact until their own migration is validated. **Never commit a generated local audit:** it can contain identifying project paths. Tests: `tests/test_folder_audit.py`.
+
+## 2026-12-04 — explicit hash coverage and exclusive audit publication
+
+Validate lexical input paths before resolving their export owner in CLI and direct audit calls. Linked ancestors (including detectable Windows junctions) are refused. The report adds `mirror_hash_verification_requested` and `mirror_pairs_hash_checked`; skipped hashes produce a REVIEW finding. Eligible workbook bytes may be hashed; no worksheet is parsed. Reuse root and stage directory listings within one audit, preserving sorting. Timestamped JSON/Markdown are preflighted together and created exclusively; this is not a multi-file transaction. Tests: `tests/test_folder_audit.py`. No measured wall-clock speedup or native engineering validation.

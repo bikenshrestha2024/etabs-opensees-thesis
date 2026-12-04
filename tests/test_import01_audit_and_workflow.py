@@ -79,7 +79,7 @@ class ImportOneTests(unittest.TestCase):
             self.assertIn("NO FILE",records[5][0])
             self.assertIn("absence does not prove",records[5][1])
             self.assertIn("01_MAIN_GUI.py",str(module.STEPS))
-            self.assertIn("16_NONLINEAR_REVIEWED_MODEL.py",str(module.STEPS))
+            self.assertIn("28_NONLINEAR_REVIEWED_MODEL.py",str(module.STEPS))
 
 if __name__=="__main__":
     unittest.main()
