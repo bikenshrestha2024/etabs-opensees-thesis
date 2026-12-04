@@ -234,7 +234,10 @@ def write_stage_index(export_dir):
     from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
     from components.inputs.output_contract import atomic_json
 
-    selected = require_unlinked_export_path(export_dir)
+    try:
+        selected = require_unlinked_export_path(export_dir)
+    except ValueError as exc:
+        raise ValueError("Refusing stage index for linked export root") from exc
     root = selected.resolve(strict=True)
     if not root.is_dir():
         raise NotADirectoryError(root)
