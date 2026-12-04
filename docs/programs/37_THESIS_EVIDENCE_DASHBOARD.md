@@ -30,3 +30,7 @@ Review existing native analysis/calibration gates under `components/nonlinear_ti
 Required engineering order: 00 provenance → 01 3D geometry → 02 gravity/mass → 03 wall calibration → 04 frame/device calibration → 05 modal/damping → 06 NBC paired-motion audit → 07 ZERO/X/Y/XY diagnostic → 08 complete XY/YX NLTHA → 09 M0–M6 comparison → 10 reporting/review.
 
 Primary standards and interpretation source: [DUDBC NBC 105:2025](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf). Refer to the repository's `docs/00_NBC105_2025_NONLINEAR_RESEARCH_IMPLEMENTATION.md` clause ledger for project-specific claimed §9.3 requirements, and independently verify every quoted clause against the actual issued code PDF; foreign standards are supplementary unless adopted by the project authority.
+
+### Manifest integrity and diagnostics
+
+Use unique JSON object keys at every nesting level and standard JSON values only. Duplicate keys and non-standard NaN/Infinity constants cause a validation error before any report is written. An unresolvable evidence path also aborts publication because the input cannot be protected safely. A resolved but unreadable file blocks its stage and subsequent declared VERIFIED stages; the dashboard continues to produce diagnostics. Re-run after correcting the source or access permission. No engineering acceptance is inferred.

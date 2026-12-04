@@ -58,3 +58,7 @@ Example per-case invocation must use the project's existing runner/launcher; thi
 **Governing standards:** [NBC 105:2025, §9.3](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf); [Stage 35 complete Soil C motion guidance](35_SOIL_C_PRIMARY_NLTHA_RUNBOOK.md). Reference OpenSees [UniformExcitation](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/pattern/uniformExcitationPattern.html).
 
 **Testing:** `tests/verify_soil_c_run_matrix.py` verifies the 112/224 combinatorics, two orientations, default source scaling, unapproved processing flags and refusal to overwrite old configurations.
+
+### Source-identity and output-safety update (2026-12-04)
+
+An explicit Python `source_map` now requires the actual sixteen registered files, not merely distinct paths: missing files, swapped A/B assignments and changed bytes are rejected before output. Synthetic callers must use temporary byte fixtures and a mocked register in tests only. Directory discovery and explicit maps use the shared SHA-256 helper; ambiguous registered digests are rejected. The model-directory JSON rejects duplicate keys. Derived files may not be placed inside model exports or overwrite the model-map JSON, register or waveforms (even with the Python overwrite opt-in). Linked output paths are rejected. These checks establish configuration source identity only; they do not clear the existing review gates.
