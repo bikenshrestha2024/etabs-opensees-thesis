@@ -1,0 +1,17 @@
+{
+  "base_sha": "9efc5b9a9a5b7cfb6f3329eb9608d7bf2daea1c4",
+  "source_blob": "e41749d2f2ab1affa9b2024959230903ba1291aa",
+  "model_label": "UNKNOWN",
+  "tool": "Claude (claude.ai Projects session; exact model label not observed by the harness)",
+  "scope": "Bit-identical speed-up of fvd_maxwell_chalarca2022.maxwell_integrate (comparison-only module)",
+  "local_fixture": "CPython 3.13.18, openseespy 3.8.0.0, shapely; full suite baseline 2893 passed / 64 skipped on base; new exactness test added",
+  "sources": [
+    "docs/source/components/sections/fvd_maxwell_chalarca2022.py.md",
+    "KNOWLEDGE_BASE/03_UI_PERFORMANCE/README.md (performance standard 2026-12-01)"
+  ],
+  "limits": [
+    "Operation-level micro-benchmark only (1.28x, one run set); not a whole-analysis or native solver speed-up",
+    "Native Windows ETABS/OpenSees unavailable in this session",
+    "No physical acceptance; fresh CI required"
+  ]
+}
