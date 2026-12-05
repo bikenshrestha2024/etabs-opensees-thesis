@@ -2074,6 +2074,120 @@ _add("fib2010.t518.C120.Ec1", 42.7, "GPa", _FIB, "Table 5.1-8 grade C120", "seca
 _add("fib2010.t518.C120.eps_c1", 3.0, "per_mille", _FIB, "Table 5.1-8 grade C120", "strain at peak stress (printed negative, magnitude stored)", "C01")
 _add("fib2010.t518.C120.eps_c_lim", 3.0, "per_mille", _FIB, "Table 5.1-8 grade C120", "limit strain of Eq. 5.1-26 (printed negative, magnitude stored)", "C01")
 _add("fib2010.t518.C120.k", 1.18, "1", _FIB, "Table 5.1-8 grade C120", "plasticity number k = Eci/Ec1", "C01")
+# L066 chapter 5.1 read in full and Secs. 7.2.3.1 and 7.4.3.3-7.4.3.4 read 2026-12-05 (book pp. 75-110, 199-204, 260-262; PDF pp. 109-144,
+# 233-238, 294-296). Ledger: engineering/agent_edits/20261205_L066_fib_model_code_2010.md. The rest of the volume was NOT read (index PARTIAL).
+# REFERENCE_ONLY: no consumer in the building model. Book page numbers are given as "p.".
+_T513_CUBE = {"C12": 15, "C16": 20, "C20": 25, "C25": 30, "C30": 37, "C35": 45, "C40": 50, "C45": 55, "C50": 60,
+              "C55": 67, "C60": 75, "C70": 85, "C80": 95, "C90": 105, "C100": 115, "C110": 130, "C120": 140}
+for _g, _v in _T513_CUBE.items():
+    _add(f"fib2010.t513.{_g}.fck_cube", float(_v), "MPa", _FIB, f"Table 5.1-3 grade {_g} (p. 77)", "characteristic 150 mm cube strength of the grade (fck in the grade name)", "C03")
+_T515 = {  # grade: (fctm, fctk,min, fctk,max) in MPa as printed
+    "C12": (1.6, 1.1, 2.0), "C16": (1.9, 1.3, 2.5), "C20": (2.2, 1.5, 2.9), "C25": (2.6, 1.8, 3.3), "C30": (2.9, 2.0, 3.8),
+    "C35": (3.2, 2.2, 4.2), "C40": (3.5, 2.5, 4.6), "C45": (3.8, 2.7, 4.8), "C50": (4.1, 2.9, 5.3), "C55": (4.2, 3.0, 5.5),
+    "C60": (4.4, 3.1, 5.7), "C70": (4.6, 3.2, 6.0), "C80": (4.8, 3.4, 6.3), "C90": (5.0, 3.5, 6.6), "C100": (5.2, 3.7, 6.8),
+    "C110": (5.4, 3.8, 7.0), "C120": (5.6, 3.9, 7.2)}
+for _g, (_m, _lo, _hi) in _T515.items():
+    _add(f"fib2010.t515.{_g}.fctm", _m, "MPa", _FIB, f"Table 5.1-5 grade {_g} (p. 77)", "mean tensile strength as printed (Eq. 5.1-3 rounded)", "C16")
+    _add(f"fib2010.t515.{_g}.fctk_min", _lo, "MPa", _FIB, f"Table 5.1-5 grade {_g} (p. 77)", "lower characteristic tensile strength as printed (Eq. 5.1-4)", "C16")
+    _add(f"fib2010.t515.{_g}.fctk_max", _hi, "MPa", _FIB, f"Table 5.1-5 grade {_g} (p. 77)", "upper characteristic tensile strength as printed (Eq. 5.1-5)", "C16")
+_T517 = {  # grade: (Ec GPa, alpha_i) as printed; Eci of the same table equals Table 5.1-8 (checked, not re-registered)
+    "C12": (22.9, 0.845), "C16": (24.6, 0.855), "C20": (26.2, 0.864), "C25": (28.0, 0.875), "C30": (29.7, 0.886), "C35": (31.4, 0.898),
+    "C40": (33.0, 0.909), "C45": (34.5, 0.920), "C50": (36.0, 0.932), "C55": (37.5, 0.943), "C60": (38.9, 0.955), "C70": (41.7, 0.977),
+    "C80": (44.4, 1.0), "C90": (46.0, 1.0), "C100": (47.5, 1.0), "C110": (48.9, 1.0), "C120": (50.3, 1.0)}
+for _g, (_ec, _ai) in _T517.items():
+    _add(f"fib2010.t517.{_g}.Ec", _ec, "GPa", _FIB, f"Table 5.1-7 grade {_g} (p. 82)", "reduced (secant) modulus Ec = alpha_i Eci, for elastic analysis only", "C09")
+    _add(f"fib2010.t517.{_g}.alpha_i", _ai, "1", _FIB, f"Table 5.1-7 grade {_g} (p. 82)", "reduction factor alpha_i = Ec/Eci (Eq. 5.1-24)", "C09")
+for _n, _v, _u, _loc, _m in (
+    ("fctk_min.coeff", 0.7, "1", "Eq. 5.1-4 (p. 77)", "fctk,min = 0.7 fctm"),
+    ("fctk_max.coeff", 1.3, "1", "Eq. 5.1-5 (p. 77)", "fctk,max = 1.3 fctm"),
+    ("GF.coeff", 73.0, "1", "Eq. 5.1-9 (p. 78)", "GF [N/m] = 73 fcm^0.18, fcm in MPa (ordinary normal weight concrete)"),
+    ("GF.exponent", 0.18, "1", "Eq. 5.1-9 (p. 78)", "exponent of fcm in GF"),
+    ("alpha_i.base", 0.8, "1", "Eq. 5.1-24 (p. 81)", "alpha_i = 0.8 + 0.2 fcm/88 <= 1.0"),
+    ("alpha_i.slope", 0.2, "1", "Eq. 5.1-24 (p. 81)", "coefficient of fcm/88"),
+    ("alpha_i.fcm_ref", 88.0, "MPa", "Eq. 5.1-24 (p. 81)", "fcm divisor (alpha_i reaches 1.0 at fcm = 88 MPa, grade C80)"),
+    ("alpha_i.cap", 1.0, "1", "Eq. 5.1-24 (p. 81)", "upper limit of alpha_i"),
+    ("poisson", 0.20, "1", "Sec. 5.1.7.3 (p. 82)", "Poisson's ratio for -0.6 fck < sigma_c < 0.8 fctk (range 0.14 to 0.26 stated)"),
+    ("tension.linear_limit", 0.9, "1", "Eqs. 5.1-29, 5.1-30 (p. 83)", "uncracked tension: sigma_ct = Eci eps_ct up to 0.9 fctm"),
+    ("tension.eps_peak", 0.00015, "1", "Eq. 5.1-30 (p. 83), Fig. 5.1-4", "tensile strain at fctm (0.15 per mille)"),
+    ("tension.prepeak_drop", 0.1, "1", "Eq. 5.1-30 (p. 83)", "sigma_ct = fctm (1 - 0.1 (0.00015 - eps_ct)/(0.00015 - 0.9 fctm/Eci))"),
+    ("tension.w1_slope", 0.8, "1", "Eq. 5.1-31 (p. 84)", "sigma_ct = fctm (1.0 - 0.8 w/w1) for w <= w1"),
+    ("tension.tail_base", 0.25, "1", "Eq. 5.1-32 (p. 84)", "sigma_ct = fctm (0.25 - 0.05 w/w1) for w1 < w <= wc"),
+    ("tension.tail_slope", 0.05, "1", "Eq. 5.1-32 (p. 84)", "slope of the second branch"),
+    ("tension.w1_stress", 0.20, "1", "Eq. 5.1-31/32 (p. 84)", "sigma_ct = 0.20 fctm at w1 = GF/fctm"),
+    ("tension.wc_factor", 5.0, "1", "Eq. 5.1-32 (p. 84)", "wc = 5 GF/fctm (sigma_ct = 0)"),
+    # Sec. 7.2.3.1 (design chapter): Table 7.2-1 analytical relations (p. 200), Eq. 7.2-10 (p. 201), confinement Eqs. 7.2-19 to 7.2-21 (p. 203)
+    ("t721.eps_c2_le_C50", 2.0, "per_mille", "Table 7.2-1 (p. 200)", "parabola-rectangle eps_c2 for grades up to C50"),
+    ("t721.eps_cu2_le_C50", 3.5, "per_mille", "Table 7.2-1 (p. 200)", "parabola-rectangle eps_cu2 for grades up to C50"),
+    ("t721.n_le_C50", 2.0, "1", "Table 7.2-1 (p. 200)", "parabola exponent n for grades up to C50"),
+    ("t721.eps_c3_le_C50", 1.75, "per_mille", "Table 7.2-1 (p. 200)", "bilinear eps_c3 for grades up to C50"),
+    ("t721.eps_c2.base", 2.0, "per_mille", "Table 7.2-1 relations (p. 200)", "eps_c2 = 2.0 + 0.085 (fck - 50)^0.53 per mille, > C50"),
+    ("t721.eps_c2.coeff", 0.085, "1", "Table 7.2-1 relations (p. 200)", "coefficient of (fck - 50)^0.53"),
+    ("t721.eps_c2.exponent", 0.53, "1", "Table 7.2-1 relations (p. 200)", "exponent of (fck - 50)"),
+    ("t721.eps_cu2.base", 2.6, "per_mille", "Table 7.2-1 relations (p. 200)", "eps_cu2 = eps_cu3 = 2.6 + 35 ((90 - fck)/100)^4 per mille, > C50"),
+    ("t721.eps_cu2.coeff", 35.0, "1", "Table 7.2-1 relations (p. 200)", "coefficient of ((90 - fck)/100)^4"),
+    ("t721.n.base", 1.4, "1", "Table 7.2-1 relations (p. 200)", "n = 1.4 + 23.4 ((90 - fck)/100)^4, > C50"),
+    ("t721.n.coeff", 23.4, "1", "Table 7.2-1 relations (p. 200)", "coefficient of ((90 - fck)/100)^4"),
+    ("t721.fck_ref", 90.0, "MPa", "Table 7.2-1 relations (p. 200)", "fck in (90 - fck)/100"),
+    ("t721.eps_c3.slope", 0.55, "per_mille", "Table 7.2-1 relations (p. 200)", "eps_c3 = 1.75 + 0.55 (fck - 50)/40 per mille, > C50"),
+    ("t721.eps_c3.divisor", 40.0, "MPa", "Table 7.2-1 relations (p. 200)", "divisor of (fck - 50)"),
+    ("eq7210.k_factor", 1.05, "1", "Eq. 7.2-10 (p. 201)", "design-chapter plasticity number k = 1.05 Ecm eps_c1/fcm (Sec. 5.1 uses k = Eci/Ec1, see discrepancy key)"),
+    ("poisson_cracked", 0.0, "1", "Sec. 7.2.3.1.2 (p. 201)", "Poisson's ratio for cracked concrete (0.2 uncracked)"),
+    ("confined.strength_coeff", 3.5, "1", "Eq. 7.2-19 (p. 203)", "fck,c/fck = 1 + 3.5 (sigma2/fck)^(3/4)"),
+    ("confined.strength_exponent", 0.75, "1", "Eq. 7.2-19 (p. 203)", "exponent 3/4 on sigma2/fck"),
+    ("confined.eps_c2_factor", 5.0, "1", "Eq. 7.2-20 (p. 203)", "eps_c2,c = eps_c2 (1 + 5 (fck,c/fck - 1))"),
+    ("confined.eps_cu2_coeff", 0.2, "1", "Eq. 7.2-21 (p. 203)", "eps_cu2,c = eps_cu2 + 0.2 sigma2/fck"),
+    # Sec. 7.4.3.3-7.4.3.4 (seismic ULS, plastic chord rotation), pp. 260-262
+    ("seismic.gamma_R_life_safety", 1.35, "1", "Sec. 7.4.3.3 (p. 260)", "global safety factor gamma_R* for the life safety limit state"),
+    ("seismic.gamma_R_near_collapse", 1.0, "1", "Sec. 7.4.3.3 (p. 260)", "global safety factor gamma_R* for the near collapse limit state"),
+    ("seismic.eps_su_cyc_factor", 0.375, "1", "Eq. 7.4-29 (p. 261)", "eps_su,cyc = (3/8) eps_u,k for ribbed tension bars under cyclic loading"),
+    ("seismic.eps_cu2c.base", 0.0035, "1", "Eqs. 7.4-31 to 7.4-33 (p. 261)", "eps_cu2,c = 0.0035 (+ size term) + 0.4 alpha rho_w fyw/fcc"),
+    ("seismic.eps_cu2c.conf_coeff", 0.4, "1", "Eqs. 7.4-31 to 7.4-33 (p. 261)", "coefficient of alpha rho_w fyw/fcc"),
+    ("seismic.eps_cu2c.xo_exponent", 1.5, "1", "Eq. 7.4-32 (p. 261)", "size term (1/xo[mm])^(3/2), xo = neutral axis depth of the confined core"),
+    ("seismic.eps_cu2c.ho_numerator", 10.0, "1", "Eq. 7.4-33 (p. 261)", "size term (10/ho[mm])^2, ho = depth of the confined core"),
+    ("seismic.eps_cu2c.ho_exponent", 2.0, "1", "Eq. 7.4-33 (p. 261)", "exponent of 10/ho"),
+    ("seismic.slip_coeff", 5.5, "1", "Eq. 7.4-37 (p. 261)", "post-yield fixed-end rotation 5.5 dbL phi_u"),
+    ("seismic.Lpl.rect_coeff", 0.2, "1", "Eq. 7.4-38 (p. 262)", "Lpl = 0.2 h (1 + (1/3) min(9, Ls/h)), beams, rectangular columns, walls"),
+    ("seismic.Lpl.rect_shear_span", 1.0 / 3.0, "1", "Eq. 7.4-38 (p. 262)", "factor 1/3 on min(9, Ls/h)"),
+    ("seismic.Lpl.circ_coeff", 0.6, "1", "Eq. 7.4-39 (p. 262)", "Lpl = 0.6 D (1 + (1/6) min(9, Ls/D)), circular columns"),
+    ("seismic.Lpl.circ_shear_span", 1.0 / 6.0, "1", "Eq. 7.4-39 (p. 262)", "factor 1/6 on min(9, Ls/D)"),
+    ("seismic.Lpl.shear_span_cap", 9.0, "1", "Eqs. 7.4-38, 7.4-39 (p. 262)", "upper limit of Ls/h in the plastic hinge length"),
+    ("seismic.gamma_Rd_mechanics", 2.0, "1", "text after Eq. 7.4-39 (p. 262)", "gamma_Rd for theta_pl,u,m from Eqs. 7.4-28 to 7.4-39"),
+    ("seismic.gamma_Rd_empirical", 1.75, "1", "text after Eq. 7.4-41 (p. 262)", "gamma_Rd for the empirical Eqs. 7.4-40, 7.4-41 (not registered)"),
+):
+    _add("fib2010." + _n, _v, _u, _FIB, _loc, _m, "C01")
+# Table 7.2-1 (p. 200) prints its own eps_c1 row; it differs from Table 5.1-8 at C12, C16, C45, C50, C55, C60 although its note says "see Table 5.1-8"
+_T721_EPS_C1 = {"C12": 1.8, "C16": 1.9, "C20": 2.1, "C25": 2.2, "C30": 2.3, "C35": 2.3, "C40": 2.4, "C45": 2.4, "C50": 2.5, "C55": 2.5,
+                "C60": 2.6, "C70": 2.7, "C80": 2.8, "C90": 2.9, "C100": 3.0}
+for _g, _v in _T721_EPS_C1.items():
+    _add(f"fib2010.t721.{_g}.eps_c1", _v, "per_mille", _FIB, f"Table 7.2-1 grade {_g} (p. 200)", "eps_c1 as printed in the design-chapter table (see discrepancy key)", "C01")
+_T721_HSC = {  # grade: (eps_c2, eps_cu2, n, eps_c3, eps_cu3) as printed; eps_cu3 at C60 is printed ".9"; "2,7", "1,3" printed with commas
+    "C55": (2.2, 3.1, 1.75, 1.8, 3.1), "C60": (2.3, 2.9, 1.6, 1.9, 2.9), "C70": (2.4, 2.7, 1.45, 2.0, 2.7),
+    "C80": (2.5, 2.6, 1.4, 2.2, 2.6), "C90": (2.6, 2.6, 1.4, 2.3, 2.6), "C100": (2.7, 2.7, 1.3, 2.4, 2.4)}
+for _g, (_c2, _cu2, _nn, _c3, _cu3) in _T721_HSC.items():
+    _loc = f"Table 7.2-1 grade {_g} (p. 200)"
+    _add(f"fib2010.t721.{_g}.eps_c2", _c2, "per_mille", _FIB, _loc, "parabola-rectangle strain at peak (design)", "C01")
+    _add(f"fib2010.t721.{_g}.eps_cu2", _cu2, "per_mille", _FIB, _loc, "parabola-rectangle ultimate strain (design)", "C01")
+    _add(f"fib2010.t721.{_g}.n", _nn, "1", _FIB, _loc, "parabola exponent (design)", "C01")
+    _add(f"fib2010.t721.{_g}.eps_c3", _c3, "per_mille", _FIB, _loc, "bilinear strain at peak (design)", "C01")
+    _add(f"fib2010.t721.{_g}.eps_cu3", _cu3, "per_mille", _FIB, _loc, "bilinear ultimate strain (design; C60 printed '.9', read as 2.9)", "C01")
+for _n, _v, _u, _loc, _m in (
+    ("t721_vs_t518_eps_c1_C50", 2.5, "per_mille", "Table 7.2-1 (p. 200) vs Table 5.1-8 (p. 83)",
+     "Table 7.2-1 prints eps_c1 = 1.8/1.9/2.4/2.5/2.5/2.6 per mille at C12/C16/C45/C50/C55/C60; Table 5.1-8 prints 1.9/2.0/2.5/2.6/2.6/2.7. "
+     "Table 7.2-1 refers to Table 5.1-8 for eps_c1. Value stored: Table 7.2-1 at C50. Bulletin 65 (L101) Table 5.1-8 equals L066 Table 5.1-8"),
+    ("t515_C45_fctk_max", 4.8, "MPa", "Table 5.1-5 (p. 77) vs Eq. 5.1-5 and Table 7.2-1 (p. 200)",
+     "Table 5.1-5 prints fctk,max 4.8 at C45; 1.3 x 0.3 x 45^(2/3) = 4.93 (4.9), and Table 7.2-1 prints fctk,0.95 = 4.9. Same 4.8 in L101"),
+    ("GF_unit_in_w1", 1000.0, "1", "Eq. 5.1-9 (p. 78) vs Eqs. 5.1-31/32 (p. 84)",
+     "Eq. 5.1-9 gives GF in N/m; the w1 definition says 'GF in N/mm from Eq. (5.1-9)'. w1 = GF/fctm in mm needs GF in N/mm (divide N/m by 1000). Same wording in L101"),
+    ("confinement_alpha_forms", 2.0, "1", "Sec. 7.2.3.1.6 (p. 203) vs Eq. 7.4-34 (p. 261)",
+     "design confinement uses (1 - sc/ac)(1 - sc/bc)(1 - sum bi^2/6/(ac bc)); the seismic Eq. 7.4-34 uses (1 - sh/2bo)(1 - sh/2ho)(1 - sum bi^2/6/(bo ho)): factor 2 on the spacing terms differs"),
+    ("k_definition", 1.05, "1", "Eq. 7.2-10 (p. 201) vs Eq. 5.1-26 (p. 82)",
+     "Eq. 7.2-10 defines k = 1.05 Ecm eps_c1/fcm; Eq. 5.1-26 defines k = Eci/Ec1 (Table 5.1-8). C30: 1.05 x 33600 x 0.0023/38 = 2.14 against the printed 2.04"),
+    ("t721_C100_hsc_row", 1.3, "1", "Table 7.2-1 grade C100 (p. 200) vs its analytical relations (p. 200)",
+     "at C100 the printed eps_cu2 2.7, n 1.3 and eps_cu3 2.4 do not follow the printed relations (2.6, 1.40, 2.6 with (90 - fck)^4); C55 to C90 follow them. Value stored: printed n"),
+    ("grade_series_omits_C55", 55.0, "MPa", "Sec. 5.1.2 (p. 76) vs Tables 5.1-3, 5.1-5, 5.1-7, 5.1-8",
+     "the grade series in Sec. 5.1.2 lists C50, C60 (no C55) while every Sec. 5.1 table includes C55"),
+):
+    _add("fib2010.discrepancy." + _n, _v, _u, _FIB, _loc, "DOCUMENTED_DISCREPANCY: " + _m, "C01")
 
 # ------------------------------------------------------------------ Murugesan Reddiar 2009 (Texas A&M MSc thesis, supervisor J. B. Mander)
 _MUR = "L099"

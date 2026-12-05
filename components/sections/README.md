@@ -32,7 +32,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [steel_damage_chang_mander_1994.py](steel_damage_chang_mander_1994.py)
 - [steel_cyclic_chang_mander_1994.py](steel_cyclic_chang_mander_1994.py)
 - [concrete_cyclic_rules_chang_mander_1994.py](concrete_cyclic_rules_chang_mander_1994.py)
-- [fib_mc2010_concrete.py](fib_mc2010_concrete.py)
+- [fib_mc2010_concrete.py](fib_mc2010_concrete.py) — [REF L066] fib MC2010 Sec. 5.1 (Tables 5.1-3, 5.1-5 to 5.1-8, tension and fracture energy), Sec. 7.2.3.1 (Table 7.2-1, confined design concrete) and Sec. 7.4.3.4 (cyclic strain, alpha, Lpl) (reference only)
 - [concrete_murugesan2009.py](concrete_murugesan2009.py)
 - [dehghani_tobber_2026.py](dehghani_tobber_2026.py)
 - [tian_lv_dong_2026_circular_brace.py](tian_lv_dong_2026_circular_brace.py)
