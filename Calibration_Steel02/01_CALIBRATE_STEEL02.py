@@ -84,13 +84,10 @@ def reserve_output(output=None):
  """Reserve a fresh run; the GUI may already own its single log file.
  [REF Calibration_Steel02/README.md] Never overwrite bundled evidence.
  """
- out=Path(output) if output else ROOT/'results_runs'/datetime.datetime.now().strftime('Run_%Y%m%d_%H%M%S_%f')
- out.mkdir(parents=True,exist_ok=True)
- if out.is_symlink() or any(p.name!='Calibration_Run.log' or not p.is_file() or p.is_symlink() for p in out.iterdir()):
-  raise FileExistsError('Calibration requires a fresh output directory: '+str(out))
- with (out/'.calibration_started').open('x',encoding='utf8') as stream:
-  stream.write('Reserved; report JSON is published last.\n')
- return out
+ from components.inputs.output_layout import material_lab_destination
+ from components.inputs.output_contract import reserve_fresh_calibration_directory
+ out=Path(output) if output else material_lab_destination(None,'steel02_calibration',repository_root=ROOT.parent)/datetime.datetime.now().strftime('Run_%Y%m%d_%H%M%S_%f')
+ return reserve_fresh_calibration_directory(out,allowed_logs=('Calibration_Run.log',))
 
 def run(output=None):
  """Calibrate the bundled source and publish a new result, never approve a project.
