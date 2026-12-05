@@ -33,5 +33,14 @@
   "source_identity": "Original Library page images checked in part; converter PDF hashes reported only; model EDB/workbook unavailable",
   "physical_model_changed": false,
   "tests": "New tests written; exact candidate CI and full generator checks pending",
-  "native_acceptance": "NOT_VERIFIED"
+  "native_acceptance": "NOT_VERIFIED",
+  "ci_follow_up": {
+    "failed_run": 47509108660,
+    "failed_tests": 3,
+    "passed_tests": 3815,
+    "skipped": 13,
+    "subtests_passed": 2390,
+    "correction": "Move L104 inside generated Markdown table; include L104 in both remaining-verification outputs. No tests disabled.",
+    "fresh_ci": "PENDING"
+  }
 }

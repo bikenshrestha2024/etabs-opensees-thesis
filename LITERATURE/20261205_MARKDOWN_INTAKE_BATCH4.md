@@ -34,3 +34,7 @@ Baseline `c11fcc5635bf0036913b0a20f40782fe9a642955`. Fourteen Markdown exports a
 One canonical registry, existing parameter accessor and concrete-grade owner, exact-output regression for migrated constants, three new comparison/screen functions. Project physical model unchanged: 32 physical supports plus 44 wall mesh points, 1D+1L full gravity including assigned roof live, NBC 105:2025 Table 5-1 separate seismic weight. Source-specific screens require real factored stresses and coupon evidence and never assign confinement regions or approve a project. EDB/workbook hash and native execution unavailable. The 768.045 kN residual, six-component transfer, first-step X wall failure, full NLTHA and NBC acceptance remain NOT_VERIFIED.
 
 Generated-register and citation-map candidate projections updated with the new rows; independent full generator checks and fresh CI required. No local native run or full test suite claimed.
+
+## CI follow-up
+
+Run 47509108660: 3815 passed, 3 failed, 13 skipped, 2390 subtests passed. The failures concerned the citation-map Markdown footer and both remaining-verification projections missing L104. Corrected all three generated files; L104 remains NOT_READ_IN_FULL. No numerical or engineering criteria changed. Fresh CI required.
