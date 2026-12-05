@@ -1,0 +1,11 @@
+{
+  "editor": "ChatGPT",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "baseline": "49324f2af841272f706efdd29c51a02ef02409c5",
+  "classification": "EXTEND_EXISTING",
+  "scope": "Gravity index path preflight and redundant cut-force validation",
+  "local_tests": "Exact copied owner RED 8 assertions failed, GREEN 5 methods passed; copied cut function RED 1 failed, GREEN 1 passed; 100 randomized exact comparisons; compilation passed.",
+  "benchmark": "14,000 synthetic elements, 26 cuts, seven paired alternating runs 84.545900 -> 65.835269 ms; 1.2842x; exact output equality.",
+  "limitations": "No native EDB/workbook or solver rerun, no physical acceptance, no measured full-run speedup; current CI pending. Source payload must not mutate during read-only cut recovery. No independent Windows path/reparse-point test."
+}

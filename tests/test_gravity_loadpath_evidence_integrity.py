@@ -188,5 +188,27 @@ class GravityLoadPathIntegrityTests(unittest.TestCase):
             vertical_joint_balance(p, {2: -5, "2": -5})
 
 
+
+    def test_reuses_validated_nonvertical_components(self):
+        class CountedForce(float):
+            calls = 0
+
+            def __float__(self):
+                type(self).calls += 1
+                return super().__float__()
+
+        p = valid_payload()
+        p["nodes"][1]["z_m"] = 9.
+        p["global_end_forces"][0]["forces"][0] = CountedForce(0)
+        rows = recovered_vertical_transfers(p, [0, 3, 6, 9])
+        self.assertEqual([r["lower_face_resisting_Fz_kN"] for r in rows],
+                         [10., 10., 10., 0.])
+        self.assertEqual(CountedForce.calls, 1)
+        p["global_end_forces"][0]["forces"][0] = math.nan
+        for levels in ([], [9.]):
+            with self.assertRaisesRegex(ValueError, "Nonfinite global end-force"):
+                recovered_vertical_transfers(p, levels)
+
+
 if __name__ == "__main__":
     unittest.main()
