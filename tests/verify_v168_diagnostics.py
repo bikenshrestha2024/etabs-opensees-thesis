@@ -118,6 +118,34 @@ class V168DiagnosticsTests(unittest.TestCase):
             )
             self.assertEqual(report["matches"][0]["node_coordinates"]["1"], [0.0, 0.0, 0.0])
 
+    def test_failed_element_trace_rejects_duplicate_source_keys(self):
+        with tempfile.TemporaryDirectory() as folder:
+            model = Path(folder)
+            mapping = model / trace_module.MAP_FILE
+            data = model / trace_module.DATA_FILE
+            mapping.write_text(
+                '{"AREA:wall-7":[110280],"AREA:wall-7":[112778]}',
+                encoding="utf-8-sig")
+            before = mapping.read_bytes()
+            with self.assertRaisesRegex(ValueError, "Duplicate JSON key"):
+                trace_module.trace(model, 110280)
+            self.assertEqual(mapping.read_bytes(), before)
+            mapping.write_text('{"AREA:wall-7":[110280]}', encoding="utf-8-sig")
+            data.write_text(
+                '{"nodes":{"1":[0,0,0],"1":[1,0,0]},'
+                '"shells":[{"object":"wall-7","nodes":[1]}]}',
+                encoding="utf-8-sig")
+            before = data.read_bytes()
+            with self.assertRaisesRegex(ValueError, "Duplicate JSON key"):
+                trace_module.trace(model, 110280)
+            self.assertEqual(data.read_bytes(), before)
+            data.write_text(
+                '{"nodes":{"1":[0,0,0]},'
+                '"shells":[{"object":"wall-7","nodes":[1]}]}',
+                encoding="utf-8-sig")
+            result = trace_module.trace(model, 110280)
+            self.assertEqual(result["matches"][0]["node_coordinates"]["1"], [0, 0, 0])
+
     def test_failed_element_trace_returns_empty_for_unknown_tag(self):
         with tempfile.TemporaryDirectory() as folder:
             model = Path(folder)
