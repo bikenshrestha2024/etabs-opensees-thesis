@@ -125,3 +125,8 @@ Official OpenSees docs: https://opensees.github.io/OpenSeesDocumentation/user/ma
 4. Determine candidate f_A and f_B from the genuine recorded motions and period interval, check 0.33–3 for each, adopt minimum. Preserve source SHA, unit conversion, separate spectrum matching evidence and exact OpenSees commands.
 5. Verify actual gravity, mode participation, P-Delta and first nonlinear step; then complete all motion pairs with accepted-state numerical evidence. Explicitly do not call a numerical-only run experimentally calibrated.
 6. Review time-step mesh refinement, displacement/drift/roof twist, wall/column demand, BRB fatigue and damper stroke/force/energy; evaluate NBC limits separately for ULS and SLS.
+
+
+## 2026-12-05 — Module 21 command-manifest source protection
+
+The applicability questionnaire and NBC Clause 4.3 calculation are unchanged. The shared horizontal command-manifest writer now refuses either declared input motion and existing file aliases before writing; it publishes through the existing atomic JSON owner. JSON values, XY/YX mapping, DOFs, unit conversion and scale are unchanged; JSON formatting/key ordering may differ. This is source-output integrity, not proof of native excitation or vertical-action exclusion. The guard cannot prevent arbitrary concurrent filesystem mutation.
