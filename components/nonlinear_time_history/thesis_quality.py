@@ -167,7 +167,8 @@ def generate_isolation_configs(config, output_dir):
         inputs["record_"+axis+"_sha256"]=sha256_file(path)
     paths=[destination/f"Probe_{name}.json" for name in ("ZERO","X","Y","XY")]
     manifest_path=destination/"00_Probe_Evidence_Manifest.json"
-    collisions=[p for p in [*paths,manifest_path] if p.exists()]
+    result_dirs=[destination/name for name in ("ZERO","X","Y","XY")]
+    collisions=[p for p in [*paths,manifest_path,*result_dirs] if p.exists() or p.is_symlink()]
     if collisions:
         raise FileExistsError("Refusing to overwrite existing diagnostic evidence: "+str(collisions[0]))
     destination.mkdir(parents=True,exist_ok=True)
@@ -187,7 +188,8 @@ def generate_isolation_configs(config, output_dir):
             output_dir=str(destination/label),
             diagnostic_suspect_tags=[110280,112778])
         # NEVER mutate source config or select different earthquake files.
-        path.write_text(json.dumps(trial,indent=2),encoding="utf-8")
+        with path.open("x",encoding="utf-8") as stream:
+            json.dump(trial,stream,indent=2)
         probes.append(str(path))
     manifest=dict(
         status="CONFIGS_ONLY_NO_SOLVER_RUN",
@@ -196,7 +198,8 @@ def generate_isolation_configs(config, output_dir):
         input_fingerprints=inputs,probe_configs=probes,
         relative_result_type="FIRST_STEP_DIAGNOSTIC_NOT_CODE_ACCEPTANCE",
         note="Native ZERO/X/Y/XY reruns and current wall element-map evidence required.")
-    manifest_path.write_text(json.dumps(manifest,indent=2),encoding="utf-8")
+    with manifest_path.open("x",encoding="utf-8") as stream:
+        json.dump(manifest,stream,indent=2)
     return probes
 
 

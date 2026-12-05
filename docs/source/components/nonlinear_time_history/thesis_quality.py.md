@@ -32,3 +32,8 @@ Saved wall controls must carry a truncated interval and match the manifest's mod
 ## 2026-12-03 — canonical file fingerprinting
 
 Paired motion and isolation-probe inputs use the canonical bounded-memory SHA-256 helper at the original guard points. Waveform checks, sample counts, acceleration units, dt comparison, collision handling, duration and convergence policy remain unchanged. Hashing never caches path contents; SHA-256 remains the digest of exact bytes. No new timing measurement is claimed. Fresh CI and native execution remain required. See `engineering/agent_edits/2026-12-03/modal-model-history-provenance.json`.
+
+
+## 2026-12-05 — Module 26 probe output isolation
+
+Before creating a new probe configuration or manifest, reject any existing ZERO, X, Y or XY result path (including a directory without a manifest), and any existing or dangling symbolic link occupying the planned configuration, manifest or result paths. Use exclusive creation for the four configuration files and evidence manifest. This preserves earlier probe evidence and prevents a new manifest from being associated with stale result directories at generation time. A fresh destination or a pre-created parent without reserved names remains valid. This is not a transactional multi-file publication or protection against changes made later during native execution. Model and waveform hashes, source state, diagnostic duration, damping flags, material settings and evidence classification are unchanged. Tests: `tests/verify_thesis_nltha_quality.py`.

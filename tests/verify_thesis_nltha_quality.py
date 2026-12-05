@@ -69,6 +69,41 @@ class ThesisNLTHAQualityTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 generate_isolation_configs(original, Path(d)/"probes")
 
+    def test_probe_generation_refuses_prior_result_directory_and_dangling_link(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            model = root / "export"
+            model.mkdir()
+            (model / "OpenSees_Complete_Model_Data_V118.json").write_text("{}")
+            a, b = root / "a.txt", root / "b.txt"
+            a.write_text("0\n1")
+            b.write_text("0\n-1")
+            config = dict(model_folder=str(model), x_path=str(a), y_path=str(b),
+                          limit_state="ULS", dt_s=.005)
+            for label in ("ZERO", "X", "Y", "XY"):
+                with self.subTest(label=label):
+                    output = root / ("prior_" + label)
+                    old = output / label / "XY" / "Case_Summary.json"
+                    old.parent.mkdir(parents=True)
+                    old.write_bytes(b"historical evidence")
+                    with self.assertRaisesRegex(FileExistsError, "existing diagnostic evidence"):
+                        generate_isolation_configs(config, output)
+                    self.assertEqual(old.read_bytes(), b"historical evidence")
+                    self.assertFalse(list(output.glob("Probe_*.json")))
+                    self.assertFalse((output / "00_Probe_Evidence_Manifest.json").exists())
+            output = root / "linked"
+            output.mkdir()
+            link, target = output / "Probe_Y.json", root / "absent.json"
+            try:
+                link.symlink_to(target)
+            except (OSError, NotImplementedError):
+                return  # Windows without symlink permissions still tests directory collisions.
+            with self.assertRaisesRegex(FileExistsError, "existing diagnostic evidence"):
+                generate_isolation_configs(config, output)
+            self.assertFalse(target.exists())
+            self.assertTrue(link.is_symlink())
+            self.assertFalse((output / "Probe_ZERO.json").exists())
+
     def test_missing_probes_are_not_passed(self):
         with tempfile.TemporaryDirectory() as d:
             result = review_isolation_runs(d)
