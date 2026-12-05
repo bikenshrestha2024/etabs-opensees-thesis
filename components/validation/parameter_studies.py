@@ -31,8 +31,32 @@ def _sample_count(d):
   raise ValueError('samples_per_leg must be a positive integer')
  return int(n)
 
+def effective_study_card(d):
+ """Resolve the archived PEER curvature convention for current native commands.
+ [REF R01 PEER 2015/12 Fig. 2.22, Appendix B.3; OpenSees SteelMPF.cpp]
+ Preserve the source card; apply only the recognized printed coefficient.
+ """
+ if d.get('model')!='SteelMPF':
+  return d
+ p=d['parameters']
+ if not _finite_number(p.get('cR1')) or p['cR1']<=1.:
+  return d
+ source=d.get('source_native_values',{})
+ if not (d.get('profile_id')=='PEER_Web_SteelMPF'
+         and p['cR1']==source.get('a1')==18.5
+         and p.get('R0')==source.get('R0')==20.):
+  raise ValueError('SteelMPF cR1 above 1 requires explicit source-convention review')
+ out=deepcopy(d)
+ out['parameters']['cR1']=p['cR1']/p['R0']
+ meta=out.setdefault('provenance',{}).setdefault('cR1',{})
+ meta.update(value=out['parameters']['cR1'],basis='SOURCE_CONVENTION_CONVERTED',
+             locator=str(meta.get('locator',d.get('citation','')))+
+             ' | Fig. 2.22: printed a1=18.5 / R0=20; OpenSees cR1=0.925')
+ return out
+
 def check(d):
  """Validate card parameters are finite and physically signed for the model. [REF components/validation/parameter_studies.py SCHEMAS (OpenSees parameter schema sanity checks; no external source)]"""
+ d=effective_study_card(d)
  p=d['parameters'];model=d['model']
  for k in SCHEMAS[model][0]:
   if k not in p or not _finite_number(p[k]):raise ValueError('Finite numeric parameter required: '+k)
@@ -89,6 +113,7 @@ def protocol(d):
  return values
 def native(d,x):
  """Run the native OpenSees response for a card and loading protocol. [REF components/validation/parameter_studies.py SCHEMAS (OpenSees material documentation via DOC)]"""
+ d=effective_study_card(d)
  check(d);p=d['parameters'];m=d['model']
  from components.validation.visual_materials import uniaxial,damper_history
  if m=='FVD':
@@ -167,7 +192,7 @@ def run(d,out):
  from components.validation.visual_materials import write
  start=time.perf_counter();out=Path(out);check(d)
  # Keep caller-owned cards and their original source metadata immutable.
- d=deepcopy(d)
+ d=deepcopy(effective_study_card(d))
  out.mkdir(parents=True,exist_ok=True);d['_output']=str(out);x=protocol(d);measured=None;fit={}
  if d.get('measured_csv'):
   if not d.get('citation') or not d.get('specimen_id'):raise ValueError('Measured comparison requires citation and specimen ID')

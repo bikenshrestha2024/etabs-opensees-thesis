@@ -20,6 +20,8 @@ def read_profile(entry):
     return data
 def parameter_rows(d):
  """Flatten card parameter groups into provenance rows with unit, basis and source. [REF docs/source/components/validation/material_catalog.py.md (software rule; no external source)]"""
+ from components.validation.parameter_studies import effective_study_card
+ d=effective_study_card(d)
  rows=[]
  groups={'parameters':d['parameters']}
  aliases={('wall_concrete','fpcc'):'concrete_fc_MPa',
@@ -42,6 +44,10 @@ def parameter_rows(d):
    if 'value' in meta and meta['value']!=value:
     basis='VALUE_DIFFERS_FROM_RECORDED_PROVENANCE'
     locator+=' | Recorded reference value: '+repr(meta['value'])
+   if (key=='xcrp' and group in ('parameters','wall_concrete')
+       and d.get('profile_id') in ('PEER_Web_ConcreteCM','PEER_Web_ESFI_Patch')):
+    basis='SOURCE_DISCREPANCY_REVIEW_REQUIRED'
+    locator+=' | Appendix B.3 prints xcrp=100000; current catalog value retained pending review'
    rows.append(dict(group=group,parameter=key,value=value,unit=unit,basis=basis,source=meta.get('source',d['source']),locator=locator))
  return rows
 FORMULAS={
@@ -55,8 +61,9 @@ FORMULAS={
  'SFI_MVLEM_3D':'Native E_SFI_MVLEM_3D/SFI_MVLEM_3D elements use ConcreteCM+SteelMPF inside FSAM at wall macro-fibers. Sum(width_i*thickness_i)=wall area. FSAM includes biaxial normal/shear interaction, friction and dowel parameters. CoR=.4 and ThickMod=.63 are author defaults, not NBC wall stiffness prescriptions.'}
 def commands(d,tag=960001):
  """Build OpenSees material command text for a parameter card. [REF OpenSees uniaxialMaterial / nDMaterial command syntax; units kN, m (MPa converted once)]"""
+ from components.validation.parameter_studies import SCHEMAS,CM,MPF,STEEL,check,effective_wall_materials,effective_study_card
+ d=effective_study_card(d)
  p=d['parameters'];m=d['model'];lines=[]
- from components.validation.parameter_studies import SCHEMAS,CM,MPF,STEEL,check,effective_wall_materials
  check(d)
  if isinstance(tag,bool) or not isinstance(tag,int) or tag<1:
   raise ValueError('Material tag must be a positive integer')

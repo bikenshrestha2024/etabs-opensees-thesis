@@ -12,7 +12,7 @@
     "five primary documentation pages and cited sections"
   ],
   "contracts": "No engineering values, supports, gravity, mass, native material assignment or solver changes",
-  "tests": "Actual indexed native material definitions + short coupon equivalence; opt-in Git-pinned benchmark; fresh CI pending",
+  "tests": "Actual indexed native material definitions + short coupon equivalence; opt-in Git-pinned benchmark; fresh CI pending; first CI native failure identified PEER raw cR1; source-convention resolution and specific regression added; exact benchmark permits one documented conversion.",
   "native": "Project acceptance NOT_VERIFIED",
-  "limitations": "FVD/FSAM definition-only; full transitive review and original full publications incomplete; actual Windows GUI and project qualification unavailable."
+  "limitations": "FVD/FSAM definition-only; full transitive review and original full publications incomplete; actual Windows GUI and project qualification unavailable. PEER concrete xcrp discrepancy flagged, numeric value retained; production material qualification not changed."
 }

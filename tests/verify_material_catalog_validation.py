@@ -189,6 +189,32 @@ class MaterialCatalogWorkerRecoveryTests(unittest.TestCase):
                     self.assertIn(str(out), status.set.call_args.args[0])
 
 
+def test_peer_printed_curvature_conversion_and_source_discrepancy():
+    import copy
+    from components.validation import material_catalog as catalog
+    from components.validation.parameter_studies import effective_study_card
+    entries={e['id']:e for e in catalog.profiles()}
+    raw=catalog.read_profile(entries['PEER_Web_SteelMPF'])
+    original=copy.deepcopy(raw)
+    effective=effective_study_card(raw)
+    assert effective['parameters']['cR1']==.925
+    assert effective['parameters']['cR2']==.0015
+    assert effective_study_card(effective)==effective
+    row=next(r for r in catalog.parameter_rows(raw) if r['parameter']=='cR1')
+    assert row['value']==.925 and row['basis']=='SOURCE_CONVENTION_CONVERTED'
+    assert raw==original
+    assert '0.925, 0.0015' in catalog.commands(raw)
+    for name in ('PEER_Web_ConcreteCM','PEER_Web_ESFI_Patch'):
+        data=catalog.read_profile(entries[name])
+        row=next(r for r in catalog.parameter_rows(data) if r['parameter']=='xcrp')
+        assert row['value']==10000
+        assert row['basis']=='SOURCE_DISCREPANCY_REVIEW_REQUIRED'
+    import pytest
+    raw['parameters']['R0']=21.
+    with pytest.raises(ValueError,match='source-convention review'):
+        catalog.commands(raw)
+
+
 def test_native_catalog_definitions_and_unit_equivalence(tmp_path):
     """Execute actual exported native definitions in isolated OpenSees domains.
 
@@ -269,13 +295,22 @@ def test_indexed_catalog_command_benchmark():
     cards=[catalog.read_profile(e) for e in catalog.profiles()]
     original=copy.deepcopy(cards)
     expected=[ns['commands'](d) for d in cards]
+    # The previously failing printed coefficient has one intentional command
+    # difference. Independently prepare its converted legacy command oracle.
+    revised=copy.deepcopy(cards)
+    for d in revised:
+        if d['profile_id']=='PEER_Web_SteelMPF':
+            d['parameters']['cR1']=18.5/20.
+    expected_revised=[ns['commands'](d) for d in revised]
+    differences=[d['profile_id'] for d,a,b in zip(cards,expected,expected_revised) if a!=b]
+    assert differences==['PEER_Web_SteelMPF']
     methods={'legacy_duplicate':(ns['commands'],2),
              'validated_duplicate':(catalog.commands,2),
              'validated_reuse':(catalog.commands,1)}
     def workload(label,repeat):
         method,calls=methods[label]
         for _ in range(repeat):
-            for d,want in zip(cards,expected):
+            for d,want in zip(cards,expected if label=='legacy_duplicate' else expected_revised):
                 for _ in range(calls):
                     assert method(d)==want
     for label in methods:
@@ -302,7 +337,8 @@ def test_indexed_catalog_command_benchmark():
         'profiles':len(cards),'repetitions':9,'card_operations_per_repetition':200*len(cards),
         'python':platform.python_version(),'platform':platform.platform(),
         'median_seconds':medians,'python_allocation_peak_bytes':peaks,
-        'exact_command_equivalence':True,'input_unchanged':True,
+        'exact_command_equivalence_except_documented_conversion':True,
+        'intentional_command_differences':differences,'input_unchanged':True,
         'native_engineering_verification':'NOT_VERIFIED'},sort_keys=True))
 
 
