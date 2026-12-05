@@ -585,6 +585,14 @@ def validate_mrsm_case_output(output, *, state, expected_model_sha256=None,
             raise ValueError(f"MRSM {key} force scale cannot be below one")
         if not 90.0 <= values["mass_participation_percent"] <= 100.0 + 1e-6:
             raise ValueError(f"MRSM {key} insufficient/invalid modal mass")
+        # Reuse the same Clause 7 force scale as the production calculation.
+        # Consistency of raw * scale alone cannot prove the stored scale is correct.
+        from components.nbc105.clause_07_modal_response_spectrum import force_scale_factor
+        required_scale = force_scale_factor(
+            values["reference_ESM_base_shear_kN"], values["unscaled_modal_base_shear_kN"]
+        )
+        if not math.isclose(values["force_scale"], required_scale, rel_tol=1e-6, abs_tol=1e-9):
+            raise ValueError(f"MRSM {key} inconsistent NBC force scale")
         expected_scaled = (
             values["unscaled_modal_base_shear_kN"] * values["force_scale"]
         )
@@ -606,6 +614,8 @@ def validate_mrsm_case_output(output, *, state, expected_model_sha256=None,
                     raise ValueError(
                         f"MRSM {key} story {position} missing {required}"
                     )
+                if row[required] is None or isinstance(row[required], bool):
+                    raise ValueError(f"MRSM {key} story {position} invalid {required}")
             try:
                 drift=float(row["design_drift_ratio"])
             except (ValueError,TypeError,OverflowError) as exc:
