@@ -1,0 +1,7 @@
+{
+  "baseline": "66753c2d1ec7586a15401d193e851cd8f934c99f",
+  "source_blob": "185dd452c0939faeae9817617494c90c69d2483a",
+  "scope": "Modal saved mode-shape CSV cardinality and finite evidence",
+  "local_verification": "Standalone copied function body, shared linked-path guard substituted for ordinary paths: six RED subtest failures, six GREEN; 100 randomized valid CSV byte equality comparisons; compilation passed.",
+  "limitations": "No native solver, source model or floor matrix verified. No full-run performance benchmark. Independent ULS/SLS acceptance remains pending."
+}
