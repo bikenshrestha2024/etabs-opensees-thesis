@@ -16,3 +16,8 @@ In Spyder open `08_STEEL02_CALIBRATION.py` and run. Alternatively from the repos
 Review the program's actual run logs, input assumptions, generated files and solver status before interpreting engineering output. Material examples and smoke tests are not experimental calibration, and an incomplete nonlinear earthquake history must not be ranked. The building transient first-step failure remains unresolved.
 
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
+
+
+## 2026-12-05 — source-bound coupon workflow
+
+This specific module uses the bundled SimCenter single coupon, not an arbitrary ETABS export or project reinforcement test. The CLI is `python Calibration_Steel02/01_CALIBRATE_STEEL02.py --output <fresh-directory>`; omitting the argument creates a new run under results_runs. The historical bundled results are read-only evidence. Seven parameters are fitted on 256 ordered samples; 86 stresses are held out from fitting and evaluated by the complete causal history. The source identity, optimizer attempts, full comparison, native curve and application card are preserved. No grade equivalence or project transfer approval follows. See [calibration guide](../../Calibration_Steel02/README.md).
