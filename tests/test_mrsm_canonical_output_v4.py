@@ -193,6 +193,38 @@ class MRSMOutputTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"missing scaled_story_shear"):
                 validate_mrsm_case_output(td,state="ULS")
 
+    def test_saved_scale_must_match_esm_reference(self):
+        with tempfile.TemporaryDirectory() as td:
+            output=Path(td)/"MRSM_Results_V132.json"
+            for scale in (1.,2.):
+                with self.subTest(scale=scale):
+                    rows=make_cases()
+                    rows["X_E0"].update(force_scale=scale,
+                        scaled_modal_base_shear_kN=100.*scale)
+                    output.write_text(json.dumps(rows),encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError,"inconsistent NBC force scale"):
+                        validate_mrsm_case_output(td,state="ULS")
+            rows=make_cases()
+            rows["X_E0"].update(unscaled_modal_base_shear_kN=130.,
+                force_scale=1.,scaled_modal_base_shear_kN=130.)
+            output.write_text(json.dumps(rows),encoding="utf-8")
+            self.assertEqual(validate_mrsm_case_output(td,state="ULS")["case_count"],6)
+            output.write_text(json.dumps(make_cases()),encoding="utf-8")
+            self.assertEqual(validate_mrsm_case_output(td,state="ULS")["case_count"],6)
+
+    def test_required_story_results_cannot_be_null_or_boolean(self):
+        with tempfile.TemporaryDirectory() as td:
+            output=Path(td)/"MRSM_Results_V132.json"
+            for field in ("story_number","scaled_story_shear_kN",
+                          "design_displacement_m","design_drift_ratio"):
+                for invalid in (None,True,False):
+                    with self.subTest(field=field,invalid=invalid):
+                        rows=make_cases()
+                        rows["Y_E0"]["stories"][0][field]=invalid
+                        output.write_text(json.dumps(rows),encoding="utf-8")
+                        with self.assertRaisesRegex(ValueError,"invalid "+field):
+                            validate_mrsm_case_output(td,state="ULS")
+
     def test_snapshots_and_zip_do_not_contribute(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
