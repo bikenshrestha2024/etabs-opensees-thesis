@@ -399,13 +399,18 @@ class SpectrumScalingGUI:
         path = filedialog.asksaveasfilename(parent=self.win, title="Save NBC spectrum data", defaultextension=".csv", filetypes=[("CSV", "*.csv")])
         if not path: return
         from OpenSees_Timing_V130 import StageTimer
-        timer=StageTimer(Path(path).parent,'Site spectrum CSV export')
+        from components.inputs.output_contract import refuse_source_overwrite
         try:
+            # Use the same source-alias guard as the paired JSON audit.
+            sources = [v.get().strip() for v in (self.xfile, self.yfile) if v.get().strip()]
+            refuse_source_overwrite(path, sources)
+            timer=StageTimer(Path(path).parent,'Site spectrum CSV export')
             rows = []
             for soil in "ABCD":
                 for method in ("esm", "dynamic"):
                     for t in np.linspace(0, 6, 1201):
                         rows.append((soil, method, f"{t:.5f}", f"{spectral_shape_ch(t, soil, method):.9g}"))
+            refuse_source_overwrite(path, sources)
             with open(path, "w", newline="", encoding="utf-8-sig") as f:
                 w = csv.writer(f); w.writerow(("soil_type", "curve", "period_s", "Ch_T")); w.writerows(rows)
             timer.finish("completed")
