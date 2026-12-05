@@ -189,7 +189,7 @@ class MaterialCatalogWorkerRecoveryTests(unittest.TestCase):
                     self.assertIn(str(out), status.set.call_args.args[0])
 
 
-def test_peer_printed_curvature_conversion_and_source_discrepancy():
+def test_peer_printed_curvature_conversion_and_concrete_source_value():
     import copy
     from components.validation import material_catalog as catalog
     from components.validation.parameter_studies import effective_study_card
@@ -208,7 +208,12 @@ def test_peer_printed_curvature_conversion_and_source_discrepancy():
         data=catalog.read_profile(entries[name])
         row=next(r for r in catalog.parameter_rows(data) if r['parameter']=='xcrp')
         assert row['value']==10000
-        assert row['basis']=='SOURCE_DISCREPANCY_REVIEW_REQUIRED'
+        assert row['basis']=='PUBLISHED_SPECIMEN_PARAMETER'
+        assert 'xcrp=10000' in row['locator']
+        group=data['parameters'] if name=='PEER_Web_ConcreteCM' else data['wall_concrete']
+        group['xcrp']=100000
+        changed=next(r for r in catalog.parameter_rows(data) if r['parameter']=='xcrp')
+        assert changed['basis']=='VALUE_DIFFERS_FROM_RECORDED_PROVENANCE'
     import pytest
     raw['parameters']['R0']=21.
     with pytest.raises(ValueError,match='source-convention review'):

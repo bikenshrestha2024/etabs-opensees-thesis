@@ -46,8 +46,11 @@ def parameter_rows(d):
     locator+=' | Recorded reference value: '+repr(meta['value'])
    if (key=='xcrp' and group in ('parameters','wall_concrete')
        and d.get('profile_id') in ('PEER_Web_ConcreteCM','PEER_Web_ESFI_Patch')):
-    basis='SOURCE_DISCREPANCY_REVIEW_REQUIRED'
-    locator+=' | Appendix B.3 prints xcrp=100000; current catalog value retained pending review'
+    # Source recheck: the printed appendix gives 10000, not 100000.
+    # Keep changed inputs distinguishable from that printed reference.
+    basis=('PUBLISHED_SPECIMEN_PARAMETER' if value==10000
+           else 'VALUE_DIFFERS_FROM_RECORDED_PROVENANCE')
+    locator+=' | Appendix B.3, printed p.90 (PDF index 102): xcrp=10000'
    rows.append(dict(group=group,parameter=key,value=value,unit=unit,basis=basis,source=meta.get('source',d['source']),locator=locator))
  return rows
 FORMULAS={
