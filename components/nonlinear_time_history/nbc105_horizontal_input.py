@@ -166,7 +166,7 @@ def applied_motion_manifest(*,orientation,record_a,record_b,dt_s,units_a,
 def write_manifest(destination,**kwargs):
     """Publish a derived command manifest without replacing either source.
 
-    [REF docs/source/components/nonlinear_time_history/nbc105_horizontal_input.py.md]
+    [REF NBC105-2025 §9.3.1.1; OpenSees documentation: UniformExcitation pattern]
     """
     path=Path(destination).expanduser()
     sources=(kwargs["record_a"],kwargs["record_b"])
