@@ -2233,6 +2233,32 @@ _add("murugesan2009.example.steel.db", 25.0, "mm", _MUR, "Sec. 3.4", "longitudin
 _add("murugesan2009.example.steel.fyh", 430.0, "MPa", _MUR, "Sec. 3.4", "stirrup yield", "W07")
 _add("murugesan2009.example.steel.ds", 12.0, "mm", _MUR, "Sec. 3.4", "stirrup diameter", "W07")
 _add("murugesan2009.example.steel.s", 100.0, "mm", _MUR, "Sec. 3.4", "stirrup spacing", "W07")
+# Added 2026-12-05 after the page-by-page read (ledger: engineering/agent_edits/20261205_L099_murugesan_full_read.md)
+_add("murugesan2009.tension.fraction_of_compression", 0.1, "1", _MUR, "Sec. 2.2 (p. 34)", "tension parameters of unconfined concrete taken as one tenth of the compression values when not measured", "W07")
+_add("murugesan2009.steel.eq130.r", 20.0, "1", _MUR, "Eq. 130 (p. 40)", "exponent 20 in both terms of the single-equation steel model", "W07")
+_add("murugesan2009.steel.eq130.q", 0.05, "1", _MUR, "Eq. 130 (p. 40)", "outer exponent 0.05 of the single-equation steel model", "W07")
+for _n, _v, _u, _m in (
+    ("b", 600.0, "mm", "breadth"), ("h", 600.0, "mm", "height"), ("cover", 50.0, "mm", "clear cover"), ("length", 1500.0, "mm", "column length"),
+    ("P", 2000.0, "kN", "axial load"), ("fc", 30.0, "MPa", "f'c"), ("fcc", 45.0, "MPa", "f'cc (K = 1.5)"),
+    ("eps_co", 0.0019, "1", "eps_co as printed (Eq. 91 gives 0.001929)"), ("eps_sp", 0.009, "1", "spalling strain (Eq. 95)"),
+    ("eps_cc", 0.00675, "1", "eps_cc (Eq. 90)"), ("Ec", 27387.0, "MPa", "Ec as printed (Eq. 92 gives 27386.1)"),
+    ("steel.fy", 430.0, "MPa", "fy"), ("steel.Es", 200000.0, "MPa", "Es"), ("steel.fu", 650.0, "MPa", "fsu"), ("steel.eu", 0.12, "1", "esu"),
+    ("steel.esh", 0.008, "1", "esh (the Sec. 3.4 study uses 0.012)"), ("steel.Esh", 8000.0, "MPa", "Esh"), ("steel.fyh", 430.0, "MPa", "fyh"),
+    ("steel.db", 25.0, "mm", "longitudinal bar diameter"), ("steel.ds", 12.0, "mm", "stirrup diameter"), ("steel.s", 100.0, "mm", "stirrup spacing"),
+):
+    _add("murugesan2009.example24." + _n, _v, _u, _MUR, "Sec. 2.4 numerical example (p. 41)", "Sec. 2.4 moment-curvature example: " + _m, "W07")
+for _n, _v, _u, _loc, _m in (
+    ("listing_confined_poststress_terms", 0.9475, "1", "Appendix III stress-block listing (pp. 98-99) vs Eqs. 107-112 and Table 8 (p. 46)",
+     "the listing writes the confined post-peak stress-block terms with (12 - fc)/(2 fc) and (12 + fc)/(2 fc), without K; the printed Eqs. 107-114 "
+     "carry 2Kf'c and 12 + f'c(2K - 1); Table 8 (confined alpha 0.9475, beta 0.9257 at 2 eps_cc) agrees with the printed equations, not with the listing"),
+    ("tables7_8_cover_alpha_beta", 0.2898, "1", "Tables 7 and 8 (p. 46)",
+     "cover and core rows list strain -0.0090 and alpha 0.2898, beta 1.3341 (values at eps_sp) while the printed forces (-1007.4, -693.2 kN) "
+     "correspond to the actual extreme-fibre strain beyond eps_sp; equilibrium totals are consistent with the forces"),
+    ("eq100_vs_eq105_reference_strength", 45.0, "MPa", "Eqs. 100, 103 (pp. 34-35) vs Eqs. 105-118 and 128 (pp. 35-40)",
+     "Eqs. 100 and 103 normalise by f'c; the closed forms (via Kf'c in Eqs. 107-118), Eq. 128 and Tables 3-8 normalise confined concrete by f'cc = K f'c "
+     "(45 MPa in the example)"),
+):
+    _add("murugesan2009.discrepancy." + _n, _v, _u, _MUR, _loc, "DOCUMENTED_DISCREPANCY: " + _m, "W07")
 
 # ------------------------------------------------------------------ Dehghani and Tobber 2026 (L020), Structures 83, 110897, damped-outrigger R factors
 _DT = "L020"
@@ -2314,7 +2340,20 @@ _add("nist2254.oat.std_multiple", 1.0, "1", _NIST, "Sec. 2.1.1", "one-at-a-time 
 _add("nist2254.importance.uncertainty_std", 2.0, "1", _NIST, "Sec. 2.1.1 (importance factors)", "parameter uncertainty is two standard deviations of the input", "W05")
 _add("nist2254.importance.five_point_std_inner", 2.0, "1", _NIST, "Sec. 2.1.1", "five-point OAT: model at the mean, +-2 STD ...", "W05")
 _add("nist2254.importance.five_point_std_outer", 4.0, "1", _NIST, "Sec. 2.1.1", "... and +-4 STD", "W05")
-_add("nist2254.uniform.halfwidth_in_sigma", 1.7320508075688772, "1", _NIST, "PDF p. 38 text: uniform distribution mu +- sqrt(3) sigma", "half-width of a uniform distribution with standard deviation sigma, in sigmas", "W05")
+_add("nist2254.uniform.halfwidth_in_sigma", 1.7320508075688772, "1", _NIST, "Sec. 3.10 (printed p. 28, PDF p. 38): Haselton et al. bounds mu +- sqrt(3) sigma (corrected 2026-12-05; the print does not say 'uniform')", "bound offset sqrt(3) in sigmas used by Haselton et al. as summarised by NIST; it equals the half-width of a uniform distribution with standard deviation sigma (interpretation, not printed)", "W05")
+# Added 2026-12-05 after the page-by-page read (ledger: engineering/agent_edits/20261205_L100_nist_tn2254_full_read.md)
+_add("nist2254.oat.runs_per_variable", 2.0, "1", _NIST, "Sec. 3.21 (2N + 1) and Sec. 3.10 (2 x 10 + 1)", "model runs per random variable in an OAT Tornado study (lower and upper bound)", "W05")
+_add("nist2254.oat.reference_runs", 1.0, "1", _NIST, "Sec. 3.21 (2N + 1) and Sec. 3.10 (2 x 10 + 1)", "reference run with all variables at their mean", "W05")
+_add("nist2254.factorial.levels", 2.0, "1", _NIST, "Sec. 2.1.1 (factorial design: 2^N runs)", "levels of a two-level factorial design", "W05")
+_add("nist2254.porter.p10_factor_cov0p1", 0.872, "1", _NIST, "Sec. 3.1 (p. 11)", "10th percentile of a normal variable with COV 0.1, in units of the nominal value", "W05")
+_add("nist2254.porter.p90_factor_cov0p1", 1.128, "1", _NIST, "Sec. 3.1 (p. 11)", "90th percentile of a normal variable with COV 0.1, in units of the nominal value", "W05")
+for _n, _v, _loc, _m in (
+    ("eq13_denominator_typography", 13.0, "Eq. 13 (p. 8)", "the printed denominator reads (x_ij - xbar_i^2 sum (y_j - ybar^2)); the standard Pearson form is implemented"),
+    ("sc_label", 2.0, "Sec. 2.1.1, Eq. 2 (p. 4)", "the bullet names SC 'Sentime-consuming'; the measure is the nominal-range sensitivity coefficient (y_max - y_min)/y_max"),
+    ("algorithm1_line7_centering", 7.0, "Algorithm 1 line 7 (p. 75)", "line 7 sums |T_max/T_ref| + |T_min/T_ref|, which is 2 for an insensitive input, while the comment says 'centered at one'; implemented as printed"),
+    ("eq17_summation_points", 17.0, "Eq. 17 (p. 10)", "the points of the sum are not stated; the pooled sample values are used (MODEL_ASSUMPTION_NOT_IN_SOURCE)"),
+):
+    _add("nist2254.discrepancy." + _n, _v, "1", _NIST, _loc, "DOCUMENTED_DISCREPANCY: " + _m, "W05")
 
 # ------------------------------------------------------------------ Kolozvari et al. validation specimens (L047 Table 2, L007 Tables 1-3)
 _KV = "L047"
@@ -2367,6 +2406,32 @@ _add("charney2008.example.mass", 228.0, "1", _CH, "same section, text", "storey 
 _add("charney2008.example.k_dashpot_stiffness", 86980.0, "1", _CH, "same section, text", "stiffness (kN/m) multiplying a1 to give the 111 kN s/m stiffness-proportional dashpot", "W10")
 _add("charney2008.example.c_mass_dashpot", 41.7, "1", _CH, "same section, text", "mass-proportional dashpot constant, kN s/m", "W10")
 _add("charney2008.example.c_stiff_dashpot", 111.0, "1", _CH, "same section, text", "stiffness-proportional dashpot constant, kN s/m", "W10")
+# Added 2026-12-05 after the page-by-page read (ledger: engineering/agent_edits/20261205_L045_charney2008_full_read.md)
+for _col, _vals in (("o", (5.6, 16.2, 25.6, 32.9, 37.5)), ("c1", (3.95, 11.5, 18.1, 23.3, 26.5)), ("c2", (2.4, 9.8, 16.4, 23.2, 31.0))):
+    for _i, _v in enumerate(_vals, 1):
+        _add(f"charney2008.table1.{_col}.mode{_i}", _v, "rad/s", _CH, "Table 1 (p. 583)", f"circular frequency, mode {_i}, column {_col} (o original, c1 uniform damage, c2 varied damage)", "W10")
+_add("charney2008.case1.stiffness_factor", 0.5, "1", _CH, "Sec. Effect of Global Stiffness Changes (p. 585)", "Case 1: whole stiffness matrix reduced to 50 percent", "W10")
+for _i, _v in enumerate((0.9, 0.7, 0.5, 0.3, 0.1), 1):
+    _add(f"charney2008.case2.storey_factor.{_i}", _v, "1", _CH, "Sec. Effect of Global Stiffness Changes (p. 585)", f"Case 2 storey stiffness factor, storey {_i} from the top", "W10")
+_add("charney2008.case1.approachA_ratio", 1.414, "1", _CH, "p. 585 and Fig. 4", "approach A damping ratio / original ratio, every mode, Case 1", "W10")
+_add("charney2008.case1.approachA.a1", 0.00257, "s", _CH, "p. 585", "approach A curve stiffness coefficient (two times a1), Case 1", "W10")
+_add("charney2008.case1.approachC.a0", 0.129, "1", _CH, "p. 585", "approach C mass coefficient (1/s), Case 1", "W10")
+_add("charney2008.case1.approachC.a1", 0.00181, "s", _CH, "p. 585", "approach C stiffness coefficient, Case 1", "W10")
+_add("charney2008.case2.approachA_lower_mode_factor", 2.5, "1", _CH, "p. 586 and Fig. 6", "approach A increase of the lower-mode damping ratio, Case 2", "W10")
+_add("charney2008.case2.approachC.a0", 0.084, "1", _CH, "p. 586", "approach C mass coefficient (1/s), Case 2", "W10")
+_add("charney2008.case2.approachC.a1", 0.00213, "s", _CH, "p. 586", "approach C stiffness coefficient, Case 2", "W10")
+_add("charney2008.eq12.a_minus1", -7.52, "1", _CH, "p. 587 (Eq. 12 curve, 2 percent in modes 1-3)", "coefficient of w^-3 inside 0.5(...)", "W10")
+_add("charney2008.eq12.a0", 0.437, "1", _CH, "p. 587", "coefficient of w^-1 inside 0.5(...)", "W10")
+_add("charney2008.eq13.a_minus1", -26.04, "1", _CH, "p. 590 (Eq. 13 curve, 2 percent in modes 1 and 3)", "coefficient of w^-3 inside 0.5(...)", "W10")
+_add("charney2008.eq13.a0", 1.064, "1", _CH, "p. 590", "coefficient of w^-1 inside 0.5(...)", "W10")
+_add("charney2008.hinge_yield_moment", 1271.0, "1", _CH, "p. 588", "yield moment of the bilinear rotational springs, kN m (example input; not used by the thesis)", "W10")
+for _n, _v, _u, _loc, _m in (
+    ("eq12_a1_printed", 0.00913, "s", "p. 587", "the Eq. 12 curve prints 0.00913 w; with 2 percent in modes 1-3 the coefficient is 0.000913 (Fig. 7 stays at 0.02 at high frequency); factor-10 misprint"),
+    ("local_section_a1", 0.00183, "s", "p. 588", "the local-stiffness section calls the stiffness-proportional constant 0.00183 'in the present case', but the same section states the curve 0.5(0.183/w + 0.00128 w)"),
+    ("fig1_stiff_dashpot_label", 111.4, "1", "Fig. 1 (p. 582) vs text (p. 583)", "Fig. 1 labels the dashpots 'c = 41.7 kN-sec2/m' and 'c = 111.4 kN-sec2/m' (unit kN s/m in the text; 111 in the text)"),
+    ("table1_case1_mode1", 3.95, "rad/s", "Table 1 (p. 583)", "0.707 x the exact first frequency 5.56 is 3.93; 3.95 follows from the rounded 5.6"),
+):
+    _add("charney2008.discrepancy." + _n, _v, _u, _CH, _loc, "DOCUMENTED_DISCREPANCY: " + _m, "W10")
 
 
 # ------------------------------------------------------------------ Chalarca, Filiatrault, Perrone 2022, Maxwell FVD on SDoF systems (L004)

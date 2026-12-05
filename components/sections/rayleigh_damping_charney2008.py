@@ -12,6 +12,9 @@ C: a0, a1 recomputed from the tangent frequencies at the same two damping ratios
 
 Limitations: Charney's conclusions (amplified or reduced damping as members yield) are qualitative statements about his models; this module reproduces the algebra,
 not his results. Local-stiffness (element-level) amplification beyond the algebra here is not implemented.
+Added after the full read: the Fig. 1 matrices (``fig1_system``), a storey-stiffness builder, the Case 1/Case 2 stiffness changes of the global-change
+study, and the general Caughey relation Eq. 3 (``caughey_coefficients``) used for the Eq. 12 (b = -1, 0, 1) and Eq. 13 (b = -1, 0) curves. REFERENCE only:
+nothing here changes the damping of the thesis model.
 """
 from __future__ import annotations
 
@@ -80,3 +83,49 @@ def charney_example() -> dict:
     g = lambda k: vsv.value("charney2008.example." + k)
     return {"xi": g("xi"), "a0": g("a0"), "a1": g("a1"), "mass": g("mass"), "k_stiffness": g("k_dashpot_stiffness"),
             "c_mass": g("c_mass_dashpot"), "c_stiff": g("c_stiff_dashpot")}
+
+
+def storey_stiffness_matrix(storey_k) -> np.ndarray:
+    """Tridiagonal shear-building stiffness, degrees of freedom numbered from the top down as in Fig. 1; ``storey_k[i]`` is the storey spring below
+    DOF i (the last one connects to the ground).  [REF L045 Charney 2008 (Fig. 1, Table 1, Eqs. 3, 5-7, 11-13); docs/source/components/sections/rayleigh_damping_charney2008.py.md]"""
+    s = [float(v) for v in storey_k]
+    n = len(s)
+    K = np.zeros((n, n))
+    for i in range(n):
+        K[i, i] += s[i]
+        if i > 0:
+            K[i, i] += s[i - 1]
+            K[i, i - 1] -= s[i - 1]
+            K[i - 1, i] -= s[i - 1]
+    return K
+
+
+def fig1_system(case: str = "O") -> tuple:
+    """(M, K) of the Fig. 1 five-storey structure: storey mass 228 kN s^2/m, storey stiffness 86,980 kN/m (text; Fig. 1 prints 8.70e4).
+    ``case``: "O" original, "1" uniform 50 percent stiffness, "2" storey factors 0.9, 0.7, 0.5, 0.3, 0.1 from the top down.  [REF L045 Charney 2008 (Fig. 1, Table 1, Eqs. 3, 5-7, 11-13); docs/source/components/sections/rayleigh_damping_charney2008.py.md]"""
+    m = vsv.value("charney2008.example.mass")
+    k = vsv.value("charney2008.example.k_dashpot_stiffness")
+    if case == "O":
+        f = [1.0] * 5
+    elif case == "1":
+        f = [vsv.value("charney2008.case1.stiffness_factor")] * 5
+    elif case == "2":
+        f = [vsv.value(f"charney2008.case2.storey_factor.{i}") for i in range(1, 6)]
+    else:
+        raise ValueError("case must be 'O', '1' or '2'")
+    return m * np.eye(5), storey_stiffness_matrix([k * v for v in f])
+
+
+def caughey_damping_ratio(w: float, coeffs, exponents) -> float:
+    """Eq. 3: xi(w) = 1/(2 w) sum_b a_b w^(2b).  [REF L045 Charney 2008 (Fig. 1, Table 1, Eqs. 3, 5-7, 11-13); docs/source/components/sections/rayleigh_damping_charney2008.py.md]"""
+    return sum(float(a) * w ** (2 * b) for a, b in zip(coeffs, exponents)) / (2.0 * w)
+
+
+def caughey_coefficients(xis, ws, exponents) -> np.ndarray:
+    """Solve Eq. 3 for the a_b of the given exponents b from as many (xi, w) pairs as exponents. Exponents (-1, 0, 1) give the Eq. 12 curve
+    with K_I, (-1, 0) the Eq. 13 curve, (0, 1) Rayleigh Eq. 7.  [REF L045 Charney 2008 (Fig. 1, Table 1, Eqs. 3, 5-7, 11-13); docs/source/components/sections/rayleigh_damping_charney2008.py.md]"""
+    ws = [float(v) for v in ws]
+    if len(ws) != len(exponents) or len(xis) != len(exponents):
+        raise ValueError("need one (xi, w) pair per exponent")
+    A = np.array([[w ** (2 * b) / (2.0 * w) for b in exponents] for w in ws])
+    return np.linalg.solve(A, np.asarray(xis, dtype=float))
