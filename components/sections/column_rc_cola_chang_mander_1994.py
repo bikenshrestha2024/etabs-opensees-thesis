@@ -421,3 +421,45 @@ def newton_biaxial(response, p_target, mx_target, my_target, e0=0.0, phi_x=0.0, 
     r = response(*x)
     res = target - np.array([r["P"], r["Mx"], r["My"]])
     return {"e0": x[0], "phi_x": x[1], "phi_y": x[2], "iterations": max_iter, "converged": bool(np.all(np.abs(res) <= tol * scale))}
+
+
+# ---- Eqs. 4-22 to 4-41 (strip integrals) and 4-85 to 4-93 (explicit element sums), added in the fix round of 2026-12-04 ----------------------
+def strip_integral_parabolic(f, b, dy, power=0):
+    """Exact integral over one strip (height 2 dy) of xi^power f b d xi for f and b parabolic through their values at xi = 0, dy, 2 dy (Eqs. 4-27 to 4-35);
+    f = (f0, f1, f2), b = (b0, b1, b2). power 0, 1, 2 reproduce Eqs. 4-33, 4-34, 4-35. [REF L060 Eq. 4-27 to 4-35]
+    [REF docs/source/components/sections/column_rc_cola_chang_mander_1994.py.md]"""
+    f0, f1, f2 = f
+    b0, b1, b2 = b
+    fc = np.array([f0, (-3 * f0 + 4 * f1 - f2) / (2 * dy), (f0 - 2 * f1 + f2) / (2 * dy ** 2)])  # A, B, C of Eq. 4-30
+    bc = np.array([b0, (-3 * b0 + 4 * b1 - b2) / (2 * dy), (b0 - 2 * b1 + b2) / (2 * dy ** 2)])  # D, E, F of Eq. 4-31
+    prod = np.convolve(fc, bc)
+    h = 2.0 * dy
+    return float(sum(c * h ** (i + power + 1) / (i + power + 1) for i, c in enumerate(prod)))
+
+
+def strip_integrals_linear_width(f, b0, b2, dy):
+    """The three integrals of Eqs. 4-36 to 4-38 (width linear from b0 to b2, f parabolic): returns (int f b, int xi f b, int xi^2 f b). With constant width
+    they reduce to Eqs. 4-39 to 4-41 (Eq. 4-39 is Simpson's rule). [REF L060 Eq. 4-36 to 4-41]
+    [REF docs/source/components/sections/column_rc_cola_chang_mander_1994.py.md]"""
+    f0, f1, f2 = f
+    db = b2 - b0
+    i0 = dy * ((f0 + 4 * f1 + f2) / 3.0 * b0 + (2 * f1 + f2) / 3.0 * db)
+    i1 = dy ** 2 * (2.0 / 3.0 * (2 * f1 + f2) * b0 + (-f0 + 12 * f1 + 9 * f2) / 15.0 * db)
+    i2 = dy ** 3 * (2.0 / 15.0 * (-f0 + 12 * f1 + 9 * f2) * b0 + 2.0 / 15.0 * (-f0 + 8 * f1 + 8 * f2) * db)
+    return i0, i1, i2
+
+
+def element_explicit_sums(f, dx, dy, x0, y0):
+    """Eqs. 4-85 to 4-93 for one rectangular element with the five nodal values f = (f0, f1, f2, f3, f4) (lower-left, lower-right, upper-left, centre, upper-right):
+    returns (P, Mx, My, EA, EZx, EZy, EIx, EIy, EIxy) contributions, the first three from stresses and the last six from tangent moduli when f holds E_tc;
+    call once with stresses (use the first three) and once with moduli (use the rest). [REF L060 Eq. 4-85 to 4-93]
+    [REF docs/source/components/sections/column_rc_cola_chang_mander_1994.py.md]"""
+    f0, f1, f2, f3, f4 = f
+    p = dx * dy / 12.0 * (f0 + f1 + f2 + 8 * f3 + f4)
+    mx = dx * dy ** 2 / 12.0 * (f2 + 4 * f3 + f4) + y0 * p
+    my = dx ** 2 * dy / 12.0 * (f1 + 4 * f3 + f4) + x0 * p
+    ezx, ezy = mx, my  # same expressions with E_tc in place of f_c (Eqs. 4-89 and 4-90)
+    eix = dx * dy ** 3 / 360.0 * (-4 * f0 - 5 * f1 + 27 * f2 + 76 * f3 + 26 * f4) + 2 * y0 * ezx - y0 ** 2 * p
+    eiy = dx ** 3 * dy / 360.0 * (-4 * f0 + 27 * f1 - 5 * f2 + 76 * f3 + 26 * f4) + 2 * x0 * ezy - x0 ** 2 * p
+    eixy = (dx * dy) ** 2 / 72.0 * (-f0 + f1 + f2 + 12 * f3 + 5 * f4) + x0 * ezx + y0 * ezy - x0 * y0 * p
+    return p, mx, my, p, ezx, ezy, eix, eiy, eixy

@@ -4,6 +4,7 @@ Shegay: curvature-ductility capacity of a flexural wall from a concrete strain l
 Ji: yield drift, the Segura-Wallace drift-capacity limits (Eqs. 4 and 5) and the Adebar effective-stiffness bounds for T-walls at high axial load.
 Nothing here is applied to the building model, and a formula result is not engineering acceptance.
 [REF L073 Shegay 2019 Earthquake Spectra 35(3) Table 4, Eq. 8] [REF L008 Ji 2023 EESD Eqs. 4-5, Fig. 9]
+Second, complete read of L073 (2026-12-04) adds Eqs. 1-3, 5-6, the Fig. 4 and 5 trend lines, the Table 5 R2 and gradient statistics and an approximate Eq. 1-2 reproduction of the database.
 """
 from __future__ import annotations
 
@@ -111,6 +112,76 @@ def shegay_curvature_ductility(c_over_lw: float, eps_y: float, s_over_db: float,
     kd_strain = shegay_eps_cm(detailing, bound) / (2.0 * ey * c_over_lw)
     kd_max = shegay_kd_max(s_over_db, detailing)
     return {"Kd": min(kd_strain, kd_max), "Kd_strain": kd_strain, "Kd_max": kd_max, "governs": "buckling s/db" if kd_max < kd_strain else "concrete strain"}
+
+
+def plastic_rotation_from_displacement(delta_u: float, h_eff: float, phi_y: float, lp: float, lsp: float = 0.0) -> dict:
+    """Eq. 1 (lumped plasticity): delta_y = phi_y h_eff^2 / 3 and theta_p = (delta_u - delta_y) / (h_eff - (0.5 Lp - Lsp)).
+    Lengths in one unit, phi_y in 1/length. Returns theta_p and delta_y. [REF L073 Eq. 1, Fig. 3]"""
+    dy = phi_y * h_eff ** 2 / _s("eq1.dy_denominator")
+    return {"theta_p": (delta_u - dy) / (h_eff - (_s("eq1.lp_half_factor") * lp - lsp)), "delta_y": dy}
+
+
+def kd_from_plastic_rotation(theta_p: float, lp: float, phi_y: float) -> float:
+    """Curvature ductility from plastic rotation, Kd = theta_p / (Lp phi_y) + 1 (inverse of Eq. 9; Table 1 note Kd = phi_p / phi_y + 1). [REF L073 Eq. 9, Table 1]"""
+    return theta_p / (lp * phi_y) + 1.0
+
+
+def kd_from_asce41_rotation(theta_p: float, eps_y: float) -> float:
+    """Eq. 2: Kd = theta_p / eps_y + 1, valid for the ASCE 41-17 hinge length Lp = 0.5 Lw with phi_y = 2 eps_y / Lw. [REF L073 Eq. 2]"""
+    return theta_p / eps_y + _s("eq2.kd_offset")
+
+
+def asce41_equivalent_kd(c_over_lw: float, confined: bool, eps_y: float | None = None) -> float:
+    """ASCE 41-17 Collapse Prevention plastic rotation of Table 1 converted to curvature ductility with Eq. 2 (eps_y defaults to the 0.0021 used in the paper). [REF L073 Eq. 2, Table 1]"""
+    ey = _s("buckling.eps_y_for_Kd_max") if eps_y is None else eps_y
+    return kd_from_asce41_rotation(asce41_plastic_rotation(c_over_lw, confined), ey)
+
+
+def curvature_capacity_concrete(eps_cm: float, c: float) -> float:
+    """Eq. 3: phi_cap = eps_cm / c (plane sections; c in the length unit of the result's reciprocal). [REF L073 Eq. 3]"""
+    return eps_cm / c
+
+
+def curvature_capacity_buckling(eps_sc: float, lw: float) -> float:
+    """Eq. 5: phi_cap = eps_sc / Lw, the curvature at the buckling strain parameter eps_sc (Eq. 7). Eq. 6 divides by phi_y = 2 eps_y / Lw (see buckling_kd_max). [REF L073 Eqs. 5-7]"""
+    return eps_sc / lw
+
+
+_FIG_TREND_PANELS = ("4a", "4b", "4c", "4d", "4e", "4f", "5a", "5b")
+
+
+def shegay_trend_line(panel: str, x: float) -> float:
+    """Trend lines printed in Figs. 4 and 5 for the experimental curvature ductility of the 71-wall database: 4a/4b against c/Lw (NZS 3101 / NZ Assessment Lp),
+    4c/4d against s/db, 4e/4f against Vu/(Ag sqrt(f'c)); 5a Ductile walls with s/db at or below 5, 5b Nominally and Limited Ductile. The annotations print
+    rounded coefficients, so values are descriptive of the 2019 database only. [REF L073 Figs. 4, 5]"""
+    if panel not in _FIG_TREND_PANELS:
+        raise ValueError(f"panel must be one of {_FIG_TREND_PANELS}")
+    return _s(f"fig{panel}.intercept") + _s(f"fig{panel}.slope") * x
+
+
+def shegay_trend_stats(method: str, detailing: str, parameter: str) -> dict:
+    """Table 5 R2 and standardized trendline gradient m of the accuracy ratio against parameter 'c_over_Lw', 's_over_db' or 'shear' for one method
+    (nz_assessment, asce41, proposed_assessment, nzs3101, proposed_design) and detailing ('ductile' or 'nominally_limited'). [REF L073 Table 5]"""
+    if method not in _SHEGAY_T5_METHODS:
+        raise ValueError(f"method must be one of {_SHEGAY_T5_METHODS}")
+    if detailing not in _SHEGAY_T5_DETAILING:
+        raise ValueError(f"detailing must be one of {tuple(_SHEGAY_T5_DETAILING)}")
+    if parameter not in ("c_over_Lw", "s_over_db", "shear"):
+        raise ValueError("parameter must be c_over_Lw, s_over_db or shear")
+    k = f"table5.{method}.{_SHEGAY_T5_DETAILING[detailing]}."
+    return {"R2": _s(k + "R2_" + parameter), "m": _s(k + "m_" + parameter)}
+
+
+def kd_from_database_wall(wall: dict, eps_y: float | None = None, lsp_over_lw: float = 0.0) -> float:
+    """APPROXIMATE experimental curvature ductility of one Table A1 wall using Eq. 1 with the NZS 3101 hinge length Lp = min(0.15 heff, 0.5 Lw).
+    Per-wall eps_y, fy, db and the effective height are not in Table A1, so heff = (M/(V Lw)) Lw is assumed and eps_y defaults to the 0.0021 cap;
+    the paper's own Fig. 4a used the test values, so this reproduces its trend only roughly. Lw is taken as 1 (all terms scale with Lw). [REF L073 Eqs. 1, 9, Table 1, Fig. 4a]"""
+    ey = _s("eps_y.cap") if eps_y is None else eps_y
+    heff = wall["M_over_VLw"]
+    phi_y = _s("eq4.phi_y_factor") * ey
+    lp = nzs3101_lp(heff, 1.0)
+    out = plastic_rotation_from_displacement(wall["drift_capacity_percent"] / 100.0 * heff, heff, phi_y, lp, lsp_over_lw)
+    return kd_from_plastic_rotation(out["theta_p"], lp, phi_y)
 
 
 def nz_eps_cm(rho_st: float, fyh: float, eps_su: float, fcc: float) -> float:
