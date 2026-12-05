@@ -97,3 +97,8 @@ The opt-in benchmark compares the exact preceding importer at `ab1503960231f2324
 ### Registration-only geometry import
 
 The optional keyword `geometry_only=True` is used by model-aligned workbook registration to independently reconstruct wall geometry without consulting old workbook manifests or saved Rayleigh evidence. Default importer behavior is unchanged. The saved-gravity-convention regression fixture now supplies independent synthetic current Aw from a workbook rather than relying on the cached report itself. This preserves the new current-Aw gate and the existing g=9.81 check.
+
+
+## 2026-12-05 — directional scaling target provenance
+
+The current integrated scaling workbook has a directional table header at row 7, with target base shears in E8 (X) and E9 (Y); the earlier layout placed them in E7/E8. Fixed E7/E8 imports rejected the heading and could mislabel the X target as Y. The existing bounded scaling-summary reader now extracts target base shear only from an unambiguous Direction/Target Base Shear header and the two following directional records; X/Y order is not assumed. Missing, invalid, duplicate-axis or unlabelled targets are not guessed. Actual selected cell coordinates are retained in the audit. Aw diagnostics display their extracted cell coordinates rather than a hard-coded legacy label. No base-shear equation, load factor, source selection, native model, or solver change. Tests use synthetic workbooks, not the private original. A read-only audit of the actual V10.7 file established content and arithmetic consistency but found missing formula caches; stored values remain references pending recalculation and original EDB identity. Native post-scaling ETABS results were not established.

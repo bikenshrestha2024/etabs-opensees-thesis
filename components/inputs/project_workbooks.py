@@ -478,7 +478,8 @@ def _scaling_summary(ws):
         return v if v.lower().endswith(".edb") else ""
     # Fast and bounded even on large workbooks.
     source=""
-    for row in ws.iter_rows(min_row=1,max_row=12,min_col=1,max_col=10):
+    top_rows=list(ws.iter_rows(min_row=1,max_row=12,min_col=1,max_col=10))
+    for row in top_rows:
         for i,cell in enumerate(row):
             label=clean(cell.value)
             if "source edb" in label or "etabs model" in label:
@@ -494,6 +495,33 @@ def _scaling_summary(ws):
             source=path_value(ws[coord].value)
             if source:break
     fields={}
+    # Target base shear is a directional reference, not the existing RS
+    # response or a fixed E7/E8 pair. The integrated workbook shifted
+    # the header by one row. Bind the target column and each axis to the
+    # labelled table; ambiguous or unlabelled targets stay unimported.
+    # [REF docs/source/components/inputs/project_workbooks.py.md]
+    target_headers=[]
+    for index,row in enumerate(top_rows):
+        labels=[clean(c.value) for c in row]
+        axes=[i for i,label in enumerate(labels) if label=="direction"]
+        targets=[i for i,label in enumerate(labels)
+                 if label in ("target base shear","target base shear (kn)")]
+        if len(axes)==len(targets)==1:
+            target_headers.append((index,axes[0],targets[0]))
+    if len(target_headers)==1:
+        index,axis_col,target_col=target_headers[0]
+        records={}
+        duplicates=set()
+        for row in top_rows[index+1:index+3]:
+            axis=clean(row[axis_col].value).upper()
+            if axis not in ("X","Y"):
+                continue
+            if axis in records:
+                duplicates.add(axis)
+            records[axis]=row[target_col]
+        for axis,cell in records.items():
+            if axis not in duplicates and positive(cell.value):
+                fields["reference_base_shear_"+axis]=(cell.value,cell.coordinate)
     # Locate actual X and Y result rows. The value of the leftmost axis
     # label must be exactly X/Y or an explicit Aw-X/Aw-Y label. "X" inside
     # explanatory headers such as "Target Base Shear X" is not accepted.
@@ -699,7 +727,9 @@ def scaling_workbook_diagnostics(root,export_dir,limit_state='ULS'):
                     return f'{num:.8g}' if math.isfinite(num) and num>0 else 'INVALID '+repr(value)
                 except (TypeError,ValueError,OverflowError):
                     return 'INVALID '+repr(value)
-            notes.append(f'{path}: SCALING SUMMARY!B14 Aw-X={fmt(awx)}, B15 Aw-Y={fmt(awy)} '
+            xcell=fields.get('awx',(None,'B14'))[1]
+            ycell=fields.get('awy',(None,'B15'))[1]
+            notes.append(f'{path}: SCALING SUMMARY!{xcell} Aw-X={fmt(awx)}, {ycell} Aw-Y={fmt(awy)} '
                          f'(fixed or labeled rows), source EDB={source!r}')
             if source and expected and _portable_source_stem(source).casefold()!=_portable_source_stem(expected).casefold():
                 identical=_same_edb_file_content(expected,source)
@@ -711,7 +741,7 @@ def scaling_workbook_diagnostics(root,export_dir,limit_state='ULS'):
                          'file must be an actual readable XLSX (OOXML ZIP archive). '
                          'Re-export as .xlsx from Excel or unselect it; original is unchanged.')
     if not candidates:notes.append('No candidate Excel workbooks found. Select the actual NBC calculator and scaling workbook.')
-    if not any('SCALING SUMMARY!B14' in note for note in notes):
+    if not any('SCALING SUMMARY!' in note for note in notes):
         notes.append('No SCALING SUMMARY sheet found in searched/selected workbooks. Check export directory and Excel sources.')
     return notes
 
@@ -955,7 +985,7 @@ def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=F
     if geometry_only:
         notes.append('Geometry-only registration review: workbook and saved Rayleigh imports intentionally excluded.')
     if not geometry_only and source_books[1] is None:
-        notes.append('No source-verified SCALING SUMMARY workbook selected. Inspect candidate B4, B14, B15 values and the current wall geometry audit. Manual reviewed Aw inputs remain available.')
+        notes.append('No source-verified SCALING SUMMARY workbook selected. Inspect the labelled Source EDB and X/Y Aw rows (legacy B4/B14/B15 or shifted layout) and the current wall geometry audit. Manual reviewed Aw inputs remain available.')
         notes.extend(scaling_workbook_diagnostics(root,export_dir,limit_state))
     if not geometry_only and source_books[0] is None:
         notes.append('No NBC Calculator workbook selected: soil, Z, I and system factors require reviewed inputs.')
@@ -1000,8 +1030,8 @@ def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=F
                 if key not in fields:
                     put(key,ws[coord].value,path,ws.title,coord)
             if source:put('source_edb',source,path,ws.title,'labelled source EDB')
-            for key,cell in {'reference_base_shear_X':'E7','reference_base_shear_Y':'E8'}.items():
-                put(key,ws[cell].value,path,ws.title,cell)
+            # Target base-shear references are already imported from the
+            # labelled directional table above. Never guess shifted cells.
         wb.close()
     folder=Path(export_dir)
     topology=folder/'OpenSees_Element_Connectivity.json'

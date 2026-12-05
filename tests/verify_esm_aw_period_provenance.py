@@ -57,6 +57,55 @@ class ESMProvenanceTests(unittest.TestCase):
             self.assertEqual(next(x["cell"] for x in data["audit"]
                                   if x["field"]=="awy"),"B17")
 
+    def test_directional_target_base_shear_uses_header_and_axis(self):
+        from unittest.mock import patch
+        from components.inputs.project_workbooks import import_project_inputs
+        for header,axes in ((6,("X","Y")),(7,("X","Y")),(7,("Y","X"))):
+            with self.subTest(header=header,axes=axes), tempfile.TemporaryDirectory() as td:
+                folder=Path(td)
+                book=folder/"scaling.xlsx"
+                wb=Workbook()
+                ws=wb.active
+                ws.title="SCALING SUMMARY"
+                ws["A5"]="Source EDB"
+                ws["B5"]="synthetic.EDB"
+                ws.cell(header,1,"Direction")
+                ws.cell(header,3,"RS Base Shear")
+                ws.cell(header,5,"Target Base Shear")
+                expected={}
+                for row,axis in enumerate(axes,header+1):
+                    target={"X":1000.,"Y":2000.}[axis]
+                    ws.cell(row,1,axis)
+                    ws.cell(row,3,target+123.)
+                    ws.cell(row,5,target)
+                    expected["reference_base_shear_"+axis]=(target,f"E{row}")
+                ws["A15"]="Direction";ws["B15"]="Aw (m²)";ws["C15"]="Adopted T1 (s)"
+                ws["A16"]="X";ws["B16"]=2.;ws["C16"]=1.8
+                ws["A17"]="Y";ws["B17"]=3.;ws["C17"]=1.9
+                wb.save(book);wb.close()
+                with patch("components.inputs.project_workbooks.source_workbooks",
+                           return_value=[None,book]):
+                    result=import_project_inputs(folder,folder,"ULS")
+                for field,(value,cell) in expected.items():
+                    self.assertEqual(result["values"][field],value)
+                    self.assertEqual(next(a["cell"] for a in result["audit"]
+                                          if a["field"]==field),cell)
+
+    def test_unlabelled_or_duplicate_target_base_shears_are_not_guessed(self):
+        from components.inputs.project_workbooks import _scaling_summary
+        for header in (False,True):
+            with self.subTest(header=header):
+                wb=Workbook()
+                ws=wb.active
+                if header:
+                    ws["A6"]="Direction";ws["E6"]="Target Base Shear"
+                    ws["A7"]="X";ws["A8"]="X"
+                ws["E7"]=1000.;ws["E8"]=2000.
+                _,fields=_scaling_summary(ws)
+                self.assertNotIn("reference_base_shear_X",fields)
+                self.assertNotIn("reference_base_shear_Y",fields)
+                wb.close()
+
     def test_wrong_copy_source_identity_blocks_shifted_aw(self):
         from components.inputs.project_workbooks import import_project_inputs
         with tempfile.TemporaryDirectory() as td:
