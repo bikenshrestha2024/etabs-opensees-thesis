@@ -81,16 +81,41 @@ def audit_ground_motion_pair(records, source_paths):
 
 
 def classify_case_result(result, *, tolerance_s=1e-6):
-    """A duration gate: completing a short trial never means full-record validation. [REF docs/source/components/nonlinear_time_history/thesis_quality.py.md (source not stated in repo; physics rule to be sourced)]"""
+    """Screen the reported duration without upgrading a native result.
+
+    Args:
+        result: Case summary with status and physical/full duration in seconds.
+        tolerance_s: Finite clock roundoff allowance, at most the existing
+            default 1e-6 s and strictly smaller than a valid record duration.
+    Returns:
+        Eligibility for further review only; no physical approval.
+    References:
+        [REF docs/source/components/nonlinear_time_history/thesis_quality.py.md (source not stated in repo; physics rule to be sourced)]
+    Limitations:
+        A reported duration is not an accepted-state history or convergence
+        proof. Use the separate full-record and model evidence gates.
+    """
+    if isinstance(tolerance_s, bool):
+        raise ValueError("Invalid duration tolerance")
+    try:
+        tolerance_s = float(tolerance_s)
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise ValueError("Invalid duration tolerance") from exc
+    if not math.isfinite(tolerance_s) or not 0 <= tolerance_s <= 1e-6:
+        raise ValueError("Invalid duration tolerance: expected 0 to 1e-6 s")
     status = str(result.get("status", ""))
     actual = result.get("physical_time_s")
     full = result.get("full_record_duration_s")
     try:
+        if isinstance(actual, bool) or isinstance(full, bool):
+            raise ValueError("Boolean clock evidence")
         actual, full = float(actual), float(full)
-        valid = math.isfinite(actual) and math.isfinite(full) and full > 0
+        valid = math.isfinite(actual) and math.isfinite(full) and actual > 0 and full > 0
     except (ValueError, TypeError, OverflowError):
         valid = False
-    full_completed = bool(valid and actual >= full-tolerance_s and actual <= full+tolerance_s)
+    if valid and tolerance_s >= full:
+        raise ValueError("Invalid duration tolerance: must be below record duration")
+    full_completed = bool(valid and abs(actual-full) <= tolerance_s)
     permitted = status == "COMPLETED_EXPLORATORY_RECORD" and full_completed
     return {
         "orientation": result.get("orientation"),
