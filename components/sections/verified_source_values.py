@@ -42,6 +42,7 @@ _UNITS = {
     "kN*s2/mm": ("mass", 1.0), "s": ("time", 1.0), "rad/s": ("frequency", 1.0), "g": ("acceleration", 1.0),
     "m/s": ("velocity", 1.0), "mm/s": ("velocity", 1e-3),
     "N": ("force", 1e-3), "kN*m": ("moment", 1.0), "N/m": ("stiffness", 1e-3), "N*s/m": ("damping_linear", 1e-3), "kN*s/m": ("damping_linear", 1.0),
+    "in": ("length", 0.0254), "in2": ("area", 0.0254 ** 2), "kip": ("force", 4.4482216152605),
     "kg/m": ("linear_mass", 1.0), "kg/m3": ("density", 1.0), "m2": ("area", 1.0), "m4": ("inertia", 1.0), "Hz": ("frequency_hz", 1.0),
 }
 CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g", "velocity": "m/s",
@@ -255,7 +256,7 @@ _add("akcelyan.tested.Ks_max", 179.0, "kN/mm", "L092", "Table 1", "largest teste
 # ------------------------------------------------------------------ steel braces
 # Option 1: Uriz and Mahin 2008, PEER 2008/08 (L053) -- brace discretisation
 _U = "L053"
-_uc = "Chapter 4 modelling recommendations 1-3 (p. 93)"
+_uc = "Sec. 4.6 modelling recommendations 1-3 (report p. 94, PDF p. 118; locator corrected 2026-12-05 from p. 93)"
 _add("uriz2008.brace.n_elements", 2.0, "1", _U, _uc, "inelastic beam-column elements per brace (symmetric buckling)", "S02")
 _add("uriz2008.brace.n_elements_asymmetric", 4.0, "1", _U, _uc, "upper count (three or four) if asymmetric buckling is likely", "S02")
 _add("uriz2008.brace.camber_min", 0.0005, "1", _U, _uc, "initial midspan camber, 0.05 percent of brace length (lower end)", "S02")
@@ -272,6 +273,133 @@ _add("uriz2008.steel02.a1", 0.0005, "1", _U, "Chapter 4 OpenSees listing, Steel0
 _add("uriz2008.steel02.a2", 0.01, "1", _U, "Chapter 4 OpenSees listing, Steel02 card", "isotropic hardening a2 of the specimen example", "S02")
 _add("uriz2008.steel02.a3", 0.0005, "1", _U, "Chapter 4 OpenSees listing, Steel02 card", "isotropic hardening a3 of the specimen example", "S02")
 _add("uriz2008.steel02.a4", 0.01, "1", _U, "Chapter 4 OpenSees listing, Steel02 card", "isotropic hardening a4 of the specimen example", "S02")
+
+# L053 full read (2026-12-05, all 401 PDF pages opened; ledger in engineering/agent_edits/20261205_L053_uriz_mahin_peer2008_08.md).
+# Report page = PDF page - 25 (Ch. 1-3), - 24 (Ch. 4-5), - 23 (Ch. 6), - 22 (Ch. 7), - 21 (Ch. 8-9). Specimen, test and example-building values of
+# US conventional braces and BRBs: REFERENCE_ONLY, nothing reads them for the RC core-outrigger building.
+_UD, _UDD, _UX = "DIRECT_PUBLISHED: ", "DERIVED_FROM_PUBLISHED: ", "DOCUMENTED_DISCREPANCY: "
+for _k, _p, _u, _loc, _m in (
+    # Ch. 4 parameter study and validation (pp. 77-93)
+    ("ch4.study.kl_over_r", 80.0, "1", "Sec. 4.4 (p. 77)", "slenderness of the 4 in. extra-strong pipe strut (Black et al. 1980) used in the parameter study"),
+    ("ch4.study.length", 118.4, "in", "Sec. 4.4 (p. 77)", "clevis-to-clevis length of the study strut"),
+    ("ch4.study.d_over_t", 13.4, "1", "Sec. 4.4 (p. 77)", "D/t of the study strut (compact)"),
+    ("ch4.study.fy", 24.0, "ksi", "Sec. 4.4 (pp. 77, 79)", "reported yield strength used in the parameter study material"),
+    ("ch4.study.E", 29000.0, "ksi", "Sec. 4.4 (p. 79)", "elastic modulus of the parameter-study Menegotto-Pinto material"),
+    ("ch4.study.b", 0.003, "1", "Sec. 4.4 (p. 79)", "kinematic hardening ratio 0.3 percent (equal to the listing value uriz2008.steel02.b)"),
+    ("ch4.study.camber_ratio_mesh_studies", 0.0005, "1", "Secs. 4.4.2, 4.4.3 (pp. 82, 85)", "midspan camber 0.05 percent of length in the element and integration-point studies"),
+    ("ch4.validation.fibres.hss_flange", 6.0, "1", "Sec. 4.5 (p. 88)", "fibres across each flange depth, hollow tubes"),
+    ("ch4.validation.fibres.hss_web", 6.0, "1", "Sec. 4.5 (p. 88)", "fibres along the web, hollow tubes"),
+    ("ch4.validation.fibres.wf_flange", 5.0, "1", "Sec. 4.5 (p. 88)", "fibres per flange, wide flange"),
+    ("ch4.validation.fibres.pipe_thickness", 2.0, "1", "Sec. 4.5 (p. 88)", "fibres through the pipe wall"),
+    ("ch4.validation.fibres.pipe_perimeter", 30.0, "1", "Sec. 4.5 (p. 88)", "fibres around the pipe perimeter"),
+    # Ch. 5 fatigue (pp. 95-127) and Appendix A
+    ("fatigue.wf.m", -0.458, "1", "Fig. 5.6, Sec. 5.3.4 (p. 112), Sec. 5.4 (p. 123), Table 6.16", "Coffin-Manson m, wide-flange members in flexure (Ballio-Castiglioni data via OpenSees strains)"),
+    ("fatigue.wf.eps0", 0.191, "1", "Fig. 5.6, Sec. 5.4 (p. 123), Table 6.16 (p. 224)", "eps0, wide-flange members (text of Sec. 5.3.4 prints 0.190, see discrepancy key)"),
+    ("fatigue.hss_reinforced.m", -0.5, "1", "Sec. 5.3.5.2 (p. 117), Fig. 5.9, Table 6.16", "m, HSS 6x6x3/8 braces with reinforced net section (midspan fracture)"),
+    ("fatigue.hss_reinforced.eps0", 0.095, "1", "Sec. 5.3.5.2 (p. 117), Fig. 5.9, Table 6.16", "eps0, same braces; calibrated with 20 elements per brace"),
+    ("fatigue.hss_net_unreinforced.m", -0.458, "1", "Sec. 5.3.5.3 (p. 122), Sec. 5.4", "m assumed equal to the WF value for the unreinforced net section"),
+    ("fatigue.hss_net_unreinforced.eps0", 0.091, "1", "Sec. 5.3.5.3 (p. 122), Fig. 5.13", "eps0 of the unreinforced net-section fibres"),
+    ("fatigue.brb_single_test.m", -0.458, "1", "Sec. 5.4 (p. 124)", "m assumed for the BRB core (sign printed positive in the text, see discrepancy key)"),
+    ("fatigue.brb_single_test.eps0", 0.12, "1", "Sec. 5.4 (p. 124), Sec. 8.3.2", "eps0 fitted to ONE constant-amplitude BRB test to failure (Black et al. 2002); used for the 3VB, 6VB frames"),
+    ("fatigue.rebar_brown_kunnath.m", -0.43, "1", "Sec. 5.4 (p. 125)", "m for grade 60 bars without buckling as quoted from Brown and Kunnath (2000)"),
+    ("fatigue.rebar_brown_kunnath.eps0", 0.081, "1", "Sec. 5.4 (p. 125)", "eps0, same quotation"),
+    ("fatigue.min_elements_for_strain", 20.0, "1", "Sec. 5.3.5.1 (p. 115), Sec. 5.4 (p. 126)", "minimum elements per buckling brace to compute local strain histories for fatigue (2 suffice only for global response)"),
+    ("fatigue.net_section_length_over_gusset_t", 4.0, "1", "Sec. 5.3.5.3 (p. 118), Fig. 5.12", "modelled net-section length = 4 x gusset plate thickness"),
+    ("fatigue.lee_goel.weight_delta1", 0.1, "1", "Eq. 5.1 (p. 100)", "weight of the early (straightening) part of a tension excursion, Lee and Goel (1987); C_S of Eqs. 5.2-5.4 is NOT printed"),
+    ("fatigue.lee_goel.point_B_over_Py", 1.0 / 3.0, "1", "Fig. 5.2 (p. 100)", "point B where the tension load reaches Py/3"),
+    ("fatigue.appendix_a.failed_stress_modifier", 1.0e-3, "1", "Appendix A (pp. A-4, A-5)", "a failed fibre returns 1e-3 times the wrapped stress and tangent (text says zero, see discrepancy key)"),
+    ("brb.cumulative_capacity_over_dby", 300.0, "1", "Sec. 5.4 (p. 124)", "typical cumulative plastic deformation capacity 300 x nominal yield displacement (conventional BRB method)"),
+    ("brb.example_mu", 4.0, "1", "Sec. 5.4 (p. 124)", "worked example amplitude"),
+    ("brb.example_nf", 25.0, "1", "Sec. 5.4 (p. 124)", "worked example result 300/(4(4-1)) = 25 cycles"),
+    # Ch. 6 BRBF tests (Nippon Steel unbonded braces) and SCBF-1
+    ("brbf.core_fy", 40.9, "ksi", "Table 6.3 (p. 142)", "core yield strength JIS SN400B (mill certificate)"),
+    ("brbf.core_fu", 62.2, "ksi", "Table 6.3 (p. 142)", "core ultimate strength"),
+    ("brbf.cp1.area", 6.33, "in2", "Table 6.3 (p. 142)", "core area CP-1A, CP-1B, CP-2"),
+    ("brbf.cp3.area", 11.69, "in2", "Table 6.3 (p. 142)", "core area CP-3 (cruciform)"),
+    ("brbf.cp1.yield_length", 93.1, "in", "Table 6.3", "yield length CP-1A/B (overall 118 in)"),
+    ("brbf.cp2.yield_length", 157.8, "in", "Table 6.3", "yield length CP-2 (overall 185.9 in)"),
+    ("brbf.cp3.yield_length", 134.2, "in", "Table 6.3", "yield length CP-3 (overall 185.9 in)"),
+    ("brbf.frame_fy", 55.0, "ksi", "Table 6.2 (p. 141)", "A572 Gr 50 frame members, mill certificate average"),
+    ("brbf1.dby", 0.37, "in", "Table 6.7 (p. 150)", "BRBF-1 first-yield storey control displacement"),
+    ("brbf1.dbm", 1.75, "in", "Table 6.7", "BRBF-1 design-drift displacement"),
+    ("brbf1.sum_mu_p", 256.9, "1", "Table 6.9 (p. 158)", "BRBF-1 cumulative inelastic axial deformation / brace yield displacement"),
+    ("brbf2.sum_mu_p", 262.2, "1", "Table 6.11 (p. 167)", "BRBF-2 cumulative inelastic deformation"),
+    ("brbf3.sum_mu_p", 218.9, "1", "Table 6.13 (p. 178)", "BRBF-3 up to beam fracture"),
+    ("brb.aisc_seaoc_min_cumulative", 140.0, "1", "Sec. 6.2.3.2 (p. 157)", "AISC/SEAOC (2001) brace-test requirement 140 x dby, as quoted"),
+    ("brb.aisc2005_min_cumulative", 200.0, "1", "Sec. 6.4.3 (p. 201)", "AISC 2005 individual-brace requirement 200 x dby, as quoted"),
+    ("brbf.gusset_share_min", 0.10, "1", "Sec. 6.3.2.1 (p. 188)", "share of measured 'brace' displacement taking place in the gusset plates, lower"),
+    ("brbf.gusset_share_max", 0.15, "1", "Sec. 6.3.2.1 (p. 188)", "same, upper"),
+    ("brbf.column_shear_kip", 362.88, "kip", "Eq. 6.4 (p. 186)", "column plastic-mechanism shear 2 Zx fy / L = 2(320)(55)/97"),
+    ("brbf.web_shear_yield", 31.75, "ksi", "Eq. 6.3 (p. 185)", "von Mises web shear yield 55/sqrt(3)"),
+    ("scbf1.hss.area", 8.08, "in2", "Table 6.14 (p. 197)", "HSS 6x6x3/8 brace area"),
+    ("scbf1.hss.r", 2.27, "in", "Table 6.14", "HSS 6x6x3/8 radius of gyration"),
+    ("scbf1.hss.fy", 60.6, "ksi", "Table 6.15 (p. 197)", "brace mill-certificate Fy (nominal A500 Gr B 46 ksi)"),
+    ("scbf1.hss.fu", 65.9, "ksi", "Table 6.15", "brace mill-certificate Fu"),
+    ("scbf1.kl_over_r", 54.0, "1", "Sec. 6.4.6 (p. 220)", "slenderness of the SCBF-1 braces"),
+    ("scbf1.peak_load", 635.0, "kip", "Sec. 6.4.4 (p. 202)", "peak lateral load before brace buckling (135 percent of nominal design capacity)"),
+    # Ch. 7 SDOF (pp. 247-273)
+    ("sdof.fy", 60.0, "ksi", "Sec. 7.2.1 (p. 248)", "Menegotto-Pinto yield strength of the SDOF brace fibres"),
+    ("sdof.E", 29800.0, "ksi", "Sec. 7.2.1 (p. 248)", "initial tangent"),
+    ("sdof.b", 0.003, "1", "Sec. 7.2.1 (p. 248)", "post-elastic hardening"),
+    ("sdof.imperfection_ratio", 0.005, "1", "Sec. 7.2.1 (p. 248)", "initial lateral displacement 0.5 percent of length (then straightened by the corotational formulation)"),
+    ("sdof.lateral_load_over_My", 0.05, "1", "Sec. 7.2.1 (p. 248)", "out-of-plane trigger load developing 5 percent of the yield moment"),
+    ("sdof.klr60.fcr", 44.1, "ksi", "Table 7.2 (p. 264)", "Fcr of the kl/r 60 model"),
+    ("sdof.klr120.fcr", 15.7, "ksi", "Table 7.2 (p. 264)", "Fcr of the kl/r 120 model as printed (Eq. 7.1b gives 17.9, see discrepancy key)"),
+    ("sdof.sd_design", 2.94, "in", "Fig. 7.15 (p. 265)", "median Sd(0.5 s), 10 percent in 50 years, LA records"),
+    ("sdof.reg.klr60.m", 1.39, "1", "Table 7.4 (p. 267)", "ln(mu) = m ln(Sd) + b, buckling kl/r 60"),
+    ("sdof.reg.klr60.b", 0.94, "1", "Table 7.4", "intercept"),
+    ("sdof.reg.klr60.sigma", 0.65, "1", "Table 7.4", "log standard deviation"),
+    ("sdof.reg.klr120.m", 1.33, "1", "Table 7.4", "buckling kl/r 120"),
+    ("sdof.reg.klr120.b", 0.79, "1", "Table 7.4", "intercept"),
+    ("sdof.reg.klr120.sigma", 0.47, "1", "Table 7.4", "log standard deviation"),
+    ("sdof.reg.bilinear.m", 0.98, "1", "Table 7.4", "bilinear model"),
+    ("sdof.reg.bilinear.b", -1.19, "1", "Table 7.4", "intercept"),
+    ("sdof.reg.bilinear.sigma", 0.31, "1", "Table 7.4", "log standard deviation"),
+    # Ch. 8 multi-storey models (pp. 275-316)
+    ("frame.brace_elements", 20.0, "1", "Sec. 8.3 (p. 280)", "force-based elements per conventional brace in the 3- and 6-storey models"),
+    ("frame.brace_fibres", 64.0, "1", "Sec. 8.3 (p. 280)", "fibres per HSS brace section (4 per wall face across, 4 through thickness)"),
+    ("frame.brace_fy", 60.0, "ksi", "Sec. 8.3 (p. 280)", "expected brace yield strength (nominal 46 ksi)"),
+    ("frame.member_fy", 55.0, "ksi", "Sec. 8.3 (p. 279)", "beam and column RyFy"),
+    ("frame.gusset_fibres_each_dir", 8.0, "1", "Sec. 8.3 (p. 280)", "8 x 8 fibres at the gusset fold line, Fy 55 ksi"),
+    ("frame.rayleigh_ratio", 0.04, "1", "Sec. 8.3 (p. 281)", "mass and initial-stiffness Rayleigh damping, 4 percent at modes 1 and 3"),
+    ("frame.brb_yield_length_ratio", 0.70, "1", "Sec. 8.3.2 (p. 286)", "BRB yield length 70 percent of centreline-to-centreline length"),
+    ("frame.collapse_storey_shortening", 100.0, "in", "Sec. 8.5.2.1 (p. 295)", "collapse taken when a storey height shortens by more than 100 in."),
+    ("frame.collapses.3VF", 3.0, "1", "Table 8.4 (p. 296)", "2 percent in 50 year records causing collapse, of 20"),
+    ("frame.collapses.3VNET", 6.0, "1", "Table 8.4 (p. 296)", "same, unreinforced net section"),
+    ("frame.collapses.6VF", 6.0, "1", "Table 8.9 (p. 307)", "same, 6-storey SCBF"),
+    ("frame.collapses.6VRCK", 3.0, "1", "Table 8.9, Table 8.12, Sec. 8.7", "same, 6-storey rocking SCBF (Sec. 8.6.2 says two, see discrepancy key)"),
+    ("frame.fracture_only_2pct.6VF", 8.0, "1", "Table 8.10 (p. 308), Sec. 8.7", "non-collapse 2 percent records with complete brace fracture, 6VF"),
+    # Ch. 3 FEMA/SAC settings (pp. 47-61)
+    ("fema_sac.k", 3.0, "1", "Table 3.3, Sec. 3.2.4 (pp. 51, 59)", "log slope of the hazard curve"),
+    ("fema_sac.b", 1.0, "1", "Sec. 3.2.4 (p. 59)", "demand-hazard coefficient used"),
+    ("fema_sac.beta_U_3storey", 0.15, "1", "Sec. 3.2.3 (p. 58)", "capacity epistemic uncertainty, 3 storeys (FEMA/SAC MRF value)"),
+    ("fema_sac.beta_U_6storey", 0.20, "1", "Sec. 3.2.3 (p. 58)", "same, 6 storeys"),
+):
+    _add("uriz2008." + _k, _p, _u, _U, _loc, (_UDD if _k in ("brbf.column_shear_kip", "brbf.web_shear_yield") else _UD) + _m, "S02")
+for _k, _p, _u, _loc, _m in (
+    ("wf_eps0_text_sec5_3_4", 0.190, "1", "Sec. 5.3.4 text (p. 112) vs Fig. 5.6, Sec. 5.4, Table 6.16", "text prints eps0 0.190, the figure and later sections 0.191; 0.191 used"),
+    ("brb_m_sign_text", 0.458, "1", "Sec. 5.4 (p. 124)", "text says 'a value of m equal to 0.458' then prints m = -0.458; negative sign used"),
+    ("listing_fy", 40.0, "ksi", "Fig. 4.11 listing (p. 81) vs Sec. 4.4 (p. 79)", "listing Steel02 Fy 40 ksi and E 29800 ksi; the study text uses Fy 24 ksi and E 29000 ksi"),
+    ("listing_camber_ratio", 0.005, "1", "Fig. 4.11 listing (p. 81)", "node 4 offset 0.5 on a 100 in. model = 0.5 percent, ten times the recommended 0.05 percent"),
+    ("camber_0_01pct_offset_in", 0.015, "in", "Sec. 4.4.1 (p. 79)", "0.01 percent of 118.4 in. is 0.012 in., printed 0.015 in."),
+    ("figure_refs_ch4", 4.20, "1", "Secs. 4.4.5, 4.5.2 (pp. 87, 92)", "material study cites Fig. 4.20 (is Fig. 4.18); non-compact study cites Fig. 4.18c (is Fig. 4.24c)"),
+    ("appendix_a_failed_fibre", 1.0e-3, "1", "Appendix A vs Sec. 5.3.3 (p. 104)", "text: stress and stiffness reduced to zero; code: multiplied by 1e-3"),
+    ("eps0_average_table6_16", 0.095, "1", "Sec. 6.5 (p. 224) vs Sec. 5.3.5.2 (p. 117)", "Ch. 6 calls 0.095 the average of four tests; Ch. 5 calls it the value predicting failure within one cycle"),
+    ("brb_cycle_rule_ambiguous", 12.0, "1", "Sec. 5.4 (p. 124)", "4*(4-1) = 12 can be read 4(mu-1) or mu(mu-1); Tables 6.9 to 6.13 (sum = 4 x cycles x mu_p) support 4(mu-1)"),
+    ("brbf3_yield_force_kip", 477.8, "1", "Table 6.12 (p. 178)", "CP-3 yield force printed 477.8 kip; 11.69 in2 x 40.9 ksi = 478.1 kip"),
+    ("eq_ref_sec6_3_1", 1.3, "1", "Sec. 6.3.1 (p. 186)", "text compares Equations (1.3) and (6.5); meant (6.3)"),
+    ("table3_9_lambda_phi", 0.85, "1", "Table 3.9 vs Table 3.7, Sec. 3.2.3 (pp. 58-60)", "lambda of Table 3.9 is reproduced with the FEMA 351 phi (0.85, 0.70), not the derived phi (0.34, 0.34, 0.26, 0.07)"),
+    ("table3_9_6V_KX", -1.92, "1", "Table 3.9 (p. 60)", "printed KX for 6V; Eq. 3.6 with beta_UT 0.35 gives -1.50 (6VB: printed 2.41, Eq. 3.6 gives 1.98)"),
+    ("sec3_2_4_6V_confidence_text", 0.40, "1", "Sec. 3.2.4 (p. 59) vs Table 3.9", "text says 6V confidence 40 percent; Table 3.9 prints 2.7 percent"),
+    ("table7_2_fcr_klr120_eq7_1b", 17.9, "ksi", "Table 7.2 (p. 264) vs Eq. 7.1b", "Eq. 7.1b with Fy 60, E 29800 gives 17.9 ksi; table prints 15.7 ksi (L and A of Table 7.2 are consistent with 15.7)"),
+    ("table7_3_period", 0.288, "s", "Table 7.3 (p. 264)", "K 475 kip/in with m 1 kip s2/in gives T = 0.29 s, not the stated 1.0 s"),
+    ("table7_5_upper_columns", 0.89, "1", "Table 7.5 (p. 268)", "10 and 2 percent columns (89, 92, 99; 96, 98, 99.9 percent) are not reproduced by Eq. 7.7 with Tables 7.1, 7.4 (95, 97, 99.5; 99, 99.8, 100); the 50 percent column is"),
+    ("fig8_6_label_swap", 3.3, "1", "Fig. 8.6 (p. 291) vs Table 8.3; Fig. 8.14 vs Table 8.8", "max storey drift labels of 3VB/3VRCK (3.7/3.3) and 6VB/6VRCK (3.4/3.0) are swapped relative to the tables"),
+    ("6VRCK_collapses_sec8_6_2", 2.0, "1", "Sec. 8.6.2 (p. 305) vs Table 8.9, Table 8.12, Sec. 8.7", "text says two of 20 records collapsed 6VRCK; tables list three"),
+    ("table8_3_ratio_rounding", 1.05, "1", "Table 8.3 (p. 290)", "3VRCK ratio printed 1.05 for 3.7/3.5 = 1.06; 3VNF 2.44 for 2.45"),
+    ("chapter_cross_refs", 9.0, "1", "Ch. 9 (p. 323), Sec. 8.7 (p. 316), Sec. 7.2.2 (p. 255)", "'Chapter 9' for the 100 in. collapse rule (Ch. 8), 'Chapter 5' for the frame tests (Ch. 6), 'Equation (1.6)' and 'Figure 1.15' for Ch. 7 items"),
+):
+    _add("uriz2008.discrepancy." + _k, _p, _u, _U, _loc, _UX + _m, "S02")
 
 # Option 2: Karamanci and Lignos 2014 (L090) -- material and fatigue for rectangular HSS braces
 _K = "L090"
