@@ -1,0 +1,46 @@
+{
+  "base_sha": "01b3cec5e09c47c50e6259888932e7c31a711b9b",
+  "source_blob": "5ab59ba2e59046d953961165f734c4a20e23258e",
+  "scope": "G02-G03 original-object reference mass reconstruction; no native mass approval",
+  "benchmark": {
+    "python": "3.13.5",
+    "platform": "Linux",
+    "seed": 1204,
+    "floors": 25,
+    "synthetic_incidences": 11072,
+    "batches": 9,
+    "calls_per_batch": 10,
+    "old_ms": [
+      8.184748300027422,
+      8.12609889999294,
+      9.414743800016367,
+      8.202439900014724,
+      8.35990320001656,
+      8.769339799982845,
+      7.854730899998685,
+      8.55644499997652,
+      8.865294799988988
+    ],
+    "new_ms": [
+      2.079046099970583,
+      2.0657399999890913,
+      2.0843711999987136,
+      2.097304599965355,
+      2.1204785000008997,
+      2.2035045999928116,
+      2.1084133999920596,
+      2.1146687000054953,
+      2.0557730000291485
+    ],
+    "exact_output_equal": true,
+    "median_speed_ratio": 3.986022440495604,
+    "scope": "transcribed validated floor coordinate access and three accumulation operations only"
+  },
+  "verification": "Regression authored before production edit; full repository tests pending, no completed red-green run.",
+  "limits": [
+    "No native mass matrix or eigen comparison",
+    "No change to actual model mass policy",
+    "No overall solver speed claim",
+    "No gravity, wall, NLTHA or NBC physical closure"
+  ]
+}

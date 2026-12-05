@@ -226,6 +226,8 @@ def compare_etabs_object_lumped_mass(model, connectivity, mass_factors, referenc
     if g <= 0:
         raise ValueError("Positive explicit reference gravity required")
     nodes = {str(k): xyz(v) for k, v in model["nodes"].items()}
+    if len(nodes) != len(model["nodes"]):
+        raise ValueError("Duplicate normalized source coordinate identity")
     original = {}
     tags = set()
     for row in connectivity["node_map"]:
@@ -258,6 +260,8 @@ def compare_etabs_object_lumped_mass(model, connectivity, mass_factors, referenc
         object_weights[owner] += weight * factor
         nodal_weights[node] += weight * factor
     masses = {str(k): finite(v) for k, v in model["nodal_mass"].items()}
+    if len(masses) != len(model["nodal_mass"]):
+        raise ValueError("Duplicate normalized source nodal mass identity")
     if (not masses or not object_weights or set(masses) != set(nodes)
             or set(nodal_weights) - set(masses)
             or any(m < 0 or not math.isclose(nodal_weights[n] / GRAVITY_M_S2, m,
@@ -288,7 +292,7 @@ def compare_etabs_object_lumped_mass(model, connectivity, mass_factors, referenc
             raise ValueError("Unmatched reference story: " + story)
         elif mx or my or jz:
             if (story in reference or min(mx, my) <= 0 or
-                    math.dist(p, xyz(groups[expected[story]]["master_xyz"])) > 1e-6):
+                    math.dist(p, groups[expected[story]]["master_xyz"]) > 1e-6):
                 raise ValueError("Reference mass concentration/coordinate mismatch: " + story)
             reference[story] = (mx/1000, my/1000, jz)
     if not base_rows or set(reference) != set(expected):
@@ -306,7 +310,9 @@ def compare_etabs_object_lumped_mass(model, connectivity, mass_factors, referenc
             value = mass * fraction
             terms[i][0] += value
             if i != BASE:
-                cx,cy,_ = xyz(groups[i]["master_xyz"])
+                # The detached floor view already holds validated float XYZ.
+                # Reuse it without changing mass/inertia accumulation order.
+                cx,cy,_ = groups[i]["master_xyz"]
                 dx,dy = x-cx,y-cy
                 terms[i][1] -= value * dy
                 terms[i][2] += value * dx
