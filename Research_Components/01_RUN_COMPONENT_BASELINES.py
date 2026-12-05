@@ -1,16 +1,35 @@
 """Run isolated component baselines. This does not run or approve a building model."""
 from pathlib import Path
-import subprocess,sys,json,datetime
+import argparse,subprocess,sys,json,datetime
 ROOT=Path(__file__).resolve().parent
+def implementation_root():
+ """Use the current repository implementation; retain standalone bundle support.
+ [REF docs/programs/08_COMPONENT_RESULTS.md]
+ """
+ parent=ROOT.parent
+ if (parent/'14_COMPONENT_RESULTS.py').is_file():
+  if not (parent/'components/validation/parameter_studies.py').is_file():
+   raise FileNotFoundError('Canonical parameter-study implementation missing')
+  return parent
+ return ROOT
+
 if __name__=='__main__':
- out=ROOT/'results'/datetime.datetime.now().strftime('Components_%Y%m%d_%H%M%S');out.mkdir(parents=True)
+ owner=implementation_root()
+ sys.path.insert(0,str(owner))
+ parser=argparse.ArgumentParser(description=__doc__)
+ parser.add_argument('--no-gui',action='store_true')
+ parser.add_argument('--output',type=Path,help='Fresh component run directory')
+ args=parser.parse_args()
+ out=args.output.absolute() if args.output is not None else ROOT/'results'/datetime.datetime.now().strftime('Components_%Y%m%d_%H%M%S_%f')
+ out.mkdir(parents=True,exist_ok=False)
  results={}
  for model in ('Concrete01','Concrete02','ConcreteCM','Steel02','SteelMPF','FVD','BRB','SFI_MVLEM_3D'):
   print('[START]',model,flush=True)
-  run=subprocess.run([sys.executable,'-u','-m','components.validation.parameter_studies',str(ROOT/'cards'/(model+'.json')),str(out/model)],cwd=ROOT,capture_output=True,text=True,encoding='utf8',errors='replace')
+  run=subprocess.run([sys.executable,'-u','-m','components.validation.parameter_studies',str(ROOT/'cards'/(model+'.json')),str(out/model)],cwd=owner,capture_output=True,text=True,encoding='utf8',errors='replace')
   (out/(model+'.log')).write_text(run.stdout+run.stderr,encoding='utf8');results[model]=dict(exit_code=run.returncode,output=str(out/model));print('[COMPLETE]' if not run.returncode else '[FAILED]',model,flush=True)
  (out/'Run_Summary.json').write_text(json.dumps(results,indent=2));print('Results:',out)
 
- if "--no-gui" not in sys.argv:
+ if not args.no_gui:
   from components.validation.research_results_gui import main
   main(out)
+ raise SystemExit(2 if any(item['exit_code'] for item in results.values()) else 0)

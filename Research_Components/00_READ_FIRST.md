@@ -12,3 +12,6 @@ Requires OpenSeesPy, numpy, scipy, matplotlib, openpyxl and Tk; GIF export requi
 Read 02_MODELLING_BASIS.md for formulation selection, citations and assumptions. Cards are research baselines, not independently experimentally validated project materials. M30 is nominal cube grade; the 24 MPa cylinder baseline is an assumption. Fe500 yield is nominal; cyclic coefficients are not established for project reinforcement. The wall card runs E_SFI_MVLEM_3D as explicitly recorded in its report.
 
 This is a research add-on, not a replacement full ETABS GUI. Building assignments and readiness approvals are unchanged. study/Case_Matrix.csv is a plan, not completed building analyses. 03_RANK_COMPLETED_CASES.py excludes incomplete cases.
+
+
+When running inside the complete thesis repository, the baseline driver uses the canonical root parameter-study implementation, not the historical bundled copy. A standalone extracted bundle continues to use its own implementation. Optional `--output` chooses a fresh directory; the batch returns 2 if any component process fails. Existing cards and prior results are retained; newer validation rules may reject a card and require review.

@@ -271,3 +271,8 @@ PR #453 merged as `817bc6b2c90109d74b16f8230cee27f4f91dac50` after all six candi
 ## 2026-12-05 — Module 13 material section library export
 
 [Focused source review and verification](../../source/components/sections/library_excel.py.md#2026-12-05--module-13-exclusive-output-and-streaming-digest). Baseline `554265ae492a109bc8a885100e1e40c7dae3b365`. Exclusive workbook creation, failed-save cleanup and canonical streaming digest. Isolated red 3 failed/2 passed; green 5 passed. 16 MiB synthetic hash digest identical, Python allocation peak reduced; timing trade-off disclosed. Actual exporter regression and CI pending. Native project and source snapshot qualification remain open. Historical evidence preserved.
+
+
+## 2026-12-05 — Module 14 and Module 13 package follow-up
+
+Baseline `b27b8dc68b771fec6485dc1574fcc33568c8eaf1`; previous PR #459 production CI 12/12, 3,776 tests and 2,388 subtests passed. [Component runner review](../../source/components/validation/research_results_gui.py.md#2026-12-05--canonical-component-runner-and-result-ownership) and [library follow-up](../../source/components/sections/library_excel.py.md#2026-12-05--follow-up-same-byte-source-and-non-replacing-staged-xlsx-publication). Canonical/portable routing, nonzero failure status, exact fresh result folder, same-byte property provenance, non-replacing staged workbook, linked-path and sheet-title guards. Local synthetic subprocess/real XLSX regressions executed; actual candidate CI pending. No new physical model or native qualification. Remaining review, native acceptance and performance gates explicitly open.
