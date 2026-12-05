@@ -246,3 +246,8 @@ The integrated audit correctly rejected three stale source attestations after fu
 ## 2026-12-04 — Stage 38 existing-model NLTHA
 
 The Stage 38 launcher and its shared owner were reviewed against the current registered Soil C source contract. The corrections bind native motion arrays and saved results to the registered bytes, keep the staged model snapshot, and enforce a matching XY/YX result for the requested duration mode. The software checks and native component witness are recorded. Production acceptance remains **BLOCKED** pending a source-matched Windows building run and engineering review. [Stage 38 review and verification record](../../../engineering/agent_edits/20261204_STAGE38_EXISTING_NLTHA_REVIEW.md)
+
+
+## 2026-12-05 — Module 12 Lu specimen provenance
+
+[Focused wall validation review and source identity](../../source/components/validation/wall_validation.py.md#2026-12-05--module-12-lu-source-and-protocol-identity). Baseline `817bc6b2c90109d74b16f8230cee27f4f91dac50`; copied Lu function isolated red 2 failed/1 passed, green 3 passed, compilation passed. Same-byte model and protocol fingerprints; one fewer model-file read. Repository regression and native gates pending. No physical modeling change; historical evidence preserved.
