@@ -16,3 +16,8 @@ In Spyder open `06_MATERIAL_PARAMETER_SETUP.py` and run. Alternatively from the 
 Review the program's actual run logs, input assumptions, generated files and solver status before interpreting engineering output. Material examples and smoke tests are not experimental calibration, and an incomplete nonlinear earthquake history must not be ranked. The building transient first-step failure remains unresolved.
 
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
+
+
+## 2026-12-05 — material setup integrity review
+
+The owner remains `components/validation/parameter_studies.py` for component cards and study outputs, with `parameter_gui.py` as GUI entry. Numeric cards and ordered response schemas are checked; training fits retain original source metadata and cannot claim independent validation. A failed optimizer does not publish a completed study. Workbook output streams rows without changing the response units or parameter defaults. See the [implementation guide](../source/components/validation/parameter_studies.py.md). No actual project concrete/reinforcement, wall confinement or device calibration is established by the component UI.

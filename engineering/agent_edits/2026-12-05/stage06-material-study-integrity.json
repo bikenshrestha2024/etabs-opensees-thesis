@@ -1,0 +1,23 @@
+{
+  "editor": "ChatGPT",
+  "base": "0d30f700a82c402136302ba80f7afeeeda2dba1c",
+  "classification": "EXTEND_EXISTING",
+  "scope": "Module 06 material study card, response, fitting and export integrity",
+  "reviewed": [
+    "06_MATERIAL_PARAMETER_SETUP.py full",
+    "parameter_gui.py full",
+    "parameter_studies.py full",
+    "visual_materials.py ramp/uniaxial/write",
+    "material_catalog.py parameter_rows/commands/worker caller",
+    "expanded_workbench_tabs.py card/run caller",
+    "one_storey_wall_probe.py CM/MPF import",
+    "tests/test_material_loading_protocol.py full",
+    "tests/test_material_response_integrity.py full",
+    "tests/test_fvd_prescribed_time_grid.py full",
+    "tests/test_material_result_display_recovery.py full"
+  ],
+  "contracts": "32 physical +44 mesh; full 1D+1L including roof; NBC Table 5-1 separately; no constitutive values/solver changes; illustrative cards not project calibrated",
+  "tests": "Five added regression methods; fresh CI pending; prior CI 4/5, 3295 passed, 3 FVD subtest failures (diagnostic prefix), 10 skipped, 2333 subtests passed. Restored diagnostic prefix and added six native coupon prefix comparisons; fresh CI pending.",
+  "native": "NOT_VERIFIED",
+  "limitations": "No actual source specimen files, native tests or timing measurements; no full transitive material validation; no live Tk verification; no multi-file output transaction; training-prefix equivalence tested at synthetic boundary, native numerical equivalence pending."
+}
