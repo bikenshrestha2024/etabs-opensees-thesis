@@ -16,3 +16,8 @@ In Spyder open `15_LITERATURE_COMPONENT_DEMO.py` and run. Alternatively from the
 Review the program's actual run logs, input assumptions, generated files and solver status before interpreting engineering output. Material examples and smoke tests are not experimental calibration, and an incomplete nonlinear earthquake history must not be ranked. The building transient first-step failure remains unresolved.
 
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
+
+
+## Run ownership and source evidence
+
+Choose the parent output folder in Module 15; new comparisons receive unique Demo_* child directories. Direct CLI usage: `python OpenSees_Literature_Demo_V137.py --record benchmarks/elCentro.at2 --out <fresh-run-directory> --dt .0025 --factor 1.0`. The original AT2 bytes are read once, with both case summaries carrying the same SHA-256. Reused suite output is rejected, including prior failed attempts. Existing saved folders remain viewable. This isolated RC portal is not the project M0–M6 model or a spectrum-matched Nepal assessment. [Technical review](../source/components/nonlinear_time_history/literature_demo.py.md).

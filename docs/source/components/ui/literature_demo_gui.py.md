@@ -28,3 +28,8 @@ Review source syntax and imports, create a focused unit test, then run an isolat
 Literature demonstration GUI root now computed using actual component source location rather than facade-dependent __file__; sibling root benchmark file and launcher lookup match direct import or root facade. Not a native RC calibration.
 
 Scope of tests: synthetic direct-module import, exec-root facade, exported-runtime facade path consistency in `tests/test_facade_runtime_context.py`. No native ETABS/OpenSees, source workbook or full engineering model was executed in these path-only regressions.
+
+
+## 2026-12-05 — fresh isolated demo runs
+
+Each GUI launch validates finite positive controls, allocates a unique child directory in the selected output root, and captures the exact directory and selection in the worker completion message. Completion cannot accidentally open a different folder typed while running. Saved graph action uses the most recent successful run for the unchanged selection, or the explicitly selected folder otherwise. Existing files and historical material cards preserved by the run path; the separately invoked card-export action, saved graph validation, close/cancel lifecycle and full Tk verification remain open. GUI change source-reviewed, not exercised in local mock callback regression. Native model/EDB/workbook unavailable. [Numerical owner](../nonlinear_time_history/literature_demo.py.md).
