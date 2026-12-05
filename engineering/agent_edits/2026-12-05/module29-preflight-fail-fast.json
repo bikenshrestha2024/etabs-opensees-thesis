@@ -1,0 +1,19 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "37d92508054b434ab5666892c057cb4ccc7d65a1",
+  "source_blob": "2894ecbcc4807daad2a2897a1b3c98d040d1fd8e",
+  "scope": "EXTEND existing modal validation before waveform reads",
+  "tests": {
+    "isolated_transcribed_prefix": {
+      "baseline_passed": 3,
+      "candidate_passed": 44,
+      "fixtures": 44,
+      "invalid_requests": 41,
+      "method": "CPython scan callback spy; no actual waveform parsing or production import"
+    },
+    "production": "PENDING"
+  },
+  "native": "NOT_VERIFIED",
+  "performance": "avoided source parsing for invalid requests; wall-clock not measured",
+  "engineering_contract": "unchanged"
+}
