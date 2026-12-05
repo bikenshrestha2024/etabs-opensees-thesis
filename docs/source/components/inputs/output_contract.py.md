@@ -167,3 +167,8 @@ Regression: `tests/test_unified_output_contract.py` checks fixed constructor cou
 Limitation: after an operating-system crash or power loss, a `durable=False` file may be empty or stale. Use it only where a durable file holds the same record.
 
 Tests: `tests/test_timing_metadata_structure.py` (`SidecarDurabilityTests`) spies `os.fsync` and compares bytes of both modes. The change affects file I/O behaviour only; it is not an ETABS/OpenSees result or engineering acceptance.
+
+
+## Shared calibration reservation
+
+`reserve_fresh_calibration_directory` is the common Module 08/09 output reservation. It refuses linked ancestors and existing result bundles; the Steel02 GUI may pre-create only its declared log. An exclusive marker prevents accidental reuse. A failed run can retain partial files; use a new folder. It is not a multi-file transaction or a defense against arbitrary concurrent external directory replacement.
