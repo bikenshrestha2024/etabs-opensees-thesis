@@ -125,8 +125,7 @@ def recommended_story_weight_input(export_dir):
         return (manual if manual.is_file() else None,
                 'No complete model-linked ledger; select verified story weights')
     try:
-        with assembled.open(newline='',encoding='utf-8-sig') as f:
-            rows=[r for r in csv.DictReader(f) if str(r.get('story_number','')).strip()]
+        rows=read_story_csv(assembled)
         data=json.loads(model_path.read_text(encoding='utf-8-sig'))
         diaphragms=data['diaphragms']
         if not rows or len(rows)!=len(diaphragms):
@@ -154,7 +153,13 @@ def read_story_csv(path):
     """Read and validate the story CSV rows, converting numeric columns and master node tags. [REF docs/source/components/equivalent_static/calculation_and_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     rows=[]
     with open(path, newline="", encoding="utf-8-sig") as f:
-        for line, r in enumerate(csv.DictReader(f),2):
+        reader=csv.DictReader(f)
+        fields=reader.fieldnames or []
+        if len(fields)!=len(set(fields)):
+            raise ValueError("Duplicate story-weight CSV column heading.")
+        for line, r in enumerate(reader,2):
+            if None in r or any(value is None for value in r.values()):
+                raise ValueError(f"Malformed story-weight CSV row {line}: wrong number of fields.")
             if not str(r.get("story_number","")).strip():
                 continue
             for key in ("height_m","dead_load_kN","storage_live_load_kN","other_live_load_kN"):

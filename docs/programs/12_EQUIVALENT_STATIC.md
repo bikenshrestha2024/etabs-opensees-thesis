@@ -34,3 +34,8 @@ python tests/verify_esm_input_loader.py
 python tests/verify_esm_partial_input.py
 python tests/verify_esm_source_selection.py
 ```
+
+
+## 2026-12-05 — Module 22 storey-weight input integrity
+
+Direct/manual ESM and the assembled-ledger auto-selection now reuse the same `read_story_csv` parser. Duplicate CSV headings and wrong-width rows are refused instead of silently discarding values. Rejected assembled ledgers retain the existing explicitly review-required manual fallback; source CSV bytes are never rewritten. The shared reader is also consumed by MRSM. Story-weight equations, Table 5-1 factors, Clause 6 distribution, stiffness-state isolation, period adoption, supported diagnostic cases and output routing are unchanged. This check is not ETABS mass equivalence or native solver verification. Existing blank complete-width template rows remain skippable.

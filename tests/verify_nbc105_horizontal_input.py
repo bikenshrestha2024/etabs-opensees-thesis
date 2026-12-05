@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from components.nonlinear_time_history.nbc105_horizontal_input import (
  TRIGGERS,vertical_acceleration_review,component_direction_mapping,unit_and_scale,
- applied_motion_manifest)
+ applied_motion_manifest,write_manifest)
 class EarthquakeInputTests(unittest.TestCase):
  def test_vertical_not_automatically_waived(self):
     r=vertical_acceleration_review({"horizontal_cantilever_gt_5m":False})
@@ -104,6 +104,47 @@ class EarthquakeInputTests(unittest.TestCase):
     self.assertEqual([r["source_component"] for r in x["commands"]],["A","B"])
     self.assertEqual([r["source_component"] for r in y["commands"]],["B","A"])
     self.assertAlmostEqual(y["commands"][0]["path_factor_m_s2"],1.45)
+ def test_command_manifest_cannot_overwrite_input_records(self):
+    import os
+    with TemporaryDirectory() as folder:
+        root=Path(folder)
+        a,b=root/"a.at2",root/"b.at2"
+        a.write_bytes(b"A original")
+        b.write_bytes(b"B original")
+        before=(a.read_bytes(),b.read_bytes())
+        alias=root/"alias.json"
+        destinations=[a,b]
+        try:
+            os.link(b,alias)
+        except OSError:
+            pass  # Direct source protection remains exercised.
+        else:
+            destinations.append(alias)
+        for destination in destinations:
+            with self.subTest(destination=destination):
+                with self.assertRaisesRegex(ValueError,"overwrite input"):
+                    write_manifest(destination,orientation="XY",record_a=a,
+                        record_b=b,dt_s=.005,units_a="g",units_b="m/s2",
+                        pair_scale=1.45)
+                self.assertEqual((a.read_bytes(),b.read_bytes()),before)
+
+ def test_command_manifest_preserves_mapping_and_source_bytes(self):
+    with TemporaryDirectory() as folder:
+        root=Path(folder)
+        a,b=root/"a.at2",root/"b.at2"
+        a.write_bytes(b"A original")
+        b.write_bytes(b"B original")
+        destination=root/"results"/"manifest.json"
+        result=write_manifest(destination,orientation="YX",record_a=a,
+            record_b=b,dt_s=.005,units_a="g",units_b="m/s2",
+            pair_scale=1.45)
+        self.assertEqual(json.loads(destination.read_text(encoding="utf-8")),result)
+        self.assertEqual([c["source_component"] for c in result["commands"]],["B","A"])
+        self.assertEqual([c["dof"] for c in result["commands"]],[1,2])
+        self.assertAlmostEqual(result["commands"][0]["path_factor_m_s2"],1.45)
+        self.assertAlmostEqual(result["commands"][1]["path_factor_m_s2"],14.2245)
+        self.assertEqual((a.read_bytes(),b.read_bytes()),(b"A original",b"B original"))
+
  def test_vertical_report_cannot_overwrite_features(self):
     launcher=Path(__file__).resolve().parents[1]/"21_NBC105_VERTICAL_APPLICABILITY_REVIEW.py"
     with TemporaryDirectory() as folder:

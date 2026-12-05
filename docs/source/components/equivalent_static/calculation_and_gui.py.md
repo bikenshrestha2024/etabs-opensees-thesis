@@ -167,3 +167,8 @@ A new ESM case previously could be written directly into a folder selected from 
 Each individual generated runner still writes its own exact source-state response directory; this change does not merge ULS and SLS physical runs or change cases, stiffness, supports, gravity, P-Delta or solver equations. A review SNAPSHOT is deliberately separate from original solver data. Project-specific native verification and fully source-matched across-state combined exporting remain open independently.
 
 Regression: `tests/test_esm_single_output_owner_20261123.py`. Existing result paths are left in place.
+
+
+## 2026-12-05 — Module 22 storey-weight input integrity
+
+Direct/manual ESM and the assembled-ledger auto-selection now reuse the same `read_story_csv` parser. Duplicate CSV headings and wrong-width rows are refused instead of silently discarding values. Rejected assembled ledgers retain the existing explicitly review-required manual fallback; source CSV bytes are never rewritten. The shared reader is also consumed by MRSM. Story-weight equations, Table 5-1 factors, Clause 6 distribution, stiffness-state isolation, period adoption, supported diagnostic cases and output routing are unchanged. This check is not ETABS mass equivalence or native solver verification. Existing blank complete-width template rows remain skippable.
