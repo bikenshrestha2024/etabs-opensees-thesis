@@ -4,6 +4,7 @@ No native OpenSees or GUI display needed. This is not an engineering approval.
 """
 import ast
 import copy
+import pytest
 from pathlib import Path
 
 from components.model.readiness import format_readiness_review
@@ -34,6 +35,15 @@ def test_positive_diagnostic_duration_must_be_trial():
     assert scope({"trial_duration_s":0.005})=="Trial"
     assert scope({"trial_duration_s":0.1})=="Trial"
     assert scope({"trial_duration_s":0.0,"preliminary_selection":True})=="Trial"
+
+
+def test_scope_rejects_boolean_duration_instead_of_selecting_a_run_type():
+    scope=_scope_function()
+    for invalid in (True,False,10**400,float("nan"),float("inf"),-1,"bad"):
+        with pytest.raises(ValueError,match="trial_duration_s"):
+            scope({"trial_duration_s":invalid})
+    assert scope({"trial_duration_s":"0.1"})=="Trial"
+    assert scope({"trial_duration_s":""})=="Suite"
 
 
 def test_readiness_report_groups_20_blockers_and_never_approves():

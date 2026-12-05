@@ -52,7 +52,8 @@ class V134Checks(unittest.TestCase):
         self.assertEqual(_analysis_duration_s(motion,"YX",0.0),(1.0,1.0,"COMPLETED_FULL_RECORD"))
         self.assertEqual(_analysis_duration_s(motion,"XY",5.0),(1.0,1.0,"COMPLETED_FULL_RECORD"))
         self.assertEqual(_analysis_duration_s(motion,"X_ONLY",0.25),(0.25,1.0,"COMPLETED_TRUNCATED_TRIAL"))
-        for invalid in (-0.1,float("nan"),float("inf"),"bad"):
+        self.assertEqual(_analysis_duration_s(motion,"XY","0.1"),(0.1,1.0,"COMPLETED_TRUNCATED_TRIAL"))
+        for invalid in (-0.1,float("nan"),float("inf"),"bad",True,False,10**400):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 _analysis_duration_s(motion,"XY",invalid)
 

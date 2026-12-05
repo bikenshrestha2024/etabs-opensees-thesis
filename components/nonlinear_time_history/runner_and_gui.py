@@ -126,6 +126,8 @@ def _nltha_output_scope(config):
     A scope label is never structural model or solver acceptance.
     """
     interval = config.get("trial_duration_s")
+    if isinstance(interval, bool):
+        raise ValueError("trial_duration_s must be finite and nonnegative")
     if interval in (None, ""):
         interval = 0.
     try:
@@ -140,8 +142,10 @@ def _nltha_output_scope(config):
 def _analysis_duration_s(motion, orientation, requested_duration_s):
     """Return analyzed and full record durations for a bounded diagnostic trial."""
     try:
+        if isinstance(requested_duration_s, bool):
+            raise ValueError("Boolean duration")
         requested = float(requested_duration_s)
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, OverflowError) as exc:
         raise ValueError("trial_duration_s must be a finite number; use 0 for the full record.") from exc
     if not math.isfinite(requested) or requested < 0:
         raise ValueError("trial_duration_s must be finite and non-negative; use 0 for the full record.")
