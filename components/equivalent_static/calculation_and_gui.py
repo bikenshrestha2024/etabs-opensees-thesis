@@ -883,8 +883,18 @@ class ESMGui:
 
     def _run_etabs_linked(self):
         """Use the uploaded original Excel/ETABS engine, without touching RS scaling."""
+        from components.inputs.project_workbooks import (
+            _source_edb_path, registered_project_source, require_source_state)
+        state=self.state.get()
+        if self._esm_busy:
+            messagebox.showwarning("ETABS-linked ESM","Another ESM task is running.",parent=self.root)
+            return
+        try:
+            require_source_state(self.export_dir,state)
+        except (OSError,ValueError) as exc:
+            messagebox.showerror("Select linked limit state",str(exc),parent=self.root)
+            return
         from components.equivalent_static.etabs_linked_excel import run_etabs_excel
-        from components.inputs.project_workbooks import _source_edb_path, registered_project_source
         source=_source_edb_path(self.export_dir)
         if not source or not Path(source).is_file():
             source=filedialog.askopenfilename(parent=self.root,title="Select ETABS EDB (read-only)",
@@ -905,12 +915,11 @@ class ESMGui:
                                            filetypes=[("Python engine","*.py")])
         if not engine: return
         out=Path(self.outdir.get())/'ETABS_Linked_ESM'
-        state=self.state.get()
         from components.inputs.aw_sources import resolve_aw
-        if state=='Both':
-            messagebox.showerror("Select linked limit state","Select the state of the linked ETABS model (ULS or SLS).",parent=self.root)
-            return
         try:
+            if self.state.get()!=state:
+                raise ValueError("Linked ESM state changed during source selection; restart the action.")
+            require_source_state(self.export_dir,state)
             policy=resolve_aw(self.export_dir,state)
             if policy and policy.get('method')!='EXPORT_NODE_GEOMETRY_MATCHED_12M_X_WALL_POLICY':
                 policy=None
