@@ -87,3 +87,16 @@ def test_bundled_at2_record_still_parses():
     dt,acc=demo.motion(record)
     assert dt==.02 and len(acc)==1559
     assert acc[0]==.00630 and np.isfinite(acc).all()
+
+
+def test_documented_footer(tmp_path):
+    p=tmp_path/'record.at2';p.write_text('NPTS=2, DT=.02 SEC\n0 1\n*** End Data ***\n\n')
+    dt,acc=demo.motion(p);assert dt==.02
+    np.testing.assert_array_equal(acc,[0,1])
+
+
+@pytest.mark.parametrize('body',[
+    '0 *** End Data *** 1','0 1\n*** End Data ***\n99','0 1\n*** End Data ***\njunk'])
+def test_footer_cannot_hide_bad_data(tmp_path,body):
+    p=tmp_path/'record.at2';p.write_text('NPTS=2, DT=.02 SEC\n'+body)
+    with pytest.raises(ValueError):demo.motion(p)

@@ -29,6 +29,8 @@ def _parse_motion(text):
         raise ValueError('AT2 requires at least two samples and a finite positive DT')
     body=text[m.end():].lstrip()
     if body.startswith('SEC'):body=body[3:]
+    # The bundled historical record terminates with this exact final line.
+    body=re.sub(r'(?m)^\*\*\* End Data \*\*\*[^\S\n]*\s*\Z','',body)
     vals=np.asarray([float(v.replace('D','E').replace('d','e')) for v in body.split()])
     if len(vals)!=n:raise ValueError(f'Header NPTS {n}, numeric values {len(vals)}')
     if not np.isfinite(vals).all() or not math.isfinite((n-1)*record_dt):
