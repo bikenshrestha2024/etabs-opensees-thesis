@@ -38,3 +38,28 @@ Generated-register and citation-map candidate projections updated with the new r
 ## CI follow-up
 
 Run 47509108660: 3815 passed, 3 failed, 13 skipped, 2390 subtests passed. The failures concerned the citation-map Markdown footer and both remaining-verification projections missing L104. Corrected all three generated files; L104 remains NOT_READ_IN_FULL. No numerical or engineering criteria changed. Fresh CI required.
+
+## Verified post-correction CI and original-PDF provenance (2026-12-05)
+
+PR #463 merged at `b3a51f4f6027e2c71441dc9cb7fd55533c9f17ae` after exact candidate `ea2164a209a3f77e16aee410e9cabf6d151ee1d0` passed all five pull-request workflows. Headless run 47509847672: 3818 passed, 0 failed, 13 skipped, 2390 subtests passed. No engineering acceptance gate changed. The candidate has 5416 registered numerical values. L104 remains in the pending full-reading register.
+
+Independent SHA-256 was calculated from authorized raw Library PDF bytes (not extracted text) for six of the fourteen batch source identities. The converter-reported hashes above remain immutable.
+
+| Source | Recovered PDF bytes | Computed SHA-256 | Comparison |
+|---|---:|---|---|
+| L011 | 4275951 | 461f330c7fb975c5328f032de1170eed022e72fd639fe0ee8279317b119ac0c0 | MATCH |
+| L015 | 10961790 | 21c4c2bdb1811ddfa096a47e96e36af1a0835ced4c0590498c2d5bebbe24d93d | MATCH |
+| L016 | 8112953 | 871b688a00eb6c9ae6cea966c3e09cb5948c4ee4b970886a450e6e70868acc6e | MATCH |
+| L028 | 3984154 | a2e8b7b06a752ef50e9357c2297c98115159cec4577d2600c7ab73f5f993f386 | MATCH |
+| L069 | 5215300 | 15ec06b8f3741efd02df07f6938c064ea56c8ea0e0384a277491bc105f2ed78c | DIFFERENT_BYTES |
+| L104 (upload L078) | 1730127 | 89535cebd2bd929a44f438c7d8d144be714b3c6daed42d4efdfa724c8c567bcb | DIFFERENT_BYTES |
+
+Four exact source matches, two different-byte copies. The recovered L069 and L104 copies have different lengths from the converter inputs (5215315 and 1730111 bytes respectively); no claim of exact source identity for these standards. The L015 duplicate recovered copy also matched. L006 and L024 candidate PDFs were located but raw-byte materialization was denied. L025, L062, L063, L064, L077 and L079 were not recovered as exact original PDFs in this search. Thus eight original-source hashes remain unverified, and two more require the exact converter input. No licensed PDF bytes or private watermark metadata published.
+
+### Original-page and amendment findings
+
+- L011: recovered exact-match PDF Tables 6, 7 and 9 checked against the existing device parameters, counts and absolute response targets; Table 9 image inspected. The paper's FNA model localizes nonlinearity in the FVD links and keeps primary structural members elastic; it cannot validate a distributed nonlinear RC thesis model. No new benchmark values or defaults changed.
+- L104: recovered different-byte edition, PDF pages 25–33 (Amendments 1, September 2017 and 2, November 2020) inspected visually across the two review iterations. Amendment 1 corrects Table 1, including squat-wall and slender-wall ratio expressions, and renumbers special confinement references to 7.6. Amendment 2 clause 5.3.1 specifies elongation at least 14.5%, ultimate-to-0.2%-proof-stress ratio between 1.15 and 1.25 inclusive, and the listed minimum proof-stress grades 415, 500 and 550 MPa, in addition to IS 1786 requirements. The existing L077 partial coupon screen is not an L104 seismic steel qualification. Amendment 2 also modifies joint shear provisions and column axial stress limitations; no automatic change to NBC design or actual confinement mapping. Full base standard review remains partial.
+- L069: extracted amendment-page cross-reference review (PDF pp. 103–127) found no explicit amendment to the selected 6.2.2 or 6.2.3.1 formulas; Amendment 4 changes Table 2. Because some extracted text is imperfect, this is a targeted text review, not complete visual verification of all amendment pages.
+
+Full original figure/equation review, exact converter-input identity for all sources and native project-specific material/structural qualification remain incomplete. No change to numerical cards, supports, gravity or NBC seismic mass. No native ETABS or OpenSees building run performed in this follow-up.
