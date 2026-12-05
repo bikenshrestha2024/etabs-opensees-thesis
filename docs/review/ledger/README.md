@@ -1,3 +1,7 @@
+## 2026-12-05 — Module 10 ordered reference metrics
+
+[Focused source review and red/green evidence](../source/components/validation/visual_workbench.py.md#2026-12-05--module-10-ordered-reference-metrics) records the pinned baseline, tested numerical comparison safeguards, synthetic timing, and outstanding native and transitive review gates. Candidate status: CORRECTED; isolated regression verified; full CI and native acceptance not yet established. Previous evidence retained.
+
 ## 2026-11-29 — wall geometry numeric boundary
 
 [Checkpoint JSON](20261129_B9D7210_WALL_GEOMETRY_NUMERIC_BOUNDARY.json) records the finite tolerance/derived geometry regression, source fingerprint and remaining native limitations. Earlier evidence retained.

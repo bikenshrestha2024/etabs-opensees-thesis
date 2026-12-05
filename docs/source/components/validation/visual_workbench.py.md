@@ -21,3 +21,16 @@ Relevant register IDs: R01 R04 R05 R10 R12 R13. Consult [research reference regi
 Review source syntax and imports, create a focused unit test, then run an isolated OpenSeesPy component or ETABS-comparison benchmark where applicable. For full-building NLTHA require all [thesis acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md).
 
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
+
+
+## 2026-12-05 — Module 10 ordered reference metrics
+
+Baseline: `d8dd432cea071cfa2c3d969e47a617f3e46a11a5`. Current launcher: `10_MATERIAL_DEVICE_VALIDATION.py`; owner: this module. Reviewed source at the pinned baseline: launcher, complete visual_workbench.py, visual_materials.py and expanded_workbench_tabs.py. Also inspected the program guide, project contracts, research register, component acceptance gates, related response-integrity and GUI-recovery tests, and workflow numbering. This is a focused review of the comparison boundary, not a complete semantic review of all transitive dependencies.
+
+The measured-reference comparison requires nonempty, equal-length histories with finite step, x and y values. Step identifiers must match and increase strictly in file order, while cyclic displacement/strain x may reverse. For residuals d_i = y_sim,i - y_ref,i, RMSE = sqrt(sum(d_i^2)/N), with scaling by max(abs(d_i)) before squaring and math.fsum for the normalized sum. Zero scale returns zero. Nonfinite differences are rejected. The maximum absolute x difference and RMSE retain the original x and y units. The result remains METRICS_ONLY_NOT_VALIDATED; matching IDs are not evidence of matching units, protocol, specimen or measurement uncertainty. This is a software/numerical reduction, not a new constitutive parameter or design threshold.
+
+Isolated local red/green replay of the copied pinned reference_metrics function and replacement: baseline 6 failures, 3 passes and 3 subtests passed; corrected 7 passes and 5 subtests passed. Regression file: `tests/test_visual_workbench_reference_metrics.py`. Includes duplicate/reversed steps, empty histories, finite large and tiny residuals, unrepresentable differences and a cyclic reversal. Full module import and full repository CI are not included in the isolated replay.
+
+Synthetic 6,001-sample function-only benchmark, Python, 31 alternating timings: median baseline 0.003674 s; candidate 0.003061 s (~1.20x). Ordinary-case RMSE 2.9051923673117663 versus 2.905192367311766; absolute difference 4.44e-16. No native solver or whole-GUI speed claim; peak memory not measured.
+
+Preserved: launcher, support/mesh classification, gravity and NBC mass contracts, solver settings, all material parameters, evidence statuses and archived source. Pending: full candidate CI, native Windows/Tk and OpenSees/XARA runs, experimental data and physical validation. Additional findings not changed: repeated CSV reads in the GUI comparison callback, missing/corrupt saved-run report handling, native process lifecycle and actual component/device qualification. No EDB or workbook identity was available or required for the synthetic reduction test.

@@ -16,13 +16,48 @@ def read(path):
  """Read a CSV file into rows of floats. [REF docs/source/components/validation/visual_workbench.py.md (software rule; no external source)]"""
  with Path(path).open(encoding='utf-8-sig') as f:return [{k:float(v) for k,v in r.items()} for r in csv.DictReader(f)]
 
-def reference_metrics(sim,reference):
- """Compare simulated and reference histories sample by sample and return metrics. [REF docs/source/components/validation/visual_workbench.py.md (software rule; no external source)]"""
- if len(sim)!=len(reference):raise ValueError('Reference must use the same ordered sample count; resampling/alignment needs explicit engineering review.')
- import math
- if not all(math.isfinite(r[k]) for rows in (sim,reference) for r in rows for k in ('step','x','y')):raise ValueError('Reference and simulation require finite step,x,y')
- if any(a['step']!=b['step'] for a,b in zip(sim,reference)):raise ValueError('Protocol step identifiers differ; do not compare different cyclic branches.')
- return dict(status='METRICS_ONLY_NOT_VALIDATED',x_max_absolute_difference=max(abs(a['x']-b['x']) for a,b in zip(sim,reference)),y_RMSE=(sum((a['y']-b['y'])**2 for a,b in zip(sim,reference))/len(sim))**.5,note='Identical row/step IDs are not proof of matching physical protocols. Confirm units, loading, specimen and measurement uncertainties. No universal acceptance tolerance.')
+def reference_metrics(sim, reference):
+    """Compare aligned finite response histories without granting acceptance.
+
+    Step IDs must match and increase strictly; x may reverse during cycling.
+    Differences and RMSE retain the original x and y units, respectively.
+    No resampling, sorting, or experimental acceptance is performed.
+    [REF docs/source/components/validation/visual_workbench.py.md (software rule)]
+    """
+    import math
+
+    if len(sim) != len(reference):
+        raise ValueError('Reference must use the same ordered sample count; resampling/alignment needs explicit engineering review.')
+    if not sim:
+        raise ValueError('Reference and simulation require nonempty histories')
+    finite = math.isfinite
+    previous = -math.inf
+    x_max = y_scale = 0.0
+    for a, b in zip(sim, reference):
+        step, x, y = a['step'], a['x'], a['y']
+        ref_step, ref_x, ref_y = b['step'], b['x'], b['y']
+        if not (finite(step) and finite(x) and finite(y)
+                and finite(ref_step) and finite(ref_x) and finite(ref_y)):
+            raise ValueError('Reference and simulation require finite step,x,y')
+        if step != ref_step:
+            raise ValueError('Protocol step identifiers differ; do not compare different cyclic branches.')
+        if step <= previous:
+            raise ValueError('Protocol step identifiers must be strictly increasing')
+        previous = step
+        dx, dy = abs(x - ref_x), abs(y - ref_y)
+        if not (finite(dx) and finite(dy)):
+            raise ValueError('Reference comparison has a nonfinite residual')
+        if dx > x_max:
+            x_max = dx
+        if dy > y_scale:
+            y_scale = dy
+    # Scale before squaring to avoid overflow or underflow of the squared residuals.
+    rms = 0.0 if y_scale == 0.0 else y_scale * math.sqrt(
+        math.fsum(((a['y'] - b['y']) / y_scale) ** 2
+                  for a, b in zip(sim, reference)) / len(sim))
+    return dict(status='METRICS_ONLY_NOT_VALIDATED',
+                x_max_absolute_difference=x_max, y_RMSE=rms,
+                note='Identical row/step IDs are not proof of matching physical protocols. Confirm units, loading, specimen and measurement uncertainties. No universal acceptance tolerance.')
 
 def playback(parent,file,xlabel,ylabel,title):
  """Open a window that plays back a recorded response curve. [REF docs/source/components/validation/visual_workbench.py.md (software rule; no external source)]"""
