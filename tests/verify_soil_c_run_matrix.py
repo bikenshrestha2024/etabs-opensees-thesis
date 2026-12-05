@@ -255,6 +255,45 @@ class SourceIntegrityTests(unittest.TestCase):
                 self.assertEqual(set(self.out.rglob("*")), initial_paths)
                 self.assertEqual(blocker.read_bytes(), b"existing file")
 
+    def test_nonempty_result_directory_blocks_matrix_publication(self):
+        for allow_existing in (False, True):
+            with self.subTest(allow_existing=allow_existing):
+                self.out = self.root / f"existing_results_{allow_existing}"
+                result = self.out / "results" / "M6" / "SLS" / "Loma_Prieta"
+                result.mkdir(parents=True)
+                evidence = result / ".partial"
+                evidence.write_bytes(b"prior evidence")
+                (result / "XY").mkdir()
+                initial_paths = set(self.out.rglob("*"))
+
+                with self.assertRaisesRegex(FileExistsError, "existing result evidence"):
+                    self.generate(allow_existing=allow_existing)
+
+                self.assertEqual(set(self.out.rglob("*")), initial_paths)
+                self.assertEqual(evidence.read_bytes(), b"prior evidence")
+                self.assertFalse((self.out / "configs").exists())
+
+    def test_config_overwrite_cannot_reassociate_existing_results(self):
+        self.generate()
+        result = self.out / "results" / "M0" / "ULS" / "Kobe"
+        result.mkdir(parents=True)
+        evidence = result / "Case_Summary.json"
+        evidence.write_bytes(b'{"status":"COMPLETED"}')
+        files = {p: p.read_bytes() for p in self.out.rglob("*") if p.is_file()}
+        initial_paths = set(self.out.rglob("*"))
+        with self.assertRaisesRegex(FileExistsError, "existing result evidence"):
+            self.generate(allow_existing=True)
+        self.assertEqual(set(self.out.rglob("*")), initial_paths)
+        self.assertEqual({p: p.read_bytes() for p in files}, files)
+
+    def test_empty_result_directory_allows_config_generation(self):
+        result = self.out / "results" / "M0" / "ULS" / "Kobe"
+        result.mkdir(parents=True)
+        report = self.generate()
+        self.assertEqual(report["configs_generated"], 112)
+        self.assertEqual(report["intended_total_analyses"], 224)
+        self.assertEqual(list(result.iterdir()), [])
+
     def test_valid_overwrite_preserves_matrix_semantics(self):
         before = self.generate()
         files = {p: p.read_bytes() for p in self.out.rglob("*") if p.is_file()}
