@@ -117,3 +117,5 @@ Use `python tools/audit_literature_code_map.py --integration-json` after `python
 ## Full source inventory review
 
 `python tools/audit_literature_code_map.py --inventory-json` joins all master entries, recorded reading status, citation and numerical coverage without introducing a competing registry. Record actual original-file identity and reading scope before updating the canonical index. Methodology-only papers need not supply numerical constants. See [inventory review](20261205_FULL_INVENTORY_REVIEW.md).
+
+The inventory JSON also reconciles `UPLOADED_PDF_INVENTORY_20261203.csv` file-by-file when available, reporting unmapped entries and short-hash group conflicts without promoting candidate IDs or claiming original PDF identity. Use the resulting rows as the original-source verification queue; do not infer a full-text review or engineering acceptance from a mapped filename.
