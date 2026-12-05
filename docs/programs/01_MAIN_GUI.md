@@ -13,3 +13,7 @@ Import targets the original export root. Project-dependent tools use the selecte
 Run `python -m pytest -q tests/test_main_launcher_short_alias.py` to check startup and archival integrity. On Windows, set `OPENSEES_STARTUP_SMOKE=1` before running `01_MAIN_GUI.py` to open the Tk window briefly and verify startup.
 
 [Startup pointer review and exact-blob inventory checkpoint](../review/ledger/20261129_B9D7210_STARTUP_POINTER.json).
+
+## 2026-12-04 — startup evidence and failure diagnostics
+
+The launcher reserves an exclusive unique local startup log (timestamp, process ID and random suffix), rejects a linked or unusable log directory before spawning, and enables unbuffered Python child output for timely diagnostics. The advisory `LATEST.txt` is published from a unique temporary file, cleaned on failure; a blocked pointer does not change the child exit status. Error dialogs read at most 12,000 bytes and show the last 3,000 decoded characters; unavailable logs preserve the original exit code in the diagnostic. Existing runtime copies remain standard-library-only. No model parameters, analysis gates, callback routing or archive launchers change. This is bounded I/O, not a measured startup speedup or a complete filesystem concurrency guarantee. Tests: `tests/test_main_launcher_short_alias.py`.

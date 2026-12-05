@@ -144,7 +144,8 @@ def add_material_tab(book,frames,win,model):
             card=json.loads(json.dumps(state["card"]))
             check(card)
             stamp=datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-            folder=ROOT/"Material_Parameter_Studies"/model/("Run_"+stamp)
+            from components.inputs.output_layout import material_lab_destination
+            folder=material_lab_destination(None,'material_parameter_setup',repository_root=ROOT)/model/("Run_"+stamp)
             folder.mkdir(parents=True,exist_ok=False)
             filename=folder/"input.json"
             filename.write_text(json.dumps(card,indent=2),encoding="utf-8")

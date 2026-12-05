@@ -21,6 +21,7 @@ import platform
 import sys
 import traceback
 from pathlib import Path
+from itertools import pairwise
 
 from components.sections.devices import (
     define_fvd_material, add_fvd_link, define_brb_core_material,
@@ -158,6 +159,28 @@ def _case(ops,kind,out,*,dt=0.002,duration=2.0):
             "warning":"Recorder availability verified only for this native binary. Check basicDisplacement, resisting action and energy balance separately."}
 
 
+def _replay_increments(u, L, h):
+    """Plan ordered replay subdivisions within the existing one-million-step budget.
+
+    L is yielding length (m), h is dimensionless maximum core strain increment.
+    Reject unrepresentable products or excessive schedules before native mutation.
+    [REF docs/programs/29_NATIVE_FVD_BRB_RECORDER_VALIDATION.md]
+    """
+    step_m = L*h
+    if not math.isfinite(step_m) or step_m <= 0.:
+        raise ValueError("Core displacement increment must be finite positive")
+    increments = []
+    remaining = 1000000
+    for a,b in pairwise(u):
+        ratio = abs(b-a)/step_m
+        if remaining < 1 or not ratio <= remaining:
+            raise ValueError("Replay exceeds one million increments; review measured units and step size")
+        count = math.ceil(ratio) or 1
+        increments.append(count)
+        remaining -= count
+    return increments
+
+
 def replay_measured_brb(ops, displacement_m, selection, *, yielding_length_m,
                         max_core_strain_increment):
     """Replay measured yielding-core displacements with frozen BRB parameters.
@@ -181,9 +204,7 @@ def replay_measured_brb(ops, displacement_m, selection, *, yielding_length_m,
     fatigue=selection["parameters"].get("fatigue") or {}
     if fatigue.get("enabled") is True and not math.isclose(L,fatigue["yielding_length_m"],rel_tol=1e-9,abs_tol=1e-9):
         raise ValueError("Replay core length differs from fatigue geometry")
-    increments=[max(1,math.ceil(abs(b-a)/(L*h))) for a,b in zip(u,u[1:])]
-    if sum(increments)>1000000:
-        raise ValueError("Replay exceeds one million increments; review measured units and step size")
+    increments=_replay_increments(u,L,h)
     ops.wipe()
     try:
         ops.model("basic","-ndm",3,"-ndf",3)

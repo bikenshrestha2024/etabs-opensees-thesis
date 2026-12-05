@@ -173,3 +173,57 @@ def test_full_protocol_fingerprint(tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules, 'openseespy.opensees', ops)
     result = wall.lu(tmp_path, full=True)
     assert result['protocol_sha256'] == hashlib.sha256(raw).hexdigest()
+
+
+@pytest.mark.parametrize('target,expected_steps,completes', [
+    (.1, 10000, True), (-.1, 10000, True),
+    (.10002, 10000, False), (.0001, 10, True),
+])
+def test_lu_final_permitted_increment(tmp_path, monkeypatch, target, expected_steps, completes):
+    import csv
+    import sys
+    from types import ModuleType
+    from unittest.mock import Mock
+
+    source_dir = tmp_path / 'wall_validation_sources'
+    source_dir.mkdir()
+    (source_dir / 'RCshearwall.py').write_text(
+        'model("basic", "-ndm", 3, "-ndf", 6)\n', encoding='utf-8')
+    (source_dir / 'RCshearwall_Load_input.txt').write_text(str(target), encoding='utf-8')
+    monkeypatch.setattr(wall, 'ROOT', tmp_path)
+    ops = Mock()
+    state = dict(u=0., du=0., steps=0, displacement_control=False)
+
+    def integrator(kind, *args):
+        state['displacement_control'] = kind == 'DisplacementControl'
+        if state['displacement_control']:
+            state['du'] = args[-1]
+
+    def analyze(n):
+        if state['displacement_control']:
+            state['u'] += n*state['du']
+            state['steps'] += n
+        return 0
+
+    ops.integrator.side_effect = integrator
+    ops.analyze.side_effect = analyze
+    ops.nodeDisp.side_effect = lambda *_: state['u']
+    ops.nodeReaction.side_effect = lambda _, dof: 49200. if dof == 2 else 0.
+    parent = ModuleType('openseespy')
+    parent.opensees = ops
+    monkeypatch.setitem(sys.modules, 'openseespy', parent)
+    monkeypatch.setitem(sys.modules, 'openseespy.opensees', ops)
+    if completes:
+        result = wall.lu(tmp_path, full=True)
+        assert result['status'] == 'CYCLIC_RUN_COMPLETED'
+        assert result['experimental_validation'].startswith('NOT_ACCEPTED')
+        assert result['history_rows'] == expected_steps + 1
+    else:
+        with pytest.raises(RuntimeError, match='Target step bound exceeded'):
+            wall.lu(tmp_path, full=True)
+    assert state['steps'] == expected_steps
+    with (tmp_path / 'lu_numerical_history.csv').open(encoding='utf-8-sig') as stream:
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == expected_steps + 1
+    final = float(rows[-1]['displacement_m'])
+    assert (abs(target-final) < 1e-10) == completes

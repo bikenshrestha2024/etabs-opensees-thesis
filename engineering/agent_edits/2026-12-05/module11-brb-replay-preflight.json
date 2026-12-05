@@ -1,0 +1,17 @@
+{
+  "editor": "ChatGPT",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "branch": "fix/20261205-module11-brb-replay-preflight",
+  "base_sha": "817bc6b2c90109d74b16f8230cee27f4f91dac50",
+  "task": "Module 11 measured BRB replay subdivision preflight",
+  "changed_files": [
+    "11_NATIVE_DEVICE_BENCHMARK.py",
+    "tests/verify_device_recording.py",
+    "docs/programs/29_NATIVE_FVD_BRB_RECORDER_VALIDATION.md",
+    "docs/review/ledger/README.md"
+  ],
+  "tests": "Isolated copied schedule: red 4 failed, 1 passed; green 5 passed; exact 40000-segment count equivalence. Repository regression added, CI pending.",
+  "performance": "Valid schedule baseline 0.00415236 s; candidate 0.00469038 s. Known-overbudget prepared sequence baseline 0.02051864 s; candidate 0.000000601 s. No native speed claim.",
+  "deferred": "Native Windows/OpenSeesPy, XARA, measured BRB/FVD test evidence, complete transitive review, force sign and energy qualification, partial accepted history and time-grid review."
+}

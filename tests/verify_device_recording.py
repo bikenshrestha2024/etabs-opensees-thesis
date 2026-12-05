@@ -210,4 +210,63 @@ class Tests(unittest.TestCase):
         self.assertEqual(result["status"], "FAILED_NATIVE_STEP")
         self.assertEqual(result["reason"], "Native clock did not reach the prescribed step time")
         self.assertEqual(result["rows"], 0)
+
+
+class BRBReplayPreflightTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        launcher = Path(__file__).resolve().parents[1] / "11_NATIVE_DEVICE_BENCHMARK.py"
+        cls.schedule = staticmethod(runpy.run_path(str(launcher))["_replay_increments"])
+
+    def test_unrepresentable_core_displacement_increment(self):
+        for length, step in ((1e-300, 1e-300), (1e300, 1e300)):
+            with self.subTest(length=length, step=step):
+                with self.assertRaisesRegex(ValueError, "finite positive"):
+                    self.schedule([0., 1.], length, step)
+
+    def test_overflowing_ratio(self):
+        with self.assertRaisesRegex(ValueError, "one million"):
+            self.schedule([0., 1e300], 1., 1e-300)
+
+    def test_early_limit(self):
+        class NoTail:
+            def __iter__(self):
+                yield 0.
+                yield 1000001.
+                raise AssertionError("read after known budget failure")
+
+        with self.assertRaisesRegex(ValueError, "one million"):
+            self.schedule(NoTail(), 1., 1.)
+
+    def test_exact_limit_and_repeated_measured_point(self):
+        self.assertEqual(self.schedule([0., 999999., 999999.], 1., 1.),
+                         [999999, 1])
+        with self.assertRaisesRegex(ValueError, "one million"):
+            self.schedule([0., 1000000., 1000000.], 1., 1.)
+
+    def test_exact_valid_cyclic_schedule(self):
+        import math
+        import random
+        self.assertEqual(self.schedule([0., .0001, .0001, -.0001, 0.],
+                                       1., .000025), [4, 1, 8, 4])
+        rng = random.Random(11)
+        u = tuple(rng.uniform(-.001, .001) for _ in range(40001))
+        expected = [max(1, math.ceil(abs(b-a)/(1.*.0001)))
+                    for a,b in zip(u,u[1:])]
+        self.assertEqual(self.schedule(u, 1., .0001), expected)
+
+    def test_rejected_replay_does_not_mutate_native_domain(self):
+        from unittest.mock import Mock
+        launcher = Path(__file__).resolve().parents[1] / "11_NATIVE_DEVICE_BENCHMARK.py"
+        replay = runpy.run_path(str(launcher))["replay_measured_brb"]
+        selection = dict(target="BRB_STEEL02", citation="Synthetic regression only",
+            parameters=dict(core_area=.001, Fy=350000., E0=2e8, b=.01,
+                            R0=20., cR1=.925, cR2=.15, a1=0., a2=1.,
+                            a3=0., a4=1., weight_reviewed=True))
+        ops = Mock()
+        with self.assertRaisesRegex(ValueError, "finite positive"):
+            replay(ops, [0., 1.], selection, yielding_length_m=1e-300,
+                   max_core_strain_increment=1e-300)
+        self.assertEqual(ops.mock_calls, [])
+
 if __name__=="__main__":unittest.main()
