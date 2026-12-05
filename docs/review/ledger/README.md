@@ -281,3 +281,8 @@ Baseline `b27b8dc68b771fec6485dc1574fcc33568c8eaf1`; previous PR #459 production
 ## 2026-12-05 — Module 15 and Module 14 recovery
 
 Baseline `e84831a57f91445b2992377100c2381297db1782`; PR #460 production CI 8/8, 3,785 tests and 2,388 subtests. [Demo owner](../../source/components/nonlinear_time_history/literature_demo.py.md#2026-12-05--exact-motion-snapshot-record-preflight-and-response-grid-reuse) and [component viewer follow-up](../../source/components/validation/research_results_gui.py.md#2026-12-05--isolate-malformed-saved-component-results). Local copied numerical boundary 14/14 and viewer callback 8/8 green after failing regressions. Synthetic recorder interpolation 4.1378x, exact equality, scope restricted. Fresh suite reservation, same-byte motion provenance, explicit GUI result ownership and per-panel corrupt-result recovery. Actual new CI pending; native, GUI and physical acceptance not verified. Prior evidence retained.
+
+
+## 2026-12-05 — Module 16 valid-node load connections
+
+[Module 16 guide](../../programs/19_AUDIT_LOAD_CONNECTIONS.md) records exact baseline, direct-node correction, synthetic RED/GREEN regression and 26.67x isolated audit benchmark with exact valid-input report equality. Previous Module 15 production commit `c11fcc5635bf0036913b0a20f40782fe9a642955` has 8/8 push workflows successful. Current candidate CI and native load-path acceptance remain pending. Preserve all earlier evidence.
