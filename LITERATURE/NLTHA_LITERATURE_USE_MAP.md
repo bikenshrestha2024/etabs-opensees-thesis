@@ -14,7 +14,7 @@ Resolution rules and the full citation of every source that is not in the master
 | Christopoulos & Filiatrault 2006 | CITED_NOT_INDEXED | Christopoulos C., Filiatrault A. (2006) Principles of Passive Supplemental Damping and Seismic Isolation, IUSS Press, Pavia | `building_exploratory` (2), `energy_balance` (3) |
 | EN 1992-1-1:2023 | INDEXED | EN 1992-1-1:2023 Eurocode 2 Part 1-1 | `source_purity` (1) |
 | Kolozvari Lopez Massone 2023 | INDEXED | Kolozvari K., Lopez C.N., Massone L.M. (2023) Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls, Eng. Struct., doi:10.1016/j.engstruct.2023.116700 | `one_storey_wall_probe` (1), `wall_diagnostics` (1) |
-| L006 | INDEXED | Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading | `source_purity` (1) |
+| L006 | INDEXED | Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading | `source_purity` (2) |
 | L007 | INDEXED | Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls | `wall_diagnostics` (1) |
 | L010 | INDEXED | A Procedure for the Estimation of the Supplemental Damping for Design and Retrofit of RC Buildings with FVDs | `device_recording` (2), `variant_comparison` (1) |
 | L012 | INDEXED | Cumulative ductility and fatigue life of Buckling-Restrained Braces under severe seismic loading conditions: An experimental study | `device_recording` (2) |
@@ -22,13 +22,13 @@ Resolution rules and the full citation of every source that is not in the master
 | L053 | INDEXED | Toward Earthquake-Resistant Design of Concentrically Braced Steel-Frame Structures | `device_recording` (2) |
 | L054 | INDEXED | Loading protocols for qualification testing of BRBs considering global performance requirements | `device_recording` (2) |
 | L068 | INDEXED | EN 1992-1-1:2023 Eurocode 2 Design of concrete structures Part 1-1 | `source_purity` (1) |
-| L094 | INDEXED | Shear-flexure-interaction models for planar and flanged reinforced concrete walls | `source_purity` (1) |
+| L094 | INDEXED | Shear-flexure-interaction models for planar and flanged reinforced concrete walls | `source_purity` (2) |
 | LATBSDC 2020 | CITED_NOT_INDEXED | Los Angeles Tall Buildings Structural Design Council (2020) An Alternative Procedure for Seismic Analysis and Design of Tall Buildings Located in the Los Angeles Region (2020 edition) | `building_exploratory` (2), `damping_regions` (3), `runner_and_gui` (3), `soil_c_physics_preflight` (3) |
 | Mander et al. 1988 | INDEXED | Mander J.B., Priestley M.J.N., Park R. (1988) Theoretical stress-strain model for confined concrete, J. Struct. Eng. 114(8):1804-1826, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804) | `building_exploratory` (3), `research_building_materials` (2) |
 | NBC105-2025 | REGISTER | DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy | `building_exploratory` (5), `damping_regions` (5), `direct_existing_model` (1), `nbc105_2025_audit` (8), `nbc105_horizontal_input` (4), `research_building_materials` (2), `runner_and_gui` (2), `seismomatch_audit` (3), `soil_c_nltha_suite` (2), `soil_c_physics_preflight` (4), `thesis_quality` (1), `variant_comparison` (2) |
 | Newmark 1959 | CITED_NOT_INDEXED | Newmark N.M. (1959) A method of computation for structural dynamics, J. Eng. Mech. Div., ASCE 85(EM3):67-94 | `runner_and_gui` (2) |
 | OpenSees documentation | OFFICIAL_DOCUMENTATION | OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028 | `building_exploratory` (3), `damping_regions` (3), `device_recording` (2), `failure_evidence` (1), `ground_acceleration` (3), `literature_demo` (7), `literature_materials` (1), `material_source_sets` (2), `nbc105_horizontal_input` (5), `one_storey_wall_probe` (2), `research_building_materials` (2), `runner_and_gui` (1) |
-| PEER 2015/12 | REGISTER | Kolozvari K., Orakcal K., Wallace J.W. (2015) Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading, PEER Report 2015/12 | `building_exploratory` (2), `literature_materials` (2), `material_draft` (2), `material_source_sets` (2), `one_storey_wall_probe` (2), `paper_specimen_sources` (4), `research_building_materials` (4), `source_purity` (1), `wall_boundary_mapping` (1) |
+| PEER 2015/12 | REGISTER | Kolozvari K., Orakcal K., Wallace J.W. (2015) Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading, PEER Report 2015/12 | `building_exploratory` (2), `literature_materials` (2), `material_draft` (2), `material_source_sets` (2), `one_storey_wall_probe` (2), `paper_specimen_sources` (4), `research_building_materials` (4), `source_purity` (2), `wall_boundary_mapping` (1) |
 | PEER TBI 2017 | INDEXED | PEER Tall Buildings Initiative (2017) Guidelines for Performance-Based Seismic Design of Tall Buildings, Version 2.03, PEER Report 2017/06 | `building_exploratory` (2), `damping_regions` (3), `runner_and_gui` (3), `soil_c_physics_preflight` (3) |
 | R01 | REGISTER |  | `building_exploratory` (3), `literature_materials` (2), `material_draft` (4), `material_source_sets` (4), `one_storey_wall_probe` (2), `paper_specimen_sources` (4), `research_building_materials` (5), `wall_boundary_mapping` (1) |
 | R10 | REGISTER |  | `soil_c_physics_preflight` (1), `thesis_quality` (1) |
@@ -76,7 +76,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `soil_c_physics_preflight` | 218 | 7 | yes | LATBSDC 2020, NBC105-2025, PEER TBI 2017, R10 | 2 |
 | `soil_c_run_matrix` | 310 | 6 | none: run-configuration generator; the NBC105-2025 pairing checks are in soil_c_nltha_suite | - | 5 |
 | `source_model_handoff` | 190 | 6 | yes | - | 6 |
-| `source_purity` | 103 | 7 | yes | EN 1992-1-1:2023, L006, L031, L068, L094, PEER 2015/12 | 3 |
+| `source_purity` | 119 | 8 | yes | EN 1992-1-1:2023, L006, L031, L068, L094, PEER 2015/12 | 3 |
 | `steel02_carreno_reference` | 107 | 4 | yes | Carreño et al. 2020 | 3 |
 | `thesis_quality` | 318 | 8 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 7 |
 | `variant_comparison` | 302 | 5 | yes | L010, NBC105-2025 | 3 |
