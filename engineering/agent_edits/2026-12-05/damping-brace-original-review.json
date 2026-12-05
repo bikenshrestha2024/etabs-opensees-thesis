@@ -1,0 +1,17 @@
+{
+  "tool": "ChatGPT GitHub connector",
+  "model": "GPT-6.2",
+  "base_sha": "fc6787f90a3028cfc676fd121cfb09e4ff726ca5",
+  "branch": "research/damping-brace-pdf-reconciliation-20261205",
+  "task": "Original L045/L090 evidence and L051 partial review; correct Rayleigh equation locator",
+  "tests": "Independent arithmetic and deterministic reading projection check in connector; full CI pending",
+  "native": "NOT_VERIFIED",
+  "changed_paths": [
+    "LITERATURE/MASTER_LITERATURE_INDEX.csv",
+    "LITERATURE/REMAINING_VERIFICATION_LIST.csv",
+    "LITERATURE/REMAINING_VERIFICATION_LIST.md",
+    "LITERATURE/20261205_FULL_INVENTORY_REVIEW.md",
+    "components/sections/rayleigh_damping_charney2008.py",
+    "docs/source/components/sections/rayleigh_damping_charney2008.py.md"
+  ]
+}
