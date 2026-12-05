@@ -11,3 +11,7 @@ Engineering restrictions: support input UniformExcitation returns relative nodal
 Tests: `tests/verify_nbc105_horizontal_input.py`. See [full clause guide](../../../programs/33_NBC105_XY_YX_VERTICAL_AND_SCALE_GUIDE.md).
 
 The unit converter rejects a scale when multiplication by the acceleration unit factor overflows the finite float range.
+
+## 2026-12-04 — Stage 33 declaration and output integrity
+
+The applicability reviewer consumes the canonical Clause 4 descriptions while retaining all five stable keys. It rejects unknown keys (except optional text _note) and values other than true, false or null. All declarations, trigger and unknown counts, three-state consideration result and explicit nonapproval are returned. The optional declared Z uses the canonical Clause 4 coefficient; it is report-only, never applied to the model. The CLI fingerprints the exact JSON bytes, rejects duplicate keys and nonfinite constants, protects source identity and atomically writes the derived report. Exit codes 0/2 remain compatible; no negative declaration is evidence of approved exclusion. Existing horizontal excitation mapping, unit conversion and native execution are unchanged. Tests exhaust all 243 declaration combinations and check invalid inputs, snapshot hashes and the CLI exit contract. No native verification or speed benchmark is claimed.

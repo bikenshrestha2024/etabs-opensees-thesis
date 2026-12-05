@@ -1,0 +1,28 @@
+{
+  "editor": "ChatGPT",
+  "base": "e4cc2e2930927a941fed1ac96216cc1859008308",
+  "classification": "EXTEND_EXISTING",
+  "reviewed": [
+    "02_INPUT_READINESS.py (full main)",
+    "OpenSees_Workflow_V144.py (full main and prior patch)",
+    "tests/test_workflow_evidence_status.py (main and prior patch)",
+    "components/inputs/export_mirror.py::require_unlinked_export_path",
+    "source and program guides"
+  ],
+  "physical_contract": "32 supports + 44 mesh, 1D+1L gravity and separate NBC Table 5-1 seismic weight preserved",
+  "source_identity": "UNAVAILABLE",
+  "changes": [
+    "lexical selection guard",
+    "candidate path checks",
+    "input JSON object validation",
+    "shared snapshot with nine workflow rows",
+    "exclusive strict report export",
+    "stale UI display clearing"
+  ],
+  "tests_added": 5,
+  "tests_at_commit": "NOT_EXECUTED_ON_REPLAY",
+  "native": "NOT_VERIFIED",
+  "performance": "No timing measured; avoid claiming speedup",
+  "limitations": "Synchronous scan; no active-run transactional snapshot, exhaustive dependency review or native Windows GUI test. Prior PR integrated audit failed due to stale attestation; current main already supersedes that attestation. No replacement attestation claimed. Preserve registry navigation.",
+  "replayed_from": "f566e6f07b8364a17e3e18d4d342ecd9ed716383"
+}

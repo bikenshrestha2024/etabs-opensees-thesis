@@ -64,6 +64,29 @@ def consumers() -> dict:
     out["peer2015_12.fsam.example_RW_A15_P10_S78.nu"] = ("PEER_Web_ESFI_Patch fsam.nu", fs["nu"])
     out["peer2015_12.fsam.example_RW_A15_P10_S78.alfadow"] = ("PEER_Web_ESFI_Patch fsam.alpha", fs["alpha"])
     out["peer2015_12.steel02.a2_elmorsi"] = ("PEER_Web_ESFI_Patch wall_steel.cR2", ws["cR2"])
+    # Lopez, Massone and Kolozvari 2022 (L036) E-SFI calibration against the PEER 2015/12 FSAM card (a different element: both kept, never merged)
+    out["lopez2022.fsam.eta"] = ("PEER_Web_ESFI_Patch fsam.nu (PEER 2015/12 prints 0.8; E-SFI paper prints 0.35)", fs["nu"], "DIFFERS_DOCUMENTED")
+    out["lopez2022.fsam.alpha_flexure_medium"] = ("PEER_Web_ESFI_Patch fsam.alpha (card 0.01; E-SFI paper prints 0.005)", fs["alpha"], "DIFFERS_DOCUMENTED")
+    out["lopez2022.steel.R0"] = ("PEER_Web_ESFI_Patch wall_steel.R0", ws["R0"])
+    out["lopez2022.steel.a2"] = ("PEER_Web_ESFI_Patch wall_steel.cR2 (card 0.0015; E-SFI paper prints 0.15 except RW2)", ws["cR2"], "DIFFERS_DOCUMENTED")
+    out["lopez2022.concrete.et"] = ("PEER_Web_ESFI_Patch wall_concrete.et", wc["et"])
+    out["lopez2022.concrete.rt"] = ("PEER_Web_ESFI_Patch wall_concrete.rt", wc["rt"])
+    out["lopez2022.concrete.ft_coeff"] = ("PEER_Web_ESFI_Patch wall_concrete.ft / sqrt(f'c)", wc["ft"] / math.sqrt(-wc["fpcc"]))
+    out["lopez2022.esfi.c"] = ("PEER_Web_ESFI_Patch parameters.CoR", wp["CoR"])
+    # Pacheco et al. 2019 (L086): Table 1 relations against the other registered copies (kE is the documented difference)
+    out["pacheco2019.fcm_offset"] = ("en2023.fcm_offset", vsv.value("en2023.fcm_offset"))
+    out["pacheco2019.fctm.class_limit"] = ("en2023.fctm_class_limit", vsv.value("en2023.fctm_class_limit"))
+    out["pacheco2019.fctm.draft2017.coeff_le_C50"] = ("en2023.fctm_coeff_le_C50", vsv.value("en2023.fctm_coeff_le_C50"))
+    out["pacheco2019.fctm.draft2017.coeff_gt_C50"] = ("en2023.fctm_coeff_gt_C50", vsv.value("en2023.fctm_coeff_gt_C50"))
+    out["pacheco2019.fctm.ec2008.ln_coeff_gt_C50"] = ("fib2010.fctm.coeff_gt_C50", vsv.value("fib2010.fctm.coeff_gt_C50"))
+    out["pacheco2019.Ecm.mc2010.coeff"] = ("fib2010.Ec0", vsv.value("fib2010.Ec0"))
+    out["pacheco2019.Ecm.aci.coeff"] = ("ji2023.model.Ec_coeff", vsv.value("ji2023.model.Ec_coeff"))
+    out["pacheco2019.Ecm.draft2017.coeff"] = ("en2023.kE_default (published EN 1992-1-1:2023 prints 9500; the 2017 draft prints 10000)", vsv.value("en2023.kE_default"), "DIFFERS_DOCUMENTED")
+    # Ruiz et al. 2023 (L087): plain-concrete strains of the prEN 1992-1-1:2022 draft against the published EN 1992-1-1:2023 copies
+    for _k, _e in (("eps_c1_coeff", "eps_c1_coeff"), ("eps_c1_cap", "eps_c1_cap"), ("eps_cu1_base", "eps_cu1_base"), ("eps_cu1_coeff", "eps_cu1_coeff"),
+                   ("eps_cu1_fcm_ref", "eps_cu1_fcm_ref"), ("eps_cu1_cap", "eps_cu1_cap")):
+        out["ruiz2023.plain." + _k] = ("en2023." + _e, vsv.value("en2023." + _e))
+    out["ruiz2023.plain.uls_eps_cu"] = ("en2023.eps_cu1_cap (3.5 per mille)", vsv.value("en2023.eps_cu1_cap"))
     out["kolozvari2019.concrete.et"] = ("PEER_Web_ESFI_Patch wall_concrete.et", wc["et"])
     out["kolozvari2019.concrete.ft_coeff"] = ("PEER_Web_ESFI_Patch wall_concrete.ft / sqrt(f'c)", wc["ft"] / math.sqrt(-wc["fpcc"]))
     # nonlinear concrete models read in their primary papers (2026-12-02)
@@ -115,6 +138,11 @@ def rows() -> list:
             desc, cvs, check = "components/sections/steel_brace_models.py (reads verified_source_values; selectable brace option, NOT applied to the building model, which still uses corotTruss Steel01)", "", "BY_CONSTRUCTION"
         elif k.startswith("en2023."):
             desc, cvs, check = "components/sections/concrete_grade.py en1992_2023_* (calls verified_source_values)", "", "BY_CONSTRUCTION"
+        elif k == "is4562000.ec_coeff":
+            desc, cvs, check = "components/sections/concrete_grade.py grade_properties (reads verified_source_values; existing numerical formula unchanged)", "", "BY_CONSTRUCTION"
+        elif k.startswith("ec2_2004_design_aid.") and k.split(".")[1] in (
+                "C20_25", "C25_30", "C30_37", "C35_45", "C40_50", "C45_55", "C50_60") and k.rsplit(".", 1)[1] in ("fck", "fck_cube", "fctm"):
+            desc, cvs, check = "components/sections/concrete_grade.py EN1992_CLASSES (reads verified_source_values; existing comparison table unchanged)", "", "BY_CONSTRUCTION"
         elif k in _RUNTIME:
             mods = [m for m in _RUNTIME[k] if not m.endswith("literature_parameter_sets.py")]
             desc, cvs, check = ((", ".join(mods) + " (read at run time; see REGISTER_RUNTIME_CONSUMERS.json)") if mods else

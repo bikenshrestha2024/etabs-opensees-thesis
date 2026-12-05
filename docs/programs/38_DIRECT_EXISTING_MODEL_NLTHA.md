@@ -2,6 +2,8 @@
 
 **Status:** operational source/solver orchestration, NOT an assertion that the user's nonlinear 25-storey building has converged or been experimentally calibrated. **Owner:** `components/nonlinear_time_history/`. **Primary single-file runner:** `tools/run_existing_nltha.py`. **Engineering source-of-truth:** `AGENTS.md`, `engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md`, and NBC105:2025. This is intentionally **not** a new ETABS converter or an independently invented model.
 
+Stage 38 runs the existing 25-storey research model and reports source and solver evidence. The two CLI entry points are `31_DIRECT_EXISTING_NLTHA.py` and `tools/run_existing_nltha.py`. Both call `components/nonlinear_time_history/direct_existing_model.py`. Engineering acceptance depends on the [thesis acceptance gates](../00_THESIS_ACCEPTANCE_GATES.md) and the [physical-model contract](../../engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md).
+
 ## 1. Thesis intent and source identity
 
 **Research question:** time-history assessment of damped/conventional outrigger systems M0–M6 in an asymmetric plan RC high-rise with shell wall openings. Use the user's **already exported** `OpenSees_Complete_Nonlinear_Model.py`, the corresponding `OpenSees_Complete_Model_Data_V118.json`, `OpenSees_Complete_Model_Config_V118.json`, and the *current* repository builder `components/model/assembly.py`. The runner uses `building_exploratory.py::run` which itself calls `build_complete_model(... mode='nonlinear', preload=True, research_profile='LITERATURE_BUILDING_NL_V161')`; it does not create substitute geometry.
@@ -25,7 +27,7 @@ Source count and source original names are read at run time from local JSON. No 
 **Formulation sources (not proof of this building's calibration):**
 - **R01:** Kolozvari, Orakcal & Wallace, *Shear–Flexure Interaction Modeling of Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading*, PEER Report 2015/12, specifically the paper's appendix material constants and ConcreteCM, SteelMPF, FSAM cyclic panel formulations. https://peer.berkeley.edu/publications/2015-12 ; https://peer.berkeley.edu/sites/default/files/webpeer-2015-12-kristijan_kolozvari_kutay_orakcal_john_wallace.pdf
 - **R02:** Kolozvari, López & Massone, *Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls*, Engineering Structures 294 (2023) 116700; https://doi.org/10.1016/j.engstruct.2023.116700 ; https://opensees.github.io/OpenSeesDocumentation/user/manual/model/elements/E_SFI_MVLEM_3D.html
-- **R03:** Kolozvari et al., *New OpenSees models for simulating nonlinear flexural and coupled shear-flexural behavior of RC walls and columns*, Computers & Structures 196 (2018), 246–262; https://www.sciencedirect.com/science/article/pii/S0045794917303693
+- **R03:** Ji, Sun, Wang and Kolozvari (2024), *Seismic behavior and modeling of T-shaped reinforced concrete walls under high axial force ratios*, Earthquake Engineering & Structural Dynamics 53(3), 1085–1106. [Research reference register](../00_RESEARCH_REFERENCES.md) · [DOI record](https://doi.org/10.1002/eqe.4060)
 - **R10:** Nepal NBC 105:2025, especially §5.2 and §9.3; https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf
 - Reference: https://github.com/nirajkyadav/Framework_for_Seismic_Assessment_of_RC_Buildings (MIT). Its nonlinear RC frame/time-history structure informs run sequencing; its arbitrary fallback time steps, 2020 NBC and low-rise reinforcement details are **not** transplanted.
 
@@ -145,7 +147,7 @@ A missing/corrupted/short response **fails closed** despite a positive runner re
 
 ## 7. Final integration and first-case source validation (2026-11-22)
 
-One canonical numbered entry point now exists: `python 38_DIRECT_EXISTING_NLTHA.py --model-folder ... --x-path ... --y-path ... --output-dir ... --event Kobe --variant-id UNVERIFIED`. It is only a thin alias to the same direct module used by `python tools/run_existing_nltha.py`. The physical model is neither rebuilt differently nor duplicated. All current local example paths are placeholders and private user-owned inputs stay local.
+One canonical numbered entry point now exists: `python 31_DIRECT_EXISTING_NLTHA.py --model-folder ... --x-path ... --y-path ... --output-dir ... --event Kobe --variant-id UNVERIFIED`. It is only a thin alias to the same direct module used by `python tools/run_existing_nltha.py`. The physical model is neither rebuilt differently nor duplicated. All current local example paths are placeholders and private user-owned inputs stay local.
 
 Along with full saved history, `verify_full_duration_pair_outputs` inspects both saved `OpenSees_Bidirectional_Input_Commands.json` files for original A/B bytes-source path identities, correct XY/YX global DOF assignment, and recorded OpenSees Path acceleration factor. The manifest SHA and orientation mapping are written to `DIRECT_EXISTING_NLTHA_STATUS.json`. Recorded command provenance is **not** proof that the first-step X-wall nonfinite was corrected.
 
@@ -220,3 +222,22 @@ For many wall mesh panels, declare reviewed solid pier rectangles and start/end 
 ### Archived V156 research mapping (actual source geometry)
 
 The source-bound local preset `--archived-v156-research` maps the historical 600 mm M45 wall model using the previously documented C12 900 mm assumed boundary widths. It refuses any other model SHA-256 and maps 225 solid pier-storey rectangles, 2150 boundary panels, and excludes 200 opening headers. The independent geometry audit found 1539 m2 confined elevation area out of 3530 m2; 750 added macro-fibers at five base fibers. This is an extensive sensitivity (including wall junctions) with the PEER B.3 specimen FSAM, not the C12 Mander material estimates or actual project detailing. Generate locally using the command in [wall boundary mapping](../source/components/nonlinear_time_history/wall_boundary_mapping.py.md#actual-historical-v156-geometry--c12-900-mm-sensitivity). Do not upload the resulting private manifest. No native building result is claimed, no alteration to mass, gravity, support, model or convergence assumptions. Use the reviewed generic layout for the current export.
+
+## 2026-12-04 — Stage 38 completion and registered input identity
+
+A full request requires `COMPLETED_EXPLORATORY_RECORD` for both XY and YX. An explicit short trial requires `COMPLETED_TRUNCATED_TRIAL` for both. A mismatch writes `NATIVE_NLTHA_INCOMPLETE` and exits unsuccessfully. Use `--trial-duration-s 0` for the complete record and a duration strictly below the record endpoint for a diagnostic trial.
+
+For a full registered Soil C case, the Stage 38 evidence check recomputes the saved pair fingerprint from the registered A/B byte hashes, source digitization in seconds, `g` units, and the dimensionless multiplier of 1.0. Both command manifests must identify preprocessed matched records. The check also confirms the current input files still match the preflight hashes. Original SeismoMatch factor logs, mechanical response, and project calibration remain independent checks. See the [runner guide](../source/components/nonlinear_time_history/direct_existing_model.py.md) and [Windows native run sheet](../validation/20261204_WINDOWS_NATIVE_RUN_SHEET.md).
+
+The engine verifies the bytes it actually decodes for both motion arrays and rejects source drift during its input audit. Assembly uses the staged model snapshot and reports its model fingerprint. A trial at or within 1e-7 s of the registered endpoint stops in preflight before assembly. The allowance matches the accepted-history completion tolerance.
+
+## 2026-12-04 — explicit Stage 36 single-plan handoff
+
+Use the actual generated local JSON without retyping its model, event, state, pair or source paths:
+
+```powershell
+python 31_DIRECT_EXISTING_NLTHA.py --matrix-config "D:/Thesis/RunMatrix_Soil_C/configs/M0/ULS/Kobe.json" --check-only --output-dir "D:/Thesis/NLTHA_Check/M0_Kobe_ULS"
+python 31_DIRECT_EXISTING_NLTHA.py --matrix-config "D:/Thesis/RunMatrix_Soil_C/configs/M0/ULS/Kobe.json"
+```
+
+Both paths are illustrative. The first invocation writes only input/section preflight; the second explicitly starts one planned paired research run in the reserved result directory (or a fresh explicit `--output-dir`). The adapter rejects missing/extra/duplicate keys, conflicting CLI overrides, nonfinite constants, incorrect identities, other support/physics settings, unreviewed approval flags and changed scale/orientations/duration. It fingerprints the exact plan bytes and retains its declared source metadata; the Stage 38 canonical defaults remain 32 physical supports and the uncalibrated PEER single-source research material basis, with full record and default existing solver tolerance. Gorkha and Loma review still require the existing named-reviewer and registered-pair gates. No matrix-wide auto-execution or native approval occurs. The normal explicit CLI remains the route for advanced material, trial and first-step diagnostics. Do not use the same folder for check-only and execution. Native source, waveform and solver acceptance remain required.

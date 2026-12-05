@@ -52,6 +52,8 @@ def effective_flexural_modifier(component: str, limit_state: str) -> float:
     This returns an EI multiplier only; it does not edit nonlinear fiber
     material or shell sections automatically. IS 16700 slab values are kept
     separately for comparative reporting and are not selected here.
+
+    [REF NBC105-2025 Table 3-1]
     """
     comp = str(component).strip().lower().replace(" ", "_")
     state = str(limit_state).strip().upper()
@@ -70,7 +72,7 @@ def effective_flexural_modifier(component: str, limit_state: str) -> float:
 
 
 def initial_pdelta_combinations(lateral_action="EL", directions=("X", "Y")):
-    """Return factor maps for signed IS 16700 cases in each requested direction."""
+    """Return factor maps for signed IS 16700 cases in each requested direction. [REF IS 16700:2023 §7.2(d) (repo citation)]"""
     action = str(lateral_action).strip().upper()
     if action not in ("EL", "WL"):
         raise ValueError("lateral_action must be EL or WL")
@@ -92,6 +94,8 @@ def validate_initial_pdelta_results(results, lateral_actions=("EL",), directions
     ``result_note`` audit trail. This validates recorded evidence only; the
     project model builder is responsible for constructing/running the actual
     load combinations and restoring the intended analysis state afterwards.
+
+    [REF IS 16700:2023 §7.2(d) (repo citation)]
     """
     if not isinstance(results, dict):
         raise ValueError("Provide IS16700_INITIAL_PDELTA_RESULTS as an audited mapping.")
@@ -121,6 +125,8 @@ def rayleigh_coefficients(T1_s: float, T2_s: float, zeta: float = 0.05):
     """Two-term Rayleigh coefficients at T1/T2; return alphaM and betaKcommitted.
 
     C = alphaM*M + betaKcommitted*Kcommitted. Both terms are retained.
+
+    [REF NBC105-2025 §8.1.1 (5% damping cap, components/nbc105/clause_08_elastic_time_history.py)]
     """
     T1, T2, z = float(T1_s), float(T2_s), float(zeta)
     if not all(math.isfinite(x) for x in (T1, T2, z)) or min(T1, T2) <= 0 or not 0 < z <= NBC105_MAX_LINEAR_DAMPING_RATIO:
@@ -132,7 +138,7 @@ def rayleigh_coefficients(T1_s: float, T2_s: float, zeta: float = 0.05):
 
 
 def modal_damping_ratio(alpha_m: float, beta_k: float, omega: float) -> float:
-    """Return ζ(ω)=αM/(2ω)+βKω/2 for the coefficients used by OpenSees."""
+    """Return ζ(ω)=αM/(2ω)+βKω/2 for the coefficients used by OpenSees. [REF NBC105-2025 §8.1.1 (5% damping cap, components/nbc105/clause_08_elastic_time_history.py)]"""
     a, b, w = float(alpha_m), float(beta_k), float(omega)
     if not all(math.isfinite(x) for x in (a,b,w)) or min(a,b)<0 or w<=0:
         raise ValueError("Rayleigh coefficients must be finite and nonnegative; omega must be finite and positive")
@@ -140,14 +146,14 @@ def modal_damping_ratio(alpha_m: float, beta_k: float, omega: float) -> float:
 
 
 def apply_two_term_rayleigh(ops, T1_s: float, T2_s: float, zeta: float = 0.05):
-    """Apply alphaM + betaKcommitted to OpenSees, after the intended preload."""
+    """Apply alphaM + betaKcommitted to OpenSees, after the intended preload. [REF NBC105-2025 §8.1.1 (5% damping cap, components/nbc105/clause_08_elastic_time_history.py)]"""
     alpha_m, beta_kc = rayleigh_coefficients(T1_s, T2_s, zeta)
     ops.rayleigh(alpha_m, 0.0, 0.0, beta_kc)
     return alpha_m, beta_kc
 
 
 def open_step13_gui(parent=None):
-    """Show the concise, cited basis used by the model workflow."""
+    """Show the concise, cited basis used by the model workflow. [REF docs/source/components/model/analysis_basis.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     import tkinter as tk
     from tkinter import ttk
     win = tk.Toplevel(parent) if parent else tk.Tk()

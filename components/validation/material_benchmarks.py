@@ -72,7 +72,7 @@ def _relative_error(pred: float, ref: float, scale: float) -> float | None:
 
 def compare_histories(csv_path: str | Path, *, tolerance: float = 0.15,
                       metadata_path: str | Path | None = None) -> dict[str, Any]:
-    """Compare paired cyclic force-displacement histories and make a cautious report."""
+    """Compare paired cyclic force-displacement histories and make a cautious report. [REF R02 Kolozvari 2023 Eng. Struct. 294:116700; R01 PEER 2015/12 App. B.3 benchmark data; screening only]"""
     if not 0 < tolerance < 1:
         raise ValueError("tolerance must be a fraction strictly between zero and one")
     with Path(csv_path).open(newline="", encoding="utf-8-sig") as f:
@@ -155,6 +155,7 @@ def compare_histories(csv_path: str | Path, *, tolerance: float = 0.15,
 
 
 def main() -> int:
+    """Parse command-line arguments and run the benchmark history comparison. [REF docs/source/components/validation/material_benchmarks.py.md (software rule; no external source)]"""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("csv", help="paired experimental/reference and model force-displacement CSV")
     p.add_argument("--metadata", help="optional JSON with benchmark/project similarity fields")

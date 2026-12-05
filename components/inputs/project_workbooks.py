@@ -182,6 +182,8 @@ def source_limit_state(export_dir):
     not infer stiffness from a successful gravity analysis. Ambiguous and
     unlabelled EDBs require explicit user review rather than silently using
     a case from the wrong stiffness model.
+
+    [REF docs/source/components/inputs/project_workbooks.py.md (software rule; no external source)]
     """
     path=_source_edb_path(export_dir)
     if not path:
@@ -197,7 +199,7 @@ def source_limit_state(export_dir):
 
 
 def require_source_state(export_dir,selected_state):
-    """Prevent accidental cross-stiffness apples-to-oranges analysis."""
+    """Prevent accidental cross-stiffness apples-to-oranges analysis. [REF docs/source/components/inputs/project_workbooks.py.md (software rule; no external source)]"""
     source,note=source_limit_state(export_dir)
     selected=str(selected_state).strip().upper()
     if selected not in ('ULS','SLS'):
@@ -213,6 +215,8 @@ def analysis_output_folder(export_dir,limit_state='ULS', *, stage=None):
     Legacy callers still resolve OpenSees_Analysis_Results. New ESM producers
     explicitly request stage='ESM' and write beneath 03_ESM/RUNS/<state>/<case>.
     Stage selection does not migrate or delete historical result files.
+
+    [REF docs/source/components/inputs/project_workbooks.py.md (software rule; no external source)]
     """
     folder=Path(export_dir)
     source_edb=_source_edb_path(folder)
@@ -474,7 +478,8 @@ def _scaling_summary(ws):
         return v if v.lower().endswith(".edb") else ""
     # Fast and bounded even on large workbooks.
     source=""
-    for row in ws.iter_rows(min_row=1,max_row=12,min_col=1,max_col=10):
+    top_rows=list(ws.iter_rows(min_row=1,max_row=12,min_col=1,max_col=10))
+    for row in top_rows:
         for i,cell in enumerate(row):
             label=clean(cell.value)
             if "source edb" in label or "etabs model" in label:
@@ -490,6 +495,33 @@ def _scaling_summary(ws):
             source=path_value(ws[coord].value)
             if source:break
     fields={}
+    # Target base shear is a directional reference, not the existing RS
+    # response or a fixed E7/E8 pair. The integrated workbook shifted
+    # the header by one row. Bind the target column and each axis to the
+    # labelled table; ambiguous or unlabelled targets stay unimported.
+    # [REF docs/source/components/inputs/project_workbooks.py.md]
+    target_headers=[]
+    for index,row in enumerate(top_rows):
+        labels=[clean(c.value) for c in row]
+        axes=[i for i,label in enumerate(labels) if label=="direction"]
+        targets=[i for i,label in enumerate(labels)
+                 if label in ("target base shear","target base shear (kn)")]
+        if len(axes)==len(targets)==1:
+            target_headers.append((index,axes[0],targets[0]))
+    if len(target_headers)==1:
+        index,axis_col,target_col=target_headers[0]
+        records={}
+        duplicates=set()
+        for row in top_rows[index+1:index+3]:
+            axis=clean(row[axis_col].value).upper()
+            if axis not in ("X","Y"):
+                continue
+            if axis in records:
+                duplicates.add(axis)
+            records[axis]=row[target_col]
+        for axis,cell in records.items():
+            if axis not in duplicates and positive(cell.value):
+                fields["reference_base_shear_"+axis]=(cell.value,cell.coordinate)
     # Locate actual X and Y result rows. The value of the leftmost axis
     # label must be exactly X/Y or an explicit Aw-X/Aw-Y label. "X" inside
     # explanatory headers such as "Target Base Shear X" is not accepted.
@@ -569,6 +601,8 @@ def read_explicit_excel_calculation(workbook_path, export_dir, limit_state):
     Different/missing source identity stays a visible research-comparison
     restriction, not verified NBC code input. This function NEVER alters
     a workbook, EDB, OpenSees model or existing source selection.
+
+    [REF docs/source/components/inputs/project_workbooks.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
     from openpyxl import load_workbook
     from zipfile import BadZipFile
@@ -655,7 +689,7 @@ def read_explicit_excel_calculation(workbook_path, export_dir, limit_state):
 
 
 def scaling_workbook_diagnostics(root,export_dir,limit_state='ULS'):
-    """Review candidates without treating unmatched workbooks as valid data."""
+    """Review candidates without treating unmatched workbooks as valid data. [REF docs/source/components/inputs/project_workbooks.py.md (software rule; no external source)]"""
     from openpyxl import load_workbook
     from zipfile import BadZipFile
     export_dir=Path(export_dir);root=Path(root)
@@ -693,7 +727,9 @@ def scaling_workbook_diagnostics(root,export_dir,limit_state='ULS'):
                     return f'{num:.8g}' if math.isfinite(num) and num>0 else 'INVALID '+repr(value)
                 except (TypeError,ValueError,OverflowError):
                     return 'INVALID '+repr(value)
-            notes.append(f'{path}: SCALING SUMMARY!B14 Aw-X={fmt(awx)}, B15 Aw-Y={fmt(awy)} '
+            xcell=fields.get('awx',(None,'B14'))[1]
+            ycell=fields.get('awy',(None,'B15'))[1]
+            notes.append(f'{path}: SCALING SUMMARY!{xcell} Aw-X={fmt(awx)}, {ycell} Aw-Y={fmt(awy)} '
                          f'(fixed or labeled rows), source EDB={source!r}')
             if source and expected and _portable_source_stem(source).casefold()!=_portable_source_stem(expected).casefold():
                 identical=_same_edb_file_content(expected,source)
@@ -705,7 +741,7 @@ def scaling_workbook_diagnostics(root,export_dir,limit_state='ULS'):
                          'file must be an actual readable XLSX (OOXML ZIP archive). '
                          'Re-export as .xlsx from Excel or unselect it; original is unchanged.')
     if not candidates:notes.append('No candidate Excel workbooks found. Select the actual NBC calculator and scaling workbook.')
-    if not any('SCALING SUMMARY!B14' in note for note in notes):
+    if not any('SCALING SUMMARY!' in note for note in notes):
         notes.append('No SCALING SUMMARY sheet found in searched/selected workbooks. Check export directory and Excel sources.')
     return notes
 
@@ -722,6 +758,8 @@ def source_workbooks(root, export_dir,limit_state='ULS'):
     Selecting a workbook is NOT physical validation of wall Aw or periods;
     use the per-cell audit from import_project_inputs and real ETABS checks.
     Read source files only; never modify their values or formula caches.
+
+    [REF docs/source/components/inputs/project_workbooks.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
     root=Path(root);export_dir=Path(export_dir)
     cfg_file=export_dir/'OpenSees_Complete_Model_Config_V118.json'
@@ -895,7 +933,7 @@ def source_workbooks(root, export_dir,limit_state='ULS'):
     return [calculator,scaling_book]
 
 
-def import_project_inputs(root, export_dir,limit_state='ULS'):
+def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=False):
     """Read source-attributed ESM inputs and optionally audit wall geometry.
 
     Inputs: ETABS export JSONs + selected or auto-discovered spreadsheets.
@@ -907,7 +945,11 @@ def import_project_inputs(root, export_dir,limit_state='ULS'):
     seismic base or the actual effective area at openings (NBC §5.1.2).
     Rayleigh cache values are accepted only when model/weight/state/Aw hashes
     and metadata match; ETABS eigenperiods remain references, not Rayleigh T.
+    geometry_only skips workbook discovery and cached Rayleigh reads for
+    independent model-aligned registration; never use it as a full input audit.
     Side effects: none on the source ETABS files or Excel workbooks.
+
+    [REF docs/source/components/inputs/project_workbooks.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
     from openpyxl import load_workbook
     from zipfile import BadZipFile
@@ -925,6 +967,9 @@ def import_project_inputs(root, export_dir,limit_state='ULS'):
     def put(key,value,path,sheet,cell):
         if value is None or (isinstance(value,str) and value.startswith('=')):return
         if key in positive_fields:
+            if isinstance(value, bool):
+                notes.append(f'Invalid {key} in {Path(path).name} {sheet}!{cell}: boolean is not a numeric engineering input.')
+                return
             try:
                 numeric=float(value)
             except (ValueError,TypeError,OverflowError):
@@ -936,13 +981,19 @@ def import_project_inputs(root, export_dir,limit_state='ULS'):
             value=numeric
         values[key]=value
         audit.append(dict(field=key,value=value,source=str(path),sheet=sheet,cell=cell))
-    source_books=source_workbooks(root,export_dir,limit_state)
-    if source_books[1] is None:
-        notes.append('No source-verified SCALING SUMMARY workbook selected. Inspect candidate B4, B14, B15 values and the current wall geometry audit. Manual reviewed Aw inputs remain available.')
+    source_books=[None,None] if geometry_only else source_workbooks(root,export_dir,limit_state)
+    if geometry_only:
+        notes.append('Geometry-only registration review: workbook and saved Rayleigh imports intentionally excluded.')
+    if not geometry_only and source_books[1] is None:
+        notes.append('No source-verified SCALING SUMMARY workbook selected. Inspect the labelled Source EDB and X/Y Aw rows (legacy B4/B14/B15 or shifted layout) and the current wall geometry audit. Manual reviewed Aw inputs remain available.')
         notes.extend(scaling_workbook_diagnostics(root,export_dir,limit_state))
-    if source_books[0] is None:
+    if not geometry_only and source_books[0] is None:
         notes.append('No NBC Calculator workbook selected: soil, Z, I and system factors require reviewed inputs.')
-    for path in source_books:
+    # The calculator and scaling roles can refer to the same workbook.
+    # Read it once, and never let an incidental scaling-book calculator
+    # tab overwrite the independently selected calculator role.
+    # [REF docs/source/components/inputs/project_workbooks.py.md]
+    for path in dict.fromkeys(source_books):
         if path is None:continue
         try:
             wb=load_workbook(path,data_only=True,read_only=True)
@@ -951,7 +1002,7 @@ def import_project_inputs(root, export_dir,limit_state='ULS'):
                          f'{exc}. The file was not opened or modified. '
                          'Verify a genuine Excel .xlsx archive, then reselect.')
             continue
-        if 'NBC Calculator' in wb:
+        if 'NBC Calculator' in wb and path == source_books[0]:
             ws=wb['NBC Calculator']
             for key,cell in {'soil':'B9','Z':'B10','I':'B11','period_factor':'B15','system_excel':'E10'}.items():put(key,ws[cell].value,path,ws.title,cell)
             system=ws['E10'].value
@@ -979,8 +1030,8 @@ def import_project_inputs(root, export_dir,limit_state='ULS'):
                 if key not in fields:
                     put(key,ws[coord].value,path,ws.title,coord)
             if source:put('source_edb',source,path,ws.title,'labelled source EDB')
-            for key,cell in {'reference_base_shear_X':'E7','reference_base_shear_Y':'E8'}.items():
-                put(key,ws[cell].value,path,ws.title,cell)
+            # Target base-shear references are already imported from the
+            # labelled directional table above. Never guess shifted cells.
         wb.close()
     folder=Path(export_dir)
     topology=folder/'OpenSees_Element_Connectivity.json'
@@ -1100,6 +1151,8 @@ def import_project_inputs(root, export_dir,limit_state='ULS'):
                     notes.append('The automatic geometry estimate merges shell mesh subdivisions and treats separated wall segments independently; it is an audit/fallback, not an interpretation of how to group perforated walls for NBC Aw. A reviewed workbook Aw is preserved for period calculations. Confirm wall/opening grouping, directional Lwi, and whether seismic height H excludes qualifying basements under NBC 105:2025 §5.1.2.')
             except Exception as exc:
                 notes.append('Live wall Aw reconstruction unavailable; imported workbook Aw remains a review input: '+str(exc))
+    if geometry_only:
+        return dict(values=values,audit=audit,notes=notes)
     from components.modal.rayleigh import (
         RAYLEIGH_DISPLACEMENT_BASIS, RAYLEIGH_METHOD_VERSION, rayleigh_result_prefix,
         verify_empirical_esm_reference,
@@ -1149,7 +1202,8 @@ def import_project_inputs(root, export_dir,limit_state='ULS'):
                         or not isinstance(axis_result.get('Aw_m2'),(int,float))
                         or isinstance(axis_result.get('Aw_m2'),bool)
                         or not math.isfinite(axis_result['Aw_m2']) or axis_result['Aw_m2']<=0
-                        or (aw is not None and not math.isclose(axis_result['Aw_m2'],float(aw),rel_tol=1e-8,abs_tol=1e-9))):
+                        or aw is None
+                        or not math.isclose(axis_result['Aw_m2'],float(aw),rel_tol=1e-8,abs_tol=1e-9)):
                     valid=False
                     break
                 try:
@@ -1186,6 +1240,7 @@ def import_project_inputs(root, export_dir,limit_state='ULS'):
 
 
 def populate(gui, root, folder):
+    """Populate project input fields from the discovered source workbooks. [REF docs/source/components/inputs/project_workbooks.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     state=getattr(gui,'ls',getattr(gui,'limit_state',getattr(gui,'state',None)))
     state=state.get() if state is not None else 'ULS'
     import_state='ULS' if str(state).strip().upper()=='BOTH' else state
@@ -1209,7 +1264,7 @@ def populate(gui, root, folder):
 
 
 def connect_etabs():
-    """Use CSI Helper attachment first; tolerate ROT registration differences."""
+    """Use CSI Helper attachment first; tolerate ROT registration differences. [REF docs/source/components/inputs/project_workbooks.py.md (software rule; no external source)]"""
     import comtypes.client
     errors=[]
     try:

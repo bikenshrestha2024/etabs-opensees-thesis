@@ -1,3 +1,3 @@
 # Legacy guide for 05_EQUIVALENT_STATIC.py
 
-Renamed for work-order navigation to [`12_EQUIVALENT_STATIC.py`](../../12_EQUIVALENT_STATIC.py). Read its [current guide](12_EQUIVALENT_STATIC.md). The original launcher name continues to forward to the current file.
+Run [`22_EQUIVALENT_STATIC.py`](../../22_EQUIVALENT_STATIC.py) from the complete checkout. To use the historical name, run `python tools/run_workflow.py 05_EQUIVALENT_STATIC.py`. See the [current guide](12_EQUIVALENT_STATIC.md).

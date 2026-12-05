@@ -3,6 +3,7 @@ from pathlib import Path
 import json,hashlib,importlib.util,datetime
 
 def inventory(folder):
+    """List the model items needed for the nonlinear preflight check. [REF docs/source/components/model/nonlinear_preflight.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     folder=Path(folder).resolve();name='OpenSees_Complete_Model_Config_V118.json'
     path=folder/name;cfg=json.loads(path.read_text(encoding='utf-8-sig')) if path.is_file() else {}
     refs=['OpenSees_Complete_Model_Data_V118.json','OpenSees_Load_Conversion_Audit.json','OpenSees_Complete_Story_Masters_V118.csv',name,'OpenSees_Complete_Nonlinear_Model.py']
@@ -53,6 +54,7 @@ def inventory(folder):
         ])
 
 def launch(parent,folder):
+    """Open the nonlinear preflight window. [REF docs/source/components/model/nonlinear_preflight.py.md (software rule; no external source)]"""
     import tkinter as tk
     from tkinter import ttk
     report=inventory(folder);win=tk.Toplevel(parent);win.title('Nonlinear dependency preflight - available files and missing project inputs');win.geometry('1000x650')

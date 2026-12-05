@@ -6,6 +6,7 @@ import json
 import html
 
 def export_id_audit(folder, payload=None, report=None):
+    """Write the element identifier audit to output files. [REF docs/source/components/model/id_audit.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill
     folder=Path(folder)

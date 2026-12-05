@@ -1,0 +1,20 @@
+{
+  "editor": "ChatGPT",
+  "base": "b931882b618fe4251c4d78220ca3fb64fa016bb9",
+  "classification": "EXTEND_EXISTING",
+  "scope": "Module 05 NBC input sync source identity, output safety, one-snapshot Aw resolution",
+  "reviewed": [
+    "05_NBC105_INPUT_SYNC.py full",
+    "components/inputs/opensees_nbc_sync.py full",
+    "components/inputs/aw_sources.py full",
+    "components/inputs/grouped_wall_aw.py source_matched_grouping",
+    "components/inputs/project_workbooks.py function inventory and source guide",
+    "components/equivalent_static/calculation_and_gui.py sync callers",
+    "components/equivalent_static/aw_reconciliation.py snapshot caller",
+    "tests/verify_opensees_first_nbc_sync.py full"
+  ],
+  "contracts": "32 physical supports +44 mesh; full 1D+1L incl assigned roof live; separate NBC Table 5-1 seismic weight; source wall grouping, candidate labels and equations retained.",
+  "tests": "Four added deterministic regression methods; fresh CI pending.",
+  "native": "NOT_VERIFIED",
+  "limitations": "No native EDB/workbook identity or native COM run; not full transitive semantic review; no end-to-end measured speedup; before/after checks not atomic; no multi-file transaction."
+}

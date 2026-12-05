@@ -103,6 +103,7 @@ def clear_history_reference(gui, reason):
 
 
 def populate_linear(gui, folder):
+    """Fill linear-analysis input fields from the selected source files. [REF docs/source/components/inputs/analysis_autofill.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     from OpenSees_Project_Inputs_V123 import import_project_inputs
     folder=Path(folder)
     clear_history_reference(gui,'No matching current modal reference loaded.')
@@ -210,6 +211,7 @@ def populate_linear(gui, folder):
 
 
 def populate_spectrum(app, gui):
+    """Fill response-spectrum input fields from the selected source files. [REF docs/source/components/inputs/analysis_autofill.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     inputs=populate_linear(gui,Path(gui.model.get()).parent)
     values=inputs['values']
     for target,source in [('soil','soil'),('z','Z'),('imp','I'),('rmu','rmu'),('omega','omegau')]:
@@ -226,6 +228,7 @@ def populate_spectrum(app, gui):
 
 
 def populate_available(gui,folder=None,role='linear_model_script'):
+    """Fill available analysis input fields from the selected export folder. [REF docs/source/components/inputs/analysis_autofill.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     from OpenSees_Complete_Export_V118 import autoselect_inputs
     folder=Path(folder or (Path(gui.model.get()).parent if hasattr(gui,'model') and gui.model.get() else r'D:/Thesis Opensees/Etabs Nodes Export'))
     old_output=gui.output.get() if hasattr(gui,'output') else ''

@@ -416,7 +416,7 @@ def plot_spectra(cases, out_dir, *, soil='C', zone_Z=None, importance_I=None, ta
     [REF R10 NBC105-2025 §4.1.2 Eq. 4.1(2) Fig. 4-2; §9.3.2.2 (0.33-3 factor, lower of two)]
     Target from components/response_spectrum/nbc105_dual_target.target_nltha_g
     ONLY when Z and I are given explicitly (no project value is assumed), or
-    from a user target CSV (period_s, Sa_g). Records are read unchanged.
+    from a user target CSV (T_s or legacy period_s, Sa_g). Records are read unchanged.
     """
     plt = _plt()
     import numpy as np
@@ -425,8 +425,9 @@ def plot_spectra(cases, out_dir, *, soil='C', zone_Z=None, importance_I=None, ta
     periods = np.round(np.geomspace(.05, 6., 80), 4)
     target = None
     if target_csv:
-        t = read_csv_columns(target_csv)
-        target = (t['period_s'], t['Sa_g'], 'Target CSV')
+        from components.response_spectrum.nbc105_dual_target import load_target_csv
+        target_periods, target_values = zip(*load_target_csv(target_csv, expected_soil=soil))
+        target = (target_periods, target_values, 'Target CSV (source not verified)')
     elif zone_Z is not None and importance_I is not None:
         from components.response_spectrum.nbc105_dual_target import target_nltha_g
         target = (periods, [target_nltha_g(T, soil, zoning_Z=zone_Z, importance_I=importance_I)

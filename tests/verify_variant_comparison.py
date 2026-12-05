@@ -26,6 +26,39 @@ def suite():
         data[model]=cases
     return data
 class CompareTests(unittest.TestCase):
+    def test_comparison_output_cannot_alias_manifest_relative_model(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from components.nonlinear_time_history.variant_comparison import load_case_manifest
+        with TemporaryDirectory() as directory:
+            root=Path(directory)
+            model=root/"M0"
+            model.write_text("original model",encoding="utf-8")
+            source=root/"manifest.json"
+            source.write_text(json.dumps(manifest()),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"overwrite input"):
+                load_case_manifest(source,output=model)
+            self.assertEqual(model.read_text(encoding="utf-8"),"original model")
+
+
+    def test_launcher_failed_serialization_preserves_previous_report(self):
+        import runpy
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        launcher=Path(__file__).resolve().parents[1]/"33_COMPARE_OUTRIGGERS.py"
+        with TemporaryDirectory() as directory:
+            root=Path(directory)
+            target=root/"comparison.json"
+            target.write_text("previous report",encoding="utf-8")
+            with patch("components.nonlinear_time_history.variant_comparison.load_case_manifest",
+                       return_value={"invalid":float("nan")}):
+                main=runpy.run_path(str(launcher))["main"]
+                with self.assertRaises(ValueError):
+                    main([str(root/"manifest.json"),"--output",str(target)])
+            self.assertEqual(target.read_text(encoding="utf-8"),"previous report")
+            self.assertEqual(list(root.iterdir()),[target])
+
     def test_reused_baseline_aggregation_exact(self):
         rng = random.Random(8317)
         for n in (3, 6, 7, 8, 16):
@@ -263,4 +296,34 @@ class CompareTests(unittest.TestCase):
         data=suite();data["M3"][0]["completion_gate"]["full_record_completed"]=False
         with self.assertRaisesRegex(ValueError,"full-duration"):
             compare_completed_cases(manifest(),data)
+
+    def test_literature_context_is_opt_in_and_not_approval(self):
+        import runpy
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from components.sections import literature_parameter_sets as p
+        launcher = Path(__file__).resolve().parents[1] / "33_COMPARE_OUTRIGGERS.py"
+        original = compare_completed_cases(manifest(), suite())
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "report.json"
+            with patch("components.nonlinear_time_history.variant_comparison.load_case_manifest",
+                       return_value=original):
+                main = runpy.run_path(str(launcher))["main"]
+                args = [str(Path(tmp) / "manifest.json"), "--output", str(path)]
+                self.assertEqual(main(args), original)
+                result = main(args + ["--literature-context"])
+            stored = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(stored, result)
+            self.assertNotIn("literature_context", original)
+            context = result.pop("literature_context")
+            self.assertEqual(result, original)
+            self.assertFalse(context["project_transfer_approved"])
+            self.assertEqual(context["status"], "REFERENCE_ONLY_NOT_PROJECT_ACCEPTANCE")
+            a, b, c = context["studies"]
+            self.assertEqual(a["cases"][-1], p.ozkaya2026_reference_comparison("ESS7"))
+            self.assertIsNone(b["cases"][0]["extra_damping"])
+            self.assertEqual(b["cases"][-1], p.zhou2013_reference_comparison("p400"))
+            self.assertEqual(c["cases"][1], p.rezapour2026_frequency_comparison("ASW"))
+
 if __name__=="__main__":unittest.main()

@@ -107,3 +107,82 @@ def test_symlinked_export_root_rejected(tmp_path):
     with pytest.raises(ValueError, match="symlinked selected export root"):
         export_mirror(alias)
     assert not (actual / "01_ETABS_EXPORT").exists()
+
+
+def test_manifest_directory_conflict_preflights_before_copy(tmp_path):
+    (tmp_path / "source.json").write_text("source")
+    target = tmp_path / "01_ETABS_EXPORT"
+    target.mkdir()
+    (target / "00_MANIFEST").write_text("retain")
+    with pytest.raises(ValueError, match="not a directory"):
+        export_mirror(tmp_path)
+    assert not (target / "01_SOURCE").exists()
+    assert (target / "00_MANIFEST").read_text() == "retain"
+
+
+def test_manifest_write_failure_cleans_temporary_file(tmp_path, monkeypatch):
+    from components.inputs import output_contract
+    (tmp_path / "source.json").write_text("source")
+
+    def fail(*args, **kwargs):
+        raise OSError("synthetic serialization error")
+
+    monkeypatch.setattr(output_contract.json, "dump", fail)
+    with pytest.raises(OSError, match="synthetic serialization error"):
+        export_mirror(tmp_path)
+    folder = tmp_path / "01_ETABS_EXPORT" / "00_MANIFEST"
+    assert not list(folder.iterdir())
+    assert (tmp_path / "source.json").read_text() == "source"
+
+
+def test_size_conflict_stops_before_hashing(tmp_path, monkeypatch):
+    source = tmp_path / "source.json"
+    source.write_bytes(b"source bytes")
+    dest = tmp_path / "01_ETABS_EXPORT" / "01_SOURCE" / source.name
+    dest.parent.mkdir(parents=True)
+    dest.write_bytes(b"different size")
+
+    def unexpected_digest(path):
+        raise AssertionError("unequal lengths need no SHA read")
+
+    monkeypatch.setattr(mirror_module, "_digest", unexpected_digest)
+    with pytest.raises(ValueError, match="differs"):
+        export_mirror(tmp_path)
+    assert source.read_bytes() == b"source bytes"
+
+
+def test_existing_copy_rechecks_changed_source_before_manifest(tmp_path, monkeypatch):
+    source = tmp_path / "source.json"
+    source.write_bytes(b"source A")
+    manifest = export_mirror(tmp_path)
+    old_manifest = manifest.read_bytes()
+    dest = tmp_path / "01_ETABS_EXPORT" / "01_SOURCE" / source.name
+    digest = mirror_module._digest
+
+    def change_after_preflight(path):
+        value = digest(path)
+        if path == dest:
+            source.write_bytes(b"source B")
+        return value
+
+    monkeypatch.setattr(mirror_module, "_digest", change_after_preflight)
+    with pytest.raises(OSError, match="Source changed after preflight"):
+        export_mirror(tmp_path)
+    assert manifest.read_bytes() == old_manifest
+    assert dest.read_bytes() == b"source A"
+
+
+def test_hardlinked_copy_is_not_independent_evidence(tmp_path):
+    source = tmp_path / "source.json"
+    source.write_bytes(b"source")
+    dest = tmp_path / "01_ETABS_EXPORT" / "01_SOURCE" / source.name
+    dest.parent.mkdir(parents=True)
+    try:
+        os.link(source, dest)
+    except OSError:
+        pytest.skip("Hardlinks unavailable")
+    with pytest.raises(ValueError, match="aliases original"):
+        export_mirror(tmp_path)
+    assert source.samefile(dest)
+    from components.inputs.folder_audit import audit_export_structure
+    assert audit_export_structure(tmp_path)["conflicting_categorized_copies"]

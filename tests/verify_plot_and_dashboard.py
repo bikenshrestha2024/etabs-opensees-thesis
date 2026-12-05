@@ -123,6 +123,42 @@ class Tools(unittest.TestCase):
         matrix = list(wb['Run_Matrix'].iter_rows(min_row=2, values_only=True))
         self.assertEqual(len(matrix), 4)          # 2 planned configs x XY/YX
 
+    def test_stage34_target_csv_handoff(self):
+        from components.response_spectrum.nbc105_dual_target import write_target_spectra
+        from tools.plot_results import plot_spectra
+        folder = Path(self.tmp.name) / 'targets'
+        metadata = write_target_spectra(folder, zoning_Z=.35, importance_I=1, step_s=.05)
+        # No cases: the exact plotting entry point must still read the canonical
+        # Stage 34 file without a KeyError. No structural response is simulated.
+        self.assertEqual(plot_spectra([], folder, soil='C',
+                                      target_csv=metadata['target_files']['C']), [])
+        legacy = folder / 'legacy.csv'
+        legacy.write_text('period_s,Sa_g\n0.1,0.625\n0.5,0.625\n1.0,0.625\n',
+                          encoding='utf-8')
+        self.assertEqual(plot_spectra([], folder, soil='C', target_csv=legacy), [])
+
+    def test_stage34_plot_preserves_declared_g_waveform_units(self):
+        from unittest.mock import patch
+        from components.response_spectrum.site_spectrum_and_scaling import response_spectrum_5pct
+        from tools.plot_results import plot_spectra
+        from tools.verify_matched_waveforms import parse_matched
+
+        folder = Path(self.tmp.name)
+        x, y = folder / 'Matched_A.txt', folder / 'Matched_B.txt'
+        for path, amplitude in ((x, .1), (y, .2)):
+            path.write_text('Time Series Matched Accelerogram\nTime Step: .01 s\n'
+                            f'Time(sec) Acc (g)\n0 0\n.01 {amplitude}\n.02 0\n',
+                            encoding='utf-8')
+            self.assertEqual(parse_matched(path)['units'], 'g')
+        (folder / 'RunConfig.json').write_text(
+            json.dumps(dict(x_path=str(x), y_path=str(y))), encoding='utf-8')
+        with patch('components.response_spectrum.site_spectrum_and_scaling.response_spectrum_5pct',
+                   wraps=response_spectrum_5pct) as spectrum:
+            figures = plot_spectra([dict(run_dir=folder, event='Unit fixture')], folder)
+        self.assertEqual(len(figures), 1)
+        self.assertEqual([call.args[0] for call in spectrum.call_args_list],
+                         [[0., .1, 0.], [0., .2, 0.]])
+
     def test_gates(self):
         cases = {(c['variant'], c['orientation']): c for c in discover_cases(self.root)}
         ok = case_row(cases[('M0', 'XY')])

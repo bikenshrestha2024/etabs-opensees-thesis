@@ -2,6 +2,7 @@
 
 [REF L013 Cao, Zhou, Takagi, Jiang, Deng, Fang (2024), Earthq. Eng. Eng. Vib. 23, 957-971, DOI 10.1007/s11803-024-2282-4, Eqs. 1-9, Tables 1-3, 5]
 [REF L055 Aguaguina, Zhou, Zhou (2020), Data in Brief 28, 104803, DOI 10.1016/j.dib.2019.104803, Tables 1-4]
+[REF L054 Aguaguina, Zhou, Zhou (2019), Eng. Struct. 189, 440-457, DOI 10.1016/j.engstruct.2019.03.094, Eqs. 1.2-7, Tables 1-7 (register keys aguaguina2019.*)]
 Guide: docs/source/components/sections/brb_literature.py.md. The numbers are papers' case-study values, not calibration of this project's braces.
 """
 from __future__ import annotations
@@ -77,9 +78,20 @@ _PROTOCOLS = {
     ("CN", 0.60): [(3, "y"), (3, 0.55), (3, 0.83), (3, 1.1), (3, 1.65), (3, 1.98)],
     ("JP", None): [(3, "y"), (3, 0.5), (3, 1.0), (3, 2.0), (3, 3.0)],
     ("CA", None): [(8, ("eps_y", 1.0)), (6, ("eps_y", 1.5)), (4, ("eps_y", 2.5)), (3, ("eps_y", 3.5)), (2, ("eps_y", 4.5)), (2, ("eps_y", 5.5))],
-    ("GLP-1", 0.50): [(3, "y"), (3, 1.0), (2, 1.8), (2, 2.4), (2, 3.0), (2, 4.0)],
-    ("GLP-2", 0.60): [(3, "y"), (3, 0.8), (2, 1.5), (2, 2.0), (2, 2.5), (2, 3.3)],
 }
+
+
+def _glp_rows(glp: str) -> list:
+    """GLP-1 / GLP-2 rows of Table 6 of L054 read from the register keys ``aguaguina2019.table6.*`` (step 1 is the first-yield strain)."""
+    rows = []
+    for i in range(1, 7):
+        n = int(value(f"aguaguina2019.table6.{glp}.step{i}.cycles"))
+        rows.append((n, "y") if i == 1 else (n, value(f"aguaguina2019.table6.{glp}.step{i}.eps_pct")))
+    return rows
+
+
+_PROTOCOLS[("GLP-1", round(value("aguaguina2019.table6.glp1.ylr"), 2))] = _glp_rows("glp1")   # [REF L054 Table 6, p. 453]
+_PROTOCOLS[("GLP-2", round(value("aguaguina2019.table6.glp2.ylr"), 2))] = _glp_rows("glp2")
 
 
 def aguaguina2020_protocol(name: str, ylr: float | None, eps_y_percent: float) -> list:
@@ -124,6 +136,77 @@ def aguaguina2020_protocol_strains(name: str, ylr: float | None, eps_y_percent: 
 def aguaguina2020_cpd(protocol: Sequence[tuple]) -> float:
     """CPD of symmetric cycles of ductility mu: each contributes 4 (mu - 1) (Eq. 8 with equal tension and compression); cycles with mu <= 1 add nothing. [REF L055 Aguaguina 2020]"""
     return sum(n * 4.0 * max(mu - 1.0, 0.0) for n, mu in protocol)
+
+
+# ----------------------------------------------------------------------------- Aguaguina 2019 (L054) equations and the AISC 341-16 protocol as the paper reports it
+def aguaguina2019_core_strain_from_drift(theta: float, ylr: float, alpha_deg: float | None = None) -> float:
+    """Eq. 1.2 of L054: eps_sc = (sqrt(1 + theta sin(2 alpha) + theta^2 sin^2(alpha)) - 1) / YLR, dimensionless; alpha defaults to the printed 45 degrees (Eq. 2).
+    [REF L054 Aguaguina, Zhou, Zhou 2019 Eqs. 1.2 and 2, p. 442; docs/source/components/sections/brb_literature.py.md]"""
+    if ylr <= 0 or theta < 0:
+        raise ValueError("need YLR > 0 and theta >= 0")
+    a = math.radians(value("aguaguina2019.eq1.alpha_deg") if alpha_deg is None else alpha_deg)
+    return (math.sqrt(1.0 + theta * math.sin(2.0 * a) + theta ** 2 * math.sin(a) ** 2) - 1.0) / ylr
+
+
+def aguaguina2019_ductility_from_core_strain(eps_sc: float, fysc_mpa: float, es_mpa: float | None = None) -> float:
+    """Eq. 3 of L054: mu = eps_sc / eps_y with eps_y = Fysc / Es; Es defaults to the printed 200 kN/mm2 = 200000 MPa.
+    [REF L054 Eq. 3, p. 443; docs/source/components/sections/brb_literature.py.md]"""
+    es = value("aguaguina2019.eq3.Es") if es_mpa is None else es_mpa
+    if fysc_mpa <= 0 or es <= 0:
+        raise ValueError("Fysc and Es must be positive")
+    return eps_sc * es / fysc_mpa
+
+
+def aguaguina2019_cps_percent(cpd: float, eps_y_percent: float) -> float:
+    """Eqs. 4.2 and 5 of L054: CPS = eps_y x CPD (both sums contain 2 (|e+| + |e-|) - 4 eps_y per cycle); eps_y and CPS in percent.
+    [REF L054 Eqs. 4.2 and 5, p. 449; docs/source/components/sections/brb_literature.py.md]"""
+    return cpd * eps_y_percent
+
+
+def aguaguina2019_cumulative_energy_distribution(cycle_energies: Sequence[float]) -> list:
+    """Eq. 7 of L054: CDEh at cycle j = sum_(i<=j) Eh_i / Eh_total for non-negative per-cycle energies (the abscissa is j / N).
+    [REF L054 Eq. 7, p. 452; docs/source/components/sections/brb_literature.py.md]"""
+    e = [float(x) for x in cycle_energies]
+    if not e or min(e) < 0 or sum(e) <= 0:
+        raise ValueError("need non-negative energies with a positive total")
+    tot, run, out = sum(e), 0.0, []
+    for x in e:
+        run += x
+        out.append(run / tot)
+    return out
+
+
+def aguaguina2019_glp_amplitudes_pct(amax_pct: float) -> list:
+    """The five inelastic GLP amplitudes 0.25, 0.45, 0.60, 0.75, 1.00 a_max (unrounded; Table 6 prints them to one decimal).
+    [REF L054 Sec. 5.2 and Table 6, pp. 452-453; docs/source/components/sections/brb_literature.py.md]"""
+    return [value(f"aguaguina2019.sec5.growth_{i}") * amax_pct for i in range(1, 6)]
+
+
+def aisc341_16_brb_protocol_as_reported(dbd_over_dby: float) -> dict:
+    """AISC 341-16 BRB cyclic protocol as L054 Table 1 reports it, in multiples of Dby: 2 cycles each at Dby, 0.5, 1.0, 1.5 and 2.0 Dbd, then cycles at 1.5 Dbd
+    until the cumulative plastic ductility reaches 200 (>= 10 cycles in all). Each symmetric cycle at ductility mu adds 4 (mu - 1) (Eq. 4.2).
+
+    Returns the cycle list [(count, mu)], the CPD of the standard part and the number of additional cycles. Reading of a secondary description: the AISC text
+    itself was not read, the first step is Dby and no check is made that 0.5 Dbd exceeds Dby. Reference only, not a qualification.
+    [REF L054 Table 1 and Sec. 3.1.1, pp. 443-444; docs/source/components/sections/brb_literature.py.md]
+    """
+    r = float(dbd_over_dby)
+    if not r > 0:
+        raise ValueError("Dbd/Dby must be positive")
+    fac = [value(f"aguaguina2019.table1.us.step{i}.dbd_factor") for i in range(2, 6)]
+    steps = [(int(value("aguaguina2019.table1.us.step1.cycles")), 1.0)]
+    steps += [(int(value(f"aguaguina2019.table1.us.step{i}.cycles")), f * r) for i, f in zip(range(2, 6), fac)]
+    standard = aguaguina2020_cpd(steps)
+    target = value("aguaguina2019.cid.aisc341_min_cpd")
+    mu_add = value("aguaguina2019.table1.us.step6.dbd_factor") * r
+    per_cycle = 4.0 * max(mu_add - 1.0, 0.0)
+    extra = 0 if standard >= target else (math.inf if per_cycle == 0 else math.ceil((target - standard) / per_cycle - 1e-9))
+    if extra == math.inf:
+        raise ValueError("1.5 Dbd does not exceed Dby; the CID target cannot be reached")
+    total = sum(n for n, _ in steps) + extra
+    return {"cycles": steps + ([(extra, mu_add)] if extra else []), "standard_cpd": standard, "additional_cycles": int(extra),
+            "total_cycles": int(total), "total_cpd": standard + extra * per_cycle,
+            "status": "AS REPORTED IN L054 TABLE 1; AISC 341-16 TEXT NOT READ; NOT PROJECT QUALIFICATION"}
 
 
 # Table 2: (specimen, Fysc kN/mm2, eps_y %, Asc mm2, Ly mm, Pysc kN, Dby mm); 35 rows, as the paper counts.

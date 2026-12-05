@@ -57,6 +57,55 @@ class ESMProvenanceTests(unittest.TestCase):
             self.assertEqual(next(x["cell"] for x in data["audit"]
                                   if x["field"]=="awy"),"B17")
 
+    def test_directional_target_base_shear_uses_header_and_axis(self):
+        from unittest.mock import patch
+        from components.inputs.project_workbooks import import_project_inputs
+        for header,axes in ((6,("X","Y")),(7,("X","Y")),(7,("Y","X"))):
+            with self.subTest(header=header,axes=axes), tempfile.TemporaryDirectory() as td:
+                folder=Path(td)
+                book=folder/"scaling.xlsx"
+                wb=Workbook()
+                ws=wb.active
+                ws.title="SCALING SUMMARY"
+                ws["A5"]="Source EDB"
+                ws["B5"]="synthetic.EDB"
+                ws.cell(header,1,"Direction")
+                ws.cell(header,3,"RS Base Shear")
+                ws.cell(header,5,"Target Base Shear")
+                expected={}
+                for row,axis in enumerate(axes,header+1):
+                    target={"X":1000.,"Y":2000.}[axis]
+                    ws.cell(row,1,axis)
+                    ws.cell(row,3,target+123.)
+                    ws.cell(row,5,target)
+                    expected["reference_base_shear_"+axis]=(target,f"E{row}")
+                ws["A15"]="Direction";ws["B15"]="Aw (m²)";ws["C15"]="Adopted T1 (s)"
+                ws["A16"]="X";ws["B16"]=2.;ws["C16"]=1.8
+                ws["A17"]="Y";ws["B17"]=3.;ws["C17"]=1.9
+                wb.save(book);wb.close()
+                with patch("components.inputs.project_workbooks.source_workbooks",
+                           return_value=[None,book]):
+                    result=import_project_inputs(folder,folder,"ULS")
+                for field,(value,cell) in expected.items():
+                    self.assertEqual(result["values"][field],value)
+                    self.assertEqual(next(a["cell"] for a in result["audit"]
+                                          if a["field"]==field),cell)
+
+    def test_unlabelled_or_duplicate_target_base_shears_are_not_guessed(self):
+        from components.inputs.project_workbooks import _scaling_summary
+        for header in (False,True):
+            with self.subTest(header=header):
+                wb=Workbook()
+                ws=wb.active
+                if header:
+                    ws["A6"]="Direction";ws["E6"]="Target Base Shear"
+                    ws["A7"]="X";ws["A8"]="X"
+                ws["E7"]=1000.;ws["E8"]=2000.
+                _,fields=_scaling_summary(ws)
+                self.assertNotIn("reference_base_shear_X",fields)
+                self.assertNotIn("reference_base_shear_Y",fields)
+                wb.close()
+
     def test_wrong_copy_source_identity_blocks_shifted_aw(self):
         from components.inputs.project_workbooks import import_project_inputs
         with tempfile.TemporaryDirectory() as td:
@@ -193,6 +242,164 @@ class ESMProvenanceTests(unittest.TestCase):
                 height_m=95,aw_by_axis={"X":3.6779,"Y":0.8019},
                 factor=1.25,states=("ULS","SLS"),
                 rayleigh_by_state={"ULS":{"X":1.5,"Y":2.4}, "SLS":{}})
+
+
+
+    def test_calculator_role_not_overwritten_by_scaling_book(self):
+        from unittest.mock import patch
+        from components.inputs.project_workbooks import import_project_inputs
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            calculator=root/'calculator.xlsx'
+            scaling=root/'scaling.xlsx'
+            for path, soil, z in ((calculator,'C',.35),(scaling,'D',.25)):
+                wb=Workbook()
+                ws=wb.active
+                ws.title='NBC Calculator'
+                ws['B9']=soil
+                ws['B10']=z
+                ws['B11']=1
+                ws['B15']=True
+                summary=wb.create_sheet('SCALING SUMMARY')
+                summary['B14']=2.0
+                summary['B15']=3.0
+                wb.save(path)
+                wb.close()
+            with patch('components.inputs.project_workbooks.source_workbooks',
+                       return_value=[calculator,scaling]):
+                result=import_project_inputs(root,root,'ULS')
+            self.assertEqual(result['values']['soil'],'C')
+            self.assertEqual(result['values']['Z'],.35)
+            self.assertEqual(result['values']['awx'],2.0)
+            self.assertNotIn('period_factor',result['values'])
+            self.assertEqual([row['source'] for row in result['audit']
+                              if row['field']=='Z'],[str(calculator)])
+
+    def test_combined_workbook_read_once_for_both_roles(self):
+        from unittest.mock import patch
+        from openpyxl import load_workbook
+        from components.inputs.project_workbooks import import_project_inputs
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            source=root/'combined.xlsx'
+            wb=Workbook()
+            ws=wb.active
+            ws.title='NBC Calculator'
+            ws['B9']='C'
+            ws['B10']=.35
+            ws['B11']=1
+            summary=wb.create_sheet('SCALING SUMMARY')
+            summary['B14']=2.
+            summary['B15']=3.
+            wb.save(source)
+            wb.close()
+            with patch('components.inputs.project_workbooks.source_workbooks',
+                       return_value=[source,source]), \
+                 patch('openpyxl.load_workbook',wraps=load_workbook) as load:
+                result=import_project_inputs(root,root,'ULS')
+            load.assert_called_once_with(source,data_only=True,read_only=True)
+            self.assertEqual(result['values']['awx'],2.)
+            self.assertEqual(result['values']['soil'],'C')
+            self.assertEqual(sum(row['field']=='Z' for row in result['audit']),1)
+
+
+def test_synthetic_combined_workbook_benchmark(tmp_path):
+    """Compare actual importer code with two roles pointing at one XLSX.
+
+    [REF docs/source/components/inputs/project_workbooks.py.md]
+    """
+    import os
+    import platform
+    import statistics
+    import subprocess
+    import time
+    import tracemalloc
+    from unittest.mock import patch
+    import pytest
+    from components.inputs import project_workbooks as current
+
+    if os.environ.get("RUN_NBC_SYNC_BENCHMARK") != "1":
+        pytest.skip("Opt-in synthetic importer benchmark")
+    baseline = "ab1503960231f232465db389072288b570b621f9"
+    repo = Path(__file__).resolve().parents[1]
+    raw = subprocess.check_output(
+        ["git", "show", baseline + ":components/inputs/project_workbooks.py"],
+        cwd=repo)
+    namespace = {"__name__": "_nbc_input_baseline", "__file__": current.__file__}
+    exec(compile(raw, "baseline/project_workbooks.py", "exec"), namespace)
+    source = tmp_path / "combined.xlsx"
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "NBC Calculator"
+    ws["B9"] = "C"
+    ws["B10"] = .35
+    ws["B11"] = 1
+    ws["B15"] = 1.25
+    summary = wb.create_sheet("SCALING SUMMARY")
+    summary["B14"] = 2.0
+    summary["B15"] = 3.0
+    summary["C14"] = 1.8
+    summary["C15"] = 1.9
+    # A realistic extra table is present but is not part of the
+    # bounded cell reads; this is not a native workbook benchmark.
+    table = wb.create_sheet("Synthetic table")
+    for i in range(1000):
+        table.append([i, i + 1, i + 2, i + 3])
+    wb.save(source)
+    wb.close()
+    roles = [source, source]
+    namespace["source_workbooks"] = lambda *a, **kw: roles
+    methods = {"before": namespace["import_project_inputs"],
+               "after": current.import_project_inputs}
+
+    def normalize(result):
+        # Previous duplicate reads produced repeated identical audit rows.
+        # Retain exact order of first occurrences.
+        audit = []
+        for row in result["audit"]:
+            if row not in audit:
+                audit.append(row)
+        return {**result, "audit": audit}
+
+    with patch.object(current, "source_workbooks", return_value=roles):
+        reference = methods["before"](tmp_path, tmp_path, "ULS")
+        candidate = methods["after"](tmp_path, tmp_path, "ULS")
+        assert normalize(reference) == candidate
+        assert candidate["values"]["awx"] == 2.0
+        assert candidate["values"]["Z"] == .35
+        assert len(reference["audit"]) > len(candidate["audit"])
+        elapsed = {"before": [], "after": []}
+        for i in range(7):
+            for label in (("before", "after") if i % 2 == 0 else ("after", "before")):
+                start = time.perf_counter()
+                result = methods[label](tmp_path, tmp_path, "ULS")
+                elapsed[label].append(time.perf_counter() - start)
+                assert normalize(result) == candidate
+        peaks = {}
+        for label, method in methods.items():
+            tracemalloc.start()
+            try:
+                result = method(tmp_path, tmp_path, "ULS")
+                peaks[label] = tracemalloc.get_traced_memory()[1]
+            finally:
+                tracemalloc.stop()
+            assert normalize(result) == candidate
+
+    medians = {label: statistics.median(values) for label, values in elapsed.items()}
+    print("NBC_SYNC_BENCHMARK=" + json.dumps({
+        "baseline": baseline,
+        "candidate": subprocess.check_output(["git", "rev-parse", "HEAD"],
+                                             cwd=repo, text=True).strip(),
+        "scope": "actual importer after source role selection; synthetic XLSX",
+        "python": platform.python_version(), "platform": platform.platform(),
+        "repetitions": 7, "median_seconds": medians,
+        "python_allocation_peak_bytes": peaks,
+        "before_audit_rows": len(reference["audit"]),
+        "after_audit_rows": len(candidate["audit"]),
+        "speedup_ratio": medians["before"] / medians["after"],
+        "normalized_outputs_equal": True,
+        "native_engineering_verification": "NOT_VERIFIED",
+    }, sort_keys=True))
 
 
 if __name__=="__main__":

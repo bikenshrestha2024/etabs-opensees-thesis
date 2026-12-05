@@ -21,10 +21,12 @@ ALL_MODELS=("Concrete01","Concrete02","ConcreteCM","Steel02","SteelMPF","FVD","B
 EXTRA_MODELS=("Concrete02","ConcreteCM","SteelMPF","SFI_MVLEM_3D")
 
 def catalog_for(model, entries=None):
+    """Return catalog entries whose model matches the given model name. [REF docs/source/components/validation/expanded_workbench_tabs.py.md (software rule; no external source)]"""
     from components.validation.material_catalog import profiles
     return [x for x in (profiles() if entries is None else entries) if x.get("model")==model]
 
 def source_card(model,entry=None):
+    """Load a catalog or default parameter card for a model and validate it. [REF docs/source/components/validation/expanded_workbench_tabs.py.md (software rule; no external source)]"""
     from components.validation.material_catalog import read_profile
     from components.validation.parameter_studies import card,check
     data=read_profile(entry) if entry else card(model)
@@ -33,6 +35,7 @@ def source_card(model,entry=None):
     return data
 
 def validate_measured_csv(path):
+    """Validate that a measured reference CSV has ordered finite x,y rows. [REF docs/source/components/validation/expanded_workbench_tabs.py.md (software rule; no external source)]"""
     import math
     with Path(path).open(newline="",encoding="utf-8-sig") as stream:
         reader=csv.DictReader(stream)
@@ -46,6 +49,7 @@ def validate_measured_csv(path):
     return len(rows)
 
 def add_material_tab(book,frames,win,model):
+    """Add a material research tab with card, catalog, run and playback controls to the workbench. [REF docs/source/components/validation/expanded_workbench_tabs.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     from matplotlib.figure import Figure
@@ -140,7 +144,8 @@ def add_material_tab(book,frames,win,model):
             card=json.loads(json.dumps(state["card"]))
             check(card)
             stamp=datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-            folder=ROOT/"Material_Parameter_Studies"/model/("Run_"+stamp)
+            from components.inputs.output_layout import material_lab_destination
+            folder=material_lab_destination(None,'material_parameter_setup',repository_root=ROOT)/model/("Run_"+stamp)
             folder.mkdir(parents=True,exist_ok=False)
             filename=folder/"input.json"
             filename.write_text(json.dumps(card,indent=2),encoding="utf-8")
@@ -201,6 +206,7 @@ def add_material_tab(book,frames,win,model):
     return state
 
 def install_extra_tabs(book,frames,win,output,set_status):
+    """Install the extra material model tabs and the full library tab in the workbench. [REF docs/source/components/validation/expanded_workbench_tabs.py.md (software rule; no external source)]"""
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     panels={model:add_material_tab(book,frames,win,model) for model in EXTRA_MODELS}
@@ -236,14 +242,14 @@ def install_extra_tabs(book,frames,win,output,set_status):
     def native_devices():
         folder=filedialog.askdirectory(parent=win,title="Select FVD/BRB native output folder")
         if folder:
-            tool_process([sys.executable,str(ROOT/"29_NATIVE_DEVICE_BENCHMARK.py"),
+            tool_process([sys.executable,str(ROOT/"11_NATIVE_DEVICE_BENCHMARK.py"),
                           "--output",folder],folder,"Native device recorder benchmark")
     def fit_fvd():
         src=filedialog.askopenfilename(parent=win,title="Measured FVD time-displacement-force CSV",filetypes=[("CSV","*.csv")])
         if not src:return
         folder=filedialog.askdirectory(parent=win,title="Calibration results folder")
         if folder:
-            tool_process([sys.executable,str(ROOT/"30_CALIBRATE_FVD_FROM_TEST.py"),
+            tool_process([sys.executable,str(ROOT/"09_CALIBRATE_FVD_FROM_TEST.py"),
                           src,"--output",folder],folder,"Measured FVD fit")
     for name,func in [
         ("Open every catalog material card",open_catalog),

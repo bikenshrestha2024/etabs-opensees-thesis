@@ -156,6 +156,7 @@ EARTHQUAKE_MASS_SOURCE = {
 
 
 def live_load_factor(occupancy):
+    """Return the seismic live-load factor for storage or other occupancy. [REF NBC105-2025 §5.2 Table 5-1, printed p. 30]"""
     key = str(occupancy).strip().lower()
     if key in {"storage", "storage facility", "storage facilities"}:
         return LIVE_LOAD_FACTORS["storage_facilities"]
@@ -163,7 +164,7 @@ def live_load_factor(occupancy):
 
 
 def flexural_stiffness_modifier(component, stage="ultimate"):
-    """Return Table 3-1 factor for the selected component and design stage."""
+    """Return Table 3-1 factor for the selected component and design stage. [REF NBC105-2025 §3.4 Table 3-1]"""
     key = str(component).strip().lower().replace(" ", "_")
     stage_key = str(stage).strip().lower()
     if stage_key not in {"ultimate", "serviceability"}:
@@ -192,6 +193,8 @@ def mass_source_factor(pattern_name, is_roof_live=False):
     identify individual roof assignments with ``is_roof_live=True`` or split
     the patterns before applying mass. Pattern-name matching alone cannot
     distinguish roof from floor assignments in a shared pattern.
+
+    [REF NBC105-2025 §5.2 Table 5-1, printed p. 30]
     """
     name = str(pattern_name).strip().casefold()
     spec = EARTHQUAKE_MASS_SOURCE
@@ -246,6 +249,8 @@ def esm_spectral_shape_factor(period_s, soil_type):
 
     With Ta=0 for ESM: Ch=alpha through Tc; alpha*Tc/T through Td;
     alpha*Tc*Td/T**2 at and beyond Td.
+
+    [REF NBC105-2025 §4.1.2 Eq. 4.1(2), Table 4-1, Figure 4-1(a), printed p. 23]
     """
     T = float(period_s)
     soil = str(soil_type).strip().upper()
@@ -266,7 +271,7 @@ def esm_spectral_shape_factor(period_s, soil_type):
 
 
 def esm_period_exponent(period_s):
-    """NBC 105 §6.3 k: 1 for T<=0.5, 2 for T>=2.5, linear between."""
+    """NBC 105 §6.3 k: 1 for T<=0.5, 2 for T>=2.5, linear between. [REF NBC105-2025 §6.3]"""
     T = float(period_s)
     if T <= 0.5:
         return 1.0
@@ -281,6 +286,8 @@ def esm_eligibility(height_m, period_s, limit_state, irregular=None):
     ESM is permitted for all SLS. For ULS at least one test is required:
     H<=15m; T1<0.5s; or regular structure with H<40m. ``irregular`` must
     be explicitly True/False to evaluate the third criterion.
+
+    [REF NBC105-2025 §3.2.1]
     """
     H, T = float(height_m), float(period_s)
     state = str(limit_state).strip().upper()
@@ -314,6 +321,8 @@ def calculate_esm(stories, *, period_s, soil_type, zoning_factor_z,
     Each story record requires ``height_m``, ``dead_load_kN``,
     ``storage_live_load_kN`` and ``other_live_load_kN``. Roof live is forced
     to zero by Table 5-1. The returned records contain Wi and Fi in kN.
+
+    [REF NBC105-2025 §§3.2.1, 4.1.1-4.1.5, 4.2, 5.1-5.2, 6.1-6.4 (repo citation)]
     """
     if not stories:
         raise ValueError("At least one story row is required.")

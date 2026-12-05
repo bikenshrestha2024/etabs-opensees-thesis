@@ -4,6 +4,7 @@ import json,csv
 
 
 def launch(parent,folder,summary_path=None):
+    """Open the completed history results window with charts and unit table. [REF docs/source/components/ui/history_results.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     import tkinter as tk
     from tkinter import ttk,messagebox
     from OpenSees_Results_UI_V127 import summary_figure

@@ -17,7 +17,7 @@ from components.nonlinear_time_history.building_exploratory import (
 )
 
 SPEC = importlib.util.spec_from_file_location(
-    "trace_failed_element", ROOT / "21_TRACE_FAILED_ELEMENT.py"
+    "trace_failed_element", ROOT / "25_TRACE_FAILED_ELEMENT.py"
 )
 trace_module = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(trace_module)

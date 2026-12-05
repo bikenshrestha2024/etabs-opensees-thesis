@@ -64,6 +64,8 @@ def stability_coefficient_is16700(P_i: float, delta_i: float, V_i: float, h_i: f
     drift quantity entered for that clause. Positive magnitudes are required.
     This routine does not compute Delta from nodal displacements or determine
     code load factors; those quantities must come from a reviewed analysis.
+
+    [REF IS 16700:2023 §7.3.10 (repo citation)]
     """
     vals = [float(P_i), float(delta_i), float(V_i), float(h_i), float(R)]
     if not all(math.isfinite(v) for v in vals):
@@ -75,7 +77,7 @@ def stability_coefficient_is16700(P_i: float, delta_i: float, V_i: float, h_i: f
 
 
 def evaluate_stability_rows(rows: List[Dict[str, Any]], theta_limit: float = IS16700_THETA_LIMIT) -> List[Dict[str, Any]]:
-    """Evaluate dict rows with storey, axis, case, P_i, delta_i, V_i, h_i, R."""
+    """Evaluate dict rows with storey, axis, case, P_i, delta_i, V_i, h_i, R. [REF IS 16700:2023 §7.3.10 (repo citation)]"""
     limit = float(theta_limit)
     if not math.isfinite(limit) or limit <= 0:
         raise ValueError("theta_limit must be positive and finite")
@@ -88,7 +90,7 @@ def evaluate_stability_rows(rows: List[Dict[str, Any]], theta_limit: float = IS1
 
 
 def read_stability_csv(path: Union[str, Path]) -> List[Dict[str, Any]]:
-    """Read required columns from a user-reviewed per-storey force/drift CSV."""
+    """Read required columns from a user-reviewed per-storey force/drift CSV. [REF docs/source/components/model/readiness.py.md (software rule; no external source)]"""
     required = {"storey", "axis", "case", "P_i", "delta_i", "V_i", "h_i", "R"}
     with Path(path).open(newline="", encoding="utf-8-sig") as stream:
         reader = csv.DictReader(stream)
@@ -111,7 +113,7 @@ def read_stability_csv(path: Union[str, Path]) -> List[Dict[str, Any]]:
 
 
 def write_stability_report(input_csv: Union[str, Path], output_csv: Union[str, Path], building_height_m: Optional[float] = None) -> Dict[str, Any]:
-    """Write the supplemental IS theta results and applicability statement."""
+    """Write the supplemental IS theta results and applicability statement. [REF docs/source/components/model/readiness.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     rows = evaluate_stability_rows(read_stability_csv(input_csv))
     height = None if building_height_m in (None, "") else float(building_height_m)
     is_scope_note = ("IS 16700 tall-building scope (50 m < H <= 250 m): applicability appears met; confirm building/system scope."
@@ -129,6 +131,7 @@ def write_stability_report(input_csv: Union[str, Path], output_csv: Union[str, P
 
 
 def write_stability_input_template(path: Union[str, Path]) -> str:
+    """Write a blank per-storey stability input CSV template. [REF docs/source/components/model/readiness.py.md (software rule; no external source)]"""
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("w", newline="", encoding="utf-8-sig") as stream:
@@ -140,7 +143,7 @@ def write_stability_input_template(path: Union[str, Path]) -> str:
 
 def write_case_matrix(path: Union[str, Path], base_model_path: Union[str, Path, None] = None,
                       results_root: Union[str, Path, None] = None) -> str:
-    """Create a case register; each variant should branch from frozen baseline files."""
+    """Create a case register; each variant should branch from frozen baseline files. [REF docs/source/components/model/readiness.py.md (software rule; no external source)]"""
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     base = "" if base_model_path is None else str(base_model_path)
@@ -157,7 +160,7 @@ def write_case_matrix(path: Union[str, Path], base_model_path: Union[str, Path, 
 
 
 def write_readiness_checklist(path: Union[str, Path], format: str = "json") -> str:
-    """Export REQUIRED_MODEL_COVERAGE as JSON or Markdown for review/sign-off."""
+    """Export REQUIRED_MODEL_COVERAGE as JSON or Markdown for review/sign-off. [REF docs/source/components/model/readiness.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     fmt = format.lower()

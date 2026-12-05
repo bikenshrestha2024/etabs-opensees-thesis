@@ -551,3 +551,22 @@ def record_case_status(run_dir, status, *, message=None):
     elif data.get("structural_acceptance") != "VERIFIED_BY_ENGINEERING_REVIEW":
         raise ValueError("A solver cannot self-certify ETABS equivalence")
     return atomic_json(file, data)
+
+
+def reserve_fresh_calibration_directory(destination, *, allowed_logs=()):
+    """Reserve a calibration directory without replacing earlier evidence.
+    [REF docs/source/components/inputs/output_contract.py.md]
+    Only explicitly allowed regular, unlinked GUI logs may pre-exist.
+    An exclusive marker prevents reuse even after a failed run.
+    This is not a filesystem transaction or a lock against external swaps.
+    """
+    from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
+    target = require_unlinked_export_path(destination)
+    target.mkdir(parents=True, exist_ok=True)
+    require_unlinked_export_path(target)
+    if any(p.name not in allowed_logs or is_linked_path(p) or not p.is_file()
+           for p in target.iterdir()):
+        raise FileExistsError("Calibration requires a fresh empty output directory: " + str(target))
+    with (target / ".calibration_started").open("x", encoding="utf-8") as stream:
+        stream.write("Reserved; final report identifies run status.\n")
+    return target

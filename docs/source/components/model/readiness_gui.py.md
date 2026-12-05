@@ -47,3 +47,8 @@ The readiness window now opens with status chips (checks confirmed, evidence ref
 ## 2026-11-29 — exploratory discovery hint is not reviewer evidence
 
 `available_evidence` generates `AVAILABLE FOR REVIEW ONLY:` for exploratory material assignments, but `_is_reviewed_evidence_reference` previously excluded only `AVAILABLE FOR REVIEW:`. The validator now rejects both prefixes (including case/whitespace normalization already present). This applies to status counts, manual saving and bulk review, not just the hint display. The isolated copied helper regression reproduced 1 failure / 1 pass before the change and 2 passes after it. The existing review-metadata test module now includes both cases. No material model, support, gravity, seismic weight or approval prerequisites changed. Native Tk/ETABS and full-record solver validation were not executed.
+
+
+## 2026-12-04 — canonical modal discovery cap removed
+
+The read-only modal hints now include all discovered canonical ULS/SLS result paths rather than only the first 30 sorted paths per state. The direct-values collector independently rejects ambiguous or incomplete evidence. Other non-modal legacy hint limits and full path review are still outstanding.

@@ -1,0 +1,16 @@
+{
+  "editor": "ChatGPT",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "branch": "fix/20261205-module10-comparison-snapshot",
+  "base_sha": "394ae6ed9a52b2ed1cd79d2a6a8b14a4ef428ea8",
+  "task": "Use identical CSV response snapshot for metrics and plots",
+  "changed_files": [
+    "components/validation/visual_workbench.py",
+    "tests/test_visual_workbench_reference_metrics.py",
+    "docs/source/components/validation/visual_workbench.py.md",
+    "docs/review/ledger/README.md"
+  ],
+  "tests": "Isolated copied callback red: unexpected third read; green: two reads, plot arguments and JSON checked using controlled GUI boundary. Full candidate CI pending.",
+  "deferred": "Native GUI, ETABS/OpenSees/XARA project execution, experimental qualification, complete transitive review. No confidential files uploaded."
+}

@@ -49,6 +49,7 @@ import ast
 import csv
 import hashlib
 import io
+import json
 import re
 import subprocess
 import sys
@@ -565,15 +566,85 @@ def write_outputs(root, out_dir):
     return md_path, csv_path
 
 
+
+def integration_coverage(root, citation_rows=None):
+    """Join the canonical generated value register with the live citation map.
+
+    [REF docs/source/tools/audit_literature_code_map.py.md]
+    One row per MASTER source, not one per R alias; numerical keys are counted
+    once. The Check field is retained exactly as generated, not upgraded to
+    project qualification. Does not open papers, execute solvers or regenerate
+    the numeric register; callers must independently verify register currency.
+    """
+    root = Path(root).resolve()
+    citation_rows = build_map(root) if citation_rows is None else citation_rows
+    master = {}
+    for row in citation_rows:
+        if row["series"] != "MASTER":
+            continue
+        source = row["reference_id"]
+        if source in master:
+            raise ValueError("Duplicate master source: " + source)
+        master[source] = row
+    statuses = ("MATCH", "MISMATCH", "DIFFERS_DOCUMENTED", "BY_CONSTRUCTION",
+                "NOT_APPLIED_TO_MODEL", "RUNTIME_CONSUMED")
+    counts = {source: dict.fromkeys(statuses, 0) for source in master}
+    keys = set()
+    path = root / "LITERATURE" / "Components" / "VERIFIED_SOURCE_VALUES.csv"
+    with path.open(encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle)
+        if not {"Key", "Source", "Check"} <= set(reader.fieldnames or ()):
+            raise ValueError("Verified value register is missing required columns")
+        for row in reader:
+            key, source, status = (row.get(k) for k in ("Key", "Source", "Check"))
+            if not key or key in keys:
+                raise ValueError("Missing or duplicate numerical key: " + str(key))
+            if source not in master:
+                raise ValueError("Unresolved numerical source: " + str(source))
+            if status not in statuses:
+                raise ValueError("Unknown numerical evidence status: " + str(status))
+            keys.add(key)
+            counts[source][status] += 1
+    sources = []
+    for source, citation in sorted(master.items()):
+        n = sum(counts[source].values())
+        sources.append(dict(source=source, title=citation["title"],
+                            doi=citation["doi"], aliases=citation["also_listed_as"],
+                            citation_status=citation["status"],
+                            citing_code_files=citation["citing_code_files"],
+                            citing_test_files=citation["citing_test_files"],
+                            numerical_rows=n, numerical_status_counts=counts[source],
+                            disposition=("NUMERICAL_EVIDENCE_REGISTERED" if n else
+                                         "NO_NUMERICAL_ROWS_REVIEW_APPLICABILITY"),
+                            project_acceptance="NOT_ASSESSED_BY_THIS_AUDIT"))
+    return dict(scope="CATALOGUE_AND_REGISTER_COVERAGE_ONLY",
+                value_register="LITERATURE/Components/VERIFIED_SOURCE_VALUES.csv",
+                source_count=len(sources), numerical_row_count=len(keys),
+                numerical_status_counts={status: sum(d[status] for d in counts.values())
+                                         for status in statuses},
+                sources=sources,
+                project_acceptance="NOT_ASSESSED_BY_THIS_AUDIT",
+                limitations=["A citation is provenance, not implementation or validation.",
+                             "Runtime consumption includes opt-in accessors.",
+                             "No numerical rows may be appropriate for a qualitative source.",
+                             "Value-register freshness requires the independent generator check."])
+
+
 def main(argv=None):
     """CLI entry point; ``--check`` compares against committed files."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--out-dir", type=Path, default=Path(DEFAULT_OUT))
-    parser.add_argument("--check", action="store_true",
-                        help="do not write; exit 1 when committed outputs differ")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true",
+                      help="do not write; exit 1 when committed outputs differ")
+    mode.add_argument("--integration-json", action="store_true",
+                      help="print source-by-source numerical and citation coverage; no writes")
     options = parser.parse_args(argv)
     root = options.root.resolve()
+    if options.integration_json:
+        print(json.dumps(integration_coverage(root), indent=2, ensure_ascii=True, allow_nan=False))
+        return 0
     if options.check:
         rows = build_map(root)
         out_dir = options.out_dir if options.out_dir.is_absolute() else root / options.out_dir

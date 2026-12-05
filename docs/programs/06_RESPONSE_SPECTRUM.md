@@ -1,3 +1,3 @@
 # Legacy guide for 06_RESPONSE_SPECTRUM.py
 
-Renamed for work-order navigation to [`13_RESPONSE_SPECTRUM.py`](../../13_RESPONSE_SPECTRUM.py). Read its [current guide](13_RESPONSE_SPECTRUM.md). The original launcher name continues to forward to the current file.
+Run [`23_RESPONSE_SPECTRUM.py`](../../23_RESPONSE_SPECTRUM.py) from the complete checkout. To use the historical name, run `python tools/run_workflow.py 06_RESPONSE_SPECTRUM.py`. See the [current guide](13_RESPONSE_SPECTRUM.md).

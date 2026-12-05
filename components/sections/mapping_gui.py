@@ -81,6 +81,7 @@ def inline_source_keys(kind,value,data):
 
 
 class MappingGUI:
+    """Build the Tk window for ETABS property mapping and device assignment. [REF docs/source/components/sections/mapping_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     def __init__(self,parent,folder):
         from OpenSees_Research_UI_V123 import scrollable_form
         self.folder=Path(folder);self.win=tk.Toplevel(parent);self.win.title('V126 — Properties, individual elements and device assignments')
@@ -511,10 +512,13 @@ class MappingGUI:
         _open_mapping_review_excel(self.folder, self.win)
 
 
-def launch(parent,folder):return MappingGUI(parent,folder)
+def launch(parent,folder):
+    """Create and return the MappingGUI window for the project folder. [REF docs/source/components/sections/mapping_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
+    return MappingGUI(parent,folder)
 
 
 def show_parameter_sources(parent):
+    """Open a window listing material parameter values and their citation status. [REF docs/source/components/sections/mapping_gui.py.md (software rule; no external source)]"""
     from OpenSees_Mapping_Audit_V125 import parameter_sources
     from OpenSees_Research_UI_V123 import scrollable_form
     win=tk.Toplevel(parent);win.title('Material parameter values and citation status')
@@ -528,6 +532,7 @@ def show_parameter_sources(parent):
 
 
 def show_load_audit(parent,folder):
+    """Open a window showing the ETABS-to-OpenSees load transfer audit. [REF docs/source/components/sections/mapping_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     import os
     from OpenSees_Research_UI_V123 import scrollable_form
     data=collect(folder);win=tk.Toplevel(parent);win.title('Current ETABS source and assembled OpenSees load audit')

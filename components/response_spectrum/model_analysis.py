@@ -644,6 +644,8 @@ def mrsm_period_defaults(folder, values, state='ULS'):
     calculated Rayleigh period or the adopted T=min(Tr,1.25*T_emp).
     This is for the thesis concrete shear-wall structural system. The
     associated source/period audit must still be independently reviewed.
+
+    [REF NBC105-2025 §5.1.3, printed p. 30]
     """
     from components.modal.analysis import nbc105_period_estimate
     folder=Path(folder)
@@ -853,6 +855,7 @@ def review_saved_mrsm_batch(output_root, source_folder, selected_fields):
 
 
 def launch(parent,folder):
+    """Open the Model MRSM window with project defaults and run controls. [REF docs/source/components/response_spectrum/model_analysis.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     import tkinter as tk
     from tkinter import ttk,messagebox
     import threading,subprocess,sys

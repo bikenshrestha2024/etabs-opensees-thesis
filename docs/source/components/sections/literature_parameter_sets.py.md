@@ -9,3 +9,24 @@ Nothing here changes the building model, its defaults or its cards; a caller mus
 Tests: `tests/test_literature_parameter_sets_20261203.py` (every register family reachable; Cao K = Fy/dy within 1-2 %; Guerrero Py = K uy; Lin example reproduces Table 4 UM periods within 2 %).
 
 Register status: `LITERATURE/Components/VERIFIED_SOURCE_VALUES.csv` now reports `RUNTIME_CONSUMED` for keys observed read by production modules (`tools/build_register_consumer_map.py` writes `REGISTER_RUNTIME_CONSUMERS.json`), `MATCH`, `BY_CONSTRUCTION` or `DIFFERS_DOCUMENTED`. The Kolozvari 2018 RW-A15-P10-S78 geometry and f'c are cross-checked against `definitions.WALL_REFERENCE_PROFILE`; the differences are the paper's rounding of inch values to SI.
+
+- `attard1996_peak_compressive_strain(fc_mpa, ec_mpa, aggregate)`: L070 Eqs. 9–10, returns positive uniaxial peak strain for explicit crushed or gravel aggregate. Reference-only, no automatic concrete card transfer. Valid model strength 20–130 MPa; experiments 60–130 MPa. Existing register coefficients are the sole numeric source. Table 3 mix eH and invalid inputs covered by the regression test.
+
+## 2026-12-05 second intake
+
+- `lin2023_friction_yield_force(normal_force_kn)`: L025, two-surface slip force in kN from the registered friction coefficient; no FVD transfer.
+- `ozkaya2026_reference_comparison(configuration)`: L011 CSS and ESS1–ESS7; roof displacement in m, drift fraction, base shear in kN, and recomputed reductions from printed absolute values.
+- `rezapour2026_frequency_comparison(case)`: L015 SSW/ASW, source macro/micro frequency comparison in Hz by reported mode index, not verified mode-shape matching.
+
+All are opt-in comparisons; no project material card changed. Tests use published examples and invalid-input cases.
+
+## 2026-12-05 third intake
+
+- `zhou2013_reference_comparison(case)`: L024 Tables 7–8, four exact case labels p035, p100, p220, p400; mean base shear in kN, PGA in g, ratios dimensionless, derived positive reduction, missing extra damping as None.
+- `zhou2013_reference_periods()`: L024 Table 1, three paired periods in seconds; not mode-shape verification.
+
+See [third intake reconciliation](../../../../LITERATURE/20261205_MARKDOWN_INTAKE_BATCH3.md). No project defaults changed.
+
+## Fourth intake (2026-12-05)
+
+`bilgin2024_confinement_case(frame, variant)` retrieves published pushover inputs and independently recomputes roof target displacement. `is1786_reference_coupon_screen(grade, fy_mpa, fu_mpa, fracture_elongation)` checks three base-edition criteria only; elongation is a ratio at fracture, not uniform strain. `is13920_2016_wall_stress_screen(fck_cube_mpa, edge_compression_mpa, thickness_m, factored_shear_stress_mpa)` screens selected stress and two-curtain triggers without assigning wall regions, considering full boundary history or approving NBC compliance. All return explicit non-approval. L062 and L064 inputs remain accessible with `family`.

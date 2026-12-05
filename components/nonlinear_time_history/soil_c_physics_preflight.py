@@ -68,6 +68,8 @@ def audit_soil_c_analysis_config(config):
 
     Applied extra factor of 1 means samples have ALREADY been matched, not
     that the original SeismoMatch scaling factors were all 1.
+
+    [REF AGENTS.md "Soil C primary NLTHA data invariants"]
     """
     if not isinstance(config, dict):
         raise TypeError("run configuration must be a JSON object")
@@ -189,6 +191,8 @@ def evaluate_original_seismomatch_logs(evidence):
 
     An explicit named-reviewer claim and documentary log hash are needed.
     Never infer original factors from matched PGA/original PGA.
+
+    [REF NBC105-2025 §9.3.2.2(c,d)]
     """
     if not isinstance(evidence,dict):
         raise ValueError("SeismoMatch approval metadata is required")

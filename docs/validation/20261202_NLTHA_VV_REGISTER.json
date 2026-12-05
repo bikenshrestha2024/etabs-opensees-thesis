@@ -191,6 +191,48 @@
           "id": "L005",
           "role": "Calibration and validation of uniaxial reinforcing-steel models.",
           "title": "Bayesian inference for calibration and validation of uniaxial reinforcing steel models"
+        },
+        {
+          "authors": "Karthik, M. M.; Mander, J. B.",
+          "doi": "10.1061/(ASCE)ST.1943-541X.0000294",
+          "id": "L061",
+          "role": "Karthik and Mander stress-block parameters for unconfined and confined concrete (Table 1 defaults); read 2026-12-02.",
+          "title": "Stress-Block Parameters for Unconfined and Confined Concrete Based on a Unified Stress-Strain Model"
+        },
+        {
+          "authors": "S. Popovics",
+          "doi": "10.1016/0008-8846(73)90096-3",
+          "id": "L065",
+          "role": "Popovics stress-strain curve, the basis of the Concrete04 curve; read 2026-12-02.",
+          "title": "A numerical approach to the complete stress-strain curve of concrete"
+        },
+        {
+          "authors": "B. D. Scott; R. Park; M. J. N. Priestley",
+          "doi": "10.14359/10875",
+          "id": "L074",
+          "role": "Modified Kent-Park confinement for overlapping hoops (K, Zm); read 2026-12-02.",
+          "title": "Stress-strain behavior of concrete confined by overlapping hoops at low and high strain rates"
+        },
+        {
+          "authors": "Murat Saatcioglu; Salim R. Razvi",
+          "doi": "10.1061/(ASCE)0733-9445(1992)118:6(1590)",
+          "id": "L075",
+          "role": "Saatcioglu and Razvi confinement strength and ductility (k1, eps85); read 2026-12-02.",
+          "title": "Strength and Ductility of Confined Concrete"
+        },
+        {
+          "authors": "Pacheco J.; de Brito J.; Chastre C.; Evangelista L.",
+          "doi": "10.3151/jact.17.3.102",
+          "id": "L086",
+          "role": "EC2, Model Code 2010 and 2017 EC2-draft concrete relations compared for fctm and Ec consistency (register only; no code citation).",
+          "title": "Scatter of Constitutive Models of the Mechanical Properties of Concrete: Comparison of Major International Codes"
+        },
+        {
+          "authors": "Ruiz G.; De La Rosa A.; Poveda E.; Zanon R.; Schaefer M.; Wolf S.",
+          "doi": "10.33586/hya.2022.3092",
+          "id": "L087",
+          "role": "prEN 1992-1-1:2022 plain-concrete relations for eps_c1, eps_cu1 (register only; no code citation; SFRC part not used).",
+          "title": "Compressive behavior of steel-fiber reinforced concrete in Annex L of new Eurocode 2"
         }
       ],
       "modules": [
@@ -273,6 +315,27 @@
           "id": "L009",
           "role": "Layered-shell wall model evaluation.",
           "title": "Evaluation and Calibration of an OpenSees Layered Shell Element Model for Simulating the Earthquake Response of Flexure-Controlled Reinforced Concrete Walls"
+        },
+        {
+          "authors": "Xiaodong Ji; Lei Sun; Shuo Wang; Kristijan Kolozvari",
+          "doi": "10.1002/eqe.4060",
+          "id": "L008",
+          "role": "T-shaped RC walls under high axial force ratio: axial-load sensitivity; not a calibration of this core.",
+          "title": "Seismic behavior and modeling of T-shaped reinforced concrete walls under high axial force ratios"
+        },
+        {
+          "authors": "Xiaodong Ji; Xiaowei Cheng; Mengchao Xu",
+          "doi": "10.1016/j.engstruct.2018.04.015",
+          "id": "L014",
+          "role": "Six low-aspect-ratio walls under axial tension and cyclic shear (ji2018.* register values); not this building's walls.",
+          "title": "Coupled axial tension-shear behavior of reinforced concrete walls"
+        },
+        {
+          "authors": "Kristijan Kolozvari; Kamiar Kalbasi; Kutay Orakcal; Leonardo M. Massone; John W. Wallace",
+          "doi": "10.1007/s10518-019-00658-5",
+          "id": "L094",
+          "role": "SFI-MVLEM calibration inputs (Section 5.2: FSAM eta, alpha, SteelMPF a2, Concrete02 tension); a different element family from L036.",
+          "title": "Shear-flexure-interaction models for planar and flanged reinforced concrete walls"
         }
       ],
       "modules": [
@@ -368,6 +431,34 @@
           "id": "L053",
           "role": "BRB fatigue and concentrically braced frame design.",
           "title": "Toward Earthquake-Resistant Design of Concentrically Braced Steel-Frame Structures"
+        },
+        {
+          "authors": "Yongsheng Cao; Yun Zhou; Jiro Takagi; Ke Jiang; Xuesong Deng; Xiaojun Fang",
+          "doi": "10.1007/s11803-024-2282-4",
+          "id": "L013",
+          "role": "BRB out-of-plane eccentricity: series stiffness, yield force, restraining ratio and CPD (cao2024.* register values).",
+          "title": "Experimental and numerical study of buckling-restrained braces configured with out-of-plane eccentricity under cyclic loading"
+        },
+        {
+          "authors": "Akcelyan S., Lignos D.G., Hikino T.",
+          "doi": "10.1016/j.soildyn.2018.06.021",
+          "id": "L092",
+          "role": "Tested FVD stiffness and Maxwell-model guidance (Akcelyan et al. 2018); does not contain the OpenSees example set.",
+          "title": "Adaptive numerical method algorithms for nonlinear viscous and bilinear oil damper models subjected to dynamic loading"
+        },
+        {
+          "authors": "Ali Naseri; Mohsen Amini; Hasan Haji Kazemi",
+          "doi": "10.1007/s41062-024-01574-7",
+          "id": "L029",
+          "role": "FVD location study in tall tubular structures under far-field motions.",
+          "title": "Seismic responses evaluation of tall tubular structures using viscous dampers in outriggers under far fault excitations"
+        },
+        {
+          "authors": "Yue Yang; Xin Zhao; Weixing Shi; Jiayue Li",
+          "doi": "10.1155/2021/6673682",
+          "id": "L057",
+          "role": "Damped-outrigger optimisation with viscous dampers; the 700 kN/(mm/s)^0.3 value is a product limit, not a seismic calibration.",
+          "title": "Optimal Design of Mega-Frame Core Wall Structures Equipped with Viscous Damped Outriggers for Human Comfort Performance under Wind Loading"
         }
       ],
       "modules": [
@@ -648,6 +739,27 @@
           "id": "L056",
           "role": "Single damped outrigger with BRB, performance evaluation.",
           "title": "Seismic performance evaluation of single damped-outrigger system incorporating buckling-restrained braces"
+        },
+        {
+          "authors": "Faisal Nissar Malik; Chinmoy Kolay",
+          "doi": "10.1002/tal.2003",
+          "id": "L017",
+          "role": "Optimal parameters for a single viscously damped outrigger.",
+          "title": "Optimal parameters for tall buildings with a single viscously damped outrigger considering earthquake and wind loads"
+        },
+        {
+          "authors": "Ritik Saxena; S. P. Singh; M. Abdul Akbar",
+          "doi": "10.1007/s42107-022-00507-y",
+          "id": "L058",
+          "role": "Optimum parameters of non-linear damped outriggers: parameter and placement sensitivity.",
+          "title": "Determination of optimum design parameters of non-linear damped outrigger system for high-rise buildings"
+        },
+        {
+          "authors": "Connie I. Chen; Jack P. Moehle",
+          "doi": "10.14359/51740250",
+          "id": "L095",
+          "role": "Outrigger action with flat-plate framing: effective slab width and stiffness; read in full 2026-12-02.",
+          "title": "Outrigger Action in Tall Core-Wall Buildings with Flat-Plate Framing"
         }
       ],
       "modules": [

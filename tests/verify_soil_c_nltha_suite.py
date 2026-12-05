@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from components.nonlinear_time_history.soil_c_nltha_suite import (
-    EVENT_ORDER, FIELD_TYPE, register_rows, audit_suite, verify_runner_pair,
+    EVENT_ORDER, FIELD_TYPE, REGISTER, register_rows, audit_suite, verify_runner_pair,
     reconcile_loma_runtime_pair, write_suite_report
 )
 
@@ -60,12 +60,101 @@ class SoilCPreflightTests(unittest.TestCase):
             self.assertEqual(report["nbc_105_9_3_3_response_rule_for_eight_pairs"],"AVERAGE")
             self.assertFalse(report["site_and_earthquake_input_design_approval"])
 
+    def test_register_rejects_duplicate_and_invalid_metadata(self):
+        with tempfile.TemporaryDirectory() as d:
+            reg, rows = self._register(d)
+            original = rows[1].copy()
+            for field, value in (
+                ("source_filename", rows[0]["source_filename"].upper()),
+                ("matched_sha256", rows[0]["matched_sha256"]),
+                ("matched_dt_s", "nan"),
+                ("matched_end_time_s", "-1"),
+                ("matched_pga_g", "inf"),
+                ("source_filename", ".."),
+            ):
+                with self.subTest(field=field, value=value):
+                    rows[1] = dict(original, **{field: value})
+                    with reg.open("w", newline="", encoding="utf-8") as fh:
+                        writer = csv.DictWriter(fh, fieldnames=rows[0].keys())
+                        writer.writeheader()
+                        writer.writerows(rows)
+                    with self.assertRaises(ValueError):
+                        register_rows(reg)
+
+    def test_register_rejects_malformed_csv_quoting(self):
+        with tempfile.TemporaryDirectory() as d:
+            register, _ = self._register(d)
+            lines = register.read_text(encoding="utf-8").splitlines()
+            lines[1] = lines[1].rsplit(",", 1)[0] + ',"3.0" '
+            register.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Malformed .*register"):
+                register_rows(register)
+
+    def test_modal_and_processing_review_are_explicit(self):
+        with tempfile.TemporaryDirectory() as d:
+            reg, rows = self._register(d)
+            report = audit_suite(d, register=reg, t1_x_s=3.526, t1_y_s=3.2,
+                                 tn90_x_s=.13, tn90_y_s=.15, analysis_dt_s=.006)
+            self.assertEqual(report["processing_history_review_required"], ["Gorkha"])
+            self.assertTrue(report["modal_screen_review_required"])
+            self.assertFalse(report["current_modal_period_screen"]["time_step_screen_pass"])
+            self.assertFalse(report["current_modal_period_screen"]["record_fit_range_covered"])
+
+    def test_cli_review_and_source_failure_exit_codes(self):
+        import runpy
+        from contextlib import redirect_stdout
+        from io import StringIO
+        with tempfile.TemporaryDirectory() as d:
+            reg, rows = self._register(d)
+            report = audit_suite(d, register=reg)
+            cli = runpy.run_path(str(Path(__file__).resolve().parents[1] /
+                                     "29_SOIL_C_NLTHA_PREFLIGHT.py"))["main"]
+            argv = ["--matched-dir", d, "--output", str(Path(d) / "report.json")]
+            with redirect_stdout(StringIO()):
+                for changes, code in (
+                    ({"timing_policy_review_required": [], "processing_history_review_required": ["Gorkha"]}, 3),
+                    ({"timing_policy_review_required": [], "processing_history_review_required": [], "modal_screen_review_required": True}, 3),
+                    ({"component_source_failures": ["failure"]}, 2),
+                    ({"timing_policy_review_required": [], "processing_history_review_required": [], "modal_screen_review_required": False}, 0),
+                ):
+                    with self.subTest(code=code, changes=changes):
+                        with patch.dict(cli.__globals__, {"write_suite_report": lambda *a, **kw: dict(report, **changes)}):
+                            self.assertEqual(cli(argv), code)
+
+    def test_blank_endpoint_reviewer_rejected(self):
+        with self.assertRaisesRegex(ValueError, "ONE zero"):
+            reconcile_loma_runtime_pair([([0., .1], .005, "g"), ([0., .2, .1], .005, "g")],
+                                        policy="append_zero_reviewed", reviewer=" ")
+
     def test_hash_change_detected(self):
         with tempfile.TemporaryDirectory() as d:
             reg,rows=self._register(d)
             (Path(d)/rows[0]["source_filename"]).write_text("SOURCE MODIFIED")
             report=audit_suite(d,register=reg)
             self.assertTrue(report["component_source_failures"])
+
+    def test_waveform_symlinks_must_resolve_within_selected_directory(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            matched = root / "matched"
+            matched.mkdir()
+            register, rows = self._register(matched)
+            for row, target in zip(rows[:2], (matched / "internal.txt", root / "external.txt")):
+                source = matched / row["source_filename"]
+                source.rename(target)
+                try:
+                    source.symlink_to(target)
+                except OSError as exc:
+                    self.skipTest(f"Cannot create waveform symlink: {exc}")
+
+            report = audit_suite(matched, register=register)
+            component_a, component_b = report["records"][0]["components"]
+            self.assertEqual(component_a["status"], "SOURCE_REGISTER_MATCH")
+            self.assertEqual(component_b["status"], "SOURCE_PARSE_FAILED")
+            self.assertEqual(len(report["component_source_failures"]), 1)
+            failure = report["component_source_failures"][0]
+            self.assertEqual((failure["event"], failure["component"]), ("Gorkha", "B"))
+            self.assertIn("outside selected matched directory", failure["reason"][0])
 
     def test_preflight_report_cannot_replace_input_waveform_or_register(self):
         with tempfile.TemporaryDirectory() as d:
@@ -76,6 +165,14 @@ class SoilCPreflightTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError,"overwrite input"):
                         write_suite_report(source,d,register=register)
                     self.assertEqual(source.read_bytes(),original)
+
+    def test_custom_register_report_cannot_replace_canonical_register(self):
+        with tempfile.TemporaryDirectory() as d:
+            register, _ = self._register(d)
+            with patch("components.nonlinear_time_history.soil_c_nltha_suite.atomic_json") as publish:
+                with self.assertRaisesRegex(ValueError, "overwrite input"):
+                    write_suite_report(REGISTER, d, register=register)
+                publish.assert_not_called()
 
     def test_unknown_modal_periods_not_assumed(self):
         with tempfile.TemporaryDirectory() as d:
@@ -138,6 +235,18 @@ class SoilCPreflightTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"ONE zero"):
             reconcile_loma_runtime_pair([([0.],.005,"g"),([0.,.1,.2],.005,"g")],
                                         policy="append_zero_reviewed",reviewer="engineer")
+
+    def test_gorkha_runner_requires_explicit_boolean_approval(self):
+        with tempfile.TemporaryDirectory() as d:
+            register, _ = self._register(d)
+            entries = register_rows(register)
+            a, b = (Path(d) / entries["Gorkha", component]["source_filename"] for component in "AB")
+            with patch("components.nonlinear_time_history.soil_c_nltha_suite.register_rows", return_value=entries):
+                for approval in (False, "false", "true", 1):
+                    with self.subTest(approval=approval), self.assertRaisesRegex(ValueError, "Gorkha"):
+                        verify_runner_pair(a, b, gorkha_processing_approved=approval, reviewer="source-reviewer")
+                pair = verify_runner_pair(a, b, gorkha_processing_approved=True, reviewer="source-reviewer")
+                self.assertTrue(pair["gorkha_provenance_reviewed"])
 
 if __name__=="__main__":
     unittest.main()

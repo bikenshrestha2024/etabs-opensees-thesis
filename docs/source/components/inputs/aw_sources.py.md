@@ -43,3 +43,8 @@ workbook or EDB is moved, renamed or overwritten. The matching EDB SHA
 does not by itself prove that a current two-12-m X-wall opening/mesh
 interpretation is NBC compliant; the grouped-wall geometry and engineering
 acceptance checks remain independent.
+
+
+## 2026-12-04 — one snapshot per resolver call
+
+Reuse the OpenSees snapshot for the primary 12m check and geometry fallback when no linked workbook is eligible. The old path ran the importer twice. If the first snapshot fails, do not retry within the same resolution; report the error and retain existing independent workbook selection behavior. Each subsequent call reads fresh evidence. No persistent cache or changed numerical acceptance policy. Regression: `tests/verify_opensees_first_nbc_sync.py`.

@@ -129,6 +129,8 @@ def instantiate_area_elements(ops, *, topology_json: str | Path,
     Required config schema is documented in ``OpenSees_Area_Model_Config_TEMPLATE_V116.json``.
     Floor sections are linear shell sections. Wall panels use E-SFI-MVLEM_3D
     with one macro-fiber per ETABS quad, and require pre-defined FSAM tags.
+
+    [REF R02 Kolozvari, Lopez and Massone (2023) E-SFI-MVLEM-3D]
     """
     sources = {role: Path(path).expanduser() for role, path in (
         ('topology', topology_json), ('assignments', area_assignment_csv), ('config', config_json),
@@ -287,6 +289,8 @@ def calculate_area_seismic_mass_contribution(*, load_assignment_csv: str | Path,
     the ETABS seismic-weight report, then assign the combined nodal masses.
     `pattern_factors` must implement the chosen NBC 105:2025 Table 5-1 factors
     and must not include Roof Live. No ETABS units/factors are inferred.
+
+    [REF NBC105-2025 §5.2 Table 5-1, printed p. 30]
     """
     if gravity_m_s2 <= 0 or raw_force_to_kN <= 0:
         raise ValueError("g and raw-force conversion to kN must be positive.")
@@ -354,6 +358,8 @@ def apply_etabs_area_uniform_loads(ops, *, load_assignment_csv: str | Path,
     the active ETABS units and select factors for the particular gravity/P-Δ
     case yourself. This applies only extracted area loads; it does not infer
     member/wall self-weight or combine the sources automatically.
+
+    [REF docs/source/components/sections/area_elements.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
     if raw_force_to_kN <= 0:
         raise ValueError("raw_force_to_kN must be a positive, user-verified conversion factor.")
@@ -724,7 +730,7 @@ def default_area_integration_script_path(export_dir):
 
 
 def launch_area_integration_gui(parent=None, export_dir=None):
-    """Write a reviewed area-stage call for insertion into the model builder."""
+    """Write a reviewed area-stage call for insertion into the model builder. [REF docs/source/components/sections/area_elements.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
 

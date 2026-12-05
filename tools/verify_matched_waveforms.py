@@ -11,8 +11,10 @@ import csv
 import hashlib
 import json
 import math
+import os
 import re
 import sys
+import tempfile
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,13 +24,16 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from components.nbc105.constants import GRAVITY_M_S2  # noqa: E402
+from components.inputs.output_contract import (  # noqa: E402
+    atomic_json, refuse_source_overwrite, _refuse_linked_output_target,
+)
 
 REGISTER = (ROOT / "docs" / "ground_motions" / "seismomatch_20261104"
             / "matched_component_register.csv")
 
 
-def parse_matched(path):
-    """Read a SeismoMatch two-column (time seconds, acceleration g) export."""
+def _parse_matched_snapshot(path):
+    """Return metadata and the ordered acceleration samples from the same bytes."""
     source = Path(path)
     if not source.is_file():
         raise FileNotFoundError(str(source))
@@ -78,7 +83,7 @@ def parse_matched(path):
         raise ValueError(f"Source time must begin at 0: {source.name}")
     max_dt_error = max(abs((b - a) - header_dt)
                        for a, b in zip(time, time[1:]))
-    if max_dt_error > max(1e-8, header_dt*1e-5):
+    if any(b <= a for a, b in zip(time, time[1:])) or max_dt_error > max(1e-8, header_dt*1e-5):
         raise ValueError(f"Nonuniform or decreasing sample time: {source.name}")
     return {
         "name": source.name,
@@ -90,11 +95,21 @@ def parse_matched(path):
         "sample_dt_max_error_s": max_dt_error,
         "units": "g",
         "header_verified": True,
-    }
+    }, acceleration
 
 
-def check_source(source, row):
-    record = parse_matched(source)
+def parse_matched(path):
+    """Read SeismoMatch time/acceleration metadata without exposing samples."""
+    return _parse_matched_snapshot(path)[0]
+
+
+def read_checked_matched(source, row):
+    """Return checked metadata and ordered acceleration from one byte snapshot.
+
+    The SHA-256 covers the same bytes used for every returned sample. Registry
+    identity is not spectral or engineering approval. [REF docs/programs/32_NBC105_PAIR_SPECTRUM_AUDIT.md]
+    """
+    record, acceleration = _parse_matched_snapshot(source)
     errors = []
     if record["sha256"] != row["matched_sha256"]:
         errors.append("SHA256_MISMATCH")
@@ -110,7 +125,42 @@ def check_source(source, row):
         errors.append("PGA_MISMATCH")
     return {**record, "event": row["event"], "component": row["component"],
             "status": "SOURCE_REGISTER_MATCH" if not errors else "MISMATCH",
-            "errors": errors}
+            "errors": errors}, acceleration
+
+
+def check_source(source, row):
+    """Keep the existing metadata-only interface for source register audits."""
+    return read_checked_matched(source, row)[0]
+
+
+def _read_audit_register(register):
+    """Read the legacy generic eight-pair register with unambiguous fields."""
+    with Path(register).open(newline="", encoding="utf-8-sig") as fh:
+        reader = csv.DictReader(fh, strict=True)
+        required = {"event", "component", "source_filename", "matched_sha256",
+                    "matched_dt_s", "matched_end_time_s", "matched_pga_g"}
+        headers = reader.fieldnames or []
+        if not required.issubset(headers) or len(headers) != len(set(headers)):
+            raise ValueError("Missing or duplicate matched-register columns")
+        rows = list(reader)
+    if len(rows) != 16:
+        raise ValueError("Expected exactly 16 registered matched components")
+    if any(None in row or any(row.get(k) is None for k in required) for row in rows):
+        raise ValueError("Malformed matched-register row")
+    keys = [(r["event"], r["component"]) for r in rows]
+    if len(keys) != len(set(keys)):
+        raise ValueError("Duplicate event/component in register")
+    names = [r["source_filename"] for r in rows]
+    if len({name.casefold() for name in names}) != len(names):
+        raise ValueError("Two components share a source filename")
+    if any(not name or Path(name).name != name or name in (".", "..")
+           or "/" in name or chr(92) in name or ":" in name for name in names):
+        raise ValueError("Unsafe source filename in matched-record register")
+    events = {event for event, component in keys}
+    if len(events) != 8 or not all(event.strip() for event in events) or set(keys) != {
+            (event, component) for event in events for component in ("A", "B")}:
+        raise ValueError("Expected eight complete A/B pairs")
+    return rows
 
 
 def audit(matched_dir, register=REGISTER):
@@ -118,28 +168,22 @@ def audit(matched_dir, register=REGISTER):
     directory = Path(matched_dir).expanduser().resolve()
     if not directory.is_dir():
         raise NotADirectoryError(str(directory))
-    with Path(register).open(newline="", encoding="utf-8-sig") as fh:
-        rows = list(csv.DictReader(fh))
-    if len(rows) != 16:
-        raise ValueError("Expected exactly 16 registered matched components")
-    keys = [(r["event"], r["component"]) for r in rows]
-    if len(keys) != len(set(keys)):
-        raise ValueError("Duplicate event/component in register")
-    # Never permit a custom register to select files outside the chosen
-    # matched directory or to alias two registered components to one file.
-    names = [r["source_filename"] for r in rows]
-    if len(set(names)) != len(names):
-        raise ValueError("Two components share a source filename")
-    if any(not name or Path(name).name != name or
-           name in (".", "..") or "/" in name or "\\\\" in name
-           for name in names):
-        raise ValueError("Unsafe source filename in matched-record register")
+    return _audit_rows(directory, _read_audit_register(register))
+
+
+def _audit_rows(directory, rows):
+    """Evaluate the already validated register rows without reopening the CSV."""
     by_event = defaultdict(list)
     records = []
     for row in rows:
         if row["component"] not in ("A", "B"):
             raise ValueError("Only A and B horizontal components allowed")
         filepath = directory / row["source_filename"]
+        if filepath.resolve().parent != directory:
+            records.append({"event": row["event"], "component": row["component"],
+                            "source": str(filepath), "status": "PARSE_FAILURE",
+                            "errors": ["Source resolves outside selected matched directory"]})
+            continue
         if not filepath.is_file():
             records.append({
                 "event": row["event"], "component": row["component"],
@@ -265,6 +309,25 @@ def markdown_report(report):
     return "\n".join(lines)
 
 
+def _write_markdown_report(path, report):
+    """Publish a derived Markdown report atomically, with shared link guard."""
+    target = Path(path)
+    _refuse_linked_output_target(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    _refuse_linked_output_target(target)
+    fd, name = tempfile.mkstemp(prefix=".writing_", suffix=".partial", dir=target.parent)
+    tmp = Path(name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+            stream.write(markdown_report(report))
+            stream.flush()
+            os.fsync(stream.fileno())
+        _refuse_linked_output_target(target)
+        os.replace(tmp, target)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--matched-dir", type=Path, required=True)
@@ -273,13 +336,23 @@ def main(argv=None):
     p.add_argument("--markdown", type=Path,
                    help="Optional independent Markdown review report")
     opts = p.parse_args(argv)
-    report = audit(opts.matched_dir, opts.register)
-    opts.output.parent.mkdir(parents=True, exist_ok=True)
-    opts.output.write_text(json.dumps(report, indent=2, allow_nan=False),
-                           encoding="utf-8")
+    directory = opts.matched_dir.expanduser().resolve()
+    if not directory.is_dir():
+        raise NotADirectoryError(str(directory))
+    rows = _read_audit_register(opts.register)
+    sources = [opts.register, REGISTER, *(directory / row["source_filename"] for row in rows)]
+    outputs = [opts.output, *([opts.markdown] if opts.markdown is not None else [])]
+    def check_outputs():
+        for output in outputs:
+            refuse_source_overwrite(output, sources + [p for p in outputs if p is not output])
+            _refuse_linked_output_target(output)
+    check_outputs()
+    report = _audit_rows(directory, rows)
+    check_outputs()
+    atomic_json(opts.output, report)
     if opts.markdown:
-        opts.markdown.parent.mkdir(parents=True, exist_ok=True)
-        opts.markdown.write_text(markdown_report(report), encoding="utf-8")
+        check_outputs()
+        _write_markdown_report(opts.markdown, report)
     print(json.dumps({"status": report["status"], "pairs": report["pair_count"],
                       "pairs_needing_review": report["pair_synchronization_review_count"],
                       "sources": report["record_count"],

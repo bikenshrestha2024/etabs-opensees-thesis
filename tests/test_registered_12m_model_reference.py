@@ -116,5 +116,72 @@ class Registered12mModelWorkbookTests(unittest.TestCase):
                              [None,None])
 
 
+
+    def test_registration_does_not_consult_existing_workbook_manifest(self):
+        from components.inputs.project_workbooks import import_project_inputs
+        with self._guards(), patch(
+            "components.inputs.project_workbooks.source_workbooks",
+            side_effect=AssertionError("Workbook discovery during geometry-only registration")):
+            data=import_project_inputs(self.root,self.root,"ULS",geometry_only=True)
+        self.assertNotIn("rayleigh_tx",data["values"])
+        self.assertTrue(any("Geometry-only registration" in n for n in data["notes"]))
+
+    def test_linked_workbook_refused_before_resolution(self):
+        alias=self.root/"linked.xlsx"
+        try:
+            alias.symlink_to(self.reference)
+        except (OSError,NotImplementedError):
+            self.skipTest("Symlinks unavailable")
+        original=self.manifest.read_bytes()
+        with self.assertRaisesRegex(ValueError,"linked"):
+            register_reference(self.root,alias,limit_state="ULS")
+        self.assertEqual(self.manifest.read_bytes(),original)
+
+    def test_registration_rejects_changed_model_and_preserves_prior_manifest(self):
+        original=self.manifest.read_bytes()
+        geometry={"aw_candidate_m2":{"X":2.073,"Y":2.203},
+                  "wall_geometry_verification":{
+                      "classification":"EXPORTED_GEOMETRY_VERIFIED_NOT_NATIVE_ETABS_CERTIFIED"}}
+        imported={"values":{"wall_aw_profile":{"rows":[{"synthetic":True}]},
+                            "wall_aw_height_m":95.0}}
+
+        def mutate(*args,**kwargs):
+            self.assertTrue(kwargs["geometry_only"])
+            self.model_data.write_text('{"changed": true}',encoding="utf-8")
+            return imported
+
+        with self._guards(),patch(
+            "components.inputs.project_workbooks.source_limit_state",
+            return_value=("ULS","source")),patch(
+            "components.inputs.project_workbooks.import_project_inputs",
+            side_effect=mutate),patch(
+            "components.inputs.grouped_wall_aw.verify_thesis_two_12m_wall_geometry",
+            return_value=geometry):
+            with self.assertRaisesRegex(ValueError,"changed during registration"):
+                register_reference(self.root,self.reference,limit_state="ULS")
+        self.assertEqual(self.manifest.read_bytes(),original)
+
+    def test_new_registration_binds_geometry_sidecars(self):
+        geometry={"aw_candidate_m2":{"X":2.073,"Y":2.203},
+                  "wall_geometry_verification":{
+                      "classification":"EXPORTED_GEOMETRY_VERIFIED_NOT_NATIVE_ETABS_CERTIFIED"}}
+        imported={"values":{"wall_aw_profile":{"rows":[{"synthetic":True}]},
+                            "wall_aw_height_m":95.0}}
+        with self._guards(),patch(
+            "components.inputs.project_workbooks.source_limit_state",
+            return_value=("ULS","source")),patch(
+            "components.inputs.project_workbooks.import_project_inputs",
+            return_value=imported) as reader,patch(
+            "components.inputs.grouped_wall_aw.verify_thesis_two_12m_wall_geometry",
+            return_value=geometry):
+            result=register_reference(self.root,self.reference,limit_state="ULS")
+            self.assertTrue(reader.call_args.kwargs["geometry_only"])
+            self.assertIn("source_sidecar_sha256",result)
+            self.assertEqual(verified_reference(self.root,state="ULS")["source_sidecar_sha256"],
+                             result["source_sidecar_sha256"])
+            self.config.write_text('{"changed": true}',encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"geometry/configuration changed"):
+                verified_reference(self.root,state="ULS")
+
 if __name__=="__main__":
     unittest.main()

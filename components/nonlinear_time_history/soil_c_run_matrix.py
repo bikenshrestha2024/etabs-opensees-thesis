@@ -11,31 +11,33 @@ The source files are private and must NOT be copied into GitHub.
 from __future__ import annotations
 from components.nbc105.constants import GRAVITY_M_S2
 import argparse
-import csv
-import hashlib
 import json
 from pathlib import Path
 
 from components.nonlinear_time_history.soil_c_nltha_suite import (
-    EVENT_ORDER, register_rows, verify_runner_pair,
+    EVENT_ORDER, FIELD_TYPE, REGISTER, register_rows,
 )
+
+from components.inputs.output_contract import atomic_json, refuse_source_overwrite, write_table
+from components.shared.file_hashing import sha256_file
 
 VARIANTS=tuple("M"+str(i) for i in range(7))
 STATES=("ULS","SLS")
 
 
 def resolve_sources(folder, *, register=None):
-    """Locate 16 registered sources by SHA; independent of browser suffixes."""
+    """Locate 16 registered sources by SHA; independent of browser suffixes. [REF AGENTS.md "Soil C primary NLTHA data invariants"]"""
     src=Path(folder).expanduser().resolve()
     if not src.is_dir():
         raise NotADirectoryError(src)
     rows=register_rows(register) if register else register_rows()
     # Only expected text exports; never scan/commit proprietary building files.
-    expected={row["matched_sha256"] for row in rows.values()}
+    expected={row["matched_sha256"].lower() for row in rows.values()}
+    if len(expected) != len(rows):
+        raise ValueError("Registered waveform SHA256 values must be distinct")
     discovered={}
     for path in src.rglob("*.txt"):
-        with path.open("rb") as stream:
-            digest=hashlib.file_digest(stream,"sha256").hexdigest()
+        digest=sha256_file(path)
         if digest not in expected:
             continue
         if digest in discovered:
@@ -45,7 +47,7 @@ def resolve_sources(folder, *, register=None):
     mapped={}
     for event in EVENT_ORDER:
         for comp in ("A","B"):
-            digest=rows[event,comp]["matched_sha256"]
+            digest=rows[event,comp]["matched_sha256"].lower()
             if digest not in discovered:
                 missing.append(event+" "+comp)
             else:
@@ -55,17 +57,63 @@ def resolve_sources(folder, *, register=None):
     return mapped
 
 
+def _unique_model_keys(pairs):
+    """Reject ambiguous model assignments before any file is written.
+
+    [REF docs/source/components/nonlinear_time_history/soil_c_run_matrix.py.md]
+    """
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate model JSON key: " + repr(key))
+        result[key] = value
+    return result
+
+
+def _verify_explicit_sources(sources):
+    """Verify each explicit A/B path against the canonical source register.
+
+    This is byte identity, not spectral matching or engineering approval.
+    [REF AGENTS.md "Soil C primary NLTHA data invariants"]
+    """
+    rows = register_rows()
+    expected = {key: rows[key]["matched_sha256"].lower() for key in sources}
+    if len(set(expected.values())) != len(expected):
+        raise ValueError("Registered waveform SHA256 values must be distinct")
+    for key, raw in sources.items():
+        path = Path(raw)
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing registered waveform for {key}: {path}")
+        if sha256_file(path) != expected[key]:
+            raise ValueError(f"Registered waveform SHA256 mismatch for {key}: {path}")
+
+
 def create_configs(*,models_json,matched_dir,output_dir,dt_s=.005,
                    allow_existing=False,source_map=None):
-    """Do not approve user rebar, wall materials or source scale from this tool."""
+    """Generate 112 configuration files; do not launch or approve analyses.
+
+    Parameters are model-map JSON, matched-record directory, derived output
+    directory, proposed integration step in seconds, overwrite opt-in, and
+    an optional explicit map of registered (event, component) source paths.
+    Both discovery routes require exact source bytes. No modal, material,
+    scaling-log or structural acceptance is inferred.
+
+    [REF AGENTS.md "Soil C primary NLTHA data invariants"]
+    """
+    if isinstance(dt_s, bool):
+        raise ValueError("Analysis timestep must be numeric seconds, not boolean")
     dt=float(dt_s)
     if not 0<dt<=.005:
         raise ValueError("Use a positive preliminary dt<=0.005s; current modal bound may require less")
-    model_map=json.loads(Path(models_json).read_text(encoding="utf-8-sig"))
+    model_path = Path(models_json).expanduser().resolve()
+    model_map=json.loads(model_path.read_text(encoding="utf-8-sig"),
+                         object_pairs_hook=_unique_model_keys)
     if not isinstance(model_map,dict) or set(model_map)!=set(VARIANTS):
         raise ValueError("models JSON requires exact M0..M6 keys")
     models={}
     for key,val in model_map.items():
+        if not isinstance(val, str) or not val.strip():
+            raise ValueError("Invalid model export directory for " + key)
         path=Path(val).expanduser().resolve()
         if not path.is_dir():
             raise NotADirectoryError("No model export folder for "+key+": "+str(path))
@@ -111,7 +159,12 @@ def create_configs(*,models_json,matched_dir,output_dir,dt_s=.005,
         seen_waveforms[full]=key
         normalized[key]=full
     sources=normalized
-    root=Path(output_dir).expanduser().resolve()
+    if source_map is not None:
+        _verify_explicit_sources(sources)
+    root=Path(output_dir).expanduser().absolute()
+    if any(part.is_symlink() for part in (root, *root.parents)):
+        raise ValueError("Refusing linked run-matrix output: " + str(root))
+    root = root.resolve()
     configurations=[]
     for variant in VARIANTS:
         for state in STATES:
@@ -159,27 +212,66 @@ def create_configs(*,models_json,matched_dir,output_dir,dt_s=.005,
                 configurations.append((config_path,cfg,variant,state,event))
     manifest=root/"00_SOIL_C_M0_M6_RUN_MATRIX.csv"
     summary_path=root/"00_SOIL_C_RESEARCH_RUN_MATRIX.json"
-    if not allow_existing:
-        collisions=[str(p) for p,*_ in configurations if p.exists()]
-        collisions += [str(p) for p in (manifest,summary_path) if p.exists()]
-        if collisions:
-            raise FileExistsError("Refusing to overwrite existing analysis configs: "+collisions[0])
+    destinations = [p for p, *_ in configurations] + [manifest, summary_path]
+    required_directories = {parent for path in destinations for parent in path.parents}
+    protected = [model_path, REGISTER, *map(Path, sources.values())]
+    # Check all output destinations before publication, including aliases to
+    # the model map or registered waveform bytes. The overwrite opt-in is
+    # for derived outputs only, never source evidence.
+    seen_outputs = {}
+    for path in destinations:
+        resolved = path.resolve()
+        if any(resolved.is_relative_to(Path(folder)) for folder in models.values()):
+            raise ValueError("Refusing to write run matrix inside a model export: " + str(path))
+        if any(part.is_symlink() for part in (path, *path.parents)):
+            raise ValueError("Refusing linked run-matrix output: " + str(path))
+        if path.exists():
+            refuse_source_overwrite(path, protected)
+            if not allow_existing:
+                raise FileExistsError("Refusing to overwrite existing analysis configs: " + str(path))
+            if not path.is_file():
+                raise ValueError("Run-matrix output must be a regular file: " + str(path))
+            identity = path.stat()
+            if identity.st_ino:
+                key = (identity.st_dev, identity.st_ino)
+                if key in seen_outputs:
+                    raise ValueError("Aliased run-matrix outputs: " + str(seen_outputs[key]) + " and " + str(path))
+                seen_outputs[key] = path
+    # A planned solver output may not point into a model export either.
+    seen_result_dirs = set()
+    for _, cfg, *_ in configurations:
+        planned = Path(cfg["output_dir"])
+        required_directories.update(planned.parents)
+        if any(part.is_symlink() for part in (planned, *planned.parents)):
+            raise ValueError("Refusing linked run result directory: " + str(planned))
+        result_dir = planned.resolve()
+        if result_dir in seen_result_dirs:
+            raise ValueError("Aliased run result directories: " + str(result_dir))
+        seen_result_dirs.add(result_dir)
+        if planned.exists() and not planned.is_dir():
+            raise ValueError("Run result destination is not a directory: " + str(planned))
+        if any(result_dir.is_relative_to(Path(folder)) or Path(folder).is_relative_to(result_dir)
+               for folder in models.values()):
+            raise ValueError("Run result directory overlaps a model export: " + str(result_dir))
+    for directory in sorted(required_directories):
+        if directory.exists() and not directory.is_dir():
+            raise NotADirectoryError("Run-matrix destination requires a directory: " + str(directory))
     root.mkdir(parents=True,exist_ok=True)
     for path,cfg,*_ in configurations:
-        path.parent.mkdir(parents=True,exist_ok=True)
-        path.write_text(json.dumps(cfg,indent=2,allow_nan=False),encoding="utf-8")
-    with manifest.open("w",newline="",encoding="utf-8") as fh:
-        writer=csv.writer(fh)
-        writer.writerow(["order","variant","limit_state","earthquake","orientations",
-                         "expected_analysis_count","study_field_group","config_file",
-                         "output_directory","status","blocking_review"])
-        from components.nonlinear_time_history.soil_c_nltha_suite import FIELD_TYPE
-        for i,(path,cfg,variant,state,event) in enumerate(configurations,1):
-            blocking=("GORKHA_ORIGINAL_120S_VS_MATCHED_322_94S" if event=="Gorkha"
+        refuse_source_overwrite(path, protected)
+        atomic_json(path, cfg)
+    columns = ("order","variant","limit_state","earthquake","orientations",
+               "expected_analysis_count","study_field_group","config_file",
+               "output_directory","status","blocking_review")
+    rows = []
+    for i,(path,cfg,variant,state,event) in enumerate(configurations,1):
+        blocking=("GORKHA_ORIGINAL_120S_VS_MATCHED_322_94S" if event=="Gorkha"
                   else "LOMA_ONE_SAMPLE_DIFFERENCE" if event=="Loma Prieta" else
                     "MATERIAL_AND_MODAL_VERIFICATION_NOT_COMPLETE")
-            writer.writerow([i,variant,state,event,"XY + YX",2,FIELD_TYPE[event],
-                             str(path),cfg["output_dir"],"NOT_EXECUTED",blocking])
+        rows.append(dict(zip(columns, (i,variant,state,event,"XY + YX",2,FIELD_TYPE[event],
+                             str(path),cfg["output_dir"],"NOT_EXECUTED",blocking))))
+    refuse_source_overwrite(manifest, protected)
+    write_table(manifest, rows, columns=columns)
     summary={
         "status":"CONFIGURATION_ONLY_NOT_EXECUTED",
         "soil_type":"C", "models":list(VARIANTS), "states":list(STATES),
@@ -197,12 +289,13 @@ def create_configs(*,models_json,matched_dir,output_dir,dt_s=.005,
         "review_before_execution":True,
         "manifest":str(manifest),
     }
-    (root/"00_SOIL_C_RESEARCH_RUN_MATRIX.json").write_text(
-        json.dumps(summary,indent=2,allow_nan=False),encoding="utf-8")
+    refuse_source_overwrite(summary_path, protected)
+    atomic_json(summary_path, summary)
     return summary
 
 
 def main():
+    """Parse CLI arguments and print the Soil C run-matrix configs as JSON. [REF docs/source/components/nonlinear_time_history/soil_c_run_matrix.py.md (software rule; no external source)]"""
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--models-json",required=True)
     p.add_argument("--matched-dir",required=True)

@@ -32,3 +32,27 @@ jobs:
         run: python -m pip install --disable-pip-version-check -r requirements-ci.txt
       - name: Run headless test suite
         run: python -m pytest -q -ra
+      - name: Benchmark synthetic readiness inventory and report
+        env:
+          RUN_READINESS_BENCHMARK: "1"
+        run: python -m pytest -q -s tests/test_workflow_evidence_status.py -k synthetic_readiness_benchmark
+      - name: Benchmark synthetic export folder audit
+        env:
+          RUN_FOLDER_AUDIT_BENCHMARK: "1"
+        run: python -m pytest -q -s tests/test_folder_audit.py -k synthetic_folder_audit_benchmark
+      - name: Benchmark synthetic NBC combined-workbook import
+        env:
+          RUN_NBC_SYNC_BENCHMARK: "1"
+        run: python -m pytest -q -s tests/verify_esm_aw_period_provenance.py -k synthetic_combined_workbook_benchmark
+      - name: Benchmark actual indexed material command generation
+        env:
+          RUN_CATALOG_BENCHMARK: "1"
+        run: python -m pytest -q -s tests/verify_material_catalog_validation.py -k indexed_catalog_command_benchmark
+      - name: Benchmark actual Steel02 coupon calibration prefix
+        env:
+          RUN_STEEL02_BENCHMARK: "1"
+        run: python -m pytest -q -s tests/test_steel02_coupon_source_integrity.py -k actual_coupon_fit_benchmark
+      - name: Benchmark prepared Maxwell calibration loading history
+        env:
+          RUN_FVD_CALIBRATION_BENCHMARK: "1"
+        run: python -m pytest -q -s tests/verify_fvd_measured_data_calibration_inputs.py -k prepared_maxwell_benchmark

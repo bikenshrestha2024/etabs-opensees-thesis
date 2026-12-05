@@ -4,6 +4,7 @@ import json,csv,os,math,tempfile
 from components.nbc105.clause_05_dynamic_characteristics import drift_limit_ratio
 
 def collect(folder):
+    """Collect saved drift, deflection and load-combination coverage rows from result folders. [REF docs/source/components/validation/case_review.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     from OpenSees_Design_Checks_V135 import scan_drift,combinations
     from components.inputs.output_layout import export_root_for, result_roots
     folder=Path(folder)
@@ -137,6 +138,7 @@ def collect(folder):
 
 
 def export(folder):
+    """Write the case review workbook and files under the software diagnostics folder. [REF docs/source/components/validation/case_review.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     from openpyxl import Workbook
     from components.inputs.output_layout import export_root_for
     folder=Path(folder)
@@ -179,6 +181,7 @@ def export(folder):
 
 
 def launch(parent,folder):
+    """Open the saved drift and combination coverage review window. [REF docs/source/components/validation/case_review.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     import tkinter as tk
     from tkinter import ttk,messagebox
     from matplotlib.figure import Figure

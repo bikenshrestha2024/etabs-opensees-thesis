@@ -1,0 +1,3 @@
+# 2026-12-04 — Strict numbering audit preparation
+
+Editor: ChatGPT (GPT-6.2). Baseline audit Git blob verified locally: `83a1fe43660d20cda16f666761600326d83e6eda`. Read-first physical contract and established migration scope preserved. Three focused tests initially reported missing `root_numbering`; after implementing the audit all 3 passed. Compileall passed for the two isolated Python files. Full repository checkout unavailable (DNS); fresh CI and native engineering acceptance pending. No engineering calculations, source model data, support mapping or production filenames modified. Existing compatibility field and default CLI behavior retained; strict gate is opt-in until actual migration. See [audit guide](../../docs/source/tools/audit_active_repository.py.md).

@@ -1,0 +1,11 @@
+{
+  "editor": "ChatGPT",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "baseline": "c11fcc5635bf0036913b0a20f40782fe9a642955",
+  "classification": "EXTEND_EXISTING",
+  "scope": "Module 16 read-only direct node connectivity",
+  "verification": "Exact copied baseline RED 1 failed, corrected copy GREEN 1 passed; 30 exact randomized valid-report comparisons; compile pass; seven paired synthetic benchmark runs 341.102 -> 12.791 ms. Repository candidate CI pending.",
+  "limitations": "Native source EDB/workbook and solver unavailable. No physical foundation, gravity, seismic mass, force transfer, or model acceptance changed.",
+  "follow_up": "Reject non-integer numeric/boolean tags. RED 2 failed subtests, GREEN 2 test methods passed; 30 exact valid comparisons; compile passed; repeated benchmark 342.320 -> 13.613 ms, 25.15x. Native validation and exact revised CI pending."
+}

@@ -1295,6 +1295,7 @@ if __name__=="__main__": main()
 # ============================================================================
 @timed_outputs('ETABS complete conversion','outdir')
 def convert_model(edb, outdir, log, include_live=True, *, expected_edb_sha256=None):
+    """Convert an ETABS model to OpenSeesPy export files with step logging. [REF docs/source/components/ui/application.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     if ops is None: raise RuntimeError("OpenSeesPy not installed in this environment.")
     os.makedirs(outdir,exist_ok=True)
     etabs=sap=None; _edb_copies=[]
@@ -2336,6 +2337,7 @@ def convert_model(edb, outdir, log, include_live=True, *, expected_edb_sha256=No
 # SECTION 13 — ETABS IMPORT / OPENSEES ANALYSIS GUI ENTRY POINT
 # ============================================================================
 class App:
+    """Build the main Tk window for the ETABS to OpenSeesPy workflow. [REF docs/source/components/ui/application.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     def __init__(self,root):
         self.root=root; root.title("ETABS → OpenSeesPy | NBC 105:2025 Research Workflow")
         root.geometry("1320x880"); root.minsize(1000,700); root.configure(bg="#eef2f7")
@@ -2494,7 +2496,10 @@ class App:
         # Saved views use the original per-name captured callback (no late-binding error).
         for label,name in [('3D connectivity','OpenSees_Element_Connectivity_3D.html'),('3D structural frames / storeys','OpenSees_Structural_Elements_By_Storey.html'),('3D area + frame loads','OpenSees_Load_Assignment_3D.html'),('Floor load / diaphragm plan','OpenSees_Load_Assignment_Floor_Plan.html')]:
             action(group_0_0,text=label,command=lambda name=name:open_saved(name))
-        action(group_0_1,text='Numbered workflow / input values',command=lambda:self._launch_selected_tool('OpenSees_Workflow_V144'))
+        action(group_0_1,text='02 — Numbered workflow / input readiness',command=lambda:self._launch_selected_tool('OpenSees_Workflow_V144'))
+        action(group_0_1,text='03 — Organize ETABS export (copy only)',command=lambda:self._open_numbered_input_tool('organize_etabs_export'))
+        action(group_0_1,text='04 — Audit export folders',command=lambda:self._open_numbered_input_tool('audit_export_folders'))
+        action(group_2_1,text='05 — Synchronize NBC inputs (OpenSees-first)',command=lambda:self._open_numbered_input_tool('nbc105_input_sync'))
         def review_selected_export():
             if self._model_review_folder() is not None:
                 stage_tabs.select(stage_1)
@@ -2513,10 +2518,11 @@ class App:
         action(group_2_1,text='ULS/SLS drift / deflection + combination / PDelta review',command=lambda:self._open_gravity_nbc_review('OpenSees_Case_Review_V142'))
         action(group_2_1,text='NBC settings audit - values and unresolved inputs',command=lambda:self._open_gravity_nbc_review('components.validation.settings_audit'))
         action(group_6_0,text='ETABS comparison - modal / ESM / MRSM',command=lambda:self._launch_selected_tool('components.validation.etabs_comparison'))
-        action(group_5_0,text='Literature profiles - exact values / formulation / run',command=lambda:__import__('components.validation.material_catalog',fromlist=['launch']).launch(self.root,self.out.get()))
+        action(group_5_0,text='07 — Literature profiles - exact values / formulation / run',command=lambda:self._launch_selected_tool('components.validation.material_catalog'))
         action(group_5_1,text='Saved component graphs - all 8 materials / devices',command=lambda:__import__('components.validation.research_results_gui',fromlist=['launch']).launch(self.root))
-        action(group_5_0,text='Individual material / device setup and tuning',command=lambda:__import__('components.validation.parameter_gui',fromlist=['launch']).launch(self.root,self.out.get()))
-        action(group_5_1,text='Experimental Steel02 calibration - run / graphs / Excel',command=lambda:__import__('components.validation.steel_calibration_gui',fromlist=['launch']).launch(self.root,self.out.get()))
+        action(group_5_0,text='06 — Individual material / device setup and tuning',command=lambda:self._launch_selected_tool('components.validation.parameter_gui'))
+        action(group_5_1,text='08 — Experimental Steel02 calibration - run / graphs / Excel',command=lambda:self._launch_selected_tool('components.validation.steel_calibration_gui'))
+        action(group_5_1,text='09 — Fit FVD from measured CSV',command=lambda:self._open_numbered_input_tool('calibrate_fvd_from_test'))
         action(group_5_0,text='Material grade / bar sensitivity case planner',command=lambda:__import__('components.validation.material_sensitivity',fromlist=['launch']).launch(self.root,self.out.get()))
         action(group_5_1,text='Visual validation - Concrete01 / Steel02 / FVD / BRB / walls',command=lambda:__import__('components.validation.visual_workbench',fromlist=['launch']).launch(self.root))
         action(group_5_1,text='Wall validation - Kolozvari 2023 / Lu 2015',command=lambda:__import__('OpenSees_Wall_Validation_V147').launch(self.root))
@@ -2903,6 +2909,68 @@ class App:
 
     def _open_gravity_nbc_review(self, module_name):
         return self._launch_selected_tool(module_name)
+
+    def _open_numbered_input_tool(self, module_id):
+        """Run the canonical 03/04/05/09 CLI without blocking Tk.
+        [REF docs/source/components/shared/workflow_registry.py.md]
+        """
+        if getattr(self, '_numbered_input_process', None) is not None:
+            messagebox.showinfo('Workflow running','A numbered input tool is already running.',parent=self.root)
+            return
+        if self._model_review_folder() is None:
+            return
+        from tkinter import simpledialog
+        from datetime import datetime, timezone
+        from uuid import uuid4
+        from components.shared.repository_paths import runtime_repo_root
+        from components.shared.workflow_registry import numbered_input_command
+        from components.inputs.output_layout import existing_export_root, material_lab_destination, owned_run_destination
+        from components.inputs.export_mirror import require_unlinked_export_path
+        from components.inputs.project_output_layout import IMPORT_INCOMPLETE
+        try:
+            root=existing_export_root(self.out.get().strip())
+            if (root / IMPORT_INCOMPLETE).exists():
+                raise ValueError('Incomplete ETABS import; complete Import before this tool.')
+            repo=runtime_repo_root(__file__,globals().get('_component_source'))
+            stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S_%fZ')+'_'+uuid4().hex[:8]
+            options={}
+            if module_id=='organize_etabs_export':
+                if not messagebox.askyesno('Organize source export','Create verified copies? Originals remain unchanged.',parent=self.root):
+                    return
+            elif module_id=='nbc105_input_sync':
+                state=simpledialog.askstring('NBC input sync','Enter ULS or SLS (OpenSees-first; no ETABS fallback).',initialvalue='ULS',parent=self.root)
+                if state is None:return
+                options['state']=state.strip().upper()
+            elif module_id=='calibrate_fvd_from_test':
+                selected=filedialog.askopenfilename(parent=self.root,title='Select actual measured FVD CSV',filetypes=[('CSV','*.csv')])
+                if not selected:return
+                source=require_unlinked_export_path(selected)
+                if not source.is_file():raise FileNotFoundError(source)
+                options.update(measured_csv=source,output=material_lab_destination(root,module_id,repository_root=repo)/stamp)
+            args=numbered_input_command(module_id,root,**options)
+            script=repo/args[0]
+            if not script.is_file():
+                raise FileNotFoundError('Run from the updated repository; missing '+str(script))
+            log_dir=require_unlinked_export_path(owned_run_destination(root,'SOFTWARE_DIAGNOSTICS','NUMBERED_INPUT_LOGS')/stamp)
+            log_dir.mkdir(parents=True,exist_ok=False)
+            log=log_dir/'run.log'
+            with log.open('x',encoding='utf-8') as stream:
+                proc=subprocess.Popen([sys.executable,'-u',str(script),*args[1:]],cwd=str(repo),
+                    stdout=stream,stderr=subprocess.STDOUT,
+                    env={**os.environ,'PYTHONUTF8':'1'},creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+            self._numbered_input_process=proc
+            self.log('['+module_id+'] Started; local log: '+str(log))
+            def poll():
+                code=proc.poll()
+                if code is None:
+                    self.root.after(250,poll)
+                    return
+                self._numbered_input_process=None
+                self.log('['+module_id+'] Exit '+str(code)+' | '+str(log))
+                messagebox.showinfo('Numbered workflow','Exit '+str(code)+'; inspect local log and outputs. This is not engineering acceptance.\n'+str(log),parent=self.root)
+            self.root.after(250,poll)
+        except Exception as exc:
+            messagebox.showerror('Numbered workflow',str(exc),parent=self.root)
 
     def _launch_selected_tool(self, module_name, entry='launch', *, path_arg=False):
         """One selected-folder boundary for case-dependent specialist actions."""
@@ -3766,7 +3834,7 @@ class App:
         except Exception as exc:
             self.log("[EXPORT_ORGANIZATION_NEEDS_REVIEW] "
                      +type(exc).__name__+": "+str(exc)
-                     +" | Original source files preserved. Use 09_ORGANIZE_ETABS_EXPORT.py "
+                     +" | Original source files preserved. Use 03_ORGANIZE_ETABS_EXPORT.py "
                      "after checking pre-existing categorized copies.")
             return None
 
@@ -3838,6 +3906,7 @@ def _report_gui_error(root, error_type, error, traceback_frames):
 
 
 def main():
+    """Create the Tk root, install the windows menu and run the application loop. [REF docs/source/components/ui/application.py.md (software rule; no external source)]"""
     root=tk.Tk()
     from OpenSees_Window_Manager_V129 import install_windows_menu
     install_windows_menu(root)

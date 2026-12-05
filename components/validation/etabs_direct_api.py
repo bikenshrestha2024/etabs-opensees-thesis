@@ -91,7 +91,7 @@ def _finite(value,label):
 
 
 def validate_mapping(mapping):
-    """Explicit ETABS→OpenSees case/point identities, no fuzzy case guessing."""
+    """Explicit ETABS→OpenSees case/point identities, no fuzzy case guessing. [REF docs/source/components/validation/etabs_direct_api.py.md (software rule; no external source)]"""
     if not isinstance(mapping, dict):
         raise ValueError(
             "Selected file is not an ETABS case-and-story mapping JSON object. "
@@ -138,6 +138,8 @@ def extract_from_sap(sap, mapping):
     Physical comparability is NOT inferred from same-looking case names.
     Without explicit verification flags results carry incompatible basis
     markers, blocking misleading equality. No COM call is made in tests.
+
+    [REF docs/source/components/validation/etabs_direct_api.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
     cases=validate_mapping(mapping)
     from components.inputs.project_workbooks import source_limit_state
@@ -261,6 +263,8 @@ def connect_and_extract(folder, mapping):
 
     No File.OpenFile/RunAnalysis/Save/unlock, and no upload of source EDB.
     The existing project connector attaches to the active ETABS session.
+
+    [REF docs/source/components/validation/etabs_direct_api.py.md (software rule; no external source)]
     """
     from OpenSees_Project_Inputs_V123 import connect_etabs
     from components.inputs.project_workbooks import source_limit_state
@@ -348,6 +352,7 @@ def discover_native_base_reactions(sap, source_edb, *, max_cases=250):
 
 
 def fingerprint(path):
+    """Return the SHA-256 digest of a file read in 1 MiB blocks. [REF docs/source/components/validation/etabs_direct_api.py.md (software rule; no external source)]"""
     digest=hashlib.sha256()
     with Path(path).open("rb") as f:
         for block in iter(lambda:f.read(1024*1024),b""):digest.update(block)
@@ -355,7 +360,7 @@ def fingerprint(path):
 
 
 def mapping_template(source_edb):
-    """Produce a safe incomplete example; users must name real ETABS cases."""
+    """Produce a safe incomplete example; users must name real ETABS cases. [REF docs/source/components/validation/etabs_direct_api.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     return {"source_edb":str(source_edb),"assumptions_verified":False,
         "notes":"Verify spectrum, mass, stiffness, CQC, NBC force scale and eccentricity before assigning PASS.",
         "cases":[

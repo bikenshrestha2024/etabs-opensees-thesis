@@ -28,3 +28,18 @@ class MaterialProtocolTests(unittest.TestCase):
             source.write_text('x\n0\n0.002\n-0.001\n0\n', encoding='utf-8')
             self.assertEqual(protocol({'protocol_csv': str(source)}), [0, 0.002, -0.001, 0])
         self.assertEqual(protocol({'targets': [2., -2.], 'samples_per_leg': 2}), [0., 1., 2., 0., -2.])
+
+
+    def test_rejects_fractional_boolean_and_nonfinite_sample_counts(self):
+        for value in (True,1.5,0,-1,float('nan'),float('inf'),'2'):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError,'positive integer'):
+                protocol({'targets':[.001],'samples_per_leg':value})
+
+    def test_card_rejects_non_numeric_parameter_types(self):
+        from components.validation.parameter_studies import card,check
+        for value in (True,'355',float('nan'),float('inf')):
+            data=card('Steel02')
+            data['parameters']['Fy_MPa']=value
+            with self.subTest(value=value),self.assertRaisesRegex(ValueError,'Finite numeric'):
+                check(data)
+        check(card('Steel02'))

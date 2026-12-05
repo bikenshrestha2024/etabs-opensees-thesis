@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import os
 
+from components.sections import verified_source_values as _vsv
+
 ENV_REQUIRE = "OPENSEES_REQUIRE_SINGLE_SOURCE"
 PEER = "L006 PEER 2015/12 Appendix B.3 (RW-A15-P10-S78)"
 OPENSEES_DOC = "L093 OpenSees SteelMPF documented transition"
@@ -34,6 +36,19 @@ def _unique(items):
         if item not in out:
             out.append(item)
     return out
+
+
+def wall_card_vs_kolozvari2019() -> dict:
+    """Pairs (PEER 2015/12 B.3 card value, Kolozvari 2019 value) of the FSAM and SteelMPF numbers that differ or agree between the two sources, from the register.
+
+    [REF L094 Kolozvari et al. 2019 Sections 5.2.1 and 5.2.3; L006 PEER 2015/12 Appendix B.3] The papers disagree on the FSAM shear-friction coefficient
+    (0.8 against 1.0 for slender walls) and on SteelMPF a2 (0.0015 against 0.15 for this specimen), flagged DIFFERS_DOCUMENTED in the register builder; the
+    dowel coefficient alpha agrees (0.01). Reading only: the wall card stays the PEER one and nothing is mixed.
+    """
+    v = _vsv.value
+    return {"fsam_nu_or_eta": (v("peer_b3.fsam.nu"), v("kolozvari2019.fsam.eta_slender")),
+            "fsam_alpha": (v("peer_b3.fsam.alfadow"), v("kolozvari2019.fsam.alpha_slender")),
+            "steelmpf_a2": (v("peer_b3.steel.A2"), v("kolozvari2019.steel.a2_default"))}
 
 
 BRACE_OPTION_SOURCES = {
@@ -87,8 +102,9 @@ def assess(basis, *, grade_selected=False, confinement_mode="UNCONFINED", materi
     notes = []
     if basis == "PEER_2015_12_SINGLE_SOURCE" and boundary_plan:
         notes.append("Boundary FSAM panel is the same PEER specimen source, region taken from the user's map.")
+    nu_peer, nu_l094 = wall_card_vs_kolozvari2019()["fsam_nu_or_eta"]
     notes.append("Kolozvari 2019 (L094) values are recorded in verified_source_values but are NOT applied; "
-                 "the wall card is PEER 2015/12 (FSAM nu 0.8 vs 1.0 in L094).")
+                 f"the wall card is PEER 2015/12 (FSAM nu {nu_peer!r} vs {nu_l094!r} in L094).")
     return dict(basis=basis, components=rows, mixed=any(r["mixed"] for r in rows), notes=notes)
 
 

@@ -21,3 +21,7 @@ Relevant register IDs: R01 R04 R05 R10 R12 R13. Consult [research reference regi
 Review source syntax and imports, create a focused unit test, then run an isolated OpenSeesPy component or ETABS-comparison benchmark where applicable. For full-building NLTHA require all [thesis acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md).
 
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
+
+## Literature links (indexed)
+The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
+- L036: Carlos N. López et al., *Validation of an efficient shear-flexure interaction model for planar reinforced concrete walls*, doi:10.1016/j.engstruct.2021.113590. Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.

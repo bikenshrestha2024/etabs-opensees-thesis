@@ -1,0 +1,99 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "c11fcc5635bf0036913b0a20f40782fe9a642955",
+  "source_exports": 14,
+  "conversion_report": 1,
+  "page_headings": 529,
+  "byte_duplicates": 6,
+  "alternate_extraction_same_publication": 1,
+  "new_rows": 91,
+  "by_construction": 22,
+  "new_source_id": "L104",
+  "changed_paths": [
+    "components/sections/verified_source_values.py",
+    "components/sections/literature_parameter_sets.py",
+    "components/sections/concrete_grade.py",
+    "tests/test_literature_parameter_sets_20261203.py",
+    "tests/test_concrete_grade.py",
+    "tools/build_verified_values_register.py",
+    "docs/source/components/sections/verified_source_values.py.md",
+    "docs/source/components/sections/literature_parameter_sets.py.md",
+    "docs/source/components/sections/concrete_grade.py.md",
+    "docs/source/tools/build_verified_values_register.py.md",
+    "LITERATURE/Components/VERIFIED_SOURCE_VALUES.csv",
+    "LITERATURE/Components/VERIFIED_SOURCE_VALUES.md",
+    "LITERATURE/MASTER_LITERATURE_INDEX.csv",
+    "docs/validation/LITERATURE_CODE_MAP.csv",
+    "docs/validation/LITERATURE_CODE_MAP.md",
+    "LITERATURE/README.md",
+    "LITERATURE/20261205_MARKDOWN_INTAKE_BATCH4.md",
+    "engineering/agent_edits/2026-12-05/markdown-batch4.json"
+  ],
+  "source_identity": "Original Library page images checked in part; converter PDF hashes reported only; model EDB/workbook unavailable",
+  "physical_model_changed": false,
+  "tests": "New tests written; exact candidate CI and full generator checks pending",
+  "native_acceptance": "NOT_VERIFIED",
+  "ci_follow_up": {
+    "failed_run": 47509108660,
+    "failed_tests": 3,
+    "passed_tests": 3815,
+    "skipped": 13,
+    "subtests_passed": 2390,
+    "correction": "Move L104 inside generated Markdown table; include L104 in both remaining-verification outputs. No tests disabled.",
+    "fresh_ci": "PASSED",
+    "merge_sha": "b3a51f4f6027e2c71441dc9cb7fd55533c9f17ae",
+    "passed_run": 47509847672,
+    "final_tests": {
+      "passed": 3818,
+      "failed": 0,
+      "skipped": 13,
+      "subtests_passed": 2390
+    }
+  },
+  "original_pdf_hash_audit": {
+    "total_sources": 14,
+    "exact_matches": 4,
+    "different_bytes": 2,
+    "unverified": 8,
+    "results": [
+      {
+        "source": "L011",
+        "bytes": 4275951,
+        "sha256": "461f330c7fb975c5328f032de1170eed022e72fd639fe0ee8279317b119ac0c0",
+        "status": "MATCH"
+      },
+      {
+        "source": "L015",
+        "bytes": 10961790,
+        "sha256": "21c4c2bdb1811ddfa096a47e96e36af1a0835ced4c0590498c2d5bebbe24d93d",
+        "status": "MATCH"
+      },
+      {
+        "source": "L016",
+        "bytes": 8112953,
+        "sha256": "871b688a00eb6c9ae6cea966c3e09cb5948c4ee4b970886a450e6e70868acc6e",
+        "status": "MATCH"
+      },
+      {
+        "source": "L028",
+        "bytes": 3984154,
+        "sha256": "a2e8b7b06a752ef50e9357c2297c98115159cec4577d2600c7ab73f5f993f386",
+        "status": "MATCH"
+      },
+      {
+        "source": "L069",
+        "bytes": 5215300,
+        "sha256": "15ec06b8f3741efd02df07f6938c064ea56c8ea0e0384a277491bc105f2ed78c",
+        "status": "DIFFERENT_BYTES"
+      },
+      {
+        "source": "L104 (upload L078)",
+        "bytes": 1730127,
+        "sha256": "89535cebd2bd929a44f438c7d8d144be714b3c6daed42d4efdfa724c8c567bcb",
+        "status": "DIFFERENT_BYTES"
+      }
+    ],
+    "limitations": "Two recovered standards are different-byte copies; no exact source identity inferred. Complete figure and base-standard review and native qualification remain pending."
+  }
+}

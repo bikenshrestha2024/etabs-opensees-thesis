@@ -53,7 +53,7 @@
   "provenance": {
     "K_kN_m": {
       "value": 300000.0,
-      "unit": "m",
+      "unit": "kN/m",
       "basis": "NOMINAL / ASSUMED RESEARCH BASELINE",
       "source": "https://openseespydoc.readthedocs.io/en/latest/src/ViscousDamper.html",
       "locator": "02_MODELLING_BASIS.md; Parameter_Register.csv"

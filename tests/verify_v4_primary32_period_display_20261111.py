@@ -50,12 +50,12 @@ class V4PrimaryGravityAndESMDisplayTests(unittest.TestCase):
         self.assertIn("self.adopted_ty", s)
 
     def test_single_primary_launcher_and_archived_legacy(self):
-        for name in ("01_MAIN_GUI.py", "01.py", "01_WORKFLOW_START.py"):
+        for name in ("01_MAIN_GUI.py",):
             self.assertTrue((ROOT / name).is_file())
         for name in ("01.py", "01_WORKFLOW_START.py", "01_START_ETABS_TO_OPENSEES.py",
                      "RUN_ETABS_TO_OPENSEES.py"):
             self.assertTrue((ROOT / "archive" / "launchers" / name).is_file())
-        for name in ("01_START_ETABS_TO_OPENSEES.py", "RUN_ETABS_TO_OPENSEES.py"):
+        for name in ("01.py", "01_WORKFLOW_START.py", "01_START_ETABS_TO_OPENSEES.py", "RUN_ETABS_TO_OPENSEES.py"):
             self.assertFalse((ROOT / name).exists())
         self.assertIn("01_MAIN_GUI.py", read("00_READ_FIRST_RUN_ORDER.md"))
         self.assertIn("01_MAIN_GUI.py", read("docs/programs/00_PROGRAM_INDEX.md"))
