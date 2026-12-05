@@ -63,8 +63,49 @@ class LauncherWorkflowLayoutTests(unittest.TestCase):
         self.assertIn('"--hash-duplicates","--validate-files"',self.code)
         self.assertIn('export_root_for(folder)',self.code)
         self.assertIn('_open_gravity_analysis(require_manifest=True)',self.code)
-        self.assertIn('_rebuild_verified_clear_beam(elastic_comparison=True)',self.code)
+        self.assertIn('_rebuild_verified_clear_beam(elastic_comparison=True,custom_elastic_settings=True)',self.code)
         self.assertIn('textvariable=self.out,wraplength=980',self.code)
+
+    def test_explicit_elastic_shortcut_uses_picker_and_requires_bound_gui(self):
+        # Execute the actual isolated callback, without loading Tk or native solvers.
+        method = next(n for n in ast.walk(self.tree)
+                      if isinstance(n, ast.FunctionDef)
+                      and n.name == "_open_elastic_comparison_settings")
+        namespace = {}
+        exec(compile(ast.Module(body=[method], type_ignores=[]),
+                     str(SRC), "exec"), namespace)
+        controller = Mock()
+        action = namespace[method.name]
+        gui = Mock()
+        controller._open_gravity_analysis.return_value = gui
+        action(controller)
+        controller._open_gravity_analysis.assert_called_once_with(require_manifest=True)
+        gui._rebuild_verified_clear_beam.assert_called_once_with(
+            elastic_comparison=True, custom_elastic_settings=True)
+        controller.reset_mock()
+        controller._open_gravity_analysis.return_value = None
+        action(controller)
+        controller._open_gravity_analysis.assert_called_once_with(require_manifest=True)
+        self.assertEqual(len(controller.mock_calls), 1)
+
+    def test_main_analysis_handoff_uses_selected_folder_and_refuses_failed_binding(self):
+        funcs = {n.name: n for n in ast.walk(self.tree) if isinstance(n, ast.FunctionDef)}
+        for name in ("_open_nbc105_esm", "_open_modal_audit", "_open_linear_time_history",
+                     "_open_nonlinear_time_history"):
+            with self.subTest(launcher=name):
+                source = ast.get_source_segment(self.code, funcs[name])
+                self.assertIn("folder = self._model_review_folder()", source)
+                self.assertIn("if folder is None:", source)
+        for name, role, window in (
+            ("_open_modal_audit", "modal_model_script", "root"),
+            ("_open_linear_time_history", "linear_model_script", "win"),
+            ("_open_nonlinear_time_history", "nonlinear_model_script", "win"),
+        ):
+            with self.subTest(launcher=name):
+                source = ast.get_source_segment(self.code, funcs[name])
+                guard = source.index("if not autoselect_inputs(gui, folder, '" + role + "'):")
+                cleanup = source.index("gui." + window + ".destroy()", guard)
+                self.assertLess(cleanup, source.index("gui.run()", cleanup))
 
     def test_log_keeps_copy_and_two_axes_of_scrolling(self):
         for item in ('orient="vertical",command=self.logbox.yview',

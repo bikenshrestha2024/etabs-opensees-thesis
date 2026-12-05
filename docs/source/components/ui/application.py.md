@@ -109,3 +109,7 @@ Use **Review selected export in Model** to continue from Import. Model shows the
 
 
 2026-11-26: the main Gravity launcher requires successful binding of the selected export manifest by default, avoiding its standalone idle fallback to an unrelated default project. Independent standalone Gravity remains available for explicit manual model selection.
+
+## 2026-12-05 — explicit elastic settings shortcut
+
+The main Gravity/NBC action labelled "select JSON + rebuild" passes `custom_elastic_settings=True` to the existing gravity rebuild owner after manifest binding. It therefore opens the state-specific picker, instead of silently selecting the automatic diagnostic JSON. The separate automatic and custom Gravity buttons remain available. Cancelling the picker stops the rebuild before workbook selection or new output creation. The current owner validates the selected ULS/SLS settings and preserves source export ownership. This is a UI intent correction, not native stiffness validation. The historical ULS JSON is a suggested diagnostic reference only on this explicit path. Regression: `tests/test_main_launcher_workflow_layout.py`. Native Windows interaction remains pending.

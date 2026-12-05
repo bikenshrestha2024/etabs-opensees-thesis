@@ -1,0 +1,16 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "a04b5d382e809883e9d0d934c5c84524294839be",
+  "scope": "EXTEND existing Module 01 manifest-bound gravity shortcut and reconcile #200",
+  "tests": {
+    "local_transcribed_callback": {
+      "baseline_pass": 1,
+      "baseline_fail": 1,
+      "candidate_pass": 2,
+      "candidate_fail": 0
+    },
+    "production_ci": "PENDING"
+  },
+  "native": "NOT_VERIFIED",
+  "contract": "32 physical +44 mesh; full gravity including assigned roof live separate from NBC Table 5-1; no physical settings changed"
+}
