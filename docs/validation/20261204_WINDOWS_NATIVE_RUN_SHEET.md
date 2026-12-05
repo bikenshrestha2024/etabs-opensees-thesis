@@ -49,3 +49,10 @@ Send back the files the runbook names for each stage; the results are read from 
 ## What I need back to read it
 
 For each gate, the file named in the sixth column plus the git hash and the two source hashes from section 0. I can then compare against the register, update the gate status in `docs/validation/` honestly (`PASS`, `FAIL` or `INCONCLUSIVE`, never upgraded by string), and list what is still open.
+
+
+## 2026-12-05 — Modules 01–06 verification checkpoint
+
+At main `e16e4c97b772afad7d98503374014a620f924e6d`, all seven post-merge workflows passed, including [headless tests](https://github.com/bikenshrestha2024/etabs-opensees-thesis/actions/runs/47466500259): 3717 passed, 10 skipped, 2342 subtests passed, 213 warnings. This closes the prior software CI item only. The source tree matches the pre-merge verified tree. Module 05's V10.7 workbook was independently inspected read-only outside the repository; formula caches are absent, and the shifted target-base-shear layout requires labelled import. Source workbook bytes, EDB paths and project data are not published here. Neither a saved mathematical scaling PASS nor workbook arithmetic establishes a post-scaling native analysis.
+
+The existing ten native gates above retain their previous statuses. In particular, complete current-blob transitive semantic review is not established by the discovery queue; actual Windows ETABS v23, EDB-bound workbook registration/recalculation, project confinement/material/device evidence and a completed step-refined full-record NLTHA remain open. Do not upgrade physical gate status on the basis of this software checkpoint. Use the current canonical program index rather than historical stage numbers when selecting launchers.
