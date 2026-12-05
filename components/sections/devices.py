@@ -287,7 +287,7 @@ def brb_glp_turning_points(protocol, *, yield_strain, yielding_length_m):
             raise ValueError("GLP displacement overflow.")
         for _ in range(cycles):
             points.extend((amplitude, -amplitude, 0.0))
-    return {"protocol": protocol, "reference_ylr": ylr, "cycles": int(value("aguaguina2019.table6.glp1.total_cycles")),
+    return {"protocol": protocol, "reference_ylr": ylr, "cycles": int(value("aguaguina2019.table6." + protocol.lower().replace("-", "") + ".total_cycles")),
             "yielding_length_m": ly, "turning_points_m": points,
             "status": "PUBLISHED RESEARCH PROTOCOL; NOT PROJECT QUALIFICATION"}
 
