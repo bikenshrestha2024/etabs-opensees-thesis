@@ -290,7 +290,11 @@ def _verify_bidirectional_input_manifest(path, config, orientation):
         raise ValueError(orientation + " invalid applied excitation manifest") from exc
     if (not isinstance(audit, dict)
             or audit.get("orientation") != orientation
+            or type(audit.get("model_ndm")) is not int
+            or audit["model_ndm"] != 3
+            or audit.get("vertical_dof_3_used") is not False
             or audit.get("directions") != [1, 2]
+            or any(type(dof) is not int for dof in audit["directions"])
             or audit.get("simultaneous_two_horizontal_inputs") is not True):
         raise ValueError(orientation + " incorrect bidirectional excitation manifest")
     commands = audit.get("commands")
@@ -298,6 +302,8 @@ def _verify_bidirectional_input_manifest(path, config, orientation):
         raise ValueError(orientation + " manifest requires two command mappings")
     scale = float(config["scale"])
     try:
+        if isinstance(audit["common_pair_scale_dimensionless"], bool):
+            raise ValueError("Boolean manifest spectral scale")
         applied_scale = float(audit["common_pair_scale_dimensionless"])
     except (KeyError, TypeError, ValueError, OverflowError) as exc:
         raise ValueError(orientation + " invalid manifest source spectral scale") from exc
@@ -314,7 +320,8 @@ def _verify_bidirectional_input_manifest(path, config, orientation):
         if not isinstance(cmd, dict):
             raise ValueError(orientation + " invalid manifest command")
         if (cmd.get("global_axis") != axis
-                or cmd.get("dof") != dof
+                or type(cmd.get("dof")) is not int
+                or cmd["dof"] != dof
                 or cmd.get("source_component") != component
                 or type(cmd.get("path_series_tag")) is not int
                 or cmd["path_series_tag"] != 900000 + dof
@@ -329,6 +336,9 @@ def _verify_bidirectional_input_manifest(path, config, orientation):
         if config.get("soil_c_primary_nltha") is True and units != "g":
             raise ValueError(orientation + " registered Soil-C source requires Acc(g) units")
         try:
+            if any(isinstance(cmd[key], bool) for key in
+                   ("path_factor_m_s2", "path_dt_s")):
+                raise ValueError("Boolean manifest unit factor or record dt")
             factor = float(cmd["path_factor_m_s2"])
             dt = float(cmd["path_dt_s"])
             expected = unit_and_scale(
