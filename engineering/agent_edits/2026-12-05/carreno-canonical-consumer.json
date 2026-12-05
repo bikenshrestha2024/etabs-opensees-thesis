@@ -1,0 +1,19 @@
+{
+  "tool": "ChatGPT GitHub connector",
+  "model": "GPT-6.2",
+  "base_sha": "3c523bcbea8032d4742d6af12438b522b99e50dc",
+  "branch": "research/carreno-canonical-consumer-20261205",
+  "task": "L091 canonical consumer and L050 targeted source review",
+  "tests": "isolated helper/call reproduction 1 failed before, 1 passed after; full repository test added, CI pending",
+  "native": "NOT_VERIFIED",
+  "changed_paths": [
+    "components/nonlinear_time_history/steel02_carreno_reference.py",
+    "tests/test_steel02_carreno_reference.py",
+    "docs/source/components/nonlinear_time_history/steel02_carreno_reference.py.md",
+    "LITERATURE/MASTER_LITERATURE_INDEX.csv",
+    "LITERATURE/REMAINING_VERIFICATION_LIST.csv",
+    "LITERATURE/REMAINING_VERIFICATION_LIST.md",
+    "LITERATURE/UPLOADED_PDF_INVENTORY_20261203.csv",
+    "LITERATURE/20261205_FULL_INVENTORY_REVIEW.md"
+  ]
+}

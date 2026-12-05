@@ -33,3 +33,7 @@ Both MPa and kN/m² forms are identified; 1 MPa = 1000 kN/m². A valid project c
 A passing source test is not hysteresis simulation. Next native OpenSees work must compare standalone Steel02 coupon cyclic loops under a defined strain protocol (stress/strain/hysteretic energy), then an isolated wall/FSAM material test, then the first-storey source wall with identical mass/constraints and ZERO/X/Y/XY excitation. Do not reinterpret a failed solver step as evidence favoring one uncalibrated constitutive model.
 
 **Citation context:** official [Steel02 documentation](https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/Steel02.html); source model [E-SFI-MVLEM-3D](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/elements/E_SFI_MVLEM_3D.html), wall tangent improvement research identified in 2026 (see review file).
+
+## Canonical consumer reconciliation (2026-12-05)
+
+Both complete ASTM reference cards now call `verified_source_values.carreno_steel02(bar)` at report construction. No duplicate grade-specific yield or hardening literals remain in the builder. The existing COMMON mapping remains for the shape-only hypothesis and the register consumer audit. Table 12 on PDF p.16 was visually rechecked against all 12 canonical entries. The nominal Fe500 card, transfer restrictions and acceptance flags are unchanged. The registry-following regression probes both grades with synthetic parameter changes, not engineering inputs.

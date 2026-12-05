@@ -21,8 +21,9 @@ _TABLE12 = verified_source_values.carreno_steel02("A615")  # values live in one 
 COMMON = {k: _TABLE12[k] for k in ("E_MPa", "R0", "cR1", "cR2", "a1", "a2", "a3", "a4")}
 
 
-def _rebar_parameters(fy, b, common):
-    row=dict(common, Fy_MPa=float(fy), b=float(b))
+def _rebar_parameters(bar):
+    """Read the complete source-specific Table 12 card; preserve both stress units."""
+    row=dict(verified_source_values.carreno_steel02(bar))
     row["Fy_kN_m2"]=row["Fy_MPa"]*1000.
     row["E_kN_m2"]=row["E_MPa"]*1000.
     return row
@@ -81,11 +82,11 @@ def build_carreno_study(*, nominal_fy_mpa=500.0):
                  shape,"Carreño Table 12 transition-shape research hypothesis only"),
             case("CARRENO_ASTM_A615_G60_REFERENCE",
                  "Actual paper ASTM A615 Grade 60 unmachined reference (not Fe500)",
-                 _rebar_parameters(480.0,.020,COMMON),
+                 _rebar_parameters("A615"),
                  "Carreño et al. Table 12 ASTM A615 G60"),
             case("CARRENO_ASTM_A706_G60_REFERENCE",
                  "Actual paper ASTM A706 Grade 60 unmachined reference (not Fe500)",
-                 _rebar_parameters(476.0,.012,COMMON),
+                 _rebar_parameters("A706"),
                  "Carreño et al. Table 12 ASTM A706 G60"),
         ],
         "limitations":[
