@@ -48,3 +48,7 @@ jobs:
         env:
           RUN_CATALOG_BENCHMARK: "1"
         run: python -m pytest -q -s tests/verify_material_catalog_validation.py -k indexed_catalog_command_benchmark
+      - name: Benchmark actual Steel02 coupon calibration prefix
+        env:
+          RUN_STEEL02_BENCHMARK: "1"
+        run: python -m pytest -q -s tests/test_steel02_coupon_source_integrity.py -k actual_coupon_fit_benchmark
