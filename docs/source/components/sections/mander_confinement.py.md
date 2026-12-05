@@ -9,6 +9,9 @@ Pure-Python functions: `confinement_effectiveness_circular` (L031 Eqs. 14-15, sp
 
 `column_confinement_from_detailing` (added 2026-12-01) composes these functions from a detailing description (mm, MPa) and assumes every longitudinal bar is engaged by a hoop leg or cross-tie.
 
+## Register consumer (L031, added 2026-12-05)
+`confined_peak_strength` reads `mander1988.fcc_c1`, `fcc_c2`, `fcc_c3` (Eq. 29, p. 1812, checked on the page image) and `confined_peak_strain` reads `mander1988.peak_strain_factor` (Eq. 5) from `verified_source_values`; the numeric output is identical to the former hard-coded literals (`tests/test_mander1988_l031_register_consumer_20261205.py` compares with ==). `mander1988.Ec_coeff` and `mander1988.ineffective_parabola_over_6` stay documentation values (Ec is a caller input; the ineffective-area rule is built into the ke geometry), not consumed.
+
 ## Explicit assumptions and known deficiencies
 - Inputs only: no project reinforcement, no defaults, no automatic use by `research_building_materials.py`.
 - Mander's five-parameter multiaxial surface for unequal lateral pressures is not implemented; the smaller pressure is used.

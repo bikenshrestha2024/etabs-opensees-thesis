@@ -24,6 +24,8 @@ from __future__ import annotations
 import math
 from typing import Sequence
 
+from . import verified_source_values as _v
+
 __all__ = [
     "confinement_effectiveness_rectangular", "effective_lateral_pressure",
     "confined_peak_strength", "confined_peak_strain", "ultimate_strain_energy_balance",
@@ -113,7 +115,8 @@ def confined_peak_strength(unconfined_strength, effective_pressure):
     fco = _pos(unconfined_strength, "unconfined_strength")
     fl = _nonneg(effective_pressure, "effective_pressure")
     r = fl / fco
-    return fco * (-1.254 + 2.254 * math.sqrt(1.0 + 7.94 * r) - 2.0 * r)
+    # Coefficients are read from the register (mander1988.fcc_c1..c3, Eq. 29), not retyped.
+    return fco * (-_v.value("mander1988.fcc_c1") + _v.value("mander1988.fcc_c2") * math.sqrt(1.0 + _v.value("mander1988.fcc_c3") * r) - 2.0 * r)
 
 
 def confined_peak_strain(unconfined_peak_strain, unconfined_strength, confined_strength):
@@ -126,7 +129,7 @@ def confined_peak_strain(unconfined_peak_strain, unconfined_strength, confined_s
     fcc = _pos(confined_strength, "confined_strength")
     if fcc < fco:
         raise ValueError("confined strength cannot be below the unconfined strength")
-    return eco * (1.0 + 5.0 * (fcc / fco - 1.0))
+    return eco * (1.0 + _v.value("mander1988.peak_strain_factor") * (fcc / fco - 1.0))  # Eq. 5 factor from the register
 
 
 def ultimate_strain_energy_balance(volumetric_hoop_ratio, hoop_yield_strength,
@@ -268,7 +271,6 @@ def ultimate_strain_numerical_energy_balance(volumetric_hoop_ratio, unconfined_s
     The paper does not print how its rectangular values were obtained, so this function is not used for walls without that caveat.
     """
     if hoop_fracture_energy is None or unconfined_energy_coefficient is None:
-        from . import verified_source_values as _v
         if hoop_fracture_energy is None:
             hoop_fracture_energy = _v.value("mander1988.Usf_MJ_per_m3")
         if unconfined_energy_coefficient is None:
