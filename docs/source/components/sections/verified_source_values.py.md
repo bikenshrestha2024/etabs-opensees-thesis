@@ -76,6 +76,13 @@ Not coded: the SFRC curve is hooked-end-fibre specific and the model uses plain 
 - New units: `cm2`, `mm2` (area), `kN*mm` (moment), `kN/m_line` (dimension `line_load`, distinct from stiffness kN/m), `USD`, `USD/m3`, `USD/kg`, `USD/m2` (cost dimensions).
 - Register consumer checks added (all MATCH): `niroomandi2016.eps_su_uls` = `column_confinement_option` default hoop strain 0.06; `bosco2008.hoop.eps_shu` = its high sensitivity 0.10; the 1.4 coefficient and 0.004 base of both papers against `column_confinement_option` / `mander_confinement`; `bosco2008.Lsp.coeff` = `shegay2019.nz.Lp.sp_coeff` (read by `wall_deformation_capacity.nz_lsp`); `niroomandi2016.Ec_coeff` = `mander1988.Ec_coeff` is a register cross-check only (no code consumer). No production value changed.
 
+## 2026-12-05 addition (task 6: L050, L051 full reads; L002 supplement only)
+- `inam2025.*` (L050, 609 keys incl. 8 discrepancies and 3 derived): model and BRB link inputs, Tables 2-8, Table A1 mode 1, Park-Ang beta 0.05 (consumer check of `devices.park_ang_component_index` in tests), PI/GDI percentages. BRB outriggers in 2D ETABS frames: comparison/context, not damper validation.
+- `hope2025.*` (L051, 332 keys incl. 16 discrepancies and 1 derived): Tables 1-3 and 5-9, model data, capacity-curve text values. Pushover only; the FVD damping coefficient is stored unconverted (unit inconsistent with alpha 0.3). Comparison/context, not damper validation.
+- `akalp2026_esm.*` (L002, 108 keys): pushover yield/target labels of 27 buildings from the electronic supplement ESM1 only; the main paper PDF was not supplied (NEEDS_CONTEXT), so no design-procedure constant is registered.
+- L005, L030, L059: PDFs/workbook not supplied; nothing registered (see engineering/agent_edits/20261205_L005_*, _L030_*, _L059_*).
+- New units: `1/m` (dimension `curvature`), `kN/m3` (dimension `unit_weight`).
+
 ## Literature links (indexed)
 The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
 - L031: J. B. Mander et al., *Theoretical stress-strain model for confined concrete*, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.

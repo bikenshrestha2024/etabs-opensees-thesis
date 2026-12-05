@@ -47,10 +47,12 @@ _UNITS = {
     # 2026-12-05 (L052, L071): areas printed in cm2/mm2, moments in kN.mm, distributed line loads, and unit costs in US dollars
     "cm2": ("area", 1e-4), "mm2": ("area", 1e-6), "kN*mm": ("moment", 1e-3), "kN/m_line": ("line_load", 1.0),
     "USD": ("cost", 1.0), "USD/m3": ("cost_per_volume", 1.0), "USD/kg": ("cost_per_mass", 1.0), "USD/m2": ("cost_per_area", 1.0),
+    # 2026-12-05 (L050, L051): curvature (beam hinge), unit weight
+    "1/m": ("curvature", 1.0), "kN/m3": ("unit_weight", 1.0),
 }
 CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g", "velocity": "m/s",
              "damping_linear": "kN*s/m", "moment": "kN*m", "linear_mass": "kg/m", "density": "kg/m3", "area": "m2", "inertia": "m4", "frequency_hz": "Hz",
-             "line_load": "kN/m_line", "cost": "USD", "cost_per_volume": "USD/m3", "cost_per_mass": "USD/kg", "cost_per_area": "USD/m2"}
+             "line_load": "kN/m_line", "cost": "USD", "cost_per_volume": "USD/m3", "cost_per_mass": "USD/kg", "cost_per_area": "USD/m2", "curvature": "1/m", "unit_weight": "kN/m3"}
 
 
 @dataclass(frozen=True)
@@ -3838,6 +3840,349 @@ for _n, _v, _u, _loc, _m in (
     ("alpha_wording", 0.3, "1", "text after eq. 2, p. 2184", "alpha described as '0.3 times of the considered beam span length' while eq. 2 multiplies alpha by L; alpha = 0.3 used"),
 ):
     _add("kaveh2014.discrepancy." + _n, _v, _u, _KZ, _loc, "DOCUMENTED_DISCREPANCY: " + _m, "dual-system context")
+
+# ------------------------------------------------------------------ Inam and Dindar 2025 (L050), Buildings 15(19) 3563, doi:10.3390/buildings15193563
+# 2D ETABS NLTHA of 24- and 48-storey RC frames with a BRB or RC-wall core and BRB outriggers at 0.33H / 0.66H / 1.0H (single and dual),
+# five mainshock-aftershock sequences matched to a TBSC-2018 DBE spectrum, MIDR and Park-Ang SDI/GDI. All 39 PDF pages read as text and
+# viewed as page images (ledger engineering/agent_edits/20261205_L050_inam_dindar_2025.md). COMPARISON/CONTEXT ONLY: the outriggers are
+# BRB links, not fluid viscous dampers; nothing here validates a damper, the thesis BRB card or the thesis building. Percentages stored as
+# printed (unit "1", key suffix _pct). Provenance: DIRECT_PUBLISHED, DERIVED_FROM_PUBLISHED, DOCUMENTED_DISCREPANCY.
+_IN = "L050"
+_INP = "DIRECT_PUBLISHED: "
+_INR = "outrigger-location comparison (context, not damper validation)"
+_k = "inam2025."
+_IN_ARCH = ("24_BRB", "48_BRB", "24_SW", "48_SW")
+_IN_CFG = ("none", "0_33H", "0_66H", "1H", "0_33H_0_66H", "0_33H_1H", "0_66H_1H")
+_IN_SS = ("SS1", "SS2", "SS3", "SS4", "SS5", "avg")
+for _n, _v, _u, _loc, _m in (
+    ("model.story_height", 4.0, "m", "Sec. 3.1, p. 5", "storey height of all archetypes"),
+    ("model.bay_width_plan", 24.0, "m", "Fig. 3, p. 6", "overall frame width dimension printed under both elevations"),
+    ("model.sdl", 3.0, "kN/m2", "Sec. 3.1, p. 5", "superimposed dead load (applied to all beams)"),
+    ("model.live", 2.4, "kN/m2", "Sec. 3.1, p. 5", "live load (applied to all beams)"),
+    ("model.fc", 40.0, "MPa", "Sec. 3.1, p. 5", "concrete compressive strength, all models"),
+    ("model.fy_rebar", 500.0, "MPa", "Sec. 3.1, p. 5", "yield strength of longitudinal and transverse reinforcement"),
+    ("model.column_rho_pct", 1.0, "1", "Sec. 3.1, p. 5", "column longitudinal reinforcement ratio, percent"),
+    ("model.beam_As_each_face", 1256.0, "mm2", "Sec. 3.1, p. 5", "beam top and bottom longitudinal reinforcement area each"),
+    ("model.wall_rho_v_pct", 0.25, "1", "Sec. 3.1, p. 5", "RC wall core vertical reinforcement ratio, percent (TBSC-2018)"),
+    ("t1.24.column_1_8", 110.0, "cm", "Table 1, p. 7", "24-storey column side, storeys 1-8 (square)"),
+    ("t1.24.column_9_16", 90.0, "cm", "Table 1, p. 7", "24-storey column side, storeys 9-16"),
+    ("t1.24.column_17_24", 70.0, "cm", "Table 1, p. 7", "24-storey column side, storeys 17-24"),
+    ("t1.48.column_1_3", 160.0, "cm", "Table 1, p. 7", "48-storey column side, rows printed '1-3'"),
+    ("t1.48.column_4_6", 140.0, "cm", "Table 1, p. 7", "48-storey column side, rows printed '4-6'"),
+    ("t1.48.column_7_8", 120.0, "cm", "Table 1, p. 7", "48-storey column side, rows printed '7-8' (see discrepancy table1_48story_column_rows)"),
+    ("t1.24.wall_thickness", 50.0, "cm", "Table 1, p. 7", "24-storey RC wall thickness"),
+    ("t1.48.wall_thickness", 70.0, "cm", "Table 1, p. 7", "48-storey RC wall thickness"),
+    ("t1.beam_width", 30.0, "cm", "Table 1, p. 7", "beam width, both heights"),
+    ("t1.beam_depth", 70.0, "cm", "Table 1, p. 7", "beam depth, both heights"),
+    ("brb.fy", 235.0, "MPa", "Sec. 3.2, p. 7", "BRB core plate yield strength"),
+    ("brb.area_ratio_elastic_to_yield", 3.2, "1", "Sec. 3.2, p. 7", "elastic-segment area / yielding-segment area"),
+    ("brb.area_ratio_yield_to_transition", 2.4, "1", "Sec. 3.2, p. 7", "yielding-segment area / transition-segment area, as printed"),
+    ("brb.length_fraction.yield", 0.24, "1", "Sec. 3.2, p. 7", "yielding segment / work-point length"),
+    ("brb.length_fraction.transition", 0.06, "1", "Sec. 3.2, p. 7", "transition segment / work-point length"),
+    ("brb.length_fraction.elastic", 0.7, "1", "Sec. 3.2, p. 7", "elastic segment / work-point length"),
+    ("brb.disp_ultimate", 51.45, "mm", "Sec. 3.2, p. 8", "ultimate displacement of all BRB links"),
+    ("brb.disp_yield", 4.79, "mm", "Sec. 3.2, p. 8", "yield displacement of all BRB links"),
+    ("brb.hardening_factor", 1.3, "1", "Sec. 3.2, p. 8", "ETABS BRB-hardening hysteresis: hardening factor used in the archetypes"),
+    ("brb.max_plastic_def_ratio", 7.0, "1", "Sec. 3.2, p. 8", "maximum plastic deformation at full hardening / yield"),
+    ("brb.accum_plastic_def_ratio", 7.0, "1", "Sec. 3.2, p. 8", "maximum accumulated plastic deformation at full hardening / yield"),
+    ("brb.accum_plastic_proportion", 0.0, "1", "Sec. 3.2, p. 8", "proportion of accumulated plastic deformation"),
+    ("brb.target_stiffness_ratio_k", 1.0, "1", "Eq. (1), p. 7", "k = K_BRB / K_FR target used to size the BRB core"),
+    ("validation.1G.hardening_factor", 1.31, "1", "Sec. 2, p. 4", "ETABS hardening factor calibrated to specimen 1G (Merritt et al. 2003); its plastic-deformation ratios are only said to 'exceed 7'"),
+    ("validation.3G.hardening_factor", 1.38, "1", "Sec. 2, p. 4", "ETABS hardening factor calibrated to specimen 3G (Newell et al. 2006)"),
+    ("validation.3G.plastic_def_ratio", 6.5, "1", "Sec. 2, p. 4", "maximum and cumulative plastic deformation ratio, specimen 3G"),
+    ("beam_hinge.My", 437.8, "kN*m", "Sec. 3.2, p. 8", "beam yield moment (Mander confined concrete)"),
+    ("beam_hinge.Mu", 452.04, "kN*m", "Sec. 3.2, p. 8", "beam ultimate moment"),
+    ("beam_hinge.phi_y", 0.00608, "1/m", "Sec. 3.2, p. 8", "beam yield curvature"),
+    ("beam_hinge.phi_u", 0.158, "1/m", "Sec. 3.2, p. 8", "beam ultimate curvature"),
+    ("beam_hinge.drop_pct", 75.0, "1", "Sec. 3.2, p. 8", "drop percentage of the maximum moment after the peak"),
+    ("beam_hinge.length_over_depth", 0.5, "1", "Sec. 3.2, p. 8", "plastic hinge length / section depth (beams and columns)"),
+    ("nltha.dt", 0.01, "s", "Sec. 4.1, p. 8", "time step (HHT direct integration)"),
+    ("nltha.rest_gap", 20.0, "s", "Sec. 4.1, p. 9", "zero-acceleration gap between mainshock and aftershock"),
+    ("nltha.dbe_poe_pct", 10.0, "1", "Sec. 4.2, p. 10", "target spectrum exceedance probability, percent in 50 years"),
+    ("park_ang.beta", 0.05, "1", "Eq. (2), p. 21", "strength-deterioration coefficient beta (from ref. 30)"),
+    ("park_ang.beta_range_low", 0.03, "1", "Sec. 6.3, p. 34", "lower beta of the qualitative sensitivity statement"),
+    ("park_ang.beta_range_high", 0.15, "1", "Sec. 6.3, p. 34", "upper beta of the qualitative sensitivity statement"),
+    ("t7.upper.slight", 0.10, "1", "Table 7, p. 22", "DI upper bound of 'slight' (Ang 1988)"),
+    ("t7.upper.minor", 0.25, "1", "Table 7, p. 22", "DI upper bound of 'minor'"),
+    ("t7.upper.moderate", 0.40, "1", "Table 7, p. 22", "DI upper bound of 'moderate'"),
+    ("t7.upper.severe", 1.00, "1", "Table 7, p. 22", "DI upper bound of 'severe' (collapse above)"),
+    ("pi.w_misd", 0.5, "1", "Eq. (5), p. 29", "default MISD weight of the performance index"),
+    ("pi.w_gdi", 0.5, "1", "Eq. (5), p. 29", "default GDI weight of the performance index"),
+    ("pi.24_BRB.0_33H_0_66H.below_baseline_pct", 5.9, "1", "Sec. 5.3, p. 29", "mean PI below the no-outrigger baseline, approximately (best 24-storey BRB layout)"),
+    ("pi.24_SW.0_33H_1H.below_baseline_pct", 15.6, "1", "Sec. 5.3, p. 29", "mean PI below the no-outrigger baseline, approximately (best 24-storey RC wall layout)"),
+    ("gdi.24_BRB.0_33H_0_66H.reduction_pct", 4.0, "1", "Sec. 6.2, p. 33", "average GDI reduction vs no outrigger, approximately"),
+    ("gdi.24_BRB.0_66H_1H.reduction_pct", 3.9, "1", "Sec. 6.2, p. 33", "average GDI reduction vs no outrigger, approximately"),
+    ("gdi.24_SW.0_33H.reduction_pct", 22.1, "1", "Sec. 6.2, p. 33", "average GDI reduction vs no outrigger, approximately"),
+    ("gdi.24_SW.0_33H_1H.reduction_pct", 21.9, "1", "Sec. 6.2, p. 33", "average GDI reduction vs no outrigger, approximately"),
+    ("gdi.48_BRB.0_66H_1H.reduction_pct", -20.9, "1", "Sec. 6.2, p. 33", "average GDI change vs no outrigger (negative = increase)"),
+    ("gdi.48_SW.0_33H_0_66H.reduction_pct", 3.3, "1", "Sec. 6.2, p. 33", "average GDI reduction vs no outrigger, approximately"),
+    ("gdi.48_SW.1H.reduction_pct", -39.0, "1", "Sec. 6.2, p. 33", "average GDI change vs no outrigger (negative = increase)"),
+):
+    _add(_k + _n, _v, _u, _IN, _loc, _INP + _m, _INR)
+# Table 2 (p. 7): fundamental period T (s)
+for _a, _row in zip(_IN_ARCH, ((4.175, 4.032, 4.121, 4.172, 3.978, 4.030, 4.119), (8.861, 8.596, 8.771, 8.854, 8.498, 8.580, 8.765),
+                               (3.183, 3.072, 3.112, 3.134, 3.005, 3.025, 3.067), (7.653, 7.295, 7.544, 7.585, 7.196, 7.232, 7.481))):
+    for _c, _v in zip(_IN_CFG, _row):
+        _add(f"{_k}t2.T1.{_a}.{_c}", _v, "s", _IN, "Table 2, p. 7", _INP + f"fundamental period, M{_a.replace('_', '-')} outrigger layout {_c}", _INR)
+# Table 3 (p. 8): frame storey stiffness K_FR, summed BRB yield area (k = 1), link input yield and ultimate force
+for _h, _rows in (("24", (("0_1", 203794, 5188, 610, 881), ("2_8", 78265, 1992, 234, 338), ("9_16", 32098, 817, 96, 139), ("17_24", 30285, 771, 91, 131))),
+                  ("48", (("0_1", 512648, 13050, 1533, 2215), ("2_16", 183029, 4659, 547, 791), ("17_32", 39388, 1003, 118, 170), ("33_48", 36966, 941, 111, 160)))):
+    for _st, _kfr, _asc, _ty, _tu in _rows:
+        for _q, _v, _u in (("KFR", _kfr, "kN/m"), ("Asc", _asc, "mm2"), ("Ty", _ty, "kN"), ("Tu", _tu, "kN")):
+            _add(f"{_k}t3.{_h}.{_st}.{_q}", float(_v), _u, _IN, "Table 3, p. 8", _INP + f"{_h}-storey, storeys {_st.replace('_', '-')}: {_q}", _INR)
+_add(_k + "derived.KFR_over_Asc", 39.28, "1", _IN, "Table 3, all eight rows",
+     "DERIVED_FROM_PUBLISHED: K_FR [kN/m] / A_sc [mm2] = 39.28 in every row (k = 1 sizing, constant not printed)", _INR)
+_add(_k + "derived.Ty_over_Asc_fy", 0.5, "1", _IN, "Table 3 with Sec. 3.2 fy 235 MPa",
+     "DERIVED_FROM_PUBLISHED: T_y = 0.5 A_sc fy to within 0.6 kN in every row (A_sc is the summed area of the braces of a storey; the 0.5 is not stated)", _INR)
+_add(_k + "derived.Tu_over_Ty", 1.444, "1", _IN, "Table 3, all eight rows",
+     "DERIVED_FROM_PUBLISHED: T_u / T_y = 1.44 in every row (1.43-1.45 after rounding); the paper does not state how T_u was set (hardening factor printed as 1.3)", _INR)
+# Table 4 (p. 10): sequences; record sequence number (RSN), PGA (g), magnitude, D_S5-95 (s), Arias intensity (m/s)
+for _ss, _rsn, _pga, _mw, _ds, _ia in (("SS1", 230, 0.44, 6.1, 9.18, 2.245), ("SS1", 240, 0.48, 5.7, 3.67, 0.647), ("SS2", 547, 0.27, 5.8, 8.48, 0.525),
+                                       ("SS2", 558, 0.45, 6.2, 6.17, 1.938), ("SS3", 406, 0.52, 5.8, 8.51, 0.543), ("SS3", 418, 0.68, 5.2, 2.84, 0.576),
+                                       ("SS4", 691, 0.19, 6.0, 11.44, 0.130), ("SS4", 716, 0.21, 5.3, 3.70, 0.094), ("SS5", 1748, 0.27, 6.1, 14.38, 0.491),
+                                       ("SS5", 1752, 0.30, 5.9, 13.44, 0.624)):
+    for _q, _v, _u in (("pga", _pga, "g"), ("magnitude", _mw, "1"), ("ds595", _ds, "s"), ("arias", _ia, "m/s")):
+        _add(f"{_k}t4.RSN{_rsn}.{_q}", _v, _u, _IN, "Table 4, p. 10", _INP + f"{_ss} record RSN {_rsn} (unscaled record): {_q}", _INR)
+# Table 5 (p. 20): MIDR per sequence and average; Table 6 (pp. 20-21): percentage reduction vs no outrigger
+_IN_T5 = {
+    "24_BRB": ((0.007088, 0.008253, 0.005186, 0.012745, 0.007277, 0.00811), (0.007714, 0.007107, 0.004925, 0.01224, 0.007282, 0.00785),
+               (0.007396, 0.007878, 0.005092, 0.010911, 0.006847, 0.00762), (0.007279, 0.008212, 0.0051, 0.013201, 0.007416, 0.00824),
+               (0.007479, 0.006831, 0.004798, 0.01032, 0.007158, 0.00732), (0.007413, 0.007081, 0.004872, 0.012095, 0.00707, 0.00771),
+               (0.00719, 0.008091, 0.004974, 0.011065, 0.006763, 0.00762)),
+    "24_SW": ((0.005804, 0.005367, 0.005995, 0.00811, 0.008936, 0.00684), (0.010539, 0.009958, 0.008636, 0.007948, 0.01064, 0.00954),
+              (0.006092, 0.005739, 0.005818, 0.007288, 0.013916, 0.00777), (0.009644, 0.009974, 0.007539, 0.008372, 0.010215, 0.00915),
+              (0.005943, 0.005478, 0.005838, 0.005887, 0.008102, 0.00625), (0.005753, 0.005463, 0.005439, 0.005932, 0.008323, 0.00618),
+              (0.005868, 0.005313, 0.005224, 0.005956, 0.008352, 0.00614)),
+    "48_BRB": ((0.006867, 0.008128, 0.006187, 0.005252, 0.006772, 0.00664), (0.006773, 0.008102, 0.00634, 0.00681, 0.006346, 0.00687),
+               (0.00672, 0.008378, 0.006339, 0.006546, 0.006889, 0.00697), (0.006586, 0.007901, 0.006053, 0.005745, 0.006787, 0.00661),
+               (0.006764, 0.007847, 0.006109, 0.007197, 0.005973, 0.00678), (0.006381, 0.007989, 0.005853, 0.00649, 0.006161, 0.00657),
+               (0.006526, 0.008574, 0.005881, 0.006494, 0.00695, 0.00689)),
+    "48_SW": ((0.005021, 0.006711, 0.007524, 0.003863, 0.007296, 0.00608), (0.005024, 0.006112, 0.007744, 0.004378, 0.006409, 0.00593),
+              (0.005047, 0.006451, 0.007814, 0.004298, 0.007413, 0.0062), (0.005108, 0.006312, 0.0071, 0.004019, 0.00731, 0.00597),
+              (0.005225, 0.006078, 0.007992, 0.003971, 0.006444, 0.00594), (0.005219, 0.005901, 0.007281, 0.003984, 0.007079, 0.00589),
+              (0.005076, 0.005877, 0.007084, 0.003934, 0.007136, 0.00582)),
+}
+_IN_T6 = {
+    "24_BRB": ((-8.83, 13.89, 5.03, 3.96, -0.07, 3.16), (-4.35, 4.54, 1.81, 14.39, 5.91, 5.98), (-2.69, 0.50, 1.66, -3.58, -1.91, -1.63),
+               (-5.52, 17.23, 7.48, 19.03, 1.64, 9.77), (-4.59, 14.20, 6.05, 5.10, 2.84, 4.98), (-1.44, 1.96, 4.09, 13.18, 7.06, 6.08)),
+    "24_SW": ((-81.58, -85.54, -44.05, 2.00, -19.07, -39.49), (-4.96, -6.93, 2.95, 10.14, -55.73, -13.57), (-66.16, -85.84, -25.75, -3.23, -14.31, -33.71),
+              (-2.39, -2.07, 2.62, 27.41, 9.33, 8.66), (0.88, -1.79, 9.27, 26.86, 6.86, 9.65), (-1.10, 1.01, 12.86, 26.56, 6.54, 10.23)),
+    "48_BRB": ((1.37, 0.32, -2.47, -29.66, 6.29, -3.51), (2.14, -3.08, -2.46, -24.64, -1.73, -5.02), (4.09, 2.79, 2.17, -9.39, -0.22, 0.40),
+               (1.50, 3.46, 1.26, -37.03, 11.80, -2.06), (7.08, 1.71, 5.40, -23.57, 9.02, 1.00), (4.97, -5.49, 4.95, -23.65, -2.63, -3.67)),
+    "48_SW": ((-0.06, 8.93, -2.92, -13.33, 12.16, 2.46), (26.50, 3.87, -3.85, -11.26, -1.60, -2.00), (25.62, 5.95, 5.64, -4.04, -0.19, 1.86),
+              (23.91, 9.43, -6.22, -2.80, 11.68, 2.32), (24.00, 12.07, 3.23, -3.13, 2.97, 3.13), (26.08, 12.43, 5.85, -1.84, 2.19, 4.30)),
+}
+for _a in _IN_ARCH:
+    for _c, _row in zip(_IN_CFG, _IN_T5[_a]):
+        for _s, _v in zip(_IN_SS, _row):
+            _add(f"{_k}t5.midr.{_a}.{_c}.{_s}", _v, "1", _IN, "Table 5, p. 20", _INP + f"maximum inter-storey drift ratio, M{_a.replace('_', '-')} {_c}, {_s}", _INR)
+    for _c, _row in zip(_IN_CFG, ((0.0,) * 6,) + _IN_T6[_a]):
+        for _s, _v in zip(_IN_SS, _row):
+            _add(f"{_k}t6.red_pct.{_a}.{_c}.{_s}", _v, "1", _IN, "Table 6, pp. 20-21",
+                 _INP + f"percent reduction of peak MIDR vs no outrigger, M{_a.replace('_', '-')} {_c}, {_s}", _INR)
+# Table 8 (p. 32): ASCE 7 approximate period benchmark
+for _a, _h, _sys, _ct, _ta, _ratios in (("24_BRB", 96, "braced/dual", 0.0731, 2.242, (1.86, 1.80, 1.84, 1.86, 1.77, 1.80, 1.84)),
+                                        ("24_SW", 96, "shear wall", 0.0488, 1.497, (2.13, 2.05, 2.08, 2.09, 2.01, 2.02, 2.05)),
+                                        ("48_BRB", 192, "braced/dual", 0.0731, 3.770, (2.35, 2.28, 2.33, 2.35, 2.25, 2.28, 2.32)),
+                                        ("48_SW", 192, "shear wall", 0.0488, 2.517, (3.04, 2.90, 3.00, 3.01, 2.86, 2.87, 2.97))):
+    for _q, _v, _u in (("h", _h, "m"), ("Ct", _ct, "1"), ("x", 0.75, "1"), ("Ta", _ta, "s")):
+        _add(f"{_k}t8.{_a}.{_q}", float(_v), _u, _IN, "Table 8, p. 32", _INP + f"{_a} ({_sys}) {_q} of Ta = Ct h^x", _INR)
+    for _c, _v in zip(_IN_CFG, _ratios):
+        _add(f"{_k}t8.T1_over_Ta.{_a}.{_c}", _v, "1", _IN, "Table 8, p. 32", _INP + f"T1/Ta, {_a} {_c}", _INR)
+# Table A1 (pp. 34-36): mode-1 period and mass participation only (modes 2-5 read, not registered)
+for _a, _rows in (("24_BRB", ((4.175, 70.88), (4.032, 70.33), (4.122, 71.57), (4.173, 70.92), (3.978, 71.09), (4.03, 70.37), (4.12, 71.60))),
+                  ("24_SW", ((2.683, 63.85), (2.621, 63.59), (2.638, 64.11), (2.6, 64.55), (2.577, 63.85), (2.585, 63.90), (2.603, 64.41))),
+                  ("48_BRB", ((8.861, 66.07), (8.587, 65.53), (8.772, 66.55), (8.854, 66.11), (8.498, 66.03), (8.58, 65.57), (8.765, 66.58))),
+                  ("48_SW", ((7.653, 64.71), (7.296, 64.10), (7.544, 65.01), (7.586, 64.98), (7.196, 64.41), (7.233, 64.39), (7.482, 65.27)))):
+    for _c, (_t, _mx) in zip(_IN_CFG, _rows):
+        _add(f"{_k}ta1.T1.{_a}.{_c}", _t, "s", _IN, "Table A1, pp. 34-36", _INP + f"mode-1 period, {_a} {_c}", _INR)
+        _add(f"{_k}ta1.Mx1_pct.{_a}.{_c}", _mx, "1", _IN, "Table A1, pp. 34-36", _INP + f"mode-1 mass participation percent, {_a} {_c}", _INR)
+for _n, _v, _u, _loc, _m in (
+    ("table_a1_24sw_periods", 3.183, "s", "Table A1 p. 35 vs Table 2 p. 7 and Table 8 p. 32",
+     "Table A1 prints 24F-SW mode-1 periods 2.577-2.683 s for all seven layouts; Tables 2 and 8 print 3.005-3.183 s (value = Table 2 no-outrigger T1; A1 prints 2.683). Not resolved"),
+    ("table_a1_minor_period_rounding", 0.009, "s", "Table A1 vs Table 2",
+     "other archetypes differ by 0.001 s (e.g. 24F-BRB 0.66H 4.122 vs 4.121) except 48F-BRB 0.33H 8.587 vs 8.596 (value = largest difference, s)"),
+    ("text_24brb_ranking_vs_table6", 9.77, "1", "p. 18 text vs Table 6 p. 20",
+     "text: in 24-storey BRB-core models the 0.66H+1.0H double and 0.66H single layouts gave the highest average reductions; Table 6 average is highest for 0.33H+0.66H (9.77 percent, the value)"),
+    ("text_m48sw1_least_drift_vs_table5", 0.00608, "1", "p. 15 text vs Table 5 p. 20",
+     "text: M48-SW-1 (no outrigger) has the least drift of the M48-SW series; Table 5 average 0.00608 (the value) is the largest of the seven M48-SW averages"),
+    ("table6_48sw_ss1_column", 26.5, "1", "Table 6 p. 21 vs Table 5 p. 20",
+     "48-storey RC wall core, SS-1: Table 6 prints 26.50, 25.62, 23.91, 24.00, 26.08 percent for 0.66H, 1H, 0.33H+0.66H, 0.33H+1H, 0.66H+1H; Table 5 MIDR gives -0.52, -1.73, -4.06, -3.94, -1.10 (value = first printed cell). All other 115 per-sequence cells reproduce to 0.01"),
+    ("table1_48story_column_rows", 8.0, "1", "Table 1, p. 7",
+     "48-storey column rows are printed for storeys 1-3, 4-6 and 7-8 only (value = last storey listed); sizes above storey 8 are not given"),
+    ("gdi_sum_vs_eq4_weighted_mean", 1.0, "1", "p. 21 text vs Eq. (4)",
+     "text calls the global index 'the sum of the DI of all stories'; Eq. (4) is the hysteretic-energy-weighted mean of storey indices (1 = one wording inconsistency)"),
+    ("citation_slips", 2.0, "1", "Sec. 4.1 p. 8; Sec. 5.1 p. 15",
+     "ETABS cited as [1] (reference 1 is Samadi and Jahan); 48-storey BRB-core response cited as Fig. 11b (that panel is the RC wall core, Fig. 11a is BRB) (value = 2 slips)"),
+):
+    _add(_k + "discrepancy." + _n, _v, _u, _IN, _loc, "DOCUMENTED_DISCREPANCY: " + _m, _INR)
+
+# ------------------------------------------------------------------ Hope, Bhandari and Lallotra 2025 (L051), Asian J. Civ. Eng., doi:10.1007/s42107-025-01607-1
+# SAP2000 nonlinear static pushover of 10-, 15- and 20-storey RC frames (5 x 5 bays of 5 m, 3 m storeys, IS 1893 Zone V) with a 300 mm core
+# wall and one to three FVD "damped outriggers" (exponential FVD links, 500 kN). All 27 PDF pages read as text and viewed as page images
+# (ledger engineering/agent_edits/20261205_L051_hope_bhandari_lallotra_2025.md). Pushover only: the FVD velocity law plays no role in a
+# static analysis, so nothing here validates a damper or its parameters; comparison/context only. Several printed percentages do not follow
+# from the printed magnitudes (documented below). Percentages stored as printed (unit "1", key suffix pct).
+_HO = "L051"
+_HOP = "DIRECT_PUBLISHED: "
+_HOR = "damped-outrigger pushover comparison (context, not damper validation)"
+_k = "hope2025."
+for _n, _v, _u, _loc, _m in (
+    ("t1.fc", 30.0, "MPa", "Table 1, p. 9", "M30 compressive strength (unit printed 'N/mm3'; text p. 8: 30 MPa)"),
+    ("t1.nu_concrete", 0.2, "1", "Table 1, p. 9", "concrete Poisson ratio"),
+    ("t1.Ec", 27386.0, "MPa", "Table 1, p. 9", "concrete modulus as tabulated (text p. 8 prints 28,386 MPa)"),
+    ("t1.fy", 415.0, "MPa", "Table 1, p. 9", "Fe 415 'ultimate yield strength' (unit printed 'N/mm3')"),
+    ("t1.nu_steel", 0.3, "1", "Table 1, p. 9", "steel Poisson ratio"),
+    ("text.Es", 200.0, "GPa", "p. 8 text", "steel modulus as stated in the text (Table 1 prints '200 MPa')"),
+    ("t1.column_b", 1200.0, "mm", "Table 1, p. 9", "column section 1200 x 950 mm, first dimension"),
+    ("t1.column_h", 950.0, "mm", "Table 1, p. 9", "column section, second dimension"),
+    ("t1.beam_b", 600.0, "mm", "Table 1, p. 9", "beam 600 x 600 mm as tabulated (text p. 8: 600 x 400 mm)"),
+    ("t1.beam_h", 600.0, "mm", "Table 1, p. 9", "beam second dimension as tabulated"),
+    ("t1.slab_thickness", 150.0, "mm", "Table 1, p. 9", "slab thickness"),
+    ("t1.core_wall_thickness", 300.0, "mm", "Table 1, p. 9", "core shear wall thickness"),
+    ("t1.dl_beam_floor", 12.0, "kN/m_line", "Table 1, p. 9", "masonry dead load on floor beams"),
+    ("t1.dl_beam_roof_peripheral", 6.0, "kN/m_line", "Table 1, p. 9", "dead load on roof peripheral beams"),
+    ("t1.dl_slab", 2.5, "kN/m2", "Table 1, p. 9", "slab dead load"),
+    ("t1.ll_slab", 3.0, "kN/m2", "Table 1, p. 9", "slab live load"),
+    ("model.n_bays", 5.0, "1", "p. 8 text, Fig. 5", "bays in each plan direction"),
+    ("model.bay_spacing", 5.0, "m", "p. 8 text, Fig. 5", "bay spacing"),
+    ("model.storey_height", 3.0, "m", "p. 8 text", "floor-to-floor height"),
+    ("model.stiffness_modifier_column", 0.7, "1", "p. 8 text", "column stiffness modifier (IS 1893)"),
+    ("model.stiffness_modifier_beam", 0.35, "1", "p. 8 text", "beam stiffness modifier (IS 1893)"),
+    ("model.zone_factor", 0.36, "1", "p. 8 text", "IS 1893 Zone V acceleration coefficient"),
+    ("model.importance_factor", 1.0, "1", "p. 8 text", "importance factor"),
+    ("model.response_reduction", 5.0, "1", "p. 8 text", "response reduction factor"),
+    ("model.damping_pct", 5.0, "1", "p. 8 text", "damping ratio, percent"),
+    ("model.masonry_thickness", 230.0, "mm", "p. 8 text", "masonry infill thickness on beams"),
+    ("model.masonry_unit_weight", 20.0, "kN/m3", "p. 8 text", "masonry unit weight"),
+    ("model.concrete_unit_weight", 25.0, "kN/m3", "p. 8 text", "concrete unit weight"),
+    ("model.hinge_location_fraction", 0.05, "1", "p. 8 text", "plastic hinges at 5 percent of member length from each end"),
+    ("model.pushover_target_disp", 1200.0, "mm", "p. 11 text", "pushover target displacement"),
+    ("eq8.zeta0", 0.05, "1", "Eq. (8), p. 7", "inherent damping ratio in Ceq = 2 zeta0 omega_j"),
+    ("t2.depth", 250.0, "mm", "Table 2, p. 9", "outrigger brace section total height"),
+    ("t2.flange_width", 125.0, "mm", "Table 2, p. 9", "flange width (printed 'top flange height')"),
+    ("t2.flange_thickness", 12.5, "mm", "Table 2, p. 9", "flange thickness, top and bottom"),
+    ("t2.web_thickness", 6.9, "mm", "Table 2, p. 9", "web thickness"),
+    ("t3.effective_stiffness", 2204.0, "kN/m", "Table 3, p. 9", "FVD link effective stiffness"),
+    ("t3.effective_damping_pct", 5.0, "1", "Table 3, p. 9", "FVD link effective damping, percent"),
+    ("t3.initial_stiffness", 98831.0, "kN/m", "Table 3, p. 9", "FVD link initial (Maxwell) stiffness"),
+    ("t3.damping_coefficient_as_printed", 9841.48, "1", "Table 3, p. 9", "damping coefficient printed '9841.48 Ns/m' with alpha 0.3; stored unconverted (see discrepancy damping_coefficient_unit)"),
+    ("t3.damping_exponent", 0.3, "1", "Table 3, p. 9", "damping exponent alpha in F = C V^alpha"),
+    ("t3.damping_force", 500.0, "kN", "Table 3, p. 9", "damper force"),
+    ("t3.damper_mass_kg", 98.0, "1", "Table 3, p. 9", "damper weight, kg"),
+    ("capacity.10.BF.V_kN", 31000.0, "1", "p. 13 text (Fig. 12a)", "10-storey bare frame base shear capacity, kN"),
+    ("capacity.10.BF.disp_mm", 610.0, "1", "p. 13 text", "10-storey bare frame displacement capacity, mm"),
+    ("capacity.10.1DO.V_kN", 40000.0, "1", "p. 13 text", "10-storey core wall + single damped outrigger base shear, kN"),
+    ("capacity.10.1DO.V_pct", 29.0, "1", "p. 13 text", "increase over bare frame, percent"),
+    ("capacity.10.1DO.disp_mm", 340.0, "1", "p. 13 text", "10-storey core wall + single damped outrigger displacement, mm"),
+    ("capacity.10.1DO.disp_pct", 44.0, "1", "p. 13 text", "reduction vs bare frame, percent"),
+    ("capacity.15.BF.V_kN", 25000.0, "1", "p. 13 text (Fig. 12b)", "15-storey bare frame base shear, kN"),
+    ("capacity.15.BF.disp_mm", 370.0, "1", "p. 13 text", "15-storey bare frame displacement, mm"),
+    ("capacity.15.1DO.V_kN", 33000.0, "1", "p. 13 text", "15-storey core wall + single damped outrigger base shear, kN"),
+    ("capacity.15.1DO.V_pct", 32.0, "1", "p. 13 text", "increase over bare frame, percent"),
+    ("capacity.15.1DO.disp_mm", 500.0, "1", "p. 13 text", "15-storey core wall + single damped outrigger displacement, mm"),
+    ("capacity.15.1DO.disp_pct", 35.0, "1", "p. 13 text", "increase vs bare frame, percent"),
+):
+    _add(_k + _n, _v, _u, _HO, _loc, _HOP + _m, _HOR)
+_HO_M = ("BF", "CW", "1DO", "2DO", "3DO")
+# Table 5 (p. 14) base shear (kN) and printed percentage increase; Table 6 (p. 15) IDR (%) and printed decrease;
+# Table 7 (p. 18) storey displacement (mm) and printed decrease; Table 8 (p. 20) performance-point displacement (mm) and printed decrease
+for _tab, _q, _u, _loc, _data in (
+    ("t5", "V", "kN", "Table 5, p. 14", {
+        ("perf", "10"): ((16964.387, None), (17585.301, 1.4), (20780.332, 25.6), (23192.29, 58.3), (26101.395, 81.7)),
+        ("perf", "15"): ((15522.076, None), (16654.097, 7.3), (22878.127, 47.4), (26400.839, 70.1), (30115.373, 94.0)),
+        ("perf", "20"): ((20581.933, None), (20867.838, 3.7), (25840.571, 22.5), (32587.113, 36.7), (37364.529, 53.9)),
+        ("collapse", "10"): ((34645.19, None), (38894.89, 11.5), (42288.79, 19.9), (46807.37, 29.8), (57029.81, 48.8)),
+        ("collapse", "15"): ((16834.02, None), (18145.1, 7.5), (32182.7, 62.6), (35265.04, 70.8), (38764.11, 78.8)),
+        ("collapse", "20"): ((18849.72, None), (18308.8, 3.0), (27782.74, 38.0), (28815.98, 41.8), (34110.75, 57.6))}),
+    ("t6", "idr_pct", "1", "Table 6, p. 15", {
+        ("perf", "10"): ((0.849, None), (0.499, 41.3), (0.467, 45.1), (0.459, 45.8), (0.387, 54.4)),
+        ("perf", "15"): ((1.062, None), (0.556, 47.7), (0.549, 48.2), (0.542, 49.0), (0.466, 56.0)),
+        ("perf", "20"): ((1.173, None), (0.623, 46.8), (0.606, 48.3), (0.576, 50.9), (0.534, 54.5)),
+        ("collapse", "10"): ((3.215, None), (1.258, 60.0), (1.311, 58.8), (1.259, 72.1), (1.295, 66.3)),
+        ("collapse", "15"): ((1.174, None), (0.658, 56.4), (1.355, -14.3), (1.256, -6.7), (0.984, 17.62)),
+        ("collapse", "20"): ((1.336, None), (0.668, 66.6), (1.285, 4.0), (1.3, 3.0), (1.228, 8.5))}),
+    ("t7", "disp", "mm", "Table 7, p. 18", {
+        ("perf", "10"): ((186.0, None), (132.0, 29.0), (114.0, 38.7), (111.0, 40.3), (90.75, 51.2)),
+        ("perf", "15"): ((324.0, None), (222.0, 31.5), (198.0, 38.9), (182.92, 43.5), (162.38, 49.8)),
+        ("perf", "20"): ((432.0, None), (312.0, 28.3), (282.0, 35.2), (255.08, 41.4), (237.75, 45.34)),
+        ("collapse", "10"): ((619.08, None), (333.19, 60.0), (338.84, 58.5), (291.08, 72.1), (310.97, 66.3)),
+        ("collapse", "15"): ((361.72, None), (263.75, 31.3), (488.08, 29.7), (422.54, 15.5), (340.5, 6.0)),
+        ("collapse", "20"): ((496.68, None), (335.31, 38.8), (582.66, 15.9), (540.28, 8.4), (524.78, 5.5))}),
+    ("t8", "disp", "mm", "Table 8, p. 20", {
+        ("pp", "10"): ((184.729, None), (132.199, 28.4), (116.37, 37.0), (100.927, 45.4), (91.96, 50.2)),
+        ("pp", "15"): ((321.662, None), (223.863, 30.4), (195.396, 39.3), (177.339, 44.9), (162.422, 49.5)),
+        ("pp", "20"): ((433.047, None), (314.982, 27.3), (281.305, 35.0), (255.287, 41.4), (235.852, 45.5))}),
+):
+    for (_pt, _st), _rows in _data.items():
+        _pre = f"{_k}{_tab}.{_st}." if _tab == "t8" else f"{_k}{_tab}.{_pt}.{_st}."
+        for _m, (_v, _p) in zip(_HO_M, _rows):
+            _what = {"t5": "base shear", "t6": "maximum inter-storey drift ratio, percent", "t7": "top storey displacement", "t8": "performance-point displacement"}[_tab]
+            _add(f"{_pre}{_m}.{_q}", _v, _u, _HO, _loc, _HOP + f"{_what}, {_st}-storey {_m}, {'collapse point' if _pt == 'collapse' else 'performance point'}", _HOR)
+            if _p is not None:
+                _add(f"{_pre}{_m}.pct", _p, "1", _HO, _loc, _HOP + f"printed percentage change vs BF for that cell (sign convention as printed; '+' rows stored negative)", _HOR)
+# Table 9 (p. 21): numbers of hinges (IO, LS, CP); '-' cells are not registered
+for (_pt, _st), _rows in {
+    ("perf", "10"): ((48, None, 8), (None, None, None), (37, None, 2), (108, None, 8), (116, None, 2)),
+    ("perf", "15"): ((163, 8, 6), (26, None, None), (38, 4, 2), (84, 8, 8), (130, 6, 6)),
+    ("perf", "20"): ((126, None, 8), (4, None, None), (46, 2, 2), (86, 8, 6), (129, 14, 12)),
+    ("collapse", "10"): ((364, 90, 82), (52, 247, None), (349, None, 66), (283, 10, 55), (343, 19, 111)),
+    ("collapse", "15"): ((265, 16, 40), (46, 4, None), (378, 8, 48), (406, 8, 44), (243, 22, 70)),
+    ("collapse", "20"): ((276, None, 60), (12, None, None), (372, 16, 58), (420, 2, 88), (431, 28, 99)),
+}.items():
+    for _m, _cells in zip(_HO_M, _rows):
+        for _lvl, _v in zip(("IO", "LS", "CP"), _cells):
+            if _v is not None:
+                _add(f"{_k}t9.{_pt}.{_st}.{_m}.{_lvl}", float(_v), "1", _HO, "Table 9, p. 21", _HOP + f"number of hinges at {_lvl}, {_st}-storey {_m}, {_pt}", _HOR)
+_add(_k + "derived.t7_20storey_implied_bf_disp", 435.0, "mm", _HO, "Table 7, p. 18, 20-storey performance-point column",
+     "DERIVED_FROM_PUBLISHED: the four printed 20-storey percentages follow (to 0.1) from a bare-frame displacement of 435 mm, not the printed 432 mm", _HOR)
+for _n, _v, _u, _loc, _m in (
+    ("table5_perf_columns_10_20_swapped", 20581.933, "kN", "Table 5 and Fig. 13, p. 14",
+     "the 10-storey performance-point percentages (1.4, 25.6, 58.3, 81.7) follow from the 20-storey base shears and the 20-storey percentages from the 10-storey ones; Fig. 13a bars agree with the 20-storey magnitudes (value = the 20-storey BF base shear that the 10-storey percentages use)"),
+    ("table5_collapse_pct_not_reproducible", 12.27, "1", "Table 5, p. 14",
+     "collapse-point percentages do not follow from the printed base shears (10-storey BF+CW 38894.89/34645.19 is +12.27, printed 11.5; 20-storey BF+CW is a decrease of 2.9, printed +3)"),
+    ("table6_collapse_pct_not_reproducible", 60.8, "1", "Table 6, p. 15",
+     "collapse-point 10-storey 2-DO and 3-DO decreases printed 72.1 and 66.3 (the Table 7 collapse percentages); from the printed IDR they are 60.8 (value) and 59.7; 15-storey BF+CORE 56.4 printed vs 44.0; 20-storey BF+CORE 66.6 vs 50.0"),
+    ("table7_collapse_pct_not_reproducible", 46.2, "1", "Table 7, p. 18",
+     "collapse-point displacement percentages do not follow from the printed displacements (10-storey BF+CORE 333.19/619.08 is a 46.2 decrease (value), printed 60); 15-storey 1-DO and 2-DO and 20-storey 1-DO, 2-DO and 3-DO collapse displacements exceed the BF value yet are printed as decreases"),
+    ("table8_20storey_2do", 41.05, "1", "Table 8, p. 20", "20-storey BF+CORE+2-DO decrease from the printed displacements is 41.05 (value), printed 41.4"),
+    ("text_pp_reduction_15storey", 49.9, "1", "p. 20 text vs Table 8", "text quotes 49.9 percent for the 15-storey 3-DO performance point; Table 8 prints 49.5"),
+    ("text_553_9", 553.9, "1", "p. 15 text", "text quotes a 553.9 percent base-shear increase for the 20-storey 3-DO model; Table 5 prints 53.9"),
+    ("abstract_91pct_displacement", 91.0, "1", "Abstract, p. 1", "abstract: up to 91 percent storey-displacement reduction for 10 storeys; Table 7 maxima are 51.2 (performance) and 72.1 (collapse)"),
+    ("beam_size_table_vs_text", 400.0, "mm", "Table 1 p. 9 vs text p. 8", "beam printed 600 x 600 mm in Table 1 and 600 x 400 mm in the text (value = text depth)"),
+    ("concrete_modulus_table_vs_text", 28386.0, "MPa", "Table 1 p. 9 vs text p. 8", "Ec printed 27,386 MPa in Table 1 and 28,386 MPa in the text (value = text)"),
+    ("steel_modulus_units", 200.0, "MPa", "Table 1 p. 9 vs text p. 8", "Table 1 prints Es = 200 MPa (value as printed); the text prints 200 GPa; strengths in Table 1 carry the unit N/mm3"),
+    ("iswb450_vs_table2_depth", 450.0, "mm", "p. 8 text vs Table 2 p. 9", "outrigger bracing named ISWB 450 (450 mm designation, value) while Table 2 gives a 250 mm deep section with 125 mm flanges"),
+    ("damping_coefficient_unit", 9841.48, "1", "Table 3, p. 9",
+     "damping coefficient printed 9841.48 'Ns/m' for an exponential damper with alpha 0.3; N s/m is the unit of a linear damper, so the value cannot be converted or used"),
+    ("reaction_unit", 8823.0, "1", "p. 9 text", "maximum reaction 'full dead load + 50% live load = 8823 kN/m2' (a reaction printed with a pressure unit)"),
+    ("outrigger_heights_text", 1.0, "1", "p. 8 text vs pp. 10-11",
+     "p. 8 places outriggers at the top (H), 2H/3 and H/3; the placement section uses H/2 (single), H/3 and 2H/3 (double) and H/2, H/3, 2H/3 (triple) (1 = one inconsistency)"),
+    ("fig10_caption_storeys", 15.0, "1", "Fig. 10, p. 12", "Fig. 10 caption reads '15-storey building' (as Fig. 9); the elevations are the 20-storey models (value = printed storey count)"),
+):
+    _add(_k + "discrepancy." + _n, _v, _u, _HO, _loc, "DOCUMENTED_DISCREPANCY: " + _m, _HOR)
+
+# ------------------------------------------------------------------ Akalp et al. 2026 (L002), Bull. Earthq. Eng., doi:10.1007/s10518-026-02696-2: ELECTRONIC SUPPLEMENT ONLY
+# The main paper PDF (s10518-026-02696-2) was NOT supplied: NEEDS_CONTEXT, none of its procedure or constants is registered.
+# Only ESM1 (10518_2026_2696_MOESM1_ESM.docx, sha256 daaa82b6...c717) is present: a one-paragraph appendix and seven figures (Fig. 12-18) of
+# 27 buildings (F1-F11, D1-D16), each with the printed effective-yield and target-displacement labels of the critical-direction pushover.
+# The labels are typeset in Cambria Math glyph runs inside EMF images; they were read from the EMF text records (glyph ids 882-891 = digits)
+# and assigned to panels by position in a LibreOffice rendering, then checked against the plotted point positions (ledger
+# engineering/agent_edits/20261205_L002_akalp2026_esm_supplement.md). Percent of total height H_tot or total weight W, stored as printed.
+# CONTEXT ONLY (2-8 storey buildings of the main paper's procedure); not applicable to the 25-storey thesis model.
+_AK = "L002"
+for _b, (_dy, _vy, _dd, _vd), _fig in (
+    ("F1", (0.61, 8.1, 2.20, 11.7), 12), ("F2", (0.62, 8.2, 2.20, 11.7), 12), ("F3", (0.61, 8.0, 2.21, 11.8), 12), ("F4", (0.63, 8.3, 2.17, 11.7), 12),
+    ("F5", (0.60, 6.4, 2.42, 11.2), 13), ("F6", (0.67, 7.3, 2.37, 12.3), 13), ("F7", (0.41, 5.8, 2.13, 10.8), 13), ("F8", (0.48, 9.4, 1.80, 17.5), 13),
+    ("F9", (0.49, 8.1, 1.95, 14.1), 14), ("F10", (0.65, 18.9, 2.16, 27.3), 14), ("F11", (0.77, 16.8, 2.46, 22.0), 14),
+    ("D1", (0.43, 14.2, 1.35, 20.1), 15), ("D2", (0.27, 15.5, 1.07, 23.9), 15), ("D3", (0.28, 13.6, 1.11, 19.7), 15), ("D4", (0.29, 14.6, 1.16, 21.2), 15),
+    ("D5", (0.34, 15.6, 1.10, 22.4), 16), ("D6", (0.47, 8.8, 1.43, 12.4), 16), ("D7", (0.13, 16.8, 0.51, 24.0), 16), ("D8", (0.37, 5.1, 1.05, 7.1), 16),
+    ("D9", (0.34, 17.9, 1.04, 23.1), 17), ("D10", (0.23, 17.2, 0.8, 22.4), 17), ("D11", (0.34, 13.2, 1.11, 18.7), 17), ("D12", (0.37, 20.5, 1.05, 28.4), 17),
+    ("D13", (0.36, 19.7, 1.07, 23.9), 18), ("D14", (0.41, 12.5, 1.36, 17.9), 18), ("D15", (0.30, 12.6, 1.26, 18.0), 18), ("D16", (0.34, 11.0, 1.30, 16.1), 18),
+):
+    for _q, _v, _w in (("dy_H_pct", _dy, "effective yield roof drift Delta_y/H_tot, percent"), ("vy_W_pct", _vy, "effective yield base shear V_y/W, percent"),
+                       ("dd_H_pct", _dd, "target roof drift Delta_d/H_tot, percent"), ("vd_W_pct", _vd, "base shear at target V_d/W, percent")):
+        _add(f"akalp2026_esm.{_b}.{_q}", _v, "1", _AK, f"ESM1 Fig. {_fig}, building {_b}", "DIRECT_PUBLISHED: " + _w + " (supplement label)", "context only (main paper NEEDS_CONTEXT)")
 
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
