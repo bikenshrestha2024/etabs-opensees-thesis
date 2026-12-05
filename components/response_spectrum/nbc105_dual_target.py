@@ -140,22 +140,27 @@ def verify_target_csv(path, soil, *, zoning_Z, importance_I,
     observed = load_target_csv(path, expected_soil=soil)
     tolerance = _positive(abs_tolerance_g, "abs_tolerance_g")
     Z, I, omega = _target_factors(zoning_Z, importance_I, _DUAL_FACTORS["Omega_u"])
-    mismatches = []
+    mismatch_count = 0
+    first_mismatches = []
     for T, actual in observed:
         expected = _target_ordinate(T, soil, Z, I, omega)
-        if abs(expected-actual) > tolerance:
-            mismatches.append(dict(period_s=T, expected_g=expected,
-                                   file_g=actual, diff_g=actual-expected))
+        # The formula is strictly positive for validated factors and periods.
+        # Absolute tolerance must not turn a zero target into a valid ordinate.
+        if actual <= 0. or abs(expected-actual) > tolerance:
+            mismatch_count += 1
+            if len(first_mismatches) < 20:
+                first_mismatches.append(dict(period_s=T, expected_g=expected,
+                                             file_g=actual, diff_g=actual-expected))
     return dict(soil=soil, system=RC_DUAL_SHEAR_WALL["system"],
                 target_source=SOURCE, source_rows=len(observed),
                 period_min_s=observed[0][0], period_max_s=observed[-1][0],
                 full_code_period_domain_spanned=(observed[0][0] == 0.
                                                  and observed[-1][0] == T_MAX_S),
                 site_and_system_qualification_verified=False,
-                status="TARGET_ORDINATES_MATCH_REVIEWED_PARAMETERS" if not mismatches
+                status="TARGET_ORDINATES_MATCH_REVIEWED_PARAMETERS" if not mismatch_count
                 else "TARGET_ORDINATES_DIFFER_FROM_NBC_FORMULA",
-                mismatch_count=len(mismatches),
-                first_mismatches=mismatches[:20],
+                mismatch_count=mismatch_count,
+                first_mismatches=first_mismatches,
                 other_soil_target_verified=False,
                 matched_accelerogram_spectra_verified=False,
                 seismomatch_scaling_session_verified=False)
