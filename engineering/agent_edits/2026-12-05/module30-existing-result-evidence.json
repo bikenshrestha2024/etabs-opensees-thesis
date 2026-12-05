@@ -1,0 +1,18 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "2a4b84a5f0a8ee39eb69e6c0a2afdd36e9da157c",
+  "source_blob": "73c38c020f242dbe3404ef4694ea94ef4644f991",
+  "scope": "EXTEND existing result destination check before matrix publication",
+  "tests": {
+    "isolated_transcribed_branch": {
+      "baseline_passed": 3,
+      "candidate_passed": 6,
+      "fixtures": 6,
+      "method": "CPython and actual temporary directories/files; not a full production import"
+    },
+    "production": "PENDING"
+  },
+  "native": "NOT_VERIFIED",
+  "performance": "NOT_MEASURED",
+  "engineering_contract": "unchanged"
+}

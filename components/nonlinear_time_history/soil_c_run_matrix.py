@@ -250,6 +250,8 @@ def create_configs(*,models_json,matched_dir,output_dir,dt_s=.005,
         seen_result_dirs.add(result_dir)
         if planned.exists() and not planned.is_dir():
             raise ValueError("Run result destination is not a directory: " + str(planned))
+        if planned.is_dir() and any(planned.iterdir()):
+            raise FileExistsError("Refusing to associate new run matrix with existing result evidence: " + str(planned))
         if any(result_dir.is_relative_to(Path(folder)) or Path(folder).is_relative_to(result_dir)
                for folder in models.values()):
             raise ValueError("Run result directory overlaps a model export: " + str(result_dir))
