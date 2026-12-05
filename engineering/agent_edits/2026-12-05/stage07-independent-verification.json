@@ -1,0 +1,18 @@
+{
+  "editor": "ChatGPT",
+  "base": "16dab0ef8257fed89923d71ba9c7ced8b3a19036",
+  "classification": "EXTEND_EXISTING",
+  "scope": "Module 07 independent verification",
+  "reviewed": [
+    "material_catalog.py full current",
+    "parameter_studies.py command/response integration reviewed previously",
+    "visual_materials.py uniaxial",
+    "tests/verify_material_catalog_validation.py full",
+    "CI requirements/workflow",
+    "five primary documentation pages and cited sections"
+  ],
+  "contracts": "No engineering values, supports, gravity, mass, native material assignment or solver changes",
+  "tests": "Actual indexed native material definitions + short coupon equivalence; opt-in Git-pinned benchmark; fresh CI pending",
+  "native": "Project acceptance NOT_VERIFIED",
+  "limitations": "FVD/FSAM definition-only; full transitive review and original full publications incomplete; actual Windows GUI and project qualification unavailable."
+}

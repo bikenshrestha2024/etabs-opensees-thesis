@@ -38,3 +38,22 @@ The two active FVD cards (published example and nominal research profile) mislab
 ## 2026-12-05 — Module 07 exact command and provenance integrity
 
 The catalog contains 17 indexed reference profiles across eight formulations at the reviewed baseline. The native coupon driver and material command exporter now share one effective-wall resolver: top-level steel yield/modulus and concrete strength override nested card fields exactly as before. The table displays those effective values without mutating the original source card. Wall steel cR1 maps to the existing steel_cR1 metadata, not the generic PEER card citation; other nested fields without explicit field metadata are marked as card-level only. FSAM nu is distinct from element Poisson nu. Changed values whose stored metadata no longer matches are flagged, not attributed as exact source values. No paper was newly read or reclassified and no catalog parameter was changed. Export validates before creating a fresh directory and refuses existing bundle directories; a disk failure can still leave an incomplete new bundle. The GUI recovers a failed thread start. Tests cover the indexed cards, actual effective values, command compilation, invalid inputs and refusal to overwrite. Full transitive review, native project calibration, actual GUI and elapsed-time benchmark remain open.
+
+
+## 2026-12-05 — independent catalog verification follow-up
+
+PR #443 was merged as `16dab0ef8257fed89923d71ba9c7ced8b3a19036`; 5/5 pre-merge and 7/7 post-merge workflows passed (3723 tests, 2364 subtests, 10 skipped, 213 warnings). The follow-up exercises the actual indexed cards, not reconstructed examples: an isolated child process executes each exported Python material definition on the installed OpenSeesPy build. For uniaxial/idealized BRB cards, short ordered coupon stress is compared to the Module 06 driver with the existing MPa-to-kN/m² and core area/length conversions. FVD and FSAM are definition-only checks, not device or wall response reproduction. Fresh CI evidence is required.
+
+The opt-in benchmark loads the exact previous command implementation from Git `687b3c3dc547cdb048135d3259f1cb4de88b34b6` and compares its duplicate calls, current validated duplicate calls and current validated single-call reuse on every indexed card. Nine alternating-order repetitions; exact command text and immutable inputs required. Separate Python allocation peaks are measured. Timing is not a pass threshold or a solver benchmark.
+
+### Targeted primary-source documentation recheck
+
+Accessed 2026-12-05 (specific sections only, not a full-paper reread):
+
+- [SteelMPF command](https://openseespydoc.readthedocs.io/en/stable/src/SteelMPF.html): recommended R0=20, cR1=0.925 and either cR2=0.15 or 0.0015. Keep the printed appendix 18.5 separate, not a silently substituted calibration.
+- [ViscousDamper example 1](https://opensees.berkeley.edu/wiki/index.php/ViscousDamper_Material): example K=300 kN/mm, Cd=280.3 kN(s/mm)^0.3, exponent 0.30; 12/24/36 mm, 0.5 Hz history. This is not building damper sizing.
+- [E-SFI author input documentation](https://kkolozvari.github.io/E-SFI-MVLEM-3D/): CoR=0.4, ThickMod=0.63 and out-of-plane Poisson=0.25 are distinct element defaults.
+- [FSAM command](https://openseespydoc.readthedocs.io/en/latest/src/FSAM.html): friction nu and dowel alfadow are different from plate Poisson ratio; documented open ranges (0,1.5) and (0,0.05). Existing profiles satisfy these ranges; do not generalize to approval of arbitrary edited cards.
+- [SimCenter qfem-0019](https://nheri-simcenter.github.io/quoFEM-Documentation/common/user_manual/examples/desktop/qfem-0019/README.html), sections 5.10.2 and 5.10.5: 342 ordered observations, seven estimated Steel02 parameters, four fixed parameters, distinct Bayesian and deterministic routes. This confirms the problem definition, not the exact repository-specific fitted result or independent validation.
+
+No new original paper read-in-full status, parameter values or source purity approvals are recorded. All remaining full-publication and project-native acceptance gates stay open.
