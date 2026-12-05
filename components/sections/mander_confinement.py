@@ -32,6 +32,7 @@ __all__ = [
     "column_confinement_from_detailing", "confinement_effectiveness_circular", "effective_lateral_pressure_circular",
     "popovics_confined_stress", "ultimate_strain_numerical_energy_balance",
     "karthik_mander_core_parameters", "popovics1973_stress", "popovics1973_initial_modulus_ratio",
+    "saatcioglu_razvi_envelope",
 ]
 
 
@@ -357,3 +358,27 @@ def popovics1973_initial_modulus_ratio(fc_mpa):
     """
     f0_psi = _pos(fc_mpa, "fc_mpa") * 145.0377377
     return 1.0 + _v.value("popovics1973.E_over_Eo_numerator_psi") / f0_psi
+
+
+def saatcioglu_razvi_envelope(unconfined_strength, effective_pressure, unconfined_peak_strain=0.002, volumetric_ratio=None):
+    """Return the Saatcioglu and Razvi (1992) confined-concrete envelope points for a given equivalent uniform pressure f_le (MPa, strain).
+
+    [REF L075 Saatcioglu and Razvi 1992 J. Struct. Eng. 118(6) 1590-1607, doi:10.1061/(ASCE)0733-9445(1992)118:6(1590), Eqs. 4, 5, 12, 13, 14, Fig. 7]
+    [REF docs/source/components/sections/mander_confinement.py.md]
+    f'cc = f'co + k1 f_le with k1 = 6.7 f_le^-0.17 (Eqs. 4, 5); K = k1 f_le / f'co; eps1 = eps01 (1 + 5 K) (Eqs. 12, 13); residual stress
+    0.2 f'cc (Fig. 7). If ``volumetric_ratio`` (the paper's Eq. 15 reinforcement ratio, caller-supplied) is given, eps85 = 260 rho eps1 + 0.0038
+    (Eq. 14, slow loading). ``effective_pressure`` is the paper's f_le (its own k2-reduced equivalent pressure), NOT Mander's f'l, so the two
+    strengths are comparable only for the same stated pressure. All coefficients come from the register (saatcioglu1992.*). Comparison tool: not
+    applied to any section, and the project's column core residual still uses the Scott value.
+    """
+    fco = _pos(unconfined_strength, "unconfined_strength")
+    fle = _pos(effective_pressure, "effective_pressure")
+    eps01 = _pos(unconfined_peak_strain, "unconfined_peak_strain")
+    fcc = _v.saatcioglu1992_fcc(fco, fle)
+    k = (fcc - fco) / fco
+    eps1 = eps01 * (1.0 + _v.value("saatcioglu1992.peak_strain_factor") * k)
+    out = {"fcc": fcc, "K": k, "eps1": eps1, "residual_stress": _v.value("saatcioglu1992.residual_over_fcc") * fcc, "eps85": None}
+    if volumetric_ratio is not None:
+        out["eps85"] = (_v.value("saatcioglu1992.eps85_rho_coeff") * _nonneg(volumetric_ratio, "volumetric_ratio") * eps1
+                        + _v.value("saatcioglu1992.eps085_slow"))
+    return out

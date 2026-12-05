@@ -18,6 +18,9 @@ Pure-Python functions: `confinement_effectiveness_circular` (L031 Eqs. 14-15, sp
 ## Popovics 1973 strength-only curve (L065, added 2026-12-05)
 `popovics1973_stress(strain, fc_mpa)` evaluates Eq. 2 with n from Eq. 3 and e0 from Eq. 6 (f0 in psi, converted once in the register accessors) and `popovics1973_initial_modulus_ratio(fc_mpa)` returns Eq. 9, E/Eo = 1 + 2500/f0, which equals n/(n-1). With that ratio the generic `popovics_confined_stress` reproduces the strength-only curve (tested to 9 places). Both read `popovics1973.*`; they are comparison functions for unconfined normal-weight concrete, not applied to any section. The OpenSees Concrete04 comment in `definitions.py` cites the same curve form but passes an explicit Ec, so no key is read there.
 
+## Saatcioglu and Razvi 1992 envelope (L075, added 2026-12-05)
+`saatcioglu_razvi_envelope(f'co, f_le, eps01, volumetric_ratio=None)` returns f'cc = f'co + k1 f_le with k1 = 6.7 f_le^-0.17 (Eqs. 4, 5), K = k1 f_le / f'co and eps1 = eps01 (1 + 5K) (Eqs. 12, 13, page image p. 1601 checked), the residual 0.2 f'cc (Fig. 7) and, when the caller states the Eq. 15 reinforcement ratio, eps85 = 260 rho eps1 + 0.0038 (Eq. 14, slow loading). The paper's f_le is its own k2-reduced equivalent pressure, so the result is comparable with `confined_peak_strength` only for the same stated pressure. The project column core keeps the Scott 1982 residual (`column_confinement_option.py`); that comment's mention of the 20 percent residual stays informational. Not applied to any section.
+
 ## Explicit assumptions and known deficiencies
 - Inputs only: no project reinforcement, no defaults, no automatic use by `research_building_materials.py`.
 - Mander's five-parameter multiaxial surface for unequal lateral pressures is not implemented; the smaller pressure is used.
