@@ -1,0 +1,19 @@
+{
+  "editor": "ChatGPT",
+  "base": "687b3c3dc547cdb048135d3259f1cb4de88b34b6",
+  "classification": "EXTEND_EXISTING",
+  "scope": "Module 07 literature catalog and Module 06 effective wall parameter integration",
+  "reviewed": [
+    "07_LITERATURE_MATERIAL_PROFILES.py complete",
+    "material_catalog.py complete",
+    "Material_Catalog/index.json and all 17 card model/parameter/provenance fields",
+    "parameter_studies.py complete",
+    "expanded_workbench_tabs.py relevant callers",
+    "tests/verify_material_catalog_validation.py complete",
+    "tests/test_material_result_display_recovery.py relevant callbacks"
+  ],
+  "contracts": "32 physical +44 mesh; full gravity 1D+1L including roof; separate NBC 105 Table 5-1; no constitutive values changed; no source approval",
+  "tests": "Four new regression methods; fresh CI pending",
+  "native": "NOT_VERIFIED",
+  "limitations": "No original paper reread, actual building material tests, native full model, full transitive semantic review, actual rendered Windows GUI or performance benchmark. Fresh output can remain partial after I/O failure."
+}
