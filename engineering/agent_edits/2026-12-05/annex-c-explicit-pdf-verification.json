@@ -1,0 +1,14 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "4370ac087d6c69782a1a7d16779f8a28daebc3f2",
+  "scope": "EXTEND existing optional Annex C PDF test; partial reconciliation of #373",
+  "local_mocked_method_replay": {
+    "baseline_passed": 1,
+    "baseline_failed": 1,
+    "candidate_passed": 2
+  },
+  "original_pdf": "NOT_VERIFIED",
+  "native": "NOT_VERIFIED",
+  "production_ci": "PENDING",
+  "physical_contract": "unchanged"
+}

@@ -19,3 +19,7 @@ Dimensionless Z (fraction of g). Names are compared on the printed spelling ("Ki
 
 ## Research and standards
 NBC 105:2025 Annex C and clause 4.1.4. Source-to-code review only; not a hazard study.
+
+## 2026-12-05 — optional PDF test portability
+
+The optional printed-page cross-check now honors `NBC105_PDF` on Windows/Linux, then falls back to the sorted historical upload candidates when unset. It checks file and Poppler availability, requests UTF-8 explicitly, and propagates nonzero extraction exit status. Missing optional inputs remain a skip, not a pass; the extracted row assertion and all production zoning values, source hashes and page locators are unchanged. Local replay of the exact old/new test methods against mocked subprocess output: 1/2 passed before, 2/2 after. The new regression uses a synthetic empty file and a mock, not an actual standard PDF. Original-document verification remains unexecuted in this environment. Full candidate CI pending at creation.
