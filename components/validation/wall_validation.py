@@ -36,6 +36,24 @@ def analysis(o,step):
  o.constraints('Transformation');o.numberer('RCM');o.system('UmfPack')
  o.test('NormDispIncr',1e-9,80);o.algorithm('Newton');o.integrator('LoadControl',step);o.analysis('Static')
 
+def _finite_response(value, label):
+ """Reject nonfinite native response before it enters accepted history."""
+ if not math.isfinite(value):
+  raise ValueError('Nonfinite wall diagnostic response: '+label)
+ return value
+
+
+def _append_response(out, filename, rows, displacement, shear):
+ """Retain earlier finite rows, never append a nonfinite native sample."""
+ try:
+  row=dict(displacement_m=_finite_response(displacement,'displacement_m'),
+           base_shear_kN=_finite_response(shear,'base_shear_kN'))
+ except ValueError:
+  write_csv(out/filename,rows)
+  raise
+ rows.append(row)
+
+
 def esfi(out,element='E_SFI_MVLEM_3D'):
  """PEER-2015-material numerical smoke test of the 2023 element, NOT SD-06 validation. [REF R02 Kolozvari 2023 E-SFI-MVLEM-3D; R01 PEER 2015/12 materials (numerical smoke test, not SD-06 validation)]"""
  import openseespy.opensees as o
@@ -50,14 +68,18 @@ def esfi(out,element='E_SFI_MVLEM_3D'):
  for n in (3,4):o.load(n,0,0,-300,0,0,0)
  analysis(o,.1);code=o.analyze(10);o.reactions();reaction=sum(o.nodeReaction(n,3) for n in (1,2))
  if code:raise RuntimeError(element+' gravity failed: '+str(code))
+ _finite_response(reaction,'gravity reaction')
  o.loadConst('-time',0);o.wipeAnalysis()
  o.timeSeries('Path',2,'-dt',.005,'-values',*[.01*math.sin(i*.1) for i in range(101)])
  o.pattern('UniformExcitation',2,1,'-accel',2)
  o.constraints('Plain');o.numberer('RCM');o.system('UmfPack');o.test('NormDispIncr',1e-9,40);o.algorithm('Newton');o.integrator('Newmark',.5,.25);o.analysis('Transient')
  rows=[]
  for i in range(10):
-  if o.analyze(1,.005):raise RuntimeError(element+' transient increment did not converge')
-  o.reactions();rows.append(dict(displacement_m=o.nodeDisp(3,1),base_shear_kN=-sum(o.nodeReaction(n,1) for n in (1,2))))
+  if o.analyze(1,.005):
+   write_csv(out/'esfi_numerical_history.csv',rows)
+   raise RuntimeError(element+' transient increment did not converge; partial finite rows retained')
+  o.reactions()
+  _append_response(out,'esfi_numerical_history.csv',rows,o.nodeDisp(3,1),-sum(o.nodeReaction(n,1) for n in (1,2)))
  write_csv(out/'esfi_numerical_history.csv',rows)
  o.wipe()
  return {'status':'NUMERICAL_SMOKE_COMPLETED','gravity_relative_error':abs(reaction-600)/600,'history_rows':len(rows),'material_scope':'PEER 2015 RW-A15-P10-S78 web card; not Kolozvari 2023 SD-06 or project calibration','boundary_scope':'Single restrained patch; not a core corner/biaxial benchmark','loading':'0.05 s low-amplitude synthetic acceleration in m/s2; not earthquake validation'}
@@ -76,11 +98,14 @@ def lu(out,full=False):
  o.timeSeries('Linear',1);o.pattern('Plain',1,1);o.load(53,0,-246000,0,0,0,0)
  analysis(o,.1);o.test('NormDispIncr',1e-4,200);o.algorithm('BFGS','-count',100);code=o.analyze(10);o.reactions();reaction=sum(o.nodeReaction(n,2) for n in range(1,6))
  if code:raise RuntimeError('Lu specimen gravity failed: '+str(code))
+ _finite_response(reaction,'gravity reaction')
  o.loadConst('-time',0);o.wipeAnalysis();o.timeSeries('Linear',2);o.pattern('Plain',2,2);o.load(53,1,0,0,0,0,0)
  o.constraints('Penalty',1e20,1e20);o.numberer('RCM');o.system('BandGeneral');o.test('NormDispIncr',1e-5,1000);o.algorithm('KrylovNewton');o.integrator('DisplacementControl',53,1,1e-5);o.analysis('Static')
  targets=[.0001,-.0001,0.]
  if full:targets=[float(x) for x in (ROOT/'wall_validation_sources/RCshearwall_Load_input.txt').read_text(encoding='utf-8-sig').split()]
- rows=[dict(displacement_m=o.nodeDisp(53,1),base_shear_kN=0.)]
+ if not targets or not all(math.isfinite(target) for target in targets):
+  raise ValueError('Lu protocol requires nonempty finite displacement targets')
+ rows=[dict(displacement_m=_finite_response(o.nodeDisp(53,1),'initial displacement_m'),base_shear_kN=0.)]
  for target in targets:
   for _ in range(10000):
    remaining=target-o.nodeDisp(53,1)
@@ -89,8 +114,11 @@ def lu(out,full=False):
    if o.analyze(1):
     write_csv(out/'lu_numerical_history.csv',rows)
     raise RuntimeError('Lu cyclic increment failed at '+str(o.nodeDisp(53,1))+' m; partial converged rows retained')
-   o.reactions();rows.append(dict(displacement_m=o.nodeDisp(53,1),base_shear_kN=-sum(o.nodeReaction(n,1) for n in range(1,6))/1000))
-  else:raise RuntimeError('Target step bound exceeded')
+   o.reactions()
+   _append_response(out,'lu_numerical_history.csv',rows,o.nodeDisp(53,1),-sum(o.nodeReaction(n,1) for n in range(1,6))/1000)
+  else:
+   write_csv(out/'lu_numerical_history.csv',rows)
+   raise RuntimeError('Target step bound exceeded; partial finite rows retained')
  write_csv(out/'lu_numerical_history.csv',rows);o.wipe()
  return {'status':'CYCLIC_RUN_COMPLETED' if full else 'NUMERICAL_SMOKE_COMPLETED','gravity_relative_error':abs(reaction-246000)/246000,'history_rows':len(rows),'experimental_validation':'NOT_ACCEPTED: needs protocol alignment, metric review and independent validation','native_units':'N,m,s; outputs converted to kN,m','source_sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'boundary_scope':'Official specimen includes special boundary reinforcement. Do not copy into unconfined core.'}
 
@@ -104,7 +132,13 @@ def compare(reference,simulation,out):
  a,b=read(reference),read(simulation)
  def metrics(r):return dict(positive_peak_kN=max(y for x,y in r),negative_peak_kN=min(y for x,y in r),net_path_work_kNm=sum(.5*(r[i][1]+r[i-1][1])*(r[i][0]-r[i-1][0]) for i in range(1,len(r))),final_displacement_m=r[-1][0],max_displacement_m=max(x for x,y in r),min_displacement_m=min(x for x,y in r))
  result={'reference':metrics(a),'simulation':metrics(b),'status':'METRICS_ONLY_NO_ACCEPTANCE','note':'Whole-path signed work is not dissipated cycle energy unless the path closes. Match protocol, sign, range and cycles before judging errors. No universal tolerance assumed.'}
- (out/'comparison.json').write_text(json.dumps(result,indent=2));return result
+ from components.inputs.output_contract import refuse_source_overwrite
+ target=Path(out)/'comparison.json'
+ refuse_source_overwrite(target,(reference,simulation))
+ payload=json.dumps(result,indent=2,allow_nan=False)
+ with target.open('x',encoding='utf-8') as stream:
+  stream.write(payload)
+ return result
 
 def new_run_directory(root):
  """Allocate an isolated local diagnostic run under the historical output root.
@@ -112,12 +146,18 @@ def new_run_directory(root):
  [REF docs/source/components/validation/wall_validation.py.md]
  """
  from tempfile import mkdtemp
- parent=Path(root)/'RUNS';parent.mkdir(parents=True,exist_ok=True)
+ from components.inputs.export_mirror import require_unlinked_export_path
+ parent=require_unlinked_export_path(Path(root)/'RUNS')
+ parent.mkdir(parents=True,exist_ok=True)
  return Path(mkdtemp(prefix='Run_',dir=parent))
 
 def run(out,route='both',full=False):
  """Run the selected wall validation routes and write the report files. [REF components/validation/wall_validation.py SOURCES and CHECKS (R01/R02 wall benchmarks; numerical verification only)]"""
- out=Path(out).resolve();out.mkdir(parents=True,exist_ok=True)
+ from components.inputs.export_mirror import require_unlinked_export_path
+ if route not in ('both','kolozvari2023','lu2015'):
+  raise ValueError('Unknown wall validation route: '+str(route))
+ out=require_unlinked_export_path(out).resolve()
+ out.mkdir(parents=True,exist_ok=True)
  # A wall result directory belongs to exactly one attempt, including failures.
  artifacts=('wall_validation.json','validation_matrix.csv','wall_diagnostics.png',
             'esfi_numerical_history.csv','lu_numerical_history.csv')
@@ -134,13 +174,21 @@ def run(out,route='both',full=False):
   if route not in ('both',name):continue
   case_start=time.perf_counter()
   try:report['routes'][name]=func(out)
-  except Exception as exc:report['routes'][name]={'status':'FAILED','error':str(exc)}
+  except Exception as exc:
+   import traceback
+   traceback.print_exc()
+   report['routes'][name]={'status':'FAILED','error':str(exc)}
   report['routes'][name]['elapsed_s']=time.perf_counter()-case_start
- report['checks']['formulation_and_native_commands']={'status':'PARTIAL','required_evidence':'See per-route native run results. Creation/convergence alone is not physical validation.'}
- report['checks']['axial_equilibrium']={'status':'MEASURED_NOT_ACCEPTED','required_evidence':'Per-route gravity relative error is reported for completed diagnostics. Set project acceptance criteria separately.'}
+ completed=[value for value in report['routes'].values()
+            if value['status'] in ('NUMERICAL_SMOKE_COMPLETED','CYCLIC_RUN_COMPLETED')]
+ report['diagnostic_status']='COMPLETED_NUMERICAL_ONLY' if len(completed)==len(report['routes']) else 'FAILED_OR_PARTIAL'
+ report['checks']['formulation_and_native_commands']={'status':'PARTIAL' if completed else 'NOT_EVALUATED','required_evidence':'See per-route native run results. Creation/convergence alone is not physical validation.'}
+ measured=any('gravity_relative_error' in value for value in completed)
+ report['checks']['axial_equilibrium']={'status':'MEASURED_NOT_ACCEPTED' if measured else 'NOT_EVALUATED','required_evidence':'Per-route gravity relative error is reported for completed diagnostics. Set project acceptance criteria separately.'}
  report['elapsed_s']=time.perf_counter()-start
  report['scope']='Numerical diagnostics and validation plan only. Not all checks implemented or passed; project wall remains uncalibrated.'
- (out/'wall_validation.json').write_text(json.dumps(report,indent=2),encoding='utf8')
+ from components.inputs.output_contract import atomic_json
+ atomic_json(out/'wall_validation.json',report)
  write_csv(out/'validation_matrix.csv',[dict(check=k,**v) for k,v in report['checks'].items()])
  import matplotlib;matplotlib.use('Agg')
  import matplotlib.pyplot as plt
@@ -150,7 +198,7 @@ def run(out,route='both',full=False):
   if f.exists():
    with f.open(encoding='utf-8-sig') as s:rows=list(csv.DictReader(s))
    ax.plot([1000*float(r['displacement_m']) for r in rows],[float(r['base_shear_kN']) for r in rows])
-  if name=='lu':
+  if name=='lu' and route in ('both','lu2015'):
    reference=ROOT/'wall_validation_sources/RCshearwall_TestOutput.txt'
    values=[list(map(float,line.split())) for line in reference.read_text(encoding='utf-8-sig').splitlines() if line.strip()]
    ax.plot([v[0] for v in values],[v[1] for v in values],color='gray',alpha=.6,label='Published test, mm/kN');ax.legend()
@@ -160,4 +208,6 @@ def run(out,route='both',full=False):
 
 if __name__=='__main__':
  sys.path.insert(0,str(ROOT))
- p=argparse.ArgumentParser();p.add_argument('--output',help='Fresh run directory (default: allocate under Wall_Validation_Results/RUNS)');p.add_argument('--route',choices=['both','kolozvari2023','lu2015'],default='both');p.add_argument('--full-lu-cyclic',action='store_true');a=p.parse_args();run(a.output or new_run_directory(ROOT/'Wall_Validation_Results'),a.route,a.full_lu_cyclic)
+ p=argparse.ArgumentParser();p.add_argument('--output',help='Fresh run directory (default: allocate under Wall_Validation_Results/RUNS)');p.add_argument('--route',choices=['both','kolozvari2023','lu2015'],default='both');p.add_argument('--full-lu-cyclic',action='store_true');a=p.parse_args()
+ report=run(a.output or new_run_directory(ROOT/'Wall_Validation_Results'),a.route,a.full_lu_cyclic)
+ sys.exit(0 if report['diagnostic_status']=='COMPLETED_NUMERICAL_ONLY' else 1)

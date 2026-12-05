@@ -1,3 +1,3 @@
 # Legacy guide for 11_MATERIAL_DEVICE_VALIDATION.py
 
-Renamed for work-order navigation to [`06_MATERIAL_DEVICE_VALIDATION.py`](../../06_MATERIAL_DEVICE_VALIDATION.py). Read its [current guide](06_MATERIAL_DEVICE_VALIDATION.md). The original launcher name continues to forward to the current file.
+Run [`10_MATERIAL_DEVICE_VALIDATION.py`](../../10_MATERIAL_DEVICE_VALIDATION.py) from the complete checkout. To use the historical name, run `python tools/run_workflow.py 11_MATERIAL_DEVICE_VALIDATION.py`. See the [current guide](06_MATERIAL_DEVICE_VALIDATION.md).

@@ -1,8 +1,8 @@
 # 01 — Main GUI
 
-Open [`01.py`](../../01.py) in Spyder and run it, or execute `python 01.py` from the complete repository. Both the short entry and [`01_WORKFLOW_START.py`](../../01_WORKFLOW_START.py) forward to the canonical [`01_MAIN_GUI.py`](../../01_MAIN_GUI.py) launcher.
+Open [`01_MAIN_GUI.py`](../../01_MAIN_GUI.py) in Spyder, or execute `python 01_MAIN_GUI.py` from the complete repository. Historical `01.py` and `01_WORKFLOW_START.py` commands are available through `python tools/run_workflow.py OLD_FILENAME.py`.
 
-The canonical launcher starts a fresh process using the current Python interpreter, preserves exit status, and dispatches the internal V116 facade to `components/ui/application.py`. Importing any of the three entries leaves the workbench closed. Original startup implementations are retained in the [archive](../../archive/launchers/README.md).
+The canonical launcher starts a fresh process using the current Python interpreter, preserves exit status, and dispatches the internal V116 facade to `components/ui/application.py`. Importing the canonical entry leaves the workbench closed. Original startup implementations are retained in the [archive](../../archive/launchers/README.md).
 
 The latest startup log is normally recorded in the local `Startup_Logs/LATEST.txt` pointer. If the advisory pointer cannot be written or replaced, the launcher reports the filesystem error and unique log path on stderr, still waits for its child, and preserves the actual child exit status. A process-start failure or a Tk callback exception records its original traceback in the log. Opening the workbench is separate from running ETABS import or verifying a structural model.
 

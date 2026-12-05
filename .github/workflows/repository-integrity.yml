@@ -2,10 +2,10 @@ name: Repository compilation and navigation
 
 on:
   pull_request:
-    paths: ['*.py', 'components/**', 'tools/**', 'tests/**', 'docs/**', 'KNOWLEDGE_BASE/**', '00_READ_FIRST_RUN_ORDER.md', 'LITERATURE/**', '.github/workflows/repository-integrity.yml']
+    paths: ['*.py', 'components/**', 'tools/**', 'tests/**', 'docs/**', 'KNOWLEDGE_BASE/**', 'launchers/**', 'archive/launchers/**', '00_READ_FIRST_RUN_ORDER.md', 'LITERATURE/**', '.github/workflows/repository-integrity.yml']
   push:
     branches: [main]
-    paths: ['*.py', 'components/**', 'tools/**', 'tests/**', 'docs/**', 'KNOWLEDGE_BASE/**', '00_READ_FIRST_RUN_ORDER.md', '.github/workflows/repository-integrity.yml']
+    paths: ['*.py', 'components/**', 'tools/**', 'tests/**', 'docs/**', 'KNOWLEDGE_BASE/**', 'launchers/**', 'archive/launchers/**', '00_READ_FIRST_RUN_ORDER.md', '.github/workflows/repository-integrity.yml']
   workflow_dispatch:
 
 permissions:
@@ -41,8 +41,11 @@ jobs:
               echo "::error::[CHECK FAIL exit=$code] $*"
             fi
           }
-          check python tools/audit_active_repository.py --output audit/active_inventory.json --fail-on-missing-canonical
+          check python tools/audit_active_repository.py --output audit/active_inventory.json --fail-on-missing-canonical --strict-numbering --strict-navigation
           check python -m unittest tests.verify_active_repository_audit tests.verify_gravity_reactions_3d -v
+          check python -m unittest discover -s tests -p 'test_root_numbering.py' -v
+          check python -m unittest discover -s tests -p 'test_workflow_registry_migration.py' -v
+          check python -m unittest discover -s tests -p 'test_workflow_migration_preflight.py' -v
           check python -m unittest tests.verify_gravity_support_scenarios -v
           check python -m unittest tests.test_etabs_split_beam_forces tests.test_gravity_partial_source_comparison -v
           check python -m unittest tests.test_assembled_mesh_view -v

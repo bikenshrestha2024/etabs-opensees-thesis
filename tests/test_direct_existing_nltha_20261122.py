@@ -14,7 +14,8 @@ from components.nonlinear_time_history.source_model_handoff import (
     stage_existing_model_sources, solver_reaction_support_tags, literature_section_inventory
 )
 from components.nonlinear_time_history.direct_existing_model import (
-    main, make_research_nltha_config, preflight_existing_model, run_existing_model_nltha,
+    main, make_research_nltha_config, load_stage36_research_config,
+    preflight_existing_model, run_existing_model_nltha,
 )
 from components.gravity.etabs_reaction_support_filter import PROJECT_PRIMARY_32
 
@@ -108,6 +109,108 @@ class ExistingModelNLTHATests(unittest.TestCase):
             self.assertEqual(cfg["scale"],1.)
             self.assertTrue(cfg["soil_c_primary_nltha"], "Direct primary thesis run must verify registered Soil-C pair by SHA256")
             self.assertFalse(cfg.get("approved_for_thesis",False))
+
+    def _matrix_fixture(self, root):
+        from components.nonlinear_time_history.soil_c_run_matrix import create_configs, VARIANTS
+        from components.nonlinear_time_history.soil_c_nltha_suite import EVENT_ORDER
+        models, sources, rows = {}, {}, {}
+        for variant in VARIANTS:
+            folder = root / "models" / variant
+            folder.mkdir(parents=True)
+            models[variant] = str(folder)
+        model_map = root / "models.json"
+        model_map.write_text(json.dumps(models), encoding="utf-8")
+        for event in EVENT_ORDER:
+            for component in ("A", "B"):
+                key = event, component
+                path = root / (event + "_" + component + ".txt")
+                raw = repr(key).encode()
+                path.write_bytes(raw)
+                sources[key] = str(path)
+                rows[key] = {"matched_sha256": hashlib.sha256(raw).hexdigest()}
+        dest = root / "matrix"
+        with patch("components.nonlinear_time_history.soil_c_run_matrix.register_rows",
+                   return_value=rows):
+            result = create_configs(models_json=model_map, matched_dir=root,
+                                    output_dir=dest, source_map=sources)
+        self.assertEqual(result["configs_generated"], 112)
+        return dest / "configs" / "M0" / "ULS" / "Kobe.json"
+
+    def test_actual_stage36_plan_maps_to_canonical_stage38_config(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            path = self._matrix_fixture(root)
+            all_plans = sorted((root / "matrix" / "configs").rglob("*.json"))
+            self.assertEqual(len(all_plans), 112)
+            destinations = set()
+            for candidate in all_plans:
+                with self.subTest(candidate=candidate.name, parent=candidate.parent):
+                    plan = json.loads(candidate.read_text(encoding="utf-8"))
+                    config = load_stage36_research_config(candidate)
+                    for key in ("model_folder", "output_dir", "x_path", "y_path", "variant_id",
+                                "pair_id", "earthquake_event", "limit_state", "dt_s",
+                                "orientations", "scale", "target_workbook_sha256"):
+                        self.assertEqual(config[key], plan[key])
+                    self.assertEqual(config["duration_s"], 0.)
+                    self.assertEqual(config["support_case"], "PHYSICAL_32")
+                    self.assertEqual(config["material_basis"], "PEER_2015_12_SINGLE_SOURCE")
+                    self.assertTrue(config["source_evidence_not_yet_complete"])
+                    self.assertFalse(config["gorkha_processing_reviewed"])
+                    self.assertEqual(config["loma_end_policy"], "reject")
+                    self.assertEqual(config["matrix_config_sha256"],
+                                     hashlib.sha256(candidate.read_bytes()).hexdigest())
+                    self.assertFalse(Path(config["output_dir"]).exists())
+                    destinations.add(config["output_dir"])
+            self.assertEqual(len(destinations), 112)
+            # Retain explicitly supplied review metadata; do not infer review
+            # or native qualification merely because the fields are present.
+            for event, policy in (("Gorkha", {"gorkha_processing_reviewed": True}),
+                                  ("Loma_Prieta", {"loma_end_policy": "append_zero_reviewed"})):
+                candidate = path.with_name(event + ".json")
+                original = json.loads(candidate.read_text(encoding="utf-8"))
+                candidate.write_text(json.dumps(dict(original, engineering_reviewer="synthetic reviewer",
+                                                    **policy)), encoding="utf-8")
+                reviewed = load_stage36_research_config(candidate)
+                for key, value in policy.items():
+                    self.assertEqual(reviewed[key], value)
+                self.assertTrue(reviewed["source_evidence_not_yet_complete"])
+            # CLI dispatch only: no fake or actual solver result is asserted.
+            with patch("components.nonlinear_time_history.direct_existing_model.run_existing_model_nltha",
+                       return_value={}) as execute:
+                main(["--matrix-config", str(path), "--check-only",
+                      "--output-dir", str(root / "check")])
+                execute.assert_called_once()
+                self.assertTrue(execute.call_args.kwargs["check_only"])
+                self.assertEqual(execute.call_args.args[0]["output_dir"], str(root / "check"))
+                execute.reset_mock()
+                with self.assertRaises(SystemExit):
+                    main(["--matrix-config", str(path), "--check-only"])
+                with self.assertRaises(SystemExit):
+                    main(["--matrix-config", str(path), "--dt-s", ".002"])
+                execute.assert_not_called()
+
+    def test_matrix_plan_rejects_ambiguous_and_changed_settings(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = self._matrix_fixture(Path(td).resolve())
+            original = path.read_text(encoding="utf-8")
+            plan = json.loads(original)
+            for change in ({"scale": 2.0}, {"scale": True}, {"duration_s": 1.},
+                           {"orientations": ["XY"]}, {"variant_id": "UNKNOWN"},
+                           {"pair_id": "Gorkha"}, {"support_case": "SOURCE_76"},
+                           {"analysis_intent": "THESIS_NLTHA"}, {"dt_s": .01},
+                           {"gorkha_processing_reviewed": True},
+                           {"loma_end_policy": "append_zero_reviewed"},
+                           {"engineering_reviewer": " "}):
+                with self.subTest(change=change):
+                    path.write_text(json.dumps(dict(plan, **change)), encoding="utf-8")
+                    with self.assertRaises(ValueError):
+                        load_stage36_research_config(path)
+            path.write_text(original.rstrip()[:-1] + ', "variant_id": "M4"}', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Duplicate matrix"):
+                load_stage36_research_config(path)
+            path.write_text(json.dumps(dict(plan, dt_s=float("nan"))), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Nonfinite matrix"):
+                load_stage36_research_config(path)
 
     def test_stage38_cli_defaults_to_relaxed_and_can_opt_into_strict(self):
         argv = ["--model-folder", "model", "--x-path", "Kobe_A.txt", "--y-path", "Kobe_B.txt",
@@ -226,6 +329,31 @@ class ExistingModelNLTHATests(unittest.TestCase):
                        return_value=dict(runtime_dt_s=.005,runtime_duration_s=10.)):
                 with self.assertRaisesRegex(ValueError,"sampling interval"):
                     preflight_existing_model(cfg)
+
+    def test_trial_at_registered_endpoint_is_rejected_before_execution(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = self._source(root / "source")
+            a, b = root / "A.txt", root / "B.txt"
+            a.write_bytes(b"A")
+            b.write_bytes(b"B")
+            def unexpected_execution(_):
+                self.fail("The native executor must not run for an invalid trial duration")
+
+            for event, requested, endpoint in (("Kobe", 10., 10.),
+                                                 ("Kocaeli", 29.99, 5998 * .005),
+                                                 ("Loma Prieta", 39.98, 7996 * .005)):
+                with self.subTest(event=event), patch(
+                    "components.nonlinear_time_history.soil_c_nltha_suite.verify_runner_pair",
+                    return_value=dict(runtime_dt_s=.005, runtime_duration_s=endpoint),
+                ):
+                    config = make_research_nltha_config(
+                        model_folder=source, x_path=a, y_path=b, output_dir=root / "out",
+                        event=event, variant_id="M0", trial_duration_s=requested,
+                    )
+                    with self.assertRaisesRegex(ValueError, "trial.*shorter than"):
+                        run_existing_model_nltha(config, executor=unexpected_execution)
+            self.assertFalse((root / "out").exists())
 
     def test_exploratory_environment_restored_even_on_failure(self):
         import os

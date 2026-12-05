@@ -52,10 +52,10 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | Module | Lines | Tags | Module-level tag | Sources cited | Internal cross-references |
 |---|---|---|---|---|---|
 | `batch_execution` | 166 | 5 | none: process scheduling and input-hash binding; no literature basis | - | 4 |
-| `building_exploratory` | 1294 | 22 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 8 |
+| `building_exploratory` | 1298 | 22 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 8 |
 | `damping_regions` | 172 | 14 | yes | Charney 2008, Chopra textbook, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
 | `device_recording` | 256 | 10 | yes | L010, L012, L053, L054, OpenSees documentation | 6 |
-| `direct_existing_model` | 619 | 8 | yes | NBC105-2025 | 8 |
+| `direct_existing_model` | 758 | 9 | yes | NBC105-2025 | 9 |
 | `energy_balance` | 250 | 8 | yes | Charney 2008, Christopoulos & Filiatrault 2006, Uang & Bertero 1990 | 0 |
 | `failure_evidence` | 245 | 3 | none: bounded diagnostic capture of solver state; no literature basis | OpenSees documentation | 1 |
 | `first_step_transition` | 221 | 5 | yes | - | 5 |
@@ -71,7 +71,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `paper_specimen_sources` | 90 | 4 | yes | PEER 2015/12, R01 | 0 |
 | `research_building_materials` | 464 | 11 | yes | Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 7 |
 | `runner_and_gui` | 1550 | 15 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 7 |
-| `seismomatch_audit` | 80 | 3 | yes | NBC105-2025 | 0 |
+| `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
 | `soil_c_nltha_suite` | 341 | 6 | yes | NBC105-2025 | 4 |
 | `soil_c_physics_preflight` | 218 | 7 | yes | LATBSDC 2020, NBC105-2025, PEER TBI 2017, R10 | 2 |
 | `soil_c_run_matrix` | 310 | 6 | none: run-configuration generator; the NBC105-2025 pairing checks are in soil_c_nltha_suite | - | 5 |
@@ -79,7 +79,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `source_purity` | 119 | 8 | yes | EN 1992-1-1:2023, L006, L031, L068, L094, PEER 2015/12 | 3 |
 | `steel02_carreno_reference` | 107 | 4 | yes | Carreño et al. 2020 | 3 |
 | `thesis_quality` | 318 | 8 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 7 |
-| `variant_comparison` | 302 | 5 | yes | L010, NBC105-2025 | 3 |
+| `variant_comparison` | 314 | 6 | yes | L010, NBC105-2025 | 4 |
 | `wall_boundary_mapping` | 443 | 9 | yes | PEER 2015/12, R01 | 9 |
 | `wall_diagnostics` | 153 | 3 | yes | Kolozvari Lopez Massone 2023, L007 | 2 |
 | `wall_topology` | 139 | 4 | yes | R12 | 3 |

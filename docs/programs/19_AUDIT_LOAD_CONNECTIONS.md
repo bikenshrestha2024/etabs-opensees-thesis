@@ -1,7 +1,7 @@
 # 19 — Load-path and connectivity audit
 
-**Current launcher:** [`19_AUDIT_LOAD_CONNECTIONS.py`](../../19_AUDIT_LOAD_CONNECTIONS.py)  
-**Previous launcher:** [`20_AUDIT_LOAD_CONNECTIONS.py`](../../20_AUDIT_LOAD_CONNECTIONS.py) (compatibility alias)
+**Current launcher:** [`16_AUDIT_LOAD_CONNECTIONS.py`](../../16_AUDIT_LOAD_CONNECTIONS.py)  
+**Historical command:** `python tools/run_workflow.py 20_AUDIT_LOAD_CONNECTIONS.py` (compatibility dispatcher).
 
 ## Goal
 Inspect direct node sharing and missing node references in an assembled export. This audit reads the serialized model and prints JSON without running OpenSees.
@@ -13,7 +13,7 @@ Confirm the current export folder, validated geometry and section mapping, gravi
 Pass the folder containing `OpenSees_Complete_Model_Data_V118.json`.
 
 ```powershell
-python 19_AUDIT_LOAD_CONNECTIONS.py "<assembled export folder>"
+python 16_AUDIT_LOAD_CONNECTIONS.py "<assembled export folder>"
 ```
 
 ## Validation and results

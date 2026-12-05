@@ -10,9 +10,6 @@ from __future__ import annotations
 
 from pathlib import Path
 from datetime import datetime, timezone
-import json
-import os
-import tempfile
 
 STAGE_FOLDERS = {
     "ETABS_EXPORT": "01_ETABS_EXPORT",
@@ -234,11 +231,13 @@ def write_stage_index(export_dir):
     contents of private EDB/XLSX files. Explicitly separates folder presence
     from executed/validated analysis state.
     """
-    selected = Path(export_dir).expanduser()
-    # Inspect the original path before resolution, which otherwise hides
-    # symlinked project roots and parent directories.
-    if any(part.is_symlink() for part in (selected, *selected.parents)):
-        raise ValueError("Refusing stage index for linked export root")
+    from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
+    from components.inputs.output_contract import atomic_json
+
+    try:
+        selected = require_unlinked_export_path(export_dir)
+    except ValueError as exc:
+        raise ValueError("Refusing stage index for linked export root") from exc
     root = selected.resolve(strict=True)
     if not root.is_dir():
         raise NotADirectoryError(root)
@@ -246,22 +245,22 @@ def write_stage_index(export_dir):
     for name, folder in STAGE_FOLDERS.items():
         location = root / folder
         snapshot_root = location / "REVIEW_SNAPSHOTS"
-        snapshot_safe = (location.is_dir() and not location.is_symlink()
-                         and snapshot_root.is_dir() and not snapshot_root.is_symlink())
+        snapshot_safe = (location.is_dir() and not is_linked_path(location)
+                         and snapshot_root.is_dir() and not is_linked_path(snapshot_root))
         snapshots = (sorted(p.name for p in snapshot_root.iterdir()
-                            if p.is_dir() and not p.is_symlink())
+                            if p.is_dir() and not is_linked_path(p))
                      if snapshot_safe else [])
         latest = snapshot_root / "LATEST_ORGANIZED_RESULT.txt"
         if name == "ESM":
             latest_esm = snapshot_root / "LATEST_ESM_COMBINED_EXPORT.txt"
             # A linked ESM-specific pointer must not suppress a valid
             # general latest pointer in the published navigation index.
-            if latest_esm.is_file() and not latest_esm.is_symlink():
+            if latest_esm.is_file() and not is_linked_path(latest_esm):
                 latest = latest_esm
         stages.append({
             "stage": name, "folder": folder,
-            "present": location.is_dir() and not location.is_symlink(),
-            "symlink_refused": location.is_symlink() or snapshot_root.is_symlink(),
+            "present": location.is_dir() and not is_linked_path(location),
+            "symlink_refused": is_linked_path(location) or is_linked_path(snapshot_root),
             "review_snapshot_count": len(snapshots),
             "latest_review_folder": (
                 (Path(folder) / "REVIEW_SNAPSHOTS" / snapshots[-1]).as_posix()
@@ -269,7 +268,7 @@ def write_stage_index(export_dir):
             ),
             "latest_pointer": (
                 (Path(folder) / "REVIEW_SNAPSHOTS" / latest.name).as_posix()
-                if snapshot_safe and latest.is_file() and not latest.is_symlink()
+                if snapshot_safe and latest.is_file() and not is_linked_path(latest)
                 else None
             ),
             "engineering_status": "NOT_ASSESSED_BY_FILE_INDEX",
@@ -278,8 +277,8 @@ def write_stage_index(export_dir):
         {
             "stage": name,
             "folder": folder,
-            "present": (root / folder).is_dir() and not (root / folder).is_symlink(),
-            "symlink_refused": (root / folder).is_symlink(),
+            "present": (root / folder).is_dir() and not is_linked_path(root / folder),
+            "symlink_refused": is_linked_path(root / folder),
             "engineering_status": "NOT_ASSESSED_BY_FILE_INDEX",
         }
         for name, folder in AUXILIARY_FOLDERS.items()
@@ -290,27 +289,14 @@ def write_stage_index(export_dir):
         "status": "FILE_NAVIGATION_ONLY_NOT_SOLVER_OR_CODE_VALIDATION",
         "legacy_analysis_results_present": (
             (root / "OpenSees_Analysis_Results").is_dir()
-            and not (root / "OpenSees_Analysis_Results").is_symlink()),
+            and not is_linked_path(root / "OpenSees_Analysis_Results")),
         "legacy_analysis_results_link_refused": (
-            (root / "OpenSees_Analysis_Results").is_symlink()),
+            is_linked_path(root / "OpenSees_Analysis_Results")),
         "stages": stages,
         "auxiliary_stages": auxiliary_stages,
     }
     stage_destination = root / "01_ETABS_EXPORT"
     destination = stage_destination / "00_MANIFEST"
-    if stage_destination.is_symlink() or destination.is_symlink():
-        raise ValueError("Refusing stage index write through linked export directories")
-    destination.mkdir(parents=True, exist_ok=True)
     output = destination / "analysis_stage_index.json"
-    with tempfile.NamedTemporaryFile(
-        mode="w", encoding="utf-8", dir=destination,
-        suffix=".partial", delete=False
-    ) as handle:
-        temp = Path(handle.name)
-        json.dump(manifest, handle, indent=2, ensure_ascii=False)
-        handle.write("\n")
-    try:
-        os.replace(temp, output)
-    finally:
-        temp.unlink(missing_ok=True)
-    return output
+    require_unlinked_export_path(output)
+    return atomic_json(output, manifest)

@@ -1,0 +1,45 @@
+{
+  "editor": "ChatGPT",
+  "baseline": "61c652d0b37a8b43311a597a3bb30ea1cb4ebbe6",
+  "initial_review_baseline": "13dc6570c4615de83be1bee04e5bbc0ca2c6fa30",
+  "scope": "Focused software safeguards, not full dependency review",
+  "primary_targets": [
+    "22_NBC105_INPUT_SYNC.py",
+    "27_COMPARE_OUTRIGGERS.py",
+    "29_NATIVE_DEVICE_BENCHMARK.py"
+  ],
+  "physical_supports": 32,
+  "mesh_points": 44,
+  "gravity": "Full 1D+1L including assigned roof live",
+  "seismic_weight": "Separate NBC 105:2025 §5.2 Table 5-1",
+  "source_edb_sha256": null,
+  "source_workbook_sha256": null,
+  "tests": "Four deterministic regressions added; not executed at commit creation",
+  "native_verification": "NOT_VERIFIED",
+  "performance": "NOT_MEASURED",
+  "acceptance": "IN_PROGRESS",
+  "follow_up": {
+    "parent": "685c599a5cc34fd4d171bb690dbaaa2c3b4e67d7",
+    "scope": "Fail-closed live display-unit restoration; canonical atomic comparison JSON; exclusive device evidence creation",
+    "regression_tests_added": 5,
+    "tests_at_commit": "NOT_EXECUTED",
+    "prior_ci_snapshot": "9/10 workflows passed; headless pytest in progress",
+    "native": "NOT_VERIFIED",
+    "performance": "NOT_MEASURED",
+    "output_changes": "comparison JSON key order/format canonicalized; device reruns require fresh artifacts"
+  },
+  "prior_ci": {
+    "commit": "685c599a5cc34fd4d171bb690dbaaa2c3b4e67d7",
+    "passed_workflows": 9,
+    "failed_workflows": 1,
+    "pytest": {
+      "passed": 3208,
+      "failed": 1,
+      "skipped": 7,
+      "subtests_passed": 2195
+    },
+    "failure": "tests/test_nltha_literature_use_map.py::NlthaLiteratureUseMap::test_committed_map_is_current",
+    "correction": "Programmatically refresh changed module's generated Markdown coverage row from exact source newline/tag counts; source citation counts unchanged; full generator not executed in this environment",
+    "job": 145018791560
+  }
+}

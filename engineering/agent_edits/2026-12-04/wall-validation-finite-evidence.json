@@ -1,0 +1,22 @@
+{
+  "editor": "ChatGPT",
+  "base": "19cffca2407635dfa74af9edb478e824b5dc980e",
+  "classification": "EXTEND_EXISTING",
+  "scope": "07_WALL_VALIDATION.py, GUI and wall_validation.py full source; relevant combined-material caller and SFI worker inspected",
+  "physical_contract": "32 physical + 44 mesh; 1D+1L gravity; separate NBC Table 5-1 seismic weight preserved",
+  "source_identity": "Native EDB/workbook UNAVAILABLE; existing specimen manifest inspected, hashes not reverified",
+  "changes": [
+    "finite native sample guard",
+    "partial history retention",
+    "explicit diagnostic status and CLI failure code",
+    "linked output preflight",
+    "strict atomic report",
+    "comparison source protection",
+    "bounded GUI log"
+  ],
+  "tests_added": 7,
+  "tests_at_commit": "NOT_EXECUTED",
+  "native": "NOT_VERIFIED",
+  "performance": "Bounded GUI log I/O; no elapsed-time benchmark",
+  "limitations": "No complete transitive review, full specimen reproduction, confined project boundary mapping or native convergence acceptance."
+}
