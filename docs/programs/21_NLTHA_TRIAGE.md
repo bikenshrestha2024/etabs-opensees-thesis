@@ -50,3 +50,8 @@ The review classifies missing, failed and passing probes and prints an evidence-
 
 ## Limitation
 This code adds reproducibility and failure classification, **not** a numerical repair, a calibrated research model or a successful full-building NLTHA.
+
+
+## 2026-12-05 — Module 26 probe output isolation
+
+Before creating a new probe configuration or manifest, reject any existing ZERO, X, Y or XY result path (including a directory without a manifest), and any existing or dangling symbolic link occupying the planned configuration, manifest or result paths. Use exclusive creation for the four configuration files and evidence manifest. This preserves earlier probe evidence and prevents a new manifest from being associated with stale result directories at generation time. A fresh destination or a pre-created parent without reserved names remains valid. This is not a transactional multi-file publication or protection against changes made later during native execution. Model and waveform hashes, source state, diagnostic duration, damping flags, material settings and evidence classification are unchanged. Tests: `tests/verify_thesis_nltha_quality.py`.
