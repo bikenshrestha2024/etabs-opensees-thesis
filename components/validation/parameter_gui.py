@@ -8,7 +8,8 @@ def launch(parent,folder=None,initial_card=None):
  from tkinter import ttk,filedialog,messagebox
  from components.validation.parameter_studies import SCHEMAS,card
  win=tk.Toplevel(parent);win.title('Individual material and component setup / validation / tuning - V159');win.geometry('1200x850')
- out=tk.StringVar(value=str(Path(folder or ROOT)/'Material_Parameter_Studies'));bar=ttk.Frame(win);bar.pack(fill='x');ttk.Label(bar,text='Output').pack(side='left');ttk.Entry(bar,textvariable=out).pack(side='left',fill='x',expand=True)
+ from components.inputs.output_layout import material_lab_destination
+ out=tk.StringVar(value=str(material_lab_destination(folder,'material_parameter_setup',repository_root=ROOT)));bar=ttk.Frame(win);bar.pack(fill='x');ttk.Label(bar,text='Output').pack(side='left');ttk.Entry(bar,textvariable=out).pack(side='left',fill='x',expand=True)
  def choose_out():
   path=filedialog.askdirectory(parent=win)
   if path:out.set(path)
