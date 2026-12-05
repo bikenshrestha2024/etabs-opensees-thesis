@@ -2,7 +2,8 @@
 
 [REF L047 Kolozvari et al. 2021, J. Build. Eng. 44, 102946, Table 2 and Sec. 5.1]
 [REF L007 Kolozvari et al. 2023, Eng. Struct. 294, 116700, Tables 1-3]
-[REF components/sections/verified_source_values.py (register keys kolozvari2021.*, kolozvari2023.*)]
+[REF L043 Kolozvari, Orakcal and Wallace 2018, Computers & Structures 196:246-262, doi:10.1016/j.compstruc.2017.10.010, Tables 1 and 2 (planar walls and columns)]
+[REF components/sections/verified_source_values.py (register keys kolozvari2018.*, kolozvari2021.*, kolozvari2023.*)]
 [REF docs/source/components/sections/kolozvari_validation_specimens.py.md]
 
 Comparison/validation data only. Not read here (table layout ambiguous in the PDF): bar yield strengths per specimen and boundary reinforcement layouts.
@@ -48,3 +49,46 @@ def convergence_report() -> dict:
     g = lambda k: vsv.value("kolozvari2023.conv." + k)
     return {"steps": int(g("steps")), "increment_in": g("increment_in"),
             "rates": {"SFI-MVLEM": g("rate.sfi_mvlem"), "SFI-MVLEM-3D": g("rate.sfi_mvlem3d"), "E-SFI-MVLEM-3D": g("rate.e_sfi_mvlem3d")}}
+
+
+SPECIMENS_2018 = ("RW2", "B8", "RW_A20_P10_S63", "RW_A15_P10_S78", "col1", "col2")
+
+
+def kolozvari2018_specimen(name: str) -> dict:
+    """L043 Tables 1 and 2: planar wall (RW2, B8, RW_A20_P10_S63, RW_A15_P10_S78) or column (col1 circular 635 mm, col2 457 mm square) used to validate MVLEM/SFI-MVLEM.
+
+    Lengths in mm, f'c and fy in MPa, N in kN, ratios as fractions. ``rho_h`` is the web (walls) or transverse (columns) horizontal ratio and ``rho_v`` the
+    BOUNDARY (walls) or vertical (columns) ratio as printed; the B8 web vertical ratio 0.29 percent is not registered. ``t_mm`` is the wall thickness (B8: web
+    102 mm; its 305 mm boundary thickness is not registered); columns have no t. Comparison/validation data only: specimen properties are not parameters of
+    the thesis building. [REF L043 Kolozvari 2018 Tables 1 and 2; docs/source/components/sections/kolozvari_validation_specimens.py.md]
+    """
+    if name not in SPECIMENS_2018:
+        raise ValueError(f"specimen must be one of {SPECIMENS_2018}")
+    p = f"kolozvari2018.{name}."
+    out = {"name": name, "kind": "column" if name.startswith("col") else "wall",
+           "L_mm": vsv.value(p + "L", "mm"), "H_mm": vsv.value(p + "H", "mm"), "fc_mpa": vsv.value(p + "fc"), "fy_mpa": vsv.value(p + "fy"),
+           "N_kN": vsv.value(p + "N"), "axial_ratio_printed": vsv.value(p + "axial_ratio"), "rho_h": vsv.value(p + "rho_h"), "rho_v": vsv.value(p + "rho_v")}
+    if out["kind"] == "wall":
+        out["t_mm"] = vsv.value(p + "t", "mm")
+    return out
+
+
+def kolozvari2018_axial_ratio_check(name: str) -> dict:
+    """Recompute N/(Ag f'c) from the printed N, f'c and the gross section and compare with the printed ratio (rectangular walls, col1 circular, col2 square).
+
+    B8 is a barbell wall whose flange geometry is not registered, so it is refused. The check is a transcription control, not a validation:
+    col1 prints phi 635 mm together with phi 24 in (= 610 mm), and its recomputed ratio does not equal the printed 0.070 for either diameter
+    (documented discrepancy, see the guide). [REF L043 Kolozvari 2018 Table 1; docs/source/components/sections/kolozvari_validation_specimens.py.md]
+    """
+    import math
+    sp = kolozvari2018_specimen(name)
+    if name == "B8":
+        raise ValueError("B8 is a barbell wall; the flange geometry is not registered")
+    if name == "col1":
+        area = math.pi / 4.0 * sp["L_mm"] ** 2
+    elif name == "col2":
+        area = sp["L_mm"] ** 2
+    else:
+        area = sp["L_mm"] * sp["t_mm"]
+    ratio = sp["N_kN"] * 1000.0 / (area * sp["fc_mpa"])
+    return {"recomputed": ratio, "printed": sp["axial_ratio_printed"], "relative_difference": ratio / sp["axial_ratio_printed"] - 1.0}
