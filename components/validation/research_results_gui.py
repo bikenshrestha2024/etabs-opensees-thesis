@@ -1,6 +1,6 @@
 """View portable component result folders, including pre-existing OR157 runs."""
 from pathlib import Path
-import json,csv,os,sys,threading,subprocess
+import json,csv,os,sys,subprocess
 ROOT=Path(__file__).resolve().parents[2]
 MODELS=('Concrete01','Concrete02','ConcreteCM','Steel02','SteelMPF','FVD','BRB','SFI_MVLEM_3D')
 def latest():
@@ -63,15 +63,33 @@ def launch(parent,folder=None):
   if path:load(path)
  ttk.Button(bar,text='Load existing run...',command=browse).pack(side='left');ttk.Button(bar,text='Refresh',command=load).pack(side='left')
  def run():
-  runbutton.configure(state='disabled');status.set('Running eight component baselines in isolated processes; previous results remain visible.')
-  def worker():
+  # The runner owns this exact new directory; the local log never replaces an older run.
+  # [REF docs/source/components/validation/research_results_gui.py.md]
+  try:
+   from datetime import datetime
+   from uuid import uuid4
+   from components.inputs.export_mirror import require_unlinked_export_path
+   parent_dir=require_unlinked_export_path(ROOT/'Research_Components/results')
+   parent_dir.mkdir(parents=True,exist_ok=True)
+   stamp=datetime.now().strftime('Components_%Y%m%d_%H%M%S_%f')+'_'+uuid4().hex[:8]
+   out=require_unlinked_export_path(parent_dir/stamp)
+   log=require_unlinked_export_path(parent_dir/(stamp+'.log'))
+   with log.open('x',encoding='utf8') as stream:
+    proc=subprocess.Popen([sys.executable,'-u',str(ROOT/'Research_Components/01_RUN_COMPONENT_BASELINES.py'),'--no-gui','--output',str(out)],cwd=ROOT,stdout=stream,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+  except Exception as exc:
+   status.set('FAILED TO START: '+str(exc));return
+  runbutton.configure(state='disabled');status.set('Running eight component baselines; local log: '+str(log))
+  def poll():
+   rc=proc.poll()
+   if rc is None:
+    win.after(250,poll);return
    try:
-    proc=subprocess.run([sys.executable,'-u',str(ROOT/'Research_Components/01_RUN_COMPONENT_BASELINES.py'),'--no-gui'],cwd=ROOT,capture_output=True,text=True,encoding='utf8',errors='replace',creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0));(ROOT/'results/GUI_Run.log').write_text(proc.stdout+proc.stderr,encoding='utf8')
-    if proc.returncode:raise RuntimeError('Runner failed; inspect results/GUI_Run.log')
-    win.after(0,lambda:load(latest()))
-   except Exception as exc:win.after(0,lambda msg=str(exc):status.set('FAILED: '+msg))
-   finally:win.after(0,lambda:runbutton.configure(state='normal'))
-  threading.Thread(target=worker,daemon=True).start()
+    if (out/'Run_Summary.json').is_file():load(out)
+    else:status.set('No completed run summary; local log: '+str(log))
+    if rc:status.set('FAILED COMPONENT RUN (exit '+str(rc)+'); inspect reports and '+str(log))
+   except Exception as exc:status.set('RESULT LOAD ERROR: '+str(exc)+' | '+str(log))
+   finally:runbutton.configure(state='normal')
+  win.after(250,poll)
  runbutton=ttk.Button(bar,text='Run new baselines',command=run);runbutton.pack(side='left');load();win._results_load=load;win._results_panels=panels;return win
 
 def main(folder=None):
