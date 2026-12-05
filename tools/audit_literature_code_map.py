@@ -631,6 +631,51 @@ def integration_coverage(root, citation_rows=None):
 
 
 
+def uploaded_pdf_coverage(path, catalogue_ids, pending_ids):
+    """Reconcile dated file records; reported SHA prefixes are not full fingerprints.
+
+    Candidate IDs and conflicting mappings are retained without promotion. Reading
+    status is inherited from the master source, not proof that a file was read.
+    """
+    required = {"file", "sha12", "matched_ID", "duplicate_of", "candidate_ID_UNVERIFIED"}
+    rows, by_name, groups = [], {}, {}
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        if not required <= set(reader.fieldnames or ()):
+            raise ValueError("Uploaded PDF inventory is missing required columns")
+        for raw in reader:
+            name, prefix = raw["file"].strip(), raw["sha12"].strip().lower()
+            sid, duplicate = raw["matched_ID"].strip(), raw["duplicate_of"].strip()
+            if not name or name in by_name or not re.fullmatch(r"[0-9a-f]{12}", prefix):
+                raise ValueError("Invalid or duplicate uploaded PDF record: " + name)
+            if sid and sid not in catalogue_ids:
+                raise ValueError("Unknown matched source ID: " + sid)
+            status = ("NOT_READ_IN_FULL" if sid in pending_ids else "RECORDED_READ_IN_FULL") if sid else None
+            entry = {"file": name, "sha12": prefix, "matched_source_id": sid or None,
+                     "candidate_source_id_unverified": raw["candidate_ID_UNVERIFIED"].strip() or None,
+                     "duplicate_of": duplicate or None, "recorded_source_read_status": status}
+            rows.append(entry)
+            by_name[name] = entry
+            groups.setdefault(prefix, []).append(entry)
+    for entry in rows:
+        duplicate = entry["duplicate_of"]
+        if duplicate and (duplicate == entry["file"] or duplicate not in by_name
+                          or by_name[duplicate]["sha12"] != entry["sha12"]):
+            raise ValueError("Invalid recorded duplicate link: " + entry["file"])
+    source_sets = {prefix: {r["matched_source_id"] for r in group if r["matched_source_id"]}
+                   for prefix, group in groups.items()}
+    mapped = {r["matched_source_id"] for r in rows if r["matched_source_id"]}
+    return {"scope": "REPORTED_FILE_METADATA_ONLY_NOT_ORIGINAL_PDF_VERIFICATION",
+            "file_row_count": len(rows), "reported_hash_prefix_group_count": len(groups),
+            "unmapped_file_rows": sum(r["matched_source_id"] is None for r in rows),
+            "wholly_unmapped_prefix_groups": sum(not ids for ids in source_sets.values()),
+            "mapped_source_count": len(mapped),
+            "reported_hash_prefix_conflicts": [
+                {"sha12": prefix, "source_ids": sorted(ids)}
+                for prefix, ids in sorted(source_sets.items()) if len(ids) > 1],
+            "rows": rows}
+
+
 def inventory_coverage(root):
     """Reconcile recorded reading, bibliography, citations and numeric coverage.
 
@@ -690,6 +735,12 @@ def inventory_coverage(root):
     report["pending_source_ids"] = sorted(unread)
     report["input_sha256"] = {path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
                               for path in (index, pending, root / report["value_register"])}
+    uploaded = root / "LITERATURE" / "UPLOADED_PDF_INVENTORY_20261203.csv"
+    if uploaded.is_file():
+        report["uploaded_pdf_inventory"] = uploaded_pdf_coverage(uploaded, expected, unread)
+        report["input_sha256"][uploaded.relative_to(root).as_posix()] = hashlib.sha256(uploaded.read_bytes()).hexdigest()
+    else:
+        report["uploaded_pdf_inventory"] = {"scope": "DATED_FILE_REGISTER_UNAVAILABLE"}
     report["limitations"].extend([
         "Reading status is inherited from the catalogue classifier, not an independent re-read.",
         "The index includes standards, software and metadata-only resources.",
