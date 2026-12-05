@@ -14,3 +14,11 @@ Each variant must have different model export bytes. Renaming or copying an expo
 
 ## Output publication follow-up (2026-12-04)
 The launcher uses `components.inputs.output_contract.atomic_json` after the existing source-overwrite checks. Failed serialization retains the previous derived report; canonical JSON has sorted keys and a trailing newline, with unchanged numeric values and schema. This is not verification of source model bytes. Regression: `tests/verify_variant_comparison.py`.
+
+## Published benchmark context (2026-12-05)
+
+```text
+python 33_COMPARE_OUTRIGGERS.py M0_M6_Comparison_Manifest.json --literature-context
+```
+
+The optional flag adds a separate `literature_context` object using the existing canonical L011 irregular-composite FVD study (CSS/ESS), L024 scaled-steel FVD study (four PGA levels), and L015 coupled-wall frequency comparisons. It runs only after the existing full-duration source-identity comparison succeeds; the project results, aggregation, failure gates, and default report schema are unchanged. Published response ratios, units, source IDs and locators are preserved, with no cross-study ranking, extrapolation or acceptance thresholds. Source and project cases have distinct structural systems and records. No automatic project transfer. The exact helper results and opt-in isolation are tested by `tests/verify_variant_comparison.py`.
