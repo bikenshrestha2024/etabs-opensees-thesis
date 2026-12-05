@@ -241,12 +241,12 @@ def resolve_aw(export_dir, state):
                                    + '; thickness ' + ref['direct_thickness_status'] + ')')
         return out
     out['notes'].append(reason)
-    try:
-        from components.inputs.opensees_nbc_sync import _source_snapshot
-        snap = _source_snapshot(export_dir, state)
-    except Exception as exc:  # report, never guess
-        out['notes'].append('OpenSees geometry candidate unavailable: ' + str(exc))
+    # One snapshot per resolution, with no persistent cache or retry.
+    # [REF docs/source/components/inputs/aw_sources.py.md]
+    if snapshot is None:
+        out['notes'].append('OpenSees geometry candidate unavailable; see initial snapshot error')
         return out
+    snap = snapshot
     for axis in ('X', 'Y'):
         status = snap['aw_evidence'][axis]['status']
         value = _positive(snap['aw_candidate_m2'].get(axis))

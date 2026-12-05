@@ -95,7 +95,20 @@ class SavedRayleighGravityTests(unittest.TestCase):
         Path(out).mkdir(parents=True, exist_ok=True)
         (Path(out) / (rayleigh_result_prefix("ULS") + ".json")).write_text(
             json.dumps(result), encoding="utf-8")
-        return import_project_inputs(folder, folder, "ULS")
+        # Current Aw must come from independent input evidence, not from
+        # the cached Rayleigh report whose gravity convention is under test.
+        from openpyxl import Workbook
+        from unittest.mock import patch
+        workbook = folder / "current_aw.xlsx"
+        wb = Workbook()
+        wb.active.title = "SCALING SUMMARY"
+        wb.active["B14"] = 10.0
+        wb.active["B15"] = 10.0
+        wb.save(workbook)
+        wb.close()
+        with patch("components.inputs.project_workbooks.source_workbooks",
+                   return_value=[None, workbook]):
+            return import_project_inputs(folder, folder, "ULS")
 
     def test_import_states_gravity_cause_and_drops_periods(self):
         data = self._import(SUPERSEDED_GRAVITY_M_S2)

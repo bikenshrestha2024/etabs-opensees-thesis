@@ -1,0 +1,19 @@
+{
+  "editor": "ChatGPT",
+  "base": "ab1503960231f232465db389072288b570b621f9",
+  "classification": "EXTEND_EXISTING",
+  "scope": "Module 05 second-pass critical thesis input authority and cached evidence completeness",
+  "reviewed": [
+    "project_workbooks.py lines 1-250, 440-580, 730-1237 (source and importer)",
+    "model_aligned_reference.py full",
+    "verify_nbc105_periods.py Rayleigh cache fixture",
+    "verify_esm_aw_period_provenance.py relevant workbook tests",
+    "opensees_nbc_sync.py snapshot (prior full review)"
+  ],
+  "previous_ci": "12/12 passed; 3281 passed, 9 skipped, 2320 subtests; run 47390166542",
+  "contracts": "32 physical +44 mesh; full 1D+1L including roof; separate NBC Table 5-1; no numerical equation changes.",
+  "changes": "Isolate calculator vs scaling role, single open for shared path, reject bool positive values, require current directional Aw for cached Rayleigh, before/after sidecar identity",
+  "tests": "Three new methods plus extension of existing Rayleigh test. Fresh CI pending.",
+  "native": "NOT_VERIFIED",
+  "limitations": "Legacy workbook stem selection not native identity; other source files and workbook cache consistency not fully transactional; full dependency review and benchmarks pending."
+}

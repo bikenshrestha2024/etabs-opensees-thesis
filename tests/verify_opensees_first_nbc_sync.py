@@ -188,5 +188,125 @@ class SyncTests(unittest.TestCase):
             self.assertEqual(sap.calls,[])
 
 
+
+
+class SyncIntegrityTests(unittest.TestCase):
+    def test_model_or_ledger_change_during_import_refused(self):
+        for filename in ("OpenSees_Complete_Model_Data_V118.json",
+                         "NBC105_ESM_Story_Weights_Assembled_V118.csv"):
+            with self.subTest(filename=filename), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                data = SyncTests().with_snapshot(root, True)
+
+                def mutate(*args):
+                    path = root / filename
+                    path.write_bytes(path.read_bytes() + b"\n")
+                    return data
+
+                with patch.object(sync, "require_source_state"), \
+                     patch.object(sync, "_source_edb_path", return_value=None), \
+                     patch.object(sync, "import_project_inputs", side_effect=mutate):
+                    with self.assertRaisesRegex(ValueError, "changed during sync"):
+                        sync._source_snapshot(root, "ULS")
+
+    def test_geometry_sidecar_change_during_import_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            data=SyncTests().with_snapshot(root,True)
+            path=root/"OpenSees_Element_Connectivity.json"
+            path.write_text("{}")
+
+            def mutate(*args):
+                path.write_text('{"changed": true}')
+                return data
+
+            with patch.object(sync,"require_source_state"), \
+                 patch.object(sync,"_source_edb_path",return_value=None), \
+                 patch.object(sync,"import_project_inputs",side_effect=mutate):
+                with self.assertRaisesRegex(ValueError,"geometry/configuration changed"):
+                    sync._source_snapshot(root,"ULS")
+
+
+    def test_changed_native_edb_blocks_snapshot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            data=SyncTests().with_snapshot(root,True)
+            edb=root/"ULTIMATE.EDB"
+            edb.write_bytes(b"initial")
+
+            def mutate(*args):
+                edb.write_bytes(b"changed")
+                return data
+
+            with patch.object(sync,"require_source_state"), \
+                 patch.object(sync,"_source_edb_path",return_value=str(edb)), \
+                 patch.object(sync,"import_project_inputs",side_effect=mutate):
+                with self.assertRaisesRegex(ValueError,"EDB bytes changed"):
+                    sync._source_snapshot(root,"ULS")
+
+    def test_edb_fingerprint_failure_prevents_grouped_candidate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            data=SyncTests().with_snapshot(root,True)
+            edb=root/"ULTIMATE.EDB"
+            edb.write_bytes(b"synthetic")
+            real_hash=sync._hash
+
+            def digest(path):
+                if Path(path)==edb:
+                    raise PermissionError("synthetic fingerprint failure")
+                return real_hash(path)
+
+            with patch.object(sync,"require_source_state"), \
+                 patch.object(sync,"_source_edb_path",return_value=str(edb)), \
+                 patch.object(sync,"import_project_inputs",return_value=data), \
+                 patch.object(sync,"_hash",side_effect=digest), \
+                 patch("components.inputs.grouped_wall_aw.verify_thesis_two_12m_wall_geometry") as verify:
+                report=sync._source_snapshot(root,"ULS")
+                verify.assert_not_called()
+            self.assertIsNone(report["grouped_wall_aw_review"])
+            self.assertIsNone(report["source_edb_sha256"])
+            self.assertIn("Fingerprint failed",report["grouped_wall_aw_error"])
+            self.assertEqual(report["aw_evidence"]["X"]["status"],
+                             "OPEN_SEES_GEOMETRY_CANDIDATE_REVIEW_REQUIRED")
+
+    def test_linked_output_ancestor_refused_before_writes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            outside = root / "outside"
+            outside.mkdir()
+            alias = root / "alias"
+            try:
+                alias.symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks unavailable")
+            for writer in (sync.export_sync_report, sync.write_local_aw_review):
+                with self.assertRaisesRegex(ValueError, "linked"):
+                    writer({}, alias / "nested")
+            self.assertEqual(list(outside.iterdir()), [])
+
+    def test_coordinate_failure_status_not_geometry(self):
+        with self.assertRaisesRegex(ValueError, "failure status"):
+            sync._etabs_numeric_triplet((1.0, 2.0, 3.0, 7))
+        self.assertEqual(sync._etabs_numeric_triplet((1.0, 2.0, 3.0, 0)),
+                         [1.0, 2.0, 3.0])
+
+    def test_no_workbook_reuses_single_source_snapshot(self):
+        from components.inputs import aw_sources
+        snapshot = {
+            "aw_candidate_m2": {"X": 2.1, "Y": 1.7},
+            "aw_evidence": {axis: {"status": "OPEN_SEES_GEOMETRY_CANDIDATE_REVIEW_REQUIRED"}
+                            for axis in ("X", "Y")},
+            "assembled_model_sha256": "a" * 64,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(sync, "_source_snapshot", return_value=snapshot) as reader, \
+                 patch.object(aw_sources, "latest_linked_reference", return_value=(None, "missing")):
+                result = aw_sources.resolve_aw(tmp, "ULS")
+                reader.assert_called_once_with(tmp, "ULS")
+            self.assertEqual((result["X"], result["Y"]), (2.1, 1.7))
+            self.assertEqual(result["assembled_model_sha256"], "a" * 64)
+
+
 if __name__=='__main__':
     unittest.main(verbosity=2)

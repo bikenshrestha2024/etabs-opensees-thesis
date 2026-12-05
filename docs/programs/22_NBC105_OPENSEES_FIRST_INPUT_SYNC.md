@@ -55,3 +55,8 @@ If using the ESM application directly, click `Sync from OpenSees model` first; i
 `python tests/verify_opensees_first_nbc_sync.py`: synthetic uniform and nonuniform OpenSees import, source evidence hashes, preservation of an existing template, non-overwrite, read-only mocked ETABS API with restored units and wrong-EDB rejection.
 
 A real Windows ETABS 23 COM session must be used to verify the fallback against the exact current Ultimate EDB. No native ETABS tests run in GitHub Linux CI.
+
+
+## 2026-12-04 — source identity and report safeguards
+
+The synchronized model and story-weight SHA are checked before/after the import; a change blocks the report. New outputs use exclusive creation and reject linked output paths. Existing nonuniform continuous-pier values remain explicitly provisional (not adopted NBC inputs); the project-specific two-12m policy still requires matching exported geometry. The original workbook remains unchanged. See the [source guide](../source/components/inputs/opensees_nbc_sync.py.md) for limitations and tests.
