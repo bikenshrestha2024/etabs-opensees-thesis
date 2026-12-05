@@ -31,6 +31,7 @@ __all__ = [
     "confined_peak_strength", "confined_peak_strain", "ultimate_strain_energy_balance",
     "column_confinement_from_detailing", "confinement_effectiveness_circular", "effective_lateral_pressure_circular",
     "popovics_confined_stress", "ultimate_strain_numerical_energy_balance",
+    "karthik_mander_core_parameters",
 ]
 
 
@@ -308,3 +309,27 @@ def ultimate_strain_numerical_energy_balance(volumetric_hoop_ratio, unconfined_s
         else:
             hi = mid
     return 0.5 * (lo + hi)
+
+
+def karthik_mander_core_parameters(fc_mpa, confinement_ratio=1.0):
+    """Return the Karthik and Mander (2011) Table 1 default control parameters for normal-weight concrete, as a comparison set (MPa, strain).
+
+    [REF L061 Karthik and Mander 2011 doi:10.1061/(ASCE)ST.1943-541X.0000294 Table 1, p. 271] [REF docs/source/components/sections/mander_confinement.py.md]
+    eps_co = 0.0015 + f'c/70000; eps_cc = eps_co [1 + 5 (K - 1)]; confined eps_cu = 5 eps_cc and f_cu = 12 + f'c (K - 1); unconfined (K = 1)
+    eps_c1 = 0.0036 and f_c1 = 12 MPa; f't = 0.625 sqrt(f'c). Every coefficient comes from the register (karthik2011.*).
+    ``confinement_ratio`` K = f'cc/f'c must be >= 1. The rule eps_cu = 5 eps_cc is a different rule from the Mander energy balance
+    (``ultimate_strain_numerical_energy_balance``): this function is a comparison set, it is not applied to any section and no
+    default of the project model reads it.
+    """
+    fc = _pos(fc_mpa, "fc_mpa")
+    k = float(confinement_ratio)
+    if k < 1.0:
+        raise ValueError("confinement_ratio K must be >= 1")
+    eps_co = _v.value("karthik2011.eps_co_base") + fc / _v.value("karthik2011.eps_co_fc_divisor")
+    eps_cc = eps_co * (1.0 + _v.value("karthik2011.eps_cc_factor") * (k - 1.0))
+    if k == 1.0:
+        eps_cu, f_cu = _v.value("karthik2011.eps_c1"), _v.value("karthik2011.fc1", "MPa")
+    else:
+        eps_cu, f_cu = _v.value("karthik2011.eps_cu_over_eps_cc") * eps_cc, _v.value("karthik2011.fc1", "MPa") + fc * (k - 1.0)
+    return {"eps_co": eps_co, "eps_cc": eps_cc, "eps_cu": eps_cu, "f_cc_mpa": k * fc, "f_cu_mpa": f_cu,
+            "f_t_mpa": _v.value("karthik2011.ft_coeff") * fc ** 0.5}
