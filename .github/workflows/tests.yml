@@ -44,3 +44,7 @@ jobs:
         env:
           RUN_NBC_SYNC_BENCHMARK: "1"
         run: python -m pytest -q -s tests/verify_esm_aw_period_provenance.py -k synthetic_combined_workbook_benchmark
+      - name: Benchmark actual indexed material command generation
+        env:
+          RUN_CATALOG_BENCHMARK: "1"
+        run: python -m pytest -q -s tests/verify_material_catalog_validation.py -k indexed_catalog_command_benchmark
