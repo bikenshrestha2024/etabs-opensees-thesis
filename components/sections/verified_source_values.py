@@ -274,10 +274,10 @@ _add("uriz2008.steel02.a2", 0.01, "1", _U, "Chapter 4 OpenSees listing, Steel02 
 _add("uriz2008.steel02.a3", 0.0005, "1", _U, "Chapter 4 OpenSees listing, Steel02 card", "isotropic hardening a3 of the specimen example", "S02")
 _add("uriz2008.steel02.a4", 0.01, "1", _U, "Chapter 4 OpenSees listing, Steel02 card", "isotropic hardening a4 of the specimen example", "S02")
 
-# L053 full read (2026-12-05, all 401 PDF pages opened; ledger in engineering/agent_edits/20261205_L053_uriz_mahin_peer2008_08.md).
+# L053 full read (2026-12-05, all pages with content opened, PDF 1-394; PEER series list PDF 395-401 not read; ledger in engineering/agent_edits/20261205_L053_uriz_mahin_peer2008_08.md).
 # Report page = PDF page - 25 (Ch. 1-3), - 24 (Ch. 4-5), - 23 (Ch. 6), - 22 (Ch. 7), - 21 (Ch. 8-9). Specimen, test and example-building values of
 # US conventional braces and BRBs: REFERENCE_ONLY, nothing reads them for the RC core-outrigger building.
-_UD, _UDD, _UX = "DIRECT_PUBLISHED: ", "DERIVED_FROM_PUBLISHED: ", "DOCUMENTED_DISCREPANCY: "
+_UD, _UX = "DIRECT_PUBLISHED: ", "DOCUMENTED_DISCREPANCY: "
 for _k, _p, _u, _loc, _m in (
     # Ch. 4 parameter study and validation (pp. 77-93)
     ("ch4.study.kl_over_r", 80.0, "1", "Sec. 4.4 (p. 77)", "slenderness of the 4 in. extra-strong pipe strut (Black et al. 1980) used in the parameter study"),
@@ -375,29 +375,29 @@ for _k, _p, _u, _loc, _m in (
     ("fema_sac.beta_U_3storey", 0.15, "1", "Sec. 3.2.3 (p. 58)", "capacity epistemic uncertainty, 3 storeys (FEMA/SAC MRF value)"),
     ("fema_sac.beta_U_6storey", 0.20, "1", "Sec. 3.2.3 (p. 58)", "same, 6 storeys"),
 ):
-    _add("uriz2008." + _k, _p, _u, _U, _loc, (_UDD if _k in ("brbf.column_shear_kip", "brbf.web_shear_yield") else _UD) + _m, "S02")
+    _add("uriz2008." + _k, _p, _u, _U, _loc, _UD + _m, "S02")  # Eqs. 6.3 and 6.4 print 31.75 ksi and 362.88 kip: DIRECT_PUBLISHED
 for _k, _p, _u, _loc, _m in (
     ("wf_eps0_text_sec5_3_4", 0.190, "1", "Sec. 5.3.4 text (p. 112) vs Fig. 5.6, Sec. 5.4, Table 6.16", "text prints eps0 0.190, the figure and later sections 0.191; 0.191 used"),
     ("brb_m_sign_text", 0.458, "1", "Sec. 5.4 (p. 124)", "text says 'a value of m equal to 0.458' then prints m = -0.458; negative sign used"),
     ("listing_fy", 40.0, "ksi", "Fig. 4.11 listing (p. 81) vs Sec. 4.4 (p. 79)", "listing Steel02 Fy 40 ksi and E 29800 ksi; the study text uses Fy 24 ksi and E 29000 ksi"),
     ("listing_camber_ratio", 0.005, "1", "Fig. 4.11 listing (p. 81)", "node 4 offset 0.5 on a 100 in. model = 0.5 percent, ten times the recommended 0.05 percent"),
     ("camber_0_01pct_offset_in", 0.015, "in", "Sec. 4.4.1 (p. 79)", "0.01 percent of 118.4 in. is 0.012 in., printed 0.015 in."),
-    ("figure_refs_ch4", 4.20, "1", "Secs. 4.4.5, 4.5.2 (pp. 87, 92)", "material study cites Fig. 4.20 (is Fig. 4.18); non-compact study cites Fig. 4.18c (is Fig. 4.24c)"),
+    ("figure_refs_ch4", 1.0, "1", "Secs. 4.4.5, 4.5.2 (pp. 87, 92)", "LOCATOR ONLY (value 1.0 is a flag, not a parameter): material study cites Fig. 4.20 (is Fig. 4.18); non-compact study cites Fig. 4.18c (is Fig. 4.24c)"),
     ("appendix_a_failed_fibre", 1.0e-3, "1", "Appendix A vs Sec. 5.3.3 (p. 104)", "text: stress and stiffness reduced to zero; code: multiplied by 1e-3"),
     ("eps0_average_table6_16", 0.095, "1", "Sec. 6.5 (p. 224) vs Sec. 5.3.5.2 (p. 117)", "Ch. 6 calls 0.095 the average of four tests; Ch. 5 calls it the value predicting failure within one cycle"),
     ("brb_cycle_rule_ambiguous", 12.0, "1", "Sec. 5.4 (p. 124)", "4*(4-1) = 12 can be read 4(mu-1) or mu(mu-1); Tables 6.9 to 6.13 (sum = 4 x cycles x mu_p) support 4(mu-1)"),
-    ("brbf3_yield_force_kip", 477.8, "1", "Table 6.12 (p. 178)", "CP-3 yield force printed 477.8 kip; 11.69 in2 x 40.9 ksi = 478.1 kip"),
-    ("eq_ref_sec6_3_1", 1.3, "1", "Sec. 6.3.1 (p. 186)", "text compares Equations (1.3) and (6.5); meant (6.3)"),
+    ("brbf3_yield_force_kip", 477.8, "kip", "Table 6.12 (p. 178)", "CP-3 yield force printed 477.8 kip; 11.69 in2 x 40.9 ksi = 478.1 kip"),
+    ("eq_ref_sec6_3_1", 1.0, "1", "Sec. 6.3.1 (p. 186)", "LOCATOR ONLY (value 1.0 is a flag, not a parameter): text compares Equations (1.3) and (6.5); meant (6.3)"),
     ("table3_9_lambda_phi", 0.85, "1", "Table 3.9 vs Table 3.7, Sec. 3.2.3 (pp. 58-60)", "lambda of Table 3.9 is reproduced with the FEMA 351 phi (0.85, 0.70), not the derived phi (0.34, 0.34, 0.26, 0.07)"),
     ("table3_9_6V_KX", -1.92, "1", "Table 3.9 (p. 60)", "printed KX for 6V; Eq. 3.6 with beta_UT 0.35 gives -1.50 (6VB: printed 2.41, Eq. 3.6 gives 1.98)"),
     ("sec3_2_4_6V_confidence_text", 0.40, "1", "Sec. 3.2.4 (p. 59) vs Table 3.9", "text says 6V confidence 40 percent; Table 3.9 prints 2.7 percent"),
     ("table7_2_fcr_klr120_eq7_1b", 17.9, "ksi", "Table 7.2 (p. 264) vs Eq. 7.1b", "Eq. 7.1b with Fy 60, E 29800 gives 17.9 ksi; table prints 15.7 ksi (L and A of Table 7.2 are consistent with 15.7)"),
     ("table7_3_period", 0.288, "s", "Table 7.3 (p. 264)", "K 475 kip/in with m 1 kip s2/in gives T = 0.29 s, not the stated 1.0 s"),
     ("table7_5_upper_columns", 0.89, "1", "Table 7.5 (p. 268)", "10 and 2 percent columns (89, 92, 99; 96, 98, 99.9 percent) are not reproduced by Eq. 7.7 with Tables 7.1, 7.4 (95, 97, 99.5; 99, 99.8, 100); the 50 percent column is"),
-    ("fig8_6_label_swap", 3.3, "1", "Fig. 8.6 (p. 291) vs Table 8.3; Fig. 8.14 vs Table 8.8", "max storey drift labels of 3VB/3VRCK (3.7/3.3) and 6VB/6VRCK (3.4/3.0) are swapped relative to the tables"),
+    ("fig8_6_label_swap", 0.033, "1", "Fig. 8.6 (p. 291) vs Table 8.3; Fig. 8.14 vs Table 8.8", "value = 3.3 percent drift that Fig. 8.6 labels 3VRCK (Table 8.3: 3VB); max storey drift labels of 3VB/3VRCK (3.7/3.3) and 6VB/6VRCK (3.4/3.0) are swapped relative to the tables"),
     ("6VRCK_collapses_sec8_6_2", 2.0, "1", "Sec. 8.6.2 (p. 305) vs Table 8.9, Table 8.12, Sec. 8.7", "text says two of 20 records collapsed 6VRCK; tables list three"),
     ("table8_3_ratio_rounding", 1.05, "1", "Table 8.3 (p. 290)", "3VRCK ratio printed 1.05 for 3.7/3.5 = 1.06; 3VNF 2.44 for 2.45"),
-    ("chapter_cross_refs", 9.0, "1", "Ch. 9 (p. 323), Sec. 8.7 (p. 316), Sec. 7.2.2 (p. 255)", "'Chapter 9' for the 100 in. collapse rule (Ch. 8), 'Chapter 5' for the frame tests (Ch. 6), 'Equation (1.6)' and 'Figure 1.15' for Ch. 7 items"),
+    ("chapter_cross_refs", 1.0, "1", "Ch. 9 (p. 323), Sec. 8.7 (p. 316), Sec. 7.2.2 (p. 255)", "LOCATOR ONLY (value 1.0 is a flag, not a parameter): 'Chapter 9' for the 100 in. collapse rule (Ch. 8), 'Chapter 5' for the frame tests (Ch. 6), 'Equation (1.6)' and 'Figure 1.15' for Ch. 7 items"),
 ):
     _add("uriz2008.discrepancy." + _k, _p, _u, _U, _loc, _UX + _m, "S02")
 

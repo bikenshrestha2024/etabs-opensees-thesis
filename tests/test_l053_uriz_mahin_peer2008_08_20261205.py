@@ -29,7 +29,8 @@ class FatigueParameters(unittest.TestCase):
             S.uriz_fatigue_parameters("pipe")
 
     def test_wf_eps0_text_versus_figure_is_documented(self):
-        # Sec. 5.3.4 text (p. 112) prints 0.190; Fig. 5.6, Sec. 5.4 and Table 6.16 print 0.191. Both kept; the function uses 0.191.
+        # Registry/schema guard (no code path): Sec. 5.3.4 text (p. 112) prints 0.190; Fig. 5.6, Sec. 5.4 and Table 6.16 print 0.191.
+        # Both are kept; the function path is checked by FatigueParameters.test_section_5_4_parameter_sets.
         self.assertEqual(V.value("uriz2008.discrepancy.wf_eps0_text_sec5_3_4"), 0.190)
         self.assertEqual(V.value("uriz2008.fatigue.wf.eps0"), 0.191)
         self.assertTrue(V.get("uriz2008.discrepancy.wf_eps0_text_sec5_3_4").meaning.startswith("DOCUMENTED_DISCREPANCY"))
@@ -85,7 +86,7 @@ class BRBCumulative(unittest.TestCase):
         a1 = V.value("uriz2008.brbf.cp1.area", "m2") / 0.0254 ** 2
         a3 = V.value("uriz2008.brbf.cp3.area", "m2") / 0.0254 ** 2
         self.assertAlmostEqual(a1 * fy, 259.0, delta=0.2)
-        self.assertAlmostEqual(a3 * fy, V.value("uriz2008.discrepancy.brbf3_yield_force_kip"), delta=0.5)
+        self.assertAlmostEqual(a3 * fy, V.value("uriz2008.discrepancy.brbf3_yield_force_kip", "kip"), delta=0.5)
 
 
 class SectionDamage(unittest.TestCase):
@@ -104,6 +105,7 @@ class ColumnWebShear(unittest.TestCase):
         self.assertAlmostEqual(S.von_mises_web_shear_yield(55.0, 30.0), math.sqrt(55 ** 2 - 30 ** 2) / math.sqrt(3), places=12)
         v = 2 * 320 * 55 / 97.0
         self.assertAlmostEqual(v, V.value("uriz2008.brbf.column_shear_kip", "kN") / 4.4482216152605, delta=0.01)
+        # Transcription check only (no code called): Eq. 6.5 printed result from the printed inputs.
         self.assertAlmostEqual(v / (0.830 * 11.25), 38.9, delta=0.05)
 
 
@@ -161,8 +163,9 @@ class FemaSacChapter3(unittest.TestCase):
 
 class Chapter8Counts(unittest.TestCase):
     def test_collapse_and_fracture_rates(self):
-        # Sec. 8.5.2.1 (p. 296): 3/20 = 15% (3VF), 6/20 = 30% (3VNET); Sec. 8.6.3: 6VF 6 collapses + 8 fractures (Table 8.10, 2% rows) = 70%.
-        # Wrong: Table 8.10 read as all ten records at the 10% level (would give 6 + 10 = 80%).
+        # Registry transcription guard (no code path): the stored counts must reproduce the rates printed in the text,
+        # Sec. 8.5.2.1 (p. 296) 3/20 = 15% (3VF), 6/20 = 30% (3VNET); Sec. 8.6.3 6VF 6 collapses + 8 fractures = 70%.
+        # It would catch a transcription that took all ten Table 8.10 records as 2% records (6 + 10 = 80%).
         g = V.value
         self.assertAlmostEqual(g("uriz2008.frame.collapses.3VF") / 20, 0.15)
         self.assertAlmostEqual(g("uriz2008.frame.collapses.3VNET") / 20, 0.30)
@@ -171,7 +174,8 @@ class Chapter8Counts(unittest.TestCase):
         self.assertEqual(g("uriz2008.discrepancy.6VRCK_collapses_sec8_6_2"), 2.0)
 
     def test_frame_model_settings(self):
-        # Sec. 8.3 (pp. 280-286). Wrong: the two-element chapter 4 recommendation reused for fatigue-bearing braces.
+        # Registry transcription guard (no code path): Sec. 8.3 (pp. 280-286) and Sec. 5.3.5.1 values as printed; it guards the
+        # registry against the two-element Ch. 4 recommendation being stored for fatigue-bearing braces.
         self.assertEqual(V.value("uriz2008.frame.brace_elements"), 20.0)
         self.assertEqual(V.value("uriz2008.fatigue.min_elements_for_strain"), 20.0)
         self.assertAlmostEqual(V.value("uriz2008.frame.brb_yield_length_ratio"), 0.70)
@@ -180,7 +184,8 @@ class Chapter8Counts(unittest.TestCase):
 
 class Chapter4Study(unittest.TestCase):
     def test_compactness_limit_and_listing_discrepancy(self):
-        # Sec. 4.4 (p. 77): 0.07 E/Fy = 84 for E 29000 ksi, Fy 24 ksi; listing Fig. 4.11 uses 40 ksi, 29800 ksi and a 0.5/100 camber.
+        # Registry transcription guard (no code path): Sec. 4.4 (p. 77) prints 0.07 E/Fy = 84 for E 29000 ksi, Fy 24 ksi, which the
+        # stored E and Fy must reproduce; listing Fig. 4.11 uses 40 ksi, 29800 ksi and a 0.5/100 camber (documented).
         e, fy = V.value("uriz2008.ch4.study.E", "ksi"), V.value("uriz2008.ch4.study.fy", "ksi")
         self.assertAlmostEqual(0.07 * e / fy, 84.0, delta=0.6)
         self.assertEqual(V.value("uriz2008.discrepancy.listing_fy", "ksi"), 40.0)
