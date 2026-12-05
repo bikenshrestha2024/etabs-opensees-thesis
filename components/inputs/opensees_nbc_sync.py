@@ -164,6 +164,7 @@ def _source_snapshot(export_dir,state):
                 profile,v.get("wall_aw_height_m"))
             grouped["source_edb"]=source_edb
             grouped["source_edb_sha256"]=source_edb_hash
+            grouped["recorded_export_edb_sha256"]=recorded_edb_hash
             grouped["assembled_model_sha256"]=model_hash
             native_geometry_check=grouped["wall_geometry_verification"]
         except (OSError, ValueError, TypeError, KeyError) as exc:
@@ -538,6 +539,7 @@ def export_wall_grouping_review_template(export_dir, state):
     source_sha = snap['source_edb_sha256']
     if not source_sha:
         raise ValueError("Original selected EDB fingerprint is unavailable")
+    recorded_sha = snap.get('recorded_export_edb_sha256')
     profile=snap.get('wall_aw_profile')
     if not profile or not profile.get('rows'):
         raise ValueError("No first-storey wall slices were exported for grouping review")
@@ -554,9 +556,12 @@ def export_wall_grouping_review_template(export_dir, state):
             "Validate doorway positions and head spandrels from native EDB. "
             "When genuinely verified, copy only required input keys to " +
             INPUT_NAME + " at the selected ETABS export root. "
+            "The recorded export digest is separate from the current EDB file digest. "
             "Source-matched grouping still requires professional acceptance."
         ),
         "source_edb_sha256": source_sha,
+        "recorded_export_edb_sha256": recorded_sha,
+        "source_edb_export_digest_verified": recorded_sha == source_sha,
         "assembled_model_sha256": snap["assembled_model_sha256"],
         "limit_state": snap['limit_state'],
         "height_m": float(snap['wall_aw_height_m']),

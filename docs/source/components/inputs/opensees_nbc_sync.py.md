@@ -59,4 +59,7 @@ The canonical export's `00_SOURCE_MANIFEST/PROJECT_CONTEXT.json` records its
 original EDB digest. Synchronization rejects an on-disk EDB that differs from
 that recorded digest before using assembled input values. An older export
 without the recorded digest still yields a geometry diagnostic, with the
-optional ETABS comparison's source identity reported as unverified.
+optional ETABS comparison's source identity reported as unverified. The
+grouping template stores both digests and indicates whether the current file
+matches the recorded export digest. A missing recorded digest is visible
+even when the EDB file itself is readable.

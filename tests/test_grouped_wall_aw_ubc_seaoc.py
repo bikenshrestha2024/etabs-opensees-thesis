@@ -143,6 +143,8 @@ class TestGroupedWallArea(unittest.TestCase):
             payload = json.loads(template.read_text())
             self.assertEqual(payload["wall_groups"], [])
             self.assertEqual(payload["source_edb_sha256"], snapshot["source_edb_sha256"])
+            self.assertIsNone(payload["recorded_export_edb_sha256"])
+            self.assertFalse(payload["source_edb_export_digest_verified"])
             self.assertEqual(payload["height_m"], 95)
             self.assertTrue(payload["source_slice_geometry_for_manual_mapping"])
             self.assertFalse((root / INPUT_NAME).exists())
