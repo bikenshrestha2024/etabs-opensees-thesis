@@ -126,15 +126,16 @@ def checked_native(d,x):
  FVD uses a distinct prescribed history; generic coupon sample count does not apply.
  """
  rows=native(d,x)
+ diagnostic='Native FVD response' if d['model']=='FVD' else 'Native response'
  if not rows or (d['model']!='FVD' and len(rows)!=len(x)):
-  raise ValueError('Native response is empty or incomplete')
+  raise ValueError(diagnostic+' is empty or incomplete')
  fields=set(rows[0])
  if not {'step','x','y'}<=fields:
-  raise ValueError('Native response missing step, x or y')
+  raise ValueError(diagnostic+' missing step, x or y')
  for i,row in enumerate(rows):
   if (set(row)!=fields or not all(_finite_number(v) for v in row.values())
       or row['step']!=i or not isinstance(row['step'],int)):
-   raise ValueError('Native response contains invalid fields, nonfinite samples or unordered steps')
+   raise ValueError(diagnostic+' contains invalid fields, nonfinite samples or unordered steps')
  if d['model']=='FVD':
   from components.validation.visual_materials import _check_damper_response_grid
   _check_damper_response_grid(rows,d['dt_s'],12.)

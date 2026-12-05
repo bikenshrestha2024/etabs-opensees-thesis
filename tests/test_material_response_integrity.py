@@ -137,3 +137,17 @@ class MaterialResponseIntegrityTests(unittest.TestCase):
                     study.run(data,root/'study')
                 native.assert_not_called()
             self.assertFalse((root/'study'/'report.json').exists())
+
+
+    def test_native_causal_training_prefix_matches_complete_history(self):
+        # Native component coupons, not project calibration. All automatic
+        # fitting models use this causal sequential driver.
+        for model in ('Concrete01','Concrete02','ConcreteCM','Steel02','SteelMPF','BRB'):
+            with self.subTest(model=model):
+                data=study.card(model)
+                x=study.protocol(data)
+                cut=len(x)*3//4
+                full=study.checked_native(data,x)
+                prefix=study.checked_native(data,x[:cut])
+                self.assertEqual(prefix,full[:cut])
+

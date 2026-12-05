@@ -17,7 +17,7 @@
     "tests/test_material_result_display_recovery.py full"
   ],
   "contracts": "32 physical +44 mesh; full 1D+1L including roof; NBC Table 5-1 separately; no constitutive values/solver changes; illustrative cards not project calibrated",
-  "tests": "Five added regression methods; fresh CI pending",
+  "tests": "Five added regression methods; fresh CI pending; prior CI 4/5, 3295 passed, 3 FVD subtest failures (diagnostic prefix), 10 skipped, 2333 subtests passed. Restored diagnostic prefix and added six native coupon prefix comparisons; fresh CI pending.",
   "native": "NOT_VERIFIED",
   "limitations": "No actual source specimen files, native tests or timing measurements; no full transitive material validation; no live Tk verification; no multi-file output transaction; training-prefix equivalence tested at synthetic boundary, native numerical equivalence pending."
 }
