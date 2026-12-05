@@ -16,3 +16,8 @@ In Spyder open `17_GRAVITY.py` and run. Alternatively from the repository root i
 Review the program's actual run logs, input assumptions, generated files and solver status before interpreting engineering output. Material examples and smoke tests are not experimental calibration, and an incomplete nonlinear earthquake history must not be ranked. The building transient first-step failure remains unresolved.
 
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
+
+
+## 2026-12-05 — Module 17 follow-up
+
+Primary gravity profile is full 1.0D+1.0L including assigned roof live, separate from NBC 105:2025 Clause 5.2/Table 5-1 seismic weight. Primary foundations are 32, with 44 additional wall mesh points whose physical edge/constraint transfer remains a native verification task; 76/97 restraint cases are diagnostic. The source-bound historical 768.045 kN pointwise residual is unresolved even where global FZ balances. See [residual audit](../validation/20261122_REBUILT_ELASTIC_768KN_RESIDUAL_AUDIT.md). This iteration hardens [index ownership](../source/components/gravity/output_ownership.py.md) and optimizes [saved Fz interface recovery](../source/components/gravity/load_path_formulas.py.md). No solver, source loads, restraint or material changes; native model equivalence not established.
