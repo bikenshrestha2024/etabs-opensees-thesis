@@ -1,6 +1,6 @@
 """View portable component result folders, including pre-existing OR157 runs."""
 from pathlib import Path
-import json,csv,os,sys,subprocess
+import json,csv,os,sys,subprocess,math
 ROOT=Path(__file__).resolve().parents[2]
 MODELS=('Concrete01','Concrete02','ConcreteCM','Steel02','SteelMPF','FVD','BRB','SFI_MVLEM_3D')
 def latest():
@@ -8,6 +8,27 @@ def latest():
  roots=[ROOT/'Research_Components/results',ROOT/'results',ROOT.parent/'OR157/results',ROOT.parent/'Outrigger_Research_Basis_V157/results']
  candidates=[f.parent for root in roots if root.exists() for f in root.glob('Components_*/Run_Summary.json')]
  return max(candidates,key=lambda p:p.stat().st_mtime) if candidates else ROOT/'results'
+def _read_component_curve(path):
+ """Read finite plotted channels without retaining CSV row dictionaries.
+ [REF docs/source/components/validation/research_results_gui.py.md]
+ """
+ x=[];y=[];times=[];measured=[]
+ with path.open(encoding='utf-8-sig',newline='') as stream:
+  reader=csv.DictReader(stream);fields=reader.fieldnames or []
+  axis='time_s' if 'time_s' in fields else 'step'
+  if len(fields)!=len(set(fields)) or not {'x','y',axis}.issubset(fields):
+   raise ValueError('Invalid response CSV header')
+  has_measured='measured_y' in fields
+  for row in reader:
+   if None in row or any(v is None for v in row.values()):raise ValueError(f'Invalid response CSV row {reader.line_num}')
+   values=[float(row[key]) for key in ('x','y',axis)]
+   if has_measured:values.append(float(row['measured_y']))
+   if not all(math.isfinite(v) for v in values):raise ValueError(f'Nonfinite response CSV row {reader.line_num}')
+   x.append(values[0]);y.append(values[1]);times.append(values[2])
+   if has_measured:measured.append(values[3])
+ if not x:raise ValueError('Empty response CSV')
+ return x,y,times,measured,axis
+
 def launch(parent,folder=None):
  """Open the integrated component results window. [REF docs/source/components/validation/research_results_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
  import tkinter as tk
@@ -28,7 +49,7 @@ def launch(parent,folder=None):
    else:messagebox.showinfo('Output unavailable','No '+name+' in the selected result.',parent=win)
   ttk.Button(actions,text='Open Excel',command=lambda p=panel:open_file('Parameter_Study.xlsx',p)).pack(side='left');ttk.Button(actions,text='Open CSV',command=lambda p=panel:open_file('response.csv',p)).pack(side='left');ttk.Button(actions,text='Open PNG',command=lambda p=panel:open_file('response.png',p)).pack(side='left')
   def animate(p=panel):
-   if not p['path'] or not(p['path']/'response.csv').exists():return
+   if not p.get('curve_valid') or not p['path'] or not(p['path']/'response.csv').exists():return
    from components.validation.visual_workbench import playback
    force=p['model'] in ('BRB','FVD','SFI_MVLEM_3D');playback(win,p['path']/'response.csv','Displacement (m)' if force else 'Strain','Force (kN)' if force else 'Stress (MPa)',p['model'])
   ttk.Button(actions,text='Animate / export GIF',command=animate).pack(side='left')
@@ -38,26 +59,37 @@ def launch(parent,folder=None):
   base=Path(selected.get()).expanduser();count=0;failures=0
   for model,p in panels.items():
    # Resolve relative to the selected run, never stale absolute paths in the summary.
-   path=base/model;p['path']=path;p['fig'].clear();text=p['text'];text.delete('1.0','end')
-   report=path/'report.json';failure=path/'failure.json';data={}
-   if report.exists():
-    data=json.loads(report.read_text(encoding='utf-8-sig'));text.insert('end',json.dumps(data,indent=2));count+=1
-   elif failure.exists():text.insert('end',failure.read_text(encoding='utf-8-sig'));failures+=1
-   else:text.insert('end','No completed report for '+model+' in this folder.\n')
-   log=base/(model+'.log')
-   if not log.exists():log=path/'run.log'
-   if log.exists():text.insert('end','\n\nRUN LOG\n'+log.read_text(encoding='utf8',errors='replace'))
-   curve=path/'response.csv'
-   if curve.exists():
-    with curve.open(encoding='utf-8-sig') as f:rows=list(csv.DictReader(f))
-    x=[float(r['x']) for r in rows];y=[float(r['y']) for r in rows];force=model in ('FVD','BRB','SFI_MVLEM_3D');unit='kN' if force else 'MPa';a=p['fig'].add_subplot(121);b=p['fig'].add_subplot(122);a.plot(x,y,label='Native response');times=[float(r.get('time_s',r['step'])) for r in rows];b.plot(times,y,label='Native response')
-    if rows and 'measured_y' in rows[0]:a.plot(x,[float(r['measured_y']) for r in rows],label='Measured')
-    a.set(xlabel='Displacement (m)' if force else 'Strain',ylabel=unit,title='Recorded response path');b.set(xlabel='Time (s)' if rows and 'time_s' in rows[0] else 'Ordered sample',ylabel=unit,title='Response history');a.grid(alpha=.2);b.grid(alpha=.2);a.legend()
-    if model=='SFI_MVLEM_3D':a.ticklabel_format(axis='x',style='sci',scilimits=(0,0))
-    actual=data.get('input',{}).get('wall_formulation',model) if model=='SFI_MVLEM_3D' else model;p['fig'].suptitle(actual+' - numerical research baseline')
-   else:p['fig'].add_subplot().text(.1,.5,'No response CSV. Inspect report/log or select another run.')
+   path=base/model;p['path']=path;p['curve_valid']=False;p['fig'].clear();text=p['text'];text.delete('1.0','end')
+   report=path/'report.json';failure=path/'failure.json';data={};failed=False;completed=False
+   try:
+    if failure.exists():
+     failed=True;text.insert('end','FAILED\n'+failure.read_text(encoding='utf-8-sig'))
+    elif report.exists():
+     data=json.loads(report.read_text(encoding='utf-8-sig'))
+     if not isinstance(data,dict) or not isinstance(data.get('input',{}),dict):raise ValueError('Invalid component report object')
+     failed=data.get('status')=='FAILED';completed=not failed;text.insert('end',json.dumps(data,indent=2))
+    else:text.insert('end','No completed report for '+model+' in this folder.\n')
+    log=base/(model+'.log')
+    if not log.exists():log=path/'run.log'
+    if log.exists():text.insert('end','\n\nRUN LOG\n'+log.read_text(encoding='utf8',errors='replace'))
+    curve=path/'response.csv'
+    if curve.exists():
+     x,y,times,measured,axis=_read_component_curve(curve)
+     force=model in ('FVD','BRB','SFI_MVLEM_3D');unit='kN' if force else 'MPa';a=p['fig'].add_subplot(121);b=p['fig'].add_subplot(122);a.plot(x,y,label='Native response');b.plot(times,y,label='Native response')
+     if measured:a.plot(x,measured,label='Measured')
+     a.set(xlabel='Displacement (m)' if force else 'Strain',ylabel=unit,title='Recorded response path');b.set(xlabel='Time (s)' if axis=='time_s' else 'Ordered sample',ylabel=unit,title='Response history');a.grid(alpha=.2);b.grid(alpha=.2);a.legend()
+     if model=='SFI_MVLEM_3D':a.ticklabel_format(axis='x',style='sci',scilimits=(0,0))
+     actual=data.get('input',{}).get('wall_formulation',model) if model=='SFI_MVLEM_3D' else model
+     p['fig'].suptitle(str(actual)+(' - numerical research baseline' if completed else ' - partial or unverified response'))
+     p['curve_valid']=True
+    elif completed:raise ValueError('Completed report has no response CSV')
+    else:p['fig'].add_subplot().text(.1,.5,'No response CSV. Inspect report/log or select another run.')
+   except (OSError,ValueError,TypeError,KeyError,csv.Error) as exc:
+    failed=True;completed=False;p['curve_valid']=False;p['fig'].clear()
+    text.insert('end','\nINVALID RESULT: '+str(exc));p['fig'].add_subplot().text(.1,.5,'Invalid result. Inspect report/log.')
+   count+=int(completed and not failed);failures+=int(failed)
    p['canvas'].draw_idle()
-  status.set(str(count)+' completed component reports; '+str(failures)+' failed | '+str(base));return count
+  status.set(str(count)+' completed component reports; '+str(failures)+' failed or invalid | '+str(base));return count
  def browse():
   path=filedialog.askdirectory(parent=win,title='Select Components_YYYYMMDD_HHMMSS containing material folders')
   if path:load(path)
