@@ -187,10 +187,72 @@ class SyncTests(unittest.TestCase):
                     sync.read_etabs_wall_profile(root,sap=sap)
             self.assertEqual(sap.calls,[])
 
+    def test_edb_replacement_during_optional_read_is_rejected_and_units_restored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            model_files(root)
+            edb = root / "ULTIMATE.EDB"
+            edb.write_bytes(b"initial")
+            sap = FakeSap(edb)
+            original_get_points = sap.GetPoints
+
+            def replace_source(name):
+                edb.write_bytes(b"different source")
+                return original_get_points(name)
+
+            sap.GetPoints = replace_source
+            with patch.object(sync, "_source_edb_path", return_value=str(edb)):
+                with self.assertRaisesRegex(ValueError, "EDB bytes changed"):
+                    sync.read_etabs_wall_profile(root, sap=sap)
+            self.assertEqual(sap.present, 3)
+
+    def test_fallback_with_different_edb_digest_cannot_report_geometry_match(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = self.with_snapshot(root, True)
+            edb = root / "ULTIMATE.EDB"
+            edb.write_bytes(b"original")
+            fallback = {
+                "source": "READ_ONLY_ETABS_OAPI",
+                "source_edb": str(edb),
+                "source_edb_sha256": "a" * 64,
+                "profile": data["values"]["wall_aw_profile"],
+                "skipped_nonorthogonal": 0,
+                "errors": [],
+            }
+            with patch.object(sync, "_source_edb_path", return_value=str(edb)), \
+                 patch.object(sync, "import_project_inputs", return_value=data), \
+                 patch.object(sync, "read_etabs_wall_profile", return_value=fallback):
+                report, paths = sync.synchronize(
+                    root, output_dir=root / "audit", etabs_fallback=True)
+            self.assertEqual(report["geometry_crosscheck"]["status"], "SOURCE_IDENTITY_MISMATCH")
+            self.assertEqual(report["etabs_fallback"]["source_edb_sha256"], "a" * 64)
+            self.assertEqual(report["aw_candidate_m2"], {"X": 2.1, "Y": 1.7})
+            stored = json.loads(paths[0].read_text(encoding="utf-8"))
+            self.assertEqual(stored["geometry_crosscheck"], report["geometry_crosscheck"])
+
 
 
 
 class SyncIntegrityTests(unittest.TestCase):
+    def test_source_edb_replaced_before_sync_cannot_relabel_assembled_geometry(self):
+        from components.inputs.project_output_layout import create_project_layout
+
+        with tempfile.TemporaryDirectory() as tmp:
+            parent = Path(tmp)
+            root = parent / "export"
+            edb = parent / "ULTIMATE.EDB"
+            edb.write_bytes(b"original")
+            create_project_layout(edb, root, create_analysis_directories=False)
+            data = SyncTests().with_snapshot(root, True)
+            edb.write_bytes(b"replacement at same path")
+            with patch.object(sync, "_source_edb_path", return_value=str(edb)), \
+                 patch.object(sync, "import_project_inputs", return_value=data) as import_inputs:
+                with self.assertRaisesRegex(ValueError, "recorded export EDB SHA256"):
+                    sync.synchronize(root, output_dir=parent / "reports")
+            import_inputs.assert_not_called()
+            self.assertFalse((parent / "reports").exists())
+
     def test_model_or_ledger_change_during_import_refused(self):
         for filename in ("OpenSees_Complete_Model_Data_V118.json",
                          "NBC105_ESM_Story_Weights_Assembled_V118.csv"):

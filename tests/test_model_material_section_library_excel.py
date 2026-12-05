@@ -1,5 +1,6 @@
 """Model-library Excel export: deterministic, no ETABS/OpenSees runtime required."""
 import importlib.util
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -56,6 +57,34 @@ class ModelSectionLibraryExcelTests(unittest.TestCase):
         self.assertEqual(module._safe_excel_value("@SUM(A1)"), "'@SUM(A1)")
         self.assertEqual(module._safe_excel_value(-0.002), -0.002)
         self.assertEqual(module._safe_excel_value("ordinary label"), "ordinary label")
+
+    def test_nonfinite_parameter_cannot_be_silently_exported_as_blank(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for index, value in enumerate(
+                    [float('nan'), float('inf'), -float('inf'), {'modulus': float('nan')}]):
+                with self.subTest(value=value):
+                    path = root / f'library_{index}.xlsx'
+                    with self.assertRaisesRegex(ValueError, '(?i)nonfinite material library value'):
+                        module.export_material_section_library(root, path=path, tables=[('source', [{'E': value}])])
+                    self.assertFalse(path.exists())
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows no-clobber publication')
+    def test_windows_publishes_closed_workbook_without_hard_links(self):
+        from openpyxl import load_workbook
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            path = root / 'library.xlsx'
+            with patch.object(module.os, 'link', side_effect=PermissionError('hard links unavailable')):
+                module.export_material_section_library(root, path=path, tables=[('source', [{'E': 1.25}])])
+            workbook = load_workbook(path, read_only=True)
+            try:
+                self.assertEqual(workbook['source']['A2'].value, 1.25)
+            finally:
+                workbook.close()
+            self.assertFalse(list(root.glob('.library_*.partial')))
 
     def test_cannot_export_to_unselected_missing_model(self):
         with tempfile.TemporaryDirectory() as d:

@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import hashlib
 import json
+import math
 import os
 import re
 import tempfile
@@ -43,12 +44,17 @@ def library_tables(folder, *, payload=None):
     ]
 
 
-def _safe_excel_value(value):
-    """Neutralize formula injection from imported ETABS labels/source metadata."""
+def _safe_excel_value(value, *, label=''):
+    """Reject unrepresentable numbers and neutralize imported formula strings."""
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError(f'Nonfinite material library value at {label or "cell"}: {value}')
     if value is None or isinstance(value, (bool, int, float)):
         return value
     if isinstance(value, (dict, list, tuple)):
-        value = json.dumps(value, ensure_ascii=False, default=str)
+        try:
+            value = json.dumps(value, ensure_ascii=False, default=str, allow_nan=False)
+        except ValueError as exc:
+            raise ValueError(f'Invalid or nonfinite material library value at {label or "cell"}: {exc}') from exc
     value = str(value)
     if value.lstrip().startswith(("=", "+", "-", "@")):
         return "'" + value
@@ -153,8 +159,9 @@ def export_material_section_library(folder, path=None, *, tables=None):
             continue
         keys = list(dict.fromkeys(key for row in rows for key in row.keys()))
         sheet.append([_safe_excel_value(k) for k in keys])
-        for row in rows:
-            sheet.append([_safe_excel_value(row.get(k)) for k in keys])
+        for row_number, row in enumerate(rows, 2):
+            sheet.append([_safe_excel_value(row.get(key), label=f'{name}, row {row_number}, {key}')
+                          for key in keys])
         sheet.freeze_panes = "A2"
         sheet.auto_filter.ref = sheet.dimensions
         for col, key in enumerate(keys, 1):
@@ -183,7 +190,10 @@ def export_material_section_library(folder, path=None, *, tables=None):
         with os.fdopen(fd, "wb") as stream:
             wb.save(stream)
         require_unlinked_export_path(path)
-        os.link(staged, path)
+        if os.name == 'nt':
+            os.rename(staged, path)
+        else:
+            os.link(staged, path)
     except BaseException as exc:
         try:
             staged.unlink(missing_ok=True)

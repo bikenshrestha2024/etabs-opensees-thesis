@@ -12,6 +12,12 @@ A native step must return zero and land on its scheduled time. On failure the la
 
 A missing required force query also exits with status `2` and reports `RECORDER_UNSUPPORTED`. The CSV retains all accepted samples. The optional two-value material query uses the element-specific argument order and preserves the returned values in `material_raw_response_1` and `material_raw_response_2`.
 
+The diagnostic requires a finite positive time step and a duration that spans a whole number of steps. On a failed increment, the report links `<kind>_Partial_History.csv` if any preceding samples were accepted. The failed sample is excluded. Both partial and complete histories reserve the run location against reuse.
+
+A native exception raised during an increment or subsequent response retrieval
+retains the preceding history and traceback in the failure record. The return
+code is null when the solver raised before returning one.
+
 **Required next experiment:** independently benchmark a real FVD under cyclic controlled displacement using its measured force, relative velocity and stroke data, and calibrate Maxwell K, Cd, alpha using an actual measured file. Verify balance F*(udot) = elastic spring storage rate + dashpot dissipation using a consistent resisting-force sign; inspect full hysteresis and peak forces. For BRB, use coupon/core cyclic loops, explicit plastic displacement, compressive/tensile strength factors and fatigue life.
 
 The Windows OpenSeesPy 3.8.0 replay produced 1,000 accepted samples for each isolated device. Both material queries returned two finite values at each sample. Laboratory calibration and force and energy sign checks remain open.

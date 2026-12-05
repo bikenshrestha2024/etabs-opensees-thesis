@@ -158,6 +158,15 @@ def new_run_directory(root):
  parent.mkdir(parents=True,exist_ok=True)
  return Path(mkdtemp(prefix='Run_',dir=parent))
 
+def _lu_plot_reference():
+ """Read the published two-column mm/kN curve for the optional visual overlay."""
+ source=ROOT/'wall_validation_sources/RCshearwall_TestOutput.txt'
+ raw=source.read_bytes()
+ values=[tuple(map(float,line.split())) for line in raw.decode('utf-8-sig').splitlines() if line.strip()]
+ if len(values)<2 or any(len(row)!=2 or not all(map(math.isfinite,row)) for row in values):
+  raise ValueError('Lu plot reference requires at least two finite displacement/shear pairs')
+ return values,hashlib.sha256(raw).hexdigest()
+
 def run(out,route='both',full=False):
  """Run the selected wall validation routes and write the report files. [REF components/validation/wall_validation.py SOURCES and CHECKS (R01/R02 wall benchmarks; numerical verification only)]"""
  from components.inputs.export_mirror import require_unlinked_export_path
@@ -194,6 +203,14 @@ def run(out,route='both',full=False):
  report['checks']['axial_equilibrium']={'status':'MEASURED_NOT_ACCEPTED' if measured else 'NOT_EVALUATED','required_evidence':'Per-route gravity relative error is reported for completed diagnostics. Set project acceptance criteria separately.'}
  report['elapsed_s']=time.perf_counter()-start
  report['scope']='Numerical diagnostics and validation plan only. Not all checks implemented or passed; project wall remains uncalibrated.'
+ reference_values=[]
+ if route in ('both','lu2015'):
+  try:
+   reference_values,reference_sha=_lu_plot_reference()
+  except (OSError,ValueError) as exc:
+   report['lu_plot_reference']={'status':'UNAVAILABLE','reason':str(exc)}
+  else:
+   report['lu_plot_reference']={'status':'AVAILABLE_FOR_VISUAL_OVERLAY','sha256':reference_sha}
  from components.inputs.output_contract import atomic_json
  atomic_json(out/'wall_validation.json',report)
  write_csv(out/'validation_matrix.csv',[dict(check=k,**v) for k,v in report['checks'].items()])
@@ -205,10 +222,11 @@ def run(out,route='both',full=False):
   if f.exists():
    with f.open(encoding='utf-8-sig') as s:rows=list(csv.DictReader(s))
    ax.plot([1000*float(r['displacement_m']) for r in rows],[float(r['base_shear_kN']) for r in rows])
-  if name=='lu' and route in ('both','lu2015'):
-   reference=ROOT/'wall_validation_sources/RCshearwall_TestOutput.txt'
-   values=[list(map(float,line.split())) for line in reference.read_text(encoding='utf-8-sig').splitlines() if line.strip()]
-   ax.plot([v[0] for v in values],[v[1] for v in values],color='gray',alpha=.6,label='Published test, mm/kN');ax.legend()
+  if name=='lu' and reference_values:
+   x,y=zip(*reference_values)
+   ax.plot(x,y,color='gray',alpha=.6,label='Published test, mm/kN');ax.legend()
+  elif name=='lu' and report.get('lu_plot_reference',{}).get('status')=='UNAVAILABLE':
+   ax.text(.03,.97,'Published reference unavailable',transform=ax.transAxes,va='top')
   ax.set(title=title,xlabel='Displacement (mm)',ylabel='Base shear (kN)');ax.grid()
  fig.tight_layout();fig.savefig(out/'wall_diagnostics.png',dpi=140);plt.close(fig)
  print(json.dumps(report['routes'],indent=2),flush=True);return report

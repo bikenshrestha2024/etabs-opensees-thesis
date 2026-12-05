@@ -95,6 +95,30 @@ class ConnectivityAuditChecks(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     AUDIT.audit(folder)
 
+    def test_reject_distinct_catalog_keys_with_the_same_integer_tag(self):
+        for catalog in ("nodes", "supports"):
+            with self.subTest(catalog=catalog), tempfile.TemporaryDirectory() as temp:
+                folder = Path(temp)
+                data = {"nodes": {"1": [0, 0, 0]}, "supports": {},
+                        "frames": [], "shells": []}
+                data[catalog] = {"1": [0, 0, 0], "01": [1, 0, 0]}
+                (folder / "OpenSees_Complete_Model_Data_V118.json").write_text(
+                    json.dumps(data), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, f"Duplicate {catalog} node tag 1"):
+                    AUDIT.audit(folder)
+
+    def test_reject_exact_duplicate_keys_before_json_discards_them(self):
+        for catalog in ("nodes", "supports"):
+            with self.subTest(catalog=catalog), tempfile.TemporaryDirectory() as temp:
+                folder = Path(temp)
+                data = {"nodes": {}, "supports": {}, "frames": [], "shells": []}
+                source = json.dumps(data).replace(
+                    f'"{catalog}": {{}}', f'"{catalog}": {{"1": [], "1": [1]}}')
+                (folder / "OpenSees_Complete_Model_Data_V118.json").write_text(
+                    source, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "Duplicate JSON object key '1'"):
+                    AUDIT.audit(folder)
+
 
 if __name__ == "__main__":
     unittest.main()

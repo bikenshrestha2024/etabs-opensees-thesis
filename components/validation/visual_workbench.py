@@ -152,6 +152,10 @@ def launch(parent=None):
   if not path.exists():status.set('Run diagnostics, or select a saved folder containing Validation_Report_V149.json. Previous graphs, if any, are unchanged.');return
   try:
    report=_read_saved_report(out)
+   # Parse and render every usable response before replacing any displayed case.
+   figures={name:figure(out,name,report['cases'][name])
+            for name in ('Concrete01','Steel02','FVD','BRB')
+            if report['cases'][name]['status']!='FAILED'}
   except (OSError, ValueError, RuntimeError) as exc:
    status.set('SAVED REPORT ERROR: '+str(exc)+' | Previous graphs, if any, are unchanged.');return
   for name in ('Concrete01','Steel02','FVD','BRB'):
@@ -174,7 +178,7 @@ def launch(parent=None):
      from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
      fig=Figure(figsize=(9,6),layout='constrained');ax=fig.add_subplot();ax.plot([r['x'] for r in sim],[r['y'] for r in sim],label='Native simulation');ax.plot([r['x'] for r in ref],[r['y'] for r in ref],ls='--',label='Supplied measurement');ax.set(xlabel=c['x_label'],ylabel=c['y_label'],title=n+' | protocol/provenance review required');ax.legend();ax.grid(alpha=.2);fig.savefig(out/(n+'_Measured_Comparison.png'),dpi=140);panel=tk.Toplevel(win);panel.title('Measured reference overlay - no automatic acceptance');canvas=FigureCanvasTkAgg(fig,master=panel);canvas.get_tk_widget().pack(fill='both',expand=True);canvas.draw();messagebox.showinfo('Reference metrics',json.dumps(result,indent=2),parent=win)
     except Exception as e:messagebox.showerror('Reference alignment',str(e),parent=win)
-   ttk.Button(controls,text='Compare independent measured CSV',command=reference).pack(side='left');ttk.Label(frame,text=json.dumps(case['parameters'])+' | '+json.dumps(case['checks']),wraplength=1150).pack(fill='x');fig=figure(out,name,case);canvas=FigureCanvasTkAgg(fig,master=frame);canvas.get_tk_widget().pack(fill='both',expand=True);NavigationToolbar2Tk(canvas,frame);canvas.draw()
+   ttk.Button(controls,text='Compare independent measured CSV',command=reference).pack(side='left');ttk.Label(frame,text=json.dumps(case['parameters'])+' | '+json.dumps(case['checks']),wraplength=1150).pack(fill='x');canvas=FigureCanvasTkAgg(figures[name],master=frame);canvas.get_tk_widget().pack(fill='both',expand=True);NavigationToolbar2Tk(canvas,frame);canvas.draw()
   wallreport=report.get('original_SFI_2021',{})
   append('Original SFI patch status: '+json.dumps(wallreport)+'\n')
   status.set('Saved run: '+str(out)+' | elapsed '+str(report.get('elapsed_s'))+' s | '+SCOPE)

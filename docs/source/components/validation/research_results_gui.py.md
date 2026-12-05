@@ -22,6 +22,8 @@ Review source syntax and imports, create a focused unit test, then run an isolat
 
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
 
+The viewer counts a report only when its `input.model` matches the panel, the producer declares `NUMERICAL_PARAMETER_STUDY` or `EXPERIMENTAL_COMPARISON`, and a finite response CSV is present. A failure file takes precedence. Unknown status and cross-component reports are shown as invalid for their panel while valid neighboring panels continue to load. Experiment and project acceptance are separate gates.
+
 
 ## 2026-12-05 — canonical component runner and result ownership
 

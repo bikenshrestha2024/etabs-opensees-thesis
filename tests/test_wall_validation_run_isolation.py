@@ -88,6 +88,24 @@ def test_esfi_only_does_not_read_lu_reference(tmp_path,fake_route):
     assert report['diagnostic_status']=='COMPLETED_NUMERICAL_ONLY'
 
 
+@pytest.mark.parametrize('contents', [None, '1\n', '0 0\n1 nan\n'])
+def test_unavailable_lu_reference_keeps_numerical_report_and_plot(tmp_path, fake_route, monkeypatch, contents):
+    import json
+
+    path = tmp_path / 'wall_validation_sources' / 'RCshearwall_TestOutput.txt'
+    if contents is None:
+        path.unlink()
+    else:
+        path.write_text(contents)
+    monkeypatch.setattr(wall, 'lu', lambda out, full: {'status': 'NUMERICAL_SMOKE_COMPLETED'})
+    out = tmp_path / 'lu'
+    report = wall.run(out, route='lu2015')
+    assert report['diagnostic_status'] == 'COMPLETED_NUMERICAL_ONLY'
+    assert report['lu_plot_reference']['status'] == 'UNAVAILABLE'
+    assert json.loads((out / 'wall_validation.json').read_text())['lu_plot_reference'] == report['lu_plot_reference']
+    assert (out / 'wall_diagnostics.png').is_file()
+
+
 def test_linked_run_root_refused(tmp_path):
     outside=tmp_path/'outside'
     outside.mkdir()

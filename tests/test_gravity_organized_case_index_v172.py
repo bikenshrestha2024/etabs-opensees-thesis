@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from components.gravity.reaction_case_registry import publish_gravity_case_index
 
 
@@ -118,6 +119,14 @@ class GravityIndexPathTests(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 self.owner.index_path(self.root, name, create=True)
         self.assertFalse((self.root / '00_INDEXES').exists())
+
+    def test_junction_section_refused_before_resolution(self):
+        section = self.root / '00_INDEXES'
+        with patch.object(Path, 'is_junction', lambda path: path == section,
+                          create=True):
+            with self.assertRaisesRegex(ValueError, 'junction'):
+                self.owner.index_path(self.root, self.name, create=True)
+        self.assertFalse(section.exists())
 
     def test_canonical_and_flat_regular_files(self):
         flat = self.root / self.name

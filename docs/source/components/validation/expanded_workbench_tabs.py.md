@@ -12,4 +12,6 @@
 
 **Tests:** tests/verify_expanded_workbench_tabs.py (source/card validation and CSV checks, solver-free); manually run 10_MATERIAL_DEVICE_VALIDATION.py in Windows Python 3.12 and perform native component runs for each tab.
 
+The measured FVD button asks for a parent folder. It passes a new timestamped child to the Module 09 CLI for exclusive reservation and writes the process log beside that child. This avoids creating a log inside an output directory that the CLI requires to start empty. The regression invokes the actual button callback with a controlled process boundary and the real directory reservation. Existing result folders and the measured input stay intact. Fit and qualification requirements are described in the [calibration guide](../../../programs/30_FVD_EXPERIMENTAL_CALIBRATION.md).
+
 [Source index](../../00_SOURCE_GUIDE_INDEX.md) · [Engineering gates](../../../00_THESIS_ACCEPTANCE_GATES.md)

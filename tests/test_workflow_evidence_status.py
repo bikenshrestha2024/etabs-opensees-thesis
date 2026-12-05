@@ -225,6 +225,16 @@ def test_inventory_rejects_malformed_config_object(tmp_path):
         inventory(tmp_path)
 
 
+def test_inventory_identifies_source_file_with_invalid_json(tmp_path):
+    import pytest
+    from OpenSees_Workflow_V144 import inventory
+
+    source = tmp_path / "OpenSees_Complete_Model_Data_V118.json"
+    source.write_text('{"nodes":', encoding="utf-8")
+    with pytest.raises(ValueError, match=source.name):
+        inventory(tmp_path)
+
+
 def test_snapshot_worker_coalesces_pending_requests_and_reports_latest():
     from threading import Event
     from OpenSees_Workflow_V144 import _SnapshotWorker

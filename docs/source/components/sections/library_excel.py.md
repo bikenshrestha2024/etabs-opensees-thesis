@@ -11,6 +11,8 @@
 - **Tests:** `tests/test_model_material_section_library_excel.py` covers four sheets, source hash, source values, overwrite prevention and formula escaping. Native Windows Tkinter remains untested in CI.
 - **References:** [OpenSees Concrete01](https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/Concrete01.html), [Steel02](https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/Steel02.html); governing NBC 105:2025 seismic scope (and project-adopted IS16700 slab/P-Delta exceptions).
 
+The closed same-directory workbook is published with a non-replacing rename on Windows and a hard link on POSIX. A competing destination survives. Nonfinite numeric cells are rejected before publication with the worksheet, row and field in the error. Missing optional source values still export as blank cells. [Python 3.12 `os.rename`](https://docs.python.org/3.12/library/os.html#os.rename)
+
 
 ## 2026-12-05 — Module 13 exclusive output and streaming digest
 

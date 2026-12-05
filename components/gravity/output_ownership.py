@@ -8,6 +8,7 @@ These helpers never move/rename historic results or claim solver equivalence.
 from __future__ import annotations
 from pathlib import Path
 import re
+from components.inputs.export_mirror import is_linked_path
 
 SECTIONS = {
     "INDEXES": "00_INDEXES",
@@ -28,9 +29,10 @@ SCENARIOS = (
 
 def _unlinked(path):
     """Reject redirects that could escape source-owned directories."""
-    path=Path(path).expanduser()
-    if any(p.is_symlink() for p in (path,*path.parents)):
-        raise ValueError("Refusing symlinked gravity destination: "+str(path))
+    path = Path(path).expanduser()
+    for component in (path, *path.parents):
+        if is_linked_path(component):
+            raise ValueError(f"Refusing symbolic link or junction in gravity destination: {component}")
     return path.resolve()
 
 

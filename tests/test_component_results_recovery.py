@@ -56,3 +56,13 @@ def test_failure_file_takes_precedence_over_report(tmp_path):
     load,panels,status=panel_load(tmp_path)
     assert load()==1
     assert '1 failed' in status.set.call_args.args[0]
+
+
+@pytest.mark.parametrize('report', ['{}', '{"status":"RUNNING"}', '{"status":"NUMERICAL_PARAMETER_STUDY","input":{"model":"BRB"}}'])
+def test_unqualified_report_is_never_counted_as_completed(tmp_path, report):
+    save(tmp_path, 'Concrete01', report)
+    save(tmp_path, 'FVD', '{"status":"EXPERIMENTAL_COMPARISON","input":{"model":"FVD"}}')
+    load, panels, status = panel_load(tmp_path)
+    assert load() == 1
+    assert '1 failed or invalid' in status.set.call_args.args[0]
+    assert 'INVALID' in str(panels['Concrete01']['text'].insert.call_args_list)
