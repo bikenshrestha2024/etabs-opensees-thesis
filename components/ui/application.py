@@ -2788,9 +2788,10 @@ class App:
             messagebox.showerror("All-module audit",str(exc),parent=self.root)
 
     def _open_elastic_comparison_settings(self):
+        """Open the explicit JSON picker on a manifest-bound gravity model."""
         gui=self._open_gravity_analysis(require_manifest=True)
         if gui is not None:
-            gui._rebuild_verified_clear_beam(elastic_comparison=True)
+            gui._rebuild_verified_clear_beam(elastic_comparison=True,custom_elastic_settings=True)
 
     def _open_gravity_analysis(self, *, require_manifest=True):
         """Open the gravity-analysis runner and reporting GUI."""
