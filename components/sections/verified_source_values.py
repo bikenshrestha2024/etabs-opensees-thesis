@@ -36,7 +36,7 @@ _UNITS = {
     "MPa": ("stress", 1.0), "kN/m2": ("stress", 1e-3), "Pa": ("stress", 1e-6), "ksi": ("stress", KSI_TO_MPA), "psi": ("stress", PSI_TO_MPA),
     "kN/m": ("stiffness", 1.0), "kN/mm": ("stiffness", 1000.0),
     "1": ("ratio", 1.0), "per_mille": ("ratio", 1e-3),
-    "kN/(mm/s)^a": ("damping", 1.0),
+    "kN/(mm/s)^a": ("damping", 1.0), "kN/(m/s)^a": ("damping_si", 1.0), "%": ("ratio", 0.01),
     "MJ/m3": ("energy_density", 1.0), "kN*m/m3": ("energy_density", 1e-3),
     "kN": ("force", 1.0), "MN": ("force", 1000.0), "m": ("length", 1.0), "mm": ("length", 1e-3), "cm": ("length", 1e-2),
     "kN*s2/mm": ("mass", 1.0), "s": ("time", 1.0), "rad/s": ("frequency", 1.0), "g": ("acceleration", 1.0),
@@ -44,7 +44,7 @@ _UNITS = {
     "N": ("force", 1e-3), "kN*m": ("moment", 1.0), "N/m": ("stiffness", 1e-3), "N*s/m": ("damping_linear", 1e-3), "kN*s/m": ("damping_linear", 1.0),
     "kg/m": ("linear_mass", 1.0), "kg/m3": ("density", 1.0), "m2": ("area", 1.0), "m4": ("inertia", 1.0), "Hz": ("frequency_hz", 1.0),
 }
-CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g", "velocity": "m/s",
+CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "damping_si": "kN/(m/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g", "velocity": "m/s",
              "damping_linear": "kN*s/m", "moment": "kN*m", "linear_mass": "kg/m", "density": "kg/m3", "area": "m2", "inertia": "m4", "frequency_hz": "Hz"}
 
 
@@ -3438,6 +3438,98 @@ def tbi_expected_concrete_mpa(fc_mpa: float) -> float:
 def tbi_effective_stiffness(component: str, mode: str, level: str = "nonlinear") -> float:
     """Table 4-3 factor on EcAg (axial, shear) or EcIg (flexural). component wall|basement_wall|beam|column; level service|nonlinear. [REF docs/source/components/sections/verified_source_values.py.md]"""
     return value(f"tbi.stiff.{component}.{level}.{mode}")
+
+
+# 2026-12-05 Markdown intake: source-specific comparison data, never building defaults.
+# [REF L011 L015 L016 L025 L072]
+_add("ozkaya2026.device.alpha", 0.4, "1", "L011", "Table 6 (PDF p. 12)", "REFERENCE_ONLY: velocity exponent")
+_add("ozkaya2026.device.C_si", 2639, "kN/(m/s)^a", "L011", "Table 6 (PDF p. 12)", "REFERENCE_ONLY: coefficient in printed SI velocity basis")
+_add("ozkaya2026.device.Fmax", 2000, "kN", "L011", "Table 6 (PDF p. 12)", "REFERENCE_ONLY: approximate nominal rated force")
+_add("ozkaya2026.device.Keff", 525378, "kN/m", "L011", "Table 6 (PDF p. 12)", "REFERENCE_ONLY: effective extender stiffness")
+_add("ozkaya2026.device.Es", 210000, "MPa", "L011", "Table 6 (PDF p. 12)", "REFERENCE_ONLY: extender Young modulus")
+_add("ozkaya2026.device.area", 0.022, "m2", "L011", "Table 6 (PDF p. 12)", "REFERENCE_ONLY: extender section area")
+_add("ozkaya2026.CSS.count", 0, "1", "L011", "Table 7 (PDF p. 13)", "REFERENCE_ONLY: number of installed dampers")
+_add("ozkaya2026.CSS.roof_disp", 496, "mm", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: peak roof displacement")
+_add("ozkaya2026.CSS.drift", 0.88, "%", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: peak interstory drift ratio")
+_add("ozkaya2026.CSS.base_shear", 280338, "kN", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: reported peak base shear")
+_add("ozkaya2026.ESS1.count", 63, "1", "L011", "Table 7 (PDF p. 13)", "REFERENCE_ONLY: number of installed dampers")
+_add("ozkaya2026.ESS1.roof_disp", 426, "mm", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: peak roof displacement")
+_add("ozkaya2026.ESS1.drift", 0.61, "%", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: peak interstory drift ratio")
+_add("ozkaya2026.ESS1.base_shear", 232374, "kN", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: reported peak base shear")
+_add("ozkaya2026.ESS2.count", 240, "1", "L011", "Table 7 (PDF p. 13)", "REFERENCE_ONLY: number of installed dampers")
+_add("ozkaya2026.ESS2.roof_disp", 321, "mm", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: peak roof displacement")
+_add("ozkaya2026.ESS2.drift", 0.52, "%", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: peak interstory drift ratio")
+_add("ozkaya2026.ESS2.base_shear", 155197, "kN", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: reported peak base shear")
+_add("ozkaya2026.ESS3.count", 363, "1", "L011", "Table 7 (PDF p. 13)", "REFERENCE_ONLY: number of installed dampers")
+_add("ozkaya2026.ESS3.roof_disp", 307, "mm", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: peak roof displacement")
+_add("ozkaya2026.ESS3.drift", 0.54, "%", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: peak interstory drift ratio")
+_add("ozkaya2026.ESS3.base_shear", 160727, "kN", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: reported peak base shear")
+_add("ozkaya2026.ESS4.count", 243, "1", "L011", "Table 7 (PDF p. 13)", "REFERENCE_ONLY: number of installed dampers")
+_add("ozkaya2026.ESS4.roof_disp", 264, "mm", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: peak roof displacement")
+_add("ozkaya2026.ESS4.drift", 0.4, "%", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: peak interstory drift ratio")
+_add("ozkaya2026.ESS4.base_shear", 145403, "kN", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: reported peak base shear")
+_add("ozkaya2026.ESS5.count", 43, "1", "L011", "Table 7 (PDF p. 13)", "REFERENCE_ONLY: number of installed dampers")
+_add("ozkaya2026.ESS5.roof_disp", 417, "mm", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: peak roof displacement")
+_add("ozkaya2026.ESS5.drift", 0.73, "%", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: peak interstory drift ratio")
+_add("ozkaya2026.ESS5.base_shear", 205562, "kN", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: reported peak base shear")
+_add("ozkaya2026.ESS6.count", 143, "1", "L011", "Table 7 (PDF p. 13)", "REFERENCE_ONLY: number of installed dampers")
+_add("ozkaya2026.ESS6.roof_disp", 365, "mm", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: peak roof displacement")
+_add("ozkaya2026.ESS6.drift", 0.62, "%", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: peak interstory drift ratio")
+_add("ozkaya2026.ESS6.base_shear", 180886, "kN", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: reported peak base shear")
+_add("ozkaya2026.ESS7.count", 663, "1", "L011", "Table 7 (PDF p. 13)", "REFERENCE_ONLY: number of installed dampers")
+_add("ozkaya2026.ESS7.roof_disp", 221, "mm", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: peak roof displacement")
+_add("ozkaya2026.ESS7.drift", 0.4, "%", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: peak interstory drift ratio")
+_add("ozkaya2026.ESS7.base_shear", 141687, "kN", "L011", "Table 9 (PDF p. 19)", "REFERENCE_ONLY: reported peak base shear")
+_add("rezapour2026.SSW.f1", 6.06, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.SSW.f2", 17.96, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.SSW.f3", 28.13, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.SSW.f4", 36.37, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.SSW.f5", 41.12, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.SSW3.f1", 5.41, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.SSW3.f2", 16.81, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.SSW3.f3", 26.83, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.SSW3.f4", 34.52, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.SSW3.f5", 39.96, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.ASW.f1", 5.12, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.ASW.f2", 15.05, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.ASW.f3", 22.82, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.ASW.f4", 30.12, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.ASW.f5", 34.82, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.ASW3.f1", 4.95, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.ASW3.f2", 14.76, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.ASW3.f3", 21.05, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.ASW3.f4", 29.65, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("rezapour2026.ASW3.f5", 33.59, "Hz", "L015", "Table 6 (PDF p. 30)", "REFERENCE_ONLY: frequency of reported mode")
+_add("lin2023_friction.mu", 0.49, "1", "L025", "Sec. 3.1 (PDF p. 12)", "REFERENCE_ONLY: mean measured stainless-steel friction coefficient")
+_add("lin2023_friction.surfaces", 2, "1", "L025", "Sec. 2.2 (PDF p. 8)", "REFERENCE_ONLY: number of active friction surfaces in yield-force relation")
+_add("lin2023_friction.connector_K", 194, "kN/mm", "L025", "Sec. 2.2 (PDF p. 8)", "REFERENCE_ONLY: pre-slip axial spring stiffness from connector FE analysis")
+_add("lin2023_friction.normal_low", 5, "kN", "L025", "Abstract (PDF p. 1)", "REFERENCE_ONLY: nominal normal force in shaking-table study")
+_add("lin2023_friction.normal_mid", 10, "kN", "L025", "Abstract (PDF p. 1)", "REFERENCE_ONLY: nominal normal force in shaking-table study")
+_add("lin2023_friction.normal_high", 20, "kN", "L025", "Abstract (PDF p. 1)", "REFERENCE_ONLY: nominal normal force in shaking-table study")
+_add("lin2023_friction.PGA", 0.64, "g", "L025", "Abstract (PDF p. 1)", "REFERENCE_ONLY: shaking-table input PGA")
+_add("lin2023_friction.specimen_height", 9, "m", "L025", "Abstract (PDF p. 1)", "REFERENCE_ONLY: scaled specimen height")
+_add("tura2026.steel.R0", 20, "1", "L016", "Sec. 4.2 (PDF p. 15)", "REFERENCE_ONLY: cyclic stiffness degradation parameter as printed")
+_add("tura2026.steel.a1", 18.5, "1", "L016", "Sec. 4.2 (PDF p. 15)", "REFERENCE_ONLY: cyclic stiffness degradation parameter as printed")
+_add("tura2026.steel.a2", 0.15, "1", "L016", "Sec. 4.2 (PDF p. 15)", "REFERENCE_ONLY: cyclic stiffness degradation parameter as printed")
+_add("tura2026.interlock.mu", 0.4, "1", "L016", "Sec. 4.2 (PDF p. 16)", "REFERENCE_ONLY: LFSAFE aggregate interlock friction coefficient")
+_add("niroomandi2016.steel.eps_su_assumed", 0.06, "1", "L072", "PDF p. 5 text before Table 2", "REFERENCE_ONLY: assumed ultimate steel strain in absence of measured data")
+_add("niroomandi2016.WC1D.fc", 29.1, "MPa", "L072", "Table 2 (PDF p. 5)", "REFERENCE_ONLY: specimen compressive strength")
+_add("niroomandi2016.WC1D.ft", 1.4, "MPa", "L072", "Table 2 (PDF p. 5)", "REFERENCE_ONLY: specimen tensile strength")
+_add("niroomandi2016.WC2D.fc", 30.6, "MPa", "L072", "Table 2 (PDF p. 5)", "REFERENCE_ONLY: specimen compressive strength")
+_add("niroomandi2016.WC2D.ft", 2.1, "MPa", "L072", "Table 2 (PDF p. 5)", "REFERENCE_ONLY: specimen tensile strength")
+_add("niroomandi2016.WD1D.fc", 31.2, "MPa", "L072", "Table 2 (PDF p. 5)", "REFERENCE_ONLY: specimen compressive strength")
+_add("niroomandi2016.WD1D.ft", 2.1, "MPa", "L072", "Table 2 (PDF p. 5)", "REFERENCE_ONLY: specimen tensile strength")
+_add("niroomandi2016.WD2D.fc", 32.1, "MPa", "L072", "Table 2 (PDF p. 5)", "REFERENCE_ONLY: specimen compressive strength")
+_add("niroomandi2016.WD2D.ft", 1.78, "MPa", "L072", "Table 2 (PDF p. 5)", "REFERENCE_ONLY: specimen tensile strength")
+_add("niroomandi2016.D13.fy", 345, "MPa", "L072", "Table 3 (PDF p. 5)", "REFERENCE_ONLY: reinforcement yield strength")
+_add("niroomandi2016.D13.E", 186000, "MPa", "L072", "Table 3 (PDF p. 5)", "REFERENCE_ONLY: reinforcement Young modulus")
+_add("niroomandi2016.D13.fu", 480, "MPa", "L072", "Table 3 (PDF p. 5)", "REFERENCE_ONLY: reinforcement ultimate strength")
+_add("niroomandi2016.D10.fy", 365, "MPa", "L072", "Table 3 (PDF p. 5)", "REFERENCE_ONLY: reinforcement yield strength")
+_add("niroomandi2016.D10.E", 185000, "MPa", "L072", "Table 3 (PDF p. 5)", "REFERENCE_ONLY: reinforcement Young modulus")
+_add("niroomandi2016.D10.fu", 505, "MPa", "L072", "Table 3 (PDF p. 5)", "REFERENCE_ONLY: reinforcement ultimate strength")
+_add("niroomandi2016.D4.fy", 380, "MPa", "L072", "Table 3 (PDF p. 5)", "REFERENCE_ONLY: reinforcement yield strength")
+_add("niroomandi2016.D4.E", 167000, "MPa", "L072", "Table 3 (PDF p. 5)", "REFERENCE_ONLY: reinforcement Young modulus")
+_add("niroomandi2016.D4.fu", 494, "MPa", "L072", "Table 3 (PDF p. 5)", "REFERENCE_ONLY: reinforcement ultimate strength")
 
 
 def _main():  # python -m components.sections.verified_source_values

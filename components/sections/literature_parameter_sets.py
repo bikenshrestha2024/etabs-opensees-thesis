@@ -74,3 +74,42 @@ def attard1996_peak_compressive_strain(fc_mpa: float, ec_mpa: float, aggregate: 
         raise ValueError("aggregate must be 'crushed' or 'gravel'")
     coefficient = _v.value(f"attard1996.eps_c_coeff_{aggregate}")
     return (fc_mpa / ec_mpa) * coefficient / fc_mpa**0.25
+
+def lin2023_friction_yield_force(normal_force_kn: float) -> float:
+    """Positive slip force of the tested two-surface friction device, kN. [REF L025 Sec. 2.2 and Sec. 3.1]
+
+    Normal force must be nonnegative and finite. Reference only; not an FVD law.
+    """
+    if not math.isfinite(normal_force_kn) or normal_force_kn < 0:
+        raise ValueError("normal_force_kn must be finite and nonnegative")
+    return (_v.value("lin2023_friction.surfaces") *
+            _v.value("lin2023_friction.mu") * normal_force_kn)
+
+
+def ozkaya2026_reference_comparison(configuration: str) -> dict:
+    """Compare the paper's published CSS/ESS targets; outputs ratios, metres and kN. [REF L011 Tables 6, 7, 9]
+
+    The building, spectrum, devices and solver differ from the thesis. Returns
+    unrounded reductions derived from the printed absolute values; not acceptance.
+    """
+    if configuration not in ("CSS", *(f"ESS{i}" for i in range(1, 8))):
+        raise ValueError("configuration must be CSS or ESS1 through ESS7")
+    base = family("ozkaya2026.CSS")
+    selected = family("ozkaya2026." + configuration)
+    return {"source": "L011", "configuration": configuration, **selected,
+            "reduction": {k: (base[k] - selected[k]) / base[k]
+                          for k in ("roof_disp", "drift", "base_shear")}}
+
+
+def rezapour2026_frequency_comparison(case: str) -> dict:
+    """Compare macro and micro specimen frequencies by published mode index, Hz. [REF L015 Table 6]
+
+    A mode-index comparison is not a verified mode-shape correspondence.
+    """
+    if case not in ("SSW", "ASW"):
+        raise ValueError("case must be SSW or ASW")
+    micro = family("rezapour2026." + case)
+    macro = family("rezapour2026." + case + "3")
+    return {"source": "L015", "micro_hz": micro, "macro_hz": macro,
+            "relative_difference": {k: (macro[k] - micro[k]) / micro[k] for k in micro}}
+

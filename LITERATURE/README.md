@@ -4,6 +4,8 @@
 
 ## Folder layout and contents
 
+- [20261205_MARKDOWN_INTAKE_BATCH2.md](20261205_MARKDOWN_INTAKE_BATCH2.md) — 19 private exports, source identity, numerical additions and restrictions.
+
 - [20261205_MARKDOWN_INTAKE_RECONCILIATION.md](20261205_MARKDOWN_INTAKE_RECONCILIATION.md) — private Markdown export fingerprints, source identity crosswalk and bounded L070 implementation evidence; not original PDF or building verification.
 
 - [MASTER_LITERATURE_INDEX.csv](MASTER_LITERATURE_INDEX.csv) — searchable bibliography; DOI, authors, journal, publication date, PDF availability, citation count and provenance.

@@ -76,3 +76,7 @@ The code in this module cites these indexed papers. A citation records provenanc
 - L074: B. D. Scott et al., *Stress-strain behavior of concrete confined by overlapping hoops at low and high strain rates*, doi:10.14359/10875. Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
 - L075: authors per index et al., *Strength and Ductility of Confined Concrete*, doi:10.1061/(ASCE)0733-9445(1992)118:6(1590). Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
 - L095: Connie I. Chen et al., *Outrigger Action in Tall Core-Wall Buildings with Flat-Plate Framing*, doi:10.14359/51740250. Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
+
+## 2026-12-05 second Markdown intake
+
+`ozkaya2026.*` (L011 Tables 6, 7, 9), `rezapour2026.*` (L015 Table 6), `tura2026.*` (L016 Sec. 4.2), `lin2023_friction.*` (L025 Secs. 2.2, 3.1), `niroomandi2016.*` (L072 Tables 2–3) are source-specific reference values only. The SI fractional damping coefficient remains `kN/(m/s)^a`; use `damping_coefficient` for conversion across velocity bases, not generic `convert`. Printed percent is converted to a dimensionless ratio. No building defaults changed. See [intake reconciliation](../../../../LITERATURE/20261205_MARKDOWN_INTAKE_BATCH2.md).

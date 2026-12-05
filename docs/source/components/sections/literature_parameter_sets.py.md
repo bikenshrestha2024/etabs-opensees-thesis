@@ -11,3 +11,11 @@ Tests: `tests/test_literature_parameter_sets_20261203.py` (every register family
 Register status: `LITERATURE/Components/VERIFIED_SOURCE_VALUES.csv` now reports `RUNTIME_CONSUMED` for keys observed read by production modules (`tools/build_register_consumer_map.py` writes `REGISTER_RUNTIME_CONSUMERS.json`), `MATCH`, `BY_CONSTRUCTION` or `DIFFERS_DOCUMENTED`. The Kolozvari 2018 RW-A15-P10-S78 geometry and f'c are cross-checked against `definitions.WALL_REFERENCE_PROFILE`; the differences are the paper's rounding of inch values to SI.
 
 - `attard1996_peak_compressive_strain(fc_mpa, ec_mpa, aggregate)`: L070 Eqs. 9–10, returns positive uniaxial peak strain for explicit crushed or gravel aggregate. Reference-only, no automatic concrete card transfer. Valid model strength 20–130 MPa; experiments 60–130 MPa. Existing register coefficients are the sole numeric source. Table 3 mix eH and invalid inputs covered by the regression test.
+
+## 2026-12-05 second intake
+
+- `lin2023_friction_yield_force(normal_force_kn)`: L025, two-surface slip force in kN from the registered friction coefficient; no FVD transfer.
+- `ozkaya2026_reference_comparison(configuration)`: L011 CSS and ESS1–ESS7; roof displacement in m, drift fraction, base shear in kN, and recomputed reductions from printed absolute values.
+- `rezapour2026_frequency_comparison(case)`: L015 SSW/ASW, source macro/micro frequency comparison in Hz by reported mode index, not verified mode-shape matching.
+
+All are opt-in comparisons; no project material card changed. Tests use published examples and invalid-input cases.
