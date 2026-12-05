@@ -40,10 +40,10 @@ def extract_text(path: Path) -> tuple[str, dict]:
                 "pages": None}
     if path.suffix.lower() != ".pdf":
         return raw.decode("utf-8", errors="replace"), identity
-    text = subprocess.run(["pdftotext", "-layout", str(path), "-"], check=True,
-                          capture_output=True, text=True).stdout
+    text = subprocess.run(["pdftotext", "-enc", "UTF-8", "-layout", str(path), "-"],
+                          check=True, capture_output=True, encoding="utf-8").stdout
     info = subprocess.run(["pdfinfo", str(path)], capture_output=True,
-                          text=True).stdout
+                          encoding="utf-8", errors="replace").stdout
     m = re.search(r"^Pages:\s+(\d+)", info, re.M)
     identity["pages"] = int(m.group(1)) if m else None
     return text, identity

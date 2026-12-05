@@ -15,3 +15,7 @@
 **Who:** software maintainer owns the tool; the thesis author owns any reading of the result.
 
 **Observed 2026-11-24:** the 138-page printing with SHA-256 `9136fd6ca119f3536a4843c02516e791b1098e0275fa4c853c495c684c21ea1e` matched all 48 items. Older tests cite a "137-page source PDF"; the two printings are not shown to be identical.
+
+## 2026-12-05 — cross-platform extraction encoding
+
+Request UTF-8 explicitly from pdftotext and decode its stdout strictly as UTF-8, independently of the host Windows locale. pdfinfo metadata uses UTF-8 with replacement for metadata-only decoding. Original PDF bytes, recorded SHA-256, page-count parsing, numeric parser and comparison tolerances remain unchanged. Local replay of the exact extraction excerpt with synthetic mocked stdout: one failure and one pass before; two passed after. Production regression verifies the subprocess arguments and source hash. No original PDF was re-read, and no new text-digest aliases or NBC source approval were adopted. CI pending at creation.
