@@ -68,6 +68,14 @@ Documented difference (both numbers kept): Table 3 prints fcm 37 MPa for class a
 
 Not coded: the SFRC curve is hooked-end-fibre specific and the model uses plain concrete; the 12-row Tables 3-4 are not registered, only their equations. The paper gives no Ecm formula (Ecm from Table 5.1 of the draft), so `ruiz2023_sargin_k` uses the registered `en2023_ecm` (kE 9500). Applicability: reference only, not applied to the building model.
 
+## 2026-12-05 addition (L070, L071, L072, L052: full reads)
+- `attard1996.*` (L070, 169 new keys; the two eq. 9-10 keys now carry page locators): eqs. 2-27 constants, Table 2, all 38 Table 3 tests (`ATTARD1996_TABLE3`), 3 discrepancy keys (eq. 2 B against condition d; Table 3 fr 0.5/1 MPa rows; 7.78 in. conversion). Module `concrete_attard_setunge_1996.py`.
+- `bosco2008.*` (L071, 39 keys incl. 1 discrepancy): eq. 3.1, L_SP, eq. 5.1, tension shift, Kg, EC8/FEMA 356 quotations, examples. Module `bosco2008_rc_member_stiffness.py`.
+- `niroomandi2016.*` (L072, 72 keys incl. 5 discrepancies): eqs. 1-3, the 1.5 flexure factor, eps_su 0.06, Tables 1-3, drifts, results. Module `niroomandi2016_wall_fe.py`.
+- `kaveh2014.*` (L052, 185 keys incl. 7 discrepancies and 1 derived, 1 digitized): database ranges, unit costs, factors, example inputs, Table 4, eight Table 1 rows (`KAVEH2014_TABLE1`). Module `kaveh_zakian_2014_dual_optimisation.py`.
+- New units: `cm2`, `mm2` (area), `kN*mm` (moment), `kN/m_line` (dimension `line_load`, distinct from stiffness kN/m), `USD`, `USD/m3`, `USD/kg`, `USD/m2` (cost dimensions).
+- Register consumer checks added (all MATCH): `niroomandi2016.eps_su_uls` = `column_confinement_option` default hoop strain 0.06; `bosco2008.hoop.eps_shu` = its high sensitivity 0.10; the 1.4 coefficient and 0.004 base of both papers against `column_confinement_option` / `mander_confinement`; `bosco2008.Lsp.coeff` = `shegay2019.nz.Lp.sp_coeff`; `niroomandi2016.Ec_coeff` = `mander1988.Ec_coeff`. No production value changed.
+
 ## Literature links (indexed)
 The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
 - L031: J. B. Mander et al., *Theoretical stress-strain model for confined concrete*, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.

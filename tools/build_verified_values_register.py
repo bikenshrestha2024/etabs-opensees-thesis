@@ -104,6 +104,15 @@ def consumers() -> dict:
                                    / math.sqrt(__import__("components.sections.concrete_grade", fromlist=["x"]).grade_properties("M30")["fc_cylinder_mpa"]),
                                    "DIFFERS_DOCUMENTED")
     out["mander1988.peak_strain_factor"] = ("mander_confinement.confined_peak_strain factor", (mc.confined_peak_strain(1.0, 1.0, 2.0) - 1.0))
+    # L071 / L072 (read in full 2026-12-05): hoop strain and eps_cu coefficient already held by column_confinement_option
+    out["niroomandi2016.eps_su_uls"] = ("column_confinement_option.ASSUMPTIONS hoop_ultimate_strain (default)", cco.ASSUMPTIONS["hoop_ultimate_strain"])
+    out["bosco2008.hoop.eps_shu"] = ("column_confinement_option.ASSUMPTIONS hoop_ultimate_strain_sensitivity (high case)", max(cco.ASSUMPTIONS["hoop_ultimate_strain_sensitivity"]))
+    for _k14 in ("niroomandi2016.ecu.coeff", "bosco2008.ecu.coeff"):
+        out[_k14] = ("column_confinement_option.ASSUMPTIONS ecu_coefficients (k = 1.4 option)", max(cco.ASSUMPTIONS["ecu_coefficients"]))
+    for _k04 in ("niroomandi2016.ecu.base", "bosco2008.ecu.base"):
+        out[_k04] = ("mander_confinement.ultimate_strain_energy_balance base term (value at rho_s -> 0)", mc.ultimate_strain_energy_balance(1e-300, 1.0, 1.0, 1.0, coefficient=1.0))
+    out["bosco2008.Lsp.coeff"] = ("shegay2019.nz.Lp.sp_coeff used by wall_deformation_capacity.nz_lsp (same printed 0.022)", vsv.value("shegay2019.nz.Lp.sp_coeff"))
+    out["niroomandi2016.Ec_coeff"] = ("mander1988.Ec_coeff (same printed 5000)", vsv.value("mander1988.Ec_coeff"))
     # Kolozvari et al. (2018) RW-A15-P10-S78 (Table 2) against the wall reference profile that the cards were built from
     from components.sections import definitions as _defs
     _wp = _defs.WALL_REFERENCE_PROFILE
