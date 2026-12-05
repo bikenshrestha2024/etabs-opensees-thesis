@@ -10,7 +10,7 @@
 - Register keys `niroomandi2016.*`: Tables 1-3 (Kabeyasawa et al. 2014 walls WC and WD), loading drifts, Sec. 3.1 results, discrepancies.
 
 ## Applicability and consumers
-The model is a DIANA curved-shell (Q20SH) total-strain rotating-crack model of one-third-scale Japanese walls; it is not the thesis OpenSees wall model. `column_confinement_option.ASSUMPTIONS['hoop_ultimate_strain'] = 0.06` cites this paper; the register checks it (MATCH). The 1.5 factor on eq. 2 is not used by the repository (eps_cu in the column core option is eq. 2 without the factor, k = 0.6 default or 1.4).
+The model is a DIANA curved-shell (Q20SH) total-strain rotating-crack model of one-third-scale Japanese walls; it is not the thesis OpenSees wall model. `column_confinement_option.ASSUMPTIONS['hoop_ultimate_strain'] = 0.06` cites this paper; the register checks it (MATCH). The Ec 5000 row is a register cross-check against `mander1988.Ec_coeff` only (no code reads either key; production `concrete_grade` uses the IS 456 5000 sqrt(fck) on cube strength). The 1.5 factor on eq. 2 is not used by the repository (eps_cu in the column core option is eq. 2 without the factor, k = 0.6 default or 1.4).
 
 ## Documented discrepancies
 1. The 1.5 factor is said to apply to 'Eq. (1)', which is Ec; the strain is Eq. (2).

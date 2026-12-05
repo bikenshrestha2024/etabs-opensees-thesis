@@ -13,7 +13,8 @@ from components.sections.verified_source_values import ATTARD1996_TABLE3 as T3
 
 class RegisteredValues(unittest.TestCase):
     def test_printed_constants(self):
-        # Eqs. 9, 11, 12, 18, 19, 20, 22-27 as printed (pp. 437-439, viewed as images). Wrong: a constant retyped from memory.
+        # REGISTRY GUARD (regression pin, not paper verification by itself): literals transcribed from the eq. images of pp. 436-439
+        # (checked against the images on 2026-12-05 and by the reviewer). Catches a later edit of a registered constant.
         exp = {"eps_c_coeff_crushed": 4.26, "eps_c_coeff_gravel": 3.78, "uniaxial.eic_over_ec_const": 2.5, "uniaxial.fic_over_fc_const": 1.41,
                "fo.k_coeff": 1.25, "fo.k_fr_coeff": 0.062, "fo.k_fc_exponent": -0.21, "fsp.no_sf_coeff": 0.32, "fsp.sf_coeff": 0.62,
                "eo.const": 17.0, "eo.fc_coeff": 0.06, "fi.a": 5.06, "fi.b": 0.57, "ei.a": 1.12, "ei.b": 0.26, "f2i.a": 6.35, "f2i.b": 0.62,
@@ -114,6 +115,22 @@ class CurveShape(unittest.TestCase):
         self.assertAlmostEqual(A.sargin_ratio(1.0, c), 1.0, places=12)
         self.assertAlmostEqual(fo * A.sargin_ratio(1e7, c), A.residual_stress(fo, c[1]), delta=1e-3)
         self.assertGreater(A.residual_stress(fo, c[1]), 0.0)
+
+    def test_eqs22_25_hand_values_fc60_fr10(self):
+        # Hand-worked from printed eqs. 11-12, 22-25 at fc 60 MPa, fr 10 MPa (fr/fc = 1/6), normalised fo = eps_o = 1, eps_c 0.0028:
+        #   ln 60 = 4.094345; eps_ic/eps_c = 2.5 - 0.3 ln 60 = 1.271697; f_ic/fc = 1.41 - 0.17 ln 60 = 0.713961; f_2ic/fc = 1.45 - 0.25 ln 60 = 0.426414
+        #   eq. 22: (1/6)^0.57 = 0.360129 -> fi/fo = (0.713961 - 1)/(5.06 x 0.360129 + 1) + 1 = 0.898648
+        #   eq. 23: (1/6)^0.26 = 0.627604 -> eps_i/eps_o = (1.271697 - 2)/(1.12 x 0.627604 + 1) + 2 = 1.572318
+        #   eq. 24: (1/6)^0.62 = 0.329269 -> f2i/fo = (0.426414 - 1)/(6.35 x 0.329269 + 1) + 1 = 0.814425; eps_2i = 2 x 1.572318 - 1 = 2.144636
+        # Wrong implementations caught (mutants run 2026-12-05, each fails this test): eq. 24 with the eq. 22 constant 5.06 (f2i 0.7849),
+        # eq. 25 with log10 (f2i 1.0018), eq. 23 with the eq. 22 exponent 0.57 (eps_i 1.481).
+        p = A.confined_descending_points(60.0, 10.0, 1.0, 1.0, 0.0028)
+        self.assertAlmostEqual(p["f_i"], 0.898648, delta=2e-6)
+        self.assertAlmostEqual(p["eps_i"], 1.572318, delta=2e-6)
+        self.assertAlmostEqual(p["f_2i"], 0.814425, delta=2e-6)
+        self.assertAlmostEqual(p["eps_2i"], 2.144636, delta=4e-6)
+        self.assertAlmostEqual(p["f_2ic"] / 60.0, 0.426414, delta=2e-6)
+        self.assertAlmostEqual(p["eps_ic"] / 0.0028, 1.271697, delta=2e-6)
 
     def test_eq22_23_limits(self):
         # Eq. 22: fr -> 0 gives fi/fo = fic/fc, fr -> infinity gives 1; eq. 23 tends to 2. Wrong: '+ 1' and '+ 2' swapped.

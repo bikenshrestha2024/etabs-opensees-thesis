@@ -24,13 +24,15 @@ Same text, equations (1-3), Tables 1-3, figures and numbers. Differences: Fig. 1
 
 Status: **READ_IN_FULL**. Limits: force-displacement curves and crack-pattern figures not digitized (only the numbers printed in Sec. 3.1 are registered).
 
+Correction (fix round 1, 2026-12-05): the docs/validation/LITERATURE_CODE_MAP committed in bc3e85e2 listed only verified_source_values.py for this paper. The cause was the order of steps, not the auditor: tools/audit_literature_code_map.py scans only git-tracked files (`git ls-files`), and it was run before the new module and test were added to git. The map was regenerated after staging in the fix-round commit.
+
 ## Registered (prefix `niroomandi2016.`; 72 keys incl. 5 discrepancies)
 Eq. 1 (5000), eq. 2 (0.004, 1.4), flexure factor 1.5, eps_su 0.06, eq. 3 (0.065, 10 MPa), Tables 1-3, drift protocols (8 + 8), loading ratios, Sec. 3.1 results, scope statements.
 
 ## Code and tests
 - `components/sections/niroomandi2016_wall_fe.py` (new; eq. 2 delegated to `mander_confinement.ultimate_strain_energy_balance`).
 - `tests/test_l072_niroomandi_2016_nzsee_20261205.py` (7 tests).
-- Register consumer checks (MATCH): eps_su 0.06 = `column_confinement_option.ASSUMPTIONS['hoop_ultimate_strain']`; Ec 5000 = `mander1988.Ec_coeff`; 1.4 and 0.004 as for L071.
+- Register consumer checks (MATCH): eps_su 0.06 = `column_confinement_option.ASSUMPTIONS['hoop_ultimate_strain']`; Ec 5000 = `mander1988.Ec_coeff` (register cross-check only, no code consumer; production concrete_grade uses IS 456 5000 sqrt(fck) on cube strength); 1.4 and 0.004 as for L071.
 
 ## Discrepancies (documented)
 1. '1.5 times of that resulting from Eq. (1)': Eq. (1) is Ec; Eq. (2) meant.

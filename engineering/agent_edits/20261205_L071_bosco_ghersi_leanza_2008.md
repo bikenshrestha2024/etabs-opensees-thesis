@@ -19,6 +19,8 @@
 
 Status: **READ_IN_FULL**. Limits: curves of Figs. 2, 4, 6, 7 not digitized.
 
+Correction (fix round 1, 2026-12-05): the docs/validation/LITERATURE_CODE_MAP committed in bc3e85e2 listed only verified_source_values.py for this paper. The cause was the order of steps, not the auditor: tools/audit_literature_code_map.py scans only git-tracked files (`git ls-files`), and it was run before the new module and test were added to git. The map was regenerated after staging in the fix-round commit.
+
 ## Registered (prefix `bosco2008.`; 39 keys incl. 1 discrepancy)
 Eq. 3.1 base and coefficient, hoop eps_shu 0.10, longitudinal limit 0.04, unconfined 0.0035, L_SP 0.022, L_P 0.05, tension shift 0.5, Kg 6 and 12, n 15, EC8/FEMA 356 quotations, three examples (new units cm2, mm2).
 

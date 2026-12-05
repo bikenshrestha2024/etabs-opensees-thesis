@@ -74,7 +74,7 @@ Not coded: the SFRC curve is hooked-end-fibre specific and the model uses plain 
 - `niroomandi2016.*` (L072, 72 keys incl. 5 discrepancies): eqs. 1-3, the 1.5 flexure factor, eps_su 0.06, Tables 1-3, drifts, results. Module `niroomandi2016_wall_fe.py`.
 - `kaveh2014.*` (L052, 185 keys incl. 7 discrepancies and 1 derived, 1 digitized): database ranges, unit costs, factors, example inputs, Table 4, eight Table 1 rows (`KAVEH2014_TABLE1`). Module `kaveh_zakian_2014_dual_optimisation.py`.
 - New units: `cm2`, `mm2` (area), `kN*mm` (moment), `kN/m_line` (dimension `line_load`, distinct from stiffness kN/m), `USD`, `USD/m3`, `USD/kg`, `USD/m2` (cost dimensions).
-- Register consumer checks added (all MATCH): `niroomandi2016.eps_su_uls` = `column_confinement_option` default hoop strain 0.06; `bosco2008.hoop.eps_shu` = its high sensitivity 0.10; the 1.4 coefficient and 0.004 base of both papers against `column_confinement_option` / `mander_confinement`; `bosco2008.Lsp.coeff` = `shegay2019.nz.Lp.sp_coeff`; `niroomandi2016.Ec_coeff` = `mander1988.Ec_coeff`. No production value changed.
+- Register consumer checks added (all MATCH): `niroomandi2016.eps_su_uls` = `column_confinement_option` default hoop strain 0.06; `bosco2008.hoop.eps_shu` = its high sensitivity 0.10; the 1.4 coefficient and 0.004 base of both papers against `column_confinement_option` / `mander_confinement`; `bosco2008.Lsp.coeff` = `shegay2019.nz.Lp.sp_coeff` (read by `wall_deformation_capacity.nz_lsp`); `niroomandi2016.Ec_coeff` = `mander1988.Ec_coeff` is a register cross-check only (no code consumer). No production value changed.
 
 ## Literature links (indexed)
 The code in this module cites these indexed papers. A citation records provenance, not validation of this building.

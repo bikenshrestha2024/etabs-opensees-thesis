@@ -20,4 +20,4 @@ CONTEXT ONLY. A cost-optimisation study of a 20-storey ACI 318-11 / ASCE 7-10 du
 5. Sec. 4.3.1 cites the flowchart as Fig. 6 (it is Fig. 5).
 6. Table 3 heads both bar-count columns N_rl (second is N_ud).
 7. alpha described as '0.3 times of the considered beam span length' while eq. 2 multiplies alpha by L (alpha = 0.3).
-Not printed: the 0.80 factor of phiP0(max) (derived from Table 1, registered DERIVED_FROM_PUBLISHED), the storey height and bay widths of Fig. 6.
+Not printed: the 0.80 factor of phiP0(max) (derived from Table 1, registered DERIVED_FROM_PUBLISHED; used only by the tests, no module reads it), the storey height and bay widths of Fig. 6.

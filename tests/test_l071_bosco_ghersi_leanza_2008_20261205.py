@@ -40,7 +40,7 @@ class HingeAndShift(unittest.TestCase):
         self.assertAlmostEqual(B.plastic_hinge_width(1500.0, 450.0, 20.0), 273.0, places=9)
 
     def test_lsp_coefficient_same_as_l073(self):
-        # Same printed 0.022 as the NZ Assessment Guideline value registered from L073 and used by wall_deformation_capacity.nz_lsp.
+        # Same printed 0.022 as the NZ Assessment Guideline value of Shegay et al. 2019 (key shegay2019.nz.Lp.sp_coeff) used by wall_deformation_capacity.nz_lsp.
         self.assertEqual(V.value("bosco2008.Lsp.coeff"), V.value("shegay2019.nz.Lp.sp_coeff"))
         self.assertAlmostEqual(B.strain_penetration_length(500.0, 25.0), W.nz_lsp(25.0, 500.0), places=12)
 

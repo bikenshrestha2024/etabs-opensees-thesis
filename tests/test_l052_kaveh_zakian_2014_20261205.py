@@ -26,8 +26,13 @@ class Table1FromEq17(unittest.TestCase):
             self.assertAlmostEqual(V.value("kaveh2014.derived.phiP0_max_over_phiP0") * p0, p0max, delta=0.06, msg=no)
 
     def test_steel_label_discrepancy(self):
-        # Sec. 5 prints 'fc = 392 MPa' for steel; Table 1 needs fy = 392 (above) - the discrepancy is recorded, not silently fixed.
-        self.assertEqual(V.value("kaveh2014.discrepancy.steel_fy_label"), FY)
+        # Sec. 5 prints 'fc = 392 MPa' for steel. Against the paper's printed Table 1 row 1 (phiP0 1643.3 kN, phiP0' 692.7 kN): the
+        # discrepancy value used as fy reproduces them; reading 392 literally as a concrete strength (with fy 420) does not.
+        fy = V.value("kaveh2014.discrepancy.steel_fy_label")
+        as_ = 4 * BAR25
+        self.assertAlmostEqual(K.flange_compression_capacity(90000.0, as_, 23.5, fy) / 1000.0, 1643.3, delta=0.05)
+        self.assertAlmostEqual(K.flange_tension_capacity(as_, fy) / 1000.0, 692.7, delta=0.05)
+        self.assertGreater(abs(K.flange_compression_capacity(90000.0, as_, 392.0, 420.0) / 1000.0 - 1643.3), 1000.0)
 
 
 class ConstraintsAndPenalty(unittest.TestCase):

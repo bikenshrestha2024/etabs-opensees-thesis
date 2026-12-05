@@ -4361,7 +4361,7 @@ Rows: 6028; MATCH 67, MISMATCH 0, DIFFERS_DOCUMENTED 12, BY_CONSTRUCTION 159, NO
 | `naseri2024.text.drift.s60.vertical` | 76.31 | 1 | 76.31 1 | L029 | Sec. 4 text on Table 14 | components/sections/naseri_amini_2024_pnvd.py (read at run time; see REGISTER_RUNTIME_CONSUMERS.json) | RUNTIME_CONSUMED |
 | `naseri2024.text.drift.s70.diagonal` | 24.86 | 1 | 24.86 1 | L029 | Sec. 4 text on Table 15 | components/sections/naseri_amini_2024_pnvd.py (read at run time; see REGISTER_RUNTIME_CONSUMERS.json) | RUNTIME_CONSUMED |
 | `naseri2024.text.drift.s70.vertical` | 44.55 | 1 | 44.55 1 | L029 | Sec. 4 text on Table 15 | components/sections/naseri_amini_2024_pnvd.py (read at run time; see REGISTER_RUNTIME_CONSUMERS.json) | RUNTIME_CONSUMED |
-| `niroomandi2016.Ec_coeff` | 5000 | 1 | 5000 1 | L072 | eq. 1, p. 3 | mander1988.Ec_coeff (same printed 5000) | MATCH |
+| `niroomandi2016.Ec_coeff` | 5000 | 1 | 5000 1 | L072 | eq. 1, p. 3 | REGISTER CROSS-CHECK ONLY, no code consumer: mander1988.Ec_coeff (same printed 5000 sqrt(f'c)); production concrete_grade uses the IS 456 5000 sqrt(fck) on cube strength, a different formula | MATCH |
 | `niroomandi2016.Gf.coeff` | 0.065 | 1 | 0.065 1 | L072 | eq. 3, p. 3 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `niroomandi2016.Gf.fc_ref` | 10 | MPa | 10 MPa | L072 | eq. 3, p. 3 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `niroomandi2016.WC.be_bars` | 8 | 1 | 8 1 | L072 | Table 1 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |

@@ -8,7 +8,7 @@ REFERENCE_ONLY. The paper builds a fibre M-chi / cantilever F-delta model of Ita
 mean strengths) to show cracked secant stiffness; its numbers are not calibrated for the NBC 105:2025 building. Eq. 3.1 is the same
 closed form as mander_confinement.ultimate_strain_energy_balance (delegated, not duplicated) with eps_shu = 0.10 for the hoops; the
 longitudinal-bar strain limit in its examples is 0.04 (a separate quantity). L_SP = 0.022 fy db is the same coefficient as the NZ
-Assessment Guideline value registered from L073 (wall_deformation_capacity.nz_lsp); this module reads its own L071 key.
+Assessment Guideline value of Shegay et al. 2019 (register key shegay2019.nz.Lp.sp_coeff, read by wall_deformation_capacity.nz_lsp); this module reads its own L071 key.
 """
 from __future__ import annotations
 

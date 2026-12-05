@@ -316,7 +316,7 @@ for _n, _v, _u, _loc, _m in (
     ("specimen_height_in", 7.78, "in", "Testing procedure, p. 433 vs Specimen preparation",
      "the cell description converts 200 mm to 7.78 in.; the specimen section prints 7.87 in. (200 mm = 7.874 in.)"),
     ("eq2_B_fpl_point", 1.0, "1", "eq. 2 vs boundary condition d, p. 436",
-     "LOCATOR ONLY (flag): printed B exceeds the root of conditions a-d by (1 - alpha)/(alpha (1 - fpl/fo)); exact only for alpha = 1. "
+     "LOCATOR ONLY (flag): printed B differs from the root of conditions a-d by (signed, printed minus exact) (1 - alpha)/(alpha (1 - fpl/fo)); exact only for alpha = 1. "
      "Example fc 80 MPa, Ec 40,000 MPa (alpha 1.0425): printed curve gives 0.4452 fo at eps = fpl/Ec instead of 0.45 fo. Printed form kept as default"),
 ):
     _add("attard1996.discrepancy." + _n, _v, _u, _A, _loc, "DOCUMENTED_DISCREPANCY: " + _m, "C01")

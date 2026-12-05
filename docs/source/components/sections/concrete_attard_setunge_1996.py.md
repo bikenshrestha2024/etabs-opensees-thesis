@@ -18,7 +18,7 @@ REFERENCE_ONLY; no consumer in the building model. Calibrated on 100 x 200 mm cy
 - Eqs. 5-6 and 13-16 satisfy their boundary conditions exactly (tested).
 
 ## Documented discrepancies (both kept)
-1. Eq. 2: the printed B meets boundary condition d (curve through eps = f_pl/Ec) only when alpha = Eti/Ec = 1; it exceeds the exact root by (1 - alpha)/(alpha (1 - f_pl/fo)). Default is the printed B; `exact_fpl=True` gives the solved root.
+1. Eq. 2: the printed B meets boundary condition d (curve through eps = f_pl/Ec) only when alpha = Eti/Ec = 1; it differs from the exact root by (1 - alpha)/(alpha (1 - f_pl/fo)). Default is the printed B; `exact_fpl=True` gives the solved root.
 2. Table 3 lists aR at fr = 0.5 and 1.0 MPa and dR, eH at 1 MPa, while the text gives 1-20 MPa and says only Mix aR was also tested at 1 and 20 MPa.
 3. The test-cell paragraph converts 200 mm to 7.78 in. (7.87 in. elsewhere).
 

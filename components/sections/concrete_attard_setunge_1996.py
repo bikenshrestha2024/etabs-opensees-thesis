@@ -83,7 +83,7 @@ def ascending_constants(fo: float, eps_o: float, ec_mpa: float, eti_mpa: float, 
     """Eqs. 2-3: (A, B, C, D) of the ascending branch; Ec is the secant modulus at f_pl, alpha = Eti/Ec.
 
     Default: B exactly as printed. The printed B satisfies boundary condition d (curve through eps = f_pl/Ec) only when alpha = 1;
-    otherwise it exceeds the exact root by (1 - alpha)/(alpha (1 - f_pl/fo)) (documented discrepancy attard1996.discrepancy.eq2_B_fpl_point).
+    otherwise it differs from the exact root by (1 - alpha)/(alpha (1 - f_pl/fo)) (below it for fc < 100 MPa, where alpha > 1) (documented discrepancy attard1996.discrepancy.eq2_B_fpl_point).
     ``exact_fpl=True`` returns B solved from conditions a-d: [A^2 (1 - alpha) + r alpha A (A - 2) + r^2 alpha^2] / [r alpha^2 (1 - r)], r = f_pl/fo.
     [REF L070 eqs. 2-3, p. 436; docs/source/components/sections/concrete_attard_setunge_1996.py.md]"""
     fo, eps_o, ec, eti, fpl = (_pos(v, n) for v, n in ((fo, "fo"), (eps_o, "eps_o"), (ec_mpa, "Ec"), (eti_mpa, "Eti"), (fpl, "fpl")))
