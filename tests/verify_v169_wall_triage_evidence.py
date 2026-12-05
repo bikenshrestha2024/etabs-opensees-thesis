@@ -115,6 +115,46 @@ class TriageEvidence(unittest.TestCase):
             summary.write_text(json.dumps(result))
             self.assertEqual(review_isolation_runs(output)["probe_results"][0]["status"],"INCOMPLETE")
 
+
+    def test_probe_review_rejects_invalid_clock_evidence(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            output = root / "diagnostics"
+            generate_isolation_configs(source(root), output)
+            manifest_path = output / "00_Probe_Evidence_Manifest.json"
+            manifest = json.loads(manifest_path.read_text())
+            hashes = manifest["input_fingerprints"]
+            folder = output / "ZERO"
+            summary = folder / "XY" / "Case_Summary.json"
+            summary.parent.mkdir(parents=True)
+            (folder / "NLTHA_Input_Quality.json").write_text(json.dumps({
+                "records": [{"sha256": hashes["record_A_sha256"]},
+                            {"sha256": hashes["record_B_sha256"]}]}))
+            base = dict(status="COMPLETED_TRUNCATED_TRIAL", orientation="XY",
+                        limit_state="ULS", diagnostic_excitation="ZERO",
+                        model_sha256=hashes["model_sha256"],
+                        diagnostic_zero_damping=True, diagnostic_mass_damping=False)
+            fixtures = [
+                (.005, 45, .005, "PROBE_PASSED"),
+                ("0.005", 45, "0.005", "PROBE_PASSED"),
+                (True, 45, 1, "INCOMPLETE"),
+                (.005, True, .005, "INCOMPLETE"),
+                (1, 45, True, "INCOMPLETE"),
+                (1e-9, 45, 0, "INCOMPLETE"),
+                (.005, 45, float("nan"), "INCOMPLETE"),
+                (10**400, 45, .005, "INCOMPLETE"),
+                (.005, .005, .005, "INCOMPLETE"),
+            ]
+            for actual, end, expected, status in fixtures:
+                with self.subTest(actual=actual, end=end, expected=expected):
+                    manifest_path.write_text(json.dumps(dict(manifest, probe_duration_s=expected)))
+                    summary.write_text(json.dumps(dict(base, physical_time_s=actual,
+                                                       full_record_duration_s=end)))
+                    review = review_isolation_runs(output)
+                    self.assertEqual(review["probe_results"][0]["status"], status)
+                    self.assertFalse(review["probe_results"][0]["full_record_completed"])
+                    self.assertEqual(review["thesis_validation"], "NOT_ESTABLISHED")
+
     def test_focused_last_accepted_snapshot(self):
         with tempfile.TemporaryDirectory() as temp:
             file=Path(temp)/"committed.json"

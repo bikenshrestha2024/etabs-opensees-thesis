@@ -1,0 +1,18 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "823f5e530d4e647a6fced4f7e68a7a58ac68a678",
+  "scope": "EXTEND existing saved probe clock validation",
+  "source_blob": "16a42b36f4015fc2627ebb0c68343b9ebed221d6",
+  "tests": {
+    "isolated_transcribed_predicate": {
+      "baseline_passed": 4,
+      "candidate_passed": 9,
+      "fixtures": 9,
+      "baseline_overflow": 1
+    },
+    "production": "PENDING"
+  },
+  "native": "NOT_VERIFIED",
+  "engineering_contract": "unchanged",
+  "performance": "NOT_MEASURED"
+}

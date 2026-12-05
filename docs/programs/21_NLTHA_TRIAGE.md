@@ -59,3 +59,7 @@ Before creating a new probe configuration or manifest, reject any existing ZERO,
 ## 2026-12-05 — reconcile reported-duration classifier (PR #408)
 
 `classify_case_result` rejects boolean, nonfinite, negative or oversized clock allowances; it permits 0 to 1e-6 s, strictly below a valid record duration. Boolean or nonpositive elapsed/record times cannot qualify. The absolute time difference is checked directly. This repository clock-roundoff screen is not an NBC acceptance tolerance, a change to integration step, or a native convergence criterion. A reported full duration and exploratory completion status only establish eligibility for further independent review. The Module 26 probe output collision guards are unchanged. Regression: `tests/verify_thesis_nltha_quality.py`. Local transcribed logic replay: four test methods, 11 failing subcases and two error subcases on baseline; four methods passed on candidate. Full repository CI and native verification remain pending at creation.
+
+## 2026-12-05 — short-probe clock evidence integrity
+
+Saved probe review rejects Boolean elapsed, record-end and requested-duration fields, nonpositive or nonfinite requested duration and numeric conversion overflow. Numeric strings remain compatible. The existing 1e-8 s clock comparison, strict truncated-duration test, model/record fingerprints and diagnostic damping requirements are unchanged. Invalid clock evidence remains `INCOMPLETE`, never `PROBE_PASSED`. No solver setting or native acceptance gate changes. Regression: `tests/verify_v169_wall_triage_evidence.py`.

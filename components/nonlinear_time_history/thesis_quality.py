@@ -257,8 +257,11 @@ def review_isolation_runs(folder):
                     quality = json.loads((directory / "NLTHA_Input_Quality.json")
                                          .read_text(encoding="utf-8-sig"))
                     digests = [row["sha256"] for row in quality["records"]]
-                    time_reached = float(data["physical_time_s"])
-                    record_end = float(data["full_record_duration_s"])
+                    clocks = (data["physical_time_s"], data["full_record_duration_s"],
+                              manifest["probe_duration_s"])
+                    if any(isinstance(value, bool) for value in clocks):
+                        raise ValueError("Boolean probe clock evidence")
+                    time_reached, record_end, expected = map(float, clocks)
                     valid = (
                         digests == [inputs["record_A_sha256"], inputs["record_B_sha256"]]
                         and data.get("model_sha256") == inputs["model_sha256"]
@@ -267,13 +270,13 @@ def review_isolation_runs(folder):
                         and data.get("diagnostic_excitation") == label
                         and data.get("diagnostic_zero_damping") is True
                         and data.get("diagnostic_mass_damping") is False
-                        and math.isclose(time_reached,
-                                         float(manifest["probe_duration_s"]),
+                        and math.isfinite(expected) and expected > 0
+                        and math.isclose(time_reached, expected,
                                          rel_tol=0, abs_tol=1e-8)
                         and math.isfinite(record_end)
                         and 0 < time_reached < record_end - 1e-8
                     )
-                except (OSError, ValueError, TypeError, KeyError):
+                except (OSError, ValueError, TypeError, KeyError, OverflowError):
                     valid = False
             rows.append({"probe": label, "status": "PROBE_PASSED" if valid else "INCOMPLETE",
                          "evidence": str(summary),
