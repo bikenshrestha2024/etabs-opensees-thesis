@@ -78,7 +78,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `source_model_handoff` | 190 | 6 | yes | - | 6 |
 | `source_purity` | 119 | 8 | yes | EN 1992-1-1:2023, L006, L031, L068, L094, PEER 2015/12 | 3 |
 | `steel02_carreno_reference` | 108 | 4 | yes | Carreño et al. 2020 | 3 |
-| `thesis_quality` | 321 | 8 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 7 |
+| `thesis_quality` | 346 | 8 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 7 |
 | `variant_comparison` | 314 | 6 | yes | L010, NBC105-2025 | 4 |
 | `wall_boundary_mapping` | 443 | 9 | yes | PEER 2015/12, R01 | 9 |
 | `wall_diagnostics` | 153 | 3 | yes | Kolozvari Lopez Massone 2023, L007 | 2 |

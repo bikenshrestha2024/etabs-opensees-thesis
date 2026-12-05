@@ -1,0 +1,16 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "tools": [
+    "GitHub",
+    "Superpowers",
+    "local Python"
+  ],
+  "baseline": "b4d7fda4bb0de1e94607970d2a88afb1f285e467",
+  "scope": "Reapply only duration classification guard and regression from conflicting #408, preserving Module 26 probe guards and subsequent literature work",
+  "tests": {
+    "local": "transcribed branch logic replay; baseline 4 methods, 11 failing and 2 error subcases; candidate 4 passed",
+    "production_ci": "PENDING"
+  },
+  "native": "NOT_VERIFIED",
+  "remaining": "#408 six-component optimization and native evidence reconciliation not included; no solver or physical settings changed"
+}

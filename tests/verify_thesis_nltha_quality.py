@@ -39,6 +39,41 @@ class ThesisNLTHAQualityTests(unittest.TestCase):
         self.assertFalse(result["full_record_completed"])
         self.assertFalse(result["eligible_for_further_engineering_review"])
 
+    def test_duration_classifier_rejects_invalid_tolerance_and_boolean_clock(self):
+        case = {"orientation": "XY", "status": "COMPLETED_EXPLORATORY_RECORD",
+                "physical_time_s": .005, "full_record_duration_s": 25.}
+        for tolerance in (True, False, float("inf"), float("nan"), -1., 25., 26.):
+            with self.subTest(tolerance=tolerance):
+                with self.assertRaisesRegex(ValueError, "duration tolerance"):
+                    classify_case_result(case, tolerance_s=tolerance)
+        for value in (True, False, 0., -1., None, "bad", float("inf")):
+            for field in ("physical_time_s", "full_record_duration_s"):
+                with self.subTest(value=value, field=field):
+                    bad = dict(case, physical_time_s=1., full_record_duration_s=1.)
+                    bad[field] = value
+                    result = classify_case_result(bad)
+                    self.assertFalse(result["full_record_completed"])
+                    self.assertFalse(result["eligible_for_further_engineering_review"])
+        complete = dict(case, physical_time_s=25.)
+        result = classify_case_result(complete)
+        self.assertTrue(result["full_record_completed"])
+        self.assertTrue(result["eligible_for_further_engineering_review"])
+        self.assertFalse(result["validated_thesis_result"])
+        self.assertFalse(classify_case_result(case)["full_record_completed"])
+        self.assertFalse(classify_case_result(dict(complete, status="FAILED"))
+                         ["eligible_for_further_engineering_review"])
+        tiny = dict(case, physical_time_s=0., full_record_duration_s=5e-7)
+        self.assertFalse(classify_case_result(tiny)["full_record_completed"])
+        with self.assertRaisesRegex(ValueError, "duration tolerance"):
+            classify_case_result(dict(tiny, physical_time_s=1e-7))
+        self.assertTrue(classify_case_result(dict(complete, physical_time_s=25.0000005))
+                        ["full_record_completed"])
+        self.assertFalse(classify_case_result(dict(complete, physical_time_s=25.000002))
+                         ["full_record_completed"])
+        # Even a positive tolerance must not admit an essentially empty run.
+        with self.assertRaisesRegex(ValueError, "duration tolerance"):
+            classify_case_result(case, tolerance_s=24.999)
+
     def test_probes_are_separate_and_keep_original_config(self):
         with tempfile.TemporaryDirectory() as d:
             model=Path(d)/"export"
