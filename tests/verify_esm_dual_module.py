@@ -43,5 +43,36 @@ class TestESMModules(unittest.TestCase):
         self.assertIn("shutil.copy2(workbook,target)",source)
         self.assertIn("comtypes.CoInitialize()",source)
 
+    def test_linked_source_guard_runs_before_picker(self):
+        from unittest.mock import Mock, patch
+        from components.inputs import project_workbooks
+        source=GUI.read_text(encoding="utf-8")
+        method=next(n for n in ast.walk(ast.parse(source))
+                    if isinstance(n,ast.FunctionDef) and n.name=="_run_etabs_linked")
+        env={"messagebox":Mock(),"filedialog":Mock(),"Path":Path}
+        env["filedialog"].askopenfilename.return_value=""
+        exec(compile(ast.Module(body=[method],type_ignores=[]),str(GUI),"exec"),env)
+        gui=Mock()
+        gui.state.get.return_value="ULS"
+        gui._esm_busy=False
+        with patch.object(project_workbooks,"require_source_state",side_effect=ValueError("source mismatch")), \
+             patch.object(project_workbooks,"_source_edb_path") as picker:
+            env[method.name](gui)
+            picker.assert_not_called()
+            env["filedialog"].askopenfilename.assert_not_called()
+        gui._esm_busy=True
+        with patch.object(project_workbooks,"require_source_state") as check, \
+             patch.object(project_workbooks,"_source_edb_path") as picker:
+            env[method.name](gui)
+            check.assert_not_called()
+            picker.assert_not_called()
+        gui._esm_busy=False
+        with patch.object(project_workbooks,"require_source_state") as check, \
+             patch.object(project_workbooks,"_source_edb_path",return_value=None) as picker:
+            env[method.name](gui)
+            check.assert_called_once_with(gui.export_dir,"ULS")
+            picker.assert_called_once_with(gui.export_dir)
+            env["filedialog"].askopenfilename.assert_called_once()
+
 if __name__=="__main__":
     unittest.main()
