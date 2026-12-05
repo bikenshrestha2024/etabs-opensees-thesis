@@ -649,3 +649,22 @@ def brb_ylr_in_published_range(ylr):
     from components.sections.verified_source_values import value
     y = float(ylr)
     return value("aguaguina2020.ylr.table1_min") <= y <= value("aguaguina2020.ylr.table1_max")
+
+
+def fvd_coefficient_vs_yang2021(Cd_kN_per_mm_per_s_alpha, alpha):
+    """Compare a damping coefficient with the 700 kN/(mm/s)^0.3 limit of Yang et al. (2021) and its two optimised values (635, 665); comparison only.
+
+    Cd in kN/(mm/s)^alpha, the unit the paper prints. The limit is a product-availability constraint of a wind-comfort optimisation of a different
+    mega-frame core-wall building and holds for the exponent 0.3 only; for another exponent ``comparable`` is False and no verdict is given.
+    [REF L057 Yang et al. (2021), DOI 10.1155/2021/6673682, constraint (7) and the optimisation results; docs/source/components/sections/devices.py.md]
+    """
+    from components.sections.verified_source_values import value
+    cd, a = float(Cd_kN_per_mm_per_s_alpha), float(alpha)
+    if not all(math.isfinite(x) for x in (cd, a)) or cd <= 0 or not 0 < a <= 1:
+        raise ValueError("FVD Cd must be finite positive and 0 < alpha <= 1.")
+    comparable = math.isclose(a, value("yang.alpha"))
+    return {"comparable": comparable, "limit": value("yang.damping_coeff_limit"),
+            "below_limit": (cd < value("yang.damping_coeff_limit")) if comparable else None,
+            "optimised_values": (value("yang.damping_coeff_optimised_a"), value("yang.damping_coeff_optimised_b")),
+            "status": "COMPARISON ONLY; WIND-COMFORT STUDY OF ANOTHER BUILDING, NOT A SEISMIC OR PROJECT LIMIT"}
+

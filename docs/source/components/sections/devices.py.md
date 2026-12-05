@@ -34,6 +34,9 @@ Unit/metadata tests, isolated material or wall benchmarks, complete solver log, 
 ## 2026-12-03 integration (L013, L055)
 `brb_glp_turning_points` now reads the GLP-1/GLP-2 amplitudes and cycle counts from `brb_literature` (Table 4 of the data article, held once); the turning points are unchanged and the existing test passes as before. New: `brb_cpd_from_cycle_peaks` (Cao Eq. 8), `brb_cpd_threshold_status` (compares with the registered 200; status is always "COMPARISON ONLY; NOT PROJECT QUALIFICATION") and `brb_ylr_in_published_range` (0.40–0.70 of Table 1). Tests: `tests/test_brb_literature_20261203.py::Integration`.
 
+## 2026-12-05 integration (L057)
+`fvd_coefficient_vs_yang2021(Cd, alpha)` compares a damping coefficient in kN/(mm/s)^alpha with the 700 kN/(mm/s)^0.3 limit of Yang et al. (constraint (7), a product-availability limit in a wind-comfort optimisation of another mega-frame core-wall building) and returns the two optimised values 635 and 665 (Section 5 text and tables). The verdict `below_limit` is given only when the exponent equals the paper's 0.3 (`comparable`); otherwise None. Status string says "NOT A SEISMIC OR PROJECT LIMIT". Reads `yang.*`. Test: `tests/test_fvd_yang2021_l057_consumer_20261205.py`.
+
 ## Literature links (indexed)
 The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
 - L054: Mario Aguaguiña et al., *Loading protocols for qualification testing of BRBs considering global performance requirements*, doi:10.1016/j.engstruct.2019.03.094. Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
