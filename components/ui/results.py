@@ -6,7 +6,7 @@ import json,csv,tkinter as tk
 from tkinter import ttk,messagebox,filedialog
 
 def library_window(parent,folder):
-    """View and export identical, live model-scoped source/material tables."""
+    """View and export identical, live model-scoped source/material tables. [REF docs/source/components/ui/results.py.md (software rule; no external source)]"""
     from components.sections.library_excel import (
         library_tables, export_material_section_library,
     )
@@ -18,7 +18,7 @@ def library_window(parent,folder):
     def excel_export():
         try:
             import os
-            path=export_material_section_library(folder,tables=library_tables(folder))
+            path=export_material_section_library(folder)
             status.set('FINISHED | Excel workbook created: '+path)
             try:os.startfile(path)
             except (AttributeError,OSError):
@@ -27,7 +27,7 @@ def library_window(parent,folder):
             status.set('BLOCKED | Workbook not exported: '+str(exc))
             messagebox.showerror('Material + section Excel export',str(exc),parent=win)
     ttk.Button(toolbar,text='Export / open complete Excel library',command=excel_export).pack(side='left',padx=3)
-    ttk.Label(toolbar,text='All four tabs • source units • citations • validation flags • timestamped snapshot').pack(side='left',padx=8)
+    ttk.Label(toolbar,text='All four tabs • source units • citations • validation flags • fresh source snapshot').pack(side='left',padx=8)
     tabs=ttk.Notebook(win);tabs.pack(fill='both',expand=True)
     for title,rows in tables:
         frame=ttk.Frame(tabs);tabs.add(frame,text=title)
@@ -58,6 +58,7 @@ def library_window(parent,folder):
     return win
 
 def device_guide(parent,folder):
+    """Show a text window describing the FVD and BRB brace replacement workflow. [REF docs/source/components/ui/results.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     win=tk.Toplevel(parent);win.title('FVD / BRB replacement guide');win.geometry('950x650')
     text=tk.Text(win,wrap='word',font=('Segoe UI',11));text.pack(fill='both',expand=True)
     text.insert('end',"""FVD / BRB brace replacement workflow
@@ -81,6 +82,7 @@ The mapping screen edits assignments; the material library shows values and cita
     return win
 
 def modal_classification(row):
+    """Classify a mode as translation X, Y or rotation Z from participation percentages. [REF docs/source/components/ui/results.py.md (source not stated in repo; physics rule to be sourced)]"""
     scores=[float(row.get(k,0.) or 0.) for k in ('UX_participation_percent','UY_participation_percent','RZ_participation_percent')]
     order=sorted(range(3),key=lambda i:scores[i],reverse=True)
     if scores[order[0]]<1.:return 'Other / low horizontal participation'
@@ -134,6 +136,7 @@ def saved_modal_result(folder, state):
 
 
 def modal_results(parent,folder):
+    """Show saved ULS and SLS modal audit results in tabs. [REF docs/source/components/ui/results.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     from matplotlib.figure import Figure
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg,NavigationToolbar2Tk
     folder=Path(folder)
@@ -187,11 +190,13 @@ def modal_results(parent,folder):
     return win
 
 def history_viewer(parent,folder):
+    """Open the history inspection window for a results folder. [REF docs/source/components/ui/results.py.md (software rule; no external source)]"""
     from OpenSees_History_Inspection_V133 import launch
     return launch(parent,folder)
 
 
 def esm_comparison(parent,folder):
+    """Plot ULS and SLS equivalent static storey force comparisons from saved CSV files. [REF docs/source/components/ui/results.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     from matplotlib.figure import Figure
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg,NavigationToolbar2Tk
     win=tk.Toplevel(parent);win.title('ESM comparison — common X/Y axes');win.geometry('1150x730')
@@ -231,6 +236,7 @@ def esm_comparison(parent,folder):
 
 
 def summary_figure(result):
+    """Build bar charts of peak roof displacement and drift from a run summary. [REF docs/source/components/ui/results.py.md (software rule; no external source)]"""
     from matplotlib.figure import Figure
     fig=Figure(figsize=(11,7),layout='constrained');axes=fig.subplots(2,2)
     rows=result['records'];pairs=list(dict.fromkeys(r['pair_id'] for r in rows));labels=['P'+str(pairs.index(r['pair_id'])+1).zfill(2)+' '+r.get('orientation',r['case'].replace(r['pair_id']+'_','')) for r in rows]
@@ -245,6 +251,7 @@ def summary_figure(result):
     return fig
 
 def history_summary(parent,folder):
+    """Load a run summary JSON and show its summary figure. [REF docs/source/components/ui/results.py.md (software rule; no external source)]"""
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg,NavigationToolbar2Tk
     folder=Path(folder);paths=[p for p in folder.glob('*Time_History_Summary*.json') if not p.name.endswith('.processing.json')]
     path=paths[0] if len(paths)==1 else filedialog.askopenfilename(parent=parent,initialdir=str(folder),title='Select completed run summary',filetypes=[('Run summary','*Summary*.json')])
@@ -258,7 +265,7 @@ def history_summary(parent,folder):
 
 
 def esm_side_by_side(parent,folder):
-    """Matching case signs/eccentricity, common scales and interactive curves."""
+    """Matching case signs/eccentricity, common scales and interactive curves. [REF docs/source/components/ui/results.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     from matplotlib.figure import Figure
     from OpenSees_Research_UI_V123 import embed_figures
     win=tk.Toplevel(parent);win.title('ULS / SLS side-by-side force profiles');win.geometry('1250x850')
@@ -288,6 +295,7 @@ def esm_side_by_side(parent,folder):
 
 
 def modal_comparison(parent,folder):
+    """Plot ULS and SLS modal periods from saved modal results. [REF docs/source/components/ui/results.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     from matplotlib.figure import Figure
     from OpenSees_Research_UI_V123 import embed_figures
     import tkinter as tk

@@ -4,11 +4,13 @@ VIEWS={'Isometric':(27.5,45.),'Top (+Z)':(90.,-90.),'Bottom (-Z)':(-90.,-90.),'F
 
 
 def apply_view(axis,name='Isometric'):
+    """Set the 3D axis elevation and azimuth for a named view with orthographic projection. [REF docs/source/components/ui/view_controls.py.md (software rule; no external source)]"""
     elev,azim=VIEWS[name];axis.view_init(elev=elev,azim=azim)
     if hasattr(axis,'set_proj_type'):axis.set_proj_type('ortho')
 
 
 def camera_controls(parent,axis,canvas):
+    """Add a 3D view selector and reset button bound to an axis and canvas. [REF docs/source/components/ui/view_controls.py.md (software rule; no external source)]"""
     import tkinter as tk
     from tkinter import ttk
     row=ttk.Frame(parent);row.pack(fill='x');choice=tk.StringVar(value='Isometric')
@@ -18,6 +20,7 @@ def camera_controls(parent,axis,canvas):
 
 
 def node_readout(tag,values,coordinates=None,scope='Unscaled physical response'):
+    """Format node displacements and rotations into a readout string. [REF docs/source/components/ui/view_controls.py.md (software rule; no external source)]"""
     names=['Ux','Uy','Uz','Rx','Ry','Rz'];parts=[]
     for i,name in enumerate(names):
         v=values[i] if i<len(values) else None

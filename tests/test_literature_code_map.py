@@ -357,5 +357,40 @@ class FastPathEquivalenceTests(unittest.TestCase):
                 self.assertEqual(tool._required_literal(re.compile(source)), needle)
 
 
+
+class IntegrationCoverageTests(unittest.TestCase):
+    def test_master_sources_count_once_and_zero_rows_stay_visible(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_fixture(tmp)
+            directory = root / "LITERATURE" / "Components"
+            directory.mkdir()
+            file = directory / "VERIFIED_SOURCE_VALUES.csv"
+            file.write_text("Key,Source,Check\na,L001,MATCH\nb,L001,NOT_APPLIED_TO_MODEL\n",
+                            encoding="utf-8")
+            report = tool.integration_coverage(root)
+            self.assertEqual(report["source_count"], 2)
+            self.assertEqual(report["numerical_row_count"], 2)
+            a, b = report["sources"]
+            self.assertEqual(a["aliases"], "R02")
+            self.assertEqual(a["numerical_status_counts"]["MATCH"], 1)
+            self.assertEqual(b["numerical_rows"], 0)
+            self.assertEqual(b["disposition"], "NO_NUMERICAL_ROWS_REVIEW_APPLICABILITY")
+            self.assertEqual(report["project_acceptance"], "NOT_ASSESSED_BY_THIS_AUDIT")
+            for invalid in ("a,L001,MATCH", "c,L999,MATCH", "c,L001,APPROVED"):
+                file.write_text("Key,Source,Check\na,L001,MATCH\n" + invalid + "\n",
+                                encoding="utf-8")
+                with self.subTest(row=invalid), self.assertRaises(ValueError):
+                    tool.integration_coverage(root)
+
+    def test_real_registry_row_reconciliation(self):
+        result = tool.integration_coverage(ROOT)
+        with (ROOT / result["value_register"]).open(encoding="utf-8", newline="") as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual(result["numerical_row_count"], len(rows))
+        self.assertEqual(sum(result["numerical_status_counts"].values()), len(rows))
+        self.assertEqual(sum(s["numerical_rows"] for s in result["sources"]), len(rows))
+        self.assertEqual(len({s["source"] for s in result["sources"]}), result["source_count"])
+
+
 if __name__ == "__main__":
     unittest.main()

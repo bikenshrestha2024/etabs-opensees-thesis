@@ -1,7 +1,7 @@
 # 13 — MRSM response spectrum analysis
 
-**Current launcher:** [`13_RESPONSE_SPECTRUM.py`](../../13_RESPONSE_SPECTRUM.py)  
-**Previous launcher:** [`06_RESPONSE_SPECTRUM.py`](../../06_RESPONSE_SPECTRUM.py) (compatibility alias)
+**Current launcher:** [`23_RESPONSE_SPECTRUM.py`](../../23_RESPONSE_SPECTRUM.py)  
+**Historical command:** `python tools/run_workflow.py 06_RESPONSE_SPECTRUM.py` (compatibility dispatcher).
 
 ## Goal
 MRSM response spectrum analysis. Run from the complete repository with a compatible Windows Python/OpenSeesPy environment. This entry point retains the original launcher's numerical implementation unchanged.
@@ -10,7 +10,7 @@ MRSM response spectrum analysis. Run from the complete repository with a compati
 Confirm the current export folder, validated geometry and section mapping, gravity and mass data, analysis units, selected material cards, and output destination as applicable to this subprogram. Do not mix old saved V156 exports with source modules from the new checkout.
 
 ## Execution
-In Spyder open `13_RESPONSE_SPECTRUM.py` and run. Alternatively from the repository root invoke `python 13_RESPONSE_SPECTRUM.py`. If the script requires arguments (particularly the two diagnostic scripts), inspect the Python source usage and supply an appropriate export or failed-run folder.
+In Spyder open `23_RESPONSE_SPECTRUM.py` and run. Alternatively from the repository root invoke `python 23_RESPONSE_SPECTRUM.py`. If the script requires arguments (particularly the two diagnostic scripts), inspect the Python source usage and supply an appropriate export or failed-run folder.
 
 ## Validation and results
 Review the program's actual run logs, input assumptions, generated files and solver status before interpreting engineering output. Material examples and smoke tests are not experimental calibration, and an incomplete nonlinear earthquake history must not be ranked. The building transient first-step failure remains unresolved.

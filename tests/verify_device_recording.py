@@ -98,7 +98,7 @@ class Tests(unittest.TestCase):
                           {"1":[0,0,0],"2":[1,0,0]},0)
 
     def test_failed_device_steps_return_nonzero_and_keep_report(self):
-        launcher=Path(__file__).resolve().parents[1]/"29_NATIVE_DEVICE_BENCHMARK.py"
+        launcher=Path(__file__).resolve().parents[1]/"11_NATIVE_DEVICE_BENCHMARK.py"
         openseespy=ModuleType("openseespy")
         ops=ModuleType("openseespy.opensees")
         ops.version=lambda: "synthetic"
@@ -114,7 +114,7 @@ class Tests(unittest.TestCase):
             self.assertEqual([case["return_code"] for case in report["cases"]],[-4,-4])
 
     def test_missing_required_recorder_keeps_report_and_returns_nonzero(self):
-        launcher = Path(__file__).resolve().parents[1] / "29_NATIVE_DEVICE_BENCHMARK.py"
+        launcher = Path(__file__).resolve().parents[1] / "11_NATIVE_DEVICE_BENCHMARK.py"
         openseespy = ModuleType("openseespy")
         ops = ModuleType("openseespy.opensees")
         ops.version = lambda: "synthetic"
@@ -145,7 +145,7 @@ class Tests(unittest.TestCase):
                 self.assertEqual(len(list(csv.DictReader(stream))), 1000)
 
     def test_material_query_reaches_element_with_all_arguments(self):
-        launcher = Path(__file__).resolve().parents[1] / "29_NATIVE_DEVICE_BENCHMARK.py"
+        launcher = Path(__file__).resolve().parents[1] / "11_NATIVE_DEVICE_BENCHMARK.py"
         class Recorder:
             def eleResponse(self, tag, *query):
                 if (tag, query) == (20, ("material", "1", "stressStrain")):
@@ -156,8 +156,49 @@ class Tests(unittest.TestCase):
         self.assertEqual(query(Recorder(), 20, "material 1 stressStrain")["values"],
                          [12.0, 0.004])
 
+    def test_nonfinite_nodal_response_is_not_an_accepted_sample(self):
+        launcher = Path(__file__).resolve().parents[1] / "11_NATIVE_DEVICE_BENCHMARK.py"
+        ops = ModuleType("openseespy.opensees")
+        ops.analyze = lambda *_: 0
+        ops.getTime = lambda: .002
+        ops.nodeDisp = lambda *_: float("nan")
+        ops.nodeVel = lambda *_: 0.0
+        ops.eleResponse = lambda *_: [1.0]
+        ops.__getattr__ = lambda name: lambda *_: None
+        with tempfile.TemporaryDirectory() as d:
+            result = runpy.run_path(str(launcher))["_case"](ops,"FVD",Path(d))
+        self.assertEqual(result["status"],"FAILED_NATIVE_STEP")
+        self.assertEqual(result["reason"],"Nonfinite required nodal response")
+        self.assertEqual(result["last_accepted_time_s"],0.0)
+        self.assertEqual(result["rows"],0)
+
+    def test_existing_device_history_blocks_rerun_before_native_calls(self):
+        launcher=Path(__file__).resolve().parents[1]/"11_NATIVE_DEVICE_BENCHMARK.py"
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            history=root/"BRB"/"BRB_Accepted_History.csv"
+            history.parent.mkdir()
+            history.write_text("prior evidence",encoding="utf-8")
+            main=runpy.run_path(str(launcher))["main"]
+            with self.assertRaisesRegex(FileExistsError,"Existing benchmark evidence"):
+                main(["--output",d])
+            self.assertEqual(history.read_text(encoding="utf-8"),"prior evidence")
+            self.assertFalse((root/"Native_Device_Benchmark_Report.json").exists())
+
+    def test_measured_mode_retains_existing_report_before_reading_sources(self):
+        launcher=Path(__file__).resolve().parents[1]/"11_NATIVE_DEVICE_BENCHMARK.py"
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            report=root/"BRB_Independent_Comparison.json"
+            report.write_text("prior evidence",encoding="utf-8")
+            main=runpy.run_path(str(launcher))["main"]
+            with self.assertRaisesRegex(FileExistsError,"Existing benchmark evidence"):
+                main(["--output",d,"--brb-measured-csv",str(root/"data.csv"),
+                      "--brb-measured-config",str(root/"config.json")])
+            self.assertEqual(report.read_text(encoding="utf-8"),"prior evidence")
+
     def test_zero_return_with_stationary_solver_clock_is_failed_step(self):
-        launcher = Path(__file__).resolve().parents[1] / "29_NATIVE_DEVICE_BENCHMARK.py"
+        launcher = Path(__file__).resolve().parents[1] / "11_NATIVE_DEVICE_BENCHMARK.py"
         ops = ModuleType("openseespy.opensees")
         ops.analyze = lambda *_: 0
         ops.getTime = lambda: 0.0
@@ -169,4 +210,63 @@ class Tests(unittest.TestCase):
         self.assertEqual(result["status"], "FAILED_NATIVE_STEP")
         self.assertEqual(result["reason"], "Native clock did not reach the prescribed step time")
         self.assertEqual(result["rows"], 0)
+
+
+class BRBReplayPreflightTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        launcher = Path(__file__).resolve().parents[1] / "11_NATIVE_DEVICE_BENCHMARK.py"
+        cls.schedule = staticmethod(runpy.run_path(str(launcher))["_replay_increments"])
+
+    def test_unrepresentable_core_displacement_increment(self):
+        for length, step in ((1e-300, 1e-300), (1e300, 1e300)):
+            with self.subTest(length=length, step=step):
+                with self.assertRaisesRegex(ValueError, "finite positive"):
+                    self.schedule([0., 1.], length, step)
+
+    def test_overflowing_ratio(self):
+        with self.assertRaisesRegex(ValueError, "one million"):
+            self.schedule([0., 1e300], 1., 1e-300)
+
+    def test_early_limit(self):
+        class NoTail:
+            def __iter__(self):
+                yield 0.
+                yield 1000001.
+                raise AssertionError("read after known budget failure")
+
+        with self.assertRaisesRegex(ValueError, "one million"):
+            self.schedule(NoTail(), 1., 1.)
+
+    def test_exact_limit_and_repeated_measured_point(self):
+        self.assertEqual(self.schedule([0., 999999., 999999.], 1., 1.),
+                         [999999, 1])
+        with self.assertRaisesRegex(ValueError, "one million"):
+            self.schedule([0., 1000000., 1000000.], 1., 1.)
+
+    def test_exact_valid_cyclic_schedule(self):
+        import math
+        import random
+        self.assertEqual(self.schedule([0., .0001, .0001, -.0001, 0.],
+                                       1., .000025), [4, 1, 8, 4])
+        rng = random.Random(11)
+        u = tuple(rng.uniform(-.001, .001) for _ in range(40001))
+        expected = [max(1, math.ceil(abs(b-a)/(1.*.0001)))
+                    for a,b in zip(u,u[1:])]
+        self.assertEqual(self.schedule(u, 1., .0001), expected)
+
+    def test_rejected_replay_does_not_mutate_native_domain(self):
+        from unittest.mock import Mock
+        launcher = Path(__file__).resolve().parents[1] / "11_NATIVE_DEVICE_BENCHMARK.py"
+        replay = runpy.run_path(str(launcher))["replay_measured_brb"]
+        selection = dict(target="BRB_STEEL02", citation="Synthetic regression only",
+            parameters=dict(core_area=.001, Fy=350000., E0=2e8, b=.01,
+                            R0=20., cR1=.925, cR2=.15, a1=0., a2=1.,
+                            a3=0., a4=1., weight_reviewed=True))
+        ops = Mock()
+        with self.assertRaisesRegex(ValueError, "finite positive"):
+            replay(ops, [0., 1.], selection, yielding_length_m=1e-300,
+                   max_core_strain_increment=1e-300)
+        self.assertEqual(ops.mock_calls, [])
+
 if __name__=="__main__":unittest.main()

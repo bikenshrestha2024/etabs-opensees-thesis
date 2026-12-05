@@ -8,6 +8,7 @@ The actual native solver is imported only after source/motion preflight.
 from __future__ import annotations
 import argparse
 import datetime
+import hashlib
 import json
 import math
 import os
@@ -22,6 +23,9 @@ from components.nonlinear_time_history.source_model_handoff import (
 from components.nonlinear_time_history.thesis_quality import (
     DEFAULT_CONVERGENCE_TOLERANCE, STRICT_CONVERGENCE_TOLERANCE,
 )
+
+# Match verify_accepted_history's absolute completion tolerance in seconds.
+HISTORY_TIME_TOLERANCE_S = 1e-7
 
 def make_research_nltha_config(*, model_folder, x_path, y_path, output_dir,
                                event, variant_id, limit_state="ULS",
@@ -68,6 +72,95 @@ def make_research_nltha_config(*, model_folder, x_path, y_path, output_dir,
     )
 
 
+def load_stage36_research_config(path, *, output_dir=None):
+    """Import one generated matrix plan, not an approval or batch executor.
+
+    Only the Stage 36 research schema and explicitly reviewed endpoint flags
+    are accepted. The original bytes are fingerprinted as consumed; execution
+    still goes through the existing registered-motion and native-model gates.
+    [REF docs/programs/36_SOIL_C_M0_M6_RUN_MATRIX.md]
+    """
+    from components.nonlinear_time_history.soil_c_run_matrix import VARIANTS, STATES, EVENT_ORDER
+
+    def unique_keys(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("Duplicate matrix config key: " + repr(key))
+            result[key] = value
+        return result
+
+    def reject_constant(value):
+        raise ValueError("Nonfinite matrix config constant: " + value)
+
+    source = Path(path).expanduser().resolve()
+    raw = source.read_bytes()
+    plan = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_keys,
+                      parse_constant=reject_constant)
+    fixed = {
+        "analysis_intent": "RESEARCH_DIAGNOSTIC",
+        "soil_type": "C", "soil_c_primary_nltha": True,
+        "source_records_already_scaled": True, "scale": 1.0,
+        "orientations": ["XY", "YX"], "diagnostic_excitation": "XY",
+        "nonlinear_walls": True, "duration_s": None,
+        "nbc105_2025_design_evidence": None, "damping_reference_modes": None,
+        "seismomatch_original_pair_scale_evidence": None,
+        "rayleigh_device_exclusion_reviewed": False,
+        "sls_seismic_input_basis_reviewed": False,
+        "target_spectrum_kind": "SOIL_C_ULS_C_OVER_OMEGA_U",
+        "input_record_class": "MATCHED_SEISMOMATCH_SOIL_C",
+        "source_evidence_not_yet_complete": True,
+    }
+    variable = {"model_folder", "output_dir", "x_path", "y_path", "earthquake_event",
+                "variant_id", "pair_id", "limit_state", "dt_s",
+                "target_workbook_sha256", "gorkha_processing_reviewed",
+                "loma_end_policy", "engineering_reviewer"}
+    if not isinstance(plan, dict) or set(plan) != set(fixed) | variable:
+        raise ValueError("Expected the exact Stage 36 research matrix configuration fields")
+    for key, expected in fixed.items():
+        if type(plan[key]) is not type(expected) or plan[key] != expected:
+            raise ValueError("Unsupported matrix research setting: " + key)
+    event = plan["earthquake_event"]
+    if (event not in EVENT_ORDER or plan["pair_id"] != event
+            or plan["variant_id"] not in VARIANTS or plan["limit_state"] not in STATES):
+        raise ValueError("Invalid Stage 36 variant, event, pair or limit-state identity")
+    for key in ("model_folder", "output_dir", "x_path", "y_path"):
+        value = plan[key]
+        if not isinstance(value, str) or not value.strip() or not Path(value).is_absolute():
+            raise ValueError("Expected an absolute Stage 36 path for " + key)
+    dt = plan["dt_s"]
+    if type(dt) not in (int, float) or not math.isfinite(dt) or not 0 < dt <= .005:
+        raise ValueError("Stage 36 requires positive preliminary dt <= 0.005 s")
+    digest = plan["target_workbook_sha256"]
+    if (not isinstance(digest, str) or len(digest) != 64
+            or any(ch not in "0123456789abcdef" for ch in digest.lower())):
+        raise ValueError("Invalid declared matrix target-workbook SHA256")
+    gorkha = plan["gorkha_processing_reviewed"]
+    loma = plan["loma_end_policy"]
+    reviewer = plan["engineering_reviewer"]
+    if type(gorkha) is not bool or (gorkha and event != "Gorkha"):
+        raise ValueError("Invalid matrix Gorkha processing policy")
+    if loma not in ("reject", "append_zero_reviewed") or (
+            loma == "append_zero_reviewed" and event != "Loma Prieta"):
+        raise ValueError("Invalid matrix Loma endpoint policy")
+    if reviewer is not None and (not isinstance(reviewer, str) or not reviewer.strip()):
+        raise ValueError("Matrix reviewer must be nonblank text or null")
+    if (gorkha or loma == "append_zero_reviewed") and reviewer is None:
+        raise ValueError("Named reviewer required for matrix motion processing review")
+    config = make_research_nltha_config(
+        model_folder=plan["model_folder"], x_path=plan["x_path"],
+        y_path=plan["y_path"], output_dir=plan["output_dir"] if output_dir is None else output_dir,
+        event=event, variant_id=plan["variant_id"], limit_state=plan["limit_state"],
+        dt_s=dt)
+    # Preserve the canonical direct-run defaults and all additional plan
+    # evidence. Stage 36 null duration maps to Stage 38 zero (full record).
+    config.update({key: value for key, value in plan.items() if key not in config})
+    config.update(matrix_config_sha256=hashlib.sha256(raw).hexdigest(),
+                  matrix_config_path=str(source),
+                  matrix_planned_output_dir=plan["output_dir"])
+    return config
+
+
 def preflight_existing_model(config):
     """[REF docs/source/components/nonlinear_time_history/direct_existing_model.py.md]
     Audit exact local model and motion bytes; do not create solver domain.
@@ -110,8 +203,9 @@ def preflight_existing_model(config):
                 or not math.isfinite(requested_dt) or requested_dt<=0
                 or requested_dt>paired_source["runtime_dt_s"]+1e-12):
             raise ValueError("Requested NLTHA step exceeds the registered waveform sampling interval or is invalid; select an admissible step before assembly")
-        if config.get("duration_s",0)>paired_source["runtime_duration_s"]+1e-12:
-            raise ValueError("Diagnostic trial exceeds registered motion duration")
+        trial_duration = config.get("duration_s") or 0.0
+        if trial_duration and paired_source["runtime_duration_s"] - trial_duration <= HISTORY_TIME_TOLERANCE_S:
+            raise ValueError("Diagnostic trial must be shorter than the registered motion; use --trial-duration-s 0 for the full record")
     # Resolve the same published material baseline used by the native builder.
     # [REF docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md]
     from components.nonlinear_time_history.material_source_sets import source_table
@@ -170,6 +264,7 @@ def preflight_existing_model(config):
             "REGISTERED_FILE_SHA256_ONLY_ORIGINAL_SCALING_EVIDENCE_PENDING"
             if paired_source else "NOT_VERIFIED_BY_THIS_PRECHECK"),
         source_gravity_profile="AS_CONFIGURED_SEPARATE_FROM_FULL_1D_1L_COMPARISON",
+        matrix_config_sha256=config.get("matrix_config_sha256"),
     )
 
 
@@ -209,6 +304,10 @@ def _verify_bidirectional_input_manifest(path, config, orientation):
     if not math.isfinite(applied_scale) or not math.isclose(
             applied_scale, scale, rel_tol=0., abs_tol=1e-12):
         raise ValueError(orientation + " manifest source spectral scale mismatch")
+    matched_header = audit.get("input_is_preprocessed_matched_record")
+    if (config.get("soil_c_primary_nltha") is True
+            and (matched_header is not True or scale != 1.0)):
+        raise ValueError(orientation + " registered Soil-C input must be already matched with scale 1.0")
     sample_dts = []
     for (component, dof), axis, cmd in zip(
             component_direction_mapping(orientation), ("X", "Y"), commands):
@@ -253,7 +352,7 @@ def _verify_bidirectional_input_manifest(path, config, orientation):
             dict(global_axis=axis, component=cmd["source_component"])
             for axis, cmd in zip(("X", "Y"), commands)],
         digitization_interval_s=sample_dts[0],
-        matched_header_detected=bool(audit.get("input_is_preprocessed_matched_record")),
+        matched_header_detected=bool(matched_header),
         independently_verified_native_solver_execution=False,
     )
 
@@ -347,18 +446,34 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
             raise ValueError(direction + " invalid full-duration gate numbers") from exc
         if (not all(math.isfinite(v) and v > 0 for v in (end, last, physical_end, summary_end, requested))
                 or count_expected < 2
-                or abs(last - end) > 1e-7
-                or abs(physical_end - end) > 1e-7
-                or abs(summary_end - end) > 1e-7
-                or abs(requested - end) > 1e-7):
+                or abs(last - end) > HISTORY_TIME_TOLERANCE_S
+                or abs(physical_end - end) > HISTORY_TIME_TOLERANCE_S
+                or abs(summary_end - end) > HISTORY_TIME_TOLERANCE_S
+                or abs(requested - end) > HISTORY_TIME_TOLERANCE_S):
             raise ValueError(direction + " full-duration end/achieved time mismatch")
         if source_pair is not None:
-            if abs(end - source_pair["runtime_duration_s"]) > 1e-7:
+            if abs(end - source_pair["runtime_duration_s"]) > HISTORY_TIME_TOLERANCE_S:
                 raise ValueError("Full-record duration differs from verified input waveform")
             if not math.isclose(motion_evidence["digitization_interval_s"],
                                 source_pair["runtime_dt_s"], rel_tol=0., abs_tol=1e-10):
                 raise ValueError("Applied digitization interval differs from verified input waveform")
-        if direction == "YX" and abs(end - results["XY"]["full_record_duration_s"]) > 1e-7:
+            if direction == "XY":
+                from components.nonlinear_time_history.seismomatch_audit import (
+                    MATCHED_SOURCE_PROCESSING, ground_motion_pair_fingerprint,
+                )
+
+                expected_record_sha = ground_motion_pair_fingerprint(
+                    source_sha256_a=source_pair["source_sha256_A"],
+                    source_sha256_b=source_pair["source_sha256_B"],
+                    dt_s=source_pair["runtime_dt_s"],
+                    source_units=["g", "g"],
+                    scale=1.0,
+                    source_processing=MATCHED_SOURCE_PROCESSING,
+                )
+                if saved["record_sha256"] != expected_record_sha:
+                    raise ValueError("Saved record fingerprint differs from verified input waveform pair")
+        if (direction == "YX" and abs(end - results["XY"]["full_record_duration_s"])
+                > HISTORY_TIME_TOLERANCE_S):
             raise ValueError("XY/YX full-record durations differ for the same input pair")
         first = None
         previous = None
@@ -367,23 +482,27 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
         max_step = 0.
         step_limit = min(configured_dt, motion_evidence["digitization_interval_s"])
         with history_path.open(encoding="utf-8-sig", newline="") as handle:
-            reader = csv.DictReader(handle)
-            if not reader.fieldnames or "time_s" not in reader.fieldnames or len(reader.fieldnames) < 2:
+            reader = csv.reader(handle)
+            channels = next(reader, [])
+            width = len(channels)
+            if width < 2 or "time_s" not in channels:
                 raise ValueError(direction + " history has no numeric response channels")
-            if len(set(reader.fieldnames)) != len(reader.fieldnames):
+            if len(set(channels)) != width:
                 raise ValueError(direction + " history contains duplicated channel headers")
+            time_column = channels.index("time_s")
             for row in reader:
-                if set(row) != set(reader.fieldnames):
+                if not row:
+                    continue
+                if len(row) != width:
                     raise ValueError(direction + " history row has inconsistent channels")
-                for key, raw in row.items():
+                for key, raw in zip(channels, row):
                     try:
                         number = float(raw)
                     except (TypeError, ValueError, OverflowError) as exc:
                         raise ValueError(direction + " history contains invalid numeric response: " + key) from exc
                     if not math.isfinite(number):
                         raise ValueError(direction + " Nonfinite accepted history response: " + key)
-                    if key == "time_s":
-                        t = number
+                t = float(row[time_column])
                 if previous is not None:
                     if t <= previous:
                         raise ValueError(direction + " history must have strictly increasing accepted time")
@@ -399,8 +518,8 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
                     first = t
                 previous = t
                 count += 1
-        if (first is None or abs(first) > 1e-7 or count != count_expected
-                or previous is None or abs(previous - end) > 1e-7):
+        if (first is None or abs(first) > HISTORY_TIME_TOLERANCE_S or count != count_expected
+                or previous is None or abs(previous - end) > HISTORY_TIME_TOLERANCE_S):
             raise ValueError(direction + " accepted states / recorded duration does not match completion gate")
         # Independently compare the writer's complete numerical gate with the
         # streamed CSV. Valid adaptive substeps need not be uniform.
@@ -477,6 +596,7 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
                     output_dir=str(output),
                     recorded_at=datetime.datetime.now().astimezone().isoformat(),
                     model_sha256=preflight["model_files_sha256"]["OpenSees_Complete_Model_Data_V118.json"],
+                    matrix_config_sha256=config.get("matrix_config_sha256"),
                     **values)
         target.write_text(json.dumps(record,indent=2,allow_nan=False),encoding="utf-8")
         return record
@@ -497,14 +617,16 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
             from components.nonlinear_time_history.building_exploratory import run as executor
         result=executor(config)
         cases=result.get("cases") if isinstance(result,dict) else None
+        is_full = not config.get("duration_s")
+        expected_status = ("COMPLETED_EXPLORATORY_RECORD" if is_full
+                           else "COMPLETED_TRUNCATED_TRIAL")
         if (not isinstance(cases,list) or len(cases)!=2
-                or {c.get("orientation") for c in cases}!={"XY","YX"}
-                or any(c.get("status") not in (
-                    "COMPLETED_EXPLORATORY_RECORD","COMPLETED_TRUNCATED_TRIAL")
-                    for c in cases)):
+                or any(not isinstance(c, dict) or c.get("status") != expected_status
+                       for c in cases)
+                or {c.get("orientation") for c in cases}!={"XY","YX"}):
             raise RuntimeError(
-                "Existing NLTHA engine returned no complete, independently identified XY/YX results")
-        is_full=all(c["status"]=="COMPLETED_EXPLORATORY_RECORD" for c in cases)
+                f"Existing NLTHA engine returned inconsistent XY/YX results for "
+                f"{config['pair_id']}; expected {expected_status} in both orientations.")
         source_pair = preflight.get("matched_component_pair_source")
         if is_full and config.get("soil_c_primary_nltha") is True and source_pair is None:
             raise ValueError("Full Soil C run requires verified source waveform timing")
@@ -538,8 +660,25 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
 
 def main(argv=None):
     """[REF docs/source/components/nonlinear_time_history/direct_existing_model.py.md] Execute the one-file local NLTHA CLI."""
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if any(arg == "--matrix-config" or arg.startswith("--matrix-config=") for arg in argv):
+        # Deliberately separate accepted options: never silently ignore a
+        # conflicting source, material, scale, trial or solver CLI override.
+        matrix = argparse.ArgumentParser(description="Run one Stage 36 research matrix plan")
+        matrix.add_argument("--matrix-config", required=True)
+        matrix.add_argument("--output-dir", help="Explicit fresh destination; required for check-only")
+        matrix.add_argument("--check-only", action="store_true")
+        opts = matrix.parse_args(argv)
+        config = load_stage36_research_config(opts.matrix_config, output_dir=opts.output_dir)
+        if opts.check_only and (opts.output_dir is None or Path(config["output_dir"]).resolve()
+                                == Path(config["matrix_planned_output_dir"]).resolve()):
+            matrix.error("--check-only requires a separate fresh --output-dir")
+        result = run_existing_model_nltha(config, check_only=opts.check_only)
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return result
     p=argparse.ArgumentParser(
-        description="Run the already exported 3D OpenSees model with literature-baseline nonlinear RC walls and XY/YX motions; research-only until calibrated.")
+        description="Run the already exported 3D OpenSees model with literature-baseline nonlinear RC walls and XY/YX motions; research-only until calibrated.",
+        epilog="Alternatively use --matrix-config PLAN.json [--output-dir DIR] [--check-only].")
     p.add_argument("--model-folder",required=True)
     p.add_argument("--x-path",required=True,help="Existing matched horizontal component A, NOT a fabricated motion")
     p.add_argument("--y-path",required=True,help="Existing matched horizontal component B")

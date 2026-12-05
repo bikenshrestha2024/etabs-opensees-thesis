@@ -120,3 +120,21 @@ class OutputLayoutTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_stage_index_refuses_linked_destination_file(tmp_path):
+    import pytest
+    root = tmp_path / "export"
+    folder = root / "01_ETABS_EXPORT" / "00_MANIFEST"
+    folder.mkdir(parents=True)
+    outside = tmp_path / "external.json"
+    outside.write_text("retain")
+    output = folder / "analysis_stage_index.json"
+    try:
+        output.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlinks unavailable")
+    with pytest.raises(ValueError, match="linked"):
+        write_stage_index(root)
+    assert output.is_symlink()
+    assert outside.read_text() == "retain"

@@ -53,3 +53,177 @@ def test_default_run_allocator_preserves_historical_directory(tmp_path):
     assert first.parent == second.parent == tmp_path / 'RUNS'
     assert first.is_dir() and second.is_dir()
     assert old.read_text() == 'historical'
+
+
+def test_invalid_route_refuses_before_allocating_output(tmp_path):
+    out=tmp_path/'invalid'
+    with pytest.raises(ValueError,match='Unknown wall'):
+        wall.run(out,route='invalid')
+    assert not out.exists()
+
+
+def test_failed_routes_do_not_claim_equilibrium(tmp_path, fake_route, monkeypatch):
+    def fail(out):
+        raise RuntimeError('synthetic failure')
+    monkeypatch.setattr(wall,'esfi',fail)
+    report=wall.run(tmp_path/'failed',route='kolozvari2023')
+    assert report['diagnostic_status']=='FAILED_OR_PARTIAL'
+    assert report['checks']['axial_equilibrium']['status']=='NOT_EVALUATED'
+    assert report['routes']['kolozvari2023']['status']=='FAILED'
+
+
+@pytest.mark.parametrize('displacement,shear',[(float('nan'),1),(1,float('inf'))])
+def test_nonfinite_sample_keeps_only_prior_finite_rows(tmp_path,displacement,shear):
+    rows=[dict(displacement_m=0.,base_shear_kN=0.)]
+    with pytest.raises(ValueError,match='Nonfinite'):
+        wall._append_response(tmp_path,'history.csv',rows,displacement,shear)
+    assert len(rows)==1
+    assert (tmp_path/'history.csv').read_text(encoding='utf-8-sig').splitlines()==[
+        'displacement_m,base_shear_kN','0.0,0.0']
+
+
+def test_esfi_only_does_not_read_lu_reference(tmp_path,fake_route):
+    (tmp_path/'wall_validation_sources'/'RCshearwall_TestOutput.txt').unlink()
+    report=wall.run(tmp_path/'only_esfi',route='kolozvari2023')
+    assert report['diagnostic_status']=='COMPLETED_NUMERICAL_ONLY'
+
+
+def test_linked_run_root_refused(tmp_path):
+    outside=tmp_path/'outside'
+    outside.mkdir()
+    alias=tmp_path/'alias'
+    try:
+        alias.symlink_to(outside,target_is_directory=True)
+    except (OSError,NotImplementedError):
+        pytest.skip('Directory links unavailable')
+    with pytest.raises(ValueError,match='linked'):
+        wall.new_run_directory(alias)
+    with pytest.raises(ValueError,match='linked'):
+        wall.run(alias/'case',route='kolozvari2023')
+    assert list(outside.iterdir())==[]
+
+
+def test_comparison_never_overwrites_reference(tmp_path):
+    reference=tmp_path/'comparison.json'
+    reference.write_text('displacement_m,base_shear_kN\n0,0\n1,1\n')
+    before=reference.read_bytes()
+    with pytest.raises(ValueError,match='overwrite input'):
+        wall.compare(reference,reference,tmp_path)
+    assert reference.read_bytes()==before
+
+
+@pytest.mark.parametrize('mutate_source', [False, True])
+def test_lu_source_identity(tmp_path, monkeypatch, mutate_source):
+    import hashlib
+    import sys
+    from types import ModuleType
+    from unittest.mock import Mock
+
+    source_dir = tmp_path / 'wall_validation_sources'
+    source_dir.mkdir()
+    source = source_dir / 'RCshearwall.py'
+    original = b'\xef\xbb\xbfmodel("basic", "-ndm", 3, "-ndf", 6)\r\n'
+    source.write_bytes(original)
+    protocol = source_dir / 'RCshearwall_Load_input.txt'
+    protocol_bytes = b'\xef\xbb\xbf0.0\r\n'
+    protocol.write_bytes(protocol_bytes)
+    monkeypatch.setattr(wall, 'ROOT', tmp_path)
+    ops = Mock()
+    ops.nodeReaction.return_value = 49200.
+    ops.nodeDisp.return_value = 0.
+
+    def analyze(*args):
+        if mutate_source:
+            source.write_bytes(b'# changed after model construction\n')
+        return 0
+
+    ops.analyze.side_effect = analyze
+    parent = ModuleType('openseespy')
+    parent.opensees = ops
+    monkeypatch.setitem(sys.modules, 'openseespy', parent)
+    monkeypatch.setitem(sys.modules, 'openseespy.opensees', ops)
+    result = wall.lu(tmp_path, full=True)
+    ops.model.assert_called_once_with('basic', '-ndm', 3, '-ndf', 6)
+    assert result['source_sha256'] == hashlib.sha256(original).hexdigest()
+    assert result['status'] == 'CYCLIC_RUN_COMPLETED'
+    assert result['gravity_relative_error'] == 0.
+    assert result['history_rows'] == 1
+
+
+def test_full_protocol_fingerprint(tmp_path, monkeypatch):
+    import hashlib
+    import sys
+    from types import ModuleType
+    from unittest.mock import Mock
+
+    source_dir = tmp_path / 'wall_validation_sources'
+    source_dir.mkdir()
+    (source_dir / 'RCshearwall.py').write_text(
+        'model("basic", "-ndm", 3, "-ndf", 6)\n')
+    raw = b'\xef\xbb\xbf0.0\r\n'
+    (source_dir / 'RCshearwall_Load_input.txt').write_bytes(raw)
+    monkeypatch.setattr(wall, 'ROOT', tmp_path)
+    ops = Mock()
+    ops.nodeReaction.return_value = 49200.
+    ops.nodeDisp.return_value = 0.
+    ops.analyze.return_value = 0
+    parent = ModuleType('openseespy')
+    parent.opensees = ops
+    monkeypatch.setitem(sys.modules, 'openseespy', parent)
+    monkeypatch.setitem(sys.modules, 'openseespy.opensees', ops)
+    result = wall.lu(tmp_path, full=True)
+    assert result['protocol_sha256'] == hashlib.sha256(raw).hexdigest()
+
+
+@pytest.mark.parametrize('target,expected_steps,completes', [
+    (.1, 10000, True), (-.1, 10000, True),
+    (.10002, 10000, False), (.0001, 10, True),
+])
+def test_lu_final_permitted_increment(tmp_path, monkeypatch, target, expected_steps, completes):
+    import csv
+    import sys
+    from types import ModuleType
+    from unittest.mock import Mock
+
+    source_dir = tmp_path / 'wall_validation_sources'
+    source_dir.mkdir()
+    (source_dir / 'RCshearwall.py').write_text(
+        'model("basic", "-ndm", 3, "-ndf", 6)\n', encoding='utf-8')
+    (source_dir / 'RCshearwall_Load_input.txt').write_text(str(target), encoding='utf-8')
+    monkeypatch.setattr(wall, 'ROOT', tmp_path)
+    ops = Mock()
+    state = dict(u=0., du=0., steps=0, displacement_control=False)
+
+    def integrator(kind, *args):
+        state['displacement_control'] = kind == 'DisplacementControl'
+        if state['displacement_control']:
+            state['du'] = args[-1]
+
+    def analyze(n):
+        if state['displacement_control']:
+            state['u'] += n*state['du']
+            state['steps'] += n
+        return 0
+
+    ops.integrator.side_effect = integrator
+    ops.analyze.side_effect = analyze
+    ops.nodeDisp.side_effect = lambda *_: state['u']
+    ops.nodeReaction.side_effect = lambda _, dof: 49200. if dof == 2 else 0.
+    parent = ModuleType('openseespy')
+    parent.opensees = ops
+    monkeypatch.setitem(sys.modules, 'openseespy', parent)
+    monkeypatch.setitem(sys.modules, 'openseespy.opensees', ops)
+    if completes:
+        result = wall.lu(tmp_path, full=True)
+        assert result['status'] == 'CYCLIC_RUN_COMPLETED'
+        assert result['experimental_validation'].startswith('NOT_ACCEPTED')
+        assert result['history_rows'] == expected_steps + 1
+    else:
+        with pytest.raises(RuntimeError, match='Target step bound exceeded'):
+            wall.lu(tmp_path, full=True)
+    assert state['steps'] == expected_steps
+    with (tmp_path / 'lu_numerical_history.csv').open(encoding='utf-8-sig') as stream:
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == expected_steps + 1
+    final = float(rows[-1]['displacement_m'])
+    assert (abs(target-final) < 1e-10) == completes

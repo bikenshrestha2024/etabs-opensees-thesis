@@ -46,7 +46,7 @@ def _validate_baseline(baseline):
 
 
 def build_case_matrix(baseline):
-    """Create baseline plus one-variable-at-a-time grade and diameter cases."""
+    """Create baseline plus one-variable-at-a-time grade and diameter cases. [REF IS 456:2000 Table 2; IS 1786:2008 (grade nomenclature only; study plan, not calibration)]"""
     diameter, count = _validate_baseline(baseline)
     base = {
         "concrete_grade": baseline["concrete_grade"],
@@ -107,6 +107,7 @@ def build_case_matrix(baseline):
 
 
 def write_case_matrix(baseline, output_dir):
+    """Write the sensitivity case matrix to JSON and CSV files. [REF docs/source/components/validation/material_sensitivity.py.md (software rule; no external source)]"""
     result = build_case_matrix(baseline)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -121,6 +122,7 @@ def write_case_matrix(baseline, output_dir):
 
 
 def launch(parent, output_dir=None):
+    """Open the grade and bar-size case planner window. [REF docs/source/components/validation/material_sensitivity.py.md (software rule; no external source)]"""
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
 

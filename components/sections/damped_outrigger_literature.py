@@ -1,4 +1,4 @@
-"""Closed-form damped-outrigger, damper and BRB relations from seven read papers; every constant is read from verified_source_values.
+"""Closed-form damped-outrigger, damper and BRB relations from eight read papers; every constant is read from verified_source_values.
 
 [REF L033 Chen, McFarland, Wang, Spencer and Bergman 2010 doi:10.1061/(ASCE)ST.1943-541X.0000247 Eqs. 11, 50, 51]
 [REF L017 Malik and Kolay 2023 doi:10.1002/tal.2003 Eqs. 1, 3, 4, 5, 7]
@@ -6,6 +6,7 @@
 [REF L010 Korkmaz and Kircil 2026 doi:10.3390/buildings16040711 Eqs. 5, 6 and Table 5]
 [REF L012 Guerrero Bobadilla et al. 2025 doi:10.1016/j.soildyn.2025.109700 Eqs. 5, 6-12]
 [REF L001 Smith and Willford 2007 doi:10.1002/tal.413 (F = C v^alpha, alpha 0.4-2.0, reduction factor 0.5-0.7)]
+[REF L034 Xing, Gardoni, Zhou and Aguaguina 2021 doi:10.1016/j.engstruct.2021.112868 Eqs. 7-12, 14, 38-43, Tables 1-11 (all 17 pages read 2026-12-04)]
 [REF L058 Saxena, Singh and Akbar 2022 doi:10.1007/s42107-022-00507-y (Eq. 1, case values, location rule 1/(n+1))]
 [REF docs/source/components/sections/damped_outrigger_literature.py.md]
 
@@ -69,6 +70,46 @@ def malik2023_beta_alpha(alpha: float) -> float:
 def malik2023_energy_equivalent_C(C1: float, alpha: float, omega: float, u0: float) -> float:
     """C_alpha = C1 (omega u0)^(1-alpha) / beta_alpha (Eq. 5a): equal energy per cycle as the linear damper C1 at amplitude u0, frequency omega. [REF L017 Eq. 5a]"""
     return float(C1) * (float(omega) * float(u0)) ** (1.0 - float(alpha)) / malik2023_beta_alpha(alpha)
+
+
+def malik2023_optimal_ranges(conventional: bool = False) -> dict:
+    """Published optimum ranges (lower, upper) of Malik and Kolay 2023 for wind plus seismic loading: eta = z/H, chi1 (damped only) and p.
+
+    Damped outrigger: eta 0.6-0.9, chi1 0.2-0.5, p 0.1-0.4; conventional outrigger: eta 0.65-1.0, p 0.1-0.4 (no chi1). Section 6 and conclusion 3;
+    all numbers read from malik2023.* in the register. The study building is a 60-storey core-outrigger prototype (210 m) with a single outrigger and p fixed at 0.11, so these are
+    parametric guidance for that family, not a limit for any other building. [REF L017 Section 6 and conclusion 3]
+    """
+    out = {"eta": (value("malik2023.eta_opt_conventional.min"), value("malik2023.eta_opt_conventional.max")) if conventional
+           else (value("malik2023.eta_opt.min"), value("malik2023.eta_opt.max")),
+           "p": (value("malik2023.p_opt.min"), value("malik2023.p_opt.max"))}
+    if not conventional:
+        out["chi1"] = (value("malik2023.chi1_opt.min"), value("malik2023.chi1_opt.max"))
+    return out
+
+
+def malik2023_check_parameters(p: float, eta: float, chi1: float | None = None, conventional: bool = False) -> dict:
+    """Compare a candidate (p, eta, chi1) with the published optimum ranges; returns per-parameter booleans and ``all_within``.
+
+    p comes from ``malik2023_p`` and chi1 from ``malik2023_chi1``. A comparison only: lying outside a range is not a failure of the design and
+    lying inside is not an optimum for this building. chi1 is ignored for the conventional outrigger. [REF L017 Section 6 and conclusion 3]
+    """
+    ranges = malik2023_optimal_ranges(conventional)
+    flags = {"p": ranges["p"][0] <= float(p) <= ranges["p"][1], "eta": ranges["eta"][0] <= float(eta) <= ranges["eta"][1]}
+    if not conventional:
+        if chi1 is None:
+            raise ValueError("chi1 is required for a damped outrigger")
+        flags["chi1"] = ranges["chi1"][0] <= float(chi1) <= ranges["chi1"][1]
+    flags["all_within"] = all(flags.values())
+    return flags
+
+
+def malik2023_series_delta(kd_over_kc: float | None = None) -> float:
+    """delta = Kd/(Kd + Kc) of the damper spring in series with the outrigger columns (Section 2.2), default Kd = 10 Kc from the register.
+
+    Exactly 10/11 = 0.90909; the paper prints 0.91 (register key malik2023.delta_for_Kd_10Kc, a rounding). [REF L017 Section 2.2]
+    """
+    r = value("malik2023.Kd_over_Kc") if kd_over_kc is None else float(kd_over_kc)
+    return r / (1.0 + r)
 
 
 # ------------------------------------------------------------------ L056 Lin, Takeuchi and Matsui 2018
@@ -267,3 +308,184 @@ def saxena2022_cost(tonnes_box: float, tonnes_angle: float, n_fvd: int = 0, n_pf
     v = value
     return (tonnes_box * v("saxena2022.cost.steel_box_usd_per_tonne") + tonnes_angle * v("saxena2022.cost.steel_angle_usd_per_tonne")
             + (n_fvd + n_viscoelastic) * v("saxena2022.cost.fvd_usd_each") + n_pfd * v("saxena2022.cost.pfd_usd_each") + n_brb * v("saxena2022.cost.brb_usd_each"))
+
+
+
+# ------------------------------------------------------------------ L034 Xing, Gardoni, Zhou and Aguaguina 2021
+# Single-outrigger simplified model (cantilever core, uniform mass m, outrigger at a = x/H). Any consistent unit set works (N, m, s as in Table 1,
+# or kN, m, s); the dimensionless results are unit-free. Nothing here is applied to the building model: the fits come from one 300 m
+# uniform-core baseline with a rigid-ish single outrigger, linear members except the BRB, no shear deformation, no soil-structure interaction.
+_X21_SYSTEMS = ("OR1", "OVD1", "OBRB1")
+
+
+def xing2021_kc(EA_c: float, a: float, H: float) -> float:
+    """Axial stiffness of the perimeter column kc = EAc/(aH) (text under Eq. 8). [REF L034 Eq. 8 text]"""
+    return float(EA_c) / (float(a) * float(H))
+
+
+def xing2021_kt(EI_out: float, r: float) -> float:
+    """Flexural stiffness of the outrigger kt = 3 EIout / r^3 (text under Eq. 8). [REF L034 Eq. 8 text]"""
+    return 3.0 * float(EI_out) / float(r) ** 3
+
+
+def xing2021_keq_or1(r: float, kc: float, kt: float, m: float, H: float) -> float:
+    """OR1 equivalent rotational stiffness keq = 2 r^2 kc kt / (m H (kc + kt)) (Eq. 7); per unit core mass (m in kg/m), so units m^2/s^2 with r, H in m (checked against Eq. 5-6 dimensions). [REF L034 Eq. 7]"""
+    return 2.0 * r ** 2 * kc * kt / (m * H * (kc + kt))
+
+
+def xing2021_ceq_or1(omega_prime: float, zeta0: float | None = None) -> float:
+    """OR1 equivalent damping Ceq = 2 zeta0 w' with zeta0 = 0.02 and w' the OR1 natural frequency (Eq. 8). Units 1/s as printed, whereas Eq. 10 and post-yield Eq. 12 give m^2/s (documented discrepancy xing2021.discrepancy.ceq_length_exponent_mismatch); do not add this to xing2021_ovd1 output without a length-squared factor. [REF L034 Eq. 8]"""
+    z = value("xing2021.zeta0") if zeta0 is None else float(zeta0)
+    return 2.0 * z * float(omega_prime)
+
+
+def xing2021_beta(Omega: float, Cd: float, kc: float) -> float:
+    """beta = |Omega^2 Cd^2 + i Omega kc Cd| / (kc^2 + Omega^2 Cd^2) (Eq. 9). Cd -> 0 gives 0, Cd -> infinity gives 1. Omega in rad/s here. [REF L034 Eq. 9]"""
+    num = abs(complex(Omega ** 2 * Cd ** 2, Omega * kc * Cd))
+    return num / (kc ** 2 + Omega ** 2 * Cd ** 2)
+
+
+def xing2021_ovd1(r: float, kc: float, kt: float, Cd: float, Omega: float, m: float, H: float) -> dict:
+    """OVD1 keq = 2 r^2 beta kc kt/(m H (beta kc + kt)) (Eq. 9) and Ceq = 2 r^2 (1 - beta) Cd kt/(m H (beta kc + kt)) (Eq. 10). Returns beta, keq, Ceq. [REF L034 Eqs. 9-10]"""
+    b = xing2021_beta(Omega, Cd, kc)
+    den = m * H * (b * kc + kt)
+    return {"beta": b, "keq": 2.0 * r ** 2 * b * kc * kt / den, "Ceq": 2.0 * r ** 2 * (1.0 - b) * Cd * kt / den}
+
+
+def xing2021_kb(kc: float, kt: float) -> float:
+    """kb = kc kt/(kc + kt) (Eq. 11b, second equality): column and outrigger in series. [REF L034 Eq. 11b]"""
+    return kc * kt / (kc + kt)
+
+
+def xing2021_kBe(kB: float, eta: float, xy: float, xu: float) -> float:
+    """BRB effective stiffness after yield kBe = eta kB + (1 - eta) kB (xy/xu)(1 + ln(xu/xy)), xu >= xy (Eq. 11b). Equals kB at xu = xy. [REF L034 Eq. 11b]"""
+    if xu < xy:
+        raise ValueError("Eq. 11b is the post-yield branch: xu >= xy")
+    return eta * kB + (1.0 - eta) * kB * (xy / xu) * (1.0 + math.log(xu / xy))
+
+
+def xing2021_obrb1(r: float, kc: float, kt: float, kB: float, eta: float, xy: float, xu: float, m: float, H: float, omega: float, zeta0: float | None = None) -> dict:
+    """OBRB1 keq (Eq. 11a) and Ceq (Eq. 12). xu <= xy is the elastic branch (keq = 2 r^2 kB kb/((kB + kb) m H), Ceq = 2 zeta0 w); xu > xy is post-yield
+    (kBe replaces kB, Ceq = 8 r^2 (1-eta) kB xy/(pi w xu m H) (xy/xu + ln(xu/xy) - 1)). The printed post-yield bracket is not the usual bilinear hysteretic
+    form (1 - xy/xu) and Ceq jumps from 2 zeta0 w to 0 at xu = xy: both are printed as such and are not altered here. [REF L034 Eqs. 11-12]"""
+    kb = xing2021_kb(kc, kt)
+    if xu <= xy:
+        z = value("xing2021.zeta0") if zeta0 is None else float(zeta0)
+        return {"branch": "elastic", "kb": kb, "keq": 2.0 * r ** 2 * kB * kb / ((kB + kb) * m * H), "Ceq": 2.0 * z * omega}
+    kBe = xing2021_kBe(kB, eta, xy, xu)
+    ceq = 8.0 * r ** 2 * (1.0 - eta) * kB * xy / (math.pi * omega * xu * m * H) * (xy / xu + math.log(xu / xy) - 1.0)
+    return {"branch": "post-yield", "kb": kb, "kBe": kBe, "keq": 2.0 * r ** 2 * kBe * kb / ((kBe + kb) * m * H), "Ceq": ceq}
+
+
+def xing2021_S1(EA_c: float, r: float, EI_core: float) -> float:
+    """S1 = 1/(2 r^2 EAc) + 1/EIcore (Eqs. 38, 40, 41). [REF L034 Eq. 38]"""
+    return 1.0 / (2.0 * r ** 2 * EA_c) + 1.0 / EI_core
+
+
+def xing2021_omega0(EA_c: float, r: float, EI_core: float, EI_out: float, H: float) -> float:
+    """OR1 parameter w0 = S2/(S1 H), S2 = r/(6 EIout) (Eq. 38); Table 1 SI values give 33.85, so Eq. 39 (fitted for 0 <= w0 <= 2) needs an outrigger about 17 times stiffer. [REF L034 Eq. 38]"""
+    return (r / (6.0 * EI_out)) / (xing2021_S1(EA_c, r, EI_core) * H)
+
+
+def xing2021_omega_d(EA_c: float, r: float, EI_core: float, EI_out: float, H: float, beta0: float) -> float:
+    """OVD1 parameter wd = S3/(S1 H), S3 = beta0 r/(6 EIout) (Eq. 40); beta0 is Eq. 9 at Omega = 0.2 Hz, EAc base, a = 0.7. [REF L034 Eq. 40]"""
+    return (beta0 * r / (6.0 * EI_out)) / (xing2021_S1(EA_c, r, EI_core) * H)
+
+
+def xing2021_omega_B(EA_c: float, r: float, EI_core: float, EI_out: float, H: float, kB: float) -> float:
+    """OBRB1 parameter wB = S4/(S1 H), S4 = r/(6 EIout) + 1/(H^2 kB) (Eq. 41). [REF L034 Eq. 41]"""
+    return (r / (6.0 * EI_out) + 1.0 / (H ** 2 * kB)) / (xing2021_S1(EA_c, r, EI_core) * H)
+
+
+def _x21_tag(system: str, excitation: str) -> str:
+    if system not in _X21_SYSTEMS:
+        raise ValueError("system must be OR1, OVD1 or OBRB1")
+    if excitation not in ("eq", "wind"):
+        raise ValueError("excitation must be 'eq' or 'wind'")
+    return f"{system}.{excitation}"
+
+
+def xing2021_ool(system: str, excitation: str, response: str, omega: float, segment: str | None = None) -> float:
+    """Optimal outrigger location a = x/H = theta1 w^theta2 + theta3 (Eq. 39), posterior means of Tables 2-7. response top|drift|base; omega is w0, wd or wB for
+    OR1, OVD1, OBRB1. Wind top displacement is piecewise (breakpoint 0.278, 0.198, 0.291): segment None picks lower below and upper above the breakpoint.
+    Valid range of the fit is 0 <= omega <= 2 only; results are not clipped to a <= 1. [REF L034 Eq. 39, Tables 2-7]"""
+    tag = _x21_tag(system, excitation)
+    if omega < 0.0:
+        raise ValueError("omega >= 0")
+    if excitation == "wind" and response == "top":
+        seg = segment or ("lower" if omega < value(f"xing2021.ool.{system}.wind_top.breakpoint") else "upper")
+        if seg not in ("lower", "upper"):
+            raise ValueError("segment must be lower or upper")
+        resp = f"top_{seg}"
+    else:
+        if response not in ("top", "drift", "base"):
+            raise ValueError("response must be top, drift or base")
+        resp = response
+    t1, t2, t3 = (value(f"xing2021.ool.{tag}.{resp}.theta{i}.mean") for i in (1, 2, 3))
+    return t1 * float(omega) ** t2 + t3
+
+
+def xing2021_odp_omega0(system: str, excitation: str, response: str, x: float, a: float) -> float:
+    """w0 on the fitted ODP surface: OVD1 (Eq. 42) with x = log10(gamma_cd): th1 + th2 x + th3 a + th4 x^2 + th5 x a + th6 a^2; OBRB1 (Eq. 43) the same with
+    x = gamma_Fy (not a logarithm). The printed text says gamma is modelled as a function of (a, w0), but the printed equations give w0: this follows the equations. [REF L034 Eqs. 42-43, Tables 8-11]"""
+    if system not in ("OVD1", "OBRB1"):
+        raise ValueError("ODP models exist for OVD1 and OBRB1 only")
+    tag = _x21_tag(system, excitation)
+    th = [value(f"xing2021.odp.{tag}.{response}.theta{i}.mean") for i in range(1, 7)]
+    return th[0] + th[1] * x + th[2] * a + th[3] * x * x + th[4] * x * a + th[5] * a * a
+
+
+def xing2021_odp_roots(system: str, excitation: str, response: str, omega0: float, a: float, n_grid: int = 4001) -> list:
+    """All x (log10 gamma_cd for OVD1, gamma_Fy for OBRB1) in the figure-axis range (-2..2 or 0..5) where the fitted surface equals omega0 at location a. The surface
+    is quadratic in x, so there are at most two; an empty list means the pair (omega0, a) is outside the fitted surface. [REF L034 Eqs. 42-43]"""
+    lo = value("xing2021.odp.OVD1.log10_gamma_range.min") if system == "OVD1" else value("xing2021.odp.OBRB1.gamma_Fy_range.min")
+    hi = value("xing2021.odp.OVD1.log10_gamma_range.max") if system == "OVD1" else value("xing2021.odp.OBRB1.gamma_Fy_range.max")
+    f = lambda x: xing2021_odp_omega0(system, excitation, response, x, a) - omega0
+    xs = [lo + (hi - lo) * i / (n_grid - 1) for i in range(n_grid)]
+    out = []
+    for x0, x1 in zip(xs, xs[1:]):
+        f0, f1 = f(x0), f(x1)
+        if f0 == 0.0:
+            out.append(x0)
+        elif f0 * f1 < 0.0:
+            for _ in range(80):
+                xm = 0.5 * (x0 + x1)
+                if f(xm) * f0 > 0.0:
+                    x0 = xm
+                else:
+                    x1 = xm
+            out.append(0.5 * (x0 + x1))
+    return out
+
+
+def xing2021_gamma_cd(Cd: float, Omega: float, E: float, h0: float) -> float:
+    """gamma_cd = Cd Omega/(nu1 E h0), nu1 = 4.0e-3 (Sec. 4.1); Cd N s/m, Omega rad/s, E Pa, h0 m make it dimensionless (the paper does not say rad/s or Hz). [REF L034 Sec. 4.1]"""
+    return Cd * Omega / (value("xing2021.nu1") * E * h0)
+
+
+def xing2021_Cd_from_gamma(gamma_cd: float, Omega: float, E: float, h0: float) -> float:
+    """Inverse of xing2021_gamma_cd: Cd = gamma_cd nu1 E h0/Omega. [REF L034 Sec. 4.1]"""
+    return gamma_cd * value("xing2021.nu1") * E * h0 / Omega
+
+
+def xing2021_gamma_Fy(Fy: float, kB: float, h0: float) -> float:
+    """gamma_Fy = Fy/(nu2 kB h0), nu2 = 9.0e-4 (Sec. 4.2); Fy N, kB N/m, h0 m. [REF L034 Sec. 4.2]"""
+    return Fy / (value("xing2021.nu2") * kB * h0)
+
+
+def xing2021_Fy_from_gamma(gamma_Fy: float, kB: float, h0: float) -> float:
+    """Inverse of xing2021_gamma_Fy: Fy = gamma_Fy nu2 kB h0. [REF L034 Sec. 4.2]"""
+    return gamma_Fy * value("xing2021.nu2") * kB * h0
+
+
+def xing2021_clough_penzien_psd(omega: float, S0: float = 1.0, omega_g: float | None = None, xi_g: float | None = None, omega_f: float | None = None, xi_f: float | None = None) -> float:
+    """Clough-Penzien ground-acceleration PSD (Eq. 14): S = (1 + 4 xi_g^2 w^2/wg^2)/((1 - w^2/wg^2)^2 + 4 xi_g^2 w^2/wg^2) x (w^4/wf^4) S0/((1 - w^2/wf^2)^2 + 4 xi_f^2 w^2/wf^2).
+    Defaults are the printed soil parameters; wg and wf are printed in Hz and are used here as given (rad/s versus Hz not stated), so pass them explicitly in rad/s if that is intended. [REF L034 Eq. 14]"""
+    wg = value("xing2021.excitation.omega_g") if omega_g is None else omega_g
+    zg = value("xing2021.excitation.xi_g") if xi_g is None else xi_g
+    wf = value("xing2021.excitation.omega_f") if omega_f is None else omega_f
+    zf = value("xing2021.excitation.xi_f") if xi_f is None else xi_f
+    w = float(omega)
+    soil = (1.0 + 4.0 * zg ** 2 * w ** 2 / wg ** 2) / ((1.0 - w ** 2 / wg ** 2) ** 2 + 4.0 * zg ** 2 * w ** 2 / wg ** 2)
+    filt = (w ** 4 / wf ** 4) * S0 / ((1.0 - w ** 2 / wf ** 2) ** 2 + 4.0 * zf ** 2 * w ** 2 / wf ** 2)
+    return soil * filt

@@ -82,3 +82,23 @@ Regression: `tests/test_current_excel_manifest_all_modules.py`.
 ## 2026-12-03 — canonical bounded-memory file fingerprints
 
 The changed file digest call sites delegate to `components.shared.file_hashing.sha256_file`. Exact SHA-256 of raw file bytes, path guards, comparison order, checks before and after execution and existing failure handling are retained. In-memory encoded-input hashing and reads needed for JSON parsing remain distinct. No cross-case fingerprint cache, stale-source reuse, solver or engineering calculation change. The canonical helper's transcribed body was timed locally on a deterministic 44,724,480-byte synthetic file (not a project model): median 39.857 to 29.891 ms, peak Python allocations 44,729,018 to 275,872 bytes, exact digest equality on every trial. This measures standalone hashing, not full-module or native analysis execution. Evidence: `engineering/agent_edits/2026-12-03/mrsm-gravity-input-fingerprints.json`. Existing provenance and regression tests must pass fresh CI before integration.
+
+
+## 2026-12-04 — role isolation and Rayleigh input completeness
+
+The selected calculator role alone supplies soil, Z, I, period factor and named system parameters. A separate scaling workbook may supply its own Aw/adopted T fields but cannot silently override calculator inputs. When both roles refer to the same path the importer opens the workbook once; duplicate audit rows from repeated reads are removed. Boolean cells are not positive numeric engineering inputs. The cached Rayleigh validation now requires current Aw for both directions in addition to its existing version/state/model/config/weight and force-work checks. Missing current Aw is not a match; leave both periods unfilled and retain the stale/incomplete note. No empirical or Rayleigh equation, tolerance, mass participation, or project-adopted code factor changed. Regression: `tests/verify_esm_aw_period_provenance.py`, `tests/verify_nbc105_periods.py`. Legacy path/stem-based workbook discovery remains a compatibility path, not byte-verified native evidence; current model-aligned registration remains the stronger authority.
+
+
+### Reproducible combined-workbook performance benchmark
+
+The opt-in benchmark compares the exact preceding importer at `ab1503960231f232465db389072288b570b621f9` with the current implementation, using one synthetic workbook registered in both roles. Role selection is mocked, actual XLSX reads and importer code are executed. Seven alternating paired repetitions and separate tracemalloc peaks are recorded. Values and notes must match, and the audit must match after removing only duplicate identical prior rows. No timing threshold or native-project claim. CI executes the benchmark separately with `RUN_NBC_SYNC_BENCHMARK=1`. Native source discovery, actual full workbooks and total process RSS are outside this measured scope.
+
+
+### Registration-only geometry import
+
+The optional keyword `geometry_only=True` is used by model-aligned workbook registration to independently reconstruct wall geometry without consulting old workbook manifests or saved Rayleigh evidence. Default importer behavior is unchanged. The saved-gravity-convention regression fixture now supplies independent synthetic current Aw from a workbook rather than relying on the cached report itself. This preserves the new current-Aw gate and the existing g=9.81 check.
+
+
+## 2026-12-05 — directional scaling target provenance
+
+The current integrated scaling workbook has a directional table header at row 7, with target base shears in E8 (X) and E9 (Y); the earlier layout placed them in E7/E8. Fixed E7/E8 imports rejected the heading and could mislabel the X target as Y. The existing bounded scaling-summary reader now extracts target base shear only from an unambiguous Direction/Target Base Shear header and the two following directional records; X/Y order is not assumed. Missing, invalid, duplicate-axis or unlabelled targets are not guessed. Actual selected cell coordinates are retained in the audit. Aw diagnostics display their extracted cell coordinates rather than a hard-coded legacy label. No base-shear equation, load factor, source selection, native model, or solver change. Tests use synthetic workbooks, not the private original. A read-only audit of the actual V10.7 file established content and arithmetic consistency but found missing formula caches; stored values remain references pending recalculation and original EDB identity. Native post-scaling ETABS results were not established.

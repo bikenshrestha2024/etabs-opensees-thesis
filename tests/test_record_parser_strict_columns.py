@@ -1,4 +1,5 @@
 """Exercise the shared motion reader using temporary input files, not native analysis."""
+import hashlib
 import tempfile
 import random
 import unittest
@@ -25,6 +26,19 @@ class RecordParserTests(unittest.TestCase):
     def test_valid_two_columns_and_at2(self):
         self.assertEqual(self.parse('0 0\n.005 -2e-1\n'),([0.,-.2],.005,'g'))
         self.assertEqual(self.parse('0 0.1 -0.1\n',header='PEER acceleration in units of g\nNPTS=3, DT=.005\n',suffix='.AT2'),([0.,.1,-.1],.005,'g'))
+
+    def test_pinned_digest_validates_the_exact_parsed_bytes(self):
+        original = b'\xef\xbb\xbfTime Step: .005 s\r\nTime(sec) Acc(g)\r\n0 0\r\n.005 .2\r\n'
+        expected = hashlib.sha256(original).hexdigest()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'record.txt'
+            path.write_bytes(original)
+            self.assertEqual(_read_peer_text_record(path, expected_sha256=expected),
+                             ([0., .2], .005, 'g'))
+            path.write_bytes(original.replace(b'.2\r\n', b'.3\r\n'))
+            self.assertEqual(_read_peer_text_record(path), ([0., .3], .005, 'g'))
+            with self.assertRaisesRegex(ValueError, 'waveform SHA256.*expected'):
+                _read_peer_text_record(path, expected_sha256=expected)
 
     def test_time_increment_screen_matches_original(self):
         # Exercise the production reader with both declared and inferred dt.

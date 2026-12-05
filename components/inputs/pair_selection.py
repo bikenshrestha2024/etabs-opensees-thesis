@@ -7,6 +7,7 @@ import tkinter as tk
 from tkinter import ttk
 
 class PairSelector:
+    """Provide a selector widget for choosing source file pairs. [REF docs/source/components/inputs/pair_selection.py.md (software rule; no external source)]"""
     def __init__(self,parent,manifest,defaults):
         self.manifest=manifest;self.defaults=defaults;self.source=None;self.rows=[]
         self.frame=ttk.LabelFrame(parent,text='Earthquakes to run — complete X/Y pairs',padding=6);self.frame.pack(fill='x',pady=5)
@@ -49,6 +50,7 @@ class PairSelector:
         return dict(selected_pair_ids=ids,preliminary_selection=bool(self.trial.get()),available_pair_count=len(self.rows))
 
 def filter_pairs(rows,config):
+    """Filter candidate file pairs by the selection criteria. [REF docs/source/components/inputs/pair_selection.py.md (software rule; no external source)]"""
     selected=config.get('selected_pair_ids')
     if selected is None:return list(rows)
     if not selected:raise ValueError('No earthquake pairs selected.')

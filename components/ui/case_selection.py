@@ -3,12 +3,14 @@ import re
 
 
 def label_case(text):
+    """Parse an SLS/ULS case name into state, signed axis and eccentricity label. [REF docs/source/components/ui/case_selection.py.md (software rule; no external source)]"""
     match=re.search(r'(SLS|ULS)_([XY])([+-])_E([+\-0])',str(text))
     if not match:return str(text)
     state,axis,polarity,ecc=match.groups();return state,polarity+axis,{'0':'centered e=0','+':'eccentricity +5% b','-':'eccentricity -5% b'}[ecc]
 
 
 def profiles(parent,figures):
+    """Build case selector controls and profile plot area for ESM cases. [REF docs/source/components/ui/case_selection.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     import tkinter as tk
     from tkinter import ttk
     from OpenSees_Research_UI_V123 import embed_figures

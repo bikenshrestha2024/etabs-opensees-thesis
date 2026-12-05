@@ -6,8 +6,8 @@
 
 Comparison-only module; the paper's SDoF systems (Kmod = 200 kN/mm, FEMA P-695 far-field set) are not the thesis building.
 Units follow the paper: force kN, length mm, time s; C in kN s^alpha / mm^alpha (register unit 'kN/(mm/s)^a'); mass in kN s2/mm.
-Eqs. 1-5 and Table 3 are reproduced; the Gaussian-process prediction models of Sec. 4 are not (the paper distributes them as a script, not as equations).
-Table 5 (example systems M6, M7) was not registered because its printed column layout could not be read unambiguously.
+Eqs. 1-7, 10, 14, 15 and Tables 1-5 are reproduced. The trained Gaussian-process models of Sec. 4 are not (hyper-parameters and the 2880 training points are in the authors' GitHub appendix only).
+Eqs. 8, 9, 11-13 are the general GP definitions (mean, covariance, joint prior) and are embodied by rq_kernel / gpr_posterior; they have no separate numeric content.
 """
 from __future__ import annotations
 
@@ -43,19 +43,28 @@ def maxwell_integrate(velocity_history, dt: float, c: float, alpha: float, kd: f
     """
     f, out = float(f0), []
     h = dt / substeps
+    # Loop invariants hoisted out of the 80-iteration bisection. Each is the same
+    # expression the residual used to rebuild on every call, so results are
+    # bit-identical (``h * kd * (...)`` already associated as ``(h * kd) * (...)``).
+    # Verified against the original closure form in
+    # tests/test_fvd_maxwell_chalarca2022_20261203.py::test_integrator_matches_reference_bitwise.
+    hk = h * kd
+    inv_alpha = 1.0 / alpha
+    copysign = math.copysign
     for k in range(len(velocity_history) - 1):
         v0, v1 = velocity_history[k], velocity_history[k + 1]
+        dv = v1 - v0
         for s in range(substeps):
-            v = v0 + (v1 - v0) * (s + 1) / substeps
+            v = v0 + dv * (s + 1) / substeps
             fq = damper_force(v, c, alpha)
             lo, hi = (f, fq) if f <= fq else (fq, f)
-
-            def g(x, f0=f, v=v):
-                return x - f0 - h * kd * (v - (math.copysign((abs(x) / c) ** (1.0 / alpha), x) if x != 0.0 else 0.0))
-
+            f_start = f
+            # Fixed 80 halvings, deliberately without an early exit: stopping when the
+            # bracket collapses can differ from the full loop in the last ulp.
             for _ in range(80):
                 mid = 0.5 * (lo + hi)
-                if g(mid) > 0.0:
+                quasi = copysign((abs(mid) / c) ** inv_alpha, mid) if mid != 0.0 else 0.0
+                if mid - f_start - hk * (v - quasi) > 0.0:
                     hi = mid
                 else:
                     lo = mid
@@ -65,8 +74,11 @@ def maxwell_integrate(velocity_history, dt: float, c: float, alpha: float, kd: f
 
 
 def series_stiffness(k_connection: float, k_brace: float, k_damper: float) -> float:
-    """Eq. 3: 1/Kd = 1/Kconnection + 2/Kbrace + 1/Kdamper (two braces/extenders in series). [REF L004 Eq. 3]"""
-    return 1.0 / (1.0 / k_connection + 2.0 / k_brace + 1.0 / k_damper)
+    """Eq. 3 as printed: 1/Kd = 2/Kconnection + 1/Kbrace + 1/Kdamper (a connection at each end of the damper, one brace; Fig. 2).
+
+    Corrected 2026-12-04: an earlier version used 1/Kconnection + 2/Kbrace, contradicting the printed equation and Fig. 2; the old test (equal stiffnesses) could not tell the two apart.
+    [REF L004 Eq. 3, Fig. 2]"""
+    return 1.0 / (2.0 / k_connection + 1.0 / k_brace + 1.0 / k_damper)
 
 
 def linear_damping_coefficient(xi: float, omega: float, mass: float) -> float:
@@ -178,3 +190,23 @@ def gpr_posterior(x_train, f_train, x_new, sigma2: float, alpha_k: float, length
     mu = ks @ sol[:, 0]
     cov = rq_kernel(x_new, x_new, sigma2, alpha_k, length) - ks @ sol[:, 1:]
     return mu, cov
+
+
+def dynamic_amplification_factor(r, xi: float):
+    """Eq. 7 evaluated for the classical damped SDoF (control system): A/xst = 1/sqrt((1 - r^2)^2 + (2 xi r)^2), r = input / natural frequency.
+
+    Eq. 7 itself only defines A/xst with xst = Po/Kmod; the closed form is the textbook steady-state result of the paper's ref. [45]. At r = 1 and xi = 0.02 it gives the 25 printed in the Fig. 18 caption. [REF L004 Eqs. 6-7, Fig. 18]"""
+    r = np.asarray(r, float)
+    out = 1.0 / np.sqrt((1.0 - r ** 2) ** 2 + (2.0 * xi * r) ** 2)
+    return float(out) if out.ndim == 0 else out
+
+
+def maxwell_linear_dynamic_amplification(r: float, kmod: float, mass: float, xi_inherent: float, c_l: float, kd: float, omega_n: float) -> float:
+    """Steady-state A/xst of the SDoF with a linear (alpha = 1) Maxwell damper in parallel, base-acceleration input of Eq. 6, xst = Po/Kmod (Eq. 7).
+
+    Derived from Eq. 2 with alpha = 1: F' = Kd (v - F/C) gives F = i w C Kd / (Kd + i w C) x in the frequency domain; the main system has Kmod and Cmod = 2 xi_inherent m omega_n.
+    Units kN, mm, s (m in kN s2/mm, C in kN s/mm, K in kN/mm). Not a nonlinear-damper result (alpha < 1 has no closed form). [REF L004 Eqs. 2, 6, 7]"""
+    w = r * omega_n
+    k_maxwell = 1j * w * c_l * kd / (kd + 1j * w * c_l)
+    denom = kmod - mass * w ** 2 + 1j * w * 2.0 * xi_inherent * mass * omega_n + k_maxwell
+    return float(kmod / abs(denom))

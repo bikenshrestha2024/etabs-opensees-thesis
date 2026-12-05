@@ -105,11 +105,12 @@ def configure_transient_system(ops,system):
     else:ops.system('UmfPack')
 
 def profile_for_config(config):
-    """Return the research profile selected by the exploratory configuration."""
+    """Return the research profile selected by the exploratory configuration. [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md (software rule; no external source)]"""
     return 'LITERATURE_BUILDING_NL_V161' if bool(config.get('nonlinear_walls',False)) else PROFILE
 
 
 def validate_output_separation(source, output):
+    """Resolve source and output folders and reject identical paths. [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md (software rule; no external source)]"""
     source_path=Path(source).resolve()
     output_path=Path(output).resolve()
     if output_path==source_path:
@@ -118,7 +119,7 @@ def validate_output_separation(source, output):
 
 
 def diagnostic_record_inputs(records,orientation,excitation):
-    """Return records assigned to global X/Y, zeroing only inactive probe axes."""
+    """Return records assigned to global X/Y, zeroing only inactive probe axes. [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md (software rule; no external source)]"""
     if orientation not in ('XY','YX'):
         raise ValueError('orientation must be XY or YX')
     excitation=str(excitation).upper()
@@ -529,9 +530,6 @@ def _run(config):
         os.environ['OPENSEES_APPROVED_REINFORCEMENT_REGISTER']=str(target_register)
     else:
         os.environ.pop('OPENSEES_APPROVED_REINFORCEMENT_REGISTER',None)
-    for name in ('OpenSees_Element_Overrides_V125.json',
-                 'OpenSees_Complete_Element_Map_V118.json'):
-        if (source/name).is_file():shutil.copy2(source/name,model/name)
     data=json.loads((model/'OpenSees_Complete_Model_Data_V118.json').read_text(encoding='utf-8-sig'));start=time.perf_counter();unit_factor={'g':GRAVITY_M_S2,'m/s2':1.};records=[]
     section_ledger=literature_section_inventory(
         data,json.loads((model/'OpenSees_Complete_Model_Config_V118.json').read_text(encoding='utf-8-sig')))
@@ -575,8 +573,6 @@ def _run(config):
             warning='No independently checked ETABS opening schedule supplied'),indent=2),
             encoding='utf-8')
     write_rows(out/'Frame_Solver_Tag_Catalog.csv',frame_solver_tag_catalog(data['frames']))
-    for key in ('x_path','y_path'):
-        values,step,units=_read_peer_text_record(config[key]);records.append((np.asarray(values),step,units))
     # Soil-C research suite is hash-bound to the verified 16 matched exports.
     # Requires opt-in, so unrelated pre-existing exploratory workflows are
     # not silently forced onto the Soil-C thesis record catalogue.
@@ -604,6 +600,14 @@ def _run(config):
             gorkha_processing_approved=config.get('gorkha_processing_reviewed') is True,
             reviewer=config.get('engineering_reviewer'),
             loma_end_policy=config.get('loma_end_policy','reject'))
+
+    source_hashes = ([source_pair_audit['source_sha256_A'], source_pair_audit['source_sha256_B']]
+                     if suite_mode else [None, None])
+    for key, digest in zip(('x_path', 'y_path'), source_hashes):
+        values, step, units = _read_peer_text_record(config[key], expected_sha256=digest)
+        records.append((np.asarray(values), step, units))
+
+    if suite_mode:
         if source_pair_audit['event']=='Loma Prieta':
             records,endpoint_policy=reconcile_loma_runtime_pair(
                 records, policy=config.get('loma_end_policy','reject'),
@@ -617,9 +621,10 @@ def _run(config):
     from components.nonlinear_time_history.thesis_quality import audit_ground_motion_pair
     input_quality=audit_ground_motion_pair(records,[config['x_path'],config['y_path']])
     if suite_mode:
+        if [row['sha256'] for row in input_quality['records']] != source_hashes:
+            raise ValueError('Registered Soil C source waveform changed after parsing')
         input_quality['reviewed_runtime_extension']=endpoint_policy
-        input_quality['original_input_source_sha256']=[
-            source_pair_audit['source_sha256_A'],source_pair_audit['source_sha256_B']]
+        input_quality['original_input_source_sha256']=source_hashes
     # Read the selected scale BEFORE computing the paired source fingerprint.
     # Previous versions referenced 'scale' before assignment here.
     scale=float(config.get('scale',1.))
@@ -631,7 +636,7 @@ def _run(config):
     # File names/headers establish processing provenance, not proof that
     # NBC 105 §9.3.2.2(c,d) scaling factors were within range/shared.
     from components.nonlinear_time_history.seismomatch_audit import (
-        assess_preprocessed_sources)
+        assess_preprocessed_sources, ground_motion_pair_fingerprint)
     matching_preflight=assess_preprocessed_sources(
         config['x_path'],config['y_path'],open_sees_scale=scale,
         declared_already_matched=config.get('source_records_already_scaled'))
@@ -642,12 +647,12 @@ def _run(config):
 
     # Pair fingerprint is constant across XY/YX and binds the input files,
     # sampling, units and selected scale. This is NOT spectrum-match proof.
-    record_pair_sha256=hashlib.sha256(json.dumps(dict(
-        x=input_quality['records'][0]['sha256'],
-        y=input_quality['records'][1]['sha256'],
-        dt=input_quality['records'][0]['dt_s'],
-        units=[r['source_units'] for r in input_quality['records']],
-        scale=scale,source_processing=matching_preflight['status']),sort_keys=True).encode('utf-8')).hexdigest()
+    record_pair_sha256=ground_motion_pair_fingerprint(
+        source_sha256_a=input_quality['records'][0]['sha256'],
+        source_sha256_b=input_quality['records'][1]['sha256'],
+        dt_s=input_quality['records'][0]['dt_s'],
+        source_units=[r['source_units'] for r in input_quality['records']],
+        scale=scale,source_processing=matching_preflight['status'])
     (out/'NLTHA_Input_Quality.json').write_text(json.dumps(input_quality,indent=2,allow_nan=False),encoding='utf-8')
     _safe_print('[NLTHA INPUT QUALITY] finite records, matching sampling and file hashes verified',flush=True)
     if abs(records[0][1]-records[1][1])>1e-10 or len(records[0][0])!=len(records[1][0]):raise ValueError('Pair duration/digitization mismatch; reconcile records explicitly')
@@ -681,7 +686,7 @@ def _run(config):
     brace_fy=brace['fy_mpa']
     brace_b=brace['hardening_ratio']
     brace_e='source-section modulus' if brace['E_mpa'] is None else f'{brace["E_mpa"]:g} MPa'
-    assumptions=dict(profile=profile,scope='EXPLORATORY_ASSUMED_MATERIALS_NOT_DESIGN_ACCEPTANCE',source_model_sha256=hashlib.sha256((source/'OpenSees_Complete_Model_Data_V118.json').read_bytes()).hexdigest(),frame_materials='Existing illustrative M35 / Fe550 RC templates; not source M45 project calibration',wall_materials='ELASTIC WALLS: source E/thickness; flexural factor ULS0.5 / SLS0.7 through plate modifier. Frame-nonlinear exploratory model; full FSAM wall trial failed and is not substituted silently.',braces=f'112 hinged SHS objects: corotTruss / Steel01, source area, E={brace_e}, Fy={brace_fy:g} MPa, b={brace_b:g}; ordinary axial brace idealization only, no flexural buckling/fatigue/fracture and not a BRB core qualification',material_overrides=material_overrides,floors='Source geometry, IS16700 ULS0.25/SLS0.35 elastic slab bending and gross membrane stiffness',gravity='Assembled source preload and nodal masses retained',limitation='Exploratory response and runtime only. No NBC design acceptance, reinforcement or collapse assessment.',records=[dict(path=str(config[k]),source_units=r[2],unit_conversion=unit_factor[r[2]],motion_scale=scale,total_Path_factor=unit_factor[r[2]]*scale) for k,r in zip(('x_path','y_path'),records)])
+    assumptions=dict(profile=profile,scope='EXPLORATORY_ASSUMED_MATERIALS_NOT_DESIGN_ACCEPTANCE',source_model_sha256=stage_hashes['OpenSees_Complete_Model_Data_V118.json'],frame_materials='Existing illustrative M35 / Fe550 RC templates; not source M45 project calibration',wall_materials='ELASTIC WALLS: source E/thickness; flexural factor ULS0.5 / SLS0.7 through plate modifier. Frame-nonlinear exploratory model; full FSAM wall trial failed and is not substituted silently.',braces=f'112 hinged SHS objects: corotTruss / Steel01, source area, E={brace_e}, Fy={brace_fy:g} MPa, b={brace_b:g}; ordinary axial brace idealization only, no flexural buckling/fatigue/fracture and not a BRB core qualification',material_overrides=material_overrides,floors='Source geometry, IS16700 ULS0.25/SLS0.35 elastic slab bending and gross membrane stiffness',gravity='Assembled source preload and nodal masses retained',limitation='Exploratory response and runtime only. No NBC design acceptance, reinforcement or collapse assessment.',records=[dict(path=str(config[k]),source_units=r[2],unit_conversion=unit_factor[r[2]],motion_scale=scale,total_Path_factor=unit_factor[r[2]]*scale) for k,r in zip(('x_path','y_path'),records)])
     if full_wall:
         assumptions.update(frame_materials=('PEER 2015/12 Appendix B.3 concrete (fpcc, epcc) and same-card steel in Steel02; Concrete01 post-peak terms assumed; bar-layout templates remain assumptions' if config.get('material_basis')=='PEER_2015_12_SINGLE_SOURCE' else 'Literature unconfined Concrete01 + nominal Fe500 Steel02; existing bar-layout templates remain assumptions'),wall_materials='Nonlinear E_SFI_MVLEM_3D + ConcreteCM / SteelMPF / FSAM; exact selected parameters exported per property',material_basis=config.get('material_basis','PUBLISHED_REFERENCE'),steelmpf_transition_profile=config.get('steelmpf_transition','OPENSEES_DOCUMENTED'),limitation='Research material transfer and reinforcement templates, not experimental building calibration or NBC design acceptance')
     from Define_Section_V109 import RC_SECTION_CONFIG
@@ -1250,7 +1255,7 @@ def _run(config):
     result=dict(cases=summary,elapsed_s=time.perf_counter()-start,scope=assumptions['scope']);(out/'Exploratory_Summary.json').write_text(json.dumps(result,indent=2));_set_run_stage('completed',output_dir=str(out));return result
 
 def recover_saved_report(folder,output_dir):
-    """Recover postprocessing from accepted CSV rows; never rerun/approve a solver."""
+    """Recover postprocessing from accepted CSV rows; never rerun/approve a solver. [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     source=Path(folder).resolve();out=Path(output_dir).resolve()
     if out==source or source in out.parents:raise ValueError('Recovery output must be outside the original run folder')
     out.mkdir(parents=True,exist_ok=True)

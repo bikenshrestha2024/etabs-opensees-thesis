@@ -16,7 +16,7 @@
 
 
 ## Cross-stage index from existing export organizer
-The optional `write_stage_index(export_dir)` writes atomically to `01_ETABS_EXPORT/00_MANIFEST/analysis_stage_index.json`, recording the seven canonical stage names, whether each folder exists, number and relative path of saved review snapshots, latest pointer (where present), and whether the historical `OpenSees_Analysis_Results` tree exists. This is invoked by existing `09_ORGANIZE_ETABS_EXPORT.py` after creating its non-destructive audit mirror. It does not create missing stage directories or look inside EDB, Excel or solver files; `engineering_status` is always `NOT_ASSESSED_BY_FILE_INDEX`. A missing stage is not proof no run ever happened in a legacy location. A stage with a folder is not proof a model was solved. Source review: 2026-11-14 UI/folder evidence.
+The optional `write_stage_index(export_dir)` writes atomically to `01_ETABS_EXPORT/00_MANIFEST/analysis_stage_index.json`, recording the seven canonical stage names, whether each folder exists, number and relative path of saved review snapshots, latest pointer (where present), and whether the historical `OpenSees_Analysis_Results` tree exists. This is invoked by existing `03_ORGANIZE_ETABS_EXPORT.py` after creating its non-destructive audit mirror. It does not create missing stage directories or look inside EDB, Excel or solver files; `engineering_status` is always `NOT_ASSESSED_BY_FILE_INDEX`. A missing stage is not proof no run ever happened in a legacy location. A stage with a folder is not proof a model was solved. Source review: 2026-11-14 UI/folder evidence.
 
 
 ## 2026-11-15 stage index path consistency
@@ -35,3 +35,13 @@ The selected native/legacy analysis-output folder remains a **read-only source**
 ## 2026-11-23 — Stage-filtered saved result discovery
 
 The read-only `result_roots(source, stages=..., include_legacy=...)` honors the requested owning stage even when the user GUI passes a selected directory nested under a different module. A selection inside `03_ESM/REVIEW_SNAPSHOTS` must not be appended to a `MODAL`-only or `MRSM`-only search, because that could mix response evidence from independent stages. A selected case beneath the requested canonical stage, its compatible LTHA/NLTHA aliases, or an explicitly included legacy shared results tree remains discoverable. Unknown unstructured directories are not treated as solved cases solely because they exist. Only directories are selected, never engineering-approved responses: model SHA, support policy, mass policy, state and solver completeness remain reader acceptance gates. This change does not rename, copy or delete any existing results. Regression: `tests/test_unified_output_contract.py`.
+
+
+## 2026-12-04 — stage-index publication
+
+The index writer reuses the canonical atomic JSON helper and validates the lexical destination including the final filename. Detectable junctions are treated like symlinks for this index scan. The file remains a replaceable navigation index; the schema and semantic fields are unchanged, while JSON ordering/formatting may differ. No old solver outputs are moved. Tests: `tests/test_output_layout.py`.
+
+
+## Material laboratory and export owner
+
+`existing_export_root` consolidates 03/04 selected-folder checks without creating a nested export. `material_lab_destination` returns `<export>/09_SOFTWARE_DIAGNOSTICS/RUNS/MATERIAL_LAB/<stable-workflow-id>` for Modules 06–09. Standalone material windows use the repository root. The helper validates links and existing selection; no directory is created by resolution. Historical directories and explicit custom output paths remain intact. Material calibration evidence is not a structural analysis stage.

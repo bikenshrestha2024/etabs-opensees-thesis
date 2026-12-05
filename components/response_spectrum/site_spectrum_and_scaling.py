@@ -38,7 +38,7 @@ SOIL_DESCRIPTIONS = {
 
 
 def spectral_shape_ch(period_s, soil_type, method="dynamic"):
-    """Evaluate NBC Ch(T); method is 'esm' or 'dynamic' (MRSM/NLTHA)."""
+    """Evaluate NBC Ch(T); method is 'esm' or 'dynamic' (MRSM/NLTHA). [REF NBC105-2025 §4.1.2 Eq. 4.1(2), Table 4-1, printed p. 23]"""
     soil = str(soil_type).strip().upper()
     if soil not in NBC105_SOIL_PARAMETERS:
         raise ValueError("Soil type must be A, B, C or D.")
@@ -61,7 +61,7 @@ def spectral_shape_ch(period_s, soil_type, method="dynamic"):
 
 def elastic_site_spectrum_g(periods_s, soil_type, zoning_factor_Z,
                             importance_factor_I=1.0, method="dynamic"):
-    """Return C(T)=Ch(T) Z I in units of g, per NBC §4.1.1."""
+    """Return C(T)=Ch(T) Z I in units of g, per NBC §4.1.1. [REF NBC105-2025 §4.1.1, printed p. 22]"""
     Z, I = float(zoning_factor_Z), float(importance_factor_I)
     if Z <= 0 or I <= 0:
         raise ValueError("Z and I must be positive values verified for this project.")
@@ -71,10 +71,8 @@ def elastic_site_spectrum_g(periods_s, soil_type, zoning_factor_Z,
 
 def _read_record(path):
     """Read the supplied SeismoMatch PEER text/AT2 using the project parser."""
-    try:
-        from OpenSees_Linear_Time_History_NBC105_V115 import _read_peer_text_record
-    except ImportError as exc:
-        raise RuntimeError("Keep OpenSees_Linear_Time_History_NBC105_V115.py beside this module.") from exc
+    # Use the same parser directly; do not import the linear runner facade.
+    from components.inputs.records import _read_peer_text_record
     values, dt, units = _read_peer_text_record(path)
     a = np.asarray(values, dtype=float)
     if units == "m/s2":
@@ -107,12 +105,21 @@ def response_spectrum_5pct(accel_g, dt_s, periods_s, damping_ratio=0.05):
     dt, zeta = float(dt_s), float(damping_ratio)
     if a_g.ndim != 1 or len(a_g) < 2 or not np.all(np.isfinite(a_g)):
         raise ValueError("Record must contain at least two finite acceleration samples.")
-    if dt <= 0 or not 0 < zeta < 1 or np.any(periods <= 0):
+    if (not math.isfinite(dt) or dt <= 0 or not 0 < zeta < 1
+            or periods.ndim != 1 or periods.size == 0
+            or not np.all(np.isfinite(periods)) or np.any(periods <= 0)):
         raise ValueError("dt, periods and damping ratio must be positive and valid.")
     # Append free-vibration decay so the response peak after the last record
     # sample is not omitted from the pseudo-acceleration ordinate.
-    tail_n = int(math.ceil(5.0 * float(np.max(periods)) / dt))
-    ag = np.concatenate((a_g * GRAVITY_M_S2, np.zeros(tail_n, dtype=float)))
+    tail_steps = 5.0 * float(np.max(periods)) / dt
+    # Software resource guard; never truncate the existing free-vibration tail.
+    if not math.isfinite(tail_steps) or tail_steps > 1_000_000:
+        raise ValueError("Free-vibration tail exceeds the 1000000-sample diagnostic limit")
+    tail_n = int(math.ceil(tail_steps))
+    scaled = a_g * GRAVITY_M_S2
+    if not np.all(np.isfinite(scaled)):
+        raise ValueError("Converted record acceleration is nonfinite")
+    ag = np.concatenate((scaled, np.zeros(tail_n, dtype=float)))
     # Batch only ordinary one-dimensional oscillator sets. Keep the original
     # scalar loop for unusual ranges and custom floating-point error handlers.
     if (periods.ndim == 1 and periods.size >= 32
@@ -179,16 +186,23 @@ def _response_spectrum_batched(ag, periods, dt, zeta):
 def candidate_scale_factor(record_path, *, soil_type, Z, I, omega_u,
                            R_mu, T1_s, Tn_s, periods_s=None,
                            damping_ratio=0.05):
-    """Return transparent mean-target/mean-record candidate for one component."""
-    omega_u, R_mu = float(omega_u), float(R_mu)
-    T1_s, Tn_s = float(T1_s), float(Tn_s)
-    upper = math.sqrt(R_mu) * T1_s
-    if omega_u <= 0 or R_mu <= 0 or T1_s <= 0 or Tn_s <= 0 or Tn_s >= upper:
-        raise ValueError("Need positive Omega_u/R_mu/T1 and Tn < sqrt(R_mu)*T1.")
+    """Return transparent mean-target/mean-record candidate for one component. [REF NBC105-2025 §9.3.2.2, printed p. 46]"""
+    from components.response_spectrum.nbc_pair_spectrum_audit import (
+        validate_candidate_inputs, refuse_matched_as_original,
+    )
+    refuse_matched_as_original(record_path)
+    validated, (_, upper) = validate_candidate_inputs(
+        soil_type=soil_type, Z=Z, I=I, omega_u=omega_u, R_mu=R_mu,
+        T1_s=T1_s, Tn_s=Tn_s)
+    soil_type, Z, I = validated["soil_type"], validated["Z"], validated["I"]
+    omega_u, R_mu = validated["omega_u"], validated["R_mu"]
+    T1_s, Tn_s = validated["T1_s"], validated["Tn_s"]
     if periods_s is None:
         periods = np.linspace(Tn_s, upper, 100)
     else:
         periods = np.asarray(periods_s, dtype=float)
+        if periods.ndim != 1 or not np.all(np.isfinite(periods)):
+            raise ValueError("Custom period grid must be one-dimensional and finite")
         periods = periods[(periods >= Tn_s) & (periods <= upper)]
     if len(periods) < 2:
         raise ValueError("The matching period range needs at least two spectral points.")
@@ -196,9 +210,15 @@ def candidate_scale_factor(record_path, *, soil_type, Z, I, omega_u,
     samples, dt = _read_record(record_path)
     record_sa = response_spectrum_5pct(samples, dt, periods, damping_ratio)
     mean_record, mean_target = float(np.mean(record_sa)), float(np.mean(target))
+    if (not np.all(np.isfinite(record_sa)) or not np.all(np.isfinite(target))
+            or not math.isfinite(mean_record) or not math.isfinite(mean_target)
+            or mean_target <= 0):
+        raise ValueError("Nonfinite or invalid target/record spectrum")
     if mean_record <= 1e-12:
         raise ValueError("Input record has negligible spectral ordinate in the matching interval.")
     factor = mean_target / mean_record
+    if not math.isfinite(factor) or factor <= 0:
+        raise ValueError("Nonfinite/nonpositive candidate scale")
     return {"record": str(Path(record_path)), "soil_type": str(soil_type).upper(),
             "Z": float(Z), "I": float(I), "Omega_u": omega_u, "R_mu": R_mu,
             "Tn_s": Tn_s, "upper_period_s": upper,
@@ -208,10 +228,15 @@ def candidate_scale_factor(record_path, *, soil_type, Z, I, omega_u,
             "candidate_factor": factor, "within_NBC_0.33_3_limit": 0.33 <= factor <= 3.0,
             "periods_s": periods.tolist(), "target_Sa_g": target.tolist(),
             "record_Sa_g": record_sa.tolist(), "damping_ratio": damping_ratio,
-            "source_acceleration_is_unchanged": True}
+            "source_acceleration_is_unchanged": True,
+            "record_dt_s": dt, "record_sample_count": int(samples.size),
+            "period_grid_spans_declared_interval": bool(
+                np.min(periods) == Tn_s and np.max(periods) == upper),
+            "spectral_match_independently_approved": False}
 
 
 class SpectrumScalingGUI:
+    """Build the Tk window for site spectrum generation and record scale checks. [REF docs/source/components/response_spectrum/site_spectrum_and_scaling.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     def __init__(self, parent=None):
         self.win = tk.Toplevel(parent) if parent else tk.Tk()
         self.win.title("NBC 105:2025 — Soil Spectrum + Scale Check")
@@ -321,24 +346,53 @@ class SpectrumScalingGUI:
         try:
             Z, I, om, rm = (float(v.get()) for v in (self.z, self.imp, self.omega, self.rmu))
             factors = []
-            for label, v, T1var, Tnvar in (("X", self.xfile, self.t1x, self.tnx), ("Y", self.yfile, self.t1y, self.tny)):
-                if v.get().strip():
-                    result = candidate_scale_factor(v.get().strip(), soil_type=self.soil.get(), Z=Z, I=I,
-                        omega_u=om, R_mu=rm, T1_s=float(T1var.get()), Tn_s=float(Tnvar.get()))
-                    factors.append((label, result))
+            self._scale_results = []
+            pair = None
+            if self.xfile.get().strip() and self.yfile.get().strip():
+                from components.response_spectrum.nbc_pair_spectrum_audit import pair_spectrum_audit
+                pair = pair_spectrum_audit(
+                    self.xfile.get().strip(), self.yfile.get().strip(),
+                    soil_type=self.soil.get(), Z=Z, I=I, omega_u=om, R_mu=rm,
+                    t1_x_s=float(self.t1x.get()), t1_y_s=float(self.t1y.get()),
+                    tn90_x_s=float(self.tnx.get()), tn90_y_s=float(self.tny.get()))
+                if pair.get("input_kind") == "matched-soil-c":
+                    self.output.delete("1.0", "end")
+                    self.output.insert("end", "Registered Soil C matched pair: " + pair["registered_event"] +
+                                       "\nAdditional spectral scale = 1.0 (no rescaling).\n")
+                    for item in pair["components"]:
+                        diag = item["spectral_diagnostic"]
+                        self.output.insert("end", f"{item['source_component']}: mean absolute deviation={diag['mean_abs_percent_deviation']:.4f}%; max={diag['max_abs_percent_deviation']:.4f}%\n")
+                    self.output.insert("end", f"Declared windows within registered interval: {pair['declared_windows_within_registered_interval']}\n")
+                    self.status.set("Matched spectral review only; no additional factor or engineering approval.")
+                    return
+                factors = [(label, item["spectral_diagnostic"])
+                           for label, item in zip(("X", "Y"), pair["components"])]
+            else:
+                for label, v, T1var, Tnvar in (("X", self.xfile, self.t1x, self.tnx), ("Y", self.yfile, self.t1y, self.tny)):
+                    if v.get().strip():
+                        result = candidate_scale_factor(v.get().strip(), soil_type=self.soil.get(), Z=Z, I=I,
+                            omega_u=om, R_mu=rm, T1_s=float(T1var.get()), Tn_s=float(Tnvar.get()))
+                        factors.append((label, result))
             self._scale_results = factors
             self.output.delete("1.0", "end")
             if factors:
                 for label, r in factors:
                     self.output.insert("end", f"{label}: candidate={r['candidate_factor']:.4f}; mean record Sa={r['mean_record_Sa_g']:.4f} g; mean target Sa={r['mean_target_Sa_g']:.4f} g; NBC range pass={r['within_NBC_0.33_3_limit']}\n")
                 if len(factors) == 2:
-                    common = min(r["candidate_factor"] for _, r in factors)
-                    self.output.insert("end", f"\nCommon paired factor (lower X/Y) = {common:.4f}; allowable range pass={0.33 <= common <= 3.0}\n")
-                    self.status.set("Candidate computed; check diagnostics and confirm target matching before using it.")
+                    common = pair["shared_scale_both_components"]
+                    if common is None:
+                        self.output.insert("end", "\nREJECT PAIR: both independent factors must be in 0.33..3.0. No common factor approved.\n")
+                        self.status.set("Pair rejected; replace the record pair. No factor applied.")
+                    else:
+                        self.output.insert("end", f"\nCommon paired candidate (lower X/Y) = {common:.4f}; both factors in range=True\n")
+                        self.status.set("Candidate computed; check diagnostics and confirm target matching before using it.")
             else:
                 self.output.insert("end", "No records selected. Use Plot NBC Ch(T) to inspect curves, or select X and Y files to calculate a candidate.\n")
                 self.status.set("No input motion changed; no scaling factor applied.")
         except Exception as exc:
+            self._scale_results = []
+            self.output.delete("1.0", "end")
+            self.status.set("Spectrum evaluation failed; no candidate available.")
             messagebox.showerror("Cannot calculate candidate factor", str(exc), parent=self.win)
 
     def _save(self):

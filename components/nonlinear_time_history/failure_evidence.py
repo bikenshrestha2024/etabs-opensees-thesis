@@ -67,6 +67,8 @@ def snapshot_selected_state(ops, output_path, *, suspect_tags,
     state, alters the material, or assumes that a nonfinite response is
     the initiating cause. Use immediately after gravity and each accepted
     diagnostic step; the last committed snapshot survives a failed attempt.
+
+    [REF OpenSees manual eleResponse and getEleTags commands; committed-state evidence only]
     """
     _validate_capture_limits(1,max_values)
     tags=_focus_tags(suspect_tags)

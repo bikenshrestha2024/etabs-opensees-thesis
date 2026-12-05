@@ -29,6 +29,7 @@ FALSE=("false","0","no")
 
 
 def read_csv(path,required):
+    """Read a CSV file and raise if required columns are missing. [REF docs/source/components/validation/floor_end_extraction.py.md (software rule; no external source)]"""
     with Path(path).open("r",newline="",encoding="utf-8-sig") as stream:
         reader=csv.DictReader(stream)
         missing=[c for c in required if c not in (reader.fieldnames or [])]
@@ -51,6 +52,7 @@ def _finite(value,label):
 
 
 def sha256(path):
+    """Return the SHA-256 digest of a file via the shared hashing helper. [REF docs/source/components/validation/floor_end_extraction.py.md (software rule; no external source)]"""
     from components.shared.file_hashing import sha256_file
     return sha256_file(path)
 
@@ -97,6 +99,8 @@ def map_floor_ends(geometry_rows,result_rows,*,limit_state,source,
     evidence in centered_cm_load and response_basis explicitly. For
     response-spectrum/time-history rows this function refuses NBC compliance
     inference; use those as separate exploratory analyses instead.
+
+    [REF NBC105-2025 §5.4.2.1-5.4.2.2]
     """
     state=str(limit_state).upper()
     if state not in ("ULS","SLS"):raise ValueError("One source ULS or SLS is required")
@@ -209,7 +213,7 @@ def map_floor_ends(geometry_rows,result_rows,*,limit_state,source,
 
 def write_outputs(folder,geometry_file,displacement_file,*,limit_state,source,
                   end_tol_m=0.05,alignment_tol_m=0.10):
-    """CSV and JSON audit with input hashes, never overwrite source inputs."""
+    """CSV and JSON audit with input hashes, never overwrite source inputs. [REF docs/source/components/validation/floor_end_extraction.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     geometry_file=Path(geometry_file).resolve()
     displacement_file=Path(displacement_file).resolve()
     out=Path(folder).resolve();out.mkdir(parents=True,exist_ok=True)

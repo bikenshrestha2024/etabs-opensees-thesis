@@ -1,0 +1,25 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "fdd3820739f9be48dd6a50abd88c58bebaf3576c",
+  "source_exports": 19,
+  "page_headings": 476,
+  "new_reference_rows": 88,
+  "changed_paths": [
+    "components/sections/verified_source_values.py",
+    "components/sections/literature_parameter_sets.py",
+    "tests/test_literature_parameter_sets_20261203.py",
+    "docs/source/components/sections/verified_source_values.py.md",
+    "docs/source/components/sections/literature_parameter_sets.py.md",
+    "LITERATURE/Components/VERIFIED_SOURCE_VALUES.csv",
+    "LITERATURE/Components/VERIFIED_SOURCE_VALUES.md",
+    "docs/validation/LITERATURE_CODE_MAP.csv",
+    "docs/validation/LITERATURE_CODE_MAP.md",
+    "LITERATURE/README.md",
+    "LITERATURE/20261205_MARKDOWN_INTAKE_BATCH2.md",
+    "engineering/agent_edits/2026-12-05/markdown-batch2.json"
+  ],
+  "physical_model_changed": false,
+  "tests": "CI pending; generated outputs incrementally projected, full generator not run locally",
+  "native_acceptance": "NOT_VERIFIED"
+}

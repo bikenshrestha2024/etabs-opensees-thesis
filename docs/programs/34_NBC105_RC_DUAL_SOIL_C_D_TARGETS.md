@@ -1,6 +1,6 @@
 # Stage 34 — NBC 105:2025 Soil C and Soil D targets for RC dual wall system
 
-**Authoritative code:** [Nepal Government NBC 105:2025 official copy](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf); **§4.1.1 Eq 4.1(1)**, **§4.1.2 Figure 4-2 / Eq 4.1(2), Table 4-1**, **§5.3 Table 5-2**, **§9.3.2.2(a–d)**.
+**Authoritative code:** [Nepal Government NBC 105:2025 official copy](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf); **§4.1.1 Eq 4.1(1)**, **§4.1.2 Figure 4-2 / Eq 4.1(2), Table 4-1**, **§5.3 Table 5-2**, **§9.3.2.2(a–d)**.
 
 **Important revision:** The research inputs include two possible soil response spectra, **Soil C and Soil D**, for the same **reinforced-concrete dual system with shear walls**. A previous 16-component waveform audit calculated conditional PSA deviations against ONLY a reconstructed Soil-C target plateau 0.625g. Never label those results as Soil-D matching. A target is not proof the record was matched against it.
 
@@ -42,7 +42,7 @@ If (and only if) **Z=.35**, **I=1.0**, these parameters produce C peak `2.5*.35/
 Python 3.12, Spyder or terminal. All program dependencies are Python standard library.
 
 ```powershell
-python 34_NBC105_RC_DUAL_C_D_TARGETS.py --Z 0.35 --I 1.0 --output "D:/Thesis/Target_Spectra" --step 0.005
+python 19_NBC105_RC_DUAL_C_D_TARGETS.py --Z 0.35 --I 1.0 --output "D:/Thesis/Target_Spectra" --step 0.005
 ```
 
 Replace both Z and I with **actual reviewed** design values. Outputs:
@@ -65,6 +65,14 @@ The generator refuses extrapolation outside the Figure 4-2 0–6 s published dom
 ## 5. CI and limitations
 
 - Core implementation: [`nbc105_dual_target.py`](../../components/response_spectrum/nbc105_dual_target.py).
-- Program: [`34_NBC105_RC_DUAL_C_D_TARGETS.py`](../../34_NBC105_RC_DUAL_C_D_TARGETS.py).
+- Program: [`19_NBC105_RC_DUAL_C_D_TARGETS.py`](../../19_NBC105_RC_DUAL_C_D_TARGETS.py).
 - Regression: [`tests/verify_nbc105_dual_target.py`](../../tests/verify_nbc105_dual_target.py).
 - This change **does not rerun the actual 16 matched accelerograms against Soil D** and does not alter any accelerogram. It corrects the scope, creates independent source targets, and provides auditable inputs for full matching verification.
+
+## 2026-12-04 — canonical code and export integrity
+
+Official DUDBC PDF page images checked: printed pp. 23–24 (Eq. 4.1(2), Fig. 4-2, Table 4-1 and Vs30 requirement), p. 32 (Table 5-2 row 19), p. 46 (§9.3.2.2). The former duplicate shape function delegates to the canonical Clause 4 helper, and Table 5-2 factors come from the canonical Clause 5 helper. The arithmetic order and accepted C/D parameters remain unchanged. Z is range-checked using the shared Clause 4 helper; site and importance classification remain separate. Period grid validation uses integer nanosecond ticks: exact nine-decimal representation, divisible range, at least three points and at most 1,000,001 points (software resource limit, not a code provision). Calculations are made at the serialized period values. Validation of declared factors is performed once per export or comparison. The manifest now records CSV SHA-256 digests, period count and explicit site/system nonapproval. A CSV comparison only verifies supplied ordinates, not omitted periods, source provenance, matching or site eligibility. Existing exclusive-create output protection remains; a three-file export is not a transactional bundle. Use a fresh output directory and do not modify files concurrently. Existing files are not rewritten. No actual source waveform or native solver has been verified by this change.
+
+### Plotting integration
+
+`tools/plot_results.py --target-csv` now uses the authoritative target CSV reader. Both the Stage 34 `T_s,Sa_g` schema and historical `period_s,Sa_g` schema are supported; files containing both period columns are rejected as ambiguous. The plot labels supplied target CSVs as unverified source data. A valid CSV cannot establish the correct soil, original hazard or matching session.

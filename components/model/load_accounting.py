@@ -48,6 +48,8 @@ def perimeter_equivalent_line_load_kN_m(pressure_kN_m2, area_m2, perimeter_m):
     It does not reproduce actual two-way slab tributary distribution/local
     beam moments. Do not use for an irregular plan, openings, or core-supported
     panels without an explicit tributary/support model.
+
+    [REF docs/source/components/model/load_accounting.py.md (source not stated in repo; physics rule to be sourced)]
     """
     q, area, perimeter = map(float, (pressure_kN_m2, area_m2, perimeter_m))
     if not all(math.isfinite(v) for v in (q, area, perimeter)) or area < 0 or perimeter <= 0:
@@ -56,7 +58,7 @@ def perimeter_equivalent_line_load_kN_m(pressure_kN_m2, area_m2, perimeter_m):
 
 
 def line_self_weight_kN_m(area_m2, unit_weight_kN_m3):
-    """Return unfactored member self-weight per length; apply once only."""
+    """Return unfactored member self-weight per length; apply once only. [REF components/model/load_accounting.py SOURCES key dead_load_unit_weights (repo citation)]"""
     area, gamma = map(float, (area_m2, unit_weight_kN_m3))
     if not all(math.isfinite(v) for v in (area, gamma)) or area <= 0 or gamma <= 0:
         raise ValueError("Section area and unit weight must be finite and positive")
@@ -64,7 +66,7 @@ def line_self_weight_kN_m(area_m2, unit_weight_kN_m3):
 
 
 def surface_self_weight_kN_m2(thickness_m, unit_weight_kN_m3):
-    """Return unfactored slab/wall self-weight per area; apply once only."""
+    """Return unfactored slab/wall self-weight per area; apply once only. [REF components/model/load_accounting.py SOURCES key dead_load_unit_weights (repo citation)]"""
     t, gamma = map(float, (thickness_m, unit_weight_kN_m3))
     if not all(math.isfinite(v) for v in (t, gamma)) or t <= 0 or gamma <= 0:
         raise ValueError("Thickness and unit weight must be finite and positive")
@@ -77,6 +79,8 @@ def gravity_udl_local_components_kN_m(weight_kN_m, member_role):
     Assumes the exporter convention: horizontal beam local z is global +Z;
     vertical column local x points upward from i to j. A diagonal brace needs
     a full local-axis projection and must not use this shortcut.
+
+    [REF docs/source/components/model/load_accounting.py.md (source not stated in repo; physics rule to be sourced)]
     """
     w = float(weight_kN_m)
     if not math.isfinite(w) or w < 0:
@@ -90,7 +94,7 @@ def gravity_udl_local_components_kN_m(weight_kN_m, member_role):
 
 
 def self_weight_policy(component, etabs_dead_includes_self_weight):
-    """Fail-closed decision: whether exporter may add member/surface SW."""
+    """Fail-closed decision: whether exporter may add member/surface SW. [REF docs/source/components/model/load_accounting.py.md (source not stated in repo; physics rule to be sourced)]"""
     component = str(component).strip().upper()
     allowed = {"BEAM", "COLUMN", "SHEAR_WALL", "SLAB", "BRACE", "FVD", "BRB"}
     if component not in allowed:
@@ -105,7 +109,7 @@ def self_weight_policy(component, etabs_dead_includes_self_weight):
 
 
 def factored_component_loads(dead, live, *, occupancy="other", earthquake=0.0):
-    """Return NBC combinations for scalar load effects; inputs remain raw."""
+    """Return NBC combinations for scalar load effects; inputs remain raw. [REF NBC105-2025 §§3.6.1–3.6.2]"""
     d, l, e = map(float, (dead, live, earthquake))
     lam = LIVE_LOAD_COMBINATION_FACTOR["storage" if str(occupancy).lower().startswith("stor") else "other"]
     return {

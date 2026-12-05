@@ -8,7 +8,7 @@ from tkinter import ttk
 
 
 def adaptive_id_ticks(axis, labels):
-    """Locate actual categorical positions using the current visible range."""
+    """Locate actual categorical positions using the current visible range. [REF docs/source/components/ui/plot_utilities.py.md (software rule; no external source)]"""
     from matplotlib.ticker import Locator, FuncFormatter
     import math
     class VisibleIDs(Locator):
@@ -172,7 +172,7 @@ def _deformation_controls(parent, chart, fig):
 
 
 def copyable_log(parent, variable, height=8):
-    """Mirror status updates in a selectable, copyable interface log."""
+    """Mirror status updates in a selectable, copyable interface log. [REF docs/source/components/ui/plot_utilities.py.md (software rule; no external source)]"""
     box=ttk.LabelFrame(parent,text='Run log — select text or copy all');box.pack(fill='both',expand=True,pady=5)
     viewport=ttk.Frame(box);viewport.pack(fill='both',expand=True)
     text=tk.Text(viewport,height=height,wrap='none')
@@ -196,7 +196,7 @@ def copyable_log(parent, variable, height=8):
 
 
 def scrollable_form(window, padding=12, min_width=940):
-    """Preserve readable fonts at 100–200% DPI; scroll instead of shrinking."""
+    """Preserve readable fonts at 100–200% DPI; scroll instead of shrinking. [REF docs/source/components/ui/plot_utilities.py.md (software rule; no external source)]"""
     window.update_idletasks()
     sw, sh = window.winfo_screenwidth(), window.winfo_screenheight()
     # A nested Frame has no wm_minsize/geometry methods. Keep its owner geometry.
@@ -226,7 +226,7 @@ def scrollable_form(window, padding=12, min_width=940):
 
 
 def embed_figures(parent, figures):
-    """Compact controls, maximum responsive plot area, fixed navigation row."""
+    """Compact controls, maximum responsive plot area, fixed navigation row. [REF docs/source/components/ui/plot_utilities.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg,NavigationToolbar2Tk
     for child in parent.winfo_children():child.destroy()
     ttk.Style(parent).configure('PlotCompact.TButton',padding=(4,1),font=('Segoe UI',9))

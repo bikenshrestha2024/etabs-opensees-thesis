@@ -30,6 +30,7 @@ def find_deformation_cases(folder):
 
 
 def launch(parent,folder):
+    """Open the 3D deformation viewer for SLS and ULS cases and node response. [REF docs/source/components/ui/response_viewer.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     import numpy as np
     import tkinter as tk
     from tkinter import ttk

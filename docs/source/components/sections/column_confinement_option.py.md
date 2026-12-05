@@ -32,3 +32,9 @@ Every concrete value used with this option, and its literature status, is in the
 ## Matched comparison and reconciled Concrete04 option
 
 UNCONFINED_CONSISTENT and LITERATURE_CONSISTENT use identical hoop-centreline fiber partitions. The unconfined control copies all cover envelope values and rejects independent core overrides. Concrete04 remains available for the historical confined profile and is now selectable for LITERATURE_CONSISTENT, with its modulus derived from the final selected cover strength and strain. Concrete04 has no residual branch; the consistent option rejects residual-strength overrides. Concrete01 remains the default. Preserve historical cases and compare only equal geometry, steel, loading, mass and numerical settings. All are research models, not certified detailing or calibration. GUI and CLI share the profile and core-law registries.
+
+## Literature links (indexed)
+The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
+- L031: J. B. Mander et al., *Theoretical stress-strain model for confined concrete*, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
+- L074: B. D. Scott et al., *Stress-strain behavior of concrete confined by overlapping hoops at low and high strain rates*, doi:10.14359/10875. Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
+- L075: authors per index et al., *Strength and Ductility of Confined Concrete*, doi:10.1061/(ASCE)0733-9445(1992)118:6(1590). Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.

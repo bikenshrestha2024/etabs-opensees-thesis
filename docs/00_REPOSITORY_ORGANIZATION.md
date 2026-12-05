@@ -1,7 +1,16 @@
 # 00 — Work-order naming and repository organization
 
 ## Applied
-Canonical root entry points are listed in the [current program index](programs/00_PROGRAM_INDEX.md); numeric gaps are intentional. Their previous names are forwarding aliases for compatibility. Each has a Markdown guide in `docs/programs/`. The previous state is saved in `backup/pre-workorder-rename-20261103`.
+Canonical root entry points are listed in the [current program index](programs/00_PROGRAM_INDEX.md). The 34 launcher files have continuous numbers 01–34. The registry maps retired filenames to their live owners; use `python tools/run_workflow.py OLD_FILENAME.py` for historical commands. Each launcher has a linked guide. Original displaced source blobs are retained in the [2026-12-04 migration archive](../archive/launchers/20261204_numbering_baseline/README.md).
+
+Root launchers own entry-point arguments and GUI startup. The shared
+[workflow registry](source/components/shared/workflow_registry.py.md) owns
+display order, stable IDs and alias resolution. Engineering implementations
+live under `components/` and `src/`; some root facades retain stable import
+names. `tools/` contains dispatch, audits and research utilities, `tests/`
+contains regression fixtures, `docs/` contains the guides and acceptance
+register, and `archive/launchers/` preserves historical source copies. The
+physical-model and source-data rules are documented under `engineering/rules/`.
 
 ## Stable names required
 Internal `components/` modules must keep importable module names and their data filenames until dependency graph and regression audit. Experimental records, archived reports and binary outputs are not executable programs and should not be mechanically renamed by run sequence, as that could invalidate paths or provenance.
@@ -21,7 +30,7 @@ Renaming did not change solver algorithms or validate numerical output.
 
 ## Notation and naming contract
 
-- Launcher `NN_`: a stable tool ID, not an execution counter. Use the current index.
+- Launcher `NN_`: a display number, not a permanent engineering ID or execution counter. Stable semantic IDs are defined in the workflow registry. Use the current index.
 - Evidence stage `00`-`09`: an engineering dependency category in the canonical map.
 - Gate `G00`-`G10`: acceptance conditions in the thesis acceptance register.
 - `Vnnn`: a historical release/source identifier; it does not establish current compatibility.

@@ -38,7 +38,7 @@ def validate_convergence_settings(config):
 
 
 def audit_ground_motion_pair(records, source_paths):
-    """Strict record preflight, without changing waveforms or their units."""
+    """Strict record preflight, without changing waveforms or their units. [REF docs/source/components/nonlinear_time_history/thesis_quality.py.md (source not stated in repo; physics rule to be sourced)]"""
     if len(records) != 2 or len(source_paths) != 2:
         raise ValueError("NLTHA requires exactly two paired acceleration records")
     summary = []
@@ -90,7 +90,7 @@ def classify_case_result(result, *, tolerance_s=1e-6):
     Returns:
         Eligibility for further review only; no physical approval.
     References:
-        [REF docs/source/components/nonlinear_time_history/thesis_quality.py.md]
+        [REF docs/source/components/nonlinear_time_history/thesis_quality.py.md (source not stated in repo; physics rule to be sourced)]
     Limitations:
         A reported duration is not an accepted-state history or convergence
         proof. Use the separate full-record and model evidence gates.
@@ -132,6 +132,7 @@ def classify_case_result(result, *, tolerance_s=1e-6):
 
 
 def write_quality_report(output_folder, summaries):
+    """Classify case summaries and write the NLTHA quality-gate JSON. [REF docs/source/components/nonlinear_time_history/thesis_quality.py.md (software rule; no external source)]"""
     folder = Path(output_folder)
     folder.mkdir(parents=True, exist_ok=True)
     audited = [classify_case_result(case) for case in summaries]
@@ -153,6 +154,8 @@ def generate_isolation_configs(config, output_dir):
     Source ULS/SLS is preserved; probes must use the same input bytes,
     orientation, timestep, zero-damping flag, and material/solver settings.
     Never manufacture proof of physical model equality.
+
+    [REF docs/source/components/nonlinear_time_history/thesis_quality.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
     destination=Path(output_dir).resolve()
     base=dict(config)
@@ -223,7 +226,7 @@ def generate_isolation_configs(config, output_dir):
 
 
 def review_isolation_runs(folder):
-    """Read saved evidence only. Missing output is UNKNOWN, not PASS."""
+    """Read saved evidence only. Missing output is UNKNOWN, not PASS. [REF docs/source/components/nonlinear_time_history/thesis_quality.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     root = Path(folder)
     manifest_path=root/"00_Probe_Evidence_Manifest.json"
     manifest=json.loads(manifest_path.read_text(encoding="utf-8-sig")) if manifest_path.exists() else None

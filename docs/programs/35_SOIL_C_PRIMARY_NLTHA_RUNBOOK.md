@@ -13,7 +13,7 @@
 | NBC Table 5-2, RC dual system RC shear wall | `R_mu=3.5, Omega_u=1.4, Omega_s=1.2` (check structural-system applicability) | Same government code |
 | **User-supplied target workbook** | `Z=0.35, I=1.0`, soil C target `C_h(T)*0.35/1.4`, plateau **0.625g**; code shape verified on workbook 0.0005s and 0.005s grids | `Target Spectra Soil Type C and D for NLTHA.xlsx` — source in PRIVATE thesis folder |
 | User's matched spectra | All sixteen uploaded matched `Acc(g)` exports fit the workbook Soil C target with mean of component-average absolute relative 5%-damped PSA differences **3.06%**, evaluated over 120 logarithmic periods in `[0.05,6]s`; component means **2.05–4.75%**, maximum single-period error **56.96%** (Gorkha B) | [Eight-pair measured-source audit](../ground_motions/seismomatch_20261104/README.md), hash-indexed [register](../ground_motions/seismomatch_20261104/matched_component_register.csv); metrics are diagnostics, not NBC tolerance |
-| Current code stage | `35_SOIL_C_NLTHA_PREFLIGHT.py` verifies all sixteen registered file hashes, samples, units and periods if supplied; `building_exploratory.py` offers opt-in source identity and physics gates | [Module guide](../source/components/nonlinear_time_history/soil_c_nltha_suite.py.md) |
+| Current code stage | `29_SOIL_C_NLTHA_PREFLIGHT.py` verifies all sixteen registered file hashes, samples, units and periods if supplied; `building_exploratory.py` offers opt-in source identity and physics gates | [Module guide](../source/components/nonlinear_time_history/soil_c_nltha_suite.py.md) |
 
 ### Target ordinates in g (not m/s²)
 
@@ -93,18 +93,18 @@ For accepted cases, preserve separately: original source bytes, source SHA256, a
 From repository root:
 
 ```powershell
-python 35_SOIL_C_NLTHA_PREFLIGHT.py --matched-dir "D:/Thesis/Target Spectra/Soil Type C Matching 0.05-6/Matched" --output "D:/Thesis/NLTHA_Audits/35_Soil_C_Matched_Inputs.json"
+python 29_SOIL_C_NLTHA_PREFLIGHT.py --matched-dir "D:/Thesis/Target Spectra/Soil Type C Matching 0.05-6/Matched" --output "D:/Thesis/NLTHA_Audits/35_Soil_C_Matched_Inputs.json"
 ```
 
 For real modal evidence (replace ALL following illustration-only periods):
 
 ```powershell
-python 35_SOIL_C_NLTHA_PREFLIGHT.py --matched-dir "D:/Thesis/Target Spectra/Soil Type C Matching 0.05-6/Matched" --output "D:/Thesis/NLTHA_Audits/35_Soil_C_Modal_Screen.json" --t1-x 2.8 --t1-y 3.1 --tn90-x 0.12 --tn90-y 0.13 --analysis-dt 0.005
+python 29_SOIL_C_NLTHA_PREFLIGHT.py --matched-dir "D:/Thesis/Target Spectra/Soil Type C Matching 0.05-6/Matched" --output "D:/Thesis/NLTHA_Audits/35_Soil_C_Modal_Screen.json" --t1-x 2.8 --t1-y 3.1 --tn90-x 0.12 --tn90-y 0.13 --analysis-dt 0.005
 ```
 
-Exit status `0` means registered source hash and pair timing checks have no failures; **not** a design pass. Exit `3` indicates Loma timing review, and `2` indicates source-file mismatches or missing files. Review the actual JSON for all listed cases. The preflight **never** edits or copies the waveform samples.
+Exit status `0` means no source-file failures or reported review requirements; **not** a design pass. Exit `3` indicates unresolved timing, Gorkha processing provenance, or a failed supplied modal screen; `2` indicates source-file mismatches or missing files and takes precedence. The canonical suite always retains the Gorkha review requirement; Stage 35 does not record engineering approval. Review the actual JSON for all listed cases. The preflight **never** edits or copies the waveform samples.
 
-Use a separate report file. The preflight rejects an output path that identifies the source register or any registered waveform.
+Use a separate report file. The preflight rejects an output path that identifies a registered waveform or either the canonical or supplied source register. Each waveform must resolve directly within the selected matched directory. A symlink to a waveform in that directory still undergoes the exact registered hash and metadata checks.
 
 ## 06. Building runner config: research vs accepted thesis intent
 
@@ -198,3 +198,7 @@ The modern OpenSees procedure must also preserve failed solver states, accepted 
 - Complete actual ETABS member reinforcement and nonlinear wall element setup with openings, shear-flexure/torsional calibration; resolve the X-direction first-step core wall failure.
 - FVD/BRB native recorders, force sign/energy and device calibration, nonlinear damping model, 3D core torsional checks, full duration successful transient and time step refinement.
 - Independent member acceptance and NBC drift checks, stage-by-stage documented in linked `.json`, `.csv` and source-specific `.md` files.
+
+## 2026-12-04 — register and preflight integrity
+
+The register now rejects duplicate case-insensitive filenames and exact waveform digests, invalid numeric metadata, missing/duplicate headers and malformed rows. Hashes are normalized to lowercase; the runner uses the existing streaming file digest helper for initial identification, then retains the strict parser's exact-byte check. A named reviewer must be nonblank text. Modal screening uses the smaller of the two registered sample intervals when they differ, without declaring a mismatched pair synchronized. The JSON report is atomically published by the common output contract, after source-overwrite protection. No new scaling or structural rule is introduced; real source bytes and original session evidence remain local and unavailable in this review.

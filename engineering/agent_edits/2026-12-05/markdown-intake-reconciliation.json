@@ -1,0 +1,30 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "16dab0ef8257fed89923d71ba9c7ced8b3a19036",
+  "scope": "Markdown source crosswalk and opt-in L070 peak strain",
+  "changed_paths": [
+    "components/sections/literature_parameter_sets.py",
+    "tests/test_literature_parameter_sets_20261203.py",
+    "docs/source/components/sections/literature_parameter_sets.py.md",
+    "LITERATURE/README.md",
+    "LITERATURE/20261205_MARKDOWN_INTAKE_RECONCILIATION.md",
+    "engineering/agent_edits/2026-12-05/markdown-intake-reconciliation.json"
+  ],
+  "local_test": "isolated formula fixture: 3 tests passed; full repository CI pending",
+  "physical_model_changed": false,
+  "native_acceptance": "NOT_VERIFIED",
+  "ci_follow_up": {
+    "previous_candidate_sha": "54122ad03165669252e08220b1fefb1d996549c8",
+    "main_base_sha": "61c31b2904bdeec70e8316ac472dcbaa07dfce40",
+    "workflow_run": 47475456363,
+    "passed": 3725,
+    "failed": 1,
+    "skipped": 11,
+    "subtests_passed": 2370,
+    "failed_test": "tests/test_literature_code_map.py::LiteratureCodeMapTests::test_committed_map_is_current",
+    "correction": "Synchronize the L070 citation-map row and totals; retain generator and regression assertion.",
+    "new_candidate_ci": "PENDING",
+    "native_acceptance": "NOT_VERIFIED"
+  }
+}

@@ -1,3 +1,3 @@
 # Legacy guide for 15_LITERATURE_MATERIAL_PROFILES.py
 
-Renamed for work-order navigation to [`04_LITERATURE_MATERIAL_PROFILES.py`](../../04_LITERATURE_MATERIAL_PROFILES.py). Read its [current guide](04_LITERATURE_MATERIAL_PROFILES.md). The original launcher name continues to forward to the current file.
+Run [`07_LITERATURE_MATERIAL_PROFILES.py`](../../07_LITERATURE_MATERIAL_PROFILES.py) from the complete checkout. To use the historical name, run `python tools/run_workflow.py 15_LITERATURE_MATERIAL_PROFILES.py`. See the [current guide](04_LITERATURE_MATERIAL_PROFILES.md).

@@ -280,7 +280,7 @@ def _frame_property(row,native_sections=None):
 
 @timed_outputs('ETABS source metadata','output')
 def extract_source_metadata(sap, topology, frame_rows, output):
-    """Read support, orientation, releases and offsets without modifying ETABS."""
+    """Read support, orientation, releases and offsets without modifying ETABS. [REF docs/source/components/model/assembly.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     data=dict(supports={},frames={},point_loads=[],additional_point_masses={},pattern_types={},errors=[])
     try: data['present_units']=int(sap.GetPresentUnits())
     except Exception as exc: data['errors'].append(f'ETABS present units: {exc}')
@@ -618,6 +618,8 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
 
     Numerical source defects block model building with a precise report.
     Nonlinear calibration is never inferred from a section name or benchmark.
+
+    [REF docs/source/components/model/assembly.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
     def emit(message):
         print(message,flush=True)
@@ -1368,7 +1370,7 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
 
 
 def apply_gravity_profile(data,cfg,profile,pattern_types=None):
-    """Rebuild gravity only from unfactored loads; seismic mass stays unchanged."""
+    """Rebuild gravity only from unfactored loads; seismic mass stays unchanged. [REF docs/source/components/model/assembly.py.md (source not stated in repo; physics rule to be sourced)]"""
     from OpenSees_Storey_Gravity_V131 import classify
     from components.model.load_case_purpose import (
         audit_load_case_purpose, require_nbc_seismic_basis, classify_load_pattern)
@@ -1415,7 +1417,7 @@ def apply_gravity_profile(data,cfg,profile,pattern_types=None):
 
 
 def export_gravity_beam_actions(ops,data,folder,limit_state,mode):
-    """Concurrent solver end actions for the full applied gravity preload."""
+    """Concurrent solver end actions for the full applied gravity preload. [REF docs/source/components/model/assembly.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     rows=[]
     for tag,e in enumerate(data['frames'],100001):
         if e.get('category')!='BEAM':continue
@@ -1897,7 +1899,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
 
 
 def autoselect_inputs(gui, export_dir, role):
-    """Populate only files named by the current export manifest."""
+    """Populate only files named by the current export manifest. [REF docs/source/components/model/assembly.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     folder=Path(export_dir).expanduser().resolve(); path=folder/MANIFEST
     if not path.is_file(): return False
     if path.is_symlink():

@@ -14,6 +14,8 @@ from components.nonlinear_time_history.nbc105_horizontal_input import applied_mo
 
 DIGEST_MODEL="a"*64
 DIGEST_MOTION="b"*64
+# Golden fingerprint from the existing native JSON format for b"A" / b"B".
+REGISTERED_FIXTURE_DIGEST="8963dbdf900c1e200322833487d3ef9890f5779eb4095f5d7fe68dc86fd12620"
 
 
 class CompletedExistingNLTHAEvidence(unittest.TestCase):
@@ -117,20 +119,79 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
             native.verify_full_duration_pair_outputs(
                 self.root,self.config,self.cases,source_pair=source_pair)
 
-    def test_source_bound_full_pair_and_postrun_hash_change(self):
+    def _source_pair_fixture(self):
         import hashlib
         pair={"runtime_duration_s":.01,"runtime_dt_s":.005}
         for key,label in (("x_path","A"),("y_path","B")):
             path=Path(self.config[key])
             path.write_bytes(label.encode())
             pair["source_sha256_"+label]=hashlib.sha256(path.read_bytes()).hexdigest()
+        return pair
+
+    def test_source_bound_full_pair_and_postrun_hash_change(self):
+        pair = self._source_pair_fixture()
+        for index, case in enumerate(self.cases):
+            case["record_sha256"] = REGISTERED_FIXTURE_DIGEST
+            self._save_case_metadata(index)
         result=native.verify_full_duration_pair_outputs(
             self.root,self.config,self.cases,source_pair=pair)
         self.assertEqual(set(result),{"XY","YX"})
+        self.assertEqual(result["YX"]["record_pair_sha256"], REGISTERED_FIXTURE_DIGEST)
         Path(self.config["x_path"]).write_bytes(b"changed")
         with self.assertRaisesRegex(ValueError,"changed after source preflight"):
             native.verify_full_duration_pair_outputs(
                 self.root,self.config,self.cases,source_pair=pair)
+
+    def test_two_consistent_summaries_cannot_claim_an_unrelated_registered_pair(self):
+        pair = self._source_pair_fixture()
+        with self.assertRaisesRegex(ValueError, "fingerprint differs from verified input"):
+            native.verify_full_duration_pair_outputs(
+                self.root, self.config, self.cases, source_pair=pair)
+
+    def test_requested_run_mode_requires_both_orientations_to_match(self):
+        trial = "COMPLETED_TRUNCATED_TRIAL"
+        full = "COMPLETED_EXPLORATORY_RECORD"
+        preflight = {"model_files_sha256": {
+            "OpenSees_Complete_Model_Data_V118.json": DIGEST_MODEL,
+        }}
+        for index, (duration, statuses) in enumerate(((0., (trial, trial)),
+                                                     (0., (full, trial)),
+                                                     (.005, (trial, full)),
+                                                     (.005, (trial, trial)))):
+            with self.subTest(duration=duration, statuses=statuses):
+                output = self.root / f"run-{index}"
+                config = dict(self.config, model_folder=str(self.root / "export"),
+                              output_dir=str(output), analysis_intent="RESEARCH_DIAGNOSTIC",
+                              duration_s=duration)
+                result = {"cases": [dict(orientation=orientation, status=status)
+                                    for orientation, status in zip(("XY", "YX"), statuses)]}
+                with patch.object(native, "preflight_existing_model", return_value=preflight):
+                    if duration > 0 and statuses == (trial, trial):
+                        status = native.run_existing_model_nltha(config, executor=lambda _: result)
+                        self.assertEqual(status["status"], "EXPLORATORY_TRUNCATED_TRIAL_ONLY")
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, "expected.*COMPLETED_"):
+                            native.run_existing_model_nltha(config, executor=lambda _: result)
+                        status = json.loads((output / "DIRECT_EXISTING_NLTHA_STATUS.json")
+                                            .read_text(encoding="utf-8"))
+                        self.assertEqual(status["status"], "NATIVE_NLTHA_INCOMPLETE")
+
+    def test_history_rejects_extra_and_missing_fields(self):
+        path = self.root / "XY" / "Building_Nonlinear_history.csv"
+        for row in ("0.005", "0.005,0.002,0.04"):
+            with self.subTest(row=row):
+                path.write_text(f"time_s,Storey_25_UX_m\n0,0\n{row}\n0.01,0.003\n",
+                                encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "inconsistent|invalid numeric"):
+                    native.verify_full_duration_pair_outputs(self.root, self.config, self.cases)
+
+    def test_history_accepts_reordered_columns_and_blank_lines(self):
+        path = self.root / "XY" / "Building_Nonlinear_history.csv"
+        path.write_text('"Storey_25_UX_m","time_s"\n0,0\n\n0.002,0.005\n0.003,0.01\n',
+                        encoding="utf-8-sig")
+        result = native.verify_full_duration_pair_outputs(self.root, self.config, self.cases)
+        self.assertEqual(result["XY"]["accepted_states"], 3)
+        self.assertEqual(result["XY"]["last_time_s"], .01)
 
     def test_requested_duration_and_finite_monotonic_flags_required(self):
         gate = self.cases[0]["completion_gate"]
@@ -241,6 +302,14 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
         file.write_text(json.dumps(data),encoding="utf8")
         with self.assertRaisesRegex(ValueError,"factor|unit|manifest"):
             native.verify_full_duration_pair_outputs(self.root,self.config,self.cases)
+
+    def test_registered_motion_manifest_must_record_preprocessing(self):
+        path = self.root / "YX" / "OpenSees_Bidirectional_Input_Commands.json"
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        manifest["input_is_preprocessed_matched_record"] = False
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "registered Soil-C.*already matched"):
+            native.verify_full_duration_pair_outputs(self.root, self.config, self.cases)
 
     def test_single_direction_probe_cannot_claim_bidirectional_full_record(self):
         self.config["diagnostic_excitation"]="X"

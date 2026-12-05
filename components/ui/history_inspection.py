@@ -114,6 +114,7 @@ def floor_snapshot(data, stories, row):
 
 
 def find_geometry(history):
+    """Locate model geometry files for a saved history from run configs or ancestor folders. [REF docs/source/components/ui/history_inspection.py.md (software rule; no external source)]"""
     history=Path(history)
     # Prefer selected-run configuration to a coincidental ancestor export.
     configs=list(history.parent.glob('*Time_History_RunConfig*.json'))

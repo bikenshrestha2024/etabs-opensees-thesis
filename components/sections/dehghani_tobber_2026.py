@@ -1,7 +1,8 @@
-"""Damped-outrigger reduction-factor framework of Dehghani and Tobber (2026): alpha_f, M_o,y, M_b,y, R_w^eff, beta_R and the Table 1 design space.
+"""Damped-outrigger reduction-factor framework of Dehghani and Tobber (2026): alpha_f, M_o,y, M_b,y, R_w^eff, beta_R and the Table 1 design space (L020), plus the controlled-rocking higher-mode study of the same authors (L022, second half of this file).
 
 [REF L020 Dehghani and Tobber, Structures 83 (2026) 110897, doi:10.1016/j.istruc.2025.110897, Eqs. 3-9, Table 1, Sec. 3.1]
 [REF components/sections/verified_source_values.py (register keys dehghani2026.*)]
+[REF L022 Dehghani and Tobber, Soil Dyn. Earthq. Eng. 210 (2026) 110576, doi:10.1016/j.soildyn.2026.110576, Eqs. 1-10, Tables 1-6, register keys dehghanisde2026.*]
 [REF docs/source/components/sections/dehghani_tobber_2026.py.md]
 
 Comparison-only: these are the paper's definitions, kept apart from the thesis model. Nothing here sets a design value for the 25-storey building,
@@ -143,3 +144,89 @@ def reported_counts() -> dict:
 def spectral_matching_range(t1_shortest: float, t1_tallest: float) -> tuple:
     """Sec. 3.2: Tmin = 0.2 T1 of the shortest prototype to Tmax = 1.5 T1 of the tallest prototype. [REF L020 Dehghani and Tobber 2026 (Eqs. 3-9, Table 1); docs/source/components/sections/dehghani_tobber_2026.py.md]"""
     return vsv.value(_P + "tmin_factor") * float(t1_shortest), vsv.value(_P + "tmax_factor") * float(t1_tallest)
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+# L022: Dehghani and Tobber, Soil Dyn. Earthq. Eng. 210 (2026) 110576 (controlled rocking core wall with a damped outrigger, reduced-order model)
+# Applicability: a 2D reduced-order wall with a base-rocking SelfCentering spring and ONE rooftop or 0.7H outrigger spring. The thesis building is a 25-storey
+# asymmetric 3D RC core-wall frame with a fixed base (no rocking interface), nonlinear walls and FVD/BRB outriggers. Only the outrigger series-stiffness algebra
+# (Eqs. 1-2), the alpha_f / R_OTG / R_w definitions (shared with L020) and the M/Mb and ratio-to-baseline post-processing definitions are transferable as
+# definitions; none of the published trends (R_OTG about 4, alpha_f, 50 percent reductions) is a design value for the thesis building. Nothing here changes the model.
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+_S = "dehghanisde2026."
+
+
+def series_axial_stiffness(kc: float, kd: float) -> float:
+    """Eq. 1: k_com = (1/kc + 1/kd)^-1, column axial stiffness kc and damper stiffness kd in series (same force/length unit in and out). [REF L022 Dehghani and Tobber 2026 (Eq. 1); docs/source/components/sections/dehghani_tobber_2026.py.md]"""
+    if kc <= 0 or kd <= 0:
+        raise ValueError("kc and kd must be positive")
+    return 1.0 / (1.0 / float(kc) + 1.0 / float(kd))
+
+
+def outrigger_rotational_stiffness(ls: float, lo: float, eo: float, io: float, av: float, go: float, kcom: float, shear_term_lo_power: int = 2) -> float:
+    """Eq. 2: ko = [2 Ls/(Go Av Lo^p) + Ls^2/(3 Eo Io Lo) + 2/(kcom Lo^2)]^-1, kN m/rad for kN, m units.
+
+    The printed first term has p = 1, which makes it 1/force while the other two terms are 1/(force x length) (DOCUMENTED_DISCREPANCY
+    ``dehghanisde2026.discrepancy.eq2_shear_term_lo_power``). The default p = 2 is the dimensionally consistent reading and reproduces the Timoshenko
+    cantilever result for Lo = 2 Ls; pass ``shear_term_lo_power=1`` to evaluate the printed form (its value then depends on the length unit).
+    Ls: wall-to-mega-column span; Lo: outrigger beam length; Av = 5/6 of the beam area for a rectangular section (register ``eq2.av_fraction``).
+    [REF L022 Dehghani and Tobber 2026 (Eq. 2); docs/source/components/sections/dehghani_tobber_2026.py.md]"""
+    for name, v in (("ls", ls), ("lo", lo), ("eo", eo), ("io", io), ("av", av), ("go", go), ("kcom", kcom)):
+        if v <= 0:
+            raise ValueError(f"{name} must be positive")
+    if shear_term_lo_power not in (1, 2):
+        raise ValueError("shear_term_lo_power must be 1 (as printed) or 2 (dimensionally consistent)")
+    flex = 2.0 * ls / (go * av * lo ** shear_term_lo_power) + ls ** 2 / (3.0 * eo * io * lo) + 2.0 / (kcom * lo ** 2)
+    return 1.0 / flex
+
+
+def rectangular_shear_area(gross_area: float) -> float:
+    """Av = (5/6) Ao,g for a rectangular outrigger section (register ``eq2.av_fraction``). [REF L022 Dehghani and Tobber 2026 (Eq. 2 text); docs/source/components/sections/dehghani_tobber_2026.py.md]"""
+    return vsv.value(_S + "eq2.av_fraction") * float(gross_area)
+
+
+def max_to_base_moment_ratio(moments) -> tuple:
+    """M/Mb of Figs. 12-13: largest absolute wall moment over the absolute base moment, with the index of the governing level.
+
+    ``moments`` is the sequence of peak wall moments from the base (index 0) upward, one entry per level, same unit. Returns (ratio, index); a ratio of 1
+    with index 0 means the base governs, a larger ratio means the flexural demand has moved up the wall (higher-mode amplification or an outrigger spike).
+    A post-processing definition only: the paper averages the per-record maxima over its 23 records, which the caller must do.
+    [REF L022 Dehghani and Tobber 2026 (Sec. 4, Figs. 12-13); docs/source/components/sections/dehghani_tobber_2026.py.md]"""
+    vals = [abs(float(m)) for m in moments]
+    if not vals or vals[0] == 0.0:
+        raise ValueError("a non-empty profile with a non-zero base moment is required")
+    i = max(range(len(vals)), key=vals.__getitem__)
+    return vals[i] / vals[0], i
+
+
+def response_ratio_to_baseline(value: float, baseline: float) -> float:
+    """Ratio of a response (peak drift, base rotation) to the same response without the outrigger (alpha_f = 0), as plotted in Figs. 9 and 14. [REF L022 Dehghani and Tobber 2026 (Sec. 4, Figs. 9 and 14); docs/source/components/sections/dehghani_tobber_2026.py.md]"""
+    if baseline <= 0:
+        raise ValueError("baseline must be positive")
+    return float(value) / float(baseline)
+
+
+def table5_period(stories: int, a: float, alpha: float) -> float:
+    """Table 5 fundamental period in seconds for 20, 30 or 40 stories, a = 0.7 or 1.0 and alpha_f in {0, 0.3, 0.5, 0.7, 0.9} (exact table lookup, no interpolation). [REF L022 Dehghani and Tobber 2026 (Table 5); docs/source/components/sections/dehghani_tobber_2026.py.md]"""
+    if stories not in (20, 30, 40):
+        raise ValueError("Table 5 lists 20, 30 and 40 stories")
+    if a not in (0.7, 1.0):
+        raise ValueError("Table 5 lists a = 0.7 and a = 1.0")
+    if alpha not in (0.0, 0.3, 0.5, 0.7, 0.9):
+        raise ValueError("Table 5 lists alpha_f = 0, 0.3, 0.5, 0.7 and 0.9")
+    return vsv.value(_S + f"table5.s{stories}.a{a:.1f}.af{alpha:.1f}")
+
+
+def table3_full_factorial_count() -> int:
+    """Number of combinations of the Table 3 levels over the three heights (1260); the paper reports 990 prototypes (DOCUMENTED_DISCREPANCY). [REF L022 Dehghani and Tobber 2026 (Table 3, Sec. 3); docs/source/components/sections/dehghani_tobber_2026.py.md]"""
+    n = lambda stem: len(vsv.keys(_S + "table3." + stem + "."))  # noqa: E731
+    return n("stories") * n("a") * n("rw_eff") * n("alpha_f") * n("r_otg") * n("beta")
+
+
+def table6_records() -> list:
+    """The 23 ground motions of Table 6 as dictionaries (rsn, year, scale, mw, rrup, rjb, epid, vs30, near_fault). Records of this suite are not the thesis Soil-C pairs. [REF L022 Dehghani and Tobber 2026 (Table 6); docs/source/components/sections/dehghani_tobber_2026.py.md]"""
+    out = []
+    for i in range(1, 24):
+        out.append({n: vsv.value(_S + f"table6.gm{i:02d}.{n}") for n in ("rsn", "year", "scale", "mw", "rrup", "rjb", "epid", "vs30", "near_fault")})
+    return out
+

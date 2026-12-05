@@ -147,7 +147,7 @@ def validate_frame_section_parameters(section):
 
 
 def validate_material_overrides(values):
-    """Validate explicit exploratory inputs; values use the units in their names."""
+    """Validate explicit exploratory inputs; values use the units in their names. [REF docs/source/components/nonlinear_time_history/research_building_materials.py.md (software rule; no external source)]"""
     if not isinstance(values, dict):
         raise ValueError('material_overrides must be an object keyed by supported parameter names')
     result = {}
@@ -168,7 +168,7 @@ def validate_material_overrides(values):
 
 
 def brace_steel_parameters(material_overrides=None):
-    """Return the user-specified 345 MPa research baseline in model units."""
+    """Return the user-specified 345 MPa research baseline in model units. [REF docs/source/components/nonlinear_time_history/research_building_materials.py.md (source not stated in repo; physics rule to be sourced)]"""
     overrides = validate_material_overrides(material_overrides or {})
     fy_mpa = overrides.get('brace.fy_mpa', 345.)
     return {
@@ -199,6 +199,8 @@ def check_project_material_qualification(config):
     assignments, 20mm@200mm assumed core reinforcement and a nominal Fe500
     law. Neither route is approved actual building confinement/FSAM input.
     The production calibrated-material path remains UNIMPLEMENTED.
+
+    [REF docs/source/components/nonlinear_time_history/research_building_materials.py.md (source not stated in repo; physics rule to be sourced)]
     """
     if config.get("analysis_intent") == "THESIS_NLTHA":
         raise ValueError(

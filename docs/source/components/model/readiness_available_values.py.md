@@ -21,3 +21,25 @@ This module implements the request to **take already available model/project/lit
 The readiness GUI button **Load existing project + PEER research values (no manual re-entry)** displays the source snapshot; **Use these available values in UNAPPROVED draft** stores it locally with no human approval. An already present separate action can prepare a cited PEER-only **isolated exploratory copy** and material parameters for numerical trials; the production configuration is untouched.
 
 Tests: `tests/test_nltha_direct_available_values_20261123.py` (source values, matching/mismatched modal result, rejection of approved or mismatched manifests, missing material fields).
+
+
+## 2026-12-04 — request-local material digest reuse
+
+When the configured material is a local candidate, the collector uses the single SHA-256 already stored by `_source_record` for the selected-material view. It hashes the bytes again on every new scan. The original output fields and digest algorithm are unchanged for immutable input; the two report fields cannot disagree simply because the same file was independently hashed twice. This is not an atomic source transaction or calibration approval.
+
+**Measured scope:** isolated copy of the actual shared `sha256_file` implementation and the before/after material-record operations from base `f2891404a9483fd986c8f273c4216cee8aa54b8f`, not the entire collector or a native solver. Linux x86_64, CPython 3.13.5, synthetic fixed byte files, warm file cache, 21 alternating paired repetitions, median elapsed milliseconds. Each pair produced identical record fields and SHA-256 against hashlib. The earlier timing figures lacked retained execution evidence and are superseded by the actual rerun below. Python allocation peaks were measured separately using tracemalloc (not process RSS).
+
+| Synthetic bytes | Before (ms) | After (ms) | Speedup | Python allocation peak before/after (bytes) |
+| ---: | ---: | ---: | ---: | ---: |
+| 4096 | 0.02494 | 0.01365 | 1.827x | 17690 / 17489 |
+| 1048576 | 1.31151 | 0.68507 | 1.914x | 276082 / 275881 |
+| 8388608 | 11.38814 | 5.58152 | 2.040x | 276082 / 275881 |
+
+Regression: `tests/test_nltha_direct_available_values_20261123.py::test_material_digest_is_read_once_per_snapshot_and_recomputed_on_refresh`. Native Windows Python 3.12, whole-inventory runtime and concurrent source-change behavior are not verified by this microbenchmark. No physics, materials, approvals or engineering thresholds changed.
+
+
+## 2026-12-04 — complete canonical modal candidate discovery
+
+The former first-40 sorted-file cap could falsely select a unique match or miss a matching result. Examine every discovered canonical ULS/SLS result, retaining at most one matching payload per state. Multiple matches refuse reuse; unreadable or linked candidates make that state incomplete and also refuse reuse. Report rejected candidate count and incomplete states. These are candidate JSON source matches, not manifest-level solver certification. Filesystem glob discovery cannot prove an inaccessible directory was fully enumerated; keep actual source review separate. The selected builder and candidate paths now use the existing lexical symlink/junction preflight. No historical files are rewritten.
+
+Regression fixtures cover 47 candidates, a match beyond the old cap, a second late match and malformed evidence. Native modal acceptance remains unverified.

@@ -32,7 +32,7 @@ The direct native executor now calls `verify_full_duration_pair_outputs(output_d
 
 The runner's `OpenSees_Bidirectional_Input_Commands.json` per `XY/` or `YX/` is now included in `verify_full_duration_pair_outputs`. An independently saved `Case_Summary.json` with a correct orientation string is insufficient. The verified command file must show simultaneous DOF1+DOF2 acceleration with source component A/B for XY, B/A for YX, original source path identity, 900001/900002 UniformExcitation/path-series IDs and one source-unit conversion (`Acc(g)` → `g * 9.81 m/s²`) with `source_records_already_scaled=True` and additional scale 1.0 for registered Soil C. Its file SHA is included with the accepted history in the direct-run status. This is input-command provenance, **not** proof of the physical solver state, material calibration or original SeismoMatch processing.
 
-Canonical numbered launch alias: `38_DIRECT_EXISTING_NLTHA.py`. This is equivalent to `tools/run_existing_nltha.py` and imports the **same** `main` function. No second NLTHA implementation is introduced.
+Canonical numbered launch alias: `31_DIRECT_EXISTING_NLTHA.py`. This is equivalent to `tools/run_existing_nltha.py` and imports the **same** `main` function. No second NLTHA implementation is introduced.
 
 Sources: OpenSees UniformExcitation official documentation https://opensees.github.io/OpenSeesDocumentation/user/manual/model/pattern/uniformExcitationPattern.html and NBC 105:2025 §§9.3.2.2–9.3.2.3. The 25-storey original source config has no reliable M0–M6 source-state identifier; keep `--variant-id UNVERIFIED` until independently source-attributed.
 
@@ -54,3 +54,13 @@ Stage 38 preflight previously hashed four of six mandatory model source files, a
 ## 2026-11-30 — independently verified accepted increments
 
 Stage 38 now requires the complete numerical gate metadata written by `full_record_gate.py`: requested duration, finite/monotonic flags, initial time and minimum/maximum accepted increments. The streaming CSV reader recomputes both increment bounds, rejects any increment exceeding the configured integration or input digitization interval (with the existing committed-clock roundoff allowance), and reports the actual bounds. Valid subdivisions and final remainder steps remain permitted. Existing incomplete saved metadata cannot qualify as a fresh full-record screen. This is not a modal-period dt check, constitutive validation or native full-building solve. No physics, solver tolerances, supports, loads or source files changed. Synthetic file regressions are in `tests/test_nltha_full_duration_result_verification.py`.
+
+## 2026-12-04 — bind completed histories to registered A/B inputs
+
+`verify_full_duration_pair_outputs` re-derives `record_sha256` from the verified Soil C pair supplied by preflight. It shares the solver's existing digest format and compares the exact expected value to the saved XY and YX case identities. Each applied command manifest must identify the sources as already matched and use scale 1.0. The standalone verifier with no `source_pair` checks consistency among the supplied files and solver summaries.
+
+The streamed CSV scan validates each row's width against the unique header before converting every field to a finite float. It retains the channel names for diagnostics and uses the original time, accepted-state count, increment and file-hash checks. The full and trial return statuses both require matching outcomes in XY and YX. See the [Stage 38 program guide](../../../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md) for run modes and error handling.
+
+## 2026-12-04 — matrix config handoff
+
+`load_stage36_research_config` consumes one exact Stage 36 research JSON schema using duplicate-key and nonfinite-constant rejection; checks variant, event, pair, state, paths, time step, fixed research inputs and explicit motion-review declarations; delegates native configuration defaults to `make_research_nltha_config`. It records the exact consumed JSON SHA-256 and passes the selected case to the existing preflight/runner. The original plan is never rewritten. The full-run `null` duration maps to the direct runner's zero sentinel. The declared target workbook digest is not verified as a site/design source. The CLI branch accepts only `--matrix-config`, `--output-dir`, and `--check-only`; advanced options use the original explicit CLI. Check-only requires a separate output directory. Regression generates all 112 synthetic plans and checks actual config mapping, CLI dispatch and rejection; no native execution inferred.

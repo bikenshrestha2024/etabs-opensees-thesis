@@ -66,6 +66,8 @@ def add_fvd_link(ops, *, element_tag, i_node, j_node, material_tag,
     the intended combination with explicit device damping to avoid double count.
     Use separate nodes at the device ends and connect them to the surrounding
     frame/brace geometry with an explicitly modeled and reviewed detail.
+
+    [REF OpenSees 'twoNodeLink' element command (OpenSees wiki)]
     """
     ele, ni, nj, mat = map(int, (element_tag, i_node, j_node, material_tag))
     if min(ele, ni, nj, mat) <= 0 or ni == nj:
@@ -87,6 +89,8 @@ def define_brb_core_material(ops, *, material_tag, Fy, E0, b,
     Fy and E0 use the model's force/area units; b and Steel02 transition and
     isotropic-hardening constants are dimensionless. Supply all parameters
     from the selected experimental calibration; this function has no defaults.
+
+    [REF OpenSees 'Steel02' uniaxialMaterial command (OpenSees wiki)]
     """
     vals = [float(x) for x in (Fy, E0, b, R0, cR1, cR2, a1, a2, a3, a4, initial_stress)]
     Fy, E0, b, R0, cR1, cR2, a1, a2, a3, a4, initial_stress = vals
@@ -106,7 +110,7 @@ def define_brb_core_material(ops, *, material_tag, Fy, E0, b,
 
 def add_brb_corot_truss(ops, *, element_tag, i_node, j_node,
                         core_area, material_tag):
-    """Add an axial corotTruss BRB idealization using core area (not casing area)."""
+    """Add an axial corotTruss BRB idealization using core area (not casing area). [REF OpenSees 'corotTruss' element command (OpenSees wiki)]"""
     ele, ni, nj, mat = map(int, (element_tag, i_node, j_node, material_tag))
     area = float(core_area)
     # A NaN core area passes `area <= 0`; never send nonfinite geometry to the solver.
@@ -120,7 +124,7 @@ def add_brb_corot_truss(ops, *, element_tag, i_node, j_node,
 
 
 def assert_nonlinear_execution_enabled():
-    """Fail closed until the model author deliberately enables device NLTHA."""
+    """Fail closed until the model author deliberately enables device NLTHA. [REF docs/source/components/sections/devices.py.md (software rule; no external source)]"""
     if not DEVICE_ANALYSIS_ENABLED:
         raise RuntimeError("FVD/BRB nonlinear execution is OFF. After model, parameters, calibration, damping and analysis controls are verified, deliberately set DEVICE_ANALYSIS_ENABLED=True in the model-builder.")
 
@@ -178,6 +182,8 @@ def summarize_fvd_history(time_s, relative_displacement_m,
     dissipation. OpenSees recorder direction and force sign must be verified
     before labeling it physical dissipated energy. No capacity is assumed.
     All time samples must be strictly increasing, finite and equal-length.
+
+    [REF docs/source/components/sections/devices.py.md (source not stated in repo; physics rule to be sourced)]
     """
     vectors=[time_s,relative_displacement_m,relative_velocity_m_s,device_force_kN]
     if any(len(v)<2 for v in vectors) or len(set(map(len,vectors)))!=1:
@@ -253,17 +259,20 @@ def brb_cumulative_plastic_ductility(plastic_deformation_m, yield_displacement_m
 def brb_glp_turning_points(protocol, *, yield_strain, yielding_length_m):
     """Return quasi-static displacement turning points (m), not a time history.
 
-    [REF Aguaguiña, Zhou & Zhou (2019), DOI 10.1016/j.engstruct.2019.03.094,
-    Table 6; companion data Table 4, DOI 10.1016/j.dib.2019.104803]
+    [REF L054 Aguaguiña, Zhou & Zhou (2019), DOI 10.1016/j.engstruct.2019.03.094,
+    Table 6, p. 453; companion data Table 4, DOI 10.1016/j.dib.2019.104803]
     GLP-1 and GLP-2 use YLR 0.50 and 0.60 respectively. Each has 14
     fully reversed cycles; strain amplitudes are fractions, not percent.
+    Cycle counts, amplitudes, YLR and the total of 14 are read from the register
+    keys ``aguaguina2019.table6.*`` (no behaviour change against the earlier literals).
     The first amplitude is the specimen's first-yield core strain.
     The caller controls interpolation/step size and must preserve cyclic state.
     """
     ey, ly = float(yield_strain), float(yielding_length_m)
     if protocol not in ("GLP-1", "GLP-2"):
         raise ValueError("Choose GLP-1 or GLP-2.")
-    ylr = 0.50 if protocol == "GLP-1" else 0.60
+    from components.sections.verified_source_values import value
+    ylr = value("aguaguina2019.table6.glp1.ylr") if protocol == "GLP-1" else value("aguaguina2019.table6.glp2.ylr")
     # Table 4 of the data article is held once, in brb_literature (strain amplitudes in percent, cycle counts per step)
     if not (math.isfinite(ey) and math.isfinite(ly) and ly > 0 and 0 < ey):
         raise ValueError("Require positive finite yielding length and yield strain not exceeding the next amplitude.")
@@ -278,7 +287,7 @@ def brb_glp_turning_points(protocol, *, yield_strain, yielding_length_m):
             raise ValueError("GLP displacement overflow.")
         for _ in range(cycles):
             points.extend((amplitude, -amplitude, 0.0))
-    return {"protocol": protocol, "reference_ylr": ylr, "cycles": 14,
+    return {"protocol": protocol, "reference_ylr": ylr, "cycles": int(value("aguaguina2019.table6." + protocol.lower().replace("-", "") + ".total_cycles")),
             "yielding_length_m": ly, "turning_points_m": points,
             "status": "PUBLISHED RESEARCH PROTOCOL; NOT PROJECT QUALIFICATION"}
 
@@ -640,3 +649,45 @@ def brb_ylr_in_published_range(ylr):
     from components.sections.verified_source_values import value
     y = float(ylr)
     return value("aguaguina2020.ylr.table1_min") <= y <= value("aguaguina2020.ylr.table1_max")
+
+
+def fvd_coefficient_vs_yang2021(Cd_kN_per_mm_per_s_alpha, alpha):
+    """Compare a damping coefficient with the 700 kN/(mm/s)^0.3 limit of Yang et al. (2021) and its two optimised values (635, 665); comparison only.
+
+    Cd in kN/(mm/s)^alpha, the unit the paper prints. The limit is a product-availability constraint of a wind-comfort optimisation of a different
+    mega-frame core-wall building and holds for the exponent 0.3 only; for another exponent ``comparable`` is False and no verdict is given.
+    [REF L057 Yang et al. (2021), DOI 10.1155/2021/6673682, constraint (7) and the optimisation results; docs/source/components/sections/devices.py.md]
+    """
+    from components.sections.verified_source_values import value
+    cd, a = float(Cd_kN_per_mm_per_s_alpha), float(alpha)
+    if not all(math.isfinite(x) for x in (cd, a)) or cd <= 0 or not 0 < a <= 1:
+        raise ValueError("FVD Cd must be finite positive and 0 < alpha <= 1.")
+    comparable = math.isclose(a, value("yang.alpha"))
+    return {"comparable": comparable, "limit": value("yang.damping_coeff_limit"),
+            "below_limit": (cd < value("yang.damping_coeff_limit")) if comparable else None,
+            "optimised_values": (value("yang.damping_coeff_optimised_a"), value("yang.damping_coeff_optimised_b")),
+            "status": "COMPARISON ONLY; WIND-COMFORT STUDY OF ANOTHER BUILDING, NOT A SEISMIC OR PROJECT LIMIT"}
+
+
+def fvd_stiffness_vs_akcelyan2018(Kd_kN_m, Ks_kN_m=None, alpha=None):
+    """Compare damper-portion stiffness Kd, optional damper-with-support (series) stiffness Ks and exponent alpha with the tested range of Akcelyan et al. (2018).
+
+    Stiffness in kN/m (register canonical unit): tested Kd 119-438 kN/mm (the lower end is marked estimated in the paper), Ks 60-179 kN/mm, alpha 0.38.
+    The range is the envelope of eight tested damper sets of one shake-table frame: it says what was tested, not what is permissible.
+    [REF L092 Akcelyan et al. (2018), DOI 10.1016/j.soildyn.2018.06.021, Table 1; docs/source/components/sections/devices.py.md]
+    """
+    from components.sections.verified_source_values import value
+    kd = float(Kd_kN_m)
+    if not math.isfinite(kd) or kd <= 0:
+        raise ValueError("Kd must be finite and positive.")
+    out = {"kd_in_tested_range": value("akcelyan.tested.Kd_min") <= kd <= value("akcelyan.tested.Kd_max"),
+           "ks_in_tested_range": None, "alpha_matches_tested": None,
+           "status": "TESTED ENVELOPE ONLY; NOT A PERMISSIBLE RANGE OR PROJECT QUALIFICATION"}
+    if Ks_kN_m is not None:
+        ks = float(Ks_kN_m)
+        if not math.isfinite(ks) or ks <= 0:
+            raise ValueError("Ks must be finite and positive.")
+        out["ks_in_tested_range"] = value("akcelyan.tested.Ks_min") <= ks <= value("akcelyan.tested.Ks_max")
+    if alpha is not None:
+        out["alpha_matches_tested"] = math.isclose(float(alpha), value("akcelyan.tested.alpha"))
+    return out

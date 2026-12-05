@@ -1,0 +1,39 @@
+{
+  "editor": "ChatGPT",
+  "base": "f2891404a9483fd986c8f273c4216cee8aa54b8f",
+  "classification": "EXTEND_EXISTING",
+  "scope": "Module 02 direct available-values dependency; request-local material SHA reuse",
+  "reviewed": [
+    "components/model/readiness_available_values.py (entire file)",
+    "OpenSees_Readiness_GUI_V134.py (entire file)",
+    "components/shared/workflow_registry.py (entire file)",
+    "components/model/readiness_gui.py::available_evidence",
+    "components/inputs/output_contract.py::inspect_case_manifest",
+    "components/inputs/output_layout.py::export_root_for",
+    "components/inputs/project_output_layout.py::sha256_file",
+    "components/shared/file_hashing.py (entire file)",
+    "tests/test_nltha_direct_available_values_20261123.py (entire file)"
+  ],
+  "physical_contract": "32 physical + 44 mesh; full gravity 1D+1L including applicable roof live; separate NBC Table 5-1 seismic weight unchanged",
+  "test": "New deterministic regression; not executed on complete repository at commit",
+  "benchmark": "Actual isolated rerun on Linux 6.18.64 x86_64, Python 3.13.5; 21 alternating paired repetitions, exact equality asserted, tracemalloc peak separately measured. Supersedes earlier unverified timing figures; no whole-inventory speedup claim.",
+  "native": "NOT_VERIFIED",
+  "limitations": "Full transitive review, end-to-end timing, native Windows ETABS/OpenSees, GUI event responsiveness and concurrent source changes remain unverified.",
+  "tests_at_prior_head": "3264 passed, 7 skipped, 2318 subtests; six workflows successful at 851c6230d18b33c5b316fc637dcaed0865ad3c30",
+  "additional_review": {
+    "fully_read": [
+      "components/model/readiness_gui.py (471 lines, including earlier inspected sections)",
+      "components/inputs/output_contract.py (554 lines)",
+      "components/inputs/output_layout.py (317 lines)",
+      "components/inputs/project_output_layout.py (204 lines)"
+    ],
+    "changes": [
+      "single bounded background scanner with selection generation",
+      "no silent modal candidate count cap in direct-values and hint discovery",
+      "reject unreadable/linked candidate states",
+      "three source guides and program guide updated"
+    ],
+    "verification": "Tests written; fresh CI required; native Windows/Tk and full end-to-end benchmark not executed",
+    "remaining": "Transitive source review, non-modal hint caps, linked paths in other shared APIs and concurrent writes remain open."
+  }
+}

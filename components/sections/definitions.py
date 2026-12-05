@@ -43,6 +43,8 @@ def concrete_elastic_properties(fck_mpa, poisson_ratio=0.20,
     here as a mandatory IS 456 value. Supply a project/test value when known.
     Unit weight is returned only when explicitly supplied; obtain it from ETABS
     material data/specifications or the applicable dead-load standard.
+
+    [REF IS 456:2000 Cl. 6.2.3.1 (repo citation)]
     """
     fck_mpa = float(fck_mpa)
     poisson_ratio = float(poisson_ratio)
@@ -101,6 +103,8 @@ def rectangular_torsion_J(width, depth):
 
     Inputs and output use the same length unit. This is used only for RC
     section torsional rigidity; it is not the polar moment Iy + Iz.
+
+    [REF docs/source/components/sections/definitions.py.md (source not stated in repo; physics rule to be sourced)]
     """
     a, b = max(float(width), float(depth)), min(float(width), float(depth))
     if b <= 0:
@@ -118,7 +122,7 @@ def rectangular_torsion_J(width, depth):
 
 
 def shs_closed_section_torsion_J(width, depth, wall):
-    """Thin-walled closed-cell Saint-Venant J for a uniform rectangular tube."""
+    """Thin-walled closed-cell Saint-Venant J for a uniform rectangular tube. [REF docs/source/components/sections/definitions.py.md (source not stated in repo; physics rule to be sourced)]"""
     b, h, t = float(width), float(depth), float(wall)
     if t <= 0 or 2*t >= min(b, h):
         raise ValueError("SHS dimensions/wall thickness are invalid")
@@ -138,6 +142,8 @@ def define_shs_350x350x16(ops, section_tag=701, material_tag=702,
     assumption, not a general code-prescribed yield value. Confirm steel grade,
     design strength, and expected-strength factor against ETABS/certificates and
     the governing Nepal steel/seismic provisions before analysis.
+
+    [REF components/sections/definitions.py define_shs_350x350x16 docstring (project expected strength 1.1xFe345); OpenSees Steel02]
     """
     if int(section_tag) == int(material_tag): raise ValueError("Use distinct section and material tags")
     ls, ss = _unit_scales(unit_system)
@@ -165,6 +171,7 @@ def define_shs_350x350x16(ops, section_tag=701, material_tag=702,
 
 
 def define_shs_350x350x16_section(ops, **kwargs):
+    """Alias that forwards its arguments to define_shs_350x350x16. [REF components/sections/definitions.py define_shs_350x350x16 docstring (project expected strength 1.1xFe345); OpenSees Steel02]"""
     return define_shs_350x350x16(ops, **kwargs)
 
 
@@ -245,18 +252,22 @@ def _define_rc(ops, key, unit_system="kN-m"):
 
 
 def define_rc_beam_600x800(ops, unit_system="kN-m"):
+    """Define the 600x800 RC beam fiber section from its configuration. [REF components/sections/definitions.py RC_SECTION_CONFIG (project section data); IS 456:2000 Cl. 6.2.3.1 (repo citation)]"""
     return _define_rc(ops, "RC_BEAM_600x800_FIBER", unit_system)
 
 
 def define_rc_column_1100x1100(ops, unit_system="kN-m"):
+    """Define the 1100x1100 RC column fiber section from its configuration. [REF components/sections/definitions.py RC_SECTION_CONFIG (project section data); IS 456:2000 Cl. 6.2.3.1 (repo citation)]"""
     return _define_rc(ops, "RC_COLUMN_1100x1100_FIBER", unit_system)
 
 
 def define_rc_column_1250x1250(ops, unit_system="kN-m"):
+    """Define the 1250x1250 RC column fiber section from its configuration. [REF components/sections/definitions.py RC_SECTION_CONFIG (project section data); IS 456:2000 Cl. 6.2.3.1 (repo citation)]"""
     return _define_rc(ops, "RC_COLUMN_1250x1250_FIBER", unit_system)
 
 
 def define_all_fiber_sections(ops, unit_system="kN-m"):
+    """Define the SHS, RC beam and two RC column fiber sections and return their records. [REF docs/source/components/sections/definitions.py.md (source not stated in repo; physics rule to be sourced)]"""
     return {
         "SHS_350x350x16_STEEL_FIBER": define_shs_350x350x16(ops, unit_system=unit_system),
         "RC_BEAM_600x800_FIBER": define_rc_beam_600x800(ops, unit_system),
@@ -274,6 +285,8 @@ def define_fvd_material(ops, material_tag=801, alpha=0.5, tau=0.02,
 
     https://opensees.berkeley.edu/wiki/index.php/ViscousDamper_Material
     For nonlinear alpha, Cd/tau does not have units of axial stiffness.
+
+    [REF OpenSees 'ViscousDamper' uniaxialMaterial command (OpenSees wiki)]
     """
     if K is None:raise ValueError('Supply a sourced physical FVD K (force/length); Cd/tau is not a valid general stiffness conversion. Use OpenSees_FVD_BRB_Devices_V115 with explicit K, Cd and alpha.')
     if tau<=0 or damping_coefficient<=0 or not (0<alpha<=1):
@@ -291,7 +304,7 @@ def define_fvd_material(ops, material_tag=801, alpha=0.5, tau=0.02,
 # ============================================================================
 def define_brb_core_material(ops, material_tag=802, fy_core_mpa=290.0,
                              E0_mpa=200000.0, unit_system="kN-m"):
-    """Create Steel02 BRB core material with supplied isotropic hardening."""
+    """Create Steel02 BRB core material with supplied isotropic hardening. [REF docs/source/components/sections/definitions.py.md (source not stated in repo; physics rule to be sourced)]"""
     _, ss=_unit_scales(unit_system)
     ops.uniaxialMaterial("Steel02", int(material_tag), fy_core_mpa*ss,
                          E0_mpa*ss, 0.01, 18.0, 0.925, 0.15,
@@ -413,6 +426,8 @@ def wall_reinforcement_ratios(thickness_mm, layout=None):
     spaced bars on both faces, rho = 2*Ab/(s*t). The calculation assumes the
     stated spacing applies on each face and excludes any extra jamb/boundary
     reinforcement. It does not define steel/concrete constitutive parameters.
+
+    [REF components/sections/definitions.py WALL_REINFORCEMENT_LAYOUT (project-supplied detail, 2026-10-21)]
     """
     cfg = dict(WALL_REINFORCEMENT_LAYOUT if layout is None else layout)
     t = float(thickness_mm)
@@ -455,6 +470,8 @@ def define_wall_reference_materials(ops, unit_system="kN-m", tags=None):
 
     This is only a benchmark starting point. It must not be treated as the
     user's project wall material calibration, especially for a perforated core.
+
+    [REF R01 Kolozvari, Orakcal and Wallace (2015) PEER 2015/12 Appendix B.3]
     """
     _, stress_scale = _base_unit_scales(unit_system)
     cfg = WALL_REFERENCE_PROFILE
@@ -526,7 +543,7 @@ def fsam_parameter_range_notes(nu, alfadow):
 
 def define_all_sections(ops, unit_system="kN-m", include_fvd=False,
                         include_brb=False, include_wall_reference=False):
-    """Define frame library; optional wall profile is explicitly benchmark-only."""
+    """Define frame library; optional wall profile is explicitly benchmark-only. [REF docs/source/components/sections/definitions.py.md (source not stated in repo; physics rule to be sourced)]"""
     result = _define_all_sections_base(ops, unit_system, include_fvd, include_brb)
     if include_wall_reference:
         result["wall_reference_materials"] = define_wall_reference_materials(ops, unit_system)

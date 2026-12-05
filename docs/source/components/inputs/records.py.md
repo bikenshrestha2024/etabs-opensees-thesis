@@ -43,3 +43,11 @@ Executed local Python 3.13.5 benchmark comparing the original two whole-file-rea
 Compute the original max(1e-8, dt * 1e-5) once after the declared/inferred dt and initial-time checks, then retain the original adjacent-time subtraction, absolute difference, strict greater-than comparison and first offending sample error. No change to tolerance values, record timing, acceleration parsing, finite checks, AT2 body integrity, zero-start rules, units, scale policy or source file bytes. The same final invalid-dt check remains in place.
 
 Executed local CPython 3.13.5 isolated, manually transcribed time-spacing kernel benchmark: 500,000 synthetic time ordinates i * 0.01 s, seven alternating pairs, median 53.104 to 40.284 ms (1.318×). All runs accepted. An additional 500 seeded kernel differential cases, including irregular steps, signed/zero/invalid dt and nonfinite values, matched the same acceptance outcome or first failing sample index. The parser itself still rejects invalid inputs at its existing earlier/later gates. No full parser, disk IO, memory or native solver performance measured. Raw samples and reproducible fixture: `engineering/agent_edits/2026-12-01/record-increment-tolerance.json`. Production-parser regression adds 200 file-based cases with declared/inferred intervals and an overflow-dt rejection; CI pending at creation.
+
+## 2026-12-04 — registered NLTHA waveform snapshot
+
+The optional `expected_sha256` argument binds `_read_peer_text_record` to the exact bytes it decodes. The shared building runner supplies the verified A/B hashes for registered Soil C runs. The default reader path and original parser rules are used by callers without a pinned source. A same-length record with changed acceleration is rejected before native assembly. The file regression exercises UTF-8 BOM and CRLF sources and verifies that a valid snapshot yields the same numeric samples.
+
+## 2026-12-04 — SeismoMatch acceleration-unit spelling
+
+The shared PEER text reader recognizes `Acc (g)` and other whitespace variations of `Acc(g)` as a declaration of g. The Stage 34 plot uses those values directly as input in g, so equivalent headers produce the same spectrum. The regression checks samples passed into the real spectrum engine through the plotting entry point. Native execution and the project waveform bytes require separate verification.
