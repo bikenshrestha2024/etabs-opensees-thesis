@@ -1,0 +1,17 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "16dab0ef8257fed89923d71ba9c7ced8b3a19036",
+  "scope": "Markdown source crosswalk and opt-in L070 peak strain",
+  "changed_paths": [
+    "components/sections/literature_parameter_sets.py",
+    "tests/test_literature_parameter_sets_20261203.py",
+    "docs/source/components/sections/literature_parameter_sets.py.md",
+    "LITERATURE/README.md",
+    "LITERATURE/20261205_MARKDOWN_INTAKE_RECONCILIATION.md",
+    "engineering/agent_edits/2026-12-05/markdown-intake-reconciliation.json"
+  ],
+  "local_test": "isolated formula fixture: 3 tests passed; full repository CI pending",
+  "physical_model_changed": false,
+  "native_acceptance": "NOT_VERIFIED"
+}

@@ -9,3 +9,5 @@ Nothing here changes the building model, its defaults or its cards; a caller mus
 Tests: `tests/test_literature_parameter_sets_20261203.py` (every register family reachable; Cao K = Fy/dy within 1-2 %; Guerrero Py = K uy; Lin example reproduces Table 4 UM periods within 2 %).
 
 Register status: `LITERATURE/Components/VERIFIED_SOURCE_VALUES.csv` now reports `RUNTIME_CONSUMED` for keys observed read by production modules (`tools/build_register_consumer_map.py` writes `REGISTER_RUNTIME_CONSUMERS.json`), `MATCH`, `BY_CONSTRUCTION` or `DIFFERS_DOCUMENTED`. The Kolozvari 2018 RW-A15-P10-S78 geometry and f'c are cross-checked against `definitions.WALL_REFERENCE_PROFILE`; the differences are the paper's rounding of inch values to SI.
+
+- `attard1996_peak_compressive_strain(fc_mpa, ec_mpa, aggregate)`: L070 Eqs. 9–10, returns positive uniaxial peak strain for explicit crushed or gravel aggregate. Reference-only, no automatic concrete card transfer. Valid model strength 20–130 MPa; experiments 60–130 MPa. Existing register coefficients are the sole numeric source. Table 3 mix eH and invalid inputs covered by the regression test.

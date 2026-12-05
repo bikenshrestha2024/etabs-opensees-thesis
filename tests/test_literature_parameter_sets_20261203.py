@@ -55,6 +55,19 @@ class ParameterSets(unittest.TestCase):
         for md, key in zip(r["modes"], ("T1", "T2", "T3", "T4")):
             self.assertAlmostEqual(md["T"], t4[key], delta=0.02 * t4[key], msg=key)
 
+    def test_attard_peak_strain(self):
+        # L070 Table 3, mix eH: 60 MPa, 45100 MPa, measured 0.0021.
+        self.assertAlmostEqual(P.attard1996_peak_compressive_strain(60, 45100, "crushed"),
+                               0.0021, delta=0.0001)
+        self.assertAlmostEqual(P.attard1996_peak_compressive_strain(30, 30000, "gravel"),
+                               0.0016151448841777646, delta=1e-12)
+        for fc, ec, aggregate in [(19, 30000, "crushed"), (131, 30000, "crushed"),
+                                  (30, 0, "crushed"), (float("nan"), 30000, "crushed"),
+                                  (30, float("inf"), "gravel"), (30, 30000, "unknown")]:
+            with self.subTest(fc=fc, ec=ec, aggregate=aggregate):
+                with self.assertRaises(ValueError):
+                    P.attard1996_peak_compressive_strain(fc, ec, aggregate)
+
     def test_smith_and_saxena_sets(self):
         self.assertAlmostEqual(P.smith2007_example()["alpha_min"], 0.4)
         s = P.saxena2022_device_parameters()

@@ -7,6 +7,8 @@ caller must opt in. The Steel02 and FVD sets feed the existing opt-in cards in `
 """
 from __future__ import annotations
 
+import math
+
 from . import verified_source_values as _v
 
 
@@ -56,3 +58,19 @@ def smith2007_example() -> dict:
 def saxena2022_device_parameters() -> dict:
     """Saxena (2022) device and cost parameters: PFD, viscoelastic damper, inherent damping and the cost rates (2022 USD). [REF L058 Tables]"""
     return {"source": "L058 Saxena 2022", **family("saxena2022")}
+
+
+def attard1996_peak_compressive_strain(fc_mpa: float, ec_mpa: float, aggregate: str) -> float:
+    """Positive uniaxial peak strain magnitude; stresses in MPa. [REF L070 Eqs. 9-10]
+
+    Reference-only alternative, not a project concrete card or confined response.
+    The paper states a 20–130 MPa model range; its triaxial tests cover 60–130 MPa.
+    """
+    if not math.isfinite(fc_mpa) or not 20.0 <= fc_mpa <= 130.0:
+        raise ValueError("fc_mpa must be finite and within 20–130 MPa")
+    if not math.isfinite(ec_mpa) or ec_mpa <= 0.0:
+        raise ValueError("ec_mpa must be finite and positive")
+    if aggregate not in ("crushed", "gravel"):
+        raise ValueError("aggregate must be 'crushed' or 'gravel'")
+    coefficient = _v.value(f"attard1996.eps_c_coeff_{aggregate}")
+    return (fc_mpa / ec_mpa) * coefficient / fc_mpa**0.25
