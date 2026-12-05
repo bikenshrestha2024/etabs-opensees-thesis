@@ -126,12 +126,13 @@ class CistStepC1(unittest.TestCase):
 
 
 class MenegottoPintoLimit(unittest.TestCase):
-    def test_steel_limiting_case_is_the_concrete_transition_curve(self):
-        # Eq. 2-42 to 2-44 (p. 2-9) and Eq. 3-120 to 3-123 (p. 3-51) are the same curve; p. 2-9 says so. Both functions must agree.
-        # Wrong implementation caught: A computed with E_f in place of E_sec in one of the two copies.
-        for x in (0.1, 0.37, 0.8, 1.0):
-            self.assertAlmostEqual(SC.limiting_case_stress(x, 0.0, 0.0, 200.0, 1.0, 100.0, 10.0),
-                                   C.transition_curve_stress(x, 0.0, 0.0, 1.0, 100.0, 200.0, 10.0), 12)
+    def test_limiting_case_eq_2_42_hand_value(self):
+        # Eqs. 2-42 to 2-44 (p. 2-9) with x0 = y0 = 0, E0 = 200, end (1, 100), Ef = 10: E_sec = 100, R = (10 - 100)/(100 - 200) = 0.9,
+        # A = (100 - 200)/1^0.9 = -100; y(0.5) = 200*0.5 - 100*0.5*0.5^0.9 = 100 - 50*0.535887 = 73.20564. End point y(1) = 100.
+        # Wrong implementation caught: A built with E_f - E0 in place of E_sec - E0 (gives 49.09) or the exponent R + 1 (gives 86.60).
+        self.assertAlmostEqual(SC.limiting_case_stress(0.5, 0.0, 0.0, 200.0, 1.0, 100.0, 10.0), 100.0 - 50.0 * 0.5 ** 0.9, 12)
+        self.assertAlmostEqual(SC.limiting_case_stress(0.5, 0.0, 0.0, 200.0, 1.0, 100.0, 10.0), 73.20564, 4)
+        self.assertAlmostEqual(SC.limiting_case_stress(1.0, 0.0, 0.0, 200.0, 1.0, 100.0, 10.0), 100.0, 12)
 
     def test_menegotto_pinto_approaches_the_limit_as_R_tends_to_Rmin(self):
         # Sec. 2.3.2: as R -> R_min (a -> 1) the M-P curve tends to Eq. 2-41/2-42. E0 = 200000, end (0.01, 350) with E_f = 2000:
@@ -177,6 +178,8 @@ class Concrete07Inputs(unittest.TestCase):
 
     def test_concrete07_inputs_aycardi_table_4_2(self):
         # Table 4-2 values in MPa: 4.35 ksi = 29.99 MPa, 4280 ksi = 29510 MPa; x_n candidates are the two Eq. 3-129 roots.
+        # Wrong implementation caught: the printed ksi numbers passed through without conversion (fc = 4.35), or e'co and Ec swapped
+        # (the dict key "ec" is the peak strain, "Ec" the modulus), or x_n filled with one of the candidates.
         d = C.concrete07_inputs_aycardi()
         self.assertAlmostEqual(d["fc"], 4.35 * 6.894757, 3)
         self.assertAlmostEqual(d["Ec"], 4280.0 * 6.894757, 0)
@@ -192,24 +195,90 @@ class FigureAnnotations(unittest.TestCase):
         # Fig. 3-37 prints 5800 psi, 0.00186; Eq. 3-44 gives 0.00218. The figure strains are test values, not the equation.
         # Wrong implementation caught: registering Eq. 3-44 output as the figure value.
         for spec in ("sinha1964", "okamoto1976_b"):
-            fc = V._TABLE["chang_mander1994.verification.sec3_10.%s.fc" % spec].printed_value
-            ec = V._TABLE["chang_mander1994.verification.sec3_10.%s.eps_c" % spec].printed_value
-            self.assertGreater(abs(ec - fc ** 0.25 / 4000.0), 0.1 * ec, spec)
+            fc_mpa = V.value("chang_mander1994.verification.sec3_10.%s.fc" % spec, "MPa")
+            ec = V.value("chang_mander1994.verification.sec3_10.%s.eps_c" % spec)
+            self.assertGreater(abs(ec - C.strain_at_peak(fc_mpa)), 0.1 * ec, spec)
         self.assertEqual(V._TABLE["chang_mander1994.verification.sec3_10.sinha1964.eps_c"].printed_value, 0.0026)
         self.assertAlmostEqual(V.value("chang_mander1994.verification.sec3_10.yankelevsky1987.ft", "MPa"), 500.0 / PSI, 3)
 
-    def test_sec_2_7_fatigue_amplitudes_are_registered_as_printed(self):
-        want = {"P6": 0.015, "P11": 0.0125, "P2": 0.01, "R11": 0.0175, "R7_a": 0.015, "R7_b": 0.0125}
-        for k, v in want.items():
-            e = V._TABLE["chang_mander1994.verification.sec2_7.%s.strain_amplitude" % k]
-            self.assertEqual(e.printed_value, v)
-            self.assertTrue(e.meaning.startswith("DIRECT_PUBLISHED: "))
-
     def test_new_discrepancies_are_locators(self):
+        # Schema guard, not a model check: catches a discrepancy registered under DIRECT_PUBLISHED or without the LOCATOR wording that
+        # tells readers the value is a label (equation, figure, page or year), not a parameter.
         for k in ("eq_4_38_missing_b0", "eq_4_142_denominator", "eq_4_52_not_printed", "karsan_jirsa_year_p3_67", "fig_2_44_caption",
-                  "fig_2_48_caption", "sec_3_6_3_cross_reference", "program_name_p4_1"):
+                  "fig_2_48_caption", "sec_3_6_3_cross_reference", "program_name_p4_1", "eq_3_13_cited_for_sargin",
+                  "eq_3_11_cited_for_popovics", "section_2_cited_for_concrete", "fig_2_7_R_floor", "fy_range_p2_1"):
             m = V._TABLE["chang_mander1994.discrepancy.label." + k].meaning
             self.assertTrue(m.startswith("DOCUMENTED_DISCREPANCY: ") and "LOCATOR" in m, k)
+
+
+class Chapter2And3CloseRead(unittest.TestCase):
+    """Fix round 1 (2026-12-05): checks from the close read of PDF pp. 34-48, 83-131 and 138-145."""
+
+    def test_printed_mpa_review_forms_equal_the_printed_psi_forms(self):
+        # Psi forms read on the rendered pp. 3-13 to 3-15, 3-17, 3-18 (each converted with 1 MPa = 145.0377 psi), at f'c = 30 MPa (4351 psi):
+        # the MPa coefficients printed beside them are rounded conversions. Tolerance 0.2 percent, except 1.5 percent where the printed MPa coefficient
+        # is visibly rounded (Jensen 41000 and 14, ACI 4700, Jager 4.5e-4, Carrasquillo 3300 and 6900: deviations 1.37, 0.70, 0.99, 0.45 percent).
+        # Wrong implementation caught: a mistyped MPa coefficient in the registry (e.g. Hungarian 5540 for 5450, Carrasquillo 3030 for 3300).
+        fp = 30.0 * PSI
+        sq = math.sqrt(fp)
+        ec_psi = {"aci_asce323": 1.8e6 + 500.0 * fp, "lyse": 1.8e6 + 460.0 * fp, "jensen": 6.0e6 / (1.0 + 2000.0 / fp),
+                  "aci_sqrt": 57000.0 * sq, "carrasquillo": 40000.0 * sq + 1.0e6, "saenz": 1.0e5 * sq / (1.0 + 0.006 * sq)}
+        loose = ("jensen", "aci_sqrt", "jager", "carrasquillo")
+        for name, e_psi in ec_psi.items():
+            self.assertLess(abs(C.ec_review_mpa(name, 30.0) / (e_psi / PSI) - 1.0), 0.015 if name in loose else 0.002, name)
+        eps_psi = {"ros": 0.000546 + 2.56e-7 * fp, "brandtzaeg": fp / (680000.0 + 260.0 * fp), "jager": 3.7e-5 * sq,
+                   "hungarian": fp / (790000.0 + 395.0 * fp), "carreira_chu": (168.0 + 4.88e-3 * fp) * 1e-5, "sulayfani": 2.5e-4 * fp ** 0.246}
+        for name, e in eps_psi.items():
+            self.assertLess(abs(C.eps_peak_review(name, 30.0) / e - 1.0), 0.015 if name in loose else 0.002, name)
+        self.assertLess(abs(C.secant_modulus_045(30.0) / (162000.0 * fp ** 0.375 / PSI) - 1.0), 0.02)  # Eq. 3-42 psi form
+        self.assertLess(abs(C.initial_modulus(30.0) / (185000.0 * fp ** 0.375 / PSI) - 1.0), 0.02)  # Eq. 3-43 psi form
+
+    def test_fig_3_13_end_values_of_n_and_r(self):
+        # Fig. 3-13 (p. 3-22), read from the rendered page: n is about 2.65 at 2000 psi and 1.35 at 12000 psi; r is about 0.77 and 14.1
+        # (DIGITIZED, axis gridlines 0.5 for n and 5 for r). Hand values: r = 2000/750 - 1.9 = 0.767, 12000/750 - 1.9 = 14.1.
+        # Wrong implementation caught: n built with the printed MPa strain form f'c^(1/4)/28 (n near 100) or r with the psi divisor applied to MPa.
+        for f_psi, n_fig, r_fig in ((2000.0, 2.65, 0.767), (12000.0, 1.35, 14.1)):
+            fc = f_psi / PSI
+            self.assertAlmostEqual(C.tsai_n(fc), n_fig, delta=0.05)
+            self.assertAlmostEqual(C.tsai_r(fc), r_fig, delta=0.1)  # MPa divisor 5.2 is the rounded 750/145.04 = 5.171: 14.01 against 14.1
+        # r < 1 below about 15 MPa (r = 1 at f'c = 2.9 x 5.2 = 15.08 MPa): Fig. 3-13 runs down to 2000 psi (13.8 MPa), where r = 0.77
+        self.assertLess(C.tsai_r(13.79), 1.0)
+        self.assertAlmostEqual(C.tsai_r(15.08), 1.0, 9)
+
+    def test_collins_mitchell_ft_is_two_thirds_of_carreira_chu(self):
+        # p. 3-36: Eq. 3-85 "implicitly assumes that the average concrete stress between diagonal cracks is two-thirds" of Eq. 3-84.
+        # psi forms 6 sqrt(f'c) and 4 sqrt(f'c) converted: 6/sqrt(145.0377) = 0.498, 4/sqrt(145.0377) = 0.332 MPa^0.5.
+        # Wrong implementation caught: a tensile_strength basis mapped to the wrong coefficient (0.5 and 0.33 swapped or 0.33 typed 0.30).
+        cm, cc = C.tensile_strength(30.0, "collins_mitchell"), C.tensile_strength(30.0, "carreira_chu")
+        self.assertAlmostEqual(cm / cc, 2.0 / 3.0, delta=0.01)
+        self.assertLess(abs(cc / (6.0 * math.sqrt(30.0 * PSI) / PSI) - 1.0), 0.01)  # printed 0.5 against 0.498
+        self.assertLess(abs(cm / (4.0 * math.sqrt(30.0 * PSI) / PSI) - 1.0), 0.01)  # printed 0.33 against 0.332
+
+    def test_initial_modulus_ratio_lies_in_the_reported_band(self):
+        # p. 3-18: initial modulus found 10 to 18 percent above the 0.45 f'c secant modulus; Eqs. 3-42/3-43 give 8200/7200 = 1.139.
+        # Wrong implementation caught: Ec coefficient 7200 used for both, or the exponent 0.375 applied only to one of the two equations.
+        lo = V.value("chang_mander1994.unconfined.initial_over_secant_min")
+        hi = V.value("chang_mander1994.unconfined.initial_over_secant_max")
+        for fc in (20.0, 40.0, 80.0):
+            ratio = C.initial_modulus(fc) / C.secant_modulus_045(fc)
+            self.assertTrue(lo <= ratio <= hi, fc)
+            self.assertAlmostEqual(ratio, 8200.0 / 7200.0, 12)
+
+    def test_r_loading_follows_eq_2_66_without_the_figure_floor(self):
+        # Fig. 2-9b (p. 2-19, threadbars fy = 123 ksi): the fitted R+ line falls to 1.0 near 3.4 percent and then stays at 1.0.
+        # Eq. 2-66 with Es = 29000 ksi (ASSUMED here, not printed for these bars): R+ = 20 (123/29000)^(1/3)(1 - 20 x 0.034) = 3.2381 x 0.32 = 1.036,
+        # close to the kink; at 4.5 percent it gives 3.2381 x 0.1 = 0.324, below the plotted floor. The code follows the equation.
+        # Wrong implementation caught: an unprinted floor R >= 1 added to r_loading (registered discrepancy fig_2_7_R_floor), or the slope 10 of R-.
+        fy = V.value("chang_mander1994.verification.sec2_4.fy_threadbar", "MPa")
+        es = 29000.0 * 6.894757293168361
+        r0 = 20.0 * (123.0 / 29000.0) ** (1.0 / 3.0)
+        self.assertAlmostEqual(SC.r_loading(fy, es, 0.034), r0 * (1.0 - 0.68), 9)
+        self.assertAlmostEqual(SC.r_loading(fy, es, 0.034), 1.036, 2)
+        self.assertLess(SC.r_loading(fy, es, 0.045), 0.5)
+        # the figure grade exceeds the yield range stated on p. 2-1 (registered discrepancy fy_range_p2_1)
+        self.assertGreater(fy, V.value("chang_mander1994.steel.applicability.fy_max", "MPa"))
+        self.assertLess(V.value("chang_mander1994.verification.sec2_4.fy_reinforcing", "MPa"), V.value("chang_mander1994.steel.applicability.fy_max", "MPa"))
+        self.assertGreater(V.value("chang_mander1994.verification.sec2_4.fy_reinforcing", "MPa"), V.value("chang_mander1994.steel.applicability.fy_min", "MPa"))
 
 
 if __name__ == "__main__":

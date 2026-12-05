@@ -1574,7 +1574,7 @@ for _k, _p, _u, _loc, _m in (
 # L060 remaining-read pass (2026-12-05): Sec. 2.7 and Sec. 3.10 figure annotations (rendered pp. 2-50, 2-54, 3-71 to 3-73) and paper-internal discrepancies
 # found in Ch. 2 to 4. Figure curves were viewed, not digitized. Test inputs of the cited experiments, not model parameters; nothing reads them for the building.
 for _k, _p, _u, _loc, _m in (
-    ("verification.sec2_7.P6.strain_amplitude", 0.015, "1", "Fig. 2-44a (p. 2-50)", "high-strength bar P6 (Panthaki 1991) fatigue test, strain amplitude printed 1.5%"),
+    ("verification.sec2_7.P6.strain_amplitude", 0.015, "1", "Fig. 2-44a (p. 2-50)", "high-strength bar P6 fatigue test, strain amplitude printed 1.5%; the figure names no source, the Sec. 2.7 text (p. 2-41) attributes the tests to Panthaki (1991)"),
     ("verification.sec2_7.P11.strain_amplitude", 0.0125, "1", "Fig. 2-44b (p. 2-50)", "high-strength bar P11, strain amplitude printed 1.25%"),
     ("verification.sec2_7.P2.strain_amplitude", 0.01, "1", "Fig. 2-44c (p. 2-50)", "high-strength bar P2, strain amplitude printed 1%"),
     ("verification.sec2_7.R11.strain_amplitude", 0.0175, "1", "Fig. 2-48a (p. 2-54)", "reinforcing bar R11, strain amplitude printed 1.75%"),
@@ -1588,7 +1588,13 @@ for _k, _p, _u, _loc, _m in (
     ("verification.sec3_10.okamoto1976_a.eps_c", 0.0020, "1", "Fig. 3-36 (p. 3-72)", "e'c of the same test"),
     ("verification.sec3_10.okamoto1976_b.fc", 5800.0, "psi", "Fig. 3-37 (p. 3-72)", "f'c of the second Okamoto (1976) cyclic compression test"),
     ("verification.sec3_10.okamoto1976_b.eps_c", 0.00186, "1", "Fig. 3-37 (p. 3-72)", "e'c of the same test"),
-    ("verification.sec3_10.yankelevsky1987.ft", 500.0, "psi", "Fig. 3-39 (p. 3-73)", "ft of the Yankelevsky and Reinhardt (1987b) cyclic tension test (figure plots tension as negative y)"),
+    ("verification.sec3_10.yankelevsky1987.ft", 500.0, "psi", "Fig. 3-39 (p. 3-73)", "ft of the Yankelevsky and Reinhardt cyclic tension test; caption prints (1987), the Sec. 3.10 text (p. 3-67) and the reference list (p. 6-21) give 1987b; figure plots tension as negative y"),
+    ("verification.sec2_4.fy_reinforcing", 53.0, "ksi", "Figs. 2-7, 2-8, 2-11, 2-12 (pp. 2-17 to 2-21)", "yield stress of the reinforcing bars used to fit Eqs. 2-63 to 2-66 (Panthaki 1991 tests)"),
+    ("verification.sec2_4.fy_threadbar", 123.0, "ksi", "Figs. 2-9, 2-10, 2-13, 2-14 (pp. 2-19 to 2-22)", "yield stress of the high-strength threadbars used for the same fit"),
+    ("steel.applicability.fy_min", 50.0, "ksi", "Sec. 2.1 (p. 2-1)", "lowest yield stress of the steels whose degradation was studied"),
+    ("steel.applicability.fy_max", 120.0, "ksi", "Sec. 2.1 (p. 2-1)", "highest yield stress of the steels whose degradation was studied (figures print 123 ksi, see discrepancy fy_range_p2_1)"),
+    ("unconfined.initial_over_secant_min", 1.10, "1", "Sec. 3.3 (p. 3-18)", "initial modulus found 10 percent (lowest) above the 0.45 f'c secant modulus; Mander et al. (1984) recommend Ec = 1.1 E045"),
+    ("unconfined.initial_over_secant_max", 1.18, "1", "Sec. 3.3 (p. 3-18)", "initial modulus found up to 18 percent above the 0.45 f'c secant modulus"),
     ("verification.sec3_10.yankelevsky1987.eps_t", 0.00014, "1", "Fig. 3-39 (p. 3-73)", "strain at peak tension of the same test; the only printed e_t in the report"),
 ):
     _add("chang_mander1994." + _k, _p, _u, _S_CHANG1994, _loc, _DP + _m, "W07")
@@ -1601,6 +1607,11 @@ for _k, _p, _loc, _m in (
     ("fig_2_48_caption", 48.0, "Fig. 2-48 (p. 2-54)", "caption names R11, R7 and R10 but panels b and c are both labelled R7; x axes are labelled Strain although they count cycles"),
     ("sec_3_6_3_cross_reference", 42.0, "p. 2-9", "text says Eq. 2-42 is treated in Sec. 3.6.3, which does not exist; the same curve is Eqs. 3-120 to 3-123 of Sec. 3.8.3"),
     ("program_name_p4_1", 1.0, "p. 4-1 vs Abstract and p. 4-32", "column program called RC-COLA on p. 4-1 and UB-COLA elsewhere (same program)"),
+    ("eq_3_13_cited_for_sargin", 13.0, "p. 3-27", "Ahmad and Shah are said to use Sargin's equation, Eq. (3-13); Sargin's equation is Eq. 3-14 (Eq. 3-13 is Mirza and Hsu)"),
+    ("eq_3_11_cited_for_popovics", 11.0, "p. 3-27", "Mander et al. (1988a) are said to use 'the equation used by Popovics, Eq. (3-11)'; Popovics' equation is Eq. 3-12 (Eq. 3-11 is the general Tulin-Gerstle form)"),
+    ("section_2_cited_for_concrete", 2.0, "p. 1-5", "Sec. 1.4 says the concrete model is in Section 2; it is Section 3 (Section 2 is the steel model)"),
+    ("fig_2_7_R_floor", 66.0, "Figs. 2-7b, 2-8b, 2-9b (pp. 2-17 to 2-19) vs Eqs. 2-65, 2-66", "fitted R lines stop falling at R = 1 (Fig. 2-7b beyond 2.5 percent, Fig. 2-9b beyond about 3.4 percent); Eqs. 2-65 and 2-66 print no floor and fall to zero at 10 and 5 percent; code follows the equations"),
+    ("fy_range_p2_1", 120.0, "p. 2-1 vs Figs. 2-9, 2-10, 2-13, 2-14", "Sec. 2.1 says yield stresses from 50 to 120 ksi were studied, while the high-strength threadbar figures print fy = 123 ksi"),
 ):
     _add("chang_mander1994.discrepancy.label." + _k, _p, "1", _S_CHANG1994, _loc, _X + "LOCATOR (equation, figure, page or year label, not a parameter): " + _m, "W07")
 

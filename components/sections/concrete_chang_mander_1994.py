@@ -118,7 +118,9 @@ def tension_unloading(e_un: float, f_un: float, e_o: float, e_t: float, e_c: flo
 
 
 def transition_curve_stress(e: float, e_i: float, f_i: float, e_f: float, f_f: float, slope_i: float, slope_f: float) -> float:
-    """f = fI + (e-eI)[E_I + A|e-eI|^R], R = (E_F-E_SEC)/(E_SEC-E_I), A = (E_SEC-E_I)/|eF-eI|^R. [REF L060 Eq. 3-145 to 3-149]"""
+    """f = fI + (e-eI)[E_I + A|e-eI|^R], R = (E_F-E_SEC)/(E_SEC-E_I), A = (E_SEC-E_I)/|eF-eI|^R. The general curve is derived in Sec. 3.8.3 (Eqs. 3-120 to 3-123,
+    p. 3-51) and restated in concrete notation for the connecting curves (Eqs. 3-145 to 3-149, pp. 3-55, 3-56); both locators name the same equation.
+    [REF L060 Eq. 3-120 to 3-123, 3-145 to 3-149]"""
     if e == e_i:
         return f_i
     e_sec = (f_f - f_i) / (e_f - e_i)
@@ -517,7 +519,9 @@ def concrete07_inputs_aycardi() -> dict:
     ft, e_t and x_p are not printed for this concrete. [REF L060 Table 4-2, Eq. 3-128, 3-129]
     [REF docs/source/components/sections/concrete_chang_mander_1994.py.md]"""
     from . import concrete_cyclic_rules_chang_mander_1994 as _rules  # local import: the rules module imports this one
-    fc, ec, e0 = _v.value("chang_mander1994.aycardi.concrete.fco", "MPa"), _v.value("chang_mander1994.aycardi.concrete.Ec", "MPa"), _k("aycardi.concrete.eps_co")
-    r, e_sp = _k("aycardi.concrete.r"), _k("aycardi.concrete.eps_spall")
-    return {"fc": fc, "ec": e0, "Ec": ec, "ft": None, "et": None, "xp": None, "xn": None, "r": r, "eps_spall": e_sp,
-            "xn_candidates": _rules.critical_strain_roots_from_spalling(e_sp / e0, ec * e0 / fc, r), "not_in_source": ["ft", "et", "xp", "xn"]}
+    fc_mpa = _v.value("chang_mander1994.aycardi.concrete.fco", "MPa")
+    ec_mpa = _v.value("chang_mander1994.aycardi.concrete.Ec", "MPa")
+    eps_co, r, eps_sp = _k("aycardi.concrete.eps_co"), _k("aycardi.concrete.r"), _k("aycardi.concrete.eps_spall")
+    return {"fc": fc_mpa, "ec": eps_co, "Ec": ec_mpa, "ft": None, "et": None, "xp": None, "xn": None, "r": r, "eps_spall": eps_sp,
+            "xn_candidates": _rules.critical_strain_roots_from_spalling(eps_sp / eps_co, ec_mpa * eps_co / fc_mpa, r),
+            "not_in_source": ["ft", "et", "xp", "xn"]}
