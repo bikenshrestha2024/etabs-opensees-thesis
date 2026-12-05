@@ -19,3 +19,10 @@ Register status: `LITERATURE/Components/VERIFIED_SOURCE_VALUES.csv` now reports 
 - `rezapour2026_frequency_comparison(case)`: L015 SSW/ASW, source macro/micro frequency comparison in Hz by reported mode index, not verified mode-shape matching.
 
 All are opt-in comparisons; no project material card changed. Tests use published examples and invalid-input cases.
+
+## 2026-12-05 third intake
+
+- `zhou2013_reference_comparison(case)`: L024 Tables 7–8, four exact case labels p035, p100, p220, p400; mean base shear in kN, PGA in g, ratios dimensionless, derived positive reduction, missing extra damping as None.
+- `zhou2013_reference_periods()`: L024 Table 1, three paired periods in seconds; not mode-shape verification.
+
+See [third intake reconciliation](../../../../LITERATURE/20261205_MARKDOWN_INTAKE_BATCH3.md). No project defaults changed.

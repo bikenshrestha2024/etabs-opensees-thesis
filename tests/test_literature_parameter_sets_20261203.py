@@ -109,6 +109,31 @@ class ParameterSets(unittest.TestCase):
         with self.assertRaises(ValueError):
             P.rezapour2026_frequency_comparison("project")
 
+    def test_zhou2013_reference_comparison(self):
+        # L024 Tables 7-8: printed magnitudes retained; compute independent sign.
+        for case, expected in (("p035", 0.0060), ("p100", 0.1444),
+                               ("p220", 0.2788), ("p400", 0.3853)):
+            d = P.zhou2013_reference_comparison(case)
+            self.assertAlmostEqual(d["base_shear_reduction"], expected, delta=0.0001)
+            self.assertAlmostEqual(d["reported_effect"], expected)
+        self.assertIsNone(P.zhou2013_reference_comparison("p035")["extra_damping"])
+        self.assertIsNone(P.zhou2013_reference_comparison("p100")["extra_damping"])
+        self.assertAlmostEqual(P.zhou2013_reference_comparison("p220")["extra_damping"], 0.0262)
+        self.assertAlmostEqual(P.zhou2013_reference_comparison("p400")["extra_damping"], 0.0369)
+        self.assertAlmostEqual(P.zhou2013_reference_comparison("p400")["base_with"], 22.0278)
+        with self.assertRaises(ValueError):
+            P.zhou2013_reference_comparison("M6")
+
+    def test_zhou2013_units_and_periods(self):
+        # L024 Sec. 2.1 and Table 1; SI velocity basis retained.
+        self.assertEqual(V.get("zhou2013.device.C").printed_value, 10000)
+        self.assertEqual(V.get("zhou2013.device.C").printed_unit, "N/(m/s)^a")
+        self.assertEqual(V.value("zhou2013.device.C"), 10)
+        self.assertEqual(V.value("zhou2013.device.alpha"), 0.2)
+        self.assertEqual(P.zhou2013_reference_periods()["mode1"], {"without": 0.485, "with": 0.667})
+        self.assertAlmostEqual(V.damping_coefficient(10, "kN/(m/s)^a",
+                               "kN/(mm/s)^a", 0.2), 10 / 1000**0.2)
+
 
 if __name__ == "__main__":
     unittest.main()

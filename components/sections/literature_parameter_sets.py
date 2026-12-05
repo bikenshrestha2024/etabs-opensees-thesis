@@ -113,3 +113,27 @@ def rezapour2026_frequency_comparison(case: str) -> dict:
     return {"source": "L015", "micro_hz": micro, "macro_hz": macro,
             "relative_difference": {k: (macro[k] - micro[k]) / micro[k] for k in micro}}
 
+def zhou2013_reference_comparison(case: str) -> dict:
+    """Scaled steel-frame study comparison in kN and ratios. [REF L024 Tables 7-8]
+
+    Valid labels are p035, p100, p220 and p400; no interpolation. The
+    reference response is the mean over seven records, not project design data.
+    Table 7 prints positive reductions despite its reversed sign heading.
+    Table 8 does not report extra damping for the two smaller PGA levels.
+    """
+    if case not in ("p035", "p100", "p220", "p400"):
+        raise ValueError("unknown Zhou 2013 PGA case")
+    d = family("zhou2013." + case)
+    return {**d, "source": "L024", "case": case,
+            "base_shear_reduction": (d["base_without"] - d["base_with"]) / d["base_without"],
+            "extra_damping": d.get("extra_damping")}
+
+
+def zhou2013_reference_periods() -> dict:
+    """Modal periods in seconds, matched by printed mode index. [REF L024 Table 1]
+
+    Hinged and damped connections have different stiffness; periods do not
+    isolate the effect of viscous damping and are not thesis-building targets.
+    """
+    return {k: family("zhou2013.period." + k) for k in ("mode1", "mode2", "mode3")}
+

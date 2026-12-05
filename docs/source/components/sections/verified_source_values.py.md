@@ -80,3 +80,7 @@ The code in this module cites these indexed papers. A citation records provenanc
 ## 2026-12-05 second Markdown intake
 
 `ozkaya2026.*` (L011 Tables 6, 7, 9), `rezapour2026.*` (L015 Table 6), `tura2026.*` (L016 Sec. 4.2), `lin2023_friction.*` (L025 Secs. 2.2, 3.1), `niroomandi2016.*` (L072 Tables 2–3) are source-specific reference values only. The SI fractional damping coefficient remains `kN/(m/s)^a`; use `damping_coefficient` for conversion across velocity bases, not generic `convert`. Printed percent is converted to a dimensionless ratio. No building defaults changed. See [intake reconciliation](../../../../LITERATURE/20261205_MARKDOWN_INTAKE_BATCH2.md).
+
+## 2026-12-05 third intake (L024)
+
+26 `zhou2013.*` reference values from Sec. 2.1 and Tables 1, 7, 8. `N/(m/s)^a` converts to `kN/(m/s)^a` within the same velocity basis; cross-basis conversion requires the exponent-aware helper. Table 7 printed effect is kept separately from the derived reduction. Table 8 missing values remain missing. Not adopted project parameters.

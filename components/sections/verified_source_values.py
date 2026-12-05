@@ -36,7 +36,7 @@ _UNITS = {
     "MPa": ("stress", 1.0), "kN/m2": ("stress", 1e-3), "Pa": ("stress", 1e-6), "ksi": ("stress", KSI_TO_MPA), "psi": ("stress", PSI_TO_MPA),
     "kN/m": ("stiffness", 1.0), "kN/mm": ("stiffness", 1000.0),
     "1": ("ratio", 1.0), "per_mille": ("ratio", 1e-3),
-    "kN/(mm/s)^a": ("damping", 1.0), "kN/(m/s)^a": ("damping_si", 1.0), "%": ("ratio", 0.01),
+    "kN/(mm/s)^a": ("damping", 1.0), "kN/(m/s)^a": ("damping_si", 1.0), "N/(m/s)^a": ("damping_si", 0.001), "%": ("ratio", 0.01),
     "MJ/m3": ("energy_density", 1.0), "kN*m/m3": ("energy_density", 1e-3),
     "kN": ("force", 1.0), "MN": ("force", 1000.0), "m": ("length", 1.0), "mm": ("length", 1e-3), "cm": ("length", 1e-2),
     "kN*s2/mm": ("mass", 1.0), "s": ("time", 1.0), "rad/s": ("frequency", 1.0), "g": ("acceleration", 1.0),
@@ -3530,6 +3530,35 @@ _add("niroomandi2016.D10.fu", 505, "MPa", "L072", "Table 3 (PDF p. 5)", "REFEREN
 _add("niroomandi2016.D4.fy", 380, "MPa", "L072", "Table 3 (PDF p. 5)", "REFERENCE_ONLY: reinforcement yield strength")
 _add("niroomandi2016.D4.E", 167000, "MPa", "L072", "Table 3 (PDF p. 5)", "REFERENCE_ONLY: reinforcement Young modulus")
 _add("niroomandi2016.D4.fu", 494, "MPa", "L072", "Table 3 (PDF p. 5)", "REFERENCE_ONLY: reinforcement ultimate strength")
+
+
+# [REF L024 Zhou and Li 2013 Sec. 2.1 and Tables 1, 7, 8]
+_add("zhou2013.device.C", 10000, "N/(m/s)^a", "L024", "Sec. 2.1 (PDF p. 5)", "REFERENCE_ONLY: coefficient in printed SI velocity basis")
+_add("zhou2013.device.alpha", 0.2, "1", "L024", "Sec. 2.1 (PDF p. 5)", "REFERENCE_ONLY: velocity exponent")
+_add("zhou2013.period.mode1.without", 0.485, "s", "L024", "Table 1 (PDF p. 6)", "REFERENCE_ONLY: period without dampers")
+_add("zhou2013.period.mode1.with", 0.667, "s", "L024", "Table 1 (PDF p. 6)", "REFERENCE_ONLY: period with dampers")
+_add("zhou2013.period.mode2.without", 0.435, "s", "L024", "Table 1 (PDF p. 6)", "REFERENCE_ONLY: period without dampers")
+_add("zhou2013.period.mode2.with", 0.44, "s", "L024", "Table 1 (PDF p. 6)", "REFERENCE_ONLY: period with dampers")
+_add("zhou2013.period.mode3.without", 0.128, "s", "L024", "Table 1 (PDF p. 6)", "REFERENCE_ONLY: period without dampers")
+_add("zhou2013.period.mode3.with", 0.129, "s", "L024", "Table 1 (PDF p. 6)", "REFERENCE_ONLY: period with dampers")
+_add("zhou2013.p035.pga", 0.035, "g", "L024", "Table 7 (PDF p. 15)", "REFERENCE_ONLY: input acceleration level")
+_add("zhou2013.p035.base_without", 3460.29, "N", "L024", "Table 7 (PDF p. 15)", "REFERENCE_ONLY: mean peak base shear without dampers")
+_add("zhou2013.p035.base_with", 3439.58, "N", "L024", "Table 7 (PDF p. 15)", "REFERENCE_ONLY: mean peak base shear with dampers")
+_add("zhou2013.p035.reported_effect", 0.6, "%", "L024", "Table 7 (PDF p. 15)", "REFERENCE_ONLY: printed positive reduction magnitude despite opposite sign in column heading")
+_add("zhou2013.p100.pga", 0.1, "g", "L024", "Table 7 (PDF p. 15)", "REFERENCE_ONLY: input acceleration level")
+_add("zhou2013.p100.base_without", 9886.83, "N", "L024", "Table 7 (PDF p. 15)", "REFERENCE_ONLY: mean peak base shear without dampers")
+_add("zhou2013.p100.base_with", 8459.37, "N", "L024", "Table 7 (PDF p. 15)", "REFERENCE_ONLY: mean peak base shear with dampers")
+_add("zhou2013.p100.reported_effect", 14.44, "%", "L024", "Table 7 (PDF p. 15)", "REFERENCE_ONLY: printed positive reduction magnitude despite opposite sign in column heading")
+_add("zhou2013.p220.pga", 0.22, "g", "L024", "Table 7 (PDF p. 15)", "REFERENCE_ONLY: input acceleration level")
+_add("zhou2013.p220.base_without", 19710.16, "N", "L024", "Table 7 (PDF p. 15)", "REFERENCE_ONLY: mean peak base shear without dampers")
+_add("zhou2013.p220.base_with", 14215.46, "N", "L024", "Table 7 (PDF p. 15)", "REFERENCE_ONLY: mean peak base shear with dampers")
+_add("zhou2013.p220.reported_effect", 27.88, "%", "L024", "Table 7 (PDF p. 15)", "REFERENCE_ONLY: printed positive reduction magnitude despite opposite sign in column heading")
+_add("zhou2013.p400.pga", 0.4, "g", "L024", "Table 7 (PDF p. 15)", "REFERENCE_ONLY: input acceleration level")
+_add("zhou2013.p400.base_without", 35836.54, "N", "L024", "Table 7 (PDF p. 15)", "REFERENCE_ONLY: mean peak base shear without dampers")
+_add("zhou2013.p400.base_with", 22027.8, "N", "L024", "Table 7 (PDF p. 15)", "REFERENCE_ONLY: mean peak base shear with dampers")
+_add("zhou2013.p400.reported_effect", 38.53, "%", "L024", "Table 7 (PDF p. 15)", "REFERENCE_ONLY: printed positive reduction magnitude despite opposite sign in column heading")
+_add("zhou2013.p220.extra_damping", 2.62, "%", "L024", "Table 8 (PDF p. 16)", "REFERENCE_ONLY: additional damping ratio, not inherent damping")
+_add("zhou2013.p400.extra_damping", 3.69, "%", "L024", "Table 8 (PDF p. 16)", "REFERENCE_ONLY: additional damping ratio, not inherent damping")
 
 
 def _main():  # python -m components.sections.verified_source_values
