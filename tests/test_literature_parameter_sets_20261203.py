@@ -74,5 +74,41 @@ class ParameterSets(unittest.TestCase):
         self.assertLess(s["pfd.slip_load_best"], s["pfd.slip_load_alt"])
 
 
+    def test_batch2_friction_reference(self):
+        # L025: two friction surfaces, normal force in kN, not FVD calibration.
+        for normal, slip in ((5, 4.9), (10, 9.8), (20, 19.6), (0, 0)):
+            self.assertAlmostEqual(P.lin2023_friction_yield_force(normal), slip)
+        self.assertEqual(V.value("lin2023_friction.connector_K"), 194000)
+        for bad in (-1, float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                P.lin2023_friction_yield_force(bad)
+
+    def test_batch2_fvd_reference(self):
+        # L011: same paper's absolute response, not adopted thesis model inputs.
+        r = P.ozkaya2026_reference_comparison("ESS7")
+        self.assertEqual(r["count"], 663)
+        self.assertAlmostEqual(r["roof_disp"], 0.221)
+        self.assertAlmostEqual(r["drift"], 0.004)
+        self.assertAlmostEqual(r["reduction"]["base_shear"], (280338 - 141687) / 280338)
+        self.assertEqual(V.get("ozkaya2026.device.C_si").unit, "kN/(m/s)^a")
+        self.assertAlmostEqual(V.damping_coefficient(V.value("ozkaya2026.device.C_si"),
+                               "kN/(m/s)^a", "kN/(mm/s)^a", V.value("ozkaya2026.device.alpha")),
+                               2639 / 1000**0.4)
+        with self.assertRaises(ValueError):
+            P.ozkaya2026_reference_comparison("M6")
+
+    def test_batch2_wall_reference(self):
+        # L015 mode frequencies, L016 LFSAFE parameters, L072 reported specimen data.
+        r = P.rezapour2026_frequency_comparison("ASW")
+        self.assertAlmostEqual(r["micro_hz"]["f1"], 5.12)
+        self.assertAlmostEqual(r["macro_hz"]["f1"], 4.95)
+        self.assertAlmostEqual(r["relative_difference"]["f1"], (4.95 - 5.12) / 5.12)
+        self.assertEqual(V.get("tura2026.interlock.mu").source, "L016")
+        self.assertEqual(V.value("niroomandi2016.steel.eps_su_assumed"), 0.06)
+        self.assertEqual(V.value("niroomandi2016.WD2D.fc"), 32.1)
+        with self.assertRaises(ValueError):
+            P.rezapour2026_frequency_comparison("project")
+
+
 if __name__ == "__main__":
     unittest.main()
