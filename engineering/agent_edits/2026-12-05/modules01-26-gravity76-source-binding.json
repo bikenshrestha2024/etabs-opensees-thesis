@@ -1,0 +1,16 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "63509da6ab66ba4becbcfd265ea6c0efaa15bedf",
+  "scope": "EXTEND existing #12 diagnostic selection guard",
+  "tests": {
+    "isolated_logic_replay": {
+      "before_passed": 1,
+      "before_failed": 4,
+      "after_passed": 5
+    },
+    "production_ci": "PENDING"
+  },
+  "native": "NOT_VERIFIED",
+  "legacy": "retained explicitly unbound; source identity remains required",
+  "physical_contract": "unchanged"
+}

@@ -165,6 +165,9 @@ class GravityBundleTests(unittest.TestCase):
             self.assertEqual(result["missing_or_unverified"],0)
             self.assertEqual(result["selected_result_source"],
                              "dual_run/ETABS_SOURCE_SUPPORTS")
+            self.assertEqual(result["solver_input_identity"],"LEGACY_UNBOUND_DIAGNOSTIC")
+            self.assertTrue(any(item["file"]=="node_audit_76/SOLVER_INPUT_SHA256"
+                                for item in audit["missing_required"]))
             self.assertEqual(result["etabs_zero_opensees_nonzero_count"],44)
             self.assertEqual(result["engineering_gate"],
                              "RESTRAINED_NODE_REACTION_MISMATCH")
@@ -178,6 +181,32 @@ class GravityBundleTests(unittest.TestCase):
                          len(audit["missing_required"]))
         self.assertEqual(audit["not_produced_optional_count"],
                          len(audit["not_produced_optional"]))
+
+    def test_dual_source_identity_rejects_conflicting_or_missing_hashes(self):
+        from copy import deepcopy
+        from components.gravity.comparison_bundle import _dual_gravity_input_identity
+        selected={"model_script":"model.py","gravity_profile":"GRAVITY_1.0D_1.0L",
+            "report":{"applied_vertical_load_kN":76},"model_sha256":"a"*64,
+            "model_input_sha256":{"model.py":"a"*64,
+                "OpenSees_Complete_Model_Data_V118.json":"b"*64,
+                "OpenSees_Complete_Model_Config_V118.json":"c"*64,
+                "OpenSees_Element_Connectivity.json":"d"*64}}
+        self.assertEqual(_dual_gravity_input_identity(selected,deepcopy(selected),"d"*64),
+                         "RECORDED_INPUT_SHA_MATCH_TOPOLOGY_VERIFIED")
+        different=deepcopy(selected)
+        different["model_input_sha256"]["OpenSees_Complete_Model_Config_V118.json"]="e"*64
+        with self.assertRaisesRegex(ValueError,"hashes differ"):
+            _dual_gravity_input_identity(selected,different,"d"*64)
+        with self.assertRaisesRegex(ValueError,"topology hash differs"):
+            _dual_gravity_input_identity(selected,deepcopy(selected),"f"*64)
+        partial=deepcopy(selected)
+        partial.pop("model_input_sha256")
+        with self.assertRaisesRegex(ValueError,"hashes differ"):
+            _dual_gravity_input_identity(selected,partial,"d"*64)
+        wrong_profile=deepcopy(selected)
+        wrong_profile["gravity_profile"]="SEISMIC_SOURCE"
+        with self.assertRaisesRegex(ValueError,"not full gravity"):
+            _dual_gravity_input_identity(wrong_profile,selected,"d"*64)
 
     def test_failure_not_mislabeled_as_good_evidence(self):
         self.sample["ok"]=False
