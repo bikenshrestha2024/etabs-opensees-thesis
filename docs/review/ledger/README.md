@@ -1,3 +1,7 @@
+## 2026-12-05 — Module 10 comparison snapshot follow-up
+
+PR #452 merged as `394ae6ed9a52b2ed1cd79d2a6a8b14a4ef428ea8` after six successful candidate CI workflows. [Follow-up source guide](../source/components/validation/visual_workbench.py.md#follow-up-comparison-snapshot-2026-12-05) records the same-snapshot callback correction, isolated red/green replay and remaining native gates. No experimental or project approval is implied.
+
 ## 2026-12-05 — Module 10 ordered reference metrics
 
 [Focused source review and red/green evidence](../source/components/validation/visual_workbench.py.md#2026-12-05--module-10-ordered-reference-metrics) records the pinned baseline, tested numerical comparison safeguards, synthetic timing, and outstanding native and transitive review gates. Candidate status: CORRECTED; isolated regression verified; full CI and native acceptance not yet established. Previous evidence retained.
