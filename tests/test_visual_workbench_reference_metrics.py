@@ -167,6 +167,48 @@ class SavedReportPreflightTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'missing or out-of-folder'):
             _read_saved_report(self.out)
 
+    def test_corrupt_last_case_keeps_all_previous_graphs(self):
+        import ast
+        import inspect
+        import json
+        import textwrap
+        from pathlib import Path
+        from unittest.mock import Mock, patch
+        from matplotlib.backends import backend_tkagg
+        from components.validation.visual_materials import figure
+        from components.validation.visual_workbench import launch, _read_saved_report
+
+        tree = ast.parse(textwrap.dedent(inspect.getsource(launch)))
+        load, = [node for node in ast.walk(tree)
+                 if isinstance(node, ast.FunctionDef) and node.name == 'load']
+        compiled = compile(ast.Module(body=[load], type_ignores=[]), '<production load callback>', 'exec')
+        (self.out / 'response.csv').write_text('step,x,y\n0,0,0\n1,1,2\n', encoding='utf8')
+        cases = {name: self.case() for name in ('Concrete01', 'Steel02', 'FVD', 'BRB')}
+        cases['BRB']['files'] = ['BRB_cyclic.csv']
+        self.report.write_text(json.dumps({'cases': cases}), encoding='utf8')
+
+        for row in ('', '0,0,0,wrong\n', '0,0,0,nan\n', '0,0,0,1,extra\n'):
+            with self.subTest(row=row):
+                (self.out / 'BRB_cyclic.csv').write_text(
+                    'step,x,y,native_corotTruss_force_kN\n' + row, encoding='utf8')
+                old = {name: Mock() for name in cases}
+                frames = {name: Mock(winfo_children=Mock(return_value=[old[name]]))
+                          for name in cases}
+                status = Mock()
+                scope = dict(Path=Path, output=Mock(get=Mock(return_value=str(self.out))),
+                             frames=frames, status=status, json=json,
+                             _read_saved_report=_read_saved_report, figure=figure,
+                             ttk=Mock(), win=Mock(), webbrowser=Mock(), SOURCES={},
+                             append=Mock(), SCOPE='Numerical diagnostics')
+                exec(compiled, scope)
+                with patch.multiple(backend_tkagg, FigureCanvasTkAgg=Mock(),
+                                    NavigationToolbar2Tk=Mock()):
+                    scope['load']()
+                for graph in old.values():
+                    graph.destroy.assert_not_called()
+                self.assertIn('BRB_cyclic.csv', status.set.call_args.args[0])
+                self.assertIn('unchanged', status.set.call_args.args[0])
+
     def test_outside_response_file_rejected(self):
         import tempfile
         from pathlib import Path

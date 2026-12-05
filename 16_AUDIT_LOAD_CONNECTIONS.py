@@ -19,15 +19,37 @@ def _node_tag(value):
     raise ValueError(f'Expected integer node tag, got {value!r}')
 
 
+def _catalog_tags(catalog, name):
+    """Return unambiguous tags from one source catalog."""
+    tags = set()
+    for key in catalog:
+        tag = _node_tag(key)
+        if tag in tags:
+            raise ValueError(f"Duplicate {name} node tag {tag} after normalizing {key!r}")
+        tags.add(tag)
+    return tags
+
+
+def _unique_json_object(pairs):
+    """Keep the serialized catalog from silently discarding duplicate keys."""
+    value = dict(pairs)
+    if len(value) != len(pairs):
+        counts = Counter(key for key, _ in pairs)
+        duplicate = next(key for key, count in counts.items() if count > 1)
+        raise ValueError(f"Duplicate JSON object key {duplicate!r}")
+    return value
+
+
 def audit(folder):
     """Report direct sharing of existing integer node tags; do not infer force transfer.
 
     Support counts reflect the supplied export, not independently verified foundations.
     """
     folder=Path(folder)
-    data=json.loads((folder/'OpenSees_Complete_Model_Data_V118.json').read_text(encoding='utf-8-sig'))
-    known_nodes=set(map(_node_tag,data['nodes']))
-    supports=set(map(_node_tag,data['supports'])) & known_nodes
+    source = folder / 'OpenSees_Complete_Model_Data_V118.json'
+    data = json.loads(source.read_text(encoding='utf-8-sig'), object_pairs_hook=_unique_json_object)
+    known_nodes = _catalog_tags(data["nodes"], "nodes")
+    supports = _catalog_tags(data["supports"], "supports") & known_nodes
     groups=defaultdict(set); counts=defaultdict(int)
     frame_nodes=defaultdict(set)
     missing_node_references=[]

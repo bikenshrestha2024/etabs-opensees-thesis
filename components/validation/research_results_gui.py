@@ -67,7 +67,12 @@ def launch(parent,folder=None):
     elif report.exists():
      data=json.loads(report.read_text(encoding='utf-8-sig'))
      if not isinstance(data,dict) or not isinstance(data.get('input',{}),dict):raise ValueError('Invalid component report object')
-     failed=data.get('status')=='FAILED';completed=not failed;text.insert('end',json.dumps(data,indent=2))
+     report_status=data.get('status')
+     failed=report_status=='FAILED'
+     completed=report_status in ('NUMERICAL_PARAMETER_STUDY','EXPERIMENTAL_COMPARISON')
+     if not failed and (not completed or data.get('input',{}).get('model')!=model):
+      raise ValueError('Component report must identify the requested model and a completed study status')
+     text.insert('end',json.dumps(data,indent=2))
     else:text.insert('end','No completed report for '+model+' in this folder.\n')
     log=base/(model+'.log')
     if not log.exists():log=path/'run.log'

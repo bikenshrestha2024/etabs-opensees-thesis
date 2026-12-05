@@ -40,3 +40,7 @@ Within each gravity workspace, `05_COMPARISONS` contains derived plots and table
 ## 2026-12-05 — gravity index destination guard
 
 The index helper checks the complete canonical filename and its ancestors before returning a read/write path or creating the directory; linked legacy flat indexes are refused rather than followed. Dot aliases and trailing dots are rejected before directory creation. Regular canonical precedence and regular legacy fallback are unchanged. This is a preflight guard, not protection against concurrent replacement, hard-link aliases or all Windows reparse points. Baseline `49324f2af841272f706efdd29c51a02ef02409c5`, complete owner blob ba2848f29266f8fae32c5820620945c3bee799a3 copied and verified locally. Actual filesystem tests on copied owner: RED 8 assertion failures across five methods, GREEN all five passed, compilation passed. Actual repository regressions added; exact CI and Windows runtime pending. No physical or numerical model changes.
+
+On Python 3.12 and later, the same guard checks Windows directory junctions
+before resolving a gravity destination. A junction in `00_INDEXES` or one of
+its ancestors stops the operation before it creates an index directory.

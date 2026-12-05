@@ -19,6 +19,12 @@ python 16_AUDIT_LOAD_CONNECTIONS.py "<assembled export folder>"
 ## Validation and results
 The audit reports shared node IDs. Review ties, diaphragm constraints and other force-transfer mechanisms separately before drawing load-path conclusions.
 
+Node and support catalog entries must have unique integer identities. When two
+keys such as `1` and `01` in the same catalog refer to the same integer ID, the
+audit reports the ambiguity and stops. A single integer-string key remains
+compatible with an integer element reference. Repeated keys in the serialized
+JSON also stop the audit before parsing can discard an entry.
+
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
 
 ## 2026-12-05 — valid-node connectivity and indexed wall sharing

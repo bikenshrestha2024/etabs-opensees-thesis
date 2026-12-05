@@ -1,0 +1,10 @@
+{
+  "tool": "OpenAI Codex desktop",
+  "model": "UNKNOWN",
+  "branch": "review/module-package-01-18",
+  "review_baseline": "77dc8042921fc813d41401aeb967fe6c281b0d65",
+  "integration_base": "af46265583d54845c47682743b461e7b7eaecb56",
+  "scope": "Current canonical launchers 01–18 and bounded corrections in their active owners",
+  "verification_record": "docs/review/ledger/20261205_MODULES_01_18_PACKAGE_REVIEW.md",
+  "native_building_acceptance": "PENDING_SOURCE_MATCHED_ETABS_REACTION_MODAL_AND_NLTHA_EVIDENCE"
+}

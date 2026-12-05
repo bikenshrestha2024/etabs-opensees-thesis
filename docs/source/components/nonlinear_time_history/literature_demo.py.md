@@ -22,6 +22,8 @@ Review source syntax and imports, create a focused unit test, then run an isolat
 
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
 
+A completed teaching history requires finite recorded responses, a strictly advancing native clock that reaches each prescribed step time, and coverage through the record endpoint. The existing alternate solver algorithm is used only when a failed increment leaves the native clock at the previously accepted time. After a successful model build the demo clears the isolated native domain on return or error. A clock or response failure prevents writing a completed case history and summary.
+
 
 ## 2026-12-05 — exact motion snapshot, record preflight and response grid reuse
 

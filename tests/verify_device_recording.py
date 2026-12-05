@@ -211,6 +211,61 @@ class Tests(unittest.TestCase):
         self.assertEqual(result["reason"], "Native clock did not reach the prescribed step time")
         self.assertEqual(result["rows"], 0)
 
+    def test_failed_increment_preserves_only_preceding_response(self):
+        launcher = Path(__file__).resolve().parents[1] / '11_NATIVE_DEVICE_BENCHMARK.py'
+        ops = ModuleType('openseespy.opensees')
+        results = iter((0, -4))
+        ops.analyze = lambda *_: next(results)
+        ops.getTime = lambda: .002
+        ops.nodeDisp = ops.nodeVel = lambda *_: 0.
+        ops.eleResponse = lambda *_: [1.]
+        ops.__getattr__ = lambda name: lambda *_: None
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            result = runpy.run_path(str(launcher))['_case'](ops, 'FVD', root)
+            self.assertEqual(result['status'], 'FAILED_NATIVE_STEP')
+            self.assertEqual(result['last_accepted_time_s'], .002)
+            with Path(result['partial_history_csv']).open(newline='', encoding='utf-8') as stream:
+                self.assertEqual([float(row['time_s']) for row in csv.DictReader(stream)], [.002])
+            self.assertFalse((root / 'FVD_Accepted_History.csv').exists())
+
+    def test_native_increment_exception_retains_history_and_traceback(self):
+        launcher = Path(__file__).resolve().parents[1] / '11_NATIVE_DEVICE_BENCHMARK.py'
+        ops = ModuleType('openseespy.opensees')
+
+        def analyze(*args):
+            if calls:
+                raise RuntimeError('native increment unavailable')
+            calls.append(args)
+            return 0
+
+        calls = []
+        ops.analyze = analyze
+        ops.getTime = lambda: .002
+        ops.nodeDisp = ops.nodeVel = lambda *_: 0.
+        ops.eleResponse = lambda *_: [1.]
+        ops.__getattr__ = lambda name: lambda *_: None
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            result = runpy.run_path(str(launcher))['_case'](ops, 'FVD', root)
+            self.assertEqual(result['status'], 'FAILED_NATIVE_STEP')
+            self.assertEqual(result['step'], 2)
+            self.assertEqual(result['last_accepted_time_s'], .002)
+            self.assertIsNone(result['return_code'])
+            self.assertIn('RuntimeError: native increment unavailable', result['traceback'])
+            self.assertTrue(Path(result['partial_history_csv']).is_file())
+            self.assertFalse((root / 'FVD_Accepted_History.csv').exists())
+
+    def test_inexact_device_step_grid_rejected_before_native_calls(self):
+        from unittest.mock import Mock
+
+        launcher = Path(__file__).resolve().parents[1] / '11_NATIVE_DEVICE_BENCHMARK.py'
+        ops = Mock()
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(ValueError, 'whole number of time steps'):
+                runpy.run_path(str(launcher))['_case'](ops, 'FVD', Path(d), dt=.003, duration=.032)
+        self.assertEqual(ops.mock_calls, [])
+
 
 class BRBReplayPreflightTests(unittest.TestCase):
     @classmethod

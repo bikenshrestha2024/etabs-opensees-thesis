@@ -298,3 +298,9 @@ Module 16 PR #462 merged at `49324f2af841272f706efdd29c51a02ef02409c5`; its six 
 ## 2026-12-05 — Module 18 modal shape evidence
 
 Module 17 merge #464 production 12/12 observed workflows passed; original-object mass #409 merged at `66753c2d1ec7586a15401d193e851cd8f934c99f`. Module 18 selected-scope change: [mode-shape export completeness](../../source/components/modal/analysis.py.md) and [program guide](../../programs/11_MODAL_ULS_SLS.md). Copied function RED six failing subtests, GREEN six passing, 100/100 byte comparisons; regression added. No native project modal run or exhaustive semantic acceptance. Full CI pending.
+
+## 2026-12-05 — Modules 01–18 package verification
+
+[Package review and outstanding acceptance evidence](20261205_MODULES_01_18_PACKAGE_REVIEW.md).
+The review records inspected source ranges, reproducible software and isolated
+native checks, and unresolved building-level gates.

@@ -53,6 +53,18 @@ class OpeningsAndETABSCrosscheck(unittest.TestCase):
         self.assertEqual(result['status'],'GEOMETRY_MISMATCH')
         self.assertGreater(result['total_mismatches'],0)
 
+    def test_within_tolerance_extent_offsets_compare_the_shared_height(self):
+        reference = geometry()
+        alternate = geometry(split=True)
+        alternate["rows"][0]["z_bottom_m"] = 0.0005
+        alternate["rows"][-1]["z_top_m"] = 3.0005
+
+        report = compare_wall_profiles(reference, alternate, tolerance_m=0.001)
+
+        self.assertEqual(report["status"], "GEOMETRY_MATCHED_REVIEW_REQUIRED")
+        self.assertEqual(report["checked_slices"], 2)
+        self.assertEqual(report["total_mismatches"], 0)
+
     def test_same_totals_but_different_wall_location_rejected(self):
         a=geometry()
         b=geometry()

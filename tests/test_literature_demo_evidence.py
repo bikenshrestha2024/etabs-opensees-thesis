@@ -32,6 +32,21 @@ def test_invalid_dt_before_native(tmp_path,monkeypatch,dt):
     build.assert_not_called()
 
 
+def test_failed_gravity_build_clears_native_domain(monkeypatch):
+    import sys
+    from types import ModuleType
+
+    package = ModuleType('openseespy')
+    package.__path__ = []
+    ops = Mock()
+    ops.analyze.return_value = -3
+    monkeypatch.setitem(sys.modules, 'openseespy', package)
+    monkeypatch.setitem(sys.modules, 'openseespy.opensees', ops)
+    with pytest.raises(RuntimeError, match='Benchmark gravity did not converge'):
+        demo.build(elastic=True)
+    assert ops.wipe.call_count == 2
+
+
 def test_grid_built_once_exact_samples(tmp_path,monkeypatch):
     p=tmp_path/'record.at2';p.write_text('NPTS=3, DT=.02 SEC\n0 -.125 .25')
     ops=Mock();clock=[0.];ops.getTime.side_effect=lambda:clock[0]
@@ -100,3 +115,29 @@ def test_documented_footer(tmp_path):
 def test_footer_cannot_hide_bad_data(tmp_path,body):
     p=tmp_path/'record.at2';p.write_text('NPTS=2, DT=.02 SEC\n'+body)
     with pytest.raises(ValueError):demo.motion(p)
+
+
+@pytest.mark.parametrize('fault,match', [('clock', 'prescribed time'), ('response', 'Nonfinite')])
+def test_invalid_native_state_stops_before_publishing_completion(tmp_path, monkeypatch, fault, match):
+    record = tmp_path / 'record.at2'
+    record.write_text('NPTS=2, DT=.02 SEC\n0 1')
+    ops = Mock()
+    time = 0.
+    ops.getTime.side_effect = lambda: time
+    ops.eleForce.return_value = [0.]
+    ops.nodeDisp.return_value = 0.
+    ops.nodeAccel.side_effect = lambda *_: float('nan') if time > 0. and fault == 'response' else 0.
+
+    def analyze(_, step):
+        nonlocal time
+        time += 2 * step if fault == 'clock' else step
+        return 0
+
+    ops.analyze.side_effect = analyze
+    monkeypatch.setattr(demo, 'build', lambda _: (ops, [1.], 0.))
+    out = tmp_path / 'run'
+    with pytest.raises(RuntimeError, match=match):
+        demo.single(record, out, elastic=True, log=lambda _: None)
+    assert not (out / 'elastic_initial_tangent_summary.json').exists()
+    assert not (out / 'elastic_initial_tangent_history.csv').exists()
+    ops.wipe.assert_called_once_with()

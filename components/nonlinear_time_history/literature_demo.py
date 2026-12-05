@@ -69,7 +69,16 @@ def column_section(ops,elastic=False):
 def build(elastic=False):
     """[REF OpenSees documentation: primer Example 3.1; OpenSeesPy RCFrameEarthquake]"""
     import openseespy.opensees as ops
-    q=PROFILE;ops.wipe();ops.model('basic','-ndm',2,'-ndf',3)
+    ops.wipe()
+    try:
+        return _build_portal(ops, elastic)
+    except BaseException:
+        ops.wipe()
+        raise
+
+def _build_portal(ops, elastic):
+    """Assemble the teaching portal and solve its gravity and modal state."""
+    q=PROFILE;ops.model('basic','-ndm',2,'-ndf',3)
     for tag,x,y in [(1,0,0),(2,q['span_m'],0),(3,0,q['height_m']),(4,q['span_m'],q['height_m'])]:ops.node(tag,x,y)
     for n in (1,2):ops.fix(n,1,1,1)
     ea,ei=column_section(ops,elastic);ops.geomTransf('PDelta',1);ops.geomTransf('Linear',2)
@@ -95,6 +104,14 @@ def single(record,out,elastic=False,dt=.0025,factor=1.,log=print,*,record_data=N
     if not math.isfinite(factor) or factor<=0:raise ValueError('Motion scale factor must be finite and positive')
     if not math.isfinite(dt) or dt<=0:raise ValueError('Demo dt must be finite and positive')
     ops,periods,gravity=build(elastic)
+    try:
+        return _run_built_case(ops,periods,gravity,record,out,elastic,dt,factor,log,
+                               record_dt,acc,record_sha,start)
+    finally:
+        ops.wipe()
+
+def _run_built_case(ops,periods,gravity,record,out,elastic,dt,factor,log,record_dt,acc,record_sha,start):
+    """Integrate the isolated portal and publish only a finite completed history."""
     maxdt=min(record_dt,.01,periods[0]/100.)
     if dt>maxdt+1e-12 or dt<=0:raise ValueError(f'Demo dt must be positive and <= {maxdt:g} s; modal-period screen, not full NBC suite certification')
     ops.timeSeries('Path',2,'-dt',record_dt,'-values',*acc.tolist(),'-factor',G*factor);ops.pattern('UniformExcitation',2,1,'-accel',2)
@@ -103,28 +120,43 @@ def single(record,out,elastic=False,dt=.0025,factor=1.,log=print,*,record_data=N
     # Reuse the identical record time grid for every captured response.
     # [REF docs/source/components/nonlinear_time_history/literature_demo.py.md]
     record_times=np.arange(len(acc))*record_dt
-    def capture():
-        t=ops.getTime();f=[ops.eleForce(e) for e in (1,2)];restoring=sum(float(v[0]) for v in f);ug=float(np.interp(t,record_times,acc))*G*factor
+    def capture(t):
+        f=[ops.eleForce(e) for e in (1,2)];restoring=sum(float(v[0]) for v in f);ug=float(np.interp(t,record_times,acc))*G*factor
         row=dict(time_s=t,ground_accel_m_s2=ug,roof_ux_m=ops.nodeDisp(3,1),roof_uy_m=ops.nodeDisp(3,2),roof_rz_rad=ops.nodeDisp(3,3),roof_relative_ax_m_s2=ops.nodeAccel(3,1),roof_absolute_ax_m_s2=ops.nodeAccel(3,1)+ug,restoring_base_shear_kN=restoring,drift_ratio=ops.nodeDisp(3,1)/PROFILE['height_m'])
         row.update(roof4_ux_m=ops.nodeDisp(4,1),roof4_uy_m=ops.nodeDisp(4,2),roof4_rz_rad=ops.nodeDisp(4,3))
         if not elastic:
             steel=ops.eleResponse(1,'section',1,'fiber',PROFILE['depth_m']/2-PROFILE['cover_m'],0.,3,'stressStrain')
             concrete=ops.eleResponse(1,'section',1,'fiber',PROFILE['depth_m']/2-PROFILE['cover_m']-.001,0.,1,'stressStrain')
             row.update(steel_stress_MPa=steel[0]/1000,steel_strain=steel[1],core_stress_MPa=concrete[0]/1000,core_strain=concrete[1])
+        for field,value in row.items():
+            if not math.isfinite(value):
+                raise RuntimeError(f'{label}: Nonfinite {field} at {t:g} s')
         rows.append(row)
-    capture()
-    while ops.getTime()<end-1e-10:
-        h=min(dt,end-ops.getTime());ok=ops.analyze(1,h)
+
+    current=float(ops.getTime())
+    if current!=0.:
+        raise RuntimeError(f'{label}: native initial time is {current:g} s; expected 0 s')
+    capture(current)
+    while current<end-1e-10:
+        h=min(dt,end-current);ok=ops.analyze(1,h)
         if ok:
+            if float(ops.getTime())!=current:
+                raise RuntimeError(f'{label}: native clock changed after a failed increment at {current:g} s')
             fallbacks+=1;ops.algorithm('NewtonLineSearch');ops.test('NormDispIncr',1e-10,100);ok=ops.analyze(1,h);ops.algorithm('Newton');ops.test('NormDispIncr',1e-10,40)
         if ok:raise RuntimeError(f'{label}: convergence failure at {ops.getTime():g}s; no completion claimed')
-        capture();pct=int(ops.getTime()/end*10)
-        if pct!=last:last=pct;log(f'[{label}] {ops.getTime():.2f}/{end:.2f} s')
+        reached=float(ops.getTime())
+        if reached<=current or not math.isclose(reached,current+h,rel_tol=0.,abs_tol=min(1e-10,h*.01)):
+            raise RuntimeError(f'{label}: native clock did not reach the prescribed time {current+h:g} s')
+        current=reached
+        capture(current);pct=int(current/end*10)
+        if pct!=last:last=pct;log(f'[{label}] {current:.2f}/{end:.2f} s')
+    if len(rows)<2 or not math.isclose(current,end,rel_tol=0.,abs_tol=1e-10):
+        raise RuntimeError(f'{label}: native history did not reach the record duration {end:g} s')
     with (out/(label+'_history.csv')).open('w',newline='',encoding='utf-8-sig') as stream:
         writer=csv.DictWriter(stream,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)
     summary=dict(label=label,status='COMPLETED_DEMONSTRATION_NOT_DESIGN_ACCEPTANCE',duration_s=end,dt_s=dt,periods_initial_s=periods,gravity_reactions_kN=gravity,peak_roof_displacement_m=max(abs(r['roof_ux_m']) for r in rows),peak_drift_ratio=max(abs(r['drift_ratio']) for r in rows),record_scale_factor=factor,unit_conversion_g_to_m_s2=G,total_Path_factor=G*factor,fallback_steps=fallbacks,elapsed_s=time.perf_counter()-start,rows=len(rows),source_record=str(record),source_record_sha256=record_sha,betaKcomm_s=PROFILE['betaKcomm_s'],initial_modal_damping_ratios=[PROFILE['betaKcomm_s']*math.pi/t for t in periods])
     if not elastic:summary.update(peak_steel_strain=max(abs(r['steel_strain']) for r in rows),steel_yield_strain=PROFILE['steel_Steel01'][0]/PROFILE['steel_Steel01'][1],peak_core_compressive_strain=min(r['core_strain'] for r in rows))
-    (out/(label+'_summary.json')).write_text(json.dumps(summary,indent=2),encoding='utf-8');ops.wipe();return rows,summary
+    (out/(label+'_summary.json')).write_text(json.dumps(summary,indent=2,allow_nan=False),encoding='utf-8');return rows,summary
 
 def figure(linear,nonlinear):
     """[REF OpenSees documentation: primer Example 3.1; OpenSeesPy RCFrameEarthquake]"""
