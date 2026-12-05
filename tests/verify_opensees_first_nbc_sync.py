@@ -226,6 +226,50 @@ class SyncIntegrityTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,"geometry/configuration changed"):
                     sync._source_snapshot(root,"ULS")
 
+
+    def test_changed_native_edb_blocks_snapshot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            data=SyncTests().with_snapshot(root,True)
+            edb=root/"ULTIMATE.EDB"
+            edb.write_bytes(b"initial")
+
+            def mutate(*args):
+                edb.write_bytes(b"changed")
+                return data
+
+            with patch.object(sync,"require_source_state"), \
+                 patch.object(sync,"_source_edb_path",return_value=str(edb)), \
+                 patch.object(sync,"import_project_inputs",side_effect=mutate):
+                with self.assertRaisesRegex(ValueError,"EDB bytes changed"):
+                    sync._source_snapshot(root,"ULS")
+
+    def test_edb_fingerprint_failure_prevents_grouped_candidate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            data=SyncTests().with_snapshot(root,True)
+            edb=root/"ULTIMATE.EDB"
+            edb.write_bytes(b"synthetic")
+            real_hash=sync._hash
+
+            def digest(path):
+                if Path(path)==edb:
+                    raise PermissionError("synthetic fingerprint failure")
+                return real_hash(path)
+
+            with patch.object(sync,"require_source_state"), \
+                 patch.object(sync,"_source_edb_path",return_value=str(edb)), \
+                 patch.object(sync,"import_project_inputs",return_value=data), \
+                 patch.object(sync,"_hash",side_effect=digest), \
+                 patch("components.inputs.grouped_wall_aw.verify_thesis_two_12m_wall_geometry") as verify:
+                report=sync._source_snapshot(root,"ULS")
+                verify.assert_not_called()
+            self.assertIsNone(report["grouped_wall_aw_review"])
+            self.assertIsNone(report["source_edb_sha256"])
+            self.assertIn("Fingerprint failed",report["grouped_wall_aw_error"])
+            self.assertEqual(report["aw_evidence"]["X"]["status"],
+                             "OPEN_SEES_GEOMETRY_CANDIDATE_REVIEW_REQUIRED")
+
     def test_linked_output_ancestor_refused_before_writes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

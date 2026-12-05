@@ -44,3 +44,8 @@ Regression: `tests/verify_opensees_first_nbc_sync.py`. The Aw equations, geometr
 ### Critical thesis input follow-up
 
 The snapshot now fingerprints the optional connectivity, assignment audit and model configuration before/after import as well as the assembled JSON and seismic weight ledger. The additive `source_sidecar_sha256` field records the actual digests or null for absent optional files. A changed or newly created sidecar blocks the snapshot. This does not bind every workbook, EDB, cached Rayleigh file, or native session to a transactional snapshot. Calculator/scaling role isolation and current-Aw gating are implemented in the shared workbook importer; see its source guide. No change to NBC equations or candidate grouping policy.
+
+
+### 2026-12-05 — EDB fingerprint gate for grouped wall candidates
+
+Where accessible, the native EDB bytes are hashed before import and rechecked before snapshot return. The grouped wall candidate uses the initial EDB digest, not a later unrelated hash. If fingerprinting is unavailable or fails, no source-linked two-12m grouping is promoted; other explicitly provisional geometry remains available. A failed grouping operation discards partially populated grouped evidence. Manual grouping is not read without an EDB fingerprint. EDB changes during the snapshot reject the report. An additive top-level source EDB SHA is recorded (null when unavailable). This is file identity only, not proof of the active unsaved COM session, native shell connectivity or physical response. Two synthetic regressions cover changed EDB bytes and unreadable EDB fingerprints.

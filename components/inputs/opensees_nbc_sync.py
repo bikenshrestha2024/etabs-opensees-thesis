@@ -64,6 +64,13 @@ def _source_snapshot(export_dir,state):
         )
     }
     source_edb = _source_edb_path(folder)
+    source_edb_hash = None
+    edb_hash_error = None
+    if source_edb:
+        try:
+            source_edb_hash = _hash(source_edb)
+        except (OSError, ValueError) as exc:
+            edb_hash_error = str(exc)
     data=import_project_inputs(Path(__file__).resolve().parents[2],folder,state)
     v=data['values']
     profile=v.get('wall_aw_profile')
@@ -132,9 +139,11 @@ def _source_snapshot(export_dir,state):
     grouped=None
     grouping_error=None
     native_geometry_check=None
-    if not source_edb or not Path(source_edb).is_file():
+    if not source_edb_hash:
         grouping_error=("Current original source EDB unavailable: cannot "
                         "mark the export as source-linked; no 12m auto adoption.")
+        if edb_hash_error:
+            grouping_error += " Fingerprint failed: " + edb_hash_error
     elif not profile or not profile.get("rows"):
         grouping_error="No first-storey node/shell profile for 12m X wall verification."
     else:
@@ -142,19 +151,24 @@ def _source_snapshot(export_dir,state):
             grouped=verify_thesis_two_12m_wall_geometry(
                 profile,v.get("wall_aw_height_m"))
             grouped["source_edb"]=source_edb
-            grouped["source_edb_sha256"]=_hash(source_edb)
+            grouped["source_edb_sha256"]=source_edb_hash
             grouped["assembled_model_sha256"]=model_hash
             native_geometry_check=grouped["wall_geometry_verification"]
         except (OSError, ValueError, TypeError, KeyError) as exc:
+            grouped=None
+            native_geometry_check=None
             grouping_error="TWO_12M_WALL_NODE_VERIFICATION_BLOCKED: "+str(exc)
     # A previously approved manual wall grouping must not silently supersede
     # the project decision. Compare it with source-derived geometry instead.
     manual=None
     manual_error=None
     try:
-        manual=source_matched_grouping(
-            folder,state,profile,v.get("wall_aw_height_m"),
-            source_edb,model_hash)
+        if source_edb_hash:
+            manual=source_matched_grouping(
+                folder,state,profile,v.get("wall_aw_height_m"),
+                source_edb,model_hash)
+        elif (folder / "NBC105_Wall_Grouping_Review.json").is_file():
+            manual_error="Manual wall grouping requires a readable source EDB fingerprint."
         if manual is not None and grouped is not None:
             for axis in ('X','Y'):
                 if not math.isclose(
@@ -219,11 +233,14 @@ def _source_snapshot(export_dir,state):
             raise ValueError("Source geometry/configuration changed during sync: " + name)
     if _source_edb_path(folder) != source_edb:
         raise ValueError("Source EDB reference changed during sync")
+    if source_edb_hash and _hash(source_edb) != source_edb_hash:
+        raise ValueError("Source EDB bytes changed during sync")
     result={
         'workflow':'OPEN_SEES_FIRST_NBC105_INPUT_SYNC',
         'classification':'RESEARCH_INPUT_AUDIT_NOT_NBC_ACCEPTANCE',
         'limit_state':state,
         'source_edb':source_edb,
+        'source_edb_sha256':source_edb_hash,
         'assembled_model_sha256':model_hash,
         'story_weights_sha256':ledger_hash,
         'source_sidecar_sha256':sidecars,
