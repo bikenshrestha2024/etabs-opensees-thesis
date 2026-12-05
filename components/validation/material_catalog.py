@@ -1,6 +1,6 @@
 """Parameter provenance and native OpenSees definition export, without changing project assignments."""
 from pathlib import Path
-import json,csv,datetime,hashlib
+import json,csv,datetime
 ROOT=Path(__file__).resolve().parents[2]
 CAT=ROOT/'Material_Catalog'
 def profiles():
@@ -8,15 +8,41 @@ def profiles():
     return json.loads((CAT/'index.json').read_text(encoding='utf8'))
 def read_profile(entry):
     """Read one catalog profile card from its JSON file. [REF docs/source/components/validation/material_catalog.py.md (software rule; no external source)]"""
-    return json.loads((CAT/entry['file']).read_text(encoding='utf-8-sig'))
+    name=entry['file']
+    if Path(name).name!=name or '/' in name or '\\' in name or not name.endswith('.json'):
+        raise ValueError('Catalog profile must be a local JSON filename')
+    path=CAT/name
+    if path.is_symlink():
+        raise ValueError('Linked catalog profile refused')
+    data=json.loads(path.read_text(encoding='utf-8-sig'))
+    if data.get('profile_id')!=entry['id'] or data.get('model')!=entry['model']:
+        raise ValueError('Catalog profile identity/model mismatch')
+    return data
 def parameter_rows(d):
  """Flatten card parameter groups into provenance rows with unit, basis and source. [REF docs/source/components/validation/material_catalog.py.md (software rule; no external source)]"""
  rows=[]
- for group in ('parameters','wall_concrete','wall_steel','fsam'):
-  for key,value in d.get(group,{}).items():
-   meta=d.get('provenance',{}).get(key,{}) if group=='parameters' else {}
-   unit=meta.get('unit','MPa' if key in ('fpcc','Ec','ft','fyp','fyn','E0') else 'dimensionless')
-   rows.append(dict(group=group,parameter=key,value=value,unit=unit,basis=meta.get('basis',d['parameter_basis']),source=meta.get('source',d['source']),locator=meta.get('locator',d['citation'])))
+ groups={'parameters':d['parameters']}
+ aliases={('wall_concrete','fpcc'):'concrete_fc_MPa',
+          ('wall_steel','fyp'):'steel_Fy_MPa',('wall_steel','fyn'):'steel_Fy_MPa',
+          ('wall_steel','E0'):'steel_E_MPa',('wall_steel','cR1'):'steel_cR1'}
+ if d['model']=='SFI_MVLEM_3D':
+  from components.validation.parameter_studies import effective_wall_materials
+  concrete,steel,fsam=effective_wall_materials(d)
+  groups.update(wall_concrete=concrete,wall_steel=steel,fsam=fsam)
+ provenance=d.get('provenance',{})
+ for group,parameters in groups.items():
+  for key,value in parameters.items():
+   alias=aliases.get((group,key),key if group=='parameters' else group+'.'+key)
+   meta=provenance.get(alias,{})
+   units={'K_kN_m':'kN/m','Cd':'kN*(s/m)^alpha','axial_kN':'kN','core_area_m2':'m2'}
+   fallback=units.get(key,'MPa' if key.endswith('_MPa') or key in ('fpcc','Ec','ft','fyp','fyn','E0') else 'm' if key.endswith('_m') else 'dimensionless')
+   unit=meta.get('unit',fallback)
+   basis=meta.get('basis',d['parameter_basis']+' | FIELD-LEVEL SOURCE NOT SPECIFIED')
+   locator=meta.get('locator',d['citation'])
+   if 'value' in meta and meta['value']!=value:
+    basis='VALUE_DIFFERS_FROM_RECORDED_PROVENANCE'
+    locator+=' | Recorded reference value: '+repr(meta['value'])
+   rows.append(dict(group=group,parameter=key,value=value,unit=unit,basis=basis,source=meta.get('source',d['source']),locator=locator))
  return rows
 FORMULAS={
  'Concrete01':'Compression: eta=eps/epsc0; sigma=fpc*(2*eta-eta^2) up to peak; linear descending branch to (epsU,fpcu); zero tension. Cyclic unloading/reloading is the native Kent-Scott-Park/Karsan-Jirsa implementation. Initial tangent=2*fpc/epsc0.',
@@ -30,7 +56,10 @@ FORMULAS={
 def commands(d,tag=960001):
  """Build OpenSees material command text for a parameter card. [REF OpenSees uniaxialMaterial / nDMaterial command syntax; units kN, m (MPa converted once)]"""
  p=d['parameters'];m=d['model'];lines=[]
- from components.validation.parameter_studies import SCHEMAS,CM,MPF,STEEL
+ from components.validation.parameter_studies import SCHEMAS,CM,MPF,STEEL,check,effective_wall_materials
+ check(d)
+ if isinstance(tag,bool) or not isinstance(tag,int) or tag<1:
+  raise ValueError('Material tag must be a positive integer')
  def uni(name,t,keys,values,stress):
   args=[values[k]*(1000 if k in stress else 1) for k in keys]
   return "ops.uniaxialMaterial("+repr(name)+", "+str(t)+", "+', '.join(repr(v) for v in args)+")"
@@ -41,17 +70,22 @@ def commands(d,tag=960001):
  elif m=='BRB':
   lines.append(uni('Steel02',tag,list(STEEL),p,{'Fy_MPa','E_MPa'}));lines.append('# Core area = '+repr(p['core_area_m2'])+' m2; yielding length = '+repr(p['yielding_length_m'])+' m. Element connectivity must be supplied separately.')
  else:
-  steel=dict(d['wall_steel']);steel.update(fyp=p['steel_Fy_MPa'],fyn=p['steel_Fy_MPa'],E0=p['steel_E_MPa']);c=dict(d['wall_concrete']);c['fpcc']=p['concrete_fc_MPa']
-  lines.extend([uni('SteelMPF',tag,list(MPF),steel,{'fyp','fyn','E0'}),uni('ConcreteCM',tag+1,list(CM),c,{'fpcc','Ec','ft'}),"ops.nDMaterial('FSAM', "+str(tag+2)+", 0.0, "+str(tag)+", "+str(tag)+", "+str(tag+1)+", "+', '.join(repr(v) for v in [p['rho_x'],p['rho_y'],d['fsam']['nu'],d['fsam']['alpha']])+")",'# Wall FSAM tag = '+str(tag+2)+'; actual element '+d['wall_formulation']+' requires reviewed geometry, connectivity and macro-fiber layout.'])
+  c,steel,fsam=effective_wall_materials(d)
+  lines.extend([uni('SteelMPF',tag,list(MPF),steel,{'fyp','fyn','E0'}),uni('ConcreteCM',tag+1,list(CM),c,{'fpcc','Ec','ft'}),"ops.nDMaterial('FSAM', "+str(tag+2)+", 0.0, "+str(tag)+", "+str(tag)+", "+str(tag+1)+", "+', '.join(repr(v) for v in [p['rho_x'],p['rho_y'],float(fsam['nu']),float(fsam['alpha'])])+")",'# Wall FSAM tag = '+str(tag+2)+'; actual element '+d['wall_formulation']+' requires reviewed geometry, connectivity and macro-fiber layout.'])
  return '\n'.join(lines)
 def export_bundle(d,folder):
  """Write the selected card, parameter provenance CSV and setup script to a folder. [REF docs/source/components/validation/material_catalog.py.md (software rule; no external source)]"""
- out=Path(folder);out.mkdir(parents=True,exist_ok=True);(out/'Selected_Card.json').write_text(json.dumps(d,indent=2),encoding='utf8');rows=parameter_rows(d)
+ # Validate and render all content before creating a fresh output directory.
+ # [REF docs/source/components/validation/material_catalog.py.md]
+ native_commands=commands(d);rows=parameter_rows(d)
+ card_json=json.dumps(d,indent=2,allow_nan=False)
+ out=Path(folder);out.mkdir(parents=True,exist_ok=False)
+ (out/'Selected_Card.json').write_text(card_json,encoding='utf8')
  with (out/'Parameter_Provenance.csv').open('w',newline='',encoding='utf-8-sig') as f:
   w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
  text='# Units kN, m, s. Stress MPa converted once to kN/m2.\n# Reference material definitions; no building assignment or approval.\n# '+d['specimen_id']+'\n# Source: '+d['source']+'\ndef define_materials(ops, base_tag=960001):\n'
  text+='    if base_tag != 960001: raise ValueError("Use the exported tag map or regenerate with a different tag")\n'
- text+='\n'.join('    '+line for line in commands(d).splitlines())+'\n'
+ text+='\n'.join('    '+line for line in native_commands.splitlines())+'\n'
  (out/'Native_Materials_kN_m.py').write_text(text,encoding='utf8')
  (out/'Basis.md').write_text('# '+d['specimen_id']+'\n\n'+d['parameter_basis']+'\n\n'+FORMULAS[d['model']]+'\n\nSource: '+d['source']+'\nLocator: '+d['citation']+'\n\nNo experimental equivalence or project approval is inferred. This export does not set nonlinear_parameters_reviewed or change the building configuration.\n',encoding='utf8')
  return out
@@ -107,6 +141,10 @@ def launch(parent,folder=None):
      return
     status.set(('COMPLETED' if displayed else 'RESULT DISPLAY FAILED; inspect output folder')+' | '+str(out))
    win.after(0,done)
-  threading.Thread(target=worker,daemon=True).start()
+  try:
+   threading.Thread(target=worker,daemon=True).start()
+  except Exception as exc:
+   state['busy']=False;runbutton.configure(state='normal')
+   status.set('FAILED: '+str(exc)+' | '+str(out)+' | Correct the problem and rerun.')
  actions=ttk.Frame(win);actions.pack(fill='x');ttk.Button(actions,text='Export exact card / native definitions / provenance',command=export).pack(side='left');runbutton=ttk.Button(actions,text='Run selected native profile',command=run);runbutton.pack(side='left');ttk.Button(actions,text='Edit / tune selected card',command=tune).pack(side='left');ttk.Button(actions,text='Open last output',command=lambda:os.startfile(str(state['out'])) if state['out'] else None).pack(side='left');ttk.Button(actions,text='Open saved 8-component graphs',command=lambda:__import__('components.validation.research_results_gui',fromlist=['launch']).launch(win)).pack(side='left')
  change();win._catalog_state=state;win._catalog_model=model;win._catalog_choice=choice;win._catalog_change=change;win._catalog_load=load;win._catalog_tree=tree;return win

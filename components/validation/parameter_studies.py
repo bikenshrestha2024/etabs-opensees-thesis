@@ -53,6 +53,25 @@ def check(d):
   _damper_time_grid(d['dt_s'],12.)
  if model=='BRB' and not(p['core_area_m2']>0 and p['yielding_length_m']>0):raise ValueError('BRB area and yielding length must be positive')
  if model=='SFI_MVLEM_3D' and not(all(p[k]>0 for k in ('width_m','height_m','thickness_m','steel_Fy_MPa','steel_E_MPa')) and int(p['fibers'])==p['fibers'] and p['fibers']>=2 and 0<p['rho_x']<1 and 0<p['rho_y']<1 and p['axial_kN']>=0 and p['concrete_fc_MPa']<0):raise ValueError('Invalid panel geometry, reinforcement or material values')
+def effective_wall_materials(d):
+ """Resolve the exact coupon material inputs, without mutating the card.
+ [REF docs/source/components/validation/parameter_studies.py.md]
+ Top-level strength/modulus controls override the nested reference values.
+ """
+ p=d['parameters']
+ steel=dict(d.get('wall_steel',MPF))
+ steel.update(fyp=p['steel_Fy_MPa'],fyn=p['steel_Fy_MPa'],E0=p['steel_E_MPa'])
+ concrete=dict(d.get('wall_concrete',CM))
+ concrete['fpcc']=p['concrete_fc_MPa']
+ fsam=dict(d.get('fsam',{}))
+ fsam.setdefault('nu',.1)
+ fsam.setdefault('alpha',.01)
+ check({'model':'SteelMPF','parameters':steel})
+ check({'model':'ConcreteCM','parameters':concrete})
+ if not all(_finite_number(fsam[k]) for k in ('nu','alpha')):
+  raise ValueError('FSAM requires finite numeric nu and alpha')
+ return concrete,steel,fsam
+
 def protocol(d):
  """Build the loading protocol values from a CSV or ramp targets. [REF docs/source/components/validation/parameter_studies.py.md (software rule; no external source)]"""
  from components.validation.visual_materials import ramp
@@ -92,9 +111,10 @@ def wall(d,x):
  for tag in (1,2):o.fix(tag,1,1,1,1,1,1)
  for tag in (3,4):o.fix(tag,0,1,0,1,0,1)
  o.equalDOF(3,4,1)
- steel=dict(d.get('wall_steel',MPF));steel.update(fyp=p['steel_Fy_MPa'],fyn=p['steel_Fy_MPa'],E0=p['steel_E_MPa']);o.uniaxialMaterial('SteelMPF',1,*[steel[k]*(1000 if k in ('fyp','fyn','E0') else 1) for k in MPF])
- c=d.get('wall_concrete',CM);v=dict(c);v['fpcc']=p['concrete_fc_MPa'];args=[v[k]*(1000 if k in ('fpcc','Ec','ft') else 1) for k in CM];o.uniaxialMaterial('ConcreteCM',2,*args)
- o.nDMaterial('FSAM',3,0.,1,1,2,p['rho_x'],p['rho_y'],float(d.get('fsam',{}).get('nu',.1)),float(d.get('fsam',{}).get('alpha',.01)))
+ v,steel,fsam=effective_wall_materials(d)
+ o.uniaxialMaterial('SteelMPF',1,*[steel[k]*(1000 if k in ('fyp','fyn','E0') else 1) for k in MPF])
+ args=[v[k]*(1000 if k in ('fpcc','Ec','ft') else 1) for k in CM];o.uniaxialMaterial('ConcreteCM',2,*args)
+ o.nDMaterial('FSAM',3,0.,1,1,2,p['rho_x'],p['rho_y'],float(fsam['nu']),float(fsam['alpha']))
  element=d.get('wall_formulation','SFI_MVLEM_3D')
  if element not in ('SFI_MVLEM_3D','E_SFI_MVLEM_3D'):raise ValueError('Unsupported wall formulation')
  o.element(element,1,1,2,3,4,n,'-thick',*[p['thickness_m']]*n,'-width',*[w/n]*n,'-mat',*[3]*n,'-CoR',p['CoR'],'-ThickMod',p['ThickMod'],'-Poisson',p['nu'],'-Density',0.)
@@ -185,7 +205,7 @@ def run(d,out):
   d['parameters'].update(zip(keys,map(float,opt.x)))
   for key in keys:
    meta=d.setdefault('provenance',{}).setdefault(key,{})
-   meta.update(basis='FITTED_SAME_SPECIMEN_TRAINING',source=d['citation'],
+   meta.update(value=d['parameters'][key],basis='FITTED_SAME_SPECIMEN_TRAINING',source=d['citation'],
                locator='Ordered measured CSV training prefix; specimen '+str(d['specimen_id']))
   fit=dict(success=True,message=opt.message,nfev=opt.nfev,training_samples=cut,withheld_samples=len(x)-cut,scope='Same ordered specimen temporal holdout; not independent validation',original_parameters=dict(zip(keys,initial)),original_provenance={key:original_provenance.get(key) for key in keys})
  rows=checked_native(d,x);y=np.array([r['y'] for r in rows]);metrics={}
@@ -223,9 +243,10 @@ def run(d,out):
   audit=wb.create_sheet('Exact provenance');audit.append(['Group','Parameter','Value','Unit','Basis','Source','Locator'])
   for r in parameter_rows(d):audit.append(list(r.values()))
   command_sheet=wb.create_sheet('Native commands');command_sheet.append(['kN-m native commands; MPa multiplied by 1000 once'])
-  for line in commands(d).splitlines():command_sheet.append([line])
+  native_commands=commands(d)
+  for line in native_commands.splitlines():command_sheet.append([line])
   command_sheet.append([FORMULAS[d['model']]])
-  (out/'Native_Command_Trace.txt').write_text(commands(d),encoding='utf8')
+  (out/'Native_Command_Trace.txt').write_text(native_commands,encoding='utf8')
  wb.save(out/'Parameter_Study.xlsx')
  report=dict(input=d,optimizer=fit,metrics=metrics,status='EXPERIMENTAL_COMPARISON' if measured is not None else 'NUMERICAL_PARAMETER_STUDY',elapsed_s=time.perf_counter()-start,finished_at=datetime.datetime.now().astimezone().isoformat(),project_transfer_approved=False)
  report_json=json.dumps(report,indent=2,allow_nan=False)

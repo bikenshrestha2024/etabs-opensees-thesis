@@ -51,3 +51,8 @@ Scope: Module 06 component parameter studies, not the production building materi
 ### 2026-12-05 — CI follow-up and native prefix check
 
 Candidate `9b9817b85bf3030d303ff75aa711ff530ff4b22c` passed four of five workflows; headless run 47465118066 reported 3295 passed, 10 skipped, 2333 subtests passed and three failing FVD subtests (2, 5, 6). Each malformed grid was rejected by the new common schema/order check, but the error lost the established "Native FVD response" classification. Restore the model-specific diagnostic prefix without weakening the common validation or existing prescribed-grid check. The original failing test remains unchanged. Add native exact training-prefix comparison for the six automatic fitting models (Concrete01/02/CM, Steel02/MPF, idealized BRB) using the existing illustrative cards. Fresh CI is required; native coupon equivalence is not actual project calibration or full-building acceptance.
+
+
+## 2026-12-05 — shared effective wall material values
+
+Module 07 command export and Module 06 wall coupon execution use the same effective_wall_materials resolver. This preserves the existing top-level strength/modulus overrides and default fallbacks while checking effective nested concrete/steel and finite FSAM inputs. Original card values remain intact. Fitted metadata records the actual fitted value alongside existing original-provenance history. Native command text is computed once per study workbook/trace. No constitutive numerical parameters or equations changed; native project validation remains separate.

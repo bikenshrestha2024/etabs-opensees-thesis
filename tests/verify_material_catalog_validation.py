@@ -70,6 +70,63 @@ class MaterialCatalogValidationTests(unittest.TestCase):
         )
 
 
+    def test_all_indexed_profiles_and_command_exports(self):
+        from components.validation.material_catalog import profiles,read_profile,commands,parameter_rows
+        entries=profiles()
+        self.assertEqual(len({e['id'] for e in entries}),len(entries))
+        for entry in entries:
+            with self.subTest(profile=entry['id']):
+                data=read_profile(entry)
+                check(data)
+                self.assertFalse(data['project_transfer_approved'])
+                self.assertTrue(parameter_rows(data))
+                compile(commands(data),'native_materials','exec')
+
+    def test_wall_provenance_uses_effective_values_and_transition_source(self):
+        from components.validation.material_catalog import read_profile,profiles,parameter_rows,commands
+        data=read_profile(next(e for e in profiles() if e['id']=='PEER_Web_ESFI_Patch'))
+        data['parameters']['steel_Fy_MPa']=450.
+        rows={(r['group'],r['parameter']):r for r in parameter_rows(data)}
+        for key in ('fyp','fyn'):
+            row=rows['wall_steel',key]
+            self.assertEqual(row['value'],450.)
+            self.assertEqual(row['basis'],'VALUE_DIFFERS_FROM_RECORDED_PROVENANCE')
+        self.assertIn('OPENSEES-DOCUMENTED TRANSITION',rows['wall_steel','cR1']['basis'])
+        self.assertIn('SteelMPF.html',rows['wall_steel','cR1']['source'])
+        self.assertEqual(rows['fsam','nu']['value'],data['fsam']['nu'])
+        self.assertNotEqual(rows['fsam','nu']['basis'],rows['parameters','nu']['basis'])
+        self.assertIn('450000.0',commands(data))
+        self.assertNotEqual(data['wall_steel']['fyp'],450.)
+
+    def test_export_validates_before_creation_and_refuses_overwrite(self):
+        import tempfile
+        from components.validation.material_catalog import export_bundle,profiles,read_profile
+        data=read_profile(next(e for e in profiles() if e['id']=='Official_Concrete01'))
+        with tempfile.TemporaryDirectory() as td:
+            dest=Path(td)/'bundle'
+            broken=dict(data,parameters=dict(data['parameters'],fpc_MPa=True))
+            with self.assertRaises(ValueError):
+                export_bundle(broken,dest)
+            self.assertFalse(dest.exists())
+            export_bundle(data,dest)
+            original=(dest/'Selected_Card.json').read_bytes()
+            with self.assertRaises(FileExistsError):
+                export_bundle(data,dest)
+            self.assertEqual((dest/'Selected_Card.json').read_bytes(),original)
+            compile((dest/'Native_Materials_kN_m.py').read_text(),'bundle','exec')
+
+    def test_invalid_nested_wall_input_refused_by_command_export(self):
+        from components.validation.material_catalog import commands
+        data=card('SFI_MVLEM_3D')
+        data['wall_concrete']['Ec']=float('nan')
+        with self.assertRaises(ValueError):
+            commands(data)
+        data=card('SFI_MVLEM_3D')
+        data['fsam']['nu']=True
+        with self.assertRaises(ValueError):
+            commands(data)
+
+
 class MaterialCatalogWorkerRecoveryTests(unittest.TestCase):
     def test_launch_and_log_errors_restore_run_controls(self):
         # Execute the real nested production callback with a controlled UI
