@@ -2,6 +2,8 @@
 import math
 import tempfile
 import unittest
+from unittest.mock import patch
+from components.sections import verified_source_values
 from pathlib import Path
 
 from components.nonlinear_time_history.steel02_carreno_reference import (
@@ -27,6 +29,25 @@ class CarrenoSteel02SourceTests(unittest.TestCase):
             self.assertEqual((p["a1"],p["a2"],p["a3"],p["a4"]),(.039,1.,.029,1.))
             self.assertAlmostEqual(p["Fy_kN_m2"],p["Fy_MPa"]*1000.)
         self.assertFalse(any(c.get("auto_apply_to_building") for c in report["cases"]))
+
+    def test_reference_cards_read_grade_specific_registry_at_report_time(self):
+        original = verified_source_values.carreno_steel02
+
+        def probe(bar):
+            row = dict(original(bar))
+            row["Fy_MPa"] += 1.0
+            row["b"] += 0.001
+            return row
+
+        with patch.object(verified_source_values, "carreno_steel02", side_effect=probe):
+            cases = {c["case_id"]: c["parameters"] for c in build_carreno_study()["cases"]}
+        for bar in ("A615", "A706"):
+            row = cases[f"CARRENO_ASTM_{bar}_G60_REFERENCE"]
+            expected = probe(bar)
+            self.assertEqual(row["Fy_MPa"], expected["Fy_MPa"])
+            self.assertEqual(row["b"], expected["b"])
+            self.assertEqual(row["Fy_kN_m2"], expected["Fy_MPa"] * 1000.)
+            self.assertEqual(row["E_kN_m2"], expected["E_MPa"] * 1000.)
 
     def test_shape_only_fe500_keeps_original_strength_and_hardening(self):
         report=build_carreno_study()
