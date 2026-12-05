@@ -15,7 +15,7 @@
     "L037": "cdddd9f4808f7e3e1f013139c3915ef4d7cdccb008fa947ef5f72b4c7b6ffde7"
   },
   "physical_model_changed": false,
-  "tests": "Added; exact candidate CI pending; full generator not run locally",
+  "tests": "PR #465 exact candidate CI passed; documentation follow-up pending fresh CI.",
   "native_acceptance": "NOT_VERIFIED",
   "changed_paths": [
     "tools/audit_literature_code_map.py",
@@ -34,5 +34,26 @@
     "LITERATURE/README.md",
     "LITERATURE/20261205_FULL_INVENTORY_REVIEW.md",
     "engineering/agent_edits/2026-12-05/full-inventory-review.json"
-  ]
+  ],
+  "pr465_ci": {
+    "merge_sha": "77dc8042921fc813d41401aeb967fe6c281b0d65",
+    "head_sha": "5937d2c23f5a3505c0f83c1142c3e16c78d6b70e",
+    "workflows_passed": 5,
+    "run": 47511454728,
+    "tests_passed": 3827,
+    "failed": 0,
+    "skipped": 13,
+    "subtests_passed": 2397
+  },
+  "additional_source_review": {
+    "source": "L011",
+    "original_pdf_sha256": "461f330c7fb975c5328f032de1170eed022e72fd639fe0ee8279317b119ac0c0",
+    "bytes": 4275951,
+    "original_pages": 31,
+    "figures_overview": 13,
+    "recorded_full_text": 40,
+    "pending": 64,
+    "physical_model_changed": false,
+    "ci": "PENDING for documentation follow-up"
+  }
 }

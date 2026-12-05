@@ -34,3 +34,7 @@ See [third intake reconciliation](../../../../LITERATURE/20261205_MARKDOWN_INTAK
 ## Amended seismic reinforcement reference screen
 
 `is13920_2016_seismic_steel_screen(nominal_grade_mpa, proof_stress_mpa, ultimate_stress_mpa, elongation)` checks permitted grades, minimum elongation, inclusive ultimate/proof ratio and actual proof stress consistency. Units MPa and dimensionless elongation. IS 1786 conformity and project calibration remain NOT_ASSESSED. No existing L077 behavior or project material defaults changed.
+
+## Original L011 follow-up
+
+The 31-page exact-hash PDF was read and its 13 figures inspected qualitatively. The source FNA assumes an elastic primary system; a single EW record was applied along both axes. The independent direct-integration comparison is an ESS6-only 6.29 s seismic window following a 5 s gravity ramp, not full-record validation. Table 9 absolute-response targets remain the comparator inputs; do not infer synchronized energy balance from the separate maxima in Table 8. See [full inventory review](../../../../LITERATURE/20261205_FULL_INVENTORY_REVIEW.md). Existing numerical API and default model inputs unchanged.

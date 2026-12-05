@@ -18,3 +18,18 @@ Original recovered IS 13920:2016 Amendment 2, November 2020, p. 1 (PDF p. 31) vi
 ## Acceptance
 
 Candidate numerical rows: 5422. Original files for every remaining source and exhaustive equation/figure checks not available or completed. 32 physical supports + 44 mesh points, full 1D+1L gravity and NBC 105:2025 Table 5-1 seismic weight preserved. No physical model, material card, load, solver or acceptance criterion changed. No native EDB/workbook or full solver run. New regression tests added; full generator and fresh CI verification pending. No private PDF bytes or watermark metadata published.
+
+## Merged CI and additional original L011 review
+
+PR #465 merged at `77dc8042921fc813d41401aeb967fe6c281b0d65` following 5/5 successful candidate workflows. Headless run 47511454728: 3827 passed, 0 failed, 13 skipped, 2397 subtests passed. The 104-source inventory audit and six amended seismic steel reference rows are in main; 5422 canonical numerical values.
+
+Original L011 (Özkaya and Gürbüz, 2026, DOI 10.1007/s10518-026-02428-6) recovered as 31 pages, 4275951 bytes, SHA-256 `461f330c7fb975c5328f032de1170eed022e72fd639fe0ee8279317b119ac0c0` (exact converter match). Primary text and bibliography pages reviewed; Figures 1–13 inspected at overview scale, no plot digitization; Tables 6, 7 and 9 previously reconciled against the existing benchmark accessor. Existing 38 registered values and M0–M6 opt-in literature context retained; no duplicated values.
+
+### Transfer restrictions established from the original paper
+
+- Sections 2–3.3: the reference building is an irregular composite high-rise with FNA, elastic primary components and nonlinear Maxwell links. The spectrum-matched EW input is repeated in X and Y because the authors report an NS sensor issue. It is not an independent orthogonal ground-motion pair. The study uses 2.5% inherent modal damping, not a project-specific recommendation.
+- Section 3.4: supplementary direct integration was limited to ESS6 and a partial simulation (11.29 s elapsed, including 5.00 s gravity ramp and 6.29 s earthquake motion). This does not qualify complete records, all placements, residual drift, cumulative damage, or the thesis building. Keep the thesis full-duration and registered-pair acceptance gates.
+- Table 8: values are explicitly presented as Max/Min rows. Separate response maxima cannot be treated as a simultaneous energy balance; no unobserved time histories reconstructed. Table 9 gives the source absolute peak response metrics for the existing comparator. Its drift reductions use published rounding; the ESS6 drift reduction in Table 9 is 29.9%, distinct from the broader 40–50% statement in Sec. 4.4. Preserve the absolute targets and recomputed ratios rather than asserting the larger figure for ESS6. Sections 4.2–4.5 and Figure 10 use device count as a cost proxy, not actual installed cost. Placement can improve drift, shear or overturning differently. Section 5 explicitly limits generalization to the single motion and recommends a suite/IDA. These results are comparison evidence only and do not establish an optimal project outrigger design.
+- Existing source-specific device constitutive values and placement benchmarks remain unchanged. No automatic substitution of modal damping, steel or concrete properties, damper count, solver, or gravity initialization.
+
+L011 source text is now recorded as fully read. Total recorded full-text entries 40/104, pending 64/104. This is not exhaustive review of all sources, and the citation-map classifications still measure code/test citations only. Fresh CI for this metadata-only follow-up is required. No native analysis executed.
