@@ -15,6 +15,9 @@ Pure-Python functions: `confinement_effectiveness_circular` (L031 Eqs. 14-15, sp
 ## Karthik and Mander comparison set (L061, added 2026-12-05)
 `karthik_mander_core_parameters(fc_mpa, K)` returns the Table 1 defaults of Karthik and Mander 2011 (p. 271): eps_co = 0.0015 + f'c/70000, eps_cc = eps_co [1 + 5 (K-1)], confined eps_cu = 5 eps_cc and f_cu = 12 + f'c (K-1), unconfined eps_c1 = 0.0036 and f_c1 = 12 MPa, f't = 0.625 sqrt(f'c), all read from `karthik2011.*`. It is a comparison set against the Mander energy balance, not applied to any section and not read by any default (`tests/test_karthik_mander_2011_l061_consumer_20261205.py`). The same Table 1 formulas are re-used by L099 in `concrete_murugesan2009.py` under its own keys; the two are deliberately not merged (one source per component).
 
+## Popovics 1973 strength-only curve (L065, added 2026-12-05)
+`popovics1973_stress(strain, fc_mpa)` evaluates Eq. 2 with n from Eq. 3 and e0 from Eq. 6 (f0 in psi, converted once in the register accessors) and `popovics1973_initial_modulus_ratio(fc_mpa)` returns Eq. 9, E/Eo = 1 + 2500/f0, which equals n/(n-1). With that ratio the generic `popovics_confined_stress` reproduces the strength-only curve (tested to 9 places). Both read `popovics1973.*`; they are comparison functions for unconfined normal-weight concrete, not applied to any section. The OpenSees Concrete04 comment in `definitions.py` cites the same curve form but passes an explicit Ec, so no key is read there.
+
 ## Explicit assumptions and known deficiencies
 - Inputs only: no project reinforcement, no defaults, no automatic use by `research_building_materials.py`.
 - Mander's five-parameter multiaxial surface for unequal lateral pressures is not implemented; the smaller pressure is used.

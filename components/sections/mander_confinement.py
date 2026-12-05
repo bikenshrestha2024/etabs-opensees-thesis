@@ -31,7 +31,7 @@ __all__ = [
     "confined_peak_strength", "confined_peak_strain", "ultimate_strain_energy_balance",
     "column_confinement_from_detailing", "confinement_effectiveness_circular", "effective_lateral_pressure_circular",
     "popovics_confined_stress", "ultimate_strain_numerical_energy_balance",
-    "karthik_mander_core_parameters",
+    "karthik_mander_core_parameters", "popovics1973_stress", "popovics1973_initial_modulus_ratio",
 ]
 
 
@@ -333,3 +333,27 @@ def karthik_mander_core_parameters(fc_mpa, confinement_ratio=1.0):
         eps_cu, f_cu = _v.value("karthik2011.eps_cu_over_eps_cc") * eps_cc, _v.value("karthik2011.fc1", "MPa") + fc * (k - 1.0)
     return {"eps_co": eps_co, "eps_cc": eps_cc, "eps_cu": eps_cu, "f_cc_mpa": k * fc, "f_cu_mpa": f_cu,
             "f_t_mpa": _v.value("karthik2011.ft_coeff") * fc ** 0.5}
+
+
+def popovics1973_stress(strain, fc_mpa):
+    """Return f = f0 (e/e0) n / (n - 1 + (e/e0)^n) for normal-weight concrete from f0 alone (Popovics 1973 Eqs. 2, 3 and 6; stress in MPa).
+
+    [REF L065 Popovics 1973 Cement and Concrete Research 3(5) 583-599, doi:10.1016/0008-8846(73)90096-3, Eqs. 2, 3, 6] [REF docs/source/components/sections/mander_confinement.py.md]
+    n = 0.4e-3 f0 + 1 and e0 = 2.7e-4 f0^(1/4) with f0 in psi (the paper's units; converted once in the register accessors popovics1973_n and
+    popovics1973_eps0). A strength-only estimate for unconfined normal-weight concrete; a comparison curve, not applied to any section.
+    """
+    e = _nonneg(strain, "strain")
+    fc = _pos(fc_mpa, "fc_mpa")
+    n = _v.popovics1973_n(fc)
+    x = e / _v.popovics1973_eps0(fc)
+    return fc * x * n / (n - 1.0 + x ** n)
+
+
+def popovics1973_initial_modulus_ratio(fc_mpa):
+    """Return E/Eo = 1 + 2500/f0 (f0 in psi), the initial-slope ratio n/(n - 1) of Popovics 1973 Eq. 9.
+
+    [REF L065 Popovics 1973 Eq. 9] [REF docs/source/components/sections/mander_confinement.py.md]
+    Eo = f0/e0 is the secant modulus at the peak; with this ratio ``popovics_confined_stress`` reproduces ``popovics1973_stress``.
+    """
+    f0_psi = _pos(fc_mpa, "fc_mpa") * 145.0377377
+    return 1.0 + _v.value("popovics1973.E_over_Eo_numerator_psi") / f0_psi
