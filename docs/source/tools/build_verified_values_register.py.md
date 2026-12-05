@@ -11,3 +11,5 @@ Lists every value in `components/sections/verified_source_values.py` with canoni
 
 ## Limits
 A MATCH shows the code holds the printed number, not that the number suits the thesis building.
+
+The fourth intake adds explicit BY_CONSTRUCTION provenance for `is4562000.ec_coeff` and the unchanged seven-class, three-column L079 comparison table, rather than counting the actively consumed constants as unapplied. Other new reference values retain existing non-application classification until runtime evidence is independently recorded.

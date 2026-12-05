@@ -12,6 +12,14 @@ KEY = "RC_COLUMN_1100x1100_FIBER"
 
 
 class GradeTests(unittest.TestCase):
+    def test_source_registry_migration_preserves_existing_results(self):
+        # [REF L069 L079] The source of constants changed, not the numerical model.
+        for fc in range(20, 61):
+            self.assertEqual(cg.grade_properties(fc)["Ec_mpa"], 5000.0 * math.sqrt(fc))
+        self.assertEqual(cg.EN1992_CLASSES, {"C20/25": (20.,25.,2.21), "C25/30": (25.,30.,2.56),
+            "C30/37": (30.,37.,2.90), "C35/45": (35.,45.,3.21), "C40/50": (40.,50.,3.51),
+            "C45/55": (45.,55.,3.80), "C50/60": (50.,60.,4.07)})
+
     def test_m30_matches_the_existing_24_mpa_baseline(self):
         p = cg.grade_properties("M30")
         self.assertAlmostEqual(p["fc_cylinder_mpa"], 24.0)

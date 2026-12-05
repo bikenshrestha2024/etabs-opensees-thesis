@@ -4,6 +4,8 @@
 
 ## Folder layout and contents
 
+- [20261205_MARKDOWN_INTAKE_BATCH4.md](20261205_MARKDOWN_INTAKE_BATCH4.md) — 14 exports, converter-reported original hashes, edition separation, confined-concrete and steel/wall detailing reference integration.
+
 - [20261205_MARKDOWN_INTAKE_BATCH3.md](20261205_MARKDOWN_INTAKE_BATCH3.md) — third intake fingerprints, duplicate PEER report reconciliation and L024 reference benchmark.
 
 - [20261205_MARKDOWN_INTAKE_BATCH2.md](20261205_MARKDOWN_INTAKE_BATCH2.md) — 19 private exports, source identity, numerical additions and restrictions.

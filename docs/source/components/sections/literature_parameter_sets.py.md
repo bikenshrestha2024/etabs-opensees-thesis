@@ -26,3 +26,7 @@ All are opt-in comparisons; no project material card changed. Tests use publishe
 - `zhou2013_reference_periods()`: L024 Table 1, three paired periods in seconds; not mode-shape verification.
 
 See [third intake reconciliation](../../../../LITERATURE/20261205_MARKDOWN_INTAKE_BATCH3.md). No project defaults changed.
+
+## Fourth intake (2026-12-05)
+
+`bilgin2024_confinement_case(frame, variant)` retrieves published pushover inputs and independently recomputes roof target displacement. `is1786_reference_coupon_screen(grade, fy_mpa, fu_mpa, fracture_elongation)` checks three base-edition criteria only; elongation is a ratio at fracture, not uniform strain. `is13920_2016_wall_stress_screen(fck_cube_mpa, edge_compression_mpa, thickness_m, factored_shear_stress_mpa)` screens selected stress and two-curtain triggers without assigning wall regions, considering full boundary history or approving NBC compliance. All return explicit non-approval. L062 and L064 inputs remain accessible with `family`.

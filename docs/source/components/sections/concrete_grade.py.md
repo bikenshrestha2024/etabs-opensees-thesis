@@ -24,3 +24,7 @@ eps_c0 stays -0.002; strength-dependent comparison strains are reported but not 
 ## 2026-12-03 — exact concrete grade interval lookup
 
 Replace the linear interval search with binary lookup after sorting the current 17 grade keys. Keep the lower interval at exact table knots (except the first grade), the same interpolation arithmetic, range checks, table values and mutable-table visibility. No new engineering formula, applied strain, material model or concrete grade default. Comparison only. Executed isolated CPython 3.13.5 Linux transcribed-kernel check using the actual 17 registered grade/strain pairs: 10,058 matching bit-pattern/error cases, repeated with an extra test-only grade, and linear-search guard red/green. For 10,000 deterministic random strengths, nine alternating timing pairs yielded median 10.233255 ms to 5.562859 ms (1.84x); no full material assignment or native solver timing. Regression against production source and fresh CI pending. Evidence: `engineering/agent_edits/2026-12-03/concrete-grade-interval.json`.
+
+## 2026-12-05 source consolidation
+
+L069 Cl. 6.2.3.1 confirmed on original PDF page image. `grade_properties` reads `is4562000.ec_coeff` rather than retyping 5000. `EN1992_CLASSES` reads L079 secondary 2004 design-aid rows, retaining all seven existing class keys and values. The 2023 standard remains separate. Exact-output regression covers M20–M60 and all seven class entries. No material-default or cylinder-conversion change.
