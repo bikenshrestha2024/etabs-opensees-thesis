@@ -22,3 +22,5 @@
 **Regressions:** \`python -m unittest -v tests.test_evidence_zip_publication_20261123 tests.test_model_stage_mesh_area_inventory\`; then run the repository's headless CI and Windows smoke tests. The tests do not execute native ETABS/OpenSees.
 
 Callers with source-bound evidence may supply `expected_sha256` keyed by archive entry. The provided keys must exactly match the file list. The publisher checks the source digests and verifies the staged ZIP against its manifest before atomic publication.
+
+2026-12-05: the source-only area inventory uses the existing explicit-file publisher with exact expected SHA-256 for all five entries and no overwrite. Canonical destination is the selected export's `02_MODEL/AREA_INTEGRATION/07_EXPORT_ZIP/`; the filename includes the topology digest prefix and a unique attempt suffix. The workbook and JSON return API is unchanged. See [area guide](../sections/area_elements.py.md). No native validation or file upload is implied.

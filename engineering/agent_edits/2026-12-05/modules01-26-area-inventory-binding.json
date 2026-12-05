@@ -1,0 +1,12 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "a04b5d382e809883e9d0d934c5c84524294839be",
+  "scope": "EXTEND existing source-only area inventory instead of duplicating historical PR #166",
+  "local_isolated_logic": {
+    "baseline_failed": 2,
+    "candidate_passed": 2
+  },
+  "production_ci": "PENDING",
+  "native": "NOT_VERIFIED",
+  "notes": "No model, gravity, mass, material, solver or geometry calculation change. Existing optional inactive script remains a separate explicit save action; no private project files included."
+}
