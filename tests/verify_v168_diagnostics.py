@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT))
 
 from components.nonlinear_time_history.building_exploratory import (
     diagnostic_record_inputs,
+    recover_saved_report,
     run,
     validate_output_separation,
 )
@@ -81,6 +82,34 @@ class V168DiagnosticsTests(unittest.TestCase):
             resolved_source,resolved_output=validate_output_separation(source,nested)
             self.assertEqual(resolved_source,source.resolve())
             self.assertEqual(resolved_output,nested.resolve())
+
+
+    def test_recovered_history_rejects_nonfinite_response_before_publication(self):
+        for invalid in ("nan", "inf", "-inf"):
+            with self.subTest(invalid=invalid), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                source = root / "original"
+                model = source / "isolated_model"
+                model.mkdir(parents=True)
+                (source / "RunConfig.json").write_text(json.dumps({
+                    "orientations": ["XY"], "duration_s": 0.005}), encoding="utf-8")
+                (source / "ASSUMPTIONS_NOT_DESIGN.json").write_text(json.dumps({
+                    "scope": "TEST_ONLY"}), encoding="utf-8")
+                (model / "OpenSees_Complete_Model_Data_V118.json").write_text(json.dumps({
+                    "diaphragms": [{"master_xyz": [0, 0, 3.8], "storey_number": 1}]}),
+                    encoding="utf-8")
+                history = source / "XY" / "Building_Nonlinear_history.csv"
+                history.parent.mkdir()
+                history.write_text(
+                    "time_s,Storey_1_UX_m,Storey_1_UY_m,extra_response\n"
+                    f"0,0,0,0\n0.005,0.1,0.2,{invalid}\n", encoding="utf-8")
+                before = history.read_bytes()
+                output = root / "recovery"
+                with self.assertRaisesRegex(ValueError, "Nonfinite accepted response extra_response"):
+                    recover_saved_report(source, output)
+                self.assertEqual(history.read_bytes(), before)
+                self.assertFalse((output / "XY").exists())
+                self.assertFalse((output / "Recovered_Summary.json").exists())
 
     def test_conflicting_damping_probes_are_logged_as_invalid_config(self):
         with tempfile.TemporaryDirectory() as folder:
