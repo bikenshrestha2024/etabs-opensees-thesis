@@ -4,6 +4,8 @@
 
 ## Folder layout and contents
 
+- [20261205_MARKDOWN_INTAKE_RECONCILIATION.md](20261205_MARKDOWN_INTAKE_RECONCILIATION.md) — private Markdown export fingerprints, source identity crosswalk and bounded L070 implementation evidence; not original PDF or building verification.
+
 - [MASTER_LITERATURE_INDEX.csv](MASTER_LITERATURE_INDEX.csv) — searchable bibliography; DOI, authors, journal, publication date, PDF availability, citation count and provenance.
 - [CITATION_AND_PDF_POLICY.md](CITATION_AND_PDF_POLICY.md) — how citation counts and PDF permissions are recorded.
 - [UPLOAD_INVENTORY.md](UPLOAD_INVENTORY.md) — the five papers uploaded in this conversation, exact metadata and SHA256 storage requirements.
