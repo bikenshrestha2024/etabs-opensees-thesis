@@ -56,3 +56,8 @@ Candidate `9b9817b85bf3030d303ff75aa711ff530ff4b22c` passed four of five workflo
 ## 2026-12-05 — shared effective wall material values
 
 Module 07 command export and Module 06 wall coupon execution use the same effective_wall_materials resolver. This preserves the existing top-level strength/modulus overrides and default fallbacks while checking effective nested concrete/steel and finite FSAM inputs. Original card values remain intact. Fitted metadata records the actual fitted value alongside existing original-provenance history. Native command text is computed once per study workbook/trace. No constitutive numerical parameters or equations changed; native project validation remains separate.
+
+
+## 2026-12-05 — PEER printed SteelMPF curvature conversion
+
+The recognized PEER web specimen card's original 18.5 coefficient is an absolute curvature degradation coefficient, not the current native normalized cR1. Resolve 18.5/20=0.925 in the existing study-card owner, before native execution, fit starting values and command export. Preserve source-native values, effective conversion provenance and caller immutability. Other edited cR1>1 cards require explicit review. Building material assignments and diagnostic modes are unchanged. See [catalog verification](material_catalog.py.md).

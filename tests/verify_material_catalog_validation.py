@@ -189,5 +189,163 @@ class MaterialCatalogWorkerRecoveryTests(unittest.TestCase):
                     self.assertIn(str(out), status.set.call_args.args[0])
 
 
+def test_peer_printed_curvature_conversion_and_concrete_source_value():
+    import copy
+    from components.validation import material_catalog as catalog
+    from components.validation.parameter_studies import effective_study_card
+    entries={e['id']:e for e in catalog.profiles()}
+    raw=catalog.read_profile(entries['PEER_Web_SteelMPF'])
+    original=copy.deepcopy(raw)
+    effective=effective_study_card(raw)
+    assert effective['parameters']['cR1']==.925
+    assert effective['parameters']['cR2']==.0015
+    assert effective_study_card(effective)==effective
+    row=next(r for r in catalog.parameter_rows(raw) if r['parameter']=='cR1')
+    assert row['value']==.925 and row['basis']=='SOURCE_CONVENTION_CONVERTED'
+    assert raw==original
+    assert '0.925, 0.0015' in catalog.commands(raw)
+    for name in ('PEER_Web_ConcreteCM','PEER_Web_ESFI_Patch'):
+        data=catalog.read_profile(entries[name])
+        row=next(r for r in catalog.parameter_rows(data) if r['parameter']=='xcrp')
+        assert row['value']==10000
+        assert row['basis']=='PUBLISHED_SPECIMEN_PARAMETER'
+        assert 'xcrp=10000' in row['locator']
+        group=data['parameters'] if name=='PEER_Web_ConcreteCM' else data['wall_concrete']
+        group['xcrp']=100000
+        changed=next(r for r in catalog.parameter_rows(data) if r['parameter']=='xcrp')
+        assert changed['basis']=='VALUE_DIFFERS_FROM_RECORDED_PROVENANCE'
+    import pytest
+    raw['parameters']['R0']=21.
+    with pytest.raises(ValueError,match='source-convention review'):
+        catalog.commands(raw)
+
+
+def test_native_catalog_definitions_and_unit_equivalence(tmp_path):
+    """Execute actual exported native definitions in isolated OpenSees domains.
+
+    [REF docs/source/components/validation/material_catalog.py.md]
+    A finite short coupon is a numerical smoke check, not experimental validation.
+    FVD and FSAM exports are definition-only checks here.
+    """
+    import subprocess
+    import sys
+    from components.validation import material_catalog as catalog
+    program = """
+import json,math,runpy,sys
+from pathlib import Path
+import openseespy.opensees as ops
+from components.validation.parameter_studies import checked_native
+folder=Path(sys.argv[1])
+data=json.loads((folder/'Selected_Card.json').read_text())
+ops.wipe()
+try:
+    ops.model('basic','-ndm',3,'-ndf',6)
+    runpy.run_path(str(folder/'Native_Materials_kN_m.py'))['define_materials'](ops)
+    model=data['model']
+    if model not in ('FVD','SFI_MVLEM_3D'):
+        history=[0.,-0.0001,-0.0002,-0.00005,0.,0.0001,0.]
+        ops.testUniaxialMaterial(960001)
+        predicted=[]
+        for strain in history:
+            ops.setStrain(strain)
+            predicted.append(float(ops.getStress()))
+        assert all(math.isfinite(v) for v in predicted)
+        if model=='BRB':
+            length=data['parameters']['yielding_length_m']
+            area=data['parameters']['core_area_m2']
+            response=checked_native(data,[s*length for s in history])
+            reference=[r['y']/area for r in response]
+        else:
+            response=checked_native(data,history)
+            reference=[1000*r['y'] for r in response]
+        assert len(predicted)==len(reference)
+        assert all(math.isclose(a,b,rel_tol=1e-10,abs_tol=1e-7)
+                   for a,b in zip(predicted,reference)), (predicted,reference)
+    print('NATIVE_PROFILE_OK',data['profile_id'], 'definition-only' if model in ('FVD','SFI_MVLEM_3D') else 'short-coupon-equivalent')
+finally:
+    ops.wipe()
+"""
+    for entry in catalog.profiles():
+        folder=tmp_path/entry['id']
+        catalog.export_bundle(catalog.read_profile(entry),folder)
+        result=subprocess.run([sys.executable,'-c',program,str(folder)],
+                              cwd=ROOT,capture_output=True,text=True,timeout=60)
+        assert result.returncode==0, (entry['id'],result.stdout,result.stderr)
+        assert 'NATIVE_PROFILE_OK '+entry['id'] in result.stdout
+        print(result.stdout.strip())
+
+
+def test_indexed_catalog_command_benchmark():
+    """Compare actual Git-pinned legacy and current command functions.
+
+    [REF docs/source/components/validation/material_catalog.py.md]
+    Includes current validation overhead; compares 17 real indexed cards,
+    not native solver timing or disk export.
+    """
+    import copy
+    import os
+    import platform
+    import statistics
+    import subprocess
+    import time
+    import tracemalloc
+    import pytest
+    from components.validation import material_catalog as catalog
+    if os.environ.get('RUN_CATALOG_BENCHMARK')!='1':
+        pytest.skip('Opt-in catalog command benchmark')
+    baseline='687b3c3dc547cdb048135d3259f1cb4de88b34b6'
+    raw=subprocess.check_output(['git','show',baseline+':components/validation/material_catalog.py'],cwd=ROOT)
+    ns={'__name__':'_catalog_baseline','__file__':catalog.__file__}
+    exec(compile(raw,'baseline/material_catalog.py','exec'),ns)
+    cards=[catalog.read_profile(e) for e in catalog.profiles()]
+    original=copy.deepcopy(cards)
+    expected=[ns['commands'](d) for d in cards]
+    # The previously failing printed coefficient has one intentional command
+    # difference. Independently prepare its converted legacy command oracle.
+    revised=copy.deepcopy(cards)
+    for d in revised:
+        if d['profile_id']=='PEER_Web_SteelMPF':
+            d['parameters']['cR1']=18.5/20.
+    expected_revised=[ns['commands'](d) for d in revised]
+    differences=[d['profile_id'] for d,a,b in zip(cards,expected,expected_revised) if a!=b]
+    assert differences==['PEER_Web_SteelMPF']
+    methods={'legacy_duplicate':(ns['commands'],2),
+             'validated_duplicate':(catalog.commands,2),
+             'validated_reuse':(catalog.commands,1)}
+    def workload(label,repeat):
+        method,calls=methods[label]
+        for _ in range(repeat):
+            for d,want in zip(cards,expected if label=='legacy_duplicate' else expected_revised):
+                for _ in range(calls):
+                    assert method(d)==want
+    for label in methods:
+        workload(label,1)
+    times={label:[] for label in methods}
+    names=list(methods)
+    for i in range(9):
+        for label in names[i%3:]+names[:i%3]:
+            start=time.perf_counter()
+            workload(label,200)
+            times[label].append(time.perf_counter()-start)
+    peaks={}
+    for label in methods:
+        tracemalloc.start()
+        try:
+            workload(label,40)
+            peaks[label]=tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+    assert cards==original
+    medians={label:statistics.median(values) for label,values in times.items()}
+    print('CATALOG_BENCHMARK='+json.dumps({
+        'baseline':baseline,'candidate':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+        'profiles':len(cards),'repetitions':9,'card_operations_per_repetition':200*len(cards),
+        'python':platform.python_version(),'platform':platform.platform(),
+        'median_seconds':medians,'python_allocation_peak_bytes':peaks,
+        'exact_command_equivalence_except_documented_conversion':True,
+        'intentional_command_differences':differences,'input_unchanged':True,
+        'native_engineering_verification':'NOT_VERIFIED'},sort_keys=True))
+
+
 if __name__ == "__main__":
     unittest.main()

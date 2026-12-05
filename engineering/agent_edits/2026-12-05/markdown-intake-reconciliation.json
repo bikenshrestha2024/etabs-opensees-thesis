@@ -13,5 +13,18 @@
   ],
   "local_test": "isolated formula fixture: 3 tests passed; full repository CI pending",
   "physical_model_changed": false,
-  "native_acceptance": "NOT_VERIFIED"
+  "native_acceptance": "NOT_VERIFIED",
+  "ci_follow_up": {
+    "previous_candidate_sha": "54122ad03165669252e08220b1fefb1d996549c8",
+    "main_base_sha": "61c31b2904bdeec70e8316ac472dcbaa07dfce40",
+    "workflow_run": 47475456363,
+    "passed": 3725,
+    "failed": 1,
+    "skipped": 11,
+    "subtests_passed": 2370,
+    "failed_test": "tests/test_literature_code_map.py::LiteratureCodeMapTests::test_committed_map_is_current",
+    "correction": "Synchronize the L070 citation-map row and totals; retain generator and regression assertion.",
+    "new_candidate_ci": "PENDING",
+    "native_acceptance": "NOT_VERIFIED"
+  }
 }
