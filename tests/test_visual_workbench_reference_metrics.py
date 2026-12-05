@@ -50,3 +50,56 @@ class ReferenceMetricsTests(unittest.TestCase):
                     [dict(step=0, x=0., y=math.nan)]):
             with self.subTest(ref=ref), self.assertRaises(ValueError):
                 reference_metrics(rows, ref)
+
+
+    def test_comparison_callback_reuses_input_snapshot(self):
+        import ast
+        import inspect
+        import json
+        import sys
+        import tempfile
+        import textwrap
+        from pathlib import Path
+        from types import ModuleType
+        from unittest.mock import Mock, patch
+        from components.validation.visual_workbench import launch
+
+        tree = ast.parse(textwrap.dedent(inspect.getsource(launch)))
+        callbacks = [node for node in ast.walk(tree)
+                     if isinstance(node, ast.FunctionDef) and node.name == 'reference']
+        self.assertEqual(len(callbacks), 1)
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td)
+            simfile = out / 'sim.csv'
+            reffile = str(out / 'ref.csv')
+            sim = [dict(step=0, x=0., y=1.), dict(step=1, x=1., y=3.)]
+            ref = [dict(step=0, x=0., y=2.), dict(step=1, x=1., y=4.)]
+            reader = Mock(side_effect=[sim, ref, RuntimeError('unexpected second read')])
+            metric = Mock(wraps=reference_metrics)
+            messagebox, fig = Mock(), Mock()
+            modules = {}
+            for name, attr, value in (
+                ('tkinter.simpledialog', 'askstring', Mock(return_value='synthetic specimen')),
+                ('matplotlib.figure', 'Figure', Mock(return_value=fig)),
+                ('matplotlib.backends.backend_tkagg', 'FigureCanvasTkAgg', Mock()),
+            ):
+                module = ModuleType(name)
+                setattr(module, attr, value)
+                modules[name] = module
+            scope = dict(file=simfile, case={'x_label':'Strain','y_label':'Stress (MPa)'},
+                         name='Steel02', out=out, win=Mock(), json=json, read=reader,
+                         filedialog=Mock(askopenfilename=Mock(return_value=reffile)),
+                         reference_metrics=metric, tk=Mock(), messagebox=messagebox)
+            with patch.dict(sys.modules, modules):
+                exec(compile(ast.Module(body=callbacks, type_ignores=[]),
+                             '<production callback>', 'exec'), scope)
+                scope['reference']()
+            self.assertEqual(reader.call_count, 2)
+            messagebox.showerror.assert_not_called()
+            metric.assert_called_once_with(sim, ref)
+            calls = fig.add_subplot.return_value.plot.call_args_list
+            self.assertEqual(calls[0].args, ([0., 1.], [1., 3.]))
+            self.assertEqual(calls[1].args, ([0., 1.], [2., 4.]))
+            result = json.loads((out / 'Steel02_Measured_Comparison.json').read_text())
+            self.assertEqual(result['y_RMSE'], 1.)
+            self.assertEqual(result['status'], 'METRICS_ONLY_NOT_VALIDATED')
