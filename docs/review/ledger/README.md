@@ -293,3 +293,8 @@ Follow-up: reject fractional, floating-point and boolean node tags instead of co
 ## 2026-12-05 — Module 17 gravity evidence integrity and cut recovery
 
 Module 16 PR #462 merged at `49324f2af841272f706efdd29c51a02ef02409c5`; its six exact candidate workflows passed, and seven observed push workflows passed. Module 17 follow-up: [index guard](../../source/components/gravity/output_ownership.py.md), [cut recovery](../../source/components/gravity/load_path_formulas.py.md), [program guide](../../programs/10_GRAVITY.md). Exact copied owner five green filesystem tests; copied cut function one green, 100 randomized exact comparisons, synthetic 1.2842x. Repository tests added. Fresh candidate CI, full semantic review, native force transfer, source EDB/workbook identity and 768.045 kN physical residual remain open. Historical evidence retained.
+
+
+## 2026-12-05 — Module 18 modal shape evidence
+
+Module 17 merge #464 production 12/12 observed workflows passed; original-object mass #409 merged at `66753c2d1ec7586a15401d193e851cd8f934c99f`. Module 18 selected-scope change: [mode-shape export completeness](../../source/components/modal/analysis.py.md) and [program guide](../../programs/11_MODAL_ULS_SLS.md). Copied function RED six failing subtests, GREEN six passing, 100/100 byte comparisons; regression added. No native project modal run or exhaustive semantic acceptance. Full CI pending.
