@@ -30,3 +30,7 @@ See [third intake reconciliation](../../../../LITERATURE/20261205_MARKDOWN_INTAK
 ## Fourth intake (2026-12-05)
 
 `bilgin2024_confinement_case(frame, variant)` retrieves published pushover inputs and independently recomputes roof target displacement. `is1786_reference_coupon_screen(grade, fy_mpa, fu_mpa, fracture_elongation)` checks three base-edition criteria only; elongation is a ratio at fracture, not uniform strain. `is13920_2016_wall_stress_screen(fck_cube_mpa, edge_compression_mpa, thickness_m, factored_shear_stress_mpa)` screens selected stress and two-curtain triggers without assigning wall regions, considering full boundary history or approving NBC compliance. All return explicit non-approval. L062 and L064 inputs remain accessible with `family`.
+
+## Amended seismic reinforcement reference screen
+
+`is13920_2016_seismic_steel_screen(nominal_grade_mpa, proof_stress_mpa, ultimate_stress_mpa, elongation)` checks permitted grades, minimum elongation, inclusive ultimate/proof ratio and actual proof stress consistency. Units MPa and dimensionless elongation. IS 1786 conformity and project calibration remain NOT_ASSESSED. No existing L077 behavior or project material defaults changed.

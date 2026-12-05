@@ -174,6 +174,25 @@ class ParameterSets(unittest.TestCase):
         with self.assertRaises(ValueError):
             P.is13920_2016_wall_stress_screen(30, float("nan"), .2, 0)
 
+    def test_is13920_amended_seismic_steel_reference(self):
+        # [REF L104 Amendment No. 2, Cl. 5.3.1] Original PDF p. 31.
+        for fu in (575.0, 625.0):
+            result = P.is13920_2016_seismic_steel_screen(500, 500, fu, .145)
+            self.assertTrue(result["selected_checks_pass"])
+            self.assertFalse(result["project_transfer_approved"])
+            self.assertEqual(result["is1786_conformity"], "NOT_ASSESSED")
+        for inputs in ((500, 500, 574.99, .145), (500, 500, 625.01, .145),
+                       (500, 500, 600, .1449), (600, 600, 720, .16),
+                       (550, 500, 600, .16)):
+            self.assertFalse(P.is13920_2016_seismic_steel_screen(*inputs)["selected_checks_pass"])
+        self.assertTrue(P.is13920_2016_seismic_steel_screen(415, 420, 504, .16)["selected_checks_pass"])
+        self.assertTrue(P.is13920_2016_seismic_steel_screen(550, 550, 660, .16)["selected_checks_pass"])
+        self.assertEqual(V.get("is13920_2016.amd2.elongation_min").source, "L104")
+        for invalid in ((500, 0, 600, .16), (500, 500, float("nan"), .16),
+                        (500, 500, 600, 16)):
+            with self.assertRaises(ValueError):
+                P.is13920_2016_seismic_steel_screen(*invalid)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -113,3 +113,7 @@ The scanner compiles its fixed category patterns once, then classifies each cite
 ## Source integration workflow
 
 Use `python tools/audit_literature_code_map.py --integration-json` after `python tools/build_verified_values_register.py --check` for coverage of **every master-index source**, including sources without numerical rows. The audit distinguishes recorded numerical evidence from citations and does not treat reading, runtime access or a zero-row source as engineering acceptance or failure. For completed M0–M6 cases, the optional `--literature-context` flag on `33_COMPARE_OUTRIGGERS.py` includes the published benchmark context without replacing project metrics. See [the stage guide](../docs/programs/27_M0_M6_OUTRIGGER_COMPARISON.md). No new registry or material defaults.
+
+## Full source inventory review
+
+`python tools/audit_literature_code_map.py --inventory-json` joins all master entries, recorded reading status, citation and numerical coverage without introducing a competing registry. Record actual original-file identity and reading scope before updating the canonical index. Methodology-only papers need not supply numerical constants. See [inventory review](20261205_FULL_INVENTORY_REVIEW.md).

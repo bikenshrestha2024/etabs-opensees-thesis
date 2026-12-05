@@ -88,3 +88,7 @@ The code in this module cites these indexed papers. A citation records provenanc
 ## Fourth intake (2026-12-05)
 
 91 additions: L062/L063/L064 study inputs, L069 original-image-checked concrete modulus coefficient, L077 base-edition steel specifications, L079 explicitly secondary 2004 design aid, L104 distinct 2016 wall-detailing edition. Only the existing concrete-grade constants/table were migrated into the registry; unchanged numerical results and no new model inputs. See [batch 4 intake](../../../../LITERATURE/20261205_MARKDOWN_INTAKE_BATCH4.md).
+
+## IS 13920:2016 Amendment 2
+
+Six `is13920_2016.amd2.*` reference values from L104 Cl. 5.3.1 (original recovered PDF page 31). This recovered standards copy differs bytewise from the converter input. Elongation is not ultimate constitutive strain, and code minima are not measured properties.

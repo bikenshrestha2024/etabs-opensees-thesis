@@ -630,6 +630,75 @@ def integration_coverage(root, citation_rows=None):
                              "Value-register freshness requires the independent generator check."])
 
 
+
+def inventory_coverage(root):
+    """Reconcile recorded reading, bibliography, citations and numeric coverage.
+
+    [REF L037 Box 2; L028 pp. 61-65]
+    Reuse the existing reading classifier. No original PDFs, access rights or
+    model qualification are established by this metadata-only audit.
+    """
+    if __package__:
+        from .build_remaining_literature_list import is_read
+    else:
+        from build_remaining_literature_list import is_read
+    root = Path(root).resolve()
+    report = integration_coverage(root)
+    index = root / MASTER
+    pending = root / "LITERATURE" / "REMAINING_VERIFICATION_LIST.csv"
+    required = {"ID", "Title", "Authors", "DOI", "Category", "PDF_access_and_license",
+                "PDF_inventory", "Thesis_relevance", "Journal_or_report",
+                "Publication_date_or_status"}
+    catalogue = {}
+    with index.open(encoding="utf-8", newline="") as stream:
+        reader = csv.DictReader(stream)
+        if not required <= set(reader.fieldnames or ()):
+            raise ValueError("Master literature index is missing inventory metadata")
+        for row in reader:
+            sid = row["ID"].strip()
+            if not sid or sid in catalogue:
+                raise ValueError("Missing or duplicate inventory ID: " + sid)
+            catalogue[sid] = row
+    expected = {s["source"] for s in report["sources"]}
+    if set(catalogue) != expected:
+        raise ValueError("Master inventory and citation coverage disagree")
+    unread = {sid for sid, row in catalogue.items() if not is_read(row)}
+    with pending.open(encoding="utf-8", newline="") as stream:
+        reader = csv.DictReader(stream)
+        if not {"ID", "Read_status"} <= set(reader.fieldnames or ()):
+            raise ValueError("Remaining-verification register is missing metadata")
+        pending_rows = list(reader)
+    pending_ids = [row["ID"] for row in pending_rows]
+    if (set(pending_ids) != unread or len(pending_ids) != len(unread)
+            or any(row["Read_status"] != "NOT_READ_IN_FULL" for row in pending_rows)):
+        raise ValueError("Remaining-verification register is stale; regenerate it offline")
+    for entry in report["sources"]:
+        sid = entry["source"]
+        row = catalogue[sid]
+        entry["inventory"] = {
+            "category": row["Category"], "authors": row["Authors"],
+            "publication": row["Journal_or_report"],
+            "publication_date_or_status": row["Publication_date_or_status"],
+            "recorded_read_status": "NOT_READ_IN_FULL" if sid in unread else "RECORDED_READ_IN_FULL",
+            "access_and_license_note_present": bool(row["PDF_access_and_license"].strip()),
+            "pdf_inventory_note_present": bool(row["PDF_inventory"].strip()),
+            "thesis_relevance": row["Thesis_relevance"], "record_location": MASTER,
+        }
+    report["scope"] = "CATALOGUE_READING_CITATION_AND_NUMERICAL_COVERAGE_ONLY"
+    report["recorded_full_text_count"] = len(expected) - len(unread)
+    report["pending_full_text_count"] = len(unread)
+    report["pending_source_ids"] = sorted(unread)
+    report["input_sha256"] = {path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+                              for path in (index, pending, root / report["value_register"])}
+    report["limitations"].extend([
+        "Reading status is inherited from the catalogue classifier, not an independent re-read.",
+        "The index includes standards, software and metadata-only resources.",
+        "No PDF identity, access permission, material adoption or native verification is inferred.",
+        "PDF source notes are not copied to this derived JSON."
+    ])
+    return report
+
+
 def main(argv=None):
     """CLI entry point; ``--check`` compares against committed files."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
@@ -640,8 +709,13 @@ def main(argv=None):
                       help="do not write; exit 1 when committed outputs differ")
     mode.add_argument("--integration-json", action="store_true",
                       help="print source-by-source numerical and citation coverage; no writes")
+    mode.add_argument("--inventory-json", action="store_true",
+                      help="join reading and catalogue evidence with numerical coverage")
     options = parser.parse_args(argv)
     root = options.root.resolve()
+    if options.inventory_json:
+        print(json.dumps(inventory_coverage(root), indent=2, ensure_ascii=True, allow_nan=False))
+        return 0
     if options.integration_json:
         print(json.dumps(integration_coverage(root), indent=2, ensure_ascii=True, allow_nan=False))
         return 0
