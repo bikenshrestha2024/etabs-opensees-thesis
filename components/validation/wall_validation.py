@@ -88,7 +88,8 @@ def lu(out,full=False):
  """Run checked official model construction; replace unchecked original solver loop. [REF components/validation/wall_validation.py SOURCES lu2015 (Lu 2015 doi:10.1016/j.finel.2015.01.006; OpenSeesPyDoc RCshearwall)]"""
  import openseespy.opensees as o
  source=ROOT/'wall_validation_sources/RCshearwall.py'
- tree=ast.parse(source.read_text(encoding='utf-8-sig'))
+ source_bytes=source.read_bytes()
+ tree=ast.parse(source_bytes.decode('utf-8-sig'))
  allowed={'wipe','model','nDMaterial','uniaxialMaterial','section','node','element','fixY'}
  # Only execute literal model-definition calls; no imports, file writes, plotting or original unchecked analyses.
  env={name:getattr(o,name) for name in allowed};env['ShellType']='ShellNLDKGQ'
@@ -102,7 +103,11 @@ def lu(out,full=False):
  o.loadConst('-time',0);o.wipeAnalysis();o.timeSeries('Linear',2);o.pattern('Plain',2,2);o.load(53,1,0,0,0,0,0)
  o.constraints('Penalty',1e20,1e20);o.numberer('RCM');o.system('BandGeneral');o.test('NormDispIncr',1e-5,1000);o.algorithm('KrylovNewton');o.integrator('DisplacementControl',53,1,1e-5);o.analysis('Static')
  targets=[.0001,-.0001,0.]
- if full:targets=[float(x) for x in (ROOT/'wall_validation_sources/RCshearwall_Load_input.txt').read_text(encoding='utf-8-sig').split()]
+ protocol_sha256=None
+ if full:
+  protocol_bytes=(ROOT/'wall_validation_sources/RCshearwall_Load_input.txt').read_bytes()
+  targets=[float(x) for x in protocol_bytes.decode('utf-8-sig').split()]
+  protocol_sha256=hashlib.sha256(protocol_bytes).hexdigest()
  if not targets or not all(math.isfinite(target) for target in targets):
   raise ValueError('Lu protocol requires nonempty finite displacement targets')
  rows=[dict(displacement_m=_finite_response(o.nodeDisp(53,1),'initial displacement_m'),base_shear_kN=0.)]
@@ -120,7 +125,7 @@ def lu(out,full=False):
    write_csv(out/'lu_numerical_history.csv',rows)
    raise RuntimeError('Target step bound exceeded; partial finite rows retained')
  write_csv(out/'lu_numerical_history.csv',rows);o.wipe()
- return {'status':'CYCLIC_RUN_COMPLETED' if full else 'NUMERICAL_SMOKE_COMPLETED','gravity_relative_error':abs(reaction-246000)/246000,'history_rows':len(rows),'experimental_validation':'NOT_ACCEPTED: needs protocol alignment, metric review and independent validation','native_units':'N,m,s; outputs converted to kN,m','source_sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'boundary_scope':'Official specimen includes special boundary reinforcement. Do not copy into unconfined core.'}
+ return {'status':'CYCLIC_RUN_COMPLETED' if full else 'NUMERICAL_SMOKE_COMPLETED','gravity_relative_error':abs(reaction-246000)/246000,'history_rows':len(rows),'experimental_validation':'NOT_ACCEPTED: needs protocol alignment, metric review and independent validation','native_units':'N,m,s; outputs converted to kN,m','source_sha256':hashlib.sha256(source_bytes).hexdigest(),'protocol_sha256':protocol_sha256,'boundary_scope':'Official specimen includes special boundary reinforcement. Do not copy into unconfined core.'}
 
 def compare(reference,simulation,out):
  """Compare signed peaks/whole-path work without unsafe cyclic displacement interpolation. [REF components/validation/wall_validation.py CHECKS cyclic_experiment (signed peaks and work; no external source)]"""

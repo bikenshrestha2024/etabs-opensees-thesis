@@ -110,3 +110,66 @@ def test_comparison_never_overwrites_reference(tmp_path):
     with pytest.raises(ValueError,match='overwrite input'):
         wall.compare(reference,reference,tmp_path)
     assert reference.read_bytes()==before
+
+
+@pytest.mark.parametrize('mutate_source', [False, True])
+def test_lu_source_identity(tmp_path, monkeypatch, mutate_source):
+    import hashlib
+    import sys
+    from types import ModuleType
+    from unittest.mock import Mock
+
+    source_dir = tmp_path / 'wall_validation_sources'
+    source_dir.mkdir()
+    source = source_dir / 'RCshearwall.py'
+    original = b'\xef\xbb\xbfmodel("basic", "-ndm", 3, "-ndf", 6)\r\n'
+    source.write_bytes(original)
+    protocol = source_dir / 'RCshearwall_Load_input.txt'
+    protocol_bytes = b'\xef\xbb\xbf0.0\r\n'
+    protocol.write_bytes(protocol_bytes)
+    monkeypatch.setattr(wall, 'ROOT', tmp_path)
+    ops = Mock()
+    ops.nodeReaction.return_value = 49200.
+    ops.nodeDisp.return_value = 0.
+
+    def analyze(*args):
+        if mutate_source:
+            source.write_bytes(b'# changed after model construction\n')
+        return 0
+
+    ops.analyze.side_effect = analyze
+    parent = ModuleType('openseespy')
+    parent.opensees = ops
+    monkeypatch.setitem(sys.modules, 'openseespy', parent)
+    monkeypatch.setitem(sys.modules, 'openseespy.opensees', ops)
+    result = wall.lu(tmp_path, full=True)
+    ops.model.assert_called_once_with('basic', '-ndm', 3, '-ndf', 6)
+    assert result['source_sha256'] == hashlib.sha256(original).hexdigest()
+    assert result['status'] == 'CYCLIC_RUN_COMPLETED'
+    assert result['gravity_relative_error'] == 0.
+    assert result['history_rows'] == 1
+
+
+def test_full_protocol_fingerprint(tmp_path, monkeypatch):
+    import hashlib
+    import sys
+    from types import ModuleType
+    from unittest.mock import Mock
+
+    source_dir = tmp_path / 'wall_validation_sources'
+    source_dir.mkdir()
+    (source_dir / 'RCshearwall.py').write_text(
+        'model("basic", "-ndm", 3, "-ndf", 6)\n')
+    raw = b'\xef\xbb\xbf0.0\r\n'
+    (source_dir / 'RCshearwall_Load_input.txt').write_bytes(raw)
+    monkeypatch.setattr(wall, 'ROOT', tmp_path)
+    ops = Mock()
+    ops.nodeReaction.return_value = 49200.
+    ops.nodeDisp.return_value = 0.
+    ops.analyze.return_value = 0
+    parent = ModuleType('openseespy')
+    parent.opensees = ops
+    monkeypatch.setitem(sys.modules, 'openseespy', parent)
+    monkeypatch.setitem(sys.modules, 'openseespy.opensees', ops)
+    result = wall.lu(tmp_path, full=True)
+    assert result['protocol_sha256'] == hashlib.sha256(raw).hexdigest()
