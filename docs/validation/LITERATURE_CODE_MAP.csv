@@ -35,7 +35,7 @@ L020,MASTER,10.1016/j.istruc.2025.110897,,UNKNOWN,CITED_IN_CODE,components/secti
 L021,MASTER,10.1016/j.istruc.2026.112056,,UNKNOWN,UNIMPLEMENTED,,,,A novel damped substructure outrigger (DSO) system for seismic response control of high-rise buildings
 L022,MASTER,10.1016/j.soildyn.2026.110576,,UNKNOWN,CITED_IN_CODE,components/sections/dehghani_tobber_2026.py;components/sections/verified_source_values.py,tests/test_dehghani_tobber_sde_l022_20261204.py,DOI;ID;REF-tag,Mitigation of higher-mode flexural demands in controlled rocking walls using outriggers
 L023,MASTER,10.1016/j.istruc.2025.110753,,UNKNOWN,UNIMPLEMENTED,,,,A systematic review on seismic resilience in high-rise structures to enhance outrigger systems
-L024,MASTER,10.1002/tal.1098,,UNKNOWN,UNIMPLEMENTED,,,,Analysis of a high-rise steel structure with viscous damped outriggers
+L024,MASTER,10.1002/tal.1098,,UNKNOWN,CITED_IN_CODE,components/sections/literature_parameter_sets.py;components/sections/verified_source_values.py,tests/test_literature_parameter_sets_20261203.py,ID;REF-tag,Analysis of a high-rise steel structure with viscous damped outriggers
 L025,MASTER,10.1002/eqe.3831,,UNKNOWN,CITED_IN_CODE,components/sections/literature_parameter_sets.py;components/sections/verified_source_values.py,tests/test_literature_parameter_sets_20261203.py,ID;REF-tag,Shaking table test of a damped-outrigger system incorporating friction dampers
 L026,MASTER,10.1016/j.jweia.2021.104761,,UNKNOWN,UNIMPLEMENTED,,,,Optimal design of supplemental negative stiffness damped outrigger
 L027,MASTER,10.1016/j.jobe.2023.107209,,UNKNOWN,UNIMPLEMENTED,,,,Optimal models of outrigger locations and damping parameters
