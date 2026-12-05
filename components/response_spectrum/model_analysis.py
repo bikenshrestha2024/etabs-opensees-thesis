@@ -886,22 +886,37 @@ def launch(parent,folder):
         options=['ULS','SLS'] if name=='limit_state' else ['A','B','C','D'] if name=='soil' else ['PHYSICAL_32','SOURCE_76','WALL_BASE_97'] if name=='support_case' else ['SOURCE_DISTRIBUTED','STORY_LUMPED_NBC'] if name=='seismic_mass_policy' else None
         widget=ttk.Combobox(grid,textvariable=fields[name],values=options,state='readonly',width=25) if options else ttk.Entry(grid,textvariable=fields[name],width=25);widget.grid(row=r,column=c+1,sticky='ew',padx=6)
     grid.columnconfigure(1,weight=1);grid.columnconfigure(3,weight=1)
-    def refresh(*unused):
+    period_status=tk.StringVar(value=period_note)
+    def refresh(*unused, periods_only=False):
         state=fields['limit_state'].get()
         try:
             require_source_state(folder,state)
         except ValueError as exc:
-            fields['limit_state'].set(initial_state)
+            for axis in ('X','Y'):
+                fields['T1_'+axis].set('')
+            period_status.set('Period source blocked: '+str(exc))
+            if state!=initial_state:
+                fields['limit_state'].set(initial_state)
             messagebox.showwarning('Source state mismatch',str(exc),parent=win)
             return
-        v=import_project_inputs(root,folder,state)['values']
-        period_values,_=mrsm_period_defaults(folder,v,state)
-        for name,key in [('soil','soil'),('Z','Z'),('I','I'),('rmu','rmu'),('omegau','omegau'),('omegas','omegas')]:
-            if key in v:fields[name].set(str(v[key]))
-        for axis in ('X','Y'):
-            fields['T1_'+axis].set(str(period_values['T1_'+axis]) if period_values['T1_'+axis] else '')
+        try:
+            v=import_project_inputs(root,folder,state)['values']
+            period_values,note=mrsm_period_defaults(folder,v,state)
+            if not periods_only:
+                for name,key in [('soil','soil'),('Z','Z'),('I','I'),('rmu','rmu'),('omegau','omegau'),('omegas','omegas')]:
+                    if key in v:fields[name].set(str(v[key]))
+            for axis in ('X','Y'):
+                fields['T1_'+axis].set(str(period_values['T1_'+axis]) if period_values['T1_'+axis] else '')
+            period_status.set(note)
+        except Exception as exc:
+            for axis in ('X','Y'):
+                fields['T1_'+axis].set('')
+            period_status.set('Period source blocked: '+str(exc))
+            messagebox.showerror('MRSM period source',str(exc),parent=win)
     fields['limit_state'].trace_add('write',refresh)
-    ttk.Label(form,text=period_note,wraplength=1000).pack(anchor='w',pady=3)
+    ttk.Label(form,text='Last adopted-period source lookup (manual edits remain user inputs):').pack(anchor='w')
+    ttk.Label(form,textvariable=period_status,wraplength=1000).pack(anchor='w',pady=3)
+    ttk.Button(form,text='Refresh verified T1 X/Y',command=lambda:refresh(periods_only=True)).pack(anchor='w',pady=3)
     ttk.Label(form,text='32 physical foundations primary; 76/97 diagnostic restraints only. Optional floor-master mass changes eigenmodes and needs native ETABS verification.',wraplength=1000).pack(anchor='w',pady=3)
     ttk.Label(form,text='Each state runs X and Y, with E0 / Eplus / Eminus cases (6 cases/state). E0 is centered; Eplus/Eminus are signed 5% perpendicular-breadth eccentric inertia cases. Soil selection requires site evidence. Acceleration conversion is internal for the kN-m-s model. Workbook / PNG / PDF are exported automatically.',wraplength=1000).pack(anchor='w',pady=6)
     from components.inputs.output_layout import export_root_for
