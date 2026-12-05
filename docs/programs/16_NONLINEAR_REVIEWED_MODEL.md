@@ -16,3 +16,14 @@ In Spyder open `28_NONLINEAR_REVIEWED_MODEL.py` and run. Alternatively from the 
 Review the program's actual run logs, input assumptions, generated files and solver status before interpreting engineering output. Material examples and smoke tests are not experimental calibration, and an incomplete nonlinear earthquake history must not be ranked. The building transient first-step failure remains unresolved.
 
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
+
+## 2026-12-05 — trial duration input integrity
+
+Reject JSON Boolean durations in both the reviewed output-scope selector and the analyzed-duration calculator; normalize oversized-integer conversion errors to ValueError. Retain numeric-string compatibility, zero as full record, positive trial capping, and the existing scope-only blank/None convention. The duration equations, full-record classification tolerance, motion handling and readiness requirements are unchanged. This is software validation, not a native convergence result. Regression: `tests/verify_v134.py` and `tests/test_nltha_readiness_dialog_and_scope_20261122.py`.
+
+
+## NLTHA execution ownership and consolidation boundary
+
+Current numbered entry points: 25 traces failed elements; 26 generates and reviews isolation probes; 27 launches the exploratory GUI; 28 runs the readiness-gated reviewed model-script route; 29 audits Soil C inputs; 30 generates the batch configuration matrix without solving; 31 executes existing exported-model cases using `building_exploratory.run`; 32–34 assess and compare saved evidence. Modules 27 and 31 share the exploratory building implementation, while Module 28 uses the separate `_run_analysis` route in `runner_and_gui.py`. The exploratory runner also uses the reviewed module's shared nonlinear interval stepper. These are not ten independent solvers.
+
+Recommended migration (not implemented): one user-facing workbench and one common execution engine with explicit diagnostic, short-trial, sensitivity, full-record research, reviewed production and batch modes. Keep existing launchers and historical aliases during migration. Before merging either model execution pathway, demonstrate matched model identity, gravity state, mass, constraints, damping, excitation, accepted clocks, response channels, failure evidence and readiness/code gates on identical source cases. Do not redirect reviewed execution to an exploratory route merely to achieve convergence; do not promote exploratory completion to engineering acceptance. Retain preflight, triage, scheduling and independent assessment as separate responsibilities, not competing engines.
