@@ -112,3 +112,27 @@ def test_prepared_story_sampling_preserves_order_and_binary_values():
                     assert struct.pack(f"!{len(actual)}d", *actual.values()) == struct.pack(
                         f"!{len(expected)}d", *expected.values())
                     assert a.calls == b.calls
+
+@pytest.mark.parametrize("flags,preliminary,expected", [
+    ([True], False, "TRUNCATED DIAGNOSTIC"),
+    ([False, True], True, "TRUNCATED DIAGNOSTIC"),
+    ([False], True, "PRELIMINARY SETUP CHECK"),
+    ([False], False, "Selected suite; review record-set adequacy independently"),
+])
+def test_linear_report_scope_preserves_truncated_diagnostic_identity(flags, preliminary, expected):
+    from components.linear_time_history.runner_and_gui import _linear_report_scope
+    records = [{"is_truncated_trial": flag} for flag in flags]
+    assert _linear_report_scope(records, preliminary).startswith(expected)
+
+
+def test_linear_report_scope_reaches_all_suite_outputs():
+    from pathlib import Path
+    from components.linear_time_history import runner_and_gui
+    source = Path(runner_and_gui.__file__).read_text(encoding="utf-8")
+    assert 'method = "DIAGNOSTIC ONLY | " + method' in source
+    assert '"assessment_scope": assessment_scope' in source
+    assert 'group["assessment_scope"]' in source
+    assert '("Assessment scope", assessment_scope)' in source
+    assert 'scope = ("TRUNCATED DIAGNOSTIC" if truncated_batch else' in source
+    assert 'scope+" | X-direction screening:' in source
+    assert "summary['assessment_scope']=assessment_scope" in source
