@@ -391,6 +391,51 @@ class IntegrationCoverageTests(unittest.TestCase):
         self.assertEqual(sum(s["numerical_rows"] for s in result["sources"]), len(rows))
         self.assertEqual(len({s["source"] for s in result["sources"]}), result["source_count"])
 
+    def test_inventory_reconciles_reading_and_rejects_stale_pending(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_fixture(tmp)
+            catalogue = root / tool.MASTER
+            with catalogue.open(encoding="utf-8", newline="") as f:
+                reader = csv.DictReader(f)
+                fields = list(reader.fieldnames)
+                rows = list(reader)
+            extra = ["PDF_access_and_license", "PDF_inventory", "Thesis_relevance"]
+            with catalogue.open("w", encoding="utf-8", newline="") as f:
+                writer = csv.DictWriter(f, fields + extra)
+                writer.writeheader()
+                for row in rows:
+                    row.update(PDF_access_and_license="private",
+                               PDF_inventory="READ_IN_FULL" if row["ID"] == "L001" else "",
+                               Thesis_relevance="benchmark only")
+                    writer.writerow(row)
+            directory = root / "LITERATURE" / "Components"
+            directory.mkdir()
+            (directory / "VERIFIED_SOURCE_VALUES.csv").write_text(
+                "Key,Source,Check\na,L001,MATCH\n", encoding="utf-8")
+            pending = root / "LITERATURE" / "REMAINING_VERIFICATION_LIST.csv"
+            pending.write_text("ID,Read_status\nL002,NOT_READ_IN_FULL\n", encoding="utf-8")
+            result = tool.inventory_coverage(root)
+            self.assertEqual(result["source_count"], 2)
+            self.assertEqual(result["recorded_full_text_count"], 1)
+            self.assertEqual(result["pending_source_ids"], ["L002"])
+            self.assertEqual(result["sources"][0]["inventory"]["recorded_read_status"],
+                             "RECORDED_READ_IN_FULL")
+            self.assertTrue(result["sources"][0]["inventory"]["pdf_inventory_note_present"])
+            self.assertNotIn("PDF_inventory", result["sources"][0]["inventory"])
+            self.assertEqual(len(result["input_sha256"]), 3)
+            self.assertEqual(result["project_acceptance"], "NOT_ASSESSED_BY_THIS_AUDIT")
+            pending.write_text("ID,Read_status\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "stale"):
+                tool.inventory_coverage(root)
+
+    def test_real_inventory_covers_every_master_row(self):
+        report = tool.inventory_coverage(ROOT)
+        self.assertEqual(report["recorded_full_text_count"] + report["pending_full_text_count"],
+                         report["source_count"])
+        self.assertEqual(len(report["pending_source_ids"]), report["pending_full_text_count"])
+        self.assertEqual(sum(r["inventory"]["recorded_read_status"] == "NOT_READ_IN_FULL"
+                             for r in report["sources"]), report["pending_full_text_count"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -3655,6 +3655,15 @@ _add("is13920_2016.two_curtain_thickness", 200, "mm", "L104", "Cl. 10.1.7 (PDF p
 _add("is13920_2016.two_curtain_shear_coeff", 0.25, "1", "L104", "Cl. 10.1.7 (PDF pp. 17–18; printed pp. 15–16)", "CODE_SPECIFIED: coefficient of sqrt(fck) shear-stress trigger, MPa basis; separate edition, supplementary screening only")
 
 
+# [REF L104 Amendment 2, Cl. 5.3.1] Independent original-page review; no model transfer.
+_add("is13920_2016.amd2.elongation_min", 14.5, "%", "L104", "Amendment No. 2 (Nov. 2020), Cl. 5.3.1 (PDF p. 31, amendment p. 1)", "CODE_SPECIFIED: Minimum reported elongation requirement; not constitutive ultimate strain; supplementary partial screen only, IS 1786 conformity separate")
+_add("is13920_2016.amd2.fu_over_proof_min", 1.15, "1", "L104", "Amendment No. 2 (Nov. 2020), Cl. 5.3.1 (PDF p. 31, amendment p. 1)", "CODE_SPECIFIED: Minimum ultimate stress to 0.2 percent proof stress ratio; supplementary partial screen only, IS 1786 conformity separate")
+_add("is13920_2016.amd2.fu_over_proof_max", 1.25, "1", "L104", "Amendment No. 2 (Nov. 2020), Cl. 5.3.1 (PDF p. 31, amendment p. 1)", "CODE_SPECIFIED: Maximum ultimate stress to 0.2 percent proof stress ratio; supplementary partial screen only, IS 1786 conformity separate")
+_add("is13920_2016.amd2.grade_415", 415, "MPa", "L104", "Amendment No. 2 (Nov. 2020), Cl. 5.3.1 (PDF p. 31, amendment p. 1)", "CODE_SPECIFIED: Permitted nominal minimum 0.2 percent proof stress grade; supplementary partial screen only, IS 1786 conformity separate")
+_add("is13920_2016.amd2.grade_500", 500, "MPa", "L104", "Amendment No. 2 (Nov. 2020), Cl. 5.3.1 (PDF p. 31, amendment p. 1)", "CODE_SPECIFIED: Permitted nominal minimum 0.2 percent proof stress grade; supplementary partial screen only, IS 1786 conformity separate")
+_add("is13920_2016.amd2.grade_550", 550, "MPa", "L104", "Amendment No. 2 (Nov. 2020), Cl. 5.3.1 (PDF p. 31, amendment p. 1)", "CODE_SPECIFIED: Permitted nominal minimum 0.2 percent proof stress grade; supplementary partial screen only, IS 1786 conformity separate")
+
+
 def _main():  # python -m components.sections.verified_source_values
     for k in keys():
         v = _TABLE[k]

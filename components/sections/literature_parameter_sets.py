@@ -202,3 +202,33 @@ def is13920_2016_wall_stress_screen(fck_cube_mpa: float, edge_compression_mpa: f
             "below_discontinuation_threshold": edge_compression_mpa < low,
             "two_curtain_trigger": thickness_m >= p["two_curtain_thickness"] or factored_shear_stress_mpa > shear,
             "project_transfer_approved": False}
+
+def is13920_2016_seismic_steel_screen(nominal_grade_mpa: float,
+                                    proof_stress_mpa: float,
+                                    ultimate_stress_mpa: float,
+                                    elongation: float) -> dict:
+    """Selected amended steel checks; no project approval. [REF L104 Amendment 2 Cl. 5.3.1]
+
+    Nominal grade identifies the declared minimum 0.2% proof stress, not
+    the measured proof stress. Elongation is a measured ratio for the
+    specified test, not uniform strain or a cyclic constitutive input.
+    IS 1786 conformity and other qualification evidence are separate.
+    """
+    values = (nominal_grade_mpa, proof_stress_mpa, ultimate_stress_mpa, elongation)
+    if (not all(math.isfinite(x) for x in values) or min(values[:3]) <= 0
+            or not 0 <= elongation <= 1):
+        raise ValueError("positive finite stresses and elongation ratio in [0, 1] required")
+    p = family("is13920_2016.amd2")
+    allowed = tuple(p[k] for k in ("grade_415", "grade_500", "grade_550"))
+    ratio = ultimate_stress_mpa / proof_stress_mpa
+    if not math.isfinite(ratio):
+        raise ValueError("nonfinite ultimate/proof stress ratio")
+    checks = {"permitted_grade": nominal_grade_mpa in allowed,
+              "minimum_elongation": elongation >= p["elongation_min"],
+              "stress_ratio": p["fu_over_proof_min"] <= ratio <= p["fu_over_proof_max"]}
+    grade_consistent = proof_stress_mpa >= nominal_grade_mpa
+    return {"source": "L104", "locator": "Amendment 2, Cl. 5.3.1",
+            "nominal_grade_mpa": nominal_grade_mpa, "ultimate_over_proof": ratio,
+            "checks": checks, "measured_proof_meets_declared_grade": grade_consistent,
+            "selected_checks_pass": all(checks.values()) and grade_consistent,
+            "is1786_conformity": "NOT_ASSESSED", "project_transfer_approved": False}
