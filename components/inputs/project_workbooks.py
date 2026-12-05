@@ -903,7 +903,7 @@ def source_workbooks(root, export_dir,limit_state='ULS'):
     return [calculator,scaling_book]
 
 
-def import_project_inputs(root, export_dir,limit_state='ULS'):
+def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=False):
     """Read source-attributed ESM inputs and optionally audit wall geometry.
 
     Inputs: ETABS export JSONs + selected or auto-discovered spreadsheets.
@@ -915,6 +915,8 @@ def import_project_inputs(root, export_dir,limit_state='ULS'):
     seismic base or the actual effective area at openings (NBC §5.1.2).
     Rayleigh cache values are accepted only when model/weight/state/Aw hashes
     and metadata match; ETABS eigenperiods remain references, not Rayleigh T.
+    geometry_only skips workbook discovery and cached Rayleigh reads for
+    independent model-aligned registration; never use it as a full input audit.
     Side effects: none on the source ETABS files or Excel workbooks.
 
     [REF docs/source/components/inputs/project_workbooks.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
@@ -949,11 +951,13 @@ def import_project_inputs(root, export_dir,limit_state='ULS'):
             value=numeric
         values[key]=value
         audit.append(dict(field=key,value=value,source=str(path),sheet=sheet,cell=cell))
-    source_books=source_workbooks(root,export_dir,limit_state)
-    if source_books[1] is None:
+    source_books=[None,None] if geometry_only else source_workbooks(root,export_dir,limit_state)
+    if geometry_only:
+        notes.append('Geometry-only registration review: workbook and saved Rayleigh imports intentionally excluded.')
+    if not geometry_only and source_books[1] is None:
         notes.append('No source-verified SCALING SUMMARY workbook selected. Inspect candidate B4, B14, B15 values and the current wall geometry audit. Manual reviewed Aw inputs remain available.')
         notes.extend(scaling_workbook_diagnostics(root,export_dir,limit_state))
-    if source_books[0] is None:
+    if not geometry_only and source_books[0] is None:
         notes.append('No NBC Calculator workbook selected: soil, Z, I and system factors require reviewed inputs.')
     # The calculator and scaling roles can refer to the same workbook.
     # Read it once, and never let an incidental scaling-book calculator
@@ -1117,6 +1121,8 @@ def import_project_inputs(root, export_dir,limit_state='ULS'):
                     notes.append('The automatic geometry estimate merges shell mesh subdivisions and treats separated wall segments independently; it is an audit/fallback, not an interpretation of how to group perforated walls for NBC Aw. A reviewed workbook Aw is preserved for period calculations. Confirm wall/opening grouping, directional Lwi, and whether seismic height H excludes qualifying basements under NBC 105:2025 §5.1.2.')
             except Exception as exc:
                 notes.append('Live wall Aw reconstruction unavailable; imported workbook Aw remains a review input: '+str(exc))
+    if geometry_only:
+        return dict(values=values,audit=audit,notes=notes)
     from components.modal.rayleigh import (
         RAYLEIGH_DISPLACEMENT_BASIS, RAYLEIGH_METHOD_VERSION, rayleigh_result_prefix,
         verify_empirical_esm_reference,

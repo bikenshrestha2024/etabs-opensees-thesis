@@ -92,3 +92,8 @@ The selected calculator role alone supplies soil, Z, I, period factor and named 
 ### Reproducible combined-workbook performance benchmark
 
 The opt-in benchmark compares the exact preceding importer at `ab1503960231f232465db389072288b570b621f9` with the current implementation, using one synthetic workbook registered in both roles. Role selection is mocked, actual XLSX reads and importer code are executed. Seven alternating paired repetitions and separate tracemalloc peaks are recorded. Values and notes must match, and the audit must match after removing only duplicate identical prior rows. No timing threshold or native-project claim. CI executes the benchmark separately with `RUN_NBC_SYNC_BENCHMARK=1`. Native source discovery, actual full workbooks and total process RSS are outside this measured scope.
+
+
+### Registration-only geometry import
+
+The optional keyword `geometry_only=True` is used by model-aligned workbook registration to independently reconstruct wall geometry without consulting old workbook manifests or saved Rayleigh evidence. Default importer behavior is unchanged. The saved-gravity-convention regression fixture now supplies independent synthetic current Aw from a workbook rather than relying on the cached report itself. This preserves the new current-Aw gate and the existing g=9.81 check.

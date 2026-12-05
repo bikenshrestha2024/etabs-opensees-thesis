@@ -1,0 +1,20 @@
+{
+  "editor": "ChatGPT",
+  "base": "9c67f71c74096d4025fa28327d301fcf51c74f73",
+  "classification": "EXTEND_EXISTING",
+  "scope": "Third Module 05 review; independent current-model registration and regression migration",
+  "reviewed": [
+    "05_NBC105_INPUT_SYNC.py",
+    "model_aligned_reference.py full",
+    "project_workbooks.py importer selection/geometry/Rayleigh sections across passes",
+    "tests/test_registered_12m_model_reference.py full",
+    "tests/test_rayleigh_saved_g_note.py full",
+    "output_contract.py atomic_json and refuse_source_overwrite",
+    "tools/REGISTER_12M_MODEL_REFERENCE.py"
+  ],
+  "prior_ci": "12/13 passed, headless 1 failed, 3283 passed, 10 skipped, 2320 subtests; run 47390988462. Failure fixture lacked independent Aw.",
+  "contracts": "32 physical +44 mesh, full 1D+1L with roof, separate NBC Table 5-1 weight; no solver/formula changes.",
+  "tests": "Four new registration tests and corrected independent Aw fixture; fresh CI pending.",
+  "native": "NOT_VERIFIED",
+  "limitations": "Before/after identity screens not atomic; legacy registration sidecars not retroactively verified; actual EDB and workbook unavailable; whole downstream review and benchmark pending."
+}
