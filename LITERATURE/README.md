@@ -119,3 +119,7 @@ Use `python tools/audit_literature_code_map.py --integration-json` after `python
 `python tools/audit_literature_code_map.py --inventory-json` joins all master entries, recorded reading status, citation and numerical coverage without introducing a competing registry. Record actual original-file identity and reading scope before updating the canonical index. Methodology-only papers need not supply numerical constants. See [inventory review](20261205_FULL_INVENTORY_REVIEW.md).
 
 The inventory JSON also reconciles `UPLOADED_PDF_INVENTORY_20261203.csv` file-by-file when available, reporting unmapped entries and short-hash group conflicts without promoting candidate IDs or claiming original PDF identity. Use the resulting rows as the original-source verification queue; do not infer a full-text review or engineering acceptance from a mapped filename.
+
+### Recorded reading evidence — 2026-12-05
+
+The pinned 105-entry index (including L105 NBC 105:2025) contains 25 prose full-text assertions, 20 inherited/structured reading markers, 55 entries pending without full-read evidence and five pending scope-only. These are catalog classifications, not independently established full-text reads. The generated 60-entry pending list retains exactly the existing IDs and order. The classifier excludes known immediate negation and table/equation locators; it is not a natural-language proof of reading. No model values or engineering gates are changed. See [classifier guide](../docs/source/tools/build_remaining_literature_list.py.md).
