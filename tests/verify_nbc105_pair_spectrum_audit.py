@@ -142,6 +142,53 @@ class PairScalingTests(unittest.TestCase):
             self.assertIn("REJECT PAIR",str(app.output.insert.call_args_list))
             self.assertIn("Pair rejected",str(app.status.set.call_args))
 
+ def test_gui_csv_export_refuses_selected_motion_and_hardlink(self):
+    from unittest.mock import Mock, patch
+    from components.response_spectrum.site_spectrum_and_scaling import SpectrumScalingGUI
+    with tempfile.TemporaryDirectory() as d:
+        x,y=self.paths(d)
+        alias=Path(d)/"motion_alias.csv"
+        targets=[x,y]
+        try:
+            os.link(y,alias)
+        except OSError:
+            pass  # Direct source protection is still exercised on this filesystem.
+        else:
+            targets.append(alias)
+        app=Mock()
+        app.xfile.get.return_value=str(x)
+        app.yfile.get.return_value=str(y)
+        for destination in targets:
+            with self.subTest(destination=destination):
+                before=(x.read_bytes(),y.read_bytes())
+                with patch("components.response_spectrum.site_spectrum_and_scaling.filedialog.asksaveasfilename",
+                           return_value=str(destination)), patch(
+                     "components.response_spectrum.site_spectrum_and_scaling.messagebox.showerror") as error, patch(
+                     "OpenSees_Timing_V130.StageTimer"):
+                    SpectrumScalingGUI._save(app)
+                self.assertEqual((x.read_bytes(),y.read_bytes()),before)
+                error.assert_called_once()
+
+ def test_gui_csv_export_preserves_schema_and_source(self):
+    import csv
+    from unittest.mock import Mock, patch
+    from components.response_spectrum.site_spectrum_and_scaling import SpectrumScalingGUI
+    with tempfile.TemporaryDirectory() as d:
+        x,y=self.paths(d)
+        destination=Path(d)/"spectrum.csv"
+        before=(x.read_bytes(),y.read_bytes())
+        app=Mock()
+        app.xfile.get.return_value=str(x)
+        app.yfile.get.return_value=str(y)
+        with patch("components.response_spectrum.site_spectrum_and_scaling.filedialog.asksaveasfilename",
+                   return_value=str(destination)), patch("OpenSees_Timing_V130.StageTimer"):
+            SpectrumScalingGUI._save(app)
+        self.assertEqual((x.read_bytes(),y.read_bytes()),before)
+        with destination.open(encoding="utf-8-sig",newline="") as stream:
+            reader=csv.reader(stream)
+            self.assertEqual(next(reader),["soil_type","curve","period_s","Ch_T"])
+            self.assertEqual(sum(1 for _ in reader),9608)
+
  def test_registered_matched_pair_never_rescaled(self):
     import hashlib
     from unittest.mock import patch
