@@ -16,8 +16,9 @@ Concrete: f_p = K f'c, eps_peak = eps_cc = eps_co (1 + 5 (K - 1)) (Eq. 90), eps_
 
 Limitations:
 - The confined failure strain eps_f = eps_cu + 0.004 is taken from the MATLAB listing in the thesis appendix only; the text does not print it.
-- The thesis gives closed-form stress-block expressions in Sec. 2.3; here the integrals are derived again analytically (piecewise, exact) and
-  checked against numerical quadrature. They are NOT the printed expressions and were not compared with them.
+- ``area_and_moment`` / ``stress_block`` use integrals derived again analytically (piecewise, exact; checked against numerical quadrature).
+  The printed Sec. 2.3 closed forms (Eqs. 105-118) are coded separately in ``stress_block_closed_form`` and compared with these integrals
+  (agreement to 1e-10 on every branch) and with Tables 4-8 (tests/test_task5_l099_l100_l045_full_read.py).
 - Eq. 91/92 are fits for normal-strength concrete in MPa; the worked example in Sec. 3.4 deliberately uses eps_sp = 0.007 and Ec = 27000 MPa instead.
 - ``stress_block`` normalises by ``fc_ref`` (default: unconfined f'c). Eq. 100 and 103 print f'c, but the closed forms Eqs. 105-118, Eq. 128 and
   Tables 3-8 normalise confined concrete by f'cc = K f'c; pass ``fc_ref = K f'c`` to compare with the printed confined values

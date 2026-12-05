@@ -9,7 +9,7 @@
 
 ## Notes
 - The sqrt(3) key was re-located: the print (Sec. 3.10) says Haselton et al. used mu +- sqrt(3) sigma; "uniform" is an interpretation, not printed.
-- Documented discrepancies (`nist2254.discrepancy.*`): garbled Eq. 13 denominator, the "Sentime-consuming (SC)" label, Algorithm 1 line 7 equals 2 (not 1) for an insensitive input, Eq. 17 summation points not stated.
+- Documented discrepancies (`nist2254.discrepancy.*`): garbled Eq. 13 denominator, the "Sentime-consuming (SC)" label, Algorithm 1 line 7 equals 2 (not 1) for an insensitive input, Eq. 17 summation points not stated (pooled values used), Eq. 19 pooling of the U ranks not stated (pooled ranks used); both MODEL_ASSUMPTION_NOT_IN_SOURCE. Keys whose value is an equation or line number say so in their meaning.
 - No parameter ranges or COVs are supplied. The Haselton and Segura COV tables in the report are secondary there and are not registered.
 - OAT and nominal range ignore interactions; FOSM is linear in log space.
 - Tests: `TestNist2254`, `TestNist2254FullRead`.

@@ -75,6 +75,26 @@ class TestMurugesanFullRead:
         assert r["steel_stress"] == pytest.approx([-375.89, 72.87, 429.81, 431.10], abs=0.01)
         assert r["steel_force"] == pytest.approx([-738.06, 71.54, 421.96, 846.46], abs=0.01)
 
+    @pytest.mark.parametrize("c,mode,stress", [
+        (235.10, "yield", [-237.89, -15.24, 207.48, 415.53]),     # Table 3
+        (193.0, 0.006, [-430.49, 198.01, 431.87, 449.76]),      # Table 5
+        (196.4, 0.009, [-431.78, 260.69, 438.26, 481.42]),      # Table 6
+        (200.75, "sp", [-436.93, 299.58, 453.03, 512.41]),      # Table 7
+        (205.40, "2ecc", [-459.60, 351.03, 483.11, 555.24]),    # Table 8 (strain-hardening branch of Eq. 130)
+    ])
+    def test_eq130_steel_tables_3_5_to_8(self, c, mode, stress):
+        # Wrong implementation caught: Eq. 130 with the hardening term dropped (Table 8 layer 4 would be about 430 MPa, printed 555.24).
+        a = 56.0
+        if mode == "yield":
+            eps = (430.0 / 200000.0) / (525.5 - c) * c
+        elif mode == "sp":
+            eps = mu.eps_sp(30.0) * c / (c - a)
+        elif mode == "2ecc":
+            eps = 2 * mu.eps_cc(30.0, 1.5) * c / (c - a)
+        else:
+            eps = mode
+        assert mu.section_2_4_hand_row(c, eps)["steel_stress"] == pytest.approx(stress, abs=0.01)
+
     @pytest.mark.parametrize("c,eps_top,P,M,cover_force,conf_force", [
         (200.5, 0.003, -2000.04, 942.24, -2520.7, -1503.60),          # Table 4
         (193.0, 0.006, -1999.71, 931.38, -1821.9, -2080.79),          # Table 5
@@ -144,6 +164,8 @@ class TestNist2254FullRead:
 
     def test_segmented_statistics_hand_values(self):
         assert ns.smirnov_statistic([1, 2], [3, 4]) == pytest.approx(1.0)
+        # largest gap only at a point of sample 2 (x = 2: F1 = 0, F2 = 1); over sample-1 points alone it would be 0.75
+        assert ns.smirnov_statistic([5, 6, 7, 8], [1, 2]) == pytest.approx(1.0)
         assert ns.cramer_von_mises_statistic([1, 2], [3, 4]) == pytest.approx(4 / 16 * 1.5)   # (n1+n2) squared, as printed
         assert ns.mann_whitney_rank_sum([1, 5], [2, 3, 4]) == 6.0
         assert ns.squared_ranks_statistic([0, 1, 5], [0, 10, 50]) == 14.0
@@ -151,6 +173,12 @@ class TestNist2254FullRead:
     def test_mutual_information_index(self):
         assert ns.mutual_information_index([0.5, 0.5], np.array([[0.3, 0.7], [0.3, 0.7]])) == pytest.approx(0.0, abs=1e-12)
         assert ns.mutual_information_index([0.5, 0.5], np.eye(2)) == pytest.approx(1.0)
+        # P_y = (0.75, 0.25): I_xy = 0.5 log2(1/0.75) + 0.25 log2(0.5/0.75) + 0.25 log2(0.5/0.25); I_yy = 0.75 log2(1/0.75) + 0.25 log2(4)
+        ixy = 0.5 * math.log2(1 / 0.75) + 0.25 * math.log2(0.5 / 0.75) + 0.25 * math.log2(2.0)
+        iyy = 0.75 * math.log2(1 / 0.75) + 0.25 * 2.0
+        r = ns.mutual_information_index([0.5, 0.5], np.array([[1.0, 0.0], [0.5, 0.5]]))
+        assert r == pytest.approx(ixy / iyy) and abs(r - ixy) > 0.05          # rejects a missing I_yy normalisation
+        assert "MODEL_ASSUMPTION_NOT_IN_SOURCE" in vsv.get("nist2254.discrepancy.eq19_pooled_ranks").meaning
 
     def test_tornado_swings_algorithm_1(self):
         l7, l8 = ns.tornado_swings(10.0, 7.0, 12.0)

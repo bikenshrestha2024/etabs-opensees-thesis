@@ -20,6 +20,8 @@ correlation, Eqs. 16-19 segmented-distribution statistics, Eq. 22 input-output c
 
 Limitations: OAT and nominal range ignore interactions; FOSM is a linear approximation in log space. SC is undefined when y_max = 0.
 Eq. 17 does not state the points of the sum; the pooled sample values are used here (MODEL_ASSUMPTION_NOT_IN_SOURCE). Eqs. 18-19 assume no ties, as printed.
+Eq. 19 defines U1_i = |X1_i - mean(X1)| but not the set the ranks are taken in; ranks among the pooled U of both samples (Conover's
+squared-ranks test) are used here (MODEL_ASSUMPTION_NOT_IN_SOURCE).
 """
 from __future__ import annotations
 
@@ -217,7 +219,7 @@ def mann_whitney_rank_sum(x1: Sequence[float], x2: Sequence[float]) -> float:
 
 
 def squared_ranks_statistic(x1: Sequence[float], x2: Sequence[float]) -> float:
-    """Eq. 19: T = sum [Rank(U1_i)]^2 with U1_i = |X1_i - mean(X1)|, ranks among the pooled U of both samples (no ties).  [REF L100 NIST TN 2254 (Eqs. 1, 3, 10-19, 22; Algorithm 1); docs/source/components/sections/sensitivity_nist2254.py.md]"""
+    """Eq. 19: T = sum [Rank(U1_i)]^2 with U1_i = |X1_i - mean(X1)|, ranks among the pooled U of both samples (no ties; the pooling is MODEL_ASSUMPTION_NOT_IN_SOURCE, the print does not state it).  [REF L100 NIST TN 2254 (Eqs. 1, 3, 10-19, 22; Algorithm 1); docs/source/components/sections/sensitivity_nist2254.py.md]"""
     a, b = np.asarray(x1, dtype=float), np.asarray(x2, dtype=float)
     u = np.concatenate([np.abs(a - a.mean()), np.abs(b - b.mean())])
     r = _ranks(u)

@@ -8,7 +8,7 @@ Source: /mnt/user-data/uploads/ffb3bc05-MURUGESAN-REDDIAR-THESIS.pdf, sha256 f6e
 
 ## Coverage ledger (PDF page numbers)
 - Text (pdftotext -layout) read for every page 1-112.
-- Viewed as page images (90 dpi) because equation symbols are images in the text layer:
+- Viewed as page images (90 dpi) because the text layer mangles or drops the equation glyphs (they are not raster images; pdfimages finds raster images only on PDF 53 and 65):
   16, 17, 18, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34 (Sec. 1 review, Eqs. 1-76), 35 (Table 1), 37, 39, 40 (Eqs. 77-86),
   41, 42 (Eqs. 87-99), 44 (Sec. 2.2), 45, 46, 47 (Eqs. 100-118), 49, 50 (Eqs. 119-131), 51, 52 (Sec. 2.4 example inputs), 54 (Tables 3-4),
   70 (Eqs. 132-135, timber values), 73, 74 (Eqs. 136-153), 75 (alpha 0.80, beta 0.67; Sec. 3.4 inputs).
@@ -20,7 +20,7 @@ Source: /mnt/user-data/uploads/ffb3bc05-MURUGESAN-REDDIAR-THESIS.pdf, sha256 f6e
 
 ## Verification of the values registered before this task
 - Eqs. 90-96 constants (eps_co 0.0015 + f'c/70000, Ec 5000 sqrt f'c, eps_cc slope 5, fcu 12 + f'c(K-1), eps_sp 0.012 - 0.0001 f'c, x_u = 5): match print (PDF 41-42).
-- eps_c1 0.0036: text after Eq. 99 (PDF 42) "(= 0.0036)" - match. ef offset 0.004: listing only (PDF 99, 102) - confirmed; Fig. 8 (PDF 57) confined curve ends near 0.038, consistent with eps_cu + 0.004 = 0.03775.
+- eps_c1 0.0036: text after Eq. 99 (PDF 42) "(= 0.0036)" - match. ef offset 0.004: listing only (PDF 99 and 102 = printed pp. 89 and 92) - confirmed; Fig. 8 (PDF 57) confined curve ends near 0.038, consistent with eps_cu + 0.004 = 0.03775.
 - Timber values (50, 0.005, 30, 0.012, 0.15, 10700; 40, 0.005, 20, 0.0075, 0.01, 9000) and alpha 0.80, beta 0.67: match (PDF 70, 75, 84).
 - Sec. 3.4 inputs (b 500, cover 25, fc 30, eps_co 0.002, eps_c1 0.0036, fc1 12, eps_sp 0.007, Ec 27000, steel 430/200000/650/0.12/0.012/8000, db 25, fyh 430, ds 12, s 100): match (PDF 75).
 - Locator page numbers in the old keys are printed page numbers (p. 31-32), not PDF pages; left as is.
@@ -28,12 +28,18 @@ Source: /mnt/user-data/uploads/ffb3bc05-MURUGESAN-REDDIAR-THESIS.pdf, sha256 f6e
 ## Added
 - Register: murugesan2009.tension.fraction_of_compression (Sec. 2.2), steel.eq130.r / .q (Eq. 130), example24.* (21 Sec. 2.4 inputs), discrepancy.* (3).
 - `concrete_murugesan2009.py`: `stress_block_closed_form` (Eqs. 105-118, same form as Eqs. 140-153), `steel_stress_eq130` (Eqs. 130-131), `section_2_4_inputs`, `section_2_4_hand_row` (Tables 3-8). Existing functions unchanged.
-- Tests: tests/test_task5_l099_l100_l045_full_read.py::TestMurugesanFullRead (14 cases incl. parametrised). Closed forms = exact integrals to 1e-10 on all four branches (concrete unconfined/confined, timber compression/tension); Tables 4-8 alpha/beta at the exact strains, and Tables 3-8 steel stresses, forces, P and M reproduced to the printed digits.
+- Tests: tests/test_task5_l099_l100_l045_full_read.py::TestMurugesanFullRead (17 cases incl. parametrised at commit 621107ab; 22 after the fix round). Closed forms = exact integrals to 1e-10 on all four branches (concrete unconfined/confined, timber compression/tension); Tables 4-8 alpha/beta at the exact strains; Tables 3-8 P and M, Tables 4-8 cover and confined forces, and steel stresses of Tables 3-8 (Table 3 and 5-8 added in the fix round) reproduced to the printed digits; steel forces asserted for Table 4.
 
 ## Documented discrepancies
-1. Appendix stress-block listing (PDF 98-99) omits K in the confined post-peak terms; Table 8 (alpha 0.9475, beta 0.9257) follows the printed Eqs. 107-114.
+1. Appendix stress-block listing (printed pp. 96-99 = PDF 106-109; confined terms on PDF 108-109) omits K in the confined post-peak terms; Table 8 (alpha 0.9475, beta 0.9257) follows the printed Eqs. 107-114.
 2. Tables 7-8 cover/core rows print alpha 0.2898, beta 1.3341 and strain -0.0090 (values at eps_sp) while the forces use the actual strain.
 3. Eqs. 100/103 normalise by f'c; closed forms, Eq. 128 and the tables normalise confined concrete by f'cc = K f'c. `stress_block` keeps fc_ref = f'c by default (no behaviour change); pass K f'c to compare.
 4. Rounding only (not registered as discrepancies): Sec. 2.4 eps_co 0.0019 (Eq. 91: 0.001929) and Ec 27387 (Eq. 92: 27386.1).
 
 Status: comparison-only module; no production model value changed. No NLTHA or native acceptance claimed.
+
+## Fix round (2026-12-05, after review .superpowers/sdd/plan2/task-5-review.md)
+- Index row L099: Title, Authors, Journal_or_report and date corrected from the title page (PDF pp. 1-2): 'Stress-Strain Model of Unconfined and Confined Concrete and Stress-Block Parameters', Madhu Karthik Murugesan Reddiar (supervisor John B. Mander), MSc thesis, Texas A&M University, 2009-12; no DOI printed, none added.
+- Module docstring: the stale 'not compared' limitation replaced (the printed closed forms are coded and compared).
+- Page-number corrections above (listing pages; equation glyphs, not images; test case count).
+- Reviewer note: the reviewer viewed Tables 3-8 (PDF 54-56) as images and found the text-layer numbers used in the tests faithful; Tables 2 and 5-8 remain text-layer reads in this ledger.

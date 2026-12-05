@@ -28,7 +28,7 @@ Source: /mnt/user-data/uploads/094b444c-charney2008_3_-_L045.pdf, sha256 608e222
 
 ## Applicability to the thesis damping choice (REFERENCE statements only; no change to model damping)
 Thesis implementation observed in code (runner_and_gui.py, damping_regions.py): C = alphaM M + betaKcomm K_committed, coefficients fitted once at two initial-stiffness frequencies, applied to the structural region only (discrete devices excluded).
-- R1. This is Charney's approach B (damping matrix on the current stiffness, a0 and a1 from the initial stiffness). Charney (Fig. 6, Case 2) shows B keeps the damping on the original Rayleigh curve but raises the first-mode ratio when frequencies drop (about 2x in his example) and lowers higher-mode ratios. Expect this kind of shift in the thesis runs; it is not quantified for the thesis building here.
+- R1. This is Charney's approach B (damping matrix on the current stiffness, a0 and a1 from the initial stiffness). Charney shows B keeps the damping on the original Rayleigh curve; in his Case 2 (Fig. 6) the first-mode ratio effectively doubles while the other modes stay close to the original values, and his general statement (p. 586) is that a frequency shift to the left raises damping in the mass-proportional-dominated lower modes and lowers it in the stiffness-proportional-dominated higher modes. Expect this kind of shift in the thesis runs; it is not quantified for the thesis building here.
 - R2. Charney's approach A (initial-stiffness C) gives the largest artificial damping (x1.414 uniform, about x2.5 lower modes in Case 2) and fictitious viscous moments in stiff plastic hinges; the thesis does not use initial-stiffness Rayleigh (betaK = 0, betaKinit = 0 in the calls reviewed), so his local-hinge problem is not expected from the K_init term.
 - R3. Excluding dampers/links from the Rayleigh region matches his recommendation not to give stiffness-proportional damping to elements with artificially high initial stiffness (local-stiffness section, recommendation 2).
 - R4. Charney recommendation 6: do not include geometric stiffness in the tangent-stiffness part of the damping; with P-Delta, negative tangent stiffness can give negative damping (p. 586). Whether OpenSees' committed stiffness in the thesis runs includes P-Delta geometric terms was NOT verified in this task; flagged for review.
@@ -36,3 +36,7 @@ Thesis implementation observed in code (runner_and_gui.py, damping_regions.py): 
 - R6. Approach C (coefficients refitted at tangent frequencies) is what Charney finds closest to the target ratios but needs an eigen-analysis at each stiffness change; not adopted, mentioned as a possible sensitivity run only.
 
 Status: diagnostic algebra and register entries only; model damping unchanged. No NLTHA or native acceptance claimed.
+
+## Fix round (2026-12-05, after review .superpowers/sdd/plan2/task-5-review.md)
+- R1 reworded (Case 2 result vs Charney's general p. 586 statement separated).
+- Register units made uniform with the existing charney2008.example.* convention: a1-type keys now unit '1' with 's' stated in the meaning (no value changed); convention comment added to the register block.
