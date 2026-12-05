@@ -93,6 +93,17 @@ class HistoryOutputContractTests(unittest.TestCase):
         self.assertTrue(result["full_record_completed"])
         self.assertEqual(len(rows),3)
 
+    def test_post_start_history_streams_with_exact_sequence_equivalence(self):
+        from components.shared.transient_runtime import verify_post_start_history
+        for times in ((.005,.01,.012),(.0025,.005,.0075,.01),(.005,)):
+            with self.subTest(times=times):
+                rows=[{"time_s":t,"roof_ux_m":.001} for t in times]
+                args=(0.,times[-1],times[-1],.005,times[-1])
+                expected=verify_post_start_history(rows,*args)
+                self.assertEqual(verify_post_start_history(iter(rows),*args),expected)
+        with self.assertRaisesRegex(ValueError,"No accepted"):
+            verify_post_start_history(iter(()),0.,.01,.01,.005,.01)
+
     def test_post_start_history_rejects_incomplete_and_invalid_samples(self):
         from components.shared.transient_runtime import verify_post_start_history
         rows=[{"time_s":.005,"roof_ux_m":.001},

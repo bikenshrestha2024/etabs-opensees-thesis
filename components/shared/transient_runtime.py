@@ -165,8 +165,9 @@ def verify_post_start_history(rows, initial_time_s, requested_duration_s,
     """Validate existing post-start samples without inventing an initial response.
 
     [REF docs/source/components/shared/transient_runtime.py.md]
-    Time and increment bounds are seconds. This checks numerical recorder
-    completeness only, not native model equivalence or NBC design acceptance.
+    Time and increment bounds are seconds. Rows may be a sequence or a
+    single-pass iterator. This checks numerical recorder completeness only,
+    not native model equivalence or NBC design acceptance.
     """
     from components.nonlinear_time_history.full_record_gate import verify_numeric_accepted_row
     def number(value):
@@ -186,6 +187,8 @@ def verify_post_start_history(rows, initial_time_s, requested_duration_s,
     min_step=math.inf
     max_step=0.
     expected_columns=None
+    first_time=None
+    count=0
     for index,row in enumerate(rows):
         verify_numeric_accepted_row(row,row_index=index)
         columns=set(row)
@@ -194,6 +197,9 @@ def verify_post_start_history(rows, initial_time_s, requested_duration_s,
         elif columns!=expected_columns:
             raise ValueError("Inconsistent accepted history response channels")
         current=float(row["time_s"])
+        if first_time is None:
+            first_time=current
+        count+=1
         actual=current-previous
         roundoff=min(.01*step_limit,max(1e-12,step_limit*1e-7,abs(previous)*1e-13))
         if actual<=0 or actual>step_limit+roundoff:
@@ -201,13 +207,15 @@ def verify_post_start_history(rows, initial_time_s, requested_duration_s,
         min_step=min(min_step,actual)
         max_step=max(max_step,actual)
         previous=current
+    if count==0:
+        raise ValueError("No accepted post-start history samples")
     if abs(previous-requested)>tolerance or abs(clock-previous)>tolerance:
         raise ValueError("Accepted history and solver clock do not reach the requested duration")
     full=abs(previous-record)<=tolerance
     return dict(status="FULL_DURATION_NUMERIC_SCREEN" if full else "TRUNCATED_DIAGNOSTIC",
-                initial_time_s=start,first_time_s=float(rows[0]["time_s"]),
+                initial_time_s=start,first_time_s=first_time,
                 achieved_time_s=previous,requested_duration_s=requested,
-                full_record_duration_s=record,accepted_states=len(rows),
+                full_record_duration_s=record,accepted_states=count,
                 min_accepted_step_s=min_step,max_accepted_step_s=max_step,
                 time_monotonic=True,accepted_channels_finite=True,
                 full_record_completed=full,physical_validation="NOT_VERIFIED")

@@ -23,13 +23,15 @@ def template(state='ULS'):
 
 def finite(v):
  """Return the value as a float and raise if it is not finite. [REF docs/source/components/validation/nonlinear_performance.py.md (software rule; no external source)]"""
- n=float(v)
+ if isinstance(v,bool):raise ValueError('Boolean demand, limit or history value')
+ try:n=float(v)
+ except (TypeError,ValueError,OverflowError) as exc:raise ValueError('Invalid numeric demand, limit or history value') from exc
  if not math.isfinite(n):raise ValueError('Non-finite demand or limit')
  return n
 
 
 def _verify_full_record(row, limit_state, model_sha256):
-    from components.nonlinear_time_history.full_record_gate import verify_numeric_accepted_row
+    from components.shared.transient_runtime import verify_post_start_history
 
     selected = Path(row["result_file"]).expanduser().resolve()
     summary_path = (selected.with_name("NBC105_Nonlinear_Time_History_Summary_V116.json")
@@ -60,22 +62,33 @@ def _verify_full_record(row, limit_state, model_sha256):
     if duration <= 0 or not math.isclose(finite(record["duration_s"]), duration,
                                          rel_tol=0, abs_tol=1e-7):
         raise ValueError("Saved case duration differs from the earthquake record")
-    previous = -1.0
-    count = 0
+    gate = record.get("history_completion_gate")
+    if (not isinstance(gate, dict)
+            or gate.get("status") != "FULL_DURATION_NUMERIC_SCREEN"
+            or any(gate.get(key) is not True for key in
+                   ("full_record_completed", "time_monotonic", "accepted_channels_finite"))
+            or type(gate.get("accepted_states")) is not int
+            or gate["accepted_states"] < 2):
+        raise ValueError("Missing or invalid full-record completion gate")
+    step_bound = finite(record["analysis_dt_max_s"])
+    record_dt = finite(record["record_dt_min_s"])
+    if not 0 < step_bound <= min(record_dt, .01):
+        raise ValueError("Invalid saved history integration bound")
     with history.open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream)
         columns = reader.fieldnames or []
         if "time_s" not in columns or len(columns) < 2 or len(set(columns)) != len(columns):
             raise ValueError("Accepted history requires time and unique response channels")
-        for state in reader:
-            verify_numeric_accepted_row(state, row_index=count)
-            current = finite(state["time_s"])
-            if current < 0 or current <= previous:
-                raise ValueError("Accepted history time must increase")
-            previous = current
-            count += 1
-    if count < 2 or not math.isclose(previous, duration, rel_tol=0, abs_tol=1e-7):
-        raise ValueError("Accepted history does not reach full record duration")
+        checked = verify_post_start_history(
+            reader, finite(gate["initial_time_s"]), finite(record["duration_s"]),
+            duration, step_bound, finite(gate["achieved_time_s"]))
+    if not checked["full_record_completed"] or checked["accepted_states"] != gate["accepted_states"]:
+        raise ValueError("Accepted history does not match the full-record state count")
+    for key in ("initial_time_s", "first_time_s", "achieved_time_s",
+                "requested_duration_s", "full_record_duration_s",
+                "min_accepted_step_s", "max_accepted_step_s"):
+        if not math.isclose(finite(gate[key]), checked[key], rel_tol=1e-8, abs_tol=1e-12):
+            raise ValueError("Accepted history completion gate differs: " + key)
 
 
 def assess(config,rows):
