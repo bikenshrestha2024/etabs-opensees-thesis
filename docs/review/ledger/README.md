@@ -246,3 +246,8 @@ The integrated audit correctly rejected three stale source attestations after fu
 ## 2026-12-04 — Stage 38 existing-model NLTHA
 
 The Stage 38 launcher and its shared owner were reviewed against the current registered Soil C source contract. The corrections bind native motion arrays and saved results to the registered bytes, keep the staged model snapshot, and enforce a matching XY/YX result for the requested duration mode. The software checks and native component witness are recorded. Production acceptance remains **BLOCKED** pending a source-matched Windows building run and engineering review. [Stage 38 review and verification record](../../../engineering/agent_edits/20261204_STAGE38_EXISTING_NLTHA_REVIEW.md)
+
+
+## 2026-12-05 — Module 11 measured BRB replay preflight
+
+[Module 11 focused review and verification](../../programs/29_NATIVE_FVD_BRB_RECORDER_VALIDATION.md#2026-12-05--module-11-measured-brb-replay-preflight). Pinned baseline `817bc6b2c90109d74b16f8230cee27f4f91dac50`; isolated copied schedule red 4 failed/1 passed, green 5 passed. Exact synthetic valid subdivision equivalence; early excess-budget rejection; valid-path timing regression disclosed. Actual repository regression and native gates pending. No previous evidence overwritten.
