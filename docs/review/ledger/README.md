@@ -251,3 +251,8 @@ The Stage 38 launcher and its shared owner were reviewed against the current reg
 ## 2026-12-05 — Module 12 Lu specimen provenance
 
 [Focused wall validation review and source identity](../../source/components/validation/wall_validation.py.md#2026-12-05--module-12-lu-source-and-protocol-identity). Baseline `817bc6b2c90109d74b16f8230cee27f4f91dac50`; copied Lu function isolated red 2 failed/1 passed, green 3 passed, compilation passed. Same-byte model and protocol fingerprints; one fewer model-file read. Repository regression and native gates pending. No physical modeling change; historical evidence preserved.
+
+
+## 2026-12-05 — Module 13 material section library export
+
+[Focused source review and verification](../../source/components/sections/library_excel.py.md#2026-12-05--module-13-exclusive-output-and-streaming-digest). Baseline `554265ae492a109bc8a885100e1e40c7dae3b365`. Exclusive workbook creation, failed-save cleanup and canonical streaming digest. Isolated red 3 failed/2 passed; green 5 passed. 16 MiB synthetic hash digest identical, Python allocation peak reduced; timing trade-off disclosed. Actual exporter regression and CI pending. Native project and source snapshot qualification remain open. Historical evidence preserved.

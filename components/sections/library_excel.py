@@ -11,10 +11,11 @@ implicit conversions.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from hashlib import sha256
 from pathlib import Path
 import json
 import re
+
+from components.shared.file_hashing import sha256_file
 
 SHEETS = (
     ("Section formulations", "section_formulations"),
@@ -54,7 +55,7 @@ def _fingerprint(path):
     path = Path(path)
     if not path.is_file():
         return "NOT_PRESENT"
-    return sha256(path.read_bytes()).hexdigest()
+    return sha256_file(path)
 
 
 def export_material_section_library(folder, path=None, *, tables=None):
@@ -148,5 +149,15 @@ def export_material_section_library(folder, path=None, *, tables=None):
             cell.fill = PatternFill("solid", fgColor="17345A")
             cell.alignment = Alignment(vertical="center", wrap_text=True)
         sheet.row_dimensions[1].height = 28
-    wb.save(path)
+    # Exclusive creation closes the gap between the early check and save.
+    stream = path.open('xb')
+    try:
+        with stream:
+            wb.save(stream)
+    except BaseException as exc:
+        try:
+            path.unlink()
+        except OSError as cleanup_error:
+            exc.add_note(f'Could not remove incomplete workbook: {cleanup_error}')
+        raise
     return str(path)
