@@ -300,3 +300,28 @@ def write_stage_index(export_dir):
     output = destination / "analysis_stage_index.json"
     require_unlinked_export_path(output)
     return atomic_json(output, manifest)
+
+
+def existing_export_root(selected):
+    """Resolve an existing unlinked export for organizer, auditor and GUI.
+    [REF docs/source/components/inputs/output_layout.py.md]
+    """
+    from components.inputs.export_mirror import require_unlinked_export_path
+    path = require_unlinked_export_path(selected)
+    if not path.is_dir():
+        raise NotADirectoryError(path)
+    return export_root_for(path)
+
+
+def material_lab_destination(selected, module_id, *, repository_root):
+    """Return a diagnostics-only material-laboratory parent without writing.
+    [REF docs/source/components/inputs/output_layout.py.md]
+    """
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.shared.workflow_registry import OPERATIONS
+    allowed = {op.module_id for op in OPERATIONS if 6 <= op.display_number <= 9}
+    if module_id not in allowed:
+        raise ValueError("Unknown material-laboratory workflow: " + str(module_id))
+    root = existing_export_root(selected if selected else repository_root)
+    destination = owned_run_destination(root, "SOFTWARE_DIAGNOSTICS", "MATERIAL_LAB") / module_id
+    return require_unlinked_export_path(destination)

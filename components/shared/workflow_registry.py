@@ -129,3 +129,22 @@ def proposed_migration() -> dict[str, str]:
     if any(target in owners and owners[target] != target for target in targets):
         raise ValueError("Proposed path would overwrite a different operation")
     return mapping
+
+
+def numbered_input_command(module_id, export_dir, *, state=None, measured_csv=None, output=None):
+    """Return canonical CLI argv after the interpreter, without execution.
+    [REF docs/source/components/shared/workflow_registry.py.md]
+    """
+    if module_id in ("organize_etabs_export", "audit_export_folders"):
+        if any(v is not None for v in (state, measured_csv, output)):
+            raise ValueError("Unexpected export-audit options")
+        return (resolve_launcher(module_id), str(export_dir))
+    if module_id == "nbc105_input_sync":
+        if state not in ("ULS", "SLS") or measured_csv is not None or output is not None:
+            raise ValueError("Explicit ULS/SLS state required")
+        return (resolve_launcher(module_id), "--export", str(export_dir), "--state", state)
+    if module_id == "calibrate_fvd_from_test":
+        if state is not None or not measured_csv or not output:
+            raise ValueError("Explicit measured CSV and fresh output required")
+        return (resolve_launcher(module_id), str(measured_csv), "--output", str(output))
+    raise ValueError("Not a numbered input CLI: " + str(module_id))

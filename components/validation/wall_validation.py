@@ -122,8 +122,10 @@ def lu(out,full=False):
    o.reactions()
    _append_response(out,'lu_numerical_history.csv',rows,o.nodeDisp(53,1),-sum(o.nodeReaction(n,1) for n in range(1,6))/1000)
   else:
-   write_csv(out/'lu_numerical_history.csv',rows)
-   raise RuntimeError('Target step bound exceeded; partial finite rows retained')
+   # The last permitted successful step can itself reach the target.
+   if abs(target-rows[-1]['displacement_m'])>=1e-10:
+    write_csv(out/'lu_numerical_history.csv',rows)
+    raise RuntimeError('Target step bound exceeded; partial finite rows retained')
  write_csv(out/'lu_numerical_history.csv',rows);o.wipe()
  return {'status':'CYCLIC_RUN_COMPLETED' if full else 'NUMERICAL_SMOKE_COMPLETED','gravity_relative_error':abs(reaction-246000)/246000,'history_rows':len(rows),'experimental_validation':'NOT_ACCEPTED: needs protocol alignment, metric review and independent validation','native_units':'N,m,s; outputs converted to kN,m','source_sha256':hashlib.sha256(source_bytes).hexdigest(),'protocol_sha256':protocol_sha256,'boundary_scope':'Official specimen includes special boundary reinforcement. Do not copy into unconfined core.'}
 

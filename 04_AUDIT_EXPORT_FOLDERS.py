@@ -16,8 +16,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 from components.inputs.folder_audit import write_folder_audit
-from components.inputs.export_mirror import export_mirror, require_unlinked_export_path
-from components.inputs.output_layout import export_root_for
+from components.inputs.export_mirror import export_mirror
+from components.inputs.output_layout import existing_export_root
 
 
 def main(argv=None):
@@ -34,10 +34,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     # Validate before export_root_for resolves the original path.
     # [REF docs/source/components/inputs/folder_audit.py.md]
-    selected = require_unlinked_export_path(args.export_dir)
-    if not selected.is_dir():
-        raise NotADirectoryError(selected)
-    root = export_root_for(selected)
+    root = existing_export_root(args.export_dir)
     if args.mirror:
         copied = export_mirror(root)
         print("SOURCE_MIRROR_MANIFEST=" + str(copied))

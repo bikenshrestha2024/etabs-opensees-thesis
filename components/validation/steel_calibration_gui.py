@@ -9,7 +9,8 @@ def launch(parent,folder=None):
  from matplotlib.figure import Figure
  from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg,NavigationToolbar2Tk
  win=tk.Toplevel(parent);win.title('Experimental Steel02 calibration - V155');win.geometry('1150x820')
- bar=ttk.Frame(win);bar.pack(fill='x');base=Path(folder)/'OpenSees_Analysis_Results' if folder else ROOT/'Calibration_Steel02';out=tk.StringVar(value=str(base/'Steel02_Calibration'));ttk.Label(bar,text='Output folder').pack(side='left');ttk.Entry(bar,textvariable=out).pack(side='left',fill='x',expand=True)
+ from components.inputs.output_layout import material_lab_destination
+ bar=ttk.Frame(win);bar.pack(fill='x');out=tk.StringVar(value=str(material_lab_destination(folder,'steel02_calibration',repository_root=ROOT)));ttk.Label(bar,text='Output folder').pack(side='left');ttk.Entry(bar,textvariable=out).pack(side='left',fill='x',expand=True)
  def browse():
   name=filedialog.askdirectory(parent=win)
   if name:out.set(name)

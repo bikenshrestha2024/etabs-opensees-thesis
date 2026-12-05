@@ -63,5 +63,54 @@ class ModelSectionLibraryExcelTests(unittest.TestCase):
                 module.export_material_section_library(Path(d) / "does-not-exist", tables=[])
 
 
+    def test_late_competing_writer_is_preserved(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            target = root / "library.xlsx"
+            original_fingerprint = module._fingerprint
+
+            def competing_writer(path):
+                if not target.exists():
+                    target.write_bytes(b"prior evidence")
+                return original_fingerprint(path)
+
+            with patch.object(module, "_fingerprint", side_effect=competing_writer):
+                with self.assertRaises(FileExistsError):
+                    module.export_material_section_library(root, path=target, tables=[])
+            self.assertEqual(target.read_bytes(), b"prior evidence")
+
+    def test_failed_save_removes_incomplete_workbook(self):
+        from unittest.mock import patch
+        from openpyxl import Workbook
+
+        def broken_save(self, target):
+            if isinstance(target, Path):
+                target.write_bytes(b"incomplete")
+            else:
+                target.write(b"incomplete")
+            raise OSError("synthetic save failure")
+
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            target = root / "library.xlsx"
+            with patch.object(Workbook, "save", broken_save):
+                with self.assertRaisesRegex(OSError, "synthetic save failure"):
+                    module.export_material_section_library(root, path=target, tables=[])
+            self.assertFalse(target.exists())
+
+    def test_fingerprint_streams_exact_bytes_and_retains_missing_sentinel(self):
+        import hashlib
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            path = root / "source.json"
+            payload = b'{"frames":[]}' * 2000
+            path.write_bytes(payload)
+            with patch.object(Path, "read_bytes", side_effect=AssertionError("whole-file allocation")):
+                self.assertEqual(module._fingerprint(path), hashlib.sha256(payload).hexdigest())
+                self.assertEqual(module._fingerprint(root / "missing.json"), "NOT_PRESENT")
+
+
 if __name__ == "__main__":
     unittest.main()

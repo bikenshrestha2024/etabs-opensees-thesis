@@ -103,3 +103,89 @@ class ReferenceMetricsTests(unittest.TestCase):
             result = json.loads((out / 'Steel02_Measured_Comparison.json').read_text())
             self.assertEqual(result['y_RMSE'], 1.)
             self.assertEqual(result['status'], 'METRICS_ONLY_NOT_VALIDATED')
+
+
+class SavedReportPreflightTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.out = Path(self.temp.name)
+        self.report = self.out / 'Validation_Report_V149.json'
+
+    @staticmethod
+    def case():
+        return dict(status='NUMERICAL_COUPON_RESPONSE', x_label='Strain',
+                    y_label='Stress (MPa)', parameter_basis='Illustrative',
+                    parameters={}, checks={}, files=['response.csv'])
+
+    def write_report(self, case):
+        import json
+        self.report.write_text(json.dumps({'cases': {name: case for name in
+            ('Concrete01', 'Steel02', 'FVD', 'BRB')}}), encoding='utf8')
+
+    def test_invalid_report_keeps_previous_graphs(self):
+        import ast
+        import inspect
+        import json
+        import sys
+        import textwrap
+        from pathlib import Path
+        from types import ModuleType
+        from unittest.mock import Mock, patch
+        from components.validation.visual_workbench import launch, _read_saved_report
+
+        tree = ast.parse(textwrap.dedent(inspect.getsource(launch)))
+        nodes = [node for node in ast.walk(tree)
+                 if isinstance(node, ast.FunctionDef) and node.name == 'load']
+        self.assertEqual(len(nodes), 1)
+        fake_backend = ModuleType('matplotlib.backends.backend_tkagg')
+        fake_backend.FigureCanvasTkAgg = Mock()
+        fake_backend.NavigationToolbar2Tk = Mock()
+        for value in (None, '{broken', '{}', '{"cases":{}}'):
+            with self.subTest(value=value):
+                if value is not None:
+                    self.report.write_text(value, encoding='utf8')
+                old = Mock()
+                frames = {name: Mock(winfo_children=Mock(return_value=[old]))
+                          for name in ('Concrete01', 'Steel02', 'FVD', 'BRB')}
+                status = Mock()
+                scope = dict(Path=Path, output=Mock(get=Mock(return_value=str(self.out))),
+                             frames=frames, status=status, json=json,
+                             _read_saved_report=_read_saved_report)
+                with patch.dict(sys.modules, {fake_backend.__name__: fake_backend}):
+                    exec(compile(ast.Module(body=nodes, type_ignores=[]),
+                                 '<production load callback>', 'exec'), scope)
+                    scope['load']()
+                old.destroy.assert_not_called()
+                self.assertIn('unchanged', status.set.call_args.args[0])
+
+    def test_missing_response_file_rejected(self):
+        from components.validation.visual_workbench import _read_saved_report
+        self.write_report(self.case())
+        with self.assertRaisesRegex(ValueError, 'missing or out-of-folder'):
+            _read_saved_report(self.out)
+
+    def test_outside_response_file_rejected(self):
+        import tempfile
+        from pathlib import Path
+        from components.validation.visual_workbench import _read_saved_report
+        with tempfile.TemporaryDirectory() as other:
+            path = Path(other) / 'outside.csv'
+            path.write_text('step,x,y\n0,0,0\n', encoding='utf8')
+            case = self.case()
+            case['files'] = [str(path)]
+            self.write_report(case)
+            with self.assertRaisesRegex(ValueError, 'missing or out-of-folder'):
+                _read_saved_report(self.out)
+
+    def test_valid_report_and_failed_case_preserved(self):
+        import json
+        from components.validation.visual_workbench import _read_saved_report
+        (self.out / 'response.csv').write_text('step,x,y\n0,0,0\n', encoding='utf8')
+        report = {'cases': {name: self.case() for name in
+                            ('Concrete01', 'Steel02', 'FVD')}}
+        report['cases']['BRB'] = {'status': 'FAILED', 'error': 'native failure'}
+        self.report.write_text(json.dumps(report), encoding='utf8')
+        self.assertEqual(_read_saved_report(self.out), report)

@@ -1,0 +1,16 @@
+{
+  "editor": "ChatGPT",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "branch": "fix/20261205-module12-lu-target-limit",
+  "base_sha": "554265ae492a109bc8a885100e1e40c7dae3b365",
+  "task": "Correct false Lu target-limit failure after last permitted successful increment",
+  "changed_files": [
+    "components/validation/wall_validation.py",
+    "tests/test_wall_validation_run_isolation.py",
+    "docs/source/components/validation/wall_validation.py.md",
+    "docs/review/ledger/README.md"
+  ],
+  "tests": "Local isolated exact copied loop: baseline 2 failed/2 passed; candidate 4 passed; py_compile test passed. Actual-function regression added; candidate CI pending.",
+  "deferred": "Native Windows/OpenSeesPy/XARA wall qualification, full measured protocol, native cleanup, plot recovery, complete transitive review, confined boundary mapping and building first-step failure."
+}

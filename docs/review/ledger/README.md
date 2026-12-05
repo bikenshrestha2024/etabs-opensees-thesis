@@ -251,3 +251,23 @@ The Stage 38 launcher and its shared owner were reviewed against the current reg
 ## 2026-12-05 — Module 12 Lu specimen provenance
 
 [Focused wall validation review and source identity](../../source/components/validation/wall_validation.py.md#2026-12-05--module-12-lu-source-and-protocol-identity). Baseline `817bc6b2c90109d74b16f8230cee27f4f91dac50`; copied Lu function isolated red 2 failed/1 passed, green 3 passed, compilation passed. Same-byte model and protocol fingerprints; one fewer model-file read. Repository regression and native gates pending. No physical modeling change; historical evidence preserved.
+
+
+## 2026-12-05 — Module 10 saved report preflight
+
+PR #453 merged as `817bc6b2c90109d74b16f8230cee27f4f91dac50` after all six candidate workflows passed; PR #452 post-merge checks 7/7 passed. [Saved report preflight](../../source/components/validation/visual_workbench.py.md#follow-up-saved-report-preflight-2026-12-05) records the copied-prefix red/green replay, metadata and path safeguards and open native gates. Prior evidence retained.
+
+
+## 2026-12-05 — Module 11 measured BRB replay preflight
+
+[Module 11 focused review and verification](../../programs/29_NATIVE_FVD_BRB_RECORDER_VALIDATION.md#2026-12-05--module-11-measured-brb-replay-preflight). Pinned baseline `817bc6b2c90109d74b16f8230cee27f4f91dac50`; isolated copied schedule red 4 failed/1 passed, green 5 passed. Exact synthetic valid subdivision equivalence; early excess-budget rejection; valid-path timing regression disclosed. Actual repository regression and native gates pending. No previous evidence overwritten.
+
+
+## 2026-12-05 — Module 12 Lu final permitted increment
+
+[Focused review](../../source/components/validation/wall_validation.py.md#follow-up--last-permitted-lu-increment-2026-12-05). PR #456 merged as `554265ae492a109bc8a885100e1e40c7dae3b365` after 6/6 candidate CI. Last permitted successful step no longer falsely fails when the existing target criterion is met. Copied-loop replay red 2 failed/2 passed, green 4 passed. Actual-function regression added; CI pending. Same numerical settings and experimental acceptance gate retained; no native run claimed.
+
+
+## 2026-12-05 — Module 13 material section library export
+
+[Focused source review and verification](../../source/components/sections/library_excel.py.md#2026-12-05--module-13-exclusive-output-and-streaming-digest). Baseline `554265ae492a109bc8a885100e1e40c7dae3b365`. Exclusive workbook creation, failed-save cleanup and canonical streaming digest. Isolated red 3 failed/2 passed; green 5 passed. 16 MiB synthetic hash digest identical, Python allocation peak reduced; timing trade-off disclosed. Actual exporter regression and CI pending. Native project and source snapshot qualification remain open. Historical evidence preserved.

@@ -40,3 +40,8 @@ The 34 numbered root launchers are sequential navigation labels, not engineering
 | 34 | [`34_THESIS_EVIDENCE_DASHBOARD.py`](../../34_THESIS_EVIDENCE_DASHBOARD.py) | [Guide](37_THESIS_EVIDENCE_DASHBOARD.md) | Inspect evidence status and hashes; does not approve results |
 
 The [workflow registry](../../components/shared/workflow_registry.py) owns the live numbering. See the [engineering dependency map](../review/00_CANONICAL_RUN_ORDER_AND_NAMING.md) and [repository audit](../../tools/audit_active_repository.py). Native engineering acceptance is separate.
+
+
+## Modules 01–09 integrated navigation and local outputs
+
+Start from Module 01: Import & audit exposes 02 readiness, 03 copy-only organizer and 04 audit; Gravity / NBC exposes 05 explicit ULS/SLS synchronization; Material laboratory exposes 06 parameter studies, 07 literature profiles, 08 published coupon calibration, and 09 measured FVD CSV fitting. The CLI actions run existing numbered scripts in isolated child processes, with a local log under diagnostics, not a second numerical implementation. No operation runs automatically. The selected export is normalized to its existing owner and incomplete imports are refused. Modules 06–09 now default to distinct semantic subdirectories under `09_SOFTWARE_DIAGNOSTICS/RUNS/MATERIAL_LAB/`; standalone material windows use the repository root when no export is selected. Existing reports and explicit output choices are preserved. Calibration requires fresh folders; no experiment/project acceptance or complete ETABS equivalence follows. Actual Windows GUI execution remains unverified.

@@ -22,7 +22,7 @@ import sys
 import traceback
 from pathlib import Path
 
-from components.inputs.output_contract import atomic_json, refuse_source_overwrite, write_table
+from components.inputs.output_contract import atomic_json, refuse_source_overwrite, write_table, reserve_fresh_calibration_directory
 from components.sections.devices import compare_independent_history
 
 COLUMNS=("time_s","displacement_m","force_kN")
@@ -353,12 +353,7 @@ def main(argv=None):
     independent_raw = args.validation_csv.read_bytes() if args.validation_csv is not None else None
     if independent_raw is not None and train_raw == independent_raw:
         ap.error("Independent validation cannot reuse identical measured bytes")
-    out.mkdir(parents=True,exist_ok=True)
-    if (out.is_symlink() or getattr(out,"is_junction",lambda:False)()
-            or any(out.iterdir())):
-        raise FileExistsError("Calibration requires a fresh empty output directory: "+str(out))
-    with (out/".calibration_started").open("x",encoding="utf-8") as stream:
-        stream.write("Reserved; final calibration report identifies run status.\n")
+    out = reserve_fresh_calibration_directory(out)
     report=dict(status="NOT_RUN",source=str(args.measured_csv.resolve()),
                 model="Maxwell_ViscousDamper",valid_for_building=False)
     try:
