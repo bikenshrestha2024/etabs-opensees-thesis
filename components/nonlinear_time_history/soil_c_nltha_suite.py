@@ -19,7 +19,7 @@ from pathlib import Path
 from components.inputs.output_contract import atomic_json, refuse_source_overwrite
 from components.shared.file_hashing import sha256_file
 from components.nonlinear_time_history.nbc105_2025_audit import (
-    nbc105_time_step_limit, response_aggregation_rule, scaling_period_range,
+    nbc105_time_step_limit, positive, response_aggregation_rule, scaling_period_range,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -123,6 +123,17 @@ def audit_suite(matched_root, *, t1_x_s=None, t1_y_s=None, tn90_x_s=None,
     entries = register_rows(register)
     if not source.is_dir():
         raise NotADirectoryError(str(source))
+    optional = [t1_x_s,t1_y_s,tn90_x_s,tn90_y_s,analysis_dt_s]
+    has_modal = all(v is not None for v in optional)
+    if any(v is not None for v in optional) and not has_modal:
+        raise ValueError("Supply ALL of T1_X, T1_Y, Tn90_X, Tn90_Y, dt, or NONE")
+    # Reject malformed optional inputs before reading all waveform files.
+    if has_modal:
+        names = ("t1_x_s", "t1_y_s", "tn90_x_s", "tn90_y_s", "analysis_dt_s")
+        for name, value in zip(names, optional):
+            if isinstance(value, bool):
+                raise ValueError(name + " must be finite and positive")
+            positive(value, name)
     from tools.verify_matched_waveforms import check_source
     pairs = []
     source_failures = []
@@ -168,10 +179,6 @@ def audit_suite(matched_root, *, t1_x_s=None, t1_y_s=None, tn90_x_s=None,
             "timing_policy_required":event in timing_review,
             "processing_history_required":event=="Gorkha",
         })
-    optional = [t1_x_s,t1_y_s,tn90_x_s,tn90_y_s,analysis_dt_s]
-    has_modal = all(v is not None for v in optional)
-    if any(v is not None for v in optional) and not has_modal:
-        raise ValueError("Supply ALL of T1_X, T1_Y, Tn90_X, Tn90_Y, dt, or NONE")
     period = {"status":"UNKNOWN_NO_VERIFIED_CURRENT_MODAL_INPUTS"}
     if has_modal:
         windows = {axis:scaling_period_range(tn,t1,R_MU) for axis, tn,t1 in (
