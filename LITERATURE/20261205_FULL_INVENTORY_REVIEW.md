@@ -33,3 +33,25 @@ Original L011 (Özkaya and Gürbüz, 2026, DOI 10.1007/s10518-026-02428-6) recov
 - Existing source-specific device constitutive values and placement benchmarks remain unchanged. No automatic substitution of modal damping, steel or concrete properties, damper count, solver, or gravity initialization.
 
 L011 source text is now recorded as fully read. Total recorded full-text entries 40/104, pending 64/104. This is not exhaustive review of all sources, and the citation-map classifications still measure code/test citations only. Fresh CI for this metadata-only follow-up is required. No native analysis executed.
+
+## 2026-12-05 original-source reconciliation follow-up
+
+Pinned baseline `af46265583d54845c47682743b461e7b7eaecb56` (rebased after concurrent Module 18 merge, which did not change the five literature paths). Read-first contract checked: 32 physical supports + 44 wall mesh points; full 1D+1L including assigned roof live; NBC 105:2025 Table 5-1 seismic weight separate. Native source EDB/workbook and solver unavailable; no physical changes. Existing source IDs and registry values retained.
+
+Five original Library PDFs recovered and independently hashed:
+
+| Source | Pages | Bytes | SHA-256 | Review scope |
+|---|---:|---:|---|---|
+| L052 | 10 | 1215179 | 1b696609488b90175c94270a87dffabdd7133604aa9c22074b1c470ce1466ec0 | Full text pp. 1–10, all page images at overview scale; historical inventory prefix matches |
+| L045 | 12 | 1089008 | 608e22225f2a14d01e82c449b3978b5be969f9803f2f420049802c57b18b4e07 | First page identity; exact existing full digest; prior targeted reading status unchanged |
+| L059 | 12 | 3613825 | ba46c287caeb279032bf2f12ac6cb1de4e9570c698376c87ece91e0d04fa07a9 | First page title and DOI; dataset not independently requalified |
+| L089 | 10 | 1246397 | a87846fe633fb9a04a22897c3f9f93a373ed3c6f89754ff197e5920d8034751a | First page title and DOI; no fresh full-read status claim |
+| L055 | 12 | 456449 | 5f95274d95913d2533efd62feaa317f77dee226ae7bb57caab6e6acfc6e14a25 | First page confirms companion Data in Brief article, not parent L054; historical inventory prefix matches |
+
+### Inventory and applicability corrections
+
+The dated uploaded-PDF inventory had four rows with prefix c330b7401053, two unmatched and two assigned to L043 by filename. Prior batch 3 and batch 4 establish the converted report identity as L006 (PEER 2015/12) with converter-reported full digest c330b74010537c15dbf0d2feea667049f257315927a8e441924b246d31c2a152. Corrected all four rows to L006; original bytes not independently recovered here, so this remains a report/converter-supported crosswalk, not a new full-digest verification. The L043 journal article remains a distinct publication. The L055 companion dataset's first page prints the L054 parent DOI explicitly; the previous DOI-in-text selection was wrong. Corrected that one row to L055. No filenames, historical digest prefixes, page counts or duplicate_of references removed. The dated inventory is not a live reading-status register.
+
+L052 replaces its earlier scope-only note after full text review. Sections 2–4 use discrete section databases, a cost objective including concrete, steel and formwork, and constraint penalties; Sec. 5 is a 20-storey planar reference example using equivalent static demands and elastic material fibers. Table 4 reports a small nonzero constraint violation, so its optimum is not an unconditional feasible reference. Eq. 2 as printed appears to multiply the two middle reinforcement terms; do not copy it as an executable cost equation without checking the intended addition and dimensions. The 25% frame-only criterion, ACI/ASCE load combinations, historical unit prices, specimen dimensions and drift limit are not transferable to the NBC project. No new material values, code thresholds, cost estimates or physics adopted; no independent numerical reproduction of the optimizer or detailed figure digitization. Existing Crossref title check retained; no fresh network metadata verification claimed.
+
+Candidate recorded full-text coverage: 41/104; remaining 63/104. Five file-row identity corrections, no new bibliographic IDs or numerical values. Deterministic checks in the connector verified the 104 unique master IDs, exact one-row pending removal in each projection, unchanged inventory row count and original filename/hash/page/text/duplicate fields, and all assigned IDs present in the master. Fresh repository generator checks and CI remain required. Native component and full-building validation NOT RUN. No private PDF bytes or watermark metadata published.
