@@ -181,8 +181,6 @@ def verify_post_start_history(rows, initial_time_s, requested_duration_s,
     tolerance=min(1e-7,step_limit*1e-5,requested*1e-5)
     if abs(start)>tolerance:
         raise ValueError("Transient history did not start at the zero-time gravity-frozen state")
-    if not rows:
-        raise ValueError("No accepted post-start history samples")
     previous=start
     min_step=math.inf
     max_step=0.

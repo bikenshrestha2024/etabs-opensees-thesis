@@ -15,10 +15,22 @@
     },
     "sequence_iterator_equivalence": 3,
     "empty_sequences_and_iterators": "rejected",
-    "production": "PENDING"
+    "production_before_independent_review": {
+      "sha": "b7e29b383dc6886b1fb9b89b9b69e071a45c2209",
+      "windows_focused_passed": 18,
+      "windows_focused_subtests_passed": 42,
+      "candidate_workflows_passed": 7
+    }
   },
   "native": "NOT_VERIFIED",
   "performance": "NOT_MEASURED",
   "demand_value_binding": "NOT_VERIFIED",
-  "engineering_contract": "unchanged"
+  "engineering_contract": "unchanged",
+  "independent_review_follow_up": {
+    "editor": "OpenAI Codex desktop",
+    "findings_addressed": ["saved modal step bound", "duplicate JSON evidence keys", "malformed CSV"],
+    "baseline_regression_subcase_failures": 6,
+    "windows_focused_passed": 21,
+    "windows_focused_subtests_passed": 48
+  }
 }

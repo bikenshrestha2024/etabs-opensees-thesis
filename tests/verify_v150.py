@@ -28,7 +28,8 @@ class Performance(unittest.TestCase):
             full_record_completed=True,physical_validation='NOT_VERIFIED')))
     rows.append(dict(pair_id=pair,orientation=orientation,status='COMPLETED_FULL_RECORD',model_sha256='a'*64,
         metric='peak_edge_drift_X',demand=.01,unit='ratio',result_file=str(self.file)))
-  self.file.write_text(json.dumps(dict(limit_state_context='ULS',records=records)),encoding='utf-8')
+  self.file.write_text(json.dumps(dict(limit_state_context='ULS',records=records,
+      T1_x_s=1.0,T1_y_s=1.0,Tn_x_s=.3,Tn_y_s=.3)),encoding='utf-8')
   return rows
  def test_existing_file_cannot_substitute_for_matching_full_record(self):
   rows=self.rows()
@@ -79,6 +80,34 @@ class Performance(unittest.TestCase):
    with self.subTest(invalid=str(invalid)[:20]):
     rows=self.rows()
     rows[0]['demand']=invalid
+    self.assertEqual(assess(self.c,rows)['overall'],'INCOMPLETE')
+ def test_saved_history_must_respect_modal_bound_for_both_orientations(self):
+  for axis in ('x','y'):
+   with self.subTest(axis=axis):
+    rows=self.rows()
+    summary=json.loads(self.file.read_text(encoding='utf-8'))
+    summary[f'T1_{axis}_s']='0.1'
+    summary[f'Tn_{axis}_s']='0.05'
+    self.file.write_text(json.dumps(summary),encoding='utf-8')
+    self.assertEqual(assess(self.c,rows)['overall'],'INCOMPLETE')
+ def test_conflicting_saved_json_is_incomplete(self):
+  for target,old,new in (
+      (self.file,'"accepted_states": 4','"accepted_states": 99, "accepted_states": 4'),
+      (self.file.with_name('NBC105_NLTHA_A_XY_history.csv.metadata.json'),
+       '"status": "completed"','"status": "failed", "status": "completed"'),
+  ):
+   with self.subTest(file=target.name):
+    rows=self.rows()
+    original=target.read_text(encoding='utf-8')
+    target.write_text(original.replace(old,new,1),encoding='utf-8')
+    self.assertEqual(assess(self.c,rows)['overall'],'INCOMPLETE')
+ def test_malformed_history_csv_is_incomplete(self):
+  for header in ('time_s,', 'time_s,'+'a'*200000):
+   with self.subTest(header=header[:24]):
+    rows=self.rows()
+    history=self.file.with_name('NBC105_NLTHA_A_XY_history.csv')
+    original=history.read_text(encoding='utf-8')
+    history.write_text(original.replace('time_s,displacement_m',header,1),encoding='utf-8')
     self.assertEqual(assess(self.c,rows)['overall'],'INCOMPLETE')
  def test_empty_criteria_are_incomplete(self):
   self.c['criteria']=[]
