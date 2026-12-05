@@ -1,3 +1,7 @@
+## 2026-12-05 — Module 10 saved report preflight
+
+PR #453 merged as `817bc6b2c90109d74b16f8230cee27f4f91dac50` after all six candidate workflows passed; PR #452 post-merge checks 7/7 passed. [Saved report preflight](../source/components/validation/visual_workbench.py.md#follow-up-saved-report-preflight-2026-12-05) records the copied-prefix red/green replay, metadata and path safeguards and open native gates. Prior evidence retained.
+
 ## 2026-12-05 — Module 10 comparison snapshot follow-up
 
 PR #452 merged as `394ae6ed9a52b2ed1cd79d2a6a8b14a4ef428ea8` after six successful candidate CI workflows. [Follow-up source guide](../source/components/validation/visual_workbench.py.md#follow-up-comparison-snapshot-2026-12-05) records the same-snapshot callback correction, isolated red/green replay and remaining native gates. No experimental or project approval is implied.

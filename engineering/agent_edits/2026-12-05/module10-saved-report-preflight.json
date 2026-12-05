@@ -1,0 +1,16 @@
+{
+  "editor": "ChatGPT",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "branch": "fix/20261205-module10-saved-report-preflight",
+  "base_sha": "817bc6b2c90109d74b16f8230cee27f4f91dac50",
+  "task": "Saved report metadata and response file preflight",
+  "changed_files": [
+    "components/validation/visual_workbench.py",
+    "tests/test_visual_workbench_reference_metrics.py",
+    "docs/source/components/validation/visual_workbench.py.md",
+    "docs/review/ledger/README.md"
+  ],
+  "tests": "Copied pinned callback prefix: 3 failures reproduced; corrected copied helper and prefix: 4 tests passed. Full actual repository tests pending.",
+  "deferred": "Native GUI, worker lifecycle, actual CSV rendering failures, experimental data, native ETABS/OpenSees/XARA verification and full transitive review."
+}

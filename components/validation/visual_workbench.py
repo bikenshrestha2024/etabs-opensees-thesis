@@ -59,6 +59,40 @@ def reference_metrics(sim, reference):
                 x_max_absolute_difference=x_max, y_RMSE=rms,
                 note='Identical row/step IDs are not proof of matching physical protocols. Confirm units, loading, specimen and measurement uncertainties. No universal acceptance tolerance.')
 
+def _read_saved_report(out):
+    """Check saved-run metadata and response paths before replacing plots.
+
+    [REF docs/source/components/validation/visual_workbench.py.md (software rule)]
+    """
+    root = Path(out).resolve()
+    report = json.loads((root / 'Validation_Report_V149.json').read_text(encoding='utf8'))
+    if not isinstance(report, dict) or not isinstance(report.get('cases'), dict):
+        raise ValueError('Saved report must contain a cases object')
+    for name in ('Concrete01', 'Steel02', 'FVD', 'BRB'):
+        case = report['cases'].get(name)
+        if not isinstance(case, dict) or not isinstance(case.get('status'), str) or not case['status'].strip():
+            raise ValueError(f'{name}: missing case or status')
+        if case['status'] == 'FAILED':
+            continue
+        for key in ('x_label', 'y_label', 'parameter_basis'):
+            if not isinstance(case.get(key), str) or not case[key].strip():
+                raise ValueError(f'{name}: missing {key}')
+        for key in ('parameters', 'checks'):
+            if not isinstance(case.get(key), dict):
+                raise ValueError(f'{name}: missing {key} object')
+        files = case.get('files')
+        if not isinstance(files, list) or not files:
+            raise ValueError(f'{name}: missing response files')
+        for filename in files:
+            if not isinstance(filename, str) or not filename.strip():
+                raise ValueError(f'{name}: invalid response filename')
+            path = Path(filename)
+            resolved = (root / path).resolve()
+            if path.is_absolute() or not resolved.is_relative_to(root) or not resolved.is_file():
+                raise ValueError(f'{name}: missing or out-of-folder response file: {filename}')
+    return report
+
+
 def playback(parent,file,xlabel,ylabel,title):
  """Open a window that plays back a recorded response curve. [REF docs/source/components/validation/visual_workbench.py.md (software rule; no external source)]"""
  import tkinter as tk
@@ -115,8 +149,11 @@ def launch(parent=None):
  def load():
   from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg,NavigationToolbar2Tk
   out=Path(output.get());path=out/'Validation_Report_V149.json'
-  if not path.exists():status.set('Run diagnostics, or select a saved folder containing Validation_Report_V149.json.');return
-  report=json.loads(path.read_text(encoding='utf8'))
+  if not path.exists():status.set('Run diagnostics, or select a saved folder containing Validation_Report_V149.json. Previous graphs, if any, are unchanged.');return
+  try:
+   report=_read_saved_report(out)
+  except (OSError, ValueError, RuntimeError) as exc:
+   status.set('SAVED REPORT ERROR: '+str(exc)+' | Previous graphs, if any, are unchanged.');return
   for name in ('Concrete01','Steel02','FVD','BRB'):
    frame=frames[name]
    for c in frame.winfo_children():c.destroy()
