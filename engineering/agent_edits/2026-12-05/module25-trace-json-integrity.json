@@ -1,0 +1,16 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "tools": [
+    "GitHub",
+    "Superpowers",
+    "local Python"
+  ],
+  "baseline": "d5d80dc98511d0f15843a183003905efe6d2beb4",
+  "scope": "trace JSON duplicate keys",
+  "tests": {
+    "isolated_baseline": "2 failing subtests",
+    "isolated_candidate": "2 test methods passed",
+    "production_ci": "PENDING"
+  },
+  "native": "NOT_VERIFIED"
+}
