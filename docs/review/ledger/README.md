@@ -251,3 +251,8 @@ The Stage 38 launcher and its shared owner were reviewed against the current reg
 ## 2026-12-05 — Module 12 Lu specimen provenance
 
 [Focused wall validation review and source identity](../../source/components/validation/wall_validation.py.md#2026-12-05--module-12-lu-source-and-protocol-identity). Baseline `817bc6b2c90109d74b16f8230cee27f4f91dac50`; copied Lu function isolated red 2 failed/1 passed, green 3 passed, compilation passed. Same-byte model and protocol fingerprints; one fewer model-file read. Repository regression and native gates pending. No physical modeling change; historical evidence preserved.
+
+
+## 2026-12-05 — Module 12 Lu final permitted increment
+
+[Focused review](../../source/components/validation/wall_validation.py.md#follow-up--last-permitted-lu-increment-2026-12-05). PR #456 merged as `554265ae492a109bc8a885100e1e40c7dae3b365` after 6/6 candidate CI. Last permitted successful step no longer falsely fails when the existing target criterion is met. Copied-loop replay red 2 failed/2 passed, green 4 passed. Actual-function regression added; CI pending. Same numerical settings and experimental acceptance gate retained; no native run claimed.
