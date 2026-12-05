@@ -13,6 +13,44 @@ from tools.audit_repository_integrated import (
 
 
 class IntegratedAuditTests(unittest.TestCase):
+    def test_static_candidates_keep_source_private_and_ast_unchanged(self):
+        import ast
+        from tools.audit_repository_integrated import static_candidates
+        fixture = (
+            'def alpha(x): return x + 1\n'
+            'def beta(x): return x + 1\n'
+            'def gamma(x): return x + 2\n'
+            'ttk.Button(root,text="PRIVATE_SENTINEL",command=alpha)\n'
+            'getattr(root,"PRIVATE_SENTINEL")\n'
+        )
+        parsed=ast.parse(fixture)
+        before=ast.dump(parsed)
+        actions,reflective,symbols=static_candidates(parsed,"components/test.py")
+        hashes={row["name"]:row["ast_sha256"] for row in symbols}
+        self.assertEqual(hashes["alpha"],hashes["beta"])
+        self.assertNotEqual(hashes["alpha"],hashes["gamma"])
+        self.assertEqual(len(actions),1)
+        self.assertEqual(len(reflective),1)
+        self.assertEqual(actions[0]["callback_kind"],"Name")
+        self.assertNotIn("PRIVATE_SENTINEL",str((actions,reflective,symbols)))
+        self.assertEqual(before,ast.dump(parsed))
+
+    def test_static_candidates_are_present_in_canonical_graph(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            path=root/"components"/"fixture.py"
+            path.parent.mkdir()
+            path.write_text(
+                'def alpha(): return 1\ndef beta(): return 1\n'
+                'action(root,command=alpha)\ngetattr(root,"name")\n',
+                encoding="utf-8")
+            graph=import_graph(root,[{"path":"components/fixture.py","parse_status":"OK"}])
+            self.assertEqual(len(graph["static_gui_action_candidates"]),1)
+            self.assertEqual(len(graph["reflective_call_candidates"]),1)
+            self.assertEqual(len(graph["normalized_ast_duplicate_candidates"]),1)
+            self.assertEqual(graph["static_candidate_scope"],
+                             "ACTIVE_PARSED_SOURCES_ONLY_NOT_RUNTIME_REVIEW")
+
     def test_every_tracked_file_is_classified_without_declaring_review(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

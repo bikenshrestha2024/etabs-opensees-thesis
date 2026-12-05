@@ -90,6 +90,37 @@ def as_module(rel: str) -> str | None:
     return ".".join(parts) if parts else None
 
 
+def static_candidates(parsed, rel):
+    """Collect static review candidates, not executable callback evidence.
+
+    [REF docs/source/tools/audit_repository_integrated.py.md]
+    Only identifiers, AST node kinds and normalized AST digests are exported.
+    Preserve nested names, literals, annotations and bodies in the digest;
+    normalize only the outer symbol name. No imports or calls are executed.
+    """
+    import copy
+    import hashlib
+    actions, reflective, symbols = [], [], []
+    for node in ast.walk(parsed):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            clone = copy.copy(node)
+            clone.name = '_CANONICAL_SYMBOL_'
+            symbols.append({'source':rel,'line':node.lineno,'name':node.name,
+                            'kind':type(node).__name__,
+                            'ast_sha256':hashlib.sha256(ast.dump(clone,include_attributes=False).encode('utf-8')).hexdigest()})
+        if not isinstance(node, ast.Call):
+            continue
+        name = node.func.id if isinstance(node.func,ast.Name) else node.func.attr if isinstance(node.func,ast.Attribute) else ''
+        if name in {'Button','CTkButton','QPushButton','add_command','action'}:
+            for keyword in node.keywords:
+                if keyword.arg in {'command','callback','clicked'}:
+                    actions.append({'source':rel,'line':node.lineno,'constructor':name,
+                                    'binding':keyword.arg,'callback_kind':type(keyword.value).__name__})
+        if name in {'import_module','__import__','exec','eval','run_path','run_module','getattr','load_source'}:
+            reflective.append({'source':rel,'line':node.lineno,'call':name})
+    return actions,reflective,symbols
+
+
 def import_graph(root: Path, source_entries: list[dict]) -> dict:
     """Inspect direct Python import references without importing any module.
 
@@ -107,6 +138,8 @@ def import_graph(root: Path, source_entries: list[dict]) -> dict:
     deferred_edges: set[tuple[str, str]] = set()
     unresolved = []
     dynamic = []
+    gui_actions, reflective_calls = [], []
+    normalized_symbols = defaultdict(list)
     parse_skipped = []
     for entry in source_entries:
         rel = entry["path"]
@@ -119,6 +152,11 @@ def import_graph(root: Path, source_entries: list[dict]) -> dict:
         except (UnicodeError, OSError, SyntaxError):
             parse_skipped.append(rel)
             continue
+        actions, reflective, symbols = static_candidates(parsed, rel)
+        gui_actions.extend(actions)
+        reflective_calls.extend(reflective)
+        for symbol in symbols:
+            normalized_symbols[symbol["ast_sha256"]].append(symbol)
         current = as_module(rel)
         package = (current.split(".")[:-1]
                    if current and Path(rel).name != "__init__.py"
@@ -262,6 +300,14 @@ def import_graph(root: Path, source_entries: list[dict]) -> dict:
         "dynamic_import_review": sorted(
             dynamic, key=lambda x: (x["source"], x["line"])),
         "source_files_unparsed": sorted(set(parse_skipped)),
+        "static_gui_action_candidates": sorted(gui_actions, key=lambda r: (r["source"],r["line"],r["binding"])),
+        "reflective_call_candidates": sorted(reflective_calls, key=lambda r: (r["source"],r["line"],r["call"])),
+        "normalized_ast_duplicate_candidates": [
+            {"ast_sha256": digest, "classification": "SYNTAX_EQUIVALENCE_ONLY_NOT_DELETION_APPROVAL",
+             "symbols": sorted(members, key=lambda r: (r["source"],r["line"],r["name"]))}
+            for digest,members in sorted(normalized_symbols.items()) if len(members)>1
+        ],
+        "static_candidate_scope": "ACTIVE_PARSED_SOURCES_ONLY_NOT_RUNTIME_REVIEW",
         "limitations": [
             "Relative and local dotted imports are checked statically; generated/optional modules can create false positives.",
             "Reflection, plugin registration, GUI callbacks and import-time behavior are not executed.",
