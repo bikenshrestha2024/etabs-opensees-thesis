@@ -10,6 +10,15 @@ import json, sys
 from pathlib import Path
 from collections import Counter, defaultdict
 
+def _node_tag(value):
+    """Accept integer tags and integer strings, never truncate numeric values."""
+    if type(value) is int:
+        return value
+    if isinstance(value,str):
+        return int(value)
+    raise ValueError(f'Expected integer node tag, got {value!r}')
+
+
 def audit(folder):
     """Report direct sharing of existing integer node tags; do not infer force transfer.
 
@@ -17,8 +26,8 @@ def audit(folder):
     """
     folder=Path(folder)
     data=json.loads((folder/'OpenSees_Complete_Model_Data_V118.json').read_text(encoding='utf-8-sig'))
-    known_nodes=set(map(int,data['nodes']))
-    supports=set(map(int,data['supports'])) & known_nodes
+    known_nodes=set(map(_node_tag,data['nodes']))
+    supports=set(map(_node_tag,data['supports'])) & known_nodes
     groups=defaultdict(set); counts=defaultdict(int)
     frame_nodes=defaultdict(set)
     missing_node_references=[]
@@ -26,7 +35,7 @@ def audit(folder):
     # existing node IDs as evidence of direct sharing.
     for kind, elements in (('FRAME',data['frames']),('SHELL',data['shells'])):
         for e in elements:
-            nodes=[int(node) for node in e['nodes']]
+            nodes=[_node_tag(node) for node in e['nodes']]
             missing=[node for node in nodes if node not in known_nodes]
             if missing:
                 missing_node_references.append({'kind':kind,'object':str(e['object']),

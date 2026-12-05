@@ -286,3 +286,5 @@ Baseline `e84831a57f91445b2992377100c2381297db1782`; PR #460 production CI 8/8, 
 ## 2026-12-05 — Module 16 valid-node load connections
 
 [Module 16 guide](../../programs/19_AUDIT_LOAD_CONNECTIONS.md) records exact baseline, direct-node correction, synthetic RED/GREEN regression and 26.67x isolated audit benchmark with exact valid-input report equality. Previous Module 15 production commit `c11fcc5635bf0036913b0a20f40782fe9a642955` has 8/8 push workflows successful. Current candidate CI and native load-path acceptance remain pending. Preserve all earlier evidence.
+
+Follow-up: reject fractional, floating-point and boolean node tags instead of coercing them to integer IDs. Integer JSON tags and integer strings are accepted. The first candidate reproduced both invalid-tag failures; the corrected copy passed both subtests and the mixed-tag regression. Fresh 30 randomized valid-report comparisons exact; compilation passed. Repeated synthetic benchmark: 342.320 to 13.613 ms (25.15x), exact complete output. Full repository CI for the revised head remains pending.

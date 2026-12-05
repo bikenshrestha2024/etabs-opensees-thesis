@@ -83,5 +83,18 @@ class ConnectivityAuditChecks(unittest.TestCase):
         self.assertEqual(result["summary"]["missing_node_reference_count"], 4)
 
 
+    def test_reject_fractional_and_boolean_tags(self):
+        for value in (1.5, True):
+            with self.subTest(value=value), tempfile.TemporaryDirectory(dir=ROOT / "tests") as temp:
+                folder = Path(temp)
+                data = {"nodes": {"1": []}, "supports": {},
+                        "frames": [{"object": "b", "category": "BEAM", "nodes": [value]}],
+                        "shells": []}
+                (folder / "OpenSees_Complete_Model_Data_V118.json").write_text(
+                    json.dumps(data), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    AUDIT.audit(folder)
+
+
 if __name__ == "__main__":
     unittest.main()
