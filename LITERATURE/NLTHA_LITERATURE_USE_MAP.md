@@ -23,6 +23,7 @@ Resolution rules and the full citation of every source that is not in the master
 | L054 | INDEXED | Loading protocols for qualification testing of BRBs considering global performance requirements | `device_recording` (2) |
 | L068 | INDEXED | EN 1992-1-1:2023 Eurocode 2 Design of concrete structures Part 1-1 | `source_purity` (1) |
 | L094 | INDEXED | Shear-flexure-interaction models for planar and flanged reinforced concrete walls | `source_purity` (2) |
+| L105 | INDEXED | NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision) | `nbc105_2025_audit` (1) |
 | LATBSDC 2020 | CITED_NOT_INDEXED | Los Angeles Tall Buildings Structural Design Council (2020) An Alternative Procedure for Seismic Analysis and Design of Tall Buildings Located in the Los Angeles Region (2020 edition) | `building_exploratory` (2), `damping_regions` (3), `runner_and_gui` (3), `soil_c_physics_preflight` (3) |
 | Mander et al. 1988 | INDEXED | Mander J.B., Priestley M.J.N., Park R. (1988) Theoretical stress-strain model for confined concrete, J. Struct. Eng. 114(8):1804-1826, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804) | `building_exploratory` (3), `research_building_materials` (2) |
 | NBC105-2025 | REGISTER | DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy | `building_exploratory` (5), `damping_regions` (5), `direct_existing_model` (1), `nbc105_2025_audit` (8), `nbc105_horizontal_input` (4), `research_building_materials` (2), `runner_and_gui` (2), `seismomatch_audit` (3), `soil_c_nltha_suite` (2), `soil_c_physics_preflight` (4), `thesis_quality` (1), `variant_comparison` (2) |
@@ -65,7 +66,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `literature_materials` | 41 | 3 | yes | OpenSees documentation, PEER 2015/12, R01 | 1 |
 | `material_draft` | 167 | 5 | yes | PEER 2015/12, R01 | 4 |
 | `material_source_sets` | 210 | 8 | yes | OpenSees documentation, PEER 2015/12, R01 | 4 |
-| `nbc105_2025_audit` | 127 | 10 | yes | NBC105-2025 | 2 |
+| `nbc105_2025_audit` | 127 | 10 | yes | L105, NBC105-2025 | 2 |
 | `nbc105_horizontal_input` | 178 | 7 | yes | NBC105-2025, OpenSees documentation | 0 |
 | `one_storey_wall_probe` | 202 | 6 | yes | Kolozvari Lopez Massone 2023, OpenSees documentation, PEER 2015/12, R01 | 2 |
 | `paper_specimen_sources` | 90 | 4 | yes | PEER 2015/12, R01 | 0 |
