@@ -497,3 +497,27 @@ def belarbi_hsu_factors(eps1: float, sequential: bool, theta_deg: int) -> tuple[
     ks, ke = _BH[(sequential, theta_deg)]
     return (_k("softening.belarbi_hsu.beta_sigma_num") / math.sqrt(1.0 + _k("softening.belarbi_hsu." + ks) * eps1),
             1.0 / math.sqrt(1.0 + _k("softening.belarbi_hsu." + ke) * eps1))
+
+
+# ---- L060 remaining-read pass (2026-12-05): Concrete07-type inputs ------------------------------------------------------------------------------
+# The OpenSees Concrete07 material (Chang and Mander basis) takes f'c, e'c, Ec, ft, e_t, x_p, x_n and r (argument names of the OpenSees command; their
+# order and signs are the solver's and are not asserted here). The keys below are magnitudes in MPa / strain; None marks a quantity L060 does not print
+# for that case. Nothing is applied to the building model.
+def concrete07_inputs_from_equations(fc_mpa: float, ft_basis: str = "collins_mitchell") -> dict:
+    """Unconfined Concrete07-type inputs from the report's equations: Ec (Eq. 3-43), e'c (Eq. 3-44), r (Eq. 3-45), ft (Eq. 3-84 or 3-85).
+    e_t, x_p and x_n are not given by any L060 equation and are returned as None (listed in 'not_in_source'). [REF L060 Eqs. 3-43 to 3-45, 3-84, 3-85]
+    [REF docs/source/components/sections/concrete_chang_mander_1994.py.md]"""
+    return {"fc": fc_mpa, "ec": strain_at_peak(fc_mpa), "Ec": initial_modulus(fc_mpa), "ft": tensile_strength(fc_mpa, ft_basis),
+            "et": None, "xp": None, "xn": None, "r": tsai_r(fc_mpa), "not_in_source": ["et", "xp", "xn"]}
+
+
+def concrete07_inputs_aycardi() -> dict:
+    """Concrete07-type compression inputs of the Aycardi et al. (1992) plain concrete printed in Table 4-2 (f'co, Ec, e'co, e_spall, r), in MPa.
+    x_n is not printed: 'xn_candidates' are the critical strains that reproduce the printed spalling strain through Eq. 3-129 (two roots, none chosen).
+    ft, e_t and x_p are not printed for this concrete. [REF L060 Table 4-2, Eq. 3-128, 3-129]
+    [REF docs/source/components/sections/concrete_chang_mander_1994.py.md]"""
+    from . import concrete_cyclic_rules_chang_mander_1994 as _rules  # local import: the rules module imports this one
+    fc, ec, e0 = _v.value("chang_mander1994.aycardi.concrete.fco", "MPa"), _v.value("chang_mander1994.aycardi.concrete.Ec", "MPa"), _k("aycardi.concrete.eps_co")
+    r, e_sp = _k("aycardi.concrete.r"), _k("aycardi.concrete.eps_spall")
+    return {"fc": fc, "ec": e0, "Ec": ec, "ft": None, "et": None, "xp": None, "xn": None, "r": r, "eps_spall": e_sp,
+            "xn_candidates": _rules.critical_strain_roots_from_spalling(e_sp / e0, ec * e0 / fc, r), "not_in_source": ["ft", "et", "xp", "xn"]}

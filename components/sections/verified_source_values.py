@@ -1571,6 +1571,39 @@ for _k, _p, _u, _loc, _m in (
 ):
     _add("chang_mander1994." + _k, _p, _u, _S_CHANG1994, _loc, _DP + _m, "W07")
 
+# L060 remaining-read pass (2026-12-05): Sec. 2.7 and Sec. 3.10 figure annotations (rendered pp. 2-50, 2-54, 3-71 to 3-73) and paper-internal discrepancies
+# found in Ch. 2 to 4. Figure curves were viewed, not digitized. Test inputs of the cited experiments, not model parameters; nothing reads them for the building.
+for _k, _p, _u, _loc, _m in (
+    ("verification.sec2_7.P6.strain_amplitude", 0.015, "1", "Fig. 2-44a (p. 2-50)", "high-strength bar P6 (Panthaki 1991) fatigue test, strain amplitude printed 1.5%"),
+    ("verification.sec2_7.P11.strain_amplitude", 0.0125, "1", "Fig. 2-44b (p. 2-50)", "high-strength bar P11, strain amplitude printed 1.25%"),
+    ("verification.sec2_7.P2.strain_amplitude", 0.01, "1", "Fig. 2-44c (p. 2-50)", "high-strength bar P2, strain amplitude printed 1%"),
+    ("verification.sec2_7.R11.strain_amplitude", 0.0175, "1", "Fig. 2-48a (p. 2-54)", "reinforcing bar R11, strain amplitude printed 1.75%"),
+    ("verification.sec2_7.R7_a.strain_amplitude", 0.015, "1", "Fig. 2-48b (p. 2-54)", "reinforcing bar panel labelled R7, strain amplitude printed 1.5%"),
+    ("verification.sec2_7.R7_b.strain_amplitude", 0.0125, "1", "Fig. 2-48c (p. 2-54)", "second panel also labelled R7 (caption names R10), strain amplitude printed 1.25%"),
+    ("verification.sec3_10.sinha1964.fc", 4060.0, "psi", "Fig. 3-34 (p. 3-71)", "f'c of the Sinha, Gerstle and Tulin (1964) cyclic compression test"),
+    ("verification.sec3_10.sinha1964.eps_c", 0.0026, "1", "Fig. 3-34 (p. 3-71)", "e'c of the same test (measured; Eq. 3-44 would give 0.0020)"),
+    ("verification.sec3_10.karsan_jirsa1969.fc", 2870.0, "psi", "Fig. 3-35 (p. 3-71)", "f'c of the Karsan and Jirsa cyclic compression test"),
+    ("verification.sec3_10.karsan_jirsa1969.eps_c", 0.0020, "1", "Fig. 3-35 (p. 3-71)", "e'c of the same test"),
+    ("verification.sec3_10.okamoto1976_a.fc", 4350.0, "psi", "Fig. 3-36 (p. 3-72)", "f'c of the first Okamoto (1976) cyclic compression test"),
+    ("verification.sec3_10.okamoto1976_a.eps_c", 0.0020, "1", "Fig. 3-36 (p. 3-72)", "e'c of the same test"),
+    ("verification.sec3_10.okamoto1976_b.fc", 5800.0, "psi", "Fig. 3-37 (p. 3-72)", "f'c of the second Okamoto (1976) cyclic compression test"),
+    ("verification.sec3_10.okamoto1976_b.eps_c", 0.00186, "1", "Fig. 3-37 (p. 3-72)", "e'c of the same test"),
+    ("verification.sec3_10.yankelevsky1987.ft", 500.0, "psi", "Fig. 3-39 (p. 3-73)", "ft of the Yankelevsky and Reinhardt (1987b) cyclic tension test (figure plots tension as negative y)"),
+    ("verification.sec3_10.yankelevsky1987.eps_t", 0.00014, "1", "Fig. 3-39 (p. 3-73)", "strain at peak tension of the same test; the only printed e_t in the report"),
+):
+    _add("chang_mander1994." + _k, _p, _u, _S_CHANG1994, _loc, _DP + _m, "W07")
+for _k, _p, _loc, _m in (
+    ("eq_4_38_missing_b0", 38.0, "Eq. 4-38 (p. 4-8)", "the first term is printed 2/15(-f0 + 12 f1 + 9 f2) without the factor b0 that Eqs. 4-41 and 4-46 carry (upper limit also printed h_h); the exact integral needs b0 and the code uses it"),
+    ("eq_4_142_denominator", 142.0, "Eq. 4-142 (p. 4-28)", "M*_cr = M (L - L_cr)/L_cr as printed; with Eq. 4-122 the moment at the end of the cracked length is M (L - L_cr)/L = M_cr, which would make Eq. 4-141 trivial; printed form kept in code"),
+    ("eq_4_52_not_printed", 52.0, "p. 4-9", "equation numbers jump from 4-51 to 4-53 (no Eq. 4-52) and the heading is printed '4-3' for Sec. 4.3"),
+    ("karsan_jirsa_year_p3_67", 1960.0, "p. 3-67 vs pp. 3-52, 3-71, 6-11", "citation year: text of Sec. 3.10 prints Karsan and Jirsa (1960); Fig. 3-35, p. 3-52 and the reference list give 1969"),
+    ("fig_2_44_caption", 44.0, "Fig. 2-44 (p. 2-50)", "caption names specimens P11, P2 and P3 but the panels are P6, P11 and P2"),
+    ("fig_2_48_caption", 48.0, "Fig. 2-48 (p. 2-54)", "caption names R11, R7 and R10 but panels b and c are both labelled R7; x axes are labelled Strain although they count cycles"),
+    ("sec_3_6_3_cross_reference", 42.0, "p. 2-9", "text says Eq. 2-42 is treated in Sec. 3.6.3, which does not exist; the same curve is Eqs. 3-120 to 3-123 of Sec. 3.8.3"),
+    ("program_name_p4_1", 1.0, "p. 4-1 vs Abstract and p. 4-32", "column program called RC-COLA on p. 4-1 and UB-COLA elsewhere (same program)"),
+):
+    _add("chang_mander1994.discrepancy.label." + _k, _p, "1", _S_CHANG1994, _loc, _X + "LOCATOR (equation, figure, page or year label, not a parameter): " + _m, "W07")
+
 # ------------------------------------------------------------------ fib Model Code 2010 final text (L066, supplied 2026-12-03)
 _FIB = "L066"
 _add("fib2010.Ec0", 21500.0, "MPa", _FIB, "Sec. 5.1.7.2 text under Eq. 5.1-20 (Ec0 = 21.5e3 MPa)", "Eci = Ec0 aE ((fck + df)/10)^(1/3), MPa", "C09")

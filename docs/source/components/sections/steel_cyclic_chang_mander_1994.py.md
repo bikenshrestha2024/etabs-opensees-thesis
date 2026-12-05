@@ -18,3 +18,6 @@
 - All coefficients come from register keys `chang_mander1994.steel.{mp,env,rev,deg}.*` through `verified_source_values.value`.
 - Not reproduced: the full ten-rule hysteresis driver (rule selection and history bookkeeping) as one stateful class; only the formulas each rule uses are provided. Eq. 2-111 (fy unit) is unconfirmed and lives with the fatigue code, not here.
 - Tests: `tests/test_chang_mander_shegay_mander_full_20261203.py` (ChangManderSteelCyclic, SteelRCap).
+
+## Limiting case delegated (2026-12-05)
+`limiting_case_stress` (Eqs. 2-42 to 2-44) now delegates to `concrete_chang_mander_1994.transition_curve_stress`. The report says on p. 2-9 that it is the same curve as Eqs. 3-120 to 3-123; it cites "Sec. 3.6.3", but the curve is in Sec. 3.8.3 (registered as `discrepancy.label.sec_3_6_3_cross_reference`). The values are unchanged. A test checks that the Menegotto-Pinto curve approaches this limit as R tends to R_min (Sec. 2.3.2).

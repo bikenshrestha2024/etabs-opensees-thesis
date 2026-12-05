@@ -30,12 +30,12 @@ def section_response(e0, phi, y0, fibers, b0, b2, concrete, steel_layers, steel)
     P = M = EA = EZ = EI = 0.0
     for y_oi, dy in fibers:
         f, E = zip(*[concrete(e0 + phi * (y_oi + k * dy - y0)) for k in range(3)])
-        db = b2 - b0
-        dP = dy * ((f[0] + 4 * f[1] + f[2]) / 3 * b0 + (2 * f[1] + f[2]) / 3 * db)
-        dM = dy ** 2 * (2 * (2 * f[1] + f[2]) / 3 * b0 + (-f[0] + 12 * f[1] + 9 * f[2]) / 15 * db) + y_oi * dP
-        dEA = dy * ((E[0] + 4 * E[1] + E[2]) / 3 * b0 + (2 * E[1] + E[2]) / 3 * db)
-        dEZ = dy ** 2 * (2 * (2 * E[1] + E[2]) / 3 * b0 + (-E[0] + 12 * E[1] + 9 * E[2]) / 15 * db) + y_oi * dEA
-        dEI = dy ** 3 * (2 / 15 * (-E[0] + 12 * E[1] + 9 * E[2]) * b0 + 2 / 15 * (-E[0] + 8 * E[1] + 8 * E[2]) * db) + 2 * y_oi * dEZ - y_oi ** 2 * dEA
+        # local strip integrals of Eqs. 4-36 to 4-38 (one implementation, strip_integrals_linear_width), moved to global axes by Eqs. 4-42 to 4-46
+        dP, m1, _ = strip_integrals_linear_width(f, b0, b2, dy)
+        dEA, z1, i2 = strip_integrals_linear_width(E, b0, b2, dy)
+        dM = m1 + y_oi * dP
+        dEZ = z1 + y_oi * dEA
+        dEI = i2 + 2 * y_oi * dEZ - y_oi ** 2 * dEA
         P, M, EA, EZ, EI = P + dP, M + dM, EA + dEA, EZ + dEZ, EI + dEI
     for y, a in steel_layers:
         e = e0 + phi * (y - y0)
@@ -141,7 +141,7 @@ def solve_centroidal_strain(p_of_e0, p_target, e_start=0.0, e_second=1e-4, tol=1
 
 # ---- Eqs. 4-103 to 4-116, 4-137, 4-138: deformations ------------------------------------------------------------
 def deflection_from_moment_curvature(moments, curvatures, length):
-    """Eq. 4-107: Delta = (1/6)(L/M_L)^2 sum (M_j - M_j-1)[phi_j(2M_j + M_j-1) + phi_j-1(M_j + 2M_j-1)], M_0 = phi_0 = 0. [REF L060 Eq. 4-107]"""
+    """Eq. 4-107 (discrete form of the first-moment integrals Eqs. 4-104 to 4-106): Delta = (1/6)(L/M_L)^2 sum (M_j - M_j-1)[phi_j(2M_j + M_j-1) + phi_j-1(M_j + 2M_j-1)], M_0 = phi_0 = 0. [REF L060 Eq. 4-104 to 4-107]"""
     m_l = moments[-1]
     s, mp, pp = 0.0, 0.0, 0.0
     for m, p in zip(moments, curvatures):
@@ -218,7 +218,8 @@ def strut_tie_strains(e_oe, e_v, gamma, theta):
 def cist_forces(e_oe, e_v, gamma, theta, f_conf, f_unconf, jd_bwc, jd_bwo, a_sv_jd_over_s, steel=None):
     """Force components of steps c.4-c.9 for the four struts: F_cc1, F_co1, F_cc2, F_co2 (Eqs. 4-146 to 4-149), F_v (4-150, with the hoop stress f_sv),
     equilibrium residual F_v + (sum F_c) sin(theta) (4-151) and shear force V = (F_cc1 + F_co1 - F_cc2 - F_co2) sin(theta) (4-152).
-    f_sv is taken from `steel(e_v)` when given, else it is zero. a_sv_jd_over_s = A_sv jd / s. [REF L060 Eq. 4-146 to 4-152]"""
+    f_sv is taken from `steel(e_v)` when given, else it is zero. a_sv_jd_over_s = A_sv jd / s. These are the strut, tie and hoop forces of Eqs. 4-126 to 4-129
+    with the stresses of Eqs. 4-134 to 4-136 (constitutive callbacks). [REF L060 Eq. 4-126 to 4-129, 4-134 to 4-136, 4-146 to 4-152]"""
     e1, e2 = strut_tie_strains(e_oe, e_v, gamma, theta)
     c = math.cos(theta)
     fsv = steel(e_v) if steel is not None else 0.0
@@ -242,8 +243,15 @@ def solve_transverse_strain(e_oe, gamma, theta, f_conf, f_unconf, steel, jd_bwc,
     return ev, cist_forces(e_oe, ev, gamma, theta, f_conf, f_unconf, jd_bwc, jd_bwo, a_sv_jd_over_s, steel=steel)
 
 
+def average_strain_location(l_cr, jd, theta):
+    """Step c.1(i): distance y from the critical section to the average longitudinal strain, the lesser of L_cr/2 and (jd cot theta)/2.
+    [REF L060 Sec. 4.4.4.1 step c.1(i), p. 4-28] [REF docs/source/components/sections/column_rc_cola_chang_mander_1994.py.md]"""
+    return min(0.5 * l_cr, 0.5 * jd / math.tan(theta))
+
+
 def average_longitudinal_strain(m, m_y, y, e0, e_oy, e_ocr, e_oo, l, l_cr, m_cr):
-    """e_oe by step c.1: M <= M_y uses Eqs. 4-140 to 4-142, M > M_y uses Eqs. 4-143 to 4-145. [REF L060 Eq. 4-140 to 4-145]"""
+    """e_oe by step c.1: M <= M_y uses Eqs. 4-140 to 4-142, M > M_y uses Eqs. 4-143 to 4-145. Eq. 4-142 is used as printed, M*_cr = M (L - L_cr)/L_cr
+    (registered discrepancy chang_mander1994.discrepancy.label.eq_4_142_denominator). [REF L060 Eq. 4-140 to 4-145]"""
     m_star = m * (l - l_cr) / l_cr
     e_star = e_oo + (e_ocr - e_oo) * abs(m_star / m_cr)
     if m <= m_y:
@@ -379,7 +387,8 @@ def element_integrals(nodes, dx, dy, x0, y0):
 def biaxial_section_response(e0, phi_x, phi_y, x0, y0, elements, dx, dy, bars, concrete, steel):
     """P, M_x, M_y and the 3x3 tangent stiffness [[EA, EZx, EZy], [EZx, EIx, EIxy], [EZy, EIxy, EIy]] by Eqs. 4-53 to 4-63 with strain
     e = e0 + phi_x (y - y0) - phi_y (x - x0) (4-53). elements = [(x, y) lower-left corners], uniform dx, dy; bars = [(x, y, A_s)]; tension positive.
-    The concrete integrals use the parabolic interpolation of Eq. 4-64 (Eqs. 4-71 to 4-78), the bars are summed (their concrete area is removed, 4-54). [REF L060 Eq. 4-53 to 4-63]"""
+    The concrete integrals use the parabolic interpolation of Eq. 4-64 (Eqs. 4-71 to 4-78), the bars are summed (their concrete area is removed, 4-54).
+    The section totals are the sums of Eqs. 4-94 to 4-102 (steps 5 and 6 of Sec. 4.3). [REF L060 Eq. 4-53 to 4-63, 4-94 to 4-102]"""
     P = Mx = My = EA = EZx = EZy = EIx = EIy = EIxy = 0.0
     for ex, ey in elements:
         pts = [(ex, ey), (ex + dx, ey), (ex, ey + dy), (ex + dx / 2.0, ey + dy / 2.0), (ex + dx, ey + dy)]

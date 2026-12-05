@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 
+from . import concrete_chang_mander_1994 as _c
 from . import verified_source_values as _v
 
 
@@ -103,11 +104,10 @@ def mp_parameters(eps0: float, f0: float, e0: float, eps_f: float, f_f: float, e
 
 
 def limiting_case_stress(x: float, x0: float, y0: float, e0: float, x_f: float, y_f: float, e_f: float) -> float:
-    """Limit form for R = Rmin: y = y0 + E0 (x - x0) + A (x - x0)|x - x0|^R, R = (Ef - Esec)/(Esec - E0), A = (Esec - E0)/|xf - x0|^R. [REF L060 Eq. 2-42 to 2-44]"""
-    esec = (y_f - y0) / (x_f - x0)
-    r = (e_f - esec) / (esec - e0)
-    a = (esec - e0) / abs(x_f - x0) ** r
-    return y0 + e0 * (x - x0) + a * (x - x0) * abs(x - x0) ** r
+    """Limit form for R = Rmin: y = y0 + E0 (x - x0) + A (x - x0)|x - x0|^R, R = (Ef - Esec)/(Esec - E0), A = (Esec - E0)/|xf - x0|^R.
+    The report states (p. 2-9) that this is the smooth transition curve of Sec. 3.8.3 (Eqs. 3-120 to 3-123), so it delegates to the single implementation
+    concrete_chang_mander_1994.transition_curve_stress. [REF L060 Eq. 2-42 to 2-44, 3-120 to 3-123]"""
+    return _c.transition_curve_stress(x, x0, y0, x_f, y_f, e0, e_f)
 
 
 def initial_modulus_unloading(es: float, d_eps_a: float) -> float:

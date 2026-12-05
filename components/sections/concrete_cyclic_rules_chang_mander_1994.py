@@ -49,6 +49,45 @@ def spalling_strain_ratio(x_cr: float, n: float, r: float) -> float:
     return x_cr - tsai_y(x_cr, n, r) / (n * tsai_z(x_cr, n, r))
 
 
+def critical_strain_roots_from_spalling(x_sp: float, n: float, r: float) -> list[float]:
+    """All critical strains x_cr > 1 whose tangent line of Eq. 3-129 (or 3-138) ends at the given x_sp, sorted.
+
+    For r > 1, x_sp(x_cr) falls from +inf just past the peak to a minimum and rises again (about x_cr r/(r-1) for large x_cr), so a spalling or cracking
+    strain gives no, one or two critical strains. L060 prints e_spall (Table 4-2) but no x_cr, so every root is returned and none is chosen
+    (Concrete07-type inputs x_n, x_p). Bisection on each monotonic side. [REF L060 Eq. 3-129, 3-138, Table 4-2]
+    [REF docs/source/components/sections/concrete_cyclic_rules_chang_mander_1994.py.md]"""
+    if r <= 1.0:
+        raise ValueError("r must exceed 1")
+    g = lambda x: spalling_strain_ratio(x, n, r)
+    lo, hi = 1.0 + 1e-9, max(10.0, 2.0 * x_sp)
+    while g(hi) < x_sp:  # the right branch grows without bound
+        hi *= 2.0
+    a, b = lo, hi  # golden-section search for the minimum of the unimodal x_sp(x_cr)
+    k = (math.sqrt(5.0) - 1.0) / 2.0
+    for _ in range(200):
+        c, d = b - k * (b - a), a + k * (b - a)
+        if g(c) < g(d):
+            b = d
+        else:
+            a = c
+    x_min = 0.5 * (a + b)
+    if g(x_min) > x_sp:
+        return []
+
+    def bisect(u: float, v: float) -> float:
+        fu = g(u) - x_sp
+        for _ in range(200):
+            m = 0.5 * (u + v)
+            fm = g(m) - x_sp
+            if fu * fm <= 0.0:
+                v = m
+            else:
+                u, fu = m, fm
+        return 0.5 * (u + v)
+
+    return [bisect(lo, x_min), bisect(x_min, hi)]
+
+
 def _envelope(x: float, ec: float, e_peak: float, f_peak: float, r: float, x_cr: float) -> tuple[float, float]:
     n = ec * e_peak / f_peak
     if x < x_cr:

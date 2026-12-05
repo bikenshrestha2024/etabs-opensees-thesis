@@ -1,4 +1,6 @@
-# L060 Chang and Mander (1994) completion pass
+# L060 Chang and Mander (1994) second partial pass (cyclic steel, concrete rules, CIST)
+
+> Correction 2026-12-05: this record was first titled "completion pass" and saved as `20261203_chang_mander_L060_complete.md`. That over-claimed: the pass did not read every page (see its own "Not reproduced" list and `20261205_L060_chang_mander_remaining_read.md` for the page ledger). Title and file name corrected; the content below is unchanged.
 
 - Model label: UNKNOWN (not observed in session).
 - Date: 2026-12-03.

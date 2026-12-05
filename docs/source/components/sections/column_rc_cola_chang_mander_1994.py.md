@@ -20,3 +20,11 @@ Zone lengths partition L, Eq. 4-124 sums the three zones, the three limit-analys
 
 ## Not reproduced
 Form factor and A_q of Eq. 4-116 (inputs), hysteretic loop bookkeeping, the UB-COLA program as a whole, and biaxial deformations (the report states the cracking/yielding interaction under biaxial load was not investigated). Assumptions not printed: L_e capped at L, L_crh clipped at zero, mode 2 skipped when rho_sv f_yv >= f_c. No comparison against the report's RC-COLA figures (Sec. 4.5, Aycardi specimens 2 and 4) was made: their material tables are not applied here.
+
+## Remaining-read pass (2026-12-05)
+- `section_response` now calls `strip_integrals_linear_width` for the local strip integrals (Eqs. 4-36 to 4-38) and moves them to global axes by Eqs. 4-42 to 4-46; the element formulas are no longer written twice. Results are unchanged (same algebra).
+- New `average_strain_location(l_cr, jd, theta)`: step c.1(i), p. 4-28, y = lesser of L_cr/2 and (jd cot theta)/2.
+- `average_longitudinal_strain` keeps the printed Eq. 4-142, M*_cr = M (L - L_cr)/L_cr. With Eq. 4-122 the moment at the end of the cracked length is M (L - L_cr)/L = M_cr, so the printed denominator looks like a typo; this is registered as `chang_mander1994.discrepancy.label.eq_4_142_denominator` and not corrected.
+- Printed Eq. 4-38 has no b0 on its first term; the code uses b0 (exact integral, as in Eqs. 4-41 and 4-46); registered as `discrepancy.label.eq_4_38_missing_b0`.
+- REF tags extended to Eqs. 4-94 to 4-102 (biaxial section totals), 4-104 to 4-106 (first-moment deflection integral) and 4-126 to 4-129, 4-134 to 4-136 (CIST equilibrium and constitutive calls).
+- Verified: the printed general strip sum Eq. 4-32 with Eq. 4-31 equals the exact integral for n = 0, 1, 2; a tapered strip with quadratic stress gives the Gauss-quadrature P, M, EA, EZ, EI; Eqs. 4-117 and 4-121 equal the zone sum of Eq. 4-124 with L_pc = 0 and distinct K_ve, K_vh, K_vc. Tests: `tests/test_l060_remaining_read_20261205.py`.
