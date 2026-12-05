@@ -10,7 +10,7 @@ Closed-form relations and printed numbers from eight papers (seven read in full 
 | Paper | Functions |
 |---|---|
 | L033 Chen | `chen2010_xi_max`, `chen2010_c_opt`, `chen2010_damper_coefficient` |
-| L017 Malik | `malik2023_p`, `_chi1`, `_maxwell_equivalent`, `_beta_alpha`, `_energy_equivalent_C` |
+| L017 Malik | `malik2023_p`, `_chi1`, `_maxwell_equivalent`, `_beta_alpha`, `_energy_equivalent_C`; register consumers (added 2026-12-05): `malik2023_optimal_ranges`, `_check_parameters`, `_series_delta` |
 | L056 Lin | `lin2018_kb`, `_kg`, `_Sbc`, `_R`, `_yield_rotation`, `_ud_y_from_theta`, `_equivalent`, `_Dh`, `_Rdb_target`, `_column_design_force` |
 | L010 Korkmaz | `korkmaz2026_fvd_force`, `_lambda`, `_xi_eq`, `_supplemental`, `_xi_linear_braced`, `_xi_nonlinear_braced` |
 | L012 Guerrero | `guerrero2025_cumulative_ductility`, `_adjustment_factor_bounds`, `_Ptu_Pcu`, `_fatigue_capacity` (M1-M4), `_miner_damage` |
@@ -53,3 +53,7 @@ Limiting cases (alpha = 1 gives beta = 1 and lambda = pi; Maxwell limits; Lin Eq
 - Table 1 values give w0 = 33.85 (SI), outside the fitted range 0-2: the fit applies when EIout is about 17 times the Table 1 value (consistent with Fig. 3a, where the OOL falls from 1 at base stiffness to about 0.6 at 1000 times).
 - Table 7 (OBRB1 wind, top lower segment) has th2 = 1.129, the largest exponent; positive th2 also occurs for the wind drift fits (Table 3 0.331, Table 5 0.266, Table 7 0.317), the OVD1 wind base moment (Table 5, 0.009) and the earthquake fits for top and drift (0.47-0.78), while the earthquake base-moment fits for OR1 and OBRB1 have negative th2 (-0.149, -0.192) and th1 (-0.334, -0.234).
 - Dimensions: keq (Eqs. 7, 9, 11a) is in m^2/s^2 and Eq. 10 and the post-yield Eq. 12 Ceq are in m^2/s (they carry r^2), but Eq. 8 and the elastic branch of Eq. 12 give Ceq in 1/s. Recorded as `xing2021.discrepancy.ceq_length_exponent_mismatch`; `xing2021_ceq_or1` and the elastic branch of `xing2021_obrb1` are returned as printed.
+
+
+## L017 register consumers (2026-12-05)
+`malik2023_optimal_ranges` returns the printed wind-plus-seismic optimum ranges (damped: eta 0.6-0.9, chi1 0.2-0.5, p 0.1-0.4; conventional: eta 0.65-1.0, p 0.1-0.4; Section 6 and conclusion 3, text layer of the supplied PDF) and `malik2023_check_parameters` compares a candidate (p from Eq. 1, chi1 from Eq. 4, eta) with them; `malik2023_series_delta` gives Kd/(Kd+Kc) (10/11 = 0.90909, printed 0.91). These are comparison tools for the paper's own 60-storey, single-outrigger prototype family; the seismic-only chi1 range (0.1-0.3) and wind-only ranges are not registered. `malik2023.inherent_damping` (2 percent) stays a documentation value. None of this feeds the project model (`tests/test_malik_kolay_2023_l017_consumer_20261205.py`).

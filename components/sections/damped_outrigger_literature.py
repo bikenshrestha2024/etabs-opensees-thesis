@@ -72,6 +72,46 @@ def malik2023_energy_equivalent_C(C1: float, alpha: float, omega: float, u0: flo
     return float(C1) * (float(omega) * float(u0)) ** (1.0 - float(alpha)) / malik2023_beta_alpha(alpha)
 
 
+def malik2023_optimal_ranges(conventional: bool = False) -> dict:
+    """Published optimum ranges (lower, upper) of Malik and Kolay 2023 for wind plus seismic loading: eta = z/H, chi1 (damped only) and p.
+
+    Damped outrigger: eta 0.6-0.9, chi1 0.2-0.5, p 0.1-0.4; conventional outrigger: eta 0.65-1.0, p 0.1-0.4 (no chi1). Section 6 and conclusion 3;
+    all numbers read from malik2023.* in the register. The study building is a 60-storey core-outrigger prototype (210 m) with a single outrigger and p fixed at 0.11, so these are
+    parametric guidance for that family, not a limit for any other building. [REF L017 Section 6 and conclusion 3]
+    """
+    out = {"eta": (value("malik2023.eta_opt_conventional.min"), value("malik2023.eta_opt_conventional.max")) if conventional
+           else (value("malik2023.eta_opt.min"), value("malik2023.eta_opt.max")),
+           "p": (value("malik2023.p_opt.min"), value("malik2023.p_opt.max"))}
+    if not conventional:
+        out["chi1"] = (value("malik2023.chi1_opt.min"), value("malik2023.chi1_opt.max"))
+    return out
+
+
+def malik2023_check_parameters(p: float, eta: float, chi1: float | None = None, conventional: bool = False) -> dict:
+    """Compare a candidate (p, eta, chi1) with the published optimum ranges; returns per-parameter booleans and ``all_within``.
+
+    p comes from ``malik2023_p`` and chi1 from ``malik2023_chi1``. A comparison only: lying outside a range is not a failure of the design and
+    lying inside is not an optimum for this building. chi1 is ignored for the conventional outrigger. [REF L017 Section 6 and conclusion 3]
+    """
+    ranges = malik2023_optimal_ranges(conventional)
+    flags = {"p": ranges["p"][0] <= float(p) <= ranges["p"][1], "eta": ranges["eta"][0] <= float(eta) <= ranges["eta"][1]}
+    if not conventional:
+        if chi1 is None:
+            raise ValueError("chi1 is required for a damped outrigger")
+        flags["chi1"] = ranges["chi1"][0] <= float(chi1) <= ranges["chi1"][1]
+    flags["all_within"] = all(flags.values())
+    return flags
+
+
+def malik2023_series_delta(kd_over_kc: float | None = None) -> float:
+    """delta = Kd/(Kd + Kc) of the damper spring in series with the outrigger columns (Section 2.2), default Kd = 10 Kc from the register.
+
+    Exactly 10/11 = 0.90909; the paper prints 0.91 (register key malik2023.delta_for_Kd_10Kc, a rounding). [REF L017 Section 2.2]
+    """
+    r = value("malik2023.Kd_over_Kc") if kd_over_kc is None else float(kd_over_kc)
+    return r / (1.0 + r)
+
+
 # ------------------------------------------------------------------ L056 Lin, Takeuchi and Matsui 2018
 def lin2018_kb(alpha: float, kt: float, kc: float) -> float:
     """kb = 1/(1/kt + alpha/kc): outrigger stiffness with the BRB rigid (Eq. 3). [REF L056 Eq. 3]"""
