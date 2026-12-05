@@ -116,3 +116,4 @@ L101,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,"fib Model Code 2010 Final draft, Volume 
 L102,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,"fib Model Code for Concrete Structures 2020, table of contents (Ernst and Sohn 2023)"
 L103,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,fib Model Code 2020 presentation slides (concrete chapters)
 L104,MASTER,,,UNKNOWN,CITED_IN_CODE,components/sections/literature_parameter_sets.py;components/sections/verified_source_values.py,tests/test_literature_parameter_sets_20261203.py,ID;REF-tag,IS 13920:2016 Ductile Design and Detailing of Reinforced Concrete Structures Subjected to Seismic Forces - Code of Practice
+L105,MASTER,,,UNKNOWN,CITED_IN_CODE,components/nonlinear_time_history/nbc105_2025_audit.py,,ID;REF-tag,NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision)

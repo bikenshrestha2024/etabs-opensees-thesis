@@ -15,3 +15,5 @@
 [Research review](../../../00_NBC105_2025_NONLINEAR_RESEARCH_IMPLEMENTATION.md)
 
 **Follow-up 2026-11-26:** `DRIFT_LIMITS` (dead, never referenced) was removed; limits come from `components/nbc105/clause_05_dynamic_characteristics.py`. New `history_drift_check(drift_ratio, limit_state, clause="9.3.3.1")` routes 8.1.3.1 / 9.3.3.1 checks through `interstory_drift_check`; new `project_response_aggregation` applies the printed record-count rule to the declared 8-record set (see PROJECT_DECLARATIONS section 5).
+
+**Original-code identity (2026-12-05):** master source L105 is the same governing standard as R10 / NBC105-2025. Recovered 138-page PDF SHA-256 `9136fd6ca119f3536a4843c02516e791b1098e0275fa4c853c495c684c21ea1e`. Targeted text review at PDF pp.53, 68–71 confirmed Table 5-1 and §9.3.1–9.3.3, including the ambiguous exactly-seven case and printed drift cross-reference. Source link added only; no numerical or acceptance changes. Full original-code review remains pending.
