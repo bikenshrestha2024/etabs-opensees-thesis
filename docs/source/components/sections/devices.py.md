@@ -37,6 +37,9 @@ Unit/metadata tests, isolated material or wall benchmarks, complete solver log, 
 ## 2026-12-05 integration (L057)
 `fvd_coefficient_vs_yang2021(Cd, alpha)` compares a damping coefficient in kN/(mm/s)^alpha with the 700 kN/(mm/s)^0.3 limit of Yang et al. (constraint (7), a product-availability limit in a wind-comfort optimisation of another mega-frame core-wall building) and returns the two optimised values 635 and 665 (Section 5 text and tables). The verdict `below_limit` is given only when the exponent equals the paper's 0.3 (`comparable`); otherwise None. Status string says "NOT A SEISMIC OR PROJECT LIMIT". Reads `yang.*`. Test: `tests/test_fvd_yang2021_l057_consumer_20261205.py`.
 
+## 2026-12-05 integration (L092)
+`fvd_stiffness_vs_akcelyan2018(Kd_kN_m, Ks_kN_m=None, alpha=None)` reports whether a damper-portion stiffness, a series (damper with support) stiffness and an exponent lie inside the tested envelope of Akcelyan et al. Table 1 (Kd 119-438 kN/mm, the 119 end marked estimated in the paper; Ks 60-179 kN/mm; alpha 0.38, all checked against the printed table). Stiffness in kN/m. The status string says tested envelope only, not a permissible range. Reads `akcelyan.*`. The docstring of `visual_materials.fvd` no longer attributes K = 300 kN/mm and alpha 0.30 to this paper (not printed in it). Test: `tests/test_fvd_akcelyan2018_l092_consumer_20261205.py`.
+
 ## Literature links (indexed)
 The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
 - L054: Mario Aguaguiña et al., *Loading protocols for qualification testing of BRBs considering global performance requirements*, doi:10.1016/j.engstruct.2019.03.094. Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.

@@ -148,7 +148,7 @@ def damper_history(K,C,alpha,dt=.002,analytic=False):
  finally:o.wipe()
 
 def fvd(out):
- """Run linear and nonlinear viscous damper cases and report errors. [REF Akcelyan Lignos Hikino 2018 (ViscousDamper example K=300 kN/mm, alpha=0.30); illustrative]"""
+ """Run linear and nonlinear viscous damper cases and report errors. [REF illustrative values K=300 kN/mm, alpha=0.30 of the OpenSees ViscousDamper example; they are NOT printed in Akcelyan et al. 2018 (L092), whose Table 1 tests alpha 0.38 and Kd 119-438 kN/mm]"""
  K=300.*1000;C=280.3*1000**.3
  linear=damper_history(K,5000.,1.,analytic=True);fine=damper_history(K,5000.,1.,dt=.001,analytic=True);nonlinear=damper_history(K,C,.3)
  for name,r in [('FVD_linear_reference.csv',linear),('FVD_linear_refined.csv',fine),('FVD_nonlinear.csv',nonlinear)]:write(out/name,r)

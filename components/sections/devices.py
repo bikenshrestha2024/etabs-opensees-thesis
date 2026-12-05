@@ -668,3 +668,26 @@ def fvd_coefficient_vs_yang2021(Cd_kN_per_mm_per_s_alpha, alpha):
             "optimised_values": (value("yang.damping_coeff_optimised_a"), value("yang.damping_coeff_optimised_b")),
             "status": "COMPARISON ONLY; WIND-COMFORT STUDY OF ANOTHER BUILDING, NOT A SEISMIC OR PROJECT LIMIT"}
 
+
+def fvd_stiffness_vs_akcelyan2018(Kd_kN_m, Ks_kN_m=None, alpha=None):
+    """Compare damper-portion stiffness Kd, optional damper-with-support (series) stiffness Ks and exponent alpha with the tested range of Akcelyan et al. (2018).
+
+    Stiffness in kN/m (register canonical unit): tested Kd 119-438 kN/mm (the lower end is marked estimated in the paper), Ks 60-179 kN/mm, alpha 0.38.
+    The range is the envelope of eight tested damper sets of one shake-table frame: it says what was tested, not what is permissible.
+    [REF L092 Akcelyan et al. (2018), DOI 10.1016/j.soildyn.2018.06.021, Table 1; docs/source/components/sections/devices.py.md]
+    """
+    from components.sections.verified_source_values import value
+    kd = float(Kd_kN_m)
+    if not math.isfinite(kd) or kd <= 0:
+        raise ValueError("Kd must be finite and positive.")
+    out = {"kd_in_tested_range": value("akcelyan.tested.Kd_min") <= kd <= value("akcelyan.tested.Kd_max"),
+           "ks_in_tested_range": None, "alpha_matches_tested": None,
+           "status": "TESTED ENVELOPE ONLY; NOT A PERMISSIBLE RANGE OR PROJECT QUALIFICATION"}
+    if Ks_kN_m is not None:
+        ks = float(Ks_kN_m)
+        if not math.isfinite(ks) or ks <= 0:
+            raise ValueError("Ks must be finite and positive.")
+        out["ks_in_tested_range"] = value("akcelyan.tested.Ks_min") <= ks <= value("akcelyan.tested.Ks_max")
+    if alpha is not None:
+        out["alpha_matches_tested"] = math.isclose(float(alpha), value("akcelyan.tested.alpha"))
+    return out
