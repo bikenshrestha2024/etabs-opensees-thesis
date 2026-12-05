@@ -22,9 +22,12 @@ Source: /mnt/user-data/uploads/3dc581c5-10518_2026_2696_MOESM1_ESM.docx, sha256 
 ### Registered (prefix `akalp2026_esm.`, source L002, 108 keys)
 27 buildings (F1-F11, D1-D16) x {dy_H_pct, vy_W_pct, dd_H_pct, vd_W_pct}, stored as printed percent (unit "1"), DIRECT_PUBLISHED (supplement labels). D10's Delta_d/H_tot is printed '0.8' and D7's V_d/W '24' (one or no decimal), kept as printed.
 
+### Registration ruling (task 6 fix round)
+The constraint 'absent PDF -> register nothing' was read against the brief, which asked for the supplement. Coordinator ruling: the 108 supplement keys stay under L002; nothing from the main paper is registered. Every key's meaning now states how its panel was assigned: matched by glyph position (26 panels), F5 BY ELIMINATION, and whether it was eye-checked (F1, F5, F9, F10, D5, D6, D7, D8) or NOT eye-checked (the other 19).
+
 ### Tests (class TestAkalp2026Supplement)
-- 27 buildings x 4 labels with source L002.
-- Six panel values (F1, F5, F10, D7, D10, D16): rejects assignment by EMF drawing order (gives F10 = 0.49/8.1/1.95/14.1).
+- 27 buildings x 4 labels with source L002 (rejects a missing or extra building; it cannot detect ordering).
+- (fix round) For the 8 eye-checked panels, Delta_d/Delta_y and V_d/V_y from the labels match the ratios of the plotted points read by eye (10 and 6 percent): independent of the transcription; rejects assignment by EMF drawing order (F9's set on F10 gives a drift ratio 3.98 against 3.29 read from the curve, asserted to fail). Replaces the earlier six echo-only value checks.
 - Target beyond yield in drift and shear for every building: rejects interchanged yield/target labels.
 
 ### Applicability

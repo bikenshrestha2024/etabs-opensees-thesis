@@ -81,7 +81,7 @@ Not coded: the SFRC curve is hooked-end-fibre specific and the model uses plain 
 - `hope2025.*` (L051, 332 keys incl. 16 discrepancies and 1 derived): Tables 1-3 and 5-9, model data, capacity-curve text values. Pushover only; the FVD damping coefficient is stored unconverted (unit inconsistent with alpha 0.3). Comparison/context, not damper validation.
 - `akalp2026_esm.*` (L002, 108 keys): pushover yield/target labels of 27 buildings from the electronic supplement ESM1 only; the main paper PDF was not supplied (NEEDS_CONTEXT), so no design-procedure constant is registered.
 - L005, L030, L059: PDFs/workbook not supplied; nothing registered (see engineering/agent_edits/20261205_L005_*, _L030_*, _L059_*).
-- New units: `1/m` (dimension `curvature`), `kN/m3` (dimension `unit_weight`).
+- New units: `1/m` (dimension `curvature`), `kN/m3` (dimension `unit_weight`), `kg` (dimension `mass_kg`; fix round, for the L051 damper mass). L051 capacity values stored in kN and mm (fix round).
 
 ## Literature links (indexed)
 The code in this module cites these indexed papers. A citation records provenance, not validation of this building.

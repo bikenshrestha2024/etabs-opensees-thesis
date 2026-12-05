@@ -16,23 +16,24 @@ Source: /mnt/user-data/uploads/553a9fe6-Nonlinear_seismic_response_of_damped-out
 ## Registered (prefix `hope2025.`, source L051, 332 keys)
 - Table 1 (f'c 30 MPa, Ec 27,386 MPa, Fe 415, Poisson ratios, member sizes, loads), text Es 200 GPa, model data (5 x 5 bays of 5 m, 3 m storeys, modifiers 0.7 / 0.35, Z 0.36, I 1, R 5, damping 5 percent, masonry 230 mm and 20 kN/m3, concrete 25 kN/m3, hinges at 5 percent of length, target 1200 mm), zeta0 0.05 of Eq. (8), Table 2 section.
 - Table 3 FVD link: effective stiffness 2204 kN/m, initial stiffness 98831 kN/m, alpha 0.3, force 500 kN, effective damping 5 percent, mass 98 kg; the coefficient 9841.48 'Ns/m' stored unconverted (unit "1").
-- Capacity-curve numbers quoted in the text (p. 13), Tables 5, 6, 7, 8 (magnitudes and printed percentages), Table 9 hinge counts ('-' cells not registered).
+- Capacity-curve numbers quoted in the text (p. 13; fix round: stored in kN and mm, keys `capacity.*.V` / `.disp`, no longer unit "1"); damper mass stored in kg (`t3.damper_mass`, new unit kg), Tables 5, 6, 7, 8 (magnitudes and printed percentages), Table 9 hinge counts ('-' cells not registered).
 - DERIVED_FROM_PUBLISHED (1): Table 7 20-storey percentages imply a 435 mm bare-frame displacement (printed 432 mm).
 - DOCUMENTED_DISCREPANCY (16), see below.
 
-## Tests (class TestHope2025, 10 tests incl. parametrised) and the wrong implementation each rejects
+## Tests (class TestHope2025, 12 collected items after the fix round; 11 at c6b685ee) and the wrong implementation each rejects
 - Table 6 performance-point decreases reproduce (0.15): rejects (BF-x)/x.
 - Table 7 10- and 15-storey performance decreases reproduce: rejects using Table 8 displacements; 20-storey reproduce only with the implied 435 mm base.
 - Table 8 decreases reproduce except the documented 20-storey 2-DO cell.
 - Table 5: the 10-storey percentages follow from the 20-storey shears and vice versa; trusting the printed column labels fails by more than 20 points.
 - Capacity-curve text percentages (29, 44, 32, 35) reproduce.
-- Table 3 effective vs initial stiffness (the component register D03 cites 98831 kN/m), Table 9 IO/CP columns, model inputs, discrepancy keys present.
+- Table 3: initial > effective stiffness, D03 quotes 98831 (otherwise a transcription lock); Table 9 and model inputs are a transcription lock only.
+- Fix round: collapse-cell completeness recomputed (Table 6: 12 of 12 collapse cells off by > 0.15; Table 7: 11 of 12; Table 5: 12 of 12 off by > 0.2); the three discrepancy keys now list every cell.
 
 ## Documented discrepancies (not resolved)
 1. Table 5 performance-point base shears of the 10- and 20-storey columns are swapped relative to their percentages and to Fig. 13.
 2. Table 5 collapse-point percentages do not follow from the printed shears (20-storey BF+CW is a decrease printed as +3).
-3. Table 6 collapse-point 10-storey 2-DO/3-DO percentages equal Table 7's (72.1, 66.3); from the IDR they are 60.8 and 59.7; 15-storey BF+CORE 56.4 vs 44.0; 20-storey 66.6 vs 50.0.
-4. Table 7 collapse-point percentages do not follow from the displacements; several increases are printed as decreases.
+3. Table 6: none of the 12 collapse-point percentages reproduces to 0.15 (complete computed/printed list in the key); the 10-storey 2-DO/3-DO values equal Table 7's (72.1, 66.3); largest gaps 15-storey BF+CORE 56.4 vs 44.0 and 20-storey 66.6 vs 50.0. (The first version listed only four cells.)
+4. Table 7: 11 of 12 collapse-point percentages do not reproduce (15-storey 3-DO does, to 0.13); five increases are printed as decreases. Table 5: none of 12 collapse percentages reproduces to 0.2.
 5. Table 7 20-storey performance percentages use 435 mm, not the printed 432 mm (derived key).
 6. Table 8 20-storey 2-DO 41.05 computed vs 41.4 printed; text quotes 49.9 for a 49.5 table value.
 7. Text quotes 553.9 percent for the 53.9 table value.

@@ -3203,18 +3203,18 @@ Rows: 7151; MATCH 67, MISMATCH 0, DIFFERS_DOCUMENTED 12, BY_CONSTRUCTION 159, NO
 | `guerrero2025.steel02.brb.cR1` | 0.925 | 1 | 0.925 1 | L012 | Table 5 | components/sections/literature_parameter_sets.py typed accessor (benchmark and opt-in data; NOT applied to the building model) | RUNTIME_CONSUMED |
 | `guerrero2025.steel02.brb.cR2` | 0.15 | 1 | 0.15 1 | L012 | Table 5 | components/sections/literature_parameter_sets.py typed accessor (benchmark and opt-in data; NOT applied to the building model) | RUNTIME_CONSUMED |
 | `guerrero2025.steel02.brb.fye` | 300 | MPa | 300 MPa | L012 | Table 5 | components/sections/literature_parameter_sets.py typed accessor (benchmark and opt-in data; NOT applied to the building model) | RUNTIME_CONSUMED |
-| `hope2025.capacity.10.1DO.V_kN` | 40000 | 1 | 40000 1 | L051 | p. 13 text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
+| `hope2025.capacity.10.1DO.V` | 40000 | kN | 40000 kN | L051 | p. 13 text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `hope2025.capacity.10.1DO.V_pct` | 29 | 1 | 29 1 | L051 | p. 13 text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
-| `hope2025.capacity.10.1DO.disp_mm` | 340 | 1 | 340 1 | L051 | p. 13 text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
+| `hope2025.capacity.10.1DO.disp` | 0.34 | m | 340 mm | L051 | p. 13 text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `hope2025.capacity.10.1DO.disp_pct` | 44 | 1 | 44 1 | L051 | p. 13 text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
-| `hope2025.capacity.10.BF.V_kN` | 31000 | 1 | 31000 1 | L051 | p. 13 text (Fig. 12a) | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
-| `hope2025.capacity.10.BF.disp_mm` | 610 | 1 | 610 1 | L051 | p. 13 text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
-| `hope2025.capacity.15.1DO.V_kN` | 33000 | 1 | 33000 1 | L051 | p. 13 text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
+| `hope2025.capacity.10.BF.V` | 31000 | kN | 31000 kN | L051 | p. 13 text (Fig. 12a) | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
+| `hope2025.capacity.10.BF.disp` | 0.61 | m | 610 mm | L051 | p. 13 text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
+| `hope2025.capacity.15.1DO.V` | 33000 | kN | 33000 kN | L051 | p. 13 text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `hope2025.capacity.15.1DO.V_pct` | 32 | 1 | 32 1 | L051 | p. 13 text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
-| `hope2025.capacity.15.1DO.disp_mm` | 500 | 1 | 500 1 | L051 | p. 13 text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
+| `hope2025.capacity.15.1DO.disp` | 0.5 | m | 500 mm | L051 | p. 13 text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `hope2025.capacity.15.1DO.disp_pct` | 35 | 1 | 35 1 | L051 | p. 13 text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
-| `hope2025.capacity.15.BF.V_kN` | 25000 | 1 | 25000 1 | L051 | p. 13 text (Fig. 12b) | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
-| `hope2025.capacity.15.BF.disp_mm` | 370 | 1 | 370 1 | L051 | p. 13 text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
+| `hope2025.capacity.15.BF.V` | 25000 | kN | 25000 kN | L051 | p. 13 text (Fig. 12b) | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
+| `hope2025.capacity.15.BF.disp` | 0.37 | m | 370 mm | L051 | p. 13 text | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `hope2025.derived.t7_20storey_implied_bf_disp` | 0.435 | m | 435 mm | L051 | Table 7, p. 18, 20-storey performance-point column | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `hope2025.discrepancy.abstract_91pct_displacement` | 91 | 1 | 91 1 | L051 | Abstract, p. 1 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `hope2025.discrepancy.beam_size_table_vs_text` | 0.4 | m | 400 mm | L051 | Table 1 p. 9 vs text p. 8 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
@@ -3266,7 +3266,7 @@ Rows: 7151; MATCH 67, MISMATCH 0, DIFFERS_DOCUMENTED 12, BY_CONSTRUCTION 159, NO
 | `hope2025.t2.flange_thickness` | 0.0125 | m | 12.5 mm | L051 | Table 2, p. 9 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `hope2025.t2.flange_width` | 0.125 | m | 125 mm | L051 | Table 2, p. 9 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `hope2025.t2.web_thickness` | 0.0069 | m | 6.9 mm | L051 | Table 2, p. 9 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
-| `hope2025.t3.damper_mass_kg` | 98 | 1 | 98 1 | L051 | Table 3, p. 9 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
+| `hope2025.t3.damper_mass` | 98 | kg | 98 kg | L051 | Table 3, p. 9 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `hope2025.t3.damping_coefficient_as_printed` | 9841.48 | 1 | 9841.48 1 | L051 | Table 3, p. 9 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `hope2025.t3.damping_exponent` | 0.3 | 1 | 0.3 1 | L051 | Table 3, p. 9 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `hope2025.t3.damping_force` | 500 | kN | 500 kN | L051 | Table 3, p. 9 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |

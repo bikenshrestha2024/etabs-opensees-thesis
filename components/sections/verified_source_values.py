@@ -48,11 +48,11 @@ _UNITS = {
     "cm2": ("area", 1e-4), "mm2": ("area", 1e-6), "kN*mm": ("moment", 1e-3), "kN/m_line": ("line_load", 1.0),
     "USD": ("cost", 1.0), "USD/m3": ("cost_per_volume", 1.0), "USD/kg": ("cost_per_mass", 1.0), "USD/m2": ("cost_per_area", 1.0),
     # 2026-12-05 (L050, L051): curvature (beam hinge), unit weight
-    "1/m": ("curvature", 1.0), "kN/m3": ("unit_weight", 1.0),
+    "1/m": ("curvature", 1.0), "kN/m3": ("unit_weight", 1.0), "kg": ("mass_kg", 1.0),
 }
 CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g", "velocity": "m/s",
              "damping_linear": "kN*s/m", "moment": "kN*m", "linear_mass": "kg/m", "density": "kg/m3", "area": "m2", "inertia": "m4", "frequency_hz": "Hz",
-             "line_load": "kN/m_line", "cost": "USD", "cost_per_volume": "USD/m3", "cost_per_mass": "USD/kg", "cost_per_area": "USD/m2", "curvature": "1/m", "unit_weight": "kN/m3"}
+             "line_load": "kN/m_line", "cost": "USD", "cost_per_volume": "USD/m3", "cost_per_mass": "USD/kg", "cost_per_area": "USD/m2", "curvature": "1/m", "unit_weight": "kN/m3", "mass_kg": "kg"}
 
 
 @dataclass(frozen=True)
@@ -4009,7 +4009,7 @@ for _n, _v, _u, _loc, _m in (
     ("text_24brb_ranking_vs_table6", 9.77, "1", "p. 18 text vs Table 6 p. 20",
      "text: in 24-storey BRB-core models the 0.66H+1.0H double and 0.66H single layouts gave the highest average reductions; Table 6 average is highest for 0.33H+0.66H (9.77 percent, the value)"),
     ("text_m48sw1_least_drift_vs_table5", 0.00608, "1", "p. 15 text vs Table 5 p. 20",
-     "text: M48-SW-1 (no outrigger) has the least drift of the M48-SW series; Table 5 average 0.00608 (the value) is the largest of the seven M48-SW averages"),
+     "text: M48-SW-1 (no outrigger) has the least drift of the M48-SW series; Table 5 average 0.00608 (the value) is the second-largest of the seven M48-SW averages (0.66H is 0.0062), i.e. 6th of 7 by least drift, not 1st"),
     ("table6_48sw_ss1_column", 26.5, "1", "Table 6 p. 21 vs Table 5 p. 20",
      "48-storey RC wall core, SS-1: Table 6 prints 26.50, 25.62, 23.91, 24.00, 26.08 percent for 0.66H, 1H, 0.33H+0.66H, 0.33H+1H, 0.66H+1H; Table 5 MIDR gives -0.52, -1.73, -4.06, -3.94, -1.10 (value = first printed cell). All other 115 per-sequence cells reproduce to 0.01"),
     ("table1_48story_column_rows", 8.0, "1", "Table 1, p. 7",
@@ -4073,18 +4073,18 @@ for _n, _v, _u, _loc, _m in (
     ("t3.damping_coefficient_as_printed", 9841.48, "1", "Table 3, p. 9", "damping coefficient printed '9841.48 Ns/m' with alpha 0.3; stored unconverted (see discrepancy damping_coefficient_unit)"),
     ("t3.damping_exponent", 0.3, "1", "Table 3, p. 9", "damping exponent alpha in F = C V^alpha"),
     ("t3.damping_force", 500.0, "kN", "Table 3, p. 9", "damper force"),
-    ("t3.damper_mass_kg", 98.0, "1", "Table 3, p. 9", "damper weight, kg"),
-    ("capacity.10.BF.V_kN", 31000.0, "1", "p. 13 text (Fig. 12a)", "10-storey bare frame base shear capacity, kN"),
-    ("capacity.10.BF.disp_mm", 610.0, "1", "p. 13 text", "10-storey bare frame displacement capacity, mm"),
-    ("capacity.10.1DO.V_kN", 40000.0, "1", "p. 13 text", "10-storey core wall + single damped outrigger base shear, kN"),
+    ("t3.damper_mass", 98.0, "kg", "Table 3, p. 9", "damper weight (printed 98 kg)"),
+    ("capacity.10.BF.V", 31000.0, "kN", "p. 13 text (Fig. 12a)", "10-storey bare frame base shear capacity, kN"),
+    ("capacity.10.BF.disp", 610.0, "mm", "p. 13 text", "10-storey bare frame displacement capacity, mm"),
+    ("capacity.10.1DO.V", 40000.0, "kN", "p. 13 text", "10-storey core wall + single damped outrigger base shear, kN"),
     ("capacity.10.1DO.V_pct", 29.0, "1", "p. 13 text", "increase over bare frame, percent"),
-    ("capacity.10.1DO.disp_mm", 340.0, "1", "p. 13 text", "10-storey core wall + single damped outrigger displacement, mm"),
+    ("capacity.10.1DO.disp", 340.0, "mm", "p. 13 text", "10-storey core wall + single damped outrigger displacement, mm"),
     ("capacity.10.1DO.disp_pct", 44.0, "1", "p. 13 text", "reduction vs bare frame, percent"),
-    ("capacity.15.BF.V_kN", 25000.0, "1", "p. 13 text (Fig. 12b)", "15-storey bare frame base shear, kN"),
-    ("capacity.15.BF.disp_mm", 370.0, "1", "p. 13 text", "15-storey bare frame displacement, mm"),
-    ("capacity.15.1DO.V_kN", 33000.0, "1", "p. 13 text", "15-storey core wall + single damped outrigger base shear, kN"),
+    ("capacity.15.BF.V", 25000.0, "kN", "p. 13 text (Fig. 12b)", "15-storey bare frame base shear, kN"),
+    ("capacity.15.BF.disp", 370.0, "mm", "p. 13 text", "15-storey bare frame displacement, mm"),
+    ("capacity.15.1DO.V", 33000.0, "kN", "p. 13 text", "15-storey core wall + single damped outrigger base shear, kN"),
     ("capacity.15.1DO.V_pct", 32.0, "1", "p. 13 text", "increase over bare frame, percent"),
-    ("capacity.15.1DO.disp_mm", 500.0, "1", "p. 13 text", "15-storey core wall + single damped outrigger displacement, mm"),
+    ("capacity.15.1DO.disp", 500.0, "mm", "p. 13 text", "15-storey core wall + single damped outrigger displacement, mm"),
     ("capacity.15.1DO.disp_pct", 35.0, "1", "p. 13 text", "increase vs bare frame, percent"),
 ):
     _add(_k + _n, _v, _u, _HO, _loc, _HOP + _m, _HOR)
@@ -4144,11 +4144,11 @@ for _n, _v, _u, _loc, _m in (
     ("table5_perf_columns_10_20_swapped", 20581.933, "kN", "Table 5 and Fig. 13, p. 14",
      "the 10-storey performance-point percentages (1.4, 25.6, 58.3, 81.7) follow from the 20-storey base shears and the 20-storey percentages from the 10-storey ones; Fig. 13a bars agree with the 20-storey magnitudes (value = the 20-storey BF base shear that the 10-storey percentages use)"),
     ("table5_collapse_pct_not_reproducible", 12.27, "1", "Table 5, p. 14",
-     "collapse-point percentages do not follow from the printed base shears (10-storey BF+CW 38894.89/34645.19 is +12.27, printed 11.5; 20-storey BF+CW is a decrease of 2.9, printed +3)"),
+     "complete list, collapse point, increase vs BF computed from the printed shears / printed (CW, 1-DO, 2-DO, 3-DO): 10-storey 12.27/11.5, 22.06/19.9, 35.10/29.8, 64.61/48.8; 15-storey 7.79/7.5, 91.18/62.6, 109.49/70.8, 130.27/78.8; 20-storey -2.87/+3.0, 47.39/38.0, 52.87/41.8, 80.96/57.6. None of the 12 reproduces to 0.2 (value = first computed cell)"),
     ("table6_collapse_pct_not_reproducible", 60.8, "1", "Table 6, p. 15",
-     "collapse-point 10-storey 2-DO and 3-DO decreases printed 72.1 and 66.3 (the Table 7 collapse percentages); from the printed IDR they are 60.8 (value) and 59.7; 15-storey BF+CORE 56.4 printed vs 44.0; 20-storey BF+CORE 66.6 vs 50.0"),
+     "complete list, collapse point, decrease vs BF computed from the printed IDR / printed (CW, 1-DO, 2-DO, 3-DO; printed '+' = increase, stored negative): 10-storey 60.87/60.0, 59.22/58.8, 60.84/72.1, 59.72/66.3; 15-storey 43.95/56.4, -15.42/-14.3, -6.98/-6.7, 16.18/17.62; 20-storey 50.00/66.6, 3.82/4.0, 2.69/3.0, 8.08/8.5. None of the 12 reproduces to 0.15 (every performance-point cell does); the 10-storey 72.1 and 66.3 equal the Table 7 collapse percentages (value = 10-storey 2-DO computed)"),
     ("table7_collapse_pct_not_reproducible", 46.2, "1", "Table 7, p. 18",
-     "collapse-point displacement percentages do not follow from the printed displacements (10-storey BF+CORE 333.19/619.08 is a 46.2 decrease (value), printed 60); 15-storey 1-DO and 2-DO and 20-storey 1-DO, 2-DO and 3-DO collapse displacements exceed the BF value yet are printed as decreases"),
+     "complete list, collapse point, decrease vs BF computed from the printed displacements / printed (CW, 1-DO, 2-DO, 3-DO): 10-storey 46.18/60.0, 45.27/58.5, 52.98/72.1, 49.77/66.3; 15-storey 27.08/31.3, -34.93/29.7, -16.81/15.5, 5.87/6.0; 20-storey 32.49/38.8, -17.31/15.9, -8.78/8.4, -5.66/5.5. 11 of 12 do not reproduce (15-storey 3-DO does, to 0.13); five cells are increases printed as decreases (value = 10-storey CW computed)"),
     ("table8_20storey_2do", 41.05, "1", "Table 8, p. 20", "20-storey BF+CORE+2-DO decrease from the printed displacements is 41.05 (value), printed 41.4"),
     ("text_pp_reduction_15storey", 49.9, "1", "p. 20 text vs Table 8", "text quotes 49.9 percent for the 15-storey 3-DO performance point; Table 8 prints 49.5"),
     ("text_553_9", 553.9, "1", "p. 15 text", "text quotes a 553.9 percent base-shear increase for the 20-storey 3-DO model; Table 5 prints 53.9"),
@@ -4175,6 +4175,11 @@ for _n, _v, _u, _loc, _m in (
 # engineering/agent_edits/20261205_L002_akalp2026_esm_supplement.md). Percent of total height H_tot or total weight W, stored as printed.
 # CONTEXT ONLY (2-8 storey buildings of the main paper's procedure); not applicable to the 25-storey thesis model.
 _AK = "L002"
+# Panel-to-building assignment: 26 panels by exact digit-multiset match at their rendered glyph positions, F5 by elimination;
+# only the 8 panels in _AK_EYE were also checked by eye against the plotted yield/target points (ratios to about 5 percent).
+# Registration under L002 although the main paper is absent: coordinator ruling (task 6 fix round) - the brief asked for the supplement;
+# nothing from the main paper is registered.
+_AK_EYE = ("F1", "F5", "F9", "F10", "D5", "D6", "D7", "D8")
 for _b, (_dy, _vy, _dd, _vd), _fig in (
     ("F1", (0.61, 8.1, 2.20, 11.7), 12), ("F2", (0.62, 8.2, 2.20, 11.7), 12), ("F3", (0.61, 8.0, 2.21, 11.8), 12), ("F4", (0.63, 8.3, 2.17, 11.7), 12),
     ("F5", (0.60, 6.4, 2.42, 11.2), 13), ("F6", (0.67, 7.3, 2.37, 12.3), 13), ("F7", (0.41, 5.8, 2.13, 10.8), 13), ("F8", (0.48, 9.4, 1.80, 17.5), 13),
@@ -4186,7 +4191,11 @@ for _b, (_dy, _vy, _dd, _vd), _fig in (
 ):
     for _q, _v, _w in (("dy_H_pct", _dy, "effective yield roof drift Delta_y/H_tot, percent"), ("vy_W_pct", _vy, "effective yield base shear V_y/W, percent"),
                        ("dd_H_pct", _dd, "target roof drift Delta_d/H_tot, percent"), ("vd_W_pct", _vd, "base shear at target V_d/W, percent")):
-        _add(f"akalp2026_esm.{_b}.{_q}", _v, "1", _AK, f"ESM1 Fig. {_fig}, building {_b}", "DIRECT_PUBLISHED: " + _w + " (supplement label)", "context only (main paper NEEDS_CONTEXT)")
+        _how = ("panel assigned BY ELIMINATION (one glyph lost in the rendering; the other three panels of Fig. 13 match exactly), eye-checked against the plotted points" if _b == "F5"
+                else "panel matched by glyph position, eye-checked against the plotted points" if _b in _AK_EYE
+                else "panel matched by glyph position only (NOT eye-checked)")
+        _add(f"akalp2026_esm.{_b}.{_q}", _v, "1", _AK, f"ESM1 Fig. {_fig}, building {_b}",
+             "DIRECT_PUBLISHED: " + _w + " (supplement label decoded from EMF glyph ids; " + _how + ")", "context only (main paper NEEDS_CONTEXT)")
 
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:

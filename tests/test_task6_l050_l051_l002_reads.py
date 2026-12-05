@@ -91,14 +91,15 @@ class TestInamDindar2025:
             assert vsv.value(r + ".Tu", "kN") / vsv.value(r + ".Ty", "kN") == pytest.approx(vsv.value("inam2025.derived.Tu_over_Ty"), abs=0.01), r
 
     def test_brb_segment_fractions_and_hardening_inputs(self):
-        # Wrong implementation caught: transition fraction read as 0.6 or yield displacement in metres without conversion.
+        # Wrong implementation caught: transition fraction read as 0.6 (sum 1.54) or one fraction dropped.
         s = sum(vsv.value(f"inam2025.brb.length_fraction.{p}") for p in ("yield", "transition", "elastic"))
         assert s == pytest.approx(1.0)
-        assert vsv.value("inam2025.brb.length_fraction.yield") == pytest.approx(0.24)
-        assert vsv.value("inam2025.brb.disp_yield", "m") == pytest.approx(0.00479)
-        assert vsv.value("inam2025.brb.disp_ultimate", "mm") == pytest.approx(51.45)
-        assert vsv.value("inam2025.brb.hardening_factor") == pytest.approx(1.3)
-        assert vsv.value("inam2025.validation.3G.hardening_factor") == pytest.approx(1.38)
+        # Cross-check between sections: the archetype hardening factor (Sec. 3.2, 1.3) does not exceed either specimen calibration
+        # of Sec. 2 (1.31, 1.38); a transcription of 1.38 or 1.31 into the archetype key would still pass, so this is a plausibility check.
+        assert vsv.value("inam2025.brb.hardening_factor") <= min(vsv.value("inam2025.validation.1G.hardening_factor"),
+                                                                vsv.value("inam2025.validation.3G.hardening_factor"))
+        # unit handling: ultimate/yield displacement ratio is unit-free (51.45/4.79 = 10.74) whatever unit is requested
+        assert vsv.value("inam2025.brb.disp_ultimate", "m") / vsv.value("inam2025.brb.disp_yield", "m") == pytest.approx(51.45 / 4.79)
 
     def test_park_ang_component_index_matches_eq2_with_paper_beta(self):
         # Wrong implementation caught: beta E/Qy without dividing by delta_U, or delta_M/delta_U omitted.
@@ -114,12 +115,19 @@ class TestInamDindar2025:
         assert (d_hi - 0.4) / (d_lo - 0.4) == pytest.approx(hi / lo)
 
     def test_table7_damage_thresholds(self):
-        # Wrong implementation caught: thresholds shifted by one class (0.25 read as the minor/moderate upper bound of severe).
+        # Independent of the transcription: the class bounds must be strictly increasing and 'severe' must end at DI = 1
+        # (collapse defined as DI > 1, the Park-Ang failure condition of Eq. 2 with delta_M = delta_U and no energy).
+        # Wrong implementation caught: two bounds interchanged or the collapse bound misread.
         t = [vsv.value(f"inam2025.t7.upper.{c}") for c in ("slight", "minor", "moderate", "severe")]
-        assert t == pytest.approx([0.10, 0.25, 0.40, 1.00])
+        assert all(a < b for a, b in zip(t, t[1:]))
+        assert t[-1] == devices.park_ang_component_index(maximum_deformation=1.0, ultimate_deformation=1.0,
+                                                          yield_strength=1.0, hysteretic_energy=0.0, beta=0.05)
 
     def test_table4_sequences(self):
-        # Wrong implementation caught: PGA and magnitude columns swapped (Table 4 prints PGA before magnitude).
+        # Transcription lock (checked against the p. 11 page image at 110 dpi), plus one independent check: every PGA is below
+        # 1 g and every magnitude between 5 and 7, which fails if the PGA and magnitude columns were swapped.
+        for k in [k for k in vsv.keys("inam2025.t4.") if k.endswith(".pga")]:
+            assert vsv.value(k, "g") < 1.0 and 5.0 <= vsv.value(k[:-4] + ".magnitude") <= 7.0
         assert vsv.value("inam2025.t4.RSN230.pga", "g") == pytest.approx(0.44)
         assert vsv.value("inam2025.t4.RSN230.magnitude") == pytest.approx(6.1)
         assert vsv.value("inam2025.t4.RSN1752.ds595", "s") == pytest.approx(13.44)
@@ -127,9 +135,15 @@ class TestInamDindar2025:
         assert len([k for k in vsv.keys("inam2025.t4.") if k.endswith(".pga")]) == 10
 
     def test_documented_discrepancies_present(self):
-        # Wrong implementation caught: silently choosing Table A1 (2.683 s) over Table 2 (3.183 s) for the 24-storey wall core.
-        assert vsv.value("inam2025.ta1.T1.24_SW.none") == pytest.approx(2.683)
-        assert vsv.value("inam2025.t2.T1.24_SW.none") == pytest.approx(3.183)
+        # Independent recomputation of the A1-vs-Table 2 discrepancy: every 24-SW layout differs by more than 0.4 s, every other
+        # layout by at most 0.009 s. Wrong implementation caught: silently overwriting one table with the other.
+        for a in ARCH:
+            for c in CFG:
+                d = abs(vsv.value(f"inam2025.ta1.T1.{a}.{c}") - vsv.value(f"inam2025.t2.T1.{a}.{c}"))
+                assert (d > 0.4) if a == "24_SW" else (d <= vsv.value("inam2025.discrepancy.table_a1_minor_period_rounding") + 1e-9), (a, c, d)
+        # text p. 15 says M48-SW-1 has the least drift; recompute its rank among the seven Table 5 averages (6th of 7 by least drift)
+        avgs = sorted(vsv.value(f"inam2025.t5.midr.48_SW.{c}.avg") for c in CFG)
+        assert avgs.index(vsv.value("inam2025.t5.midr.48_SW.none.avg")) == 5
         for k in ("table_a1_24sw_periods", "table_a1_minor_period_rounding", "text_24brb_ranking_vs_table6",
                   "text_m48sw1_least_drift_vs_table5", "table1_48story_column_rows", "gdi_sum_vs_eq4_weighted_mean"):
             assert vsv.get("inam2025.discrepancy." + k).meaning.startswith("DOCUMENTED_DISCREPANCY")
@@ -140,8 +154,11 @@ class TestHope2025:
     M = ("BF", "CW", "1DO", "2DO", "3DO")
 
     def test_damper_table3_and_existing_register_citations(self):
-        # Wrong implementation caught: Table 3 'initial stiffness' read as the effective stiffness (2204 kN/m) that
-        # tools/build_component_parameter_register.py D03 compares against as 98831 kN/m.
+        # Transcription lock against the p. 9 page image (100 dpi) plus independent cross-checks: the initial (Maxwell) stiffness must
+        # exceed the effective stiffness, and the 98831 kN/m quoted in tools/build_component_parameter_register.py D03 must be the initial one.
+        assert vsv.value("hope2025.t3.initial_stiffness", "kN/m") > vsv.value("hope2025.t3.effective_stiffness", "kN/m")
+        assert "98831" in open("tools/build_component_parameter_register.py", encoding="utf-8").read()
+        assert vsv.value("hope2025.t3.damper_mass", "kg") == pytest.approx(98.0)
         assert vsv.value("hope2025.t3.initial_stiffness", "kN/m") == pytest.approx(98831.0)
         assert vsv.value("hope2025.t3.effective_stiffness", "kN/m") == pytest.approx(2204.0)
         assert vsv.value("hope2025.t3.damping_exponent") == pytest.approx(0.3)
@@ -196,14 +213,32 @@ class TestHope2025:
 
     def test_capacity_curve_text_percentages(self):
         # Wrong implementation caught: displacement change written as an increase for the 10-storey case.
-        t = lambda k: vsv.value("hope2025.capacity." + k)
-        assert 100 * (t("10.1DO.V_kN") / t("10.BF.V_kN") - 1) == pytest.approx(t("10.1DO.V_pct"), abs=0.5)
-        assert 100 * (1 - t("10.1DO.disp_mm") / t("10.BF.disp_mm")) == pytest.approx(t("10.1DO.disp_pct"), abs=0.5)
-        assert 100 * (t("15.1DO.V_kN") / t("15.BF.V_kN") - 1) == pytest.approx(t("15.1DO.V_pct"), abs=0.5)
-        assert 100 * (t("15.1DO.disp_mm") / t("15.BF.disp_mm") - 1) == pytest.approx(t("15.1DO.disp_pct"), abs=0.5)
+        t = lambda k, u=None: vsv.value("hope2025.capacity." + k, u)
+        assert 100 * (t("10.1DO.V", "kN") / t("10.BF.V", "kN") - 1) == pytest.approx(t("10.1DO.V_pct"), abs=0.5)
+        assert 100 * (1 - t("10.1DO.disp", "mm") / t("10.BF.disp", "mm")) == pytest.approx(t("10.1DO.disp_pct"), abs=0.5)
+        assert 100 * (t("15.1DO.V", "kN") / t("15.BF.V", "kN") - 1) == pytest.approx(t("15.1DO.V_pct"), abs=0.5)
+        assert 100 * (t("15.1DO.disp", "mm") / t("15.BF.disp", "mm") - 1) == pytest.approx(t("15.1DO.disp_pct"), abs=0.5)
+        assert t("10.BF.disp", "m") == pytest.approx(0.61)   # real length unit, not a bare number
+
+    def test_collapse_cell_lists_are_complete(self):
+        # Independent recomputation behind the 'complete list' discrepancy keys: Table 6 none of 12 collapse cells within 0.15,
+        # Table 7 exactly 11 of 12 outside 0.15, Table 5 none within 0.2. Wrong implementation caught: a discrepancy list that omits cells.
+        def off(tab, q, u, inc, tol):
+            n = 0
+            for st in ("10", "15", "20"):
+                b = vsv.value(f"hope2025.{tab}.collapse.{st}.BF.{q}", u)
+                for m in self.M[1:]:
+                    x = vsv.value(f"hope2025.{tab}.collapse.{st}.{m}.{q}", u)
+                    calc = 100.0 * (x / b - 1.0) if inc else 100.0 * (1.0 - x / b)
+                    n += abs(calc - vsv.value(f"hope2025.{tab}.collapse.{st}.{m}.pct")) > tol
+            return n
+        assert off("t6", "idr_pct", None, False, 0.15) == 12
+        assert off("t7", "disp", "mm", False, 0.15) == 11
+        assert off("t5", "V", "kN", True, 0.2) == 12
 
     def test_table9_hinge_counts_and_model_inputs(self):
-        # Wrong implementation caught: IO and CP columns swapped (10BF performance point 48 IO, 8 CP).
+        # Transcription lock only for the hinge counts and model inputs (text layer, structure checked on the p. 21 image; no
+        # independent check exists for them); the discrepancy keys are checked for presence.
         assert vsv.value("hope2025.t9.perf.10.BF.IO") == 48 and vsv.value("hope2025.t9.perf.10.BF.CP") == 8
         assert vsv.value("hope2025.t9.collapse.20.3DO.CP") == 99
         assert vsv.value("hope2025.model.zone_factor") == pytest.approx(0.36)
@@ -220,7 +255,7 @@ class TestAkalp2026Supplement:
     IDS = tuple(f"F{i}" for i in range(1, 12)) + tuple(f"D{i}" for i in range(1, 17))
 
     def test_27_buildings_with_four_labels(self):
-        # Wrong implementation caught: building list taken from the EMF drawing order (which lists D-series labels before their curves).
+        # Wrong implementation caught: a missing or extra building (e.g. 26 panels, or a duplicated F-series label set).
         keys = vsv.keys("akalp2026_esm.")
         bld = {k.split(".")[1] for k in keys if not k.startswith("akalp2026_esm.discrepancy")}
         assert bld == set(self.IDS)
@@ -228,18 +263,28 @@ class TestAkalp2026Supplement:
             for q in ("dy_H_pct", "vy_W_pct", "dd_H_pct", "vd_W_pct"):
                 assert vsv.get(f"akalp2026_esm.{b}.{q}").source == "L002"
 
-    @pytest.mark.parametrize("bld,vals", [
-        ("F1", (0.61, 8.1, 2.20, 11.7)),
-        ("F5", (0.60, 6.4, 2.42, 11.2)),
-        ("F10", (0.65, 18.9, 2.16, 27.3)),
-        ("D7", (0.13, 16.8, 0.51, 24.0)),
-        ("D10", (0.23, 17.2, 0.8, 22.4)),
-        ("D16", (0.34, 11.0, 1.30, 16.1)),
-    ])
-    def test_panel_values(self, bld, vals):
-        # Wrong implementation caught: labels assigned to panels in metafile drawing order (that order gives F10 = 0.49/8.1/1.95/14.1).
-        got = tuple(vsv.value(f"akalp2026_esm.{bld}.{q}") for q in ("dy_H_pct", "vy_W_pct", "dd_H_pct", "vd_W_pct"))
-        assert got == pytest.approx(vals)
+    # Independent evidence: plotted yield and target points read by eye from the rendered curves (top displacement m, base shear kN),
+    # NOT from the labels. Ratios Delta_d/Delta_y and V_d/V_y are unit-free, so they test the label assignment of each panel.
+    EYE = {"F1": (0.20, 0.70, 7250, 10400), "F5": (0.19, 0.78, 5000, 8950), "F9": (0.16, 0.625, 3680, 6400), "F10": (0.105, 0.345, 2000, 2900),
+           "D5": (0.11, 0.35, 5150, 7400), "D6": (0.15, 0.46, 1300, 1870), "D7": (0.04, 0.165, 17500, 25000), "D8": (0.058, 0.17, 2180, 3020)}
+
+    @staticmethod
+    def _ratios(b):
+        g = lambda q: vsv.value(f"akalp2026_esm.{b}.{q}")
+        return g("dd_H_pct") / g("dy_H_pct"), g("vd_W_pct") / g("vy_W_pct")
+
+    @pytest.mark.parametrize("bld", sorted(EYE))
+    def test_label_ratios_match_eye_read_plot_points(self, bld):
+        # Wrong implementation caught: labels assigned to panels in metafile drawing order (that order puts F9's set on F10:
+        # drift ratio 3.98 against 3.29 read from the F10 curve).
+        dy, dd, vy, vd = self.EYE[bld]
+        rd, rv = self._ratios(bld)
+        assert rd == pytest.approx(dd / dy, rel=0.10)
+        assert rv == pytest.approx(vd / vy, rel=0.06)
+
+    def test_drawing_order_assignment_would_fail(self):
+        dy, dd, _, _ = self.EYE["F10"]
+        assert abs(self._ratios("F9")[0] / (dd / dy) - 1.0) > 0.10
 
     def test_target_beyond_yield_for_every_building(self):
         # Wrong implementation caught: yield and target labels interchanged (target drift then below yield drift).
