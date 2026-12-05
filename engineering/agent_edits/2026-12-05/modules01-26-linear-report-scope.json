@@ -1,0 +1,13 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "14e140128ce96b9d96dec408350655367d0ffa44",
+  "scope": "EXTEND Module 24 report labels; reconcile remaining #2 report scope",
+  "local_isolated_scope_replay": {
+    "before_passed": 2,
+    "before_failed": 2,
+    "after_passed": 4
+  },
+  "production_ci": "PENDING",
+  "native": "NOT_VERIFIED",
+  "physical_contract": "unchanged"
+}
