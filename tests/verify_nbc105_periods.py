@@ -230,6 +230,15 @@ class NBC105PeriodTests(unittest.TestCase):
             self.assertAlmostEqual(sls['values']['rayleigh_tx'],2.2)
             self.assertIn('rayleigh_empirical_reference',uls['values'])
 
+            # A self-consistent saved Rayleigh result does not establish
+            # the missing current-model Aw. Both axes stay unfilled.
+            from unittest.mock import patch
+            with patch('components.inputs.project_workbooks.source_workbooks',
+                       return_value=[None, None]):
+                missing_aw=import_project_inputs(ROOT,folder,'ULS')
+            self.assertNotIn('rayleigh_tx',missing_aw['values'])
+            self.assertNotIn('rayleigh_ty',missing_aw['values'])
+
             save('ULS',1.1,tamper_force=True)
             tampered=import_project_inputs(ROOT,folder,'ULS')
             self.assertNotIn('rayleigh_tx',tampered['values'])
