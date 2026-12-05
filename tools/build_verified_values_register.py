@@ -138,6 +138,11 @@ def rows() -> list:
             desc, cvs, check = "components/sections/steel_brace_models.py (reads verified_source_values; selectable brace option, NOT applied to the building model, which still uses corotTruss Steel01)", "", "BY_CONSTRUCTION"
         elif k.startswith("en2023."):
             desc, cvs, check = "components/sections/concrete_grade.py en1992_2023_* (calls verified_source_values)", "", "BY_CONSTRUCTION"
+        elif k == "is4562000.ec_coeff":
+            desc, cvs, check = "components/sections/concrete_grade.py grade_properties (reads verified_source_values; existing numerical formula unchanged)", "", "BY_CONSTRUCTION"
+        elif k.startswith("ec2_2004_design_aid.") and k.split(".")[1] in (
+                "C20_25", "C25_30", "C30_37", "C35_45", "C40_50", "C45_55", "C50_60") and k.rsplit(".", 1)[1] in ("fck", "fck_cube", "fctm"):
+            desc, cvs, check = "components/sections/concrete_grade.py EN1992_CLASSES (reads verified_source_values; existing comparison table unchanged)", "", "BY_CONSTRUCTION"
         elif k in _RUNTIME:
             mods = [m for m in _RUNTIME[k] if not m.endswith("literature_parameter_sets.py")]
             desc, cvs, check = ((", ".join(mods) + " (read at run time; see REGISTER_RUNTIME_CONSUMERS.json)") if mods else

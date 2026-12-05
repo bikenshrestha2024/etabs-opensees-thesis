@@ -84,3 +84,7 @@ The code in this module cites these indexed papers. A citation records provenanc
 ## 2026-12-05 third intake (L024)
 
 26 `zhou2013.*` reference values from Sec. 2.1 and Tables 1, 7, 8. `N/(m/s)^a` converts to `kN/(m/s)^a` within the same velocity basis; cross-basis conversion requires the exponent-aware helper. Table 7 printed effect is kept separately from the derived reduction. Table 8 missing values remain missing. Not adopted project parameters.
+
+## Fourth intake (2026-12-05)
+
+91 additions: L062/L063/L064 study inputs, L069 original-image-checked concrete modulus coefficient, L077 base-edition steel specifications, L079 explicitly secondary 2004 design aid, L104 distinct 2016 wall-detailing edition. Only the existing concrete-grade constants/table were migrated into the registry; unchanged numerical results and no new model inputs. See [batch 4 intake](../../../../LITERATURE/20261205_MARKDOWN_INTAKE_BATCH4.md).

@@ -134,6 +134,46 @@ class ParameterSets(unittest.TestCase):
         self.assertAlmostEqual(V.damping_coefficient(10, "kN/(m/s)^a",
                                "kN/(mm/s)^a", 0.2), 10 / 1000**0.2)
 
+    def test_batch4_confinement_references(self):
+        # [REF L062 L063 L064] Compare printed model inputs and independently derived targets.
+        self.assertEqual(V.value("heo2008.core_fiber_size", "mm"), 10)
+        self.assertEqual(P.family("huy2026.axial_ratio"), {"case1": 0, "case2": .1, "case3": .4, "case4": .7})
+        for frame, target in ((1, .448), (2, .784)):
+            for variant in range(1, 5):
+                d = P.bilgin2024_confinement_case(frame, variant)
+                self.assertAlmostEqual(d["target_displacement"], target)
+                self.assertAlmostEqual(d["derived_target_displacement"], target)
+                self.assertFalse(d["project_transfer_approved"])
+        self.assertEqual(P.bilgin2024_confinement_case(1, 4)["stirrup_spacing"], .1)
+        self.assertEqual(P.bilgin2024_confinement_case(2, 4)["fc"], 10)
+        with self.assertRaises(ValueError):
+            P.bilgin2024_confinement_case(3, 1)
+
+    def test_batch4_rebar_reference_screen(self):
+        # [REF L077] At fy=550 MPa, Fe500D minimum fu is max(565,605).
+        d = P.is1786_reference_coupon_screen("Fe500D", 550, 600, .16)
+        self.assertAlmostEqual(d["required_fu_mpa"], 605)
+        self.assertFalse(d["three_checks_pass"])
+        self.assertTrue(P.is1786_reference_coupon_screen("Fe500", 500, 545, .12)["three_checks_pass"])
+        self.assertFalse(P.is1786_reference_coupon_screen("Fe500D", 500, 565, .12)["three_checks_pass"])
+        self.assertFalse(P.is1786_reference_coupon_screen("Fe500D", 500, 565, .16)["project_transfer_approved"])
+        with self.assertRaises(ValueError):
+            P.is1786_reference_coupon_screen("Fe500", 500, 545, 12)
+
+    def test_batch4_wall_detailing_screen(self):
+        # [REF L104] Strict compression thresholds; two-curtain thickness inclusive.
+        for stress, high, low in ((4.49, False, True), (4.5, False, False),
+                                  (6.0, False, False), (6.01, True, False)):
+            d = P.is13920_2016_wall_stress_screen(30, stress, .2, 0)
+            self.assertEqual(d["edge_trigger_exceeded"], high)
+            self.assertEqual(d["below_discontinuation_threshold"], low)
+            self.assertTrue(d["two_curtain_trigger"])
+            self.assertFalse(d["project_transfer_approved"])
+        self.assertFalse(P.is13920_2016_wall_stress_screen(25, 0, .199, 1.25)["two_curtain_trigger"])
+        self.assertTrue(P.is13920_2016_wall_stress_screen(25, 0, .199, 1.26)["two_curtain_trigger"])
+        with self.assertRaises(ValueError):
+            P.is13920_2016_wall_stress_screen(30, float("nan"), .2, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

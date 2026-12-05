@@ -137,3 +137,68 @@ def zhou2013_reference_periods() -> dict:
     """
     return {k: family("zhou2013.period." + k) for k in ("mode1", "mode2", "mode3")}
 
+def bilgin2024_confinement_case(frame: int, variant: int) -> dict:
+    """Published low-rise pushover inputs, not project loading. [REF L063 Tables 7–8]
+
+    Both buildings use the same four concrete-grade/stirrup combinations.
+    The independent target displacement check uses the printed floor height.
+    """
+    if type(frame) is not int or frame not in (1, 2):
+        raise ValueError("frame must be 1 or 2")
+    if type(variant) is not int or variant not in (1, 2, 3, 4):
+        raise ValueError("variant must be 1 through 4")
+    data = {**family("bilgin2024.shared"), **family(f"bilgin2024.frame{frame}"),
+            **family(f"bilgin2024.variant{variant}")}
+    drift = _v.value("bilgin2024.target_drift")
+    return {"source": "L063", "frame": frame, "variant": variant, **data,
+            "target_drift": drift,
+            "derived_target_displacement": data["stories"] * data["floor_height"] * drift,
+            "project_transfer_approved": False}
+
+
+def is1786_reference_coupon_screen(grade: str, fy_mpa: float, fu_mpa: float,
+                                   fracture_elongation: float) -> dict:
+    """Three Table 3 checks for supplied base-edition Fe500/Fe500D. [REF L077]
+
+    Elongation is a ratio measured at fracture on the specified gauge length,
+    not uniform elongation, cyclic fracture strain or a constitutive input.
+    This partial screen does not verify amendments, chemistry, bend/rebend,
+    sampling, gauge length, seismic detailing or project material approval.
+    """
+    if grade not in ("Fe500", "Fe500D"):
+        raise ValueError("grade must be Fe500 or Fe500D")
+    if (not all(math.isfinite(x) for x in (fy_mpa, fu_mpa, fracture_elongation))
+            or fy_mpa <= 0 or fu_mpa <= 0 or not 0 <= fracture_elongation <= 1):
+        raise ValueError("finite positive stresses and fracture elongation ratio in [0, 1] required")
+    p = family("is1786_2008." + grade)
+    required_fu = max(p["fu_min"], fy_mpa * (1.0 + p["fu_over_actual_fy_excess"]))
+    checks = {"yield": fy_mpa >= p["fy_min"],
+              "tensile": fu_mpa >= required_fu,
+              "fracture_elongation": fracture_elongation >= p["elongation_min"]}
+    return {"source": "L077", "grade": grade, "required_fu_mpa": required_fu,
+            "checks": checks, "three_checks_pass": all(checks.values()),
+            "project_transfer_approved": False}
+
+
+def is13920_2016_wall_stress_screen(fck_cube_mpa: float, edge_compression_mpa: float,
+                                  thickness_m: float, factored_shear_stress_mpa: float) -> dict:
+    """Selected 2016 edition wall-detailing screens, not NBC approval. [REF L104 Cls. 10.1.7, 10.4.1]
+
+    Inputs are positive cube strength and nonnegative stress magnitudes.
+    Edge compression must come from the specified factored elastic gross-section
+    analysis; shear is factored nominal stress. Boundary history and the full-wall
+    confinement exception require separate review. No material-region assignment.
+    """
+    values = (fck_cube_mpa, edge_compression_mpa, thickness_m, factored_shear_stress_mpa)
+    if (not all(math.isfinite(x) for x in values) or fck_cube_mpa <= 0
+            or thickness_m <= 0 or edge_compression_mpa < 0 or factored_shear_stress_mpa < 0):
+        raise ValueError("finite positive cube strength and thickness; nonnegative stress magnitudes required")
+    p = family("is13920_2016")
+    high = p["boundary_trigger"] * fck_cube_mpa
+    low = p["boundary_discontinue"] * fck_cube_mpa
+    shear = p["two_curtain_shear_coeff"] * math.sqrt(fck_cube_mpa)
+    return {"source": "L104", "boundary_trigger_mpa": high, "boundary_discontinue_mpa": low,
+            "edge_trigger_exceeded": edge_compression_mpa > high,
+            "below_discontinuation_threshold": edge_compression_mpa < low,
+            "two_curtain_trigger": thickness_m >= p["two_curtain_thickness"] or factored_shear_stress_mpa > shear,
+            "project_transfer_approved": False}
