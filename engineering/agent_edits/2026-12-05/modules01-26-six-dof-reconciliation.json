@@ -1,0 +1,21 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "b4d7fda4bb0de1e94607970d2a88afb1f285e467",
+  "scope": "Reconcile exact six-component aggregation subset of #408/#407",
+  "tools": [
+    "GitHub",
+    "Superpowers",
+    "local Python"
+  ],
+  "local_tests": {
+    "red": "1 passed, 1 failed",
+    "green": "2 passed",
+    "synthetic_parity_fixtures": 28,
+    "median_ms": {
+      "before": 0.149182,
+      "after": 0.118888
+    }
+  },
+  "production_ci": "PENDING",
+  "native": "NOT_VERIFIED"
+}
