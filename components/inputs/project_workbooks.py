@@ -478,7 +478,8 @@ def _scaling_summary(ws):
         return v if v.lower().endswith(".edb") else ""
     # Fast and bounded even on large workbooks.
     source=""
-    top_rows=list(ws.iter_rows(min_row=1,max_row=12,min_col=1,max_col=10))
+    rows=list(ws.iter_rows(min_row=1,max_row=48,min_col=1,max_col=10))
+    top_rows=rows[:12]
     for row in top_rows:
         for i,cell in enumerate(row):
             label=clean(cell.value)
@@ -491,8 +492,8 @@ def _scaling_summary(ws):
             if source:break
         if source:break
     if not source:
-        for coord in ("B4","B5"):
-            source=path_value(ws[coord].value)
+        for row in rows[3:5]:
+            source=path_value(row[1].value)
             if source:break
     fields={}
     # Target base shear is a directional reference, not the existing RS
@@ -526,7 +527,8 @@ def _scaling_summary(ws):
     # label must be exactly X/Y or an explicit Aw-X/Aw-Y label. "X" inside
     # explanatory headers such as "Target Base Shear X" is not accepted.
     axis_rows={}
-    for row in ws.iter_rows(min_row=10,max_row=48,min_col=1,max_col=9):
+    for cells in rows[9:]:
+        row=cells[:9]
         for i,cell in enumerate(row[:3]):
             v=clean(cell.value).replace("_","-")
             axis=("X" if v in ("x","x-direction","direction x","aw-x","aw x")
@@ -553,7 +555,8 @@ def _scaling_summary(ws):
     for axis,row in (("X",14),("Y",15)):
         awkey="aw"+axis.lower()
         tkey="workbook_adopted_t"+axis.lower()
-        area=ws[f"B{row}"];period=ws[f"C{row}"]
+        if row>len(rows):continue
+        area,period=rows[row-1][1:3]
         if awkey not in fields and positive(area.value):
             fields[awkey]=(area.value,area.coordinate)
             if positive(period.value):
