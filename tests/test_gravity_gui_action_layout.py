@@ -74,6 +74,13 @@ class GravityLayoutTests(unittest.TestCase):
         self.assertIn('text="Read selected analysis lots"', self.source)
         self.assertIn('self._build_combined_reference(analysis_only=True)', self.source)
 
+    def test_saved_basis_is_shared_by_reaction_and_result_routes(self):
+        for action in ("_refresh_case_reaction", "_selected_result_path"):
+            body = ast.get_source_segment(self.source, self.funcs[action])
+            self.assertIn("self._saved_case_source()", body)
+        self.assertIn("compare_saved_project_case", self.source)
+        self.assertIn("discover_project_inputs(project)", self.source)
+
     def test_physics_callbacks_and_analysis_routines_remain_named(self):
         for callback in ("run", "run_both_wall_supports", "_inputs",
                          "_set_gravity_operation", "_export_all_pages"):

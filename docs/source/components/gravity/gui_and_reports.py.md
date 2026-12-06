@@ -2,7 +2,7 @@
 
 **Python source:** [components/gravity/gui_and_reports.py](../../../../components/gravity/gui_and_reports.py)
 
-**Verified wall-edge gravity.** The run control beside the elastic rebuild buttons invokes Module 17 with the selected static input archives and native ETABS gravity reference. It opens the model-owned input folder when present and reports the actual peak joint difference for each completed mesh. The ordinary gravity dialog displays the model's stiffness basis. [Native gravity workflow](native_edges.py.md)
+**Verified wall-edge gravity.** The run control automatically resolves the complete set of project-owned mesh archives and its native ETABS reference. The files must match the selected project source. The saved result selector shares one workspace, model and load profile across the reaction field, plots, output folder and direct ETABS comparison. The automatic view prefers the first available verified mesh for physical-32 full gravity. The builder view identifies the stiffness basis of each saved run. [Native gravity workflow](native_edges.py.md)
 
 **Analysis Excel lots.** The incremental picker validates workbook roles and worksheet ownership in a background worker. Its analysis-only read calls the existing SQLite reference importer with the chosen workbooks, independently of beam parts. The verified owner of `Joint Reactions` supplies the offline reaction comparison. [Excel source selection](../inputs/etabs_excel_selection.py.md)
 **Git baseline content SHA:** 05de2fb0d5a91641fb4ea9ddb5ef7e0edb45d4b3

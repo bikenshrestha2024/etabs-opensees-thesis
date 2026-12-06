@@ -21,6 +21,10 @@ from datetime import datetime
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
+AUTO_RESULT_BASIS = "Automatic: prefer verified wall edge"
+BUILDER_RESULT_BASIS = "Selected model builder"
+WALL_EDGE_RESULT_BASES = {f"Verified wall edge MESH_{size:02}": size for size in (4, 8, 16)}
+
 
 def _runtime_repo_root():
     """Repository/runtime root in both direct-module and exec facade contexts.
@@ -188,6 +192,7 @@ class GravityAnalysisGUI:
         # Seismic workflows remain on AS_CONFIGURED with independent mass_factors.
         self.gravity_profile_var = tk.StringVar(value="GRAVITY_1.0D_1.0L")
         self.wall_support_strategy_var=tk.StringVar(value="32 physical foundation supports (primary)")
+        self.saved_result_basis_var = tk.StringVar(value=AUTO_RESULT_BASIS)
         self.coverage_confirmed = tk.BooleanVar(value=False)
         self.status_var = tk.StringVar(value="Select a generated model, then read the support tags and load total from its code.")
         self.gravity_operation_state=tk.StringVar(value="IDLE | No gravity solver or exporter running")
@@ -207,8 +212,9 @@ class GravityAnalysisGUI:
             "write", lambda *_: self.gravity_plot_identity.set(
                 "SELECTION CHANGED — plots below may belong to a PREVIOUS setup. "
                 "Click Load selected setup plots before interpreting any figure."))
-        self.output_var.trace_add("write", lambda *_: self._refresh_case_reaction())
-        self.model_var.trace_add("write", lambda *_: self._refresh_case_reaction())
+        self.saved_result_basis_var.trace_add("write", self._changed_saved_result_basis)
+        self.output_var.trace_add("write", self._changed_saved_result_basis)
+        self.model_var.trace_add("write", self._changed_saved_result_basis)
         self.model_var.trace_add("write", lambda *_: self._populate_registered_sources())
         self.model_var.trace_add("write", lambda *_: self._update_auto_gravity_output())
         def populate_saved():
@@ -649,7 +655,8 @@ class GravityAnalysisGUI:
                                  f"{payload.get('wall_support_strategy')}/{actual}")
             self.gravity_plot_identity.set(
                 f"SAVED CASE: {scenario} | {actual} supports | "
-                f"gravity={payload.get('gravity_profile')} | source={result} | "
+                f"gravity={payload.get('gravity_profile')} | {self._saved_case_source()[2]} | "
+                f"stiffness={payload['report'].get('stiffness_basis', 'UNRECORDED')} | source={result} | "
                 "numerical solve only; ETABS equivalence is NOT certified")
             # Plot generation also writes PNG/PDF: keep saved run evidence intact.
             import tempfile
@@ -658,7 +665,7 @@ class GravityAnalysisGUI:
             embed_figures(self.plot_canvas_frame, figures)
             self.nb.select(self.plot_tab)
             self.status_var.set('Viewing saved '+str(payload['wall_support_strategy'])+' | '+str(result))
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, KeyError, TypeError) as exc:
             messagebox.showerror('Saved gravity case', str(exc), parent=self.win)
 
     def _select_reaction_nodes(self):
@@ -777,7 +784,9 @@ class GravityAnalysisGUI:
             report, out, figure = export_case_comparison(
                 self.output_var.get(), self.model_var.get(),
                 profile=self.gravity_profile_var.get())
+            self.saved_result_basis_var.set(BUILDER_RESULT_BASIS)
             embed_figures(self.plot_canvas_frame, [('32 / 76 / 97 support comparison', figure)])
+            self.gravity_plot_identity.set(f"Selected model builder | 32 / 76 / 97 support comparison | {out}")
             self.nb.select(self.plot_tab)
             self.status_var.set('Independent solved-case comparison: '+
                 ', '.join(report['available_cases'])+' | '+str(out)+
@@ -1139,6 +1148,45 @@ class GravityAnalysisGUI:
             messagebox.showerror("Organize gravity cases", str(exc),
                                  parent=self.win)
 
+    def _changed_saved_result_basis(self, *_):
+        self.gravity_plot_identity.set("Saved result selection changed. Load the selected case plots to refresh.")
+        self._refresh_case_reaction()
+
+    def _edge_workspace(self, project):
+        from components.gravity.native_edges import PROJECT_RUNS
+
+        if project is not None and self._output_is_automatic:
+            return project / PROJECT_RUNS
+        output = self.output_var.get().strip()
+        return Path(output).resolve() / "Verified_Wall_Edge" if output else None
+
+    def _saved_case_source(self):
+        """Resolve the workspace, builder and display basis shared by saved-result actions."""
+        from components.gravity.native_edges import PROFILE, SCENARIO, project_saved_model
+        from components.inputs.output_layout import export_root_for
+
+        model = Path(self.model_var.get()).expanduser().resolve()
+        workspace = Path(self.output_var.get()).expanduser().resolve()
+        choice = self.saved_result_basis_var.get()
+        explicit_mesh = WALL_EDGE_RESULT_BASES.get(choice)
+        use_edge = (self._selected_wall_support_strategy() == SCENARIO
+                    and self.gravity_profile_var.get() == PROFILE)
+        if explicit_mesh and not use_edge:
+            raise ValueError("Verified wall-edge results require 32 physical supports and full 1.0D + 1.0L")
+        if model.is_file() and use_edge and (choice == AUTO_RESULT_BASIS or explicit_mesh):
+            project = export_root_for(model.parent)
+            root = self._edge_workspace(project)
+            if root is not None:
+                sizes = (explicit_mesh,) if explicit_mesh else tuple(WALL_EDGE_RESULT_BASES.values())
+                for size in sizes:
+                    native_workspace = root / f"MESH_{size:02}"
+                    native_model = project_saved_model(project, native_workspace, size)
+                    if native_model is not None:
+                        return native_workspace, native_model, f"Verified wall edge MESH_{size:02}"
+        if explicit_mesh:
+            raise ValueError(f"{choice} has no indexed gravity result for this project")
+        return workspace, model, BUILDER_RESULT_BASIS
+
     def _selected_result_path(self):
         """Resolve the selected model/profile/support case through its checked index.
 
@@ -1146,8 +1194,9 @@ class GravityAnalysisGUI:
         Never substitute another condition or infer results from a parent directory.
         """
         from components.gravity.reaction_case_registry import current_case_diagnostic
+        workspace, model, _ = self._saved_case_source()
         audit=current_case_diagnostic(
-            self.output_var.get(),self.model_var.get(),
+            workspace, model,
             scenario=self._selected_wall_support_strategy(),
             profile=self.gravity_profile_var.get())
         record=audit["result"]
@@ -1196,7 +1245,8 @@ class GravityAnalysisGUI:
 
     def _open_output_folder(self):
         try:
-            folder = Path(self.output_var.get()).expanduser().resolve()
+            workspace, _, basis = self._saved_case_source()
+            folder = self._selected_result_path().parent if basis in WALL_EDGE_RESULT_BASES else workspace
             if not folder.is_dir():
                 raise ValueError("Output folder does not exist yet. Run gravity or choose an existing folder.")
             os.startfile(str(folder))
@@ -1333,12 +1383,28 @@ class GravityAnalysisGUI:
         """
         try:
             from components.validation.gravity_etabs_direct import connect_and_compare
+            from components.gravity.native_edges import compare_saved_project_case
+            from components.inputs.output_layout import export_root_for
+
             model=Path(self.model_var.get()).expanduser().resolve()
             if not model.is_file():raise ValueError("Select a generated OpenSees gravity model first")
             gravity=self._selected_result_path()
             # A globally balanced legacy shell run is not the native elastic
             # ETABS comparison. Warn *before* launching expensive ETABS COM.
             saved=json.loads(gravity.read_text(encoding="utf-8-sig"))
+            if saved.get("report", {}).get("native_edge_gravity"):
+                case = compare_saved_project_case(export_root_for(model.parent), gravity, saved)
+                if self.etabs_case_var.get().strip() != case["case"]:
+                    raise ValueError("Select the verified ETABS case " + case["case"])
+                note = (f"Verified wall edge MESH_{case['mesh']:02} | {case['case']}\n"
+                        f"{case['support_count']} matched physical supports\n"
+                        f"Largest vertical difference: {case['peak_difference_kN']:,.3f} kN "
+                        f"at ETABS joint {case['etabs_joint']}\n"
+                        f"Joint comparison: {case['comparison_path']}\n"
+                        "ETABS pointwise equivalence remains open.")
+                self.status_var.set(note.split("\n")[0] + f" | peak {case['peak_difference_kN']:,.3f} kN")
+                messagebox.showinfo("Saved ETABS/OpenSees wall-edge comparison", note, parent=self.win)
+                return
             basis=saved.get("report",{}).get("stiffness_basis","UNRECORDED")
             if basis!="ETABS_ELASTIC_COMPARISON":
                 if not messagebox.askyesno(
@@ -1473,17 +1539,31 @@ class GravityAnalysisGUI:
             self.status_var.set("Direct ETABS gravity extraction blocked: "+str(exc))
             messagebox.showerror("Direct ETABS gravity comparison",str(exc),parent=self.win)
 
-    def _publish_gravity_evidence(self, *,single_run=None,dual_run=None):
+    def _publish_gravity_evidence(self, *,single_run=None,dual_run=None,selected_case=False):
         """Create versioned ZIP + exact path log in the gravity output root.
 
         [REF components/gravity/evidence_workflow.py package_gravity_review]
         """
         from components.gravity.evidence_workflow import (
             package_gravity_review,path_log_entries)
+        model, workspace = self.model_var.get(), self.output_var.get()
+        etabs_json = self.etabs_gravity_json_var.get().strip() or None
+        file_limit = 40
+        if selected_case:
+            workspace, model, basis = self._saved_case_source()
+            if basis in WALL_EDGE_RESULT_BASES:
+                from components.gravity.native_edges import compare_saved_project_case
+                from components.inputs.output_layout import export_root_for
+
+                result = Path(single_run) / "Gravity_Result_V110.json"
+                payload = json.loads(result.read_bytes())
+                comparison = compare_saved_project_case(export_root_for(Path(self.model_var.get()).parent),
+                                                        result, payload)
+                etabs_json = comparison["reference_path"]
+                file_limit = 256
         report,paths=package_gravity_review(
-            self.model_var.get(),self.output_var.get(),
-            single_run=single_run,dual_run=dual_run,
-            etabs_json=self.etabs_gravity_json_var.get().strip() or None)
+            model, workspace, single_run=single_run, dual_run=dual_run,
+            etabs_json=etabs_json, max_file_mb=file_limit)
         for stage,message in path_log_entries(paths,report):
             self._gravity_action_log(stage,message)
         self.status_var.set("UPLOAD ZIP: "+paths["upload_zip"])
@@ -1497,10 +1577,9 @@ class GravityAnalysisGUI:
             return
         from components.ui.organized_results import publish_organized_results
         try:
-            model=Path(self.model_var.get()).expanduser().resolve()
+            gravity, model, _ = self._saved_case_source()
             if not model.is_file():
                 raise FileNotFoundError('Choose the current generated OpenSees gravity model.')
-            gravity=Path(self.output_var.get()).expanduser().resolve()
             result=self._selected_result_path()
             from components.gravity.output_ownership import section
             from components.gravity.three_case_comparison import latest_case_comparison
@@ -1529,7 +1608,7 @@ class GravityAnalysisGUI:
         """Prepare one central evidence ZIP and log its exact upload location."""
         try:
             report,paths=self._publish_gravity_evidence(
-                single_run=self._selected_result_path().parent)
+                single_run=self._selected_result_path().parent, selected_case=True)
             self.nb.select(self.log_tab)
             messagebox.showinfo(
                 "Upload gravity evidence to ChatGPT",
@@ -1790,7 +1869,7 @@ class GravityAnalysisGUI:
         tk.Label(root, text="V118 integrates source frame/area loads and geometric self-weight with the source load-pattern multipliers. Equilibrium checks the assembled sources; compare total reactions, self-weight overlap conventions and story masses with ETABS. Review unsupported actions and material assumptions in the export report.", foreground="#9a3412", wraplength=1120, anchor="w", justify="left").pack(anchor="w", pady=4)
         tk.Checkbutton(root, text="I reviewed the model and confirmed the total downward load includes each gravity source once (self-weight, slabs/walls, frame loads and device weights as applicable).", variable=self.coverage_confirmed, wraplength=1080, anchor="w", justify="left").pack(anchor="w", pady=(0, 7))
         bar = ttk.Frame(root); bar.pack(fill="x", pady=(0, 7))
-        self.run_button = ttk.Button(bar, text="Run gravity, check, freeze + export", command=self.run)
+        self.run_button = ttk.Button(bar, text="Run selected model builder gravity + export", command=self.run)
         self.run_button.pack(side="left")
         self.batch_run_button=ttk.Button(bar,text="Run 76 + 97 supports | full gravity",
                    command=self.run_both_wall_supports)
@@ -1837,13 +1916,13 @@ class GravityAnalysisGUI:
             page.columnconfigure(1,weight=1,uniform="actions")
         action_button(results_page,"Open saved 32 / 76 / 97 case",
                       self._view_saved_case,0,0)
-        action_button(results_page,"Compare saved support scenarios + Excel",
+        action_button(results_page,"Compare builder support scenarios + Excel",
                       self._compare_three_saved_cases,0,1)
         action_button(results_page,"Organize existing 32 / 76 / 97 outputs",
                       self._organize_existing_gravity_cases,1,0)
         action_button(verification_page,"Audit support DOFs and rigid zones",
                       self._audit_native_equivalence,0,0)
-        action_button(verification_page,"Extract ETABS and compare gravity",
+        action_button(verification_page,"Compare selected gravity result with ETABS",
                       self._direct_etabs_gravity_compare,0,1)
         def load_path():
             try:
@@ -1853,6 +1932,8 @@ class GravityAnalysisGUI:
                 messagebox.showerror('Slab load path',str(exc),parent=self.win)
         action_button(verification_page,"Slab load path / formulas",
                       load_path,1,0)
+        action_button(verification_page, "Choose wall-edge inputs…",
+                      lambda: self._run_verified_edge_meshes(browse=True), 1, 1)
         action_button(exports_page,"Export member-action PDF pages",
                       self._export_all_pages,0,0)
         action_button(exports_page,"Bundle gravity evidence ZIP",
@@ -1875,15 +1956,21 @@ class GravityAnalysisGUI:
         # Keep selector controls in a persistent parent ABOVE that canvas host.
         plot_toolbar = ttk.Frame(self.plot_tab)
         plot_toolbar.pack(fill="x", padx=5, pady=3)
-        ttk.Label(plot_toolbar, text="Display saved setup:").pack(side="left", padx=(0, 5))
+        ttk.Label(plot_toolbar, text="Support setup:").pack(side="left", padx=(0, 5))
         ttk.Combobox(plot_toolbar, textvariable=self.wall_support_strategy_var,
             values=("32 physical foundation supports (primary)",
                     "76 source-restraint points (diagnostic)",
                     "97 wall-base idealization (diagnostic)"),
             state="readonly", width=38).pack(side="left", padx=4)
-        ttk.Button(plot_toolbar, text="Load selected setup plots",
+        result_toolbar = ttk.Frame(self.plot_tab)
+        result_toolbar.pack(fill="x", padx=5, pady=3)
+        ttk.Label(result_toolbar, text="Saved result basis:").pack(side="left", padx=(0, 5))
+        ttk.Combobox(result_toolbar, textvariable=self.saved_result_basis_var,
+            values=(AUTO_RESULT_BASIS, BUILDER_RESULT_BASIS, *WALL_EDGE_RESULT_BASES),
+            state="readonly", width=36).pack(side="left", padx=4)
+        ttk.Button(result_toolbar, text="Load selected setup plots",
                    command=self._view_saved_case).pack(side="left", padx=4)
-        ttk.Button(plot_toolbar, text="Select support nodes / plot saved Rz",
+        ttk.Button(result_toolbar, text="Select support nodes / plot saved Rz",
                    command=self._select_reaction_nodes).pack(side="left", padx=4)
         self.gravity_plot_identity = tk.StringVar(
             value="Choose 32 / 76 / 97 and load a completed case. "
@@ -1958,8 +2045,7 @@ class GravityAnalysisGUI:
                 self.solved_reaction_status_var.set(
                     "Select current model and its source-owned gravity result folder")
                 return
-            model=Path(raw_model).expanduser().resolve()
-            root=Path(raw_root).expanduser().resolve()
+            root, model, basis = self._saved_case_source()
             if not model.is_file():
                 self.solved_reaction_var.set("Model not found")
                 self.solved_reaction_status_var.set(
@@ -1974,7 +2060,7 @@ class GravityAnalysisGUI:
                 # explicitly verified a different support selection.
                 expected=PROJECT_PRIMARY_32
                 verified_source=self.reaction_support_verification_var.get()
-                if verified_source.startswith("SCREENING:"):
+                if basis not in WALL_EDGE_RESULT_BASES and verified_source.startswith("SCREENING:"):
                     tags=self.reaction_support_var.get().strip()
                     if tags:
                         expected=[int(x.strip()) for x in tags.split(",") if x.strip()]
@@ -1997,10 +2083,12 @@ class GravityAnalysisGUI:
             self.solved_reaction_var.set(f"{record['summed_reaction_kN']:.6f}")
             self.solved_reaction_status_var.set(
                 f"{record['support_count']} solved supports | "
+                f"{basis} | "
                 f"equilibrium difference {record['equilibrium_error_percent']:.6g}% | "
                 f"{'CHECK EQUILIBRIUM' if not record['balance_pass'] else 'numerical equilibrium OK'} | "
                 f"NOT ETABS VALIDATED")
         except (OSError,KeyError,ValueError,TypeError) as error:
+            self.solved_reaction_var.set("Saved result unavailable")
             self.solved_reaction_status_var.set("Reaction unavailable: "+str(error))
 
     def _inputs(self, support_policy=None):
@@ -2058,60 +2146,67 @@ class GravityAnalysisGUI:
                              " kN. Refresh the selected model and its gravity inputs.")
         return model, out, py, supports, expected, steps
 
-    def _run_verified_edge_meshes(self):
+    def _run_verified_edge_meshes(self, *, browse=False):
         """Run the regular Module 17 static solver on selected verified mesh inputs."""
         if self._gravity_busy:
             return
+        from zipfile import BadZipFile
+        from components.gravity.native_edges import (
+            PROJECT_INPUTS, REFERENCE_NAME, discover_project_inputs, validate_project_inputs,
+        )
         from components.gravity.output_ownership import section
         from components.inputs.output_layout import export_root_for
 
         selected_model = self.model_var.get().strip()
-        project = export_root_for(Path(selected_model).parent) if selected_model else None
-        inputs = (project / "02_MODEL/SLAB_LOAD_PATH/VERIFIED_NATIVE_WALL_EDGE/01_INPUTS"
-                  if project else None)
-        initial = {"initialdir": str(inputs)} if inputs and inputs.is_dir() else {}
-        packages = filedialog.askopenfilenames(
-            parent=self.win, title="Select the verified MESH_04, MESH_08 and MESH_16 input archives",
-            filetypes=[("Verified gravity input archives", "*.zip")], **initial)
-        if not packages:
-            return
-        reference_options = dict(initial)
-        if inputs and (inputs / "ETABS_NATIVE_FULL_GRAVITY.json").is_file():
-            reference_options["initialfile"] = "ETABS_NATIVE_FULL_GRAVITY.json"
-        reference = filedialog.askopenfilename(
-            parent=self.win, title="Select the native ETABS 1. DL + LL gravity reference",
-            filetypes=[("ETABS gravity reference", "*.json")], **reference_options)
-        if not reference:
-            return
-        if project is not None and self._output_is_automatic:
-            destination = project / "02_GRAVITY/RUNS/VERIFIED_NATIVE_WALL_EDGE"
-        else:
-            output = self.output_var.get().strip() or filedialog.askdirectory(
-                parent=self.win, title="Select a gravity output directory")
-            if not output:
-                return
-            destination = Path(output) / "Verified_Wall_Edge"
-
-        root = _runtime_repo_root()
         try:
+            if not selected_model or not Path(selected_model).is_file():
+                raise ValueError("Select a generated gravity model from the current ETABS export")
+            project = export_root_for(Path(selected_model).parent)
+            inputs = project / PROJECT_INPUTS
+            bound = None if browse else discover_project_inputs(project)
+            if bound is not None:
+                packages, reference = bound
+            else:
+                initial = {"initialdir": str(inputs)} if inputs.is_dir() else {}
+                packages = filedialog.askopenfilenames(
+                    parent=self.win, title="Select the verified wall-edge input archives",
+                    filetypes=[("Verified gravity input archives", "*.zip")], **initial)
+                if not packages:
+                    return
+                if (inputs / REFERENCE_NAME).is_file():
+                    initial["initialfile"] = REFERENCE_NAME
+                reference = filedialog.askopenfilename(
+                    parent=self.win, title="Select the native ETABS 1. DL + LL gravity reference",
+                    filetypes=[("ETABS gravity reference", "*.json")], **initial)
+                if not reference:
+                    return
+                validate_project_inputs(project, packages, reference)
+            destination = self._edge_workspace(project)
+            if destination is None:
+                raise ValueError("Set the gravity output folder before launching wall-edge meshes")
+            root = _runtime_repo_root()
             log_path = section(destination, "LOGS", create=True) / (
                 datetime.now().strftime("Wall_Edge_Gravity_%Y%m%d_%H%M%S_%f.log"))
-        except (OSError, ValueError) as exc:
-            messagebox.showerror("Wall-edge gravity output", str(exc), parent=self.win)
+        except (OSError, ValueError, KeyError, TypeError, BadZipFile) as exc:
+            messagebox.showerror("Wall-edge gravity inputs", str(exc), parent=self.win)
             return
         command = [self.python_var.get(), str(root / "17_GRAVITY.py"),
-                   "--etabs-reference", reference, "--output-root", str(destination)]
+                   "--etabs-reference", str(reference), "--output-root", str(destination),
+                   "--project-root", str(project)]
         for path in packages:
-            command.extend(("--verified-edge-input", path))
+            command.extend(("--verified-edge-input", str(path)))
         self._gravity_busy = True
         self.run_button.configure(state="disabled")
         self.batch_run_button.configure(state="disabled")
         self._set_gravity_operation("RUNNING", "Verified wall-edge gravity | " + str(log_path))
+        self.status_var.set(f"Running {len(packages)} verified mesh input(s) against ETABS 1. DL + LL")
 
         def worker():
+            cases = []
             try:
                 with log_path.open("xb") as stream:
-                    process = subprocess.run(command, cwd=root, stdout=stream, stderr=subprocess.STDOUT)
+                    env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+                    process = subprocess.run(command, cwd=root, stdout=stream, stderr=subprocess.STDOUT, env=env)
                 success = process.returncode == 0
                 message = str(log_path)
                 if success:
@@ -2132,6 +2227,11 @@ class GravityAnalysisGUI:
                 self._gravity_busy = False
                 self.run_button.configure(state="normal")
                 self.batch_run_button.configure(state="normal")
+                if (success and cases and self.model_var.get().strip() == selected_model
+                        and self._edge_workspace(project) == destination):
+                    self.wall_support_strategy_var.set("32 physical foundation supports (primary)")
+                    self.gravity_profile_var.set("GRAVITY_1.0D_1.0L")
+                    self.saved_result_basis_var.set(f"Verified wall edge MESH_{cases[0]['mesh_subdivisions']:02}")
                 self._set_gravity_operation("FINISHED" if success else "BLOCKED", message)
                 self.status_var.set(("Wall-edge gravity comparison saved | " if success else
                                      "Wall-edge gravity interrupted | ") + message)
@@ -2162,6 +2262,7 @@ class GravityAnalysisGUI:
                 return
         if not self.coverage_confirmed.get():
             messagebox.showerror("Gravity load coverage not confirmed", "Review the generated model and verify the total downward load against the project load ledger. The code-derived line-load total may omit slab, wall, self-weight, FVD/BRB or other loads. Confirm coverage before running.", parent=self.win); return
+        self.saved_result_basis_var.set(BUILDER_RESULT_BASIS)
         self._gravity_busy=True
         self.run_button.configure(state="disabled")
         self.batch_run_button.configure(state="disabled")
@@ -2650,9 +2751,10 @@ class GravityAnalysisGUI:
         local_forces=payload.get('local_forces',[])
         figures,figure_paths,scale=gravity_figures(payload,out)
         self.gravity_plot_identity.set(
-            f"PLOTTED SOLVED CASE: {payload.get('wall_support_strategy')} | "
+            f"PLOTTED SOLVED CASE: {BUILDER_RESULT_BASIS} | {payload.get('wall_support_strategy')} | "
             f"supports={len(payload.get('reactions', []))} | "
-            f"profile={payload.get('gravity_profile')} | output={out} | "
+            f"profile={payload.get('gravity_profile')} | stiffness={report.get('stiffness_basis', 'UNRECORDED')} | "
+            f"output={out} | "
             "ETABS physical equivalence NOT certified")
         embed_figures(self.plot_canvas_frame,figures)
         xlsx = out / "Gravity_Results_V110.xlsx"
