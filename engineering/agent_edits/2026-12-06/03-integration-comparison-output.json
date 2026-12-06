@@ -1,0 +1,50 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "b0483d133e012a9bee1c51ec799e190b23ba47cf",
+  "branch": "fix/20261206-integration-comparison-output",
+  "target_folder": "03_INTEGRATION",
+  "scope": "Review the third numbered workflow gateway and unify the linked comparison reader and report writer for manifested runs.",
+  "coverage": {
+    "tracked_gateway_files": 1,
+    "gateway_files_read": ["03_INTEGRATION/README.md"],
+    "traced_paths": ["components/validation/etabs_comparison.py", "components/validation/etabs_equivalence_report.py", "components/modal/gui_and_reports.py", "components/inputs/analysis_autofill.py", "components/inputs/output_contract.py", "components/validation/seismic_review_bundle.py"],
+    "reviewed_behavior": "Comparison destination, normalized CSV/workbook publication, canonical modal result identity and legacy native reference discovery.",
+    "remaining_coverage": "PARTIAL. Source assembly, ETABS/COM extraction, native EQ/PDelta load cases and project solver equivalence retain their separate verification gates."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "100% dead plus 100% applicable live load including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_and_mapping": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The same run and its 02_RESULTS folder previously published to different comparison directories. A valid CASE_RUN or STATE_RUN manifest now binds both selections to one comparison destination.",
+    "The reader searched only the old flat modal output path. It now reads an explicitly selected completed same-source modal case without borrowing another run. Project-wide collection can discover a source-matched modal reference when its flat candidate is absent.",
+    "Historical nested native bundles remain discoverable. Auto-selection continues to require original EDB, model, mapping and native CSV identity. Older partial manifests do not prevent a separate export-level native bundle from being verified.",
+    "A report writer could replace a manual CSV before consuming it. Publication now refuses input aliases and retains the supported in-place manual template."
+  ],
+  "verification": {
+    "baseline_replay": "Six regressions failed before the correction, covering both run layouts, canonical modal discovery, selected incomplete or mismatched runs, and manual input collision.",
+    "focused_repository_suite": "90 tests and 173 subtests passed",
+    "workbook_replay": "A generated comparison workbook was reopened read-only with openpyxl. The same synthetic modal period appeared in CSV and XLSX and the unapproved comparison remained NOT_COMPARABLE.",
+    "source_integrity": "Fixture EDB, assembled model, manual template and historical approved native inputs remained readable. No private source was uploaded.",
+    "static_stage_ownership": "Strict audit passed",
+    "tools": ["Superpowers test-driven debugging and verification", "GitHub", "Context7 openpyxl documentation", "pytest and openpyxl"],
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "comparison_output_identity_and_software_reopen": "TESTED",
+    "native_windows_com_and_private_source_mapping": "NOT_VERIFIED",
+    "native_etabs_opensees_equivalence": "NOT_VERIFIED",
+    "whole_repository_output_ownership": "PARTIAL"
+  },
+  "next_actions": [
+    "On the private Windows export, compare one completed modal run from its run folder and from 02_RESULTS. Verify source EDB fingerprint, approved native mapping, support and mass evidence and the same output paths.",
+    "Evaluate run-scoped immutable comparison publications before migrating or removing historical result folders.",
+    "Continue with 04_PYTHON and the shared workflow launchers after the 03_INTEGRATION software checkpoint."
+  ]
+}
