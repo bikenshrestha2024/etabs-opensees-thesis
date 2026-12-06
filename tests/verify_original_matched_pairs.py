@@ -6,7 +6,10 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from tools.verify_original_matched_pairs import MATCHED_REGISTER, ORIGINAL_REGISTER, parse_original_at2
+from unittest.mock import patch
+from tools.verify_original_matched_pairs import (
+    MATCHED_REGISTER, ORIGINAL_REGISTER, parse_original_at2, verify_original_matched,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -30,6 +33,63 @@ class OriginalParserTest(unittest.TestCase):
                          "NPTS= 6, DT= .01 SEC,\n1 2 3\n")
             with self.assertRaisesRegex(ValueError,"Declared NPTS"):
                 parse_original_at2(p)
+
+    def test_original_register_rejects_ambiguous_columns_rows_and_filenames(self):
+        with ORIGINAL_REGISTER.open(newline="", encoding="utf-8-sig") as stream:
+            original = list(csv.reader(stream))
+        fixtures = (
+            ("duplicate header", lambda h, r: (h.append("original_pga_g"), [x.append(".1") for x in r])),
+            ("missing header", lambda h, r: h.__setitem__(3, "wrong")),
+            ("short row", lambda h, r: r[0].pop()),
+            ("long row", lambda h, r: r[0].append("extra")),
+            ("duplicate filename", lambda h, r: r[1].__setitem__(2, r[0][2])),
+            ("case alias", lambda h, r: r[1].__setitem__(2, r[0][2].lower())),
+            ("windows traversal", lambda h, r: r[0].__setitem__(2, r"..\file.AT2")),
+            ("drive-relative name", lambda h, r: r[0].__setitem__(2, "C:file.AT2")),
+            ("empty name", lambda h, r: r[0].__setitem__(2, "")),
+            ("parent name", lambda h, r: r[0].__setitem__(2, "..")),
+            ("posix traversal", lambda h, r: r[0].__setitem__(2, "../file.AT2")),
+            ("duplicate key", lambda h, r: r[1].__setitem__(1, "A")),
+        )
+        for label, mutate in fixtures:
+            with self.subTest(label=label), tempfile.TemporaryDirectory() as directory:
+                local = Path(directory)
+                register = local / "original.csv"
+                header, rows = original[0][:], [row[:] for row in original[1:]]
+                mutate(header, rows)
+                with register.open("w", newline="", encoding="utf-8") as stream:
+                    writer = csv.writer(stream)
+                    writer.writerow(header)
+                    writer.writerows(rows)
+                before = register.read_bytes()
+                with self.assertRaises(ValueError):
+                    verify_original_matched(local, local, register, MATCHED_REGISTER,
+                                            output=local / "report.json")
+                self.assertEqual(register.read_bytes(), before)
+                self.assertFalse((local / "report.json").exists())
+
+    def test_matched_register_is_opened_once_for_protection_lineage_and_audit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            local = Path(directory)
+            register = local / "matched.csv"
+            register.write_bytes(MATCHED_REGISTER.read_bytes())
+            original_open = Path.open
+            reads = []
+
+            def track(path, *args, **kwargs):
+                if path == register:
+                    reads.append(path)
+                return original_open(path, *args, **kwargs)
+
+            with patch.object(Path, "open", track):
+                result = verify_original_matched(local, local, ORIGINAL_REGISTER, register,
+                                                 output=local / "report.json")
+            self.assertEqual(len(reads), 1)
+            self.assertEqual(result["original_failures"], 16)
+            self.assertEqual(result["matched_source_failures"], 16)
+            self.assertEqual(result["pair_synchronization_review_count"], 8)
+            self.assertFalse(result["applied_SeismoMatch_scale_factor_verified"])
+            self.assertFalse((local / "report.json").exists())
 
     def test_numbered_dispatch_writes_a_source_review_report(self):
         with tempfile.TemporaryDirectory() as directory:
