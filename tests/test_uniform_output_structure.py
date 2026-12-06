@@ -11,7 +11,7 @@ from tools.audit_uniform_output_structure import audit_export_layout
 class UniformOutputStructureTests(unittest.TestCase):
     def test_project_audits_count_compact_and_historical_runs_once(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
+            root = Path(directory).resolve()
             expected_runs = {}
             for stage in ("MODAL", "MRSM", "LTHA", "NLTHA"):
                 historical = create_case_run(
@@ -41,7 +41,7 @@ class UniformOutputStructureTests(unittest.TestCase):
 
     def test_project_audits_report_one_missing_manifest_per_compact_run(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
+            root = Path(directory).resolve()
             partial = create_case_run(root, "MODAL", "PARTIAL", state="ULS",
                                       run_layout="STATE_RUN")
             manifest = partial / "00_INPUT_SOURCE" / "CASE_MANIFEST.json"
@@ -63,7 +63,7 @@ class UniformOutputStructureTests(unittest.TestCase):
 
     def test_misplaced_manifest_does_not_hide_a_historical_run(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
+            root = Path(directory).resolve()
             run = create_case_run(root, "MODAL", "LEGACY_CASE", state="ULS")
             misplaced = run.parent / "00_INPUT_SOURCE" / "CASE_MANIFEST.json"
             misplaced.parent.mkdir()
@@ -79,7 +79,7 @@ class UniformOutputStructureTests(unittest.TestCase):
 
     def test_historical_case_with_compact_name_keeps_its_missing_run_path(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
+            root = Path(directory).resolve()
             run = root / "04_MODAL" / "RUNS" / "ULS" / "20261205T120000Z_0123abcd" / "run001"
             (run / "00_INPUT_SOURCE").mkdir(parents=True)
 

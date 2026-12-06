@@ -60,6 +60,8 @@
   "verification": {
     "red": "Mixed Modal, MRSM, LTHA and NLTHA fixtures generated 31 false audit findings. Missing compact manifests, misplaced case-level manifests, historical run labels and stage-shaped aliases reproduced separately.",
     "focused_pytest": "116 tests and 244 subtests passed. Includes gravity support scenarios and NBC load-purpose tests.",
+    "full_local_pytest": "4307 passed, 16 skipped and 3 failed. The baseline had 4301 passed, 16 skipped and the same 3 failures in the Cloud environment.",
+    "windows_ci_follow_up": "The first candidate exposed a test-only comparison of a Windows short temp path to a resolved path. The mixed-layout fixtures now resolve their roots before comparing paths.",
     "all_module_audit_replay": "Two legitimate runs in each of Modal, MRSM, LTHA and NLTHA, zero layout issues, engineering acceptance NOT_VERIFIED.",
     "static_stage_ownership": "467 active Python files, zero parse or enforced ownership violations. The reader/writer matrix retains 338 review candidates.",
     "baseline_environment_failures": [
