@@ -3,11 +3,15 @@
 import csv
 import json
 
+import pytest
+
+from components.inputs.output_contract import create_case_run, record_case_status
 from components.validation import etabs_comparison as comparison
 from components.validation.etabs_direct_api import fingerprint
 
 
 def _project(tmp_path):
+    tmp_path = tmp_path.resolve()
     edb = tmp_path / 'Ultimate source.edb'
     edb.write_bytes(b'original native model')
     export = tmp_path / 'export'
@@ -27,6 +31,125 @@ def _esm_response(folder, model, value):
         'rows': [{'story_number': 1, 'U_design_m': value, 'design_drift_ratio': 0.001}],
     }))
     return path
+
+
+def _modal_result(export, model, *, layout='STATE_RUN', status='COMPLETED_SOLVER_ONLY',
+                  manifest_sha=None):
+    run = create_case_run(export, 'MODAL', 'M0', state='ULS', run_layout=layout,
+                          model_sha256=manifest_sha or fingerprint(model))
+    result = run / '02_RESULTS' / 'NBC105_Modal_V111.json'
+    result.write_text(json.dumps({
+        'model_sha256': fingerprint(model), 'limit_state': 'ULS',
+        'rows': [{'mode': 1, 'period_s': 1.5, 'UX_participation_percent': 60.0}],
+        'selected_support_case_verification': {
+            'selected_profile': 'PHYSICAL_32',
+            'status': 'MATCHED_SELECTED_CASE_NOT_NATIVE_EQUIVALENT',
+        },
+        'seismic_mass_policy': 'SOURCE_DISTRIBUTED',
+    }))
+    record_case_status(run, status)
+    return run
+
+
+@pytest.mark.parametrize('layout', ['CASE_RUN', 'STATE_RUN'])
+def test_selected_modal_run_and_results_publish_one_comparison(tmp_path, layout):
+    from openpyxl import load_workbook
+
+    edb, export, model = _project(tmp_path.resolve())
+    run = _modal_result(export, model, layout=layout)
+    reference = dict(method='MODAL', limit_state='ULS', case='MODAL', axis='',
+                     location='1', metric='period', unit='s', basis='eigen', value=1.5)
+    first_rows, first = comparison.save(export, etabs_rows=[reference], results_root=run)
+    second_rows, second = comparison.save(export, etabs_rows=[reference],
+                                          results_root=run / '02_RESULTS')
+
+    assert first == second == (export / '08_ETABS_COMPARISONS' / 'RUNS' / '04_MODAL' /
+                               run.relative_to(export / '04_MODAL' / 'RUNS'))
+    assert first_rows == second_rows
+    period = next(row for row in second_rows if row['metric'] == 'period')
+    assert period['value'] == period['etabs_value'] == 1.5
+    assert period['status'] == 'NOT_COMPARABLE'
+    with (second / 'Comparison.csv').open(encoding='utf-8-sig', newline='') as stream:
+        assert any(row['metric'] == 'period' and row['value'] == '1.5'
+                   for row in csv.DictReader(stream))
+    workbook = load_workbook(second / 'ETABS_OpenSees_Equivalence.xlsx', read_only=True)
+    try:
+        columns, *data = workbook['Comparison'].values
+        assert any(row[columns.index('metric')] == 'period'
+                   and row[columns.index('value')] == 1.5 for row in data)
+    finally:
+        workbook.close()
+    assert edb.read_bytes() == b'original native model'
+    assert model.read_text() == '{}'
+
+
+def test_project_comparison_discovers_source_matched_canonical_modal_results(tmp_path):
+    _, export, model = _project(tmp_path)
+    _modal_result(export, model)
+
+    rows = comparison.collect(export)
+
+    period = next(row for row in rows if row['metric'] == 'period')
+    assert period['value'] == 1.5
+
+
+@pytest.mark.parametrize('status, manifest_sha, reason', [
+    ('RUNNING', None, 'COMPLETED_SOLVER_ONLY'),
+    ('COMPLETED_SOLVER_ONLY', 'f' * 64, 'assembled model SHA'),
+])
+def test_selected_unverified_modal_run_does_not_borrow_another_run(tmp_path, status,
+                                                                 manifest_sha, reason):
+    _, export, model = _project(tmp_path)
+    _modal_result(export, model)
+    selected = _modal_result(export, model, status=status, manifest_sha=manifest_sha)
+    issues = []
+
+    assert comparison.collect(export, issues, results_root=selected) == []
+    assert any(reason in issue for issue in issues)
+
+
+def test_comparison_output_refuses_to_replace_manual_reference(tmp_path):
+    _, export, _ = _project(tmp_path)
+    out = export / '08_ETABS_COMPARISONS' / 'ETABS_Comparison_V148'
+    out.mkdir(parents=True)
+    manual_reference = out / 'Comparison.csv'
+    original = b'method,limit_state,case,axis,location,metric,unit,basis,value\n'
+    manual_reference.write_bytes(original)
+
+    with pytest.raises(ValueError, match='overwrite input'):
+        comparison.save(export, etabs_path=manual_reference)
+
+    assert manual_reference.read_bytes() == original
+    assert not (out / 'OpenSees_Normalized.csv').exists()
+
+
+def test_manual_template_input_preserves_its_original_bytes(tmp_path):
+    _, export, model = _project(tmp_path)
+    run = _modal_result(export, model)
+    _, out = comparison.save(export, results_root=run)
+    template = out / 'ETABS_Normalized_Input.csv'
+    original = b'method,limit_state,case,axis,location,metric,unit,basis,value\n'
+    template.write_bytes(original)
+
+    comparison.save(export, etabs_path=template, results_root=run)
+
+    assert template.read_bytes() == original
+
+
+def test_a_run_and_its_results_find_the_same_native_reference(tmp_path):
+    edb, export, model = _project(tmp_path)
+    run = _modal_result(export, model)
+    owner = run / '05_COMPARISONS' / 'ETABS_NATIVE_REFERENCE'
+    owner.mkdir()
+    reference = owner / 'ETABS_Native_Reference.csv'
+    reference.write_text('native_case,Fz_kN\nCase1,100\n')
+    (owner / 'ETABS_Native_Reference_Provenance.json').write_text(json.dumps({
+        'source_edb': str(edb), 'source_edb_sha256': fingerprint(edb),
+        'csv_sha256': fingerprint(reference), 'run_id': run.name,
+    }))
+
+    assert comparison.find_native_reference_csv(export, run) == reference
+    assert comparison.find_native_reference_csv(export, run / '02_RESULTS') == reference
 
 
 def test_collects_solver_output_only_and_does_not_count_exact_legacy_copies(tmp_path):
@@ -145,9 +268,17 @@ def test_verified_mapping_and_csv_reused_from_single_canonical_location(tmp_path
     }))
 
     assert comparison.find_verified_etabs_csv(export, selected)[0] == csv_path
+    run = _modal_result(export, model)
+    historical = (export / '08_ETABS_COMPARISONS' / 'RUNS' / '04_MODAL' /
+                  run.relative_to(export / '04_MODAL' / 'RUNS') / '02_RESULTS')
+    historical.parent.mkdir(parents=True)
+    directory.rename(historical)
+    saved_csv = historical / csv_path.name
+    assert comparison.find_verified_etabs_csv(export, run)[0] == saved_csv
+    assert comparison.find_verified_etabs_csv(export, run / '02_RESULTS')[0] == saved_csv
     mapping['cases'][0]['etabs_case'] = 'Different native case'
-    mapping_path.write_text(json.dumps(mapping))
-    assert comparison.find_verified_etabs_csv(export, selected)[0] is None
+    (historical / mapping_path.name).write_text(json.dumps(mapping))
+    assert comparison.find_verified_etabs_csv(export, run)[0] is None
 
 
 def test_refreshing_manual_csv_keeps_native_evidence_untouched(tmp_path, monkeypatch):

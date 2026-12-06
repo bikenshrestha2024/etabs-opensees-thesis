@@ -147,6 +147,9 @@ def evaluate(open_rows, ref_rows, fields, policy=None):
     return result
 
 
+COMPARISON_WORKBOOK_NAME = "ETABS_OpenSees_Equivalence.xlsx"
+
+
 def export_excel(outdir, rows, etabs_rows, compared, policy):
     """Create read-only-to-sources Excel comparison with charts and provenance. [REF docs/source/components/validation/etabs_equivalence_report.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     from openpyxl import Workbook
@@ -226,6 +229,6 @@ def export_excel(outdir, rows, etabs_rows, compared, policy):
     graphs.column_dimensions["A"].width=45
     graphs.column_dimensions["B"].width=20
     graphs.column_dimensions["C"].width=20
-    target=outdir/"ETABS_OpenSees_Equivalence.xlsx"
+    target=outdir/COMPARISON_WORKBOOK_NAME
     wb.save(target)
     return target

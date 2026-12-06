@@ -37,8 +37,8 @@ class ETABSComparisonStageReaderTests(unittest.TestCase):
                 issues=[]
                 result=etabs_comparison.collect(root,issues)
             self.assertEqual(result,[])
-            self.assertTrue(roots.called)
-            self.assertEqual(roots.call_args.kwargs.get("include_legacy"),True)
+            roots.assert_any_call(root, stages=("GRAVITY", "ESM", "MODAL", "MRSM", "LTHA", "NLTHA"),
+                                  include_legacy=True)
 
 
 if __name__=="__main__":
