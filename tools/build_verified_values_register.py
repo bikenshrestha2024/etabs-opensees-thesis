@@ -2,7 +2,7 @@
 
 [REF docs/source/tools/build_verified_values_register.py.md]
 [REF components/sections/verified_source_values.py]
-[REF L068, L091, L006, L046, L057, L092 (see the module for page and table locators)]
+[REF L068, L091, L006, L046, L057, L092, L069, L079 (see the module for page and table locators)]
 
 Each row: key, canonical value and unit, the number as printed, source L-number and locator, the repo consumer and what it holds, and
 MATCH / MISMATCH / BY_CONSTRUCTION / NOT_APPLIED_TO_MODEL. Writes LITERATURE/Components/VERIFIED_SOURCE_VALUES.{csv,md}.
@@ -128,6 +128,21 @@ def consumers() -> dict:
                                                       inch * 0.0254, "DIFFERS_DOCUMENTED" if abs(inch * 0.0254 - vsv.value(f"kolozvari2018.RW_A15_P10_S78.{key}")) > 1e-9 else None)
     out["kolozvari2018.RW_A15_P10_S78.fc"] = ("WALL_REFERENCE_PROFILE concrete_unconfined.fc_ksi x 6.894757 (rounded in the paper)", _wp["concrete_unconfined"]["fc_ksi"] * 6.894757,
                                               "DIFFERS_DOCUMENTED")
+    # task 10 (2026-12-06): IS 456 (L069) and the eurocodeapplied.com EC2 table (L079) against the repo's concrete_grade and other registered copies
+    from components.sections import concrete_grade as _cg
+    _m30 = _cg.grade_properties("M30")
+    out["is456_2000.cl6_2_3_1.Ec_coeff"] = ("concrete_grade.grade_properties('M30') Ec_mpa / sqrt(30)", _m30["Ec_mpa"] / math.sqrt(30.0))
+    out["is456_2000.cl6_2_2.fcr_coeff"] = ("concrete_grade wall ft 0.3 (0.8 fck)^(2/3) / sqrt(fck) at M30 (direct tension on an ASSUMED cylinder, not the IS 456 flexural strength)",
+                                           _m30["fctm_mpa"] / math.sqrt(30.0), "DIFFERS_DOCUMENTED")
+    out["is456_2000.cl38_1.eps_c0"] = ("concrete_grade.EPS_C0 magnitude", -_cg.EPS_C0)
+    for _cn, (_cy, _cu, _ft) in _cg.EN1992_CLASSES.items():
+        _kk = "ec2_applied." + _cn.replace("/", "_")
+        out[_kk + ".fck"] = (f"concrete_grade.EN1992_CLASSES['{_cn}'][0]", _cy)
+        out[_kk + ".fck_cube"] = (f"concrete_grade.EN1992_CLASSES['{_cn}'][1]", _cu)
+        out[_kk + ".fctm"] = (f"concrete_grade.EN1992_CLASSES['{_cn}'][2]", _ft)
+    out["ec2_applied.fcm_offset"] = ("en2023.fcm_offset (L068, same in both editions)", vsv.value("en2023.fcm_offset"))
+    out["ec2_applied.fctm_coeff_le_C50"] = ("en2023.fctm_coeff_le_C50 (L068)", vsv.value("en2023.fctm_coeff_le_C50"))
+    out["ec2_applied.fctm_ln_coeff_gt_C50"] = ("fib2010.fctm.coeff_gt_C50 (L066, same 2.12 ln form)", vsv.value("fib2010.fctm.coeff_gt_C50"))
     return out
 
 

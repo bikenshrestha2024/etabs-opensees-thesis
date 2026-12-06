@@ -5,6 +5,7 @@
 [REF L068 BS EN 1992-1-1:2023 Table 5.1, Eqs. 5.1, 5.9, 5.10 (OCR of the supplied copy)]
 [REF L091 Carreno et al. 2020 doi:10.1061/(ASCE)ST.1943-541X.0002505 Table 12]
 [REF L006 PEER 2015/12 Appendix B.3 (specimen RW-A15-P10-S78 SFI_MVLEM input listing)]
+[REF L069 IS 456:2000 (Amd 1-5), L077 IS 1786:2008, L078 IS 13920:2016 (Amd 1-2): SUPPLEMENTARY_NOT_NBC code values; L079 eurocodeapplied.com EC2 table (secondary)]
 [REF L046 PEER TBI 2017 Tables 4-2, 4-3, 6-1, Eqs. 4-1 to 4-3, Sections 3.6, 4, 5, 6 (strain limits are in the 6.8.2 commentary)]
 [REF L047 Kolozvari et al. 2021 doi:10.1016/j.jobe.2021.102946 (element defaults)]
 [REF L094 Kolozvari et al. 2019 doi:10.1007/s10518-019-00658-5 Sections 5.2.1-5.2.3 (wall calibration)]
@@ -54,6 +55,8 @@ _UNITS = {
     "1/m": ("curvature", 1.0), "kN/m3": ("unit_weight", 1.0), "kg": ("mass_kg", 1.0),
     # 2026-12-05 (task 9: L062 feet, L015 CPU minutes)
     "ft": ("length", 0.3048), "min": ("time", 60.0),
+    # 2026-12-06 (task 10: IS 1786 / IS 13920 elongations and EC2 table ratios printed in percent)
+    "percent": ("ratio", 0.01),
 }
 CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g", "velocity": "m/s",
              "damping_linear": "kN*s/m", "moment": "kN*m", "linear_mass": "kg/m", "density": "kg/m3", "area": "m2", "inertia": "m4", "frequency_hz": "Hz",
@@ -5070,6 +5073,199 @@ for _n, _v, _u, _m in (("thickness", 6.0, "in", "RW-A15-P10-S78 thickness"), ("l
                        ("n_elements", 5.0, "1", "SFI-MVLEM elements"), ("hinge_element_h", 12.0, "in", "height of each of the two bottom elements"), ("n_panels", 5.0, "1", "RC panels (2 confined, 3 web)"),
                        ("yield_load", 180.0, "kip", "approximate lateral load at flexural/shear yielding")):
     _add(f"peer2015_12.sec3_2_2.{_n}", _v, _u, _PR2, "Sec. 3.2.2, printed pp. 41-42 (PDF pp. 54-55)", _DP + _m, "W05 W06")
+
+# ------------------------------------------------------------------ Task 10 (2026-12-06): Indian Standards L069 / L077 / L078 and the EC2 class table L079
+# SUPPLEMENTARY_NOT_NBC, REFERENCE ONLY. NBC 105:2025 governs every seismic load, mass, analysis and acceptance check of the thesis; these Indian
+# Standards are material/detailing reference documents used in Nepal practice (NBC 105:2025 Annex A carries its own detailing minima, which govern).
+# None of these values is a model default; no default changed. Ledgers: engineering/agent_edits/20261205_L069_*, _L077_*, _L078_*, _L079_*.
+# Provenance class = first token(s) of the meaning before ':'.
+_ISC = "SUPPLEMENTARY_NOT_NBC CODE_SPECIFIED: "
+_ISX = "SUPPLEMENTARY_NOT_NBC DOCUMENTED_DISCREPANCY: "
+
+# IS 456:2000 (L069): upload b85438a8 (sha256 0054cc34...), 127 PDF pages = Fourteenth Reprint Aug 2014 incl. Amd 1-4, Amd 5 (Jul 2019) appended,
+# reaffirmed 2021. Scanned with OCR layer; registered numbers checked on the page images. Printed page = PDF page - 1 in the main body.
+_I456 = "L069"
+_I456E = "IS 456:2000 (reprint 2014 incl. Amd 1-4; Amd 5 2019; reaffirmed 2021)"
+for _n, _v, _u, _loc, _m in (
+        ("cl5_6_3.Es", 200.0, "GPa", "Cl. 5.6.3, printed p. 15 (PDF p. 16); also Fig. 23, p. 70", "modulus of elasticity of steel, printed 200 kN/mm2"),
+        ("cl6_2_2.fcr_coeff", 0.7, "1", "Cl. 6.2.2, printed p. 16 (PDF p. 17), image checked", "flexural tensile strength fcr = 0.7 sqrt(fck) N/mm2, fck = characteristic CUBE strength"),
+        ("cl6_2_3_1.Ec_coeff", 5000.0, "1", "Cl. 6.2.3.1, printed p. 16 (PDF p. 17), image checked", "short-term static modulus Ec = 5000 sqrt(fck) N/mm2, fck = characteristic cube strength"),
+        ("cl6_2_3_1.Ec_scatter", 0.20, "1", "Cl. 6.2.3.1, printed p. 16", "actual measured values may differ by +/- 20 percent from 5000 sqrt(fck)"),
+        ("cl6_2_4_1.shrinkage", 0.0003, "1", "Cl. 6.2.4.1, printed p. 16", "approximate total shrinkage strain for design in the absence of test data"),
+        ("cl6_2_5_1.creep_7d", 2.2, "1", "Cl. 6.2.5.1, printed p. 16", "ultimate creep coefficient, loading at 7 days"),
+        ("cl6_2_5_1.creep_28d", 1.6, "1", "Cl. 6.2.5.1, printed p. 16", "ultimate creep coefficient, loading at 28 days"),
+        ("cl6_2_5_1.creep_1yr", 1.1, "1", "Cl. 6.2.5.1, printed p. 16", "ultimate creep coefficient, loading at 1 year"),
+        ("table2_amd4.max_grade", 100.0, "MPa", "Amd 4 (May 2013) substitutes Table 2, PDF p. 115", "highest grade M100 (150 mm cube, 28 days) after Amd 4"),
+        ("table2_amd4.note2_limit", 60.0, "MPa", "Amd 4 Table 2 Note 2, PDF p. 115", "above M60 the standard's design parameters may not be applicable"),
+        ("cl38_1.eps_cu", 0.0035, "1", "Cl. 38.1(b) and Fig. 21, printed p. 69 (PDF p. 70), image checked", "maximum compressive strain at the outermost fibre in bending"),
+        ("cl38_1.eps_c0", 0.002, "1", "Fig. 21, printed p. 69", "strain at the end of the parabolic branch (design stress-strain curve)"),
+        ("cl38_1.strength_factor", 0.67, "1", "Cl. 38.1(c), printed p. 69", "compressive strength in the structure = 0.67 x characteristic (cube) strength"),
+        ("cl38_1.gamma_m_concrete", 1.5, "1", "Cl. 38.1(c), printed p. 69", "partial safety factor for concrete"),
+        ("cl38_1.gamma_m_steel", 1.15, "1", "Cl. 38.1(e), printed p. 69", "partial safety factor for steel"),
+        ("cl38_1.block_area", 0.36, "1", "Cl. 38.1 Note and Fig. 22, printed p. 69", "area of stress block = 0.36 fck xu"),
+        ("cl38_1.block_centroid", 0.42, "1", "Cl. 38.1 Note and Fig. 22, printed p. 69", "depth of centre of compressive force = 0.42 xu"),
+        ("cl38_1.steel_extra_strain", 0.002, "1", "Cl. 38.1(f), printed p. 69", "minimum tension steel strain at failure = fy/(1.15 Es) + 0.002"),
+        ("cl38_1.xu_max_d.fy250", 0.53, "1", "Cl. 38.1 Note, printed p. 70 (PDF p. 71), image checked", "limiting xu,max/d for fy = 250"),
+        ("cl38_1.xu_max_d.fy415", 0.48, "1", "Cl. 38.1 Note, printed p. 70", "limiting xu,max/d for fy = 415"),
+        ("cl38_1.xu_max_d.fy500", 0.46, "1", "Cl. 38.1 Note, printed p. 70", "limiting xu,max/d for fy = 500"),
+        ("cl39_1.eps_axial", 0.002, "1", "Cl. 39.1(a), printed p. 70", "maximum compressive strain in axial compression"),
+        ("cl39_1.eps_min_factor", 0.75, "1", "Cl. 39.1(b), printed p. 70", "max strain = 0.0035 - 0.75 x strain at least compressed fibre (no tension)"),
+        ("cl26_5_1_1.As_min_coeff", 0.85, "1", "Cl. 26.5.1.1(a), printed p. 47 (PDF p. 48), image checked", "beam minimum tension steel As/(b d) = 0.85 / fy"),
+        ("cl26_5_1_1.As_max", 0.04, "1", "Cl. 26.5.1.1(b), printed p. 47", "beam maximum tension steel 0.04 b D"),
+        ("cl26_5_1_2.Asc_max", 0.04, "1", "Cl. 26.5.1.2, printed p. 47", "beam maximum compression steel 0.04 b D"),
+        ("cl26_5_1_6.Asv_coeff", 0.4, "1", "Cl. 26.5.1.6, printed p. 48 (PDF p. 49)", "minimum stirrups Asv/(b sv) >= 0.4/(0.87 fy)"),
+        ("cl26_5_1_6.fy_cap", 415.0, "MPa", "Cl. 26.5.1.6, printed p. 48", "stirrup fy taken not greater than 415 N/mm2 in that check"),
+        ("cl26_5_2_1.slab_min_mild", 0.0015, "1", "Cl. 26.5.2.1, printed p. 48", "slab minimum steel, mild steel, fraction of gross section"),
+        ("cl26_5_2_1.slab_min_hysd", 0.0012, "1", "Cl. 26.5.2.1, printed p. 48", "slab minimum steel, high strength deformed bars or welded fabric"),
+        ("cl26_5_3_1.col_min", 0.008, "1", "Cl. 26.5.3.1(a), printed p. 48", "column longitudinal steel not less than 0.8 percent of gross area"),
+        ("cl26_5_3_1.col_max", 0.06, "1", "Cl. 26.5.3.1(a), printed p. 48", "column longitudinal steel not more than 6 percent"),
+        ("cl26_5_3_1.col_practical", 0.04, "1", "Cl. 26.5.3.1(a) Note, printed p. 48", "where bars are lapped, steel should usually not exceed 4 percent")):
+    _add("is456_2000." + _n, _v, _u, _I456, f"{_I456E} {_loc}", _ISC + _m)
+_add("is456_2000.discrepancy.table2_body_vs_amd4", 55.0, "MPa", _I456, f"{_I456E} Table 2 Note 2 in the reprint body, printed p. 16 vs Amd 4, PDF p. 115",
+     _ISX + "the reprint body still prints Table 2 to M80 with Note 2 limit 'greater than M55'; Amendment 4 (appended) substitutes M10-M100 and 'above M60'. "
+     "The amended table governs; 55 MPa is the superseded body value")
+_add("is456_2000.discrepancy.flexural_vs_repo_fctm", 1.0, "1", _I456, f"{_I456E} Cl. 6.2.2 vs components/sections/concrete_grade.py",
+     _ISX + "IS 456 prints the FLEXURAL strength 0.7 sqrt(fck_cube); the repo wall-card ft is 0.3 (0.8 fck)^(2/3) (direct mean tension, EN/fib form on an "
+     "ASSUMED cylinder). Different quantities (3.83 vs 2.50 MPa at M30); repo not changed")
+
+# IS 1786:2008 (L077): upload cb9dd818 (sha256 89124bad...), 15 pp, Fourth Revision (May 2008), reaffirmed to 2018; the amendment table is empty.
+_I1786 = "L077"
+_I1786E = "IS 1786:2008 (Fourth Revision, reaffirmed 2018; no amendment listed in the file)"
+_add("is1786_2008.cl3_6.density", 7850.0, "kg/m3", _I1786, f"{_I1786E} Cl. 3.6 and 7.2.1, printed p. 2", _ISC + "density for nominal mass, printed 0.00785 kg/mm2 per metre")
+for _g, _fy, _el, _ex, _ts, _agt in (("fe415", 415.0, 14.5, 10.0, 485.0, None), ("fe415d", 415.0, 18.0, 12.0, 500.0, 5.0), ("fe500", 500.0, 12.0, 8.0, 545.0, None),
+                                      ("fe500d", 500.0, 16.0, 10.0, 565.0, 5.0), ("fe550", 550.0, 10.0, 6.0, 585.0, None), ("fe550d", 550.0, 14.5, 8.0, 600.0, 5.0),
+                                      ("fe600", 600.0, 10.0, 6.0, 660.0, None)):
+    _t3 = f"{_I1786E} Table 3, printed p. 6 (PDF p. 8), image checked at 150 dpi"
+    _add(f"is1786_2008.t3.{_g}.fy_min", _fy, "MPa", _I1786, _t3, _ISC + f"{_g.upper()} minimum 0.2 percent proof stress / yield stress")
+    _add(f"is1786_2008.t3.{_g}.elong_min", _el, "percent", _I1786, _t3, _ISC + f"{_g.upper()} minimum elongation on gauge length 5.65 sqrt(A)")
+    _add(f"is1786_2008.t3.{_g}.ts_excess", _ex, "percent", _I1786, _t3, _ISC + f"{_g.upper()} tensile strength at least this much more than the ACTUAL 0.2 percent proof/yield stress")
+    _add(f"is1786_2008.t3.{_g}.ts_min", _ts, "MPa", _I1786, _t3, _ISC + f"{_g.upper()} ... but tensile strength not less than this")
+    if _agt is not None:
+        _add(f"is1786_2008.t3.{_g}.agt_min", _agt, "percent", _I1786, _t3, _ISC + f"{_g.upper()} minimum total elongation at maximum force (test where specified by the purchaser; '-' for non-D grades)")
+for _d, _a, _w in ((8, 50.3, 0.395), (10, 78.6, 0.617), (12, 113.1, 0.888), (16, 201.2, 1.58), (20, 314.3, 2.47), (25, 491.1, 3.85), (28, 615.8, 4.83), (32, 804.6, 6.31),
+                   (36, 1018.3, 7.99), (40, 1257.2, 9.86)):
+    _t1 = f"{_I1786E} Table 1, printed p. 5 (PDF p. 7)"
+    _add(f"is1786_2008.t1.d{_d}.area", _a, "mm2", _I1786, _t1, _ISC + f"nominal cross-sectional area, {_d} mm bar (printed; within 0.1 percent of pi d^2/4, last digit not consistently pi or 22/7)")
+    _add(f"is1786_2008.t1.d{_d}.mass", _w, "kg/m", _I1786, _t1, _ISC + f"nominal mass per metre, {_d} mm bar")
+
+# IS 13920:2016 (L078): upload bbbf2582 (sha256 1bdc61b2...), 33 pp: First Revision July 2016 + Amd 1 (Sep 2017) + Amd 2 (Nov 2020), reaffirmed 2021.
+# IDENTITY: the index row L078 names IS 13920:1993; this is the 2016 revision. Values below are 2016 (+amendments) only, never mixed with 1993.
+_I139 = "L078"
+_I139E = "IS 13920:2016 (First Revision + Amd 1 2017 + Amd 2 2020, reaffirmed 2021)"
+for _n, _v, _u, _loc, _m in (
+        ("cl5_2.min_grade", 20.0, "MPa", "Cl. 5.2, printed p. 3", "minimum grade M20 (cube)"),
+        ("cl5_2.min_grade_over_15m", 25.0, "MPa", "Cl. 5.2(a), printed p. 3", "M25 for buildings more than 15 m tall in Zones III-V"),
+        ("amd2.cl5_3_1.elong_min", 14.5, "percent", "Amd 2 substitutes Cl. 5.3.1, PDF p. 31", "steel elongation at least 14.5 percent"),
+        ("amd2.cl5_3_1.ts_over_proof_max", 1.25, "1", "Amd 2 Cl. 5.3.1(b), PDF p. 31", "ratio ultimate stress / 0.2 percent proof stress not more than 1.25"),
+        ("amd2.cl5_3_1.ts_over_proof_min", 1.15, "1", "Amd 2 Cl. 5.3.1(c), PDF p. 31 (original Cl. 5.3.3, deleted by Amd 2, also printed 1.15)", "ratio ultimate / 0.2 percent proof stress at least 1.15"),
+        ("cl5_3_2.proof_overstrength_max", 20.0, "percent", "Cl. 5.3.2, printed p. 4 ('strength' -> 'stress' by Amd 2)", "actual 0.2 percent proof stress must not exceed characteristic by more than 20 percent"),
+        ("cl6_1.beam_axial_limit", 0.08, "1", "Cl. 6.1, printed p. 4", "beam provisions apply while factored axial compressive stress <= 0.08 fck"),
+        ("cl6_2_1.rho_min_coeff", 0.24, "1", "Cl. 6.2.1(b), printed p. 5", "beam rho_min = 0.24 sqrt(fck)/fy on any face"),
+        ("cl6_2_2.rho_max", 0.025, "1", "Cl. 6.2.2, printed p. 5", "beam rho_max on any face"),
+        ("cl7_1.axial_limit", 0.40, "1", "Cl. 7.1, printed p. 7 (Amd 2 wording)", "factored axial compressive stress in columns limited to 0.40 fck"),
+        ("amd1.cl7_1_2.aspect_min", 0.4, "1", "Amd 1 substitutes 0.4 for 0.45 in Cl. 7.1.2, PDF p. 25", "minimum column cross-section aspect ratio (original print 0.45)"),
+        ("cl7_2_1.strong_column_ratio", 1.4, "1", "Cl. 7.2.1, printed p. 8", "sum of column design strengths >= 1.4 x sum of beam design strengths at a joint"),
+        ("cl8_1.lo_min", 450.0, "mm", "Cl. 8.1(a) (7.6.1 after Amd 1), printed p. 11", "confinement length lo not less than 450 mm (or larger member dimension, or 1/6 clear span)"),
+        ("cl8_1.lo_span_fraction", 1.0 / 6.0, "1", "Cl. 8.1(a)(2), printed p. 11", "lo not less than 1/6 of clear span"),
+        ("cl8_1.ash_circ_c1", 0.09, "1", "Cl. 8.1(c)(1), printed p. 11, image checked", "circular: Ash >= 0.09 sv Dk (fck/fy)(Ag/Ak - 1)"),
+        ("cl8_1.ash_circ_c2", 0.024, "1", "Cl. 8.1(c)(1), printed p. 11", "circular: Ash >= 0.024 sv Dk fck/fy"),
+        ("cl8_1.ash_rect_c1", 0.18, "1", "Cl. 8.1(c)(2), printed p. 12", "rectangular: Ash >= 0.18 sv h (fck/fy)(Ag/Ak - 1)"),
+        ("cl8_1.ash_rect_c2", 0.05, "1", "Cl. 8.1(c)(2), printed p. 12", "rectangular: Ash >= 0.05 sv h fck/fy"),
+        ("cl8_1.h_max", 300.0, "mm", "Cl. 8.1(c)(2), printed p. 12", "longer link dimension h not exceeding 300 mm"),
+        ("amd1.cl7_6_1.spacing_db", 6.0, "1", "Amd 1 substitutes Cl. 8.1(b) (renumbered 7.6.1(b)), PDF p. 28", "confinement spacing not more than 6 x smallest longitudinal bar diameter (original also min dim/4 and 100 mm)"),
+        ("amd2.cl9_1_1.joint_4faces", 1.5, "1", "Amd 2 substitutes Cl. 9.1.1, PDF p. 32", "joint nominal shear strength 1.5 sqrt(fck) MPa, confined on four faces"),
+        ("amd2.cl9_1_1.joint_3faces", 1.2, "1", "Amd 2 Cl. 9.1.1", "1.2 sqrt(fck), confined on three faces"),
+        ("amd2.cl9_1_1.joint_other", 1.0, "1", "Amd 2 Cl. 9.1.1", "1.0 sqrt(fck), other joints"),
+        ("cl10_1_2.t_min", 150.0, "mm", "Cl. 10.1.2, printed p. 14", "special shear wall minimum thickness"),
+        ("cl10_1_2.t_min_coupled", 300.0, "mm", "Cl. 10.1.2(b), printed p. 14", "minimum thickness with coupled shear walls"),
+        ("cl10_1_3.Lw_over_tw_min", 4.0, "1", "Cl. 10.1.3, printed p. 14", "minimum wall length to thickness ratio"),
+        ("cl10_1_4.squat_limit", 1.0, "1", "Cl. 10.1.4, printed pp. 14-15", "squat hw/Lw < 1; intermediate 1-2; slender > 2"),
+        ("cl10_1_4.slender_limit", 2.0, "1", "Cl. 10.1.4, printed p. 15", "slender walls hw/Lw > 2"),
+        ("cl10_1_7.two_curtain_tau_coeff", 0.25, "1", "Cl. 10.1.7(a), printed p. 15", "two curtains when factored shear stress > 0.25 sqrt(fck) MPa"),
+        ("cl10_1_7.two_curtain_t", 200.0, "mm", "Cl. 10.1.7(b), printed p. 15", "two curtains when wall thickness >= 200 mm"),
+        ("cl10_1_8.bar_dia_over_t", 0.1, "1", "Cl. 10.1.8, printed p. 15", "largest bar diameter <= 1/10 of the thickness"),
+        ("cl10_1_9.spacing_max", 450.0, "mm", "Cl. 10.1.9, printed p. 15", "max bar spacing = min(Lw/5, 3 tw, 450 mm)"),
+        ("t1.rho_h_min", 0.0025, "1", "Table 1, printed p. 15 (PDF p. 17), image checked", "minimum horizontal ratio (all wall types; slender walls amplified)"),
+        ("t1.rho_v_web_min", 0.0025, "1", "Table 1, printed p. 15", "minimum vertical web ratio (intermediate, slender)"),
+        ("t1.rho_v_be_min", 0.008, "1", "Table 1, printed p. 15", "minimum vertical ratio in each boundary element (intermediate, slender)"),
+        ("t1.rho_v_net_coeff", 0.01375, "1", "Table 1, printed p. 15", "(rho_v,net)min = 0.0025 + 0.01375 (tw/Lw)"),
+        ("t1.squat_rho_v_factor", 0.5, "1", "Table 1 row (i), printed p. 15 (Amd 1: Lw for tw)", "(rho_v)min = 0.0025 + 0.5 (1 - hw/Lw)(rho_h - 0.0025)"),
+        ("cl10_2_1.dw_over_Lw", 0.8, "1", "Cl. 10.2.1, printed p. 15", "effective depth dw = 0.8 Lw for rectangular sections"),
+        ("cl10_4_1.trigger", 0.2, "1", "Cl. 10.4.1, printed p. 16", "boundary elements when extreme-fibre compressive stress > 0.2 fck (linear elastic, gross section)"),
+        ("cl10_4_1.discontinue", 0.15, "1", "Cl. 10.4.1, printed p. 16", "may be discontinued where stress < 0.15 fck"),
+        ("cl10_4_2_1.gravity_factor", 0.8, "1", "Cl. 10.4.2.1, printed p. 16", "gravity load factor 0.8 if gravity gives higher boundary-element axial strength"),
+        ("cl10_4_3.rho_min", 0.008, "1", "Cl. 10.4.3, printed p. 16", "boundary element vertical steel >= 0.8 percent"),
+        ("cl10_4_3.rho_max", 0.06, "1", "Cl. 10.4.3, printed p. 16", "<= 6 percent"),
+        ("cl10_4_3.rho_practical", 0.04, "1", "Cl. 10.4.3, printed p. 16", "practical upper limit 4 percent"),
+        ("cl10_4_4.ash_coeff", 0.05, "1", "Cl. 10.4.4, printed p. 16", "boundary-element confinement Ash = 0.05 sv h fck/fy"),
+        ("cl10_5_2.coupling_coeff", 0.1, "1", "Cl. 10.5.2, printed p. 16", "diagonal reinforcement when tau_ve > 0.1 sqrt(fck) Ls/D"),
+        ("cl10_5_2.asd_coeff", 1.74, "1", "Cl. 10.5.2(a), printed p. 16", "Asd = Vu / (1.74 fy sin alpha)"),
+        ("cl10_5_3.anchorage_factor", 1.5, "1", "Cl. 10.5.3, printed p. 16", "diagonal anchorage = 1.5 x development length in tension"),
+        ("cl10_7.cj_coeff", 0.92, "1", "Cl. 10.7, printed p. 17", "Ast/Ag >= (0.92/fy)(tau_v - Pu/Ag) across a construction joint"),
+        ("annexA.eps_cu", 0.0035, "1", "Annex A-1, printed p. 18 (PDF p. 20), image checked", "concrete strain in the wall moment-of-resistance expressions"),
+        ("annexA.c_0416", 0.416, "1", "Annex A-1(a), printed p. 18", "constant in Mu/(fck tw Lw^2) for xu/Lw < xu*/Lw"),
+        ("annexA.c_0168", 0.168, "1", "Annex A-1(a), printed p. 18", "constant (0.168 + beta^2/3)"),
+        ("amd2.cl3_5.hook_ext_db", 8.0, "1", "Amd 2 Cl. 3.5 / Amd 1 Cl. 6.3.1, 7.4.1 (PDF pp. 25, 31)", "135-degree hook extension 8 bar diameters (original 6)"),
+        ("amd1.hook_ext_min", 75.0, "mm", "Amd 1 Cl. 6.3.1(a), 7.4.1, PDF p. 25", "hook extension not less than 75 mm (original 65 mm)")):
+    _add("is13920_2016." + _n, _v, _u, _I139, f"{_I139E} {_loc}", _ISC + _m)
+_add("is13920_2016.identity.index_row_1993", 1993.0, "1", _I139, "IS 13920:2016 title page (supplied file) vs LITERATURE/MASTER_LITERATURE_INDEX.csv row L078 (1993)",
+     _ISX + "the index row describes IS 13920:1993 (boundary-element definition 3.1 read earlier from a resource.org copy); the supplied file is "
+     "IS 13920:2016 First Revision with Amd 1 and 2. 2016 defines boundary elements in 3.2 and 10.4 ('may have the same thickness as the web'). "
+     "No 1993 value is registered; editions are not mixed; the index title was not relabelled")
+_add("is13920_2016.discrepancy.nbc_spacing", 8.0, "1", _I139, "IS 13920:2016 Amd 1 Cl. 7.6.1(b) vs components/nbc105/annex_a_rc_detailing.py (NBC 105:2025 Annex A 4.3 b)",
+     _ISX + "NBC 105:2025 Annex A (governing) limits confinement spacing to min(Bc/4, 8 db, 100 mm); IS 13920:2016 Amd 1 prints 6 db only. NBC kept")
+_add("is13920_2016.discrepancy.fe500_elongation", 12.0, "percent", _I139, "IS 13920:2016 Amd 2 Cl. 5.3.1(a) vs IS 1786:2008 Table 3 (L077)",
+     _ISX + "plain Fe 500 (IS 1786 minimum elongation 12 percent) does not meet the 14.5 percent of IS 13920 Amd 2; Fe 500D (16 percent) does. "
+     "The repo's 'nominal Fe500' Steel02 card is a nominal yield assumption and is not changed")
+
+# EurocodeApplied.com 'Table of concrete design properties' (L079). The supplied PDF 6fc84bf5 (sha256 0aa876e5..., 5 pp, 'Microsoft: Print To PDF', dated
+# Sat Dec 05 2026, no text layer) is a PRINTOUT OF THE SAME WEB PAGE, not the primary EN 1992-1-1 Table 3.1. The page states 'EN 1992-1-1:2004+AC:2010
+# Sections 3.1.2, 3.1.3, 9.2.1.1(1)'. C12/15-C50/60 columns (fck .. fctd) are printed in the PDF (read from images); C55/67-C90/105 and the rho rows
+# were hidden by the page's scroll box and come from the live page (WebFetch 2026-12-06). SECONDARY, REFERENCE ONLY; not cross-checked against the
+# primary Table 3.1 (NOT SUPPLIED: NEEDS_CONTEXT for the primary table).
+_E79 = "L079"
+_E79S = "SECONDARY_REFERENCE_ONLY (web design aid, not a code clause): "
+_E79T = "eurocodeapplied.com concrete-design-properties table (EN 1992-1-1:2004+AC:2010 per the page; gamma_c 1.5, fyk 500)"
+for _cls, _fck, _cube, _fcm, _fctm, _ecm, _fcd1, _fcd85, _fctd, _rmin, _rw in (
+        ("C12_15", 12, 15, 20, 1.57, 27085, 8.00, 6.80, 0.73, 0.130, 0.055), ("C16_20", 16, 20, 24, 1.90, 28608, 10.67, 9.07, 0.89, 0.130, 0.064),
+        ("C20_25", 20, 25, 28, 2.21, 29962, 13.33, 11.33, 1.03, 0.130, 0.072), ("C25_30", 25, 30, 33, 2.56, 31476, 16.67, 14.17, 1.20, 0.133, 0.080),
+        ("C30_37", 30, 37, 38, 2.90, 32837, 20.00, 17.00, 1.35, 0.151, 0.088), ("C35_45", 35, 45, 43, 3.21, 34077, 23.33, 19.83, 1.50, 0.167, 0.095),
+        ("C40_50", 40, 50, 48, 3.51, 35220, 26.67, 22.67, 1.64, 0.182, 0.101), ("C45_55", 45, 55, 53, 3.80, 36283, 30.00, 25.50, 1.77, 0.197, 0.107),
+        ("C50_60", 50, 60, 58, 4.07, 37278, 33.33, 28.33, 1.90, 0.212, 0.113), ("C55_67", 55, 67, 63, 4.21, 38214, 36.67, 31.17, 1.97, 0.219, 0.119),
+        ("C60_75", 60, 75, 68, 4.35, 39100, 40.00, 34.00, 2.03, 0.226, 0.124), ("C70_85", 70, 85, 78, 4.61, 40743, 46.67, 39.67, 2.15, 0.240, 0.134),
+        ("C80_95", 80, 95, 88, 4.84, 42244, 53.33, 45.33, 2.26, 0.252, 0.143), ("C90_105", 90, 105, 98, 5.04, 43631, 60.00, 51.00, 2.35, 0.262, 0.152)):
+    _inpdf = _fck <= 50
+    _locm = ("L079 PDF pp. 1-2 (image) and live page" if _inpdf else "live page only (WebFetch 2026-12-06; hidden in the L079 printout)")
+    for _n, _v, _u, _m in (("fck", _fck, "MPa", "characteristic cylinder strength"), ("fck_cube", _cube, "MPa", "characteristic cube strength"),
+                           ("fcm", _fcm, "MPa", "mean cylinder strength"), ("fctm", _fctm, "MPa", "mean tensile strength"), ("Ecm", _ecm, "MPa", "secant modulus"),
+                           ("fcd_acc100", _fcd1, "MPa", "design strength alpha_cc 1.00"), ("fcd_acc085", _fcd85, "MPa", "design strength alpha_cc 0.85"),
+                           ("fctd", _fctd, "MPa", "design tensile strength alpha_ct 1.00")):
+        _add(f"ec2_applied.{_cls}.{_n}", _v, _u, _E79, f"{_E79T}; {_locm}", _E79S + f"{_cls.replace('_', '/')} {_m}")
+    for _n, _v, _m in (("rho_min", _rmin, "minimum longitudinal tension ratio (fyk 500)"), ("rho_w_min", _rw, "minimum shear reinforcement ratio (fyk 500)")):
+        _add(f"ec2_applied.{_cls}.{_n}", _v, "percent", _E79, f"{_E79T}; live page only (rows hidden in the L079 printout)", _E79S + f"{_cls.replace('_', '/')} {_m}")
+for _n, _v, _u, _loc, _m in (
+        ("fcm_offset", 8.0, "MPa", "Details, PDF p. 3", "fcm = fck + 8 MPa (page cites Table 3.1)"),
+        ("fctm_coeff_le_C50", 0.30, "1", "Details, PDF p. 3", "fctm = 0.30 fck^(2/3) for classes <= C50/60"),
+        ("fctm_ln_coeff_gt_C50", 2.12, "1", "Details, PDF p. 3", "fctm = 2.12 ln(1 + fcm/10) for classes > C50/60 (2004 edition; the 2023 edition L068 uses 1.1 fck^(1/3))"),
+        ("fctk005_factor", 0.7, "1", "Details, PDF p. 3", "fctk,0.05 = 0.7 fctm"),
+        ("fctk095_factor", 1.3, "1", "Details, PDF p. 4", "fctk,0.95 = 1.3 fctm"),
+        ("Ecm_coeff", 22000.0, "MPa", "Details, PDF p. 4", "Ecm = 22000 (fcm/10)^0.3 MPa, quartzite aggregates (2004 edition; 2023 uses kE fcm^(1/3))"),
+        ("Ecm_exponent", 0.3, "1", "Details, PDF p. 4", "exponent of (fcm/10)"),
+        ("Ecm_limestone_factor", 0.9, "1", "Notes 1 and Details, PDF pp. 2, 4", "limestone aggregates: reduce Ecm by 10 percent"),
+        ("Ecm_sandstone_factor", 0.7, "1", "Notes 1 and Details", "sandstone aggregates: reduce by 30 percent"),
+        ("Ecm_basalt_factor", 1.2, "1", "Notes 1 and Details", "basalt aggregates: increase by 20 percent"),
+        ("nu_uncracked", 0.2, "1", "General properties table, PDF p. 2", "Poisson's ratio, uncracked"),
+        ("nu_cracked", 0.0, "1", "General properties table, PDF p. 2", "Poisson's ratio, cracked"),
+        ("gamma_c", 1.5, "1", "Nationally Defined Parameters, PDF p. 1", "partial factor used for the printed fcd/fctd (NDP default shown)"),
+        ("fyk_input", 500.0, "MPa", "Input, PDF p. 1", "steel yield strength used for the printed rho rows"),
+        ("rho_min_coeff", 0.26, "1", "Details, PDF p. 4", "As,min = max(0.26 fctm/fyk, 0.0013) bt d"),
+        ("rho_min_floor", 0.0013, "1", "Details, PDF p. 4", "lower bound of As,min/(bt d)"),
+        ("rho_w_min_coeff", 0.08, "1", "Details, PDF p. 4", "rho_w,min = 0.08 sqrt(fck)/fyk")):
+    _add("ec2_applied." + _n, _v, _u, _E79, f"{_E79T}; {_loc}", _E79S + _m)
+_add("ec2_applied.identity.not_primary_table", 1.0, "1", _E79, "L079 PDF title/producer vs index row L079",
+     _E79S + "DOCUMENTED_DISCREPANCY: the index row describes EN 1992-1-1 Table 3.1 (with eps_c1 = 0.7 fcm^0.31); the supplied PDF is a browser printout of "
+     "eurocodeapplied.com, which prints no eps_c1 or eps_cu rows. The primary EN 1992-1-1:2004 Table 3.1 was not supplied (NEEDS_CONTEXT); "
+     "concrete_grade.EN1992_EPS_C1_COEFFICIENTS stays unverified by this source")
 
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
