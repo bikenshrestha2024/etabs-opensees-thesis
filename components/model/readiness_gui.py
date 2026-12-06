@@ -60,7 +60,7 @@ def prepare(model_script,template=None):
     return bind_readiness_draft(template,model)
 
 
-def available_evidence(model_script, *, with_metadata=False):
+def available_evidence(model_script, *, with_metadata=False, config=None):
     """Inventory saved facts; presence never certifies review or calibration.
 
     with_metadata=True additionally returns a local-only mapping of requirement
@@ -107,13 +107,14 @@ def available_evidence(model_script, *, with_metadata=False):
         +list(lth_stage.glob('RUNS/*/*/00_INPUT_SOURCE/*RunConfig*.json'))[:50]
         +list(lth_stage.glob('RUNS/*/*/*/00_INPUT_SOURCE/*RunConfig*.json'))[:50],
         'saved input configuration; unit/spectrum compatibility requires review')
-    cfg=folder/'OpenSees_Complete_Model_Config_V118.json'
-    if cfg.is_file():
-        config=json.loads(cfg.read_text(encoding='utf-8-sig'));material=config.get('nonlinear_materials_file')
-        if material:
-            path=Path(material);path=path if path.is_absolute() else folder/path
-            add('wall_nonlinear_materials_and_reinforcement_cited_calibrated',[path],'material definitions found; calibration not inferred')
-            add('frame_concrete_and_rebar_materials_reviewed',[path],'material definitions found; reinforcement calibration not inferred')
+    if config is None:
+        cfg=folder/'OpenSees_Complete_Model_Config_V118.json'
+        config=json.loads(cfg.read_text(encoding='utf-8-sig')) if cfg.is_file() else {}
+    material=config.get('nonlinear_materials_file')
+    if material:
+        path=Path(material);path=path if path.is_absolute() else folder/path
+        add('wall_nonlinear_materials_and_reinforcement_cited_calibrated',[path],'material definitions found; calibration not inferred')
+        add('frame_concrete_and_rebar_materials_reviewed',[path],'material definitions found; reinforcement calibration not inferred')
     # The exploratory builder constructs these laws dynamically; its
     # Research_Material_Assignment is NOT a model-bound production material
     # file nor an experimentally calibrated project reinforcement schedule.
@@ -179,7 +180,7 @@ def readiness_status_summary(checks, evidence, config, approved):
     approves anything. A USER_DECLARED parameter review is shown as a warning
     (trial only), and placeholder evidence text does not count as a reference.
     """
-    from components.model.readiness import READINESS_CHECK_KEYS
+    from components.model.readiness import READINESS_CHECK_KEYS, trial_only_material_basis
     total=len(READINESS_CHECK_KEYS)
     confirmed=sum(1 for k in READINESS_CHECK_KEYS if checks.get(k) is True)
     cited=sum(1 for k in READINESS_CHECK_KEYS if _is_reviewed_evidence_reference(evidence.get(k,'')))
@@ -189,18 +190,48 @@ def readiness_status_summary(checks, evidence, config, approved):
     tags=config.get('nonlinear_wall_fsam_tags') or {}
     reviewed=config.get('nonlinear_parameters_reviewed') is True
     basis=config.get('nonlinear_parameters_review_basis')
-    declared=isinstance(basis,dict) and basis.get('status')=='USER_DECLARED'
+    declared=trial_only_material_basis(basis)
     if not reviewed:review=('Parameter review','not reviewed','bad')
     elif declared:review=('Parameter review','declared, trial only','warn')
     else:review=('Parameter review','reviewed','ok')
+    if approved and declared:
+        approval=('Approval','recorded, blocked by trial materials','bad')
+    elif approved:
+        approval=('Approval','approved','ok')
+    else:
+        approval=('Approval','not approved','warn')
     return [
         ('Checks confirmed',str(confirmed)+' / '+str(total),level(confirmed)),
         ('Evidence references',str(cited)+' / '+str(total),level(cited)),
         ('Material file',material or 'not configured','ok' if material else 'bad'),
         ('Wall FSAM tags',str(len(tags)) if tags else '0','ok' if tags else 'bad'),
         review,
-        ('Approval','approved' if approved else 'not approved','ok' if approved else 'warn'),
+        approval,
     ]
+
+
+def current_readiness_display(model, draft):
+    """Use one configuration snapshot for the chips and the prerequisite notice.
+
+    [REF docs/NLTHA_READINESS_WORKFLOW.md]
+    """
+    from components.model.readiness import diagnose_nonlinear_readiness, material_prerequisite_notice
+
+    config_path = Path(model).with_name('OpenSees_Complete_Model_Config_V118.json')
+    try:
+        config = json.loads(config_path.read_text(encoding='utf-8-sig'))
+        if not isinstance(config, dict):
+            raise ValueError('Expected a JSON object')
+    except FileNotFoundError:
+        config = {}
+    except (OSError, ValueError) as exc:
+        return {}, f'Cannot read {config_path.name}. {exc}'
+    material_options = {key: config.get(key) for key in (
+        'nonlinear_materials_file', 'nonlinear_wall_fsam_tags', 'nonlinear_parameters_reviewed',
+        'nonlinear_parameters_review_basis')}
+    return config, material_prerequisite_notice(diagnose_nonlinear_readiness({
+        **material_options, 'model_script': str(model), 'model_readiness_json': str(draft),
+    }))
 
 
 def launch(parent,model_script,readiness_variable):
@@ -216,14 +247,9 @@ def launch(parent,model_script,readiness_variable):
     if binding_mismatches:path.write_text(json.dumps(data,indent=2),encoding='utf-8')
     win=tk.Toplevel(parent);win.title('Nonlinear model readiness — evidence and model binding');win.geometry('1180x820');readiness_variable.set(str(path))
     ttk.Label(win,text='Selected nonlinear builder: '+str(model)+'\nChecklist: '+str(path)+'\nThis is a draft, not automatic approval. A source/material model must exist and checks require real evidence.',wraplength=1120).pack(anchor='w')
-    cfg=model.with_name('OpenSees_Complete_Model_Config_V118.json')
-    if cfg.exists():
-        config=json.loads(cfg.read_text(encoding='utf-8-sig'))
     ttk.Label(win,text='Exploratory PEER materials are research transfers, not approved source reinforcement.',foreground='#6b7280').pack(anchor='w',padx=8)
     status_bar=ttk.Frame(win);status_bar.pack(fill='x',padx=8,pady=(6,2))
-    from components.model.readiness import diagnose_nonlinear_readiness,material_prerequisite_notice
-    notice=material_prerequisite_notice(diagnose_nonlinear_readiness({'model_script':str(model),'model_readiness_json':str(path)}))
-    if notice:ttk.Label(win,text=notice,wraplength=1100,foreground='#9a3e1d').pack(anchor='w')
+    prerequisite_label=ttk.Label(win,wraplength=1100,foreground='#9a3e1d')
     change_notice=binding_change_notice(binding_mismatches)
     if change_notice:ttk.Label(win,text=change_notice,wraplength=1100,foreground='#b00020').pack(anchor='w')
     from components.model.readiness import runtime_copy_notice
@@ -263,7 +289,8 @@ def launch(parent,model_script,readiness_variable):
         ttk.Separator(block).grid(row=3,column=0,columnspan=6,sticky='ew',pady=(8,0))
     def refresh_evidence():
         # Discovery is not sign-off: NEVER set editable evidence/reviewer fields.
-        available=available_evidence(model)
+        refresh_model_status()
+        available=available_evidence(model,config=cfg_now)
         for key,var in hints.items():
             var.set(available.get(key,'INPUT / REVIEW REQUIRED: No source-specific evidence discovered.'))
         win._available_evidence=available
@@ -287,55 +314,77 @@ def launch(parent,model_script,readiness_variable):
 
     def load_available_project_values():
         """Read real project/PEER research numbers, never tick human review."""
+        from tkinter import filedialog
         from tkinter.scrolledtext import ScrolledText
         from components.model.readiness_available_values import collect_available_project_values
         try:
-            snapshot=collect_available_project_values(model)
             viewer=tk.Toplevel(win)
-            viewer.title("Available project and PEER literature values — UNAPPROVED")
+            viewer.title("Available project and literature values")
             viewer.geometry("1040x720")
-            ttk.Label(viewer,text=("Source values are taken directly from this selected model's export "
-                "and the installed cited PEER research cards. No checklist item or material-config "
-                "approval is changed. Missing inputs remain explicit."),
+            ttk.Label(viewer,text=("Inspect source values, section assignments, reading status and "
+                "missing project inputs. The PEER specimen values are for research review."),
                 wraplength=990,foreground="#8a3412").pack(anchor='w',padx=9,pady=8)
             area=ScrolledText(viewer,wrap='none',font=('Consolas',10))
             area.pack(fill='both',expand=True,padx=8,pady=4)
-            area.insert('1.0',json.dumps(snapshot,indent=2))
-            area.configure(state='disabled')
+            workbook=None
+            def show_values():
+                snapshot=collect_available_project_values(model,literature_workbook=workbook)
+                area.configure(state='normal')
+                area.delete('1.0','end')
+                area.insert('1.0',json.dumps(snapshot,indent=2))
+                area.configure(state='disabled')
+
+            def choose_workbook():
+                nonlocal workbook
+                selected=filedialog.askopenfilename(parent=viewer,title='Select literature status workbook',
+                    filetypes=[('Excel workbook','*.xlsx')])
+                if selected:
+                    workbook=selected
+                    show_values()
+
             def save_values():
                 from components.model.readiness_available_values import attach_available_values_to_draft
                 try:
-                    saved=attach_available_values_to_draft(model,path)
-                    # Reflect only this unapproved snapshot in GUI's local state.
-                    data['available_project_values']=snapshot
+                    saved=attach_available_values_to_draft(model,path,literature_workbook=workbook)
+                    saved_data=json.loads(saved.read_text(encoding='utf-8-sig'))
+                    data['available_project_values']=saved_data['available_project_values']
                     messagebox.showinfo("Existing values bound to draft",
                         "Stored source-backed values in the current UNAPPROVED readiness draft.\n"+
                         str(saved)+"\n\nNo material or checklist review flags changed.",parent=viewer)
                 except Exception as exc:
                     messagebox.showerror("Cannot attach existing values",str(exc),parent=viewer)
-            ttk.Button(viewer,text="Use these available values in UNAPPROVED draft",
-                       command=save_values).pack(anchor='w',padx=9,pady=9)
+            actions=ttk.Frame(viewer);actions.pack(fill='x',padx=9,pady=9)
+            ttk.Button(actions,text='Select literature status workbook…',command=choose_workbook).pack(side='left',padx=(0,8))
+            ttk.Button(actions,text='Attach available values to unapproved draft',command=save_values).pack(side='left')
+            show_values()
         except Exception as exc:
             messagebox.showerror("Source values unavailable",str(exc),parent=win)
-    ttk.Button(grp_ev,text='Load project + PEER values',
+    ttk.Button(grp_ev,text='View project and literature values',
                command=load_available_project_values).pack(anchor='w')
 
     ttk.Button(grp_ev,text='Parameter values / missing inputs',command=lambda:__import__('OpenSees_Workflow_V144').launch(win,model.parent)).pack(anchor='w')
-    refresh_evidence()
     approved=tk.BooleanVar(value=data.get('approved_for_nltha') is True);ttk.Checkbutton(grp_rev,text='I approve this model for NLTHA',variable=approved).pack(anchor='w')
     chip_colours={'ok':('#166534','#dcfce7'),'warn':('#92400e','#fef3c7'),'bad':('#991b1b','#fee2e2')}
+    cfg_now={}
     def refresh_status(*_):
-        """Redraw the status chips from the screen values and the current model config."""
-        try:cfg_now=json.loads(cfg.read_text(encoding='utf-8-sig')) if cfg.exists() else {}
-        except (OSError,ValueError):cfg_now={}
+        """Redraw the chips using the last refreshed configuration."""
         for child in status_bar.winfo_children():child.destroy()
         for label,text,state in readiness_status_summary({k:v.get() for k,v in checks.items()},
                 {k:v.get() for k,v in evidence.items()},cfg_now,approved.get()):
             fg,bg=chip_colours[state]
             tk.Label(status_bar,text=label+': '+text,fg=fg,bg=bg,padx=8,pady=3).pack(side='left',padx=(0,6))
+    def refresh_model_status():
+        nonlocal cfg_now
+        cfg_now,notice=current_readiness_display(model,path)
+        prerequisite_label.configure(text=notice)
+        prerequisite_label.pack_forget()
+        if notice:
+            prerequisite_label.pack(after=status_bar,anchor='w',padx=8)
+        refresh_status()
+
     for var in list(checks.values())+list(evidence.values())+[approved]:var.trace_add('write',refresh_status)
-    win._refresh_status=refresh_status
-    refresh_status()
+    win._refresh_status=refresh_model_status
+    refresh_evidence()
     def bulk_accept():
         """Record one explicit human attestation for all checklist items."""
         from datetime import date
@@ -383,6 +432,7 @@ def launch(parent,model_script,readiness_variable):
         for var in checks.values():var.set(False)
         approved.set(False)
         path.write_text(json.dumps(data,indent=2),encoding='utf8')
+        refresh_evidence()
         messagebox.showinfo('Draft rebound','Current script fingerprint saved. Existing evidence retained; approvals reset because the model changed.',parent=win)
     ttk.Button(grp_rev,text='Rebind changed model (unapproved)',command=rebind_draft).pack(anchor='w')
     def save():
@@ -402,6 +452,7 @@ def launch(parent,model_script,readiness_variable):
             if late:
                 for var in checks.values():var.set(False)
                 approved.set(False);path.write_text(json.dumps(data,indent=2),encoding='utf-8')
+                refresh_evidence()
                 raise ValueError(binding_change_notice(late)+'\nNothing was approved; review and save again.')
             data.update(model_script=str(model),model_script_sha256=hashlib.sha256(model.read_bytes()).hexdigest(),approved_for_nltha=approved.get(),checks={k:v.get() for k,v in checks.items()},evidence={k:v.get().strip() for k,v in evidence.items()},review_metadata={k:{'reviewer':reviewers[k].get().strip(),'reviewed_on':review_dates[k].get().strip()} for k in checks})
             from components.model.readiness import record_binding
@@ -459,7 +510,7 @@ def launch(parent,model_script,readiness_variable):
             messagebox.showinfo('PEER research material applied',
                 'Backup: '+out['backup_dir']+'\nFSAM tags: '+str(out['fsam_tags'])+
                 '\n\nClose and reopen this checklist, complete the evidence with real references, then save.',parent=win)
-            refresh_status()
+            refresh_evidence()
         except Exception as exc:
             messagebox.showerror('Cannot apply PEER research material',str(exc),parent=win)
     ttk.Button(grp_mat,text='Apply PEER material in place (trial)',

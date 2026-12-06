@@ -16,10 +16,43 @@ from components.inputs.output_contract import (
     record_case_status,
 )
 from components.inputs.project_workbooks import analysis_output_folder
-from components.modal.gui_and_reports import prepare_canonical_modal_run
+from components.modal.gui_and_reports import bind_canonical_modal_result, prepare_canonical_modal_run
+from components.shared.file_hashing import sha256_file
 
 
 class ModalSourceCaseIdentityTests(unittest.TestCase):
+    def test_modal_result_binds_verified_project_source_and_assembled_model(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / "Model.py"
+            data = root / "OpenSees_Complete_Model_Data_V118.json"
+            config = root / "OpenSees_Complete_Model_Config_V118.json"
+            edb = root / "reference.EDB"
+            for file in (source, data, config, edb):
+                file.write_text("{}", encoding="utf-8")
+            context_dir = root / "00_SOURCE_MANIFEST"
+            context_dir.mkdir()
+            (context_dir / "PROJECT_CONTEXT.json").write_text(json.dumps({
+                "source_edb": str(edb), "source_edb_sha256": sha256_file(edb)}))
+            (root / "OpenSees_Element_Connectivity.json").write_text(json.dumps({"source_edb": str(edb)}))
+            run = prepare_canonical_modal_run(root, "ULS", source)
+            result = {
+                "limit_state": "ULS", "model_sha256": sha256_file(data),
+                "model_config_sha256": sha256_file(config), "modal_builder_sha256": "a" * 64,
+            }
+            bind_canonical_modal_result(run, source, result)
+            record_case_status(run, "COMPLETED_SOLVER_ONLY")
+            manifest_path = run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json"
+            manifest = json.loads(manifest_path.read_text())
+            self.assertEqual(manifest["model_sha256"], result["model_sha256"])
+            self.assertEqual(manifest["source_edb_sha256"], sha256_file(edb))
+            self.assertEqual(manifest["modal_builder_sha256"], "a" * 64)
+            self.assertTrue(inspect_case_manifest(run, expected_stage="MODAL")["valid"])
+            config.write_text("changed", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "model input changed"):
+                bind_canonical_modal_result(run, source, result)
+            self.assertEqual(json.loads(manifest_path.read_text()), manifest)
+
     def test_modal_long_label_is_compact_and_exact_source_script_sha_is_declared(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)/("PROJECT_BELT_TRUSS_OUTRIGGER_CAP_" * 3)

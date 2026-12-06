@@ -829,6 +829,7 @@ class LinearTimeHistoryGUI:
         # Changing either policy invalidates previously auto-filled damping.
         self.support_case.trace_add('write',lambda *_:self._queue_period_refresh())
         self.seismic_mass_policy.trace_add('write',lambda *_:self._queue_period_refresh())
+        self.nmodes.trace_add('write',lambda *_:self._queue_period_refresh())
 
     def _refresh_available(self):
         if self.model.get():

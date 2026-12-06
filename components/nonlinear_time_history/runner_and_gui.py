@@ -985,6 +985,9 @@ class NonlinearTimeHistoryGUI:
         self._readiness_selection_model = None
         self.model.trace_add('write',lambda *_:self._queue_period_refresh())
         self.ls.trace_add('write',lambda *_:self._queue_period_refresh())
+        self.support_case.trace_add('write',lambda *_:self._queue_period_refresh())
+        self.seismic_mass_policy.trace_add('write',lambda *_:self._queue_period_refresh())
+        self.nmodes.trace_add('write',lambda *_:self._queue_period_refresh())
 
     def _refresh_available(self):
         if self.model.get():

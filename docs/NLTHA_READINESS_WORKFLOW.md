@@ -50,7 +50,23 @@ The gate keeps its original exceptions and messages and now appends this blocker
 - An approved file is never overwritten; an unreadable existing file raises.
 - A fresh draft still fails the gate with `not_approved` and all 16 `check_false:*` blockers. That is correct.
 
-In the GUI (Prepare / inspect readiness checklist) the launch notice also lists open material, FSAM and parameter-review prerequisites. The notice code has not been run here (see Pending).
+In **Prepare / inspect readiness checklist**, the prerequisite notice and status badges use the same model configuration. **Refresh evidence suggestions** updates both after a model change. Rebinding keeps cited references and resets the checked items and approval when the source fingerprints change.
+
+### Periods and literature inputs
+
+Both history dialogs can use saved Modal results to populate X/Y `Tn` and the Rayleigh damping periods. Select the same limit state, foundation supports and seismic mass policy in Modal and the history dialog. The handoff checks the assembled model, configuration, stiffness basis and numerical implementation. `Tn` comes from the first mode reaching 90% cumulative mass in each direction. The Rayleigh periods span the selected number of modes. Current, compatible MRSM modal evidence can supply the same inputs. The nonlinear solver still needs its own initial-stiffness and damping checks. Linear history is optional for nonlinear execution.
+
+New canonical Modal runs store solver JSON, CSV and text in `02_RESULTS`, the workbook in `03_EXCEL`, and plots in `04_FIGURES`. The stage's `07_EXPORT_ZIP` holds the upload archive and latest locator. The archived result readers continue to recognize prior filenames and layouts.
+
+**View project and literature values** shows the exported frame and wall inventory, assigned solver sections, available project values and PEER specimen inputs. It discovers `00_SOURCE_MANIFEST/Literature_Status.xlsx` under the selected model folder. You can also select a workbook in that viewer. Each row must match a title and DOI in the literature index. The reported reading status records bibliography progress. When present, `01_ETABS_EXPORT/05_AUDITS/ETABS_Native_NLTHA_Input_Audit.json` contributes native section inputs after its EDB hash matches `00_SOURCE_MANIFEST/PROJECT_CONTEXT.json`. The native audit records which physical inputs remain unavailable. Calibrated project material values still need their own evidence.
+
+### Third-storey steel-brace baseline
+
+The 6 December 2026 preflight found the two components of the registered Soil C Kobe record, each with 4,095 accelerations at 0.010 s intervals and a 40.940 s analysis duration. The selected model contains 56 ordinary SHS braces in the third-storey outrigger and 56 at the cap. The export provides section and elastic properties. The project still needs approved RC beam and column reinforcement and confinement, project wall reinforcement and cyclic FSAM calibration, and qualified ordinary brace and connection properties. The PEER material transfer is recorded as a numerical trial. An isolated Kobe XY diagnostic reached 0.340 s in 68 accepted transient steps before it was stopped. The completed gravity preload took 154.37 s and the recorded part of the transient took 358.0 s. Full-duration paired solver results and independent acceptance evidence are pending.
+
+The readiness diagnosis reports `project_material_calibration` for an explicitly declared trial material basis. The reviewed NLTHA runner and checklist use that diagnosis to prevent a trial material assignment from being treated as reviewed project input. The research diagnostic route remains available for convergence investigation.
+
+The first two orientations to complete are XY and YX for the ordinary-steel baseline. Use the same source model, record pair and comparison setup for the later outermost-column FVD case and the BRB case once their respective device inputs are qualified.
 
 ## 4. Material file and wall FSAM mappings (research draft only)
 

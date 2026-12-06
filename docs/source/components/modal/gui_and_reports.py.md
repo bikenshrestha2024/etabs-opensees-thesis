@@ -57,3 +57,7 @@ New modal runs use `04_MODAL/RUNS/<state>/<UTC-ID>`. Their archived ZIP and late
 ## 2026-12-03 — canonical file fingerprinting
 
 The generated modal runner imports the shared SHA-256 helper after inserting the actual repository root into sys.path. Modal model-data, configuration and source-script fingerprints continue to use exact bytes, in the original order and at the original validation points. No model script, modal solver settings or output status changes. Hashing never caches path contents; SHA-256 remains the digest of exact bytes. No new timing measurement is claimed. Fresh CI and native execution remain required. See `engineering/agent_edits/2026-12-03/modal-model-history-provenance.json`.
+
+## 2026-12-06 — completed modal case identity
+
+The modal worker checks the assembled data and configuration hashes before and after solving. The canonical case links those hashes and the actual assembly-code fingerprint to the original builder script. It records the ETABS EDB hash when the connectivity export and project manifest identify the same EDB and its current bytes match the manifest. The case retains its solver-only status and its original compact run ID.
