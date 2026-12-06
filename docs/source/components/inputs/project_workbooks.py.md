@@ -86,6 +86,8 @@ The changed file digest call sites delegate to `components.shared.file_hashing.s
 
 ## 2026-12-04 — role isolation and Rayleigh input completeness
 
+The ESM GUI uses `read_verified_rayleigh()` with the selected story ledger, empirical settings, support case and mass policy. This read updates the directional evidence after the existing model, configuration, wall area and force-work checks. Excel inputs remain governed by the explicit workbook import action. [ESM workflow](../equivalent_static/calculation_and_gui.py.md)
+
 The selected calculator role alone supplies soil, Z, I, period factor and named system parameters. A separate scaling workbook may supply its own Aw/adopted T fields but cannot silently override calculator inputs. When both roles refer to the same path the importer opens the workbook once; duplicate audit rows from repeated reads are removed. Boolean cells are not positive numeric engineering inputs. The cached Rayleigh validation now requires current Aw for both directions in addition to its existing version/state/model/config/weight and force-work checks. Missing current Aw is not a match; leave both periods unfilled and retain the stale/incomplete note. No empirical or Rayleigh equation, tolerance, mass participation, or project-adopted code factor changed. Regression: `tests/verify_esm_aw_period_provenance.py`, `tests/verify_nbc105_periods.py`. Legacy path/stem-based workbook discovery remains a compatibility path, not byte-verified native evidence; current model-aligned registration remains the stronger authority.
 
 

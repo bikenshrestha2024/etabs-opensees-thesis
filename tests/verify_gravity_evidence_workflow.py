@@ -1,5 +1,6 @@
 """Centralized gravity evidence packaging and exact path regression tests."""
 from __future__ import annotations
+import hashlib
 import json
 import os
 import tempfile
@@ -39,6 +40,22 @@ class GravityEvidenceWorkflowTests(unittest.TestCase):
         (self.gravity/"Gravity_Load_Plots.pdf").write_bytes(b"example PDF")
         (self.source/"OpenSees_Complete_Model_Config_V118.json").write_text("{}")
         (self.source/"OpenSees_Element_Connectivity.json").write_text("{}")
+
+    def _read_packaged_artifact(self, archive, relative_path):
+        manifest_name, = (name for name in archive.namelist()
+                          if name.endswith("/EVIDENCE_MANIFEST.json"))
+        prefix = manifest_name.removesuffix("EVIDENCE_MANIFEST.json")
+        manifest = json.loads(archive.read(manifest_name))
+        aliases = {item["relative_path"]: item for item in manifest.get("archive_aliases", [])}
+        alias = aliases.get(relative_path)
+        if alias is None:
+            return archive.read(prefix + relative_path)
+        self.assertNotIn(prefix + relative_path, archive.namelist())
+        payload = archive.read(prefix + alias["stored_as"])
+        self.assertEqual(len(payload), alias["bytes"])
+        self.assertEqual(hashlib.sha256(payload).hexdigest(), alias["sha256"])
+        return payload
+
     def test_primary_workbook_screen_rechecks_native_rows(self):
         from hashlib import sha256
         from components.gravity.etabs_reaction_support_filter import (
@@ -122,16 +139,19 @@ class GravityEvidenceWorkflowTests(unittest.TestCase):
         self.assertEqual(latest_dual_run(self.gravity),dual)
         self.assertEqual(Path(report["dual_run_dir"]),dual)
         with zipfile.ZipFile(paths["upload_zip"]) as f:
-            names=f.namelist()
-            for tail in (
-                "wall_base_comparison/ETABS_SOURCE_SUPPORTS/Gravity_Result_V110.json",
+            selected_source = "wall_base_comparison/ETABS_SOURCE_SUPPORTS/Gravity_Result_V110.json"
+            for member in (
                 "wall_base_comparison/CONTINUOUS_WALL_BASE_FIXED/Gravity_Result_V110.json",
                 "wall_base_comparison/Gravity_Wall_Base_Strategy_Comparison.xlsx",
                 "offline_etabs/comparison.csv",
                 "gravity_workflow/Gravity_GUI_Actions.log",
-                "single_run_root/Gravity_Result_V110.json",
             ):
-                self.assertTrue(any(x.endswith(tail) for x in names),tail)
+                self._read_packaged_artifact(f, member)
+            expected = (dual/"ETABS_SOURCE_SUPPORTS"/"Gravity_Result_V110.json").read_bytes()
+            self.assertEqual(self._read_packaged_artifact(f, selected_source), expected)
+            self.assertEqual(
+                self._read_packaged_artifact(f, "single_run_root/Gravity_Result_V110.json"),
+                (self.gravity/"Gravity_Result_V110.json").read_bytes())
 
     def test_explicit_dual_wrong_support_or_other_model_fails_closed(self):
         dual=self._dual()
@@ -202,8 +222,9 @@ class GravityEvidenceWorkflowTests(unittest.TestCase):
         report,paths=package_gravity_review(self.script,self.gravity)
         self.assertEqual(Path(paths["selected_gravity_run"]),diagnostic)
         with zipfile.ZipFile(paths["upload_zip"]) as z:
-            self.assertTrue(any(x.endswith("single_run_root/Gravity_Result_V110.json")
-                                for x in z.namelist()))
+            self.assertEqual(
+                self._read_packaged_artifact(z, "single_run_root/Gravity_Result_V110.json"),
+                (diagnostic/"Gravity_Result_V110.json").read_bytes())
 
     def test_missing_root_result_does_not_hide_saved_diagnostic(self):
         (self.gravity/"Gravity_Result_V110.json").unlink()

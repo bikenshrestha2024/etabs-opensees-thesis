@@ -141,6 +141,30 @@ def digest(path):
     from components.shared.file_hashing import sha256_file
     return sha256_file(path)
 
+
+def _archive_duplicate_aliases(stage):
+    """Store byte-identical staged artifacts once and preserve their logical paths."""
+    members_by_size = {}
+    for path in stage.rglob("*"):
+        if path.is_file():
+            members_by_size.setdefault(path.stat().st_size, []).append(path.relative_to(stage))
+    aliases = []
+    secondary_folders = {"all_case_outputs", "primary_32_diagnostic", "single_run_root"}
+    for size, members in members_by_size.items():
+        if len(members) < 2:
+            continue
+        canonical = {}
+        for relative in sorted(members, key=lambda p: (p.parts[0] in secondary_folders, p.as_posix())):
+            path = stage / relative
+            checksum = digest(path)
+            name = relative.as_posix()
+            first = canonical.setdefault(checksum, name)
+            if name != first:
+                aliases.append(dict(relative_path=name, stored_as=first, bytes=size, sha256=checksum))
+                path.unlink()
+    return sorted(aliases, key=lambda item: item["relative_path"])
+
+
 def _csv(path, rows, cols):
     path.parent.mkdir(parents=True,exist_ok=True)
     with path.open("w",encoding="utf-8-sig",newline="") as f:
@@ -545,7 +569,9 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
         # Retain their exact names as metadata, without fabricating files.
         # Direct ETABS extraction is saved beside the OpenSees gravity output.
         # Include current comparison evidence in the same archive when present.
-        direct=comparison_root/"Gravity_ETABS_OpenSees_Direct"
+        direct=gravity_dir/"Gravity_ETABS_OpenSees_Direct"
+        if not direct.is_dir():
+            direct=comparison_root/"Gravity_ETABS_OpenSees_Direct"
         for name in ("OpenSees_Applied_Nodal_Gravity_By_Pattern.csv",
                      "OpenSees_Applied_Nodal_Gravity_Summary.json",
                      "Gravity_Node_Reaction_Comparison.json",
@@ -725,6 +751,11 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
         scorecard=create_gravity_scorecard(
             export_dir,gravity_dir,comparison_root,missing,oversize)
         save_gravity_scorecard(stage,scorecard)
+        archive_aliases = _archive_duplicate_aliases(stage)
+        stored_as = {item["relative_path"]: item["stored_as"] for item in archive_aliases}
+        for item in files:
+            if item["file"] in stored_as:
+                item["stored_as"] = stored_as[item["file"]]
         # Record all generated CSVs and original files, including derivatives
         # that were not copied via add(). Every member is inside the upload ZIP.
         package_members=sorted(
@@ -746,6 +777,7 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
                "not_produced_optional": [x for x in missing if not x.get("required")],
                "missing_is_not_synonymous_with_packaging_failure":True,
                "packaged_files":package_members,
+               "archive_aliases":archive_aliases,
                "output_zip":str(zip_dir/(bundle_name+".zip")),
                "output_folder":str(dest),
                "node_count":len(payload.get("nodes",[])) if isinstance(payload.get("nodes"),list) else None,
@@ -771,7 +803,11 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
             stream.write("DUAL RUN: "+str(dual_run_dir or "NOT SUPPLIED")+"\n")
             stream.write("COMPARISON ROOT: "+str(comparison_root)+"\n")
             stream.write("PACKAGED FILES:\n")
-            for item in files:stream.write("  "+item["file"]+" <- "+item["source"]+"\n")
+            for item in files:
+                stream.write("  "+item["file"]+" <- "+item["source"]+"\n")
+            stream.write("BYTE-IDENTICAL ALIASES (logical path -> stored member):\n")
+            for item in archive_aliases:
+                stream.write("  "+item["relative_path"]+" -> "+item["stored_as"]+"\n")
             stream.write("GENERATED AND COPIED PACKAGE MEMBERS:\n")
             for item in package_members:
                 stream.write("  "+item["extracted_path"]+"\n")
