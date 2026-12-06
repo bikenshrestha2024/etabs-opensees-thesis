@@ -4,9 +4,11 @@ No ETABS/COM/OpenSees imports or GUI display required.
 [REF docs/source/tests/test_main_launcher_workflow_layout.py.md]
 """
 import ast
+import json
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
@@ -22,6 +24,27 @@ class LauncherWorkflowLayoutTests(unittest.TestCase):
         cls.actions=[node for node in ast.walk(cls.tree)
                      if isinstance(node,ast.Call) and
                      isinstance(node.func,ast.Name) and node.func.id=="action"]
+
+    def test_project_action_times_dispatch_without_claiming_a_worker_result(self):
+        method = next((node for node in ast.walk(self.tree)
+                       if isinstance(node, ast.FunctionDef)
+                       and node.name == "_invoke_workflow_action"), None)
+        self.assertIsNotNone(method)
+        namespace = {}
+        exec(compile(ast.Module(body=[method], type_ignores=[]), str(SRC), "exec"), namespace)
+        with TemporaryDirectory() as td:
+            project = Path(td)
+            app = Mock()
+            app.out.get.return_value = str(project)
+            handle = object()
+            command = Mock(return_value=handle)
+            result = namespace[method.name](app, "Open gravity", command)
+            self.assertIs(result, handle)
+            command.assert_called_once_with()
+            log = project / "00_PROCESSING_METADATA" / "Processing_Timings_V130.jsonl"
+            row = json.loads(log.read_text())
+            self.assertEqual(row["operation_kind"], "ui_dispatch")
+            self.assertIn("Open gravity", row["stage"])
 
     def test_all_legacy_launchers_preserved_once(self):
         # Preserve the original launcher set while allowing new, separately

@@ -10,6 +10,7 @@ __release__ = '134'
 # https://openseespydoc.readthedocs.io/en/latest/src/loadConst.html
 import ast
 from OpenSees_Timing_V130 import timed_outputs
+from components.shared.timing import operation_timing
 import json
 import os
 import subprocess
@@ -1457,14 +1458,15 @@ class GravityAnalysisGUI:
                 "Continue with unverified alternate-model provenance?",
                 parent=self.win):
                 return
-            comp,out=connect_and_compare(model.parent,gravity,
-                              case=self.etabs_case_var.get().strip(),output_dir=comparison_out,
-                              allow_alternate_edb=alternate,
-                              launch_new_etabs=bool(self.launch_etabs_for_gravity.get()),
-                              etabs_edb_path=self.etabs_edb_path.get().strip() or None,
-                              etabs_exe_path=self.etabs_exe_path.get().strip() or None,
-                              run_if_missing=bool(self.run_missing_etabs_results.get()),
-                              log_callback=lambda line:self._gravity_action_log("ETABS_API",line))
+            with operation_timing(gravity.parent, "Gravity native ETABS comparison"):
+                comp,out=connect_and_compare(model.parent,gravity,
+                                  case=self.etabs_case_var.get().strip(),output_dir=comparison_out,
+                                  allow_alternate_edb=alternate,
+                                  launch_new_etabs=bool(self.launch_etabs_for_gravity.get()),
+                                  etabs_edb_path=self.etabs_edb_path.get().strip() or None,
+                                  etabs_exe_path=self.etabs_exe_path.get().strip() or None,
+                                  run_if_missing=bool(self.run_missing_etabs_results.get()),
+                                  log_callback=lambda line:self._gravity_action_log("ETABS_API",line))
             self._gravity_action_log("ETABS_SUCCESS","Comparison JSON, CSV and Excel exported: "+str(out))
             self._gravity_action_log("ETABS_OUTPUT_ETABS_JSON",str(out/"etabs_gravity.json"))
             self._gravity_action_log("ETABS_OUTPUT_COMPARISON",str(out/"Direct_Gravity_Comparison.json"))
@@ -2204,21 +2206,24 @@ class GravityAnalysisGUI:
         def worker():
             cases = []
             try:
-                with log_path.open("xb") as stream:
-                    env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
-                    process = subprocess.run(command, cwd=root, stdout=stream, stderr=subprocess.STDOUT, env=env)
-                success = process.returncode == 0
-                message = str(log_path)
-                if success:
-                    lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
-                    batch = Path(lines[-1].strip()).resolve() if lines else log_path
-                    if (batch.parent != section(destination, "COMPARISONS")
-                            or not batch.name.startswith("Native_Edge_Gravity_") or batch.suffix != ".json"):
-                        raise ValueError("Verified wall-edge result summary is missing from " + str(log_path))
-                    cases = json.loads(batch.read_text(encoding="utf-8"))
-                    peaks = ", ".join(f"MESH_{case['mesh_subdivisions']:02}: "
-                                      f"{case['max_joint_difference_kN']:.3f} kN" for case in cases)
-                    message = "Maximum joint differences | " + peaks + " | " + str(batch)
+                with operation_timing(destination, "Verified wall-edge gravity solver and comparison") as operation:
+                    with log_path.open("xb") as stream:
+                        env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+                        process = subprocess.run(command, cwd=root, stdout=stream, stderr=subprocess.STDOUT, env=env)
+                    success = process.returncode == 0
+                    if not success:
+                        operation.finish("failed", error=f"Solver exited {process.returncode}; log: {log_path}")
+                    message = str(log_path)
+                    if success:
+                        lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+                        batch = Path(lines[-1].strip()).resolve() if lines else log_path
+                        if (batch.parent != section(destination, "COMPARISONS")
+                                or not batch.name.startswith("Native_Edge_Gravity_") or batch.suffix != ".json"):
+                            raise ValueError("Verified wall-edge result summary is missing from " + str(log_path))
+                        cases = json.loads(batch.read_text(encoding="utf-8"))
+                        peaks = ", ".join(f"MESH_{case['mesh_subdivisions']:02}: "
+                                          f"{case['max_joint_difference_kN']:.3f} kN" for case in cases)
+                        message = "Maximum joint differences | " + peaks + " | " + str(batch)
             except (OSError, ValueError, TypeError, KeyError) as exc:
                 success = False
                 message = str(exc)
@@ -2391,16 +2396,17 @@ class GravityAnalysisGUI:
                 "GRAVITY_CASE_START",mode+" | GRAVITY_1.0D_1.0L | "+str(root/mode)))
             self.win.after(0,lambda mode=mode:self.status_var.set("RUNNING | full gravity | "+mode))
             try:
-                proc=subprocess.run([str(py),str(runner)],cwd=str(out),
-                    capture_output=True,text=True,errors="replace",env=env,encoding="utf-8")
-                log.write_text(proc.stdout+
-                    ("\n--- STDERR ---\n"+proc.stderr if proc.stderr else ""),encoding="utf8")
-                if proc.returncode:
-                    raise RuntimeError(mode+" returned "+str(proc.returncode)+
-                        ": "+proc.stderr[-1400:])
-                payload=json.loads(result.read_text(encoding="utf8"))
-                if not payload.get("ok"):
-                    raise RuntimeError(mode+" failed: "+str(payload.get("error")))
+                with operation_timing(out, "Gravity solver process"):
+                    proc=subprocess.run([str(py),str(runner)],cwd=str(out),
+                        capture_output=True,text=True,errors="replace",env=env,encoding="utf-8")
+                    log.write_text(proc.stdout+
+                        ("\n--- STDERR ---\n"+proc.stderr if proc.stderr else ""),encoding="utf8")
+                    if proc.returncode:
+                        raise RuntimeError(mode+" returned "+str(proc.returncode)+
+                            ": "+proc.stderr[-1400:])
+                    payload=json.loads(result.read_text(encoding="utf8"))
+                    if not payload.get("ok"):
+                        raise RuntimeError(mode+" failed: "+str(payload.get("error")))
                 records[mode]=dict(payload=payload,out=str(out),error=None)
             except Exception as exc:
                 records[mode]=dict(payload=None,out=str(out),error=str(exc))
@@ -2524,25 +2530,29 @@ class GravityAnalysisGUI:
     def _worker(self, py, runner, result_path, log_path, out, profile,
                 support_strategy="ETABS_SOURCE_SUPPORTS", source_etabs_table=""):
         try:
-            proc = subprocess.run([str(py), str(runner)], cwd=str(out), capture_output=True, text=True, errors="replace", env={**dict(__import__('os').environ),'PYTHONIOENCODING':'utf-8','PYTHONUTF8':'1','OPENSEES_GRAVITY_PROFILE':profile,
-                'OPENSEES_GRAVITY_GUI_MODE':'1',
-                'OPENSEES_GRAVITY_WALL_SUPPORT_STRATEGY':support_strategy,
-                'OPENSEES_GRAVITY_ETABS_TABLE':str(source_etabs_table) if support_strategy=='ETABS_NONZERO_REACTION_DIAGNOSTIC' else '',
-                'OPENSEES_GRAVITY_AUDIT_DIR':str(out) if support_strategy=='ETABS_NONZERO_REACTION_DIAGNOSTIC' else ''}, encoding='utf-8')
-            combined = proc.stdout + ("\n--- STDERR ---\n" + proc.stderr if proc.stderr else "")
-            log_path.write_text(combined, encoding="utf-8")
-            if not result_path.exists():
-                payload = {"ok": False, "error": f"Runner exited {proc.returncode} without a result JSON."}
-            else:
-                payload = json.loads(result_path.read_text(encoding="utf-8"))
-            if proc.returncode != 0: payload["ok"] = False
-            payload["_process_returncode"]=proc.returncode
+            with operation_timing(out, "Gravity solver process") as operation:
+                proc = subprocess.run([str(py), str(runner)], cwd=str(out), capture_output=True, text=True, errors="replace", env={**dict(__import__('os').environ),'PYTHONIOENCODING':'utf-8','PYTHONUTF8':'1','OPENSEES_GRAVITY_PROFILE':profile,
+                    'OPENSEES_GRAVITY_GUI_MODE':'1',
+                    'OPENSEES_GRAVITY_WALL_SUPPORT_STRATEGY':support_strategy,
+                    'OPENSEES_GRAVITY_ETABS_TABLE':str(source_etabs_table) if support_strategy=='ETABS_NONZERO_REACTION_DIAGNOSTIC' else '',
+                    'OPENSEES_GRAVITY_AUDIT_DIR':str(out) if support_strategy=='ETABS_NONZERO_REACTION_DIAGNOSTIC' else ''}, encoding='utf-8')
+                combined = proc.stdout + ("\n--- STDERR ---\n" + proc.stderr if proc.stderr else "")
+                log_path.write_text(combined, encoding="utf-8")
+                if not result_path.exists():
+                    payload = {"ok": False, "error": f"Runner exited {proc.returncode} without a result JSON."}
+                else:
+                    payload = json.loads(result_path.read_text(encoding="utf-8"))
+                if proc.returncode != 0: payload["ok"] = False
+                payload["_process_returncode"]=proc.returncode
+                if not payload.get("ok"):
+                    operation.finish("failed", error=payload.get("error") or
+                                     f"Gravity process exited {proc.returncode}; inspect the solver log.")
             self.win.after(0, lambda: self._finished(payload, combined, out))
         except Exception as exc:
             detail = traceback.format_exc()
             try: log_path.write_text(detail, encoding="utf-8")
             except Exception: pass
-            self.win.after(0, lambda: self._finished({"ok": False, "error": str(exc)}, detail, out))
+            self.win.after(0, lambda error=str(exc): self._finished({"ok": False, "error": error}, detail, out))
 
     def _finished(self, payload, log_text, out):
         self._gravity_busy=False
@@ -2583,8 +2593,9 @@ class GravityAnalysisGUI:
                 native_total=float(json.loads(
                     etabs_support_audit.read_text(encoding="utf-8-sig"))[
                     "etabs_total_FZ_kN"])
-            detailed=source_load_audit(Path(payload["model_script"]).parent,
-                payload["gravity_profile"],out,etabs_total_kN=native_total)
+            with operation_timing(out, "Gravity source-load reconciliation"):
+                detailed=source_load_audit(Path(payload["model_script"]).parent,
+                    payload["gravity_profile"],out,etabs_total_kN=native_total)
             # Each gravity run now owns its joint overlap evidence; do not
             # infer an ETABS weight rule from this geometry-only diagnostic.
             overlap=detailed.get("joint_overlap_run_evidence", {})

@@ -2354,6 +2354,7 @@ class App:
             try:repair(Path(__file__).resolve().parent,self.out.get());messagebox.showinfo('Runtime updated','Selected export runtime refreshed. Re-export loads if its audit has zero assignments; old analysis results were not recalculated.',parent=self.root)
             except Exception as exc:messagebox.showerror('Runtime repair',str(exc),parent=self.root)
         ttk.Button(toolbar,text='Refresh runtime / diagnose versions',command=repair_runtime).pack(side="left",padx=4)
+        ttk.Button(toolbar,text="Export operation timings",command=self._export_operation_timings).pack(side="left",padx=4)
         def open_saved(name):
             folder=self._model_review_folder()
             if folder is None:return
@@ -2419,8 +2420,8 @@ class App:
             group_stages[str(panel)]=stage_name
             return panel
         def action(parent,text,command):
-            """Preserve original callback; additionally index it for keyboard-search discovery."""
-            button=ttk.Button(parent,text=text,command=command)
+            """Record GUI dispatch separately from a solver or export worker."""
+            button=ttk.Button(parent,text=text,command=lambda:self._invoke_workflow_action(text,command))
             button.pack(fill="x",pady=4)
             self._launcher_actions.append((group_stages[str(parent)],str(text),button))
             return button
@@ -2932,6 +2933,8 @@ class App:
         from components.inputs.output_layout import existing_export_root, material_lab_destination, owned_run_destination
         from components.inputs.export_mirror import require_unlinked_export_path
         from components.inputs.project_output_layout import IMPORT_INCOMPLETE
+        from components.shared.timing import OperationTimer
+        operation = None
         try:
             root=existing_export_root(self.out.get().strip())
             if (root / IMPORT_INCOMPLETE).exists():
@@ -2959,6 +2962,7 @@ class App:
             log_dir=require_unlinked_export_path(owned_run_destination(root,'SOFTWARE_DIAGNOSTICS','NUMBERED_INPUT_LOGS')/stamp)
             log_dir.mkdir(parents=True,exist_ok=False)
             log=log_dir/'run.log'
+            operation=OperationTimer(log_dir,"Numbered workflow "+module_id)
             with log.open('x',encoding='utf-8') as stream:
                 proc=subprocess.Popen([sys.executable,'-u',str(script),*args[1:]],cwd=str(repo),
                     stdout=stream,stderr=subprocess.STDOUT,
@@ -2970,12 +2974,68 @@ class App:
                 if code is None:
                     self.root.after(250,poll)
                     return
+                operation.finish("completed" if code == 0 else "failed",
+                                 error=None if code == 0 else f"Worker exit {code}")
                 self._numbered_input_process=None
                 self.log('['+module_id+'] Exit '+str(code)+' | '+str(log))
                 messagebox.showinfo('Numbered workflow','Exit '+str(code)+'; inspect local log and outputs. This is not engineering acceptance.\n'+str(log),parent=self.root)
             self.root.after(250,poll)
         except Exception as exc:
+            if operation is not None:
+                operation.finish("failed", error=exc)
             messagebox.showerror('Numbered workflow',str(exc),parent=self.root)
+
+    def _invoke_workflow_action(self, label, command):
+        from components.inputs.output_layout import existing_export_root
+        from components.shared.timing import operation_timing
+
+        selection = self.out.get().strip()
+        try:
+            folder = existing_export_root(selection) if selection else None
+        except (OSError, ValueError):
+            folder = None
+        with operation_timing(folder, "Workflow action: " + label, kind="ui_dispatch"):
+            return command()
+
+    def _export_operation_timings(self):
+        """[REF docs/source/components/ui/application.py.md] Build the timing workbook off the Tk event loop."""
+        from threading import Thread
+        from components.inputs.output_layout import existing_export_root
+        from components.shared.timing import operation_timing, write_operation_timing_report
+
+        if getattr(self, "_timing_report_running", False):
+            return
+        try:
+            selection = self.out.get().strip()
+            if not selection:
+                raise ValueError("Select a project output folder first.")
+            folder = existing_export_root(selection)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("Operation timings", str(exc), parent=self.root)
+            return
+
+        def complete(report=None, count=0, error=None):
+            self._timing_report_running = False
+            if error:
+                messagebox.showerror("Operation timings", error, parent=self.root)
+                return
+            self.log(f"[TIMING REPORT] {count} operations | {report}")
+            try:
+                os.startfile(str(report))
+            except (AttributeError, OSError):
+                messagebox.showinfo("Operation timings saved", str(report), parent=self.root)
+
+        def worker():
+            try:
+                with operation_timing(folder / "09_SOFTWARE_DIAGNOSTICS", "Build operation timing workbook"):
+                    report, count = write_operation_timing_report(folder)
+            except Exception as exc:
+                self.root.after(0, lambda error=str(exc): complete(error=error))
+            else:
+                self.root.after(0, lambda: complete(report, count))
+
+        self._timing_report_running = True
+        Thread(target=worker, daemon=True).start()
 
     def _launch_selected_tool(self, module_name, entry='launch', *, path_arg=False):
         """One selected-folder boundary for case-dependent specialist actions."""
@@ -3585,8 +3645,10 @@ class App:
             messagebox.showerror("Missing output folder",
                                  "Select a project export folder.", parent=self.root)
             return
+        self._conversion_operation = None
         try:
             from components.inputs.project_output_layout import require_import_root
+            from components.shared.timing import OperationTimer
             output=require_import_root(output)
             if output==edb.resolve() or output in edb.resolve().parents:
                 raise ValueError('Output root must not be an ancestor of the source EDB.')
@@ -3645,6 +3707,7 @@ class App:
                     self.log("[MESH PREFLIGHT REVIEW] Could not parse saved config: " + str(exc))
             else:
                 self.log("[MESH PREFLIGHT] No saved mesh config. Model assembly defaults to 4 subdivisions per source-panel direction.")
+            self._conversion_operation = OperationTimer(worker_log.parent, "ETABS conversion worker")
             with worker_log.open("w", encoding="utf-8") as stream:
                 flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
                 self._conversion_process = subprocess.Popen(
@@ -3658,6 +3721,8 @@ class App:
                      ". Output folder: " + str(output))
             self.root.after(250, self._poll_conversion_worker)
         except Exception as exc:
+            if self._conversion_operation is not None:
+                self._conversion_operation.finish("failed", error=exc)
             self._conversion_process = None
             self.runbtn.configure(state="normal")
             self.cancel_conversion_btn.configure(state="disabled")
@@ -3766,6 +3831,14 @@ class App:
                         self.log("[CHILD] " + line)
             cancelled = self._conversion_cancel_requested
             result = self._conversion_result
+            operation = getattr(self, "_conversion_operation", None)
+            if operation is not None:
+                if cancelled:
+                    operation.finish("cancelled")
+                elif returncode == 0 and isinstance(result, dict):
+                    operation.finish("completed")
+                else:
+                    operation.finish("failed", error=f"No completed converter report; worker exit {returncode}")
             self._conversion_process = None
             self.runbtn.configure(state="normal")
             self.cancel_conversion_btn.configure(state="disabled")
@@ -3816,6 +3889,12 @@ class App:
             if process.poll() is None:
                 self.root.after(700, self._poll_conversion_worker)
             else:
+                operation = getattr(self, "_conversion_operation", None)
+                if operation is not None:
+                    if self._conversion_cancel_requested:
+                        operation.finish("cancelled")
+                    else:
+                        operation.finish("failed", error=exc)
                 self._conversion_process = None
                 self.runbtn.configure(state="normal")
                 self.cancel_conversion_btn.configure(state="disabled")

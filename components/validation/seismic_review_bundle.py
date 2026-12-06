@@ -1,5 +1,6 @@
 """Build a read-only review archive from the selected seismic case and its source."""
 from __future__ import annotations
+import csv
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -11,6 +12,7 @@ from threading import Lock
 import zipfile
 
 from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
+from components.shared.timing import timed_operation
 
 ALLOWED={".py",".json",".jsonl",".csv",".tsv",".xlsx",".xlsm",".xls",
          ".txt",".log",".md",".pdf",".png",".svg",".html",".htm",
@@ -293,8 +295,8 @@ def _verified_bundle(manifest, plan, package, archive_path):
     return True
 
 
-def _reusable_esm_bundle(review_root, zip_root, plan):
-    for package in sorted(review_root.glob("ESM_Review_*"), reverse=True):
+def _reusable_bundle(review_root, zip_root, plan):
+    for package in sorted(review_root.glob(plan["method"] + "_Review_*"), reverse=True):
         try:
             manifest_path = require_unlinked_export_path(package/"REVIEW_MANIFEST.json")
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -308,6 +310,40 @@ def _reusable_esm_bundle(review_root, zip_root, plan):
             # An incomplete or changed revision stays in place for its existing links.
             continue
     return None
+
+
+def _approved_mrsm_evidence(source, results, run_metadata):
+    from components.validation.etabs_comparison import find_verified_etabs_csv
+
+    if not run_metadata.get("model_sha256"):
+        return ()
+    native, _ = find_verified_etabs_csv(source, results)
+    if native is None:
+        return ()
+    try:
+        native = require_unlinked_export_path(native)
+        mapping = require_unlinked_export_path(native.with_name("ETABS_API_Mapping_SELECTED.json"))
+        provenance = require_unlinked_export_path(native.with_name("ETABS_API_Provenance.json"))
+        evidence = json.loads(provenance.read_text(encoding="utf-8-sig"))
+        if evidence.get("mapping_sha256") != _sha(mapping) or evidence.get("native_csv_sha256") != _sha(native):
+            return ()
+        state = run_metadata.get("state")
+        cases = json.loads((results / "MRSM_Results_V132.json").read_text(encoding="utf-8-sig"))
+        approval = json.loads(mapping.read_text(encoding="utf-8-sig"))["cases"]
+        scope = {(case["case"], case["axis"], case["etabs_case"]): case for case in approval
+                 if case["method"] == "MRSM" and case["limit_state"] == state and case["case"] in cases}
+        with native.open(encoding="utf-8-sig", newline="") as stream:
+            for row in csv.DictReader(stream):
+                case = scope.get((row.get("case"), row.get("axis"), row.get("etabs_source_case")))
+                if row.get("method") != "MRSM" or row.get("limit_state") != state or not case:
+                    continue
+                if ((case.get("force_basis_verified") is True and row.get("basis") == "CQC_force_scaled")
+                        or (case.get("displacement_basis_verified") is True
+                            and row.get("basis") == "CQC_design_unscaled_by_7_5")):
+                    return native, mapping, provenance
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        pass
+    return ()
 
 
 def _publish_bundle(review_root, zip_root, manifest, template):
@@ -380,6 +416,7 @@ def _write_locator(path, contents):
         path.write_text(contents, encoding="utf-8")
 
 
+@timed_operation("Seismic review package export", "analysis_output")
 def bundle_seismic_review(source_export, analysis_output, *, method="ESM",
                           native_etabs=None, include_comparison_template=True,
                           diagnostic_only=True):
@@ -387,7 +424,7 @@ def bundle_seismic_review(source_export, analysis_output, *, method="ESM",
 
     [REF docs/source/components/validation/seismic_review_bundle.py.md]
 
-    - Never reads or changes an EDB.
+    - Verifies native source identity by fingerprint without opening ETABS or editing an EDB.
     - Oversize ESM evidence is reported before copying. MRSM keeps ZIP64 support.
     - Byte-for-byte duplicate files are represented by explicit aliases and
       can be losslessly restored using RESTORE_DUPLICATES.py.
@@ -502,7 +539,12 @@ def bundle_seismic_review(source_export, analysis_output, *, method="ESM",
                 collect(file,section+'/'+rel.as_posix())
         for file,rel in _file_rows(review_owner/'06_REVIEW',[review_root]):
             collect(file,'06_REVIEW/'+rel.as_posix())
-    if native_etabs:
+    approved = _approved_mrsm_evidence(source, output, run_metadata) if canonical_mrsm and not native_etabs else ()
+    if approved:
+        for file in approved:
+            collect(file, "ETABS_Native/" + file.name)
+        manifest["independent_ETABS_response_verified"] = True
+    elif native_etabs:
         p=require_unlinked_export_path(native_etabs).resolve()
         if p.is_file():
             collect(p,"ETABS_Native/"+p.name)
@@ -518,19 +560,18 @@ def bundle_seismic_review(source_export, analysis_output, *, method="ESM",
     template = None
     if include_comparison_template:
         allowed_sources = ({Path(item["source"]) for item in manifest["collected"] + manifest["duplicates"]}
-                           if method == "ESM" else None)
+                           if method == "ESM" or canonical_mrsm else None)
         template = _template_data(source, roots[0] if roots else output, method,
                                   manifest["warnings"], allowed_sources)
-    if method == "ESM":
-        manifest["comparison_template_sha256"] = _json_digest(template) if template is not None else None
-        manifest["evidence_sha256"] = _json_digest(manifest)
+    manifest["comparison_template_sha256"] = _json_digest(template) if template is not None else None
+    manifest["evidence_sha256"] = _json_digest(manifest)
     from components.inputs.review_zip_paths import review_zip_directory
     with _PUBLISH_LOCK:
         review_root.mkdir(parents=True, exist_ok=True)
         zip_root = require_unlinked_export_path(
             review_owner/"07_EXPORT_ZIP" if stage_scoped_esm else review_zip_directory(review_owner))
         zip_root.mkdir(parents=True, exist_ok=True)
-        existing = _reusable_esm_bundle(review_root, zip_root, manifest) if method == "ESM" else None
+        existing = _reusable_bundle(review_root, zip_root, manifest)
         package, zip_path, manifest = existing or _publish_bundle(review_root, zip_root, manifest, template)
         # Both locators continue pointing at the same ZIP.
         _write_locator(

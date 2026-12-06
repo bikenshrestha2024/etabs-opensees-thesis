@@ -8,6 +8,89 @@ from unittest.mock import patch
 from components.shared.timing import timed_outputs, StageTimer
 
 
+class OperationTimingTests(unittest.TestCase):
+    def test_operation_records_actual_outcomes_without_artifact_sidecars(self):
+        from components.shared import timing
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            with patch.object(timing.time, "perf_counter", side_effect=[10, 13, 20, 25, 28, 32]):
+                with timing.operation_timing(root, "Evaluate"):
+                    (root / "unchanged-evidence.txt").write_text("source")
+                with self.assertRaisesRegex(RuntimeError, "solver failure"):
+                    with timing.operation_timing(root, "Solve"):
+                        raise RuntimeError("solver failure")
+                with timing.operation_timing(root, "Export") as operation:
+                    operation.finish("cancelled")
+            metadata = root / "00_PROCESSING_METADATA"
+            rows = [json.loads(line) for line in
+                    (metadata / "Processing_Timings_V130.jsonl").read_text().splitlines()]
+            self.assertEqual(
+                [(row["stage"], row["status"], row["elapsed_seconds"]) for row in rows],
+                [("Evaluate", "completed", 3), ("Solve", "failed", 5), ("Export", "cancelled", 4)],
+            )
+            self.assertEqual(rows[1]["error"], "RuntimeError: solver failure")
+            self.assertTrue(all(row["artifact_count"] == 0 for row in rows))
+            self.assertFalse((metadata / "ARTIFACTS").exists())
+            self.assertFalse((metadata / "OUTPUT_TIMING_INDEX_V130.json").exists())
+
+    def test_decorated_operation_resolves_the_existing_output_root(self):
+        from components.shared import timing
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+
+            @timing.timed_operation("Publish", "selection")
+            def publish(label, *, selection):
+                return label + " result"
+
+            self.assertEqual(publish("OK", selection={"output_dir": root}), "OK result")
+            log = root / "00_PROCESSING_METADATA" / "Processing_Timings_V130.jsonl"
+            row = json.loads(log.read_text())
+            self.assertEqual(row["stage"], "Publish")
+            self.assertEqual(row["status"], "completed")
+
+    def test_workbook_ranks_workers_and_reads_legacy_logs_without_review_copies(self):
+        from openpyxl import load_workbook
+        from components.shared import timing
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            modal = root / "04_MODAL" / "RUNS" / "ULS" / "run-01"
+            modal.mkdir(parents=True)
+            mrsm = root / "05_MRSM" / "previous"
+            mrsm.mkdir(parents=True)
+            legacy = mrsm / "Processing_Timings_V130.jsonl"
+            legacy.write_text(
+                '{"stage":"Response recovery","status":"completed","elapsed_seconds":5}\n'
+                'a no longer readable line\n', encoding="utf-8",
+            )
+            duplicate = root / "05_MRSM" / "REVIEW_SNAPSHOTS" / "older"
+            duplicate.mkdir(parents=True)
+            (duplicate / legacy.name).write_bytes(legacy.read_bytes())
+            with patch.object(timing.time, "perf_counter", side_effect=[0, 2, 10, 19, 30, 50]):
+                with timing.operation_timing(modal, "=Modal solve"):
+                    pass
+                with timing.operation_timing(modal, "=Modal solve") as operation:
+                    operation.finish("failed", error="Example")
+                with timing.operation_timing(root, "Open modal", kind="ui_dispatch"):
+                    pass
+
+            report, count = timing.write_operation_timing_report(root)
+            self.assertEqual(report.parent, root / "09_SOFTWARE_DIAGNOSTICS")
+            self.assertEqual(count, 4)
+            workbook = load_workbook(report)
+            try:
+                ranking = list(workbook["Ranking"].values)
+                self.assertEqual(ranking[1][:8], ("MODAL", "=Modal solve", 2, 1, 1, 0, 11, 9))
+                self.assertEqual(ranking[2][:8], ("MRSM", "Response recovery", 1, 1, 0, 0, 5, 5))
+                self.assertEqual(len(ranking), 3)
+                self.assertEqual(workbook["Ranking"]["B2"].data_type, "s")
+                self.assertTrue(workbook["Operations"].auto_filter.ref)
+            finally:
+                workbook.close()
+
+
 class TimingMetadataLayoutTests(unittest.TestCase):
     def test_stage_directory_has_no_new_root_sidecar(self):
         with tempfile.TemporaryDirectory() as td:

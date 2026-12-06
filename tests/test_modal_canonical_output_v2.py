@@ -10,9 +10,10 @@ from components.inputs.output_contract import record_case_status
 
 
 class ModalLiveMigrationTests(unittest.TestCase):
-    def test_modal_zip_versions_and_uses_identical_organized_copy(self):
+    def test_modal_stage_zip_reuses_same_evidence_and_preserves_revisions(self):
         from zipfile import ZipFile
         from components.modal.gui_and_reports import package_modal_evidence
+        from components.shared.file_hashing import sha256_file
 
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
@@ -24,11 +25,26 @@ class ModalLiveMigrationTests(unittest.TestCase):
                 (run/section/'modes.csv').write_text('mode,period\n1,2.4\n')
             original=package_modal_evidence(run,'ULS')
             revised=package_modal_evidence(run,'ULS')
+            self.assertEqual(original, revised)
+            self.assertEqual(original.parent, root/'04_MODAL'/'07_EXPORT_ZIP')
+            self.assertEqual(original.name, f'Modal_ULS_{run.name}.zip')
+            self.assertFalse((run/'07_EXPORT_ZIP').exists())
+            (run/'03_EXCEL'/'modes.csv').write_text('mode,period\n1,2.5\n')
+            revised=package_modal_evidence(run,'ULS')
             self.assertNotEqual(original,revised)
             self.assertTrue(original.is_file())
             with ZipFile(revised) as archive:
                 self.assertIn('03_EXCEL/modes.csv',archive.namelist())
+                self.assertIn('02_RESULTS/modes.csv',archive.namelist())
+            with ZipFile(original) as archive:
+                self.assertIn('03_EXCEL/modes.csv',archive.namelist())
                 self.assertNotIn('02_RESULTS/modes.csv',archive.namelist())
+            locator=json.loads((original.parent/'LATEST_MODAL_ULS.json').read_text())
+            stage=root/'04_MODAL'
+            self.assertEqual(stage/locator['run_dir'],run)
+            self.assertEqual(stage/locator['zip'],revised)
+            self.assertEqual(locator['zip_sha256'],sha256_file(revised))
+            self.assertEqual(package_modal_evidence(run,'ULS'),revised)
 
     def test_new_modal_case_is_independent_and_discoverable(self):
         with tempfile.TemporaryDirectory() as td:
@@ -38,7 +54,8 @@ class ModalLiveMigrationTests(unittest.TestCase):
             a=prepare_canonical_modal_run(root,"ULS",model)
             b=prepare_canonical_modal_run(root,"ULS",model)
             self.assertNotEqual(a,b)
-            self.assertTrue(a.is_relative_to(root/"04_MODAL"/"RUNS"/"ULS"))
+            self.assertEqual(a.parent, root/"04_MODAL"/"RUNS"/"ULS")
+            self.assertRegex(a.name, r'^\d{8}T\d{6}Z_[a-f0-9]{8}$')
             for run in (a,b):
                 evidence=json.loads((run/"00_INPUT_SOURCE"/"MODAL_INPUT_PROVENANCE.json").read_text())
                 self.assertEqual(evidence["limit_state"],"ULS")
@@ -54,6 +71,32 @@ class ModalLiveMigrationTests(unittest.TestCase):
             self.assertEqual(model.read_text(),"MODEL_READY=True\n")
             with self.assertRaises(ValueError):
                 prepare_canonical_modal_run(root,"BOTH",model)
+
+    def test_old_nested_modal_run_keeps_existing_zip_and_saved_discovery(self):
+        from components.inputs.output_contract import create_case_run
+        from components.modal.gui_and_reports import package_modal_evidence
+        from tools.audit_output_layout import audit_run_layout
+
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            old=create_case_run(root,'MODAL','MODAL_OLD',state='ULS')
+            new=prepare_canonical_modal_run(root,'ULS',self._model(root))
+            self.assertTrue(audit_run_layout(old)['ok'])
+            self.assertTrue(audit_run_layout(new)['ok'])
+            record_case_status(old,'COMPLETED_SOLVER_ONLY')
+            saved=old/'02_RESULTS'/'NBC105_Modal_V111.json'
+            saved.write_text('{"returned_modes":40,"limit_state":"ULS","rows":[{"mode":1}]}')
+            self.assertEqual(saved_modal_result(root,'ULS'),saved)
+            first=package_modal_evidence(old,'ULS')
+            second=package_modal_evidence(old,'ULS')
+            self.assertEqual(first.parent,old/'07_EXPORT_ZIP')
+            self.assertTrue(first.is_file())
+            self.assertNotEqual(first,second)
+
+    def _model(self, root):
+        model=root/'Model.py'
+        model.write_text('pass\n',encoding='utf-8')
+        return model
 
     def test_legacy_modal_and_unrelated_review_copies_not_selected(self):
         with tempfile.TemporaryDirectory() as td:

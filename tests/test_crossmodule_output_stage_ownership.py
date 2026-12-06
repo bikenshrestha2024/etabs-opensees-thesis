@@ -125,10 +125,14 @@ create_case_run(root, 'MRSM', 'viewer')
             result=root/"04_MODAL"/"RUNS"/"ULS"/"case"/"run"/"02_RESULTS"/"NBC105_Modal_V111.json"
             result.parent.mkdir(parents=True)
             result.write_text('{"status":"NOT_ENGINEERING_ACCEPTANCE"}',encoding="utf-8")
+            short=root/"04_MODAL"/"RUNS"/"ULS"/"20261206T134444Z_abcd0123"/"02_RESULTS"/result.name
+            short.parent.mkdir(parents=True)
+            short.write_bytes(result.read_bytes())
             evidence=available_evidence(builder)
             key="modal_periods_modes_and_mass_participation_reviewed"
             self.assertIn(key,evidence)
-            self.assertIn(str(result),evidence[key])
+            self.assertIn(str(result.resolve()),evidence[key])
+            self.assertIn(str(short.resolve()),evidence[key])
 
     def test_deformation_viewer_discovers_esm_mrsm_nltha_and_legacy(self):
         from components.ui.response_viewer import find_deformation_cases

@@ -197,3 +197,6 @@ The six-case saved-output gate now recomputes the required force scale from its 
 ## 2026-12-05 — explicit adopted-period evidence refresh
 
 The MRSM window displays the last source lookup note through a Tk StringVar and provides a period-only refresh action. Both state changes and explicit refresh use the existing source-state guard, import and `mrsm_period_defaults` owner. Explicit refresh retains other manual inputs; a failed lookup clears the stale T1 fields and reports the cause. The lookup label does not certify manual period edits. No change to the NBC period equation, source eligibility, allowable fallback reference, solver or mass/support settings. Native GUI interaction remains unverified. Local Python 3.13 isolated replay of the transcribed exact callback: baseline four tests, one pass, one failure, two errors; proposed four passed. The production tests extract the actual callback and add a source-state mismatch check. CI pending at creation.
+## Elapsed operation time
+
+The MRSM log reports model assembly with gravity preload, per-case modal force recovery, CQC combination with case exports, batch plots, and review ZIP publication. The existing modal solver and Excel report timing records remain available. These durations describe software operations.

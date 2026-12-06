@@ -79,3 +79,6 @@ The code in this module cites these indexed papers. A citation records provenanc
 ## 2026-12-05 — trial duration input integrity
 
 Reject JSON Boolean durations in both the reviewed output-scope selector and the analyzed-duration calculator; normalize oversized-integer conversion errors to ValueError. Retain numeric-string compatibility, zero as full record, positive trial capping, and the existing scope-only blank/None convention. The duration equations, full-record classification tolerance, motion handling and readiness requirements are unchanged. This is software validation, not a native convergence result. Regression: `tests/verify_v134.py` and `tests/test_nltha_readiness_dialog_and_scope_20261122.py`.
+## Elapsed operation time
+
+The GUI records the native process duration and its outcome from the case ledger, including cancellation. Per-case profiling retains assembly, damping, transient integration, and response export timings. Batch overview plots, Excel export, and presentation copy have separate elapsed times. These records describe software operations and preserve the numerical case status.

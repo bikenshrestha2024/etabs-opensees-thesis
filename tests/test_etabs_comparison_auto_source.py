@@ -45,6 +45,37 @@ def test_collects_solver_output_only_and_does_not_count_exact_legacy_copies(tmp_
     assert all(row['source_file'] == str(native) for row in rows)
 
 
+def test_comparison_timing_reports_collection_and_actual_export(tmp_path, capsys):
+    _, export, model = _project(tmp_path)
+    selected = _esm_response(export / '03_ESM' / 'RUNS' / 'ULS' / 'case', model, 0.004)
+    rows, output = comparison.save(export, results_root=selected.parent)
+
+    assert len(rows) == 2
+    assert (output / 'Comparison.csv').is_file()
+    log = capsys.readouterr().out
+    assert '[TIMING] ETABS comparison evidence collection | completed |' in log
+    assert '[TIMING] ETABS comparison export | completed |' in log
+
+
+def test_approved_mrsm_mapping_can_be_read_again_without_cached_rows(tmp_path):
+    edb, export, model = _project(tmp_path)
+    reference = export / '08_ETABS_COMPARISONS' / 'ETABS_Comparison_V148'
+    reference.mkdir(parents=True)
+    mapping = reference / 'ETABS_API_Mapping_SELECTED.json'
+    mapping.write_text(json.dumps({'source_edb': str(edb), 'assumptions_verified': True, 'cases': [{
+        'method': 'MRSM', 'limit_state': 'ULS', 'case': 'X_E0', 'axis': 'X',
+        'etabs_case': 'RSX', 'story_map': {'Story1': 1},
+    }]}))
+    (reference / 'ETABS_API_Provenance.json').write_text(json.dumps({
+        'edb_path': str(edb), 'edb_sha256': fingerprint(edb),
+        'source_model_sha256': fingerprint(model), 'mapping_sha256': fingerprint(mapping),
+        'assumptions_verified': True,
+    }))
+    assert comparison.find_approved_etabs_mapping(export, edb) == mapping
+    edb.write_bytes(b'an edited source model')
+    assert comparison.find_approved_etabs_mapping(export, edb) is None
+
+
 def test_conflicting_saved_observations_are_audited_instead_of_paired(tmp_path):
     _, export, model = _project(tmp_path)
     stage = export / '03_ESM' / 'RUNS' / 'ULS'

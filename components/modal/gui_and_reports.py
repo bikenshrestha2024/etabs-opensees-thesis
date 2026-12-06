@@ -4,6 +4,7 @@ from __future__ import annotations
 
 __release__ = '134'
 from OpenSees_Timing_V130 import timed_outputs
+from components.shared.timing import operation_timing
 
 import json
 import os
@@ -32,6 +33,7 @@ MODEL = Path({str(model)!r})
 OUT = Path({str(output)!r})
 sys.path.insert(0, str(MODEL.parent))
 sys.path.insert(0, {helper_dir!r})
+from components.shared.timing import operation_timing
 try:
     if not MODEL.is_file(): raise FileNotFoundError(MODEL)
     # This script must build the final model and assign the reviewed mass.
@@ -41,11 +43,12 @@ try:
     os.environ['OPENSEES_LIMIT_STATE']={limit_state!r}
     os.environ['OPENSEES_SUPPORT_CASE']={support_case!r}
     os.environ['OPENSEES_SEISMIC_MASS_POLICY']={mass_policy!r}
-    _MODEL_NAMESPACE=runpy.run_path(str(MODEL), run_name='opensees_modal_model')
-    from components.model.load_case_purpose import require_seismic_build_report
-    require_seismic_build_report(_MODEL_NAMESPACE.get('MODEL_REPORT'))
-    from components.model.support_case_contract import require_runtime_support_case
-    _SELECTED_CASE=require_runtime_support_case({support_case!r},_MODEL_NAMESPACE.get('MODEL_REPORT'))
+    with operation_timing(OUT, 'Modal model build and gravity preload'):
+        _MODEL_NAMESPACE=runpy.run_path(str(MODEL), run_name='opensees_modal_model')
+        from components.model.load_case_purpose import require_seismic_build_report
+        require_seismic_build_report(_MODEL_NAMESPACE.get('MODEL_REPORT'))
+        from components.model.support_case_contract import require_runtime_support_case
+        _SELECTED_CASE=require_runtime_support_case({support_case!r},_MODEL_NAMESPACE.get('MODEL_REPORT'))
     print('[MODAL SELECTED SUPPORT CASE VERIFIED]',_SELECTED_CASE,flush=True)
     import openseespy.opensees as ops
     from OpenSees_Modal_Analysis_NBC105_V111 import run_nbc105_modal_audit, modal_response_nodes
@@ -199,7 +202,7 @@ def prepare_canonical_modal_run(export_dir, limit_state, model_script):
     script_sha256=sha256_file(model)
     case_name=analysis_output_folder(export,state).name
     run=create_case_run(export,"MODAL",case_name,state=state,
-                        source_script_sha256=script_sha256)
+                        source_script_sha256=script_sha256,run_layout="STATE_RUN")
     atomic_json(run/"00_INPUT_SOURCE"/"MODAL_INPUT_PROVENANCE.json",{
         "source_model_script":str(model),
         "model_script_sha256":script_sha256,
@@ -211,12 +214,48 @@ def prepare_canonical_modal_run(export_dir, limit_state, model_script):
     return run
 
 
+def _modal_archive_matches(target, digests, status):
+    """[REF docs/source/components/modal/gui_and_reports.py.md]
+    Verify the existing ZIP has exactly the current evidence before reuse.
+    """
+    import hashlib
+    from zipfile import BadZipFile, ZipFile
+
+    try:
+        with ZipFile(target) as archive:
+            names = archive.namelist()
+            if len(names) != len(digests) + 1 or set(names) != {*digests, 'EVIDENCE_MANIFEST.json'}:
+                return False
+            metadata = json.loads(archive.read('EVIDENCE_MANIFEST.json'))
+            if (metadata['schema'] != 'thesis-evidence-zip-v1'
+                    or metadata['status'] != status
+                    or metadata['engineering_acceptance'] != 'NOT_VERIFIED'
+                    or metadata['file_count'] != len(digests)
+                    or {row['archive_path']: row['sha256'] for row in metadata['files']} != digests):
+                return False
+            for name, digest in digests.items():
+                with archive.open(name) as stream:
+                    if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
+                        return False
+    except (OSError, KeyError, ValueError, TypeError, AttributeError, BadZipFile, RuntimeError):
+        return False
+    return True
+
+
 def package_modal_evidence(run_folder, limit_state, *, canonical=True):
     """[REF docs/source/components/modal/gui_and_reports.py.md]
     Archive one completed modal case; never rerun gravity or eigenanalysis.
     """
+    from components.shared.timing import operation_timing
+
+    root = Path(run_folder).expanduser().absolute()
+    log_root = root / '01_LOGS' if (root / '01_LOGS').is_dir() else root
+    with operation_timing(log_root, 'Modal evidence ZIP', kind='export'):
+        return _package_modal_evidence(root, limit_state, canonical=canonical)
+
+
+def _package_modal_evidence(root, limit_state, *, canonical):
     from components.inputs.evidence_archive import publish_case_evidence_zip
-    root=Path(run_folder).expanduser()
     state=str(limit_state).strip().upper()
     if state not in ('ULS','SLS'):
         raise ValueError('A single reviewed ULS or SLS state is required')
@@ -248,20 +287,55 @@ def package_modal_evidence(run_folder, limit_state, *, canonical=True):
                         continue
                 name=f'{section}/{source.name}' if section else source.name
                 files.append((name,source))
+    from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
+    from components.inputs.output_contract import atomic_json
     from components.inputs.review_zip_paths import review_zip_directory
+    from components.shared.file_hashing import sha256_file
+
     zip_dir=review_zip_directory(root)
-    stem=f'NBC105_Modal_{state}_Evidence'
+    stage_archive = canonical and zip_dir != root/'07_EXPORT_ZIP'
+    status = 'COMPLETED_EIGEN_AUDIT_NATIVE_MODEL_EQUIVALENCE_NOT_VERIFIED'
+    digests = None
+    if stage_archive:
+        if root.parent.name != state:
+            raise ValueError('Requested ZIP state differs from modal run folder state')
+        stem = f'Modal_{state}_{root.name}'
+    else:
+        stem = f'NBC105_Modal_{state}_Evidence'
     revision=1
     while True:
         filename=f'{stem}_V{revision:02d}.zip' if revision>1 else stem+'.zip'
-        if not (zip_dir/filename).exists():
+        target = zip_dir / filename
+        if is_linked_path(target):
+            raise ValueError(f'Refusing linked modal ZIP {target}')
+        if target.exists():
+            if stage_archive:
+                if digests is None:
+                    digests = {name: sha256_file(require_unlinked_export_path(source))
+                               for name, source in files}
+                if _modal_archive_matches(target, digests, status):
+                    archive = target
+                    break
+        else:
             try:
-                return publish_case_evidence_zip(
+                archive = publish_case_evidence_zip(
                     root,filename=filename,files=files,overwrite=False,
-                    status='COMPLETED_EIGEN_AUDIT_NATIVE_MODEL_EQUIVALENCE_NOT_VERIFIED')
+                    expected_sha256=digests,status=status)
+                break
             except FileExistsError:
-                pass
+                continue
         revision+=1
+    if stage_archive:
+        stage = zip_dir.parent
+        atomic_json(zip_dir/f'LATEST_MODAL_{state}.json', {
+            'schema':'modal-evidence-locator-v1',
+            'state':state,
+            'run_id':root.name,
+            'run_dir':root.relative_to(stage).as_posix(),
+            'zip':archive.relative_to(stage).as_posix(),
+            'zip_sha256':sha256_file(archive),
+        })
+    return archive
 
 
 class ModalAuditGUI:
@@ -479,7 +553,7 @@ class ModalAuditGUI:
     def _export_saved_zip(self):
         """Package an earlier completed case without re-running the modal solver."""
         chosen=filedialog.askdirectory(parent=self.root,
-            title="Select completed modal run (or its 02_RESULTS / 07_EXPORT_ZIP)",
+            title="Select completed modal run or its 02_RESULTS folder",
             initialdir=self._last_result_folder or self.output.get())
         if not chosen:
             return
@@ -591,22 +665,25 @@ class ModalAuditGUI:
                     source=_runner_source(model,output,n,solver,period_inputs,mode_x,mode_y,state,chosen_case,chosen_mass)
                     runner=(run_root/"00_INPUT_SOURCE" if run_root else output)/'_run_nbc105_modal_v111.py'
                     runner.write_text(source,encoding='utf-8')
-                    proc = subprocess.Popen([str(python), '-u', str(runner)], cwd=str(model.parent), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env={**dict(__import__('os').environ),'PYTHONIOENCODING':'utf-8','PYTHONUTF8':'1'})
-                    self.case_board["process"]=proc
                     log = (run_root/"01_LOGS" if run_root else output) / "NBC105_Modal_V111_run.log"
-                    with log.open('w',encoding='utf-8') as stream:
-                        for line in proc.stdout:
-                            stream.write(line);stream.flush()
-                            if "[GRAVITY] PASS" in line:
-                                stage="Stage 2/3: eigenanalysis"
-                                if solver!='PythonSparse':stage+='; native solver has no timeout, stop and rerun with PythonSparse if stalled'
-                                ledger.set(state,"RUNNING",stage)
-                            if "[NBC105 MODAL]" in line:ledger.set(state,"RUNNING","Stage 3/3: reports and mass participation")
-                            self.root.after(0,lambda text=line:self.status.set(text.rstrip()))
-                    proc.wait()
-                    from components.shared.case_status import modal_exit_status
-                    exit_state=modal_exit_status(
-                        self.case_board.get("cancelled",False),proc.returncode)
+                    with operation_timing(output, f"Modal {state} solver process") as elapsed:
+                        proc = subprocess.Popen([str(python), '-u', str(runner)], cwd=str(model.parent), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env={**dict(__import__('os').environ),'PYTHONIOENCODING':'utf-8','PYTHONUTF8':'1'})
+                        self.case_board["process"]=proc
+                        with log.open('w',encoding='utf-8') as stream:
+                            for line in proc.stdout:
+                                stream.write(line);stream.flush()
+                                if "[GRAVITY] PASS" in line:
+                                    stage="Stage 2/3: eigenanalysis"
+                                    if solver!='PythonSparse':stage+='; native solver has no timeout, stop and rerun with PythonSparse if stalled'
+                                    ledger.set(state,"RUNNING",stage)
+                                if "[NBC105 MODAL]" in line:ledger.set(state,"RUNNING","Stage 3/3: reports and mass participation")
+                                self.root.after(0,lambda text=line:self.status.set(text.rstrip()))
+                        proc.wait()
+                        from components.shared.case_status import modal_exit_status
+                        exit_state=modal_exit_status(
+                            self.case_board.get("cancelled",False),proc.returncode)
+                        if exit_state != "COMPLETED":
+                            elapsed.finish(exit_state.lower(), error=f"Solver exit {proc.returncode}; see {log.name}")
                     if exit_state=="CANCELLED":
                         msg=(f"Operator cancelled {state}; solver process stopped. "
                              f"Partial files in {output} must NOT be treated as modal PASS.")

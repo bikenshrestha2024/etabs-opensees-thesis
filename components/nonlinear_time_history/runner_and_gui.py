@@ -24,6 +24,7 @@ from components.nonlinear_time_history.thesis_quality import (
 )
 from components.nbc105.clause_05_dynamic_characteristics import drift_limit_ratio, drift_ratio_status
 from OpenSees_Timing_V130 import timed_outputs
+from components.shared.timing import operation_timing
 from OpenSees_Transient_Runtime_V133 import CaseProfiler,save_workload,history_metadata,HistoryStream,acceleration_conversion
 
 import argparse
@@ -863,73 +864,77 @@ def _run_analysis(config):
     # Optional overview plot and workbook; raw histories remain in CSV regardless.
     warnings = []
     try:
-        import matplotlib
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
-        labels = [r["case"] for r in records]
-        fig, axes = plt.subplots(2, 2, figsize=(12, 8), constrained_layout=True)
-        for i,axis in enumerate(('X','Y')):
-            axes[i,0].bar(labels,[r['peak_roof_U'+axis+'_m']*1000 for r in records],color='#315b8a')
-            axes[i,0].set(title='Peak relative roof displacement '+axis,ylabel='mm')
-            axes[i,1].bar(labels,[r['peak_story_drift_'+axis] for r in records],color='#bb4a55')
-            axes[i,1].set(title='Peak interstorey drift '+axis,ylabel='drift ratio')
-            for ax in axes[i]:ax.tick_params(axis='x',rotation=25,labelsize=7);ax.grid(axis='y',alpha=.25)
-        scope=('TRUNCATED DIAGNOSTIC TRIAL' if any(
-            record["status"] == "COMPLETED_TRUNCATED_TRIAL" for record in records)
-            else 'PRELIMINARY' if config.get('preliminary_selection') else 'Selected suite')
-        fig.suptitle(f"{config['limit_state']} | Nonlinear time history | {scope} | XY / YX")
-        fig.savefig(out / "NBC105_Nonlinear_Time_History_V116.png", dpi=170); plt.close(fig)
-        if config.get("motion_mode") == "X_ONLY_SCREENING":
-            fig, ax = plt.subplots(figsize=(10, 5), constrained_layout=True)
-            for record in records:
-                hist = _read_csv(record["history_csv"])
-                roof_key = f"{stories[-1]['story_name']}_UX_m"
-                ax.plot([float(r["time_s"]) for r in hist], [1000 * float(r[roof_key]) for r in hist], linewidth=.7, label=record["pair_id"])
-            ax.set(title="X-direction screening: relative roof displacement histories", xlabel="Time (s)", ylabel="Relative roof Ux (mm)")
-            ax.grid(True, alpha=.25); ax.legend(fontsize=7, ncol=2)
-            fig.savefig(out / "NBC105_Nonlinear_Time_History_Roof_UX_Histories_V116.png", dpi=160); plt.close(fig)
-    except Exception as exc: warnings.append(f"Matplotlib overview unavailable: {exc}")
+        with operation_timing(out, "Nonlinear time-history overview plots"):
+            import matplotlib
+            matplotlib.use("Agg")
+            import matplotlib.pyplot as plt
+            labels = [r["case"] for r in records]
+            fig, axes = plt.subplots(2, 2, figsize=(12, 8), constrained_layout=True)
+            for i,axis in enumerate(('X','Y')):
+                axes[i,0].bar(labels,[r['peak_roof_U'+axis+'_m']*1000 for r in records],color='#315b8a')
+                axes[i,0].set(title='Peak relative roof displacement '+axis,ylabel='mm')
+                axes[i,1].bar(labels,[r['peak_story_drift_'+axis] for r in records],color='#bb4a55')
+                axes[i,1].set(title='Peak interstorey drift '+axis,ylabel='drift ratio')
+                for ax in axes[i]:ax.tick_params(axis='x',rotation=25,labelsize=7);ax.grid(axis='y',alpha=.25)
+            scope=('TRUNCATED DIAGNOSTIC TRIAL' if any(
+                record["status"] == "COMPLETED_TRUNCATED_TRIAL" for record in records)
+                else 'PRELIMINARY' if config.get('preliminary_selection') else 'Selected suite')
+            fig.suptitle(f"{config['limit_state']} | Nonlinear time history | {scope} | XY / YX")
+            fig.savefig(out / "NBC105_Nonlinear_Time_History_V116.png", dpi=170); plt.close(fig)
+            if config.get("motion_mode") == "X_ONLY_SCREENING":
+                fig, ax = plt.subplots(figsize=(10, 5), constrained_layout=True)
+                for record in records:
+                    hist = _read_csv(record["history_csv"])
+                    roof_key = f"{stories[-1]['story_name']}_UX_m"
+                    ax.plot([float(r["time_s"]) for r in hist], [1000 * float(r[roof_key]) for r in hist], linewidth=.7, label=record["pair_id"])
+                ax.set(title="X-direction screening: relative roof displacement histories", xlabel="Time (s)", ylabel="Relative roof Ux (mm)")
+                ax.grid(True, alpha=.25); ax.legend(fontsize=7, ncol=2)
+                fig.savefig(out / "NBC105_Nonlinear_Time_History_Roof_UX_Histories_V116.png", dpi=160); plt.close(fig)
+    except Exception as exc:
+        warnings.append(f"Matplotlib overview unavailable: {exc}")
     try:
-        from openpyxl import Workbook
-        from openpyxl.styles import Font, PatternFill
-        wb = Workbook(); ws = wb.active; ws.title = "Case Summary"
-        headers = list(records[0]) if records else []
-        ws.append(headers)
-        for r in records: ws.append([excel_cell(r.get(h)) for h in headers])
-        for c in ws[1]: c.font = Font(bold=True, color="FFFFFF"); c.fill = PatternFill("solid", fgColor="244062")
-        ws.freeze_panes = "A2"; ws.auto_filter.ref = ws.dimensions
-        agg_sheet = wb.create_sheet("NBC Aggregation")
-        agg_sheet.append(["Record set", "Pair count", "NBC statistic", *pair_peak_keys, "Drift screen X", "Drift screen Y"])
-        for group in aggregation.values():
-            response = group["response_demands"]
-            agg_sheet.append([group["set"], group["pair_count"], group["statistic"],
-                *[response.get(k) for k in pair_peak_keys], response.get("drift_screen_X"), response.get("drift_screen_Y")])
-        agg_sheet.freeze_panes = "A2"
-        for c in agg_sheet[1]: c.font = Font(bold=True, color="FFFFFF"); c.fill = PatternFill("solid", fgColor="244062")
-        info = wb.create_sheet("Method and checks")
-        for row in [("Standard", "NBC 105:2025"), ("Analysis", "Nonlinear inelastic time history"), ("References", "§§3.2.3, 8.1.1–8.1.3, 9.3.2–9.3.3"),
-                    ("Rayleigh formulation", "C = alphaM*M + betaKcommitted*Kcommitted"),
-                    ("Rayleigh coefficients", "alphaM=2*zeta*w1*w2/(w1+w2); betaKcommitted=2*zeta/(w1+w2)"),
-                    ("Damping cap", "Rayleigh damping checked at selected modes; <=5% per NBC §8.1.1; FVD device damping is explicit and must not be double-counted"),
-                    ("Time step", "min(record digitization interval, T1/100, Tn, 0.01 s)"),
-                    ("Ground motion scaling", "User-supplied; target matching is not performed by this utility"),
-                    ("Gravity state", "Model-builder must complete gravity first; runner then calls ops.loadConst('-time',0.0)"),
-                    ("Relative response", "UniformExcitation node response is relative to ground motion"),
-                    ("Aggregation", summary["pair_aggregation_guidance"]),
-                    ("Drift screening", "ULS 0.025; SLS 0.006 per numerical values in NBC §5.5.3. §8.1.3.1 cross-references §5.6, which is accidental eccentricity in the 2025 edition; this discrepancy is flagged for engineer review."),
-                    ("Design boundary", "Nonlinear component acceptance uses material-standard deformation limits (NBC 9.3.3.2); no elastic-history Rmu reduction is applied.")]: info.append(row)
-        info.column_dimensions["A"].width = 28; info.column_dimensions["B"].width = 110
-        for i, record in enumerate(records, 1):
-            # Preserve every time-history result as a separate worksheet too.
-            rows = _read_csv(record["history_csv"])
-            sh = wb.create_sheet(f"Hist{i}_{record['orientation']}"[:31])
-            if rows:
-                sh.append(list(rows[0]))
-                for r in rows: sh.append([r.get(h) for h in rows[0]])
-                for c in sh[1]: c.font = Font(bold=True, color="FFFFFF"); c.fill = PatternFill("solid", fgColor="244062")
-                sh.freeze_panes = "A2"; sh.auto_filter.ref = sh.dimensions
-        wb.save(out / "NBC105_Nonlinear_Time_History_V116.xlsx")
-    except Exception as exc: warnings.append(f"Excel workbook unavailable: {exc}")
+        with operation_timing(out, "Nonlinear time-history Excel export"):
+            from openpyxl import Workbook
+            from openpyxl.styles import Font, PatternFill
+            wb = Workbook(); ws = wb.active; ws.title = "Case Summary"
+            headers = list(records[0]) if records else []
+            ws.append(headers)
+            for r in records: ws.append([excel_cell(r.get(h)) for h in headers])
+            for c in ws[1]: c.font = Font(bold=True, color="FFFFFF"); c.fill = PatternFill("solid", fgColor="244062")
+            ws.freeze_panes = "A2"; ws.auto_filter.ref = ws.dimensions
+            agg_sheet = wb.create_sheet("NBC Aggregation")
+            agg_sheet.append(["Record set", "Pair count", "NBC statistic", *pair_peak_keys, "Drift screen X", "Drift screen Y"])
+            for group in aggregation.values():
+                response = group["response_demands"]
+                agg_sheet.append([group["set"], group["pair_count"], group["statistic"],
+                    *[response.get(k) for k in pair_peak_keys], response.get("drift_screen_X"), response.get("drift_screen_Y")])
+            agg_sheet.freeze_panes = "A2"
+            for c in agg_sheet[1]: c.font = Font(bold=True, color="FFFFFF"); c.fill = PatternFill("solid", fgColor="244062")
+            info = wb.create_sheet("Method and checks")
+            for row in [("Standard", "NBC 105:2025"), ("Analysis", "Nonlinear inelastic time history"), ("References", "§§3.2.3, 8.1.1–8.1.3, 9.3.2–9.3.3"),
+                        ("Rayleigh formulation", "C = alphaM*M + betaKcommitted*Kcommitted"),
+                        ("Rayleigh coefficients", "alphaM=2*zeta*w1*w2/(w1+w2); betaKcommitted=2*zeta/(w1+w2)"),
+                        ("Damping cap", "Rayleigh damping checked at selected modes; <=5% per NBC §8.1.1; FVD device damping is explicit and must not be double-counted"),
+                        ("Time step", "min(record digitization interval, T1/100, Tn, 0.01 s)"),
+                        ("Ground motion scaling", "User-supplied; target matching is not performed by this utility"),
+                        ("Gravity state", "Model-builder must complete gravity first; runner then calls ops.loadConst('-time',0.0)"),
+                        ("Relative response", "UniformExcitation node response is relative to ground motion"),
+                        ("Aggregation", summary["pair_aggregation_guidance"]),
+                        ("Drift screening", "ULS 0.025; SLS 0.006 per numerical values in NBC §5.5.3. §8.1.3.1 cross-references §5.6, which is accidental eccentricity in the 2025 edition; this discrepancy is flagged for engineer review."),
+                        ("Design boundary", "Nonlinear component acceptance uses material-standard deformation limits (NBC 9.3.3.2); no elastic-history Rmu reduction is applied.")]: info.append(row)
+            info.column_dimensions["A"].width = 28; info.column_dimensions["B"].width = 110
+            for i, record in enumerate(records, 1):
+                # Preserve every time-history result as a separate worksheet too.
+                rows = _read_csv(record["history_csv"])
+                sh = wb.create_sheet(f"Hist{i}_{record['orientation']}"[:31])
+                if rows:
+                    sh.append(list(rows[0]))
+                    for r in rows: sh.append([r.get(h) for h in rows[0]])
+                    for c in sh[1]: c.font = Font(bold=True, color="FFFFFF"); c.fill = PatternFill("solid", fgColor="244062")
+                    sh.freeze_panes = "A2"; sh.auto_filter.ref = sh.dimensions
+            wb.save(out / "NBC105_Nonlinear_Time_History_V116.xlsx")
+    except Exception as exc:
+        warnings.append(f"Excel workbook unavailable: {exc}")
     summary['selected_pair_ids']=config.get('selected_pair_ids')
     summary['preliminary_selection']=bool(config.get('preliminary_selection',False))
     if any(record["status"] == "COMPLETED_TRUNCATED_TRIAL" for record in records):
@@ -1459,39 +1464,45 @@ class NonlinearTimeHistoryGUI:
         from components.shared.case_status import attach_history_process, update_history_case
         current_case=None
         ledger=self.case_board.get('ledger')
+        contract_root = getattr(self, '_run_contract_root', None)
         try:
-            proc = subprocess.Popen([python, str(Path(__file__).resolve()), "--run", str(cfg)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", bufsize=1, env={**dict(__import__('os').environ),'PYTHONIOENCODING':'utf-8','PYTHONUTF8':'1'})
-            attach_history_process(self.case_board, proc)
-            result_folder=Path(json.loads(cfg.read_text(encoding="utf-8"))["output_dir"])
-            contract_root=getattr(self,"_run_contract_root",None)
-            log_path = (contract_root/"01_LOGS" if contract_root else result_folder) / "NBC105_Nonlinear_Time_History_Run_V116.log"
-            with log_path.open("w", encoding="utf-8") as logfile:
-                for line in proc.stdout:
-                    logfile.write(line); logfile.flush()
-                    current_case=update_history_case(ledger,line,current_case)
-                    self.win.after(0, self._append_log, line)
-                code = proc.wait()
-                if ledger:ledger.finish_pending(
-                    'Runner exited with code '+str(code)+' without a confirmed [OK] record-completion line.')
-                from components.shared.case_status import history_batch_exit_gate
-                gate=history_batch_exit_gate(
-                    ledger,code,cancelled=bool(self.case_board.get("cancelled",False)))
-                end_line=(f"\n[{'SUCCESS' if gate['complete'] else gate['status']}] "
-                          f"Process exit code {code}; {gate['reason']}. "
-                          f"Persistent log: {log_path}\n")
-                logfile.write(end_line); logfile.flush()
+            with operation_timing(contract_root or cfg.parent, "Nonlinear time-history process") as operation:
+                proc = subprocess.Popen([python, str(Path(__file__).resolve()), "--run", str(cfg)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", bufsize=1, env={**dict(__import__('os').environ),'PYTHONIOENCODING':'utf-8','PYTHONUTF8':'1'})
+                attach_history_process(self.case_board, proc)
+                result_folder=Path(json.loads(cfg.read_text(encoding="utf-8"))["output_dir"])
+                log_path = (contract_root/"01_LOGS" if contract_root else result_folder) / "NBC105_Nonlinear_Time_History_Run_V116.log"
+                with log_path.open("w", encoding="utf-8") as logfile:
+                    for line in proc.stdout:
+                        logfile.write(line); logfile.flush()
+                        current_case=update_history_case(ledger,line,current_case)
+                        self.win.after(0, self._append_log, line)
+                    code = proc.wait()
+                    if ledger:ledger.finish_pending(
+                        'Runner exited with code '+str(code)+' without a confirmed [OK] record-completion line.')
+                    from components.shared.case_status import history_batch_exit_gate
+                    gate=history_batch_exit_gate(
+                        ledger,code,cancelled=bool(self.case_board.get("cancelled",False)))
+                    end_line=(f"\n[{'SUCCESS' if gate['complete'] else gate['status']}] "
+                              f"Process exit code {code}; {gate['reason']}. "
+                              f"Persistent log: {log_path}\n")
+                    logfile.write(end_line); logfile.flush()
+                if not gate["complete"]:
+                    status = "cancelled" if gate["status"] == "INTERRUPTED" else gate["status"].lower()
+                    operation.finish(status, error=gate["reason"])
             self.win.after(0, self._append_log, end_line)
             if contract_root:
                 from components.inputs.output_contract import record_case_status
                 record_case_status(contract_root,gate["status"],
                                    message=gate["reason"])
                 from components.inputs.output_contract import copy_history_presentation
-                for error in copy_history_presentation(contract_root, result_folder, log_path, gate["complete"]):
-                    warning = log_history_presentation_warning(log_path, error)
-                    try:
-                        self.win.after(0, self._append_log, warning)
-                    except (RuntimeError, tk.TclError):
-                        pass  # Warning is already in the persistent log.
+                with operation_timing(contract_root, "Nonlinear time-history presentation copy") as operation:
+                    for error in copy_history_presentation(contract_root, result_folder, log_path, gate["complete"]):
+                        operation.finish("partial", error=error)
+                        warning = log_history_presentation_warning(log_path, error)
+                        try:
+                            self.win.after(0, self._append_log, warning)
+                        except (RuntimeError, tk.TclError):
+                            pass  # Warning is already in the persistent log.
             if gate["complete"]:
                 try:
                     self.win.after(0, lambda: __import__("OpenSees_History_Results_V134").launch(self.win, result_folder))

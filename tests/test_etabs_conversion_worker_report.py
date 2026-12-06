@@ -76,6 +76,11 @@ class TestWorkerReport(unittest.TestCase):
                 result = run(edb, output, False, False)
                 self.assertEqual(result["status"], "EXPORT_COMPLETED_REVIEW_REQUIRED")
                 self.assertFalse(marker.exists())
+            log = output / "00_PROCESSING_METADATA" / "Processing_Timings_V130.jsonl"
+            phases = [json.loads(line) for line in log.read_text().splitlines()]
+            outcomes = [(row["stage"], row["status"]) for row in phases]
+            self.assertIn(("ETABS import and model assembly", "failed"), outcomes)
+            self.assertIn(("ETABS import and model assembly", "completed"), outcomes)
 
     def test_categorizing_keeps_the_active_log_and_reports_mirror_conflicts(self):
         def fake_conversion(_edb, output, _log, _live, **kwargs):

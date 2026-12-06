@@ -175,14 +175,16 @@ def _result_evidence(path, stage_dir, stage, source_sha):
             f"Candidate: {path} | This is review/export evidence, not a solver run. "
             "Select completed stage RUNS evidence.")
     parts = relative.parts
-    if len(parts) < 6 or parts[0] != "RUNS" or parts[4] != "02_RESULTS":
+    output_index = next((index for index in (3, 4)
+                         if len(parts) > index + 1 and parts[index] == "02_RESULTS"), None)
+    if output_index is None or parts[0] != "RUNS":
         return 0, state, description + " | STAGE FILE NOT A CANONICAL SOLVER RESULT"
-    result_dir = stage_dir.joinpath(*parts[:5])
+    result_dir = stage_dir.joinpath(*parts[:output_index + 1])
     if any(item.is_symlink() for item in (path.parent, *path.parent.parents)
            if item.is_relative_to(result_dir)):
         return 0, state, description + " | LINKED RESULT PATH"
 
-    identity = inspect_case_manifest(stage_dir.joinpath(*parts[:4]), expected_stage=stage)
+    identity = inspect_case_manifest(result_dir.parent, expected_stage=stage)
     if not identity["valid"]:
         return 0, "CANDIDATE - RUN MANIFEST INCOMPLETE", (
             f"Candidate: {path} | Manifest issues: {', '.join(identity['issues'])}")
@@ -215,7 +217,8 @@ def _manifest_only_evidence(stage_dir, stage, source_sha):
     except (OSError, ValueError):
         return None
     try:
-        paths = sorted(stage_dir.glob("RUNS/*/*/*/00_INPUT_SOURCE/CASE_MANIFEST.json"),
+        paths = sorted((path for location in ("RUNS/*/*", "RUNS/*/*/*")
+                        for path in stage_dir.glob(location + "/00_INPUT_SOURCE/CASE_MANIFEST.json")),
                        key=lambda path: (path.parents[1].name, str(path)), reverse=True)
     except OSError:
         return None

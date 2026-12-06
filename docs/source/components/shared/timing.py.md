@@ -5,6 +5,12 @@
 **Subsystem:** Solver, logging and response numerical utilities
 **Priority:** P1 — verify with unit/integration tests
 
+## Operation durations across modules
+
+`operation_timing`, `OperationTimer`, and `timed_operation` append elapsed wall-clock time and outcome to the existing timing journal without walking output trees or generating artifact sidecars. The enclosing worker records a failed exit or cancellation when a solver cannot write its own journal. Artifact decorators continue to record output provenance.
+
+The workbench writes one `09_SOFTWARE_DIAGNOSTICS/Operation_Timings.xlsx` workbook. It reads saved journals on request and skips archives, review copies, and linked aliases. **Ranking** groups processing spans by module and operation. **Operations** lists individual durations, outcomes, and source logs, with UI dispatch identified separately. Parent and child spans can overlap. Historical actions without a timing journal have no measured duration.
+
 ## Responsibilities and contracts
 Part of the shared implementation subsystem. Check the exact classes/functions, argument names, return structures and imported callers in the linked source before altering its interface. This guide documents engineering verification obligations, not an already-completed API test.
 

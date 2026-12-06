@@ -293,11 +293,12 @@ class ExistingModelNLTHATests(unittest.TestCase):
                             "DIRECT_EXISTING_NLTHA_STATUS.json"))),1)
                         results=Path(status["output_dir"])
                         self.assertEqual(results.name,"02_RESULTS")
-                        self.assertEqual(results.parents[2],canonical_stage/"RUNS"/"ULS")
+                        self.assertEqual(results.parents[1],canonical_stage/"RUNS"/"ULS")
                         manifest=json.loads((results.parent/"00_INPUT_SOURCE"/
                                              "CASE_MANIFEST.json").read_text(encoding="utf-8"))
                         self.assertEqual(manifest["solver_status"],"CREATED")
                         self.assertEqual(manifest["model_sha256"],"a"*64)
+                        self.assertEqual(manifest["run_layout"],"STATE_RUN")
                     else:
                         self.assertTrue((expected/"DIRECT_EXISTING_NLTHA_STATUS.json").is_file())
 

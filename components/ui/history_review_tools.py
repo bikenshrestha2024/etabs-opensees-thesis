@@ -14,6 +14,8 @@ from pathlib import Path
 from datetime import datetime
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from components.shared.timing import timed_operation
+
 
 def attach_text_scrollbar(parent, text):
     """Pack a Text widget and its vertical/horizontal scrollbar in a shared frame.
@@ -91,6 +93,7 @@ def _category(path):
     return "Analysis"
 
 
+@timed_operation("History review ZIP export", "output_dir")
 def export_review_zip(output_dir, analysis, *, max_file_bytes=512 * 1024 * 1024):
     """Archive existing local run evidence, not source models or external records.
 

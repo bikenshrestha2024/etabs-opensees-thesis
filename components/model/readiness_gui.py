@@ -84,8 +84,9 @@ def available_evidence(model_script, *, with_metadata=False):
     modal_stage=folder/'04_MODAL'/'RUNS'
     modal_canonical=[
         item for state in ('ULS','SLS')
+        for layout in ('*','*/*')
         for item in sorted(modal_stage.glob(
-            state+'/*/*/02_RESULTS/NBC105_Modal_V111.json'))
+            f'{state}/{layout}/02_RESULTS/NBC105_Modal_V111.json'))
     ]
     add('modal_periods_modes_and_mass_participation_reviewed',[
         analysis_output_folder(folder,state)/('Modal_'+state)/'NBC105_Modal_V111.json'
@@ -103,6 +104,7 @@ def available_evidence(model_script, *, with_metadata=False):
     lth_stage=folder/'06_LINEAR_TIME_HISTORY'
     add('record_pair_units_scales_and_nbc_limits_reviewed',
         list(out.glob('LTH*/*RunConfig*.json'))
+        +list(lth_stage.glob('RUNS/*/*/00_INPUT_SOURCE/*RunConfig*.json'))[:50]
         +list(lth_stage.glob('RUNS/*/*/*/00_INPUT_SOURCE/*RunConfig*.json'))[:50],
         'saved input configuration; unit/spectrum compatibility requires review')
     cfg=folder/'OpenSees_Complete_Model_Config_V118.json'
