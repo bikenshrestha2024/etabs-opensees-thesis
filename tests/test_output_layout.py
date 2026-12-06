@@ -3,7 +3,11 @@ import tempfile
 import json
 import unittest
 from pathlib import Path
-from components.inputs.output_layout import export_root_for, review_snapshots_for, STAGE_FOLDERS, write_stage_index, canonical_gravity_run_root
+from components.inputs.output_contract import create_case_run
+from components.inputs.output_layout import (
+    canonical_gravity_run_root, export_root_for, result_roots,
+    review_snapshots_for, STAGE_FOLDERS, write_stage_index,
+)
 
 
 class OutputLayoutTests(unittest.TestCase):
@@ -42,6 +46,30 @@ class OutputLayoutTests(unittest.TestCase):
             self.assertEqual(canonical_gravity_run_root(external), external)
             self.assertFalse(new.exists())
             self.assertFalse(old.exists())
+
+    def test_contract_case_names_do_not_select_a_different_export_root(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            modal = root / STAGE_FOLDERS["MODAL"]
+            for case_id in ("03_ESM", "06_LINEAR_TH", "REVIEW_MAIN",
+                            "OpenSees_Analysis_Results"):
+                with self.subTest(case_id=case_id):
+                    run = create_case_run(root, "MODAL", case_id, state="ULS")
+                    results = run / "02_RESULTS"
+                    self.assertEqual(export_root_for(results), root)
+                    self.assertEqual(result_roots(results, stages=("MODAL",)), (modal,))
+                    self.assertEqual(review_snapshots_for(results, "MODAL"),
+                                     modal / "REVIEW_SNAPSHOTS")
+                    self.assertEqual(canonical_gravity_run_root(results), results)
+
+    def test_compact_run_descendants_keep_the_outer_stage_owner(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            run = create_case_run(root, "LTHA", "trial", state="04_MODAL",
+                                  run_layout="STATE_RUN")
+            nested = run / "02_RESULTS" / "03_ESM" / "RUNS" / "auxiliary"
+            self.assertEqual(export_root_for(nested), root)
+            self.assertFalse(nested.exists())
 
     def test_stage_index_preserves_private_inputs_and_does_not_infer_pass(self):
         with tempfile.TemporaryDirectory() as td:

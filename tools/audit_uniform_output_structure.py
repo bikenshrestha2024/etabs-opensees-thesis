@@ -15,71 +15,49 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from components.inputs.output_layout import (
-    ALL_STAGE_FOLDERS, STAGE_FOLDERS, export_root_for,
-)
-from components.inputs.output_contract import inspect_case_manifest, atomic_json
+from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
+from components.inputs.output_layout import ALL_STAGE_FOLDERS, export_root_for
+from components.inputs.output_contract import atomic_json, inspect_case_manifest, iter_stage_case_runs
 
 
 def audit_export_layout(export_dir):
-    selected=Path(export_dir).expanduser()
-    if any(p.is_symlink() for p in (selected,*selected.parents)):
-        raise ValueError("Refusing linked export directory")
-    root=selected.resolve(strict=True)
+    root=require_unlinked_export_path(export_dir).resolve(strict=True)
     if not root.is_dir() or export_root_for(root)!=root:
         raise ValueError("Select the original export root, not a nested module/run")
     sections=[]
     issues=[]
     for stage,folder in ALL_STAGE_FOLDERS.items():
         location=root/folder
-        if location.is_symlink():
+        if is_linked_path(location):
             issues.append({"stage":stage,"issue":"LINKED_STAGE_REFUSED"})
             sections.append({"stage":stage,"folder":folder,"status":"LINKED_REFUSED",
                              "cases":[]})
             continue
-        runs=location/"RUNS"
         cases=[]
-        if runs.is_symlink():
-            issues.append({"stage":stage,"issue":"LINKED_RUNS_REFUSED"})
-        elif runs.is_dir():
-            # Modern contract: RUNS / state / case / run-id.
-            for state in sorted(runs.iterdir()):
-                if state.is_symlink():
-                    issues.append({"stage":stage,"issue":"LINKED_STATE_REFUSED"})
-                    continue
-                if not state.is_dir():
-                    continue
-                for case in sorted(state.iterdir()):
-                    if case.is_symlink():
-                        issues.append({"stage":stage,"issue":"LINKED_CASE_REFUSED"})
-                        continue
-                    if not case.is_dir():
-                        continue
-                    for run in sorted(case.iterdir()):
-                        if run.is_symlink():
-                            issues.append({"stage":stage,"issue":"LINKED_RUN_REFUSED"})
-                            continue
-                        if not run.is_dir():
-                            continue
-                        result=inspect_case_manifest(run,expected_stage=stage)
-                        cases.append({
-                            "relative_run":run.relative_to(root).as_posix(),
-                            "manifest_valid":result["valid"],
-                            "issues":result["issues"],
-                            "solver_status":result["solver_status"],
-                            "engineering_acceptance":result["engineering_acceptance"],
-                        })
-                        if not result["valid"]:
-                            issues.append({"stage":stage,"run":run.relative_to(root).as_posix(),
-                                           "issue":"INVALID_CASE_MANIFEST",
-                                           "details":result["issues"]})
+        for run, linked_level in iter_stage_case_runs(location):
+            if linked_level:
+                issues.append({"stage":stage,"issue":f"LINKED_{linked_level}_REFUSED"})
+                continue
+            result=inspect_case_manifest(run,expected_stage=stage)
+            relative_run=run.relative_to(root).as_posix()
+            cases.append({
+                "relative_run":relative_run,
+                "manifest_valid":result["valid"],
+                "issues":result["issues"],
+                "solver_status":result["solver_status"],
+                "engineering_acceptance":result["engineering_acceptance"],
+            })
+            if not result["valid"]:
+                issues.append({"stage":stage,"run":relative_run,
+                               "issue":"INVALID_CASE_MANIFEST",
+                               "details":result["issues"]})
         legacy=[]
         for relative in ("OpenSees_Analysis_Results",
                          "01_ETABS_EXPORT/03_BEAM_FORCES"):
             prior=root/relative
             if ((stage=="ETABS_EXPORT" and relative.endswith("03_BEAM_FORCES"))
                     or (stage=="GRAVITY" and relative=="OpenSees_Analysis_Results")):
-                if prior.is_symlink():
+                if is_linked_path(prior):
                     issues.append({"stage":stage,"issue":"LINKED_LEGACY_REFUSED"})
                 elif prior.is_dir():
                     legacy.append(relative)
@@ -88,7 +66,7 @@ def audit_export_layout(export_dir):
         stage_flat=[]
         if location.is_dir():
             for child in sorted(location.iterdir()):
-                if child.is_symlink():
+                if is_linked_path(child):
                     issues.append({"stage":stage,"issue":"LINKED_STAGE_CHILD_REFUSED"})
                 elif child.is_file() and child.suffix.lower() in (
                     ".json",".csv",".xlsx",".xlsm",".html",".pdf",".png",
@@ -106,7 +84,7 @@ def audit_export_layout(export_dir):
              ".jpg",".jpeg",".zip",".log"}
     loose=[]
     for item in sorted(root.iterdir()):
-        if item.is_symlink():
+        if is_linked_path(item):
             issues.append({"stage":"PROJECT_ROOT","issue":"LINKED_ROOT_CHILD_REFUSED"})
         elif item.is_file() and item.suffix.lower() in derived:
             loose.append({"relative_path":item.name,"size_bytes":item.stat().st_size,

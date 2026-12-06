@@ -35,6 +35,7 @@ STATUSES = {
 }
 CASE_COMPONENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
 STATE_RUN_ID = re.compile(r"\d{8}T\d{6}Z_[a-f0-9]{8}")
+CASE_RUN_ID = re.compile(r"\d{8}T\d{6}_\d{6}Z_[a-f0-9]{8}")
 
 
 def safe_component(value):
@@ -336,6 +337,79 @@ def _run_subfolders(stage_folder, run_layout):
     return RUN_SUBFOLDERS
 
 
+def _has_direct_manifest(run):
+    from components.inputs.export_mirror import is_linked_path
+
+    source = run / "00_INPUT_SOURCE"
+    manifest = source / "CASE_MANIFEST.json"
+    return is_linked_path(source) or is_linked_path(manifest) or manifest.exists()
+
+
+def _looks_like_historical_run(path):
+    from components.inputs.export_mirror import is_linked_path
+
+    generated_name = CASE_RUN_ID.fullmatch(path.name) is not None
+    if is_linked_path(path):
+        return generated_name
+    if not path.is_dir():
+        return False
+    source = path / "00_INPUT_SOURCE"
+    return generated_name or is_linked_path(source) or source.is_dir()
+
+
+def iter_stage_case_runs(stage_dir):
+    """Yield (path, linked level) for both manifested run layouts.
+
+    [REF docs/source/components/inputs/output_contract.py.md]
+    A None level marks a run to inspect. Linked paths are reported without
+    traversal. Inspect the two contract depths only, so archived manifests
+    inside result artifacts cannot appear as independent runs.
+    """
+    from components.inputs.export_mirror import is_linked_path
+
+    stage = Path(stage_dir)
+    runs = stage / "RUNS"
+    for path, level in ((stage, "STAGE"), (runs, "RUNS")):
+        if is_linked_path(path):
+            yield path, level
+            return
+    if not runs.is_dir():
+        return
+
+    for state in sorted(runs.iterdir()):
+        if is_linked_path(state):
+            yield state, "STATE"
+            continue
+        if not state.is_dir():
+            continue
+        for entry in sorted(state.iterdir()):
+            compact_name = STATE_RUN_ID.fullmatch(entry.name) is not None
+            if is_linked_path(entry):
+                yield entry, "RUN" if compact_name else "CASE"
+                continue
+            if not entry.is_dir():
+                continue
+            direct_manifest = _has_direct_manifest(entry)
+            if direct_manifest:
+                yield entry, None
+
+            children = sorted(entry.iterdir())
+            if compact_name or direct_manifest:
+                # A historical case label can look exactly like a compact
+                # run ID, and a misplaced manifest can look like a compact
+                # run. Keep historical children when their own layout exists.
+                children = [child for child in children if child.name not in RUN_SUBFOLDERS]
+                if not any(_looks_like_historical_run(child) for child in children):
+                    if not direct_manifest:
+                        yield entry, None
+                    continue
+            for run in children:
+                if is_linked_path(run):
+                    yield run, "RUN"
+                elif run.is_dir():
+                    yield run, None
+
+
 
 
 def copy_history_presentation(run, results, log, complete):
@@ -405,21 +479,31 @@ def inspect_case_manifest(run_dir, *, expected_stage=None):
     run=raw_run.resolve()
     path=run/"00_INPUT_SOURCE"/"CASE_MANIFEST.json"
     issues=[]
-    if is_linked_path(run/"00_INPUT_SOURCE") or is_linked_path(path):
+    linked_input = is_linked_path(path.parent)
+    if linked_input or is_linked_path(path):
         return {"run":str(run),"valid":False,
                 "issues":["LINKED_CASE_MANIFEST_PATH"],
+                "manifest_problem": ("SYMLINKED_RUN_INPUT_SOURCE_REFUSED" if linked_input
+                                     else "SYMLINKED_RUN_MANIFEST_REFUSED"),
                 "solver_status":"UNKNOWN","engineering_acceptance":"NOT_VERIFIED"}
     if not path.is_file():
         return {"run":str(run),"valid":False,"issues":["MISSING_CASE_MANIFEST"],
+                "manifest_problem":"MISSING_CASE_MANIFEST",
                 "solver_status":"UNKNOWN","engineering_acceptance":"NOT_VERIFIED"}
     try:
         data=_read_case_manifest(path)
     except (OSError,ValueError,TypeError):
         return {"run":str(run),"valid":False,"issues":["UNREADABLE_CASE_MANIFEST"],
+                "manifest_problem":"UNREADABLE_OR_INVALID_JSON",
                 "solver_status":"UNKNOWN","engineering_acceptance":"NOT_VERIFIED"}
-    if not isinstance(data,dict) or data.get("schema")!=SCHEMA:
+    manifest_problem = None
+    if not isinstance(data, dict):
+        manifest_problem = "NONOBJECT_CASE_MANIFEST"
+        data = {}
+    elif data.get("schema") != SCHEMA:
+        manifest_problem = "UNKNOWN_MANIFEST_SCHEMA"
+    if manifest_problem:
         issues.append("UNKNOWN_SCHEMA")
-        data=data if isinstance(data,dict) else {}
     solver_status = data.get("solver_status")
     if not isinstance(solver_status, str) or solver_status not in STATUSES:
         issues.append("INVALID_SOLVER_STATUS")
@@ -514,6 +598,7 @@ def inspect_case_manifest(run_dir, *, expected_stage=None):
         # No automated tool may certify a model from a manifest string alone.
         issues.append("MANUAL_ENGINEERING_CERTIFICATION_REQUIRED")
     return {"run":str(run),"valid":not issues,"issues":issues,
+            "manifest_problem":manifest_problem,
             "stage":data.get("stage"),"state":data.get("state"),
             "case_id":data.get("case_id"),"run_id":data.get("run_id"),
             "run_layout":run_layout,"required_subfolders":subfolders,
