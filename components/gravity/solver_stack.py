@@ -106,11 +106,11 @@ def _validated_support_tags(support_nodes):
 
 def _configure_common(ops, *, system=DEFAULT_SYSTEM, system_options=(),
                       numberer=DEFAULT_NUMBERER,
-                      constraints=DEFAULT_CONSTRAINTS):
+                      constraints=DEFAULT_CONSTRAINTS, constraint_options=()):
     """Reset analysis objects and configure the common equation solution stack."""
     ops.wipeAnalysis()
     # Transformation is required for the model's rigid-diaphragm MP constraints.
-    ops.constraints(str(constraints))
+    ops.constraints(str(constraints), *constraint_options)
     ops.numberer(str(numberer))
     ops.system(str(system), *tuple(system_options))
 
@@ -261,7 +261,7 @@ def run_static_analysis(ops, nsteps, *, tolerance=1.0e-8,
                         max_iterations=50, algorithm="Newton",
                         system=DEFAULT_SYSTEM, system_options=(), numberer=DEFAULT_NUMBERER,
                         constraints=DEFAULT_CONSTRAINTS, diagnostic_path=None,
-                        element_labels=None, on_accept=None):
+                        element_labels=None, on_accept=None, constraint_options=()):
     """Run static steps and raise if OpenSees reports failure.
 
     For incremental gravity, set nsteps and the LoadControl increment to suit
@@ -293,7 +293,7 @@ def run_static_analysis(ops, nsteps, *, tolerance=1.0e-8,
     """
     nsteps = _positive_exact_steps(nsteps)
     _configure_common(ops, system=system, system_options=system_options, numberer=numberer,
-                     constraints=constraints)
+                     constraints=constraints, constraint_options=constraint_options)
     ops.test("NormDispIncr", float(tolerance), int(max_iterations), 0)
     ops.algorithm(str(algorithm))
     ops.integrator("LoadControl", 1.0 / nsteps)
@@ -350,7 +350,8 @@ def run_gravity_stage(ops, support_nodes, total_applied_vertical_load_kN, *,
                      freeze=True, system=DEFAULT_SYSTEM, numberer=DEFAULT_NUMBERER,
                      constraints=DEFAULT_CONSTRAINTS, system_options=(),
                      diagnostic_path=None, element_labels=None, adaptive=False,
-                     response_output_dir=None, story_masters=()):
+                     response_output_dir=None, story_masters=(), constraint_options=(),
+                     support_reaction=None):
     """Run incremental gravity, check vertical equilibrium, and freeze loads.
 
     ``total_applied_vertical_load_kN`` is the verified positive magnitude of
@@ -383,6 +384,9 @@ def run_gravity_stage(ops, support_nodes, total_applied_vertical_load_kN, *,
         system: Equation system of the static analysis.
         numberer: DOF numberer of the static analysis.
         constraints: Constraint handler of the static analysis.
+        constraint_options: Arguments passed to the selected constraint handler.
+        support_reaction: Optional callable (node, dof) for solved support actions
+            when the constraint handler requires explicit reaction recovery.
         system_options: Extra options passed to the equation system.
         diagnostic_path: Optional path of the failure snapshot.
         element_labels: Optional element labels for the failure snapshot.
@@ -438,13 +442,18 @@ def run_gravity_stage(ops, support_nodes, total_applied_vertical_load_kN, *,
     diagnostics = None
     gravity_samples = []
 
+    def reaction_at(node, dof):
+        if support_reaction is None:
+            return ops.nodeReaction(node, dof)
+        return support_reaction(node, dof)
+
     def capture_gravity_sample():
         ops.reactions()
         row = {
             "load_factor": float(ops.getTime()),
             "applied_vertical_load_kN": applied * float(ops.getTime()),
             "support_reaction_Fz_kN": sum(
-                float(ops.nodeReaction(node, 3)) for node in supports
+                float(reaction_at(node, 3)) for node in supports
             ),
         }
         for story in story_masters:
@@ -454,7 +463,8 @@ def run_gravity_stage(ops, support_nodes, total_applied_vertical_load_kN, *,
 
     if adaptive:
         _configure_common(ops,system=system,system_options=system_options,
-                          numberer=numberer,constraints=constraints)
+                          numberer=numberer,constraints=constraints,
+                          constraint_options=constraint_options)
         ops.test('NormDispIncr',float(tolerance),int(max_iterations),0)
         ops.algorithm('Newton');ops.integrator('LoadControl',1./int(nsteps));ops.analysis('Static')
         increment=1./int(nsteps);minimum=increment/128.;last=started;accepted=0;recoveries=0
@@ -507,10 +517,11 @@ def run_gravity_stage(ops, support_nodes, total_applied_vertical_load_kN, *,
             algorithm=algorithm,system=system,system_options=system_options,
             numberer=numberer,constraints=constraints,
             diagnostic_path=diagnostic_path,element_labels=element_labels,
+            constraint_options=constraint_options,
             on_accept=capture_gravity_sample
             if response_output_dir is not None else None)
     ops.reactions()
-    reaction = sum(float(ops.nodeReaction(n, 3)) for n in supports)
+    reaction = sum(float(reaction_at(n, 3)) for n in supports)
     # NaN reactions make (error_percent > tolerance) false in Python. Such
     # states must never be mistaken for converged gravity equilibrium.
     if not math.isfinite(reaction):
@@ -576,7 +587,7 @@ def run_gravity_stage(ops, support_nodes, total_applied_vertical_load_kN, *,
             writer = csv.DictWriter(stream, fieldnames=fields)
             writer.writeheader()
             for node in supports:
-                reactions = [float(ops.nodeReaction(node, dof))
+                reactions = [float(reaction_at(node, dof))
                              for dof in range(1, 7)]
                 writer.writerow(dict(node_tag=node, **dict(zip(fields[1:], reactions))))
         settlement_path = response_dir / "Gravity_Load_Settlement.csv"

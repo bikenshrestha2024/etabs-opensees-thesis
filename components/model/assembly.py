@@ -1435,7 +1435,8 @@ def export_gravity_beam_actions(ops,data,folder,limit_state,mode):
 @timed_outputs('Model construction and optional gravity preload','folder')
 def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='ULS',
                         research_profile=None, gravity_system='UmfPack',
-                        wall_boundary_manifest=None, expected_boundary_sha256=None):
+                        wall_boundary_manifest=None, expected_boundary_sha256=None,
+                        native_edge_gravity=False):
     """Build all supported structural families, loads, mass and diaphragms.
 
     [REF R10 NBC105-2025 §9.3.1 (3D model, gravity, P-Delta)] [REF R02 Kolozvari et al. 2023 (E-SFI-MVLEM-3D)]
@@ -1461,6 +1462,14 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         raise ValueError('Stale or unverified area-load extraction: re-export with the current launcher before analysis. Earlier equilibrium/modal PASS does not verify missing slab load sets.')
     import os
     profile=os.environ.get('OPENSEES_GRAVITY_PROFILE','AS_CONFIGURED')
+    if native_edge_gravity and (
+        mode != 'elastic' or preload or limit_state != 'ULS'
+        or profile != 'GRAVITY_1.0D_1.0L'
+        or os.environ.get('OPENSEES_SUPPORT_CASE') != 'PHYSICAL_32'
+        or os.environ.get('OPENSEES_GRAVITY_GUI_MODE')
+        or os.environ.get('OPENSEES_GRAVITY_WALL_SUPPORT_STRATEGY')
+    ):
+        raise ValueError('Native edge assembly requires the elastic ULS physical-32 full gravity run')
     meta=_read(folder/'OpenSees_Source_Model_Metadata_V118.json')
     gravity_context=apply_gravity_profile(data,cfg,profile,meta.get('pattern_types',{}))
     purpose_audit=gravity_context.get('load_case_purpose_audit',{})
@@ -1756,7 +1765,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                     factor=float(cfg.get('slab_bending_factor_sls',.35) if limit_state=='SLS' else cfg['slab_bending_factor']) if e['category']=='FLOOR' else (.7 if limit_state=='SLS' else .5) if research_elastic_walls and e['category']=='SHEAR WALL' else 1.
                     root=math.sqrt(_positive(factor,'slab bending factor'))
                     ops.section('ElasticMembranePlateSection',sec,p['E']/root,p['nu'],p['thickness']*root,0.)
-            ops.element('ShellMITC4',tag,*e['nodes'],used_sections[section_key])
+            shell_type = 'ShellDKGQ' if native_edge_gravity and e['category'] == 'FLOOR' else 'ShellMITC4'
+            ops.element(shell_type,tag,*e['nodes'],used_sections[section_key])
         element_map.setdefault('AREA:'+e['object'],[]).append(tag)
     if linear_shell_policy=="TABULATED_REVIEWED_THIN_SHELL":
         # Report is bound to the model's original config hash; the shell model
@@ -1884,6 +1894,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     _write(folder/'OpenSees_Complete_Element_Map_V118.json',element_map)
     return dict(mode=mode,preload_completed=preload,nodes=len(ops.getNodeTags()),
                 elements=len(ops.getEleTags()),analysis_ready=False,
+                applied_vertical_load_kN=data['total_downward_load_kN'],
                 gravity_base_support_tags=[int(n) for n,flags in data['supports'].items() if flags[2]],
                 gravity_support_strategy=requested_strategy,
                 support_case_evidence=({k:v for k,v in (support_case_evidence or {}).items() if k!='supports'}),

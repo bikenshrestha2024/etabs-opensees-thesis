@@ -1,0 +1,26 @@
+{
+  "editor": "ChatGPT",
+  "base_candidate": "13e9ab10ce5df1961d3d12858771e48e9713cff3",
+  "main_base": "795f3d35d5bc2b8e73d55a23ef851f24a428f2ac",
+  "classification": "EXTEND",
+  "changed_files": [
+    "components/gravity/native_edges.py",
+    "tests/test_gravity_native_edges.py",
+    "docs/source/components/gravity/native_edges.py.md",
+    "engineering/agent_edits/2026-12-06/native-edge-comparison-identity.json"
+  ],
+  "baseline_source_blob": "25d8c78c764d1ddcc3f31055f5e1d7c62486d496",
+  "scope": "Validate comparison evidence before publication; no structural solver change",
+  "isolated_local_replay": {
+    "fixture": "synthetic 32-support comparison; transcribed function",
+    "baseline_rejected": 1,
+    "candidate_rejected": 8,
+    "invalid_cases": 8,
+    "valid_rows": 32,
+    "valid_output_equality": true
+  },
+  "production_tests": "PENDING at commit preparation",
+  "native_validation": "NOT RUN by this editor",
+  "physical_invariants": "PRESERVED",
+  "performance": "NOT MEASURED"
+}

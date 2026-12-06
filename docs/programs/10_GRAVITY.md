@@ -23,3 +23,13 @@ Review the program's actual run logs, input assumptions, generated files and sol
 Primary gravity profile is full 1.0D+1.0L including assigned roof live, separate from NBC 105:2025 Clause 5.2/Table 5-1 seismic weight. Primary foundations are 32, with 44 additional wall mesh points whose physical edge/constraint transfer remains a native verification task; 76/97 restraint cases are diagnostic. The source-bound historical 768.045 kN pointwise residual is unresolved even where global FZ balances. See [residual audit](../validation/20261122_REBUILT_ELASTIC_768KN_RESIDUAL_AUDIT.md). This iteration hardens [index ownership](../source/components/gravity/output_ownership.py.md) and optimizes [saved Fz interface recovery](../source/components/gravity/load_path_formulas.py.md). No solver, source loads, restraint or material changes; native model equivalence not established.
 
 The [6 December static mesh comparison](../validation/20261206_ETABS_OPENSEES_HANDOFF_FINDINGS.md#gravity-load-path-and-mesh-refinement) records the native wall and frame replay, the slab-edge correction and the remaining force residuals. It is evidence for the specific research runs.
+
+### Run the verified wall-edge meshes
+
+In **Verify ETABS and load path**, select **Run verified wall-edge gravity meshes**. Choose the verified static input archives for MESH_04, MESH_08 and MESH_16 and the common ETABS `1. DL + LL` reference JSON. The same operation is available from the launcher.
+
+```powershell
+python 17_GRAVITY.py --verified-edge-input "<MESH_04 archive>" --verified-edge-input "<MESH_08 archive>" --verified-edge-input "<MESH_16 archive>" --etabs-reference "<ETABS gravity reference JSON>" --output-root "<case gravity run folder>"
+```
+
+The command defaults to one gravity increment and accepts `--steps` for an increment check. Each mesh runs in a fresh solver process and keeps its own model and case hashes. The output includes the joint-by-joint comparison, recovered actions and batch summary. [Verified native wall-edge inputs and outputs](../source/components/gravity/native_edges.py.md)
