@@ -64,13 +64,15 @@ def support_resultants(ops, support_nodes, *, vectorized=False):
         [REF engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md]
 
     Limitations:
-        Reject empty support lists and vector reactions with fewer than six DOFs.
+        Reject empty or duplicate support lists and vector reactions with fewer than six DOFs.
         Verify native scalar/vector equivalence before production use.
         No change to summation, query ordering or support classification.
     """
     supports = [int(node) for node in support_nodes]
     if not supports:
         raise ValueError("At least one support node is required for reaction recording.")
+    if len(set(supports)) != len(supports):
+        raise ValueError("Duplicate support node tags are not permitted for reaction recording.")
     ops.reactions()
     if vectorized:
         result = [0.0] * len(REACTION_COMPONENTS)
