@@ -22,6 +22,10 @@ Review source syntax and imports, create a focused unit test, then run an isolat
 
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
 
+## ESM drift report export
+
+The static ESM runner supplies response rows already labelled `ETABS_COMPARISON`. The report accepts matching stated bases and limit states and preserves the existing input drift ratio. It refuses conflicting bases or states. The same report continues to label history results `OPENSEES_ACTUAL` and applies the existing NBC 105:2025 §5.5.3 limit. Saved failed batch statuses remain as recorded. Existing self-contained projects need the current report module in their exported runtime before rerunning a case.
+
 
 ## 2026-12-01 — invariant floor-edge history channels and offsets
 

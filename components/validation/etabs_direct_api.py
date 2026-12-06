@@ -17,6 +17,7 @@ import math
 from pathlib import Path
 
 UNITS_KN_M_C = 6  # ETABS eUnits.kN_m_C; verify active ETABS API enumeration.
+LINEAR_STATIC = 1  # CSI eLoadCaseType.LinearStatic.
 FIELD_NAMES = ("method","limit_state","case","axis","location","metric","unit","basis")
 
 
@@ -90,6 +91,68 @@ def _finite(value,label):
     return v
 
 
+def _validate_esm_case(mapping, case):
+    axis=case['axis']
+    if (axis not in ('X','Y') or case['case'] not in {
+            f"{case['limit_state']}_{axis}{sign}_E{ecc}"
+            for sign in ('+','-') for ecc in ('0','+','-')}):
+        raise ValueError('ESM mapping requires the exact OpenSees state, signed axis and eccentricity case.')
+    if (mapping.get('assumptions_verified') is not True or
+        case.get('support_case') not in ('PHYSICAL_32','SOURCE_76','WALL_BASE_97') or
+        case.get('seismic_mass_policy') not in ('SOURCE_DISTRIBUTED','STORY_LUMPED_NBC') or
+        not str(case.get('static_basis_note') or '').strip()):
+        raise ValueError('Review the ESM case, restraints, mass, load pattern, signs and static displacement basis.')
+    basis=case.get('static_displacement_basis')
+    baseline=case.get('etabs_gravity_case')
+    if basis=='case_minus_gravity':
+        if not isinstance(baseline,str) or not baseline.strip() or baseline==case['etabs_case']:
+            raise ValueError('A distinct exact gravity load case is required for ESM displacement subtraction.')
+    elif basis!='already_gravity_increment' or baseline:
+        raise ValueError('Specify case_minus_gravity or a reviewed already_gravity_increment ESM response.')
+    points=case.get('points')
+    if not isinstance(points,list) or not points:
+        raise ValueError('ESM requires at least one verified point shared by ETABS and OpenSees.')
+    names=set()
+    for point in points:
+        name=point.get('etabs_point') if isinstance(point,dict) else None
+        if (not isinstance(name,str) or not name.strip() or name!=name.strip() or
+                point.get('same_location_verified') is not True or name in names):
+            raise ValueError('ESM requires unique verified point names shared by ETABS and OpenSees.')
+        names.add(name)
+
+
+def _static_point_rows(sap, source, points, axis):
+    kind=sap.LoadCases.GetTypeOAPI(source)
+    if not (isinstance(kind,(tuple,list)) and len(kind)==3):
+        raise RuntimeError('ETABS load case type query returned an unexpected signature.')
+    _ok(kind[-1],'get load case type '+source)
+    if kind[0]!=LINEAR_STATIC:
+        raise ValueError('ESM signed displacement requires a linear static load case: '+source)
+    _select(sap,source)
+    matches={}
+    for obj in points:
+        result=_arrays(sap.Results.JointDispl(obj,0),12,'JointDispl')
+        indices=[i for i in range(result[0]) if str(result[1][i])==obj and str(result[3][i])==source]
+        if len(indices)!=1:
+            raise ValueError('Expected one static ETABS point row for '+source+' / '+obj)
+        i=indices[0]
+        step=str(result[4][i] or '').strip()
+        number=_finite(result[5][i],'static point step')
+        if step.casefold() not in ('','step') or number not in (0.,1.):
+            raise ValueError('ETABS point result is an envelope or multistep response: '+source+' / '+obj)
+        matches[obj]=(_finite(result[6 if axis=='X' else 7][i],'signed displacement'),step,number)
+    return matches
+
+
+def _require_global_joint_axes(sap, point):
+    axes=sap.PointObj.GetLocalAxes(point)
+    if not (isinstance(axes,(tuple,list)) and len(axes)==5):
+        raise RuntimeError('ETABS point axis query returned an unexpected signature.')
+    _ok(axes[-1],'check point local axes '+point)
+    if axes[3] or any(abs(_finite(angle,'local axis angle'))>1e-10 for angle in axes[:3]):
+        raise ValueError('Match ESM global displacement using an aligned ETABS point: '+point)
+
+
 def validate_mapping(mapping):
     """Explicit ETABS→OpenSees case/point identities, no fuzzy case guessing. [REF docs/source/components/validation/etabs_direct_api.py.md (software rule; no external source)]"""
     if not isinstance(mapping, dict):
@@ -103,11 +166,13 @@ def validate_mapping(mapping):
         raise ValueError("Provide at least one explicit ETABS case mapping.")
     seen=set()
     for m in cases:
+        if not isinstance(m,dict):
+            raise ValueError('Each ETABS case mapping must be a JSON object.')
         for key in ("etabs_case","method","limit_state","case","axis"):
             if not str(m.get(key,"")).strip():
                 raise ValueError("Mapping case missing "+key)
-        if m["method"] not in ("MRSM","MODAL"):
-            raise ValueError("Direct API supports MRSM or MODAL only; no ESM case inference.")
+        if m["method"] not in ("ESM","MRSM","MODAL"):
+            raise ValueError("Direct API supports explicit ESM, MRSM and MODAL case mappings.")
         if m["limit_state"] not in ("ULS","SLS"):
             raise ValueError("State must be ULS or SLS.")
         if m["method"]=="MRSM" and m["axis"] not in ("X","Y"):
@@ -117,6 +182,9 @@ def validate_mapping(mapping):
         ident=(m["method"],m["limit_state"],m["case"],m["axis"])
         if ident in seen:raise ValueError("Duplicated OpenSees case mapping "+str(ident))
         seen.add(ident)
+        if m['method']=='ESM':
+            _validate_esm_case(mapping,m)
+            continue
         if m["method"]=="MRSM" and not m.get("story_map"):
             raise ValueError("MRSM mapping requires exact ETABS story-name to OpenSees storey-number mapping.")
         if m.get("force_basis_verified") and not m.get("force_scale_note"):
@@ -175,11 +243,27 @@ def extract_from_sap(sap, mapping):
             "value":_finite(value,metric),"source_file":str(actual),
             "etabs_source_case":str(source_case),"etabs_step_type":str((extra or {}).get("step_type","")),
             "etabs_step_number":(extra or {}).get("step_number",""),
+            **({"etabs_gravity_case":m.get("etabs_gravity_case") or '',
+                "etabs_displacement_basis":m['static_displacement_basis'],
+                "support_case":m['support_case'],"seismic_mass_policy":m['seismic_mass_policy']}
+               if m['method']=='ESM' else {}),
             **({"axis":axis_override} if axis_override is not None else {})})
     try:
         _ok(sap.SetPresentUnits(UNITS_KN_M_C),"SetPresentUnits(kN-m-C)")
         for m in cases:
             source=m["etabs_case"]
+            if m['method']=='ESM':
+                points=[point['etabs_point'] for point in m['points']]
+                for point in points:
+                    _require_global_joint_axes(sap,point)
+                response=_static_point_rows(sap,source,points,m['axis'])
+                baseline=m.get('etabs_gravity_case')
+                gravity=_static_point_rows(sap,baseline,points,m['axis']) if baseline else {}
+                for point,(value,step,number) in response.items():
+                    shift=gravity[point][0] if baseline else 0.
+                    add(m,point,'displacement','m','static_elastic_increment',value-shift,
+                        source,{'step_type':step,'step_number':number})
+                continue
             _select(sap,source)
             if m["method"]=="MODAL":
                 r=_arrays(sap.Results.ModalPeriod(),8,"ModalPeriod")
@@ -364,6 +448,12 @@ def mapping_template(source_edb):
     return {"source_edb":str(source_edb),"assumptions_verified":False,
         "notes":"Verify spectrum, mass, stiffness, CQC, NBC force scale and eccentricity before assigning PASS.",
         "cases":[
+            {"etabs_case":"REPLACE_WITH_ACTUAL_ETABS_LINEAR_STATIC_CASE","method":"ESM",
+             "limit_state":"ULS","case":"ULS_X+_E0","axis":"X",
+             "support_case":"PHYSICAL_32","seismic_mass_policy":"SOURCE_DISTRIBUTED",
+             "static_displacement_basis":"case_minus_gravity",
+             "etabs_gravity_case":"REPLACE_WITH_BASELINE_ETABS_LINEAR_STATIC_CASE",
+             "static_basis_note":"","points":[]},
             {"etabs_case":"REPLACE_WITH_ACTUAL_ETABS_MODAL_CASE","method":"MODAL",
              "limit_state":"ULS","case":"MODAL","axis":"X","modal_mode_pairing_verified":False},
             {"etabs_case":"REPLACE_WITH_ACTUAL_ETABS_RSX_CASE","method":"MRSM",

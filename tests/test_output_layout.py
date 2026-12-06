@@ -70,6 +70,25 @@ class OutputLayoutTests(unittest.TestCase):
             self.assertEqual((root / "source.EDB").read_bytes(), b"original model")
             self.assertNotIn("original model", index_path.read_text())
 
+    def test_stage_index_locates_canonical_outputs_and_review_links(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            stage = root / "03_ESM"
+            for section in ("RUNS", "STATUS", "REVIEW_SNAPSHOTS", "07_EXPORT_ZIP", "random_old_backup"):
+                (stage / section).mkdir(parents=True)
+            (stage / "07_EXPORT_ZIP" / "LATEST_ESM_REVIEW.txt").write_text("private path", encoding="utf-8")
+            (stage / "REVIEW_SNAPSHOTS" / "LATEST_ESM_COMBINED_EXPORT.txt").write_text("private folder", encoding="utf-8")
+            index = write_stage_index(root).read_text(encoding="utf-8")
+            esm = next(row for row in json.loads(index)["stages"] if row["stage"] == "ESM")
+            self.assertEqual(esm["output_folders"], {
+                "RUNS": "03_ESM/RUNS", "STATUS": "03_ESM/STATUS",
+                "REVIEW_SNAPSHOTS": "03_ESM/REVIEW_SNAPSHOTS", "07_EXPORT_ZIP": "03_ESM/07_EXPORT_ZIP",
+            })
+            self.assertEqual(esm["latest_indicators"], [
+                "03_ESM/07_EXPORT_ZIP/LATEST_ESM_REVIEW.txt", "03_ESM/REVIEW_SNAPSHOTS/LATEST_ESM_COMBINED_EXPORT.txt",
+            ])
+            self.assertNotIn("private path", index)
+
     def test_stage_index_rejects_linked_export_root(self):
         with tempfile.TemporaryDirectory() as td:
             actual=Path(td)/"original"

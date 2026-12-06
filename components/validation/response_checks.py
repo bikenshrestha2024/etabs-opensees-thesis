@@ -16,19 +16,31 @@ def drift_check(rows,limit_state,drift_basis=None):
 
     ``drift_basis`` is ETABS_COMPARISON (design-scaled, ESM/MRSM, like ETABS) or
     OPENSEES_ACTUAL (unscaled history response); it is written to every row.
-    None keeps the legacy schema and labels the row UNLABELLED_LEGACY.
+    A known source label must agree with the requested or already observed basis.
+    Rows without a specified or recorded basis remain UNLABELLED_LEGACY.
 
     [REF NBC105-2025 §5.5.3]
     """
     from components.nbc105.clause_05_dynamic_characteristics import interstory_drift_check, drift_basis as _basis
-    label='UNLABELLED_LEGACY' if drift_basis is None else _basis(drift_basis)
-    result=[]
+    requested_basis = _basis(drift_basis) if drift_basis is not None else None
+    observed_basis = requested_basis
+    result = []
     for row in rows:
+        source_basis = row.get("drift_basis")
+        if source_basis not in (None, "UNLABELLED_LEGACY"):
+            source_basis = _basis(source_basis)
+            if observed_basis is not None and source_basis != observed_basis:
+                raise ValueError(f"refusing to mix drift bases: {observed_basis}, {source_basis}")
+            observed_basis = source_basis
+        source_state = row.get("limit_state")
+        if source_state is not None and str(source_state).upper() != str(limit_state).upper():
+            raise ValueError(f"drift row limit state {source_state} conflicts with {limit_state}")
         # Input is already a design drift RATIO; pass unit storey height.
-        decision=interstory_drift_check(row["design_drift_ratio"],1.0,limit_state)
-        result.append(dict(**row,limit_state=limit_state,limit_ratio=decision["limit"],
-                           clause='NBC 105:2025 5.5.3',drift_basis=label,
-                           status='PASS' if decision["pass"] else 'EXCEEDS'))
+        decision = interstory_drift_check(row["design_drift_ratio"], 1.0, limit_state)
+        result.append(dict(row, limit_state=limit_state, limit_ratio=decision["limit"],
+                           clause="NBC 105:2025 5.5.3",
+                           drift_basis=requested_basis or source_basis or "UNLABELLED_LEGACY",
+                           status="PASS" if decision["pass"] else "EXCEEDS"))
     return result
 
 def _lfrs_points(data, nodes):

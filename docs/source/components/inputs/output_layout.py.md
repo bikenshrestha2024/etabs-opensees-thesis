@@ -45,3 +45,6 @@ The index writer reuses the canonical atomic JSON helper and validates the lexic
 ## Material laboratory and export owner
 
 `existing_export_root` consolidates 03/04 selected-folder checks without creating a nested export. `material_lab_destination` returns `<export>/09_SOFTWARE_DIAGNOSTICS/RUNS/MATERIAL_LAB/<stable-workflow-id>` for Modules 06–09. Standalone material windows use the repository root. The helper validates links and existing selection; no directory is created by resolution. Historical directories and explicit custom output paths remain intact. Material calibration evidence is not a structural analysis stage.
+# Project output navigation
+
+The project stage index lists existing canonical output subfolders and `LATEST_*` pointer paths for each stage, including ESM case runs, solver status, combined snapshots and uploads. It stores relative paths and leaves the pointer contents in the local project.

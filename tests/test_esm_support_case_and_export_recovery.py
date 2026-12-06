@@ -133,8 +133,8 @@ class ESMExportCaseDiscovery(unittest.TestCase):
     def test_without_calculation_json_explicit_manifest_only_opt_in(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
-            (root/"NBC105_ESM_Storey_Forces_ULS_X+_E0_V111.csv").write_text(
-                "story_number,force\n1,5\n",encoding="utf8")
+            forces = root / "NBC105_ESM_Storey_Forces_ULS_X+_E0_V111.csv"
+            forces.write_text("story_number,force\n1,5\n", encoding="utf8")
             with self.assertRaisesRegex(ValueError,"no calculation JSON"):
                 build_combined_esm_export(root)
             snapshots = root / "03_ESM" / "REVIEW_SNAPSHOTS"
@@ -143,7 +143,11 @@ class ESMExportCaseDiscovery(unittest.TestCase):
                 clock.now.return_value = datetime(2026, 11, 26, tzinfo=timezone.utc)
                 out=build_combined_esm_export(root,allow_incomplete=True)
                 second=build_combined_esm_export(root,allow_incomplete=True)
-            self.assertNotEqual(out["zip"],second["zip"])
+                forces.write_text("story_number,force\n1,6\n", encoding="utf8")
+                changed=build_combined_esm_export(root,allow_incomplete=True)
+            self.assertEqual(out["zip"], second["zip"])
+            self.assertTrue(second["reused"])
+            self.assertNotEqual(out["zip"], changed["zip"])
             self.assertEqual(out["cases"],0)
             self.assertEqual(out["calculation_status"],"NO_CALCULATION_JSON")
             self.assertTrue(Path(out["zip"]).is_file())

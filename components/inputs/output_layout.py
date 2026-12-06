@@ -241,6 +241,22 @@ def write_stage_index(export_dir):
     root = selected.resolve(strict=True)
     if not root.is_dir():
         raise NotADirectoryError(root)
+
+    def navigation(location):
+        section_names = ("00_INDEXES", "01_LOGS", "02_RESULTS", "03_EXCEL", "04_FIGURES",
+                         "05_COMPARISONS", "06_REVIEW", "07_EXPORT_ZIP", "RUNS", "STATUS",
+                         "REVIEW_SNAPSHOTS", "COMPARISONS")
+        sections = {} if is_linked_path(location) else {
+            name: location / name for name in section_names
+            if (location / name).is_dir() and not is_linked_path(location / name)
+        }
+        indicators = sorted(p.relative_to(root).as_posix()
+                            for name in ("00_INDEXES", "07_EXPORT_ZIP", "REVIEW_SNAPSHOTS")
+                            if name in sections for p in sections[name].glob("LATEST_*.*")
+                            if p.suffix.lower() in (".txt", ".json") and p.is_file() and not is_linked_path(p))
+        return {"output_folders": {name: path.relative_to(root).as_posix() for name, path in sections.items()},
+                "latest_indicators": indicators}
+
     stages = []
     for name, folder in STAGE_FOLDERS.items():
         location = root / folder
@@ -272,6 +288,7 @@ def write_stage_index(export_dir):
                 else None
             ),
             "engineering_status": "NOT_ASSESSED_BY_FILE_INDEX",
+            **navigation(location),
         })
     auxiliary_stages = [
         {
@@ -280,6 +297,7 @@ def write_stage_index(export_dir):
             "present": (root / folder).is_dir() and not is_linked_path(root / folder),
             "symlink_refused": is_linked_path(root / folder),
             "engineering_status": "NOT_ASSESSED_BY_FILE_INDEX",
+            **navigation(root / folder),
         }
         for name, folder in AUXILIARY_FOLDERS.items()
     ]
