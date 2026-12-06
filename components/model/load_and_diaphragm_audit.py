@@ -122,12 +122,12 @@ def implementation_digest(root=None):
     return digest.hexdigest()
 
 
-def modal_numeric_digest(root=None, *, normalize_line_endings=False):
+def modal_numeric_digest(root=None, *, source_line_ending=None):
     """Fingerprint the existing modal numerical source scope.
 
     Args:
         root: Optional repository or components directory.
-        normalize_line_endings: Treat checkout and packaged LF/CRLF as equivalent.
+        source_line_ending: Optional LF or CRLF bytes for checkout compatibility.
 
     Returns:
         SHA-256 hex digest using the established modal source selection.
@@ -139,6 +139,8 @@ def modal_numeric_digest(root=None, *, normalize_line_endings=False):
         Source identity is not numerical convergence or ETABS equivalence.
     """
     import hashlib
+    if source_line_ending not in (None, b'\n', b'\r\n'):
+        raise ValueError('Modal source line ending must be LF or CRLF')
     root=_find_components_root(root)
     paths=['model/assembly.py','gravity/solver_stack.py','sections/definitions.py','modal/analysis.py','model/analysis_basis.py']
     h=hashlib.sha256()
@@ -151,7 +153,9 @@ def modal_numeric_digest(root=None, *, normalize_line_endings=False):
                 if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) and node.name!='autoselect_inputs':h.update(ast.dump(node,include_attributes=False).encode())
         else:
             content = path.read_bytes()
-            h.update(content.replace(b'\r\n', b'\n') if normalize_line_endings else content)
+            if source_line_ending is not None:
+                content = content.replace(b'\r\n', b'\n').replace(b'\n', source_line_ending)
+            h.update(content)
     return h.hexdigest()
 
 
@@ -168,7 +172,7 @@ def modal_builder_digest(builder):
     source = Path(filename).resolve()
     if not source.is_file() or source.parts[-3:] != ('components', 'model', 'assembly.py'):
         return None
-    return modal_numeric_digest(source.parents[2], normalize_line_endings=True)
+    return modal_numeric_digest(source.parents[2], source_line_ending=b'\n')
 
 
 def _find_components_root(root=None):

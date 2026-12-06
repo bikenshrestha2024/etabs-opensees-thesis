@@ -219,14 +219,15 @@ def populate_linear(gui, folder):
         compatibility_path = repo / 'NUMERICAL_INPUT_COMPATIBILITY_V132.json'
         compatibility = (json.loads(compatibility_path.read_text(encoding='utf-8-sig'))
                          if compatibility_path.is_file() else {})
-        content_fingerprint = modal_numeric_digest(repo, normalize_line_endings=True)
+        content_fingerprint = modal_numeric_digest(repo, source_line_ending=b'\n')
         runtime = folder / 'OpenSees_Runtime_V118'
         fingerprints = {content_fingerprint, modal_numeric_digest(repo),
+                        modal_numeric_digest(repo, source_line_ending=b'\r\n'),
                         implementation_digest(repo), *compatibility}
         if (runtime / 'OpenSees_Complete_Export_V118.py').is_file():
             assembly = runtime / 'components' / 'model' / 'assembly.py'
             if assembly.is_file() and (
-                    modal_numeric_digest(runtime, normalize_line_endings=True) == content_fingerprint):
+                    modal_numeric_digest(runtime, source_line_ending=b'\n') == content_fingerprint):
                 fingerprints.add(modal_numeric_digest(runtime))
             else:
                 fingerprints.clear()

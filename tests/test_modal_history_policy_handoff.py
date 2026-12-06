@@ -154,8 +154,10 @@ class ModalToHistoryPolicyTests(unittest.TestCase):
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_bytes(eol.join((b"def solve():", b"    return 1", b"")))
             self.assertNotEqual(modal_numeric_digest(lf), modal_numeric_digest(crlf))
-            self.assertEqual(modal_numeric_digest(lf, normalize_line_endings=True),
-                             modal_numeric_digest(crlf, normalize_line_endings=True))
+            self.assertEqual(modal_numeric_digest(lf, source_line_ending=b'\n'),
+                             modal_numeric_digest(crlf, source_line_ending=b'\n'))
+            self.assertEqual(modal_numeric_digest(lf, source_line_ending=b'\r\n'),
+                             modal_numeric_digest(crlf))
             source = crlf / "components/model/assembly.py"
             namespace = {}
             exec(compile(source.read_bytes(), str(source), "exec"), namespace)
@@ -166,10 +168,12 @@ class ModalToHistoryPolicyTests(unittest.TestCase):
                 return builder()
 
             self.assertEqual(modal_builder_digest(timed_builder),
-                             modal_numeric_digest(crlf, normalize_line_endings=True))
+                             modal_numeric_digest(crlf, source_line_ending=b'\n'))
             (crlf / "components" / "modal" / "analysis.py").write_bytes(b"def solve():\r\n    return 2\r\n")
-            self.assertNotEqual(modal_numeric_digest(lf, normalize_line_endings=True),
-                                modal_numeric_digest(crlf, normalize_line_endings=True))
+            self.assertNotEqual(modal_numeric_digest(lf, source_line_ending=b'\n'),
+                                modal_numeric_digest(crlf, source_line_ending=b'\n'))
+            self.assertNotEqual(modal_numeric_digest(lf, source_line_ending=b'\r\n'),
+                                modal_numeric_digest(crlf))
 
     def test_directional_mass_crossings_and_damping_range_use_saved_modes(self):
         payload = {"rows": [
