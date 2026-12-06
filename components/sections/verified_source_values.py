@@ -49,6 +49,8 @@ _UNITS = {
     "USD": ("cost", 1.0), "USD/m3": ("cost_per_volume", 1.0), "USD/kg": ("cost_per_mass", 1.0), "USD/m2": ("cost_per_area", 1.0),
     # 2026-12-05 (L050, L051): curvature (beam hinge), unit weight
     "1/m": ("curvature", 1.0), "kN/m3": ("unit_weight", 1.0), "kg": ("mass_kg", 1.0),
+    # 2026-12-05 (task 9: L062 feet, L015 CPU minutes)
+    "ft": ("length", 0.3048), "min": ("time", 60.0),
 }
 CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g", "velocity": "m/s",
              "damping_linear": "kN*s/m", "moment": "kN*m", "linear_mass": "kg/m", "density": "kg/m3", "area": "m2", "inertia": "m4", "frequency_hz": "Hz",
@@ -4547,6 +4549,518 @@ for _comp, (_svc, _nl) in {"transfer_diaphragm_nonPT": ((0.5, 0.5, 0.4), (0.25, 
             _add(f"tbi.stiff.{_comp}.{_level}.{_mode}", _v, "1", _TB, "Table 4-3, p. 4-24", _TP + f"{_comp} {_mode} stiffness factor, {_level} model", _TR)
 _add("tbi.stiff.mat_out_of_plane.service.flexural", 0.8, "1", _TB, "Table 4-3, p. 4-24", _TP + "mat out-of-plane flexural factor x EcIg, service", _TR)
 _add("tbi.stiff.mat_out_of_plane.nonlinear.flexural", 0.5, "1", _TB, "Table 4-3, p. 4-24", _TP + "mat out-of-plane flexural factor x EcIg, MCER", _TR)
+
+# ------------------------------------------------------------------ Task 9 (plan 2), 2026-12-05: L062, L063, L064, L024, L025, L011, L015, L016, L006 additions
+# REFERENCE ONLY. Ledgers engineering/agent_edits/20261205_<ID>_*.md list the pages opened. Nothing here is read by the building model; no default changed.
+# The OpenSees framework overview paper of this task was read in full and registers nothing (software-framework paper, no printed value cited by the repo).
+_DP, _DD, _DX = "DIRECT_PUBLISHED: ", "DERIVED_FROM_PUBLISHED: ", "DOCUMENTED_DISCREPANCY: "
+_SEC = "DIRECT_PUBLISHED (secondary reprint of another model, REFERENCE_ONLY): "
+
+# L062 Heo and Kunnath 2008, 14WCEE paper 05-01-0125 (8 pp., all read). 12-storey RC frame, material-model sensitivity.
+_HK = "L062"
+for _n, _v, _u, _loc, _m in (
+    ("eq2_1.c_root", 2.254, "1", "Eq. (2.1), p. 2", _SEC + "Mander et al. (1988) f'cc/f'co = 2.254 sqrt(1 + 7.94 fL/f'co) - 2 fL/f'co - 1.254: root coefficient"),
+    ("eq2_1.c_inner", 7.94, "1", "Eq. (2.1), p. 2", _SEC + "coefficient inside the root"),
+    ("eq2_1.c_linear", 2.0, "1", "Eq. (2.1), p. 2", _SEC + "coefficient of the linear term"),
+    ("eq2_1.c_const", 1.254, "1", "Eq. (2.1), p. 2", _SEC + "constant term"),
+    ("eq2_2.hoshikuma_circular", 3.83, "1", "Eq. (2.2), p. 2", _SEC + "Hoshikuma et al. (1997) f'cc/f'co = 1 + 3.83 rho_s fyh/f'co, circular section (no repo consumer)"),
+    ("eq2_2.hoshikuma_square", 0.73, "1", "Eq. (2.2), p. 2", _SEC + "Hoshikuma et al. (1997) f'cc/f'co = 1 + 0.73 rho_s fyh/f'co, square section (no repo consumer)"),
+    ("fig1a.E0_factor", 2.0, "1", "Fig. 1(a), p. 3", _DP + "initial modulus of the OpenSees base concrete curve E0 = 2 f'c / eps_c0"),
+    ("frame.storeys", 12.0, "1", "Sec. 3, Table 3.1, p. 4", _DP + "storeys of the IBC-2000 moment frame"),
+    ("frame.bays", 5.0, "1", "Table 3.1, p. 4", _DP + "bays"),
+    ("frame.bay_width", 24.0, "ft", "Table 3.1, p. 4", _DP + "bay width"),
+    ("frame.storey_height", 12.0, "ft", "Table 3.1, p. 4", _DP + "storey height"),
+    ("model.cover_fibres", 3.0, "1", "Sec. 3.1, p. 4", _DP + "fibres in each cover region"),
+    ("model.core_fibre_size", 10.0, "mm", "Sec. 3.1, p. 4", _DP + "uniform core fibre size"),
+    ("model.steel02_b_base", 0.01, "1", "Sec. 3.3.1, p. 5", _DP + "Steel02 post-yield stiffness ratio in Figs. 3-4"),
+    ("model.steel02_b_alt", 0.02, "1", "Sec. 3.3.1, p. 5; Fig. 4(a)", _DP + "re-run post-yield ratio giving a significant change in demand"),
+    ("model.roof_drift_target", 0.02, "1", "Sec. 3.2, p. 4", _DP + "records scaled to give roof drift of about 2 percent"),
+    ("result.peak_drift_change_record", 0.5, "1", "Sec. 3.3.1, p. 6 (Fig. 5b)", _DP + "peak demand change 'as much as 50%' when the record changes"),
+    ("result.concrete02_vs_01_increase", 0.6, "1", "Sec. 3.3.1, p. 6 (Fig. 5c)", _DP + "Concrete02 demands about 60 percent higher at floors 5-6"),
+    ("element.ip_low", 4.0, "1", "Sec. 3.3.1 (element models), p. 7", _DP + "integration points, distributed-plasticity base case"),
+    ("element.ip_high", 7.0, "1", "Sec. 3.3.1 (element models), p. 7", _DP + "integration points, upper sensitivity case"),
+    ("element.hinge_fraction", 0.1, "1", "Sec. 3.3.1 (element models), p. 7", _DP + "alternative plastic-hinge length, 10 percent of element length"),
+):
+    _add("heo2008." + _n, _v, _u, _HK, _loc, _m, "C05 context")
+for _i, (_pga, _sf) in enumerate(((0.66, 2.0), (0.49, 2.0), (0.46, 2.0), (0.84, 1.0), (0.45, 1.3), (0.45, 1.5), (0.42, 1.2), (0.62, 2.0)), start=1):
+    _add(f"heo2008.table3_2.EQ{_i}.pga", _pga, "g", _HK, "Table 3.2, p. 5", _DP + f"unscaled PGA of record EQ{_i}", "context")
+    _add(f"heo2008.table3_2.EQ{_i}.scale", _sf, "1", _HK, "Table 3.2, p. 5", _DP + f"scale factor of record EQ{_i}", "context")
+
+# L063 Bilgin and Plaku 2024, SDHM 18(3):197-222, doi:10.32604/sdhm.2024.048645 (26 pp., all read; equation pages imaged at 110 dpi).
+_BP = "L063"
+for _n, _v, _u, _loc, _m in (
+    ("kp.eq9.num_const", 3.0, "1", "Eq. (9), p. 201", _SEC + "modified Kent-Park eps50u = (3 + 0.29 f'c)/(145 f'c - 1000), f'c in MPa"),
+    ("kp.eq9.num_coeff", 0.29, "1", "Eq. (9), p. 201", _SEC + "coefficient of f'c in the numerator"),
+    ("kp.eq9.den_coeff", 145.0, "1", "Eq. (9), p. 201", _SEC + "coefficient of f'c in the denominator"),
+    ("kp.eq9.den_const", 1000.0, "1", "Eq. (9), p. 201", _SEC + "constant in the denominator"),
+    ("kp.eq10.coeff", 0.75, "1", "Eq. (10), p. 201", _SEC + "eps50h = (3/4) rho_s sqrt(b''/sh)"),
+    ("kp.eq11.coeff", 0.8, "1", "Eq. (11), p. 201", _SEC + "eps20c = 0.8/Z + 0.002 K"),
+    ("kp.residual", 0.2, "1", "Eqs. (5), (12), pp. 201", _SEC + "residual 0.2 K f'c"),
+    ("sr.eq17.factor", 5.0, "1", "Eq. (17), p. 202", _SEC + "Saatcioglu-Razvi eps_cc = eps_co (1 + 5K)"),
+    ("sr.eq18.eps_co", 0.002, "1", "Eq. (18), p. 202", _SEC + "eps_co = 0.002"),
+    ("sr.eq21.k1_coeff", 6.7, "1", "Eq. (21), p. 202 (image)", _SEC + "k1 = 6.7 (f'l)^-0.17 (the text layer drops the minus sign; the page image shows it)"),
+    ("sr.eq21.k1_exponent", -0.17, "1", "Eq. (21), p. 202 (image)", _SEC + "exponent of k1"),
+    ("sr.eq23.k2_coeff", 0.26, "1", "Eq. (23), p. 202", _SEC + "k2 = 0.26 sqrt((bc/s)(bc/sl)(1/fl))"),
+    ("sr.eq27.coeff", 260.0, "1", "Eq. (27), p. 203", _SEC + "eps85c = 260 rho_sh eps_cc + eps85u"),
+    ("mander.eq32.cyl_over_cube", 0.8, "1", "Eq. (32), p. 204", _SEC + "f'c = 0.8 fck (cylinder over cube, as printed)"),
+    ("mander.eq34.eps_co", 0.002, "1", "Eq. (34), p. 204", _SEC + "eps_cc = 0.002 [1 + 5 (f'cc/f'c - 1)]"),
+    ("mander.eq34.factor", 5.0, "1", "Eq. (34), p. 204", _SEC + "factor 5 in eps_cc"),
+    ("mander.eq36.Ec_coeff", 5000.0, "1", "Eq. (36), p. 204", _SEC + "Ec = 5000 sqrt(f'c), MPa"),
+    ("table1.hoshikuma.square", 0.73, "1", "Table 1, p. 200 (image)", _SEC + "Hoshikuma f'cc = fuc [1 + 0.73 rho_s fy/fuc]"),
+    ("table1.cusson.coeff", 2.1, "1", "Table 1, p. 200 (image)", _SEC + "Cusson et al. peak stress printed fuc + 2.1 (fl/fuc)^0.7"),
+    ("table1.cusson.exponent", 0.7, "1", "Table 1, p. 200 (image)", _SEC + "exponent of fl/fuc in that row"),
+    ("table1.assa.coeff", 3.36, "1", "Table 1, p. 200 (image)", _SEC + "Assa et al. f'cc = fuc [1 + 3.36 fl/fuc]"),
+    ("case.floor_height", 2.8, "m", "Tables 7-8, pp. 210, 215", _DP + "storey height, 4- and 7-storey frames"),
+    ("case.bay_x", 4.0, "m", "Tables 7-8", _DP + "bay width, x"),
+    ("case.bay_y", 3.0, "m", "Tables 7-8", _DP + "bay width, y"),
+    ("case4.floors", 4.0, "1", "Table 7, p. 210", _DP + "storeys, first frame"),
+    ("case7.floors", 7.0, "1", "Table 8, p. 215", _DP + "storeys, second frame"),
+    ("case4.weight", 6830.04, "kN", "Table 7, p. 210", _DP + "frame weight, 4-storey"),
+    ("case7.weight", 15100.96, "kN", "Table 8, p. 215", _DP + "frame weight, 7-storey"),
+    ("case.cover", 25.0, "mm", "Tables 7-8", _DP + "concrete cover"),
+    ("case.fc_nominal", 16.0, "MPa", "Tables 7-8", _DP + "concrete grade, cases x.1 and x.3"),
+    ("case.fc_low", 10.0, "MPa", "Tables 7-8", _DP + "concrete grade, cases x.2 and x.4"),
+    ("case.fy", 220.0, "MPa", "Tables 7-8", _DP + "steel grade"),
+    ("case.s_close", 100.0, "mm", "Tables 7-8", _DP + "stirrup spacing, cases x.1 and x.4"),
+    ("case.s_wide", 250.0, "mm", "Tables 7-8", _DP + "stirrup spacing, cases x.2 and x.3"),
+    ("case4.T_x", 0.55409, "s", "Sec. 8.1, p. 215", _DP + "period x, 4-storey"),
+    ("case4.T_y", 0.54321, "s", "Sec. 8.1, p. 215", _DP + "period y, 4-storey"),
+    ("case7.T_x", 0.76456, "s", "Sec. 8.2, p. 216", _DP + "period x, 7-storey"),
+    ("case7.T_y", 0.75352, "s", "Sec. 8.2, p. 216", _DP + "period y, 7-storey"),
+    ("case.target_drift", 0.04, "1", "Secs. 8.1-8.2", _DP + "pushover target displacement as a fraction of frame height"),
+    ("case4.target_disp", 448.0, "mm", "Sec. 8.1, p. 215", _DP + "target displacement, 4-storey"),
+    ("case7.target_disp", 784.0, "mm", "Sec. 8.2, p. 216", _DP + "target displacement, 7-storey"),
+    ("case4.column_axial", 358.0, "kN", "Sec. 8.1, p. 211", _DP + "axial force on the ground-floor C250x500 column"),
+    ("case4.shear_span.beam_xz", 0.85, "m", "Sec. 8.1, p. 211", _DP + "average beam shear span, xz"),
+    ("case4.shear_span.beam_yz", 0.70, "m", "Sec. 8.1, p. 211", _DP + "average beam shear span, yz"),
+    ("case4.shear_span.col_ground", 1.91, "m", "Sec. 8.1, p. 211", _DP + "column shear span, ground floor"),
+    ("case4.shear_span.col_1_2", 1.44, "m", "Sec. 8.1, p. 211", _DP + "column shear span, first and second floors"),
+    ("case4.shear_span.col_3", 1.50, "m", "Sec. 8.1, p. 211", _DP + "column shear span, third floor"),
+    ("discrepancy.eq19_strain_equals_stress", 0.2, "1", "Eq. (19), p. 202", _DX + "printed eps20c = 0.2 f'cc equates a strain with a stress (should read: strain at which the stress falls to 0.2 f'cc)"),
+    ("discrepancy.eq29_strain_equals_stress", 0.85, "1", "Eq. (29), p. 203", _DX + "printed eps85c = 0.85 f'cc, same dimensional slip as Eq. (19)"),
+    ("discrepancy.table1_cusson_missing_fuc", 2.1, "1", "Table 1, p. 200", _DX + "printed fuc + 2.1 (fl/fuc)^0.7 adds a dimensionless term to a stress; L064 Eq. (4) prints a different Cusson-Paultre law (1 + 5.0 fl/f'c); primary paper not read, neither adopted"),
+):
+    _add("bilgin2024." + _n, _v, _u, _BP, _loc, _m, "C05 C06 C07 context")
+for _pt, _a, _b, _c, _d in (("before_cracking", 39.73, 0.000713, 32.56, 0.000713), ("cracking", 39.73, 0.000713, 32.56, 0.000668),
+                            ("yield", 219.61, 0.008434, 220.32, 0.006000), ("ultimate", 205.01, 0.031003, 219.28, 0.036500)):
+    _add(f"bilgin2024.table4.no_comp.{_pt}.M", _a, "kN*m", _BP, "Table 4, p. 206", _DP + f"moment, {_pt}, no compression bars (Kent-Park example)", "context")
+    _add(f"bilgin2024.table4.no_comp.{_pt}.phi", _b, "1/m", _BP, "Table 4, p. 206", _DP + f"curvature, {_pt}, no compression bars", "context")
+    _add(f"bilgin2024.table4.comp.{_pt}.M", _c, "kN*m", _BP, "Table 4, p. 206", _DP + f"moment, {_pt}, with compression bars", "context")
+    _add(f"bilgin2024.table4.comp.{_pt}.phi", _d, "1/m", _BP, "Table 4, p. 206", _DP + f"curvature, {_pt}, with compression bars", "context")
+
+# L064 Pham 2026, DTU J. Sci. Technol. 02(75):56-70 (15 pp., all read; equation page imaged at 100 dpi). One square column, monotonic only.
+_PH = "L064"
+for _n, _v, _u, _loc, _m in (
+    ("eq3.mander_ecu_coeff", 0.2, "1", "Eq. (3), p. 61 (image)", _DX + "printed 'Mander' ultimate strain eps_cu = eps_cc (1 + 0.2 fl,eff/f'c); Mander et al. 1988 (L031) uses the energy balance (mander_confinement.ultimate_strain_energy_balance), not this rule"),
+    ("eq4.cusson_fcc_coeff", 5.0, "1", "Eq. (4), p. 61 (image)", _SEC + "Cusson-Paultre as printed here: f'cc = f'c (1 + 5.0 fl,eff/f'c) (differs from L063 Table 1)"),
+    ("eq5.cusson_ecc_coeff", 7.5, "1", "Eq. (5), p. 61", _SEC + "eps_cc = eps_co (1 + 7.5 fl,eff/f'c)"),
+    ("eq6.cusson_ecu_coeff", 1.4, "1", "Eq. (6), p. 61", _SEC + "eps_cu = eps_cc (1 + 1.4 fl,eff/f'c)"),
+    ("eq7.attard_fcc_coeff", 4.1, "1", "Eq. (7), p. 62", _SEC + "Attard-Setunge as printed here: f'cc = f'c (1 + 4.1 fl,eff/f'c) (L070 primary eqs. not compared)"),
+    ("eq8.attard_ecc_coeff", 7.5, "1", "Eq. (8), p. 62", _SEC + "eps_cc = eps_co (1 + 7.5 fl,eff/f'c)"),
+    ("eq9.attard_ecu_coeff", 1.5, "1", "Eq. (9), p. 62", _SEC + "eps_cu = eps_cc (1 + 1.5 fl,eff/f'c)"),
+    ("model.height", 1.0, "m", "Sec. 3, p. 63", _DP + "cantilever column height"),
+    ("model.section", 300.0, "mm", "Sec. 3, p. 63", _DP + "square section side"),
+    ("model.e_over_L", 0.1, "1", "Sec. 3, p. 63", _DP + "constant eccentricity ratio"),
+    ("model.n_0", 0.0, "1", "Sec. 3, p. 63", _DP + "axial-load ratio n = P/(f'c Ag), case 1"),
+    ("model.n_1", 0.1, "1", "Sec. 3, p. 63", _DP + "case 2"),
+    ("model.n_2", 0.4, "1", "Sec. 3, p. 63", _DP + "case 3"),
+    ("model.n_3", 0.7, "1", "Sec. 3, p. 63", _DP + "case 4"),
+    ("model.concrete_fibres", 100.0, "1", "Sec. 3, p. 63", _DP + "concrete fibres"),
+    ("model.bars", 4.0, "1", "Sec. 3, p. 63", _DP + "longitudinal bars"),
+    ("model.integration_points", 5.0, "1", "Sec. 3, p. 63", _DP + "Gauss-Lobatto points"),
+    ("model.normdispincr_tol", 1e-7, "1", "Sec. 3, p. 63", _DP + "NormDispIncr tolerance"),
+    ("model.steel_grade", 400.0, "MPa", "Sec. 3, p. 63", _DP + "Steel02 Grade-400 properties"),
+    ("result.peak_gain_low", 0.55, "1", "Sec. 4.1, p. 64; Sec. 5", _DP + "confined peak force gain over unconfined at n = 0, lower"),
+    ("result.peak_gain_high", 0.70, "1", "Sec. 4.1, p. 64; Sec. 5", _DP + "upper"),
+    ("result.peak_force_confined_low", 4200.0, "kN", "Sec. 4.1, p. 64", _DP + "confined peak force range, lower"),
+    ("result.peak_force_confined_high", 5000.0, "kN", "Sec. 4.1, p. 64", _DP + "upper"),
+    ("result.peak_force_unconfined", 3000.0, "kN", "Sec. 4.1, p. 64", _DP + "unconfined peak force (approximately)"),
+    ("result.core_stress_low", 45.0, "MPa", "Sec. 4.1, p. 64", _DP + "confined core stress range, lower"),
+    ("result.core_stress_high", 55.0, "MPa", "Sec. 4.1, p. 64", _DP + "upper"),
+    ("result.unconfined_stress", 32.0, "MPa", "Sec. 4.1, p. 64", _DP + "unconfined peak stress (~32 MPa)"),
+    ("result.Ksec_confined_low", 0.30, "1", "Sec. 4.2, p. 65", _DP + "Ksec/K0 at 3-4 permille, confined, low n, lower"),
+    ("result.Ksec_confined_high", 0.45, "1", "Sec. 4.2, p. 65", _DP + "upper"),
+    ("result.Ksec_unconfined", 0.20, "1", "Sec. 4.2, p. 65", _DP + "unconfined"),
+    ("result.strength_index_low", 1.35, "1", "Sec. 4.4, p. 68", _DP + "strength enhancement index, Samani-Attard"),
+    ("result.strength_index_high", 1.70, "1", "Sec. 4.4, p. 68", _DP + "strength enhancement index, Cusson-Paultre"),
+    ("result.strain_index_mander", 3.0, "1", "Sec. 4.4, p. 68", _DP + "ultimate strain enhancement index, Mander (~3)"),
+    ("result.strain_index_high_low", 12.0, "1", "Sec. 4.4, p. 68", _DP + "Cusson-Paultre / Attard-Setunge, lower"),
+    ("result.strain_index_high_high", 13.0, "1", "Sec. 4.4, p. 68", _DP + "upper"),
+    ("threshold.flexure_n", 0.1, "1", "Sec. 1, p. 58; Sec. 5", _DP + "n at or below 0.1: bending-dominant / full confinement benefit"),
+    ("threshold.crushing_n_intro", 0.6, "1", "Sec. 1, p. 58", _DP + "n above about 0.6: rapid crushing (introduction)"),
+    ("threshold.compression_n_concl", 0.7, "1", "Sec. 5, p. 69", _DP + "n at or above 0.7: compression-controlled (conclusions; the intro says 0.6)"),
+    ("discrepancy.peak_gain_from_forces", 4200.0 / 3000.0 - 1.0, "1", "Sec. 4.1, p. 64", _DX + "the printed confined forces 4200-5000 kN against ~3000 kN give 40-67 percent, not the printed 55-70 percent at the lower end"),
+):
+    _add("pham2026." + _n, _v, _u, _PH, _loc, _m, "C05 C06 C07 context")
+
+# L024 Zhou and Li 2013, Struct. Design Tall Spec. Build., doi:10.1002/tal.1098 (17 pp., all read). SAP2000 model of an 8-storey 7.2 m steel
+# model with fixed or viscous-damped outriggers (the Guangzhou University shaking-table specimen); NOT a calibration of the thesis dampers.
+_ZL = "L024"
+for _n, _v, _u, _loc, _m in (
+    ("model.storeys", 8.0, "1", "Sec. 2.1, p. 4", _DP + "storeys"),
+    ("model.storey_height", 900.0, "mm", "Sec. 2.1, p. 4", _DP + "storey height"),
+    ("model.height", 7200.0, "mm", "Sec. 2.1, p. 4", _DP + "total height"),
+    ("model.plan_x", 1600.0, "mm", "Sec. 2.1, p. 4", _DP + "plan dimension X"),
+    ("model.plan_y", 400.0, "mm", "Sec. 2.1, p. 4", _DP + "plan dimension Y"),
+    ("model.core_x", 200.0, "mm", "Sec. 2.1, p. 4", _DP + "box core X"),
+    ("model.core_t", 8.0, "mm", "Sec. 2.1, p. 4", _DP + "core thickness"),
+    ("model.column_b", 50.0, "mm", "Sec. 2.1, p. 4", _DP + "box column side"),
+    ("model.column_t", 5.0, "mm", "Sec. 2.1, p. 4", _DP + "box column thickness"),
+    ("model.slab_t", 12.0, "mm", "Sec. 2.1, p. 4", _DP + "slab thickness"),
+    ("model.added_mass", 280.0, "kg", "Sec. 2.1, p. 4", _DP + "additional mass on each slab"),
+    ("model.fy_Q345", 345.0, "MPa", "Sec. 2.1, p. 5", _DP + "Q345 yield strength"),
+    ("model.outrigger_storey_low", 4.0, "1", "Sec. 2.1, p. 5", _DP + "outrigger storey"),
+    ("model.outrigger_storey_high", 8.0, "1", "Sec. 2.1, p. 5", _DP + "outrigger storey"),
+    ("damper.C_printed_N_per_mps_alpha", 10000.0, "1", "Sec. 2.1, p. 5", _DP + "F = 10000 v^0.2: C = 10000 N/(m/s)^0.2 as printed (stored dimensionless; see the derived key)"),
+    ("damper.alpha", 0.2, "1", "Sec. 2.1, p. 5", _DP + "damping exponent"),
+    ("damper.C", 10.0 / 1000.0 ** 0.2, "kN/(mm/s)^a", "Sec. 2.1, p. 5", _DD + "10000 N/(m/s)^0.2 = 10 kN/(m/s)^0.2 = 10/1000^0.2 kN/(mm/s)^0.2"),
+    ("rs.damping_minor", 0.04, "1", "Sec. 3, p. 6", _DP + "structural damping ratio, minor earthquake"),
+    ("rs.damping_major", 0.05, "1", "Sec. 3, p. 6", _DP + "major earthquake"),
+    ("rs.alpha_max_minor", 0.086, "1", "Sec. 3, p. 6", _DP + "maximum seismic coefficient, intensity 7, minor (GB 50011)"),
+    ("rs.alpha_max_major", 0.500, "1", "Sec. 3, p. 6", _DP + "major"),
+    ("rs.Tg_minor", 0.45, "s", "Sec. 3, p. 6", _DP + "characteristic period, minor"),
+    ("rs.Tg_major", 0.50, "s", "Sec. 3, p. 6", _DP + "major"),
+    ("rs.base_shear", 3484.08, "N", "Sec. 3 and Table 4, p. 10", _DP + "response-spectrum base shear X, minor"),
+    ("pga.minor", 0.035, "g", "Sec. 4, p. 10", _DP + "minor-earthquake PGA"),
+    ("pga.moderate", 0.1, "g", "Sec. 4, p. 10", _DP + "moderate"),
+    ("pga.major", 0.22, "g", "Sec. 4, p. 10", _DP + "major"),
+    ("pga.mega", 0.4, "g", "Sec. 4, p. 10", _DP + "mega"),
+    ("simqke.AMOR", 0.04, "1", "Sec. 3.2, p. 7", _DP + "damping of the target spectrum"),
+    ("simqke.DUR", 40.0, "s", "Sec. 3.2, p. 7", _DP + "total duration"),
+    ("table8.add_damping_major", 0.0262, "1", "Table 8, p. 16", _DP + "average additional damping ratio at 0.22 g (printed 2.62 percent)"),
+    ("table8.add_damping_mega", 0.0369, "1", "Table 8, p. 16", _DP + "at 0.4 g (printed 3.69 percent)"),
+    ("code.add_damping_cap", 0.25, "1", "Sec. 4.4, p. 14", _DP + "Chinese-code upper limit of additional damping ratio (25 percent)"),
+    ("code.drift_limit_150m_denominator", 800.0, "1", "Sec. 1, p. 2", _DP + "elastic drift limit 1/800 for a 150 m RC frame-core wall (minor earthquake)"),
+    ("ref.manila.supp_damping_low", 0.052, "1", "Sec. 1, p. 2", "DIRECT_PUBLISHED (secondary, REFERENCE_ONLY): St Francis Shangri-la, 100-year wind supplemental damping, lower"),
+    ("ref.manila.supp_damping_high", 0.112, "1", "Sec. 1, p. 2", "DIRECT_PUBLISHED (secondary, REFERENCE_ONLY): upper"),
+    ("discrepancy.table5_sign", 0.0, "1", "Table 5 header, p. 11", _DX + "header defines effect = (with - without)/without, yet reductions at 0.22 g and 0.4 g are printed positive (magnitudes); Table 6 drift columns are headed '(g)'"),
+):
+    _add("zhou2013." + _n, _v, _u, _ZL, _loc, _m, "D01 D02 context")
+for _i, (_a, _b, _c) in enumerate(((0.485, 0.667, "translation X"), (0.435, 0.440, "translation Y"), (0.128, 0.129, "torsion")), start=1):
+    _add(f"zhou2013.table1.mode{_i}.T_fixed", _a, "s", _ZL, "Table 1, p. 6", _DP + f"period without dampers, {_c}", "context")
+    _add(f"zhou2013.table1.mode{_i}.T_damped", _b, "s", _ZL, "Table 1, p. 6", _DP + f"period with dampers, {_c}", "context")
+for _m_, _a, _b in ((1, 72, 68), (4, 15, 19), (7, 5, 6)):
+    _add(f"zhou2013.table2.mode{_m_}.mass_fixed", _a / 100.0, "1", _ZL, "Table 2, p. 6", _DP + f"X modal mass ratio, mode {_m_}, fixed (printed percent)", "context")
+    _add(f"zhou2013.table2.mode{_m_}.mass_damped", _b / 100.0, "1", _ZL, "Table 2, p. 6", _DP + f"damped (printed percent)", "context")
+for _r, _v in (("ElCentro", 3846.62), ("Borrego", 2805.66), ("ChiChi", 3344.01), ("HectorMine", 3827.74), ("Alaska", 3749.74), ("No8", 3304.47), ("No9", 3343.80), ("Average", 3460.29)):
+    _add(f"zhou2013.table4.{_r}.base_shear", _v, "N", _ZL, "Table 4, p. 10", _DP + f"base shear at 0.035 g, {_r}", "context")
+for _r, _v in (("ElCentro", 1.10), ("Borrego", 0.81), ("ChiChi", 0.96), ("HectorMine", 1.10), ("Alaska", 1.08), ("No8", 0.95), ("No9", 0.96), ("Average", 0.99)):
+    _add(f"zhou2013.table4.{_r}.ratio", _v, "1", _ZL, "Table 4, p. 10", _DP + f"time-history / response-spectrum base shear, {_r}", "context")
+_ZT5 = {"0.035": ((0.035, 0.035, 0.00), (0.045, 0.046, 2.22), (0.056, 0.059, 5.36), (0.066, 0.072, 9.09), (0.075, 0.085, 13.33), (0.084, 0.096, 14.29), (0.105, 0.117, 11.43), (0.127, 0.140, 10.24)),
+        "0.1": ((0.100, 0.100, 0.00), (0.128, 0.130, 1.56), (0.159, 0.164, 3.14), (0.188, 0.189, 0.53), (0.213, 0.212, 0.47), (0.241, 0.239, 0.83), (0.299, 0.294, 1.67), (0.363, 0.354, 2.48)),
+        "0.22": ((0.218, 0.218, 0.00), (0.265, 0.259, 2.26), (0.324, 0.313, 3.40), (0.379, 0.341, 10.03), (0.425, 0.362, 14.82), (0.492, 0.378, 23.17), (0.614, 0.443, 27.85), (0.735, 0.552, 24.90)),
+        "0.4": ((0.396, 0.396, 0.00), (0.482, 0.465, 3.53), (0.589, 0.542, 7.98), (0.689, 0.570, 17.27), (0.772, 0.566, 26.68), (0.894, 0.577, 35.46), (1.117, 0.672, 39.84), (1.335, 0.906, 32.13))}
+for _pga, _rows in _ZT5.items():
+    for _s, (_a, _b, _e) in enumerate(_rows, start=1):
+        _t = _pga.replace(".", "p")
+        _add(f"zhou2013.table5.pga{_t}.s{_s}.acc_fixed", _a, "g", _ZL, "Table 5, p. 11", _DP + f"average peak acceleration, storey {_s}, PGA {_pga} g, without dampers", "context")
+        _add(f"zhou2013.table5.pga{_t}.s{_s}.acc_damped", _b, "g", _ZL, "Table 5, p. 11", _DP + f"with dampers", "context")
+        _add(f"zhou2013.table5.pga{_t}.s{_s}.effect", _e / 100.0, "1", _ZL, "Table 5, p. 11", _DP + f"printed damping effect magnitude (percent)", "context")
+_ZT6 = {"0.035": ((2491, 2208, 12.79), (1249, 1120, 11.54), (988, 872, 13.35), (939, 852, 10.22), (939, 842, 11.50), (892, 816, 9.27), (944, 886, 6.60), (1085, 1036, 4.78)),
+        "0.1": ((871, 893, 2.47), (437, 450, 2.97), (346, 347, 0.31), (328, 334, 1.65), (328, 328, 0.14), (312, 319, 2.14), (330, 346, 4.59), (380, 403, 5.76)),
+        "0.22": ((430, 539, 20.26), (215, 269, 20.12), (170, 207, 17.86), (160, 193, 17.19), (160, 188, 14.85), (152, 184, 17.36), (161, 196, 18.09), (185, 220, 15.89)),
+        "0.4": ((236, 330, 28.45), (118, 162, 27.07), (93, 122, 23.77), (88, 110, 20.28), (88, 104, 15.85), (83, 101, 17.08), (88, 104, 14.95), (102, 111, 8.50))}
+for _pga, _rows in _ZT6.items():
+    for _s, (_a, _b, _e) in enumerate(_rows, start=1):
+        _t = _pga.replace(".", "p")
+        _add(f"zhou2013.table6.pga{_t}.s{_s}.drift_fixed_den", float(_a), "1", _ZL, "Table 6, p. 14", _DP + f"inter-storey drift 1/x, storey {_s}, PGA {_pga} g, without dampers (x stored)", "context")
+        _add(f"zhou2013.table6.pga{_t}.s{_s}.drift_damped_den", float(_b), "1", _ZL, "Table 6, p. 14", _DP + "with dampers (x stored)", "context")
+        _add(f"zhou2013.table6.pga{_t}.s{_s}.effect", _e / 100.0, "1", _ZL, "Table 6, p. 14", _DP + "printed damping effect magnitude (percent)", "context")
+for _pga, _a, _b, _e in (("0.035", 3460.29, 3439.58, 0.60), ("0.1", 9886.83, 8459.37, 14.44), ("0.22", 19710.16, 14215.46, 27.88), ("0.4", 35836.54, 22027.80, 38.53)):
+    _t = _pga.replace(".", "p")
+    _add(f"zhou2013.table7.pga{_t}.V_fixed", _a, "N", _ZL, "Table 7, p. 15", _DP + f"average base shear, PGA {_pga} g, without dampers", "context")
+    _add(f"zhou2013.table7.pga{_t}.V_damped", _b, "N", _ZL, "Table 7, p. 15", _DP + "with dampers", "context")
+    _add(f"zhou2013.table7.pga{_t}.effect", _e / 100.0, "1", _ZL, "Table 7, p. 15", _DP + "printed damping effect (percent)", "context")
+
+# L025 Lin, Chen and Chung 2023, EESD 52:1593-1616, doi:10.1002/eqe.3831 (24 pp., all read). Friction-damped outrigger, 9 m steel specimen;
+# comparison/validation context only (friction, not viscous, dampers; steel, not RC).
+_LC = "L025"
+for _n, _v, _u, _loc, _m in (
+    ("bench.storeys", 20.0, "1", "Sec. 2.1, p. 1595", _DP + "benchmark storeys"),
+    ("bench.DL", 0.8, "1", "Sec. 2.1, p. 1595", _DP + "dead load, tonf/m2 (printed unit)"),
+    ("bench.LL", 0.3, "1", "Sec. 2.1, p. 1595", _DP + "live load, tonf/m2 (printed unit)"),
+    ("bench.floor_mass", 1280.0, "1", "Sec. 2.1, p. 1595", _DP + "mass per floor, tonf (printed unit)"),
+    ("bench.fy_SM570", 420.0, "MPa", "Sec. 2.1, p. 1595", _DP + "SM570 yield strength"),
+    ("bench.outrigger_span", 10.0, "m", "Sec. 2.1, p. 1596", _DP + "outrigger truss span"),
+    ("bench.outrigger_depth", 7.2, "m", "Sec. 2.1, p. 1596", _DP + "outrigger truss depth"),
+    ("bench.outrigger_stiffness", 1085.0, "kN/mm", "Sec. 2.1, p. 1596", _DP + "flexural stiffness of each outrigger"),
+    ("bench.T1", 2.630, "s", "Sec. 2.1, p. 1596", _DP + "fundamental period without outrigger (OpenSees)"),
+    ("bench.R", 4.0, "1", "Sec. 2.1, p. 1596", _DP + "response modification factor"),
+    ("bench.Cs", 0.10, "1", "Sec. 2.1, p. 1596", _DP + "elastic design base shear coefficient"),
+    ("bench.height", 72000.0, "mm", "Sec. 2.1, p. 1597 (Sl)", _DP + "benchmark height used in Sl"),
+    ("spec.length", 5500.0, "mm", "Sec. 2.1, p. 1596", _DP + "specimen length NS"),
+    ("spec.width", 520.0, "mm", "Sec. 2.1, p. 1596", _DP + "specimen width EW"),
+    ("spec.height", 8650.0, "mm", "Sec. 2.1, p. 1597", _DP + "specimen height"),
+    ("spec.storeys", 10.0, "1", "Sec. 2.1, p. 1597", _DP + "specimen storeys"),
+    ("spec.floor_mass", 1.5, "1", "Sec. 2.1, p. 1597", _DP + "weight per floor, tonf (printed unit)"),
+    ("spec.lead_block", 250.0, "kg", "Sec. 2.1, p. 1597", _DP + "lead block, four per floor (printed kfg)"),
+    ("spec.T1", 0.395, "s", "Sec. 2.1, p. 1597", _DP + "fundamental period (OpenSees)"),
+    ("scale.Sl", 0.12, "1", "Sec. 2.1, p. 1597", _DP + "length scale (8650/72000)"),
+    ("scale.Sm", 0.00059, "1", "Sec. 2.1, p. 1597", _DP + "mass scale (1.5/2/1280)"),
+    ("scale.Sa", 4.0, "1", "Sec. 2.1, p. 1597", _DP + "acceleration scale"),
+    ("scale.ST", 0.173, "1", "Eq. (1), p. 1597", _DP + "required period scale"),
+    ("scale.T_ratio", 0.15, "1", "Sec. 2.1, p. 1597", _DP + "0.395/2.630"),
+    ("model.fy_A36", 248.0, "MPa", "Sec. 2.2, p. 1599", _DP + "A36 yield strength"),
+    ("model.fy_SN490", 325.0, "MPa", "Sec. 2.2, p. 1599", _DP + "SN490 yield strength"),
+    ("model.post_yield", 0.02, "1", "Sec. 2.2, p. 1599", _DP + "bilinear post-yield stiffness ratio"),
+    ("model.OP_stiffness", 194.0, "kN/mm", "Sec. 2.2, p. 1600", _DP + "O-P connector flexural stiffness (FE)"),
+    ("model.Cf", 0.49, "1", "Sec. 2.2, p. 1600; Sec. 3.1", _DP + "friction coefficient adopted (average of Table 1)"),
+    ("model.pin_rot_stiffness", 703.0, "kN*m", "Sec. 2.2, p. 1600", _DP + "rotational spring of every pinned connection (calibrated, printed kN-m)"),
+    ("model.bolt_offset", 152.0, "mm", "Sec. 2.2, p. 1599", _DP + "damper bolt to perimeter column centre line"),
+    ("model.rigid_E_factor", 1000.0, "1", "Sec. 2.2, p. 1599", _DP + "Young's modulus amplification for the rigid C-D element"),
+    ("rsa.h0", 0.04, "1", "Eq. (4), p. 1602", _DP + "inherent damping ratio h0 (calibrated)"),
+    ("rsa.Dh_coeff", 75.0, "1", "Eq. (5), p. 1602", _DP + "Dh = sqrt((1 + 75 h0)/(1 + 75 heq))"),
+    ("rsa.heq_increment_max", 0.05, "1", "Sec. 2.4, p. 1603", _DP + "increase of the equivalent damping ratio up to about 0.05 only"),
+    ("rsa.stiffness_gain_6F", 1.12, "1", "Sec. 2.3, p. 1601", _DP + "core lateral stiffness increase ~112 percent with outrigger at 6F (T 0.368 -> 0.253 s)"),
+    ("test.daq_dt", 1.0 / 256.0, "s", "Eq. (7), p. 1610", _DP + "data acquisition interval 1/256 s"),
+    ("test.wn_pga", 0.03, "g", "Sec. 3.3, p. 1605", _DP + "white-noise PGA"),
+    ("test.max_pga", 0.64, "g", "Abstract, Sec. 1", _DP + "maximum PGA of the input motions"),
+    ("test.T_RF", 0.330, "s", "Sec. 4.1, p. 1607", _DP + "mean fundamental period, outrigger at RF"),
+    ("test.T_8F", 0.289, "s", "Sec. 4.1, p. 1607", _DP + "at 8F"),
+    ("test.T_6F", 0.274, "s", "Sec. 4.1, p. 1607", _DP + "at 6F (Table 6 and the conclusions use 0.270)"),
+    ("test.T_core", 0.364, "s", "Sec. 4.1, p. 1607", _DP + "core only"),
+    ("test.T_core_PB", 0.334, "s", "Sec. 4.3, p. 1611", _DP + "core with perimeter beams"),
+    ("test.stiff_gain_RF", 0.217, "1", "Sec. 4.1, p. 1607", _DP + "overall stiffness enlarged 21.7 percent, RF"),
+    ("test.stiff_gain_8F", 0.586, "1", "Sec. 4.1, p. 1607", _DP + "58.6 percent, 8F"),
+    ("test.stiff_gain_6F", 0.818, "1", "Sec. 4.1, p. 1607", _DP + "81.8 percent, 6F"),
+    ("test.stiff_gain_PB", 0.188, "1", "Sec. 4.3, p. 1611", _DP + "perimeter beams add 18.8 percent"),
+    ("test.energy_ratio_max", 0.33, "1", "Sec. 7 (5), p. 1614", _DP + "dissipated / input energy up to 33 percent at 20 kN"),
+    ("design.opt_location_low", 0.6, "1", "Sec. 6, p. 1613", _DP + "optimal outrigger elevation 60-80 percent of height, lower"),
+    ("design.opt_location_high", 0.8, "1", "Sec. 6, p. 1613", _DP + "upper"),
+    ("concl.period_red_test_RF", 0.09, "1", "Sec. 7 (3)", _DP + "period reduction vs no outrigger, test, RF"),
+    ("concl.period_red_test_8F", 0.21, "1", "Sec. 7 (3)", _DP + "test, 8F"),
+    ("concl.period_red_test_6F", 0.26, "1", "Sec. 7 (3)", _DP + "test, 6F"),
+    ("concl.period_red_num_RF", 0.09, "1", "Sec. 7 (3)", _DP + "numerical, RF"),
+    ("concl.period_red_num_8F", 0.20, "1", "Sec. 7 (3)", _DP + "numerical, 8F"),
+    ("concl.period_red_num_6F", 0.31, "1", "Sec. 7 (3)", _DP + "numerical, 6F"),
+    ("discrepancy.stiff_gain_6F_period", 0.270, "s", "Sec. 4.1 vs Table 3/Table 6", _DX + "81.8 percent equals (0.364/0.270)^2 - 1, i.e. uses 0.270 s; the mean of the six 6F white-noise periods in Table 3 is 0.274 s (text), which gives 76.5 percent"),
+):
+    _add("lin2023." + _n, _v, _u, _LC, _loc, _m, "O05 context")
+for _i, (_f, _amp, _cyc, _nb, _na, _temp, _cf) in enumerate((
+        (0.1, 15, 10, 43.9, 41.4, 52, 0.562), (0.2, 15, 10, 40.3, 40.1, 51, 0.524), (0.3, 15, 10, 39.0, 37.1, 53, 0.481), (0.4, 15, 10, 34.6, 33.4, 55, 0.473),
+        (0.5, 15, 10, 33.1, 32.4, 53, 0.448), (0.6, 13, 10, 32.3, 31.9, 55, 0.447), (0.8, 10, 10, 31.9, 31.6, 65, 0.459), (1, 6, 60, 31.7, 28.2, 77, 0.478),
+        (1.5, 5, 90, 27.8, 26.6, 85, 0.460), (2, 3, 120, 26.1, 24.5, 88, 0.497), (3, 2, 180, 24.1, 22.8, 92, 0.500), (4, 2, 240, 22.6, 21.2, 72, 0.496),
+        (1, 6, 30, 77.0, 71.3, 88, 0.456), (4, 2, 120, 56.0, 55.1, 80, 0.518)), start=1):
+    for _n, _v, _u in (("freq", _f, "Hz"), ("amp", _amp, "mm"), ("cycles", _cyc, "1"), ("N_before", _nb, "kN"), ("N_after", _na, "kN"), ("Cf", _cf, "1")):
+        _add(f"lin2023.table1.test{_i}.{_n}", _v, _u, _LC, "Table 1, p. 1604", _DP + f"friction damper component test {_i}: {_n}", "context")
+for _ev, _sf, _pga in (("BCJ_L2", 0.963, 0.349), ("ElCentro", 1.413, 0.492), ("ImperialValley", 1.748, 0.527), ("Tabas", 0.413, 0.334), ("ChiChi", 1.424, 0.637)):
+    _add(f"lin2023.table2.{_ev}.scale", _sf, "1", _LC, "Table 2, p. 1605", _DP + f"scale factor, {_ev}", "context")
+    _add(f"lin2023.table2.{_ev}.pga", _pga, "g", _LC, "Table 2, p. 1605", _DP + f"scaled PGA, {_ev}", "context")
+for _cfg, _vals in (("RF", (0.313, 0.345, 0.333, 0.333, 0.333, 0.323)), ("8F", (0.294, 0.294, 0.294, 0.286, 0.278, 0.286)),
+                    ("6F", (0.270, 0.278, 0.278, 0.286, 0.270, 0.263)), ("6F0", (0.323, 0.345)), ("core", (0.357, 0.370))):
+    for _j, _v in enumerate(_vals, start=1):
+        _add(f"lin2023.table3.{_cfg}.wn{_j}.T", _v, "s", _LC, "Table 3, p. 1606", _DP + f"white-noise fundamental period, {_cfg}, WN record {_j} in table order", "context")
+_LT = {"table4": {"ElCentro": (-8, -8, -8, -24, -24, -20, -40, -44, -40), "Tabas": (-13, -13, -13, -25, -25, -19, -19, -19, -19), "ChiChi": (-7, -7, -7, -33, -50, -33, -50, -70, -50)},
+       "table5": {"ElCentro": (-7, -14, -18, -27, -27, -18, -14, 10, 11), "Tabas": (-14, -17, -18, -15, -20, -20, 13, 12, 11), "ChiChi": (1, -5, -4, -21, -20, -23, -19, -27, -27)}}
+_LCOL = ("RF5", "RF10", "RF20", "8F5", "8F10", "8F20", "6F5", "6F10", "6F20")
+for _tab, _d in _LT.items():
+    for _gm, _vals in _d.items():
+        for _c, _v in zip(_LCOL, _vals):
+            _add(f"lin2023.{_tab}.{_gm}.{_c}", _v / 100.0, "1", _LC, ("Table 4" if _tab == "table4" else "Table 5") + ", p. 1608",
+                 _DP + ("peak roof drift" if _tab == "table4" else "peak roof acceleration") + f" change vs core, {_gm}, {_c} (printed percent)", "context")
+for _loc_, _num, _tst, _dif in (("RF", 0.334, 0.330, 1.2), ("8F", 0.294, 0.289, 1.7), ("6F", 0.253, 0.270, -6.3), ("core", 0.368, 0.364, 1.1)):
+    _add(f"lin2023.table6.{_loc_}.T_model", _num, "s", _LC, "Table 6, p. 1612", _DP + f"model period, {_loc_}", "context")
+    _add(f"lin2023.table6.{_loc_}.T_test", _tst, "s", _LC, "Table 6, p. 1612", _DP + f"test period, {_loc_}", "context")
+    _add(f"lin2023.table6.{_loc_}.diff", _dif / 100.0, "1", _LC, "Table 6, p. 1612", _DP + f"printed difference (percent), {_loc_}", "context")
+
+# L011 Ozkaya and Gurbuz 2026, Bull. Earthq. Eng. 24:4377-4407, doi:10.1007/s10518-026-02428-6 (31 pp., all read). ETABS FNA of a 20-storey
+# irregular composite building with Taylor 17170 FVDs (alpha 0.4); one record. Placement context only, not the thesis dampers.
+_OG = "L011"
+for _n, _v, _u, _loc, _m in (
+    ("bldg.storeys", 20.0, "1", "Sec. 3.1, p. 4383", _DP + "storeys"),
+    ("bldg.height", 90.0, "m", "Sec. 3.1, p. 4383", _DP + "height"),
+    ("table1.garage.storeys", 2.0, "1", "Table 1, p. 4383", _DP + "garage storeys"), ("table1.garage.h", 4.0, "m", "Table 1", _DP + "garage storey height"), ("table1.garage.D", 66.0, "m", "Table 1", _DP + "garage diameter"),
+    ("table1.podium.storeys", 3.0, "1", "Table 1", _DP + "podium storeys"), ("table1.podium.h", 5.0, "m", "Table 1", _DP + "podium storey height"), ("table1.podium.D", 51.0, "m", "Table 1", _DP + "podium diameter"),
+    ("table1.typical.storeys", 15.0, "1", "Table 1", _DP + "typical storeys"), ("table1.typical.h", 4.0, "m", "Table 1", _DP + "typical storey height"), ("table1.typical.D", 36.0, "m", "Table 1", _DP + "typical diameter"),
+    ("table1.heliport.storeys", 1.0, "1", "Table 1", _DP + "heliport storeys"), ("table1.heliport.h", 7.0, "m", "Table 1", _DP + "heliport height"), ("table1.heliport.D", 21.2, "m", "Table 1", _DP + "heliport diameter"),
+    ("stiffness.column", 0.70, "1", "Sec. 2.1, p. 4381", _DP + "effective stiffness 0.70 EcIg, columns (TBDY-2018 as cited)"),
+    ("stiffness.beam", 0.35, "1", "Sec. 2.1, p. 4381", _DP + "0.35 EcIg, beams"),
+    ("stiffness.wall", 0.50, "1", "Sec. 2.1, p. 4381", _DP + "0.50 EcIg, coupled shear walls"),
+    ("steel.Es_sec21", 210.0, "GPa", "Sec. 2.1, p. 4381", _DP + "S355 modulus (Sec. 2.1)"),
+    ("steel.Es_sec211", 200.0, "GPa", "Sec. 2.1.1, p. 4381", _DX + "S355 modulus printed 200 GPa in Sec. 2.1.1 against 210 GPa in Sec. 2.1 and Table 6"),
+    ("steel.fy", 355.0, "MPa", "Sec. 2.1.1, p. 4381", _DP + "S355 yield"),
+    ("pdelta.tol", 1e-4, "1", "Sec. 2.1.2, p. 4381", _DP + "P-Delta convergence tolerance"),
+    ("fvd.alpha", 0.4, "1", "Sec. 2.2, Table 6", _DP + "velocity exponent"),
+    ("fvd.C_printed_kN_per_mps_alpha", 2639.0, "1", "Table 6, p. 4388", _DP + "C = 2639 kN(s/m)^alpha as printed (stored dimensionless; see the derived key)"),
+    ("fvd.C", 2639.0 / 1000.0 ** 0.4, "kN/(mm/s)^a", "Table 6, p. 4388", _DD + "2639 kN/(m/s)^0.4 converted to kN/(mm/s)^0.4 (divide by 1000^0.4)"),
+    ("fvd.Fmax", 2000.0, "kN", "Table 6, p. 4388", _DP + "maximum force capacity (~2000 kN)"),
+    ("fvd.Fmax_kips", 440.0, "kip", "Table 6, p. 4388", _DP + "nominal 440 kips"),
+    ("fvd.Keff", 525378.0, "kN/m", "Table 6, p. 4388", _DP + "extender effective stiffness (series spring)"),
+    ("fvd.brace_E", 210000.0, "MPa", "Table 6, p. 4388", _DP + "extender modulus"),
+    ("fvd.brace_A", 0.022, "m2", "Table 6, p. 4388", _DP + "extender area"),
+    ("site.Ss", 1.283, "g", "Sec. 3.3, p. 4389", _DP + "DD-1 Ss, Bakirkoy, ZA"),
+    ("site.S1", 0.348, "g", "Sec. 3.3, p. 4389", _DP + "DD-1 S1"),
+    ("fna.modal_damping", 0.025, "1", "Sec. 3.3, p. 4391", _DP + "constant modal damping"),
+    ("irreg.eta_podium", 2.0, "1", "Sec. 3.1.1, p. 4386", _DP + "torsional irregularity factor, storeys 1-5"),
+    ("irreg.eta_limit", 1.2, "1", "Sec. 3.1.1, p. 4386", _DP + "TBDY-2018 A1 threshold"),
+    ("nltha.ramp", 5.0, "s", "Sec. 3.4.1, p. 4392", _DP + "gravity ramp"),
+    ("nltha.window", 11.29, "s", "Sec. 3.4.2, p. 4392", _DP + "analysed window including the ramp"),
+    ("nltha.pga", 0.43, "g", "Sec. 3.4.2, p. 4392", _DP + "PGA reached in the window"),
+    ("nltha.pga_fraction", 0.72, "1", "Sec. 3.4.2, p. 4392", _DP + "72 percent of the record's maximum intensity"),
+    ("table8.input", 8353.39, "kN*m", "Table 8, p. 4394", _DP + "input energy (printed kN-m)"),
+    ("table8.kinetic", 4060.554, "kN*m", "Table 8", _DP + "kinetic energy"),
+    ("table8.potential", 3849.887, "kN*m", "Table 8", _DP + "potential energy"),
+    ("table8.global_damping", 3432.193, "kN*m", "Table 8", _DP + "global damping energy"),
+    ("table8.link_damper", 713.0205, "kN*m", "Table 8", _DP + "link damper energy"),
+    ("table8.link_hysteresis", 2.2754, "kN*m", "Table 8", _DP + "link hysteresis energy"),
+    ("table8.error_min", -29.3, "1", "Table 8", _DP + "minimum energy error as printed (no unit printed)"),
+    ("result.xi_eff_low", 0.20, "1", "Sec. 4.4, p. 4403", _DP + "estimated effective damping of ESS 6, lower"),
+    ("result.xi_eff_high", 0.25, "1", "Sec. 4.4, p. 4403", _DP + "upper"),
+    ("result.ess6_fewer_devices", 0.78, "1", "Sec. 5, p. 4405", _DP + "ESS 6 uses 78 percent fewer devices than ESS 7"),
+    ("discrepancy.hysteresis_share", 0.0002, "1", "Sec. 3.4.2, p. 4395", _DX + "text says hysteresis is 'approximately 0.02%' of input; Table 8 gives 2.2754/8353.39 = 0.027 percent"),
+    ("discrepancy.table9_drift_054p6", 0.546, "1", "Table 9, p. 4395", _DX + "ESS 4 and ESS 7 both print drift 0.40 percent but reductions 54.5 and 54.6 percent (printed ratios are rounded)"),
+    ("discrepancy.table5_ess2_ritz", 303.0, "1", "Table 5, p. 4388", _DX + "every other row prints Ritz vectors = dampers + 60; ESS 2 prints 303 for 240 dampers (Tables 5 and 7), not 300"),
+):
+    _add("ozkaya2026." + _n, _v, _u, _OG, _loc, _m, "D01 D02 context")
+for _cfg, _nd, _rz in (("CSS", 0, 60), ("ESS1", 63, 123), ("ESS2", 240, 303), ("ESS3", 363, 423), ("ESS4", 243, 303), ("ESS5", 43, 103), ("ESS6", 143, 203), ("ESS7", 663, 723)):
+    _add(f"ozkaya2026.table5.{_cfg}.dampers", float(_nd), "1", _OG, "Tables 5 and 7, pp. 4388-4389", _DP + f"dampers, {_cfg}", "context")
+    _add(f"ozkaya2026.table5.{_cfg}.ritz", float(_rz), "1", _OG, "Table 5, p. 4388", _DP + f"Ritz vectors, {_cfg}", "context")
+for _cfg, _d, _rd, _dr, _rdr, _v, _rv in (("CSS", 496, None, 0.88, None, 280338, None), ("ESS1", 426, 14.1, 0.61, 30.8, 232374, 17.1), ("ESS2", 321, 35.3, 0.52, 41.0, 155197, 44.6),
+                                          ("ESS3", 307, 38.1, 0.54, 38.7, 160727, 42.7), ("ESS4", 264, 46.8, 0.40, 54.5, 145403, 48.1), ("ESS5", 417, 15.8, 0.73, 17.0, 205562, 26.7),
+                                          ("ESS6", 365, 26.3, 0.62, 29.9, 180886, 35.5), ("ESS7", 221, 55.4, 0.40, 54.6, 141687, 49.5)):
+    _add(f"ozkaya2026.table9.{_cfg}.roof_disp", _d, "mm", _OG, "Table 9, p. 4395", _DP + f"max roof displacement, {_cfg}", "context")
+    _add(f"ozkaya2026.table9.{_cfg}.drift", _dr / 100.0, "1", _OG, "Table 9, p. 4395", _DP + f"max drift ratio (printed percent), {_cfg}", "context")
+    _add(f"ozkaya2026.table9.{_cfg}.base_shear", _v, "kN", _OG, "Table 9, p. 4395", _DP + f"base shear, {_cfg}", "context")
+    if _rd is not None:
+        _add(f"ozkaya2026.table9.{_cfg}.red_disp", _rd / 100.0, "1", _OG, "Table 9, p. 4395", _DP + f"printed displacement reduction, {_cfg}", "context")
+        _add(f"ozkaya2026.table9.{_cfg}.red_drift", _rdr / 100.0, "1", _OG, "Table 9, p. 4395", _DP + f"printed drift reduction, {_cfg}", "context")
+        _add(f"ozkaya2026.table9.{_cfg}.red_shear", _rv / 100.0, "1", _OG, "Table 9, p. 4395", _DP + f"printed base-shear reduction, {_cfg}", "context")
+
+# L015 Rezapour, Ghassemieh and Hajian 2026, Bull. Earthq. Eng. 24:1819-1852, doi:10.1007/s10518-025-02353-0 (34 pp., all read; canonical copy
+# 4555542e, sha256 21c4c2bd...; the 'Moein_Rezapour' upload f0194134 is an image-only Print-to-PDF of the same article). MVLEM for coupled walls
+# with openings (Warashina et al. specimens); wall-modelling context only.
+_RZ = "L015"
+for _n, _v, _u, _loc, _m in (
+    ("mvlem.c_inelastic", 0.4, "1", "Sec. 2, p. 1823", _DP + "centre-of-rotation factor c (Vulcano et al. 1988) adopted"),
+    ("mvlem.c_elastic", 0.5, "1", "Sec. 2, p. 1823", _DP + "c accurate in the elastic range for triangular curvature"),
+    ("spec.scale", 0.4, "1", "Sec. 3, p. 1823", _DP + "test scale 40 percent (Warashina et al. 2008)"),
+    ("spec.vertical_load_each_end", 244.0, "kN", "Sec. 3, p. 1823", _DP + "vertical load at each end"),
+    ("spec.axial_variation_coeff", 0.42, "1", "Sec. 3, pp. 1823-1824", _DP + "+/-0.42 V axial variation"),
+    ("protocol.d1", 0.0004, "1", "Sec. 3, p. 1824", _DP + "drift amplitude 0.04 percent"), ("protocol.d2", 0.001, "1", "Sec. 3", _DP + "0.1 percent"),
+    ("protocol.d3", 0.0025, "1", "Sec. 3", _DP + "0.25 percent"), ("protocol.d4", 0.005, "1", "Sec. 3", _DP + "0.5 percent"),
+    ("protocol.d5", 0.0075, "1", "Sec. 3", _DP + "0.75 percent"), ("protocol.d6", 0.01, "1", "Sec. 3", _DP + "1.0 percent"), ("protocol.d7", 0.015, "1", "Sec. 3", _DP + "1.5 percent"),
+    ("protocol.count_printed", 6.0, "1", "Sec. 3, p. 1824", _DX + "text says '6 drifts' but lists seven amplitudes"),
+    ("micro.mesh", 100.0, "mm", "Sec. 4, p. 1825", _DP + "converged solid mesh"),
+    ("micro.beam_mesh_x", 50.0, "mm", "Sec. 4, p. 1825", _DP + "beam mesh in X"),
+    ("concrete.selby_coeff", 200.0, "1", "Eq. (4), p. 1827", _DP + "ft = f't/(1 + sqrt(200 eps_t)) (Selby and Vecchio)"),
+    ("concrete.k_confinement", 1.31, "1", "Sec. 5, p. 1830", _DP + "k from Tables 1-2 (inputs of Eq. 7 not fully stated; not recomputed)"),
+    ("concrete.residual", 0.2, "1", "Sec. 5, p. 1830", _DP + "constant stress 0.2 k f'c"),
+    ("concrete.eq8_attribution", 0.75, "1", "Eq. (8), p. 1830", _DX + "Eq. (8) (0.75 rho_v sqrt(b/s) term) is the modified Kent-Park softening (Scott et al. 1982, L074) but is attributed to Mander et al. 1988"),
+    ("part26.thin_h", 100.0, "mm", "Sec. 5.2, p. 1836", _DP + "parts 2 and 4: 10 cm at 8 cm thickness"),
+    ("part26.thick_h", 300.0, "mm", "Sec. 5.2, p. 1836", _DP + "30 cm at 20 cm thickness"),
+    ("part6.level1_h", 350.0, "mm", "Sec. 5.2, p. 1836", _DP + "part 6, first level height"),
+    ("part6.level2_h", 400.0, "mm", "Sec. 5.2, p. 1836", _DP + "second level height"),
+    ("speedup.monotonic", 1800.0, "1", "Sec. 6.4, p. 1848", _DP + "macro model 'nearly 1800 times faster', monotonic"),
+    ("speedup.cyclic", 1600.0, "1", "Sec. 6.4, p. 1848", _DP + "'1600 times faster', cyclic"),
+):
+    _add("rezapour2026." + _n, _v, _u, _RZ, _loc, _m, "W01 W06 context")
+for _b, _E, _fy, _fu in (("D6", 204, 425, 538), ("D10", 180, 366, 509), ("D13", 189, 369, 522), ("D16", 194, 400, 569), ("D19", 183, 384, 616), ("Phi", 197, 985, 1143)):
+    _add(f"rezapour2026.table2.{_b}.E", _E, "GPa", _RZ, "Table 2, p. 1825", _DP + f"Young's modulus, {_b}", "context")
+    _add(f"rezapour2026.table2.{_b}.fy", _fy, "MPa", _RZ, "Table 2, p. 1825", _DP + f"yield, {_b}", "context")
+    _add(f"rezapour2026.table2.{_b}.fu", _fu, "MPa", _RZ, "Table 2, p. 1825", _DP + f"ultimate, {_b}", "context")
+for _w, _fc, _ft, _E in (("SSW", 32.7, 2.9, 23.3), ("ASW", 28.9, 2.2, 26.0)):
+    _add(f"rezapour2026.table3.{_w}.fc", _fc, "MPa", _RZ, "Table 3, p. 1825", _DP + f"concrete strength, {_w}", "context")
+    _add(f"rezapour2026.table3.{_w}.ft", _ft, "MPa", _RZ, "Table 3, p. 1825", _DP + f"tensile strength, {_w}", "context")
+    _add(f"rezapour2026.table3.{_w}.E", _E, "GPa", _RZ, "Table 3, p. 1825", _DP + f"modulus, {_w}", "context")
+for _mdl, _r2 in (("SSW1", 0.93), ("SSW2", 0.94), ("SSW3", 0.98), ("ASW1", 0.93), ("ASW2", 0.94), ("ASW3", 0.98)):
+    _add(f"rezapour2026.table4.{_mdl}.R2", _r2, "1", _RZ, "Table 4, p. 1842", _DP + f"R2 against the micro model, {_mdl}", "context")
+for _mdl, _k, _d in (("SSW", 3706, None), ("SSW1", 4185, 12.9), ("SSW2", 3365, 9.2), ("SSW3", 3596, 2.9), ("ASW", 3846, None), ("ASW1", 4547, 18.2), ("ASW2", 3490, 9.3), ("ASW3", 3647, 5.2)):
+    _add(f"rezapour2026.table5.{_mdl}.K", _k, "kN/mm", _RZ, "Table 5, p. 1842", _DP + f"elastic stiffness, {_mdl}", "context")
+    if _d is not None:
+        _add(f"rezapour2026.table5.{_mdl}.diff", _d / 100.0, "1", _RZ, "Table 5, p. 1842", _DP + f"printed difference from the micro model (percent), {_mdl}", "context")
+for _mdl, _fs in (("SSW", (6.06, 17.96, 28.13, 36.37, 41.12)), ("SSW3", (5.41, 16.81, 26.83, 34.52, 39.96)), ("ASW", (5.12, 15.05, 22.82, 30.12, 34.82)), ("ASW3", (4.95, 14.76, 21.05, 29.65, 33.59))):
+    for _j, _f in enumerate(_fs, start=1):
+        _add(f"rezapour2026.table6.{_mdl}.f{_j}", _f, "Hz", _RZ, "Table 6, p. 1848", _DP + f"mode {_j} frequency, {_mdl}", "context")
+for _eq, _ms, _dist, _pga in (("Northridge1994", 6.8, 69.5, 0.36), ("Kobe1995", 6.9, 25.4, 0.51), ("ImperialValley1979", 6.5, 29.2, 0.34)):
+    _add(f"rezapour2026.table7.{_eq}.Ms", _ms, "1", _RZ, "Table 7, p. 1848", _DP + f"magnitude Ms, {_eq}", "context")
+    _add(f"rezapour2026.table7.{_eq}.distance_km", _dist, "1", _RZ, "Table 7, p. 1848", _DP + f"distance in km as printed, {_eq}", "context")
+    _add(f"rezapour2026.table7.{_eq}.pga", _pga, "g", _RZ, "Table 7, p. 1848", _DP + f"PGA, {_eq}", "context")
+for _lt, _sm, _sM, _am, _aM in (("monotonic", 443, 14, 485, 16), ("cyclic", 2362, 84, 2612, 102), ("kobe", 1069, 57, 1210, 71), ("northridge", 735, 44, 843, 52), ("imperial_valley", 921, 51, 1084, 63)):
+    _add(f"rezapour2026.table8.{_lt}.SSW_micro", _sm, "min", _RZ, "Table 8, p. 1849", _DP + f"CPU time, micro SSW, {_lt}", "context")
+    _add(f"rezapour2026.table8.{_lt}.SSW3_macro", _sM, "s", _RZ, "Table 8, p. 1849", _DP + f"CPU time, macro SSW3, {_lt}", "context")
+    _add(f"rezapour2026.table8.{_lt}.ASW_micro", _am, "min", _RZ, "Table 8, p. 1849", _DP + f"CPU time, micro ASW, {_lt}", "context")
+    _add(f"rezapour2026.table8.{_lt}.ASW3_macro", _aM, "s", _RZ, "Table 8, p. 1849", _DP + f"CPU time, macro ASW3, {_lt}", "context")
+
+# L016 Tura, Orakcal, Gullu and Ilki 2026 (Part II), Bull. Earthq. Eng. 24:93-134, doi:10.1007/s10518-025-02165-2 (42 pp.; text all pages,
+# images all pages at 28 dpi, Table 1 at 110 dpi; printed pp. 110-123 (Secs. 4.3 end - 4.5) only scanned for numbers: PARTIAL). LFSAFE
+# layered shell validated on U- and H-shaped walls; validation context for the wall formulation choice, not calibration of the thesis walls.
+_TU = "L016"
+for _n, _v, _u, _loc, _m in (
+    ("calib.ft_coeff", 0.31, "1", "Sec. 4.2, p. 107", _DP + "ft = 0.31 sqrt(f'c) MPa (Belarbi and Hsu 1994)"),
+    ("calib.et", 0.00008, "1", "Sec. 4.2, p. 107", _DP + "cracking strain"),
+    ("calib.steel.R0", 20.0, "1", "Sec. 4.2, p. 107", _DP + "Menegotto-Pinto / Dhakal-Maekawa R0"),
+    ("calib.steel.a1", 18.5, "1", "Sec. 4.2, p. 107", _DP + "a1"),
+    ("calib.steel.a2", 0.15, "1", "Sec. 4.2, p. 107", _DP + "a2 (0.15, Menegotto and Pinto; the PEER B.3 card holds 0.0015)"),
+    ("fsam.interlock_friction", 0.40, "1", "Sec. 4.2, p. 108", _DP + "crack-interlock friction coefficient used (FSAM shear-friction coefficient)"),
+    ("fsam.interlock_friction_tassios", 0.44, "1", "Sec. 4.2, p. 108", _DP + "value recommended by Tassios and Vintzeleou 1987"),
+    ("mesh.layers", 9.0, "1", "Sec. 4.1, p. 105", _DP + "membrane layers through the thickness"),
+    ("mesh.max_l_over_t", 2.0, "1", "Sec. 4.1, p. 105", _DP + "boundary element length-to-thickness limit"),
+    ("collar.torsion_factor", 0.05, "1", "Sec. 4.1, p. 106; Sec. 4.3", _DP + "cracked torsional stiffness 0.05 GJ of the collar-beam middle segment"),
+    ("collar.axial_flexural_factor", 1000.0, "1", "Sec. 4.3, p. 109", _DP + "1000 AE and 1000 EI for the collar-beam frame elements"),
+    ("strain_penetration.depth", 220.0, "mm", "Sec. 4.3, p. 114", _DP + "strain-penetration depth (Hoult et al. 2022)"),
+    ("UW1.M_over_Vlw_NS", 7.51, "1", "Table 1, p. 101; Sec. 3", _DP + "UW1 shear span ratio, N to S"),
+    ("UW1.M_over_Vlw_SN", 5.43, "1", "Table 1, p. 101; Sec. 3", _DP + "UW1 shear span ratio, S to N"),
+    ("H.MT_ratio_25", 3.0, "1", "Sec. 3, p. 103", _DP + "overturning-moment-to-torque ratio, specimens x25"),
+    ("H.MT_ratio_50", 1.0, "1", "Sec. 3, p. 103", _DP + "x50"),
+    ("H.MT_ratio_75", 0.33, "1", "Sec. 3, p. 103", _DP + "HW75"),
+    ("H.moment_red_test_HW25", 0.03, "1", "Sec. 4.6, p. 124", _DP + "measured bending capacity reduction vs HW00, HW25"),
+    ("H.moment_red_test_HW50", 0.53, "1", "Sec. 4.6, p. 124", _DP + "HW50"),
+    ("H.moment_red_test_HW75", 0.80, "1", "Sec. 4.6, p. 124", _DP + "HW75"),
+    ("H.moment_red_model_HW25", 0.06, "1", "Sec. 4.6, p. 124", _DP + "model, HW25"),
+    ("H.moment_red_model_HW50", 0.46, "1", "Sec. 4.6, p. 124", _DP + "model, HW50"),
+    ("H.moment_red_model_HW75", 0.77, "1", "Sec. 4.6, p. 124", _DP + "model, HW75"),
+):
+    _add("tura2025ii." + _n, _v, _u, _TU, _loc, _m, "W01 W05 context")
+for _sp, _hw, _tw, _lns, _lew, _rns, _rew, _fc, _fy, _rhw, _ax in (
+        ("UW1", 2000, 100, 1050, 1300, 1.91, 1.54, 38.2, 580, 0.38, 0.050), ("UW2", 2000, 100, 1050, 1300, 1.91, 1.54, 37.1, 580, 0.38, 0.050),
+        ("TUB", 2720, 100, 1050, 1300, 2.59, 2.09, 54.7, 471, 0.45, 0.040), ("TUC", 2720, 100, 1050, 1300, 2.59, 2.09, 42.0, 563, 0.45, 0.060),
+        ("HW25", 1200, 80, 880, 800, 1.36, 1.50, 57.9, 403, 0.71, 0.011)):
+    for _n, _v, _u in (("hw", _hw, "mm"), ("tw", _tw, "mm"), ("lw_1", _lns, "mm"), ("lw_2", _lew, "mm"), ("hw_over_lw_1", _rns, "1"), ("hw_over_lw_2", _rew, "1"),
+                       ("fc", _fc, "MPa"), ("fy_BE", _fy, "MPa"), ("rho_h_web", _rhw / 100.0, "1"), ("axial_ratio", _ax, "1")):
+        _add(f"tura2025ii.table1.{_sp}.{_n}", _v, _u, _TU, "Table 1, p. 101 (image)", _DP + f"{_sp}: {_n} (direction 1 = N-S or strong, 2 = E-W or weak; percent stored as fraction)", "context")
+for _sp, _fc, _ax in (("HW50", 57.8, 0.011), ("HW75", 64.1, 0.010), ("HS25", 57.6, 0.011), ("HS50", 57.9, 0.011), ("HD25", 62.5, 0.010)):
+    _add(f"tura2025ii.table1.{_sp}.fc", _fc, "MPa", _TU, "Table 1, p. 101 (image)", _DP + f"{_sp}: f'c", "context")
+    _add(f"tura2025ii.table1.{_sp}.axial_ratio", _ax, "1", _TU, "Table 1, p. 101 (image)", _DP + f"{_sp}: P/(Ag f'c)", "context")
+
+# L006 PEER Report 2015/12 additions (Kolozvari, Orakcal, Wallace). Upload 1c501a98 (sha256 c330b740...) is byte-identical to the three
+# uploads named '_L043' that carry this report (39de7b72, bf35885a, c4bce723); L043 proper is the 2018 journal paper (ef8ae5ed...).
+# Pages read for this addition: PDF pp. 8-10 (contents), 46-48 (Sec. 3.1, Table 3.1), 54-55 (Sec. 3.2.2), 63-66 (Secs. 3.3.3.1-3.3.3.3,
+# Table 3.2), 118-119 (Appendix C.1 material block); PARTIAL. Existing peer_b3.* / peer2015_12.* keys are not repeated.
+_PR2 = "L006"
+for _i, (_d, _h, _ad, _rv, _rh, _fy, _fc, _P, _ar) in enumerate(((24, 96, 2.0, 0.0136, 0.0013, 65.8, 4.32, 4.23, 0.002), (24, 72, 3.0, 0.0210, 0.0132, 65.4, 3.74, 133, 0.070),
+                                                                   (24, 72, 1.5, 0.0104, 0.0017, 67.0, 4.36, 113, 0.057), (18, 116, 3.2, 0.0194, 0.0007, 48.0, 4.80, 113, 0.073)), start=1):
+    for _n, _v, _u in (("size", _d, "in"), ("height", _h, "in"), ("span_depth", _ad, "1"), ("rho_v", _rv, "1"), ("rho_h", _rh, "1"), ("fy", _fy, "ksi"), ("fc", _fc, "ksi"),
+                       ("P", _P, "kip"), ("axial_ratio", _ar, "1")):
+        _add(f"peer2015_12.table3_1.spec{_i}.{_n}", _v, _u, _PR2, "Table 3.1, printed p. 34 (PDF p. 47)", _DP + f"column specimen {_i} (1 S1 McDaniel; 2 H/D(3)-T/M(0.0)/1.32 % Shanmugam; 3 Priestley-Benzoni #2; 4 2CLH18 Lynn; 1-3 circular diameter, 4 square side): {_n}", "W05")
+for _n, _v, _u, _m in (("boundary.fc", 7.705, "ksi", "boundary (confined) f'c"), ("web.fc", 5.00, "ksi", "web (unconfined) f'c"), ("boundary.eps_c", 0.005, "1", "boundary strain at peak"),
+                       ("web.eps_c", 0.002, "1", "web strain at peak"), ("tension.et", 0.00008, "1", "tension strain at peak")):
+    _add(f"peer2015_12.table3_2.{_n}", _v, _u, _PR2, "Table 3.2, printed p. 52 (PDF p. 65)", _DP + _m + " (wall-frame example)", "W02")
+for _n, _v, _u, _m in (
+        ("boundary.Ec_printed", 38810.0, "1", "boundary Ec printed '38810' with unit ksi; Appendix C.1 computes 57 sqrt(7705 psi) = 5003 ksi: unit/number inconsistent, stored dimensionless"),
+        ("web.Ec_printed", 34963.0, "1", "web Ec printed '34963' ksi; Appendix C.1 gives 57 sqrt(5000 psi) = 4030 ksi"),
+        ("tension.ft_printed", 2.13, "1", "ft printed '2.13 ksi'; Appendix C.1 gives 3.7334e-3 sqrt(5000 psi) = 0.264 ksi (= 0.31 sqrt(f'c MPa))"),
+        ("boundary.xcr_printed", 1.015, "1", "Table 3.2 boundary xcr- 1.015 and web 1.03; Appendix C.1 assigns 1.015 to unconfined and 1.03 to confined (swapped)"),
+        ("boundary.r_printed", 15.0, "1", "Table 3.2 boundary r 15 and web 13; Appendix C.1 assigns 15 to unconfined and 13 to confined (swapped)")):
+    _add(f"peer2015_12.table3_2.{_n}", _v, _u, _PR2, "Table 3.2 (PDF p. 65) vs Appendix C.1 (PDF p. 118)", _DX + _m, "W02")
+for _n, _v, _u, _m in (
+        ("steel.fy", 60.0, "ksi", "Steel02 fy (also Sec. 3.3.3.2)"), ("steel.b", 0.015, "1", "strain hardening (also Sec. 3.3.3.2)"), ("steel.Es", 29000.0, "ksi", "Young's modulus"),
+        ("steel.R0", 20.0, "1", "R0"), ("steel.cR1", 0.925, "1", "cR1 (= a1/R0 = 18.5/20)"), ("steel.cR2", 0.15, "1", "cR2 (Menegotto-Pinto a2)"),
+        ("concrete.unconfined.fc", 5.0, "ksi", "fc_uc"), ("concrete.unconfined.ec0", 0.0020, "1", "ec0_uc (magnitude)"), ("concrete.unconfined.r", 15.0, "1", "r_uc"),
+        ("concrete.unconfined.xcrn", 1.015, "1", "xcrn_uc"), ("concrete.Ec_coeff_psi", 57.0, "1", "Ec = 57 sqrt(fc psi) ksi (57000 sqrt(psi) psi)"),
+        ("concrete.ft_coeff_psi", 3.7334e-3, "1", "ft = 3.7334e-3 sqrt(fc psi) ksi"), ("concrete.et", 0.00008, "1", "et"), ("concrete.rt", 1.2, "1", "rt"), ("concrete.xcrp", 10000.0, "1", "xcrp"),
+        ("concrete.confined.fc", 7.705, "ksi", "fc_con"), ("concrete.confined.ec0", 0.0050, "1", "ec0_con (magnitude)"), ("concrete.confined.r", 13.0, "1", "r_con"),
+        ("concrete.confined.xcrn", 1.03, "1", "xcrn_con"), ("fsam.rouXw", 0.0025, "1", "web horizontal ratio"), ("fsam.rouYw", 0.0025, "1", "web vertical ratio"),
+        ("fsam.rouYb", 0.0693, "1", "boundary vertical ratio (16-#11 each boundary)"), ("element.n_fibers", 6.0, "1", "macro-fibres"), ("element.c_rot", 0.4, "1", "centre of rotation"),
+        ("element.n_elements", 10.0, "1", "SFI-MVLEM elements over the height (two per storey; Sec. 3.3.3.1)"),
+        ("fsam.nu_range_max_listing", 1.0, "1", "listing comment '0.0 < nu < 1.0' (Appendix A.3 prints 0 < nu < 1.5: DOCUMENTED_DISCREPANCY)"),
+        ("fsam.alfadow_range_max_listing", 0.1, "1", "listing comment '0.0 < alfadow < 0.1' (Appendix A.3 prints < 0.05: DOCUMENTED_DISCREPANCY)"),
+        ("ground_motion.pga", 0.30, "g", "PGA of the wall-frame record (Sec. 3.3.3.3)")):
+    _pref = _DX if "range_max" in _n else _DP
+    _add(f"peer2015_12.appC1.{_n}", _v, _u, _PR2, "Appendix C.1 listing, printed pp. 104-105 (PDF pp. 118-119); Secs. 3.3.3.1-3.3.3.3", _pref + _m + " (wall-frame example)", "W02 W04 W05")
+for _n, _v, _u, _m in (("thickness", 6.0, "in", "RW-A15-P10-S78 thickness"), ("length", 48.0, "in", "length"), ("height", 72.0, "in", "height"), ("aspect", 1.5, "1", "shear-span-to-depth ratio"),
+                       ("n_elements", 5.0, "1", "SFI-MVLEM elements"), ("hinge_element_h", 12.0, "in", "height of each of the two bottom elements"), ("n_panels", 5.0, "1", "RC panels (2 confined, 3 web)"),
+                       ("yield_load", 180.0, "kip", "approximate lateral load at flexural/shear yielding")):
+    _add(f"peer2015_12.sec3_2_2.{_n}", _v, _u, _PR2, "Sec. 3.2.2, printed pp. 41-42 (PDF pp. 54-55)", _DP + _m, "W05 W06")
 
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:

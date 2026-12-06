@@ -57,6 +57,12 @@ def consumers() -> dict:
     out["peer_b3.element.c"] = ("PEER_Web_ESFI_Patch parameters.CoR", wp["CoR"])
     out["peer_b3.element.m"] = ("PEER_Web_ESFI_Patch parameters.fibers", float(wp["fibers"]))
     out["kolozvari2019.fsam.alpha_slender"] = ("PEER_Web_ESFI_Patch fsam.alpha", fs["alpha"])
+    # task 9 (2026-12-05): L016 LFSAFE calibration and L006 Appendix C.1 listing against the PEER B.3 wall card
+    out["tura2025ii.fsam.interlock_friction"] = ("PEER_Web_ESFI_Patch fsam.nu (PEER 2015/12 B.3 prints 0.8; LFSAFE paper uses 0.40)", fs["nu"], "DIFFERS_DOCUMENTED")
+    out["tura2025ii.calib.steel.a2"] = ("PEER_Web_ESFI_Patch wall_steel.cR2 (B.3 card 0.0015; LFSAFE paper and PEER Sec. 3.3.3.2 print 0.15)", ws["cR2"], "DIFFERS_DOCUMENTED")
+    out["tura2025ii.calib.et"] = ("PEER_Web_ESFI_Patch wall_concrete.et", wc["et"])
+    out["peer2015_12.appC1.steel.cR1"] = ("PEER_Web_ESFI_Patch wall_steel.cR1", ws["cR1"])
+    out["peer2015_12.appC1.concrete.et"] = ("PEER_Web_ESFI_Patch wall_concrete.et", wc["et"])
     # documented differences between this paper's calibration and the PEER 2015/12 specimen listing held in the cards
     out["kolozvari2019.fsam.eta_slender"] = ("PEER_Web_ESFI_Patch fsam.nu (PEER 2015/12 prints 0.8)", fs["nu"], "DIFFERS_DOCUMENTED")
     out["kolozvari2019.steel.a2_default"] = ("PEER_Web_ESFI_Patch wall_steel.cR2 (PEER 2015/12 prints 0.0015)", ws["cR2"], "DIFFERS_DOCUMENTED")

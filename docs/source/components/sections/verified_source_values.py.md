@@ -89,6 +89,16 @@ Not coded: the SFRC curve is hooked-end-fibre specific and the model uses plain 
 - `tbi.*` additions (L046, SUPPLEMENTARY_NOT_NBC): Eq. (4-1) damping cap, expected-gravity 1.0D + 0.5L (not the thesis 1.0D+1.0L benchmark), record counts, Table 4-2 plates, Table 4-3 coupling beams, transfer diaphragms and mats, Eqs. (4-2)/(4-3), SLE and MCER drift and DCR limits, Table 6-1 and the Section 6.8.3 commentary example. The seven `tbi.limit.*` strain keys now cite the Section 6.8.2 commentary (p. 6-8); they were previously misattributed to Section 6.9. Reference only; no NBC clause replaced.
 - L037 (FAIR), L038 (V&V slides) and L044 (Schwer, ASME V&V 10 overview) print no value the repo uses: nothing registered. L039 and L040 PDFs not supplied: NEEDS_CONTEXT, nothing registered.
 
+### Task 9 additions (2026-12-05), reference only
+- Units added: `ft` (0.3048 m) and `min` (60 s).
+- `heo2008.*` (L062): Eq. (2.1) Mander reprint (equal to `mander1988.fcc_c*`), Hoshikuma Eq. (2.2), frame and fibre data, Table 3.2 records.
+- `bilgin2024.*` (L063): secondary reprints of modified Kent-Park, Saatcioglu-Razvi and Mander constants, Table 1 rows used for cross-checks, case-study Tables 4, 7, 8; documented discrepancies (Eqs. 19 and 29 equate a strain with a stress; Table 1 Cusson row).
+- `pham2026.*` (L064): Eqs. (3)-(9) as printed (Eq. 3 'Mander' ultimate strain marked DOCUMENTED_DISCREPANCY against the energy balance), column model and printed result ranges; peak-gain discrepancy.
+- `zhou2013.*` (L024), `lin2023.*` (L025), `ozkaya2026.*` (L011): damped-outrigger and FVD-placement context (shaking-table/SAP2000/ETABS FNA studies); damper C converted once to kN/(mm/s)^alpha; NOT calibration of the thesis dampers.
+- `rezapour2026.*` (L015): MVLEM for coupled walls with openings (Tables 2-8). `tura2025ii.*` (L016): LFSAFE calibration rules and Table 1 specimens; its crack friction 0.40 is flagged DIFFERS_DOCUMENTED against the PEER card nu 0.8.
+- `peer2015_12.table3_1.*`, `.table3_2.*`, `.appC1.*`, `.sec3_2_2.*` (L006): column specimens, the wall-frame example material table and its Appendix C.1 listing (Table 3.2 Ec/ft numbers and the r/xcr columns disagree with the listing: DOCUMENTED_DISCREPANCY), RW-A15-P10-S78 discretisation. No existing peer_b3/peer2015_12 key repeated.
+- No key is read by the building model; no default changed.
+
 ## Literature links (indexed)
 The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
 - L031: J. B. Mander et al., *Theoretical stress-strain model for confined concrete*, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
