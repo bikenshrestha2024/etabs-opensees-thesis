@@ -1,0 +1,21 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "dd57abac103291739d9361725991b3771892ce88",
+  "source_blob": "80eb84262dc9bde9cfb5999cb38dc6b39ef25d7f",
+  "scope": "EXTEND shared comparison evidence validation",
+  "tests": {
+    "isolated_transcribed_comparison": {
+      "python": "3.13.5",
+      "methods": 4,
+      "baseline_failed_subtests": 46,
+      "candidate_failed_subtests": 0,
+      "malformed_flags": 42,
+      "overflow_cases": 4,
+      "exact_serialized_valid_pairs": 500
+    },
+    "production": "PENDING"
+  },
+  "native": "NOT_VERIFIED",
+  "performance": "NOT_MEASURED",
+  "engineering_contract": "unchanged"
+}
