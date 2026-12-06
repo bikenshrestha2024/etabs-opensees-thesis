@@ -27,7 +27,7 @@ from zipfile import ZipFile, BadZipFile
 def _refuse_linked_chain(path):
     """Refuse linked roots/parents before resolve or output creation."""
     candidate=Path(path).expanduser()
-    if any(part.is_symlink() for part in (candidate,*candidate.parents)):
+    if any(part.is_symlink() or part.is_junction() for part in (candidate,*candidate.parents)):
         raise ValueError("Refusing linked disk-audit source or output path")
     return candidate
 
@@ -254,11 +254,13 @@ def scan_output(root, *, max_large=50, hash_duplicates=True,
     if not root.is_dir():
         raise NotADirectoryError(str(root))
     entries = []
+    file_ids = {}
     errors = []
     def walk_error(exc):
         errors.append({"path":str(exc.filename or root),"error":str(exc)})
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False, onerror=walk_error):
-        dirnames[:] = [d for d in dirnames if not (Path(dirpath) / d).is_symlink()]
+        dirnames[:] = [d for d in dirnames if not (Path(dirpath) / d).is_symlink()
+                       and not (Path(dirpath) / d).is_junction()]
         for filename in filenames:
             path = Path(dirpath) / filename
             if path.is_symlink():
@@ -266,8 +268,10 @@ def scan_output(root, *, max_large=50, hash_duplicates=True,
             try:
                 stat = path.stat()
                 rel = path.relative_to(root)
+                key = rel.as_posix()
+                file_ids[key] = (stat.st_dev, stat.st_ino) if stat.st_ino else (key,)
                 entries.append({
-                    "relative_path": str(rel).replace("\\", "/"),
+                    "relative_path": key,
                     "bytes": stat.st_size,
                     "extension": path.suffix.lower() or "(none)",
                     "module_folder": rel.parts[0] if len(rel.parts) > 1
@@ -292,17 +296,25 @@ def scan_output(root, *, max_large=50, hash_duplicates=True,
             if len(candidates) < 2:
                 continue
             groups = defaultdict(list)
+            hashes_by_file = {}
             for item in candidates:
                 try:
-                    groups[_sha256(root / item["relative_path"])].append(item)
+                    rel = item["relative_path"]
+                    identity = file_ids[rel]
+                    if identity not in hashes_by_file:
+                        hashes_by_file[identity] = _sha256(root / rel)
+                    groups[hashes_by_file[identity]].append(item)
                 except OSError as exc:
                     errors.append({"path": item["relative_path"], "error": str(exc)})
             for digest, group in groups.items():
                 if len(group) > 1:
+                    distinct = len({file_ids[item["relative_path"]] for item in group})
                     duplicates.append({
                         "sha256": digest, "bytes_per_file": size,
                         "repeat_count": len(group),
                         "redundant_bytes": (len(group) - 1) * size,
+                        "distinct_file_count": distinct,
+                        "independent_duplicate_bytes": (distinct - 1) * size,
                         "paths": [x["relative_path"] for x in group],
                         "review_only": True,
                     })
@@ -357,6 +369,8 @@ def scan_output(root, *, max_large=50, hash_duplicates=True,
                                          key=lambda x: -x["redundant_bytes"]),
         "exact_duplicate_redundant_bytes": sum(
             g["redundant_bytes"] for g in duplicates),
+        "exact_duplicate_independent_bytes": sum(
+            g["independent_duplicate_bytes"] for g in duplicates),
         "scan_errors": errors,
         "hash_duplicates": bool(hash_duplicates),
         "format_checks_requested": bool(validate_files),
@@ -390,11 +404,14 @@ def write_report(report, destination):
     with (out / "CSV" / "EXACT_DUPLICATES.csv").open("w", newline="", encoding="utf-8-sig") as fp:
         writer = csv.writer(fp)
         writer.writerow(("sha256", "bytes_per_file", "repeat_count",
-                         "redundant_bytes", "relative_path"))
+                         "redundant_bytes", "relative_path", "distinct_file_count",
+                         "independent_duplicate_bytes"))
         for group in report["exact_duplicate_groups"]:
             for path in group["paths"]:
                 writer.writerow((group["sha256"], group["bytes_per_file"],
-                                 group["repeat_count"], group["redundant_bytes"], path))
+                                 group["repeat_count"], group["redundant_bytes"], path,
+                                 group.get("distinct_file_count", group["repeat_count"]),
+                                 group.get("independent_duplicate_bytes", group["redundant_bytes"])))
     mib = 1024 ** 2
     lines = [
         "# Disk footprint — read-only evidence inventory",
@@ -406,8 +423,11 @@ def write_report(report, destination):
         "Total: **{:.2f} MiB** in {} files.".format(
             report["total_bytes"] / mib, report["total_files"]),
         "",
-        "Exact duplicate footprint (review candidates only): **{:.2f} MiB**.".format(
+        "Repeated content across all saved paths: **{:.2f} MiB**.".format(
             report["exact_duplicate_redundant_bytes"] / mib),
+        "Logical duplicate bytes in independently stored files: **{:.2f} MiB**. "
+        "This excludes hard-link aliases and does not measure compression.".format(
+            report.get("exact_duplicate_independent_bytes", report["exact_duplicate_redundant_bytes"]) / mib),
         "",
         "## Top-level folder sizes",
         "",
@@ -475,7 +495,7 @@ def main(argv=None):
     result = write_report(report, dest)
     print("DISK AUDIT (NO FILES REMOVED):", result)
     print("Total bytes:", report["total_bytes"],
-          "| identical-file candidates:", report["exact_duplicate_redundant_bytes"])
+          "| logical bytes in separate duplicate files:", report["exact_duplicate_independent_bytes"])
     return 2 if report["scan_errors"] or report["file_evidence_review_required_count"] else 0
 
 

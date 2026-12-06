@@ -42,6 +42,7 @@ The command defaults to one gravity increment and accepts `--steps` for an incre
 - `02_MODEL` owns model rebuilds and per-mesh assembly ledgers. A matching storey CSV does not establish identical model configurations.
 - `02_GRAVITY/RUNS/<model>` owns the solved results, comparisons and uploads for that builder. `02_GRAVITY/RUNS/VERIFIED_NATIVE_WALL_EDGE` owns the verified mesh reruns and their batch comparison.
 - `00_INDEXES/LATEST_GRAVITY_UPLOAD.txt` in each gravity workspace points to the current evidence ZIP. Repeated exports reuse a checked package unless the material evidence changes. Processing sidecars remain with the original cases.
+- For existing outputs, the storage audit counts hard-linked paths separately from stored copies. The Windows maintenance command can compact eligible independent duplicates in place and records the allocation saved. [Gravity storage maintenance](../source/tools/compact_gravity_storage.py.md)
 
 ### Add ETABS analysis Excel lots
 
