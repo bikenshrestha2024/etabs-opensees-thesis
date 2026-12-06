@@ -150,6 +150,16 @@ def audit(manifest, *, manifest_dir, base_dir=None, evidence_paths=None):
                          identity_verified=verified, evidence_count=len(evidence),
                          issues="; ".join(issues), engineering_accepted=False))
         previous_verified = verified
+    # Recheck previously hashed evidence after the last stage. A later
+    # file read may have coincided with mutation of an earlier source.
+    # Abort publication rather than emit a mixed-version identity report.
+    for path, (version, _) in checked.items():
+        try:
+            current = _file_version(path.stat())
+        except OSError as exc:
+            raise ValueError(f"Evidence file unavailable at audit completion: {path}") from exc
+        if current != version:
+            raise ValueError(f"Evidence file changed before audit completion: {path}")
     return dict(schema="thesis-evidence-dashboard-v1",
                 status="EVIDENCE_IDENTITY_SCREEN_ONLY_NOT_NBC_DESIGN_ACCEPTANCE",
                 stages=rows,

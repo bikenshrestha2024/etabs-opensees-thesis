@@ -27,3 +27,7 @@ The launcher binds its output to one manifest byte snapshot using SHA-256. Repor
 ### 2026-12-04 follow-up on `6391a924`
 
 The audit reuses digests only within one run for the same resolved path and observed device, inode, size, nanosecond mtime and ctime. It checks metadata before and after hashing and on reuse. The new tests exercise changed bytes during a hash, repeated evidence, concurrent publishers, partial replacement failure, retained recovery files, and expanded home paths. The PNG uses an isolated Agg canvas. See the [program guide](../../../programs/37_THESIS_EVIDENCE_DASHBOARD.md) for the report lock and recovery procedure.
+
+### 2026-12-06 — final evidence-version consistency (Module 34)
+
+After all stage references have been processed, recheck the device, inode, size, nanosecond mtime and ctime of every successfully hashed evidence path. If a previously hashed file disappears or has a different observed version, abort the audit before publishing new JSON/CSV/PNG reports; preserve previously published reports. Stable files are still hashed only once per audit; no additional full-file hash pass. The stage schema, dependency order, normal incomplete-stage diagnostics and identity-only/non-approval meaning remain unchanged. This is a final metadata consistency screen, not an atomic snapshot or a guarantee against changes after the final check, filesystem races or metadata-preserving mutations. Use immutable local evidence when generating reports. Regression: `tests/verify_thesis_evidence_dashboard.py`.
