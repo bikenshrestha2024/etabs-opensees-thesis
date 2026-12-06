@@ -44,6 +44,7 @@ def test_edge_solver_uses_penalty_support_recovery_and_checks_equations(monkeypa
     equations = []
     ops = SimpleNamespace(
         getFixedNodes=lambda: [1, 3, 4],
+        getFixedDOFs=lambda node: [1, 2, 3, 4, 5, 6],
         nodeCoord=lambda node, dof: 3.8 if node == 4 else 0.0,
         equationConstraint=lambda *args: equations.append(args),
         getTime=lambda: 1.0,
@@ -66,3 +67,8 @@ def test_edge_solver_uses_penalty_support_recovery_and_checks_equations(monkeypa
     assert len(equations) == 6
     assert report["gravity_frozen"]
     assert reactions[3][2] == 1.0
+    equations.clear()
+    ops.getFixedDOFs = lambda node: [1, 2, 3]
+    with pytest.raises(ValueError, match="fully fixed foundations"):
+        solve_edges(ops, [edge], (1, 3), 2, 1)
+    assert not equations

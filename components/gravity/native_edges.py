@@ -185,6 +185,8 @@ def solve_edges(ops, edges, supports, applied, steps, *, model_nodes=None,
                      if abs(float(ops.nodeCoord(node, 3)) - base_z) <= 1e-8}
     if base_fixities != set(supports):
         raise ValueError("Native edge gravity requires only its physical foundation fixities")
+    if any(set(ops.getFixedDOFs(node)) != {1, 2, 3, 4, 5, 6} for node in supports):
+        raise ValueError("Six-component native edge reaction recovery requires fully fixed foundations")
     for node, i, j, hi, hj in edges:
         for dof in range(6):
             terms = []
