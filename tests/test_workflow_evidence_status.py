@@ -26,7 +26,8 @@ def test_manifest_complete_modal_same_selected_model_not_engineering_approved(tm
     model=root/"OpenSees_Complete_Model_Data_V118.json"
     model.write_text('{"source":"A"}')
     sha=hashlib.sha256(model.read_bytes()).hexdigest()
-    run=create_case_run(root,"MODAL","MODAL_X",state="ULS",model_sha256=sha)
+    run=create_case_run(root,"MODAL","MODAL_X",state="ULS",model_sha256=sha,
+                        run_layout="STATE_RUN")
     (run/"02_RESULTS"/"NBC105_Modal_V111.json").write_text('{"periods":[2.4]}')
     record_case_status(run,"COMPLETED_SOLVER_ONLY")
     result=workflow_evidence_status(root)
@@ -133,8 +134,10 @@ def test_reads_running_manifest_before_the_current_model_has_a_result(tmp_path):
     model = tmp_path / "OpenSees_Complete_Model_Data_V118.json"
     model.write_text("{}", encoding="utf-8")
     digest = hashlib.sha256(model.read_bytes()).hexdigest()
-    for stage, state, index in (("MRSM", "RUNNING", 5), ("MODAL", "COMPLETED_SOLVER_ONLY", 3)):
-        run = create_case_run(tmp_path, stage, "MODEL_CURRENT", state="ULS", model_sha256=digest)
+    for stage, state, index, layout in (("MRSM", "RUNNING", 5, "CASE_RUN"),
+                                        ("MODAL", "COMPLETED_SOLVER_ONLY", 3, "STATE_RUN")):
+        run = create_case_run(tmp_path, stage, "MODEL_CURRENT", state="ULS",
+                              model_sha256=digest, run_layout=layout)
         record_case_status(run, state)
         status, description = workflow_evidence_status(tmp_path)[index]
         assert status == f"MANIFEST RECORDS {state} - RESULT FILE UNAVAILABLE"
