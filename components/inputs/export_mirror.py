@@ -16,6 +16,17 @@ from components.inputs.project_output_layout import sha256_file as _digest
 EXTS = {".json", ".csv", ".xlsx", ".xlsm", ".html", ".py", ".txt"}
 PRIVATE_NAMES = {"project_sources.private.json", "gravity_evidence_manifest.json"}
 LIVE_CONVERSION_LOG = "etabs_opensees_conversion_log.txt"
+MIRROR_CATEGORY_FOLDERS = {
+    "source": "01_SOURCE",
+    "mapping": "02_MAPPING",
+    "loads": "03_LOADS",
+    "visualization": "04_VISUALIZATION",
+    "audits": "05_AUDITS",
+    "configuration": "06_CONFIG",
+    "logs": "07_LOGS",
+    "processing": "08_PROCESSING",
+    "review": "09_REVIEW",
+}
 
 
 def is_linked_path(path):
@@ -56,22 +67,22 @@ def classification(name):
     """
     s = name.lower()
     if "log" in s or "diagnostic" in s:
-        return "07_LOGS"
+        return MIRROR_CATEGORY_FOLDERS["logs"]
     if "visual" in s or "3d" in s or "floor_plan" in s or s.endswith(".html"):
-        return "04_VISUALIZATION"
+        return MIRROR_CATEGORY_FOLDERS["visualization"]
     if "mapping" in s or "lookup" in s or "node_map" in s or "connectivity" in s:
-        return "02_MAPPING"
+        return MIRROR_CATEGORY_FOLDERS["mapping"]
     if "load" in s or "mass" in s or "gravity" in s:
-        return "03_LOADS"
+        return MIRROR_CATEGORY_FOLDERS["loads"]
     if "review" in s or "error" in s or "issue" in s:
-        return "09_REVIEW"
+        return MIRROR_CATEGORY_FOLDERS["review"]
     if "audit" in s or "reconciliation" in s:
-        return "05_AUDITS"
+        return MIRROR_CATEGORY_FOLDERS["audits"]
     if "config" in s or "parameter" in s:
-        return "06_CONFIG"
+        return MIRROR_CATEGORY_FOLDERS["configuration"]
     if s.endswith(".py"):
-        return "08_PROCESSING"
-    return "01_SOURCE"
+        return MIRROR_CATEGORY_FOLDERS["processing"]
+    return MIRROR_CATEGORY_FOLDERS["source"]
 
 
 def export_mirror(export_dir, *, exclude_live_conversion_log=False):

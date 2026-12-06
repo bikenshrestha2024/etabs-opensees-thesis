@@ -23,8 +23,8 @@ def main(argv=None):
     root = existing_export_root(args.export_dir)
     # Every producer must receive the same validated owner.
     path = export_mirror(root)
-    index = write_stage_index(root)
     audit_json, audit_markdown = write_folder_audit(root)
+    index = write_stage_index(root)
     print("ORGANIZED_MANIFEST=" + str(path))
     print("STAGE_INDEX=" + str(index))
     print("FOLDER_AUDIT_JSON=" + str(audit_json))

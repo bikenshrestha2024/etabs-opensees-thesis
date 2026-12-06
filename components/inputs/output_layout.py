@@ -234,11 +234,13 @@ def canonical_gravity_run_root(selected_output):
 def write_stage_index(export_dir):
     """[REF docs/source/components/inputs/output_layout.py.md]\n    Atomically publish a navigation index; never infer engineering pass.
 
-    Does not create stage folders, read large solver outputs, or publish the
-    contents of private EDB/XLSX files. Explicitly separates folder presence
-    from executed/validated analysis state.
+    Create the ETABS manifest directory for this index. Inventory existing
+    output directories without reading their payloads or treating folder
+    presence as executed or validated analysis.
     """
-    from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
+    from components.inputs.export_mirror import (
+        MIRROR_CATEGORY_FOLDERS, is_linked_path, require_unlinked_export_path,
+    )
     from components.inputs.output_contract import atomic_json
 
     try:
@@ -248,15 +250,25 @@ def write_stage_index(export_dir):
     root = selected.resolve(strict=True)
     if not root.is_dir():
         raise NotADirectoryError(root)
+    output = root / STAGE_FOLDERS["ETABS_EXPORT"] / "00_MANIFEST" / "analysis_stage_index.json"
+    require_unlinked_export_path(output)
+    # Include the index's own directory in the first published inventory.
+    output.parent.mkdir(parents=True, exist_ok=True)
 
-    def navigation(location):
+    def navigation(location, *, etabs_export=False):
         section_names = ("00_INDEXES", "01_LOGS", "02_RESULTS", "03_EXCEL", "04_FIGURES",
                          "05_COMPARISONS", "06_REVIEW", "07_EXPORT_ZIP", "RUNS", "STATUS",
                          "REVIEW_SNAPSHOTS", "COMPARISONS")
+        if etabs_export:
+            section_names += ("00_MANIFEST", *MIRROR_CATEGORY_FOLDERS.values())
         sections = {} if is_linked_path(location) else {
             name: location / name for name in section_names
-            if (location / name).is_dir() and not is_linked_path(location / name)
+            if not is_linked_path(location / name) and (location / name).is_dir()
         }
+        if "00_MANIFEST" in sections:
+            audits = sections["00_MANIFEST"] / "FOLDER_AUDITS"
+            if not is_linked_path(audits) and audits.is_dir():
+                sections["FOLDER_AUDITS"] = audits
         indicators = sorted(p.relative_to(root).as_posix()
                             for name in ("00_INDEXES", "07_EXPORT_ZIP", "REVIEW_SNAPSHOTS")
                             if name in sections for p in sections[name].glob("LATEST_*.*")
@@ -295,7 +307,7 @@ def write_stage_index(export_dir):
                 else None
             ),
             "engineering_status": "NOT_ASSESSED_BY_FILE_INDEX",
-            **navigation(location),
+            **navigation(location, etabs_export=name == "ETABS_EXPORT"),
         })
     auxiliary_stages = [
         {
@@ -320,9 +332,6 @@ def write_stage_index(export_dir):
         "stages": stages,
         "auxiliary_stages": auxiliary_stages,
     }
-    stage_destination = root / "01_ETABS_EXPORT"
-    destination = stage_destination / "00_MANIFEST"
-    output = destination / "analysis_stage_index.json"
     require_unlinked_export_path(output)
     return atomic_json(output, manifest)
 
