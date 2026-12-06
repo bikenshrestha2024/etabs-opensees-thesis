@@ -38,6 +38,30 @@ _LEGACY_ROOT = "opensees_analysis_results"
 # Project-level supporting folders are owned by the same export root.
 # Their descendants must never become new nested ETABS exports.
 PROJECT_ROOT_FOLDERS = frozenset({"00_SOURCE_MANIFEST", "REVIEW_MAIN"})
+_STAGE_DIRECTORY_NAMES = frozenset(
+    name.casefold() for name in (*ALL_STAGE_FOLDERS.values(), *LEGACY_STAGE_ALIASES)
+)
+_LAYOUT_DIRECTORY_NAMES = _STAGE_DIRECTORY_NAMES | {
+    _LEGACY_ROOT, *(name.casefold() for name in PROJECT_ROOT_FOLDERS)
+}
+
+
+def _output_boundary(source):
+    """Find the owning layout directory for a resolved selection."""
+    chain = (source, *source.parents)
+    # Inside a stage's RUNS tree, even nested stage-like names belong to
+    # the outer stage. State, case and artifact names can match aliases.
+    for location in reversed(chain):
+        if (location.name.casefold() == "runs"
+                and location.parent.name.casefold() in _STAGE_DIRECTORY_NAMES):
+            stage = location.parent
+            chain = (stage, *stage.parents)
+            break
+    for location in chain:
+        if location.name.casefold() == _LEGACY_ROOT:
+            return location
+    return next((location for location in chain
+                 if location.name.casefold() in _LAYOUT_DIRECTORY_NAMES), None)
 
 
 def export_root_for(source_path):
@@ -48,18 +72,8 @@ def export_root_for(source_path):
     created and no solver/source files are modified.
     """
     source = Path(source_path).expanduser().resolve()
-    chain = (source, *source.parents)
-    for location in chain:
-        if location.name.casefold() == _LEGACY_ROOT:
-            return location.parent
-    for location in chain:
-        if location.name.casefold() in {
-            value.casefold() for value in (
-                *ALL_STAGE_FOLDERS.values(), *LEGACY_STAGE_ALIASES,
-                *PROJECT_ROOT_FOLDERS)
-        }:
-            return location.parent
-    return source
+    boundary = _output_boundary(source)
+    return boundary.parent if boundary is not None else source
 
 
 
@@ -103,12 +117,7 @@ def result_roots(source_path, *, stages=None, include_legacy=True):
     # Legacy shared results are included only when explicitly permitted.
     if source != root and source.is_dir():
         relative=source.relative_to(root)
-        first=relative.parts[0]
-        all_stage_names={
-            *(folder.casefold() for folder in ALL_STAGE_FOLDERS.values()),
-            *(alias.casefold() for alias in LEGACY_STAGE_ALIASES),
-            *(folder.casefold() for folder in PROJECT_ROOT_FOLDERS),
-        }
+        first=relative.parts[0].casefold()
         permitted={canonical_stage_folder(key).casefold() for key in keys}
         permitted.update(
             alias.casefold() for alias, stage in LEGACY_STAGE_ALIASES.items()
@@ -116,7 +125,7 @@ def result_roots(source_path, *, stages=None, include_legacy=True):
         )
         if include_legacy:
             permitted.add(_LEGACY_ROOT)
-        if first.casefold() not in all_stage_names | {_LEGACY_ROOT} or first.casefold() in permitted:
+        if first not in _LAYOUT_DIRECTORY_NAMES or first in permitted:
             candidates.append(source)
     found = []
     seen = set()
@@ -211,10 +220,8 @@ def canonical_gravity_run_root(selected_output):
     This does NOT relocate existing results or edit their embedded links.
     """
     selected = Path(selected_output).expanduser().resolve()
-    chain = (selected, *selected.parents)
-    legacy = next((p for p in chain
-                   if p.name.casefold() == _LEGACY_ROOT), None)
-    if legacy is None:
+    legacy = _output_boundary(selected)
+    if legacy is None or legacy.name.casefold() != _LEGACY_ROOT:
         return selected
     relative = selected.relative_to(legacy)
     case_name = relative.parts[0] if relative.parts else "GENERAL"

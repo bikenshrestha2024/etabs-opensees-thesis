@@ -22,6 +22,8 @@
 
 **Physical relocation policy:** DO NOT move/delete active files merely to improve aesthetics. First map imports, launcher consumers, output readers, tests, legacy Windows shortcuts and citation links; freeze hashes; propose migration in a PR; run full regression/native checks; only then migrate. A new README/index in the correct folder is safer than changing an established Python import path.
 
+The [uniform output architecture](../../docs/architecture/UNIFORM_OUTPUT_STRUCTURE_20261122.md#metadata-only-audit) documents mixed compact and historical run discovery. The all-module audit uses this shared discovery before reporting output-layout blockers. Private Windows saved-case reopening and native stage verification remain open under [issue #141](https://github.com/bikenshrestha2024/etabs-opensees-thesis/issues/141).
+
 ## Naming for new contributions
 
 - Canonical source `components/<domain>/<function>.py`; no `*_fixed.py` or `*_latest.py` proliferations.
