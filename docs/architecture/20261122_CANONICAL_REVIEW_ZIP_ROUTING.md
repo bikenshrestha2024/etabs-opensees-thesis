@@ -10,7 +10,7 @@
 | Gravity comparison bundle | Named ZIP beside its extracted result | `<selected gravity output>/07_EXPORT_ZIP/<name>*.zip` or existing named subsection |
 | Gravity native equivalence preflight | ZIP within audit data root | `<selected audit root>/07_EXPORT_ZIP/GRAVITY_NATIVE_EQUIVALENCE_UPLOAD.zip` |
 | Model mesh diagnostics (`MESH_04/08/16`) | `02_MODEL/SLAB_LOAD_PATH/UPLOAD_PACKAGES/` | `02_MODEL/07_EXPORT_ZIP/MESH_nn.zip` |
-| ESM consolidated Excel and ZIP | ZIP in ESM `REVIEW_SNAPSHOTS` parent | Exact source-run `07_EXPORT_ZIP/ESM_Combined_Inspection_*.zip` when identifiable; local fallback `<ESM selected root>/07_EXPORT_ZIP` |
+| ESM consolidated Excel and ZIP | ZIP followed the selected source folder | `03_ESM/07_EXPORT_ZIP/ESM_Combined_Inspection_*.zip` beside the combined snapshot's `03_ESM/REVIEW_SNAPSHOTS` parent |
 | ESM validation evidence | ZIP beside extracted `ESM_Validation_Evidence_*` | Source-run `07_EXPORT_ZIP/ESM_Validation_Evidence_*_UPLOAD.zip` |
 | ESM/MRSM automatic and manual seismic package | `02_RESULTS/Seismic_Review_Packages/...` | Source-run `07_EXPORT_ZIP/<ESM or MRSM>_Review_*_UPLOAD.zip` |
 | MRSM organized case / multi-module snapshots | `06_REVIEW/Organized_Results/<stamp>/ZIP_Exports` | Exact selected source case `07_EXPORT_ZIP/MRSM_RUN_Review_UPLOAD.zip` or corresponding module ZIP; extracted snapshots/manifests stay under `06_REVIEW/Organized_Results` |

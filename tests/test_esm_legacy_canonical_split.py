@@ -7,6 +7,7 @@ import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from zipfile import ZipFile
 
 from components.equivalent_static.organized_exports import (
     _exact_calculation_roots,
@@ -53,6 +54,27 @@ def _make_split_case(tmp):
 
 
 class ESMCanonicalLegacySplitTests(unittest.TestCase):
+    def test_combined_zip_uses_stage_even_with_existing_legacy_and_case_zip_folders(self):
+        with TemporaryDirectory() as tmp:
+            legacy, canonical, _ = _make_split_case(tmp)
+            stage = Path(tmp) / "03_ESM"
+            for root in (legacy, canonical, Path(tmp)):
+                (root / "07_EXPORT_ZIP").mkdir()
+                (root / "02_RESULTS").mkdir()
+                (root / "07_EXPORT_ZIP" / "existing.zip").write_bytes(b"existing archive")
+            for selected in (legacy, canonical):
+                with self.subTest(selected=selected):
+                    report = build_combined_esm_export(selected)
+                    archive = Path(report["zip"])
+                    self.assertEqual(archive.parent, stage / "07_EXPORT_ZIP")
+                    self.assertEqual(Path(report["folder"]).parent, stage / "REVIEW_SNAPSHOTS")
+                    latest = stage / "REVIEW_SNAPSHOTS" / "LATEST_ESM_COMBINED_EXPORT.txt"
+                    self.assertEqual(latest.read_text(encoding="utf-8").splitlines()[0], str(archive))
+                    with ZipFile(archive) as zipped:
+                        self.assertIsNone(zipped.testzip())
+            self.assertEqual(list(legacy.joinpath("07_EXPORT_ZIP").glob("*.zip")),
+                             [legacy / "07_EXPORT_ZIP" / "existing.zip"])
+
     def test_legacy_selected_root_copies_all_exact_case_artifacts(self):
         with TemporaryDirectory() as tmp:
             legacy, canonical, names = _make_split_case(tmp)

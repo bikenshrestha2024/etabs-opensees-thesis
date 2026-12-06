@@ -447,8 +447,13 @@ def build_combined_esm_export(output_root, *, allow_incomplete=False):
     datetime_token = f"{timestamp}_{uuid4().hex[:8]}"
     # Keep the original per-case scripts/results readable; publish immutable review
     # evidence under the selected ETABS export\u2019s 03_ESM subtree.
+    from components.inputs.export_mirror import require_unlinked_export_path
     from components.inputs.output_layout import review_snapshots_for
-    snapshot = review_snapshots_for(root, "ESM") / datetime_token
+
+    reviews = review_snapshots_for(root, "ESM")
+    snapshot = require_unlinked_export_path(reviews / datetime_token)
+    archives = require_unlinked_export_path(reviews.parent / "07_EXPORT_ZIP")
+    latest = require_unlinked_export_path(reviews / "LATEST_ESM_COMBINED_EXPORT.txt")
     snapshot.mkdir(parents=True, exist_ok=False)
     manifest = []
     for module, source in selected:
@@ -517,13 +522,12 @@ def build_combined_esm_export(output_root, *, allow_incomplete=False):
     }
     manifest_file = snapshot / "ESM_Export_Manifest.json"
     manifest_file.write_text(json.dumps(overview, indent=2, ensure_ascii=False), encoding="utf-8")
-    from components.inputs.review_zip_paths import ensure_review_zip_directory
-    archive = ensure_review_zip_directory(root) / ("ESM_Combined_Inspection_" + datetime_token + ".zip")
-    with ZipFile(archive, "w", compression=ZIP_DEFLATED, compresslevel=6) as zipped:
+    archives.mkdir(parents=True, exist_ok=True)
+    archive = archives / ("ESM_Combined_Inspection_" + datetime_token + ".zip")
+    with ZipFile(archive, "x", compression=ZIP_DEFLATED, compresslevel=6) as zipped:
         for file in sorted(snapshot.rglob("*")):
             if file.is_file():
                 zipped.write(file, arcname=file.relative_to(snapshot))
-    latest = snapshot.parent / "LATEST_ESM_COMBINED_EXPORT.txt"
     latest.write_text(str(archive) + "\n" + str(workbook) + "\n" +
                       str(manifest_file) + "\n", encoding="utf-8")
     return {
