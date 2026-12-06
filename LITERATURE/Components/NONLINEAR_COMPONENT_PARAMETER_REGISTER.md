@@ -156,7 +156,7 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 
 - **In code:** not implemented; none
 - **Basis:** UNSUPPORTED_BY_LITERATURE
-- **Sources:** L046 PEER TBI 2017 Table 4-3, Sections 6.7 and 6.9 (read in full text); L073 Shegay 2019 (read in full 2026-12-04: flexural wall curvature-ductility limits, comparison only via components/sections/wall_deformation_capacity.py, not applied to the building wall)
+- **Sources:** L046 PEER TBI 2017 Table 4-3, Sections 6.7 and 6.8.2 commentary (strain limits; earlier cited as 6.9); L073 Shegay 2019 (read in full 2026-12-04: flexural wall curvature-ductility limits, comparison only via components/sections/wall_deformation_capacity.py, not applied to the building wall)
 - **What was read:** TBI Table 4-3 gives in-plane wall nonlinear effective stiffness 0.35 EcIg flexural and 0.2 EcAg shear for line-element walls, and states fiber wall models capture cracking automatically (footnote 1). TBI wall material guidance: unconfined concrete peak at 0.002 falling to 50 percent at 0.003, ACI special boundary concrete peak 0.008 falling to 80 percent at 0.015, rebar rupture strain 0.05; unacceptable response includes peak transient story drift above 0.045 or residual above 0.015. None of these was compared with the wall element response.
 - **Status:** `LIMITS_READ_NOT_APPLIED`
 - **Limit or action:** Add a wall section check similar to F07 and apply the TBI strain and drift limits before reporting wall performance.

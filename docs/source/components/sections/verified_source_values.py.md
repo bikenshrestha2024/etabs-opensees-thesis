@@ -83,6 +83,12 @@ Not coded: the SFRC curve is hooked-end-fibre specific and the model uses plain 
 - L005, L030, L059: PDFs/workbook not supplied; nothing registered (see engineering/agent_edits/20261205_L005_*, _L030_*, _L059_*).
 - New units: `1/m` (dimension `curvature`), `kN/m3` (dimension `unit_weight`), `kg` (dimension `mass_kg`; fix round, for the L051 damper mass). L051 capacity values stored in kN and mm (fix round).
 
+## 2026-12-05 addition (task 7: L041, L048, L042 reads; L046 chapters 3.6-6; L037, L038, L044 methodology only)
+- `bathe1985.*` (L041, 66 keys) and `dvorkin1984.*` (L048, 113 keys incl. 1 discrepancy): MITC4 plate/shell benchmark inputs and printed benchmark ratios (patch test, cantilevers, plates, Scordelis-Lo, pinched cylinder, large-deflection cantilever) in the papers' consistent units; `bathe1985.eq4.k_shear` = 5/6 is the shear correction factor of Eq. (4), cross-checked in tests against `components.model.linear_shell_stiffness.layered_elastic_candidate`. Verification references for ShellMITC4, not ETABS equivalence.
+- `alhaddad2020.*` (L042, 360 keys incl. 3 discrepancies): Tables 1-11 optimum outrigger locations X/H (secondary summary of cited studies) and Section 8 guideline numbers. Context only; pages 10-18 scanned, not read closely (index PARTIAL).
+- `tbi.*` additions (L046, SUPPLEMENTARY_NOT_NBC): Eq. (4-1) damping cap, expected-gravity 1.0D + 0.5L (not the thesis 1.0D+1.0L benchmark), record counts, Table 4-2 plates, Table 4-3 coupling beams, transfer diaphragms and mats, Eqs. (4-2)/(4-3), SLE and MCER drift and DCR limits, Table 6-1 and the Section 6.8.3 commentary example. The seven `tbi.limit.*` strain keys now cite the Section 6.8.2 commentary (p. 6-8); they were previously misattributed to Section 6.9. Reference only; no NBC clause replaced.
+- L037 (FAIR), L038 (V&V slides) and L044 (Schwer, ASME V&V 10 overview) print no value the repo uses: nothing registered. L039 and L040 PDFs not supplied: NEEDS_CONTEXT, nothing registered.
+
 ## Literature links (indexed)
 The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
 - L031: J. B. Mander et al., *Theoretical stress-strain model for confined concrete*, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.

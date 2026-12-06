@@ -5,7 +5,7 @@
 [REF L068 BS EN 1992-1-1:2023 Table 5.1, Eqs. 5.1, 5.9, 5.10 (OCR of the supplied copy)]
 [REF L091 Carreno et al. 2020 doi:10.1061/(ASCE)ST.1943-541X.0002505 Table 12]
 [REF L006 PEER 2015/12 Appendix B.3 (specimen RW-A15-P10-S78 SFI_MVLEM input listing)]
-[REF L046 PEER TBI 2017 Tables 4-2 and 4-3, Sections 6.7 and 6.9]
+[REF L046 PEER TBI 2017 Tables 4-2, 4-3, 6-1, Eqs. 4-1 to 4-3, Sections 3.6, 4, 5, 6 (strain limits are in the 6.8.2 commentary)]
 [REF L047 Kolozvari et al. 2021 doi:10.1016/j.jobe.2021.102946 (element defaults)]
 [REF L094 Kolozvari et al. 2019 doi:10.1007/s10518-019-00658-5 Sections 5.2.1-5.2.3 (wall calibration)]
 [REF L057 Yang et al. 2021 (damping coefficient constraint); L092 Akcelyan et al. 2018 Table 1 doi:10.1016/j.soildyn.2018.06.021]
@@ -165,13 +165,13 @@ for comp, (svc, nl) in _STIFF.items():
     for level, vals in (("service", svc), ("nonlinear", nl)):
         for mode, v in zip(("axial", "flexural", "shear"), vals):
             _add(f"tbi.stiff.{comp}.{level}.{mode}", v, "1", _T, "Table 4-3", f"{comp} {mode} stiffness factor, {level} model (x EcAg or EcIg)", "F07 W09")
-_add("tbi.limit.unconfined.eps_peak", 0.002, "1", _T, "Section 6.9 commentary", "unconfined concrete strain at peak stress", "W09")
-_add("tbi.limit.unconfined.eps_u", 0.003, "1", _T, "Section 6.9 commentary", "strain at 50 percent of peak", "W09")
-_add("tbi.limit.unconfined.residual_ratio", 0.5, "1", _T, "Section 6.9 commentary", "stress ratio at eps_u", "W09")
-_add("tbi.limit.confined.eps_peak", 0.008, "1", _T, "Section 6.9 commentary", "ACI special boundary concrete strain at peak", "W09")
-_add("tbi.limit.confined.eps_u", 0.015, "1", _T, "Section 6.9 commentary", "strain at 80 percent of peak", "W09")
-_add("tbi.limit.confined.residual_ratio", 0.8, "1", _T, "Section 6.9 commentary", "stress ratio at eps_u", "W09")
-_add("tbi.limit.rebar.eps_rupture", 0.05, "1", _T, "Section 6.9 commentary", "rebar tensile rupture strain (low-cycle fatigue)", "W09")
+_add("tbi.limit.unconfined.eps_peak", 0.002, "1", _T, "Section 6.8.2 commentary, p. 6-8 (2026-12-05: was misattributed to 6.9)", "unconfined concrete strain at peak stress", "W09")
+_add("tbi.limit.unconfined.eps_u", 0.003, "1", _T, "Section 6.8.2 commentary, p. 6-8 (2026-12-05: was misattributed to 6.9)", "strain at 50 percent of peak", "W09")
+_add("tbi.limit.unconfined.residual_ratio", 0.5, "1", _T, "Section 6.8.2 commentary, p. 6-8 (2026-12-05: was misattributed to 6.9)", "stress ratio at eps_u", "W09")
+_add("tbi.limit.confined.eps_peak", 0.008, "1", _T, "Section 6.8.2 commentary, p. 6-8 (2026-12-05: was misattributed to 6.9)", "ACI special boundary concrete strain at peak", "W09")
+_add("tbi.limit.confined.eps_u", 0.015, "1", _T, "Section 6.8.2 commentary, p. 6-8 (2026-12-05: was misattributed to 6.9)", "strain at 80 percent of peak", "W09")
+_add("tbi.limit.confined.residual_ratio", 0.8, "1", _T, "Section 6.8.2 commentary, p. 6-8 (2026-12-05: was misattributed to 6.9)", "stress ratio at eps_u", "W09")
+_add("tbi.limit.rebar.eps_rupture", 0.05, "1", _T, "Section 6.8.2 commentary, p. 6-8 (2026-12-05: was misattributed to 6.9)", "rebar tensile rupture strain (low-cycle fatigue)", "W09")
 _add("tbi.limit.drift.transient", 0.045, "1", _T, "Section 6.7.1 item 5", "peak transient story drift ratio, unacceptable above", "W09")
 _add("tbi.limit.drift.residual", 0.015, "1", _T, "Section 6.7.1 item 6", "residual story drift ratio, unacceptable above", "W09")
 
@@ -4196,6 +4196,357 @@ for _b, (_dy, _vy, _dd, _vd), _fig in (
                 else "panel matched by glyph position only (NOT eye-checked)")
         _add(f"akalp2026_esm.{_b}.{_q}", _v, "1", _AK, f"ESM1 Fig. {_fig}, building {_b}",
              "DIRECT_PUBLISHED: " + _w + " (supplement label decoded from EMF glyph ids; " + _how + ")", "context only (main paper NEEDS_CONTEXT)")
+
+# ------------------------------------------------------------------ Bathe and Dvorkin 1985 (L041), IJNME 21:367-383, doi:10.1002/nme.1620210213
+# MITC4 plate element (the plate special case of the L048 shell element; the formulation behind OpenSees ShellMITC4). All 17 PDF pages read as
+# text (OCR layer) and viewed as page images (ledger engineering/agent_edits/20261205_L041_bathe_dvorkin_1985.md). Benchmark inputs and the
+# printed benchmark ratios only, in the paper's consistent (unstated) units; Fig. 11 is in lb/in. REFERENCE ONLY: no model value changes.
+_BD = "L041"
+_BDP = "DIRECT_PUBLISHED: "
+_BDR = "ShellMITC4 formulation benchmark (verification reference, not ETABS equivalence)"
+_k = "bathe1985."
+_add(_k + "eq4.k_shear", 5.0 / 6.0, "1", _BD, "Eq. (4) and text p. 369",
+     _BDP + "shear correction factor k in Cs = E h k / (2 (1 + nu)), 'appropriately set to 5/6'", _BDR)
+_add(_k + "gauss_inplane", 2.0, "1", _BD, "p. 376 text",
+     _BDP + "2 x 2 standard Gauss integration is adequate even for highly distorted elements (points per direction)", _BDR)
+for _n, (_x, _y) in {1: (0.0, 10.0), 2: (0.0, 0.0), 3: (4.0, 7.0), 4: (2.0, 2.0), 5: (8.0, 7.0), 6: (8.0, 3.0), 7: (10.0, 10.0), 8: (10.0, 0.0)}.items():
+    _add(_k + f"fig3.node{_n}.x", _x, "1", _BD, "Fig. 3(a), p. 372", _BDP + f"patch-test node {_n} x coordinate", _BDR)
+    _add(_k + f"fig3.node{_n}.y", _y, "1", _BD, "Fig. 3(a), p. 372", _BDP + f"patch-test node {_n} y coordinate", _BDR)
+for _n, _v, _u, _loc, _m in (
+    ("fig3.E", 2.1e6, "1", "Fig. 3(a), p. 372", "patch-test Young's modulus (consistent units)"),
+    ("fig3.nu", 0.3, "1", "Fig. 3(a), p. 372", "patch-test Poisson ratio"),
+    ("fig3.t_thick", 1.0, "1", "Fig. 3(a), p. 372", "patch-test thickness, thick case"),
+    ("fig3.t_thin", 0.001, "1", "Fig. 3(a), p. 372", "patch-test thickness, thin case"),
+    ("fig4.E", 2.1e6, "1", "Fig. 4, p. 373", "circular plate under through-thickness temperature gradient: Young's modulus"),
+    ("fig4.nu", 0.3, "1", "Fig. 4, p. 373", "circular plate: Poisson ratio"),
+    ("fig4.thickness", 5.0, "1", "Fig. 4, p. 373 (image reads 5.0; the OCR text layer reads '50')", "circular plate thickness"),
+    ("fig4.radius", 50.0, "1", "Fig. 4, p. 373", "circular plate radius"),
+    ("fig4.alpha_T", 2e-5, "1", "Fig. 4, p. 373", "coefficient of thermal expansion"),
+    ("fig4.centre_disp_error_pct", 0.0, "1", "Fig. 4 caption, p. 373", "percent error in centre displacement with four distorted elements on a quarter plate"),
+    ("fig5.E", 2.1e6, "1", "Fig. 5, p. 373", "cantilever under tip moment: Young's modulus"),
+    ("fig5.nu", 0.3, "1", "Fig. 5, p. 373", "cantilever under tip moment: Poisson ratio"),
+    ("fig5.thickness", 0.1, "1", "Fig. 5, p. 373", "cantilever thickness"),
+    ("fig5.L", 100.0, "1", "Fig. 5(a), p. 373", "cantilever length; one- and two-element (distorted, 0.1L offset) meshes coincide with Bernoulli theory"),
+    ("fig6.L", 3.6, "1", "Fig. 6, p. 374", "cantilever under tip load P (as two P/2): length"),
+    ("fig6.E", 2.0e6, "1", "Fig. 6, p. 374", "Young's modulus"),
+    ("fig6.nu", 0.0, "1", "Fig. 6, p. 374", "Poisson ratio"),
+    ("fig6.t_thick", 0.36, "1", "Fig. 6, p. 374", "thickness for h/L = 1/10"),
+    ("fig6.t_thin", 0.036, "1", "Fig. 6, p. 374", "thickness for h/L = 1/100"),
+    ("fig6.P", 100.0, "1", "Fig. 6, p. 374", "tip load; analytical displacement PL^3/(3EI) + PL/(AG)"),
+    ("fig7.E", 1e7, "1", "Fig. 7(a) inset, p. 374", "single-element twist case: Young's modulus"),
+    ("fig7.nu", 0.25, "1", "Fig. 7(a) inset, p. 374", "single-element twist case: Poisson ratio"),
+    ("fig7.h", 0.05, "1", "Fig. 7(a) inset, p. 374", "single-element twist case: thickness"),
+    ("fig8.L_over_h", 1000.0, "1", "Fig. 8 caption, p. 375", "thin square plate slenderness used in Figs. 8-10"),
+    ("fig9.distortion_over_L", 1.0 / 40.0, "1", "Fig. 9 caption, p. 376", "mesh distortion parameter Delta = L/40"),
+    ("fig10.w_ratio.meshI", 0.93, "1", "Fig. 10 table, p. 377", "w_FEM / w_Kirchhoff at centre, Mesh I (distorted, coarse)"),
+    ("fig10.w_ratio.meshII", 1.01, "1", "Fig. 10 table, p. 377", "w_FEM / w_Kirchhoff at centre, Mesh II"),
+    ("fig10.M_ratio.meshI", 0.85, "1", "Fig. 10 table, p. 377", "M_FEM / M_Kirchhoff at centre, Mesh I"),
+    ("fig10.M_ratio.meshII", 1.02, "1", "Fig. 10 table, p. 377", "M_FEM / M_Kirchhoff at centre, Mesh II"),
+    ("fig11.E", 4.6e5, "psi", "Fig. 11(a), p. 377", "curved plate (Coull and Das) Young's modulus, 4.6 x 10^5 lb/in2"),
+    ("fig11.nu", 0.35, "1", "Fig. 11(a), p. 377", "curved plate Poisson ratio"),
+    ("fig11.thickness", 0.168, "in", "Fig. 11(a), p. 377", "curved plate thickness"),
+    ("fig12.E", 21000.0, "1", "Fig. 12, p. 380", "cylindrical shell large-deflection elastic-plastic: Young's modulus"),
+    ("fig12.Et", 0.0, "1", "Fig. 12, p. 380", "tangent (hardening) modulus"),
+    ("fig12.nu", 0.0, "1", "Fig. 12, p. 380", "Poisson ratio"),
+    ("fig12.sigma_y", 4.2, "1", "Fig. 12, p. 380", "yield stress"),
+    ("fig12.L", 15200.0, "1", "Fig. 12, p. 380", "shell length"),
+    ("fig12.R", 7600.0, "1", "Fig. 12, p. 380", "shell radius"),
+    ("fig12.thickness", 76.0, "1", "Fig. 12, p. 380", "shell thickness"),
+    ("fig12.phi_deg", 40.0, "1", "Fig. 12, p. 380", "half-angle phi in degrees"),
+    ("fig12.wB_reference_limit", 125.0, "1", "Fig. 12 caption, p. 380", "Krakeland's reference solution reported up to w_B = 125 (coincident with the present one)"),
+):
+    _add(_k + _n, _v, _u, _BD, _loc, _BDP + _m, _BDR)
+for _ab, (_e10, _e100) in {"1": (0.69, 0.69), "5": (1.58, 1.75), "58": (2.57, 2.96)}.items():
+    _add(_k + f"fig6.err_pct.ab{_ab}.hL10", _e10, "1", _BD, "Fig. 6 table, p. 374", _BDP + f"percent error in tip displacement, a/b = {_ab}, h/L = 1/10", _BDR)
+    _add(_k + f"fig6.err_pct.ab{_ab}.hL100", _e100, "1", _BD, "Fig. 6 table, p. 374", _BDP + f"percent error in tip displacement, a/b = {_ab}, h/L = 1/100", _BDR)
+_add(_k + "derived.fig6_root_moment", 360.0, "1", _BD, "Fig. 6: P L = 100 x 3.6; the moment plot axis tops at 360",
+     "DERIVED_FROM_PUBLISHED: analytical root moment of the Fig. 6 cantilever", _BDR)
+
+# ------------------------------------------------------------------ Dvorkin and Bathe 1984 (L048), Eng. Comput. 1(1):77-88, doi:10.1108/eb023562
+# The general nonlinear 4-node (MITC4) shell element. All 13 PDF pages (cover + journal pp. 77-88) read as text and viewed as images
+# (ledger engineering/agent_edits/20261205_L048_dvorkin_bathe_1984.md). Benchmarks in consistent (unstated) units. REFERENCE ONLY.
+_DB = "L048"
+_k = "dvorkin1984."
+for _n, _v, _loc, _m in (
+    ("gauss_inplane", 2.0, "p. 81 text", "2 x 2 Gauss integration in the r3 = 0 surface (points per direction)"),
+    ("gauss_thickness_elastic", 2.0, "p. 81 text", "Gauss points through the thickness, elastic analyses"),
+    ("gauss_thickness_plastic", 4.0, "p. 81 text", "Gauss points through the thickness, elastoplastic analyses"),
+    ("fig4.E", 2.1e6, "Fig. 4 caption, p. 81", "patch tests: Young's modulus"),
+    ("fig4.nu", 0.3, "Fig. 4 caption, p. 81", "patch tests: Poisson ratio"),
+    ("fig4.t_thick", 1.0, "Fig. 4 caption, p. 81", "patch tests: thickness, thick case"),
+    ("fig4.t_thin", 0.001, "Fig. 4 caption, p. 81", "patch tests: thickness, thin case"),
+    ("fig5.E", 2.1e6, "Fig. 5 caption, p. 82", "cantilever under tip moment: Young's modulus"),
+    ("fig5.nu", 0.3, "Fig. 5 caption, p. 82", "cantilever under tip moment: Poisson ratio"),
+    ("fig5.thickness", 0.1, "Fig. 5 caption and p. 82 text", "cantilever thickness (unit width; lengths 10 and 100)"),
+    ("fig6.E", 2.1e6, "Fig. 6, p. 82", "cantilever under transverse tip load: Young's modulus"),
+    ("fig6.nu", 0.0, "Fig. 6, p. 82", "Poisson ratio"),
+    ("fig6.thickness", 0.1, "Fig. 6, p. 82", "thickness (thin case)"),
+    ("fig6.P", 1.0, "Fig. 6, p. 82", "tip load (two P/2), thin case"),
+    ("fig6.L", 10.0, "Fig. 6(a), p. 82", "cantilever length"),
+    ("fig6.width", 1.0, "Fig. 6(a), p. 82", "cantilever width"),
+    ("fig6.r3_station", 0.57735, "Fig. 6 caption, p. 82", "Gauss station r3 at which stresses are plotted"),
+    ("fig6.tau22_root", 3464.10, "Fig. 6(b) and 6(d), p. 82", "analytical (Bernoulli) bending stress at the root at r3 = 0.57735 (plot axis label)"),
+    ("fig6.tau23", 10.0, "Fig. 6(b), p. 82", "transverse shear stress, constant along the span (plot axis label)"),
+    ("fig6d.t_thick", 2.0, "Fig. 6(d), p. 82 (printed 'THICKNESS = 2 0', decimal point lost)", "thick distorted case thickness"),
+    ("fig6d.P_thick", 400.0, "Fig. 6(d), p. 82 (printed 'P = 400 0'; read as 400.0 like '0 1' = 0.1 and '1 0' = 1.0 on the same panel)", "thick distorted case tip load"),
+    ("t1.N1", 0.750, "Table 1, p. 82", "u3_tip^FEM / (PL^3/3EI + PL/AG), 1 element"),
+    ("t1.N4", 0.984, "Table 1, p. 82", "u3_tip^FEM / (PL^3/3EI + PL/AG), 4 equal elements"),
+    ("t2.t01.pointB", 0.989, "Table 2, p. 82", "eta = u3 distorted / u3 non-distorted at point B, thickness 0.1"),
+    ("t2.t01.pointA", 0.996, "Table 2, p. 82", "eta at point A, thickness 0.1"),
+    ("t2.t20.pointB", 1.0013, "Table 2, p. 82", "eta at point B, thickness 2.0"),
+    ("t2.t20.pointA", 0.995, "Table 2, p. 82", "eta at point A, thickness 2.0"),
+    ("fig7.distortion", 2.50, "Fig. 7(a), p. 83", "mesh distortion Delta of the simply-supported plate quarter model"),
+    ("fig7.x3_station", 0.028868, "Fig. 7(b) caption, p. 83", "x3 at which plate stresses are given"),
+    ("t3.nondist", 0.995, "Table 3, p. 83", "u3^FEM / u3^thin plate at centre, non-distorted mesh"),
+    ("t3.dist", 0.992, "Table 3, p. 83", "u3^FEM / u3^thin plate at centre, distorted mesh"),
+    ("t4.mode11", 1.02, "Table 4, p. 83", "f^FEM / f^thin plate, mode 1-1"),
+    ("t4.mode13", 1.18, "Table 4, p. 83", "f^FEM / f^thin plate, mode 1-3"),
+    ("t4.mode33", 1.17, "Table 4, p. 83", "f^FEM / f^thin plate, mode 3-3"),
+    ("fig8.q", 0.26066, "Fig. 8 caption, p. 84", "rhombic cantilever constant pressure"),
+    ("fig8.E", 10.5e6, "Fig. 8 caption, p. 84", "rhombic cantilever Young's modulus"),
+    ("fig8.thickness", 0.125, "Fig. 8 caption, p. 84", "rhombic cantilever thickness"),
+    ("fig8.nu", 0.3, "Fig. 8 caption, p. 84", "rhombic cantilever Poisson ratio"),
+    ("fig9.R", 300.0, "Fig. 9 caption, p. 84", "Scordelis-Lo roof radius"),
+    ("fig9.L", 600.0, "Fig. 9 caption, p. 84", "Scordelis-Lo roof length"),
+    ("fig9.phi_deg", 40.0, "Fig. 9 caption, p. 84", "half-angle in degrees"),
+    ("fig9.thickness", 3.0, "Fig. 9 caption, p. 84", "thickness"),
+    ("fig9.E", 3e6, "Fig. 9 caption, p. 84", "Young's modulus"),
+    ("fig9.nu", 0.0, "Fig. 9 caption, p. 84", "Poisson ratio"),
+    ("fig9.specific_weight", 0.208333, "Fig. 9 caption, p. 84", "specific weight (dead load)"),
+    ("buckling_ratio", 1.02, "p. 84 text", "sigma_cr (finite element) / sigma_cr (analytical), stiffened plate"),
+    ("fig14.E", 2.1e6, "Fig. 14 caption, p. 87", "stiffened plate Young's modulus"),
+    ("fig14.nu", 0.3, "Fig. 14 caption, p. 87", "stiffened plate Poisson ratio"),
+    ("imperfection_over_t", 0.2, "p. 85 text", "initial imperfection amplitude = 1/5 of plate thickness"),
+    ("fig10.R_over_t", 100.0, "Fig. 10(a) caption, p. 85", "pinched cylinder R/t"),
+    ("fig10.L_over_R", 2.0, "Fig. 10(a) caption, p. 85", "pinched cylinder L/R"),
+    ("t6.wc_hat_analytic", -164.24, "Table 6 footnote, p. 85", "series solution of Lindberg et al., w_c E t / P"),
+    ("fig11.b", 1.0, "Fig. 11(a) caption, p. 86", "large-deflection cantilever width"),
+    ("fig11.t", 1.0, "Fig. 11(a) caption, p. 86", "thickness"),
+    ("fig11.L", 12.0, "Fig. 11(a) caption, p. 86", "length"),
+    ("fig11.E", 1800.0, "Fig. 11(a) caption, p. 86", "Young's modulus"),
+    ("fig11.nu", 0.0, "Fig. 11(a) caption, p. 86", "Poisson ratio"),
+):
+    _add(_k + _n, _v, "1", _DB, _loc, _BDP + _m, _BDR)
+for _n, _dof, _r in (("5x5", 130, 0.51), ("10x10", 510, 0.83), ("20x20", 2020, 0.96)):
+    _add(_k + f"t6.{_n}.dof", _dof, "1", _DB, "Table 6, p. 85", _BDP + f"degrees of freedom, {_n} mesh on 1/8 of the pinched cylinder", _BDR)
+    _add(_k + f"t6.{_n}.ratio", _r, "1", _DB, "Table 6, p. 85", _BDP + f"w_c^FEM / w_c^analyt, 4-node element, {_n} mesh", _BDR)
+for _el, _n, _dof, _r in (("4node", "20x20", 2020, 0.96), ("16node", "10x10", 4530, 0.98)):
+    _add(_k + f"t7.{_el}.dof", _dof, "1", _DB, "Table 7, p. 85", _BDP + f"degrees of freedom, {_el} element, {_n} mesh", _BDR)
+    _add(_k + f"t7.{_el}.ratio", _r, "1", _DB, "Table 7, p. 85", _BDP + f"w_c^FEM / w_c^analyt, {_el} element", _BDR)
+for _el, _row in (("DKT", (0.293, 0.196, 0.114, 0.118, 0.055, 0.024)), ("4node", (0.272, 0.183, 0.106, 0.102, 0.046, 0.019)),
+                  ("16node", (0.266, 0.182, 0.110, 0.105, 0.048, 0.019)), ("experimental", (0.297, 0.204, 0.121, 0.129, 0.056, 0.022))):
+    for _i, _v in enumerate(_row, 1):
+        _add(_k + f"t5.{_el}.loc{_i}", _v, "1", _DB, "Table 5, p. 84", _BDP + f"rhombic cantilever deflection at location {_i}, {_el}", _BDR)
+for _model, _vals in (("modelI", ((0.13, 0.13, 0.13), (0.01, 0.01, 0.01), (0.10, 0.11, 0.12))), ("modelIII", ((0.95, 0.84, 0.76), (0.89, 0.68, 0.56), (0.95, 0.86, 0.81)))):
+    for _q, _trip in zip(("phi", "u", "w"), _vals):
+        for _st, _v in zip((2, 5, 8), _trip):
+            _add(_k + f"t8.{_model}.{_q}.step{_st}", _v, "1", _DB, "Table 8, p. 87", _BDP + f"{_q}^FEM / {_q}^analyt, distorted {_model}, load step {_st}", _BDR)
+for _st, _deg in ((2, 18.0), (5, 45.0), (8, 72.0)):
+    _add(_k + f"t8.phi_analyt_deg.step{_st}", _deg, "1", _DB, "Table 8, p. 87", _BDP + f"analytical tip rotation in degrees at load step {_st}", _BDR)
+_add(_k + "discrepancy.table5_text_vs_experiment", 1.0, "1", _DB, "p. 83 text vs Table 5, p. 84",
+     "DOCUMENTED_DISCREPANCY: the text reports good correspondence of the new 4-node element with the experiment, but Table 5 puts the 4-node "
+     "deflections below the experimental ones at all six locations (ratios 0.79-0.92) and farther from them than the DKT element at every location", _BDR)
+
+# ------------------------------------------------------------------ Alhaddad, Halabi, Xu and Lei 2020 (L042), Adv. Civ. Eng. 2020:2589735, doi:10.1155/2020/2589735
+# Review Part II: guideline for optimum outrigger/belt-truss topology and size. Tables 1-11 summarise OTHER studies' optimum outrigger
+# locations X/H measured from the bottom (secondary data: the review's numbers, not re-read from the cited studies). Pages 1-9 and 19-25
+# read closely, pages 10-18 (formulation and search techniques) scanned, pages 25-30 are references
+# (ledger engineering/agent_edits/20261205_L042_alhaddad_2020.md). CONTEXT ONLY: none of these studies is the 25-storey NBC damped-outrigger model.
+_AL = "L042"
+_ALP = "DIRECT_PUBLISHED (secondary summary of cited studies): "
+_ALR = "outrigger topology context (not applied to the M0-M6 layouts)"
+_k = "alhaddad2020."
+# (table, row id, cited ref, H in m or None, (X1/H, X2/H, ...) or ((lo, hi),...) ranges, outrigger storeys or None, criterion)
+_AL_ROWS = (
+    (1, 1, 18, 260, (0.55,), 2, "minimizing top drift"), (1, 2, 176, None, (0.6,), 1, "minimizing top drift"),
+    (1, 3, 57, 288, (0.4,), 1, "minimizing top drift"), (1, 4, 49, 210, (0.6,), 1, "minimizing top drift"),
+    (1, 5, 45, 280, (0.73,), 2, "minimizing top drift"), (1, 6, 48, 210, (0.73,), 2, "minimizing top drift"),
+    (1, 7, 19, 260, (0.65,), 1, "minimizing interstory drift"), (1, 8, 17, 280, (0.64,), 4, "structure weight"),
+    (1, 9, 45, 280, (0.725,), 2, "decrease the differential shortening"), (1, 10, 111, 201, (0.313,), 1, "compliance minimization under wind loading"),
+    (1, 11, 57, 288, (0.3,), 1, "core base moment"), (1, 12, 107, 42, (0.5,), 1, "frequency"),
+    (2, 1, 177, 175, (0.72,), 1, "minimum top drift (flexible outrigger)"), (2, 2, 177, 175, (0.57,), 2, "minimum top drift (infinitely rigid outrigger)"),
+    (2, 3, 13, 210, (0.53,), 2, "minimum top drift"), (2, 4, 20, 400, (0.61,), 2, "minimize the structure weight"),
+    (3, 1, 36, 87, (0.68,), None, "top drift"), (3, 2, 15, 70, (0.6,), 1, "weight optimization"),
+    (4, 1, 81, None, (0.42, 1.0), 1, "top drift"), (4, 2, 41, 180, (0.45, 1.0), 1, "top drift"), (4, 3, 180, 90, (0.5, 1.0), 1, "top drift"),
+    (4, 4, 13, 210, (0.55, 1.0), 2, "top drift"), (4, 5, 20, 400, (0.41, 0.73), 2, "minimize the structure weight"),
+    (4, 6, 106, None, (0.33, 0.66), 2, "minimize the differential shortening"), (4, 7, 63, None, (0.46, 1.0), 1, "ductility"),
+    (5, 1, 18, 260, (0.32, 0.69), 2, "top drift"), (5, 2, 51, 87, (0.48, 0.79), 1, "top drift"), (5, 3, 58, 288, (0.50, 0.88), 1, "top drift"),
+    (5, 4, 49, 210, (0.53, 1.00), 1, "top drift"), (5, 5, 6, 90, (0.50, 1.00), 1, "top drift"), (5, 7, 19, 260, (0.54, 0.77), 1, "interstory drift"),
+    (5, 8, 17, 280, (0.50, 0.79), 4, "structure weight"), (5, 9, 26, 598, (0.44, 0.66), 2, "structure weight"),
+    (5, 10, 45, 280, (0.56, 0.83), 2, "decrease the differential shortening"), (5, 11, 111, 201, (0.24, 0.43), 1, "compliance minimization under wind loading"),
+    (5, 12, 18, 260, (0.32, 0.69), 2, "base core moment"), (5, 13, 6, 90, (0.23, 1.00), 1, "base core moment"),
+    (5, 14, 21, 200, (0.17, 0.49), None, "minimize the core base moment with drift under H/400"), (5, 15, 6, 90, (0.33, 1.00), 1, "decrease the column forces"),
+    (6, 1, 38, 160, (0.50, 1.00), 2, "drift"), (6, 2, 179, 240, (0.33, 0.67), 2, "drift"), (6, 3, 43, 105, (0.50, 1.00), 3, "drift"),
+    (6, 4, 47, 120, (0.50, 1.00), 1, "drift"), (6, 9, 7, 150, (0.33, 1.00), 1, "drift"), (6, 10, 16, 153, (0.49, 0.67), 2, "weight optimization"),
+    (7, 1, 30, 236, (0.26, 0.48, 0.71), 1, "drift-interstory drift"), (7, 2, 42, 180, (0.33, 0.67, 1.00), 1, "drift-interstory drift"),
+    (7, 3, 49, 210, (0.42, 0.58, 1.00), 1, "drift-interstory drift"), (7, 4, 15, 70, (0.30, 0.60, 0.80), 1, "drift-interstory drift"),
+    (7, 5, 58, 577.5, (0.34, 0.60, 0.86), 1, "drift-interstory drift"), (7, 6, 111, 201, (0.16, 0.28, 0.42), 1, "compliance minimization under wind loading"),
+    (7, 7, 18, 260, (0.23, 0.47, 0.76), 2, "Pareto optimal solutions (drift with moment)"),
+    (7, 8, 21, 200, (0.06, 0.26, 0.46), 2, "minimize the core base moment (drift under H/400)"),
+    (7, 9, 20, 400, (0.33, 0.55, 0.80), 2, "minimize the structure weight"), (7, 10, 15, 140, (0.3, 0.50, 0.80), 1, "minimize the structure weight"),
+    (7, 11, 21, None, (0.05, 0.18, 0.32), 1, "minimize the structure weight (as grouped in the table)"), (7, 12, 17, 280, (0.46, 0.65, 0.85), 4, "minimize the structure weight"),
+    (8, 1, 20, 400, (0.29, 0.47, 0.64, 0.84), 2, "minimize the structure weight"), (8, 2, 15, 175, (0.24, 0.36, 0.60, 0.84), 1, "minimize the structure weight"),
+    (8, 3, 17, 280, (0.42, 0.55, 0.71, 0.89), 4, "minimize the structure weight"),
+    (8, 4, 111, 201, (0.16, 0.42, 0.55, 0.70), 1, "compliance minimization under wind loading"), (8, 5, 111, 201, (0.43, 0.55, 0.71, 0.89), 1, "compliance minimization under wind loading"),
+    (8, 6, 18, 260, (0.18, 0.36, 0.56, 0.80), 2, "Pareto optimal solutions (drift with moment)"),
+    (8, 7, 21, 200, (0.07, 0.27, 0.47, 0.67), 2, "minimize the core base moment with drift under H/400 (fixed outrigger stiffness)"),
+    (8, 8, 21, 240, (0.05, 0.18, 0.32, 0.59), 2, "minimize the core base moment with drift under H/400 (more rigid)"),
+    (8, 9, 21, 240, (0.19, 0.366, 0.558, 0.8), 2, "minimize the core base moment with drift under H/400 (more flexible)"),
+    (8, 10, 80, None, (0.32, 0.48, 0.66, 1.00), None, "minimize the top drift, rigid omega = 0.2"),
+    (8, 11, 80, None, (0.47, 0.59, 0.72, 1.00), None, "minimize the top drift, flexible omega = 0.9"),
+    (8, 12, 80, None, (0.11, 0.20, 0.31, 1.00), None, "minimize the base moment in core, rigid omega = 0.2"),
+    (8, 13, 80, None, (0.22, 0.30, 0.43, 1.00), None, "minimize the base moment in core, flexible omega = 0.9"),
+    (8, 14, 15, 105, (0.20, 0.40, 0.60, 0.80), 1, "optimal roof displacement"), (8, 15, 15, 140, (0.30, 0.50, 0.65, 0.85), 1, "optimal roof displacement"),
+    (8, 16, 15, 175, (0.24, 0.52, 0.68, 0.84), 1, "optimal roof displacement"),
+    (8, 17, 18, 260, (0.18, 0.36, 0.56, 0.80), 2, "Pareto optimal solutions (drift with core moment)"),
+    (9, 1, 17, 280, (0.41, 0.54, 0.65, 0.78, 0.91), 4, "structure weight"), (9, 2, 18, 260, (0.14, 0.29, 0.45, 0.62, 0.83), 2, "Pareto optimal solutions (drift with moment)"),
+    (9, 3, 21, 200, (0.07, 0.27, 0.47, 0.66, 0.86), 2, "minimize the core base moment with drift limit under H/400 (fixed stiffness)"),
+    (9, 4, 21, 240, (0.05, 0.18, 0.32, 0.45, 0.58), 2, "minimize the core base moment with drift limit under H/400 (more rigid)"),
+    (9, 5, 21, 240, (0.06, 0.2, 0.336, 0.491, 0.752), 2, "minimize the core base moment with drift limit under H/400 (more flexible)"),
+    (10, 1, 21, 240, (0.05, 0.18, 0.32, 0.45, 0.59, 0.72), 2, "minimize the core base moment with drift limit under H/400 (more rigid)"),
+    (10, 2, 21, 240, (0.114, 0.247, 0.381, 0.514, 0.647, 0.83), 2, "minimize the core base moment with drift limit under H/400 (more flexible)"),
+    (10, 3, 18, 260, (0.12, 0.24, 0.37, 0.51, 0.67, 0.85), 2, "Pareto optimal solutions (drift with moment)"),
+    (11, 1, 21, 240, (0.05, 0.18, 0.32, 0.45, 0.58, 0.71, 0.85), 2, "minimize the core base moment with drift limit under H/400 (more rigid)"),
+    (11, 2, 21, 240, (0.052, 0.185, 0.319, 0.452, 0.585, 0.719, 0.852), 2, "minimize the core base moment with drift limit under H/400 (more flexible)"),
+    (11, 3, 18, 260, (0.11, 0.21, 0.32, 0.44, 0.56, 0.70, 0.86), 2, "Pareto optimal solutions (drift with core moment)"),
+)
+_AL_TITLE = {1: "RC core walls with one steel outrigger truss", 2: "RC core walls with one RC outrigger", 3: "steel braced core with one steel outrigger truss",
+             4: "RC core walls with two RC outriggers", 5: "RC core walls with two steel outrigger trusses", 6: "steel braced core with two steel outrigger trusses",
+             7: "three-outrigger structures", 8: "four-outrigger structures", 9: "five-outrigger structures", 10: "six-outrigger structures", 11: "seven-outrigger structures"}
+for _t, _r, _ref, _H, _xs, _st, _crit in _AL_ROWS:
+    _pre = _k + f"t{_t}.r{_r}."
+    _loc = f"Table {_t}, p. {22 if _t <= 5 else 23 if _t <= 8 else 24}, row {_r} (ref. [{_ref}])"
+    _desc = f"{_AL_TITLE[_t]}, ref. [{_ref}], criterion: {_crit}" + (f", outrigger {_st} storey(s) high" if _st else "")
+    if _H is not None:
+        _add(_pre + "H", _H, "m", _AL, _loc, _ALP + "building height, " + _desc, _ALR)
+    for _i, _x in enumerate(_xs, 1):
+        _add(_pre + f"x{_i}_over_H", _x, "1", _AL, _loc, _ALP + f"optimum location X{_i}/H from the bottom, " + _desc, _ALR)
+# Ranges printed as 'a to b' (Table 3 [16] X zipper core and Table 5 [190] BRB outriggers; Table 6 [14] storey-dependent ranges, second outrigger at 1.00)
+for _pre, _lo, _hi, _loc, _m in (
+    ("t3.r3.x1_over_H", 0.55, 0.65, "Table 3, p. 22, row 3 (ref. [16], H = 136 m)", "steel braced X zipper core, weight optimization"),
+    ("t5.r6.x1_over_H", 0.28, 0.56, "Table 5, p. 22, row 6 (ref. [190])", "first BRB outrigger, top drift"),
+    ("t5.r6.x2_over_H", 0.7, 0.8, "Table 5, p. 22, row 6 (ref. [190])", "second BRB outrigger, top drift"),
+    ("t6.r5.x1_over_H", 0.4, 0.68, "Table 6, p. 23, ref. [14], 35 stories", "drift"), ("t6.r6.x1_over_H", 0.35, 0.66, "Table 6, p. 23, ref. [14], 30 stories", "drift"),
+    ("t6.r7.x1_over_H", 0.3, 0.6, "Table 6, p. 23, ref. [14], 25 stories", "drift"), ("t6.r8.x1_over_H", 0.2, 0.5, "Table 6, p. 23, ref. [14], 20 stories", "drift"),
+    ("t6.r11.x1_over_H", 0.34, 0.65, "Table 6, p. 23, ref. [14], 35 stories", "fundamental period"), ("t6.r12.x1_over_H", 0.3, 0.63, "Table 6, p. 23, ref. [14], 30 stories", "fundamental period"),
+    ("t6.r13.x1_over_H", 0.2, 0.52, "Table 6, p. 23, ref. [14], 25 stories", "fundamental period"), ("t6.r14.x1_over_H", 0.2, 0.45, "Table 6, p. 23, ref. [14], 20 stories", "fundamental period"),
+    ("t6.r15.x1_over_H", 0.3, 0.6, "Table 6, p. 23, ref. [14], H", "increases stiffness (seismic)"),
+):
+    _add(_k + _pre + ".lo", _lo, "1", _AL, _loc, _ALP + "lower end of the printed optimum range, " + _m, _ALR)
+    _add(_k + _pre + ".hi", _hi, "1", _AL, _loc, _ALP + "upper end of the printed optimum range, " + _m, _ALR)
+for _n, _v, _loc, _m in (
+    ("s4.refuge_floor_spacing_min", 12.0, "Sec. 4.1.1, p. 2", "mechanical/refuge floors (natural outrigger levels) recur about every 12 to 15 storeys: lower value"),
+    ("s4.refuge_floor_spacing_max", 15.0, "Sec. 4.1.1, p. 2", "upper value of the 12-15 storey spacing"),
+    ("s4.max_efficient_levels", 4.0, "Sec. 4.1.2, p. 3", "more than four outrigger levels is reported as not efficient except for super tall buildings"),
+    ("s8.core_column_ratio_insignificant_above", 3.0, "Sec. 8.1.10(i), p. 20", "core-to-column flexural rigidity ratio above which further drift reduction is insignificant"),
+    ("s8.3.single_stiffness_lo", 0.5, "Sec. 8.3(iii), p. 21", "single outrigger optimum for stiffness, lower X/H"),
+    ("s8.3.single_stiffness_hi", 0.55, "Sec. 8.3(iii), p. 21", "single outrigger optimum for stiffness, upper X/H"),
+    ("s8.3.min_outriggers_period", 3.0, "Sec. 8.3(iv), p. 21", "minimum number of outriggers to control the period"),
+    ("s8.3.single_period", 0.5, "Sec. 8.3(v), p. 21", "single outrigger optimum X/H for period reduction"),
+    ("s8.3.n_drift_period", 5.0, "Sec. 8.3(vi), p. 21", "optimum number of outriggers for drift and period"),
+    ("s8.3.diff_shortening", 0.5, "Sec. 8.3(vii), p. 21", "X/H at which column differential shortening drops to about zero (refs. [45, 106, 115])"),
+    ("s8.3.core_column_ratio", 3.0, "Sec. 8.3(x), p. 21", "optimum core-to-perimeter-column flexural rigidity ratio"),
+    ("s8.3.core_column_ratio_5pct_damping", 3.7, "Sec. 8.3(xi), p. 21", "core-to-column flexural rigidity ratio to achieve 5 percent damping (damped outrigger, ref. [63])"),
+    ("s8.3.core_outrigger_ratio", 4.0, "Sec. 8.3(xii), p. 21", "optimum core-to-outrigger relative stiffness"),
+    ("s8.2.diagonal_vs_chord_weight", 8.0, "Sec. 8.2.6(i), p. 20", "importance of diagonal members equals eight times that of chord members for weight"),
+    ("s8.2.web_energy_pct", 96.0, "Sec. 8.2.7(iii), p. 21", "percent of input energy dissipated by the truss web (diagonal) members (ref. [35])"),
+    ("s8.4.rsa_tha_diff_lo_pct", 10.0, "Sec. 8.4(viii), p. 24", "RSA vs THA disagreement, lower percent"),
+    ("s8.4.rsa_tha_diff_hi_pct", 20.0, "Sec. 8.4(viii), p. 24", "RSA vs THA disagreement, upper percent"),
+):
+    _add(_k + _n, _v, "1", _AL, _loc, _ALP + _m, _ALR)
+_add(_k + "discrepancy.top_drift_text_vs_table1", 1.0, "1", _AL, "Sec. 8.3(i), p. 21 vs Table 1, p. 22",
+     "DOCUMENTED_DISCREPANCY: Sec. 8.3(i) recommends placing the outrigger between 0 and 0.5H from the TOP for drift, i.e. X/H >= 0.5 from the bottom, "
+     "while Table 1 lists ref. [57] (H = 288 m) at X/H = 0.4 from the bottom for minimizing top drift", _ALR)
+_add(_k + "discrepancy.diff_shortening_text_vs_tables", 1.0, "1", _AL, "Sec. 8.3(vii), p. 21 vs Tables 1, 4, 5",
+     "DOCUMENTED_DISCREPANCY: Sec. 8.3(vii) gives 0.5H for differential shortening; the tables list 0.725 (Table 1, [45]), 0.33/0.66 (Table 4, [106]) "
+     "and 0.56/0.83 (Table 5, [45]) for the same criterion", _ALR)
+_add(_k + "discrepancy.table7_ref21_grouping", 1.0, "1", _AL, "Table 7, p. 23, row 11",
+     "DOCUMENTED_DISCREPANCY: Table 7 groups ref. [21] (0.05/0.18/0.32) under 'minimize the structure weight', while ref. [21] appears in every "
+     "other table under 'minimize the core base moment with drift under H/400'; the same first three locations recur in Tables 8-11 for [21] 'more rigid'", _ALR)
+
+# ------------------------------------------------------------------ PEER TBI 2017 (L046) additions, 2026-12-05 (task 7): SUPPLEMENTARY_NOT_NBC, REFERENCE ONLY
+# Chapters 3.6, 4, 5 and 6 read in full text; key pages viewed as images (ledger engineering/agent_edits/20261205_L046_tbi_2017.md).
+# NBC 105:2025 governs the thesis; none of these replaces an NBC clause, load purpose (1.0D+1.0L gravity benchmark, Table 5-1 seismic weight)
+# or the project's 8 matched Soil-C record pairs. US units are kept as printed where the clause is unit-specific.
+_TP = "SUPPLEMENTARY_NOT_NBC DIRECT_PUBLISHED: "
+_TR = "TBI reference (not NBC; not applied)"
+_TB = "L046"  # _T is rebound to a number further up the module; use a dedicated name
+for _n, _v, _u, _loc, _m in (
+    ("damping.coeff_ft", 0.36, "1", "Eq. (4-1), p. 4-7", "zeta_critical = 0.36 / sqrt(H) with H = roof height above grade in feet (SLE)"),
+    ("damping.coeff_m", 0.20, "1", "Sec. 4.2.7 text, p. 4-7", "coefficient replacing 0.36 when H is in metres"),
+    ("damping.cap", 0.05, "1", "Eq. (4-1), p. 4-7", "upper bound on the additional modal or viscous damping fraction"),
+    ("damping.mce_floor", 0.025, "1", "Sec. 4.2.7 text, p. 4-7", "for MCER shaking the Eq. (4-1) value need not be taken less than this"),
+    ("damping.modal_period_ratio", 0.2, "1", "Sec. 4.2.7 commentary, p. 4-7", "modal damping applied from the fundamental mode up to modes with period > 0.2 T1"),
+    ("gravity.D_factor", 1.0, "1", "Sec. 4.2.5 and 6.5, pp. 4-5, 6-5", "expected-gravity combination 1.0D + 0.5L in nonlinear analysis (NOT the thesis 1.0D+1.0L benchmark)"),
+    ("gravity.L_factor", 0.5, "1", "Sec. 4.2.5 and 6.5, pp. 4-5, 6-5", "live-load factor of the expected-gravity combination"),
+    ("gravity.L_fraction_heavy", 0.8, "1", "Sec. 4.2.5, p. 4-5", "L = 80 percent of unreduced live loads exceeding 100 psf"),
+    ("gravity.L_fraction_other", 0.4, "1", "Sec. 4.2.5, p. 4-5", "L = 40 percent of other unreduced live loads"),
+    ("gravity.heavy_threshold", 4.79, "kN/m2", "Sec. 4.2.5, p. 4-5 (100 psf printed as 4.79 kN/m2)", "live-load intensity threshold"),
+    ("gravity.D0L_skip_live_over_dead", 0.25, "1", "Sec. 6.5 commentary, p. 6-5", "1.0D + 0.0L need not be run if total 0.5L <= 25 percent of total dead load ..."),
+    ("gravity.D0L_skip_area_fraction", 0.75, "1", "Sec. 6.5 commentary, p. 6-5", "... and live load is below 100 psf over at least 75 percent of the structure"),
+    ("torsion.mass_shift", 0.05, "1", "Sec. 4.2.5 commentary and 6.2.2, pp. 4-6, 6-2", "accidental centre-of-mass shift as a fraction of the plan dimension"),
+    ("torsion.twisting_index_trigger", 1.2, "1", "Sec. 6.2.2, p. 6-2", "A*x = delta_max,ta / delta_max,t above which accidental torsion enters the MCER analyses"),
+    ("records.mce_pairs_min", 11.0, "1", "Sec. 3.6, p. 3-9", "minimum horizontal record pairs per MCER-compatible target spectrum (as ASCE 7)"),
+    ("records.sle_pairs_nonlinear", 7.0, "1", "Sec. 3.6, p. 3-9", "SLE record pairs when nonlinear response history analysis is used"),
+    ("records.sle_pairs_linear", 3.0, "1", "Sec. 3.6, p. 3-9", "SLE record pairs when linear response history analysis is used"),
+    ("records.mass_participation", 0.90, "1", "Sec. 3.6 commentary, p. 3-10, and Sec. 4.3.1, p. 4-9", "participating mass fraction for the relevant periods / RSA modes"),
+    ("records.source_share_trigger", 0.20, "1", "Sec. 3.6, p. 3-10", "a source contributing more than 20 percent of the hazard gets its own records"),
+    ("records.per_source_min", 5.0, "1", "Sec. 3.6, p. 3-10", "minimum records per significantly contributing source"),
+    ("records.pulse_subset_min", 5.0, "1", "Sec. 3.6, p. 3-11", "minimum records in the pulse or no-pulse subset where pulses are considered"),
+    ("records.rc3_suite_for_one_unacceptable", 20.0, "1", "Sec. 6.7.1, p. 6-6", "Risk Category III: one unacceptable response allowed only with at least 20 motions"),
+    ("diaphragm.rigid_span_depth_max", 3.0, "1", "Sec. 4.2.4, p. 4-4", "concrete diaphragms may be rigid only if span-to-depth ratio < 3 (and other conditions)"),
+    ("steel.fye_factor.plate_A36", 1.3, "1", "Table 4-2 (plates), p. 4-22", "Fye / Fy, A36 plates"),
+    ("steel.fue_factor.plate_A36", 1.2, "1", "Table 4-2 (plates), p. 4-22", "Fue / Fu, A36 plates"),
+    ("steel.fye_factor.plate_A572_Gr50_55", 1.1, "1", "Table 4-2 (plates), p. 4-22", "Fye / Fy, A572 Grade 50, 55 plates"),
+    ("steel.fue_factor.plate_A572_Gr50_55", 1.2, "1", "Table 4-2 (plates), p. 4-22", "Fue / Fu, A572 Grade 50, 55 plates"),
+    ("stiff.coupling_beam.flexural_coeff", 0.07, "1", "Table 4-3, p. 4-24", "coupling beam flexural stiffness 0.07 (l/h) EcIg (service and MCER)"),
+    ("stiff.coupling_beam.flexural_cap", 0.3, "1", "Table 4-3, p. 4-24", "cap: coupling beam flexural stiffness <= 0.3 EcIg"),
+    ("stiff.coupling_beam.axial", 1.0, "1", "Table 4-3, p. 4-24", "coupling beam axial stiffness x EcAg"),
+    ("stiff.coupling_beam.shear", 0.4, "1", "Table 4-3, p. 4-24", "coupling beam shear stiffness x EcAg"),
+    ("stiff.composite_EI_trans_EcIg_coeff", 0.2, "1", "Table 4-3 footnote 2, p. 4-24", "(EI)trans = EcIg/5 + EsIs per ACI 318"),
+    ("wall.Vne_coeff", 1.5, "1", "Eq. (4-2), p. 4-29", "Vne = 1.5 Acv (2 lambda sqrt(f'ce) + rho_t fye), psi units"),
+    ("wall.Vne_conc_coeff", 2.0, "1", "Eq. (4-2), p. 4-29", "concrete term coefficient (psi units)"),
+    ("wall.Vne_cap_coeff", 15.0, "1", "Eq. (4-2), p. 4-29", "Vne <= 15 Acv sqrt(f'ce) (psi units)"),
+    ("wall.Vne_hw_lw_min", 2.0, "1", "Sec. 4.6.5.6, p. 4-29", "Eq. (4-2) applies for hw/lw >= 2 ..."),
+    ("wall.Vne_eps_c_max", 0.005, "1", "Sec. 4.6.5.6, p. 4-29", "... with mean maximum concrete compressive strain <= 0.005 ..."),
+    ("wall.Vne_eps_s_max", 0.01, "1", "Sec. 4.6.5.6, p. 4-29", "... and mean maximum rebar tensile strain <= 0.01"),
+    ("wall.panel_conc_coeff", 3.0, "1", "Eq. (4-3), p. 4-29", "panel zone Vne = Acv (3 lambda sqrt(f'ce) + rho_t fye) (psi units)"),
+    ("wall.panel_cap_coeff", 25.0, "1", "Eq. (4-3), p. 4-29", "panel zone Vne <= 25 Acv sqrt(f'ce) (psi units)"),
+    ("wall.gauge_over_lw_max", 0.5, "1", "Sec. 4.6.5.6 commentary, p. 4-29", "strain gauge length about one storey height but not more than lw/2"),
+    ("sle.return_period", 43.0, "1", "Sec. 5.3, p. 5-2", "minimum SLE return period in years (50 percent in 30 years)"),
+    ("sle.drift_limit", 0.005, "1", "Sec. 5.6.1, p. 5-5", "SLE story drift limit (0.5 percent of story height)"),
+    ("sle.dcr_deformation", 1.5, "1", "Sec. 5.7.1, p. 5-6", "linear SLE demand-to-capacity limit, deformation-controlled actions"),
+    ("sle.dcr_force", 1.0, "1", "Sec. 5.7.2, p. 5-6", "linear SLE demand-to-capacity limit, force-controlled actions"),
+    ("sle.dcr_deformation_rc3", 1.2, "1", "Sec. 5.7.2 commentary, p. 5-7", "optional Risk Category III value 1.5/1.25"),
+    ("mce.mean_transient_drift", 0.03, "1", "Sec. 6.7.2, p. 6-7", "mean of peak transient story drift ratios per suite must not exceed this"),
+    ("mce.mean_residual_drift", 0.01, "1", "Sec. 6.7.3, p. 6-7", "mean of residual story drift ratios must not exceed this"),
+    ("mce.median_multiplier_unacceptable", 1.2, "1", "Sec. 6.6 exception, p. 6-5", "with an unacceptable response use 120 percent of the suite median"),
+    ("mce.eq61_D_factor", 1.2, "1", "Eqs. (6-1), (6-3), pp. 6-9, 6-10", "dead-load factor (plus 0.2 SMS)"),
+    ("mce.eq61_vertical_coeff", 0.2, "1", "Eqs. (6-1)-(6-4), pp. 6-9, 6-10", "0.2 SMS D vertical term"),
+    ("mce.eq62_D_factor", 0.9, "1", "Eqs. (6-2), (6-4), pp. 6-9, 6-10", "dead-load factor (minus 0.2 SMS)"),
+    ("mce.eq63_QT_factor", 1.3, "1", "Eq. (6-3), p. 6-10", "load factor on (QT - Qns) times Ie"),
+    ("mce.phi_s_ordinary", 0.9, "1", "Table 6-1, p. 6-12", "seismic resistance factor, ordinary force-controlled element"),
+    ("mce.phi_s_noncritical", 1.0, "1", "Table 6-1, p. 6-12", "seismic resistance factor, noncritical force-controlled element"),
+    ("mce.cov_record_to_record", 0.3, "1", "Sec. 6.8.3 commentary, p. 6-11", "COV of record-to-record demand assumed in setting 1.3"),
+    ("mce.cov_mean_demand", 0.2, "1", "Sec. 6.8.3 commentary, p. 6-11", "additional uncertainty of the calculated mean demand"),
+    ("mce.avg_phi", 0.85, "1", "Sec. 6.8.3 commentary, p. 6-11", "average resistance factor assumed in the derivation"),
+    ("mce.cov_resistance", 0.15, "1", "Sec. 6.8.3 commentary, p. 6-11", "COV in resistance"),
+    ("mce.Rne_over_Rn", 1.1, "1", "Sec. 6.8.3 commentary, p. 6-11", "mean expected / nominal resistance assumed"),
+    ("mce.example.phi_wall_shear", 0.75, "1", "Sec. 6.8.3 commentary example, pp. 6-11, 6-12", "ACI 318-14 phi for wall shear (critical action)"),
+    ("mce.example.Rne_over_Rnexp", 1.5, "1", "Sec. 6.8.3 commentary example, p. 6-12", "Rne = 1.5 Rn,exp for walls with low strains (Sec. 4.6.5.6)"),
+    ("mce.example.Rnexp_over_Rn", 1.15, "1", "Sec. 6.8.3 commentary example, p. 6-12", "Rn,exp about 1.15 Rn"),
+    ("mce.example.B", 1.55, "1", "Sec. 6.8.3 commentary example, p. 6-12", "B = 0.9 (1.5)(1.15) = 1.55 as printed"),
+    ("mce.example.phiB", 1.16, "1", "Sec. 6.8.3 commentary example, p. 6-12", "0.75 (1.55) = 1.16 as printed"),
+    ("mce.example.QT_factor", 1.12, "1", "Sec. 6.8.3 commentary example, p. 6-12", "1.12 QT <= Vn as printed"),
+):
+    _add("tbi." + _n, _v, _u, _TB, _loc, _TP + _m, _TR)
+for _comp, (_svc, _nl) in {"transfer_diaphragm_nonPT": ((0.5, 0.5, 0.4), (0.25, 0.25, 0.1)), "transfer_diaphragm_PT": ((0.8, 0.8, 0.4), (0.5, 0.5, 0.2)),
+                           "mat_in_plane": ((0.8, 0.8, 0.8), (0.5, 0.5, 0.5))}.items():
+    for _level, _vals in (("service", _svc), ("nonlinear", _nl)):
+        for _mode, _v in zip(("axial", "flexural", "shear"), _vals):
+            _add(f"tbi.stiff.{_comp}.{_level}.{_mode}", _v, "1", _TB, "Table 4-3, p. 4-24", _TP + f"{_comp} {_mode} stiffness factor, {_level} model", _TR)
+_add("tbi.stiff.mat_out_of_plane.service.flexural", 0.8, "1", _TB, "Table 4-3, p. 4-24", _TP + "mat out-of-plane flexural factor x EcIg, service", _TR)
+_add("tbi.stiff.mat_out_of_plane.nonlinear.flexural", 0.5, "1", _TB, "Table 4-3, p. 4-24", _TP + "mat out-of-plane flexural factor x EcIg, MCER", _TR)
 
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
