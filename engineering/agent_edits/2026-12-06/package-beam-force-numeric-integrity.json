@@ -14,6 +14,26 @@
     "production": "PENDING"
   },
   "native": "NOT_VERIFIED",
-  "performance": "NOT_MEASURED",
+  "performance": {
+    "scope": "isolated conversion loop plus materialized fixture output, not full audit",
+    "rows": 45000,
+    "fields": 6,
+    "alternating_runs": 7,
+    "median_ms": {
+      "all_float": {
+        "baseline": 24.276,
+        "initial": 57.293,
+        "selected": 27.051
+      },
+      "mixed": {
+        "baseline": 36.565,
+        "initial": 44.909,
+        "selected": 43.161
+      }
+    },
+    "exact_serialized_outputs": true,
+    "peak_memory": "NOT_MEASURED",
+    "full_audit": "NOT_MEASURED"
+  },
   "engineering_contract": "unchanged"
 }
