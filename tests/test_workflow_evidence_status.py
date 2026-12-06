@@ -105,6 +105,30 @@ def test_stage_38_result_is_visible_only_in_diagnostic_row(tmp_path):
     assert results[8][0].startswith("NO FILE")
 
 
+def test_completed_kobe_trial_appears_as_paired_research_evidence(tmp_path):
+    model = tmp_path / 'OpenSees_Complete_Model_Data_V118.json'
+    model.write_text('{}', encoding='utf-8')
+    digest = hashlib.sha256(model.read_bytes()).hexdigest()
+    run = create_case_run(tmp_path, 'NLTHA', 'KOBE_TRIAL', state='ULS', model_sha256=digest)
+    record_case_status(run, 'INCOMPLETE')
+    outcome = run / '02_RESULTS' / 'DIRECT_EXISTING_NLTHA_STATUS.json'
+    screen = dict(status='TRUNCATED_PAIRED_NUMERIC_SCREEN_NOT_DESIGN_APPROVAL',
+                  source_model_sha256=digest, last_time_s=.1, requested_duration_s=.1,
+                  full_record_duration_s=40.94, accepted_states=21)
+    sidecar = dict(status='EXPLORATORY_TRUNCATED_TRIAL_ONLY', analysis_intent='RESEARCH_DIAGNOSTIC',
+                   model_sha256=digest, independently_checked_case_histories={'XY': screen, 'YX': dict(screen)})
+    outcome.write_text(json.dumps(sidecar), encoding='utf-8')
+
+    results = workflow_evidence_status(tmp_path)
+    assert results[7][0] == 'PAIRED RESEARCH TRIAL COMPLETE'
+    assert '0.1 s' in results[7][1]
+    assert results[8][0].startswith('NO FILE')
+
+    sidecar['independently_checked_case_histories']['YX']['last_time_s'] = .05
+    outcome.write_text(json.dumps(sidecar), encoding='utf-8')
+    assert workflow_evidence_status(tmp_path)[7][0] == 'CANDIDATE - SOLVER COMPLETION NOT VERIFIED'
+
+
 def test_rebuild_readiness_uses_selected_model_and_owning_runs(tmp_path):
     name = "OpenSees_Complete_Model_Data_V118.json"
     (tmp_path / name).write_text('{"model":"original"}', encoding="utf-8")

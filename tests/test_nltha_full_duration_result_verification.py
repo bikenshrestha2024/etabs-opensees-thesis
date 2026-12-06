@@ -148,6 +148,25 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
             native.verify_full_duration_pair_outputs(
                 self.root, self.config, self.cases, source_pair=pair)
 
+    def test_short_pair_requires_the_requested_endpoint_in_each_saved_history(self):
+        pair = self._source_pair_fixture()
+        pair['runtime_duration_s'] = 40.94
+        config = dict(self.config, duration_s=.01)
+        for index, case in enumerate(self.cases):
+            case.update(status='COMPLETED_TRUNCATED_TRIAL', full_record_duration_s=40.94,
+                        record_sha256=REGISTERED_FIXTURE_DIGEST)
+            case['completion_gate'].update(status='TRUNCATED_DIAGNOSTIC',
+                                           full_record_completed=False, full_record_duration_s=40.94)
+            self._save_case_metadata(index)
+        evidence = native.verify_truncated_pair_outputs(self.root, config, self.cases, source_pair=pair)
+        self.assertEqual({case['last_time_s'] for case in evidence.values()}, {.01})
+        self.assertEqual({case['full_record_duration_s'] for case in evidence.values()}, {40.94})
+        self.assertEqual(evidence['YX']['status'], 'TRUNCATED_PAIRED_NUMERIC_SCREEN_NOT_DESIGN_APPROVAL')
+        path = self.root / 'YX' / 'Building_Nonlinear_history.csv'
+        path.write_text('time_s,Storey_25_UX_m\n0,0\n0.005,0.002\n', encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'YX accepted states / recorded duration'):
+            native.verify_truncated_pair_outputs(self.root, config, self.cases, source_pair=pair)
+
     def test_requested_run_mode_requires_both_orientations_to_match(self):
         trial = "COMPLETED_TRUNCATED_TRIAL"
         full = "COMPLETED_EXPLORATORY_RECORD"
@@ -167,7 +186,10 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
                                     for orientation, status in zip(("XY", "YX"), statuses)]}
                 with patch.object(native, "preflight_existing_model", return_value=preflight):
                     if duration > 0 and statuses == (trial, trial):
-                        status = native.run_existing_model_nltha(config, executor=lambda _: result)
+                        with patch.object(native, 'verify_truncated_pair_outputs', return_value={
+                                d: {'source_model_sha256': DIGEST_MODEL} for d in ('XY', 'YX')}) as verify:
+                            status = native.run_existing_model_nltha(config, executor=lambda _: result)
+                            verify.assert_called_once()
                         self.assertEqual(status["status"], "EXPLORATORY_TRUNCATED_TRIAL_ONLY")
                     else:
                         with self.assertRaisesRegex(RuntimeError, "expected.*COMPLETED_"):

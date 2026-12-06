@@ -236,6 +236,24 @@ def preflight_existing_model(config):
     if boundary_plan and (config["material_basis"]!="PEER_2015_12_SINGLE_SOURCE"
             or any(k.startswith("wall.") for k in overrides)):
         raise ValueError("Boundary mapping needs unchanged PEER single-source wall materials")
+    opening_source = None
+    if config.get('wall_openings_manifest'):
+        from components.nonlinear_time_history.wall_topology import validate_openings
+
+        opening_path = Path(config['wall_openings_manifest']).resolve(strict=True)
+        raw_openings = opening_path.read_bytes()
+        manifest = json.loads(raw_openings.decode('utf-8-sig'))
+        if (not isinstance(manifest, dict) or manifest.get('assembled_model_sha256')
+                != fingerprints[data_path.name]):
+            raise ValueError('Wall opening manifest must match the selected assembled model SHA-256')
+        declarations = manifest.get('wall_openings')
+        if not declarations:
+            raise ValueError('Wall opening manifest requires nonempty source declarations')
+        geometry = validate_openings(data, declarations)
+        if geometry['status'] != 'GEOMETRY_SCREEN_PASSED':
+            raise ValueError('Wall opening manifest conflicts with the selected wall mesh')
+        opening_source = {'path': str(opening_path), 'sha256': hashlib.sha256(raw_openings).hexdigest(),
+                          'declared_count': len(declarations), 'status': geometry['status']}
     schedule=literature_section_inventory(data,cfg)
     if source_file_fingerprints(source)!=fingerprints:
         raise ValueError("NLTHA source file set or SHA changed during preflight")
@@ -251,6 +269,7 @@ def preflight_existing_model(config):
         wall_mesh_transfer_native_equivalence="NOT_VERIFIED",
         literature_section_inventory=schedule,
         wall_boundary_mapping=boundary_plan,
+        wall_opening_source=opening_source,
         applied_material_basis=config["material_basis"],
         literature_material_rows=material_rows,
         material_overrides=overrides,
@@ -376,14 +395,35 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
     The direct runner supplies the verified Soil C source timing and hashes;
     standalone metadata-only inspection without source_pair is a limited screen.
     """
+    if config.get("duration_s") not in (None, 0, 0.0):
+        raise ValueError("A truncated trial is not a full record")
+    return _verify_paired_saved_outputs(output_dir, config, cases, source_pair=source_pair)
+
+
+def verify_truncated_pair_outputs(output_dir, config, cases, *, source_pair=None):
+    """Verify both saved orientations through the explicit diagnostic end time.
+
+    [REF docs/source/components/nonlinear_time_history/direct_existing_model.py.md]
+    """
+    requested = config.get('duration_s')
+    if (isinstance(requested, bool) or not isinstance(requested, (int, float))
+            or not math.isfinite(requested) or requested <= 0):
+        raise ValueError('Expected a positive finite diagnostic duration')
+    return _verify_paired_saved_outputs(output_dir, config, cases, source_pair=source_pair,
+                                        trial_duration_s=requested)
+
+
+def _verify_paired_saved_outputs(output_dir, config, cases, *, source_pair, trial_duration_s=None):
     import csv
     import re
 
     if (config.get("orientations") != ["XY", "YX"]
             or config.get("diagnostic_excitation") != "XY"):
         raise ValueError("A full XY/YX paired run requires bidirectional XY excitation")
-    if config.get("duration_s") not in (None, 0, 0.0):
-        raise ValueError("A truncated trial is not a full record")
+    full_record = trial_duration_s is None
+    expected_summary = 'COMPLETED_EXPLORATORY_RECORD' if full_record else 'COMPLETED_TRUNCATED_TRIAL'
+    expected_gate = 'FULL_DURATION_NUMERIC_SCREEN' if full_record else 'TRUNCATED_DIAGNOSTIC'
+    scope = 'full-duration' if full_record else 'truncated trial'
     configured_dt = config.get("dt_s", .005)
     if (isinstance(configured_dt, bool) or not isinstance(configured_dt, (int, float))
             or not math.isfinite(configured_dt) or not 0 < configured_dt <= .01):
@@ -414,13 +454,13 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
     for direction in ("XY", "YX"):
         saved = by_orientation[direction]
         gate = saved.get("completion_gate")
-        if (saved.get("status") != "COMPLETED_EXPLORATORY_RECORD"
+        if (saved.get("status") != expected_summary
                 or not isinstance(gate, dict)
-                or gate.get("status") != "FULL_DURATION_NUMERIC_SCREEN"
-                or gate.get("full_record_completed") is not True
+                or gate.get("status") != expected_gate
+                or gate.get("full_record_completed") is not full_record
                 or gate.get("time_monotonic") is not True
                 or gate.get("accepted_channels_finite") is not True):
-            raise ValueError(direction + " is not a full-duration completed numerical case with a finite monotonic history gate")
+            raise ValueError(direction + f" is not a {scope} completed numerical case with a finite monotonic history gate")
         folder = Path(output_dir) / direction
         summary_path = folder / "Case_Summary.json"
         gate_path = folder / "Accepted_History_Completion_Gate.json"
@@ -453,14 +493,16 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
             if type(count_expected) is not int:
                 raise ValueError("accepted_states must be an integer")
         except (KeyError, ValueError, TypeError, OverflowError) as exc:
-            raise ValueError(direction + " invalid full-duration gate numbers") from exc
+            raise ValueError(direction + f" invalid {scope} gate numbers") from exc
+        expected_end = end if full_record else trial_duration_s
         if (not all(math.isfinite(v) and v > 0 for v in (end, last, physical_end, summary_end, requested))
                 or count_expected < 2
-                or abs(last - end) > HISTORY_TIME_TOLERANCE_S
-                or abs(physical_end - end) > HISTORY_TIME_TOLERANCE_S
+                or (not full_record and end - expected_end <= HISTORY_TIME_TOLERANCE_S)
+                or abs(last - expected_end) > HISTORY_TIME_TOLERANCE_S
+                or abs(physical_end - expected_end) > HISTORY_TIME_TOLERANCE_S
                 or abs(summary_end - end) > HISTORY_TIME_TOLERANCE_S
-                or abs(requested - end) > HISTORY_TIME_TOLERANCE_S):
-            raise ValueError(direction + " full-duration end/achieved time mismatch")
+                or abs(requested - expected_end) > HISTORY_TIME_TOLERANCE_S):
+            raise ValueError(direction + f" {scope} end/achieved time mismatch")
         if source_pair is not None:
             if abs(end - source_pair["runtime_duration_s"]) > HISTORY_TIME_TOLERANCE_S:
                 raise ValueError("Full-record duration differs from verified input waveform")
@@ -529,7 +571,7 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
                 previous = t
                 count += 1
         if (first is None or abs(first) > HISTORY_TIME_TOLERANCE_S or count != count_expected
-                or previous is None or abs(previous - end) > HISTORY_TIME_TOLERANCE_S):
+                or previous is None or abs(previous - expected_end) > HISTORY_TIME_TOLERANCE_S):
             raise ValueError(direction + " accepted states / recorded duration does not match completion gate")
         # Independently compare the writer's complete numerical gate with the
         # streamed CSV. Valid adaptive substeps need not be uniform.
@@ -543,7 +585,8 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
                     or not math.isclose(raw, actual, rel_tol=1e-8, abs_tol=1e-12)):
                 raise ValueError(direction + " recorded history gate disagrees with " + field)
         results[direction] = {
-            "status": "FULL_DURATION_NUMERIC_SCREEN_NOT_DESIGN_APPROVAL",
+            "status": ("FULL_DURATION_NUMERIC_SCREEN_NOT_DESIGN_APPROVAL" if full_record
+                       else "TRUNCATED_PAIRED_NUMERIC_SCREEN_NOT_DESIGN_APPROVAL"),
             "accepted_states": count,
             "full_record_duration_s": end,
             "first_time_s": first, "last_time_s": previous,
@@ -588,6 +631,9 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
                 expected_source_fingerprints=preflight["model_files_sha256"])
     if preflight.get('wall_boundary_mapping'):
         config['expected_boundary_sha256']=preflight['wall_boundary_mapping']['manifest_sha256']
+    if opening_source := preflight.get('wall_opening_source'):
+        config.update(wall_openings_manifest=opening_source['path'],
+                      expected_wall_openings_sha256=opening_source['sha256'])
     # An existing case may contain a successful XY/YX run or first-failure
     # snapshots. Never mix a rerun into those immutable scientific records.
     if output.exists():
@@ -641,12 +687,12 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
         source_pair = preflight.get("matched_component_pair_source")
         if is_full and config.get("soil_c_primary_nltha") is True and source_pair is None:
             raise ValueError("Full Soil C run requires verified source waveform timing")
-        verified_pair = (verify_full_duration_pair_outputs(
-            output, config, cases, source_pair=source_pair) if is_full else {})
-        if is_full and any(
+        verify_pair = verify_full_duration_pair_outputs if is_full else verify_truncated_pair_outputs
+        verified_pair = verify_pair(output, config, cases, source_pair=source_pair)
+        if any(
                 c["source_model_sha256"] != preflight["model_files_sha256"]["OpenSees_Complete_Model_Data_V118.json"]
                 for c in verified_pair.values()):
-            raise ValueError("Saved full-duration case model differs from preflight source SHA256")
+            raise ValueError("Saved paired case model differs from preflight source SHA256")
         if managed_run is not None:
             record_case_status(managed_run,"COMPLETED_SOLVER_ONLY" if is_full else "INCOMPLETE")
         return status("EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN"
@@ -712,6 +758,8 @@ def main(argv=None):
     p.add_argument("--column-core-confinement",choices=MODES,default="UNCONFINED",
                    help="Mander code-minimum confinement is an explicit assumed-detailing sensitivity")
     p.add_argument("--column-confinement-ecu-coefficient",type=float,choices=(0.6,1.4),default=0.6)
+    p.add_argument('--wall-openings-manifest',type=Path,
+                   help='Local ETABS opening declarations bound to the assembled model SHA-256')
     p.add_argument("--wall-boundary-manifest",type=Path,help="Local source-bound PEER wall boundary map; omit for web-only reference")
     p.add_argument("--column-core-model",choices=CORE_MODELS,default="Concrete01",
                    help="Confined-core material; Concrete04 keeps the cover elastic modulus and requires a confined profile")
@@ -750,6 +798,8 @@ def main(argv=None):
                   loma_end_policy=opts.loma_end_policy)
     if opts.wall_boundary_manifest is not None:
         config['wall_boundary_manifest']=str(opts.wall_boundary_manifest.resolve())
+    if opts.wall_openings_manifest is not None:
+        config['wall_openings_manifest']=str(opts.wall_openings_manifest.resolve())
     if opts.material_overrides_json is not None:
         from components.nonlinear_time_history.research_building_materials import validate_material_overrides
         config["material_overrides"]=validate_material_overrides(

@@ -68,3 +68,9 @@ The streamed CSV scan validates each row's width against the unique header befor
 ## 2026-12-05 — independent applied-command evidence integrity (Module 31)
 
 The independent saved-history verifier now requires the applied-command manifest's existing integer 3D model declaration, explicit false vertical-DOF flag, integer horizontal direction and command DOF identifiers, and non-Boolean scalar scale, unit factor and sampling interval. These are checks of the existing manifest schema written by `applied_motion_manifest`, not new physical restrictions or solver commands. Finite numeric strings remain compatible for scalar values; valid input conversion, mapping, numerical tolerance, source fingerprint, completion checks and engineering flags remain unchanged. Older incomplete or contradictory saved manifests cannot qualify as verified command evidence. Regression: `tests/test_nltha_full_duration_result_verification.py`. The local replay covered 11 JSON predicate fixtures, 3/11 baseline and 11/11 corrected; production CI and actual native execution remain separate.
+
+## 2026-12-06 — source-bound wall openings and paired short-run verification
+
+`--wall-openings-manifest` accepts nonempty geometry declarations bound to the selected assembled model SHA-256. Preflight checks shell occupancy and records the declaration digest. The native run rechecks the digest before reporting the mesh geometry. The declarations do not alter elements, wall constitutive inputs, or gravity and seismic weights.
+
+The short XY/YX path now shares the saved-history verification used for whole records. It requires matching summaries, excitation manifests, finite numeric channels, recorded step sizes, the requested trial endpoint, and the verified source-record duration. Both histories carry distinct trial status even when both reach the complete trial window.

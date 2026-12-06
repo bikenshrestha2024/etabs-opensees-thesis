@@ -57,3 +57,5 @@ The headless CI job separately executes `RUN_READINESS_BENCHMARK=1 python -m pyt
 If an inventory input cannot be decoded or parsed, the background scan reports the input path and parser diagnostic. Check that the identified file belongs to the selected export and that its generating process finished before refreshing. The scan publishes an inventory only after it can read the required present inputs. Regression coverage is in `tests/test_workflow_evidence_status.py`.
 
 Both run layouts participate in workflow status. The inventory checks `RUNS/<state>/<run ID>` and the older `RUNS/<state>/<case>/<run ID>`, then validates the case manifest before considering model identity and execution status.
+
+Evidence check 8 recognizes a source-matched Stage 38 result with two independently checked short histories and displays the shared diagnostic endpoint. The result remains under research evidence. Evidence check 9 continues to represent the reviewed nonlinear workflow.
