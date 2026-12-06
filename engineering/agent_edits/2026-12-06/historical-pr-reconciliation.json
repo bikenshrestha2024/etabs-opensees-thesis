@@ -1,0 +1,45 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "a7ebcfa210adf3adcb30aa2346ed1680d12d60bc",
+  "scope": "recover missing regression coverage, no production physics change",
+  "historical_prs": {
+    "3": {
+      "main_only_commits": 3580,
+      "head_only_commits": 2,
+      "diverged": 9
+    },
+    "14": {
+      "main_only_commits": 2737,
+      "head_only_commits": 1,
+      "absent": 2
+    },
+    "310": {
+      "main_only_commits": 765,
+      "head_only_commits": 1,
+      "identical": 0,
+      "base_unchanged": 1,
+      "diverged": 4,
+      "absent": 3,
+      "failed_job": 142373031951
+    },
+    "373": {
+      "main_only_commits": 452,
+      "head_only_commits": 5,
+      "identical": 4,
+      "base_unchanged": 8,
+      "diverged": 36,
+      "absent": 8
+    }
+  },
+  "tests": {
+    "local_floor_transcribed_body": "PASS",
+    "cache_removed_mutation": "FAIL_EXPECTED_13_CONVERSIONS",
+    "current": "5_CONVERSIONS_EXACT_RESPONSE",
+    "headless_tk": "EXPECTED_TCLERROR_WITH_DISPLAY_UNSET",
+    "production": "PENDING",
+    "windows_panel": "NOT_EXECUTED"
+  },
+  "native": "NOT_VERIFIED",
+  "performance": "NOT_MEASURED",
+  "engineering_contract": "unchanged"
+}
