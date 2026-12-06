@@ -17,6 +17,8 @@ if __package__:
 else:
     from verify_matched_waveforms import audit as audit_matched, ROOT
 
+from components.inputs.output_contract import refuse_source_overwrite
+
 ORIGINAL_REGISTER = (ROOT/"docs"/"ground_motions"/"seismomatch_20261104"
                      /"original_component_register.csv")
 MATCHED_REGISTER = (ROOT/"docs"/"ground_motions"/"seismomatch_20261104"
@@ -59,9 +61,13 @@ def parse_original_at2(path):
 
 
 def verify_original_matched(original_dir,matched_dir,orig_register=ORIGINAL_REGISTER,
-                            match_register=MATCHED_REGISTER):
-    originals_dir=Path(original_dir).resolve()
-    matches_dir=Path(matched_dir).resolve()
+                            match_register=MATCHED_REGISTER, *, output=None):
+    """Audit local waveform lineage and protect registered inputs when given an output path."""
+    originals_dir=Path(original_dir).expanduser().resolve()
+    matches_dir=Path(matched_dir).expanduser().resolve()
+    for directory in (originals_dir, matches_dir):
+        if not directory.is_dir():
+            raise NotADirectoryError(f"Motion input directory does not exist: {directory}")
     with Path(orig_register).open(newline="",encoding="utf-8-sig") as f:
         originals=list(csv.DictReader(f))
     with Path(match_register).open(newline="",encoding="utf-8-sig") as f:
@@ -72,6 +78,13 @@ def verify_original_matched(original_dir,matched_dir,orig_register=ORIGINAL_REGI
     match_map={(r["event"],r["component"]):r for r in matches}
     if len(original_map)!=16 or set(original_map)!=set(match_map):
         raise ValueError("Original and matched event-component keys do not match")
+    if output is not None:
+        # Protect registered names before parsing, including source files missing from disk.
+        refuse_source_overwrite(output, (
+            orig_register, match_register,
+            *(originals_dir / row["original_filename"] for row in originals),
+            *(matches_dir / row["source_filename"] for row in matches),
+        ))
     verified_matched=audit_matched(matches_dir,match_register)
     rows=[]
     for key in sorted(original_map):
@@ -131,7 +144,11 @@ def main(argv=None):
     p.add_argument("--matched-dir",type=Path,required=True)
     p.add_argument("--output",type=Path,required=True,help="New JSON report path")
     opts=p.parse_args(argv)
-    result=verify_original_matched(opts.original_dir,opts.matched_dir)
+    opts.output=opts.output.expanduser()
+    try:
+        result=verify_original_matched(opts.original_dir,opts.matched_dir,output=opts.output)
+    except (OSError, ValueError) as exc:
+        p.error(str(exc))
     report=json.dumps(result,indent=2,allow_nan=False)
     opts.output.parent.mkdir(parents=True,exist_ok=True)
     try:

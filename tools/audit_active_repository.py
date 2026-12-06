@@ -238,10 +238,17 @@ def inspect_launcher_readme(root):
         findings["read_error"] = type(exc).__name__
         source = ""
 
-    links = _inline_links(source)
+    # Links in comments and fenced examples do not navigate to the program index.
+    visible = re.sub(
+        r"<!--.*?(?:-->|\Z)|^ {0,3}(?P<fence>(?P<mark>[`~])(?P=mark){2,})[^\n]*\n"
+        r".*?(?:^ {0,3}(?P=fence)(?P=mark)*[ \t]*$|\Z)",
+        "", source, flags=re.M | re.S,
+    )
+    links = _inline_links(visible)
     findings["missing_program_index_link"] = f"../{PROGRAM_INDEX.as_posix()}" not in links
     findings["duplicate_launcher_rows"] = re.findall(
-        r"^\|[ \t]*\d{2}[ \t]*\|[ \t]*\[?`?([0-9]{2}_[A-Z0-9_]+\.py)\b", source, re.M)
+        r"^ {0,3}\|?[ \t]*\d{2}[ \t]*\|[ \t]*\[?`?([0-9]{2}_[A-Z0-9_]+\.py)\b",
+        visible, re.M)
     findings["broken_local_links"] = _broken_local_links(readme, links, root)
     return {"status": "VIOLATIONS" if any(findings.values()) else "CLEAN", **findings}
 

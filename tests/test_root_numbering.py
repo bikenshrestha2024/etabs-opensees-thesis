@@ -145,7 +145,7 @@ class RootNumberingTests(unittest.TestCase):
             self.assertEqual(audit.inspect_launcher_readme(root)['status'], 'CLEAN')
             readme.write_text(
                 '[Old startup](../01.py)\n'
-                '| 01 | [01_MAIN_GUI.py](../01_MAIN_GUI.py) |\n',
+                '01 | [01_MAIN_GUI.py](../01_MAIN_GUI.py) |\n',
                 encoding='utf-8',
             )
             result = audit.inspect_launcher_readme(root)
@@ -166,3 +166,17 @@ class RootNumberingTests(unittest.TestCase):
             with patch.object(audit, 'inventory', return_value=inventory), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(audit.main(['--output', str(output), '--strict-navigation']), 2)
             self.assertEqual(json.loads(output.read_text())['launcher_readme'], result)
+
+    def test_hidden_index_links_do_not_count_as_navigation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            index = root / 'docs/programs/00_PROGRAM_INDEX.md'
+            index.parent.mkdir(parents=True)
+            index.write_text('# Programs\n', encoding='utf-8')
+            readme = root / 'launchers/README.md'
+            readme.parent.mkdir()
+            link = '[Program index](../docs/programs/00_PROGRAM_INDEX.md)'
+            for source in (f'<!-- {link} -->\n', f'~~~markdown\n{link}\n~~~\n'):
+                with self.subTest(source=source):
+                    readme.write_text(source, encoding='utf-8')
+                    self.assertTrue(audit.inspect_launcher_readme(root)['missing_program_index_link'])
