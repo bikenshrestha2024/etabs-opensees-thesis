@@ -135,8 +135,8 @@ def confined_peak_strain(unconfined_peak_strain, unconfined_strength, confined_s
 
 
 def ultimate_strain_energy_balance(volumetric_hoop_ratio, hoop_yield_strength,
-                                   hoop_ultimate_strain, confined_strength, *, coefficient):
-    """Return eps_cu = 0.004 + coefficient * rho_s * fyh * eps_su / f'cc.
+                                   hoop_ultimate_strain, confined_strength, *, coefficient, base_strain=0.004):
+    """Return eps_cu = base_strain + coefficient * rho_s * fyh * eps_su / f'cc.
 
     [REF Mander et al. (1988) energy balance eqs. 59-64 (U_sf = 110 MJ/m3, U_co = 0.017 sqrt(f'co)
     MJ/m3; solved numerically, NOT this closed form); Paulay & Priestley (1992) closed form, which
@@ -144,6 +144,8 @@ def ultimate_strain_energy_balance(volumetric_hoop_ratio, hoop_yield_strength,
     quoted values are 1.4 (energy-balance estimate) and 0.6 (conservative lower
     bound). The caller must record which value and which source was adopted.
     ``volumetric_hoop_ratio`` is rho_s = rho_x + rho_y for rectangular hoops.
+    The default base strain preserves the closed-form convention for existing callers.
+    Reference adapters can supply the intercept from their own equation.
     No upper cap is applied here; apply the project's documented cap separately.
     """
     rho_s = _pos(volumetric_hoop_ratio, "volumetric_hoop_ratio")
@@ -151,7 +153,7 @@ def ultimate_strain_energy_balance(volumetric_hoop_ratio, hoop_yield_strength,
     esu = _pos(hoop_ultimate_strain, "hoop_ultimate_strain")
     fcc = _pos(confined_strength, "confined_strength")
     c = _pos(coefficient, "coefficient")
-    return 0.004 + c * rho_s * fyh * esu / fcc
+    return _pos(base_strain, "base_strain") + c * rho_s * fyh * esu / fcc
 
 
 def column_confinement_from_detailing(*, width_mm, depth_mm, cover_mm, hoop_diameter_mm,

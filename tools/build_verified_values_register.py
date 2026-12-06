@@ -115,8 +115,12 @@ def consumers() -> dict:
     out["bosco2008.hoop.eps_shu"] = ("column_confinement_option.ASSUMPTIONS hoop_ultimate_strain_sensitivity (high case)", max(cco.ASSUMPTIONS["hoop_ultimate_strain_sensitivity"]))
     for _k14 in ("niroomandi2016.ecu.coeff", "bosco2008.ecu.coeff"):
         out[_k14] = ("column_confinement_option.ASSUMPTIONS ecu_coefficients (k = 1.4 option)", max(cco.ASSUMPTIONS["ecu_coefficients"]))
-    for _k04 in ("niroomandi2016.ecu.base", "bosco2008.ecu.base"):
-        out[_k04] = ("mander_confinement.ultimate_strain_energy_balance base term (value at rho_s -> 0)", mc.ultimate_strain_energy_balance(1e-300, 1.0, 1.0, 1.0, coefficient=1.0))
+    for source, consumer in (("niroomandi2016", "niroomandi2016_wall_fe.ultimate_strain"),
+                             ("bosco2008", "bosco2008_rc_member_stiffness.confined_ultimate_strain")):
+        out[f"{source}.ecu.base"] = (
+            f"{consumer} reads the source value; cross-check against the shared closed-form default (rho_s -> 0)",
+            mc.ultimate_strain_energy_balance(1e-300, 1.0, 1.0, 1.0, coefficient=1.0),
+        )
     out["bosco2008.Lsp.coeff"] = ("shegay2019.nz.Lp.sp_coeff used by wall_deformation_capacity.nz_lsp (same printed 0.022)", vsv.value("shegay2019.nz.Lp.sp_coeff"))
     out["niroomandi2016.Ec_coeff"] = ("REGISTER CROSS-CHECK ONLY, no code consumer: mander1988.Ec_coeff (same printed 5000 sqrt(f'c)); production concrete_grade uses the IS 456 5000 sqrt(fck) on cube strength, a different formula", vsv.value("mander1988.Ec_coeff"))
     # Kolozvari et al. (2018) RW-A15-P10-S78 (Table 2) against the wall reference profile that the cards were built from

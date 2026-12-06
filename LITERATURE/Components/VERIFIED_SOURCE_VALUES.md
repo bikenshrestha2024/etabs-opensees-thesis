@@ -2234,7 +2234,7 @@ Rows: 9136; MATCH 74, MISMATCH 0, DIFFERS_DOCUMENTED 15, BY_CONSTRUCTION 181, NO
 | `bosco2008.concrete.eps_cu_unconfined` | 0.0035 | 1 | 0.0035 1 | L071 | Sec. 3, p. 3 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `bosco2008.discrepancy.barnard_bernard` | 1965 | 1 | 1965 1 | L071 | Sec. 5 (p. 5) vs reference list (p. 8) | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `bosco2008.ec8.cracked_fraction` | 0.5 | 1 | 0.5 1 | L071 | Sec. 1, p. 1 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
-| `bosco2008.ecu.base` | 0.004 | 1 | 0.004 1 | L071 | eq. 3.1, p. 3 | mander_confinement.ultimate_strain_energy_balance base term (value at rho_s -> 0) | MATCH |
+| `bosco2008.ecu.base` | 0.004 | 1 | 0.004 1 | L071 | eq. 3.1, p. 3 | bosco2008_rc_member_stiffness.confined_ultimate_strain reads the source value; cross-check against the shared closed-form default (rho_s -> 0) | MATCH |
 | `bosco2008.ecu.coeff` | 1.4 | 1 | 1.4 1 | L071 | eq. 3.1, p. 3 | column_confinement_option.ASSUMPTIONS ecu_coefficients (k = 1.4 option) | MATCH |
 | `bosco2008.fema356.beam_fraction` | 0.5 | 1 | 0.5 1 | L071 | Sec. 1, p. 1 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `bosco2008.fema356.column_high_fraction` | 0.7 | 1 | 0.7 1 | L071 | Sec. 1, p. 1 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
@@ -6707,7 +6707,7 @@ Rows: 9136; MATCH 74, MISMATCH 0, DIFFERS_DOCUMENTED 15, BY_CONSTRUCTION 181, NO
 | `niroomandi2016.drift_oop_6` | 0.02 | 1 | 0.02 1 | L072 | Sec. 3, p. 5 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `niroomandi2016.drift_oop_7` | 0.02666666667 | 1 | 0.0266667 1 | L072 | Sec. 3, p. 5 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
 | `niroomandi2016.drift_oop_8` | 0.04 | 1 | 0.04 1 | L072 | Sec. 3, p. 5 | none (available through verified_source_values; not applied to the building model) | NOT_APPLIED_TO_MODEL |
-| `niroomandi2016.ecu.base` | 0.004 | 1 | 0.004 1 | L072 | eq. 2, p. 3 | mander_confinement.ultimate_strain_energy_balance base term (value at rho_s -> 0) | MATCH |
+| `niroomandi2016.ecu.base` | 0.004 | 1 | 0.004 1 | L072 | eq. 2, p. 3 | niroomandi2016_wall_fe.ultimate_strain reads the source value; cross-check against the shared closed-form default (rho_s -> 0) | MATCH |
 | `niroomandi2016.ecu.coeff` | 1.4 | 1 | 1.4 1 | L072 | eq. 2, p. 3 | column_confinement_option.ASSUMPTIONS ecu_coefficients (k = 1.4 option) | MATCH |
 | `niroomandi2016.ecu.flexure_factor` | 1.5 | 1 | 1.5 1 | L072 | text after eq. 2, p. 3 | components/sections/niroomandi2016_wall_fe.py (read at run time; see REGISTER_RUNTIME_CONSUMERS.json) | RUNTIME_CONSUMED |
 | `niroomandi2016.eps_su_uls` | 0.06 | 1 | 0.06 1 | L072 | Sec. 3, p. 5 | column_confinement_option.ASSUMPTIONS hoop_ultimate_strain (default) | MATCH |

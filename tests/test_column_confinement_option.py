@@ -77,6 +77,13 @@ class EndToEndMaterialAssignmentTests(unittest.TestCase):
         self.assertIn("Mander", info["law"])
         self.assertIn("9.3.1.1", info["justification"])
         self.assertIn("Annex A Cl. 4.3", info["justification"])
+        self.assertTrue(any(source.startswith("L074 ") for source in rep["source_purity"]["components"][1]["literature_sources"]))
+
+    def test_consistent_concrete04_omits_scott_residual_from_assignment_sources(self):
+        with mock.patch.dict(os.environ, {cco.ENV_CORE_MODEL: cco.CORE_MODEL_CONCRETE04}):
+            rep = self._run(cco.MODE_CONSISTENT, basis="PEER_2015_12_SINGLE_SOURCE")
+        self.assertEqual(rep["frame_sections"][COL]["core_model"], "Concrete04")
+        self.assertFalse(any(source.startswith("L074 ") for source in rep["source_purity"]["components"][1]["literature_sources"]))
 
     def test_only_column_cores_change_and_cover_beam_stay_unconfined(self):
         base = self._run("UNCONFINED")["frame_sections"]

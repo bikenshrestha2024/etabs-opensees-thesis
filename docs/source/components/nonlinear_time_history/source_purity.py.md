@@ -5,7 +5,8 @@
 
 ## What it does
 
-- **`assess(basis, ...)`** lists which literature source supplies each modelling component for the options a run selected: the wall panel (ConcreteCM, SteelMPF, FSAM, web reinforcement ratio), the frame concrete and rebar, the brace steel, and the FVD and BRB devices. It sets `mixed` when the wall or the frame draws on more than one source, for example the PEER 2015/12 wall card together with the OpenSees SteelMPF transition (`PUBLISHED_REFERENCE`), the EN 1992-1-1:2023 grade driver, Mander confinement or a user override.
+- **`assess(basis, ...)`** lists the sources for the selected wall panel, frame concrete and rebar, brace steel, and devices. It sets `mixed` when one component uses multiple sources. A brace-only override belongs to the brace. The ordinary user-defined Steel01 basis remains single-source, and combining a literature brace option with a user override marks that brace mixed.
+- A confined column ledger includes Scott et al. (L074) when a selected peak strain or Concrete01 residual comes from that source. Consistent Concrete04 takes its peak strain from the selected cover and has no Concrete01 residual input.
 - **`enforce(ledger)`** raises `ValueError` naming each mixed component when `OPENSEES_REQUIRE_SINGLE_SOURCE=1` (command-line flag `--require-single-source` on `direct_existing_model`). The default is off so existing runs are unchanged.
 - `define_building_materials` writes the ledger to `Research_Material_Assignment_V161.json` under `source_purity` and prints one `[SOURCE PURITY]` line.
 - The ledger only reads choices; it changes no value. The default `PEER_2015_12_SINGLE_SOURCE` basis passes with the wall and the frame both from PEER 2015/12.

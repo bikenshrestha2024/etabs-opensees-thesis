@@ -419,6 +419,7 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
                                          fromlist=['peer_boundary_materials']).__file__))
     from components.nonlinear_time_history import source_purity as _purity
     purity=_purity.enforce(_purity.assess(basis,grade_selected=bool(grade_props),confinement_mode=confinement_mode,
+        confinement_core_model=confinement_core_model,
         material_overrides=material_overrides,transition_profile=transition_profile,boundary_plan=boundary_plan is not None))
     report=dict(source_purity=purity,concrete_grade=grade_props,basis=basis,scope='LITERATURE_INFORMED_RESEARCH_NOT_PROJECT_CALIBRATION',
         source_card_sha256={card.name:source_sha256(card) for card in source_cards},

@@ -867,6 +867,9 @@
   "bosco2008.Lsp.coeff": [
     "components/sections/bosco2008_rc_member_stiffness.py"
   ],
+  "bosco2008.ecu.base": [
+    "components/sections/bosco2008_rc_member_stiffness.py"
+  ],
   "bosco2008.ecu.coeff": [
     "components/sections/bosco2008_rc_member_stiffness.py"
   ],
@@ -6191,6 +6194,9 @@
     "components/sections/niroomandi2016_wall_fe.py"
   ],
   "niroomandi2016.Gf.fc_ref": [
+    "components/sections/niroomandi2016_wall_fe.py"
+  ],
+  "niroomandi2016.ecu.base": [
     "components/sections/niroomandi2016_wall_fe.py"
   ],
   "niroomandi2016.ecu.coeff": [
