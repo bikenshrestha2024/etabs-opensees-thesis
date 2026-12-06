@@ -1,0 +1,18 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "1ab751ad3e3b0c9103f9fdfd1da7a5fdcca76ef2",
+  "source_blob": "0a65a18e9e4fabf9ad563d2581e472d2ee4ad87c",
+  "scope": "EXTEND comparison summary consistency gate",
+  "tests": {
+    "isolated_transcribed_predicates": {
+      "baseline_passed": 3,
+      "candidate_passed": 13,
+      "fixtures": 13,
+      "method": "CPython with JSON round-trip; not full production import"
+    },
+    "production": "PENDING"
+  },
+  "native": "NOT_VERIFIED",
+  "performance": "NOT_MEASURED",
+  "engineering_contract": "unchanged"
+}

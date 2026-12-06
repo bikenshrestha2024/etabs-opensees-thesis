@@ -18,8 +18,9 @@ def suite():
                     cases.append(dict(variant_id=model,model_sha256=f"{int(model[1:])+10:064x}",
                         limit_state=limit,pair_id=pair,
                         orientation=axis,record_sha256=("%064x" % int(pair[1:])),
+                        status="COMPLETED_EXPLORATORY_RECORD",diagnostic_excitation="XY",
                         completion_gate=dict(status="FULL_DURATION_NUMERIC_SCREEN",
-                            full_record_completed=True,accepted_channels_finite=True,
+                            full_record_completed=True,accepted_channels_finite=True,time_monotonic=True,
                             full_record_duration_s=45.29,requested_duration_s=45.29,
                             achieved_time_s=45.29,accepted_states=200),
                         **{k:.01 if "drift" in k else 1. for k in METRICS}))
@@ -291,6 +292,31 @@ class CompareTests(unittest.TestCase):
         data["M3"][0]["completion_gate"]["full_record_completed"]="true"
         with self.assertRaisesRegex(ValueError,"full-duration"):
             compare_completed_cases(manifest(),data)
+
+    def test_reject_contradictory_or_missing_case_completion_evidence(self):
+        fixtures = (
+            ("status", "FAILED"),
+            ("status", "COMPLETED_TRUNCATED_TRIAL"),
+            ("status", None),
+            ("diagnostic_excitation", "ZERO"),
+            ("diagnostic_excitation", "X"),
+            ("diagnostic_excitation", "Y"),
+            ("diagnostic_excitation", None),
+            ("time_monotonic", False),
+            ("time_monotonic", "true"),
+            ("time_monotonic", None),
+        )
+        for field, value in fixtures:
+            with self.subTest(field=field, value=value):
+                data = suite()
+                case = data["M3"][0]
+                evidence = case["completion_gate"] if field == "time_monotonic" else case
+                if value is None:
+                    evidence.pop(field)
+                else:
+                    evidence[field] = value
+                with self.assertRaisesRegex(ValueError, "completed exploratory|simultaneous XY|chronological"):
+                    compare_completed_cases(manifest(), data)
 
     def test_reject_trial(self):
         data=suite();data["M3"][0]["completion_gate"]["full_record_completed"]=False

@@ -42,3 +42,7 @@ Executed local CPython 3.13.5 isolated transcribed aggregation benchmark: 7 vari
 
 ## 2026-12-04 — protect model export destinations
 The report path is checked against referenced model exports, including manifest-relative and legacy working-directory-relative paths, before reading summaries. Existing manifest and case-summary protection is retained. This is not independent validation of model bytes or hashes. Aggregation unchanged. Regression: `tests/verify_variant_comparison.py`.
+
+## 2026-12-06 — completed-case and excitation consistency (Module 33)
+
+Require the existing exploratory writer's outer `status=COMPLETED_EXPLORATORY_RECORD`, `diagnostic_excitation=XY` (simultaneous two-component input, independent of XY/YX orientation), and completion gate's Boolean `time_monotonic=true` before aggregation. Contradictory, missing or malformed declarations fail closed even when the other nested completion flags look valid. Older incomplete summaries remain historical evidence and are not automatically upgraded. All duration, source SHA, case matching, metric, aggregation, and research-only approval checks remain unchanged. This verifies declared summary consistency only, not raw recorder contents, actual applied commands, model bytes or native convergence. Regression: `tests/verify_variant_comparison.py`.
