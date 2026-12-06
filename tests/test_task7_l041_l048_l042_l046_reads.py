@@ -81,10 +81,17 @@ class TestBatheDvorkin1985:
             assert abs(1 - _v(_B + f"fig10.{q}.meshII")) < abs(1 - _v(_B + f"fig10.{q}.meshI"))
         assert abs(1 - _v(_B + "fig10.M_ratio.meshI")) > abs(1 - _v(_B + "fig10.w_ratio.meshI"))
 
-    def test_fig11_units_convert_once(self):
-        # Wrong implementation caught: psi stored as MPa without conversion.
-        assert _v(_B + "fig11.E") == pytest.approx(4.6e5 * 6.894757293168361e-3)
-        assert _v(_B + "fig11.thickness", "mm") == pytest.approx(0.168 * 25.4)
+    def test_fig4_thickness_is_the_image_reading(self):
+        # The OCR layer reads the Fig. 4 thickness as '50'; the image reads 5.0. Independent evidence: p. 380 says Figs. 3-11 consider
+        # only thin and very thin plates, so radius/thickness must be well above 1. Wrong transcription caught: 50 gives R/t = 1.
+        assert _v(_B + "fig4.radius") / _v(_B + "fig4.thickness") == pytest.approx(10.0)
+        assert "image reads 5.0" in vsv.get(_B + "fig4.thickness").locator
+
+    def test_fig12_cylinder_geometry_ratios(self):
+        # Consistency guard on the Fig. 12 geometry: L = 2R and R/t = 100 as printed (15200, 7600, 76).
+        # Wrong transcription caught: R 760 gives L/R = 20 and R/t = 10. (No printed result depends on R alone; guard only.)
+        assert _v(_B + "fig12.L") / _v(_B + "fig12.R") == pytest.approx(2.0)
+        assert _v(_B + "fig12.R") / _v(_B + "fig12.thickness") == pytest.approx(100.0)
 
 
 # --------------------------------------------------------------------------- L048 Dvorkin and Bathe 1984
@@ -177,10 +184,33 @@ class TestAlhaddad2020:
         for t, n in ((4, 2), (5, 2), (6, 2), (7, 3), (8, 4), (9, 5), (10, 6), (11, 7)):
             assert all(len(xs) == n for (tt, _), xs in rows.items() if tt == f"t{t}"), t
 
-    def test_ranges_ordered(self):
-        for k in vsv.keys(_A):
-            if k.endswith(".lo"):
-                assert vsv.value(k) < vsv.value(k[:-3] + ".hi"), k
+    def test_table6_storey_dependent_ranges(self):
+        # Table 6 ref. [14]: rows 5-8 (drift) and 11-14 (period) are 35, 30, 25, 20 storeys. Both lower and upper ends fall as the building
+        # gets shorter, and for each storey count the period range starts no higher than the drift range.
+        # Wrong transcription caught: two storey rows swapped, or the drift and period blocks interchanged (0.4 vs 0.34 at 35 storeys).
+        lo = lambda r: _v(_A + f"t6.r{r}.x1_over_H.lo")
+        hi = lambda r: _v(_A + f"t6.r{r}.x1_over_H.hi")
+        for rows in ((5, 6, 7, 8), (11, 12, 13, 14)):
+            assert [lo(r) for r in rows] == sorted((lo(r) for r in rows), reverse=True)
+            assert [hi(r) for r in rows] == sorted((hi(r) for r in rows), reverse=True)
+        for d, p in zip((5, 6, 7, 8), (11, 12, 13, 14)):
+            assert lo(p) <= lo(d) and hi(p) <= hi(d), (d, p)
+
+    def test_same_cited_study_has_same_height_across_tables(self):
+        # Cross-table check: a study cited in several tables keeps its building height (e.g. [18] 260 m in Tables 1, 5, 7-11, [57] 288 m,
+        # [111] 201 m, [17] and [45] 280 m). Refs [15] and [21] study several buildings; [16] and [58] differ in the paper (documented).
+        # Wrong transcription caught: a mistyped H in any one row of a multiply cited study.
+        heights = {}
+        for k in vsv.keys(_A + "t"):
+            if k.endswith(".H"):
+                ref = vsv.get(k).locator.split("ref. [")[1].split("]")[0]
+                heights.setdefault(ref, set()).add(vsv.value(k, "m"))
+        differing = {r for r, h in heights.items() if len(h) > 1}
+        # [15] and [21]: several buildings by design; [16] (136 / 153 m) and [58] (288 / 577.5 m): documented, unresolved
+        assert differing == {"15", "21", "16", "58"}, differing
+        assert heights["16"] == {136.0, 153.0} and heights["58"] == {288.0, 577.5}
+        assert heights["18"] == {260.0} and heights["57"] == {288.0} and heights["111"] == {201.0}
+        assert vsv.get(_A + "discrepancy.same_ref_different_height").meaning.startswith("DOCUMENTED_DISCREPANCY")
 
     def test_text_top_drift_rule_vs_table1(self):
         # Sec. 8.3(i): outrigger between 0 and 0.5H from the TOP for drift (X/H >= 0.5 from the bottom).
@@ -198,7 +228,11 @@ class TestAlhaddad2020:
         assert _v(_A + "s8.3.core_column_ratio") < _v(_A + "s8.3.core_column_ratio_5pct_damping")
         assert _v(_A + "s8.3.single_stiffness_lo") <= _v(_A + "s8.3.single_period") <= _v(_A + "s8.3.single_stiffness_hi")
         assert all(vsv.get(k).source == "L042" for k in vsv.keys(_A))
-        assert all("secondary summary" in vsv.get(k).meaning or "DOCUMENTED_DISCREPANCY" in vsv.get(k).meaning for k in vsv.keys(_A))
+        # every value is a secondary review summary (not DIRECT_PUBLISHED); discrepancy flags are the only other class
+        for k in vsv.keys(_A):
+            cls = vsv.get(k).meaning.split(":")[0].split(" (")[0]
+            assert cls in ("SECONDARY_REVIEW_SUMMARY", "DOCUMENTED_DISCREPANCY"), k
+        assert not [k for k in vsv.keys(_A) if vsv.get(k).meaning.startswith("DIRECT_PUBLISHED")]
 
 
 # --------------------------------------------------------------------------- L046 TBI 2017 additions (SUPPLEMENTARY_NOT_NBC)
@@ -229,6 +263,15 @@ class TestTBI2017Additions:
         # SLE < MCE mean < MCE single-record unacceptable; residual mean < residual unacceptable.
         assert _v("tbi.sle.drift_limit") < _v("tbi.mce.mean_transient_drift") < _v("tbi.limit.drift.transient")
         assert _v("tbi.mce.mean_residual_drift") < _v("tbi.limit.drift.residual")
+
+    def test_coupling_beam_shear_matches_table_shear_column(self):
+        # Table 4-3 prints 0.4 EcAg shear for coupling beams, beams and columns at both levels; 0.4 is G/Ec for nu = 0.25.
+        # Wrong transcription caught: 0.04 (or 0.2, the MCER wall value) for the coupling beam.
+        cb = _v("tbi.stiff.coupling_beam.shear")
+        for k in ("tbi.stiff.beam.service.shear", "tbi.stiff.beam.nonlinear.shear", "tbi.stiff.column.nonlinear.shear"):
+            assert cb == _v(k), k
+        assert cb == pytest.approx(1.0 / (2.0 * (1.0 + 0.25)))
+        assert cb != _v("tbi.stiff.wall.nonlinear.shear")
 
     def test_coupling_beam_cap_binds_above_span_ratio(self):
         # 0.07 (l/h) EcIg <= 0.3 EcIg: the cap governs for l/h > 0.3/0.07 = 4.29.

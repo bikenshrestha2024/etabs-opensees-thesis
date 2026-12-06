@@ -20,6 +20,9 @@ Source units printed in ksi or psi are converted once, here, with 1 ksi = 6.8947
 
 Status of every entry is TEXT_VERIFIED: the number was read in the source document, not taken from a secondary summary. That does NOT make it a
 property of this building: Carreno and TBI values are for US bars, PEER values are for a specimen, Yang's is a limit for another building.
+Documented exception (2026-12-05, task 7 fix round): the ``alhaddad2020.*`` keys (L042) were read in the L042 review paper itself, but that
+paper only summarises OTHER studies; they carry the provenance class SECONDARY_REVIEW_SUMMARY (not DIRECT_PUBLISHED) and were not re-read in
+the cited studies. Filter on the meaning prefix to exclude them from any primary-source use.
 """
 from __future__ import annotations
 
@@ -4346,7 +4349,7 @@ for _model, _vals in (("modelI", ((0.13, 0.13, 0.13), (0.01, 0.01, 0.01), (0.10,
 for _st, _deg in ((2, 18.0), (5, 45.0), (8, 72.0)):
     _add(_k + f"t8.phi_analyt_deg.step{_st}", _deg, "1", _DB, "Table 8, p. 87", _BDP + f"analytical tip rotation in degrees at load step {_st}", _BDR)
 _add(_k + "discrepancy.table5_text_vs_experiment", 1.0, "1", _DB, "p. 83 text vs Table 5, p. 84",
-     "DOCUMENTED_DISCREPANCY: the text reports good correspondence of the new 4-node element with the experiment, but Table 5 puts the 4-node "
+     "DOCUMENTED_DISCREPANCY (interpretive: qualitative wording vs numbers): the text reports good correspondence of the new 4-node element with the experiment, but Table 5 puts the 4-node "
      "deflections below the experimental ones at all six locations (ratios 0.79-0.92) and farther from them than the DKT element at every location", _BDR)
 
 # ------------------------------------------------------------------ Alhaddad, Halabi, Xu and Lei 2020 (L042), Adv. Civ. Eng. 2020:2589735, doi:10.1155/2020/2589735
@@ -4355,7 +4358,7 @@ _add(_k + "discrepancy.table5_text_vs_experiment", 1.0, "1", _DB, "p. 83 text vs
 # read closely, pages 10-18 (formulation and search techniques) scanned, pages 25-30 are references
 # (ledger engineering/agent_edits/20261205_L042_alhaddad_2020.md). CONTEXT ONLY: none of these studies is the 25-storey NBC damped-outrigger model.
 _AL = "L042"
-_ALP = "DIRECT_PUBLISHED (secondary summary of cited studies): "
+_ALP = "SECONDARY_REVIEW_SUMMARY (L042 summary of cited studies, not re-read in them): "
 _ALR = "outrigger topology context (not applied to the M0-M6 layouts)"
 _k = "alhaddad2020."
 # (table, row id, cited ref, H in m or None, (X1/H, X2/H, ...) or ((lo, hi),...) ranges, outrigger storeys or None, criterion)
@@ -4436,6 +4439,7 @@ for _pre, _lo, _hi, _loc, _m in (
 ):
     _add(_k + _pre + ".lo", _lo, "1", _AL, _loc, _ALP + "lower end of the printed optimum range, " + _m, _ALR)
     _add(_k + _pre + ".hi", _hi, "1", _AL, _loc, _ALP + "upper end of the printed optimum range, " + _m, _ALR)
+_add(_k + "t3.r3.H", 136.0, "m", _AL, "Table 3, p. 22, row 3 (ref. [16])", _ALP + "building height, steel braced X zipper core, weight optimization", _ALR)
 for _n, _v, _loc, _m in (
     ("s4.refuge_floor_spacing_min", 12.0, "Sec. 4.1.1, p. 2", "mechanical/refuge floors (natural outrigger levels) recur about every 12 to 15 storeys: lower value"),
     ("s4.refuge_floor_spacing_max", 15.0, "Sec. 4.1.1, p. 2", "upper value of the 12-15 storey spacing"),
@@ -4446,7 +4450,7 @@ for _n, _v, _loc, _m in (
     ("s8.3.min_outriggers_period", 3.0, "Sec. 8.3(iv), p. 21", "minimum number of outriggers to control the period"),
     ("s8.3.single_period", 0.5, "Sec. 8.3(v), p. 21", "single outrigger optimum X/H for period reduction"),
     ("s8.3.n_drift_period", 5.0, "Sec. 8.3(vi), p. 21", "optimum number of outriggers for drift and period"),
-    ("s8.3.diff_shortening", 0.5, "Sec. 8.3(vii), p. 21", "X/H at which column differential shortening drops to about zero (refs. [45, 106, 115])"),
+    ("s8.3.diff_shortening", 0.5, "Sec. 8.3(vii), p. 21", "placing the outrigger at 0.5H reduces column differential shortening, which falls to about zero at the outrigger level (refs. [45, 106, 115]); not stated as the optimum"),
     ("s8.3.core_column_ratio", 3.0, "Sec. 8.3(x), p. 21", "optimum core-to-perimeter-column flexural rigidity ratio"),
     ("s8.3.core_column_ratio_5pct_damping", 3.7, "Sec. 8.3(xi), p. 21", "core-to-column flexural rigidity ratio to achieve 5 percent damping (damped outrigger, ref. [63])"),
     ("s8.3.core_outrigger_ratio", 4.0, "Sec. 8.3(xii), p. 21", "optimum core-to-outrigger relative stiffness"),
@@ -4460,8 +4464,13 @@ _add(_k + "discrepancy.top_drift_text_vs_table1", 1.0, "1", _AL, "Sec. 8.3(i), p
      "DOCUMENTED_DISCREPANCY: Sec. 8.3(i) recommends placing the outrigger between 0 and 0.5H from the TOP for drift, i.e. X/H >= 0.5 from the bottom, "
      "while Table 1 lists ref. [57] (H = 288 m) at X/H = 0.4 from the bottom for minimizing top drift", _ALR)
 _add(_k + "discrepancy.diff_shortening_text_vs_tables", 1.0, "1", _AL, "Sec. 8.3(vii), p. 21 vs Tables 1, 4, 5",
-     "DOCUMENTED_DISCREPANCY: Sec. 8.3(vii) gives 0.5H for differential shortening; the tables list 0.725 (Table 1, [45]), 0.33/0.66 (Table 4, [106]) "
+     "DOCUMENTED_DISCREPANCY (text vs table difference, not strictly contradictory): Sec. 8.3(vii) says placing the outrigger at 0.5H reduces "
+     "differential shortening (it does not call 0.5H the optimum); the tables list optima of 0.725 (Table 1, [45]), 0.33/0.66 (Table 4, [106]) "
      "and 0.56/0.83 (Table 5, [45]) for the same criterion", _ALR)
+_add(_k + "discrepancy.same_ref_different_height", 1.0, "1", _AL, "Tables 3/6 (ref. [16]) and Tables 5/7 (ref. [58]), pp. 22-23",
+     "DOCUMENTED_DISCREPANCY (cannot be resolved from the review alone): ref. [16] is listed at H = 136 m (Table 3) and 153 m (Table 6); "
+     "ref. [58] at H = 288 m (Table 5) and 577.5 m (Table 7). Either the cited studies analysed several buildings or the review mistyped a "
+     "height; the cited studies were not read. Refs. [15] and [21] list several heights by design (several buildings)", _ALR)
 _add(_k + "discrepancy.table7_ref21_grouping", 1.0, "1", _AL, "Table 7, p. 23, row 11",
      "DOCUMENTED_DISCREPANCY: Table 7 groups ref. [21] (0.05/0.18/0.32) under 'minimize the structure weight', while ref. [21] appears in every "
      "other table under 'minimize the core base moment with drift under H/400'; the same first three locations recur in Tables 8-11 for [21] 'more rigid'", _ALR)

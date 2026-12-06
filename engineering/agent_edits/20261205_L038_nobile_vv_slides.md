@@ -18,3 +18,9 @@ Source: /mnt/user-data/uploads/b6c40899-VandV_-_L038.pdf, sha256 ec716cfaa2e1d3f
 
 ## Applicability
 CFD_CH_T_BACKGROUND_ONLY: definitions used as vocabulary (verification = solving the equations right, validation = right equations against experiment). Consistent with tools/build_nltha_vv_register.py, which already cites L038 for definitions only. No code change.
+
+## Fix round (2026-12-05, review of 87e839f5)
+- Resolution caveat: the page images were opened only at 45 dpi in one montage; they confirm layout, boxes and figures, not small print. The content was read from the text layer. READ_IN_FULL rests on the full text layer plus the layout check; nothing numeric is registered from this paper.
+
+### Cannot verify
+- That every page claimed here was opened is a process claim; the reviewer confirmed page counts and content.

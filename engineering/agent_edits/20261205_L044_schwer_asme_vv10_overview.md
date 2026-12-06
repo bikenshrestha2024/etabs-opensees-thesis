@@ -18,3 +18,9 @@ Source: /mnt/user-data/uploads/566e9b97-3_paper_2010_-_L044.pdf, sha256 06560a3e
 
 ## Applicability
 STRUCTURAL_VV_BACKGROUND_ONLY. Supports the repo's separation of SOURCE_CHECKED / NUMERICALLY_CONVERGED / ETABS_OPENSEES_MATCHED / EXPERIMENT_VALIDATED / CODE_ACCEPTED and its 'solver PASS is not acceptance' rule; already cited by tools/build_nltha_vv_register.py. No code change.
+
+## Fix round (2026-12-05, review of 87e839f5)
+- Resolution caveat: the page images were opened only at 45 dpi in one montage; they confirm layout, boxes and figures, not small print. The content was read from the text layer. READ_IN_FULL rests on the full text layer plus the layout check; nothing numeric is registered from this paper.
+
+### Cannot verify
+- That every page claimed here was opened is a process claim; the reviewer confirmed page counts and content.
