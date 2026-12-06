@@ -1,0 +1,31 @@
+{
+  "editor": "ChatGPT",
+  "base_sha": "6dbb168ac0dc6360314d4b88506428e2210078ad",
+  "classification": "EXTEND",
+  "branch": "fix/fsam-verified-override-ranges-20261206",
+  "changed_files": [
+    "components/nonlinear_time_history/research_building_materials.py",
+    "components/nonlinear_time_history/material_source_sets.py",
+    "docs/source/components/nonlinear_time_history/research_building_materials.py.md",
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+    "tests/test_fsam_verified_override_ranges.py",
+    "engineering/agent_edits/2026-12-06/fsam-verified-override-ranges.json"
+  ],
+  "source_blobs": [
+    "52d98ab11e6d032b75f66e48c767b1443d6ab47b",
+    "f02ee625b2d2756cd2ba6ceda6392685ea7017ce"
+  ],
+  "source": "Existing verified_source_values peer2015_12.fsam.nu_range_max and alfadow_range_max; OpenSeesPy FSAM command documentation verified 2026-12-06",
+  "tests": {
+    "isolated_transcribed_validator": {
+      "baseline_failures": 4,
+      "baseline_errors": 1,
+      "candidate_passed_subcases": 13
+    },
+    "isolated_rounding": "0.05 endpoint rejected",
+    "production": "PENDING",
+    "native": "NOT RUN"
+  },
+  "engineering_invariants": "PRESERVED",
+  "performance": "NOT MEASURED"
+}

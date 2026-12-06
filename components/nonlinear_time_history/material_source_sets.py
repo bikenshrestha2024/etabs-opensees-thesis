@@ -190,7 +190,8 @@ def default_candidates(key, basis, transition='OPENSEES_DOCUMENTED'):
     [REF MATERIAL_PARAMETER_REFERENCES['brace.fy_mpa'] candidate rule: analyst +/-10% bracket, not paper bounds]
     Returns (text, note). Values outside MATERIAL_OVERRIDE_BOUNDS are dropped.
     """
-    from components.nonlinear_time_history.research_building_materials import MATERIAL_OVERRIDE_BOUNDS
+    from components.nonlinear_time_history.research_building_materials import (
+        MATERIAL_OVERRIDE_BOUNDS, _FSAM_OPEN_BOUNDS, validate_material_overrides)
     base = baseline_values(basis, transition).get(key)
     if base is None:
         return '', 'Baseline depends on the model (section modulus or wall thickness); enter reviewed candidates.'
@@ -202,6 +203,12 @@ def default_candidates(key, basis, transition='OPENSEES_DOCUMENTED'):
         v = round(base * f, 10)
         a, b = sorted((lo, hi))
         if a <= v <= b and v not in vals:
+            # Validate the actual emitted text; rounding must not create an FSAM endpoint.
+            if key in _FSAM_OPEN_BOUNDS:
+                try:
+                    validate_material_overrides({key: f'{v:.6g}'})
+                except ValueError:
+                    continue
             vals.append(v)
     if len(vals) < 2:
         return '', f'Baseline {base:g} is at a validation bound; enter reviewed candidates.'
