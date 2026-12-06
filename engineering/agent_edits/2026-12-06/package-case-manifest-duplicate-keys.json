@@ -1,0 +1,20 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "9a789a899dad81b723b6d084771fb975c7806837",
+  "source_blob": "f4171f71b83d7a25292d3159691b48d01799787b",
+  "scope": "EXTEND canonical case manifest decoding",
+  "tests": {
+    "isolated_decoder": {
+      "baseline_passed": 4,
+      "candidate_passed": 10,
+      "fixtures": 10,
+      "valid_equal": 3,
+      "python": "3.13.5",
+      "input_bytes_preserved": true
+    },
+    "production": "PENDING"
+  },
+  "native": "NOT_VERIFIED",
+  "performance": "NOT_MEASURED",
+  "engineering_contract": "unchanged"
+}
