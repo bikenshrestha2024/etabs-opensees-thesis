@@ -1,0 +1,19 @@
+{
+  "editor": "OpenAI Codex",
+  "baseline": "69f292088fa32a25aa691d0f0cd94059e0138b91",
+  "scope": "Reuse intact gravity uploads when their selected evidence is unchanged and keep generated review artifacts out of the solver case scan",
+  "findings": {
+    "historical_review_zip_revisions_inspected": 4,
+    "historical_review_zip_revisions_have_distinct_evidence": true,
+    "same_storey_ledger_bytes_do_not_establish_same_solver_configuration": true,
+    "full_gravity_load_profile": "GRAVITY_1.0D_1.0L",
+    "physical_supports": 32,
+    "connected_wall_mesh_points": 44
+  },
+  "verification": {
+    "focused_tests_passed": 42,
+    "focused_tests_skipped": 3,
+    "real_windows_saved_case_replay": "Two exports of the same saved case produced one intact ZIP with 200 members. The solver result hash was unchanged.",
+    "native_solver_execution": "Not needed for the output-only change"
+  }
+}

@@ -36,6 +36,13 @@ python 17_GRAVITY.py --verified-edge-input "<MESH_04 archive>" --verified-edge-i
 
 The command defaults to one gravity increment and accepts `--steps` for an increment check. Each mesh runs in a fresh solver process and keeps its own model and case hashes. The output includes the joint-by-joint comparison, recovered actions and batch summary. [Verified native wall-edge inputs and outputs](../source/components/gravity/native_edges.py.md)
 
+### Find gravity outputs
+
+- `01_ETABS_EXPORT/03_LOADS` contains the categorized source load ledger. `01_ETABS_EXPORT/05_AUDITS` contains the assignment and weight audits.
+- `02_MODEL` owns model rebuilds and per-mesh assembly ledgers. A matching storey CSV does not establish identical model configurations.
+- `02_GRAVITY/RUNS/<model>` owns the solved results, comparisons and uploads for that builder. `02_GRAVITY/RUNS/VERIFIED_NATIVE_WALL_EDGE` owns the verified mesh reruns and their batch comparison.
+- `00_INDEXES/LATEST_GRAVITY_UPLOAD.txt` in each gravity workspace points to the current evidence ZIP. Repeated exports reuse a checked package unless the material evidence changes. Processing sidecars remain with the original cases.
+
 ### Add ETABS analysis Excel lots
 
 Use **Add analysis Excel lots…** below the Joint Reactions input. Add one or more original workbooks at a time. The list shows the selected files and the workbook that owns `Joint Reactions`. You can add supporting sheets before that workbook. **Read selected analysis lots** streams only the selected workbooks into a private SQLite reference, with no beam workbooks required. To change workbook sets, use **Clear analysis lots**. Choose either a complete workbook or its split lots. The selector rejects duplicate table ownership when both are selected. [Excel source selection](../source/components/inputs/etabs_excel_selection.py.md)
