@@ -1,6 +1,6 @@
 # 00 — Numbered program index
 
-The 34 numbered root launchers are sequential navigation labels, not engineering stage identifiers or mandatory run order. Start with `01_MAIN_GUI.py`. Historical commands can be translated with `python tools/run_workflow.py OLD_FILENAME.py`; see the [historical filename map](../../archive/launchers/20261204_numbering_baseline/README.md). Historical engineering evidence retains its original stage numbers.
+The root launchers run from 01 through 36. Start with `01_MAIN_GUI.py` and use the engineering dependency map to choose analysis prerequisites. Run `python tools/run_workflow.py OLD_FILENAME.py` for commands in the [historical filename map](../../archive/launchers/20261204_numbering_baseline/README.md). Historical engineering evidence retains its original stage numbers.
 
 | Step | Launcher | Guide | Function |
 |---|---|---|---|
@@ -38,6 +38,8 @@ The 34 numbered root launchers are sequential navigation labels, not engineering
 | 32 | [`32_NONLINEAR_PERFORMANCE.py`](../../32_NONLINEAR_PERFORMANCE.py) | [Guide](18_NONLINEAR_PERFORMANCE.md) | Performance criteria and results |
 | 33 | [`33_COMPARE_OUTRIGGERS.py`](../../33_COMPARE_OUTRIGGERS.py) | [Guide](27_M0_M6_OUTRIGGER_COMPARISON.md) | Compare completed M0-M6 cases with identity and completion gates |
 | 34 | [`34_THESIS_EVIDENCE_DASHBOARD.py`](../../34_THESIS_EVIDENCE_DASHBOARD.py) | [Guide](37_THESIS_EVIDENCE_DASHBOARD.md) | Inspect evidence status and hashes; does not approve results |
+| 35 | [`35_VERIFICATION_STUDIO.py`](../../35_VERIFICATION_STUDIO.py) | [Guide](35_VERIFICATION_STUDIO.md) | Run independent B01–B12 verification benchmarks |
+| 36 | [`36_GROUND_MOTION_PROVENANCE.py`](../../36_GROUND_MOTION_PROVENANCE.py) | [Guide](36_GROUND_MOTION_PROVENANCE.md) | Audit original and matched waveform provenance |
 
 The [workflow registry](../../components/shared/workflow_registry.py) owns the live numbering. See the [engineering dependency map](../review/00_CANONICAL_RUN_ORDER_AND_NAMING.md) and [repository audit](../../tools/audit_active_repository.py). Native engineering acceptance is separate.
 

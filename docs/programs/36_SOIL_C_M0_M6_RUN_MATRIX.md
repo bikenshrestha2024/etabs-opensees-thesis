@@ -1,5 +1,7 @@
 # Stage 36 — M0–M6 × eight Soil C earthquakes × ULS/SLS run matrix
 
+Stage 36 is the historical engineering label for this guide. Generate the current matrix with [launcher 30](../../30_SOIL_C_NLTHA_RUN_MATRIX.py).
+
 **Purpose:** Generate a deterministic and source-hash-bound **research configuration plan only**. This tool NEVER executes OpenSees or claims a successful 25-storey nonlinear run. It is designed for the user's thesis workflow and retains the existing Stage 35 required hazard/physics input checks.
 
 The 112 generated JSON configurations are organized by model variant (M0–M6), limit state (ULS/SLS) and event, with both orientations in each configuration: **112 × 2 = 224 intended separate horizontal bidirectional XY/YX nonlinear case analyses**. Model variants must be assembled from actual source ETABS geometry, matching mass, gravity loads and approved detailing; do not infer them from filenames.

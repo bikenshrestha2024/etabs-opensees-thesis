@@ -21,6 +21,8 @@ it is not a prerequisite analysis whose results must be loaded before NLTHA.
    The matrix generator plans cases; the dashboard reports evidence presence.
    Neither executes or certifies a full earthquake suite.
 
+Use [35 — Verification Studio](docs/programs/35_VERIFICATION_STUDIO.md) for independent component benchmarks and [36 — Ground-motion provenance](docs/programs/36_GROUND_MOTION_PROVENANCE.md) for an optional check of private original and matched waveform files.
+
 **Open engineering work:** the documented full-building first-step nonlinear
 failure and project material/reinforcement qualification require native evidence.
 This software/navigation review does not establish a validated optimum outrigger

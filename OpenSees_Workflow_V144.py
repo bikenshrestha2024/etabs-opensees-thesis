@@ -340,6 +340,7 @@ def launcher_index_text():
         "E": "Nonlinear preparation and diagnostics",
         "F": "Production nonlinear analysis",
         "G": "Results and thesis evidence",
+        "H": "Independent verification and provenance",
     }
     lines = ["Launcher numbers are navigation labels, not mandatory analysis prerequisites.",
              "Run the desired file from the complete repository, or use tools/run_workflow.py."]

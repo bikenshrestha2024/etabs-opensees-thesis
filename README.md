@@ -2,7 +2,7 @@
 
 Run [`01_MAIN_GUI.py`](01_MAIN_GUI.py) from the complete checkout to open the workbench.
 
-- For setup, analysis prerequisites and the 34 current launchers, use the [workflow start page](00_READ_FIRST_RUN_ORDER.md) and [program index](docs/programs/00_PROGRAM_INDEX.md).
+- For setup, analysis prerequisites and current launchers, use the [workflow start page](00_READ_FIRST_RUN_ORDER.md) and [program index](docs/programs/00_PROGRAM_INDEX.md).
 - For saved commands that use older filenames, use [launcher compatibility](launchers/README.md).
 - For source files and project conventions, use the [engineering navigation](engineering/README_START_HERE.md), [component index](components/README.md), [organization guide](docs/00_REPOSITORY_ORGANIZATION.md), [thesis knowledge base](KNOWLEDGE_BASE/README.md) and [Excel workbook index](excel/README.md).
 
@@ -79,7 +79,7 @@ Launcher 19 generates separate Soil C and D spectra from Eq. 4.1(2) and the RC d
 
 ## Soil C primary full NLTHA research workflow (2026-11-04)
 
-**Start with the [Stage 35 complete NBC 105:2025 Soil C source and analysis runbook](docs/programs/35_SOIL_C_PRIMARY_NLTHA_RUNBOOK.md)**. All eight actual matched A/B earthquake pairs in Soil C are tracked by original uploaded SHA256 in [source register](docs/ground_motions/seismomatch_20261104/matched_component_register.csv); matches are **already spectral-matched Acc(g)**. Extra OpenSees spectrum scale is **1.0**, acceleration unit Path factor **9.81** for kN-m-s. Run **both simultaneous XY and YX orientations** per pair, with full 3D model and a separate gravity/preload state. Six near-field and two far-field classifications follow study grouping and still need seismological source-distance evidence.
+**Start with the [NBC 105:2025 Soil C source and analysis runbook](docs/programs/35_SOIL_C_PRIMARY_NLTHA_RUNBOOK.md)**. All eight actual matched A/B earthquake pairs in Soil C are tracked by original uploaded SHA256 in [source register](docs/ground_motions/seismomatch_20261104/matched_component_register.csv); matches are **already spectral-matched Acc(g)**. Extra OpenSees spectrum scale is **1.0**, acceleration unit Path factor **9.81** for kN-m-s. Run **both simultaneous XY and YX orientations** per pair, with full 3D model and a separate gravity/preload state. Six near-field and two far-field classifications follow study grouping and still need seismological source-distance evidence.
 
 Use [launcher 29 for Soil C preflight](29_SOIL_C_NLTHA_PREFLIGHT.py) to audit all 16 source hashes and modal input limits. Use [launcher 30 to generate the run matrix](30_SOIL_C_NLTHA_RUN_MATRIX.py) of 112 planned configurations (M0–M6 × ULS/SLS × eight earthquakes) and 224 intended XY/YX analyses. The [matrix instructions](docs/programs/36_SOIL_C_M0_M6_RUN_MATRIX.md) and [acceleration recorder documentation](docs/source/components/nonlinear_time_history/ground_acceleration.py.md) describe the code and output schemas.
 

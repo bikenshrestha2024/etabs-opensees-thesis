@@ -31,7 +31,7 @@ See [dashboard guide](../programs/37_THESIS_EVIDENCE_DASHBOARD.md).
 ## Root numbering policy
 
 - Current canonical tools are listed in [the launcher index](../programs/00_PROGRAM_INDEX.md). Begin with the [start page](../../00_READ_FIRST_RUN_ORDER.md).
-- Root launchers use consecutive 01–34 numbers. The [migration guide](../00_WORK_ORDER_RENAME_MAP.md) records historical names accepted by `tools/run_workflow.py`.
+- Root launchers use consecutive display numbers. The [migration guide](../00_WORK_ORDER_RENAME_MAP.md) records historical names accepted by `tools/run_workflow.py`.
 - **Do not mechanically rename historical aliases or internal `components/` imports**. A safe migration requires an import/call graph, launcher smoke tests, known Windows references and retained source hashes.
 - All *new* engineering code goes into stable named packages under `components/`, not `V171, V172` root forks; new numbered launchers require the guide and test.
 - Historical results belong in immutable versioned archives; source files and experiment provenance must not be rewritten to improve appearance.

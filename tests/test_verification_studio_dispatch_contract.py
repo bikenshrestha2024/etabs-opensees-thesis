@@ -18,6 +18,16 @@ PROGRAMS=(
 
 
 class BenchmarkDispatchContractTests(unittest.TestCase):
+    def test_numbered_dispatch_lists_all_studio_cases(self):
+        completed = subprocess.run(
+            [sys.executable, str(REPO / "tools/run_workflow.py"),
+             "verification_studio", "--list-cases"],
+            cwd=REPO, capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        cases = [line.split(" | ", 1)[0] for line in completed.stdout.splitlines()]
+        self.assertEqual(cases, [f"B{number:02d}" for number in range(1, 13)])
+
     def test_no_shadowed_benchmark_dispatch_definitions(self):
         for path in PROGRAMS:
             with self.subTest(program=path.name):

@@ -12,7 +12,10 @@ import math
 import re
 from pathlib import Path
 
-from tools.verify_matched_waveforms import audit as audit_matched, parse_matched, ROOT
+if __package__:
+    from .verify_matched_waveforms import audit as audit_matched, ROOT
+else:
+    from verify_matched_waveforms import audit as audit_matched, ROOT
 
 ORIGINAL_REGISTER = (ROOT/"docs"/"ground_motions"/"seismomatch_20261104"
                      /"original_component_register.csv")
@@ -121,15 +124,22 @@ def verify_original_matched(original_dir,matched_dir,orig_register=ORIGINAL_REGI
                   "Gorkha has a large change in duration; Loma Prieta pair ends differ."])
 
 
-def main():
+def main(argv=None):
+    """Write a new lineage report. [REF docs/source/tools/verify_original_matched_pairs.py.md]"""
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--original-dir",type=Path,required=True)
     p.add_argument("--matched-dir",type=Path,required=True)
-    p.add_argument("--output",type=Path,required=True)
-    opts=p.parse_args()
+    p.add_argument("--output",type=Path,required=True,help="New JSON report path")
+    opts=p.parse_args(argv)
     result=verify_original_matched(opts.original_dir,opts.matched_dir)
+    report=json.dumps(result,indent=2,allow_nan=False)
     opts.output.parent.mkdir(parents=True,exist_ok=True)
-    opts.output.write_text(json.dumps(result,indent=2,allow_nan=False),encoding="utf-8")
+    try:
+        # Exclusive creation protects input files and earlier reports from reruns.
+        with opts.output.open("x", encoding="utf-8") as output:
+            output.write(report)
+    except FileExistsError:
+        p.error("--output must name a new output file")
     print(json.dumps(dict(status=result["status"],report=str(opts.output),
                           original_failures=result["original_failures"],
                           matched_source_failures=result["matched_source_failures"],

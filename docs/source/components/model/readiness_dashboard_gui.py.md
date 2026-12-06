@@ -8,6 +8,8 @@ Units are not inferred from filenames. Reviewer claims and actual native solver/
 
 **Tests:** `tests/verify_readiness_dashboard.py` checks missing evidence, stale model hash, nonpromotion of candidate files and report export.
 
+The **OpenSees B01–B12 verification** action resolves the stable Studio ID in the workflow registry and runs its numbered launcher in the existing diagnostic process. [Verification Studio guide](../../../programs/35_VERIFICATION_STUDIO.md)
+
 **References:** [NBC105 seismic index](https://dudbc.gov.np/pages/24231978/), PEER 2015/12 and [thesis gates](../../../00_THESIS_ACCEPTANCE_GATES.md).
 
 [Module index](../../00_SOURCE_GUIDE_INDEX.md)
