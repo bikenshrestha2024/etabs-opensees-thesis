@@ -54,6 +54,56 @@ class BenchmarkDispatchContractTests(unittest.TestCase):
             self.assertEqual(fresh.returncode, 0, fresh.stderr)
             self.assertTrue((destination / "support32_summary.json").is_file())
 
+    def test_support_mapping_requires_distinct_positive_integer_tags_and_source_ids(self):
+        import runpy
+        fields = ("opensees_node", "etabs_unique_name", "source_primary32",
+                  "original_ETABS_FZ_kN", "opensees_32_Rz_kN")
+        fixtures = (
+            ("valid", None, None, True),
+            ("valid padded unique", 0, "032", True),
+            ("duplicate node", 0, "1", False),
+            ("leading zero alias", 0, "01", False),
+            ("whitespace alias", 0, " 1 ", False),
+            ("signed alias", 0, "+1", False),
+            ("blank node", 0, "", False),
+            ("noninteger node", 0, "32.5", False),
+            ("zero node", 0, "0", False),
+            ("blank ETABS source", 1, "  ", False),
+            ("whitespace ETABS alias", 1, " J1 ", False),
+            ("duplicate ETABS source", 1, "J1", False),
+        )
+        for program in PROGRAMS:
+            compare = runpy.run_path(str(program))["compare_support_csv"]
+            for name, column, value, valid in fixtures:
+                with self.subTest(program=program.name, fixture=name):
+                    with tempfile.TemporaryDirectory() as directory:
+                        base = Path(directory)
+                        source = base / "input.csv"
+                        target = base / "comparison"
+                        rows = [[str(i), f"J{i}", "true", i, i+1] for i in range(1, 33)]
+                        if column is not None:
+                            rows[-1][column] = value
+                        with source.open("w", newline="", encoding="utf-8") as stream:
+                            writer = csv.writer(stream)
+                            writer.writerow(fields)
+                            writer.writerows(rows)
+                        original = source.read_bytes()
+                        if valid:
+                            result = compare(source, target)
+                            self.assertEqual(result["count"], 32)
+                            self.assertEqual(result["etabs_sum_kN"], 528.0)
+                            self.assertEqual(result["opensees_sum_kN"], 560.0)
+                            self.assertEqual(result["absolute_difference_sum_kN"], 32.0)
+                            self.assertEqual(result["max_absolute_difference_kN"], 1.0)
+                            with (target / "support32_mapped_comparison.csv").open(
+                                    encoding="utf-8-sig", newline="") as stream:
+                                self.assertEqual(list(csv.DictReader(stream))[-1]["opensees_node"], rows[-1][0])
+                        else:
+                            with self.assertRaises(ValueError):
+                                compare(source, target)
+                            self.assertFalse(target.exists())
+                        self.assertEqual(source.read_bytes(), original)
+
     def test_no_shadowed_benchmark_dispatch_definitions(self):
         for path in PROGRAMS:
             with self.subTest(program=path.name):

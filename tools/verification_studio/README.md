@@ -108,3 +108,7 @@ python ETABS_OpenSees_Verification_Studio_ALL_IN_ONE.py
 You may also save **only that one Python file** to a different folder, including Downloads. Run it with the selected Python interpreter that has OpenSeesPy installed. B12 is analytical-only; B01–B11 require native OpenSeesPy. Do not mistake a missing interpreter dependency for a missing companion program.
 
 Reports are saved in a user-selected local folder and should remain private if they contain project-specific reaction data. A PASS validates only the tested component model and recorded tolerances, not the full CSI verification example or ETABS–OpenSees thesis model.
+
+## 2026-12-06 — mapped support identity validation
+
+The 32-support comparator checks uniqueness using positive integer OpenSees tags, so different text representations of the same tag cannot count as separate supports. Selected ETABS source IDs must be nonblank and unique after trimming whitespace; case and original reported labels are retained. Both Studio variants reject invalid mappings before creating comparison output. The existing single-file fresh-output requirement remains; legacy two-file valid-output behavior is unchanged. No actual source mapping, physical restraints, loads, force values, tolerance or benchmark equation is changed. This still screens user-supplied mappings rather than proving the true project tag set or six-component native equivalence. Regression: `tests/test_verification_studio_dispatch_contract.py`.

@@ -488,7 +488,17 @@ def compare_support_csv(source,output_dir):
     if len(selected)!=32:raise ValueError(f'Expected exactly 32 mapped foundation reaction records, got {len(selected)}')
     def unique(vals,name):
         if len(set(vals))!=32:raise ValueError('Nonunique '+name+' mapping')
-    unique([r['opensees_node'] for r in selected],'OpenSees nodes');unique([r['etabs_unique_name'] for r in selected],'ETABS source points')
+    # Compare canonical integer tags without rewriting the original CSV labels.
+    try:
+        node_tags=[int(r['opensees_node']) for r in selected]
+    except (TypeError, ValueError) as exc:
+        raise ValueError('OpenSees node mapping requires integer tags') from exc
+    if any(tag<=0 for tag in node_tags):
+        raise ValueError('OpenSees node mapping requires positive tags')
+    source_ids=[(r['etabs_unique_name'] or '').strip() for r in selected]
+    if any(not value for value in source_ids):
+        raise ValueError('Missing ETABS source point mapping')
+    unique(node_tags,'OpenSees nodes');unique(source_ids,'ETABS source points')
     data=[]
     for r in selected:
         e=float(r['original_ETABS_FZ_kN']);o=float(r['opensees_32_Rz_kN'])
