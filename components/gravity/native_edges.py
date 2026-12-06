@@ -245,19 +245,29 @@ def _compare(result, reference, topology):
     reactions = {r["node_tag"]: r for r in result["reactions"]}
     if len(reactions) != len(result["reactions"]) or set(reactions) != set(PROJECT_PRIMARY_32):
         raise ValueError("Gravity result does not contain exactly the 32 physical supports")
+    source_rows = [row for row in topology["node_map"]
+                   if int(row["opensees_node_tag"]) in reactions]
     identity = {int(row["opensees_node_tag"]): str(row["etabs_point_name"])
-                for row in topology["node_map"] if int(row["opensees_node_tag"]) in reactions}
+                for row in source_rows}
     etabs = {str(row["point"]): row for row in reference["joint_reactions"]}
-    if len(identity) != 32 or len(set(identity.values())) != 32 or len(etabs) != len(reference["joint_reactions"]):
+    if (len(source_rows) != 32 or len(identity) != 32 or len(set(identity.values())) != 32
+            or len(etabs) != len(reference["joint_reactions"]) or not set(identity.values()) <= set(etabs)):
         raise ValueError("ETABS joint identities are missing or ambiguous")
-    nodes = {row["tag"]: row for row in result["nodes"] if row["tag"] in reactions}
+    support_rows = [row for row in result["nodes"] if row["tag"] in reactions]
+    nodes = {row["tag"]: row for row in support_rows}
+    if len(support_rows) != 32 or set(nodes) != set(reactions):
+        raise ValueError("Solved support coordinates are missing or ambiguous")
     rows = []
     for tag in sorted(reactions):
         point = identity[tag]
         native = etabs[point]
+        axes = tuple(float(a) for a in native["local_axis_angles_deg"])
+        xyz_native = tuple(float(native[k]) for k in ("x_m", "y_m", "z_m"))
+        xyz_solver = tuple(float(nodes[tag][k]) for k in ("x_m", "y_m", "z_m"))
         if (native.get("global_z_basis") != "GLOBAL_Z_VERIFIED_DEFAULT_AXES"
-                or any(abs(float(a)) > 1e-9 for a in native["local_axis_angles_deg"])
-                or any(abs(native[k] - nodes[tag][k]) > 1e-7 for k in ("x_m", "y_m", "z_m"))):
+                or len(axes) != 3 or not all(map(math.isfinite, axes + xyz_native + xyz_solver))
+                or any(abs(a) > 1e-9 for a in axes)
+                or any(abs(a - b) > 1e-7 for a, b in zip(xyz_native, xyz_solver, strict=True))):
             raise ValueError(f"ETABS joint {point} does not have the verified location and default axes")
         row = dict(etabs_joint=point, opensees_node=tag)
         row.update({k: native[k] for k in ("x_m", "y_m", "z_m")})
@@ -271,8 +281,8 @@ def _compare(result, reference, topology):
             row.update({f"ETABS_{dof}_{units}": e_value, f"OpenSees_{dof}_{units}": o_value,
                         f"delta_{dof}_{units}": o_value - e_value})
         rows.append(row)
-    native_total = reference["summary"]["base_reaction_FZ_kN"]
-    if abs(math.fsum(r["ETABS_Fz_kN"] for r in rows) - native_total) > 0.01:
+    native_total = float(reference["summary"]["base_reaction_FZ_kN"])
+    if not math.isfinite(native_total) or abs(math.fsum(r["ETABS_Fz_kN"] for r in rows) - native_total) > 0.01:
         raise ValueError("Selected ETABS joints do not recover the reference vertical total")
     return rows
 

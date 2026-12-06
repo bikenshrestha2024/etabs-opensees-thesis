@@ -72,3 +72,52 @@ def test_edge_solver_uses_penalty_support_recovery_and_checks_equations(monkeypa
     with pytest.raises(ValueError, match="fully fixed foundations"):
         solve_edges(ops, [edge], (1, 3), 2, 1)
     assert not equations
+
+def _comparison_fixture():
+    from components.model.support_case_contract import PROJECT_PRIMARY_32
+
+    result = {"reactions": [], "nodes": []}
+    reference = {"joint_reactions": [], "summary": {"base_reaction_FZ_kN": 320.0}}
+    topology = {"node_map": []}
+    for tag in PROJECT_PRIMARY_32:
+        xyz = dict(x_m=float(tag), y_m=0.0, z_m=0.0)
+        result["reactions"].append(dict(node_tag=tag, rx_kN=1., ry_kN=2.,
+                                        rz_kN=11., mx_kNm=4., my_kNm=5., mz_kNm=6.))
+        result["nodes"].append(dict(tag=tag, **xyz))
+        reference["joint_reactions"].append(dict(
+            point=str(tag), global_z_basis="GLOBAL_Z_VERIFIED_DEFAULT_AXES",
+            local_axis_angles_deg=[0., 0., 0.], F1=1., F2=2., F3=10.,
+            M1=4., M2=5., M3=6., **xyz))
+        topology["node_map"].append(dict(opensees_node_tag=tag, etabs_point_name=str(tag)))
+    return result, reference, topology
+
+
+@pytest.mark.parametrize("mutate", [
+    lambda r, e, t: t["node_map"].append(dict(t["node_map"][0])),
+    lambda r, e, t: r["nodes"].append(dict(r["nodes"][0])),
+    lambda r, e, t: e["joint_reactions"][0].update(x_m=float("nan")),
+    lambda r, e, t: r["nodes"][0].update(z_m=float("nan")),
+    lambda r, e, t: e["joint_reactions"][0].update(local_axis_angles_deg=[0., float("nan"), 0.]),
+    lambda r, e, t: e["joint_reactions"][0].update(local_axis_angles_deg=[]),
+    lambda r, e, t: e["summary"].update(base_reaction_FZ_kN=float("nan")),
+    lambda r, e, t: e["summary"].update(base_reaction_FZ_kN=float("inf")),
+])
+def test_comparison_rejects_ambiguous_or_nonfinite_identity(mutate):
+    from components.gravity.native_edges import _compare
+
+    args = _comparison_fixture()
+    mutate(*args)
+    with pytest.raises(ValueError):
+        _compare(*args)
+
+
+def test_comparison_preserves_valid_signed_six_component_rows():
+    from components.gravity.native_edges import _compare
+
+    rows = _compare(*_comparison_fixture())
+    assert len(rows) == 32
+    for row in rows:
+        assert row["delta_Fz_kN"] == 1.0
+        for key in ("delta_Fx_kN", "delta_Fy_kN", "delta_Mx_kNm",
+                    "delta_My_kNm", "delta_Mz_kNm"):
+            assert row[key] == 0.0

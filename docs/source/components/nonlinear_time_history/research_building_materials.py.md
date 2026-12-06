@@ -32,3 +32,9 @@ The new LITERATURE_CONSISTENT mode applies cover/steel overrides before deriving
 ## Literature links (indexed)
 The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
 - L031: J. B. Mander et al., *Theoretical stress-strain model for confined concrete*, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
+
+## 2026-12-06 — source-backed exploratory FSAM command limits
+
+The existing verified-source values registry records the PEER 2015/12 Appendix A.3 upper endpoints for the FSAM friction and dowel-action parameters. The [official OpenSeesPy FSAM command documentation](https://openseespydoc.readthedocs.io/en/latest/src/FSAM.html) independently confirms the same open intervals (nu: 0 to 1.5; alfadow: 0 to 0.05). The exploratory override validator now consumes those existing registry entries and rejects both endpoints. Candidate generation also checks the actual six-significant-digit text before displaying an FSAM suggestion. No specimen card, project material assignment, default coefficient, solver or thesis gate changed. This command admissibility check is not calibration.
+
+Baseline `6dbb168ac0dc6360314d4b88506428e2210078ad`; source blobs `52d98ab11e6d032b75f66e48c767b1443d6ab47b`, `f02ee625b2d2756cd2ba6ceda6392685ea7017ce`. Local isolated replay of transcribed validation body with the two source bounds reproduced four failures and one error across 13 subcases, then passed all 13 with the correction. A separate isolated rounding check rejected 0.05 as the formatted endpoint. Full production imports, authored regression suite and native wall behavior not yet verified at commit preparation. Reproduce production tests using `python -m pytest tests/test_fsam_verified_override_ranges.py -q`. No timing claim.
