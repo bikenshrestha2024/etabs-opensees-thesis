@@ -250,7 +250,7 @@ def collect_available_project_values(model_script, *, literature_workbook=None) 
     values={"source_config":project_config}
     if data:
         values["geometry"]=_summarize_geometry(data)
-        if data.get('frames'):
+        if data.get('frames') and 'frame_section_mapping' in cfg:
             from components.nonlinear_time_history.source_model_handoff import literature_section_inventory
             try:
                 values['section_assignments'] = literature_section_inventory(data, cfg)
