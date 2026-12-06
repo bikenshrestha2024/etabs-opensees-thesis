@@ -5,10 +5,14 @@
 ## Inputs and output
 
 ```powershell
-python tools/verification_studio/import_verified_runs.py --results "<PRIVATE_STUDIO_RUN>/cases" --out "<PRIVATE_EXPORT_CASE>/REVIEW_MAIN/VERIFICATION_STUDIO/B01_B12_SUMMARY.json"
+python tools/verification_studio/import_verified_runs.py --results "<PRIVATE_STUDIO_RUN>" --project "<PRIVATE_EXPORT_CASE>"
 ```
 
-Reads `B01.json` … `B12.json` from a local folder. Output is a JSON manifest of counts/statuses, solver/studio version and self-reported source SHA256, separate native/analytical case statuses, issues and explicitly `NOT_VERIFIED` thesis-specific gates. No source model content is copied into the output, and machine paths are omitted.
+Accepts a Studio run folder or the `cases` subfolder holding `B01.json` through `B12.json`. If both levels have case files, select the intended `cases` directory explicitly. A partial run identifies its missing cases individually. Linked input paths and case files are refused.
+
+`--project` writes `REVIEW_MAIN/VERIFICATION_STUDIO/B01_B12_COMPONENT_EVIDENCE_SUMMARY.json` from the owning export root, even if the selection is inside an analysis stage. Use `--out` for an explicit private summary file. The importer publishes JSON atomically. It protects raw Studio reports and case files, including file aliases, and only refreshes an existing destination when it identifies an earlier Studio evidence summary.
+
+The JSON records counts, statuses, version tokens, a self-reported source SHA-256, and separate `NOT_VERIFIED` thesis gates. Rejection messages use case IDs and controlled diagnostics. Raw paths and arbitrary metadata stay in the private source reports.
 
 ## Units, assumptions and acceptance
 

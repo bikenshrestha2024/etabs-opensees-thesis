@@ -424,19 +424,12 @@ def launch(parent, folder):
             )
             if not selected:
                 return
-            source = Path(selected).expanduser().resolve()
-            if not (source / "B01.json").is_file() and (source / "cases" / "B01.json").is_file():
-                source = source / "cases"
-            project_root = Path(project_var.get()).expanduser().resolve()
-            if not project_root.is_dir():
-                raise NotADirectoryError("Selected project folder does not exist")
-            destination = (
-                project_root / "REVIEW_MAIN" / "VERIFICATION_STUDIO" /
-                "B01_B12_COMPONENT_EVIDENCE_SUMMARY.json"
-            )
+            project = project_var.get().strip()
+            if not project or not Path(project).expanduser().is_dir():
+                raise NotADirectoryError("Select an existing project folder before importing evidence")
             _spawn_tool(
                 ["tools/verification_studio/import_verified_runs.py",
-                 "--results", str(source), "--out", str(destination)],
+                 "--results", selected, "--project", project],
                 "Local benchmark evidence consistency review",
             )
         except Exception as exc:
