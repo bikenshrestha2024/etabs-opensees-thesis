@@ -1,6 +1,8 @@
 # solver_stack.py — source documentation
 
 **Python source:** [components/gravity/solver_stack.py](../../../../components/gravity/solver_stack.py)
+
+The verified static wall-edge caller may pass constraint handler arguments and a per-node reaction callback. The same callback supplies the gravity equilibrium check and gravity response records. The caller checks interpolation compatibility before freezing gravity. [Native gravity workflow](native_edges.py.md)
 **Git baseline content SHA:** 0e62584ef3dfa1847c399e042b0ad51313e9ba5b
 **Subsystem:** Gravity-load and support equilibration
 **Priority:** P1 — verify with unit/integration tests

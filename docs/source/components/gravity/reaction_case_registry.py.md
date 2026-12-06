@@ -2,6 +2,8 @@
 
 Source: `components/gravity/reaction_case_registry.py`.
 
+For a verified wall-edge gravity model, the generated runner and the saved-case reader also fingerprint the edge equations, input manifest, export report and load conversion audit. A saved result requires a matching recorded edge-plan digest. [Native gravity workflow](native_edges.py.md)
+
 ## Purpose
 
 Display **two separate physical quantities** in the gravity GUI:

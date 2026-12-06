@@ -1,0 +1,380 @@
+"""Source-bound wall and floor edge transfer for the physical-32 gravity case."""
+from __future__ import annotations
+
+import argparse
+import csv
+from datetime import datetime
+import json
+import math
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+from zipfile import ZipFile
+
+import numpy as np
+
+from components.gravity.output_ownership import case_directory, section
+from components.gravity.reaction_case_registry import NATIVE_EDGE_MODEL_NAME
+from components.model.support_case_contract import PROJECT_PRIMARY_32
+from components.shared.file_hashing import sha256_file
+
+PROFILE = "GRAVITY_1.0D_1.0L"
+SCENARIO = "ETABS_NONZERO_REACTION_DIAGNOSTIC"
+MODEL = "OpenSees_Complete_Model_Data_V118.json"
+CONFIG = "OpenSees_Complete_Model_Config_V118.json"
+TOPOLOGY = "OpenSees_Element_Connectivity.json"
+MANIFEST = "INPUT_MANIFEST.json"
+EDGES = "Gravity_Edge_Equations.json"
+PENALTY = 1e12
+DOFS = ("Ux", "Uy", "Uz", "Rx", "Ry", "Rz")
+REQUIRED_FILES = {
+    MODEL, CONFIG, TOPOLOGY, EDGES, "OpenSees_Source_Model_Metadata_V118.json",
+    "OpenSees_Complete_Export_Report_V118.json", "OpenSees_Load_Conversion_Audit.json",
+}
+
+
+def _read(path):
+    return json.loads(Path(path).read_bytes())
+
+
+def _manifest(archive):
+    names = archive.namelist()
+    if len(names) != len(set(names)) or any(
+        not re.fullmatch(r"[A-Za-z0-9_.-]+\.(json|csv)", name) for name in names
+    ):
+        raise ValueError("Native gravity input archive must contain unique JSON/CSV files at its root")
+    manifest = json.loads(archive.read(MANIFEST))
+    files = manifest["files"]
+    if set(names) != set(files) | {MANIFEST} or not REQUIRED_FILES <= set(files):
+        raise ValueError("Native edge inputs differ from the package manifest")
+    if (manifest["gravity_profile"] != PROFILE
+            or type(manifest["mesh_subdivisions"]) is not int
+            or manifest["mesh_subdivisions"] not in (4, 8, 16)
+            or files[MODEL] != manifest["derived_model_sha256"]
+            or any(not re.fullmatch(r"[a-f0-9]{64}", checksum) for checksum in files.values())):
+        raise ValueError("Native edge package has an invalid profile, mesh or model identity")
+    return manifest
+
+
+def _stage(archive_path, folder, expected_source_sha):
+    archive_sha = sha256_file(archive_path)
+    with ZipFile(archive_path) as archive:
+        manifest = _manifest(archive)
+        if manifest["source_edb_sha256"] != expected_source_sha:
+            raise ValueError("Native edge package and ETABS reference have different source EDB hashes")
+        folder.mkdir()
+        for name, check in manifest["files"].items():
+            target = folder / name
+            with archive.open(name) as source, target.open("xb") as output:
+                shutil.copyfileobj(source, output)
+            if sha256_file(target) != check:
+                raise ValueError(f"Staged input differs from the verified edge package: {name}")
+        (folder / MANIFEST).write_bytes(archive.read(MANIFEST))
+    if sha256_file(archive_path) != archive_sha:
+        raise ValueError("Native edge input archive changed while staging")
+    return manifest, archive_sha
+
+
+def read_edges(rows, node_tags, supports):
+    """Validate equation tags and coefficients before modifying OpenSees.
+
+    [REF docs/source/components/gravity/native_edges.py.md]
+    """
+    edges = []
+    seen = set()
+    for row in rows:
+        n, i, j = (row[key] for key in ("dependent", "end_i", "end_j"))
+        if any(type(tag) is not int for tag in (n, i, j)) or len({n, i, j}) != 3:
+            raise ValueError("Invalid tags in a wall-edge relation")
+        if n in supports or not {n, i, j} <= node_tags:
+            raise ValueError(f"Invalid dependent or retained edge node {n}")
+        if (n, *sorted((i, j))) in seen:
+            raise ValueError(f"Duplicate edge equation at node {n}")
+        seen.add((n, *sorted((i, j))))
+        hi, hj = (np.asarray(row[key], dtype=float) for key in ("H_i", "H_j"))
+        if any(value.shape != (6, 6) or not np.isfinite(value).all() for value in (hi, hj)):
+            raise ValueError(f"Invalid six-DOF edge operator at node {n}")
+        edges.append((n, i, j, hi, hj))
+    if not edges:
+        raise ValueError("No verified edge equations were supplied")
+    return edges
+
+
+def build_staged_model(folder):
+    """Build the verified static model using the common OpenSees assembler.
+
+    [REF docs/source/components/gravity/native_edges.py.md]
+    """
+    import openseespy.opensees as ops
+    from components.model.assembly import build_complete_model
+    from components.validation.etabs_assignment_gravity_audit import thin_shell_edge_operators
+
+    folder = Path(folder)
+    manifest = _read(folder / MANIFEST)
+    for name, expected in manifest["files"].items():
+        if sha256_file(folder / name) != expected:
+            raise ValueError(f"Native gravity input SHA changed: {name}")
+    model = _read(folder / MODEL)
+    cfg = _read(folder / CONFIG)
+    plan = _read(folder / EDGES)
+    supports = set(PROJECT_PRIMARY_32)
+    if (cfg.get("etabs_beam_weight_policy") != "ETABS_BEAM_CLEAR_LENGTH"
+            or model.get("config_sha256") != manifest["files"][CONFIG]
+            or plan.get("physical_support_tags") != sorted(supports)
+            or plan.get("dof_order") != list(DOFS)
+            or (plan["coordinate_system"], plan["units"], plan["thin_floor_element"],
+                plan["mpc_handler"], plan["penalty"]) != ("global", "kN,m", "ShellDKGQ", "Penalty", PENALTY)):
+        raise ValueError("Native edge plan does not match the verified static gravity basis")
+    coordinates = {int(tag): np.asarray(xyz, dtype=float) for tag, xyz in model["nodes"].items()}
+    edges = read_edges(plan["edges"], coordinates.keys(), supports)
+    for n, i, j, hi, hj in edges:
+        start, end = coordinates[i], coordinates[j]
+        vector = end - start
+        length_squared = float(vector @ vector)
+        if not length_squared > 0.0:
+            raise ValueError(f"Retained edge {i}, {j} is degenerate")
+        fraction = float((coordinates[n] - start) @ vector / length_squared)
+        if not (0 < fraction < 1) or np.linalg.norm(coordinates[n] - start - fraction * vector) > 1e-7:
+            raise ValueError(f"Dependent node {n} does not lie on its retained structural edge")
+        expected_i, expected_j = thin_shell_edge_operators(start, end, fraction)
+        if not (np.allclose(hi, expected_i, atol=1e-9, rtol=0)
+                and np.allclose(hj, expected_j, atol=1e-9, rtol=0)):
+            raise ValueError(f"Edge operator differs from the source geometry for node {n}")
+    base = {n for n, i, j, *_ in edges if i in supports and j in supports}
+    if len(base) != 44 or not base <= {int(tag) for tag in model["supports"]} - supports:
+        raise ValueError("Expected 44 wall-base mesh points transferring through physical supports")
+    floors = sum(shell["category"] == "FLOOR" for shell in model["shells"])
+    if not floors:
+        raise ValueError("Native edge gravity model does not contain the refined floor mesh")
+    del model, plan, coordinates
+    if not callable(getattr(ops, "equationConstraint", None)):
+        raise RuntimeError("This OpenSeesPy build does not provide equationConstraint")
+    report = build_complete_model(folder, native_edge_gravity=True)
+    if set(report["gravity_base_support_tags"]) != supports:
+        raise ValueError("Assembled gravity supports differ from the verified physical 32")
+    report.update(
+        gravity_support_strategy=SCENARIO,
+        gravity_added_support_nodes=[],
+        native_edge_gravity={
+            "input_manifest_sha256": sha256_file(folder / MANIFEST),
+            "derived_model_sha256": manifest["derived_model_sha256"],
+            "edge_plan_sha256": manifest["files"][EDGES],
+            "source_edb_sha256": manifest["source_edb_sha256"],
+            "mesh_subdivisions": manifest["mesh_subdivisions"],
+            "wall_base_mesh_points": len(base),
+            "thin_floor_cells": floors,
+            "scope": "ELASTIC_STATIC_COMPARISON",
+            "etabs_opensees_matched": "NOT_VERIFIED",
+        },
+    )
+    return report, edges
+
+
+def solve_edges(ops, edges, supports, applied, steps, *, model_nodes=None,
+                response_output_dir=None):
+    """Solve gravity and recover six fixed-support penalty actions in kN and kN·m.
+
+    [REF docs/source/components/gravity/native_edges.py.md]
+    """
+    from components.gravity.solver_stack import freeze_gravity_loads, run_gravity_stage
+
+    base_z = min(float(ops.nodeCoord(node, 3)) for node in supports)
+    base_fixities = {node for node in ops.getFixedNodes()
+                     if abs(float(ops.nodeCoord(node, 3)) - base_z) <= 1e-8}
+    if base_fixities != set(supports):
+        raise ValueError("Native edge gravity requires only its physical foundation fixities")
+    for node, i, j, hi, hj in edges:
+        for dof in range(6):
+            terms = []
+            for tag, operator in ((i, hi), (j, hj)):
+                for index, coefficient in enumerate(operator[dof], 1):
+                    if abs(coefficient) > 1e-12:
+                        terms.extend((tag, index, -float(coefficient)))
+            ops.equationConstraint(node, dof + 1, 1.0, *terms)
+
+    def support_reaction(node, dof):
+        return -PENALTY * float(ops.nodeDisp(node, dof))
+
+    report = run_gravity_stage(
+        ops, supports, applied, model_nodes=model_nodes, nsteps=steps,
+        equilibrium_tolerance_percent=100 * 0.01 / applied, freeze=False,
+        system="UmfPack", max_iterations=30, constraints="Penalty",
+        constraint_options=(PENALTY, PENALTY), support_reaction=support_reaction,
+        response_output_dir=response_output_dir,
+    )
+    if not math.isclose(ops.getTime(), 1.0, rel_tol=0.0, abs_tol=1e-8):
+        raise RuntimeError("Edge gravity did not reach the full load factor")
+    displacements = {node: np.asarray(ops.nodeDisp(node), dtype=float)
+                     for node in {tag for edge in edges for tag in edge[:3]}}
+    residuals = [float(np.max(np.abs(displacements[n] - hi @ displacements[i] - hj @ displacements[j])))
+                 for n, i, j, hi, hj in edges]
+    if not all(math.isfinite(value) and value <= 1e-6 for value in residuals):
+        raise RuntimeError("Native edge displacement compatibility failed before gravity freeze")
+    reactions = {tag: [-PENALTY * float(value) for value in ops.nodeDisp(tag)] for tag in supports}
+    if not all(len(vector) == 6 and all(map(math.isfinite, vector)) for vector in reactions.values()):
+        raise RuntimeError("Nonfinite or incomplete six-component fixed-support reaction")
+    freeze_gravity_loads(ops)
+    report.update(gravity_frozen=True, edge_equation_rows=len(edges),
+                  max_edge_equation_residual=max(residuals),
+                  reaction_recovery="NEGATIVE_SP_PENALTY_TIMES_SOLVED_DISPLACEMENT")
+    return report, reactions
+
+
+def _native_reference(path):
+    reference = _read(path)
+    if (reference.get("case") != "1. DL + LL"
+            or len(reference["case_definition"]) != 2
+            or {row["name"]: row["factor"] for row in reference["case_definition"]}
+            != {"Dead": 1.0, "Live": 1.0}
+            or not reference.get("matched_edb_identity")
+            or not reference["summary"].get("data_complete")
+            or not reference["summary"].get("additive_check")
+            or not reference.get("solved_in_separate_verified_copy")):
+        raise ValueError("Select the verified native ETABS 1. DL + LL reference JSON")
+    edb_sha = reference["original_source_edb_sha256"]
+    if sha256_file(Path(reference["original_source_edb"])) != edb_sha:
+        raise ValueError("Original source EDB no longer matches the saved ETABS gravity reference")
+    return reference
+
+
+def _compare(result, reference, topology):
+    reactions = {r["node_tag"]: r for r in result["reactions"]}
+    if len(reactions) != len(result["reactions"]) or set(reactions) != set(PROJECT_PRIMARY_32):
+        raise ValueError("Gravity result does not contain exactly the 32 physical supports")
+    identity = {int(row["opensees_node_tag"]): str(row["etabs_point_name"])
+                for row in topology["node_map"] if int(row["opensees_node_tag"]) in reactions}
+    etabs = {str(row["point"]): row for row in reference["joint_reactions"]}
+    if len(identity) != 32 or len(set(identity.values())) != 32 or len(etabs) != len(reference["joint_reactions"]):
+        raise ValueError("ETABS joint identities are missing or ambiguous")
+    nodes = {row["tag"]: row for row in result["nodes"] if row["tag"] in reactions}
+    rows = []
+    for tag in sorted(reactions):
+        point = identity[tag]
+        native = etabs[point]
+        if (native.get("global_z_basis") != "GLOBAL_Z_VERIFIED_DEFAULT_AXES"
+                or any(abs(float(a)) > 1e-9 for a in native["local_axis_angles_deg"])
+                or any(abs(native[k] - nodes[tag][k]) > 1e-7 for k in ("x_m", "y_m", "z_m"))):
+            raise ValueError(f"ETABS joint {point} does not have the verified location and default axes")
+        row = dict(etabs_joint=point, opensees_node=tag)
+        row.update({k: native[k] for k in ("x_m", "y_m", "z_m")})
+        for dof, source, units in zip(("Fx", "Fy", "Fz", "Mx", "My", "Mz"),
+                                      ("F1", "F2", "F3", "M1", "M2", "M3"),
+                                      ("kN", "kN", "kN", "kNm", "kNm", "kNm"), strict=True):
+            os_key = ("r" + dof[1].lower() if dof.startswith("F") else dof.lower()) + "_" + units
+            e_value, o_value = float(native[source]), float(reactions[tag][os_key])
+            if not math.isfinite(e_value) or not math.isfinite(o_value):
+                raise ValueError(f"Nonfinite reaction component {dof} at ETABS joint {point}")
+            row.update({f"ETABS_{dof}_{units}": e_value, f"OpenSees_{dof}_{units}": o_value,
+                        f"delta_{dof}_{units}": o_value - e_value})
+        rows.append(row)
+    native_total = reference["summary"]["base_reaction_FZ_kN"]
+    if abs(math.fsum(r["ETABS_Fz_kN"] for r in rows) - native_total) > 0.01:
+        raise ValueError("Selected ETABS joints do not recover the reference vertical total")
+    return rows
+
+
+def launch(argv=None):
+    """Run a verified edge package from Module 17 in immutable gravity case directories.
+
+    [REF docs/programs/10_GRAVITY.md]
+    """
+    import os
+    from components.gravity.gui_and_reports import _runner_source
+    from components.gravity.reaction_case_registry import register_case
+
+    parser = argparse.ArgumentParser(description=launch.__doc__.splitlines()[0])
+    parser.add_argument("--verified-edge-input", type=Path, action="append", required=True)
+    parser.add_argument("--etabs-reference", type=Path, required=True)
+    parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--steps", type=int, default=1)
+    args = parser.parse_args(argv)
+    if args.steps < 1:
+        parser.error("--steps must be positive")
+    ref_digest = sha256_file(args.etabs_reference)
+    reference = _native_reference(args.etabs_reference)
+    source_sha = reference["original_source_edb_sha256"]
+    packages = {}
+    for path in args.verified_edge_input:
+        with ZipFile(path) as archive:
+            manifest = _manifest(archive)
+        if manifest["source_edb_sha256"] != source_sha:
+            raise ValueError("Native edge package references a different ETABS source EDB")
+        size = manifest["mesh_subdivisions"]
+        if size in packages:
+            raise ValueError(f"Duplicate MESH_{size:02} input")
+        packages[size] = path
+    env = os.environ.copy()
+    for key in ("OPENSEES_GRAVITY_GUI_MODE", "OPENSEES_GRAVITY_WALL_SUPPORT_STRATEGY",
+                "OPENSEES_SEISMIC_MASS_POLICY"):
+        env.pop(key, None)
+    env.update(OPENSEES_SUPPORT_CASE="PHYSICAL_32", OPENSEES_GRAVITY_PROFILE=PROFILE)
+    root = Path(__file__).resolve().parents[2]
+    env["PYTHONPATH"] = str(root) + os.pathsep + env.get("PYTHONPATH", "")
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    summaries = []
+    prior_reactions = None
+    for size, archive in sorted(packages.items()):
+        out = case_directory(args.output_root / f"MESH_{size:02}", SCENARIO, PROFILE, stamp, create=True)
+        staged = out / "01_INPUTS"
+        manifest, archive_sha = _stage(archive, staged, source_sha)
+        model = staged / NATIVE_EDGE_MODEL_NAME
+        model.write_text(
+            "from pathlib import Path\nfrom components.gravity.native_edges import build_staged_model\n"
+            "MODEL_REPORT, GRAVITY_EDGES = build_staged_model(Path(__file__).resolve().parent)\n",
+            encoding="utf-8")
+        case = out / "Gravity_Result_V110.json"
+        runner = out / "Gravity_Run_V110.py"
+        applied = float(reference["summary"]["base_reaction_FZ_kN"])
+        runner.write_text(_runner_source(model, case, PROJECT_PRIMARY_32, applied, args.steps,
+                                         PROFILE, native_edges=True), encoding="utf-8")
+        print(f"MESH_{size:02} | running Module 17 gravity in {out}", flush=True)
+        log_path = out / "Gravity_Run_V110.log"
+        with log_path.open("xb") as log:
+            subprocess.run([sys.executable, str(runner)], env=env, cwd=root,
+                           stdout=log, stderr=subprocess.STDOUT, check=True)
+        if sha256_file(args.etabs_reference) != ref_digest:
+            raise ValueError("ETABS reference changed during the gravity comparison")
+        result = _read(case)
+        rows = _compare(result, reference, _read(staged / TOPOLOGY))
+        with (out / "ETABS_OpenSees_32_Support_Reactions.csv").open("x", encoding="utf-8-sig", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+        dz = [row["delta_Fz_kN"] for row in rows]
+        peak = max(rows, key=lambda row: abs(row["delta_Fz_kN"]))
+        summary = dict(
+            mesh_subdivisions=size, source_edb_sha256=source_sha, etabs_reference_sha256=ref_digest,
+            etabs_case=reference["case"], gravity_profile=PROFILE, support_count=len(rows),
+            input_archive_sha256=archive_sha, model_sha256=manifest["derived_model_sha256"],
+            settings_sha256=manifest["files"][CONFIG], result_sha256=sha256_file(case),
+            support_total_kN=math.fsum(r["OpenSees_Fz_kN"] for r in rows),
+            etabs_total_kN=applied, max_joint_difference_kN=max(map(abs, dz)),
+            worst_etabs_joint=peak["etabs_joint"], worst_opensees_node=peak["opensees_node"],
+            signed_total_difference_kN=math.fsum(dz),
+            sum_absolute_difference_kN=math.fsum(map(abs, dz)),
+            rms_joint_difference_kN=math.sqrt(math.fsum(x*x for x in dz) / len(dz)),
+            edge_report=result["report"]["native_edge_gravity"],
+            max_edge_equation_residual=result["report"]["max_edge_equation_residual"],
+            case_directory=str(out), etabs_opensees_matched="NOT_VERIFIED",
+        )
+        current_reactions = {r["etabs_joint"]: r["OpenSees_Fz_kN"] for r in rows}
+        if prior_reactions is not None:
+            if prior_reactions.keys() != current_reactions.keys():
+                raise ValueError("ETABS support identities differ between mesh runs")
+            summary["max_support_change_from_previous_mesh_kN"] = max(
+                abs(value - prior_reactions[joint]) for joint, value in current_reactions.items())
+        prior_reactions = current_reactions
+        (out / "ETABS_OpenSees_32_Comparison.json").write_text(
+            json.dumps(summary, indent=2, allow_nan=False), encoding="utf-8")
+        del result
+        register_case(args.output_root / f"MESH_{size:02}", case, model,
+                      scenario=SCENARIO, profile=PROFILE, expected_support_tags=PROJECT_PRIMARY_32)
+        summaries.append(summary)
+        print(f"MESH_{size:02} | 32 matched supports | peak {summary['max_joint_difference_kN']:.3f} kN", flush=True)
+    comparison = section(args.output_root, "COMPARISONS", create=True) / f"Native_Edge_Gravity_{stamp}.json"
+    with comparison.open("x", encoding="utf-8") as stream:
+        json.dump(summaries, stream, indent=2, allow_nan=False)
+    print(comparison, flush=True)
+    return 0

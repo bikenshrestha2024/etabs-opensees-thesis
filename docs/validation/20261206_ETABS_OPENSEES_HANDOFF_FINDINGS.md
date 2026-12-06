@@ -9,6 +9,8 @@ The transfer workflow and export fixes are covered by regression tests. The same
 
 ## Gravity load path and mesh refinement
 
+The follow-up Module 17 integration reproduced the corrected static comparison on all three meshes using the same native `1. DL + LL` reference and 32 physical foundations. Module 17 now provides signed six-component joint comparisons and stores the edge-plan fingerprint with each result. The previous values below remain documented as historical controls. Use [the verified wall-edge route](../programs/10_GRAVITY.md#run-the-verified-wall-edge-meshes) for repeat runs.
+
 The checked ETABS case was `1. DL + LL` (1.0D + 1.0L). The native reference comprised 32 physical foundation joints and 44 additional connected wall-base mesh points. The total vertical reaction was 311,367.314 kN. Earlier 3,041.266 kN gross-shell, 768.045 kN rebuilt-elastic and 750.076 kN layered-wall maxima came from separate configurations. They measure the largest joint difference even where the total reaction balances. [Earlier rebuilt-elastic audit](20261122_REBUILT_ELASTIC_768KN_RESIDUAL_AUDIT.md)
 
 | Static OpenSees replay | Previous peak joint Fz difference (kN) | Corrected peak joint Fz difference (kN) | Corrected joint Fz RMS (kN) | Peak Fz difference at 18 common column base cuts (kN) |

@@ -1,6 +1,8 @@
 # gui_and_reports.py — source documentation
 
 **Python source:** [components/gravity/gui_and_reports.py](../../../../components/gravity/gui_and_reports.py)
+
+**Verified wall-edge gravity.** The action under Verify ETABS and load path invokes Module 17 with the selected static input archives and native ETABS gravity reference. The ordinary generated runner dispatches signed penalty reaction recovery for this explicit route and retains the shared displacement and recovered element force outputs. [Native gravity workflow](native_edges.py.md)
 **Git baseline content SHA:** 05de2fb0d5a91641fb4ea9ddb5ef7e0edb45d4b3
 **Subsystem:** Gravity-load and support equilibration
 **Priority:** P1 — verify with unit/integration tests
