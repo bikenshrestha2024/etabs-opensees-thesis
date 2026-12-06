@@ -151,7 +151,9 @@ class TestDesignChapterTable721:
 class TestConfinedDesignConcrete:
     def test_eqs_7_2_19_to_21(self):
         """Wrong implementation caught: EN 1992-1-1:2004 Eq. 3.24 (1.125 + 2.5 sigma2/fck = 1.375 at 0.1) instead of
-        1 + 3.5 (0.1)^0.75 = 1.6224; or eps_cu2,c with 0.2 sigma2/fck read as per mille."""
+        1 + 3.5 (0.1)^0.75 = 1.6224. The 0.2 sigma2/fck term of Eq. 7.2-21 is taken as an absolute strain (the EN 1992-1-1 Eq. 3.27
+        reading); the Table 7.2-1 note says its own formulas are in per mille, so the per-mille reading (0.0002 here) is an INTERPRETATION
+        choice documented in the guide, not a verified error."""
         r = fib.confined_design_concrete(30.0, 3.0)
         assert r["fck_c"] / 30.0 == pytest.approx(1 + 3.5 * 0.1 ** 0.75)
         assert r["fck_c"] == pytest.approx(48.672, abs=1e-3)
@@ -206,3 +208,24 @@ class TestFamilyRegistryScope:
         for sid in ("L101", "L102", "L103", "L067", "L084"):
             assert sid not in srcs, sid
         assert all(vsv.get(k).source == "L066" for k in vsv.keys("fib2010."))
+
+
+class TestTranscriptionLocksTables513And721:
+    """Registry/transcription guard (no code path), task 4 review minor 1: an independent transcription of Table 5.1-3 (cube strengths,
+    L066 p. 77 / PDF p. 111) and of the Table 7.2-1 eps_cu3 row and C100 column (p. 200 / PDF p. 234, read 2026-12-06 from the text layer,
+    which agrees with the reviewer's image check) compared with printed_value. Catches e.g. C30 cube 38, C100 cube 120, C60 eps_cu3 3.9."""
+
+    CUBE = {"C12": 15, "C16": 20, "C20": 25, "C25": 30, "C30": 37, "C35": 45, "C40": 50, "C45": 55, "C50": 60,
+            "C55": 67, "C60": 75, "C70": 85, "C80": 95, "C90": 105, "C100": 115, "C110": 130, "C120": 140}
+    EPS_CU3 = {"C55": 3.1, "C60": 2.9, "C70": 2.7, "C80": 2.6, "C90": 2.6, "C100": 2.4}
+    C100 = {"eps_c1": 3.0, "eps_c2": 2.7, "eps_cu2": 2.7, "n": 1.3, "eps_c3": 2.4}
+
+    def test_table_513_cubes(self):
+        for g, c in self.CUBE.items():
+            assert vsv.get(f"fib2010.t513.{g}.fck_cube").printed_value == c, g
+
+    def test_table_721_eps_cu3_and_c100(self):
+        for g, e in self.EPS_CU3.items():
+            assert vsv.get(f"fib2010.t721.{g}.eps_cu3").printed_value == e, g
+        for f, e in self.C100.items():
+            assert vsv.get(f"fib2010.t721.C100.{f}").printed_value == e, f

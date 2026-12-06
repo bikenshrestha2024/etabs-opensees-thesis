@@ -27,3 +27,8 @@ Also read: the same page live via WebFetch (2026-12-06, two fetches: full table;
 Every cell of every class recomputed from the page's printed formulas (rejects the 2023 Ecm form and gamma_c 1.15); EN1992_CLASSES agreement and cylinder-factor range; no eps key under L079.
 
 Status: secondary reference values only; no production change; primary Table 3.1 NEEDS_CONTEXT.
+
+## Cleanup round (2026-12-06, task 10 review Important 2)
+- Every WebFetch-only cell (C55/67-C90/105, all rho rows: 68 keys) now carries in its REGISTER locator: 'WebFetch 2026-12-06 MODEL SUMMARY of the page, not verbatim page text; formula-consistent only'. The formula tests show internal consistency only; they cannot tell a transcribed value from one recomputed by the summarising model.
+- The five C55-C90 cube strengths (67/75/85/95/105) are not formula-derivable. They equal fib MC2010 Table 5.1-3 (L066, fib2010.t513.*; same class names, a different code), and the meaning says they are NOT verified against EN 1992-1-1:2004 (primary not supplied). New tests assert both the fib equality and the flag (a C70 85 -> 88 mutation now fails).
+- A printout with the page's scroll box expanded, or the primary Table 3.1, would remove this caveat (NEEDS_CONTEXT).

@@ -50,14 +50,14 @@ Status: **READ_IN_FULL**. On 2026-12-05 (first pass plus fix round 1), every pag
 - 4-155 to 4-166: `crack_angle_modes`, `crack_angle`, `minimum_crack_angle`, `long_ratio`, `transverse_ratio`.
 
 ## Edits
-- `verified_source_values.py`: 16 DIRECT_PUBLISHED `chang_mander1994.verification.*` keys and 8 DOCUMENTED_DISCREPANCY `chang_mander1994.discrepancy.label.*` LOCATOR keys (listed in the task report).
+- `verified_source_values.py`: 16 DIRECT_PUBLISHED `chang_mander1994.verification.*` keys and 8 DOCUMENTED_DISCREPANCY `chang_mander1994.discrepancy.label.*` LOCATOR keys in the first pass (listed in the task report). Count on 2026-12-06 after fix round 1: 18 `verification.*` (DIRECT_PUBLISHED) and 17 `discrepancy.label.*` (DOCUMENTED_DISCREPANCY) keys.
 - `concrete_cyclic_rules_chang_mander_1994.py`: new `critical_strain_roots_from_spalling`, which inverts Eq. 3-129 and returns all roots.
 - `concrete_chang_mander_1994.py`: new `concrete07_inputs_from_equations` and `concrete07_inputs_aycardi`. Inputs the report does not print are returned as None.
 - `column_rc_cola_chang_mander_1994.py`: new `average_strain_location`. `section_response` now delegates to `strip_integrals_linear_width` (duplicate removed). REF tags extended.
 - `steel_cyclic_chang_mander_1994.py`: `limiting_case_stress` delegates to `transition_curve_stress`, since Eq. 2-42 is the same curve as Eq. 3-120 (duplicate removed).
 - The over-claiming record `20261203_chang_mander_L060_complete.md` was renamed to `20261203_chang_mander_L060_partial_pass.md`, with a corrected title and a correction note. A correction line was also added under the "full read" heading of `20261203_brb_peer_papers_L013_L055_L043.md`.
 - Docs guides of the four modules, the regenerated register, the code map and the remaining list, and the L060 index row (READ_IN_FULL) were updated.
-- Tests: `tests/test_l060_remaining_read_20261205.py` (15 tests).
+- Tests: `tests/test_l060_remaining_read_20261205.py` (15 tests in the first pass; 19 after fix round 1).
 
 ## Discrepancies recorded, not resolved
 Eq. 4-38 has no b0 on its first term. Eq. 4-142 has L_cr in the denominator (with L it would equal M_cr). No Eq. 4-52 is printed, and the heading reads "4-3". Karsan and Jirsa is dated 1960 on p. 3-67 and 1969 elsewhere. The captions of Figs. 2-44 and 2-48 do not match their panels. p. 2-9 cites a non-existent Sec. 3.6.3. The column program is called RC-COLA on p. 4-1 and UB-COLA elsewhere.
@@ -94,3 +94,8 @@ Eq. 4-38 has no b0 on its first term. Eq. 4-142 has L_cr in the denominator (wit
   - The Sec. 3.10 test now calls `strain_at_peak`.
   - Two tests now name what they catch.
   - Five new tests: psi/MPa pairs (mutation-checked: Hungarian 5540 fails), Fig. 3-13 end values, the ft two-thirds ratio, the initial/secant band, and Eq. 2-66 without the figure floor.
+
+## Cleanup round (2026-12-06, task 1 re-review minors)
+- The Yankelevsky and Reinhardt (1987a/b) reference-list entries are on p. 6-19 (PDF p. 225), not p. 6-21; corrected in the chang_mander1994.verification.sec3_10.yankelevsky1987.ft meaning and in the regenerated register CSV/MD.
+- Index L060 wording changed from 'every page opened in that session' to 'every page carrying methods, equations, tables or results opened in that session' (pp. 229-244 not read; front matter and references partial, as listed above).
+- Edits counts above updated.

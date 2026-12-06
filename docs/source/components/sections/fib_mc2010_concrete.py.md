@@ -29,7 +29,7 @@ Sec. 7.4.3.4 (seismic assessment, mean values)
 
 ## Documented discrepancies (register `fib2010.discrepancy.*`)
 - Table 7.2-1 eps_c1 differs from Table 5.1-8 at C12, C16, C45, C50, C55, C60 (by 0.1 per mille) although it refers to Table 5.1-8.
-  The March 2010 draft value 2.5 at C50 noted earlier equals the Table 7.2-1 value, not Table 5.1-8 of the final text.
+  The March 2010 draft value 2.5 at C50 reported earlier (unverified; L084 NEEDS_CONTEXT) equals the Table 7.2-1 value, not Table 5.1-8 of the final text.
 - Table 5.1-5 C45 fctk,max 4.8 against Eq. 5.1-5 4.93 and Table 7.2-1 4.9.
 - GF unit: Eq. 5.1-9 in N/m, the w1 definition says N/mm.
 - Table 7.2-1 C100 eps_cu2/n/eps_cu3 do not follow the printed relations; C60 eps_cu3 printed ".9".
@@ -41,3 +41,9 @@ Sec. 7.4.3.4 (seismic assessment, mean values)
   Table 5.1-5 fctk values derive from rounded fctm (C60 fctk,min 3.1); Table 5.1-7 Ec from unrounded alpha_i Eci (C30 29.7).
 - An earlier version of this guide called Eq. 5.1-27 a descending branch; Eq. 5.1-27 is the lightweight eps_lc1 relation.
 - Tests: `tests/test_literature_batch_peer_papers_20261203.py::TestFibMC2010`, `tests/test_l066_fib_mc2010_20261205.py`.
+
+## Cleanup notes (2026-12-06, task 4 review minors)
+- Interpretation (not a verified fact): `confined_design_concrete` reads the 0.2 sigma2/fck term of Eq. 7.2-21 as an absolute strain, as EN 1992-1-1:2004 Eq. 3.27 does. The Table 7.2-1 note (p. 200) says the strains in its own formulas are in per mille; a per-mille reading of Eq. 7.2-21 would give a 1000 times smaller increment. The choice is documented here and in the test docstring; it is not settled by the text.
+- `fib2010.t721.eps_c2.coeff` (0.085) and `fib2010.t721.eps_cu2.coeff` (35) are per-mille coefficients stored dimensionless; their meanings now say so. Other members of the same set are stored as strain (`eps_c2.base`, `eps_cu2.base`, `eps_c3.slope` via the per_mille unit). Evaluate the relations through this module, not by adding the raw coefficients to a strain.
+- `fib2010.lightweight.rho_ref` unit corrected to kg/m3 (value 2200 unchanged); `fib2010.delta_f` locator now cites Eq. 5.1-1 (p. 77).
+- `docs/validation/LITERATURE_CODE_MAP.csv` lists L067, L084, L101, L102 and L103 as CITED_IN_TESTS_ONLY only because the negative guard `test_only_l066_carries_fib_values` names them (asserting that no key carries those IDs). That is not test coverage of those sources.

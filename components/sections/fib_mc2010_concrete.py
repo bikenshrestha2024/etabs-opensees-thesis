@@ -7,7 +7,7 @@ Sec. 7.4.3.4 (Eqs. 7.4-29, 7.4-31 to 7.4-36, 7.4-38, 7.4-39).
 [REF docs/source/components/sections/fib_mc2010_concrete.py.md]
 
 Comparison-only module: it states what the printed Model Code gives. It does not replace the grade the building model uses
-(``concrete_grade.grade_properties``). Every number is read from the register, none is typed here. Strains are returned positive
+(``concrete_grade.grade_properties``). Source coefficients are read from the register; structural constants of the relations (the C50 and C100 class switches, the 1000 per-mille conversions, and the 6.0 and 2 of the confinement terms) are typed in the functions. The Table 7.2-1 relations reuse fib2010.fctm.class_limit (50 MPa) as their C50 switch. Strains are returned positive
 (magnitudes; the Model Code prints them negative). Stresses in MPa, moduli in MPa.
 
 Limitations:

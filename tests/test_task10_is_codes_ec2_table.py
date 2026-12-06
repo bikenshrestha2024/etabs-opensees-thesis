@@ -2,7 +2,7 @@
 eurocodeapplied.com EC2 table printout (L079).
 
 Expected values are hand calculations from the codes' own formulas (stress-block integration, strain compatibility, the
-printed design-aid formulas, pi = 22/7 bar areas), cross-checks between two codes, or calls of the repo's existing functions
+printed design-aid formulas, pi d^2/4 bar areas), cross-checks between two codes, or calls of the repo's existing functions
 (concrete_grade, definitions, NBC 105:2025 Annex A helpers); never a restatement of the registered number alone.
 Each test names the plausible wrong implementation (or transcription) it rejects. NBC 105:2025 governs; nothing here is a model default.
 """
@@ -148,8 +148,9 @@ class TestIS1786:
         m = a * _v(_S + "cl3_6.density") * 1e-6
         assert _v(_S + f"t1.d{d}.mass") == pytest.approx(m, rel=0.004)
 
-    def test_table3_d_grades_more_ductile_and_floors_bind(self):
-        # Wrong transcription caught: D and non-D columns swapped, or the 'not less than' floor below fy x (1 + excess).
+    def test_table3_d_grades_more_ductile_and_floors_not_below_ratio_rule(self):
+        # Wrong transcription caught: D and non-D columns swapped, or a 'not less than' floor below fy x (1 + excess).
+        # (An inequality only; exact floors are locked in TestTranscriptionLocks.)
         for base in ("fe415", "fe500", "fe550"):
             assert _v(_S + f"t3.{base}d.fy_min") == _v(_S + f"t3.{base}.fy_min")
             assert _v(_S + f"t3.{base}d.elong_min") > _v(_S + f"t3.{base}.elong_min")
@@ -211,14 +212,19 @@ class TestIS13920:
         assert w["two_curtains_required"] is True and 600 >= _v(_D + "cl10_1_7.two_curtain_t", "mm")
         assert w["max_bar_diameter_mm"] == pytest.approx(600 * _v(_D + "cl10_1_8.bar_dia_over_t"))
 
-    def test_table1_rows_are_continuous_at_the_class_limits(self):
-        # Squat (i) at hw/Lw = 1 gives 0.0025 for any rho_h (Amd 1 reads Lw in the bracket); slender rho_h amplification vanishes at hw/Lw = 2.
-        # Wrong transcription caught: the uncorrected 'tw' in row (i) (1 - hw/tw breaks continuity) or a 0.01375 coefficient misread.
+    def test_table1_squat_row_and_class_limit_continuity(self):
+        # Row (i) squat wall (Amd 1 reads Lw): (rho_v)min = 0.0025 + 0.5 (1 - hw/Lw)(rho_h - 0.0025).
+        # Hand: hw/Lw = 0.5, rho_h = 0.004 -> 0.0025 + 0.5 x 0.5 x 0.0015 = 0.002875.
+        # Wrong implementation caught: squat factor 0.7 (0.003025), or the uncorrected 'tw' print (1 - hw/tw) which, for tw/Lw = 0.05
+        # (hw/tw = 10), gives 0.0025 + 0.5 x (-9) x 0.0015 = -0.00425.
         f = _v(_D + "t1.squat_rho_v_factor")
         base = _v(_D + "t1.rho_h_min")
+        assert base + f * (1.0 - 0.5) * (0.004 - base) == pytest.approx(0.002875, abs=1e-12)
+        hw_over_tw = 0.5 / 0.05
+        assert base + f * (1.0 - hw_over_tw) * (0.004 - base) == pytest.approx(-0.00425, abs=1e-12)
+        # at hw/Lw = 1 row (i) meets the intermediate-wall web minimum whatever rho_h is (continuity of the classes)
         for rho_h in (0.003, 0.006):
             assert base + f * (1.0 - 1.0) * (rho_h - base) == pytest.approx(_v(_D + "t1.rho_v_web_min"))
-            assert base + f * (2.0 - 2.0) * (rho_h - base) == pytest.approx(base)
         # 600 mm x 12 m wall: (rho_v,net)min = 0.0025 + 0.01375 x 0.05 = 0.0031875 (illustrative arithmetic, not a project check)
         assert base + _v(_D + "t1.rho_v_net_coeff") * 0.6 / 12.0 == pytest.approx(0.0031875)
 
@@ -276,3 +282,56 @@ class TestEC2AppliedTable:
         # Wrong implementation caught: an eps_c1 key fabricated under L079.
         assert not [k for k in vsv.keys(_E) if "eps" in k]
         assert vsv.get(_E + "identity.not_primary_table").value == 1.0
+
+
+# --------------------------------------------------------------------------- transcription locks (review minor 1)
+class TestTranscriptionLocks:
+    """Registry/transcription guard (no code path): an independent re-transcription from the PDFs (IS 456 PDF pp. 17, 48-49;
+    IS 13920 printed pp. 8, 11-12, 16 and Amd 2; IS 1786 Table 3 image) compared with printed_value. Catches a mistyped
+    registry number (e.g. As_min 0.65, joint 1.2, Fe 550 floor 595); cannot catch a mistake repeated in both transcriptions."""
+
+    LOCKS = {
+        _I + "cl26_5_1_1.As_min_coeff": 0.85, _I + "cl6_2_5_1.creep_7d": 2.2, _I + "cl6_2_5_1.creep_28d": 1.6, _I + "cl6_2_5_1.creep_1yr": 1.1,
+        _I + "cl26_5_1_6.Asv_coeff": 0.4, _I + "cl6_2_4_1.shrinkage": 0.0003,
+        _D + "amd2.cl9_1_1.joint_4faces": 1.5, _D + "amd2.cl9_1_1.joint_3faces": 1.2, _D + "amd2.cl9_1_1.joint_other": 1.0,
+        _D + "cl7_2_1.strong_column_ratio": 1.4, _D + "cl8_1.ash_circ_c1": 0.09, _D + "cl8_1.ash_circ_c2": 0.024, _D + "cl10_4_4.ash_coeff": 0.05,
+        _D + "cl10_5_2.asd_coeff": 1.74, _D + "cl10_7.cj_coeff": 0.92, _D + "cl6_2_1.rho_min_coeff": 0.24, _D + "cl6_2_2.rho_max": 0.025,
+        _S + "t3.fe415.ts_min": 485.0, _S + "t3.fe415d.ts_min": 500.0, _S + "t3.fe500.ts_min": 545.0, _S + "t3.fe500d.ts_min": 565.0,
+        _S + "t3.fe550.ts_min": 585.0, _S + "t3.fe550d.ts_min": 600.0, _S + "t3.fe600.ts_min": 660.0,
+    }
+
+    def test_printed_values(self):
+        for k, printed in self.LOCKS.items():
+            assert vsv.get(k).printed_value == printed, k
+
+    def test_ratios_derived_from_locked_values(self):
+        # 0.85/fy at fy 415 = 0.2048 percent; joint strengths fall 1.5 > 1.2 > 1.0 with fewer confining faces;
+        # circular Ash floor/ratio rule meet at Ag/Ak = 1 + 0.024/0.09 = 1.2667 (wrong constants move the crossover).
+        assert _v(_I + "cl26_5_1_1.As_min_coeff") / 415.0 == pytest.approx(0.0020482, abs=1e-7)
+        assert 1.0 + _v(_D + "cl8_1.ash_circ_c2") / _v(_D + "cl8_1.ash_circ_c1") == pytest.approx(1.266667, abs=1e-6)
+        assert 1.0 + _v(_D + "cl8_1.ash_rect_c2") / _v(_D + "cl8_1.ash_rect_c1") == pytest.approx(1.277778, abs=1e-6)
+
+
+# --------------------------------------------------------------------------- WebFetch-only cells (review Important 2)
+class TestWebFetchOnlyCells:
+    _HIGH = ("C55_67", "C60_75", "C70_85", "C80_95", "C90_105")
+
+    def test_webfetch_cells_flagged_in_register(self):
+        # Wrong implementation caught: a WebFetch-only cell presented as verbatim page text in VERIFIED_SOURCE_VALUES.
+        for cls in _CLASSES:
+            for n in ("rho_min", "rho_w_min"):
+                assert "MODEL SUMMARY" in vsv.get(f"{_E}{cls}.{n}").locator
+        for cls in self._HIGH:
+            for n in ("fck", "fck_cube", "fcm", "fctm", "Ecm", "fcd_acc100", "fcd_acc085", "fctd"):
+                assert "MODEL SUMMARY" in vsv.get(f"{_E}{cls}.{n}").locator
+        for cls in _CLASSES[:9]:
+            assert "MODEL SUMMARY" not in vsv.get(f"{_E}{cls}.fck").locator
+
+    @pytest.mark.parametrize("cls", _HIGH)
+    def test_high_class_cube_strengths_against_fib_table_513(self, cls):
+        # The five C55-C90 cube strengths are not formula-derivable. Cross-check against fib MC2010 Table 5.1-3 (L066, primary, same class names)
+        # and assert the register marks them as not verified against EN 1992-1-1:2004. Wrong value caught: e.g. C70 cube 88.
+        g = cls.split("_")[0]
+        assert _v(f"{_E}{cls}.fck_cube") == _v(f"fib2010.t513.{g}.fck_cube")
+        m = vsv.get(f"{_E}{cls}.fck_cube").meaning
+        assert "NOT verbatim" in m and "not verified against EN 1992-1-1:2004" in m

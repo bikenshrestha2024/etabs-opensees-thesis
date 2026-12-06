@@ -1942,7 +1942,7 @@ for _k, _p, _u, _loc, _m in (
     ("verification.sec3_10.okamoto1976_a.eps_c", 0.0020, "1", "Fig. 3-36 (p. 3-72)", "e'c of the same test"),
     ("verification.sec3_10.okamoto1976_b.fc", 5800.0, "psi", "Fig. 3-37 (p. 3-72)", "f'c of the second Okamoto (1976) cyclic compression test"),
     ("verification.sec3_10.okamoto1976_b.eps_c", 0.00186, "1", "Fig. 3-37 (p. 3-72)", "e'c of the same test"),
-    ("verification.sec3_10.yankelevsky1987.ft", 500.0, "psi", "Fig. 3-39 (p. 3-73)", "ft of the Yankelevsky and Reinhardt cyclic tension test; caption prints (1987), the Sec. 3.10 text (p. 3-67) and the reference list (p. 6-21) give 1987b; figure plots tension as negative y"),
+    ("verification.sec3_10.yankelevsky1987.ft", 500.0, "psi", "Fig. 3-39 (p. 3-73)", "ft of the Yankelevsky and Reinhardt cyclic tension test; caption prints (1987), the Sec. 3.10 text (p. 3-67) and the reference list (p. 6-19, PDF p. 225) give 1987b; figure plots tension as negative y"),
     ("verification.sec2_4.fy_reinforcing", 53.0, "ksi", "Figs. 2-7, 2-8, 2-11, 2-12 (pp. 2-17 to 2-21)", "yield stress of the reinforcing bars used to fit Eqs. 2-63 to 2-66 (Panthaki 1991 tests)"),
     ("verification.sec2_4.fy_threadbar", 123.0, "ksi", "Figs. 2-9, 2-10, 2-13, 2-14 (pp. 2-19 to 2-22)", "yield stress of the high-strength threadbars used for the same fit"),
     ("steel.applicability.fy_min", 50.0, "ksi", "Sec. 2.1 (p. 2-1)", "lowest yield stress of the steels whose degradation was studied"),
@@ -1972,7 +1972,7 @@ for _k, _p, _loc, _m in (
 # ------------------------------------------------------------------ fib Model Code 2010 final text (L066, supplied 2026-12-03)
 _FIB = "L066"
 _add("fib2010.Ec0", 21500.0, "MPa", _FIB, "Sec. 5.1.7.2 text under Eq. 5.1-20 (Ec0 = 21.5e3 MPa)", "Eci = Ec0 aE ((fck + df)/10)^(1/3), MPa", "C09")
-_add("fib2010.delta_f", 8.0, "MPa", _FIB, "text under Eq. 5.1-20", "df = 8 MPa, fcm = fck + df", "C09")
+_add("fib2010.delta_f", 8.0, "MPa", _FIB, "Eq. 5.1-1 (p. 77; PDF p. 111), repeated in the text under Eq. 5.1-20", "df = 8 MPa, fcm = fck + df", "C09")
 _add("fib2010.aE.basalt_dense_limestone", 1.2, "1", _FIB, "Table 5.1-6", "aggregate factor on Ec0 (basalt dense limestone)", "C09")
 _add("fib2010.aE.quartzite", 1.0, "1", _FIB, "Table 5.1-6", "aggregate factor on Ec0 (quartzite)", "C09")
 _add("fib2010.aE.limestone", 0.9, "1", _FIB, "Table 5.1-6", "aggregate factor on Ec0 (limestone)", "C09")
@@ -1981,7 +1981,7 @@ _add("fib2010.fctm.coeff_le_C50", 0.3, "1", _FIB, "Eq. 5.1-3a", "fctm = 0.3 fck^
 _add("fib2010.fctm.coeff_gt_C50", 2.12, "1", _FIB, "Eq. 5.1-3b", "fctm = 2.12 ln(1 + 0.1 (fck + df)), grades above C50", "C16")
 _add("fib2010.fctm.log_factor", 0.1, "1", _FIB, "Eq. 5.1-3b", "factor on (fck + df) inside the logarithm", "C16")
 _add("fib2010.fctm.class_limit", 50.0, "MPa", _FIB, "Eq. 5.1-3a/3b", "fck at which the fctm branch changes", "C16")
-_add("fib2010.lightweight.rho_ref", 2200.0, "1", _FIB, "Eq. 5.1-22", "reference density in kg/m3 of eta_E = (rho/2200)^2", "C09")
+_add("fib2010.lightweight.rho_ref", 2200.0, "kg/m3", _FIB, "Eq. 5.1-22", "reference density in kg/m3 of eta_E = (rho/2200)^2 (unit corrected from '1' to kg/m3 2026-12-06; value unchanged)", "C09")
 _add("fib2010.t518.C12.fck", 12.0, "MPa", _FIB, "Table 5.1-8 grade C12", "characteristic cylinder strength of the grade", "C01")
 _add("fib2010.t518.C12.Eci", 27.1, "GPa", _FIB, "Table 5.1-8 grade C12", "tangent modulus Eci", "C09")
 _add("fib2010.t518.C12.Ec1", 11.1, "GPa", _FIB, "Table 5.1-8 grade C12", "secant modulus to the peak Ec1", "C01")
@@ -2131,10 +2131,10 @@ for _n, _v, _u, _loc, _m in (
     ("t721.n_le_C50", 2.0, "1", "Table 7.2-1 (p. 200)", "parabola exponent n for grades up to C50"),
     ("t721.eps_c3_le_C50", 1.75, "per_mille", "Table 7.2-1 (p. 200)", "bilinear eps_c3 for grades up to C50"),
     ("t721.eps_c2.base", 2.0, "per_mille", "Table 7.2-1 relations (p. 200)", "eps_c2 = 2.0 + 0.085 (fck - 50)^0.53 per mille, > C50"),
-    ("t721.eps_c2.coeff", 0.085, "1", "Table 7.2-1 relations (p. 200)", "coefficient of (fck - 50)^0.53"),
+    ("t721.eps_c2.coeff", 0.085, "1", "Table 7.2-1 relations (p. 200)", "coefficient of (fck - 50)^0.53; PER-MILLE coefficient stored dimensionless: 0.085 (fck - 50)^0.53 is in per mille, multiply by 1e-3 before adding to a strain (fib_mc2010_concrete divides by 1000)"),
     ("t721.eps_c2.exponent", 0.53, "1", "Table 7.2-1 relations (p. 200)", "exponent of (fck - 50)"),
     ("t721.eps_cu2.base", 2.6, "per_mille", "Table 7.2-1 relations (p. 200)", "eps_cu2 = eps_cu3 = 2.6 + 35 ((90 - fck)/100)^4 per mille, > C50"),
-    ("t721.eps_cu2.coeff", 35.0, "1", "Table 7.2-1 relations (p. 200)", "coefficient of ((90 - fck)/100)^4"),
+    ("t721.eps_cu2.coeff", 35.0, "1", "Table 7.2-1 relations (p. 200)", "coefficient of ((90 - fck)/100)^4; PER-MILLE coefficient stored dimensionless: 35 ((90 - fck)/100)^4 is in per mille, multiply by 1e-3 before adding to a strain"),
     ("t721.n.base", 1.4, "1", "Table 7.2-1 relations (p. 200)", "n = 1.4 + 23.4 ((90 - fck)/100)^4, > C50"),
     ("t721.n.coeff", 23.4, "1", "Table 7.2-1 relations (p. 200)", "coefficient of ((90 - fck)/100)^4"),
     ("t721.fck_ref", 90.0, "MPa", "Table 7.2-1 relations (p. 200)", "fck in (90 - fck)/100"),
@@ -4588,7 +4588,8 @@ for _n, _v, _u, _loc, _m in (
     ("model.steel02_b_alt", 0.02, "1", "Sec. 3.3.1, p. 5; Fig. 4(a)", _DP + "re-run post-yield ratio giving a significant change in demand"),
     ("model.roof_drift_target", 0.02, "1", "Sec. 3.2, p. 4", _DP + "records scaled to give roof drift of about 2 percent"),
     ("result.peak_drift_change_record", 0.5, "1", "Sec. 3.3.1, p. 6 (Fig. 5b)", _DP + "peak demand change 'as much as 50%' when the record changes"),
-    ("result.concrete02_vs_01_increase", 0.6, "1", "Sec. 3.3.1, p. 6 (Fig. 5c)", _DP + "Concrete02 demands about 60 percent higher at floors 5-6"),
+    ("result.concrete02_vs_01_increase", 0.6, "1", "Sec. 3.3.1, p. 6 (Fig. 5c)", _DP + "Concrete02 demands about 60 percent higher at floors 5-6 THAN THE REFERENCE MODEL "
+     "(the key name says 'vs 01', but the comparison base is the reference model; Concrete01 gives even higher differences at floors 8-9). Name kept for compatibility"),
     ("element.ip_low", 4.0, "1", "Sec. 3.3.1 (element models), p. 7", _DP + "integration points, distributed-plasticity base case"),
     ("element.ip_high", 7.0, "1", "Sec. 3.3.1 (element models), p. 7", _DP + "integration points, upper sensitivity case"),
     ("element.hinge_fraction", 0.1, "1", "Sec. 3.3.1 (element models), p. 7", _DP + "alternative plastic-hinge length, 10 percent of element length"),
@@ -4745,7 +4746,10 @@ for _n, _v, _u, _loc, _m in (
     ("code.drift_limit_150m_denominator", 800.0, "1", "Sec. 1, p. 2", _DP + "elastic drift limit 1/800 for a 150 m RC frame-core wall (minor earthquake)"),
     ("ref.manila.supp_damping_low", 0.052, "1", "Sec. 1, p. 2", "DIRECT_PUBLISHED (secondary, REFERENCE_ONLY): St Francis Shangri-la, 100-year wind supplemental damping, lower"),
     ("ref.manila.supp_damping_high", 0.112, "1", "Sec. 1, p. 2", "DIRECT_PUBLISHED (secondary, REFERENCE_ONLY): upper"),
-    ("discrepancy.table5_sign", 0.0, "1", "Table 5 header, p. 11", _DX + "header defines effect = (with - without)/without, yet reductions at 0.22 g and 0.4 g are printed positive (magnitudes); Table 6 drift columns are headed '(g)'"),
+    ("discrepancy.table5_sign", 0.0, "1", "Table 5 header, p. 11", _DX + "header defines effect = (with - without)/without, yet reductions at 0.22 g and 0.4 g are printed positive (magnitudes); Table 6 drift columns are headed '(g)'. "
+     "DIRECTION (cleanup 2026-12-06): every Table 5/6 effect is stored as a magnitude. At 0.035 g the dampers INCREASE peak accelerations (storeys 2-8) and "
+     "drifts (all storeys, e.g. 1/2208 vs 1/2491); at 0.1 g accelerations increase at storeys 2-3 and decrease above, drifts increase at every storey; "
+     "at 0.22 g and 0.4 g responses decrease. The per-cell direction is in each effect key's meaning"),
 ):
     _add("zhou2013." + _n, _v, _u, _ZL, _loc, _m, "D01 D02 context")
 for _i, (_a, _b, _c) in enumerate(((0.485, 0.667, "translation X"), (0.435, 0.440, "translation Y"), (0.128, 0.129, "torsion")), start=1):
@@ -4767,7 +4771,8 @@ for _pga, _rows in _ZT5.items():
         _t = _pga.replace(".", "p")
         _add(f"zhou2013.table5.pga{_t}.s{_s}.acc_fixed", _a, "g", _ZL, "Table 5, p. 11", _DP + f"average peak acceleration, storey {_s}, PGA {_pga} g, without dampers", "context")
         _add(f"zhou2013.table5.pga{_t}.s{_s}.acc_damped", _b, "g", _ZL, "Table 5, p. 11", _DP + f"with dampers", "context")
-        _add(f"zhou2013.table5.pga{_t}.s{_s}.effect", _e / 100.0, "1", _ZL, "Table 5, p. 11", _DP + f"printed damping effect magnitude (percent)", "context")
+        _dir = "dampers INCREASE acceleration" if _b > _a else ("dampers reduce acceleration" if _b < _a else "no change")
+        _add(f"zhou2013.table5.pga{_t}.s{_s}.effect", _e / 100.0, "1", _ZL, "Table 5, p. 11", _DP + f"printed damping effect magnitude (percent); direction: {_dir}", "context")
 _ZT6 = {"0.035": ((2491, 2208, 12.79), (1249, 1120, 11.54), (988, 872, 13.35), (939, 852, 10.22), (939, 842, 11.50), (892, 816, 9.27), (944, 886, 6.60), (1085, 1036, 4.78)),
         "0.1": ((871, 893, 2.47), (437, 450, 2.97), (346, 347, 0.31), (328, 334, 1.65), (328, 328, 0.14), (312, 319, 2.14), (330, 346, 4.59), (380, 403, 5.76)),
         "0.22": ((430, 539, 20.26), (215, 269, 20.12), (170, 207, 17.86), (160, 193, 17.19), (160, 188, 14.85), (152, 184, 17.36), (161, 196, 18.09), (185, 220, 15.89)),
@@ -4777,7 +4782,8 @@ for _pga, _rows in _ZT6.items():
         _t = _pga.replace(".", "p")
         _add(f"zhou2013.table6.pga{_t}.s{_s}.drift_fixed_den", float(_a), "1", _ZL, "Table 6, p. 14", _DP + f"inter-storey drift 1/x, storey {_s}, PGA {_pga} g, without dampers (x stored)", "context")
         _add(f"zhou2013.table6.pga{_t}.s{_s}.drift_damped_den", float(_b), "1", _ZL, "Table 6, p. 14", _DP + "with dampers (x stored)", "context")
-        _add(f"zhou2013.table6.pga{_t}.s{_s}.effect", _e / 100.0, "1", _ZL, "Table 6, p. 14", _DP + "printed damping effect magnitude (percent)", "context")
+        _dir = "dampers INCREASE drift" if _b < _a else ("dampers reduce drift" if _b > _a else "no change")
+        _add(f"zhou2013.table6.pga{_t}.s{_s}.effect", _e / 100.0, "1", _ZL, "Table 6, p. 14", _DP + f"printed damping effect magnitude (percent); direction: {_dir}", "context")
 for _pga, _a, _b, _e in (("0.035", 3460.29, 3439.58, 0.60), ("0.1", 9886.83, 8459.37, 14.44), ("0.22", 19710.16, 14215.46, 27.88), ("0.4", 35836.54, 22027.80, 38.53)):
     _t = _pga.replace(".", "p")
     _add(f"zhou2013.table7.pga{_t}.V_fixed", _a, "N", _ZL, "Table 7, p. 15", _DP + f"average base shear, PGA {_pga} g, without dampers", "context")
@@ -4921,7 +4927,11 @@ for _n, _v, _u, _loc, _m in (
     ("result.ess6_fewer_devices", 0.78, "1", "Sec. 5, p. 4405", _DP + "ESS 6 uses 78 percent fewer devices than ESS 7"),
     ("discrepancy.hysteresis_share", 0.0002, "1", "Sec. 3.4.2, p. 4395", _DX + "text says hysteresis is 'approximately 0.02%' of input; Table 8 gives 2.2754/8353.39 = 0.027 percent"),
     ("discrepancy.table9_drift_054p6", 0.546, "1", "Table 9, p. 4395", _DX + "ESS 4 and ESS 7 both print drift 0.40 percent but reductions 54.5 and 54.6 percent (printed ratios are rounded)"),
-    ("discrepancy.table5_ess2_ritz", 303.0, "1", "Table 5, p. 4388", _DX + "every other row prints Ritz vectors = dampers + 60; ESS 2 prints 303 for 240 dampers (Tables 5 and 7), not 300"),
+    ("discrepancy.table5_ess2_ritz", 303.0, "1", "Table 5, p. 4388", _DX + "every other row prints Ritz vectors = dampers + 60; ESS 2 prints 303 for 240 dampers (Tables 5 and 7), "
+     "not 300 if 240 is right. Cleanup 2026-12-06: see discrepancy.table7_ess3_union; 303 = 243 dampers + 60 would also fit, so the ESS 2 damper count "
+     "rather than (or as well as) its Ritz count may be the misprint; unresolvable from the paper"),
+    ("discrepancy.table7_ess3_union", 363.0, "1", "Table 7, p. 4389 (checked 2026-12-06)", _DX + "ESS 3 (exterior frames, 3rd-20th) is the union of ESS 1 "
+     "(3rd-5th, 63 dampers) and ESS 2 (6th-20th, 240 dampers) = 303, yet prints 363 dampers; 363 - 63 = 300 suggests the ESS 2 count is misprinted. Not resolved"),
 ):
     _add("ozkaya2026." + _n, _v, _u, _OG, _loc, _m, "D01 D02 context")
 for _cfg, _nd, _rz in (("CSS", 0, 60), ("ESS1", 63, 123), ("ESS2", 240, 303), ("ESS3", 363, 423), ("ESS4", 243, 303), ("ESS5", 43, 103), ("ESS6", 143, 203), ("ESS7", 663, 723)):
@@ -5029,7 +5039,8 @@ for _sp, _hw, _tw, _lns, _lew, _rns, _rew, _fc, _fy, _rhw, _ax in (
         ("HW25", 1200, 80, 880, 800, 1.36, 1.50, 57.9, 403, 0.71, 0.011)):
     for _n, _v, _u in (("hw", _hw, "mm"), ("tw", _tw, "mm"), ("lw_1", _lns, "mm"), ("lw_2", _lew, "mm"), ("hw_over_lw_1", _rns, "1"), ("hw_over_lw_2", _rew, "1"),
                        ("fc", _fc, "MPa"), ("fy_BE", _fy, "MPa"), ("rho_h_web", _rhw / 100.0, "1"), ("axial_ratio", _ax, "1")):
-        _add(f"tura2025ii.table1.{_sp}.{_n}", _v, _u, _TU, "Table 1, p. 101 (image)", _DP + f"{_sp}: {_n} (direction 1 = N-S or strong, 2 = E-W or weak; percent stored as fraction)", "context")
+        _q = " (the cell prints 563 'Corner/Edge' and 529 'Corner'; only 563 registered, 529 noted here, cleanup 2026-12-06)" if (_sp, _n) == ("TUC", "fy_BE") else ""
+        _add(f"tura2025ii.table1.{_sp}.{_n}", _v, _u, _TU, "Table 1, p. 101 (image)", _DP + f"{_sp}: {_n} (direction 1 = N-S or strong, 2 = E-W or weak; percent stored as fraction){_q}", "context")
 for _sp, _fc, _ax in (("HW50", 57.8, 0.011), ("HW75", 64.1, 0.010), ("HS25", 57.6, 0.011), ("HS50", 57.9, 0.011), ("HD25", 62.5, 0.010)):
     _add(f"tura2025ii.table1.{_sp}.fc", _fc, "MPa", _TU, "Table 1, p. 101 (image)", _DP + f"{_sp}: f'c", "context")
     _add(f"tura2025ii.table1.{_sp}.axial_ratio", _ax, "1", _TU, "Table 1, p. 101 (image)", _DP + f"{_sp}: P/(Ag f'c)", "context")
@@ -5056,13 +5067,13 @@ for _n, _v, _u, _m in (
     _add(f"peer2015_12.table3_2.{_n}", _v, _u, _PR2, "Table 3.2 (PDF p. 65) vs Appendix C.1 (PDF p. 118)", _DX + _m, "W02")
 for _n, _v, _u, _m in (
         ("steel.fy", 60.0, "ksi", "Steel02 fy (also Sec. 3.3.3.2)"), ("steel.b", 0.015, "1", "strain hardening (also Sec. 3.3.3.2)"), ("steel.Es", 29000.0, "ksi", "Young's modulus"),
-        ("steel.R0", 20.0, "1", "R0"), ("steel.cR1", 0.925, "1", "cR1 (= a1/R0 = 18.5/20)"), ("steel.cR2", 0.15, "1", "cR2 (Menegotto-Pinto a2)"),
+        ("steel.R0", 20.0, "1", "R0 (same value as peer2015_12.steel02.R0; listing location kept as a cross-check)"), ("steel.cR1", 0.925, "1", "cR1 (= a1/R0 = 18.5/20)"), ("steel.cR2", 0.15, "1", "cR2 (Menegotto-Pinto a2; same value as peer2015_12.steel02.a2_menegotto)"),
         ("concrete.unconfined.fc", 5.0, "ksi", "fc_uc"), ("concrete.unconfined.ec0", 0.0020, "1", "ec0_uc (magnitude)"), ("concrete.unconfined.r", 15.0, "1", "r_uc"),
         ("concrete.unconfined.xcrn", 1.015, "1", "xcrn_uc"), ("concrete.Ec_coeff_psi", 57.0, "1", "Ec = 57 sqrt(fc psi) ksi (57000 sqrt(psi) psi)"),
-        ("concrete.ft_coeff_psi", 3.7334e-3, "1", "ft = 3.7334e-3 sqrt(fc psi) ksi"), ("concrete.et", 0.00008, "1", "et"), ("concrete.rt", 1.2, "1", "rt"), ("concrete.xcrp", 10000.0, "1", "xcrp"),
+        ("concrete.ft_coeff_psi", 3.7334e-3, "1", "ft = 3.7334e-3 sqrt(fc psi) ksi"), ("concrete.et", 0.00008, "1", "et (same value as peer_b3.concrete.et)"), ("concrete.rt", 1.2, "1", "rt"), ("concrete.xcrp", 10000.0, "1", "xcrp"),
         ("concrete.confined.fc", 7.705, "ksi", "fc_con"), ("concrete.confined.ec0", 0.0050, "1", "ec0_con (magnitude)"), ("concrete.confined.r", 13.0, "1", "r_con"),
         ("concrete.confined.xcrn", 1.03, "1", "xcrn_con"), ("fsam.rouXw", 0.0025, "1", "web horizontal ratio"), ("fsam.rouYw", 0.0025, "1", "web vertical ratio"),
-        ("fsam.rouYb", 0.0693, "1", "boundary vertical ratio (16-#11 each boundary)"), ("element.n_fibers", 6.0, "1", "macro-fibres"), ("element.c_rot", 0.4, "1", "centre of rotation"),
+        ("fsam.rouYb", 0.0693, "1", "boundary vertical ratio (16-#11 each boundary)"), ("element.n_fibers", 6.0, "1", "macro-fibres"), ("element.c_rot", 0.4, "1", "centre of rotation (same value as peer2015_12.mvlem.c)"),
         ("element.n_elements", 10.0, "1", "SFI-MVLEM elements over the height (two per storey; Sec. 3.3.3.1)"),
         ("fsam.nu_range_max_listing", 1.0, "1", "listing comment '0.0 < nu < 1.0' (Appendix A.3 prints 0 < nu < 1.5: DOCUMENTED_DISCREPANCY)"),
         ("fsam.alfadow_range_max_listing", 0.1, "1", "listing comment '0.0 < alfadow < 0.1' (Appendix A.3 prints < 0.05: DOCUMENTED_DISCREPANCY)"),
@@ -5085,7 +5096,7 @@ _ISX = "SUPPLEMENTARY_NOT_NBC DOCUMENTED_DISCREPANCY: "
 # IS 456:2000 (L069): upload b85438a8 (sha256 0054cc34...), 127 PDF pages = Fourteenth Reprint Aug 2014 incl. Amd 1-4, Amd 5 (Jul 2019) appended,
 # reaffirmed 2021. Scanned with OCR layer; registered numbers checked on the page images. Printed page = PDF page - 1 in the main body.
 _I456 = "L069"
-_I456E = "IS 456:2000 (reprint 2014 incl. Amd 1-4; Amd 5 2019; reaffirmed 2021)"
+_I456E = "IS 456:2000 (reprint 2014 with Amd 1-4 listed/appended, body not amended; Amd 5 2019 appended; reaffirmed 2021)"
 for _n, _v, _u, _loc, _m in (
         ("cl5_6_3.Es", 200.0, "GPa", "Cl. 5.6.3, printed p. 15 (PDF p. 16); also Fig. 23, p. 70", "modulus of elasticity of steel, printed 200 kN/mm2"),
         ("cl6_2_2.fcr_coeff", 0.7, "1", "Cl. 6.2.2, printed p. 16 (PDF p. 17), image checked", "flexural tensile strength fcr = 0.7 sqrt(fck) N/mm2, fck = characteristic CUBE strength"),
@@ -5149,7 +5160,7 @@ for _d, _a, _w in ((8, 50.3, 0.395), (10, 78.6, 0.617), (12, 113.1, 0.888), (16,
     _add(f"is1786_2008.t1.d{_d}.mass", _w, "kg/m", _I1786, _t1, _ISC + f"nominal mass per metre, {_d} mm bar")
 
 # IS 13920:2016 (L078): upload bbbf2582 (sha256 1bdc61b2...), 33 pp: First Revision July 2016 + Amd 1 (Sep 2017) + Amd 2 (Nov 2020), reaffirmed 2021.
-# IDENTITY: the index row L078 names IS 13920:1993; this is the 2016 revision. Values below are 2016 (+amendments) only, never mixed with 1993.
+# IDENTITY: the index row L078 was labelled IS 13920:1993 (retitled to 2016 on 2026-12-06 by coordinator ruling); this is the 2016 revision. Values below are 2016 (+amendments) only, never mixed with 1993.
 _I139 = "L078"
 _I139E = "IS 13920:2016 (First Revision + Amd 1 2017 + Amd 2 2020, reaffirmed 2021)"
 for _n, _v, _u, _loc, _m in (
@@ -5208,12 +5219,15 @@ for _n, _v, _u, _loc, _m in (
         ("amd2.cl3_5.hook_ext_db", 8.0, "1", "Amd 2 Cl. 3.5 / Amd 1 Cl. 6.3.1, 7.4.1 (PDF pp. 25, 31)", "135-degree hook extension 8 bar diameters (original 6)"),
         ("amd1.hook_ext_min", 75.0, "mm", "Amd 1 Cl. 6.3.1(a), 7.4.1, PDF p. 25", "hook extension not less than 75 mm (original 65 mm)")):
     _add("is13920_2016." + _n, _v, _u, _I139, f"{_I139E} {_loc}", _ISC + _m)
-_add("is13920_2016.identity.index_row_1993", 1993.0, "1", _I139, "IS 13920:2016 title page (supplied file) vs LITERATURE/MASTER_LITERATURE_INDEX.csv row L078 (1993)",
-     _ISX + "the index row describes IS 13920:1993 (boundary-element definition 3.1 read earlier from a resource.org copy); the supplied file is "
+_add("is13920_2016.identity.index_row_1993", 1993.0, "1", _I139, "IS 13920:2016 title page (supplied file) vs LITERATURE/MASTER_LITERATURE_INDEX.csv row L078 (previously labelled 1993)",
+     _ISX + "the index row L078 was labelled IS 13920:1993 (boundary-element definition 3.1 read earlier from a resource.org copy); the supplied file is "
      "IS 13920:2016 First Revision with Amd 1 and 2. 2016 defines boundary elements in 3.2 and 10.4 ('may have the same thickness as the web'). "
-     "No 1993 value is registered; editions are not mixed; the index title was not relabelled")
+     "No 1993 value is registered; editions are not mixed. Coordinator ruling 2026-12-06: the index row was retitled to IS 13920:2016 (Amd 1, 2); "
+     "its note keeps 'previously labelled 1993'. Value 1993 = the superseded label year")
 _add("is13920_2016.discrepancy.nbc_spacing", 8.0, "1", _I139, "IS 13920:2016 Amd 1 Cl. 7.6.1(b) vs components/nbc105/annex_a_rc_detailing.py (NBC 105:2025 Annex A 4.3 b)",
-     _ISX + "NBC 105:2025 Annex A (governing) limits confinement spacing to min(Bc/4, 8 db, 100 mm); IS 13920:2016 Amd 1 prints 6 db only. NBC kept")
+     _ISX + "NBC 105:2025 Annex A (governing) limits column confinement spacing to min(Bc/4, 8 db, 100 mm) (4.3 b); IS 13920:2016 Amd 1 prints 6 db only. "
+     "Same pattern for beams: NBC Annex A 4.1.3(g), printed p. 63, spaces links over 2d at min(d/4, 8 db, 100 mm) (need not be < 75 mm), while "
+     "IS 13920 Amd 1 6.3.5(b) and Fig. 6 give 6 db. NBC kept")
 _add("is13920_2016.discrepancy.fe500_elongation", 12.0, "percent", _I139, "IS 13920:2016 Amd 2 Cl. 5.3.1(a) vs IS 1786:2008 Table 3 (L077)",
      _ISX + "plain Fe 500 (IS 1786 minimum elongation 12 percent) does not meet the 14.5 percent of IS 13920 Amd 2; Fe 500D (16 percent) does. "
      "The repo's 'nominal Fe500' Steel02 card is a nominal yield assumption and is not changed")
@@ -5235,14 +5249,21 @@ for _cls, _fck, _cube, _fcm, _fctm, _ecm, _fcd1, _fcd85, _fctd, _rmin, _rw in (
         ("C60_75", 60, 75, 68, 4.35, 39100, 40.00, 34.00, 2.03, 0.226, 0.124), ("C70_85", 70, 85, 78, 4.61, 40743, 46.67, 39.67, 2.15, 0.240, 0.134),
         ("C80_95", 80, 95, 88, 4.84, 42244, 53.33, 45.33, 2.26, 0.252, 0.143), ("C90_105", 90, 105, 98, 5.04, 43631, 60.00, 51.00, 2.35, 0.262, 0.152)):
     _inpdf = _fck <= 50
-    _locm = ("L079 PDF pp. 1-2 (image) and live page" if _inpdf else "live page only (WebFetch 2026-12-06; hidden in the L079 printout)")
+    _locm = ("L079 PDF pp. 1-2 (image) and live page" if _inpdf else
+             "live page only, hidden in the L079 printout: WebFetch 2026-12-06 MODEL SUMMARY of the page, not verbatim page text; formula-consistent only")
     for _n, _v, _u, _m in (("fck", _fck, "MPa", "characteristic cylinder strength"), ("fck_cube", _cube, "MPa", "characteristic cube strength"),
                            ("fcm", _fcm, "MPa", "mean cylinder strength"), ("fctm", _fctm, "MPa", "mean tensile strength"), ("Ecm", _ecm, "MPa", "secant modulus"),
                            ("fcd_acc100", _fcd1, "MPa", "design strength alpha_cc 1.00"), ("fcd_acc085", _fcd85, "MPa", "design strength alpha_cc 0.85"),
                            ("fctd", _fctd, "MPa", "design tensile strength alpha_ct 1.00")):
-        _add(f"ec2_applied.{_cls}.{_n}", _v, _u, _E79, f"{_E79T}; {_locm}", _E79S + f"{_cls.replace('_', '/')} {_m}")
+        _xm = ""
+        if _n == "fck_cube" and not _inpdf:
+            _xm = ("; NOT derivable from a formula and NOT verbatim: equals fib MC2010 Table 5.1-3 (L066, fib2010.t513.*), "
+                   "a different code with the same class names; not verified against EN 1992-1-1:2004 (primary table not supplied)")
+        _add(f"ec2_applied.{_cls}.{_n}", _v, _u, _E79, f"{_E79T}; {_locm}", _E79S + f"{_cls.replace('_', '/')} {_m}{_xm}")
     for _n, _v, _m in (("rho_min", _rmin, "minimum longitudinal tension ratio (fyk 500)"), ("rho_w_min", _rw, "minimum shear reinforcement ratio (fyk 500)")):
-        _add(f"ec2_applied.{_cls}.{_n}", _v, "percent", _E79, f"{_E79T}; live page only (rows hidden in the L079 printout)", _E79S + f"{_cls.replace('_', '/')} {_m}")
+        _add(f"ec2_applied.{_cls}.{_n}", _v, "percent", _E79,
+             f"{_E79T}; live page only, rows hidden in the L079 printout: WebFetch 2026-12-06 MODEL SUMMARY of the page, not verbatim page text; formula-consistent only",
+             _E79S + f"{_cls.replace('_', '/')} {_m}")
 for _n, _v, _u, _loc, _m in (
         ("fcm_offset", 8.0, "MPa", "Details, PDF p. 3", "fcm = fck + 8 MPa (page cites Table 3.1)"),
         ("fctm_coeff_le_C50", 0.30, "1", "Details, PDF p. 3", "fctm = 0.30 fck^(2/3) for classes <= C50/60"),

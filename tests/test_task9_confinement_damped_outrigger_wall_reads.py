@@ -1,7 +1,8 @@
 """Task 9 (plan 2): checks added after reading L062, L063, L064, L024, L025, L011, L015, L016 and further pages of L006.
 
 Expected values are hand calculations on the papers' own printed inputs (ratios, unit conversions, means of printed tables,
-closed forms checked by numerical integration) or cross-checks between two papers, never a re-statement of one registered number.
+closed forms checked by numerical integration) or cross-checks between two papers. A few assertions are plain transcription locks
+(marked 'transcription lock' inline, cleanup 2026-12-06); they catch a mistyped registry number but are not independent checks.
 Each test names the plausible wrong implementation (or wrong transcription) it rejects. All registry entries are reference only.
 The task's software-framework paper registers nothing and is deliberately not named here.
 """
@@ -57,7 +58,7 @@ class TestHeoKunnath2008:
 
     def test_hoshikuma_coefficients_agree_between_two_papers(self):
         # Wrong transcription caught: circular and square coefficients swapped (L063 Table 1 prints 0.73 for the tied model).
-        assert _v("heo2008.eq2_2.hoshikuma_square") == _v("bilgin2024.table1.hoshikuma.square") == 0.73
+        assert _v("heo2008.eq2_2.hoshikuma_square") == _v("bilgin2024.table1.hoshikuma.square") == 0.73  # cross-paper equality + transcription lock
         assert _v("heo2008.eq2_2.hoshikuma_circular") > _v("heo2008.eq2_2.hoshikuma_square")
 
     def test_feet_converted_once_and_scaled_pga(self):
@@ -143,7 +144,7 @@ class TestPham2026:
 
     def test_axial_load_ratio_set_and_threshold_wording(self):
         ns = [_v(f"pham2026.model.n_{i}") for i in range(4)]
-        assert ns == [0.0, 0.1, 0.4, 0.7]
+        assert ns == [0.0, 0.1, 0.4, 0.7]  # transcription lock (printed n set)
         assert _v("pham2026.threshold.crushing_n_intro") < _v("pham2026.threshold.compression_n_concl")
 
 
@@ -340,7 +341,7 @@ class TestTura2025ii:
             _v("peer2015_12.steel02.R0"), _v("peer2015_12.steel02.a1"), _v("peer2015_12.steel02.a2_menegotto"))
         assert _v("tura2025ii.calib.steel.a1") / _v("tura2025ii.calib.steel.R0") == pytest.approx(_v("peer2015_12.appC1.steel.cR1"))
         # FSAM shear-friction coefficient: LFSAFE 0.40 against the PEER B.3 card 0.8 (DIFFERS_DOCUMENTED in the register builder).
-        assert _v("tura2025ii.fsam.interlock_friction") == 0.40 and _v("peer_b3.fsam.nu") == 0.8
+        assert _v("tura2025ii.fsam.interlock_friction") == 0.40 and _v("peer_b3.fsam.nu") == 0.8  # transcription lock of the two printed values
         assert _v("tura2025ii.fsam.interlock_friction") < _v("tura2025ii.fsam.interlock_friction_tassios")
 
     def test_moment_to_torque_ratios(self):
