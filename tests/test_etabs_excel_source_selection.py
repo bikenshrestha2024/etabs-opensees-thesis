@@ -162,6 +162,20 @@ class EtabsExcelRoleSelectionTests(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in chosen["analysis_files"]),
                          ["Analysis Export FIRST LOT.xlsx", "Analysis Export THIRD LOT.xlsx"])
 
+    def test_lot_by_lot_selection_accepts_supporting_sheets_before_reactions(self):
+        first = self.workbook("Analysis Export FIRST LOT.xlsx", ["Story Forces"])
+        third = self.workbook("Analysis Export THIRD LOT.xlsx", ["Joint Reactions"])
+        partial = select_analysis_lots([first], allow_partial=True)
+        self.assertIsNone(partial["analysis"])
+        complete = select_analysis_lots([*partial["analysis_files"], third], allow_partial=True)
+        self.assertEqual(complete["analysis"], third)
+        self.assertEqual(complete["analysis_files"], [first, third])
+        with self.assertRaisesRegex(ValueError, "Overlapping"):
+            select_analysis_lots(
+                [first, third, self.workbook("Analysis Export whole.xlsx", ["Story Forces", "Base Reactions"])],
+                allow_partial=True,
+            )
+
     def test_lot_wise_selection_single_file_keeps_full_table_rules(self):
         whole=self.workbook("Analysis Export whole.xlsx", ["Joint Reactions", "Story Forces"])
         chosen=select_analysis_lots([whole])

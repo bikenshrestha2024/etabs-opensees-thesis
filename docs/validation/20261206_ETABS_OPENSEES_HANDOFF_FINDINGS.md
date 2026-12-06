@@ -9,6 +9,8 @@ The transfer workflow and export fixes are covered by regression tests. The same
 
 ## Gravity load path and mesh refinement
 
+The later export of the same EDB reproduced the large legacy residual when the gross-shell case was run. The original EDB, topology and all three derived mesh geometry hashes matched the checked wall-edge inputs. Independent Module 17 reruns for the later export reproduced peak differences of 199.862, 200.462 and 200.611 kN at 32 matched points. The split ETABS Excel reference exposed `Joint Reactions` in the Third Lot. Its summed vertical force was 311,367.314 kN to three decimal places.
+
 The follow-up Module 17 integration reproduced the corrected static comparison on all three meshes using the same native `1. DL + LL` reference and 32 physical foundations. Module 17 now provides signed six-component joint comparisons and stores the edge-plan fingerprint with each result. The previous values below remain documented as historical controls. Use [the verified wall-edge route](../programs/10_GRAVITY.md#run-the-verified-wall-edge-meshes) for repeat runs.
 
 The checked ETABS case was `1. DL + LL` (1.0D + 1.0L). The native reference comprised 32 physical foundation joints and 44 additional connected wall-base mesh points. The total vertical reaction was 311,367.314 kN. Earlier 3,041.266 kN gross-shell, 768.045 kN rebuilt-elastic and 750.076 kN layered-wall maxima came from separate configurations. They measure the largest joint difference even where the total reaction balances. [Earlier rebuilt-elastic audit](20261122_REBUILT_ELASTIC_768KN_RESIDUAL_AUDIT.md)

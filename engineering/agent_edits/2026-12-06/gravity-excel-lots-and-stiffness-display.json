@@ -1,0 +1,20 @@
+{
+  "editor": "OpenAI Codex",
+  "baseline": "ad082331aa2e236eee0c9a800c9afe56e0b8aea4",
+  "scope": "Add incremental ETABS analysis lot selection, analysis-only SQLite reading and visible model stiffness in gravity results",
+  "evidence": {
+    "workbooks_catalogued": 8,
+    "workbooks_read_into_analysis_reference": 2,
+    "analysis_reference_rows": 147299,
+    "analysis_reference_tables": 19,
+    "native_gravity_profile": "GRAVITY_1.0D_1.0L",
+    "physical_supports": 32,
+    "connected_wall_base_mesh_points": 44,
+    "maximum_Fz_residual_kN": {
+      "MESH_04": 199.862445,
+      "MESH_08": 200.461753,
+      "MESH_16": 200.611460
+    },
+    "etabs_opensees_matched": "NOT_VERIFIED"
+  }
+}

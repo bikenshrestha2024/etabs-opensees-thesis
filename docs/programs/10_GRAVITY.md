@@ -26,10 +26,14 @@ The [6 December static mesh comparison](../validation/20261206_ETABS_OPENSEES_HA
 
 ### Run the verified wall-edge meshes
 
-In **Verify ETABS and load path**, select **Run verified wall-edge gravity meshes**. Choose the verified static input archives for MESH_04, MESH_08 and MESH_16 and the common ETABS `1. DL + LL` reference JSON. The same operation is available from the launcher.
+Use **Run verified wall-edge gravity meshes** next to the elastic rebuild controls. Choose the verified static archives for MESH_04, MESH_08 and MESH_16 and the common ETABS `1. DL + LL` reference JSON. When the project contains these inputs, the pickers open in its verified mesh input folder. The ordinary gravity results display the actual stiffness basis, including `LEGACY_GROSS_SHELL` on older baseline runs. The same verified operation is available from the launcher.
 
 ```powershell
 python 17_GRAVITY.py --verified-edge-input "<MESH_04 archive>" --verified-edge-input "<MESH_08 archive>" --verified-edge-input "<MESH_16 archive>" --etabs-reference "<ETABS gravity reference JSON>" --output-root "<case gravity run folder>"
 ```
 
 The command defaults to one gravity increment and accepts `--steps` for an increment check. Each mesh runs in a fresh solver process and keeps its own model and case hashes. The output includes the joint-by-joint comparison, recovered actions and batch summary. [Verified native wall-edge inputs and outputs](../source/components/gravity/native_edges.py.md)
+
+### Add ETABS analysis Excel lots
+
+Use **Add analysis Excel lots…** below the Joint Reactions input. Add one or more original workbooks at a time. The list shows the selected files and the workbook that owns `Joint Reactions`. You can add supporting sheets before that workbook. **Read selected analysis lots** streams only the selected workbooks into a private SQLite reference, with no beam workbooks required. To change workbook sets, use **Clear analysis lots**. Choose either a complete workbook or its split lots. The selector rejects duplicate table ownership when both are selected. [Excel source selection](../source/components/inputs/etabs_excel_selection.py.md)
