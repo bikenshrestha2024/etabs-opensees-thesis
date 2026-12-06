@@ -99,7 +99,7 @@ Lowest-elevation six-DOF fixities in the topology/load-only preview are explicit
 
 ## Import to Model handoff
 
-Use **Review selected export in Model** to continue from Import. Model shows the current export folder and passes it to the mapping, slab mesh and area integration tools. These actions wait for the active Import worker to finish. The completed worker's saved load view stays associated with the folder used for that worker, even if the folder field changes before completion. Read the worker's report separately for assembly errors and engineering readiness.
+Use **Continue to OpenSees Model** on the Import tab after transferring the ETABS model or selecting an existing case folder. The Model tab shows the selected folder and contains the saved-export rebuild and assembled mesh viewer. Opening the tab does not run ETABS, rebuild the model, or copy any files. The completed worker's saved load view stays associated with the folder used for that worker, even if the folder field changes before completion. See the worker's report for assembly errors and engineering readiness.
 
 
 2026-11-26: Gravity/NBC exposes the existing elastic comparison rebuild through a manifest-bound shortcut. Results exposes the existing full migration audit using the selected export root, explicit confirmation, SHA duplicate and format checks, and a child process; logs and reports remain local. Nonlinear displays the selected folder, without altering the newer native launchers or engineering gates.
@@ -109,3 +109,7 @@ Use **Review selected export in Model** to continue from Import. Model shows the
 
 
 2026-11-26: the main Gravity launcher requires successful binding of the selected export manifest by default, avoiding its standalone idle fallback to an unrelated default project. Independent standalone Gravity remains available for explicit manual model selection.
+
+## 2026-12-05 — explicit elastic settings shortcut
+
+The main Gravity/NBC action labelled "select JSON + rebuild" passes `custom_elastic_settings=True` to the existing gravity rebuild owner after manifest binding. It therefore opens the state-specific picker, instead of silently selecting the automatic diagnostic JSON. The separate automatic and custom Gravity buttons remain available. Cancelling the picker stops the rebuild before workbook selection or new output creation. The current owner validates the selected ULS/SLS settings and preserves source export ownership. This is a UI intent correction, not native stiffness validation. The historical ULS JSON is a suggested diagnostic reference only on this explicit path. Regression: `tests/test_main_launcher_workflow_layout.py`. Native Windows interaction remains pending.

@@ -1,5 +1,6 @@
 """Model-library Excel export: deterministic, no ETABS/OpenSees runtime required."""
 import importlib.util
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -57,10 +58,181 @@ class ModelSectionLibraryExcelTests(unittest.TestCase):
         self.assertEqual(module._safe_excel_value(-0.002), -0.002)
         self.assertEqual(module._safe_excel_value("ordinary label"), "ordinary label")
 
+    def test_nonfinite_parameter_cannot_be_silently_exported_as_blank(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for index, value in enumerate(
+                    [float('nan'), float('inf'), -float('inf'), {'modulus': float('nan')}]):
+                with self.subTest(value=value):
+                    path = root / f'library_{index}.xlsx'
+                    with self.assertRaisesRegex(ValueError, '(?i)nonfinite material library value'):
+                        module.export_material_section_library(root, path=path, tables=[('source', [{'E': value}])])
+                    self.assertFalse(path.exists())
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows no-clobber publication')
+    def test_windows_publishes_closed_workbook_without_hard_links(self):
+        from openpyxl import load_workbook
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            path = root / 'library.xlsx'
+            with patch.object(module.os, 'link', side_effect=PermissionError('hard links unavailable')):
+                module.export_material_section_library(root, path=path, tables=[('source', [{'E': 1.25}])])
+            workbook = load_workbook(path, read_only=True)
+            try:
+                self.assertEqual(workbook['source']['A2'].value, 1.25)
+            finally:
+                workbook.close()
+            self.assertFalse(list(root.glob('.library_*.partial')))
+
     def test_cannot_export_to_unselected_missing_model(self):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(FileNotFoundError):
                 module.export_material_section_library(Path(d) / "does-not-exist", tables=[])
+
+
+    def test_late_competing_writer_is_preserved(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            target = root / "library.xlsx"
+            original_fingerprint = module._fingerprint
+
+            def competing_writer(path):
+                if not target.exists():
+                    target.write_bytes(b"prior evidence")
+                return original_fingerprint(path)
+
+            with patch.object(module, "_fingerprint", side_effect=competing_writer):
+                with self.assertRaises(FileExistsError):
+                    module.export_material_section_library(root, path=target, tables=[])
+            self.assertEqual(target.read_bytes(), b"prior evidence")
+
+    def test_failed_save_removes_incomplete_workbook(self):
+        from unittest.mock import patch
+        from openpyxl import Workbook
+
+        def broken_save(self, target):
+            if isinstance(target, Path):
+                target.write_bytes(b"incomplete")
+            else:
+                target.write(b"incomplete")
+            raise OSError("synthetic save failure")
+
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            target = root / "library.xlsx"
+            with patch.object(Workbook, "save", broken_save):
+                with self.assertRaisesRegex(OSError, "synthetic save failure"):
+                    module.export_material_section_library(root, path=target, tables=[])
+            self.assertFalse(target.exists())
+
+    def test_fingerprint_streams_exact_bytes_and_retains_missing_sentinel(self):
+        import hashlib
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            path = root / "source.json"
+            payload = b'{"frames":[]}' * 2000
+            path.write_bytes(payload)
+            with patch.object(Path, "read_bytes", side_effect=AssertionError("whole-file allocation")):
+                self.assertEqual(module._fingerprint(path), hashlib.sha256(payload).hexdigest())
+                self.assertEqual(module._fingerprint(root / "missing.json"), "NOT_PRESENT")
+
+    def test_source_rows_and_digest_share_bytes(self):
+        import hashlib
+        import json
+        import sys
+        from types import ModuleType
+        from unittest.mock import patch
+        from openpyxl import load_workbook
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            source = root / "OpenSees_Complete_Model_Data_V118.json"
+            raw = b'{"frames":[],"marker":17}'
+            source.write_bytes(raw)
+            mapping = ModuleType("OpenSees_Mapping_Audit_V125")
+            mapping.library = mapping.parameter_sources = mapping.validation_inventory = lambda: []
+            def inventory(folder, payload=None):
+                data = json.loads(source.read_bytes()) if payload is None else payload
+                source.write_bytes(b'{"frames":[],"marker":99}')
+                return [{"value": data["marker"]}]
+            mapping.source_parameter_inventory = inventory
+            with patch.dict(sys.modules, {mapping.__name__: mapping}):
+                output = module.export_material_section_library(root)
+            wb = load_workbook(output, read_only=True)
+            try:
+                self.assertEqual(wb["Current source parameters"]["A2"].value, 17)
+                self.assertEqual(wb["00_README_PROVENANCE"]["B5"].value, hashlib.sha256(raw).hexdigest())
+                self.assertEqual(wb["00_README_PROVENANCE"]["B14"].value, "MODEL_DATA_ROWS_AND_DIGEST_SAME_BYTES")
+            finally:
+                wb.close()
+
+    def test_destination_not_visible_while_serializing(self):
+        from unittest.mock import patch
+        from openpyxl import Workbook, load_workbook
+        original = Workbook.save
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            target = root / "library.xlsx"
+            def observe(book, stream):
+                self.assertFalse(target.exists())
+                return original(book, stream)
+            with patch.object(Workbook, "save", observe):
+                module.export_material_section_library(root, path=target, tables=[("data", [{"v": 1.25}])])
+            wb = load_workbook(target, read_only=True)
+            try:
+                self.assertEqual(wb["data"]["A2"].value, 1.25)
+                self.assertEqual(wb["00_README_PROVENANCE"]["B14"].value, "CALLER_SUPPLIED_TABLES_NOT_SOURCE_BOUND")
+            finally:
+                wb.close()
+            self.assertFalse(list(root.glob(".library_*.partial")))
+
+    def test_parent_link_refused_before_writing(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d).resolve()
+            outside = root / "outside"
+            outside.mkdir()
+            linked = root / "linked"
+            try:
+                linked.symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory links unavailable")
+            with self.assertRaisesRegex(ValueError, "linked path"):
+                module.export_material_section_library(root, path=linked / "library.xlsx", tables=[])
+            self.assertEqual(list(outside.iterdir()), [])
+
+    def test_competing_destination_during_serialization_preserved(self):
+        from unittest.mock import patch
+        from openpyxl import Workbook
+        original = Workbook.save
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            target = root / "library.xlsx"
+            def compete(book, stream):
+                target.write_bytes(b"prior evidence")
+                return original(book, stream)
+            with patch.object(Workbook, "save", compete):
+                with self.assertRaises(FileExistsError):
+                    module.export_material_section_library(root, path=target, tables=[])
+            self.assertEqual(target.read_bytes(), b"prior evidence")
+            self.assertFalse(list(root.glob(".library_*.partial")))
+
+    def test_sheet_names_casefold_and_reserve_provenance(self):
+        from openpyxl import load_workbook
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            names = ["A"*31, "a"*31, "00_readme_provenance"]
+            output = module.export_material_section_library(root, tables=[
+                (name, [{"v": i}]) for i, name in enumerate(names)])
+            wb = load_workbook(output, read_only=True)
+            try:
+                self.assertEqual(wb.sheetnames, ["00_README_PROVENANCE", "A"*31,
+                    "a"*29+"_2", "00_readme_provenance_2"])
+                self.assertEqual([wb[name]["A2"].value for name in wb.sheetnames[1:]], [0, 1, 2])
+            finally:
+                wb.close()
 
 
 if __name__ == "__main__":

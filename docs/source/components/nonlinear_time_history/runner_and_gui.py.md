@@ -75,3 +75,7 @@ The accepted-step callback now invokes the case-local samplers prepared after th
 ## Literature links (indexed)
 The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
 - L035: Anil K. Chopra et al., *Modeling viscous damping in nonlinear response history analysis of buildings for earthquake excitation*, doi:10.1002/eqe.2622. Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
+
+## 2026-12-05 — trial duration input integrity
+
+Reject JSON Boolean durations in both the reviewed output-scope selector and the analyzed-duration calculator; normalize oversized-integer conversion errors to ValueError. Retain numeric-string compatibility, zero as full record, positive trial capping, and the existing scope-only blank/None convention. The duration equations, full-record classification tolerance, motion handling and readiness requirements are unchanged. This is software validation, not a native convergence result. Regression: `tests/verify_v134.py` and `tests/test_nltha_readiness_dialog_and_scope_20261122.py`.

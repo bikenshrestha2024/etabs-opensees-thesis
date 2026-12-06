@@ -81,16 +81,41 @@ def audit_ground_motion_pair(records, source_paths):
 
 
 def classify_case_result(result, *, tolerance_s=1e-6):
-    """A duration gate: completing a short trial never means full-record validation. [REF docs/source/components/nonlinear_time_history/thesis_quality.py.md (source not stated in repo; physics rule to be sourced)]"""
+    """Screen the reported duration without upgrading a native result.
+
+    Args:
+        result: Case summary with status and physical/full duration in seconds.
+        tolerance_s: Finite clock roundoff allowance, at most the existing
+            default 1e-6 s and strictly smaller than a valid record duration.
+    Returns:
+        Eligibility for further review only; no physical approval.
+    References:
+        [REF docs/source/components/nonlinear_time_history/thesis_quality.py.md (source not stated in repo; physics rule to be sourced)]
+    Limitations:
+        A reported duration is not an accepted-state history or convergence
+        proof. Use the separate full-record and model evidence gates.
+    """
+    if isinstance(tolerance_s, bool):
+        raise ValueError("Invalid duration tolerance")
+    try:
+        tolerance_s = float(tolerance_s)
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise ValueError("Invalid duration tolerance") from exc
+    if not math.isfinite(tolerance_s) or not 0 <= tolerance_s <= 1e-6:
+        raise ValueError("Invalid duration tolerance: expected 0 to 1e-6 s")
     status = str(result.get("status", ""))
     actual = result.get("physical_time_s")
     full = result.get("full_record_duration_s")
     try:
+        if isinstance(actual, bool) or isinstance(full, bool):
+            raise ValueError("Boolean clock evidence")
         actual, full = float(actual), float(full)
-        valid = math.isfinite(actual) and math.isfinite(full) and full > 0
+        valid = math.isfinite(actual) and math.isfinite(full) and actual > 0 and full > 0
     except (ValueError, TypeError, OverflowError):
         valid = False
-    full_completed = bool(valid and actual >= full-tolerance_s and actual <= full+tolerance_s)
+    if valid and tolerance_s >= full:
+        raise ValueError("Invalid duration tolerance: must be below record duration")
+    full_completed = bool(valid and abs(actual-full) <= tolerance_s)
     permitted = status == "COMPLETED_EXPLORATORY_RECORD" and full_completed
     return {
         "orientation": result.get("orientation"),
@@ -167,7 +192,8 @@ def generate_isolation_configs(config, output_dir):
         inputs["record_"+axis+"_sha256"]=sha256_file(path)
     paths=[destination/f"Probe_{name}.json" for name in ("ZERO","X","Y","XY")]
     manifest_path=destination/"00_Probe_Evidence_Manifest.json"
-    collisions=[p for p in [*paths,manifest_path] if p.exists()]
+    result_dirs=[destination/name for name in ("ZERO","X","Y","XY")]
+    collisions=[p for p in [*paths,manifest_path,*result_dirs] if p.exists() or p.is_symlink()]
     if collisions:
         raise FileExistsError("Refusing to overwrite existing diagnostic evidence: "+str(collisions[0]))
     destination.mkdir(parents=True,exist_ok=True)
@@ -187,7 +213,8 @@ def generate_isolation_configs(config, output_dir):
             output_dir=str(destination/label),
             diagnostic_suspect_tags=[110280,112778])
         # NEVER mutate source config or select different earthquake files.
-        path.write_text(json.dumps(trial,indent=2),encoding="utf-8")
+        with path.open("x",encoding="utf-8") as stream:
+            json.dump(trial,stream,indent=2)
         probes.append(str(path))
     manifest=dict(
         status="CONFIGS_ONLY_NO_SOLVER_RUN",
@@ -196,7 +223,8 @@ def generate_isolation_configs(config, output_dir):
         input_fingerprints=inputs,probe_configs=probes,
         relative_result_type="FIRST_STEP_DIAGNOSTIC_NOT_CODE_ACCEPTANCE",
         note="Native ZERO/X/Y/XY reruns and current wall element-map evidence required.")
-    manifest_path.write_text(json.dumps(manifest,indent=2),encoding="utf-8")
+    with manifest_path.open("x",encoding="utf-8") as stream:
+        json.dump(manifest,stream,indent=2)
     return probes
 
 
@@ -229,8 +257,11 @@ def review_isolation_runs(folder):
                     quality = json.loads((directory / "NLTHA_Input_Quality.json")
                                          .read_text(encoding="utf-8-sig"))
                     digests = [row["sha256"] for row in quality["records"]]
-                    time_reached = float(data["physical_time_s"])
-                    record_end = float(data["full_record_duration_s"])
+                    clocks = (data["physical_time_s"], data["full_record_duration_s"],
+                              manifest["probe_duration_s"])
+                    if any(isinstance(value, bool) for value in clocks):
+                        raise ValueError("Boolean probe clock evidence")
+                    time_reached, record_end, expected = map(float, clocks)
                     valid = (
                         digests == [inputs["record_A_sha256"], inputs["record_B_sha256"]]
                         and data.get("model_sha256") == inputs["model_sha256"]
@@ -239,13 +270,13 @@ def review_isolation_runs(folder):
                         and data.get("diagnostic_excitation") == label
                         and data.get("diagnostic_zero_damping") is True
                         and data.get("diagnostic_mass_damping") is False
-                        and math.isclose(time_reached,
-                                         float(manifest["probe_duration_s"]),
+                        and math.isfinite(expected) and expected > 0
+                        and math.isclose(time_reached, expected,
                                          rel_tol=0, abs_tol=1e-8)
                         and math.isfinite(record_end)
                         and 0 < time_reached < record_end - 1e-8
                     )
-                except (OSError, ValueError, TypeError, KeyError):
+                except (OSError, ValueError, TypeError, KeyError, OverflowError):
                     valid = False
             rows.append({"probe": label, "status": "PROBE_PASSED" if valid else "INCOMPLETE",
                          "evidence": str(summary),

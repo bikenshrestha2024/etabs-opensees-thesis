@@ -127,5 +127,40 @@ class ModalLiveMigrationTests(unittest.TestCase):
 
 
 
+
+    def test_invalid_mode_shape_evidence_preserves_existing_csv(self):
+        import math
+        from components.modal.analysis import export_story_mode_shapes
+
+        class Ops:
+            def __init__(self, invalid):
+                self.invalid = invalid
+
+            def nodeEigenvector(self, node, mode, dof):
+                if mode == 2 and dof == 6 and self.invalid is not None:
+                    return self.invalid
+                return (-1)**dof * node * mode * dof * .00001
+
+        nodes = [dict(node_tag=n, story_name="Storey_1", role="master",
+                      x_m=n*.1, y_m=n*.2, z_m=3.8) for n in (1, 2)]
+        cases = [
+            ([1., 4.], [6.28], None),
+            ([1.], [6.28, 3.14], None),
+            ([1., 4.], [6.28, 3.14], math.nan),
+            ([1., 4.], [6.28, 3.14], math.inf),
+            ([1., math.nan], [6.28, 3.14], None),
+            ([1., 4.], [6.28, 0.], None),
+        ]
+        for eigenvalues, periods, invalid in cases:
+            with self.subTest(eigenvalues=eigenvalues, periods=periods, invalid=invalid):
+                with tempfile.TemporaryDirectory() as td:
+                    target = Path(td) / "Modal_Story_Mode_Shapes.csv"
+                    target.write_bytes(b"previous")
+                    with self.assertRaises(ValueError):
+                        export_story_mode_shapes(Ops(invalid), eigenvalues, periods, nodes, td)
+                    self.assertEqual(target.read_bytes(), b"previous")
+                    self.assertEqual(list(Path(td).glob(".modal_shapes_*.tmp")), [])
+
+
 if __name__=="__main__":
     unittest.main()

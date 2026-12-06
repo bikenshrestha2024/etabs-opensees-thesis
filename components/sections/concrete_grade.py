@@ -26,9 +26,12 @@ from components.sections import verified_source_values as vsv
 
 # EN 1992-1-1 Table 3.1 strength classes (characteristic cylinder fck, cube fck,cube, mean tension fctm), as printed in secondary
 # design tables (eurocodeapplied.com, calcforge, Walraven lecture slides). The EN 1992-1-1:2023 text was read separately (Table 5.1, Eqs. 5.1, 5.9, 5.10).
+# [REF L079] Supplied 2004 secondary design-aid table (register keys ec2_applied.*, the canonical L079 keys after the 2026-12-06 merge);
+# keep the existing public class range.
 EN1992_CLASSES = {
-    "C20/25": (20.0, 25.0, 2.21), "C25/30": (25.0, 30.0, 2.56), "C30/37": (30.0, 37.0, 2.90), "C35/45": (35.0, 45.0, 3.21),
-    "C40/50": (40.0, 50.0, 3.51), "C45/55": (45.0, 55.0, 3.80), "C50/60": (50.0, 60.0, 4.07),
+    cls: tuple(vsv.value("ec2_applied." + cls.replace("/", "_") + "." + key)
+               for key in ("fck", "fck_cube", "fctm"))
+    for cls in ("C20/25", "C25/30", "C30/37", "C35/45", "C40/50", "C45/55", "C50/60")
 }
 # fib Model Code 2010 Table 5.1-8: strain at peak stress eps_c1 [per mille] by characteristic cylinder grade fck. Read from the register
 # (fib2010.t518.*, printed table of the final Model Code text, L066, checked 2026-12-03). It agrees with the structuralcodes v0.7.3 values at
@@ -142,7 +145,7 @@ def grade_properties(grade, cylinder_factor: float = CYLINDER_FACTOR) -> dict:
     """All grade-derived concrete values. [REF IS 456:2000 Cl. 6.2.3.1; register rows C01, C03, C09]"""
     fck = parse_grade(grade)
     fc = float(cylinder_factor) * fck
-    ec = 5000.0 * math.sqrt(fck)
+    ec = vsv.value("is456_2000.cl6_2_3_1.Ec_coeff") * math.sqrt(fck)  # [REF L069 Cl. 6.2.3.1]
     fctm = 0.3 * fc ** (2.0 / 3.0)
     return {
         "grade": f"M{int(fck)}", "fck_cube_mpa": fck, "fc_cylinder_mpa": fc, "cylinder_factor": float(cylinder_factor),

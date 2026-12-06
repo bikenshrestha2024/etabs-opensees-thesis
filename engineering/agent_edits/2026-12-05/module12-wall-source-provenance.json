@@ -1,0 +1,17 @@
+{
+  "editor": "ChatGPT",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "branch": "fix/20261205-module12-wall-source-provenance",
+  "base_sha": "817bc6b2c90109d74b16f8230cee27f4f91dac50",
+  "task": "Bind Lu wall diagnostic model and protocol SHA-256 to actual parsed input bytes",
+  "changed_files": [
+    "components/validation/wall_validation.py",
+    "tests/test_wall_validation_run_isolation.py",
+    "docs/source/components/validation/wall_validation.py.md",
+    "docs/review/ledger/README.md"
+  ],
+  "tests": "Copied complete Lu function with mock native API and stub CSV writer: red 2 failed/1 passed, green 3 passed; py_compile passed. Repository regression added, CI pending.",
+  "performance": "Successful model-source reads reduced from two to one by code inspection; no measured timing or memory claim.",
+  "deferred": "Native wall diagnostics, experimental specimen validation, full transitive review, confined project boundary mapping, first-step building failure, plot recovery, native cleanup, exact final-step target handling."
+}

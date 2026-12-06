@@ -1,0 +1,36 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "2de25bbe6a0d618dec9d183d8c21e7fd2918000d",
+  "source_blobs": {
+    "performance": "9bb1ed67891ee8d3a8723361cbb411c16995f3ef",
+    "shared_history": "b80226192612353456d98adbc7c328ff51b838ad"
+  },
+  "scope": "EXTEND canonical accepted history validator for streaming saved-performance evidence",
+  "tests": {
+    "isolated_transcribed_functions": {
+      "baseline_passed": 7,
+      "candidate_passed": 20,
+      "fixtures": 20,
+      "method": "CPython with temporary JSON/CSV; actual retrieved functions transcribed, import dependencies bound locally"
+    },
+    "sequence_iterator_equivalence": 3,
+    "empty_sequences_and_iterators": "rejected",
+    "production_before_independent_review": {
+      "sha": "b7e29b383dc6886b1fb9b89b9b69e071a45c2209",
+      "windows_focused_passed": 18,
+      "windows_focused_subtests_passed": 42,
+      "candidate_workflows_passed": 7
+    }
+  },
+  "native": "NOT_VERIFIED",
+  "performance": "NOT_MEASURED",
+  "demand_value_binding": "NOT_VERIFIED",
+  "engineering_contract": "unchanged",
+  "independent_review_follow_up": {
+    "editor": "OpenAI Codex desktop",
+    "findings_addressed": ["saved modal step bound", "duplicate JSON evidence keys", "malformed CSV"],
+    "baseline_regression_subcase_failures": 6,
+    "windows_focused_passed": 21,
+    "windows_focused_subtests_passed": 48
+  }
+}

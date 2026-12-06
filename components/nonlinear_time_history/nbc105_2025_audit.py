@@ -2,7 +2,7 @@
 
 Government of Nepal, NBC 105:2025, clauses 9.3.1--9.3.3.
 https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf
-[REF NBC105-2025 §9.3.1-9.3.3 (screening only; clause text as cited in this repository)]
+[REF L105; NBC105-2025 §9.3.1-9.3.3 (screening only; original PDF pp.68-71)]
 """
 from __future__ import annotations
 import json

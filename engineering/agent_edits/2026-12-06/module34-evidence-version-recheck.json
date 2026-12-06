@@ -1,0 +1,19 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "91e14f57e27519c585d1965b5e966668d23ff628",
+  "source_blob": "2f4ceba5b5428f2a13e9ec48fbadeb2451997ea9",
+  "scope": "EXTEND existing dashboard audit with final metadata consistency recheck",
+  "tests": {
+    "isolated_transcribed_cache_and_final_check": {
+      "baseline_passed": 1,
+      "candidate_passed": 4,
+      "fixtures": 4,
+      "method": "CPython real temporary files; stable, edit, delete, replace; not full production import"
+    },
+    "production": "PENDING"
+  },
+  "numbered_launchers_present": 34,
+  "native": "NOT_VERIFIED",
+  "performance": "NOT_MEASURED",
+  "engineering_contract": "unchanged"
+}

@@ -1,0 +1,20 @@
+{
+  "editor": "OpenAI Codex",
+  "baseline": "74305b3071e1db442da793fc9a7ec60fe1351e7e",
+  "scope": "Run source-verified native wall and floor edge equations through the regular gravity workbench and its case registry",
+  "gravity_profile": "GRAVITY_1.0D_1.0L",
+  "etabs_case": "1. DL + LL",
+  "physical_support_count": 32,
+  "connected_wall_base_mesh_points": 44,
+  "source_checked": true,
+  "maximum_vertical_reaction_difference_kN": {
+    "MESH_04": 199.862445,
+    "MESH_08": 200.461753,
+    "MESH_16": 200.611460
+  },
+  "numerically_converged": "STATIC_LOAD_FACTOR_AND_EQUILIBRIUM",
+  "etabs_opensees_matched": "NOT_VERIFIED",
+  "experiment_validated": "NOT_VERIFIED",
+  "code_accepted": "NOT_VERIFIED",
+  "private_source_model_and_outputs": "Retained in the local case"
+}

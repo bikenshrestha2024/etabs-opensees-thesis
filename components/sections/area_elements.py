@@ -455,23 +455,33 @@ def export_area_integration_inventory(*, topology_json, area_assignment_csv,
     [REF components/sections/area_elements.py _load_topology/_quad_geometry]
     [REF docs/REF_TAG_CONVENTION.md] Source-only audit, not design approval.
     """
-    import hashlib
     from datetime import datetime, timezone
+    from uuid import uuid4
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill
     from openpyxl.utils import get_column_letter
-    paths={name:Path(value).expanduser().resolve() for name,value in
+    paths={name:Path(value).expanduser() for name,value in
            [('topology',topology_json),('area_assignments',area_assignment_csv),('config',config_json)]}
     for name,path in paths.items():
+        if any(part.is_symlink() for part in (path,*path.parents)):
+            raise ValueError(f'Refusing linked area inventory source: {name}')
         if not path.is_file():
             raise FileNotFoundError(f'{name} does not exist: {path}')
+    paths={name:path.absolute() for name,path in paths.items()}
+    checksums={name:sha256_file(path) for name,path in paths.items()}
     xyz,records=_load_topology(paths['topology'])
     assignments=_area_assignments(paths['area_assignments'])
     cfg=json.loads(paths['config'].read_text(encoding='utf-8-sig'))
-    checksums={name:hashlib.sha256(path.read_bytes()).hexdigest() for name,path in paths.items()}
-    case=checksums['topology'][:10]
+    if not isinstance(cfg,dict):
+        raise ValueError('Area integration config must be a JSON object')
+    if checksums!={name:sha256_file(path) for name,path in paths.items()}:
+        raise ValueError('Area source changed while reading inventory')
+    # A new review must not overwrite a prior inventory with the same topology.
+    case=checksums['topology'][:10]+'_'+uuid4().hex
     base=model_area_directory(output_dir)
     excel=base/'excel';json_dir=base/'json'
+    if any(p.is_symlink() for p in (excel,json_dir,base/'07_EXPORT_ZIP')):
+        raise ValueError('Refusing linked area inventory output directory')
     excel.mkdir(parents=True,exist_ok=True);json_dir.mkdir(parents=True,exist_ok=True)
     wb=Workbook();summary=wb.active;summary.title='Summary'
     summary.append(['Field','Value'])
@@ -481,7 +491,7 @@ def export_area_integration_inventory(*, topology_json, area_assignment_csv,
         ('Topology SHA256',checksums['topology']),
         ('Area assignment CSV SHA256',checksums['area_assignments']),
         ('Area integration config SHA256',checksums['config']),
-        ('Source reviewed by user',str(bool(cfg.get('source_reviewed_by_user',False)))),
+        ('Source reviewed by user',str(cfg.get('source_reviewed_by_user') is True)),
         ('Node count in topology',len(xyz)),
         ('Area polygon objects',sum(rec.get('dimension')=='area_polygon' for rec in records)),
         ('Mesh semantics','These are exported ETABS source quads, NOT newly subdivided ShellMITC4 floor mesh'),
@@ -541,7 +551,6 @@ def export_area_integration_inventory(*, topology_json, area_assignment_csv,
     summary.column_dimensions['A'].width=36;summary.column_dimensions['B'].width=100
     warnings.column_dimensions['A'].width=145
     out=excel/f'Area_Integration_Inventory_{case}.xlsx'
-    wb.save(out)
     manifest={
         'created_at_utc':datetime.now(timezone.utc).isoformat(),
         'source_paths':{name:str(path) for name,path in paths.items()},
@@ -550,20 +559,40 @@ def export_area_integration_inventory(*, topology_json, area_assignment_csv,
         'status':'SOURCE_ONLY_NOT_SOLVER_OR_DESIGN_VALIDATED',
         'analysis_ready':False}
     json_path=json_dir/f'Area_Integration_Inventory_{case}.json'
-    json_path.write_text(json.dumps(manifest,indent=2),encoding='utf-8')
-    # A source-only evidence ZIP belongs to this selected export, not an
-    # unrelated model's archive folder. Do not include any other case files.
+    # Bind the ZIP to the bytes used by the inventory, rather than allowing
+    # the archive publisher to silently adopt newer source bytes.
     from components.inputs.evidence_archive import publish_case_evidence_zip
-    publish_case_evidence_zip(
-        base, filename=f'Area_Integration_Inventory_{case}.zip',
-        status='SOURCE_ONLY_TOPOLOGY_NOT_NATIVE_SOLVER_VALIDATED',
-        files=[
-            ('00_INPUT_SOURCE/OpenSees_Element_Connectivity.json',paths['topology']),
-            ('00_INPUT_SOURCE/OpenSees_Area_Section_Assignment_Audit.csv',paths['area_assignments']),
-            ('00_INPUT_SOURCE/OpenSees_Area_Model_Config_V116.json',paths['config']),
-            ('02_MODEL/AREA_INTEGRATION/excel/'+out.name,out),
-            ('02_MODEL/AREA_INTEGRATION/json/'+json_path.name,json_path),
-        ])
+    source_entries={
+        'topology':'00_INPUT_SOURCE/OpenSees_Element_Connectivity.json',
+        'area_assignments':'00_INPUT_SOURCE/OpenSees_Area_Section_Assignment_Audit.csv',
+        'config':'00_INPUT_SOURCE/OpenSees_Area_Model_Config_V116.json',
+    }
+    excel_entry='02_MODEL/AREA_INTEGRATION/excel/'+out.name
+    json_entry='02_MODEL/AREA_INTEGRATION/json/'+json_path.name
+    created=[]
+    published=False
+    try:
+        with out.open('xb') as stream:
+            created.append(out)
+            wb.save(stream)
+        with json_path.open('x',encoding='utf-8') as stream:
+            created.append(json_path)
+            json.dump(manifest,stream,indent=2)
+        files=[(entry,paths[role]) for role,entry in source_entries.items()]
+        files.extend([(excel_entry,out),(json_entry,json_path)])
+        expected_sha256={entry:checksums[role] for role,entry in source_entries.items()}
+        expected_sha256.update({excel_entry:sha256_file(out),json_entry:sha256_file(json_path)})
+        publish_case_evidence_zip(
+            base, filename=f'Area_Integration_Inventory_{case}.zip',
+            status='SOURCE_ONLY_TOPOLOGY_NOT_NATIVE_SOLVER_VALIDATED',
+            files=files,expected_sha256=expected_sha256,overwrite=False)
+        published=True
+    finally:
+        wb.close()
+        if not published:
+            # Only remove files created by this attempt, never prior evidence.
+            for target in reversed(created):
+                target.unlink(missing_ok=True)
     return out,json_path
 
 

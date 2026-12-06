@@ -1,0 +1,29 @@
+{
+  "tool": "ChatGPT GitHub connector and local Python",
+  "model": "GPT-6.2",
+  "classification": "EXTEND",
+  "base_sha": "b972d5c19b82bd30e51a02f14fa5053a0bc1460a",
+  "branch": "fix/shared-support-reaction-identity-20261206",
+  "baseline_source_blob": "6d4951e24c73f09b6a597da2155f09d613416213",
+  "test_blob": "246e00fcc05e336133dc401ce935089f4e29420d",
+  "scope": "Reject duplicate converted reaction support tags before solver calls; no change to valid support selection or numerical summation",
+  "changed_files": [
+    "components/shared/response_recorders.py",
+    "docs/source/components/shared/response_recorders.py.md",
+    "tests/test_support_reaction_identity.py",
+    "engineering/agent_edits/2026-12-06/shared-support-reaction-identity.json"
+  ],
+  "tests": {
+    "isolated_transcribed_function": {
+      "methods": 2,
+      "baseline_failing_subcases": 6,
+      "candidate_passed_subcases": 8,
+      "compilation": "PASS"
+    },
+    "production_ci": "PENDING",
+    "native": "NOT RUN"
+  },
+  "engineering_invariants": "PRESERVED",
+  "native_source_identity": "UNAVAILABLE",
+  "performance": "NOT MEASURED"
+}

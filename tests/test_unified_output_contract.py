@@ -133,6 +133,45 @@ class UnifiedOutputContractTests(unittest.TestCase):
                     record_case_status(run,"VERIFIED_ETABS_EQUIVALENCE")
             self.assertEqual(len(list(root.rglob("CASE_MANIFEST.json"))),len(STAGE_FOLDERS))
 
+    def test_duplicate_case_manifest_keys_are_rejected_without_repair(self):
+        from components.inputs.output_contract import inspect_case_manifest
+
+        # Apply the same reader/writer contract across the existing analysis stages.
+        for stage in STAGE_FOLDERS:
+            with self.subTest(stage=stage), tempfile.TemporaryDirectory() as td:
+                run = create_case_run(Path(td), stage, "case", state="ULS",
+                                      model_sha256="a"*64)
+                manifest = run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json"
+                original = json.loads(manifest.read_text(encoding="utf-8"))
+                suffix = json.dumps(original)[1:]
+                for prefix in (
+                    '"solver_status":"FAILED",',
+                    '"solver_status":"CREATED",',
+                    '"model_sha256":"' + "b"*64 + '",',
+                    r'"st\u0061te":"SLS",',
+                    '"extra":{"x":1,"x":2},',
+                    '"extra":[{"x":1,"x":2}],',
+                ):
+                    with self.subTest(prefix=prefix):
+                        manifest.write_text("{" + prefix + suffix, encoding="utf-8")
+                        before = manifest.read_bytes()
+                        checked = inspect_case_manifest(run)
+                        self.assertFalse(checked["valid"])
+                        self.assertEqual(checked["issues"], ["UNREADABLE_CASE_MANIFEST"])
+                        self.assertEqual(checked["solver_status"], "UNKNOWN")
+                        with self.assertRaisesRegex(ValueError, "invalid case manifest"):
+                            record_case_status(run, "COMPLETED_SOLVER_ONLY")
+                        self.assertEqual(manifest.read_bytes(), before)
+                # Equal key names in different objects are not duplicates.
+                original["extra"] = {"a":{"x":1}, "b":{"x":2}}
+                manifest.write_text(json.dumps(original), encoding="utf-8-sig")
+                self.assertTrue(inspect_case_manifest(run)["valid"])
+                record_case_status(run, "RUNNING")
+                result = json.loads(manifest.read_text(encoding="utf-8"))
+                self.assertEqual(result["extra"], original["extra"])
+                self.assertEqual(result["solver_status"], "RUNNING")
+                self.assertEqual(result["structural_acceptance"], "NOT_VERIFIED")
+
     def test_inspect_manifest_reports_nonscalar_solver_status(self):
         from components.inputs.output_contract import inspect_case_manifest
 

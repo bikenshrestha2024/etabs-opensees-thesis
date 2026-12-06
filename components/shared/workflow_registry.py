@@ -20,7 +20,7 @@ class Operation:
     module_id: str
     display_number: int
     launcher: str
-    historical_launcher: str
+    historical_launcher: str | None
     phase: str
     legacy_indexed: bool
     aliases: tuple[str, ...] = ()
@@ -39,7 +39,7 @@ class Operation:
 
 # Each row is (stable ID, historical path, phase, listed in old canonical index,
 # forwarding paths). Display numbering is derived, never used as a model key.
-_ROWS = (
+_NUMBERING_BASELINE = (
     ("main_gui", "01_MAIN_GUI.py", "A", True, ("01.py", "01_WORKFLOW_START.py")),
     ("input_readiness", "02_INPUT_READINESS.py", "A", True, ("02_MODEL_INPUTS_AND_READINESS.py",)),
     ("organize_etabs_export", "09_ORGANIZE_ETABS_EXPORT.py", "A", False, ()),
@@ -77,11 +77,24 @@ _ROWS = (
     ("thesis_evidence_dashboard", "37_THESIS_EVIDENCE_DASHBOARD.py", "G", True, ()),
 )
 
-OPERATIONS = tuple(
-    Operation(module_id, number, f"{number:02d}_{launcher[3:]}", launcher,
-              phase, indexed, tuple(dict.fromkeys(
-                  (*aliases, *((launcher,) if launcher != f"{number:02d}_{launcher[3:]}" else ())))))
-    for number, (module_id, launcher, phase, indexed, aliases) in enumerate(_ROWS, 1)
+_ADDED_LAUNCHERS = (
+    ("verification_studio", "VERIFICATION_STUDIO", "H"),
+    ("ground_motion_provenance", "GROUND_MOTION_PROVENANCE", "H"),
+)
+
+
+def _migrated_operation(number, module_id, historical_launcher, phase, indexed, aliases):
+    launcher = f"{number:02d}_{historical_launcher[3:]}"
+    if launcher != historical_launcher:
+        aliases = (*aliases, historical_launcher)
+    return Operation(module_id, number, launcher, historical_launcher, phase, indexed,
+                     tuple(dict.fromkeys(aliases)))
+
+
+OPERATIONS = (
+    *(_migrated_operation(number, *row) for number, row in enumerate(_NUMBERING_BASELINE, 1)),
+    *(Operation(module_id, number, f"{number:02d}_{stem}.py", None, phase, False)
+      for number, (module_id, stem, phase) in enumerate(_ADDED_LAUNCHERS, len(_NUMBERING_BASELINE) + 1)),
 )
 CANONICAL = {op.display_number: op.launcher for op in OPERATIONS}
 
@@ -89,7 +102,7 @@ CANONICAL = {op.display_number: op.launcher for op in OPERATIONS}
 # is not a second independent nonlinear implementation. Preserve the old
 # index as historical data only.
 LEGACY_CANONICAL = {int(op.historical_launcher[:2]): op.historical_launcher for op in OPERATIONS
-                    if op.legacy_indexed}
+                    if op.legacy_indexed and op.historical_launcher is not None}
 LEGACY_CANONICAL[17] = "17_BUILDING_FULL_NONLINEAR.py"
 LEGACY_CANONICAL = dict(sorted(LEGACY_CANONICAL.items()))
 
@@ -121,7 +134,7 @@ def proposed_migration() -> dict[str, str]:
     targets = [op.proposed_launcher.casefold() for op in OPERATIONS]
     if len(set(targets)) != len(targets):
         raise ValueError("Proposed launcher collision")
-    mapping = {name: op.launcher for op in OPERATIONS
+    mapping = {name: op.launcher for op in OPERATIONS if op.historical_launcher is not None
                for name in (op.historical_launcher, *op.aliases)}
     owners = {name.casefold(): target.casefold() for name, target in mapping.items()}
     if len(owners) != len(mapping):
@@ -129,3 +142,22 @@ def proposed_migration() -> dict[str, str]:
     if any(target in owners and owners[target] != target for target in targets):
         raise ValueError("Proposed path would overwrite a different operation")
     return mapping
+
+
+def numbered_input_command(module_id, export_dir, *, state=None, measured_csv=None, output=None):
+    """Return canonical CLI argv after the interpreter, without execution.
+    [REF docs/source/components/shared/workflow_registry.py.md]
+    """
+    if module_id in ("organize_etabs_export", "audit_export_folders"):
+        if any(v is not None for v in (state, measured_csv, output)):
+            raise ValueError("Unexpected export-audit options")
+        return (resolve_launcher(module_id), str(export_dir))
+    if module_id == "nbc105_input_sync":
+        if state not in ("ULS", "SLS") or measured_csv is not None or output is not None:
+            raise ValueError("Explicit ULS/SLS state required")
+        return (resolve_launcher(module_id), "--export", str(export_dir), "--state", state)
+    if module_id == "calibrate_fvd_from_test":
+        if state is not None or not measured_csv or not output:
+            raise ValueError("Explicit measured CSV and fresh output required")
+        return (resolve_launcher(module_id), str(measured_csv), "--output", str(output))
+    raise ValueError("Not a numbered input CLI: " + str(module_id))

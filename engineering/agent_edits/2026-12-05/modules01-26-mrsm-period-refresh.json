@@ -1,0 +1,20 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "63509da6ab66ba4becbcfd265ea6c0efaa15bedf",
+  "scope": "EXTEND existing MRSM UI callback; partial reconciliation of #15/#20",
+  "local_transcribed_callback": {
+    "before": {
+      "passed": 1,
+      "failed": 1,
+      "errors": 2
+    },
+    "after": {
+      "passed": 4,
+      "failed": 0,
+      "errors": 0
+    }
+  },
+  "production_ci": "PENDING",
+  "native": "NOT_VERIFIED",
+  "physical_contract": "unchanged"
+}

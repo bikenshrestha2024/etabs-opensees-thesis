@@ -1,0 +1,59 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "a749f9ea376601cab9673d1f51405999e9f2c134",
+  "branch": "research/full-inventory-evidence-20261205",
+  "scope": "Inventory evidence reconciliation, original full-text L028/L037, L104 amended seismic steel reference checks",
+  "source_count": 104,
+  "recorded_read_before": 37,
+  "recorded_read_candidate": 39,
+  "pending_candidate": 65,
+  "new_reference_values": 6,
+  "candidate_numeric_rows": 5422,
+  "original_pdf_hashes": {
+    "L028": "a2e8b7b06a752ef50e9357c2297c98115159cec4577d2600c7ab73f5f993f386",
+    "L037": "cdddd9f4808f7e3e1f013139c3915ef4d7cdccb008fa947ef5f72b4c7b6ffde7"
+  },
+  "physical_model_changed": false,
+  "tests": "PR #465 exact candidate CI passed; documentation follow-up pending fresh CI.",
+  "native_acceptance": "NOT_VERIFIED",
+  "changed_paths": [
+    "tools/audit_literature_code_map.py",
+    "tests/test_literature_code_map.py",
+    "docs/source/tools/audit_literature_code_map.py.md",
+    "components/sections/verified_source_values.py",
+    "components/sections/literature_parameter_sets.py",
+    "tests/test_literature_parameter_sets_20261203.py",
+    "docs/source/components/sections/verified_source_values.py.md",
+    "docs/source/components/sections/literature_parameter_sets.py.md",
+    "LITERATURE/Components/VERIFIED_SOURCE_VALUES.csv",
+    "LITERATURE/Components/VERIFIED_SOURCE_VALUES.md",
+    "LITERATURE/MASTER_LITERATURE_INDEX.csv",
+    "LITERATURE/REMAINING_VERIFICATION_LIST.csv",
+    "LITERATURE/REMAINING_VERIFICATION_LIST.md",
+    "LITERATURE/README.md",
+    "LITERATURE/20261205_FULL_INVENTORY_REVIEW.md",
+    "engineering/agent_edits/2026-12-05/full-inventory-review.json"
+  ],
+  "pr465_ci": {
+    "merge_sha": "77dc8042921fc813d41401aeb967fe6c281b0d65",
+    "head_sha": "5937d2c23f5a3505c0f83c1142c3e16c78d6b70e",
+    "workflows_passed": 5,
+    "run": 47511454728,
+    "tests_passed": 3827,
+    "failed": 0,
+    "skipped": 13,
+    "subtests_passed": 2397
+  },
+  "additional_source_review": {
+    "source": "L011",
+    "original_pdf_sha256": "461f330c7fb975c5328f032de1170eed022e72fd639fe0ee8279317b119ac0c0",
+    "bytes": 4275951,
+    "original_pages": 31,
+    "figures_overview": 13,
+    "recorded_full_text": 40,
+    "pending": 64,
+    "physical_model_changed": false,
+    "ci": "PENDING for documentation follow-up"
+  }
+}

@@ -22,3 +22,8 @@ Use `--output` with a new path when repeating a trace. The launcher refuses an e
 Use the map and model data from the same failed run. A trace identifies the recorded solver tag. Establish whether the element initiated the failure using the accepted pre-failure state and independent probe evidence.
 
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
+
+
+## 2026-12-05 — Module 25 trace input integrity
+
+The read-only trace now rejects duplicate JSON object keys at every nesting level in either the saved element map or model data, reporting the conflicting key and source path. Python's default JSON decoder silently keeps the last value; a repeated object or node key can therefore misidentify the reported element. UTF-8 BOM handling, ordered segment selection, missing-map tag-range fallback and existing exclusive report creation remain unchanged. A malformed file is rejected before a report is created. This check is not a source-model identity certificate, nonfinite response screen or proof of the initiating failure. Preserve the original failed-run files and use the exact isolated model. Tests: `tests/verify_v168_diagnostics.py`.

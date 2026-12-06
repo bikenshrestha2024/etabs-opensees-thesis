@@ -1,6 +1,7 @@
 """Individual native parameter studies. Examples are not project-calibrated materials."""
 from pathlib import Path
-import json,csv,math,time,sys,argparse,datetime
+import json,csv,math,time,argparse,datetime
+from copy import deepcopy
 DOC='https://openseespydoc.readthedocs.io/en/latest/src/'
 STEEL=dict(Fy_MPa=355.,E_MPa=200000.,b=.01,R0=20.,cR1=.925,cR2=.15,a1=0.,a2=1.,a3=0.,a4=1.)
 CONC=dict(fpc_MPa=-30.,epsc0=-.002,fpcu_MPa=-6.,epsU=-.006)
@@ -20,12 +21,46 @@ def card(model):
  data=dict(model=model,parameters=dict(SCHEMAS[model][0]),parameter_basis='ILLUSTRATIVE STARTING VALUES - replace with specimen-specific measurements; not a verified grade or wall specimen',specimen_id='',citation='',source=DOC+SCHEMAS[model][1],protocol_csv='',measured_csv='',fit_bounds={},train_fraction=.75,scope='Ordered same-specimen fit is not independent validation or project design approval',wall_formulation='SFI_MVLEM_3D',targets=([.0005,-.0005,.002,-.002,.005,-.005,0.] if model.startswith('Steel') else [.001,-.001,.003,-.003,0.] if model=='BRB' else [.00001,-.00001,.0001,-.0001,0.] if model=='SFI_MVLEM_3D' else [-.0005,0.,-.001,0.,-.002,0.,-.004,0.,-.006,0.,.001]),samples_per_leg=30,dt_s=.005)
  if model=='SFI_MVLEM_3D':data.update(wall_concrete=dict(CM),wall_steel=dict(MPF),fsam=dict(nu=.1,alpha=.01),boundary_scope='Base fixed; top out-of-plane and torsional DOFs restrained; equal top UX. Numerical planar patch, not a nonplanar core specimen.')
  return data
+def _finite_number(value):
+ # JSON booleans and numeric strings are not native numeric parameters.
+ return isinstance(value,(int,float)) and not isinstance(value,bool) and math.isfinite(value)
+
+def _sample_count(d):
+ n=d.get('samples_per_leg',30)
+ if not _finite_number(n) or n<1 or int(n)!=n:
+  raise ValueError('samples_per_leg must be a positive integer')
+ return int(n)
+
+def effective_study_card(d):
+ """Resolve the archived PEER curvature convention for current native commands.
+ [REF R01 PEER 2015/12 Fig. 2.22, Appendix B.3; OpenSees SteelMPF.cpp]
+ Preserve the source card; apply only the recognized printed coefficient.
+ """
+ if d.get('model')!='SteelMPF':
+  return d
+ p=d['parameters']
+ if not _finite_number(p.get('cR1')) or p['cR1']<=1.:
+  return d
+ source=d.get('source_native_values',{})
+ if not (d.get('profile_id')=='PEER_Web_SteelMPF'
+         and p['cR1']==source.get('a1')==18.5
+         and p.get('R0')==source.get('R0')==20.):
+  raise ValueError('SteelMPF cR1 above 1 requires explicit source-convention review')
+ out=deepcopy(d)
+ out['parameters']['cR1']=p['cR1']/p['R0']
+ meta=out.setdefault('provenance',{}).setdefault('cR1',{})
+ meta.update(value=out['parameters']['cR1'],basis='SOURCE_CONVENTION_CONVERTED',
+             locator=str(meta.get('locator',d.get('citation','')))+
+             ' | Fig. 2.22: printed a1=18.5 / R0=20; OpenSees cR1=0.925')
+ return out
+
 def check(d):
  """Validate card parameters are finite and physically signed for the model. [REF components/validation/parameter_studies.py SCHEMAS (OpenSees parameter schema sanity checks; no external source)]"""
+ d=effective_study_card(d)
  p=d['parameters'];model=d['model']
  for k in SCHEMAS[model][0]:
-  if k not in p or not math.isfinite(float(p[k])):raise ValueError('Finite parameter required: '+k)
- if int(d.get('samples_per_leg',30))<1:raise ValueError('samples_per_leg must be positive')
+  if k not in p or not _finite_number(p[k]):raise ValueError('Finite numeric parameter required: '+k)
+ _sample_count(d)
  if model.startswith('Concrete'):
   f=p.get('fpc_MPa',p.get('fpcc'));e=p.get('epsc0',p.get('epcc'))
   if f>=0 or e>=0:raise ValueError('Concrete compression strength and peak strain must be negative')
@@ -42,21 +77,43 @@ def check(d):
   _damper_time_grid(d['dt_s'],12.)
  if model=='BRB' and not(p['core_area_m2']>0 and p['yielding_length_m']>0):raise ValueError('BRB area and yielding length must be positive')
  if model=='SFI_MVLEM_3D' and not(all(p[k]>0 for k in ('width_m','height_m','thickness_m','steel_Fy_MPa','steel_E_MPa')) and int(p['fibers'])==p['fibers'] and p['fibers']>=2 and 0<p['rho_x']<1 and 0<p['rho_y']<1 and p['axial_kN']>=0 and p['concrete_fc_MPa']<0):raise ValueError('Invalid panel geometry, reinforcement or material values')
+def effective_wall_materials(d):
+ """Resolve the exact coupon material inputs, without mutating the card.
+ [REF docs/source/components/validation/parameter_studies.py.md]
+ Top-level strength/modulus controls override the nested reference values.
+ """
+ p=d['parameters']
+ steel=dict(d.get('wall_steel',MPF))
+ steel.update(fyp=p['steel_Fy_MPa'],fyn=p['steel_Fy_MPa'],E0=p['steel_E_MPa'])
+ concrete=dict(d.get('wall_concrete',CM))
+ concrete['fpcc']=p['concrete_fc_MPa']
+ fsam=dict(d.get('fsam',{}))
+ fsam.setdefault('nu',.1)
+ fsam.setdefault('alpha',.01)
+ check({'model':'SteelMPF','parameters':steel})
+ check({'model':'ConcreteCM','parameters':concrete})
+ if not all(_finite_number(fsam[k]) for k in ('nu','alpha')):
+  raise ValueError('FSAM requires finite numeric nu and alpha')
+ return concrete,steel,fsam
+
 def protocol(d):
  """Build the loading protocol values from a CSV or ramp targets. [REF docs/source/components/validation/parameter_studies.py.md (software rule; no external source)]"""
  from components.validation.visual_materials import ramp
  if d.get('protocol_csv'):
-  with Path(d['protocol_csv']).open(encoding='utf-8-sig') as f:r=list(csv.DictReader(f))
-  values=[float(a['x']) for a in r]
+  with Path(d['protocol_csv']).open(encoding='utf-8-sig',newline='') as f:
+   values=[float(a['x']) for a in csv.DictReader(f)]
  else:
   targets=d['targets']
   if not targets:raise ValueError('Loading targets must not be empty')
-  values=ramp(targets,int(d.get('samples_per_leg',30)))
+  if not all(_finite_number(v) for v in targets):
+   raise ValueError('Loading targets must be finite numeric samples')
+  values=ramp(targets,_sample_count(d))
  if not values or not all(math.isfinite(v) for v in values):
   raise ValueError('Loading protocol must contain nonempty finite samples')
  return values
 def native(d,x):
  """Run the native OpenSees response for a card and loading protocol. [REF components/validation/parameter_studies.py SCHEMAS (OpenSees material documentation via DOC)]"""
+ d=effective_study_card(d)
  check(d);p=d['parameters'];m=d['model']
  from components.validation.visual_materials import uniaxial,damper_history
  if m=='FVD':
@@ -79,9 +136,10 @@ def wall(d,x):
  for tag in (1,2):o.fix(tag,1,1,1,1,1,1)
  for tag in (3,4):o.fix(tag,0,1,0,1,0,1)
  o.equalDOF(3,4,1)
- steel=dict(d.get('wall_steel',MPF));steel.update(fyp=p['steel_Fy_MPa'],fyn=p['steel_Fy_MPa'],E0=p['steel_E_MPa']);o.uniaxialMaterial('SteelMPF',1,*[steel[k]*(1000 if k in ('fyp','fyn','E0') else 1) for k in MPF])
- c=d.get('wall_concrete',CM);v=dict(c);v['fpcc']=p['concrete_fc_MPa'];args=[v[k]*(1000 if k in ('fpcc','Ec','ft') else 1) for k in CM];o.uniaxialMaterial('ConcreteCM',2,*args)
- o.nDMaterial('FSAM',3,0.,1,1,2,p['rho_x'],p['rho_y'],float(d.get('fsam',{}).get('nu',.1)),float(d.get('fsam',{}).get('alpha',.01)))
+ v,steel,fsam=effective_wall_materials(d)
+ o.uniaxialMaterial('SteelMPF',1,*[steel[k]*(1000 if k in ('fyp','fyn','E0') else 1) for k in MPF])
+ args=[v[k]*(1000 if k in ('fpcc','Ec','ft') else 1) for k in CM];o.uniaxialMaterial('ConcreteCM',2,*args)
+ o.nDMaterial('FSAM',3,0.,1,1,2,p['rho_x'],p['rho_y'],float(fsam['nu']),float(fsam['alpha']))
  element=d.get('wall_formulation','SFI_MVLEM_3D')
  if element not in ('SFI_MVLEM_3D','E_SFI_MVLEM_3D'):raise ValueError('Unsupported wall formulation')
  o.element(element,1,1,2,3,4,n,'-thick',*[p['thickness_m']]*n,'-width',*[w/n]*n,'-mat',*[3]*n,'-CoR',p['CoR'],'-ThickMod',p['ThickMod'],'-Poisson',p['nu'],'-Density',0.)
@@ -113,10 +171,16 @@ def checked_native(d,x):
  FVD uses a distinct prescribed history; generic coupon sample count does not apply.
  """
  rows=native(d,x)
+ diagnostic='Native FVD response' if d['model']=='FVD' else 'Native response'
  if not rows or (d['model']!='FVD' and len(rows)!=len(x)):
-  raise ValueError('Native response is empty or incomplete')
- if any(not math.isfinite(v) for r in rows for v in r.values()):
-  raise ValueError('Native response contains nonfinite samples')
+  raise ValueError(diagnostic+' is empty or incomplete')
+ fields=set(rows[0])
+ if not {'step','x','y'}<=fields:
+  raise ValueError(diagnostic+' missing step, x or y')
+ for i,row in enumerate(rows):
+  if (set(row)!=fields or not all(_finite_number(v) for v in row.values())
+      or row['step']!=i or not isinstance(row['step'],int)):
+   raise ValueError(diagnostic+' contains invalid fields, nonfinite samples or unordered steps')
  if d['model']=='FVD':
   from components.validation.visual_materials import _check_damper_response_grid
   _check_damper_response_grid(rows,d['dt_s'],12.)
@@ -125,14 +189,19 @@ def checked_native(d,x):
 def run(d,out):
  """Run a parameter study with optional measured-curve fit and write outputs. [REF docs/source/components/validation/parameter_studies.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
  import numpy as np
- from scipy.optimize import least_squares
  from components.validation.visual_materials import write
- start=time.perf_counter();out=Path(out);out.mkdir(parents=True,exist_ok=True);check(d);d['_output']=str(out);x=protocol(d);measured=None;fit={}
+ start=time.perf_counter();out=Path(out);check(d)
+ # Keep caller-owned cards and their original source metadata immutable.
+ d=deepcopy(effective_study_card(d))
+ out.mkdir(parents=True,exist_ok=True);d['_output']=str(out);x=protocol(d);measured=None;fit={}
  if d.get('measured_csv'):
   if not d.get('citation') or not d.get('specimen_id'):raise ValueError('Measured comparison requires citation and specimen ID')
-  with Path(d['measured_csv']).open(encoding='utf-8-sig') as f:ref=list(csv.DictReader(f))
-  if not ref:raise ValueError('Measured history must contain samples')
-  measured=np.array([float(r['y']) for r in ref]);xr=[float(r['x']) for r in ref]
+  xr=[];yr=[]
+  with Path(d['measured_csv']).open(encoding='utf-8-sig',newline='') as f:
+   for row in csv.DictReader(f):
+    xr.append(float(row['x']));yr.append(float(row['y']))
+  if not xr:raise ValueError('Measured history must contain samples')
+  measured=np.array(yr)
   if not np.isfinite(measured).all() or not np.isfinite(xr).all():raise ValueError('Nonfinite measured data')
   if d['model']=='FVD':raise ValueError('Custom FVD experimental protocol alignment is not yet implemented; use numerical response only')
   x=xr
@@ -140,6 +209,7 @@ def run(d,out):
  if bounds:
   if measured is None:raise ValueError('Tuning requires measured x,y CSV with provenance')
   if d['model'] in ('FVD','SFI_MVLEM_3D'):raise ValueError('Automatic optimizer is for uniaxial materials and idealized BRB core only; use manual component studies')
+  from scipy.optimize import least_squares
   keys=list(bounds);lo=[];hi=[];initial=[]
   for k in keys:
    if k not in d['parameters']:raise ValueError('Unknown fitted parameter '+k)
@@ -150,8 +220,19 @@ def run(d,out):
   if not 0<fraction<1 or cut<max(3,len(keys)+1) or len(x)-cut<2:raise ValueError('Need adequate training and withheld samples')
   def residual(values):
    trial=dict(d,parameters=dict(d['parameters']));trial['parameters'].update(zip(keys,map(float,values)))
-   return np.array([r['y'] for r in checked_native(trial,x)])[:cut]-measured[:cut]
-  opt=least_squares(residual,initial,bounds=(lo,hi),x_scale='jac',max_nfev=100);d['parameters'].update(zip(keys,map(float,opt.x)));fit=dict(success=bool(opt.success),message=opt.message,nfev=opt.nfev,training_samples=cut,withheld_samples=len(x)-cut,scope='Same ordered specimen temporal holdout; not independent validation')
+   # Uniaxial/idealized BRB loading is sequential and causal. The fit
+   # must not execute the withheld tail on every residual evaluation.
+   return np.array([r['y'] for r in checked_native(trial,x[:cut])])-measured[:cut]
+  opt=least_squares(residual,initial,bounds=(lo,hi),x_scale='jac',max_nfev=100)
+  if not opt.success:
+   raise RuntimeError('Material optimizer failed: '+str(opt.message))
+  original_provenance=deepcopy(d.get('provenance',{}))
+  d['parameters'].update(zip(keys,map(float,opt.x)))
+  for key in keys:
+   meta=d.setdefault('provenance',{}).setdefault(key,{})
+   meta.update(value=d['parameters'][key],basis='FITTED_SAME_SPECIMEN_TRAINING',source=d['citation'],
+               locator='Ordered measured CSV training prefix; specimen '+str(d['specimen_id']))
+  fit=dict(success=True,message=opt.message,nfev=opt.nfev,training_samples=cut,withheld_samples=len(x)-cut,scope='Same ordered specimen temporal holdout; not independent validation',original_parameters=dict(zip(keys,initial)),original_provenance={key:original_provenance.get(key) for key in keys})
  rows=checked_native(d,x);y=np.array([r['y'] for r in rows]);metrics={}
  if measured is not None:
   if len(y)!=len(measured):raise ValueError('Protocol lengths differ')
@@ -171,11 +252,14 @@ def run(d,out):
  for ax in (a,b,c,e):ax.grid(alpha=.2)
  a.legend();b.legend();fig.suptitle(d['model']+' - specimen-specific study; no automatic project approval');fig.savefig(out/'response.png',dpi=150)
  from openpyxl import Workbook
- wb=Workbook();ws=wb.active;ws.title='Response';ws.append(list(rows[0]))
- for row in rows:ws.append(list(row.values()))
- if unit=='MPa':
-  col=len(rows[0])+1;ws.cell(1,col,'Stress kN/m2')
-  for i in range(2,len(rows)+2):ws.cell(i,col,'=C'+str(i)+'*1000')
+ # Stream rows to XLSX instead of building an in-memory cell graph.
+ # [REF docs/source/components/validation/parameter_studies.py.md]
+ from openpyxl.utils import get_column_letter
+ wb=Workbook(write_only=True);ws=wb.create_sheet('Response')
+ columns=list(rows[0]);stress_col=get_column_letter(columns.index('y')+1)
+ ws.append(columns+(['Stress kN/m2'] if unit=='MPa' else []))
+ for i,row in enumerate(rows,2):
+  ws.append([row[key] for key in columns]+(['='+stress_col+str(i)+'*1000'] if unit=='MPa' else []))
  ps=wb.create_sheet('Parameters sources');ps.append(['Parameter','Value'])
  for k,v in d['parameters'].items():ps.append([k,v])
  for k in ('parameter_basis','specimen_id','citation','source'):ps.append([k,d.get(k,'')])
@@ -184,12 +268,14 @@ def run(d,out):
   audit=wb.create_sheet('Exact provenance');audit.append(['Group','Parameter','Value','Unit','Basis','Source','Locator'])
   for r in parameter_rows(d):audit.append(list(r.values()))
   command_sheet=wb.create_sheet('Native commands');command_sheet.append(['kN-m native commands; MPa multiplied by 1000 once'])
-  for line in commands(d).splitlines():command_sheet.append([line])
+  native_commands=commands(d)
+  for line in native_commands.splitlines():command_sheet.append([line])
   command_sheet.append([FORMULAS[d['model']]])
-  (out/'Native_Command_Trace.txt').write_text(commands(d),encoding='utf8')
+  (out/'Native_Command_Trace.txt').write_text(native_commands,encoding='utf8')
  wb.save(out/'Parameter_Study.xlsx')
  report=dict(input=d,optimizer=fit,metrics=metrics,status='EXPERIMENTAL_COMPARISON' if measured is not None else 'NUMERICAL_PARAMETER_STUDY',elapsed_s=time.perf_counter()-start,finished_at=datetime.datetime.now().astimezone().isoformat(),project_transfer_approved=False)
- (out/'report.json').write_text(json.dumps(report,indent=2),encoding='utf8');print(json.dumps(report,indent=2));return report
+ report_json=json.dumps(report,indent=2,allow_nan=False)
+ (out/'report.json').write_text(report_json,encoding='utf8');print(report_json);return report
 if __name__=='__main__':
  parser=argparse.ArgumentParser();parser.add_argument('input');parser.add_argument('output');a=parser.parse_args()
  try:run(json.loads(Path(a.input).read_text(encoding='utf-8-sig')),a.output)

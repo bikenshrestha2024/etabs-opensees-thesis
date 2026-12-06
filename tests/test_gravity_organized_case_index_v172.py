@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from components.gravity.reaction_case_registry import publish_gravity_case_index
 
 
@@ -71,6 +72,71 @@ class OrganizedGravityCaseTests(unittest.TestCase):
             self.assertEqual(result.read_text(), '{"ok":true}')
 
 
+
+
+class GravityIndexPathTests(unittest.TestCase):
+    def setUp(self):
+        from components.gravity import output_ownership
+        self.owner = output_ownership
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name) / 'case'
+        self.root.mkdir()
+        self.outside = Path(temp.name) / 'private.json'
+        self.outside.write_text('private')
+        self.name = 'Gravity_Case_Reaction_Index.json'
+
+    def link(self, path, target, directory=False):
+        try:
+            path.symlink_to(target, target_is_directory=directory)
+        except (OSError, NotImplementedError):
+            self.skipTest('Host does not allow symbolic links')
+
+    def test_canonical_link_refused_for_read_and_write(self):
+        section = self.root / '00_INDEXES'
+        section.mkdir()
+        self.link(section / self.name, self.outside)
+        for action in (lambda: self.owner.index_path(self.root, self.name, create=True),
+                       lambda: self.owner.existing_index(self.root, self.name)):
+            with self.subTest(action=action), self.assertRaises(ValueError):
+                action()
+        self.assertEqual(self.outside.read_text(), 'private')
+
+    def test_legacy_link_refused(self):
+        self.link(self.root / self.name, self.outside)
+        with self.assertRaises(ValueError):
+            self.owner.existing_index(self.root, self.name)
+
+    def test_linked_section_refused_without_creation(self):
+        outside = self.outside.parent / 'foreign'
+        outside.mkdir()
+        self.link(self.root / '00_INDEXES', outside, directory=True)
+        with self.assertRaises(ValueError):
+            self.owner.index_path(self.root, self.name)
+
+    def test_dot_aliases_refused(self):
+        for name in ('.', '..', 'index.json.'):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                self.owner.index_path(self.root, name, create=True)
+        self.assertFalse((self.root / '00_INDEXES').exists())
+
+    def test_junction_section_refused_before_resolution(self):
+        section = self.root / '00_INDEXES'
+        with patch.object(Path, 'is_junction', lambda path: path == section,
+                          create=True):
+            with self.assertRaisesRegex(ValueError, 'junction'):
+                self.owner.index_path(self.root, self.name, create=True)
+        self.assertFalse(section.exists())
+
+    def test_canonical_and_flat_regular_files(self):
+        flat = self.root / self.name
+        flat.write_text('legacy')
+        self.assertEqual(self.owner.existing_index(self.root, self.name), flat)
+        self.assertFalse((self.root / '00_INDEXES').exists())
+        canonical = self.owner.index_path(self.root, self.name, create=True)
+        canonical.write_text('new')
+        self.assertEqual(self.owner.existing_index(self.root, self.name), canonical)
+        self.assertEqual(flat.read_text(), 'legacy')
 
 if __name__ == "__main__":
     unittest.main()

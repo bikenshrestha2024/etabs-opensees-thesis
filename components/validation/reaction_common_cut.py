@@ -100,10 +100,11 @@ def _pointwise_metrics(items):
             result[name] = None
             continue
         signed, maximum, rms, critical = [], [], [], []
-        for j in range(len(DOF)):
-            values = [row[key][j] for row in items]
-            index = max(range(len(values)), key=lambda i: abs(values[i]))
-            scale = abs(values[index])
+        for values in zip(*(row[key] for row in items), strict=True):
+            magnitudes = tuple(map(abs, values))
+            scale = max(magnitudes)
+            # Keep the first mapped pair when absolute residuals tie.
+            index = magnitudes.index(scale)
             signed.append(math.fsum(values))
             maximum.append(scale)
             # Scaling avoids overflow from squaring large finite residuals.

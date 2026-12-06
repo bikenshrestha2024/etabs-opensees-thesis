@@ -16,13 +16,82 @@ def read(path):
  """Read a CSV file into rows of floats. [REF docs/source/components/validation/visual_workbench.py.md (software rule; no external source)]"""
  with Path(path).open(encoding='utf-8-sig') as f:return [{k:float(v) for k,v in r.items()} for r in csv.DictReader(f)]
 
-def reference_metrics(sim,reference):
- """Compare simulated and reference histories sample by sample and return metrics. [REF docs/source/components/validation/visual_workbench.py.md (software rule; no external source)]"""
- if len(sim)!=len(reference):raise ValueError('Reference must use the same ordered sample count; resampling/alignment needs explicit engineering review.')
- import math
- if not all(math.isfinite(r[k]) for rows in (sim,reference) for r in rows for k in ('step','x','y')):raise ValueError('Reference and simulation require finite step,x,y')
- if any(a['step']!=b['step'] for a,b in zip(sim,reference)):raise ValueError('Protocol step identifiers differ; do not compare different cyclic branches.')
- return dict(status='METRICS_ONLY_NOT_VALIDATED',x_max_absolute_difference=max(abs(a['x']-b['x']) for a,b in zip(sim,reference)),y_RMSE=(sum((a['y']-b['y'])**2 for a,b in zip(sim,reference))/len(sim))**.5,note='Identical row/step IDs are not proof of matching physical protocols. Confirm units, loading, specimen and measurement uncertainties. No universal acceptance tolerance.')
+def reference_metrics(sim, reference):
+    """Compare aligned finite response histories without granting acceptance.
+
+    Step IDs must match and increase strictly; x may reverse during cycling.
+    Differences and RMSE retain the original x and y units, respectively.
+    No resampling, sorting, or experimental acceptance is performed.
+    [REF docs/source/components/validation/visual_workbench.py.md (software rule)]
+    """
+    import math
+
+    if len(sim) != len(reference):
+        raise ValueError('Reference must use the same ordered sample count; resampling/alignment needs explicit engineering review.')
+    if not sim:
+        raise ValueError('Reference and simulation require nonempty histories')
+    finite = math.isfinite
+    previous = -math.inf
+    x_max = y_scale = 0.0
+    for a, b in zip(sim, reference):
+        step, x, y = a['step'], a['x'], a['y']
+        ref_step, ref_x, ref_y = b['step'], b['x'], b['y']
+        if not (finite(step) and finite(x) and finite(y)
+                and finite(ref_step) and finite(ref_x) and finite(ref_y)):
+            raise ValueError('Reference and simulation require finite step,x,y')
+        if step != ref_step:
+            raise ValueError('Protocol step identifiers differ; do not compare different cyclic branches.')
+        if step <= previous:
+            raise ValueError('Protocol step identifiers must be strictly increasing')
+        previous = step
+        dx, dy = abs(x - ref_x), abs(y - ref_y)
+        if not (finite(dx) and finite(dy)):
+            raise ValueError('Reference comparison has a nonfinite residual')
+        if dx > x_max:
+            x_max = dx
+        if dy > y_scale:
+            y_scale = dy
+    # Scale before squaring to avoid overflow or underflow of the squared residuals.
+    rms = 0.0 if y_scale == 0.0 else y_scale * math.sqrt(
+        math.fsum(((a['y'] - b['y']) / y_scale) ** 2
+                  for a, b in zip(sim, reference)) / len(sim))
+    return dict(status='METRICS_ONLY_NOT_VALIDATED',
+                x_max_absolute_difference=x_max, y_RMSE=rms,
+                note='Identical row/step IDs are not proof of matching physical protocols. Confirm units, loading, specimen and measurement uncertainties. No universal acceptance tolerance.')
+
+def _read_saved_report(out):
+    """Check saved-run metadata and response paths before replacing plots.
+
+    [REF docs/source/components/validation/visual_workbench.py.md (software rule)]
+    """
+    root = Path(out).resolve()
+    report = json.loads((root / 'Validation_Report_V149.json').read_text(encoding='utf8'))
+    if not isinstance(report, dict) or not isinstance(report.get('cases'), dict):
+        raise ValueError('Saved report must contain a cases object')
+    for name in ('Concrete01', 'Steel02', 'FVD', 'BRB'):
+        case = report['cases'].get(name)
+        if not isinstance(case, dict) or not isinstance(case.get('status'), str) or not case['status'].strip():
+            raise ValueError(f'{name}: missing case or status')
+        if case['status'] == 'FAILED':
+            continue
+        for key in ('x_label', 'y_label', 'parameter_basis'):
+            if not isinstance(case.get(key), str) or not case[key].strip():
+                raise ValueError(f'{name}: missing {key}')
+        for key in ('parameters', 'checks'):
+            if not isinstance(case.get(key), dict):
+                raise ValueError(f'{name}: missing {key} object')
+        files = case.get('files')
+        if not isinstance(files, list) or not files:
+            raise ValueError(f'{name}: missing response files')
+        for filename in files:
+            if not isinstance(filename, str) or not filename.strip():
+                raise ValueError(f'{name}: invalid response filename')
+            path = Path(filename)
+            resolved = (root / path).resolve()
+            if path.is_absolute() or not resolved.is_relative_to(root) or not resolved.is_file():
+                raise ValueError(f'{name}: missing or out-of-folder response file: {filename}')
+    return report
+
 
 def playback(parent,file,xlabel,ylabel,title):
  """Open a window that plays back a recorded response curve. [REF docs/source/components/validation/visual_workbench.py.md (software rule; no external source)]"""
@@ -80,8 +149,15 @@ def launch(parent=None):
  def load():
   from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg,NavigationToolbar2Tk
   out=Path(output.get());path=out/'Validation_Report_V149.json'
-  if not path.exists():status.set('Run diagnostics, or select a saved folder containing Validation_Report_V149.json.');return
-  report=json.loads(path.read_text(encoding='utf8'))
+  if not path.exists():status.set('Run diagnostics, or select a saved folder containing Validation_Report_V149.json. Previous graphs, if any, are unchanged.');return
+  try:
+   report=_read_saved_report(out)
+   # Parse and render every usable response before replacing any displayed case.
+   figures={name:figure(out,name,report['cases'][name])
+            for name in ('Concrete01','Steel02','FVD','BRB')
+            if report['cases'][name]['status']!='FAILED'}
+  except (OSError, ValueError, RuntimeError) as exc:
+   status.set('SAVED REPORT ERROR: '+str(exc)+' | Previous graphs, if any, are unchanged.');return
   for name in ('Concrete01','Steel02','FVD','BRB'):
    frame=frames[name]
    for c in frame.winfo_children():c.destroy()
@@ -96,12 +172,13 @@ def launch(parent=None):
     citation=askstring('Reference provenance','Enter specimen ID, citation/data source and units:',parent=win)
     if not citation:return
     try:
-     result=reference_metrics(read(f),read(csvfile));result.update(citation=citation,reference_file=csvfile,simulation_file=str(f));(out/(n+'_Measured_Comparison.json')).write_text(json.dumps(result,indent=2),encoding='utf8')
+     # Use the same input snapshot for metrics and the plotted histories.
+     sim=read(f);ref=read(csvfile);result=reference_metrics(sim,ref);result.update(citation=citation,reference_file=csvfile,simulation_file=str(f));(out/(n+'_Measured_Comparison.json')).write_text(json.dumps(result,indent=2),encoding='utf8')
      from matplotlib.figure import Figure
      from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
-     sim=read(f);ref=read(csvfile);fig=Figure(figsize=(9,6),layout='constrained');ax=fig.add_subplot();ax.plot([r['x'] for r in sim],[r['y'] for r in sim],label='Native simulation');ax.plot([r['x'] for r in ref],[r['y'] for r in ref],ls='--',label='Supplied measurement');ax.set(xlabel=c['x_label'],ylabel=c['y_label'],title=n+' | protocol/provenance review required');ax.legend();ax.grid(alpha=.2);fig.savefig(out/(n+'_Measured_Comparison.png'),dpi=140);panel=tk.Toplevel(win);panel.title('Measured reference overlay - no automatic acceptance');canvas=FigureCanvasTkAgg(fig,master=panel);canvas.get_tk_widget().pack(fill='both',expand=True);canvas.draw();messagebox.showinfo('Reference metrics',json.dumps(result,indent=2),parent=win)
+     fig=Figure(figsize=(9,6),layout='constrained');ax=fig.add_subplot();ax.plot([r['x'] for r in sim],[r['y'] for r in sim],label='Native simulation');ax.plot([r['x'] for r in ref],[r['y'] for r in ref],ls='--',label='Supplied measurement');ax.set(xlabel=c['x_label'],ylabel=c['y_label'],title=n+' | protocol/provenance review required');ax.legend();ax.grid(alpha=.2);fig.savefig(out/(n+'_Measured_Comparison.png'),dpi=140);panel=tk.Toplevel(win);panel.title('Measured reference overlay - no automatic acceptance');canvas=FigureCanvasTkAgg(fig,master=panel);canvas.get_tk_widget().pack(fill='both',expand=True);canvas.draw();messagebox.showinfo('Reference metrics',json.dumps(result,indent=2),parent=win)
     except Exception as e:messagebox.showerror('Reference alignment',str(e),parent=win)
-   ttk.Button(controls,text='Compare independent measured CSV',command=reference).pack(side='left');ttk.Label(frame,text=json.dumps(case['parameters'])+' | '+json.dumps(case['checks']),wraplength=1150).pack(fill='x');fig=figure(out,name,case);canvas=FigureCanvasTkAgg(fig,master=frame);canvas.get_tk_widget().pack(fill='both',expand=True);NavigationToolbar2Tk(canvas,frame);canvas.draw()
+   ttk.Button(controls,text='Compare independent measured CSV',command=reference).pack(side='left');ttk.Label(frame,text=json.dumps(case['parameters'])+' | '+json.dumps(case['checks']),wraplength=1150).pack(fill='x');canvas=FigureCanvasTkAgg(figures[name],master=frame);canvas.get_tk_widget().pack(fill='both',expand=True);NavigationToolbar2Tk(canvas,frame);canvas.draw()
   wallreport=report.get('original_SFI_2021',{})
   append('Original SFI patch status: '+json.dumps(wallreport)+'\n')
   status.set('Saved run: '+str(out)+' | elapsed '+str(report.get('elapsed_s'))+' s | '+SCOPE)

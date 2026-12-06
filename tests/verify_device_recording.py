@@ -210,4 +210,118 @@ class Tests(unittest.TestCase):
         self.assertEqual(result["status"], "FAILED_NATIVE_STEP")
         self.assertEqual(result["reason"], "Native clock did not reach the prescribed step time")
         self.assertEqual(result["rows"], 0)
+
+    def test_failed_increment_preserves_only_preceding_response(self):
+        launcher = Path(__file__).resolve().parents[1] / '11_NATIVE_DEVICE_BENCHMARK.py'
+        ops = ModuleType('openseespy.opensees')
+        results = iter((0, -4))
+        ops.analyze = lambda *_: next(results)
+        ops.getTime = lambda: .002
+        ops.nodeDisp = ops.nodeVel = lambda *_: 0.
+        ops.eleResponse = lambda *_: [1.]
+        ops.__getattr__ = lambda name: lambda *_: None
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            result = runpy.run_path(str(launcher))['_case'](ops, 'FVD', root)
+            self.assertEqual(result['status'], 'FAILED_NATIVE_STEP')
+            self.assertEqual(result['last_accepted_time_s'], .002)
+            with Path(result['partial_history_csv']).open(newline='', encoding='utf-8') as stream:
+                self.assertEqual([float(row['time_s']) for row in csv.DictReader(stream)], [.002])
+            self.assertFalse((root / 'FVD_Accepted_History.csv').exists())
+
+    def test_native_increment_exception_retains_history_and_traceback(self):
+        launcher = Path(__file__).resolve().parents[1] / '11_NATIVE_DEVICE_BENCHMARK.py'
+        ops = ModuleType('openseespy.opensees')
+
+        def analyze(*args):
+            if calls:
+                raise RuntimeError('native increment unavailable')
+            calls.append(args)
+            return 0
+
+        calls = []
+        ops.analyze = analyze
+        ops.getTime = lambda: .002
+        ops.nodeDisp = ops.nodeVel = lambda *_: 0.
+        ops.eleResponse = lambda *_: [1.]
+        ops.__getattr__ = lambda name: lambda *_: None
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            result = runpy.run_path(str(launcher))['_case'](ops, 'FVD', root)
+            self.assertEqual(result['status'], 'FAILED_NATIVE_STEP')
+            self.assertEqual(result['step'], 2)
+            self.assertEqual(result['last_accepted_time_s'], .002)
+            self.assertIsNone(result['return_code'])
+            self.assertIn('RuntimeError: native increment unavailable', result['traceback'])
+            self.assertTrue(Path(result['partial_history_csv']).is_file())
+            self.assertFalse((root / 'FVD_Accepted_History.csv').exists())
+
+    def test_inexact_device_step_grid_rejected_before_native_calls(self):
+        from unittest.mock import Mock
+
+        launcher = Path(__file__).resolve().parents[1] / '11_NATIVE_DEVICE_BENCHMARK.py'
+        ops = Mock()
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(ValueError, 'whole number of time steps'):
+                runpy.run_path(str(launcher))['_case'](ops, 'FVD', Path(d), dt=.003, duration=.032)
+        self.assertEqual(ops.mock_calls, [])
+
+
+class BRBReplayPreflightTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        launcher = Path(__file__).resolve().parents[1] / "11_NATIVE_DEVICE_BENCHMARK.py"
+        cls.schedule = staticmethod(runpy.run_path(str(launcher))["_replay_increments"])
+
+    def test_unrepresentable_core_displacement_increment(self):
+        for length, step in ((1e-300, 1e-300), (1e300, 1e300)):
+            with self.subTest(length=length, step=step):
+                with self.assertRaisesRegex(ValueError, "finite positive"):
+                    self.schedule([0., 1.], length, step)
+
+    def test_overflowing_ratio(self):
+        with self.assertRaisesRegex(ValueError, "one million"):
+            self.schedule([0., 1e300], 1., 1e-300)
+
+    def test_early_limit(self):
+        class NoTail:
+            def __iter__(self):
+                yield 0.
+                yield 1000001.
+                raise AssertionError("read after known budget failure")
+
+        with self.assertRaisesRegex(ValueError, "one million"):
+            self.schedule(NoTail(), 1., 1.)
+
+    def test_exact_limit_and_repeated_measured_point(self):
+        self.assertEqual(self.schedule([0., 999999., 999999.], 1., 1.),
+                         [999999, 1])
+        with self.assertRaisesRegex(ValueError, "one million"):
+            self.schedule([0., 1000000., 1000000.], 1., 1.)
+
+    def test_exact_valid_cyclic_schedule(self):
+        import math
+        import random
+        self.assertEqual(self.schedule([0., .0001, .0001, -.0001, 0.],
+                                       1., .000025), [4, 1, 8, 4])
+        rng = random.Random(11)
+        u = tuple(rng.uniform(-.001, .001) for _ in range(40001))
+        expected = [max(1, math.ceil(abs(b-a)/(1.*.0001)))
+                    for a,b in zip(u,u[1:])]
+        self.assertEqual(self.schedule(u, 1., .0001), expected)
+
+    def test_rejected_replay_does_not_mutate_native_domain(self):
+        from unittest.mock import Mock
+        launcher = Path(__file__).resolve().parents[1] / "11_NATIVE_DEVICE_BENCHMARK.py"
+        replay = runpy.run_path(str(launcher))["replay_measured_brb"]
+        selection = dict(target="BRB_STEEL02", citation="Synthetic regression only",
+            parameters=dict(core_area=.001, Fy=350000., E0=2e8, b=.01,
+                            R0=20., cR1=.925, cR2=.15, a1=0., a2=1.,
+                            a3=0., a4=1., weight_reviewed=True))
+        ops = Mock()
+        with self.assertRaisesRegex(ValueError, "finite positive"):
+            replay(ops, [0., 1.], selection, yielding_length_m=1e-300,
+                   max_core_strain_increment=1e-300)
+        self.assertEqual(ops.mock_calls, [])
+
 if __name__=="__main__":unittest.main()

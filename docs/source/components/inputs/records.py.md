@@ -51,3 +51,8 @@ The optional `expected_sha256` argument binds `_read_peer_text_record` to the ex
 ## 2026-12-04 — SeismoMatch acceleration-unit spelling
 
 The shared PEER text reader recognizes `Acc (g)` and other whitespace variations of `Acc(g)` as a declaration of g. The Stage 34 plot uses those values directly as input in g, so equivalent headers produce the same spectrum. The regression checks samples passed into the real spectrum engine through the plotting entry point. Native execution and the project waveform bytes require separate verification.
+
+
+## 2026-12-05 — Module 24 history-channel input integrity
+
+The shared LTHA/NLTHA input reader rejects duplicate normalized storey names or storey numbers, nonfinite elevations and model-base elevation, and nonfinite computed storey heights. Unique master-node and increasing-height rules remain in force. Valid story ordering, height calculation, waveform bytes, time steps, scales, native recorder query order and solver settings are unchanged. Names are used as history dictionary keys; duplicate labels would otherwise overwrite another floor's channels. Regression uses synthetic AT2 and story CSV files. No physical geometry equivalence or native analysis approval is inferred.

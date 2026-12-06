@@ -357,5 +357,145 @@ class FastPathEquivalenceTests(unittest.TestCase):
                 self.assertEqual(tool._required_literal(re.compile(source)), needle)
 
 
+
+class IntegrationCoverageTests(unittest.TestCase):
+    def test_master_sources_count_once_and_zero_rows_stay_visible(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_fixture(tmp)
+            directory = root / "LITERATURE" / "Components"
+            directory.mkdir()
+            file = directory / "VERIFIED_SOURCE_VALUES.csv"
+            file.write_text("Key,Source,Check\na,L001,MATCH\nb,L001,NOT_APPLIED_TO_MODEL\n",
+                            encoding="utf-8")
+            report = tool.integration_coverage(root)
+            self.assertEqual(report["source_count"], 2)
+            self.assertEqual(report["numerical_row_count"], 2)
+            a, b = report["sources"]
+            self.assertEqual(a["aliases"], "R02")
+            self.assertEqual(a["numerical_status_counts"]["MATCH"], 1)
+            self.assertEqual(b["numerical_rows"], 0)
+            self.assertEqual(b["disposition"], "NO_NUMERICAL_ROWS_REVIEW_APPLICABILITY")
+            self.assertEqual(report["project_acceptance"], "NOT_ASSESSED_BY_THIS_AUDIT")
+            for invalid in ("a,L001,MATCH", "c,L999,MATCH", "c,L001,APPROVED"):
+                file.write_text("Key,Source,Check\na,L001,MATCH\n" + invalid + "\n",
+                                encoding="utf-8")
+                with self.subTest(row=invalid), self.assertRaises(ValueError):
+                    tool.integration_coverage(root)
+
+    def test_real_registry_row_reconciliation(self):
+        result = tool.integration_coverage(ROOT)
+        with (ROOT / result["value_register"]).open(encoding="utf-8", newline="") as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual(result["numerical_row_count"], len(rows))
+        self.assertEqual(sum(result["numerical_status_counts"].values()), len(rows))
+        self.assertEqual(sum(s["numerical_rows"] for s in result["sources"]), len(rows))
+        self.assertEqual(len({s["source"] for s in result["sources"]}), result["source_count"])
+
+    def test_inventory_reconciles_reading_and_rejects_stale_pending(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_fixture(tmp)
+            catalogue = root / tool.MASTER
+            with catalogue.open(encoding="utf-8", newline="") as f:
+                reader = csv.DictReader(f)
+                fields = list(reader.fieldnames)
+                rows = list(reader)
+            extra = ["PDF_access_and_license", "PDF_inventory", "Thesis_relevance"]
+            with catalogue.open("w", encoding="utf-8", newline="") as f:
+                writer = csv.DictWriter(f, fields + extra)
+                writer.writeheader()
+                for row in rows:
+                    row.update(PDF_access_and_license="private",
+                               PDF_inventory="READ_IN_FULL" if row["ID"] == "L001" else "",
+                               Thesis_relevance="benchmark only")
+                    writer.writerow(row)
+            directory = root / "LITERATURE" / "Components"
+            directory.mkdir()
+            (directory / "VERIFIED_SOURCE_VALUES.csv").write_text(
+                "Key,Source,Check\na,L001,MATCH\n", encoding="utf-8")
+            pending = root / "LITERATURE" / "REMAINING_VERIFICATION_LIST.csv"
+            pending.write_text("ID,Read_status\nL002,NOT_READ_IN_FULL\n", encoding="utf-8")
+            result = tool.inventory_coverage(root)
+            self.assertEqual(result["source_count"], 2)
+            self.assertEqual(result["recorded_full_text_count"], 1)
+            self.assertEqual(result["pending_source_ids"], ["L002"])
+            self.assertEqual(result["sources"][0]["inventory"]["recorded_read_status"],
+                             "RECORDED_READ_IN_FULL")
+            self.assertTrue(result["sources"][0]["inventory"]["pdf_inventory_note_present"])
+            self.assertNotIn("PDF_inventory", result["sources"][0]["inventory"])
+            self.assertEqual(len(result["input_sha256"]), 3)
+            self.assertEqual(result["project_acceptance"], "NOT_ASSESSED_BY_THIS_AUDIT")
+            pending.write_text("ID,Read_status\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "stale"):
+                tool.inventory_coverage(root)
+
+    def test_uploaded_pdf_inventory_keeps_file_and_source_status_separate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "inventory.csv"
+            f.write_text("file,sha12,matched_ID,duplicate_of,candidate_ID_UNVERIFIED\n"
+                         "a.pdf,111111111111,L001,,\n"
+                         "b.pdf,111111111111,,a.pdf,L001\n"
+                         "c.pdf,222222222222,,,L002\n"
+                         "d.pdf,333333333333,L002,,\n", encoding="utf-8")
+            result = tool.uploaded_pdf_coverage(f, {"L001", "L002"}, {"L002"})
+            self.assertEqual(result["file_row_count"], 4)
+            self.assertEqual(result["reported_hash_prefix_group_count"], 3)
+            self.assertEqual(result["unmapped_file_rows"], 2)
+            self.assertEqual(result["wholly_unmapped_prefix_groups"], 1)
+            self.assertEqual(result["mapped_source_count"], 2)
+            self.assertIsNone(result["rows"][1]["matched_source_id"])
+            self.assertEqual(result["rows"][1]["candidate_source_id_unverified"], "L001")
+            self.assertEqual(result["rows"][3]["recorded_source_read_status"], "NOT_READ_IN_FULL")
+            self.assertEqual(result["rows"][0]["recorded_source_read_status"], "RECORDED_READ_IN_FULL")
+            self.assertEqual(result["reported_hash_prefix_conflicts"], [])
+
+    def test_uploaded_pdf_inventory_invalid_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "inventory.csv"
+            for rows in (
+                "a.pdf,bad,L001,,\n",
+                "a.pdf,111111111111,L999,,\n",
+                "a.pdf,111111111111,L001,b.pdf,\n",
+                "a.pdf,111111111111,L001,,\na.pdf,222222222222,L002,,\n",
+                "a.pdf,111111111111,L001,a.pdf,\n",
+            ):
+                with self.subTest(rows=rows):
+                    f.write_text("file,sha12,matched_ID,duplicate_of,candidate_ID_UNVERIFIED\n" + rows,
+                                 encoding="utf-8")
+                    with self.assertRaises(ValueError):
+                        tool.uploaded_pdf_coverage(f, {"L001", "L002"}, set())
+
+    def test_uploaded_pdf_inventory_conflict_does_not_auto_resolve(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "inventory.csv"
+            f.write_text("file,sha12,matched_ID,duplicate_of,candidate_ID_UNVERIFIED\n"
+                         "a.pdf,111111111111,L001,,\n"
+                         "b.pdf,111111111111,L002,a.pdf,\n", encoding="utf-8")
+            result = tool.uploaded_pdf_coverage(f, {"L001", "L002"}, set())
+            self.assertEqual(result["reported_hash_prefix_conflicts"],
+                             [{"sha12": "111111111111", "source_ids": ["L001", "L002"]}])
+            self.assertEqual(result["rows"][0]["matched_source_id"], "L001")
+            self.assertEqual(result["rows"][1]["matched_source_id"], "L002")
+
+    def test_real_uploaded_inventory_reconciles_file_counts(self):
+        report = tool.inventory_coverage(ROOT)
+        result = report["uploaded_pdf_inventory"]
+        with (ROOT / "LITERATURE" / "UPLOADED_PDF_INVENTORY_20261203.csv").open(
+                encoding="utf-8", newline="") as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual(result["file_row_count"], len(rows))
+        self.assertEqual(result["reported_hash_prefix_group_count"],
+                         len({r["sha12"].lower() for r in rows}))
+        self.assertEqual(result["unmapped_file_rows"], sum(not r["matched_ID"] for r in rows))
+        self.assertEqual(len(result["rows"]), len(rows))
+
+    def test_real_inventory_covers_every_master_row(self):
+        report = tool.inventory_coverage(ROOT)
+        self.assertEqual(report["recorded_full_text_count"] + report["pending_full_text_count"],
+                         report["source_count"])
+        self.assertEqual(len(report["pending_source_ids"]), report["pending_full_text_count"])
+        self.assertEqual(sum(r["inventory"]["recorded_read_status"] == "NOT_READ_IN_FULL"
+                             for r in report["sources"]), report["pending_full_text_count"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -9,14 +9,31 @@ from pathlib import Path
 import runpy
 import subprocess
 import sys
+import tempfile
 import traceback
 
 ROOT = Path(__file__).resolve().parent
 
 
+def _log_tail(log):
+    """Read a bounded diagnostic tail, not the entire startup log.
+
+    [REF docs/programs/01_MAIN_GUI.md]
+    UTF-8 needs at most four bytes per character. A partial leading character
+    is replaced, and only the last 3000 decoded characters are displayed.
+    """
+    with log.open("rb") as stream:
+        size = stream.seek(0, os.SEEK_END)
+        stream.seek(max(0, size - 12000))
+        return stream.read(12000).decode("utf-8", errors="replace")[-3000:]
+
+
 def _show_startup_error(code, log):
-    message = (f"Exit code {code}\nDetails saved in {log}\n\n"
-               + log.read_text(encoding="utf-8", errors="replace")[-3000:])
+    try:
+        tail = _log_tail(log)
+    except OSError as exc:
+        tail = f"Cannot read startup log: {exc}"
+    message = f"Exit code {code}\nStartup log: {log}\n\n{tail}"
     print(message, file=sys.stderr)
     try:
         import tkinter as tk
@@ -33,7 +50,40 @@ def _show_startup_error(code, log):
         return
 
 
+def _linked(path):
+    return path.is_symlink() or getattr(path, "is_junction", lambda: False)()
+
+
+def _publish_latest(logs, log):
+    """Publish the advisory pointer without truncating an existing temp file.
+
+    [REF docs/programs/01_MAIN_GUI.md]
+    Unique temporary files protect ordinary concurrent launches. This is not
+    a defense against arbitrary concurrent directory substitution.
+    """
+    pointer = None
+    try:
+        latest = logs / "LATEST.txt"
+        if _linked(logs) or _linked(latest):
+            raise OSError("Linked startup log directory or pointer refused")
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
+                                         dir=logs, suffix=".latest.tmp",
+                                         delete=False) as stream:
+            pointer = Path(stream.name)
+            stream.write(str(log))
+        if _linked(logs) or _linked(latest):
+            raise OSError("Linked startup log directory or pointer refused")
+        pointer.replace(latest)
+    finally:
+        if pointer is not None:
+            pointer.unlink(missing_ok=True)
+
+
 def main():
+    """Launch one fresh interpreter and return its exit status.
+
+    [REF docs/programs/01_MAIN_GUI.md] No model or solver settings are changed.
+    """
     if "--fresh-child" in sys.argv:
         try:
             sys.path.insert(0, str(ROOT))
@@ -50,13 +100,21 @@ def main():
             return 1
 
     logs = ROOT / "Startup_Logs"
-    logs.mkdir(exist_ok=True)
-    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-    log = logs / f"startup_{stamp}_{os.getpid()}.log"
+    try:
+        if _linked(logs):
+            raise OSError("Linked Startup_Logs directory refused")
+        logs.mkdir(exist_ok=True)
+        stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+        fd, name = tempfile.mkstemp(prefix=f"startup_{stamp}_{os.getpid()}_",
+                                    suffix=".log", dir=logs)
+    except OSError as exc:
+        print(f"Cannot create startup log in {logs}: {exc}", file=sys.stderr)
+        return 1
+    log = Path(name)
     env = {**os.environ, "PYTHONPATH": str(ROOT), "PYTHONUTF8": "1",
-           "OPENSEES_STARTUP_LOG": str(log)}
+           "PYTHONUNBUFFERED": "1", "OPENSEES_STARTUP_LOG": str(log)}
     child = None
-    with log.open("w", encoding="utf-8") as stream:
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
         stream.write(f"OpenSees workbench startup | {sys.executable}\nRoot {ROOT}\n")
         stream.flush()
         try:
@@ -67,10 +125,8 @@ def main():
             )
         except OSError:
             traceback.print_exc(file=stream)
-    pointer = log.with_suffix(".latest.tmp")
     try:
-        pointer.write_text(str(log), encoding="utf-8")
-        pointer.replace(logs / "LATEST.txt")
+        _publish_latest(logs, log)
     except OSError as exc:
         # The pointer is advisory; the child and its unique log still exist.
         print(f"Cannot update LATEST.txt: {exc}; startup log: {log}", file=sys.stderr)

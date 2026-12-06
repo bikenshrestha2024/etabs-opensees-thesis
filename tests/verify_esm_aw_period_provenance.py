@@ -33,6 +33,77 @@ class ESMProvenanceTests(unittest.TestCase):
         ws["C15"] = 2.1
         wb.save(path)
 
+    def test_scaling_summary_one_bounded_read_preserves_coordinates(self):
+        from unittest.mock import patch
+        from openpyxl import load_workbook
+        from components.inputs.project_workbooks import _scaling_summary
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "summary.xlsx"
+            wb = Workbook()
+            ws = wb.active
+            ws["B4"] = "synthetic.edb"
+            ws["A7"] = "Direction"
+            ws["E7"] = "Target Base Shear (kN)"
+            ws["A8"] = "Y"
+            ws["E8"] = 2000
+            ws["A9"] = "X"
+            ws["E9"] = 1000
+            ws["A16"] = "X"
+            ws["B16"] = 2.0
+            ws["C16"] = 1.8
+            ws["A48"] = "Y"
+            ws["B48"] = 3.0
+            ws["C48"] = 1.9
+            ws["A49"] = "Y"
+            ws["B49"] = 999
+            ws["C49"] = 999
+            wb.save(path)
+            wb.close()
+            expected = ("synthetic.edb", {
+                "reference_base_shear_Y": (2000, "E8"),
+                "reference_base_shear_X": (1000, "E9"),
+                "awx": (2, "B16"), "workbook_adopted_tx": (1.8, "C16"),
+                "awy": (3, "B48"), "workbook_adopted_ty": (1.9, "C48"),
+            })
+            for read_only in (True, False):
+                with self.subTest(read_only=read_only):
+                    book = load_workbook(path, read_only=read_only, data_only=True)
+                    try:
+                        sheet = book.active
+                        with patch.object(sheet, "iter_rows", wraps=sheet.iter_rows) as scan:
+                            self.assertEqual(_scaling_summary(sheet), expected)
+                            scan.assert_called_once_with(
+                                min_row=1, max_row=48, min_col=1, max_col=10)
+                    finally:
+                        book.close()
+
+    def test_scaling_summary_single_read_legacy_and_empty(self):
+        from openpyxl import load_workbook
+        from components.inputs.project_workbooks import _scaling_summary
+        with tempfile.TemporaryDirectory() as td:
+            for legacy in (False, True):
+                with self.subTest(legacy=legacy):
+                    path = Path(td) / "summary.xlsx"
+                    book = Workbook()
+                    if legacy:
+                        sheet = book.active
+                        sheet["B5"] = "legacy.edb"
+                        sheet["B14"] = 2.5
+                        sheet["C14"] = 1.5
+                        sheet["B15"] = 3.5
+                        sheet["C15"] = 1.7
+                    book.save(path)
+                    book.close()
+                    book = load_workbook(path, read_only=True, data_only=True)
+                    try:
+                        expected = ("legacy.edb", {
+                            "awx": (2.5, "B14"), "workbook_adopted_tx": (1.5, "C14"),
+                            "awy": (3.5, "B15"), "workbook_adopted_ty": (1.7, "C15"),
+                        }) if legacy else ("", {})
+                        self.assertEqual(_scaling_summary(book.active), expected)
+                    finally:
+                        book.close()
+
     def test_shifted_scaling_summary_uses_labelled_rows(self):
         from components.inputs.project_workbooks import import_project_inputs
         with tempfile.TemporaryDirectory() as td:
@@ -56,6 +127,55 @@ class ESMProvenanceTests(unittest.TestCase):
                 self.assertAlmostEqual(data["values"][key],value)
             self.assertEqual(next(x["cell"] for x in data["audit"]
                                   if x["field"]=="awy"),"B17")
+
+    def test_directional_target_base_shear_uses_header_and_axis(self):
+        from unittest.mock import patch
+        from components.inputs.project_workbooks import import_project_inputs
+        for header,axes in ((6,("X","Y")),(7,("X","Y")),(7,("Y","X"))):
+            with self.subTest(header=header,axes=axes), tempfile.TemporaryDirectory() as td:
+                folder=Path(td)
+                book=folder/"scaling.xlsx"
+                wb=Workbook()
+                ws=wb.active
+                ws.title="SCALING SUMMARY"
+                ws["A5"]="Source EDB"
+                ws["B5"]="synthetic.EDB"
+                ws.cell(header,1,"Direction")
+                ws.cell(header,3,"RS Base Shear")
+                ws.cell(header,5,"Target Base Shear")
+                expected={}
+                for row,axis in enumerate(axes,header+1):
+                    target={"X":1000.,"Y":2000.}[axis]
+                    ws.cell(row,1,axis)
+                    ws.cell(row,3,target+123.)
+                    ws.cell(row,5,target)
+                    expected["reference_base_shear_"+axis]=(target,f"E{row}")
+                ws["A15"]="Direction";ws["B15"]="Aw (m²)";ws["C15"]="Adopted T1 (s)"
+                ws["A16"]="X";ws["B16"]=2.;ws["C16"]=1.8
+                ws["A17"]="Y";ws["B17"]=3.;ws["C17"]=1.9
+                wb.save(book);wb.close()
+                with patch("components.inputs.project_workbooks.source_workbooks",
+                           return_value=[None,book]):
+                    result=import_project_inputs(folder,folder,"ULS")
+                for field,(value,cell) in expected.items():
+                    self.assertEqual(result["values"][field],value)
+                    self.assertEqual(next(a["cell"] for a in result["audit"]
+                                          if a["field"]==field),cell)
+
+    def test_unlabelled_or_duplicate_target_base_shears_are_not_guessed(self):
+        from components.inputs.project_workbooks import _scaling_summary
+        for header in (False,True):
+            with self.subTest(header=header):
+                wb=Workbook()
+                ws=wb.active
+                if header:
+                    ws["A6"]="Direction";ws["E6"]="Target Base Shear"
+                    ws["A7"]="X";ws["A8"]="X"
+                ws["E7"]=1000.;ws["E8"]=2000.
+                _,fields=_scaling_summary(ws)
+                self.assertNotIn("reference_base_shear_X",fields)
+                self.assertNotIn("reference_base_shear_Y",fields)
+                wb.close()
 
     def test_wrong_copy_source_identity_blocks_shifted_aw(self):
         from components.inputs.project_workbooks import import_project_inputs

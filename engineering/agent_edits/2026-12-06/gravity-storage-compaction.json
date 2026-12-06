@@ -1,0 +1,15 @@
+{
+  "editor": "OpenAI Codex",
+  "baseline": "47e16aea973b41479472c1812e189274355b0d8f",
+  "scope": "Distinguish hard-link aliases from independent copies in the storage audit and provide opt-in NTFS compaction of independently stored Gravity duplicates",
+  "verification": {
+    "focused_tests_passed": 19,
+    "focused_tests_skipped_for_unavailable_symlinks": 7,
+    "compressed_independent_copies": 274,
+    "allocated_bytes_reclaimed": 107958272,
+    "saved_paths_checked": 34,
+    "existing_upload_zip_crc_checks": 7,
+    "file_access_failures": 0
+  },
+  "limits": "NTFS client compression reclaims allocation while preserving separate files and ACLs. It does not provide cross-file block deduplication."
+}

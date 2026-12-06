@@ -37,3 +37,13 @@ An analytical linear-Maxwell regression exercises a triangular velocity pulse on
 The step limit increases the cost of a solve. In a local Python 3.12 comparison against `6391a924`, the median of seven single solves on a 1,001-sample synthetic sinusoidal velocity history with alpha = 0.3 increased from 0.157 to 0.523 CPU seconds on a uniform clock and from 0.175 to 0.813 CPU seconds on a jittered clock. On the jittered history the maximum difference from a tighter physical-time Radau reference was 0.000033 kN.
 
 On 1,001-point synthetic nonlinear sinusoidal traces, the median solve time over seven runs rose from 0.157 to 0.523 s on a uniform clock and from 0.175 to 0.813 s on a jittered clock. The maximum force difference from a tighter physical-time reference was 0.000033 kN. These are direct ODE solve measurements, and total fit time depends on the data and optimizer.
+
+
+## 2026-12-05 — Module 09 calibration integrity
+
+Prepare immutable chronological velocity/time blocks once per training history; reuse across both sign routes with fresh force states and unchanged signed Maxwell equation, Radau tolerances, measured step cap and grouping. Reuse SVD singular values for rank with NumPy's default tolerance. Store sign attempt diagnostics and separate full-replay training RMSE. Compare, fingerprint and parse the same byte snapshots, validate independent bounds before fitting, and require a fresh empty exclusively reserved output directory. A failed run may retain partial output and the reservation; use a fresh folder to retry. Individual files remain atomic, not a transactional bundle; concurrent external directory replacement is not fully excluded. The Git-pinned synthetic irregular-clock benchmark requires exact force arrays for three parameter sets. It measures repeated direct ODE solves after preparation, not device testing or full fit timing. No actual measured device CSV was identified in inspected tracked calibration assets. No adopted parameter, equation, bounds, or experimental/building approval changed.
+
+
+### Integrated Module 01 route
+
+The Material laboratory tab opens the existing Module 09 CLI with an explicitly selected actual measured CSV and a fresh output below the selected export's `09_SOFTWARE_DIAGNOSTICS/RUNS/MATERIAL_LAB/calibrate_fvd_from_test/`. The CLI still accepts custom output paths and independent validation options. No experimental data or independent-test thresholds are invented. The GUI shortcut is fit-only; use the CLI for optional independent comparison.

@@ -34,3 +34,12 @@ python tests/verify_esm_input_loader.py
 python tests/verify_esm_partial_input.py
 python tests/verify_esm_source_selection.py
 ```
+
+
+## 2026-12-05 — Module 22 storey-weight input integrity
+
+Direct/manual ESM and the assembled-ledger auto-selection now reuse the same `read_story_csv` parser. Duplicate CSV headings and wrong-width rows are refused instead of silently discarding values. Rejected assembled ledgers retain the existing explicitly review-required manual fallback; source CSV bytes are never rewritten. The shared reader is also consumed by MRSM. Story-weight equations, Table 5-1 factors, Clause 6 distribution, stiffness-state isolation, period adoption, supported diagnostic cases and output routing are unchanged. This check is not ETABS mass equivalence or native solver verification. Existing blank complete-width template rows remain skippable.
+
+## 2026-12-05 — linked Excel source-state preflight
+
+The linked ESM action uses the existing source-state guard before source/workbook/engine selection and refuses a busy action before showing dialogs. Recheck the state after file selection before the Aw lookup and worker start. Known incompatible ULS/SLS sources and combined Both selection are blocked; the existing guard's behavior for an unknown source state is unchanged. Explicit research-reference workflows, original workbook copies, physical model, period arithmetic and response-spectrum settings remain unchanged. Isolated Python replay of the transcribed prefix: baseline 1/3 passed, proposed 3/3 passed. Production regression extracts the actual callback with mocked source selection. Native ETABS/Windows execution not verified. This completes the identified missing source-state guard from historical #15/#20, not native ESM acceptance.

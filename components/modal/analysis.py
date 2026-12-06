@@ -284,7 +284,9 @@ def export_story_mode_shapes(ops, eigvals, periods, story_nodes, output_dir):
     Limitations:
         Mode ordinates retain solver normalization; the reported translational
         normalization is the maximum absolute selected translational ordinate.
-        Buffer only one mode; atomically publish a complete CSV on success.
+        Reject unequal eigenvalue/period sequences, invalid mode scalars and
+        nonfinite six-DOF ordinates before publication. Buffer only one mode;
+        atomically publish a complete CSV on success.
         An empty response leaves any existing report unchanged. Linked output
         paths are refused. Atomic replacement is not a power-loss durability
         guarantee. This export does not establish native modal equivalence or
@@ -302,14 +304,20 @@ def export_story_mode_shapes(ops, eigvals, periods, story_nodes, output_dir):
     tmp = None
     writer = None
     try:
-        for mode, (eigenvalue, period) in enumerate(zip(eigvals, periods), 1):
+        for mode, (eigenvalue, period) in enumerate(zip(eigvals, periods, strict=True), 1):
+            eigenvalue, period = float(eigenvalue), float(period)
+            if not (math.isfinite(eigenvalue) and eigenvalue > 0
+                    and math.isfinite(period) and period > 0):
+                raise ValueError(f"Invalid eigenvalue or period for mode {mode}")
             mode_rows = []
             for node in story_nodes:
                 vector = [float(ops.nodeEigenvector(
                     int(node["node_tag"]), mode, dof)) for dof in range(1, 7)]
+                if not all(map(math.isfinite, vector)):
+                    raise ValueError(f"Nonfinite eigenvector for mode {mode}, node {node['node_tag']}")
                 mode_rows.append(dict(
-                    mode=mode, eigenvalue_s_2=float(eigenvalue),
-                    period_s=float(period), story_name=node["story_name"],
+                    mode=mode, eigenvalue_s_2=eigenvalue,
+                    period_s=period, story_name=node["story_name"],
                     node_tag=int(node["node_tag"]), node_role=node["role"],
                     x_m=node["x_m"], y_m=node["y_m"], z_m=node["z_m"],
                     ux_raw=vector[0], uy_raw=vector[1], uz_raw=vector[2],

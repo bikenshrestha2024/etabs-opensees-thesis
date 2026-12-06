@@ -155,8 +155,12 @@ class TestZhouLi2013:
         # Wrong implementation caught: a linear 1/1000 velocity conversion (0.01) or N left unconverted (2511.9).
         c = _v("zhou2013.damper.C")
         assert c == pytest.approx(2.51189, rel=1e-5)
+        # merge 2026-12-06: the printed coefficient is held in the SI basis kN/(m/s)^a (10), printed 10000 N/(m/s)^a
+        printed = vsv.get("zhou2013.damper.C_printed_N_per_mps_alpha")
+        assert (printed.printed_value, printed.printed_unit) == (10000.0, "N/(m/s)^a")
         assert vsv.damping_coefficient(c, "kN/(mm/s)^a", "kN/(m/s)^a", _v("zhou2013.damper.alpha")) * 1000 == pytest.approx(
-            _v("zhou2013.damper.C_printed_N_per_mps_alpha"))
+            printed.printed_value)
+        assert vsv.damping_coefficient(c, "kN/(mm/s)^a", "kN/(m/s)^a", _v("zhou2013.damper.alpha")) == pytest.approx(printed.value)
 
     def test_geometry_and_periods(self):
         assert _v("zhou2013.model.storeys") * _v("zhou2013.model.storey_height") == pytest.approx(_v("zhou2013.model.height"))

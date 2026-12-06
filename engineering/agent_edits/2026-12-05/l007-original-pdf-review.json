@@ -1,0 +1,63 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "1a7b087352615f66208ac914247af8b6edf15765",
+  "branch": "main",
+  "scope": "Documentation-only original L007 source review",
+  "source": {
+    "doi": "10.1016/j.engstruct.2023.116700",
+    "text_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "image_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "tables_reviewed": [
+      1,
+      2,
+      3
+    ],
+    "figures_reviewed": 12,
+    "existing_registry_rows_checked": 18,
+    "original_pdf_sha256": "UNAVAILABLE (Library page-read only)"
+  },
+  "checks": {
+    "markdown_files": 47,
+    "distinct_fingerprints": 46,
+    "page_headings": 1878,
+    "hand_equation_sample": 0.00024566380467121776,
+    "source_runtime_ratio": 0.2644628099173554,
+    "source_convergence_ratio": 1.9293598233995584
+  },
+  "changed_paths": [
+    "docs/source/components/sections/kolozvari_validation_specimens.py.md",
+    "engineering/agent_edits/2026-12-05/l007-original-pdf-review.json"
+  ],
+  "native_acceptance": "NOT_VERIFIED",
+  "physical_model_changed": false,
+  "new_code_tests": "None; documentation-only; previous merged PR #450 CI passed",
+  "limitations": "No plot digitization or native specimen execution; original reference publications not independently retrieved."
+}

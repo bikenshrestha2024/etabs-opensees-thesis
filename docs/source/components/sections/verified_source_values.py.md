@@ -121,3 +121,23 @@ The code in this module cites these indexed papers. A citation records provenanc
 - `is13920_2016.discrepancy.nbc_spacing` now also records the beam-link difference (NBC Annex A 4.1.3(g) 8 db vs IS 13920 Amd 1 6 db); L078 index row retitled to the 2016 edition.
 - `zhou2013.table5/6.*.effect` meanings carry the response direction; `ozkaya2026.discrepancy.table7_ess3_union` added (L011 now 113 keys); `heo2008.result.concrete02_vs_01_increase` meaning states the comparison base; repeated Appendix C.1 values say 'same value as'; `tura2025ii.table1.TUC.fy_BE` notes the 529 MPa second value.
 - `fib2010.t721.eps_c2.coeff` / `eps_cu2.coeff` meanings flag the per-mille coefficient; `fib2010.lightweight.rho_ref` unit kg/m3; `fib2010.delta_f` locator Eq. 5.1-1; `chang_mander1994.verification.sec3_10.yankelevsky1987.ft` cites p. 6-19.
+
+## 2026-12-05 second Markdown intake
+
+`ozkaya2026.*` (L011 Tables 6, 7, 9), `rezapour2026.*` (L015 Table 6), `tura2026.*` (L016 Sec. 4.2), `lin2023_friction.*` (L025 Secs. 2.2, 3.1), `niroomandi2016.*` (L072 Tables 2–3) are source-specific reference values only. The SI fractional damping coefficient remains `kN/(m/s)^a`; use `damping_coefficient` for conversion across velocity bases, not generic `convert`. Printed percent is converted to a dimensionless ratio. No building defaults changed. See [intake reconciliation](../../../../LITERATURE/20261205_MARKDOWN_INTAKE_BATCH2.md).
+
+## 2026-12-05 third intake (L024)
+
+26 `zhou2013.*` reference values from Sec. 2.1 and Tables 1, 7, 8. `N/(m/s)^a` converts to `kN/(m/s)^a` within the same velocity basis; cross-basis conversion requires the exponent-aware helper. Table 7 printed effect is kept separately from the derived reduction. Table 8 missing values remain missing. Not adopted project parameters.
+
+## Fourth intake (2026-12-05)
+
+91 additions: L062/L063/L064 study inputs, L069 original-image-checked concrete modulus coefficient, L077 base-edition steel specifications, L079 explicitly secondary 2004 design aid, L104 distinct 2016 wall-detailing edition. Only the existing concrete-grade constants/table were migrated into the registry; unchanged numerical results and no new model inputs. See [batch 4 intake](../../../../LITERATURE/20261205_MARKDOWN_INTAKE_BATCH4.md).
+
+## IS 13920:2016 Amendment 2
+
+Six `is13920_2016.amd2.*` reference values from L104 Cl. 5.3.1 (original recovered PDF page 31). This recovered standards copy differs bytewise from the converter input. Elongation is not ultimate constitutive strain, and code minima are not measured properties.
+
+## Merge of origin/main (2026-12-06): duplicate keys reconciled
+
+The origin/main intakes above registered 202 values that the branch had already registered from full reads of the same papers (L011, L015, L016, L024, L025, L062, L063, L064, L069, L072, L077, L079, L104/L078). One registration is kept per published quantity: the branch keys (`ozkaya2026.table9.*`, `rezapour2026.table6.*`, `tura2025ii.*`, `zhou2013.table7.*`, `lin2023.*`, `heo2008.model.*`, `bilgin2024.case*`, `pham2026.model.*`, `is456_2000.*`, `niroomandi2016.table2/3.*`, `is1786_2008.t3.*`, `ec2_applied.*`, `is13920_2016.cl*`/`amd2.cl5_3_1.*`). The intake keys `ozkaya2026.CSS.*`, `ozkaya2026.device.*`, `tura2026.*`, `lin2023_friction.mu/connector_K/PGA`, `zhou2013.device.*`/`p035...p400.*`/`period.*`, `huy2026.*`, `is4562000.*`, `ec2_2004_design_aid.*` and the L104 `is13920_2016.*` clause keys no longer exist; `literature_parameter_sets` accessors and `concrete_grade` read the canonical keys with unchanged outputs. The printed SI damper coefficients `ozkaya2026.fvd.C_printed_kN_per_mps_alpha` and `zhou2013.damper.C_printed_N_per_mps_alpha` now carry the `damping_si` unit (`kN/(m/s)^a`) instead of a dimensionless placeholder. `lin2023.discrepancy.specimen_height_abstract` (9 m abstract vs 8650 mm Sec. 2.1) replaces the intake key with the differing value. Full map: `engineering/agent_edits/20261206_MERGE_origin_main_reconciliation.md`.

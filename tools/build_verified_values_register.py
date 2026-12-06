@@ -131,15 +131,11 @@ def consumers() -> dict:
     # task 10 (2026-12-06): IS 456 (L069) and the eurocodeapplied.com EC2 table (L079) against the repo's concrete_grade and other registered copies
     from components.sections import concrete_grade as _cg
     _m30 = _cg.grade_properties("M30")
-    out["is456_2000.cl6_2_3_1.Ec_coeff"] = ("concrete_grade.grade_properties('M30') Ec_mpa / sqrt(30)", _m30["Ec_mpa"] / math.sqrt(30.0))
+    # is456_2000.cl6_2_3_1.Ec_coeff and the seven-class ec2_applied fck/fck_cube/fctm cells are read by concrete_grade itself since the
+    # 2026-12-06 merge (BY_CONSTRUCTION below); comparing them with concrete_grade here would be register-to-register.
     out["is456_2000.cl6_2_2.fcr_coeff"] = ("concrete_grade wall ft 0.3 (0.8 fck)^(2/3) / sqrt(fck) at M30 (direct tension on an ASSUMED cylinder, not the IS 456 flexural strength)",
                                            _m30["fctm_mpa"] / math.sqrt(30.0), "DIFFERS_DOCUMENTED")
     out["is456_2000.cl38_1.eps_c0"] = ("concrete_grade.EPS_C0 magnitude", -_cg.EPS_C0)
-    for _cn, (_cy, _cu, _ft) in _cg.EN1992_CLASSES.items():
-        _kk = "ec2_applied." + _cn.replace("/", "_")
-        out[_kk + ".fck"] = (f"concrete_grade.EN1992_CLASSES['{_cn}'][0]", _cy)
-        out[_kk + ".fck_cube"] = (f"concrete_grade.EN1992_CLASSES['{_cn}'][1]", _cu)
-        out[_kk + ".fctm"] = (f"concrete_grade.EN1992_CLASSES['{_cn}'][2]", _ft)
     out["ec2_applied.fcm_offset"] = ("en2023.fcm_offset (L068, same in both editions)", vsv.value("en2023.fcm_offset"))
     out["ec2_applied.fctm_coeff_le_C50"] = ("en2023.fctm_coeff_le_C50 (L068)", vsv.value("en2023.fctm_coeff_le_C50"))
     out["ec2_applied.fctm_ln_coeff_gt_C50"] = ("fib2010.fctm.coeff_gt_C50 (L066, same 2.12 ln form)", vsv.value("fib2010.fctm.coeff_gt_C50"))
@@ -168,6 +164,11 @@ def rows() -> list:
             desc, cvs, check = "components/sections/steel_brace_models.py (reads verified_source_values; selectable brace option, NOT applied to the building model, which still uses corotTruss Steel01)", "", "BY_CONSTRUCTION"
         elif k.startswith("en2023."):
             desc, cvs, check = "components/sections/concrete_grade.py en1992_2023_* (calls verified_source_values)", "", "BY_CONSTRUCTION"
+        elif k == "is456_2000.cl6_2_3_1.Ec_coeff":
+            desc, cvs, check = "components/sections/concrete_grade.py grade_properties (reads verified_source_values; existing numerical formula unchanged)", "", "BY_CONSTRUCTION"
+        elif k.startswith("ec2_applied.") and k.split(".")[1] in (
+                "C20_25", "C25_30", "C30_37", "C35_45", "C40_50", "C45_55", "C50_60") and k.rsplit(".", 1)[1] in ("fck", "fck_cube", "fctm"):
+            desc, cvs, check = "components/sections/concrete_grade.py EN1992_CLASSES (reads verified_source_values; existing comparison table unchanged)", "", "BY_CONSTRUCTION"
         elif k in _RUNTIME:
             mods = [m for m in _RUNTIME[k] if not m.endswith("literature_parameter_sets.py")]
             desc, cvs, check = ((", ".join(mods) + " (read at run time; see REGISTER_RUNTIME_CONSUMERS.json)") if mods else

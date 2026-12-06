@@ -1,0 +1,29 @@
+{
+  "editor": "ChatGPT",
+  "baseline": "ba996e9d16a9f2fd276c0d4307c1d5a0fef211e4",
+  "classification": "EXTEND_EXISTING",
+  "reviewed": {
+    "launcher": "full source",
+    "aliases": [
+      "01.py",
+      "01_WORKFLOW_START.py"
+    ],
+    "facade": "full source",
+    "application": "selected startup and App initialization regions; remaining application not exhaustively reviewed",
+    "tests": "full source"
+  },
+  "physical_contract": "32 physical supports + 44 wall mesh; 1D+1L gravity; separate NBC Table 5-1 seismic weight preserved",
+  "source_identity": "UNAVAILABLE",
+  "changes": [
+    "bounded diagnostic tail",
+    "exclusive log reservation",
+    "linked/unusable log directory guard",
+    "unbuffered child output",
+    "unique advisory pointer and cleanup"
+  ],
+  "tests_added": 5,
+  "tests_at_commit": "NOT_EXECUTED",
+  "performance": "read limit 12000 bytes; elapsed time NOT_MEASURED",
+  "native": "NOT_VERIFIED",
+  "limitations": "No full App/dependency review, native desktop test or concurrent directory substitution guarantee"
+}

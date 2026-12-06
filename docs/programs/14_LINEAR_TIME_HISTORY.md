@@ -16,3 +16,12 @@ Open `24_LINEAR_TIME_HISTORY.py` in Spyder or run `python 24_LINEAR_TIME_HISTORY
 Review the program's actual run logs, input assumptions, generated files and solver status before interpreting engineering output. Material examples and smoke tests are not experimental calibration, and an incomplete nonlinear earthquake history must not be ranked. The building transient first-step failure remains unresolved.
 
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
+
+
+## 2026-12-05 — Module 24 history-channel input integrity
+
+The shared LTHA/NLTHA input reader rejects duplicate normalized storey names or storey numbers, nonfinite elevations and model-base elevation, and nonfinite computed storey heights. Unique master-node and increasing-height rules remain in force. Valid story ordering, height calculation, waveform bytes, time steps, scales, native recorder query order and solver settings are unchanged. Names are used as history dictionary keys; duplicate labels would otherwise overwrite another floor's channels. Regression uses synthetic AT2 and story CSV files. No physical geometry equivalence or native analysis approval is inferred.
+
+## 2026-12-05 — consistent LTHA diagnostic report scope
+
+The existing per-case accepted-history gate and numerical responses remain authoritative. When any case in a batch is truncated, the aggregate record-set/statistic labels, pair summaries, X-only envelope, JSON assessment scope, overview and X-only plots, Excel aggregation and method sheet, and final report log identify the whole batch as diagnostic. A preliminary full-duration subset retains its existing preliminary status. X-only overview labels no longer imply XY/YX or a hard-coded six-record count. No change to aggregation values, drift numerical screens, source inputs, integration, solver, tolerances or engineering acceptance gates. The numeric drift screen is not a code acceptance finding. Local isolated Python replay of the previous display expression and proposed scope logic: 2/4 before, 4/4 after; production callback/label tests added, CI pending at creation. Native ETABS/OpenSees runs not executed.

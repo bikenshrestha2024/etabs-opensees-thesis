@@ -16,8 +16,15 @@ is not claimed. No boundary-confinement enhancement is assigned to this core.
 """
 from pathlib import Path
 import copy, json, os, math
+from components.sections.verified_source_values import value as _verified_value
 
 ROOT=Path(__file__).resolve().parents[2]
+
+# Open intervals from the existing PEER Appendix A.3 command-range register.
+_FSAM_OPEN_BOUNDS = {
+    'wall.fsam_nu': (0., _verified_value('peer2015_12.fsam.nu_range_max', '1')),
+    'wall.fsam_alpha': (0., _verified_value('peer2015_12.fsam.alfadow_range_max', '1')),
+}
 
 MATERIAL_OVERRIDE_BOUNDS = {
     'brace.fy_mpa': (1., 1000.),
@@ -60,8 +67,7 @@ MATERIAL_OVERRIDE_BOUNDS = {
     'wall.a4': (0., 10.),
     'wall.rho_x': (.0001, .1),
     'wall.rho_y': (.0001, .1),
-    'wall.fsam_nu': (0., 1.),
-    'wall.fsam_alpha': (0., 1.),
+    **_FSAM_OPEN_BOUNDS,
 }
 
 MATERIAL_PARAMETER_REFERENCES = {
@@ -163,6 +169,8 @@ def validate_material_overrides(values):
         low, high = MATERIAL_OVERRIDE_BOUNDS[key]
         if not math.isfinite(value) or not low <= value <= high:
             raise ValueError(f'{key} must be finite and between {low:g} and {high:g}')
+        if key in _FSAM_OPEN_BOUNDS and not low < value < high:
+            raise ValueError(f'{key} must be strictly between {low:g} and {high:g} (FSAM command range)')
         result[key] = value
     return result
 

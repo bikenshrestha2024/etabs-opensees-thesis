@@ -1,0 +1,16 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "9d28357fa51bdc36807d5da8e70679d59dfca242",
+  "scope": "probe output collision prevention",
+  "tools": [
+    "GitHub",
+    "Superpowers",
+    "local Python"
+  ],
+  "tests": {
+    "baseline": "1 passed, 2 failed",
+    "candidate": "3 passed",
+    "production_ci": "PENDING"
+  },
+  "native": "NOT_VERIFIED"
+}

@@ -1,0 +1,48 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "4370ac087d6c69782a1a7d16779f8a28daebc3f2",
+  "source_blob": "3e550f68badc985de2ea640cb14f2e2ba3e6c91e",
+  "scope": "EXTEND existing scaling-summary parser; one bounded stream",
+  "environment": {
+    "python": "3.13.5",
+    "openpyxl": "3.1.5",
+    "os": "Linux"
+  },
+  "benchmark": {
+    "method": "Transcribed exact reader excerpt, no production import; real synthetic XLSX via openpyxl, warm read-only sheet, excludes workbook opening, seven alternating 50-call batches, equality assertions inside timed loop, separate single-call tracemalloc trials",
+    "fixture": "40 synthetic XLSX, 8 empty, 8 fixed legacy, 8 labelled shifted, 16 random sparse (seed 1205, 35 assignments each, rows 1–51, cols 1–11); 40 x 2 modes parity; representative labelled file",
+    "parity_comparisons": 80,
+    "exact_output": true,
+    "median_seconds": [
+      0.0016176927399999385,
+      0.0003340674000003219
+    ],
+    "samples_seconds": [
+      [
+        0.0017199481800003013,
+        0.001663877160000311,
+        0.0016027597999999444,
+        0.0016143398799999887,
+        0.0017590238600001839,
+        0.001603254780000043,
+        0.0016176927399999385
+      ],
+      [
+        0.00031643098000017745,
+        0.00031979105999994315,
+        0.0003340674000003219,
+        0.00035395957999980967,
+        0.0003251006599998618,
+        0.0003590672799998629,
+        0.00033430654000028427
+      ]
+    ],
+    "peak_python_bytes": [
+      209645,
+      80934
+    ]
+  },
+  "physical_contract": "unchanged; 32 physical +44 mesh; full gravity including roof live separate from NBC Table 5-1",
+  "native": "NOT_VERIFIED",
+  "production_ci": "PENDING"
+}

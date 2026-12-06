@@ -7,6 +7,7 @@
 from pathlib import Path
 import csv,json,math,datetime,webbrowser
 from components.nbc105.clause_05_dynamic_characteristics import drift_limit_ratio
+from components.nbc105.clause_09_nonlinear_analysis import history_time_step_limit_s
 NBC='https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf'
 NIST='https://nvlpubs.nist.gov/nistpubs/gcr/2017/NIST.GCR.17-917-46v3.pdf'
 FIELDS=['pair_id','orientation','status','model_sha256','metric','demand','unit','result_file']
@@ -21,22 +22,48 @@ def template(state='ULS'):
   criteria.append(dict(metric=metric,limit=None,unit=unit,control=control,source='',clause='',reviewed=False))
  return dict(release='V151',performance_objective='PROJECT INPUT REQUIRED',limit_state=state,model_sha256='',expected_pair_ids=[],orientations=['XY','YX'],torsion_sensitive=True,criteria=criteria,notes='Each metric must identify its member/station/axis when needed. Supply component limits for actual detailing and axial load. No generic IO/LS/CP strains or rotations are assumed. Residual drift is not defined as the last sample of a truncated record. Drift limits are screens pending review of the 9.3.3.1 reference to 5.6, which is accidental eccentricity in this edition.')
 
-def finite(v):
- """Return the value as a float and raise if it is not finite. [REF docs/source/components/validation/nonlinear_performance.py.md (software rule; no external source)]"""
- n=float(v)
- if not math.isfinite(n):raise ValueError('Non-finite demand or limit')
- return n
+def finite(value):
+    """Return a finite float for demand, limit or saved history evidence.
+
+    [REF docs/source/components/validation/nonlinear_performance.py.md]
+    """
+    if isinstance(value, bool):
+        raise ValueError("Boolean demand, limit or history value")
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("Invalid numeric demand, limit or history value") from exc
+    if not math.isfinite(number):
+        raise ValueError("Non-finite demand, limit or history value")
+    return number
+
+
+def _read_saved_evidence(path):
+    """Read a saved JSON object without silently replacing duplicate keys.
+
+    [REF docs/source/components/validation/nonlinear_performance.py.md]
+    """
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"Duplicate JSON key {key!r} in {path.name}")
+            result[key] = value
+        return result
+
+    with path.open(encoding="utf-8-sig") as stream:
+        return json.load(stream, object_pairs_hook=unique_object)
 
 
 def _verify_full_record(row, limit_state, model_sha256):
-    from components.nonlinear_time_history.full_record_gate import verify_numeric_accepted_row
+    from components.shared.transient_runtime import verify_post_start_history
 
     selected = Path(row["result_file"]).expanduser().resolve()
     summary_path = (selected.with_name("NBC105_Nonlinear_Time_History_Summary_V116.json")
                     if selected.suffix.lower() == ".csv" else selected)
     if not summary_path.is_file():
         raise ValueError("Missing native nonlinear suite summary")
-    summary = json.loads(summary_path.read_text(encoding="utf-8-sig"))
+    summary = _read_saved_evidence(summary_path)
     if not isinstance(summary, dict) or not isinstance(summary.get("records"), list):
         raise ValueError("Invalid native nonlinear suite summary")
     if summary["limit_state_context"] != limit_state:
@@ -52,30 +79,46 @@ def _verify_full_record(row, limit_state, model_sha256):
     if (history.parent != summary_path.parent
             or (selected.suffix.lower() == ".csv" and selected != history)):
         raise ValueError("Selected history differs from the saved case")
-    metadata = json.loads(history.with_name(history.name + ".metadata.json")
-                          .read_text(encoding="utf-8-sig"))
+    metadata = _read_saved_evidence(history.with_name(history.name + ".metadata.json"))
     if (metadata["status"] != "completed" or metadata["limit_state"] != limit_state
             or metadata["model_data_sha256"] != model_sha256):
         raise ValueError("History metadata differs from the assessment model, state or completion")
     if duration <= 0 or not math.isclose(finite(record["duration_s"]), duration,
                                          rel_tol=0, abs_tol=1e-7):
         raise ValueError("Saved case duration differs from the earthquake record")
-    previous = -1.0
-    count = 0
+    gate = record.get("history_completion_gate")
+    if (not isinstance(gate, dict)
+            or gate.get("status") != "FULL_DURATION_NUMERIC_SCREEN"
+            or any(gate.get(key) is not True for key in
+                   ("full_record_completed", "time_monotonic", "accepted_channels_finite"))
+            or type(gate.get("accepted_states")) is not int
+            or gate["accepted_states"] < 2):
+        raise ValueError("Missing or invalid full-record completion gate")
+    step_bound = finite(record["analysis_dt_max_s"])
+    record_dt = finite(record["record_dt_min_s"])
+    modal_step_limit = min(
+        history_time_step_limit_s(finite(summary[f"T1_{axis}_s"]),
+                                  finite(summary[f"Tn_{axis}_s"]), record_dt)
+        for axis in ("x", "y")
+    )
+    if not 0 < step_bound <= modal_step_limit:
+        raise ValueError("Saved analysis step exceeds the digitization or modal integration bound")
     with history.open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.DictReader(stream)
+        reader = csv.DictReader(stream, strict=True)
         columns = reader.fieldnames or []
-        if "time_s" not in columns or len(columns) < 2 or len(set(columns)) != len(columns):
-            raise ValueError("Accepted history requires time and unique response channels")
-        for state in reader:
-            verify_numeric_accepted_row(state, row_index=count)
-            current = finite(state["time_s"])
-            if current < 0 or current <= previous:
-                raise ValueError("Accepted history time must increase")
-            previous = current
-            count += 1
-    if count < 2 or not math.isclose(previous, duration, rel_tol=0, abs_tol=1e-7):
-        raise ValueError("Accepted history does not reach full record duration")
+        if ("time_s" not in columns or len(columns) < 2
+                or len(set(columns)) != len(columns) or any(not name.strip() for name in columns)):
+            raise ValueError("Accepted history requires time and named, unique response channels")
+        checked = verify_post_start_history(
+            reader, finite(gate["initial_time_s"]), finite(record["duration_s"]),
+            duration, step_bound, finite(gate["achieved_time_s"]))
+    if not checked["full_record_completed"] or checked["accepted_states"] != gate["accepted_states"]:
+        raise ValueError("Accepted history does not match the full-record state count")
+    for key in ("initial_time_s", "first_time_s", "achieved_time_s",
+                "requested_duration_s", "full_record_duration_s",
+                "min_accepted_step_s", "max_accepted_step_s"):
+        if not math.isclose(finite(gate[key]), checked[key], rel_tol=1e-8, abs_tol=1e-12):
+            raise ValueError("Accepted history completion gate differs: " + key)
 
 
 def assess(config,rows):
@@ -119,7 +162,7 @@ def assess(config,rows):
    if rule not in ('NBC_SUITE','MAXIMUM'):raise ValueError('Aggregation must be NBC_SUITE or MAXIMUM')
    demand=max(pair_peaks) if len(expected)<7 or rule=='MAXIMUM' else sum(pair_peaks)/len(pair_peaks)
    q.update(demand=demand,utilization=demand/limit,status='PASS' if demand<=limit else 'FAIL',statistic='maximum' if len(expected)<7 or rule=='MAXIMUM' else 'mean',pair_count=len(expected))
-  except (OSError,ValueError,TypeError,KeyError) as exc:q['reason']=str(exc)
+  except (OSError,ValueError,TypeError,KeyError,csv.Error) as exc:q['reason']=str(exc)
   out.append(q)
  return dict(overall='FAIL' if any(r['status']=='FAIL' for r in out) else 'INCOMPLETE' if not out or any(r['status']=='NOT EVALUATED' for r in out) else 'SUPPLIED CRITERIA PASS',checks=out,scope='Only supplied metrics assessed. Convergence, drift or coupon PASS is not building acceptance.',finished=datetime.datetime.now().astimezone().isoformat())
 

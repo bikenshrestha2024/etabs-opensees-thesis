@@ -1,0 +1,31 @@
+{
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "1fdaebbbed14154e94ca8efd43314dd71be4a426",
+  "branch": "research/literature-workflow-integration-20261205",
+  "scope": "Source-level coverage join and opt-in published response context in existing M0–M6 launcher",
+  "changed_paths": [
+    "tools/audit_literature_code_map.py",
+    "tests/test_literature_code_map.py",
+    "docs/source/tools/audit_literature_code_map.py.md",
+    "33_COMPARE_OUTRIGGERS.py",
+    "tests/verify_variant_comparison.py",
+    "docs/programs/27_M0_M6_OUTRIGGER_COMPARISON.md",
+    "LITERATURE/README.md",
+    "engineering/agent_edits/2026-12-05/literature-workflow-integration.json"
+  ],
+  "upload_recheck": {
+    "markdown_files": 47,
+    "distinct_sha256": 46,
+    "page_headings": 1878
+  },
+  "prior_verified_ci": "PR 449: 5/5 workflows; 3735 passed, 12 skipped, 2374 subtests",
+  "tests_added": [
+    "IntegrationCoverageTests",
+    "CompareTests.test_literature_context_is_opt_in_and_not_approval"
+  ],
+  "tests_executed": "None on new candidate; CI required",
+  "physical_model_changed": false,
+  "native_acceptance": "NOT_VERIFIED",
+  "limitations": "No original PDF figure review, complete paper equation review, native ETABS source identity or project solver execution; registry coverage is not project transfer."
+}

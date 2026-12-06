@@ -25,9 +25,10 @@ the GUI: **Output folder**. From this root, it writes:
 
 After a successful gravity run, dual run, offline ETABS comparison or
 direct API comparison, the GUI packages existing evidence and displays
-the **exact full ZIP path** in its log. Click **Bundle gravity evidence
-ZIP** to regenerate a new, immutable revision without rerunning any solver.
-Use **Open output folder** and then \`Gravity_Evidence_Upload\` to
+the **exact full ZIP path** in its log. **Bundle gravity evidence ZIP**
+reuses an intact revision when the evidence is unchanged and publishes
+a new revision when the evidence changes. Use **Open output folder** and
+then `07_EXPORT_ZIP/Gravity_Evidence_Upload` to
 attach the newest ZIP to ChatGPT. The GUI event log, solver logs,
 reports, figures, direct ETABS node results, current dual case workbooks,
 source model configuration, structure mapping and weight audits are
@@ -51,7 +52,8 @@ path and SHA256 instead of being silently omitted. A small file named
 `LATEST_GRAVITY_UPLOAD.txt` in the gravity root shows the precise
 latest ZIP and evidence-index locations. Every collected/generated
 file's full path is also printed in `Gravity_GUI_Actions.log`. A large source ETABS full-table workbook may need separate
-upload, or use the offline ETABS comparison workbook/CSV (small).
+upload, or use the offline ETABS comparison workbook/CSV (small). The current
+pointer lives in `00_INDEXES/LATEST_GRAVITY_UPLOAD.txt` within the selected workspace.
 
 **When running dual wall-base strategies**, the upload manifest records
 both 76-point and 97-point models as separate results and never

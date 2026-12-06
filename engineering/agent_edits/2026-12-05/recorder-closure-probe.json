@@ -1,0 +1,245 @@
+{
+  "date": "2026-12-05",
+  "editor": "OpenAI ChatGPT",
+  "branch": "perf/20261205-recorder-probe-evidence",
+  "base_sha": "ab8a0a4f0a470009a0d222c0af3bebc531cad349",
+  "classification": "EVIDENCE_ONLY_REJECTED_PERFORMANCE_PROBE",
+  "changed_paths": [
+    "engineering/agent_edits/2026-12-05/recorder-closure-probe.json"
+  ],
+  "reconciliation": {
+    "merged_pr": 492,
+    "tested_head": "a91e07972fe13af4bb744716aaf7db184b7c7741",
+    "tested_base": "69d54a1296625d64d0b6e6a3be247c5f082a074b",
+    "merge_sha": "ab8a0a4f0a470009a0d222c0af3bebc531cad349",
+    "passed_candidate_workflows": 6,
+    "scope": "Reviewed six-file PDF extraction UTF-8 compatibility and historical-plan crosswalk diff. No source PDF reverified and no engineering gate promoted.",
+    "post_merge_push_checks": [
+      {
+        "name": "Literature citation provenance audit",
+        "status": "completed",
+        "conclusion": "success",
+        "id": 47537078099
+      },
+      {
+        "name": "Public model output disclosure boundary",
+        "status": "completed",
+        "conclusion": "success",
+        "id": 47537078181
+      },
+      {
+        "name": "Pinned repository source discovery and semantic review queue",
+        "status": "completed",
+        "conclusion": "success",
+        "id": 47537078195
+      },
+      {
+        "name": "Repository compilation and navigation",
+        "status": "completed",
+        "conclusion": "success",
+        "id": 47537078173
+      },
+      {
+        "name": "Headless pytest suite",
+        "status": "completed",
+        "conclusion": "success",
+        "id": 47537078161
+      },
+      {
+        "name": "NLTHA Python quality checks",
+        "status": "completed",
+        "conclusion": "success",
+        "id": 47537078018
+      },
+      {
+        "name": "Integrated tracked-tree, dependency and output review",
+        "status": "completed",
+        "conclusion": "success",
+        "id": 47537078094
+      }
+    ],
+    "outstanding": [
+      {
+        "pr": 373,
+        "head": "e6b26ae14a352cfe009c6174e99e63f5831fbf64",
+        "behind": 415,
+        "draft": true,
+        "exact_head_pull_request_runs": 0
+      },
+      {
+        "pr": 310,
+        "head": "0976fe4093642666d6b94f70422436a709e331d1",
+        "behind": 728,
+        "draft": true,
+        "exact_head_runs": 9,
+        "failures": 1
+      }
+    ]
+  },
+  "preflight": {
+    "source": "components/shared/response_recorders.py",
+    "source_blob": "6d4951e24c73f09b6a597da2155f09d613416213",
+    "symbol": "prepare_member_sampler",
+    "guide": "docs/source/components/shared/response_recorders.py.md",
+    "canonical_registry": "engineering/registry/CANONICAL_MODULES.csv",
+    "scope": "Existing sampler already prepares fixed axis and gravity baseline. Existing prepared device sampler found in components/nonlinear_time_history/device_recording.py. No solver, physical, material or recorder source edits. Source EDB/workbook unavailable.",
+    "semantic_attestation_rows": 11,
+    "stale_attestation_rows": 0,
+    "legacy_ref_tag_exemptions": 0,
+    "unresolved_citation_placeholders": 17,
+    "concrete_register_blob": "ea110bdb3b5f3a210a61bfe735970cb4c34346be",
+    "concrete_register_generator_blob": "608a32a3a558a0f572e560d9c7d54be0735882d7",
+    "skills": "Superpowers/Impeccable not available in current skill listing; used GitHub and local Python."
+  },
+  "benchmark": {
+    "scope": "Transcribed current sampler body without docstring, not imported production module. Candidate only moves nested response_vector helper out of sample into prepare_member_sampler closure, without changing any expression or query. Rejected; no candidate source persisted.",
+    "environment": "CPython 3.13.5 GCC 14.2.0 Linux 6.18.64 x86_64 glibc 2.41",
+    "fixture": {
+      "seed": 1205,
+      "members": 20,
+      "steps": 1000,
+      "responses": 20000,
+      "mocked_queries": 62857,
+      "construction": "random.Random(1205); nodes i=0..20, coords[str(i)]=[float(i),float(i%7),float(i%3)]; baseline[i]=three uniform(-.01,.01) values in ascending i order. Precompute 1000 step dictionaries of six uniform(-.1,.1) displacement values for each node in ascending order. Then for each step t and tag 100001..100020, localForce is empty if (t+tag)%7==0 else twelve uniform(-200,200) values; axialForce one uniform(-200,200) value, scalar if (t+tag)%2 else one-element tuple. Construct 20 prepared samplers with consecutive nodes i,i+1, tag 100001+i, then call all in ascending order each step. Mock returns dictionary value, optional query list. Compare UTF-8 json.dumps with allow_nan=False,separators=(',',':')."
+    },
+    "predeclared_acceptance": "Exact serialized outputs and mock query order; >=10% median elapsed reduction and no higher traced peak. Nine alternating pairs, original first on even index, preparation and output collection included; inputs preallocated, no query logging in timed calls; separate tracemalloc trials; retain outliers.",
+    "before_seconds": [
+      0.05418780499999798,
+      0.04857423400000016,
+      0.0499677279999986,
+      0.045763293000007366,
+      0.04523299199999542,
+      0.045767216000001554,
+      0.08710887700000569,
+      0.047515494999998964,
+      0.04464674399999069
+    ],
+    "after_seconds": [
+      0.045589028999998504,
+      0.04690867100001128,
+      0.04628280400000051,
+      0.08278410799999847,
+      0.04935714399999824,
+      0.04928090699999643,
+      0.04539427299999943,
+      0.04878607999999929,
+      0.044415780000008453
+    ],
+    "median_seconds": [
+      0.047515494999998964,
+      0.04690867100001128
+    ],
+    "range_seconds": [
+      [
+        0.04464674399999069,
+        0.08710887700000569
+      ],
+      [
+        0.044415780000008453,
+        0.08278410799999847
+      ]
+    ],
+    "peak_traced_bytes": [
+      7761072,
+      7766016
+    ],
+    "ratio": 1.012936286342189,
+    "exact_serialized_output": true,
+    "exact_query_order": true,
+    "output_sha256": "3115bca111ce951a4f85e678385ac72dfa416a7d79a7b42c10d5a59b5094a123",
+    "accepted": false,
+    "reason": "Only 1.28% median runtime reduction and +4944 traced bytes; variation exceeds median difference. Do not implement or claim meaningful acceleration."
+  },
+  "coverage": {
+    "status": "Rotation checkpoint, not complete source review. Earlier evidence paths are historical and not rerun or fresh-CI-verified individually in this iteration. All areas native end-to-end NOT_VERIFIED.",
+    "areas": [
+      [
+        "NLTHA",
+        "components/nonlinear_time_history/runner_and_gui.py",
+        "engineering/agent_edits/2026-12-05/modules01-26-duration-reconciliation.json",
+        "existing duration guard; sampler probe rejected; full accepted history pending"
+      ],
+      [
+        "Concrete materials",
+        "components/sections/concrete_grade.py",
+        "engineering/agent_edits/2026-12-03/concrete-grade-interval.json",
+        "register and generator located, no parameter changes"
+      ],
+      [
+        "Shear walls",
+        "components/nonlinear_time_history/wall_boundary_mapping.py",
+        "engineering/agent_edits/2026-12-02/wall-boundary-ordered-sweep.json",
+        "native FSAM confinement pending"
+      ],
+      [
+        "ETABS API/import/export",
+        "src/etabs_adapter/bridge.py",
+        "engineering/agent_edits/2026-12-02/etabs-native-table-stream-hash.json",
+        "native COM timing pending"
+      ],
+      [
+        "Assembly/modal",
+        "components/model/assembly.py; components/modal/analysis.py",
+        "engineering/agent_edits/2026-12-04/original-object-mass-coordinate-reuse.json",
+        "PR 409 merged, historic isolated coordinate measurement 3.986x"
+      ],
+      [
+        "Gravity",
+        "components/gravity/solver_stack.py",
+        "engineering/agent_edits/2026-12-05/modules01-26-six-dof-reconciliation.json",
+        "prior synthetic median 0.149182 -> 0.118888 ms; same-source six-DOF native pending"
+      ],
+      [
+        "ESM/MRSM",
+        "components/equivalent_static/calculation_and_gui.py; components/response_spectrum/model_analysis.py",
+        "engineering/agent_edits/2026-12-02/mrsm-floor-shear-masses.json",
+        "prior operation benchmark only"
+      ],
+      [
+        "LTHA",
+        "24_LINEAR_TIME_HISTORY.py",
+        "engineering/agent_edits/2026-12-03/streamed-history-isolation.json",
+        "full native histories pending"
+      ],
+      [
+        "FVD/BRB",
+        "11_NATIVE_DEVICE_BENCHMARK.py",
+        "engineering/agent_edits/2026-12-04/maxwell-integrate-exact.json",
+        "prior comparison-only Maxwell benchmark; prepared device sampler exists"
+      ],
+      [
+        "Excel",
+        "components/inputs/project_workbooks.py",
+        "engineering/agent_edits/2026-12-03/mrsm-gravity-input-fingerprints.json",
+        "real workbook throughput and memory profiling next"
+      ],
+      [
+        "GUI",
+        "01_MAIN_GUI.py",
+        "engineering/agent_edits/2026-12-03/grouped-history-isolation.json",
+        "PR 365 merged; real Windows responsiveness pending"
+      ],
+      [
+        "Results/reporting",
+        "14_COMPONENT_RESULTS.py",
+        "engineering/agent_edits/2026-12-05/module14-package-followup.json",
+        "latest package evidence, not a performance benchmark"
+      ],
+      [
+        "Validation",
+        "components/validation/etabs_beam_force_shards.py",
+        "engineering/agent_edits/2026-12-03/beam-audit-isolation.json",
+        "native force parity pending"
+      ],
+      [
+        "Shared services",
+        "components/shared/response_recorders.py",
+        "engineering/agent_edits/2026-12-02/recorder-field-union.json",
+        "this rejected recorder closure probe; keep current source"
+      ]
+    ]
+  },
+  "native": "NOT_VERIFIED; full duration native NLTHA, first-step wall failure, 768.045 kN gravity residual, native floor mass/inertia, six-component equivalence and project boundary verification remain open",
+  "next": "Profile actual workbook read-only import throughput and peak memory with fixed nonprivate synthetic fixture; first check current workbook/import code and open PRs. Native solver profiling takes priority when exact Windows source/runtime available.",
+  "source_invariants": "No source code or physical model change; 32 physical supports +44 mesh-transfer joints, full 1D+1L including applicable roof live separate from NBC105:2025 Table 5-1 seismic mass; reviewed 12m X walls, material provenance, precision, integration, tolerances and cumulative histories preserved."
+}

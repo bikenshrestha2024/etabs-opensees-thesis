@@ -1,0 +1,13 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "cee98dd3de6b3100a71bbe5b9ddd4d35dd9de30f",
+  "scope": "EXTEND existing ESM linked action; reconcile #15/#20 state preflight",
+  "local_transcribed_prefix": {
+    "before_passed": 1,
+    "before_failed": 2,
+    "after_passed": 3
+  },
+  "production_ci": "PENDING",
+  "native": "NOT_VERIFIED",
+  "physical_contract": "unchanged"
+}

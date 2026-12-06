@@ -23,6 +23,7 @@ The launcher resolves a path inside a known analysis stage to its owning export 
 - All canonical analysis and auxiliary stage folder names, immediate child directories and loose file names are reported. `02_MODEL`, `08_ETABS_COMPARISONS`, `09_SOFTWARE_DIAGNOSTICS`, `90_UPLOAD_PACKAGES`, `REVIEW_MAIN`, and `00_SOURCE_MANIFEST` are registered, not unexpected. Unexpected top-level directories and loose stage files receive separate findings. There is no recursive payload inspection, native solver validation, mass verification, or assertion of a valid NBC model.
 - Unsupported extensions, confidential source EDB, private manifest names and historical ZIPs aren't copied into Git by these tools.
 - Existing copy with different SHA is a **conflict**, not repaired automatically.
+- A directory at a mirror file destination or a file at a required mirror directory is a metadata conflict. The audit records its reason even when hashes are skipped. Resolve the occupied path locally before requesting another mirror.
 
 ## Tests and native evidence
 

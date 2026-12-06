@@ -79,6 +79,8 @@ class ESMBlankRegression(unittest.TestCase):
                 '1,Story1,3,100,0,0\\n')
             gui.python_exe=Var('python')
             gui.path=Var(str(ledger))
+            gui.support_case_var=Var('PHYSICAL_32')
+            gui.seismic_mass_policy=Var('SOURCE_DISTRIBUTED')
             gui.status=Var('')
             gui.root=types.SimpleNamespace(after=lambda _ms,func:func())
             invoked=[]
@@ -91,13 +93,16 @@ class ESMBlankRegression(unittest.TestCase):
             with patch('components.equivalent_static.calculation_and_gui.subprocess.run',side_effect=run),\
                  patch('components.equivalent_static.calculation_and_gui.threading.Thread') as thread,\
                  patch('components.equivalent_static.calculation_and_gui.HERE',root),\
-                 patch.object(gui,'_load_project_inputs',return_value=None),\
+                 patch.object(gui,'_load_project_inputs',return_value=None) as reload_inputs,\
+                 patch.object(gui,'_refresh_saved_rayleigh',return_value=True) as refresh_periods,\
                  patch.object(gui,'_show_empirical',return_value=None):
                 def start():
                     worker=thread.call_args.kwargs['target']
                     worker()
                 thread.return_value.start.side_effect=start
                 gui._run_rayleigh()
+            reload_inputs.assert_not_called()
+            refresh_periods.assert_called_once_with()
             self.assertEqual([state for state,_ in invoked],['ULS','SLS'])
             self.assertTrue(all(settings['soil_type']=='C' and settings['zoning_factor_z']==.35
                                 for _,settings in invoked))

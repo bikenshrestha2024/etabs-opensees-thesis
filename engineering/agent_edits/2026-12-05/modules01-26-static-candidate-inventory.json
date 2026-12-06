@@ -1,0 +1,10 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "14e140128ce96b9d96dec408350655367d0ffa44",
+  "scope": "EXTEND canonical static dependency graph for #16",
+  "local_transcribed_helper_tests": "3 passed",
+  "production_ci": "PENDING",
+  "native": "NOT_VERIFIED",
+  "unchanged_attested_function": "apply_source_review_attestations",
+  "limitations": "No full checkout; indexed identity only; no raw expressions or speed claim"
+}

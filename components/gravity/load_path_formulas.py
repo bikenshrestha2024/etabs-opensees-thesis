@@ -69,16 +69,13 @@ def recovered_vertical_transfers(payload, elevations_m):
     if levels:
         for tag, tags in edges.items():
             z = [float(nodes[n]['z_m']) for n in tags]
-            prepared.append((tag, tags, z, min(z), max(z)))
+            prepared.append((forces[tag]['forces'], z, min(z), max(z)))
     for level in sorted(levels):
         total=0.;count=0
         upper = level + 1e-7
-        for tag, tags, z, z_min, z_max in prepared:
+        # Every vector was checked above, including off-cut elements.
+        for v, z, z_min, z_max in prepared:
             if z_min > upper or z_max <= upper:continue
-            e=forces[tag];v=e['forces']
-            if list(map(int,e['nodes']))!=tags or len(v)!=6*len(tags):
-                raise ValueError('Global end-force node ordering/length mismatch')
-            if not all(math.isfinite(float(x)) for x in v):raise ValueError('Nonfinite element force')
             total+=sum(float(v[6*i+2]) for i,zz in enumerate(z) if zz<=level+1e-7)
             count+=1
         rows.append(dict(elevation_m=level,crossing_elements=count,lower_face_resisting_Fz_kN=total,

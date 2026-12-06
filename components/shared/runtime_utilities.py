@@ -35,7 +35,7 @@ def add_path_excitation(ops, *, direction, dt, file_path, factor, base_tag=91000
 
     Args:
         ops: The openseespy.opensees module.
-        direction: Translational DOF 1-3 of the UniformExcitation.
+        direction: Exact integer translational DOF 1-3 of the UniformExcitation.
         dt: Record time step, finite and positive.
         file_path: Existing record file.
         factor: Finite scale factor passed to the Path time series.
@@ -59,8 +59,14 @@ def add_path_excitation(ops, *, direction, dt, file_path, factor, base_tag=91000
     path = Path(file_path)
     if not path.is_file() or not math.isfinite(float(dt)) or float(dt) <= 0 or not math.isfinite(float(factor)):
         raise ValueError("Excitation needs an existing record file, positive finite dt and finite factor.")
-    if int(direction) not in (1, 2, 3):
-        raise ValueError("UniformExcitation direction must be a translational DOF (1–3).")
+    # Reject lossy coercion before querying or mutating the solver domain.
+    try:
+        dof = int(direction)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("UniformExcitation direction must be an integer DOF (1–3).") from exc
+    if (isinstance(direction, bool) or dof not in (1, 2, 3)
+            or (not isinstance(direction, str) and direction != dof)):
+        raise ValueError("UniformExcitation direction must be an integer DOF (1–3).")
     get_patterns = getattr(ops, "getLoadPatternTags", None) or getattr(ops, "getPatterns", None)
     if not callable(get_patterns):
         raise RuntimeError("This OpenSees build cannot enumerate load patterns; cannot safely allocate excitation tags.")
@@ -81,6 +87,6 @@ def add_path_excitation(ops, *, direction, dt, file_path, factor, base_tag=91000
             last_error = exc
             tag += 1
             continue
-        ops.pattern("UniformExcitation", tag, int(direction), "-accel", tag)
+        ops.pattern("UniformExcitation", tag, dof, "-accel", tag)
         return tag, tag
     raise RuntimeError("Could not allocate an excitation time-series tag after 128 attempts; inspect the OpenSees errors and record input.") from last_error

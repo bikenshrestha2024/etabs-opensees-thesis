@@ -1,0 +1,13 @@
+{
+  "editor": "ChatGPT",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "baseline": "e84831a57f91445b2992377100c2381297db1782",
+  "classification": "EXTEND_EXISTING",
+  "scope": "Module 15 demo input/output integrity and interpolation reuse; Module 14 corrupt response recovery",
+  "local_tests": "Copied demo functions with mocked native boundary 14 passed; extracted copied viewer load callback 8 passed. Actual repository tests including bundled AT2 added; CI pending. GUI fresh-run changes inspected, not locally rendered.",
+  "benchmark": "Synthetic 1559 samples/12465 queries, 7 paired repeats: 46.183178 -> 11.161383 ms, 4.1378x, exact list equality. Python allocation peak 442504 -> 417433 bytes. No native solver timing claim.",
+  "engineering": "32 supports +44 mesh; full 1D+1L incl assigned roof live; separate NBC Table 5-1 preserved. No changes to physical profile, solver algorithm, units or project acceptance.",
+  "limitations": "Current source EDB/workbook unavailable, native OpenSeesPy/XARA unavailable locally; full GUI, source locking, partial history and domain cleanup, complete transitive review pending.",
+  "first_ci": "6/7 passed; headless 3806 passed, 2 failed (AT2 explicit footer, generated literature map). Footer corrected with 1 red/3 pass then combined 26 green, exact bundled sample equality by independent JS replay; map row updated using exact generator count. Fresh CI pending."
+}

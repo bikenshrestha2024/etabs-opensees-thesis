@@ -16,3 +16,34 @@ In Spyder open `17_GRAVITY.py` and run. Alternatively from the repository root i
 Review the program's actual run logs, input assumptions, generated files and solver status before interpreting engineering output. Material examples and smoke tests are not experimental calibration, and an incomplete nonlinear earthquake history must not be ranked. The building transient first-step failure remains unresolved.
 
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
+
+
+## 2026-12-05 — Module 17 follow-up
+
+Primary gravity profile is full 1.0D+1.0L including assigned roof live, separate from NBC 105:2025 Clause 5.2/Table 5-1 seismic weight. Primary foundations are 32, with 44 additional wall mesh points whose physical edge/constraint transfer remains a native verification task; 76/97 restraint cases are diagnostic. The source-bound historical 768.045 kN pointwise residual is unresolved even where global FZ balances. See [residual audit](../validation/20261122_REBUILT_ELASTIC_768KN_RESIDUAL_AUDIT.md). This iteration hardens [index ownership](../source/components/gravity/output_ownership.py.md) and optimizes [saved Fz interface recovery](../source/components/gravity/load_path_formulas.py.md). No solver, source loads, restraint or material changes; native model equivalence not established.
+
+The [6 December static mesh comparison](../validation/20261206_ETABS_OPENSEES_HANDOFF_FINDINGS.md#gravity-load-path-and-mesh-refinement) records the native wall and frame replay, the slab-edge correction and the remaining force residuals. It is evidence for the specific research runs.
+
+### Run the verified wall-edge meshes
+
+Use **Run verified wall-edge gravity meshes** beside the elastic rebuild controls. Gravity automatically selects the project’s verified MESH_04, MESH_08 and MESH_16 archives and common ETABS `1. DL + LL` reference from its verified input folder. If the set is incomplete, use the file pickers to supply it. **Choose wall-edge inputs…** in **Verify ETABS and load path** opens the pickers explicitly. Gravity checks the EDB and topology identity before starting.
+
+Under **Saved result basis**, **Automatic: prefer verified wall edge** opens the first available verified mesh in MESH_04, MESH_08, MESH_16 order for the physical 32-support `1.0D + 1.0L` case. Select an individual mesh or **Selected model builder** to review a specific setup. The reaction field, saved plots and direct ETABS comparison use that same result. The builder view displays the actual stiffness basis, including `LEGACY_GROSS_SHELL` on older runs. Support setups 76 and 97 remain available in the builder view.
+
+```powershell
+python 17_GRAVITY.py --verified-edge-input "<MESH_04 archive>" --verified-edge-input "<MESH_08 archive>" --verified-edge-input "<MESH_16 archive>" --etabs-reference "<ETABS gravity reference JSON>" --output-root "<case gravity run folder>"
+```
+
+The command defaults to one gravity increment and accepts `--steps` for an increment check. Each mesh runs in a fresh solver process and keeps its own model and case hashes. The output includes the joint-by-joint comparison, recovered actions and batch summary. [Verified native wall-edge inputs and outputs](../source/components/gravity/native_edges.py.md)
+
+### Find gravity outputs
+
+- `01_ETABS_EXPORT/03_LOADS` contains the categorized source load ledger. `01_ETABS_EXPORT/05_AUDITS` contains the assignment and weight audits.
+- `02_MODEL` owns model rebuilds and per-mesh assembly ledgers. A matching storey CSV does not establish identical model configurations.
+- `02_GRAVITY/RUNS/<model>` owns the solved results, comparisons and uploads for that builder. `02_GRAVITY/RUNS/VERIFIED_NATIVE_WALL_EDGE` owns the verified mesh reruns and their batch comparison.
+- `00_INDEXES/LATEST_GRAVITY_UPLOAD.txt` in each gravity workspace points to the current evidence ZIP. Repeated exports reuse a checked package unless the material evidence changes. Processing sidecars remain with the original cases.
+- For existing outputs, the storage audit counts hard-linked paths separately from stored copies. The Windows maintenance command can compact eligible independent duplicates in place and records the allocation saved. [Gravity storage maintenance](../source/tools/compact_gravity_storage.py.md)
+
+### Add ETABS analysis Excel lots
+
+Use **Add analysis Excel lots…** below the Joint Reactions input. Add one or more original workbooks at a time. The list shows the selected files and the workbook that owns `Joint Reactions`. You can add supporting sheets before that workbook. **Read selected analysis lots** streams only the selected workbooks into a private SQLite reference, with no beam workbooks required. To change workbook sets, use **Clear analysis lots**. Choose either a complete workbook or its split lots. The selector rejects duplicate table ownership when both are selected. [Excel source selection](../source/components/inputs/etabs_excel_selection.py.md)

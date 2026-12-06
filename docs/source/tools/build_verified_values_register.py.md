@@ -11,3 +11,5 @@ Lists every value in `components/sections/verified_source_values.py` with canoni
 
 ## Limits
 A MATCH shows the code holds the printed number, not that the number suits the thesis building.
+
+The fourth intake adds explicit BY_CONSTRUCTION provenance for the IS 456 Ec coefficient and the unchanged seven-class, three-column L079 comparison table (since the 2026-12-06 merge the canonical keys `is456_2000.cl6_2_3_1.Ec_coeff` and `ec2_applied.*`; their former register-to-register MATCH rows were dropped), rather than counting the actively consumed constants as unapplied. Other new reference values retain existing non-application classification until runtime evidence is independently recorded.

@@ -255,6 +255,50 @@ class GateTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,"metric"):
                     compare_time_step_results(base,modified)
 
+    def test_timestep_rejects_contradictory_completion_flags_in_either_report(self):
+        base=dict(status="FULL_DURATION_NUMERIC_SCREEN", model_sha256="a"*64,
+                  record_sha256="b"*64, limit_state="ULS", orientation="XY",
+                  diagnostic_excitation="XY", full_record_duration_s=40.,
+                  requested_duration_s=40., achieved_time_s=40.,
+                  min_accepted_step_s=.005, max_accepted_step_s=.01,
+                  peak_roof_UX_m=.01, peak_roof_UY_m=.02,
+                  max_story_drift_X=.003, max_story_drift_Y=.004)
+        fine=dict(base,min_accepted_step_s=.0025,max_accepted_step_s=.005)
+        expected=compare_time_step_results(base,fine)
+        flags=("full_record_completed","time_monotonic","accepted_channels_finite")
+        confirmed=dict.fromkeys(flags,True)
+        self.assertEqual(compare_time_step_results(dict(base,**confirmed),
+                                                  dict(fine,**confirmed)),expected)
+        for key in flags:
+            for bad in (False,0,1,"true",None,[],{}):
+                for which in (0,1):
+                    with self.subTest(key=key,bad=bad,which=which):
+                        args=[dict(base),dict(fine)]
+                        args[which][key]=bad
+                        with self.assertRaisesRegex(ValueError,"completion evidence"):
+                            compare_time_step_results(*args)
+
+    def test_timestep_rejects_overflowing_relative_difference_in_every_metric(self):
+        base=dict(status="FULL_DURATION_NUMERIC_SCREEN", model_sha256="a"*64,
+                  record_sha256="b"*64, limit_state="ULS", orientation="XY",
+                  diagnostic_excitation="XY", full_record_duration_s=40.,
+                  requested_duration_s=40., achieved_time_s=40.,
+                  min_accepted_step_s=.005, max_accepted_step_s=.01,
+                  peak_roof_UX_m=.01, peak_roof_UY_m=.02,
+                  max_story_drift_X=.003, max_story_drift_Y=.004)
+        fine=dict(base,min_accepted_step_s=.0025,max_accepted_step_s=.005)
+        for key in ("peak_roof_UX_m","peak_roof_UY_m","max_story_drift_X","max_story_drift_Y"):
+            with self.subTest(key=key):
+                with self.assertRaisesRegex(ValueError,"Nonfinite relative difference"):
+                    compare_time_step_results(dict(base,**{key:1e308}),
+                                              dict(fine,**{key:0.}))
+        result=compare_time_step_results(dict(base,peak_roof_UX_m=0.),
+                                        dict(fine,peak_roof_UX_m=0.))
+        self.assertEqual(result["metrics"]["peak_roof_UX_m"]["relative_difference"],0.)
+        result=compare_time_step_results(dict(base,peak_roof_UX_m=1e200),
+                                        dict(fine,peak_roof_UX_m=0.))
+        self.assertEqual(result["metrics"]["peak_roof_UX_m"]["relative_difference"],1e200/1e-12)
+
     def test_timestep_rejects_boolean_step_size_and_tolerance(self):
         base=dict(status="FULL_DURATION_NUMERIC_SCREEN",full_record_duration_s=40.,requested_duration_s=40.,achieved_time_s=40.,
                   model_sha256="a"*64,record_sha256="b"*64,

@@ -5,8 +5,23 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from components.inputs.folder_audit import audit_export_structure, write_folder_audit
 from components.inputs.export_mirror import export_mirror
+from components.inputs.folder_audit import audit_export_structure, write_folder_audit
+
+
+def test_existing_nonfile_mirror_destination_is_a_conflict(tmp_path):
+    source = tmp_path / "model.json"
+    source.write_text("{}", encoding="utf-8")
+    destination = tmp_path / "01_ETABS_EXPORT" / "01_SOURCE" / source.name
+    destination.mkdir(parents=True)
+
+    report = audit_export_structure(tmp_path)
+
+    assert report["missing_categorized_copies"] == []
+    assert report["conflicting_categorized_copies"][0]["source"] == source.name
+    assert report["mirror_pairs_metadata_conflict"] == 1
+    assert report["mirror_pairs_hash_checked"] == 0
+    assert destination.is_dir()
 
 
 class FolderAuditTests(unittest.TestCase):

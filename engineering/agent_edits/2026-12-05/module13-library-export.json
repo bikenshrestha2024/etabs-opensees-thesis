@@ -1,0 +1,17 @@
+{
+  "editor": "ChatGPT",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "branch": "fix/20261205-module13-library-export",
+  "base_sha": "554265ae492a109bc8a885100e1e40c7dae3b365",
+  "task": "Protect immutable library workbook output and reuse shared streaming SHA-256",
+  "changed_files": [
+    "components/sections/library_excel.py",
+    "tests/test_model_material_section_library_excel.py",
+    "docs/source/components/sections/library_excel.py.md",
+    "docs/review/ledger/README.md"
+  ],
+  "tests": "Isolated copied publication boundary and copied hash functions: RED 3 failed/2 passed; GREEN 5 passed; compilation passed. Actual repository tests added, pending CI.",
+  "performance": "16 MiB synthetic, 15 timings each: 15.489 ms to 15.737 ms median; Python allocation peak 16781754 to 276112 bytes; identical SHA-256.",
+  "deferred": "Full actual repository CI, native ETABS/OpenSees/XARA and project export verification, coherent source snapshot, parent links, crash-atomic publishing, complete transitive review."
+}

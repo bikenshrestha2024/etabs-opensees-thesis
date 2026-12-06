@@ -100,6 +100,29 @@ class SoilCPreflightTests(unittest.TestCase):
             self.assertFalse(report["current_modal_period_screen"]["time_step_screen_pass"])
             self.assertFalse(report["current_modal_period_screen"]["record_fit_range_covered"])
 
+
+    def test_malformed_modal_inputs_fail_before_reading_waveforms(self):
+        with tempfile.TemporaryDirectory() as d:
+            reg, _ = self._register(d)
+            valid = dict(t1_x_s=2.8, t1_y_s=3.1, tn90_x_s=.12,
+                         tn90_y_s=.13, analysis_dt_s=.005)
+            with patch("tools.verify_matched_waveforms.check_source") as inspect:
+                with self.assertRaisesRegex(ValueError, "ALL"):
+                    audit_suite(d, register=reg, t1_x_s=2.8)
+                for name in valid:
+                    for value in (True, False, float("nan"), float("inf"),
+                                  0, -1, 10**400, "bad"):
+                        with self.subTest(name=name, value=value):
+                            with self.assertRaisesRegex(ValueError, name):
+                                audit_suite(d, register=reg, **dict(valid, **{name: value}))
+                inspect.assert_not_called()
+            # Retain existing valid numeric-string compatibility and report values.
+            numeric = audit_suite(d, register=reg, **valid)
+            strings = audit_suite(d, register=reg,
+                                  **{name: str(value) for name, value in valid.items()})
+            self.assertEqual(numeric, strings)
+            self.assertEqual(numeric["component_source_failures"], [])
+
     def test_cli_review_and_source_failure_exit_codes(self):
         import runpy
         from contextlib import redirect_stdout

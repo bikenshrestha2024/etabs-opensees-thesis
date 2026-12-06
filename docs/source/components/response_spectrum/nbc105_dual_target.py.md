@@ -19,3 +19,8 @@ The authoritative numerical shape and soil table are in `components.nbc105.claus
 The downstream plotter delegates CSV parsing to `load_target_csv`; the historical `period_s` alias is accepted only in the absence of `T_s`. The canonical writer remains unchanged. The plotting regression directly invokes the entry point with a generated C target and legacy CSV (no building cases).
 
 The shared target reader rejects malformed CSV quoting before comparing or plotting ordinates. For example, a malformed `"0.2"5` field cannot be read as `0.25` and reported as a match.
+
+
+### 2026-12-05 — Module 19 target verification
+
+The numerical target formula, grid, CSV schema and manifest are unchanged. Verification counts every mismatching ordinate but retains at most the first 20 diagnostic records in input order. Zero ordinates are mismatches even if the absolute tolerance would otherwise hide them; the generic CSV reader remains unchanged for plotting compatibility. The absolute tolerance is a numerical comparison setting, not a code or spectrum-matching acceptance limit. The new regression cases cover zero ordinates under a small positive declared importance factor (synthetic edge case, not a proposed design value) and 31 mismatches with ordered first-20 reporting. No site, system, ground-motion or native building verification follows from these checks.

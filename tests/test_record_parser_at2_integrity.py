@@ -2,7 +2,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from components.inputs.records import _read_peer_text_record
+from components.inputs.records import _read_peer_text_record, _read_inputs
 
 
 class AT2IntegrityTests(unittest.TestCase):
@@ -38,6 +38,48 @@ class AT2IntegrityTests(unittest.TestCase):
                          ([0., .1, -.1], .005, 'g'))
         with self.assertRaises(ValueError):
             self.parse('0 .1 -.1\n*** End Data ***\n0\n')
+
+
+class StoryGeometryIntegrityTests(unittest.TestCase):
+    def test_shared_history_input_rejects_ambiguous_and_nonfinite_geometry(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            motions = []
+            for index in range(3):
+                path = root / f"record{index}.AT2"
+                path.write_text(f"PEER fixture {index}\nNPTS=3, DT=.005 SEC\n0 .1 -.1\n",
+                                encoding="utf-8")
+                motions.append(str(path))
+            stories = root / "stories.csv"
+            model = root / "model.py"
+            config = dict(motion_mode="X_ONLY_SCREENING", peer_x_paths=motions,
+                          story_nodes_csv=str(stories), model_script=str(model))
+            header = "story_number,story_name,master_node_tag,elevation_m\n"
+            cases = (
+                ("1,S1,101,3.8\n2,S1,102,7.6\n", 0., "Story names"),
+                ("1,S1,101,3.8\n1,S2,102,7.6\n", 0., "Story numbers"),
+                ("1,S1,101,nan\n", 0., "Story elevations must be finite"),
+                ("1,S1,101,inf\n", 0., "Story elevations must be finite"),
+                ("1,S1,101,3.8\n", float("nan"), "Model base elevation"),
+                ("1,S1,101,1e308\n", -1e308, "Story elevations must increase"),
+            )
+            for rows, base, message in cases:
+                with self.subTest(rows=rows, base=base):
+                    stories.write_text(header + rows, encoding="utf-8")
+                    before = stories.read_bytes()
+                    with self.assertRaisesRegex(ValueError, message):
+                        _read_inputs(dict(config, base_elevation_m=base))
+                    self.assertEqual(stories.read_bytes(), before)
+            stories.write_text(header + "2,S2,102,7.6\n1,S1,101,3.8\n",
+                               encoding="utf-8")
+            parsed_motions, parsed_stories = _read_inputs(config)
+            self.assertEqual(len(parsed_motions), 3)
+            self.assertEqual([s["story_name"] for s in parsed_stories], ["S1", "S2"])
+            self.assertEqual([s["height"] for s in parsed_stories], [3.8, 3.8])
+            (root / "OpenSees_Complete_Model_Data_V118.json").write_text(
+                '{"base_z_m": "inf"}', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Model base elevation"):
+                _read_inputs(config)
 
 
 if __name__ == '__main__':

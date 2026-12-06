@@ -478,7 +478,9 @@ def _scaling_summary(ws):
         return v if v.lower().endswith(".edb") else ""
     # Fast and bounded even on large workbooks.
     source=""
-    for row in ws.iter_rows(min_row=1,max_row=12,min_col=1,max_col=10):
+    rows=list(ws.iter_rows(min_row=1,max_row=48,min_col=1,max_col=10))
+    top_rows=rows[:12]
+    for row in top_rows:
         for i,cell in enumerate(row):
             label=clean(cell.value)
             if "source edb" in label or "etabs model" in label:
@@ -490,15 +492,43 @@ def _scaling_summary(ws):
             if source:break
         if source:break
     if not source:
-        for coord in ("B4","B5"):
-            source=path_value(ws[coord].value)
+        for row in rows[3:5]:
+            source=path_value(row[1].value)
             if source:break
     fields={}
+    # Target base shear is a directional reference, not the existing RS
+    # response or a fixed E7/E8 pair. The integrated workbook shifted
+    # the header by one row. Bind the target column and each axis to the
+    # labelled table; ambiguous or unlabelled targets stay unimported.
+    # [REF docs/source/components/inputs/project_workbooks.py.md]
+    target_headers=[]
+    for index,row in enumerate(top_rows):
+        labels=[clean(c.value) for c in row]
+        axes=[i for i,label in enumerate(labels) if label=="direction"]
+        targets=[i for i,label in enumerate(labels)
+                 if label in ("target base shear","target base shear (kn)")]
+        if len(axes)==len(targets)==1:
+            target_headers.append((index,axes[0],targets[0]))
+    if len(target_headers)==1:
+        index,axis_col,target_col=target_headers[0]
+        records={}
+        duplicates=set()
+        for row in top_rows[index+1:index+3]:
+            axis=clean(row[axis_col].value).upper()
+            if axis not in ("X","Y"):
+                continue
+            if axis in records:
+                duplicates.add(axis)
+            records[axis]=row[target_col]
+        for axis,cell in records.items():
+            if axis not in duplicates and positive(cell.value):
+                fields["reference_base_shear_"+axis]=(cell.value,cell.coordinate)
     # Locate actual X and Y result rows. The value of the leftmost axis
     # label must be exactly X/Y or an explicit Aw-X/Aw-Y label. "X" inside
     # explanatory headers such as "Target Base Shear X" is not accepted.
     axis_rows={}
-    for row in ws.iter_rows(min_row=10,max_row=48,min_col=1,max_col=9):
+    for cells in rows[9:]:
+        row=cells[:9]
         for i,cell in enumerate(row[:3]):
             v=clean(cell.value).replace("_","-")
             axis=("X" if v in ("x","x-direction","direction x","aw-x","aw x")
@@ -525,7 +555,8 @@ def _scaling_summary(ws):
     for axis,row in (("X",14),("Y",15)):
         awkey="aw"+axis.lower()
         tkey="workbook_adopted_t"+axis.lower()
-        area=ws[f"B{row}"];period=ws[f"C{row}"]
+        if row>len(rows):continue
+        area,period=rows[row-1][1:3]
         if awkey not in fields and positive(area.value):
             fields[awkey]=(area.value,area.coordinate)
             if positive(period.value):
@@ -699,7 +730,9 @@ def scaling_workbook_diagnostics(root,export_dir,limit_state='ULS'):
                     return f'{num:.8g}' if math.isfinite(num) and num>0 else 'INVALID '+repr(value)
                 except (TypeError,ValueError,OverflowError):
                     return 'INVALID '+repr(value)
-            notes.append(f'{path}: SCALING SUMMARY!B14 Aw-X={fmt(awx)}, B15 Aw-Y={fmt(awy)} '
+            xcell=fields.get('awx',(None,'B14'))[1]
+            ycell=fields.get('awy',(None,'B15'))[1]
+            notes.append(f'{path}: SCALING SUMMARY!{xcell} Aw-X={fmt(awx)}, {ycell} Aw-Y={fmt(awy)} '
                          f'(fixed or labeled rows), source EDB={source!r}')
             if source and expected and _portable_source_stem(source).casefold()!=_portable_source_stem(expected).casefold():
                 identical=_same_edb_file_content(expected,source)
@@ -711,7 +744,7 @@ def scaling_workbook_diagnostics(root,export_dir,limit_state='ULS'):
                          'file must be an actual readable XLSX (OOXML ZIP archive). '
                          'Re-export as .xlsx from Excel or unselect it; original is unchanged.')
     if not candidates:notes.append('No candidate Excel workbooks found. Select the actual NBC calculator and scaling workbook.')
-    if not any('SCALING SUMMARY!B14' in note for note in notes):
+    if not any('SCALING SUMMARY!' in note for note in notes):
         notes.append('No SCALING SUMMARY sheet found in searched/selected workbooks. Check export directory and Excel sources.')
     return notes
 
@@ -955,7 +988,7 @@ def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=F
     if geometry_only:
         notes.append('Geometry-only registration review: workbook and saved Rayleigh imports intentionally excluded.')
     if not geometry_only and source_books[1] is None:
-        notes.append('No source-verified SCALING SUMMARY workbook selected. Inspect candidate B4, B14, B15 values and the current wall geometry audit. Manual reviewed Aw inputs remain available.')
+        notes.append('No source-verified SCALING SUMMARY workbook selected. Inspect the labelled Source EDB and X/Y Aw rows (legacy B4/B14/B15 or shifted layout) and the current wall geometry audit. Manual reviewed Aw inputs remain available.')
         notes.extend(scaling_workbook_diagnostics(root,export_dir,limit_state))
     if not geometry_only and source_books[0] is None:
         notes.append('No NBC Calculator workbook selected: soil, Z, I and system factors require reviewed inputs.')
@@ -1000,8 +1033,8 @@ def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=F
                 if key not in fields:
                     put(key,ws[coord].value,path,ws.title,coord)
             if source:put('source_edb',source,path,ws.title,'labelled source EDB')
-            for key,cell in {'reference_base_shear_X':'E7','reference_base_shear_Y':'E8'}.items():
-                put(key,ws[cell].value,path,ws.title,cell)
+            # Target base-shear references are already imported from the
+            # labelled directional table above. Never guess shifted cells.
         wb.close()
     folder=Path(export_dir)
     topology=folder/'OpenSees_Element_Connectivity.json'
@@ -1123,6 +1156,19 @@ def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=F
                 notes.append('Live wall Aw reconstruction unavailable; imported workbook Aw remains a review input: '+str(exc))
     if geometry_only:
         return dict(values=values,audit=audit,notes=notes)
+    read_verified_rayleigh(folder,state,values,audit,notes)
+    notes.append('Regularity is not inferred from Excel or model symmetry. Confirm NBC §5.4 for the asymmetric building.')
+    return dict(values=values,audit=audit,notes=notes)
+
+
+def read_verified_rayleigh(folder,state,values,audit,notes,*, selected_ledger=None,
+                           expected_settings=None,support_case=None,mass_policy=None):
+    """Import the paired directional result against independently selected source inputs.
+
+    [REF docs/source/components/inputs/project_workbooks.py.md]
+    """
+    folder=Path(folder)
+    state=str(state).strip().upper()
     from components.modal.rayleigh import (
         RAYLEIGH_DISPLACEMENT_BASIS, RAYLEIGH_METHOD_VERSION, rayleigh_result_prefix,
         verify_empirical_esm_reference,
@@ -1158,7 +1204,14 @@ def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=F
                and result.get('limit_state')==state
                and result.get('model_sha256')==sha256_file(data)
                and ledger.is_file()
-               and result.get('story_weights_sha256')==sha256_file(ledger))
+               and result.get('story_weights_sha256')==sha256_file(ledger)
+               and (selected_ledger is None or (selected_ledger.is_file()
+                    and result.get('story_weights_sha256')==sha256_file(selected_ledger)))
+               and (expected_settings is None or result.get('empirical_esm_settings')==expected_settings)
+               and (support_case is None or result.get('support_case')==support_case)
+               # Older V127 results did not record this field. Only the default
+               # GUI policy is eligible to load legacy evidence.
+               and (mass_policy is None or result.get('seismic_mass_policy','SOURCE_DISTRIBUTED')==mass_policy))
         if valid:
             import csv
             with ledger.open(encoding='utf-8-sig', newline='') as stream:
@@ -1166,14 +1219,17 @@ def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=F
             for axis in ('X','Y'):
                 axis_result=result.get(axis,{})
                 period=axis_result.get('period_s')
-                aw=values.get('aw'+axis.lower())
+                try:
+                    aw=float(values.get('aw'+axis.lower()))
+                except (TypeError,ValueError,OverflowError):
+                    valid=False
+                    break
                 if (not isinstance(period,(int,float)) or isinstance(period,bool)
                         or not math.isfinite(period) or period<=0
                         or not isinstance(axis_result.get('Aw_m2'),(int,float))
                         or isinstance(axis_result.get('Aw_m2'),bool)
                         or not math.isfinite(axis_result['Aw_m2']) or axis_result['Aw_m2']<=0
-                        or aw is None
-                        or not math.isclose(axis_result['Aw_m2'],float(aw),rel_tol=1e-8,abs_tol=1e-9)):
+                        or not math.isclose(axis_result['Aw_m2'],aw,rel_tol=1e-8,abs_tol=1e-9)):
                     valid=False
                     break
                 try:
@@ -1188,25 +1244,31 @@ def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=F
                 if not valid:
                     break
             if valid:
-                for axis in ('X','Y'):put('rayleigh_t'+axis.lower(),result[axis]['period_s'],ray,axis,'period_s')
+                for axis in ('X','Y'):
+                    key='rayleigh_t'+axis.lower()
+                    values[key]=result[axis]['period_s']
+                    audit.append(dict(field=key,value=values[key],source=str(ray),sheet=axis,cell='period_s'))
                 values['rayleigh_empirical_reference'] = {
                     'settings':result['empirical_esm_settings'],
                     'story_weights_sha256':result['story_weights_sha256'],
+                    'support_case':result.get('support_case'),
+                    'seismic_mass_policy':result.get('seismic_mass_policy'),
                     **{axis:{
                         **result[axis]['empirical_esm_reference'],
                         'Aw_m2':result[axis]['Aw_m2'],
                         'rayleigh_period_s':result[axis]['period_s'],
                     } for axis in ('X','Y')},
                 }
-        if not valid:
+        if valid:
+            return True
+        else:
             notes.append(f'Saved {state} Rayleigh results are stale, incomplete, or inconsistent with the current model, seismic weights, or wall Aw; rerun the preliminary analysis.')
             saved_g=result.get('gravity_acceleration_m_s2')
             from components.nbc105.constants import GRAVITY_M_S2,SUPERSEDED_GRAVITY_M_S2
             if (isinstance(saved_g,(int,float)) and not isinstance(saved_g,bool) and math.isfinite(saved_g)
                     and not math.isclose(saved_g,GRAVITY_M_S2,rel_tol=1e-8)):
                 notes.append(f'Saved {state} Rayleigh results were recorded with g={saved_g:g} m/s^2; this release uses g={GRAVITY_M_S2:g} m/s^2 (NBC 105:2025 printed p. 7; the superseded 2026-11-21 value was {SUPERSEDED_GRAVITY_M_S2:g}), so results saved with any other g are rejected on import and the Rayleigh analysis must be re-run.')
-    notes.append('Regularity is not inferred from Excel or model symmetry. Confirm NBC §5.4 for the asymmetric building.')
-    return dict(values=values,audit=audit,notes=notes)
+    return False
 
 
 def populate(gui, root, folder):

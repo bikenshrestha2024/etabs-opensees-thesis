@@ -1,5 +1,6 @@
 """Owner ruling 10: Annex C Table C-1 project rows (printed p.106) and hash discipline."""
 import csv
+import os
 import shutil
 import tempfile
 import unittest
@@ -57,13 +58,39 @@ class AnnexC(unittest.TestCase):
         with self.assertRaises(C.TableC1IntegrityError):
             C.load_table_c1_project_rows(tmp)
 
+    def test_explicit_pdf_selection_and_extraction_contract(self):
+        import glob
+        import subprocess
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            pdf = Path(d) / "mock.pdf"
+            pdf.touch()
+            with patch.dict(os.environ, {"NBC105_PDF": str(pdf)}), \
+                 patch.object(glob, "glob", return_value=[]), \
+                 patch.object(shutil, "which", return_value="pdftotext"), \
+                 patch.object(subprocess, "run", return_value=SimpleNamespace(
+                     stdout="346 Kathmandu Kirtipur Nagarpalika 0.35")) as run:
+                self.test_page_text_cross_check_when_pdf_text_available()
+                self.assertEqual(run.call_args.args[0], [
+                    "pdftotext", "-enc", "UTF-8", "-layout", "-f", "129", "-l",
+                    "129", str(pdf), "-"])
+                self.assertTrue(run.call_args.kwargs["check"])
+                self.assertEqual(run.call_args.kwargs["encoding"], "utf-8")
+        with patch.dict(os.environ, {"NBC105_PDF": ""}), \
+             patch.object(glob, "glob", return_value=[]), \
+             patch.object(subprocess, "run") as run:
+            with self.assertRaises(unittest.SkipTest):
+                self.test_page_text_cross_check_when_pdf_text_available()
+            run.assert_not_called()
+
     def test_page_text_cross_check_when_pdf_text_available(self):
         # printed row text must equal what the PDF text layer shows (optional, skipped without the PDF)
         import glob, subprocess
-        pdfs = glob.glob("/mnt/user-data/uploads/*NBC_105_2025*.pdf")
-        if not pdfs:
-            self.skipTest("standard PDF not available")
-        text = subprocess.run(["pdftotext", "-layout", "-f", "129", "-l", "129", pdfs[0], "-"], capture_output=True, text=True).stdout
+        pdf = os.environ.get("NBC105_PDF") or next(iter(sorted(glob.glob("/mnt/user-data/uploads/*NBC_105_2025*.pdf"))), "")
+        if not pdf or not Path(pdf).is_file() or not shutil.which("pdftotext"):
+            self.skipTest("NBC 105 PDF or pdftotext not available")
+        text = subprocess.run(["pdftotext", "-enc", "UTF-8", "-layout", "-f", "129", "-l", "129", pdf, "-"], check=True, capture_output=True, encoding="utf-8").stdout
         import re
         flat = re.sub(r"\s+", " ", text)
         self.assertIn("346 Kathmandu Kirtipur Nagarpalika 0.35", flat)

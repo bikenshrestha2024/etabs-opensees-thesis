@@ -41,4 +41,4 @@ Newmark integration:
 https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/integrator/Newmark.html
 The inherited V137 literature review distinguishes teaching parameters from project calibration. The V135 design-check limitations remain: no automatic complete RC reinforcement-demand/interaction-surface engine or nonlinear performance acceptance certificate.
 
-Main launcher: [01_MAIN_GUI.py](01_MAIN_GUI.py). [Ordered tools](launchers/README.md). [Excel files](excel/README.md).
+[Excel workbooks](excel/README.md).

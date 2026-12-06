@@ -1,0 +1,18 @@
+{
+  "tool": "ChatGPT GitHub connector",
+  "model": "GPT-6.2",
+  "base_sha": "8323e45c5f4b5926b45c55765617a4cb855db172",
+  "branch": "research/brb-original-source-review-20261205",
+  "task": "L059/L089 review and source-specific peak comparison",
+  "tests": "Five synthetic helper tests, isolated excerpt harness: 5 failed before helper; 5 passed after. Full repo and workbook not run.",
+  "native": "NOT_VERIFIED",
+  "changed_paths": [
+    "tools/audit_karzad_brb_workbook.py",
+    "LITERATURE/MASTER_LITERATURE_INDEX.csv",
+    "LITERATURE/REMAINING_VERIFICATION_LIST.csv",
+    "LITERATURE/REMAINING_VERIFICATION_LIST.md",
+    "LITERATURE/20261205_FULL_INVENTORY_REVIEW.md",
+    "docs/validation/KARZAD_BRB_MEASURED_WORKBOOK_20261202.md",
+    "tests/test_karzad_brb_peak_comparison.py"
+  ]
+}

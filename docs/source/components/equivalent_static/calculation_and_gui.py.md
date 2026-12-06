@@ -32,6 +32,10 @@ The ESM initialization previously referenced an undefined `rayleigh_state`; now 
 
 The preliminary Rayleigh child process uses the assembled seismic preload even after a full-gravity verification session. For a combined X/Y calculation, the automatic review archive starts after both directions finish writing every requested state. A failed direction disables the combined runner list. Single-direction calculations publish their own review archive.
 
+The ESM form checks saved X/Y periods after applying the selected wall-area source. Completion refreshes the paired result using the current selections and preserves the form inputs. A combined export with blank period fields checks for matching saved results before asking for a new Rayleigh solve. The reader checks model and configuration hashes, the selected story ledger, stiffness state, both wall areas, empirical ESM inputs and support case. Newly saved runs also record the actual seismic mass policy.
+
+Calculate + export checks both directional references before writing a case. A missing pair or a mismatch with the current form first checks for an already matching saved pair. Otherwise it starts one preliminary solve using the displayed settings and resumes the requested export after verification. A change to the model inputs or export selections during the solve leaves the results available for review. An unchanged manual or explicitly selected workbook period retains its existing diagnostic provenance.
+
 - `resolve_esm_state_periods(height_m,aw_by_axis,factor,states,rayleigh_by_state)`: selects the *matching limit-state* X and Y periods as min(calculated Rayleigh period, amplified `0.075H^.75/sqrt(Aw)`). Strict units: H [m], Aw [m²], period [s]. A `Both` state request fails if separate SLS Rayleigh evidence is absent, rather than silently reusing ULS stiffness-period values.
 - `ESMGui._adopted_axis_period`: workbook adopted-period reference is now *opt-in* and is never labelled a native Rayleigh result; verifies selected Aw against the imported workbook Aw and, when available, independent exported geometry. A mismatched workbook value or reference beyond 1.25 empirical is rejected.
 - `recommended_story_weight_input`: prefers model-tag-matched assembled story CSV, retaining the historical manual-CSV override. Story weights and effective wall areas are physical inputs requiring ETABS verification: source correctness is not implied by tag equality.
@@ -167,3 +171,12 @@ A new ESM case previously could be written directly into a folder selected from 
 Each individual generated runner still writes its own exact source-state response directory; this change does not merge ULS and SLS physical runs or change cases, stiffness, supports, gravity, P-Delta or solver equations. A review SNAPSHOT is deliberately separate from original solver data. Project-specific native verification and fully source-matched across-state combined exporting remain open independently.
 
 Regression: `tests/test_esm_single_output_owner_20261123.py`. Existing result paths are left in place.
+
+
+## 2026-12-05 — Module 22 storey-weight input integrity
+
+Direct/manual ESM and the assembled-ledger auto-selection now reuse the same `read_story_csv` parser. Duplicate CSV headings and wrong-width rows are refused instead of silently discarding values. Rejected assembled ledgers retain the existing explicitly review-required manual fallback; source CSV bytes are never rewritten. The shared reader is also consumed by MRSM. Story-weight equations, Table 5-1 factors, Clause 6 distribution, stiffness-state isolation, period adoption, supported diagnostic cases and output routing are unchanged. This check is not ETABS mass equivalence or native solver verification. Existing blank complete-width template rows remain skippable.
+
+## 2026-12-05 — linked Excel source-state preflight
+
+The linked ESM action uses the existing source-state guard before source/workbook/engine selection and refuses a busy action before showing dialogs. Recheck the state after file selection before the Aw lookup and worker start. Known incompatible ULS/SLS sources and combined Both selection are blocked; the existing guard's behavior for an unknown source state is unchanged. Explicit research-reference workflows, original workbook copies, physical model, period arithmetic and response-spectrum settings remain unchanged. Isolated Python replay of the transcribed prefix: baseline 1/3 passed, proposed 3/3 passed. Production regression extracts the actual callback with mocked source selection. Native ETABS/Windows execution not verified. This completes the identified missing source-state guard from historical #15/#20, not native ESM acceptance.

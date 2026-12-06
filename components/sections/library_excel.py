@@ -11,10 +11,16 @@ implicit conversions.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from hashlib import sha256
 from pathlib import Path
+import hashlib
 import json
+import math
+import os
 import re
+import tempfile
+
+from components.shared.file_hashing import sha256_file
+from components.inputs.export_mirror import require_unlinked_export_path
 
 SHEETS = (
     ("Section formulations", "section_formulations"),
@@ -23,7 +29,7 @@ SHEETS = (
     ("Validation and limits", "validation_limits"),
 )
 
-def library_tables(folder):
+def library_tables(folder, *, payload=None):
     """Single source of truth used by both GUI and Excel; never infer approval.
     [REF docs/source/components/sections/library_excel.py.md]
     """
@@ -33,17 +39,22 @@ def library_tables(folder):
     return [
         ("Section formulations", library()),
         ("Parameter values and citations", parameter_sources()),
-        ("Current source parameters", source_parameter_inventory(folder)),
+        ("Current source parameters", source_parameter_inventory(folder, payload=payload)),
         ("Validation and limits", validation_inventory()),
     ]
 
 
-def _safe_excel_value(value):
-    """Neutralize formula injection from imported ETABS labels/source metadata."""
+def _safe_excel_value(value, *, label=''):
+    """Reject unrepresentable numbers and neutralize imported formula strings."""
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError(f'Nonfinite material library value at {label or "cell"}: {value}')
     if value is None or isinstance(value, (bool, int, float)):
         return value
     if isinstance(value, (dict, list, tuple)):
-        value = json.dumps(value, ensure_ascii=False, default=str)
+        try:
+            value = json.dumps(value, ensure_ascii=False, default=str, allow_nan=False)
+        except ValueError as exc:
+            raise ValueError(f'Invalid or nonfinite material library value at {label or "cell"}: {exc}') from exc
     value = str(value)
     if value.lstrip().startswith(("=", "+", "-", "@")):
         return "'" + value
@@ -54,7 +65,7 @@ def _fingerprint(path):
     path = Path(path)
     if not path.is_file():
         return "NOT_PRESENT"
-    return sha256(path.read_bytes()).hexdigest()
+    return sha256_file(path)
 
 
 def export_material_section_library(folder, path=None, *, tables=None):
@@ -72,18 +83,36 @@ def export_material_section_library(folder, path=None, *, tables=None):
     except ImportError as exc:
         raise RuntimeError("openpyxl is required. Install with conda-forge: conda install -c conda-forge openpyxl") from exc
 
-    folder = Path(folder)
+    folder = require_unlinked_export_path(folder)
     if not folder.is_dir():
         raise FileNotFoundError(f"Selected model export folder does not exist: {folder}")
-    tables = library_tables(folder) if tables is None else tables
+    model_path = require_unlinked_export_path(folder / "OpenSees_Complete_Model_Data_V118.json")
+    config_path = require_unlinked_export_path(folder / "OpenSees_Complete_Model_Config_V118.json")
+    if tables is None:
+        if model_path.is_file():
+            raw = model_path.read_bytes()
+            model_sha = hashlib.sha256(raw).hexdigest()
+            payload = json.loads(raw.decode("utf-8-sig"))
+            del raw
+            if not isinstance(payload, dict):
+                raise ValueError("Model source must be a JSON object")
+            binding = "MODEL_DATA_ROWS_AND_DIGEST_SAME_BYTES"
+        else:
+            payload = {}
+            model_sha = "NOT_PRESENT"
+            binding = "MODEL_DATA_NOT_PRESENT"
+        tables = library_tables(folder, payload=payload)
+        del payload
+    else:
+        model_sha = _fingerprint(model_path)
+        binding = "CALLER_SUPPLIED_TABLES_NOT_SOURCE_BOUND"
     if path is None:
         outdir = folder / "02_MODEL" / "MATERIAL_SECTION_LIBRARY"
-        outdir.mkdir(parents=True, exist_ok=True)
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         path = outdir / f"OpenSees_Material_Section_Library_{timestamp}.xlsx"
-    else:
-        path = Path(path)
-        path.parent.mkdir(parents=True, exist_ok=True)
+    path = require_unlinked_export_path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    require_unlinked_export_path(path)
     if path.exists():
         raise FileExistsError(f"Existing review workbook will not be overwritten: {path}")
 
@@ -95,8 +124,8 @@ def export_material_section_library(folder, path=None, *, tables=None):
         ("Scope", "Source inventory and illustrative/current parameter records; not a design/certification document"),
         ("Generated UTC", datetime.now(timezone.utc).isoformat()),
         ("Selected model export", str(folder.resolve())),
-        ("Model data SHA256", _fingerprint(folder / "OpenSees_Complete_Model_Data_V118.json")),
-        ("Model config SHA256", _fingerprint(folder / "OpenSees_Complete_Model_Config_V118.json")),
+        ("Model data SHA256", model_sha),
+        ("Model config SHA256", _fingerprint(config_path)),
         ("Source EDB", "Original model is not opened or modified by this exporter"),
         ("Analysis basis", "NBC 105:2025 governs seismic; IS 16700:2023 project-required initial P-Delta and conventional slab bending only"),
         ("Current source parameters", "Elastic ETABS source values, NOT cyclic/reinforcement calibration"),
@@ -104,6 +133,7 @@ def export_material_section_library(folder, path=None, *, tables=None):
         ("FVD / BRB", "Requires specific device/test source; example inputs do not authorize use"),
         ("Data handling", "Exports only to the selected local model folder; review before sharing"),
         ("Workflow", "Do not re-import this spreadsheet as solver settings without validated import and source-hash check"),
+        ("Source parameter binding", binding),
     ]
     for row in metadata_rows:
         metadata.append([_safe_excel_value(v) for v in row])
@@ -111,24 +141,27 @@ def export_material_section_library(folder, path=None, *, tables=None):
     metadata.column_dimensions["B"].width = 108
     metadata.freeze_panes = "B2"
 
-    used = set()
+    used = {metadata.title.casefold()}
     for title, rows in tables:
         # Excel limits worksheet names to 31 characters and prohibits []:*?/\\.
         name = re.sub(r'[\\/*?:\[\]]', "_", title)[:31]
-        original = name
+        original = name or "Sheet"
+        name = original
         suffix = 2
-        while name in used:
-            name = original[:27] + f"_{suffix}"
+        while name.casefold() in used:
+            ending = f"_{suffix}"
+            name = original[:31-len(ending)] + ending
             suffix += 1
-        used.add(name)
+        used.add(name.casefold())
         sheet = wb.create_sheet(name)
         if not rows:
             sheet.append(["status", "NO_ROWS"])
             continue
         keys = list(dict.fromkeys(key for row in rows for key in row.keys()))
         sheet.append([_safe_excel_value(k) for k in keys])
-        for row in rows:
-            sheet.append([_safe_excel_value(row.get(k)) for k in keys])
+        for row_number, row in enumerate(rows, 2):
+            sheet.append([_safe_excel_value(row.get(key), label=f'{name}, row {row_number}, {key}')
+                          for key in keys])
         sheet.freeze_panes = "A2"
         sheet.auto_filter.ref = sheet.dimensions
         for col, key in enumerate(keys, 1):
@@ -148,5 +181,25 @@ def export_material_section_library(folder, path=None, *, tables=None):
             cell.fill = PatternFill("solid", fgColor="17345A")
             cell.alignment = Alignment(vertical="center", wrap_text=True)
         sheet.row_dimensions[1].height = 28
-    wb.save(path)
+    # Publish the closed XLSX without replacing a competing destination.
+    # [REF docs/source/components/sections/library_excel.py.md]
+    require_unlinked_export_path(path)
+    fd, name = tempfile.mkstemp(prefix=".library_", suffix=".partial", dir=path.parent)
+    staged = Path(name)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            wb.save(stream)
+        require_unlinked_export_path(path)
+        if os.name == 'nt':
+            os.rename(staged, path)
+        else:
+            os.link(staged, path)
+    except BaseException as exc:
+        try:
+            staged.unlink(missing_ok=True)
+        except OSError as cleanup_error:
+            exc.add_note(f'Could not remove incomplete workbook stage: {cleanup_error}')
+        raise
+    else:
+        staged.unlink(missing_ok=True)
     return str(path)

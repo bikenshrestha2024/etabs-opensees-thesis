@@ -23,6 +23,7 @@ Resolution rules and the full citation of every source that is not in the master
 | L054 | INDEXED | Loading protocols for qualification testing of BRBs considering global performance requirements | `device_recording` (2) |
 | L068 | INDEXED | EN 1992-1-1:2023 Eurocode 2 Design of concrete structures Part 1-1 | `source_purity` (1) |
 | L094 | INDEXED | Shear-flexure-interaction models for planar and flanged reinforced concrete walls | `source_purity` (2) |
+| L105 | INDEXED | NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision) | `nbc105_2025_audit` (1) |
 | LATBSDC 2020 | CITED_NOT_INDEXED | Los Angeles Tall Buildings Structural Design Council (2020) An Alternative Procedure for Seismic Analysis and Design of Tall Buildings Located in the Los Angeles Region (2020 edition) | `building_exploratory` (2), `damping_regions` (3), `runner_and_gui` (3), `soil_c_physics_preflight` (3) |
 | Mander et al. 1988 | INDEXED | Mander J.B., Priestley M.J.N., Park R. (1988) Theoretical stress-strain model for confined concrete, J. Struct. Eng. 114(8):1804-1826, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804) | `building_exploratory` (3), `research_building_materials` (2) |
 | NBC105-2025 | REGISTER | DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy | `building_exploratory` (5), `damping_regions` (5), `direct_existing_model` (1), `nbc105_2025_audit` (8), `nbc105_horizontal_input` (4), `research_building_materials` (2), `runner_and_gui` (2), `seismomatch_audit` (3), `soil_c_nltha_suite` (2), `soil_c_physics_preflight` (4), `thesis_quality` (1), `variant_comparison` (2) |
@@ -52,34 +53,34 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | Module | Lines | Tags | Module-level tag | Sources cited | Internal cross-references |
 |---|---|---|---|---|---|
 | `batch_execution` | 166 | 5 | none: process scheduling and input-hash binding; no literature basis | - | 4 |
-| `building_exploratory` | 1298 | 22 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 8 |
+| `building_exploratory` | 1301 | 22 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 8 |
 | `damping_regions` | 172 | 14 | yes | Charney 2008, Chopra textbook, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
 | `device_recording` | 256 | 10 | yes | L010, L012, L053, L054, OpenSees documentation | 6 |
-| `direct_existing_model` | 758 | 9 | yes | NBC105-2025 | 9 |
+| `direct_existing_model` | 768 | 9 | yes | NBC105-2025 | 9 |
 | `energy_balance` | 250 | 8 | yes | Charney 2008, Christopoulos & Filiatrault 2006, Uang & Bertero 1990 | 0 |
 | `failure_evidence` | 245 | 3 | none: bounded diagnostic capture of solver state; no literature basis | OpenSees documentation | 1 |
 | `first_step_transition` | 221 | 5 | yes | - | 5 |
-| `full_record_gate` | 341 | 6 | none: numerical completeness checks of accepted states; NBC105-2025 §9.3 and PEER 2015/12 are separate acceptance gates not implemented here | - | 5 |
+| `full_record_gate` | 347 | 6 | none: numerical completeness checks of accepted states; NBC105-2025 §9.3 and PEER 2015/12 are separate acceptance gates not implemented here | - | 5 |
 | `ground_acceleration` | 86 | 3 | yes | OpenSees documentation | 0 |
-| `literature_demo` | 138 | 7 | yes | OpenSees documentation | 0 |
+| `literature_demo` | 207 | 8 | yes | OpenSees documentation | 1 |
 | `literature_materials` | 41 | 3 | yes | OpenSees documentation, PEER 2015/12, R01 | 1 |
 | `material_draft` | 167 | 5 | yes | PEER 2015/12, R01 | 4 |
-| `material_source_sets` | 210 | 8 | yes | OpenSees documentation, PEER 2015/12, R01 | 4 |
-| `nbc105_2025_audit` | 127 | 10 | yes | NBC105-2025 | 2 |
-| `nbc105_horizontal_input` | 172 | 7 | yes | NBC105-2025, OpenSees documentation | 0 |
+| `material_source_sets` | 217 | 8 | yes | OpenSees documentation, PEER 2015/12, R01 | 4 |
+| `nbc105_2025_audit` | 127 | 10 | yes | L105, NBC105-2025 | 2 |
+| `nbc105_horizontal_input` | 178 | 7 | yes | NBC105-2025, OpenSees documentation | 0 |
 | `one_storey_wall_probe` | 202 | 6 | yes | Kolozvari Lopez Massone 2023, OpenSees documentation, PEER 2015/12, R01 | 2 |
 | `paper_specimen_sources` | 90 | 4 | yes | PEER 2015/12, R01 | 0 |
-| `research_building_materials` | 464 | 11 | yes | Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 7 |
-| `runner_and_gui` | 1550 | 15 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 7 |
+| `research_building_materials` | 472 | 11 | yes | Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 7 |
+| `runner_and_gui` | 1554 | 15 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 7 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
-| `soil_c_nltha_suite` | 341 | 6 | yes | NBC105-2025 | 4 |
+| `soil_c_nltha_suite` | 348 | 6 | yes | NBC105-2025 | 4 |
 | `soil_c_physics_preflight` | 218 | 7 | yes | LATBSDC 2020, NBC105-2025, PEER TBI 2017, R10 | 2 |
-| `soil_c_run_matrix` | 310 | 6 | none: run-configuration generator; the NBC105-2025 pairing checks are in soil_c_nltha_suite | - | 5 |
+| `soil_c_run_matrix` | 312 | 6 | none: run-configuration generator; the NBC105-2025 pairing checks are in soil_c_nltha_suite | - | 5 |
 | `source_model_handoff` | 190 | 6 | yes | - | 6 |
 | `source_purity` | 119 | 8 | yes | EN 1992-1-1:2023, L006, L031, L068, L094, PEER 2015/12 | 3 |
-| `steel02_carreno_reference` | 107 | 4 | yes | Carreño et al. 2020 | 3 |
-| `thesis_quality` | 318 | 8 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 7 |
-| `variant_comparison` | 314 | 6 | yes | L010, NBC105-2025 | 4 |
+| `steel02_carreno_reference` | 108 | 4 | yes | Carreño et al. 2020 | 3 |
+| `thesis_quality` | 349 | 8 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 7 |
+| `variant_comparison` | 321 | 6 | yes | L010, NBC105-2025 | 4 |
 | `wall_boundary_mapping` | 443 | 9 | yes | PEER 2015/12, R01 | 9 |
 | `wall_diagnostics` | 153 | 3 | yes | Kolozvari Lopez Massone 2023, L007 | 2 |
 | `wall_topology` | 139 | 4 | yes | R12 | 3 |

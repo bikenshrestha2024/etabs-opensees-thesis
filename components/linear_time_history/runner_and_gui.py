@@ -160,6 +160,20 @@ def parse_linear_gui_numeric_inputs(raw, *, source_state, selected_state, x_only
     }
 
 
+def _linear_report_scope(records, preliminary):
+    """Describe observed LTHA duration scope without granting acceptance.
+
+    [REF docs/source/components/linear_time_history/runner_and_gui.py.md]
+    A mixed-duration batch is diagnostic as a whole; numerical values remain
+    unchanged. The record summaries retain their individual completion gates.
+    """
+    if any(r['is_truncated_trial'] for r in records):
+        return 'TRUNCATED DIAGNOSTIC — not a completed suite assessment'
+    if preliminary:
+        return 'PRELIMINARY SETUP CHECK — not a completed suite assessment'
+    return 'Selected suite; review record-set adequacy independently'
+
+
 def _linear_drift_extrema(lines, stories):
     """Return exact signed extrema and absolute peaks of finite accepted drifts.
 
@@ -595,12 +609,15 @@ def _run_analysis(config):
     # NBC §8.1.3 statistic is applied to pair-level response demands. The two
     # required direction-swapped runs are enveloped within each orthogonal pair;
     # the response statistic is then selected by the number of record pairs.
+    assessment_scope = _linear_report_scope(records, config.get('preliminary_selection', False))
+    truncated_batch = any(r["is_truncated_trial"] for r in records)
     pair_peak_keys = ("peak_roof_UX_m", "peak_roof_UY_m", "peak_story_drift_X", "peak_story_drift_Y")
     pair_demands = []
     for pair_id in dict.fromkeys(r["pair_id"] for r in records):
         pair_cases = [r for r in records if r["pair_id"] == pair_id]
         demand = {"pair_id": pair_id, "field_type": pair_cases[0].get("field_type", "Custom"),
-                  "orientations_included": [r["orientation"] for r in pair_cases]}
+                  "orientations_included": [r["orientation"] for r in pair_cases],
+                  "assessment_scope": assessment_scope}
         for key in pair_peak_keys:
             demand[key] = max(r[key] for r in pair_cases)
         pair_demands.append(demand)
@@ -628,7 +645,11 @@ def _run_analysis(config):
             key = f"peak_story_drift_{axis}"
             if aggregate.get(key) is not None:
                 aggregate[f"drift_screen_{axis}"] = drift_ratio_status(aggregate[key], config["limit_state"])
-        return {"set": label, "pair_count": n_pairs, "statistic": method, "response_demands": aggregate}
+        if truncated_batch:
+            label = "TRUNCATED DIAGNOSTIC | " + label
+            method = "DIAGNOSTIC ONLY | " + method
+        return {"set": label, "pair_count": n_pairs, "statistic": method,
+                "assessment_scope": assessment_scope, "response_demands": aggregate}
 
     aggregation = {"all_selected_pairs": _aggregate_pair_set(pair_demands, "all selected records")}
     for field_type in dict.fromkeys(d["field_type"] for d in pair_demands):
@@ -637,7 +658,8 @@ def _run_analysis(config):
 
     x_envelope = None
     if config.get("motion_mode") == "X_ONLY_SCREENING":
-        x_envelope = {"basis": "maximum across six individual X records per NBC §8.1.3 (<7 records)",
+        x_envelope = {"basis": f"descriptive maximum across {len(records)} individual X records (directional screening)",
+            "assessment_scope": assessment_scope,
             "peak_roof_UX_m": max(r["peak_roof_UX_m"] for r in records),
             "peak_story_drift_X": max(r["peak_story_drift_X"] for r in records),
             "drift_screen_X": drift_ratio_status(max(r["peak_story_drift_X"] for r in records), config["limit_state"])}
@@ -649,8 +671,9 @@ def _run_analysis(config):
         "model_script": config["model_script"], "limit_state_context": config["limit_state"], "torsion_sensitive": config["torsion_sensitive"],
         "trial_duration_s": config.get("trial_duration_s"),
         "acceptance_classification": ("DIAGNOSTIC_NOT_CODE_ACCEPTANCE" if
-                any(r["is_truncated_trial"] for r in records) else
+                truncated_batch else
                 "FULL_RECORD_REQUIRES_SEPARATE_ACCEPTANCE"),
+        "assessment_scope": assessment_scope,
         "record_pairs": len(motions) if config.get("motion_mode") != "X_ONLY_SCREENING" else 0,
         "individual_record_count": len(motions), "motion_case_count": len(records),
         "pair_aggregation_guidance": "For each orthogonal pair, the two required swapped-orientation analyses are enveloped by taking the larger peak demand for each response quantity. NBC §8.1.3 then selects maximum for fewer than 7 pairs or arithmetic mean for more than 7 pairs. The supplied combined suite has 8 pairs; near-field (6) and far-field (2) subgroup statistics are reported separately for comparison. Exactly 7 is left flagged because the clause wording does not specify it.",
@@ -675,8 +698,10 @@ def _run_analysis(config):
             axes[i,1].bar(labels,[r['peak_story_drift_'+axis] for r in records],color='#bb4a55')
             axes[i,1].set(title='Peak interstorey drift '+axis,ylabel='drift ratio')
             for ax in axes[i]:ax.tick_params(axis='x',rotation=25,labelsize=7);ax.grid(axis='y',alpha=.25)
-        scope='PRELIMINARY' if config.get('preliminary_selection') else 'Selected suite'
-        fig.suptitle(f"{config['limit_state']} | Linear time history | {scope} | XY / YX")
+        scope = ("TRUNCATED DIAGNOSTIC" if truncated_batch else
+                 "PRELIMINARY" if config.get('preliminary_selection') else "Selected suite")
+        directions = "X-only screening" if config.get("motion_mode") == "X_ONLY_SCREENING" else "XY / YX"
+        fig.suptitle(f"{config['limit_state']} | Linear time history | {scope} | {directions}")
         fig.savefig(out / "NBC105_Linear_Time_History_V115.png", dpi=170); plt.close(fig)
         if config.get("motion_mode") == "X_ONLY_SCREENING":
             fig, ax = plt.subplots(figsize=(10, 5), constrained_layout=True)
@@ -684,7 +709,7 @@ def _run_analysis(config):
                 hist = _read_csv(record["history_csv"])
                 roof_key = f"{stories[-1]['story_name']}_UX_m"
                 ax.plot([float(r["time_s"]) for r in hist], [1000 * float(r[roof_key]) for r in hist], linewidth=.7, label=record["pair_id"])
-            ax.set(title="X-direction screening: relative roof displacement histories", xlabel="Time (s)", ylabel="Relative roof Ux (mm)")
+            ax.set(title=scope+" | X-direction screening: relative roof displacement histories", xlabel="Time (s)", ylabel="Relative roof Ux (mm)")
             ax.grid(True, alpha=.25); ax.legend(fontsize=7, ncol=2)
             fig.savefig(out / "NBC105_Linear_Time_History_Roof_UX_Histories_V115.png", dpi=160); plt.close(fig)
     except Exception as exc: warnings.append(f"Matplotlib overview unavailable: {exc}")
@@ -698,11 +723,11 @@ def _run_analysis(config):
         for c in ws[1]: c.font = Font(bold=True, color="FFFFFF"); c.fill = PatternFill("solid", fgColor="244062")
         ws.freeze_panes = "A2"; ws.auto_filter.ref = ws.dimensions
         agg_sheet = wb.create_sheet("NBC Aggregation")
-        agg_sheet.append(["Record set", "Pair count", "NBC statistic", *pair_peak_keys, "Drift screen X", "Drift screen Y"])
+        agg_sheet.append(["Record set", "Pair count", "NBC statistic", *pair_peak_keys, "Drift screen X", "Drift screen Y", "Assessment scope"])
         for group in aggregation.values():
             response = group["response_demands"]
             agg_sheet.append([group["set"], group["pair_count"], group["statistic"],
-                *[response.get(k) for k in pair_peak_keys], response.get("drift_screen_X"), response.get("drift_screen_Y")])
+                *[response.get(k) for k in pair_peak_keys], response.get("drift_screen_X"), response.get("drift_screen_Y"), group["assessment_scope"]])
         agg_sheet.freeze_panes = "A2"
         for c in agg_sheet[1]: c.font = Font(bold=True, color="FFFFFF"); c.fill = PatternFill("solid", fgColor="244062")
         info = wb.create_sheet("Method and checks")
@@ -714,6 +739,7 @@ def _run_analysis(config):
                     ("Ground motion scaling", "User-supplied; target matching is not performed by this utility"),
                     ("Gravity state", "Model-builder must complete gravity first; runner then calls ops.loadConst('-time',0.0)"),
                     ("Relative response", "UniformExcitation node response is relative to ground motion"),
+                    ("Assessment scope", assessment_scope),
                     ("Aggregation", summary["pair_aggregation_guidance"]),
                     ("Drift screening", "ULS 0.025; SLS 0.006 per numerical values in NBC §5.5.3. §8.1.3.1 cross-references §5.6, which is accidental eccentricity in the 2025 edition; this discrepancy is flagged for engineer review."),
                     ("Design boundary", "No member force design. ULS elastic member actions require division by Rμ per §8.1.3.2.")]: info.append(row)
@@ -731,9 +757,10 @@ def _run_analysis(config):
     except Exception as exc: warnings.append(f"Excel workbook unavailable: {exc}")
     summary['selected_pair_ids']=config.get('selected_pair_ids')
     summary['preliminary_selection']=bool(config.get('preliminary_selection',False))
-    summary['assessment_scope']='PRELIMINARY SETUP CHECK — not a completed suite assessment' if config.get('preliminary_selection') else 'Selected suite; review record-set adequacy independently'
+    summary['assessment_scope']=assessment_scope
     if warnings: summary["output_warnings"] = warnings
     (out / "NBC105_Linear_Time_History_Summary_V115.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print(f"[REPORT SCOPE] {assessment_scope}", flush=True)
     print(f"[COMPLETE] {len(records)} motion/orientation cases; elapsed={summary['elapsed_seconds']:.2f}s; output={out}", flush=True)
     for warning in warnings: print(f"[WARNING] {warning}", flush=True)
 

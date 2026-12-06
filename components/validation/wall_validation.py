@@ -88,7 +88,8 @@ def lu(out,full=False):
  """Run checked official model construction; replace unchecked original solver loop. [REF components/validation/wall_validation.py SOURCES lu2015 (Lu 2015 doi:10.1016/j.finel.2015.01.006; OpenSeesPyDoc RCshearwall)]"""
  import openseespy.opensees as o
  source=ROOT/'wall_validation_sources/RCshearwall.py'
- tree=ast.parse(source.read_text(encoding='utf-8-sig'))
+ source_bytes=source.read_bytes()
+ tree=ast.parse(source_bytes.decode('utf-8-sig'))
  allowed={'wipe','model','nDMaterial','uniaxialMaterial','section','node','element','fixY'}
  # Only execute literal model-definition calls; no imports, file writes, plotting or original unchecked analyses.
  env={name:getattr(o,name) for name in allowed};env['ShellType']='ShellNLDKGQ'
@@ -102,7 +103,11 @@ def lu(out,full=False):
  o.loadConst('-time',0);o.wipeAnalysis();o.timeSeries('Linear',2);o.pattern('Plain',2,2);o.load(53,1,0,0,0,0,0)
  o.constraints('Penalty',1e20,1e20);o.numberer('RCM');o.system('BandGeneral');o.test('NormDispIncr',1e-5,1000);o.algorithm('KrylovNewton');o.integrator('DisplacementControl',53,1,1e-5);o.analysis('Static')
  targets=[.0001,-.0001,0.]
- if full:targets=[float(x) for x in (ROOT/'wall_validation_sources/RCshearwall_Load_input.txt').read_text(encoding='utf-8-sig').split()]
+ protocol_sha256=None
+ if full:
+  protocol_bytes=(ROOT/'wall_validation_sources/RCshearwall_Load_input.txt').read_bytes()
+  targets=[float(x) for x in protocol_bytes.decode('utf-8-sig').split()]
+  protocol_sha256=hashlib.sha256(protocol_bytes).hexdigest()
  if not targets or not all(math.isfinite(target) for target in targets):
   raise ValueError('Lu protocol requires nonempty finite displacement targets')
  rows=[dict(displacement_m=_finite_response(o.nodeDisp(53,1),'initial displacement_m'),base_shear_kN=0.)]
@@ -117,10 +122,12 @@ def lu(out,full=False):
    o.reactions()
    _append_response(out,'lu_numerical_history.csv',rows,o.nodeDisp(53,1),-sum(o.nodeReaction(n,1) for n in range(1,6))/1000)
   else:
-   write_csv(out/'lu_numerical_history.csv',rows)
-   raise RuntimeError('Target step bound exceeded; partial finite rows retained')
+   # The last permitted successful step can itself reach the target.
+   if abs(target-rows[-1]['displacement_m'])>=1e-10:
+    write_csv(out/'lu_numerical_history.csv',rows)
+    raise RuntimeError('Target step bound exceeded; partial finite rows retained')
  write_csv(out/'lu_numerical_history.csv',rows);o.wipe()
- return {'status':'CYCLIC_RUN_COMPLETED' if full else 'NUMERICAL_SMOKE_COMPLETED','gravity_relative_error':abs(reaction-246000)/246000,'history_rows':len(rows),'experimental_validation':'NOT_ACCEPTED: needs protocol alignment, metric review and independent validation','native_units':'N,m,s; outputs converted to kN,m','source_sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'boundary_scope':'Official specimen includes special boundary reinforcement. Do not copy into unconfined core.'}
+ return {'status':'CYCLIC_RUN_COMPLETED' if full else 'NUMERICAL_SMOKE_COMPLETED','gravity_relative_error':abs(reaction-246000)/246000,'history_rows':len(rows),'experimental_validation':'NOT_ACCEPTED: needs protocol alignment, metric review and independent validation','native_units':'N,m,s; outputs converted to kN,m','source_sha256':hashlib.sha256(source_bytes).hexdigest(),'protocol_sha256':protocol_sha256,'boundary_scope':'Official specimen includes special boundary reinforcement. Do not copy into unconfined core.'}
 
 def compare(reference,simulation,out):
  """Compare signed peaks/whole-path work without unsafe cyclic displacement interpolation. [REF components/validation/wall_validation.py CHECKS cyclic_experiment (signed peaks and work; no external source)]"""
@@ -150,6 +157,15 @@ def new_run_directory(root):
  parent=require_unlinked_export_path(Path(root)/'RUNS')
  parent.mkdir(parents=True,exist_ok=True)
  return Path(mkdtemp(prefix='Run_',dir=parent))
+
+def _lu_plot_reference():
+ """Read the published two-column mm/kN curve for the optional visual overlay."""
+ source=ROOT/'wall_validation_sources/RCshearwall_TestOutput.txt'
+ raw=source.read_bytes()
+ values=[tuple(map(float,line.split())) for line in raw.decode('utf-8-sig').splitlines() if line.strip()]
+ if len(values)<2 or any(len(row)!=2 or not all(map(math.isfinite,row)) for row in values):
+  raise ValueError('Lu plot reference requires at least two finite displacement/shear pairs')
+ return values,hashlib.sha256(raw).hexdigest()
 
 def run(out,route='both',full=False):
  """Run the selected wall validation routes and write the report files. [REF components/validation/wall_validation.py SOURCES and CHECKS (R01/R02 wall benchmarks; numerical verification only)]"""
@@ -187,6 +203,14 @@ def run(out,route='both',full=False):
  report['checks']['axial_equilibrium']={'status':'MEASURED_NOT_ACCEPTED' if measured else 'NOT_EVALUATED','required_evidence':'Per-route gravity relative error is reported for completed diagnostics. Set project acceptance criteria separately.'}
  report['elapsed_s']=time.perf_counter()-start
  report['scope']='Numerical diagnostics and validation plan only. Not all checks implemented or passed; project wall remains uncalibrated.'
+ reference_values=[]
+ if route in ('both','lu2015'):
+  try:
+   reference_values,reference_sha=_lu_plot_reference()
+  except (OSError,ValueError) as exc:
+   report['lu_plot_reference']={'status':'UNAVAILABLE','reason':str(exc)}
+  else:
+   report['lu_plot_reference']={'status':'AVAILABLE_FOR_VISUAL_OVERLAY','sha256':reference_sha}
  from components.inputs.output_contract import atomic_json
  atomic_json(out/'wall_validation.json',report)
  write_csv(out/'validation_matrix.csv',[dict(check=k,**v) for k,v in report['checks'].items()])
@@ -198,10 +222,11 @@ def run(out,route='both',full=False):
   if f.exists():
    with f.open(encoding='utf-8-sig') as s:rows=list(csv.DictReader(s))
    ax.plot([1000*float(r['displacement_m']) for r in rows],[float(r['base_shear_kN']) for r in rows])
-  if name=='lu' and route in ('both','lu2015'):
-   reference=ROOT/'wall_validation_sources/RCshearwall_TestOutput.txt'
-   values=[list(map(float,line.split())) for line in reference.read_text(encoding='utf-8-sig').splitlines() if line.strip()]
-   ax.plot([v[0] for v in values],[v[1] for v in values],color='gray',alpha=.6,label='Published test, mm/kN');ax.legend()
+  if name=='lu' and reference_values:
+   x,y=zip(*reference_values)
+   ax.plot(x,y,color='gray',alpha=.6,label='Published test, mm/kN');ax.legend()
+  elif name=='lu' and report.get('lu_plot_reference',{}).get('status')=='UNAVAILABLE':
+   ax.text(.03,.97,'Published reference unavailable',transform=ax.transAxes,va='top')
   ax.set(title=title,xlabel='Displacement (mm)',ylabel='Base shear (kN)');ax.grid()
  fig.tight_layout();fig.savefig(out/'wall_diagnostics.png',dpi=140);plt.close(fig)
  print(json.dumps(report['routes'],indent=2),flush=True);return report

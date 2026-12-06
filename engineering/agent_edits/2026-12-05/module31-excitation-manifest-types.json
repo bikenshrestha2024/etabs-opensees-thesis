@@ -1,0 +1,18 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "2a4b84a5f0a8ee39eb69e6c0a2afdd36e9da157c",
+  "source_blob": "5378afeb40801ddc0275391167adf230fa325a26",
+  "scope": "EXTEND independent saved command manifest verification",
+  "tests": {
+    "isolated_transcribed_predicates": {
+      "baseline_passed": 3,
+      "candidate_passed": 11,
+      "fixtures": 11,
+      "method": "CPython, actual temporary JSON files; not a production import"
+    },
+    "production": "PENDING"
+  },
+  "native": "NOT_VERIFIED",
+  "performance": "NOT_MEASURED",
+  "engineering_contract": "unchanged"
+}

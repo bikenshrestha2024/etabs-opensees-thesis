@@ -1,0 +1,14 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "69d54a1296625d64d0b6e6a3be247c5f082a074b",
+  "scope": "EXTEND PDF numeric verifier encoding; consolidate #168/#129 plans without upgrading gates",
+  "local_mocked_excerpt": {
+    "baseline_passed": 1,
+    "baseline_failed": 1,
+    "candidate_passed": 2
+  },
+  "production_ci": "PENDING",
+  "native": "NOT_VERIFIED",
+  "source_pdf": "NOT_REVERIFIED",
+  "limitations": "Historical benchmark and alternate digest alias not adopted; no physics or acceptance changes"
+}

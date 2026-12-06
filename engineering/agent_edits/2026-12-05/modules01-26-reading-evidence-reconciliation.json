@@ -1,0 +1,30 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "c439db8c3e497e031baaa7d4b254c171232fb824",
+  "scope": "Reconcile prior reading classifier PR #401 and historical MRSM evidence #209; consolidate outstanding branch sweep",
+  "tools": [
+    "GitHub",
+    "Superpowers",
+    "local Python",
+    "independent JavaScript projection"
+  ],
+  "tests": {
+    "transcribed_classifier": {
+      "baseline_pass": 14,
+      "baseline_fail": 22,
+      "candidate_pass": 36,
+      "candidate_fail": 0
+    },
+    "catalog": {
+      "count": 105,
+      "recorded_prose": 25,
+      "recorded_legacy": 20,
+      "pending_no_full_read": 55,
+      "pending_scope": 5,
+      "pending_order_equal": true
+    },
+    "production_ci": "PENDING"
+  },
+  "native": "NOT_VERIFIED",
+  "limits": "No full checkout; no new full-text review or engineering parameter changes. Current semantic attestations preserved."
+}

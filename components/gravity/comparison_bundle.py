@@ -141,6 +141,30 @@ def digest(path):
     from components.shared.file_hashing import sha256_file
     return sha256_file(path)
 
+
+def _archive_duplicate_aliases(stage):
+    """Store byte-identical staged artifacts once and preserve their logical paths."""
+    members_by_size = {}
+    for path in stage.rglob("*"):
+        if path.is_file():
+            members_by_size.setdefault(path.stat().st_size, []).append(path.relative_to(stage))
+    aliases = []
+    secondary_folders = {"all_case_outputs", "primary_32_diagnostic", "single_run_root"}
+    for size, members in members_by_size.items():
+        if len(members) < 2:
+            continue
+        canonical = {}
+        for relative in sorted(members, key=lambda p: (p.parts[0] in secondary_folders, p.as_posix())):
+            path = stage / relative
+            checksum = digest(path)
+            name = relative.as_posix()
+            first = canonical.setdefault(checksum, name)
+            if name != first:
+                aliases.append(dict(relative_path=name, stored_as=first, bytes=size, sha256=checksum))
+                path.unlink()
+    return sorted(aliases, key=lambda item: item["relative_path"])
+
+
 def _csv(path, rows, cols):
     path.parent.mkdir(parents=True,exist_ok=True)
     with path.open("w",encoding="utf-8-sig",newline="") as f:
@@ -228,6 +252,86 @@ def _current_native_quantity_files(directory):
             continue
 
 
+def _dual_gravity_input_identity(selected, candidate, topology_sha):
+    """Compare recorded input identity; not native source equivalence.
+
+    [REF docs/source/components/gravity/comparison_bundle.py.md]
+    A legacy pair with no hashes can be reviewed only as unbound evidence.
+    """
+    if selected.get('gravity_profile')!='GRAVITY_1.0D_1.0L':
+        raise ValueError('Selected result is not full gravity')
+    script=selected.get('model_script')
+    other=candidate.get('model_script')
+    if not isinstance(script,str) or not script.strip() or not isinstance(other,str) or script.replace('\\','/').casefold()!=other.replace('\\','/').casefold():
+        raise ValueError('76-point baseline belongs to a different model path')
+    expected=selected.get('report',{}).get('applied_vertical_load_kN')
+    actual=candidate.get('report',{}).get('applied_vertical_load_kN')
+    if expected is None or actual is None or not abs(float(expected)-float(actual))<=max(1e-5,abs(float(expected))*1e-8):
+        raise ValueError('76-point baseline applied load differs')
+    keys=('model_sha256','model_input_sha256')
+    if not any(key in run for run in (selected,candidate) for key in keys):
+        return 'LEGACY_UNBOUND_DIAGNOSTIC'
+    fingerprints=selected.get('model_input_sha256')
+    script_sha=selected.get('model_sha256')
+    if not isinstance(fingerprints,dict) or fingerprints!=candidate.get('model_input_sha256') or script_sha!=candidate.get('model_sha256'):
+        raise ValueError('76-point baseline recorded model input hashes differ or are missing')
+    required=(script.replace('\\','/').rsplit('/',1)[-1],
+              'OpenSees_Complete_Model_Data_V118.json',
+              'OpenSees_Complete_Model_Config_V118.json',
+              'OpenSees_Element_Connectivity.json')
+    if any(not isinstance(fingerprints.get(key),str) or re.fullmatch(r'[a-f0-9]{64}',fingerprints[key]) is None for key in required):
+        raise ValueError('76-point baseline lacks required recorded input hashes')
+    if fingerprints[required[0]]!=script_sha or fingerprints[required[-1]]!=topology_sha:
+        raise ValueError('76-point baseline script or selected topology hash differs')
+    return 'RECORDED_INPUT_SHA_MATCH_TOPOLOGY_VERIFIED'
+
+
+def _review_matches(audit, output_dir, zip_dir, base_name):
+    """Find an intact published revision with the same material evidence.
+
+    [REF docs/source/components/gravity/comparison_bundle.py.md]
+    """
+    from components.inputs.export_mirror import is_linked_path
+
+    for folder in sorted(output_dir.glob(base_name + "*"), reverse=True):
+        if (not re.fullmatch(re.escape(base_name) + r"(?:_V\d+)?", folder.name)
+                or not folder.is_dir() or is_linked_path(folder)):
+            continue
+        manifest = folder / "EVIDENCE_MANIFEST.json"
+        archive = zip_dir / (folder.name + ".zip")
+        if not manifest.is_file() or not archive.is_file() or any(map(is_linked_path, (manifest, archive))):
+            continue
+        try:
+            encoded = manifest.read_bytes()
+            prior = json.loads(encoded)
+            if (prior.get("review_content_sha256") != audit["review_content_sha256"]
+                    or prior.get("output_folder") != str(folder) or prior.get("output_zip") != str(archive)):
+                continue
+            with zipfile.ZipFile(archive) as bundle:
+                prefix = folder.name + "/"
+                if bundle.read(prefix + manifest.name) != encoded:
+                    continue
+                notes = ("EVIDENCE_FILE_PATHS.txt", "README_UPLOAD_FIRST.txt", "REVIEW_76_NODES_FIRST.txt")
+                if any(is_linked_path(folder/name) or (folder/name).read_bytes() != bundle.read(prefix + name)
+                       for name in notes):
+                    continue
+                for item in prior["packaged_files"]:
+                    member = folder / item["relative_path"]
+                    if (not member.is_relative_to(folder) or ".." in member.parts
+                            or any(is_linked_path(part) for part in (member, *member.parents)
+                                   if part.is_relative_to(folder))
+                            or digest(member) != item["sha256"]):
+                        break
+                    with bundle.open(prefix + item["relative_path"]) as archived:
+                        if hashlib.file_digest(archived, "sha256").hexdigest() != item["sha256"]:
+                            break
+                else:
+                    return dict(prior, reused_existing_bundle=True), archive
+        except (OSError, ValueError, TypeError, AttributeError, KeyError, RuntimeError, zipfile.BadZipFile):
+            continue
+    return None
+
+
 def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
                   max_file_mb=40, dual_run_dir=None, comparison_root=None,
                   zip_output_dir=None):
@@ -275,8 +379,7 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
     output_dir.mkdir(parents=True,exist_ok=True)
     from components.inputs.review_zip_paths import ensure_review_zip_directory
     zip_dir=ensure_review_zip_directory(zip_output_dir or output_dir)
-    # Keep previous evidence immutable; choose one unused revision for BOTH
-    # extracted folder and upload ZIP. Do not overwrite or reuse old data.
+    # Reserve matching names for the review folder and ZIP. Leave previous revisions intact.
     base_name="Gravity_ETABS_OpenSees_Evidence"
     bundle_name=base_name
     rev=1
@@ -368,8 +471,8 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
             target=stage/arc
             target.parent.mkdir(parents=True,exist_ok=True)
             shutil.copy2(src,target)
-            files.append({"file":arc,"source":str(src),"bytes":src.stat().st_size,
-                          "sha256":digest(src)})
+            files.append({"file":arc,"source":str(src),"bytes":target.stat().st_size,
+                          "sha256":digest(target)})
             return True
         for name in SELECTED+SOURCE_EXTRA:
             add(export_dir/name,"source/"+name)
@@ -386,7 +489,8 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
             # no reason to have another copy inside each case subfolder.
             if name=="Gravity_GUI_Actions.log" and comparison_root!=gravity_dir:
                 continue
-            add(gravity_dir/name,"opensees/"+name,required=name=="Gravity_Result_V110.json")
+            if name != "Gravity_GUI_Actions.log" or (gravity_dir/name).is_file():
+                add(gravity_dir/name,"opensees/"+name,required=name=="Gravity_Result_V110.json")
         # The selected run may be the 76-node source-support case even when
         # the newest primary 32-node diagnostic is stored in a timestamped
         # Gravity_Reaction_Diagnostic folder. Preserve that solved case under
@@ -436,7 +540,8 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
             root_gui_log=section(comparison_root,"LOGS")/"Gravity_GUI_Actions.log"
             if not root_gui_log.is_file():
                 root_gui_log=comparison_root/"Gravity_GUI_Actions.log"
-            add(root_gui_log,"gravity_workflow/Gravity_GUI_Actions.log")
+            if root_gui_log.is_file():
+                add(root_gui_log,"gravity_workflow/Gravity_GUI_Actions.log")
             # Keep a separately executed single gravity run for provenance
             # rather than replacing it with a newer dual-support run.
             for name in EXTRA:
@@ -494,24 +599,32 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
                 ("source_76_full",dual_run_dir/"ETABS_SOURCE_SUPPORTS"),
                 ("continuous_97_full",dual_run_dir/"CONTINUOUS_WALL_BASE_FIXED")])
         existing_sources={item.get("source") for item in files}
+        from components.inputs.export_mirror import is_linked_path
+        skipped_sections = {"00_PROCESSING_METADATA", "06_REVIEW", "07_EXPORT_ZIP",
+                            "ETABS_Native_Quantity_Tables", "Gravity_Evidence", "Gravity_Evidence_Upload"}
         for label,run_root in run_roots:
             if not run_root.is_dir():continue
-            for candidate in sorted(run_root.rglob("*")):
-                if (not candidate.is_file() or candidate.is_symlink() or
-                    candidate.suffix.lower() not in allowed_run_suffixes):
-                    continue
-                rel=candidate.relative_to(run_root)
-                if (len(rel.parts)>5 or "Gravity_Evidence_Upload" in rel.parts
-                        or "ETABS_Native_Quantity_Tables" in rel.parts):
-                    continue
-                if str(candidate) in existing_sources:continue
-                add(candidate,"all_case_outputs/"+label+"/"+rel.as_posix())
-                existing_sources.add(str(candidate))
+            for dirname, dirs, filenames in os.walk(run_root, followlinks=False):
+                directory = Path(dirname)
+                dirs[:] = [name for name in sorted(dirs)
+                           if len(directory.relative_to(run_root).parts) < 4
+                           and name not in skipped_sections and directory/name not in (output_dir, zip_dir)
+                           and not is_linked_path(directory/name)]
+                for name in sorted(filenames):
+                    candidate = directory/name
+                    if (candidate.suffix.lower() not in allowed_run_suffixes or name.endswith(".processing.json")
+                            or str(candidate) in existing_sources or is_linked_path(candidate)):
+                        continue
+                    rel = candidate.relative_to(run_root)
+                    add(candidate,"all_case_outputs/"+label+"/"+rel.as_posix())
+                    existing_sources.add(str(candidate))
         # Optional absent legacy outputs are not missing observed results.
         # Retain their exact names as metadata, without fabricating files.
         # Direct ETABS extraction is saved beside the OpenSees gravity output.
         # Include current comparison evidence in the same archive when present.
-        direct=comparison_root/"Gravity_ETABS_OpenSees_Direct"
+        direct=gravity_dir/"Gravity_ETABS_OpenSees_Direct"
+        if not direct.is_dir():
+            direct=comparison_root/"Gravity_ETABS_OpenSees_Direct"
         for name in ("OpenSees_Applied_Nodal_Gravity_By_Pattern.csv",
                      "OpenSees_Applied_Nodal_Gravity_Summary.json",
                      "Gravity_Node_Reaction_Comparison.json",
@@ -607,7 +720,9 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
             from components.validation.gravity_node_comparison import (
                 export_fixed_source_support_reactions)
             topology_path=export_dir/"OpenSees_Element_Connectivity.json"
-            source_topology=json.loads(topology_path.read_text(encoding="utf-8-sig"))
+            topology_bytes=topology_path.read_bytes()
+            source_topology=json.loads(topology_bytes.decode("utf-8-sig"))
+            topology_sha=hashlib.sha256(topology_bytes).hexdigest()
             etabs_source=(json.loads(etabs_json.read_text(encoding="utf-8-sig"))
                           if etabs_json is not None and etabs_json.is_file() else None)
             # The selected result may be the 32-support diagnostic. Its
@@ -615,28 +730,27 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
             # solution when both are present in the comparison archive.
             audit_payload=payload
             audit_case_source="selected_gravity_result"
+            input_identity="SELECTED_RESULT_NOT_INDEPENDENTLY_SOURCE_VERIFIED"
             if dual_run_dir is not None:
                 source_case=dual_run_dir/"ETABS_SOURCE_SUPPORTS"/"Gravity_Result_V110.json"
                 if source_case.is_file():
                     candidate=json.loads(source_case.read_text(encoding="utf-8-sig"))
-                    if (candidate.get("ok") is True and
-                        candidate.get("wall_support_strategy")=="ETABS_SOURCE_SUPPORTS" and
-                        candidate.get("gravity_profile")=="GRAVITY_1.0D_1.0L" and
-                        len(candidate.get("reactions",[]))==76):
-                        # Reject cross-model and cross-load substitution.
-                        selected_script=str(payload.get("model_script","")).replace("\\\\","/").casefold()
-                        candidate_script=str(candidate.get("model_script","")).replace("\\\\","/").casefold()
-                        expected=payload.get("report",{}).get("applied_vertical_load_kN")
-                        actual=candidate.get("report",{}).get("applied_vertical_load_kN")
-                        if (selected_script==candidate_script and
-                            expected is not None and actual is not None and
-                            abs(float(expected)-float(actual))<=max(
-                                1e-5,abs(float(expected))*1e-8)):
-                            audit_payload=candidate
-                            audit_case_source="dual_run/ETABS_SOURCE_SUPPORTS"
+                    if (not isinstance(candidate,dict) or candidate.get("ok") is not True or
+                        candidate.get("wall_support_strategy")!="ETABS_SOURCE_SUPPORTS" or
+                        candidate.get("gravity_profile")!="GRAVITY_1.0D_1.0L" or
+                        not isinstance(candidate.get("reactions"),list) or
+                        len(candidate["reactions"])!=76):
+                        raise ValueError("Invalid 76-point diagnostic baseline; no substitution")
+                    input_identity=_dual_gravity_input_identity(payload,candidate,topology_sha)
+                    audit_payload=candidate
+                    audit_case_source="dual_run/ETABS_SOURCE_SUPPORTS"
+                    if input_identity=="LEGACY_UNBOUND_DIAGNOSTIC":
+                        missing.append({"file":"node_audit_76/SOLVER_INPUT_SHA256",
+                            "required":True,"reason":"Legacy diagnostic pair has no recorded solver input hashes; source identity is unverified."})
             audit76=export_fixed_source_support_reactions(
                 stage/"node_audit_76",audit_payload,source_topology,etabs_source)
             audit76["selected_result_source"]=audit_case_source
+            audit76["solver_input_identity"]=input_identity
             # The output of export_fixed_source_support_reactions is generated
             # before these provenance annotations; update saved JSON only.
             audit_path=stage/"node_audit_76"/"Gravity_76_Source_Support_Reactions.json"
@@ -690,12 +804,17 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
         scorecard=create_gravity_scorecard(
             export_dir,gravity_dir,comparison_root,missing,oversize)
         save_gravity_scorecard(stage,scorecard)
+        archive_aliases = _archive_duplicate_aliases(stage)
+        stored_as = {item["relative_path"]: item["stored_as"] for item in archive_aliases}
+        for item in files:
+            if item["file"] in stored_as:
+                item["stored_as"] = stored_as[item["file"]]
         # Record all generated CSVs and original files, including derivatives
         # that were not copied via add(). Every member is inside the upload ZIP.
         package_members=sorted(
             [dict(relative_path=file.relative_to(stage).as_posix(),
                   extracted_path=str(dest/file.relative_to(stage)),
-                  bytes=file.stat().st_size)
+                  bytes=file.stat().st_size, sha256=digest(file))
              for file in stage.rglob("*") if file.is_file()],
             key=lambda item:item["relative_path"])
         audit={"schema":"gravity-comparison-evidence-v2",
@@ -711,6 +830,7 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
                "not_produced_optional": [x for x in missing if not x.get("required")],
                "missing_is_not_synonymous_with_packaging_failure":True,
                "packaged_files":package_members,
+               "archive_aliases":archive_aliases,
                "output_zip":str(zip_dir/(bundle_name+".zip")),
                "output_folder":str(dest),
                "node_count":len(payload.get("nodes",[])) if isinstance(payload.get("nodes"),list) else None,
@@ -726,6 +846,19 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
             file="GRAVITY_VALIDATION_SCORECARD.json",
             conclusion=scorecard["conclusion"],
             unresolved_gates=scorecard["unresolved_gates"])
+        # The live GUI log includes package announcements. The generated Excel
+        # file contains Office timestamps, and its values are in the CSV/JSON.
+        copied = {item["file"] for item in files}
+        content = [str(export_dir), str(gravity_dir), str(dual_run_dir), str(comparison_root), missing, oversize,
+                   sorted((item["file"], item["source"], item.get("original_sha256", item.get("sha256")))
+                          for item in files if not item["file"].endswith("/Gravity_GUI_Actions.log")),
+                   [(item["relative_path"], item["sha256"]) for item in package_members
+                    if item["relative_path"] not in copied
+                    and item["relative_path"] != "node_audit_76/Gravity_76_Source_Support_Reactions.xlsx"]]
+        audit["review_content_sha256"] = hashlib.sha256(json.dumps(content, sort_keys=True).encode("utf-8")).hexdigest()
+        published = _review_matches(audit, output_dir, zip_dir, base_name)
+        if published is not None:
+            return published
         (stage/"EVIDENCE_MANIFEST.json").write_text(json.dumps(audit,indent=2,allow_nan=False),encoding="utf-8")
         with (stage/"EVIDENCE_FILE_PATHS.txt").open("w",encoding="utf8") as stream:
             stream.write("GRAVITY EVIDENCE INPUTS AND PACKAGE FILES\n")
@@ -736,7 +869,11 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
             stream.write("DUAL RUN: "+str(dual_run_dir or "NOT SUPPLIED")+"\n")
             stream.write("COMPARISON ROOT: "+str(comparison_root)+"\n")
             stream.write("PACKAGED FILES:\n")
-            for item in files:stream.write("  "+item["file"]+" <- "+item["source"]+"\n")
+            for item in files:
+                stream.write("  "+item["file"]+" <- "+item["source"]+"\n")
+            stream.write("BYTE-IDENTICAL ALIASES (logical path -> stored member):\n")
+            for item in archive_aliases:
+                stream.write("  "+item["relative_path"]+" -> "+item["stored_as"]+"\n")
             stream.write("GENERATED AND COPIED PACKAGE MEMBERS:\n")
             for item in package_members:
                 stream.write("  "+item["extracted_path"]+"\n")

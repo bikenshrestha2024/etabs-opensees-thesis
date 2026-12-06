@@ -55,12 +55,14 @@ def _source_snapshot(export_dir,state):
         raise FileNotFoundError("Source model or story-weight ledger disappeared")
     # Geometry and model-config sidecars may affect the imported Aw and
     # Rayleigh proof independently of assembled model bytes.
+    context_name = "00_SOURCE_MANIFEST/PROJECT_CONTEXT.json"
     sidecars = {
         name: _hash(folder / name)
         for name in (
             "OpenSees_Element_Connectivity.json",
             "OpenSees_Section_Assignment_Audit.json",
             "OpenSees_Complete_Model_Config_V118.json",
+            context_name,
         )
     }
     source_edb = _source_edb_path(folder)
@@ -71,6 +73,16 @@ def _source_snapshot(export_dir,state):
             source_edb_hash = _hash(source_edb)
         except (OSError, ValueError) as exc:
             edb_hash_error = str(exc)
+    recorded_edb_hash = None
+    if sidecars[context_name]:
+        context = json.loads((folder / context_name).read_text(encoding="utf-8-sig"))
+        if isinstance(context, dict):
+            recorded_edb_hash = context.get("source_edb_sha256")
+        if (not isinstance(recorded_edb_hash, str) or len(recorded_edb_hash) != 64
+                or any(char not in "0123456789abcdef" for char in recorded_edb_hash)):
+            raise ValueError("Invalid recorded export EDB SHA256 in project context")
+        if source_edb_hash and source_edb_hash != recorded_edb_hash:
+            raise ValueError("Current source bytes differ from the recorded export EDB SHA256")
     data=import_project_inputs(Path(__file__).resolve().parents[2],folder,state)
     v=data['values']
     profile=v.get('wall_aw_profile')
@@ -152,6 +164,7 @@ def _source_snapshot(export_dir,state):
                 profile,v.get("wall_aw_height_m"))
             grouped["source_edb"]=source_edb
             grouped["source_edb_sha256"]=source_edb_hash
+            grouped["recorded_export_edb_sha256"]=recorded_edb_hash
             grouped["assembled_model_sha256"]=model_hash
             native_geometry_check=grouped["wall_geometry_verification"]
         except (OSError, ValueError, TypeError, KeyError) as exc:
@@ -241,6 +254,7 @@ def _source_snapshot(export_dir,state):
         'limit_state':state,
         'source_edb':source_edb,
         'source_edb_sha256':source_edb_hash,
+        'recorded_export_edb_sha256':recorded_edb_hash,
         'assembled_model_sha256':model_hash,
         'story_weights_sha256':ledger_hash,
         'source_sidecar_sha256':sidecars,
@@ -302,9 +316,9 @@ def _profile_intervals(profile, z, *, tolerance=1e-6):
 def compare_wall_profiles(opensees_profile, etabs_profile, *, tolerance_m=0.001):
     """Exact source-slice geometry comparison, not independent NBC acceptance.
 
-    For every combined floor-slice boundary compare the unioned physical
-    projected intervals on each (direction, wall plane, thickness). A mismatch
-    in any X/Y pier or opening is a failure. The tolerance is a numerical
+    Compare projected intervals over the common elevation range, split at
+    every interior slice boundary in either profile. A mismatch in any X/Y
+    pier or opening is a failure. The tolerance is a numerical
     geometry screening setting (1 mm default), NOT an NBC acceptance tolerance.
 
     [REF docs/source/components/inputs/opensees_nbc_sync.py.md (source not stated in repo; physics rule to be sourced)]
@@ -321,10 +335,19 @@ def compare_wall_profiles(opensees_profile, etabs_profile, *, tolerance_m=0.001)
         return dict(status='MISMATCHED_STORY_ELEVATIONS',checked_slices=0,
                     max_difference_m=max(abs(x-y) for x,y in zip(z1,z2)),
                     mismatches=[{'open_sees':z1,'etabs':z2}])
-    cuts=sorted(set(
-        [z1[0],z1[1]]+
-        [float(r['z_bottom_m']) for r in a+b]+
-        [float(r['z_top_m']) for r in a+b]))
+    common_bottom, common_top = max(z1[0], z2[0]), min(z1[1], z2[1])
+    if common_top - common_bottom <= 1e-8:
+        return dict(status='NO_COMMON_SOURCE_GEOMETRY', max_difference_m=None,
+                    mismatches=[{'reason': 'No common elevation range'}], checked_slices=0)
+    # Endpoint offsets already passed the elevation tolerance. Compare only
+    # within the common range so each midpoint has two source cross-sections.
+    cuts = {common_bottom, common_top}
+    for row in a + b:
+        for field in ('z_bottom_m', 'z_top_m'):
+            elevation = float(row[field])
+            if common_bottom < elevation < common_top:
+                cuts.add(elevation)
+    cuts = sorted(cuts)
     issues=[];maxdiff=0.;checked=0
     for lower,upper in zip(cuts,cuts[1:]):
         if upper-lower<=1e-8:continue
@@ -446,6 +469,7 @@ def read_etabs_wall_profile(export_dir, *, sap=None):
     if (isinstance(original_units,bool) or
             not isinstance(original_units,int) or original_units<=0):
         raise RuntimeError("Cannot establish original ETABS display units")
+    source_sha = _hash(expected)
     patches=[];errors=[];skipped=0
     try:
         ret=sap.SetPresentUnits(6)  # kN-m-C; restore in finally
@@ -486,8 +510,11 @@ def read_etabs_wall_profile(export_dir, *, sap=None):
         H=max(levels)-base
         clipped=[p for p in patches if p[5]>=base-1e-6 and p[6]<=first+1e-6]
         result=_wall_aw_profile(H,base,first,clipped)
+        if _hash(expected) != source_sha:
+            raise ValueError("Source EDB bytes changed during the ETABS geometry read")
         return {'source':'READ_ONLY_ETABS_OAPI','source_edb':expected,
-                'source_edb_sha256':_hash(expected),
+                'source_edb_sha256':source_sha,
+                'edb_fingerprint_scope':'ON_DISK_BYTES_ONLY',
                 'profile':result,'skipped_nonorthogonal':skipped,
                 'errors':errors[:100], 'status':('UNIFORM_CANDIDATE_REVIEW_REQUIRED'
                   if result['uniform_footprint'] else 'NONUNIFORM_OPENINGS_REVIEW_REQUIRED')}
@@ -506,9 +533,13 @@ def export_wall_grouping_review_template(export_dir, state):
     """
     from components.inputs.grouped_wall_aw import INPUT_NAME
     snap=_source_snapshot(export_dir, state)
-    source=Path(snap['source_edb'])
-    if not source.is_file():
+    source = snap['source_edb']
+    if not source or not Path(source).is_file():
         raise FileNotFoundError("Original selected EDB must exist locally")
+    source_sha = snap['source_edb_sha256']
+    if not source_sha:
+        raise ValueError("Original selected EDB fingerprint is unavailable")
+    recorded_sha = snap.get('recorded_export_edb_sha256')
     profile=snap.get('wall_aw_profile')
     if not profile or not profile.get('rows'):
         raise ValueError("No first-storey wall slices were exported for grouping review")
@@ -525,22 +556,24 @@ def export_wall_grouping_review_template(export_dir, state):
             "Validate doorway positions and head spandrels from native EDB. "
             "When genuinely verified, copy only required input keys to " +
             INPUT_NAME + " at the selected ETABS export root. "
+            "The recorded export digest is separate from the current EDB file digest. "
             "Source-matched grouping still requires professional acceptance."
         ),
-        "source_edb_sha256": _hash(source),
+        "source_edb_sha256": source_sha,
+        "recorded_export_edb_sha256": recorded_sha,
+        "source_edb_export_digest_verified": recorded_sha == source_sha,
         "assembled_model_sha256": snap["assembled_model_sha256"],
-        "limit_state": state,
+        "limit_state": snap['limit_state'],
         "height_m": float(snap['wall_aw_height_m']),
         "wall_groups": [],
         "source_slice_geometry_for_manual_mapping": profile['rows'],
         "historical_reference_example": snap.get('historical_ubc_seaoc_user_example'),
         "diagnostic_continuous_pier": snap.get('continuous_pier_diagnostic'),
     }
-    # _source_snapshot only exports code-adopted roof/storey H on a complete model.
-    # A first-storey height is NOT a valid replacement for full building H.
-    if not snap.get('wall_aw_profile'):
-        raise ValueError("Cannot establish wall profile")
     text = json.dumps(payload, indent=2, allow_nan=False)
+    # Keep the digest for the captured geometry even if the same path is reused.
+    if _hash(source) != source_sha:
+        raise ValueError("Source EDB bytes changed after the grouping snapshot")
     out.mkdir(parents=True, exist_ok=True)
     require_unlinked_export_path(destination)
     with destination.open("x", encoding="utf-8") as stream:
@@ -765,11 +798,29 @@ def synchronize(export_dir,state='ULS',template=None,output_dir=None,etabs_fallb
             fallback=read_etabs_wall_profile(export_dir)
             report['etabs_fallback']=fallback
             if report.get('wall_aw_profile') is not None:
-                audit=compare_wall_profiles(report['wall_aw_profile'],fallback['profile'])
-                if fallback.get('errors') or fallback.get('skipped_nonorthogonal'):
-                    audit['status']='INCOMPLETE_ETABS_EXTRACTION'
-                    audit['reason']='ETABS skipped/failed area objects: '
-                    audit['reason']+=str(fallback.get('errors',[])[:5])
+                model_source_sha = report.get('source_edb_sha256')
+                etabs_source_sha = fallback.get('source_edb_sha256')
+                if not model_source_sha or not etabs_source_sha:
+                    audit = {
+                        'status': 'SOURCE_IDENTITY_UNVERIFIED',
+                        'reason': 'Both profiles require an original EDB fingerprint.',
+                    }
+                elif model_source_sha != etabs_source_sha:
+                    audit = {
+                        'status': 'SOURCE_IDENTITY_MISMATCH',
+                        'reason': 'The OpenSees snapshot and ETABS read used different EDB bytes.',
+                    }
+                elif report.get('recorded_export_edb_sha256') != model_source_sha:
+                    audit = {
+                        'status': 'SOURCE_IDENTITY_UNVERIFIED',
+                        'reason': 'The assembled export has no matching recorded EDB fingerprint.',
+                    }
+                else:
+                    audit = compare_wall_profiles(report['wall_aw_profile'], fallback['profile'])
+                    if fallback.get('errors') or fallback.get('skipped_nonorthogonal'):
+                        audit['status'] = 'INCOMPLETE_ETABS_EXTRACTION'
+                        audit['reason'] = ('ETABS skipped/failed area objects: '
+                                           + str(fallback.get('errors', [])[:5]))
                 report['geometry_crosscheck']=audit
                 # Source confidence is upgraded only for full matching
                 # projected geometry, not for arbitrary comparable Aw numbers.

@@ -26,6 +26,24 @@ def work(rows):
     return math.fsum((a[1]+b[1])*.5*(b[2]-a[2]) for a,b in zip(rows,rows[1:]))/1000
 
 
+def peak_magnitude_comparison(measured_forces, fe_forces):
+    """Compare signed force peaks in kN, not aligned histories or qualification.
+
+    [REF L059 Karzad et al. (2022), Fig. 8, p. 9; DOI 10.3390/data7120171]
+    The published FE simulation covers one cycle; the measured path covers many.
+    Missing compression or tension in either input has no comparable peak.
+    """
+    measured, fe = tuple(measured_forces), tuple(fe_forces)
+    if not measured or not fe or not numeric(measured) or not numeric(fe):
+        raise ValueError('Peak comparison requires nonempty finite force histories')
+    mlo, mhi, flo, fhi = min(measured), max(measured), min(fe), max(fe)
+    return dict(measured_min_kN=mlo, measured_max_kN=mhi,
+                fe_min_kN=flo, fe_max_kN=fhi,
+                compression_deviation_pct=100*(flo/mlo-1) if mlo < 0 and flo < 0 else None,
+                tension_deviation_pct=100*(fhi/mhi-1) if mhi > 0 and fhi > 0 else None,
+                comparison_only=True)
+
+
 def audit(path):
     """Audit every populated cell and source-order history without modifying input."""
     path = Path(path)
@@ -85,6 +103,9 @@ def audit(path):
             inventory=inventory,history_summary=summary,fe_summary=dict(samples=len(fe),
                 stroke_min_mm=min(r[0] for r in fe),stroke_max_mm=max(r[0] for r in fe),
                 force_min_kN=min(r[1] for r in fe),force_max_kN=max(r[1] for r in fe)),
+            fe_peak_comparison_full_measured_threaded=peak_magnitude_comparison(
+                (r[1] for r in histories[SHEETS[2]]), (r[1] for r in fe)),
+            fe_peak_comparison_scope='PUBLISHED_SINGLE_CYCLE_FE_VS_FULL_MEASURED_HISTORY_PEAKS_ONLY',
             measured_coordinate='ACTUATOR_STROKE_NOT_VERIFIED_CORE_DISPLACEMENT',
             experiment_validated=False,valid_for_building=False)
     finally:

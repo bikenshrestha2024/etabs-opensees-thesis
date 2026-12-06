@@ -1,5 +1,7 @@
 # Verification Studio → thesis workflow acceptance map
 
+Use the [current numbered Studio guide](../../docs/programs/35_VERIFICATION_STUDIO.md) for commands and source citations. The run notes below record the earlier standalone v2 workflow.
+
 **Scope:** This is a separate independent validation harness, not a substitute for `components/model/assembly.py`, CSI native `.EDB` reruns, or the complete 25-storey thesis acceptance procedure.
 
 ## Case groups and evidence status

@@ -10,7 +10,7 @@ Use `python tools/run_standalone_benchmark.py` only for the demonstrated small e
 
 ## Standalone OpenSeesPy verification (B01–B12)
 
-[Verification Studio v2 source and Windows launcher](../tools/verification_studio/README.md) · [Thesis acceptance matrix](../tools/verification_studio/THESIS_VALIDATION_MATRIX.md). Run separately from the thesis workflow; offline CI tests are not evidence of native ETABS/OpenSees equivalence. Keep generated run records local and private.
+Use launcher 35 for the standalone Studio and keep generated records with the local verification evidence. The acceptance matrix identifies the native evidence needed to extend each benchmark finding to the thesis model. [Launcher guide](../docs/programs/35_VERIFICATION_STUDIO.md) · [Thesis acceptance matrix](../tools/verification_studio/THESIS_VALIDATION_MATRIX.md)
 
 ## Completed user-submitted B01–B12 benchmark run (2026-11-16)
 

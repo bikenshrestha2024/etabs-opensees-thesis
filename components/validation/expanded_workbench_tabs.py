@@ -144,7 +144,8 @@ def add_material_tab(book,frames,win,model):
             card=json.loads(json.dumps(state["card"]))
             check(card)
             stamp=datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-            folder=ROOT/"Material_Parameter_Studies"/model/("Run_"+stamp)
+            from components.inputs.output_layout import material_lab_destination
+            folder=material_lab_destination(None,'material_parameter_setup',repository_root=ROOT)/model/("Run_"+stamp)
             folder.mkdir(parents=True,exist_ok=False)
             filename=folder/"input.json"
             filename.write_text(json.dumps(card,indent=2),encoding="utf-8")
@@ -222,17 +223,19 @@ def install_extra_tabs(book,frames,win,output,set_status):
     def open_results():
         from components.validation.research_results_gui import launch
         launch(win)
-    def tool_process(cmd,where,title):
+    def tool_process(cmd,where,title,*,log_file=None):
         folder=Path(where).resolve()
-        folder.mkdir(parents=True,exist_ok=True)
+        log=log_file if log_file is not None else folder/"Workbench_Tool.log"
+        log_mode="x" if log_file is not None else "w"
         set_status(title+" — native process running")
         def work():
             try:
-                with (folder/"Workbench_Tool.log").open("w",encoding="utf-8") as logfile:
+                log.parent.mkdir(parents=True,exist_ok=True)
+                with log.open(log_mode,encoding="utf-8") as logfile:
                     p=subprocess.run(cmd,cwd=ROOT,stdout=logfile,
                         stderr=subprocess.STDOUT,check=False,
                         creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
-                result="COMPLETED" if p.returncode==0 else "FAILED — inspect Workbench_Tool.log"
+                result="COMPLETED" if p.returncode==0 else "FAILED — inspect "+str(log)
                 win.after(0,lambda:set_status(title+" "+result+" | "+str(folder)))
             except Exception as e:
                 msg=str(e)
@@ -246,10 +249,19 @@ def install_extra_tabs(book,frames,win,output,set_status):
     def fit_fvd():
         src=filedialog.askopenfilename(parent=win,title="Measured FVD time-displacement-force CSV",filetypes=[("CSV","*.csv")])
         if not src:return
-        folder=filedialog.askdirectory(parent=win,title="Calibration results folder")
+        folder=filedialog.askdirectory(parent=win,title="Parent folder for a new calibration run")
         if folder:
+            from components.inputs.export_mirror import require_unlinked_export_path
+            try:
+                root = require_unlinked_export_path(folder)
+            except (OSError, ValueError) as exc:
+                set_status(f"Measured FVD fit failed — {exc}")
+                return
+            out=root/datetime.datetime.now().strftime("FVD_Fit_%Y%m%d_%H%M%S_%f")
+            # Leave the run directory empty for the calibration owner's reservation.
             tool_process([sys.executable,str(ROOT/"09_CALIBRATE_FVD_FROM_TEST.py"),
-                          src,"--output",folder],folder,"Measured FVD fit")
+                          src,"--output",str(out)],out,"Measured FVD fit",
+                          log_file=out.with_suffix(".log"))
     for name,func in [
         ("Open every catalog material card",open_catalog),
         ("Edit and tune all eight material models",open_setup),

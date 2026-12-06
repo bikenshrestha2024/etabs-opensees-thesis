@@ -130,7 +130,9 @@ class TestGroupedWallArea(unittest.TestCase):
             edb.write_bytes(b"source bytes")
             snapshot = {
                 "source_edb": str(edb),
+                "source_edb_sha256": hashlib.sha256(edb.read_bytes()).hexdigest(),
                 "assembled_model_sha256": "b"*64,
+                "limit_state": "ULS",
                 "wall_aw_profile": self.profile,
                 "wall_aw_height_m": 95.,
                 "historical_ubc_seaoc_user_example": wall_aw_example(),
@@ -140,12 +142,37 @@ class TestGroupedWallArea(unittest.TestCase):
                 template = export_wall_grouping_review_template(root, "ULS")
             payload = json.loads(template.read_text())
             self.assertEqual(payload["wall_groups"], [])
+            self.assertEqual(payload["source_edb_sha256"], snapshot["source_edb_sha256"])
+            self.assertIsNone(payload["recorded_export_edb_sha256"])
+            self.assertFalse(payload["source_edb_export_digest_verified"])
             self.assertEqual(payload["height_m"], 95)
             self.assertTrue(payload["source_slice_geometry_for_manual_mapping"])
             self.assertFalse((root / INPUT_NAME).exists())
             with patch("components.inputs.opensees_nbc_sync._source_snapshot", return_value=snapshot):
                 with self.assertRaises(FileExistsError):
                     export_wall_grouping_review_template(root, "ULS")
+
+    def test_template_refuses_edb_change_after_source_snapshot(self):
+        from unittest.mock import patch
+        from components.inputs.opensees_nbc_sync import export_wall_grouping_review_template
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            edb = root / "active.EDB"
+            edb.write_bytes(b"initial source")
+            snapshot = {
+                "source_edb": str(edb),
+                "source_edb_sha256": hashlib.sha256(edb.read_bytes()).hexdigest(),
+                "assembled_model_sha256": "b" * 64,
+                "limit_state": "ULS",
+                "wall_aw_profile": self.profile,
+                "wall_aw_height_m": 95.0,
+            }
+            edb.write_bytes(b"changed source")
+            with patch("components.inputs.opensees_nbc_sync._source_snapshot", return_value=snapshot):
+                with self.assertRaisesRegex(ValueError, "EDB bytes changed"):
+                    export_wall_grouping_review_template(root, "ULS")
+            self.assertFalse((root / "REVIEW_MAIN").exists())
 
     def test_common_aw_resolver_prefers_verified_12m_over_older_excel(self):
         from unittest.mock import patch

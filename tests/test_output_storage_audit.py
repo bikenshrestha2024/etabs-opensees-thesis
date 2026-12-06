@@ -2,6 +2,7 @@
 import tempfile
 import unittest
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -10,6 +11,82 @@ from tools.audit_output_storage import scan_output, write_report
 
 
 class OutputStorageAuditTests(unittest.TestCase):
+    def test_linked_names_do_not_count_as_independent_copies(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            original = root / "result.json"
+            original.write_bytes(b"same result")
+            os.link(original, root / "linked-result.json")
+            (root / "independent-result.json").write_bytes(original.read_bytes())
+            report = scan_output(root)
+            group, = report["exact_duplicate_groups"]
+            self.assertEqual(group["repeat_count"], 3)
+            self.assertEqual(group["distinct_file_count"], 2)
+            self.assertEqual(group["independent_duplicate_bytes"], original.stat().st_size)
+            self.assertEqual(report["exact_duplicate_independent_bytes"], original.stat().st_size)
+
+    def test_gravity_compaction_plan_preserves_hardlinks_and_unique_runs(self):
+        from tools.compact_gravity_storage import plan_compaction
+
+        with tempfile.TemporaryDirectory() as td:
+            gravity = Path(td) / "02_GRAVITY"
+            runs = gravity / "RUNS"
+            runs.mkdir(parents=True)
+            original = runs / "solver.json"
+            original.write_bytes(b"same result" * 1000)
+            os.link(original, runs / "linked-result.json")
+            replica = runs / "independent-result.json"
+            replica.write_bytes(original.read_bytes())
+            (runs / "another-run.json").write_bytes(b"distinct result")
+            before = {p: p.read_bytes() for p in runs.iterdir()}
+            planned = plan_compaction(gravity)
+            self.assertEqual([item["path"] for item in planned], ["RUNS/independent-result.json"])
+            self.assertEqual({p: p.read_bytes() for p in runs.iterdir()}, before)
+            os.link(replica, Path(td) / "outside-result.json")
+            self.assertEqual(plan_compaction(gravity), [])
+
+    def test_gravity_compaction_counts_a_separate_in_scope_link_set_once(self):
+        from tools.compact_gravity_storage import plan_compaction
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "02_GRAVITY"
+            owner = root / "RUNS" / "model" / "02_RESULTS"
+            owner.mkdir(parents=True)
+            primary = owner / "result.csv"
+            primary.write_bytes(b"same result" * 1000)
+            retired = owner.parent / "review.csv"
+            retired.write_bytes(primary.read_bytes())
+            os.link(retired, owner.parent / "review-copy.csv")
+            candidate, = plan_compaction(root)
+            self.assertEqual(candidate["link_count"], 2)
+            self.assertTrue(os.path.samefile(retired, root / candidate["path"]))
+
+    @unittest.skipUnless(os.name == "nt", "NTFS compression requires Windows")
+    def test_gravity_compaction_preserves_the_file_identity(self):
+        from tools.compact_gravity_storage import _NtfsCompression, plan_compaction
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "02_GRAVITY"
+            runs = root / "RUNS"
+            runs.mkdir(parents=True)
+            first = runs / "a.json"
+            repeated = runs / "b.json"
+            contents = b'{"values":[' + b'0,' * 131072 + b'0]}'
+            first.write_bytes(contents)
+            repeated.write_bytes(contents)
+            before = repeated.stat()
+            try:
+                compressor = _NtfsCompression(root)
+            except OSError as exc:
+                self.skipTest(str(exc))
+            candidate, = plan_compaction(root)
+            self.assertGreater(compressor.compact(repeated, candidate), 0)
+            self.assertEqual(repeated.stat().st_ino, before.st_ino)
+            self.assertEqual(repeated.stat().st_mtime_ns, before.st_mtime_ns)
+            self.assertEqual(repeated.read_bytes(), contents)
+            self.assertEqual(first.read_bytes(), contents)
+            self.assertEqual(plan_compaction(root), [])
+
     def test_direct_script_writes_report_without_pythonpath(self):
         script = Path(__file__).resolve().parents[1] / "tools" / "audit_output_storage.py"
         with tempfile.TemporaryDirectory() as td:

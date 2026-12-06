@@ -306,6 +306,12 @@ def _read_inputs(config):
                 "node": int(row["master_node_tag"]), "elevation": float(row["elevation_m"])})
         except Exception as exc:
             raise ValueError(f"Story-node CSV row {index} needs story_number, story_name, master_node_tag and elevation_m: {exc}") from exc
+    if any(not math.isfinite(r["elevation"]) for r in parsed_stories):
+        raise ValueError("Story elevations must be finite.")
+    if len({r["story_name"] for r in parsed_stories}) != len(parsed_stories):
+        raise ValueError("Story names must be unique for history response channels.")
+    if len({r["story_number"] for r in parsed_stories}) != len(parsed_stories):
+        raise ValueError("Story numbers must be unique.")
     parsed_stories.sort(key=lambda r: r["elevation"])
     if not parsed_stories or len({r["node"] for r in parsed_stories}) != len(parsed_stories):
         raise ValueError("Story master-node tags must be nonempty and unique.")
@@ -314,8 +320,10 @@ def _read_inputs(config):
     if model_file.is_file():
         import json
         prev=float(json.loads(model_file.read_text(encoding='utf-8-sig'))['base_z_m'])
+    if not math.isfinite(prev):
+        raise ValueError("Model base elevation must be finite.")
     for r in parsed_stories:
         r["height"] = r["elevation"] - prev
-        if r["height"] <= 0: raise ValueError("Story elevations must increase upward from the model base elevation.")
+        if not math.isfinite(r["height"]) or r["height"] <= 0: raise ValueError("Story elevations must increase upward from the model base elevation.")
         prev = r["elevation"]
     return parsed_motions, parsed_stories

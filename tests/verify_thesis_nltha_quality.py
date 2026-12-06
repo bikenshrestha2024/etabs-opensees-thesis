@@ -39,6 +39,41 @@ class ThesisNLTHAQualityTests(unittest.TestCase):
         self.assertFalse(result["full_record_completed"])
         self.assertFalse(result["eligible_for_further_engineering_review"])
 
+    def test_duration_classifier_rejects_invalid_tolerance_and_boolean_clock(self):
+        case = {"orientation": "XY", "status": "COMPLETED_EXPLORATORY_RECORD",
+                "physical_time_s": .005, "full_record_duration_s": 25.}
+        for tolerance in (True, False, float("inf"), float("nan"), -1., 25., 26.):
+            with self.subTest(tolerance=tolerance):
+                with self.assertRaisesRegex(ValueError, "duration tolerance"):
+                    classify_case_result(case, tolerance_s=tolerance)
+        for value in (True, False, 0., -1., None, "bad", float("inf")):
+            for field in ("physical_time_s", "full_record_duration_s"):
+                with self.subTest(value=value, field=field):
+                    bad = dict(case, physical_time_s=1., full_record_duration_s=1.)
+                    bad[field] = value
+                    result = classify_case_result(bad)
+                    self.assertFalse(result["full_record_completed"])
+                    self.assertFalse(result["eligible_for_further_engineering_review"])
+        complete = dict(case, physical_time_s=25.)
+        result = classify_case_result(complete)
+        self.assertTrue(result["full_record_completed"])
+        self.assertTrue(result["eligible_for_further_engineering_review"])
+        self.assertFalse(result["validated_thesis_result"])
+        self.assertFalse(classify_case_result(case)["full_record_completed"])
+        self.assertFalse(classify_case_result(dict(complete, status="FAILED"))
+                         ["eligible_for_further_engineering_review"])
+        tiny = dict(case, physical_time_s=0., full_record_duration_s=5e-7)
+        self.assertFalse(classify_case_result(tiny)["full_record_completed"])
+        with self.assertRaisesRegex(ValueError, "duration tolerance"):
+            classify_case_result(dict(tiny, physical_time_s=1e-7))
+        self.assertTrue(classify_case_result(dict(complete, physical_time_s=25.0000005))
+                        ["full_record_completed"])
+        self.assertFalse(classify_case_result(dict(complete, physical_time_s=25.000002))
+                         ["full_record_completed"])
+        # Even a positive tolerance must not admit an essentially empty run.
+        with self.assertRaisesRegex(ValueError, "duration tolerance"):
+            classify_case_result(case, tolerance_s=24.999)
+
     def test_probes_are_separate_and_keep_original_config(self):
         with tempfile.TemporaryDirectory() as d:
             model=Path(d)/"export"
@@ -68,6 +103,41 @@ class ThesisNLTHAQualityTests(unittest.TestCase):
                 self.assertEqual(data["duration_s"], .005)
             with self.assertRaises(FileExistsError):
                 generate_isolation_configs(original, Path(d)/"probes")
+
+    def test_probe_generation_refuses_prior_result_directory_and_dangling_link(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            model = root / "export"
+            model.mkdir()
+            (model / "OpenSees_Complete_Model_Data_V118.json").write_text("{}")
+            a, b = root / "a.txt", root / "b.txt"
+            a.write_text("0\n1")
+            b.write_text("0\n-1")
+            config = dict(model_folder=str(model), x_path=str(a), y_path=str(b),
+                          limit_state="ULS", dt_s=.005)
+            for label in ("ZERO", "X", "Y", "XY"):
+                with self.subTest(label=label):
+                    output = root / ("prior_" + label)
+                    old = output / label / "XY" / "Case_Summary.json"
+                    old.parent.mkdir(parents=True)
+                    old.write_bytes(b"historical evidence")
+                    with self.assertRaisesRegex(FileExistsError, "existing diagnostic evidence"):
+                        generate_isolation_configs(config, output)
+                    self.assertEqual(old.read_bytes(), b"historical evidence")
+                    self.assertFalse(list(output.glob("Probe_*.json")))
+                    self.assertFalse((output / "00_Probe_Evidence_Manifest.json").exists())
+            output = root / "linked"
+            output.mkdir()
+            link, target = output / "Probe_Y.json", root / "absent.json"
+            try:
+                link.symlink_to(target)
+            except (OSError, NotImplementedError):
+                return  # Windows without symlink permissions still tests directory collisions.
+            with self.assertRaisesRegex(FileExistsError, "existing diagnostic evidence"):
+                generate_isolation_configs(config, output)
+            self.assertFalse(target.exists())
+            self.assertTrue(link.is_symlink())
+            self.assertFalse((output / "Probe_ZERO.json").exists())
 
     def test_missing_probes_are_not_passed(self):
         with tempfile.TemporaryDirectory() as d:

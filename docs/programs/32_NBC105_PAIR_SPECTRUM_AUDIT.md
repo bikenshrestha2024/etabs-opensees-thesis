@@ -27,3 +27,8 @@ Owner confirms any filename containing `Matched` (case-insensitive, not just a p
 ### Checked-snapshot follow-up (2026-12-04)
 
 The registered matched branch now consumes the ordered samples returned by `tools/verify_matched_waveforms.py::read_checked_matched`, with the digest computed from those same bytes. It does not reopen the record through the generic PEER reader. Existing pre/post digest checks, exact registered identity, zero-start check, source dt, original sample order and unit additional scale are retained; duplicate or decreasing sample times are rejected even for tiny declared dt. The original/unmatched branch still has only pre/post digests, and the native runner is unchanged. No actual waveform, site or design approval. No new measured performance claim.
+
+
+### 2026-12-05 — Module 20 GUI source protection
+
+The GUI CSV export now uses the same `refuse_source_overwrite` guard as the paired JSON report, before timing/calculation and again before opening the destination. Selected X/Y input paths and existing aliases (including hard links) cannot be chosen as derived CSV output. CSV schema, UTF-8 BOM, 9,608 rows, spectrum arithmetic and candidate factors are unchanged. The check does not provide a filesystem lock or protect arbitrary unselected files; concurrent path replacement is not fully excluded. Regression exercises the actual GUI callback with simulated dialogs and synthetic files. The isolated transcribed-method reproduction failed before the guard and passed afterward (two tests); full candidate CI and native GUI execution are separate. No measured performance improvement or project spectrum/record approval is asserted.

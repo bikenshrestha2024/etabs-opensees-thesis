@@ -1,0 +1,21 @@
+{
+  "editor": "ChatGPT",
+  "base": "e16e4c97b772afad7d98503374014a620f924e6d",
+  "classification": "EXTEND_EXISTING",
+  "scope": "Independent Module 05 workbook layout correction during Modules 01–06 acceptance follow-up",
+  "reviewed": [
+    "project_workbooks.py lines 425–716 and 906–1251",
+    "etabs_periods.py full",
+    "model_aligned_reference.py full",
+    "tests/verify_esm_aw_period_provenance.py full",
+    "tests/verify_esm_blank_aw_source_20261106.py full",
+    "tests/test_registered_12m_model_reference.py full",
+    "actual V10.7 workbook read-only private audit"
+  ],
+  "contracts": "32 physical supports +44 mesh transfer points; full 1D+1L including assigned roof; separate NBC Table 5-1 seismic weight; no change to engineering formulas or source values",
+  "prior_ci": "7/7 passed on e16e4c97, 3717 passed, 10 skipped, 2342 subtests, run 47466500259",
+  "correction": "Read target base shears by header and directional label, actual cell audit, no guessing unlabelled references",
+  "tests": "Two synthetic regression methods; fresh CI pending",
+  "native": "NOT_VERIFIED",
+  "limitations": "No original native EDB or current Windows runtime. Workbook missing cached formula results; project material qualification and full-duration NLTHA not established. Current transitive semantic review incomplete."
+}

@@ -396,7 +396,7 @@ class CodeProvisionsAsPrinted(unittest.TestCase):
         # reference only: no module of the building model reads the aguaguina2019 keys except the BRB literature tie and the GLP turning-point function
         import re
         pat = re.compile(r"aguaguina2019\.")
-        readers = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "components").rglob("*.py") if pat.search(p.read_text(encoding="utf-8", errors="ignore"))
+        readers = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "components").rglob("*.py") if pat.search(p.read_text(encoding="utf-8", errors="ignore"))
                          and p.name != "verified_source_values.py")
         self.assertEqual(readers, ["components/sections/brb_literature.py", "components/sections/devices.py"])
 

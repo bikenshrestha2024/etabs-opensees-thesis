@@ -303,6 +303,46 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"factor|unit|manifest"):
             native.verify_full_duration_pair_outputs(self.root,self.config,self.cases)
 
+    def test_manifest_rejects_malformed_dimension_direction_and_numeric_evidence(self):
+        for orientation in ("XY", "YX"):
+            path = self.root / orientation / "OpenSees_Bidirectional_Input_Commands.json"
+            original = path.read_text(encoding="utf-8")
+            fixtures = (
+                (None, "directions", [True, 2]),
+                (None, "directions", [1.0, 2.0]),
+                (None, "model_ndm", 2),
+                (None, "model_ndm", 3.0),
+                (None, "vertical_dof_3_used", True),
+                (None, "vertical_dof_3_used", 0),
+                (None, "common_pair_scale_dimensionless", True),
+                (0, "dof", True),
+                (0, "dof", 1.0),
+                (0, "path_dt_s", True),
+                (0, "path_factor_m_s2", True),
+            )
+            for index, key, value in fixtures:
+                with self.subTest(orientation=orientation, field=key, value=value):
+                    manifest = json.loads(original)
+                    target = manifest if index is None else manifest["commands"][index]
+                    target[key] = value
+                    path.write_text(json.dumps(manifest), encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "manifest|mapping"):
+                        native.verify_full_duration_pair_outputs(self.root, self.config, self.cases)
+            path.write_text(original, encoding="utf-8")
+        result = native.verify_full_duration_pair_outputs(self.root, self.config, self.cases)
+        self.assertEqual(set(result), {"XY", "YX"})
+
+    def test_numeric_string_manifest_values_remain_compatible(self):
+        path = self.root / "XY" / "OpenSees_Bidirectional_Input_Commands.json"
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        manifest["common_pair_scale_dimensionless"] = "1.0"
+        for command in manifest["commands"]:
+            command["path_factor_m_s2"] = "9.81"
+            command["path_dt_s"] = "0.005"
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+        result = native.verify_full_duration_pair_outputs(self.root, self.config, self.cases)
+        self.assertEqual(result["XY"]["applied_input_command_evidence"]["digitization_interval_s"], .005)
+
     def test_registered_motion_manifest_must_record_preprocessing(self):
         path = self.root / "YX" / "OpenSees_Bidirectional_Input_Commands.json"
         manifest = json.loads(path.read_text(encoding="utf-8"))

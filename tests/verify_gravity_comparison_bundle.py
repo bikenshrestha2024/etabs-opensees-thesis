@@ -51,12 +51,86 @@ class GravityBundleTests(unittest.TestCase):
         original=hashlib.sha256(path.read_bytes()).hexdigest()
         _,first=export_bundle(self.export,self.gravity,self.root/"out")
         first_hash=hashlib.sha256(first.read_bytes()).hexdigest()
+        (self.gravity/"New_Result.csv").write_text("node,Rz\n1,123\n",encoding="utf8")
         _,second=export_bundle(self.export,self.gravity,self.root/"out")
         self.assertNotEqual(first,second)
         self.assertTrue(second.name.endswith("_V02.zip"))
         self.assertTrue((self.root/"out"/second.stem/"EVIDENCE_MANIFEST.json").is_file())
         self.assertEqual(first_hash,hashlib.sha256(first.read_bytes()).hexdigest())
         self.assertEqual(original,hashlib.sha256(path.read_bytes()).hexdigest())
+
+    def test_repeat_reuses_evidence_despite_appended_gui_log_and_sidecars(self):
+        log=self.gravity/"Gravity_GUI_Actions.log"
+        log.write_text("solver finished\n",encoding="utf8")
+        meta=self.gravity/"00_PROCESSING_METADATA"/"ARTIFACTS"
+        meta.mkdir(parents=True)
+        sidecar=meta/"Gravity_Storey_Load_Breakdown_V131.csv.processing.json"
+        sidecar.write_text('{"duration":1}',encoding="utf8")
+        (self.gravity/"Frame_Actions.csv").write_text("frame,N\n1,12\n",encoding="utf8")
+        review=self.gravity/"06_REVIEW"
+        review.mkdir()
+        (review/"old_manifest.json").write_text("{}",encoding="utf8")
+        out=review/"Gravity_Evidence"
+        _,first=export_bundle(self.export,self.gravity,out)
+        log.write_text("solver finished\npackage published\n",encoding="utf8")
+        sidecar.write_text('{"duration":2}',encoding="utf8")
+        _,second=export_bundle(self.export,self.gravity,out)
+        self.assertEqual(first,second)
+        with zipfile.ZipFile(first) as archive:
+            self.assertFalse(any("00_PROCESSING_METADATA/" in name or "06_REVIEW/" in name
+                                 for name in archive.namelist()))
+            self.assertTrue(any(name.endswith("/Frame_Actions.csv") for name in archive.namelist()))
+        self.assertTrue(sidecar.is_file())
+
+    def test_damaged_prior_package_is_not_reused(self):
+        out=self.root/"out"
+        _,first=export_bundle(self.export,self.gravity,out)
+        first.write_bytes(b"invalid ZIP")
+        _,second=export_bundle(self.export,self.gravity,out)
+        self.assertNotEqual(first,second)
+        self.assertEqual(first.read_bytes(),b"invalid ZIP")
+        self.assertTrue(zipfile.is_zipfile(second))
+
+    def test_archive_stores_identical_case_payload_once_and_records_alias(self):
+        direct = self.gravity / "Gravity_ETABS_OpenSees_Direct"
+        direct.mkdir()
+        native = direct / "etabs_gravity.json"
+        payload = b'{"case":"1. DL + LL","reference":"native"}'
+        native.write_bytes(payload)
+
+        manifest, archive = export_bundle(
+            self.export, self.gravity, self.root / "out", etabs_json=native)
+
+        alias, = [row for row in manifest["archive_aliases"]
+                  if row["relative_path"].endswith("/etabs_gravity.json")]
+        self.assertEqual(alias["stored_as"], "etabs/etabs_gravity.json")
+        self.assertEqual(alias["sha256"], hashlib.sha256(payload).hexdigest())
+        with zipfile.ZipFile(archive) as bundle:
+            members = [name for name in bundle.namelist()
+                       if name.endswith("/etabs_gravity.json")]
+            self.assertEqual(len(members), 1)
+            self.assertTrue(members[0].endswith("/" + alias["stored_as"]))
+            self.assertEqual(bundle.read(members[0]), payload)
+        self.assertEqual(native.read_bytes(), payload)
+
+    def test_selected_case_direct_comparison_owns_canonical_archive_path(self):
+        direct = self.gravity / "Gravity_ETABS_OpenSees_Direct"
+        direct.mkdir()
+        (direct / "Gravity_All_Support_Nodes.csv").write_text("point,Rz\n1,123\n")
+        comparison_root = self.root / "comparison_root"
+        stale = comparison_root / direct.name
+        stale.mkdir(parents=True)
+        (stale / "Gravity_All_Support_Nodes.csv").write_text("point,Rz\n9,999\n")
+
+        _, archive = export_bundle(self.export, self.gravity, self.root / "out",
+                                   comparison_root=comparison_root)
+
+        with zipfile.ZipFile(archive) as bundle:
+            member, = [name for name in bundle.namelist()
+                       if name.endswith("/Gravity_All_Support_Nodes.csv")]
+            self.assertTrue(member.endswith("/direct_comparison/Gravity_All_Support_Nodes.csv"))
+            self.assertIn(b"1,123", bundle.read(member))
+
     def test_bundle_always_exports_opensees_source_nodal_loads(self):
         model={"nodes":{"1":[0,0,0]},
                "unfactored_patterns":{"Dead":{"1":[0,0,-50,0,0,0]},
@@ -165,6 +239,9 @@ class GravityBundleTests(unittest.TestCase):
             self.assertEqual(result["missing_or_unverified"],0)
             self.assertEqual(result["selected_result_source"],
                              "dual_run/ETABS_SOURCE_SUPPORTS")
+            self.assertEqual(result["solver_input_identity"],"LEGACY_UNBOUND_DIAGNOSTIC")
+            self.assertTrue(any(item["file"]=="node_audit_76/SOLVER_INPUT_SHA256"
+                                for item in audit["missing_required"]))
             self.assertEqual(result["etabs_zero_opensees_nonzero_count"],44)
             self.assertEqual(result["engineering_gate"],
                              "RESTRAINED_NODE_REACTION_MISMATCH")
@@ -178,6 +255,32 @@ class GravityBundleTests(unittest.TestCase):
                          len(audit["missing_required"]))
         self.assertEqual(audit["not_produced_optional_count"],
                          len(audit["not_produced_optional"]))
+
+    def test_dual_source_identity_rejects_conflicting_or_missing_hashes(self):
+        from copy import deepcopy
+        from components.gravity.comparison_bundle import _dual_gravity_input_identity
+        selected={"model_script":"model.py","gravity_profile":"GRAVITY_1.0D_1.0L",
+            "report":{"applied_vertical_load_kN":76},"model_sha256":"a"*64,
+            "model_input_sha256":{"model.py":"a"*64,
+                "OpenSees_Complete_Model_Data_V118.json":"b"*64,
+                "OpenSees_Complete_Model_Config_V118.json":"c"*64,
+                "OpenSees_Element_Connectivity.json":"d"*64}}
+        self.assertEqual(_dual_gravity_input_identity(selected,deepcopy(selected),"d"*64),
+                         "RECORDED_INPUT_SHA_MATCH_TOPOLOGY_VERIFIED")
+        different=deepcopy(selected)
+        different["model_input_sha256"]["OpenSees_Complete_Model_Config_V118.json"]="e"*64
+        with self.assertRaisesRegex(ValueError,"hashes differ"):
+            _dual_gravity_input_identity(selected,different,"d"*64)
+        with self.assertRaisesRegex(ValueError,"topology hash differs"):
+            _dual_gravity_input_identity(selected,deepcopy(selected),"f"*64)
+        partial=deepcopy(selected)
+        partial.pop("model_input_sha256")
+        with self.assertRaisesRegex(ValueError,"hashes differ"):
+            _dual_gravity_input_identity(selected,partial,"d"*64)
+        wrong_profile=deepcopy(selected)
+        wrong_profile["gravity_profile"]="SEISMIC_SOURCE"
+        with self.assertRaisesRegex(ValueError,"not full gravity"):
+            _dual_gravity_input_identity(wrong_profile,selected,"d"*64)
 
     def test_failure_not_mislabeled_as_good_evidence(self):
         self.sample["ok"]=False

@@ -22,6 +22,11 @@ MODEL_INPUT_FILENAMES = ("OpenSees_Complete_Model_Data_V118.json",
                          "OpenSees_Complete_Model_Config_V118.json",
                          "OpenSees_Source_Model_Metadata_V118.json",
                          "OpenSees_Element_Connectivity.json")
+NATIVE_EDGE_MODEL_NAME = "Gravity_Native_Edge_Model.py"
+NATIVE_EDGE_INPUT_FILENAMES = (
+    "Gravity_Edge_Equations.json", "INPUT_MANIFEST.json",
+    "OpenSees_Complete_Export_Report_V118.json", "OpenSees_Load_Conversion_Audit.json",
+)
 
 
 def _sha256(path):
@@ -33,13 +38,23 @@ def _sha256(path):
     return sha256_file(path)
 
 
+def gravity_model_input_names(model_path):
+    """Return the fingerprint scope shared by the runner and the saved-case reader.
+
+    [REF docs/source/components/gravity/reaction_case_registry.py.md]
+    """
+    name = Path(model_path).name
+    extra = NATIVE_EDGE_INPUT_FILENAMES if name == NATIVE_EDGE_MODEL_NAME else ()
+    return name, *MODEL_INPUT_FILENAMES, *extra
+
+
 def _model_input_fingerprints(model_path):
     """Fingerprint model code and its exported load/config metadata.
 
     [REF docs/source/components/gravity/reaction_case_registry.py.md]
     """
     model=Path(model_path).resolve()
-    names=(model.name,*MODEL_INPUT_FILENAMES)
+    names=gravity_model_input_names(model)
     return {name:(_sha256(model.parent/name) if (model.parent/name).is_file() else None)
             for name in names}
 
@@ -66,6 +81,12 @@ def checked_reaction_result(payload, model_path, *, scenario, profile,
     script_sha=fingerprints[current_model.name]
     if not script_sha:
         raise ValueError("Current model script is missing")
+    if current_model.name == NATIVE_EDGE_MODEL_NAME:
+        if (not all(fingerprints[name] for name in NATIVE_EDGE_INPUT_FILENAMES)
+                or not isinstance(payload.get("model_input_sha256"), dict)
+                or payload.get("report", {}).get("native_edge_gravity", {}).get("edge_plan_sha256")
+                != fingerprints["Gravity_Edge_Equations.json"]):
+            raise ValueError("Verified native edge case evidence is missing or differs from the model")
     if "model_sha256" in payload and payload["model_sha256"]!=script_sha:
         raise ValueError("Solver-recorded model SHA256 differs from current model")
     if "model_input_sha256" in payload:

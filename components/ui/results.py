@@ -18,7 +18,7 @@ def library_window(parent,folder):
     def excel_export():
         try:
             import os
-            path=export_material_section_library(folder,tables=library_tables(folder))
+            path=export_material_section_library(folder)
             status.set('FINISHED | Excel workbook created: '+path)
             try:os.startfile(path)
             except (AttributeError,OSError):
@@ -27,7 +27,7 @@ def library_window(parent,folder):
             status.set('BLOCKED | Workbook not exported: '+str(exc))
             messagebox.showerror('Material + section Excel export',str(exc),parent=win)
     ttk.Button(toolbar,text='Export / open complete Excel library',command=excel_export).pack(side='left',padx=3)
-    ttk.Label(toolbar,text='All four tabs • source units • citations • validation flags • timestamped snapshot').pack(side='left',padx=8)
+    ttk.Label(toolbar,text='All four tabs • source units • citations • validation flags • fresh source snapshot').pack(side='left',padx=8)
     tabs=ttk.Notebook(win);tabs.pack(fill='both',expand=True)
     for title,rows in tables:
         frame=ttk.Frame(tabs);tabs.add(frame,text=title)

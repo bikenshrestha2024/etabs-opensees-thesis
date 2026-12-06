@@ -352,6 +352,22 @@ def log_history_presentation_warning(log, message):
     return warning
 
 
+def _unique_manifest_keys(pairs):
+    """Reject repeated keys at every level of a case manifest."""
+    data = {}
+    for key, value in pairs:
+        if key in data:
+            raise ValueError('Duplicate case manifest key: ' + key)
+        data[key] = value
+    return data
+
+
+def _read_case_manifest(path):
+    """Read one unambiguous case manifest without altering source bytes."""
+    return json.loads(path.read_text(encoding='utf-8-sig'),
+                      object_pairs_hook=_unique_manifest_keys)
+
+
 def inspect_case_manifest(run_dir, *, expected_stage=None):
     """[REF docs/source/components/inputs/output_contract.py.md]
     Read-only structural check shared by every producing module.
@@ -377,7 +393,7 @@ def inspect_case_manifest(run_dir, *, expected_stage=None):
         return {"run":str(run),"valid":False,"issues":["MISSING_CASE_MANIFEST"],
                 "solver_status":"UNKNOWN","engineering_acceptance":"NOT_VERIFIED"}
     try:
-        data=json.loads(path.read_text(encoding="utf-8-sig"))
+        data=_read_case_manifest(path)
     except (OSError,ValueError,TypeError):
         return {"run":str(run),"valid":False,"issues":["UNREADABLE_CASE_MANIFEST"],
                 "solver_status":"UNKNOWN","engineering_acceptance":"NOT_VERIFIED"}
@@ -537,7 +553,7 @@ def record_case_status(run_dir, status, *, message=None):
                          ", ".join(inspected["issues"]))
     file = Path(run_dir) / "00_INPUT_SOURCE" / "CASE_MANIFEST.json"
     _refuse_linked_output_target(file)
-    data = json.loads(file.read_text(encoding="utf-8"))
+    data = _read_case_manifest(file)
     if data.get("schema") != SCHEMA:
         raise ValueError("Unknown case manifest schema")
     data["solver_status"] = status
@@ -551,3 +567,22 @@ def record_case_status(run_dir, status, *, message=None):
     elif data.get("structural_acceptance") != "VERIFIED_BY_ENGINEERING_REVIEW":
         raise ValueError("A solver cannot self-certify ETABS equivalence")
     return atomic_json(file, data)
+
+
+def reserve_fresh_calibration_directory(destination, *, allowed_logs=()):
+    """Reserve a calibration directory without replacing earlier evidence.
+    [REF docs/source/components/inputs/output_contract.py.md]
+    Only explicitly allowed regular, unlinked GUI logs may pre-exist.
+    An exclusive marker prevents reuse even after a failed run.
+    This is not a filesystem transaction or a lock against external swaps.
+    """
+    from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
+    target = require_unlinked_export_path(destination)
+    target.mkdir(parents=True, exist_ok=True)
+    require_unlinked_export_path(target)
+    if any(p.name not in allowed_logs or is_linked_path(p) or not p.is_file()
+           for p in target.iterdir()):
+        raise FileExistsError("Calibration requires a fresh empty output directory: " + str(target))
+    with (target / ".calibration_started").open("x", encoding="utf-8") as stream:
+        stream.write("Reserved; final report identifies run status.\n")
+    return target

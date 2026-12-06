@@ -89,6 +89,24 @@ class Targets(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify_target_csv(path,"C",zoning_Z=.35,importance_I=1)
 
+ def test_zero_ordinates_cannot_pass_absolute_tolerance(self):
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "target.csv"
+        path.write_text("T_s,Sa_g\n0,0\n1,0\n2,0\n", encoding="utf-8")
+        checked = verify_target_csv(path, "C", zoning_Z=.35, importance_I=1e-5)
+        self.assertEqual(checked["mismatch_count"], 3)
+        self.assertEqual(checked["status"], "TARGET_ORDINATES_DIFFER_FROM_NBC_FORMULA")
+
+ def test_mismatch_count_and_first_twenty_preserve_order(self):
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "target.csv"
+        rows = ["T_s,Sa_g"] + [f"{i / 10},1" for i in range(31)]
+        path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+        checked = verify_target_csv(path, "C", zoning_Z=.35, importance_I=1)
+        self.assertEqual(checked["mismatch_count"], 31)
+        self.assertEqual([row["period_s"] for row in checked["first_mismatches"]],
+                         [i / 10 for i in range(20)])
+
  def test_separate_csv_roundtrip(self):
     with tempfile.TemporaryDirectory() as root:
         data=write_target_spectra(root,zoning_Z=.35,importance_I=1,step_s=.05)

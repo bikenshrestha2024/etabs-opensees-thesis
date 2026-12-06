@@ -4,6 +4,7 @@
 Solver-free; the GUI check only builds the panel (no analysis is started).
 """
 import os
+import sys
 import unittest
 from pathlib import Path
 
@@ -49,12 +50,21 @@ class Options(unittest.TestCase):
         self.assertEqual([event_name(v) for v in labels], list(EVENT_ORDER))
 
 
-@unittest.skipUnless(os.environ.get('DISPLAY'), 'no display: GUI panel not built (skipped, not passed)')
 class Panel(unittest.TestCase):
     def test_panel_builds(self):
-        import tkinter as tk
+        try:
+            import tkinter as tk
+        except ModuleNotFoundError as exc:
+            if exc.name in {"tkinter", "_tkinter"}:
+                self.skipTest("Tk is unavailable for the panel test")
+            raise
         from components.ui.building_exploratory_gui import launch
-        root = tk.Tk()
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
+                self.skipTest("X11 display unavailable for Tk")
+            raise
         root.withdraw()
         try:
             launch(root, ROOT / 'Saved_Project_V156')

@@ -22,8 +22,16 @@ DATA_FILE = "OpenSees_Complete_Model_Data_V118.json"
 
 
 def read_json(path: Path):
+    """Decode trace evidence without silently replacing duplicate object keys."""
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"Duplicate JSON key {key!r} in {path}")
+            result[key] = value
+        return result
     with path.open("r", encoding="utf-8-sig") as f:
-        return json.load(f)
+        return json.load(f, object_pairs_hook=unique_object)
 
 
 def find_candidates(folder: Path):

@@ -30,6 +30,41 @@ class RemainingLiteratureListTests(unittest.TestCase):
         self.assertFalse(b.is_read(row("PRIMARY_READ", "read 2026-12-02 for Eq. 2")))
         self.assertTrue(b.is_read(row("PRIMARY_READ")))
 
+    def test_reading_evidence_does_not_promote_negation_or_table_locator(self):
+        from tools import build_remaining_literature_list as b
+
+        def row(**kwargs):
+            return dict({"Thesis_relevance": "", "PDF_inventory": "",
+                         "Journal_or_report": "", "PDF_access_and_license": ""},
+                        **kwargs)
+
+        for field in ("Thesis_relevance", "PDF_inventory", "Journal_or_report",
+                      "PDF_access_and_license"):
+            for wording in ("not read in full", "never full text read",
+                            "not yet read in full", "not re-read in full",
+                            "Table 1 equations", "not PRIMARY_READ",
+                            "NOT_PRIMARY_READ"):
+                with self.subTest(field=field, wording=wording):
+                    record = row(**{field: wording})
+                    self.assertEqual(b.recorded_reading_evidence(record),
+                                     "PENDING_NO_FULL_READ")
+                    self.assertFalse(b.is_read(record))
+            self.assertEqual(b.recorded_reading_evidence(
+                row(**{field: "read in full 2026-12-03"})), "RECORDED_FULL_TEXT")
+        self.assertEqual(b.recorded_reading_evidence(
+            row(Thesis_relevance="MATERIAL_PRIMARY_READ")),
+            "RECORDED_LEGACY_MARKER")
+        self.assertEqual(b.recorded_reading_evidence(
+            row(Thesis_relevance="PRIMARY_READ_PARTIAL",
+                PDF_inventory="read in full")), "PENDING_SCOPE")
+        self.assertEqual(b.recorded_reading_evidence(
+            row(Thesis_relevance="PRIMARY_READ",
+                PDF_access_and_license="read 2026-12-03 for Eq. 2")),
+            "PENDING_SCOPE")
+        self.assertEqual(b.recorded_reading_evidence(
+            row(PDF_inventory="not read in full in 2025; read in full 2026")),
+            "RECORDED_FULL_TEXT")
+
     def test_offline_projection_preserves_full_source_fields_and_cache(self):
         from unittest.mock import patch
         from tools import build_remaining_literature_list as b

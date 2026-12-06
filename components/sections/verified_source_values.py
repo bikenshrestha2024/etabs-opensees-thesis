@@ -40,7 +40,7 @@ _UNITS = {
     "MPa": ("stress", 1.0), "kN/m2": ("stress", 1e-3), "Pa": ("stress", 1e-6), "ksi": ("stress", KSI_TO_MPA), "psi": ("stress", PSI_TO_MPA),
     "kN/m": ("stiffness", 1.0), "kN/mm": ("stiffness", 1000.0),
     "1": ("ratio", 1.0), "per_mille": ("ratio", 1e-3),
-    "kN/(mm/s)^a": ("damping", 1.0),
+    "kN/(mm/s)^a": ("damping", 1.0), "kN/(m/s)^a": ("damping_si", 1.0), "N/(m/s)^a": ("damping_si", 0.001), "%": ("ratio", 0.01),
     "MJ/m3": ("energy_density", 1.0), "kN*m/m3": ("energy_density", 1e-3),
     "kN": ("force", 1.0), "MN": ("force", 1000.0), "m": ("length", 1.0), "mm": ("length", 1e-3), "cm": ("length", 1e-2),
     "kN*s2/mm": ("mass", 1.0), "s": ("time", 1.0), "rad/s": ("frequency", 1.0), "g": ("acceleration", 1.0),
@@ -58,7 +58,7 @@ _UNITS = {
     # 2026-12-06 (task 10: IS 1786 / IS 13920 elongations and EC2 table ratios printed in percent)
     "percent": ("ratio", 0.01),
 }
-CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g", "velocity": "m/s",
+CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "damping_si": "kN/(m/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g", "velocity": "m/s",
              "damping_linear": "kN*s/m", "moment": "kN*m", "linear_mass": "kg/m", "density": "kg/m3", "area": "m2", "inertia": "m4", "frequency_hz": "Hz",
              "line_load": "kN/m_line", "cost": "USD", "cost_per_volume": "USD/m3", "cost_per_mass": "USD/kg", "cost_per_area": "USD/m2", "curvature": "1/m", "unit_weight": "kN/m3", "mass_kg": "kg"}
 
@@ -4587,6 +4587,8 @@ for _n, _v, _u, _loc, _m in (
     ("model.steel02_b_base", 0.01, "1", "Sec. 3.3.1, p. 5", _DP + "Steel02 post-yield stiffness ratio in Figs. 3-4"),
     ("model.steel02_b_alt", 0.02, "1", "Sec. 3.3.1, p. 5; Fig. 4(a)", _DP + "re-run post-yield ratio giving a significant change in demand"),
     ("model.roof_drift_target", 0.02, "1", "Sec. 3.2, p. 4", _DP + "records scaled to give roof drift of about 2 percent"),
+    ("model.simulations_per_record", 9.0, "1", "Sec. 3.2, p. 4", _DP + "nine simulations per record, one per concrete/steel material-model combination "
+     "(merge 2026-12-06: was heo2008.simulations_per_record, re-checked on p. 4)"),
     ("result.peak_drift_change_record", 0.5, "1", "Sec. 3.3.1, p. 6 (Fig. 5b)", _DP + "peak demand change 'as much as 50%' when the record changes"),
     ("result.concrete02_vs_01_increase", 0.6, "1", "Sec. 3.3.1, p. 6 (Fig. 5c)", _DP + "Concrete02 demands about 60 percent higher at floors 5-6 THAN THE REFERENCE MODEL "
      "(the key name says 'vs 01', but the comparison base is the reference model; Concrete01 gives even higher differences at floors 8-9). Name kept for compatibility"),
@@ -4724,7 +4726,7 @@ for _n, _v, _u, _loc, _m in (
     ("model.fy_Q345", 345.0, "MPa", "Sec. 2.1, p. 5", _DP + "Q345 yield strength"),
     ("model.outrigger_storey_low", 4.0, "1", "Sec. 2.1, p. 5", _DP + "outrigger storey"),
     ("model.outrigger_storey_high", 8.0, "1", "Sec. 2.1, p. 5", _DP + "outrigger storey"),
-    ("damper.C_printed_N_per_mps_alpha", 10000.0, "1", "Sec. 2.1, p. 5", _DP + "F = 10000 v^0.2: C = 10000 N/(m/s)^0.2 as printed (stored dimensionless; see the derived key)"),
+    ("damper.C_printed_N_per_mps_alpha", 10000.0, "N/(m/s)^a", "Sec. 2.1, p. 5", _DP + "F = 10000 v^0.2: C = 10000 N/(m/s)^0.2 as printed; held in the SI velocity basis kN/(m/s)^a (= 10), cross-basis value in the derived key (merge 2026-12-06: was stored dimensionless; canonical for the former zhou2013.device.C)"),
     ("damper.alpha", 0.2, "1", "Sec. 2.1, p. 5", _DP + "damping exponent"),
     ("damper.C", 10.0 / 1000.0 ** 0.2, "kN/(mm/s)^a", "Sec. 2.1, p. 5", _DD + "10000 N/(m/s)^0.2 = 10 kN/(m/s)^0.2 = 10/1000^0.2 kN/(mm/s)^0.2"),
     ("rs.damping_minor", 0.04, "1", "Sec. 3, p. 6", _DP + "structural damping ratio, minor earthquake"),
@@ -4899,7 +4901,7 @@ for _n, _v, _u, _loc, _m in (
     ("steel.fy", 355.0, "MPa", "Sec. 2.1.1, p. 4381", _DP + "S355 yield"),
     ("pdelta.tol", 1e-4, "1", "Sec. 2.1.2, p. 4381", _DP + "P-Delta convergence tolerance"),
     ("fvd.alpha", 0.4, "1", "Sec. 2.2, Table 6", _DP + "velocity exponent"),
-    ("fvd.C_printed_kN_per_mps_alpha", 2639.0, "1", "Table 6, p. 4388", _DP + "C = 2639 kN(s/m)^alpha as printed (stored dimensionless; see the derived key)"),
+    ("fvd.C_printed_kN_per_mps_alpha", 2639.0, "kN/(m/s)^a", "Table 6, p. 4388", _DP + "C = 2639 kN(s/m)^alpha as printed, SI velocity basis kN/(m/s)^a; cross-basis value in the derived key (merge 2026-12-06: was stored dimensionless; canonical for the former ozkaya2026.device.C_si)"),
     ("fvd.C", 2639.0 / 1000.0 ** 0.4, "kN/(mm/s)^a", "Table 6, p. 4388", _DD + "2639 kN/(m/s)^0.4 converted to kN/(mm/s)^0.4 (divide by 1000^0.4)"),
     ("fvd.Fmax", 2000.0, "kN", "Table 6, p. 4388", _DP + "maximum force capacity (~2000 kN)"),
     ("fvd.Fmax_kips", 440.0, "kip", "Table 6, p. 4388", _DP + "nominal 440 kips"),
@@ -5168,6 +5170,9 @@ for _n, _v, _u, _loc, _m in (
         ("cl5_2.min_grade_over_15m", 25.0, "MPa", "Cl. 5.2(a), printed p. 3", "M25 for buildings more than 15 m tall in Zones III-V"),
         ("amd2.cl5_3_1.elong_min", 14.5, "percent", "Amd 2 substitutes Cl. 5.3.1, PDF p. 31", "steel elongation at least 14.5 percent"),
         ("amd2.cl5_3_1.ts_over_proof_max", 1.25, "1", "Amd 2 Cl. 5.3.1(b), PDF p. 31", "ratio ultimate stress / 0.2 percent proof stress not more than 1.25"),
+        ("amd2.cl5_3_1.grade_415", 415.0, "MPa", "Amd 2 Cl. 5.3.1(d), PDF p. 31", "permitted strength grade: minimum 0.2 percent proof stress 415 MPa (with IS 1786); merge 2026-12-06, was L104 is13920_2016.amd2.grade_415"),
+        ("amd2.cl5_3_1.grade_500", 500.0, "MPa", "Amd 2 Cl. 5.3.1(d), PDF p. 31", "permitted strength grade 500 MPa; merge 2026-12-06, was L104 is13920_2016.amd2.grade_500"),
+        ("amd2.cl5_3_1.grade_550", 550.0, "MPa", "Amd 2 Cl. 5.3.1(d), PDF p. 31", "permitted strength grade 550 MPa; merge 2026-12-06, was L104 is13920_2016.amd2.grade_550"),
         ("amd2.cl5_3_1.ts_over_proof_min", 1.15, "1", "Amd 2 Cl. 5.3.1(c), PDF p. 31 (original Cl. 5.3.3, deleted by Amd 2, also printed 1.15)", "ratio ultimate / 0.2 percent proof stress at least 1.15"),
         ("cl5_3_2.proof_overstrength_max", 20.0, "percent", "Cl. 5.3.2, printed p. 4 ('strength' -> 'stress' by Amd 2)", "actual 0.2 percent proof stress must not exceed characteristic by more than 20 percent"),
         ("cl6_1.beam_axial_limit", 0.08, "1", "Cl. 6.1, printed p. 4", "beam provisions apply while factored axial compressive stress <= 0.08 fck"),
@@ -5567,6 +5572,26 @@ def tbi_expected_concrete_mpa(fc_mpa: float) -> float:
 def tbi_effective_stiffness(component: str, mode: str, level: str = "nonlinear") -> float:
     """Table 4-3 factor on EcAg (axial, shear) or EcIg (flexural). component wall|basement_wall|beam|column; level service|nonlinear. [REF docs/source/components/sections/verified_source_values.py.md]"""
     return value(f"tbi.stiff.{component}.{level}.{mode}")
+
+
+# 2026-12-05 Markdown intake (origin/main): source-specific comparison data, never building defaults.
+# Merge 2026-12-06: the intake keys that duplicated a full-read branch key of the same paper were removed; the branch key is canonical
+# (map in engineering/agent_edits/20261206_MERGE_origin_main_reconciliation.md). Only values not otherwise registered remain here.
+# [REF L011 L015 L016 L025 L072]
+_add("lin2023_friction.surfaces", 2, "1", "L025", "Sec. 2.2 (PDF p. 8)", "REFERENCE_ONLY: number of active friction surfaces in yield-force relation")
+_add("lin2023_friction.normal_low", 5, "kN", "L025", "Abstract (PDF p. 1)", "REFERENCE_ONLY: nominal normal force in shaking-table study")
+_add("lin2023_friction.normal_mid", 10, "kN", "L025", "Abstract (PDF p. 1)", "REFERENCE_ONLY: nominal normal force in shaking-table study")
+_add("lin2023_friction.normal_high", 20, "kN", "L025", "Abstract (PDF p. 1)", "REFERENCE_ONLY: nominal normal force in shaking-table study")
+_add("lin2023.discrepancy.specimen_height_abstract", 9, "m", "L025", "Abstract and Sec. 1 (PDF p. 1) vs Sec. 2.1, p. 1597", "DOCUMENTED_DISCREPANCY: the abstract/introduction call the specimen 9-m-tall; Sec. 2.1 prints 8650 mm (lin2023.spec.height). Rounded nominal height, kept beside the section value (merge 2026-12-06, was lin2023_friction.specimen_height)")
+
+# [REF L024 Zhou and Li 2013] all intake keys duplicated zhou2013.* branch keys (removed at merge 2026-12-06).
+
+# [REF L062 L063 L064 L069 L077 L079 L104] Fourth intake (origin/main): every key duplicated a full-read branch key or was re-registered under the
+# branch prefix of the same paper at the 2026-12-06 merge (heo2008.model.simulations_per_record).
+
+
+# [REF L104 Amendment 2, Cl. 5.3.1] L104 is the same IS 13920:2016 (+Amd 1, 2) edition as L078 (different file bytes). At the 2026-12-06 merge its
+# clause values were reconciled onto the L078 keys and the three permitted grades re-registered as is13920_2016.amd2.cl5_3_1.grade_* (L078 PDF p. 31).
 
 
 def _main():  # python -m components.sections.verified_source_values

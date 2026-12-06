@@ -32,7 +32,7 @@ The program checks:
 ## 02 — Original-vs-matched lineage verification
 
 ```powershell
-python tools/verify_original_matched_pairs.py --original-dir "D:/Thesis/Records/Original" --matched-dir "D:/Thesis/Records/Matched" --output "D:/Thesis/Results/Original_Matched_Lineage.json"
+python 36_GROUND_MOTION_PROVENANCE.py --original-dir records/original --matched-dir records/matched --output audit/original-matched-lineage.json
 ```
 
 For each original PEER/KATNP `.AT2` file, the program independently checks the `ACCELERATION TIME SERIES IN UNITS OF G` header, `NPTS`, `DT`, all numeric acceleration ordinates, source SHA256, PGA and declared sample count. It then joins each original A/B event-component identity with the corresponding matched register to tabulate original vs matched duration and PGA. Original and matched records are **read-only**.
@@ -148,3 +148,7 @@ Source implementation: `components/response_spectrum/nbc105_dual_target.py`. Run
 ### Derived-output safeguards (2026-12-04)
 
 The standalone matched verifier rejects missing/duplicate register headings, malformed rows, ambiguous case-insensitive filenames and any register that does not contain eight complete A/B pairs. JSON and optional Markdown outputs cannot name the register, canonical register, any registered waveform or each other, including hard-link aliases. Linked output paths are refused and sources resolving outside the chosen input directory are reported as parse failures. The register rows are parsed once for both source protection and evaluation. Each report is atomically published (not a transaction spanning both reports); concurrent hostile directory mutation is outside this software guarantee. No waveform modification, rematching or extra scale is introduced. Generic custom register support is retained; the stricter project-specific hash and event policy remains in Stage 35.
+
+## 2026-12-06 — unambiguous lineage register snapshot
+
+The original register requires unique headings, all required columns, complete rows, sixteen distinct component filenames (case-insensitive) and portable basename-only filenames. The matched register is parsed once with the existing matched verifier's validation and those same rows are used for lineage, protected output paths and matched waveform evaluation. A malformed CSV is rejected before report publication. Existing event/component join, numerical sample calculations, source hashes, units, tolerances and status semantics are unchanged. This reduces register reads from two to one; no full-waveform runtime improvement is measured. It is not an atomic filesystem snapshot or a guarantee against concurrent mutation of waveform files. Original and matched private waveform bytes and matching session logs still require independent review. Regression: `tests/verify_original_matched_pairs.py`.

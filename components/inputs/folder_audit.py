@@ -135,7 +135,21 @@ def audit_export_structure(export_dir, *, verify_copies=True):
             unsafe_mirror_paths.append(expected.relative_to(root).as_posix())
             continue
         if not expected.is_file():
-            missing_mirrors.append(p.name)
+            blocked_parent = next(
+                (parent for parent in (mirror, expected.parent)
+                 if parent.exists() and not parent.is_dir()),
+                None,
+            )
+            if blocked_parent or expected.exists():
+                metadata_conflicts += 1
+                conflicting_mirrors.append({
+                    "source": p.name,
+                    "copy": expected.relative_to(root).as_posix(),
+                    "reason": ("MIRROR_PARENT_NOT_DIRECTORY" if blocked_parent
+                               else "MIRROR_DESTINATION_NOT_FILE"),
+                })
+            else:
+                missing_mirrors.append(p.name)
         elif verify_copies:
             pair = {"source": p.name, "copy": expected.relative_to(root).as_posix()}
             try:
@@ -317,7 +331,7 @@ def write_folder_audit(export_dir, *, verify_copies=True):
         f"- Metadata-only conflicts: {report['mirror_pairs_metadata_conflict']}",
         f"- Unreadable mirror pairs: {len(report['unreadable_mirror_pairs'])}",
         f"- Linked inventory paths refused: {len(report['linked_inventory_paths_refused'])}",
-        f"- Mirror hash conflicts: {len(report['conflicting_categorized_copies'])}",
+        f"- Mirror conflicts: {len(report['conflicting_categorized_copies'])}",
         f"- Unsafe mirror symlinks refused: {len(report['unsafe_mirror_paths'])}",
         f"- Processing sidecars excluded: {len(report['excluded_processing_sidecars'])}",
         f"- Legacy analysis case directories: {len(report['legacy_analysis_case_folders'])}",
@@ -336,7 +350,7 @@ def write_folder_audit(export_dir, *, verify_copies=True):
     lines.extend(f"- **{finding['id']}** ({finding['severity']}): {finding['action']}"
                  for finding in report["findings"])
     lines.extend(["", "No findings does not imply acceptable ETABS/OpenSees equivalence.",
-                  "See sibling JSON for exact filenames, SHA mismatch locations and stage inventory."])
+                  "See sibling JSON for exact filenames, copy conflicts and stage inventory."])
     # Exclusive creation protects old reports; not a multi-file transaction.
     require_unlinked_export_path(folder)
     with json_path.open("x", encoding="utf-8", errors="strict") as stream:

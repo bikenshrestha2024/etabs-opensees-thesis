@@ -4,7 +4,7 @@
 [REF components/sections/verified_source_values.py (register keys charney2008.*)]
 [REF docs/source/components/sections/rayleigh_damping_charney2008.py.md]
 
-Comparison/diagnostic module, no solver coupling. Eq. 5: xi_i = a0/(2 w_i) + a1 w_i/2. Eq. 7 solves the two coefficients from two (xi, w) pairs:
+Comparison/diagnostic module, no solver coupling. Eq. 6: xi_i = a0/(2 w_i) + a1 w_i/2. Eq. 7 solves the two coefficients from two (xi, w) pairs:
   the general two-ratio solution is implemented; for equal ratios xi it reduces to a0 = 2 xi w_k w_n/(w_k + w_n), a1 = 2 xi/(w_k + w_n).
 Eq. 11 (modal strain energy): xi_j = phi_j' C phi_j / (2 w_j phi_j' M phi_j), exact for classical damping, approximate otherwise.
 Approach A: C = a0 M + a1 K0 fixed from the initial stiffness (nonclassical once K changes). B: a0, a1 from K0 but C = a0 M + a1 K_t updated.
@@ -33,7 +33,7 @@ def rayleigh_coefficients(xi_k: float, xi_n: float, w_k: float, w_n: float) -> t
 
 
 def damping_ratio(w: float, a0: float, a1: float) -> float:
-    """Eq. 5: xi(w) = a0/(2 w) + a1 w/2. [REF L045 Charney 2008 (Eqs. 5-7, 11); docs/source/components/sections/rayleigh_damping_charney2008.py.md]"""
+    """Eq. 6: xi(w) = a0/(2 w) + a1 w/2. [REF L045 Charney 2008 (Eqs. 5-7, 11); docs/source/components/sections/rayleigh_damping_charney2008.py.md]"""
     return a0 / (2.0 * w) + a1 * w / 2.0
 
 

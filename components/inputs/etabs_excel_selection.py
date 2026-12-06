@@ -20,9 +20,9 @@ def _sheetnames(path):
         book.close()
 
 
-def _role(path):
+def _role(path, sheetnames=None):
     name=Path(path).stem.casefold()
-    sheets=tuple(x.casefold() for x in _sheetnames(path))
+    sheets=tuple(x.casefold() for x in (_sheetnames(path) if sheetnames is None else sheetnames))
     beam_sheets=[x for x in sheets if "element forces" in x and "beam" in x]
     if re.search(r"beam[ _-]*forces?[ _-]*element(?:[ _-]*\d+)?",name):
         return "beam"
@@ -67,10 +67,7 @@ def classify_etabs_excel_selection(paths, *, split_analysis=False):
     analysis_owner = groups["analysis"][0] if groups["analysis"] else None
     if split_analysis and groups["analysis"]:
         catalog = build_analysis_table_catalog(groups["analysis"])
-        conflicts = [name for name in catalog["ambiguous_tables"] if name != "program control"]
-        if conflicts:
-            raise ValueError("Overlapping analysis worksheet owners: " + ", ".join(conflicts))
-        analysis_owner, _ = resolve_analysis_table(catalog, "Joint Reactions")
+        analysis_owner = _analysis_reaction_owner(catalog)
     return {
         **({"analysis_files": groups["analysis"]} if split_analysis else {}),
         "analysis":analysis_owner,
@@ -137,7 +134,17 @@ def validate_full_table_selection(path):
     return source
 
 
-def select_analysis_lots(paths):
+def _analysis_reaction_owner(catalog, *, allow_partial=False):
+    conflicts = [name for name in catalog["ambiguous_tables"] if name != "program control"]
+    if conflicts:
+        raise ValueError("Overlapping analysis worksheet owners: " + ", ".join(conflicts))
+    if allow_partial and "joint reactions" not in catalog["tables"]:
+        return None
+    owner, _ = resolve_analysis_table(catalog, "Joint Reactions")
+    return owner
+
+
+def select_analysis_lots(paths, *, allow_partial=False):
     """Resolve one analysis workbook or several analysis lots, lot-wise.
 
     [REF docs/source/components/inputs/etabs_excel_selection.py.md]
@@ -146,10 +153,18 @@ def select_analysis_lots(paths):
     files belong to the combined picker. The unique Joint Reactions owner is
     resolved without merging worksheets. This is routing only, not proof
     that every lot comes from the same ETABS model or case.
+    The incremental lot picker can retain supporting workbooks while the
+    Joint Reactions lot is still pending.
     """
     selected=[Path(p).expanduser().resolve() for p in paths]
     if not selected:
         raise ValueError("Select one analysis workbook or several analysis lots")
+    if allow_partial:
+        catalog = build_analysis_table_catalog(selected)
+        if any(_role(entry["path"], entry["worksheets"]) != "analysis" for entry in catalog["files"]):
+            raise ValueError("This picker takes only analysis lots. Select assignment and beam files separately.")
+        return {"analysis": _analysis_reaction_owner(catalog, allow_partial=True),
+                "analysis_files": selected}
     if len(selected)==1:
         owner=validate_full_table_selection(selected[0])
         files=[owner] if owner.suffix.lower() in (".xlsx",".xlsm") else []

@@ -52,6 +52,74 @@ class AreaInventoryTests(unittest.TestCase):
             self.assertIn('NOT VERIFIED',wb['Summary']['B3'].value)
             wb.close()
 
+    def _inventory_inputs(self, root):
+        topology=root/'topo.json'
+        topology.write_text(json.dumps({
+            'node_map':[{'opensees_node_tag':i,'coordinates_m':xyz}
+                        for i,xyz in enumerate([(0,0,3),(2,0,3),(2,2,3),(0,2,3)],1)],
+            'elements':[{'dimension':'area_polygon','category':'FLOOR',
+                         'etabs_object':'F01','opensees_element_tag':10001,
+                         'node_tags':[1,2,3,4]}]}),encoding='utf-8')
+        assignments=root/'assignments.csv'
+        assignments.write_text('etabs_area_object,assigned_property\nF01,SLAB150\n',encoding='utf-8')
+        config=root/'config.json'
+        config.write_text('{"source_reviewed_by_user":false}',encoding='utf-8')
+        return dict(topology_json=topology,area_assignment_csv=assignments,
+                    config_json=config,output_dir=root)
+
+    def test_inventory_repeated_topology_preserves_prior_package(self):
+        with TemporaryDirectory() as td:
+            root=Path(td)
+            kw=self._inventory_inputs(root)
+            first=export_area_integration_inventory(**kw)
+            archive=root/'02_MODEL'/'AREA_INTEGRATION'/'07_EXPORT_ZIP'/(first[0].stem+'.zip')
+            saved={path:path.read_bytes() for path in (*first,archive)}
+            kw['config_json'].write_text('{"source_reviewed_by_user":"false"}',encoding='utf-8')
+            second=export_area_integration_inventory(**kw)
+            self.assertNotEqual(first[0],second[0])
+            self.assertNotEqual(first[1],second[1])
+            for path,data in saved.items():
+                self.assertEqual(path.read_bytes(),data)
+            wb=load_workbook(second[0],read_only=True)
+            try:
+                rows=dict(wb['Summary'].values)
+                self.assertEqual(rows['Source reviewed by user'],'False')
+            finally:
+                wb.close()
+
+    def test_inventory_rejects_source_changed_during_read(self):
+        from unittest.mock import patch
+        from components.sections import area_elements as area
+        with TemporaryDirectory() as td:
+            root=Path(td)
+            kw=self._inventory_inputs(root)
+            original=area._load_topology
+            def changed(path):
+                result=original(path)
+                path.write_bytes(path.read_bytes()+b' ')
+                return result
+            with patch.object(area,'_load_topology',side_effect=changed):
+                with self.assertRaisesRegex(ValueError,'source changed'):
+                    export_area_integration_inventory(**kw)
+            self.assertFalse((root/'02_MODEL').exists())
+
+    def test_inventory_rejects_source_changed_before_archive(self):
+        from unittest.mock import patch
+        from components.inputs import evidence_archive as publisher
+        with TemporaryDirectory() as td:
+            root=Path(td)
+            kw=self._inventory_inputs(root)
+            original=publisher.publish_case_evidence_zip
+            def changed(*args,**kwargs):
+                source=kw['config_json']
+                source.write_bytes(source.read_bytes()+b' ')
+                return original(*args,**kwargs)
+            with patch.object(publisher,'publish_case_evidence_zip',side_effect=changed):
+                with self.assertRaisesRegex(ValueError,'Evidence changed'):
+                    export_area_integration_inventory(**kw)
+            base=root/'02_MODEL'/'AREA_INTEGRATION'
+            self.assertFalse(list(base.rglob('Area_Integration_Inventory_*')))
+
     def test_repeated_selection_of_model_stage_never_creates_nested_stage(self):
         with TemporaryDirectory() as td:
             root=Path(td).resolve()

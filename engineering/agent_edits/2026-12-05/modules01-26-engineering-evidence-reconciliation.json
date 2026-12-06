@@ -1,0 +1,22 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "62420da89cadf87a7ea64ec573da4773e21e2edc",
+  "scope": "Documentation-only reconciliation of remaining historical evidence from PRs #406 #407 #408 after software merges #481 #482",
+  "tools": [
+    "GitHub",
+    "Superpowers"
+  ],
+  "preserved_historical_blobs": {
+    "engineering/agent_edits/20261203_ENGINEERING_GATE_CHECKPOINT.md": "4a9ef4819d7b3252db7b6467160aa9429edb49fc",
+    "docs/review/ledger/20261204_SIX_DOF_AGGREGATION_CI_REVIEW.md": "c3ff1a2cef16cf8faade50788908d5f2c84dcb50"
+  },
+  "verification": {
+    "local_document_links_checked": 24,
+    "missing_target_files": 0,
+    "anchors_and_external_sources": "NOT_REVERIFIED",
+    "prior_ci": "Verified exact GitHub workflow logs; no new local tests",
+    "candidate_ci": "PENDING"
+  },
+  "native": "NOT_VERIFIED",
+  "engineering_acceptance": "UNCHANGED"
+}

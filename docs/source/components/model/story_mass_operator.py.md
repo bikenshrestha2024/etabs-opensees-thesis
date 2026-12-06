@@ -30,3 +30,9 @@ The existing mass operator and both input reference comparisons share a detached
 ## 2026-12-01 — exact elevation lookup
 
 The optional story-lumped plan and original-object reference reconstruction use fresh bounded [canonical lookups](../modal/storey_mass_convention.py.md). Reuse only the index or fractional shares at identical elevations. Keep each source mass, first moment, polar inertia and check in its original order. Default distributed mass and native acceptance status are unchanged.
+
+## 2026-12-04 — original-object mass coordinate reuse and identity guard
+
+The existing detached floor view contains finite Python float XYZ tuples. Reuse these in the ETABS reference-coordinate test and source-object first-moment/polar-inertia loop instead of repeatedly converting and validating the same coordinates. Each source mass, fractional allocation, accumulation order, reference gravity and tolerance is unchanged. Distinct raw dictionary keys that collapse to the same text identity (for example integer 1 and string "1") are rejected separately for coordinates and nodal masses instead of silently overwriting input rows. Integer-only and text-only identities retain their prior behavior. No change to the source-distributed default or actual solver mass matrix.
+
+Isolated synthetic benchmark, Linux Python 3.13.5, 25 already-validated floor coordinates and 11,072 generated incidence records (seed 1204), nine alternating batches of ten calls. The benchmark transcribed the existing coordinate converter and the three coupling/inertia accumulation operations, not the entire reconstruction or native solver. Old median 8.359903 ms, new 2.097305 ms (3.986x); exact nested-list equality. Raw timings and scope in the agent edit record. New regression checks the ambiguous aliases and integer/text identity parity in the existing object reconstruction fixture. Full CI and source-matched native matrix verification remain outstanding.

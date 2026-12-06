@@ -49,3 +49,17 @@ The snapshot now fingerprints the optional connectivity, assignment audit and mo
 ### 2026-12-05 — EDB fingerprint gate for grouped wall candidates
 
 Where accessible, the native EDB bytes are hashed before import and rechecked before snapshot return. The grouped wall candidate uses the initial EDB digest, not a later unrelated hash. If fingerprinting is unavailable or fails, no source-linked two-12m grouping is promoted; other explicitly provisional geometry remains available. A failed grouping operation discards partially populated grouped evidence. Manual grouping is not read without an EDB fingerprint. EDB changes during the snapshot reject the report. An additive top-level source EDB SHA is recorded (null when unavailable). This is file identity only, not proof of the active unsaved COM session, native shell connectivity or physical response. Two synthetic regressions cover changed EDB bytes and unreadable EDB fingerprints.
+
+The manual grouping template retains the EDB digest and limit state from its source snapshot. It checks the EDB again before creating output and refuses to write if the digest has changed. The template still requires review before it can be used as source grouping evidence. Regression coverage is in `tests/test_grouped_wall_aw_ubc_seaoc.py`.
+
+The optional ETABS geometry comparison first checks the story endpoints against its configured tolerance. It then compares every slice boundary within the common elevation range. This keeps a small endpoint offset within tolerance from producing a sample beyond one source's geometry. Regression coverage is in `tests/verify_esm_opening_etabs_crosscheck.py`.
+
+The optional ETABS read checks the on-disk EDB hash before and after extracting geometry. Synchronization requires the same available digest in the OpenSees snapshot and the ETABS read before comparing wall sections. If the digest is absent or differs, the ETABS profile remains separate review evidence and the comparison reports the identity issue. A matching digest does not identify unsaved in-memory ETABS edits. Regressions in `tests/verify_opensees_first_nbc_sync.py` exercise a changed file during extraction and a mismatch across reads with a simulated COM session.
+The canonical export's `00_SOURCE_MANIFEST/PROJECT_CONTEXT.json` records its
+original EDB digest. Synchronization rejects an on-disk EDB that differs from
+that recorded digest before using assembled input values. An older export
+without the recorded digest still yields a geometry diagnostic, with the
+optional ETABS comparison's source identity reported as unverified. The
+grouping template stores both digests and indicates whether the current file
+matches the recorded export digest. A missing recorded digest is visible
+even when the EDB file itself is readable.

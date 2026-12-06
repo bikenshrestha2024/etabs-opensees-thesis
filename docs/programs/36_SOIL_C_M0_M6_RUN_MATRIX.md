@@ -1,5 +1,7 @@
 # Stage 36 — M0–M6 × eight Soil C earthquakes × ULS/SLS run matrix
 
+Stage 36 is the historical engineering label for this guide. Generate the current matrix with [launcher 30](../../30_SOIL_C_NLTHA_RUN_MATRIX.py).
+
 **Purpose:** Generate a deterministic and source-hash-bound **research configuration plan only**. This tool NEVER executes OpenSees or claims a successful 25-storey nonlinear run. It is designed for the user's thesis workflow and retains the existing Stage 35 required hazard/physics input checks.
 
 The 112 generated JSON configurations are organized by model variant (M0–M6), limit state (ULS/SLS) and event, with both orientations in each configuration: **112 × 2 = 224 intended separate horizontal bidirectional XY/YX nonlinear case analyses**. Model variants must be assembled from actual source ETABS geometry, matching mass, gravity loads and approved detailing; do not infer them from filenames.
@@ -73,3 +75,7 @@ python 31_DIRECT_EXISTING_NLTHA.py --matrix-config "D:/Thesis/RunMatrix_Soil_C/c
 ```
 
 Use the reviewed candidate that includes the adapter. Only explicit invocation starts a single full-duration pair; the preliminary check and solver outputs must be separate. For a truncated trial or advanced material/diagnostic choices use the explicit Stage 38 CLI and identical reviewed source parameters. See [Stage 38 program guide](38_DIRECT_EXISTING_MODEL_NLTHA.md) and [Windows native run sheet](../validation/20261204_WINDOWS_NATIVE_RUN_SHEET.md). No native run is inferred from the 112 generated configurations.
+
+## 2026-12-05 — existing result evidence protection (Module 30)
+
+The run-matrix generator now rejects every planned case result directory that already contains an entry, including hidden files and existing orientation directories, before publishing any configuration or manifest. This matches the direct existing-model runner's fresh-output principle. Missing and empty result directories remain valid; `allow_existing=True` permits replacement of derived configuration files only, not association with prior results. Use a fresh matrix root for a new campaign and preserve original evidence. Existing source identity, ordering, 112 configurations/224 intended orientations, preliminary step, scale and engineering flags are unchanged. This is a pre-publication filesystem check, not a reservation or a transaction against concurrent modifications. Regression: `tests/verify_soil_c_run_matrix.py`.

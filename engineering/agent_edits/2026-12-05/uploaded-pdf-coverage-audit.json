@@ -1,0 +1,15 @@
+{
+  "tool": "ChatGPT GitHub connector",
+  "model": "GPT-6.2",
+  "base_sha": "d5d80dc98511d0f15843a183003905efe6d2beb4",
+  "branch": "research/uploaded-pdf-coverage-audit-20261205",
+  "task": "Extend existing source inventory report to cover all dated uploaded PDF rows",
+  "tests": "isolated exact helper implementation, 7 missing-function failures before and 7 passed after; repository tests added, fresh CI pending",
+  "native": "NOT_VERIFIED",
+  "changed_paths": [
+    "tools/audit_literature_code_map.py",
+    "tests/test_literature_code_map.py",
+    "docs/source/tools/audit_literature_code_map.py.md",
+    "LITERATURE/README.md"
+  ]
+}

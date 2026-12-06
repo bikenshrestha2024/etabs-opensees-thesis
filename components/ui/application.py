@@ -2377,7 +2377,7 @@ class App:
         ttk.Label(source,text="ETABS model (.EDB)").grid(row=0,column=0,sticky="w",padx=(0,8),pady=3)
         ttk.Entry(source,textvariable=self.edb).grid(row=0,column=1,sticky="ew",pady=3)
         ttk.Button(source,text="Browse…",command=self._browse_file).grid(row=0,column=2,padx=(8,0),pady=3)
-        ttk.Label(source,text="OpenSees export folder").grid(row=1,column=0,sticky="w",padx=(0,8),pady=3)
+        ttk.Label(source,text="Shared case folder").grid(row=1,column=0,sticky="w",padx=(0,8),pady=3)
         ttk.Entry(source,textvariable=self.out).grid(row=1,column=1,sticky="ew",pady=3)
         ttk.Button(source,text="Browse…",command=self._browse_dir).grid(row=1,column=2,padx=(8,0),pady=3)
         ttk.Button(source,text="Select verified clear-beam model…",
@@ -2401,7 +2401,6 @@ class App:
                    command=self._open_conversion_worker_log).pack(anchor="w",pady=(2,0))
         ttk.Label(runbar, textvariable=self.conversion_progress,
                   wraplength=1050).pack(anchor="w", pady=(3, 0))
-        ttk.Button(runbar,text="Rebuild assembled model from saved ETABS export",command=self._rebuild_complete_export).pack(anchor="w",pady=(4,0))
         # One working stage at a time; every legacy callback is registered exactly once.
         nav=ttk.Frame(shell);nav.pack(fill="x",pady=(0,9))
         ttk.Label(nav,text="Find a tool",font=("Segoe UI",10,"bold")).pack(side="left",padx=(0,8))
@@ -2429,7 +2428,7 @@ class App:
         stage_tabs.add(stage_0,text="1. Import")
         stage_0.columnconfigure(0,weight=1,uniform="stagecols")
         stage_0.columnconfigure(1,weight=1,uniform="stagecols")
-        ttk.Label(stage_0,text="Read the original ETABS EDB, inspect connectivity and source loads. Keep the EDB unchanged.",wraplength=1050).grid(row=0,column=0,columnspan=2,sticky="w",padx=10,pady=(4,8))
+        ttk.Label(stage_0,text="Export the ETABS source model and review its connectivity, loads and input records. Continue to Model after transfer.",wraplength=1050).grid(row=0,column=0,columnspan=2,sticky="w",padx=10,pady=(4,8))
         group_0_0=make_group(stage_0,"Saved model views","Import & audit",0)
         group_0_1=make_group(stage_0,"Source audits","Import & audit",1)
         stage_frames.append(stage_0)
@@ -2439,7 +2438,7 @@ class App:
         stage_1.columnconfigure(1,weight=1,uniform="stagecols")
         model_header = ttk.Frame(stage_1)
         model_header.grid(row=0,column=0,columnspan=2,sticky="ew",padx=10,pady=(4,8))
-        ttk.Label(model_header,text="Review source mappings, materials and the assembled mesh.").pack(anchor="w")
+        ttk.Label(model_header,text="Review and build the OpenSees model from the selected saved export.").pack(anchor="w")
         ttk.Label(model_header,textvariable=self.out,wraplength=980).pack(anchor="w",pady=(2,0))
         group_1_0=make_group(stage_1,"Sections and reinforcement","Build the model",0)
         group_1_1=make_group(stage_1,"Load path and devices","Build the model",1)
@@ -2496,18 +2495,22 @@ class App:
         # Saved views use the original per-name captured callback (no late-binding error).
         for label,name in [('3D connectivity','OpenSees_Element_Connectivity_3D.html'),('3D structural frames / storeys','OpenSees_Structural_Elements_By_Storey.html'),('3D area + frame loads','OpenSees_Load_Assignment_3D.html'),('Floor load / diaphragm plan','OpenSees_Load_Assignment_Floor_Plan.html')]:
             action(group_0_0,text=label,command=lambda name=name:open_saved(name))
-        action(group_0_1,text='Numbered workflow / input values',command=lambda:self._launch_selected_tool('OpenSees_Workflow_V144'))
+        action(group_0_1,text='02 — Numbered workflow / input readiness',command=lambda:self._launch_selected_tool('OpenSees_Workflow_V144'))
+        action(group_0_1,text='03 — Organize ETABS export (copy only)',command=lambda:self._open_numbered_input_tool('organize_etabs_export'))
+        action(group_0_1,text='04 — Audit export folders',command=lambda:self._open_numbered_input_tool('audit_export_folders'))
+        action(group_2_1,text='05 — Synchronize NBC inputs (OpenSees-first)',command=lambda:self._open_numbered_input_tool('nbc105_input_sync'))
         def review_selected_export():
             if self._model_review_folder() is not None:
                 stage_tabs.select(stage_1)
-        action(group_0_1,text='Review selected export in Model',command=review_selected_export)
+        action(group_0_1,text='Continue to OpenSees Model',command=review_selected_export)
         action(group_0_0,text="Open ETABS connectivity + load views",command=self._show_last_exports)
         action(group_0_0,text="Refresh saved 3D view controls (no ETABS/model assembly)",command=self._refresh_saved_source_views)
-        action(group_0_0,text="3D actual assembled 4×4 mesh (on demand; no ETABS rerun)",command=self._open_assembled_mesh_view)
         action(group_0_1,text="Generate full gravity load-path Excel (on demand; no ETABS rerun)",command=self._generate_storey_gravity_excel)
         ttk.Label(group_0_1,text="For ETABS/Excel gravity source-load review. This workbook does not calculate 32/76/97 solver reactions; use reaction comparison reports for restraint equivalence.",wraplength=420,justify="left",foreground="#59677b").pack(anchor="w",pady=(0,6))
         action(group_0_1,text="ETABS / OpenSees ID lookup + Excel support audit",command=self._open_id_lookup)
         action(group_0_1,text="Open ETABS frame / area load audit",command=self._open_load_audit_explanation)
+        action(group_1_0,text="Rebuild assembled model from saved ETABS export",command=self._rebuild_complete_export)
+        action(group_1_1,text="3D actual assembled 4×4 mesh (on demand)",command=self._open_assembled_mesh_view)
         action(group_1_0,text="ETABS section mapping → OpenSees fiber sections",command=self._open_section_mapping)
         action(group_1_0,text="OpenSees RC fiber section builder — Concrete01 + Steel02",command=self._open_fiber_section_builder)
         action(group_1_0,text="ETABS RC column size / bar review",command=self._open_column_section_review)
@@ -2515,10 +2518,11 @@ class App:
         action(group_2_1,text='ULS/SLS drift / deflection + combination / PDelta review',command=lambda:self._open_gravity_nbc_review('OpenSees_Case_Review_V142'))
         action(group_2_1,text='NBC settings audit - values and unresolved inputs',command=lambda:self._open_gravity_nbc_review('components.validation.settings_audit'))
         action(group_6_0,text='ETABS comparison - modal / ESM / MRSM',command=lambda:self._launch_selected_tool('components.validation.etabs_comparison'))
-        action(group_5_0,text='Literature profiles - exact values / formulation / run',command=lambda:__import__('components.validation.material_catalog',fromlist=['launch']).launch(self.root,self.out.get()))
+        action(group_5_0,text='07 — Literature profiles - exact values / formulation / run',command=lambda:self._launch_selected_tool('components.validation.material_catalog'))
         action(group_5_1,text='Saved component graphs - all 8 materials / devices',command=lambda:__import__('components.validation.research_results_gui',fromlist=['launch']).launch(self.root))
-        action(group_5_0,text='Individual material / device setup and tuning',command=lambda:__import__('components.validation.parameter_gui',fromlist=['launch']).launch(self.root,self.out.get()))
-        action(group_5_1,text='Experimental Steel02 calibration - run / graphs / Excel',command=lambda:__import__('components.validation.steel_calibration_gui',fromlist=['launch']).launch(self.root,self.out.get()))
+        action(group_5_0,text='06 — Individual material / device setup and tuning',command=lambda:self._launch_selected_tool('components.validation.parameter_gui'))
+        action(group_5_1,text='08 — Experimental Steel02 calibration - run / graphs / Excel',command=lambda:self._launch_selected_tool('components.validation.steel_calibration_gui'))
+        action(group_5_1,text='09 — Fit FVD from measured CSV',command=lambda:self._open_numbered_input_tool('calibrate_fvd_from_test'))
         action(group_5_0,text='Material grade / bar sensitivity case planner',command=lambda:__import__('components.validation.material_sensitivity',fromlist=['launch']).launch(self.root,self.out.get()))
         action(group_5_1,text='Visual validation - Concrete01 / Steel02 / FVD / BRB / walls',command=lambda:__import__('components.validation.visual_workbench',fromlist=['launch']).launch(self.root))
         action(group_5_1,text='Wall validation - Kolozvari 2023 / Lu 2015',command=lambda:__import__('OpenSees_Wall_Validation_V147').launch(self.root))
@@ -2740,8 +2744,12 @@ class App:
         if folder is None:
             return
         try:
-            import OpenSees_Earthquake_Analysis_NBC105_V111 as esm_launcher
-            script = Path(esm_launcher.__file__).resolve()
+            from components.shared.repository_paths import runtime_repo_root
+            source_root = runtime_repo_root(__file__, globals().get('_component_source'))
+            script = source_root/'OpenSees_Earthquake_Analysis_NBC105_V111.py'
+            if not script.is_file():
+                import OpenSees_Earthquake_Analysis_NBC105_V111 as esm_launcher
+                script = Path(esm_launcher.__file__).resolve()
             # Pass the converter output folder so the GUI opens the matching ETABS exports.
             return subprocess.Popen([sys.executable,str(script),folder],cwd=str(script.parent), env={**os.environ,'PYTHONIOENCODING':'utf-8','PYTHONUTF8':'1'})
         except Exception as exc:
@@ -2784,9 +2792,10 @@ class App:
             messagebox.showerror("All-module audit",str(exc),parent=self.root)
 
     def _open_elastic_comparison_settings(self):
+        """Open the explicit JSON picker on a manifest-bound gravity model."""
         gui=self._open_gravity_analysis(require_manifest=True)
         if gui is not None:
-            gui._rebuild_verified_clear_beam(elastic_comparison=True)
+            gui._rebuild_verified_clear_beam(elastic_comparison=True,custom_elastic_settings=True)
 
     def _open_gravity_analysis(self, *, require_manifest=True):
         """Open the gravity-analysis runner and reporting GUI."""
@@ -2905,6 +2914,68 @@ class App:
 
     def _open_gravity_nbc_review(self, module_name):
         return self._launch_selected_tool(module_name)
+
+    def _open_numbered_input_tool(self, module_id):
+        """Run the canonical 03/04/05/09 CLI without blocking Tk.
+        [REF docs/source/components/shared/workflow_registry.py.md]
+        """
+        if getattr(self, '_numbered_input_process', None) is not None:
+            messagebox.showinfo('Workflow running','A numbered input tool is already running.',parent=self.root)
+            return
+        if self._model_review_folder() is None:
+            return
+        from tkinter import simpledialog
+        from datetime import datetime, timezone
+        from uuid import uuid4
+        from components.shared.repository_paths import runtime_repo_root
+        from components.shared.workflow_registry import numbered_input_command
+        from components.inputs.output_layout import existing_export_root, material_lab_destination, owned_run_destination
+        from components.inputs.export_mirror import require_unlinked_export_path
+        from components.inputs.project_output_layout import IMPORT_INCOMPLETE
+        try:
+            root=existing_export_root(self.out.get().strip())
+            if (root / IMPORT_INCOMPLETE).exists():
+                raise ValueError('Incomplete ETABS import; complete Import before this tool.')
+            repo=runtime_repo_root(__file__,globals().get('_component_source'))
+            stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S_%fZ')+'_'+uuid4().hex[:8]
+            options={}
+            if module_id=='organize_etabs_export':
+                if not messagebox.askyesno('Organize source export','Create verified copies? Originals remain unchanged.',parent=self.root):
+                    return
+            elif module_id=='nbc105_input_sync':
+                state=simpledialog.askstring('NBC input sync','Enter ULS or SLS (OpenSees-first; no ETABS fallback).',initialvalue='ULS',parent=self.root)
+                if state is None:return
+                options['state']=state.strip().upper()
+            elif module_id=='calibrate_fvd_from_test':
+                selected=filedialog.askopenfilename(parent=self.root,title='Select actual measured FVD CSV',filetypes=[('CSV','*.csv')])
+                if not selected:return
+                source=require_unlinked_export_path(selected)
+                if not source.is_file():raise FileNotFoundError(source)
+                options.update(measured_csv=source,output=material_lab_destination(root,module_id,repository_root=repo)/stamp)
+            args=numbered_input_command(module_id,root,**options)
+            script=repo/args[0]
+            if not script.is_file():
+                raise FileNotFoundError('Run from the updated repository; missing '+str(script))
+            log_dir=require_unlinked_export_path(owned_run_destination(root,'SOFTWARE_DIAGNOSTICS','NUMBERED_INPUT_LOGS')/stamp)
+            log_dir.mkdir(parents=True,exist_ok=False)
+            log=log_dir/'run.log'
+            with log.open('x',encoding='utf-8') as stream:
+                proc=subprocess.Popen([sys.executable,'-u',str(script),*args[1:]],cwd=str(repo),
+                    stdout=stream,stderr=subprocess.STDOUT,
+                    env={**os.environ,'PYTHONUTF8':'1'},creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+            self._numbered_input_process=proc
+            self.log('['+module_id+'] Started; local log: '+str(log))
+            def poll():
+                code=proc.poll()
+                if code is None:
+                    self.root.after(250,poll)
+                    return
+                self._numbered_input_process=None
+                self.log('['+module_id+'] Exit '+str(code)+' | '+str(log))
+                messagebox.showinfo('Numbered workflow','Exit '+str(code)+'; inspect local log and outputs. This is not engineering acceptance.\n'+str(log),parent=self.root)
+            self.root.after(250,poll)
+        except Exception as exc:
+            messagebox.showerror('Numbered workflow',str(exc),parent=self.root)
 
     def _launch_selected_tool(self, module_name, entry='launch', *, path_arg=False):
         """One selected-folder boundary for case-dependent specialist actions."""
@@ -3724,7 +3795,7 @@ class App:
                     "ETABS conversion finished",
                     "The conversion worker completed.\n\n"
                     + mirror_message + "\n\n"
-                    "Open Review selected export in Model to inspect the selected model. "
+                    "Use Continue to OpenSees Model on the Import tab to inspect the selected model. "
                     "ETABS equivalence and nonlinear readiness require engineering evidence.\n\n"
                     "Report: " + str(result.get("report")), parent=self.root
                 )

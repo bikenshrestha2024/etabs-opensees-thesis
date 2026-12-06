@@ -16,3 +16,8 @@ In Spyder open `07_LITERATURE_MATERIAL_PROFILES.py` and run. Alternatively from 
 Review the program's actual run logs, input assumptions, generated files and solver status before interpreting engineering output. Material examples and smoke tests are not experimental calibration, and an incomplete nonlinear earthquake history must not be ranked. The building transient first-step failure remains unresolved.
 
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
+
+
+## 2026-12-05 — provenance and export review
+
+Module 07 uses the shared material catalog owner and the Module 06 native component-study runner. Effective wall inputs and exported native commands are reconciled, including the separate OpenSees transition metadata. A modified value is not an exact published value merely because its card still contains a citation. Export creates a fresh bundle containing the original card, provenance CSV, material-definition Python and basis Markdown. Existing bundles are not overwritten. This is a literature/reference workbench, not project-calibrated building material assignment. See [source guide](../source/components/validation/material_catalog.py.md).

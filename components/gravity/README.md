@@ -1,6 +1,6 @@
 # Gravity solver, 32/76/97 supports and native reaction evidence
 
-**Active owner:** `components/gravity/` · **Current Python modules:** 19 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/gravity/` · **Current Python modules:** 20 · **Status:** module navigation. Engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -23,6 +23,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [load_path_formulas.py](load_path_formulas.py)
 - [load_review.py](load_review.py)
 - [mesh_cases.py](mesh_cases.py)
+- [native_edges.py](native_edges.py)
 - [output_ownership.py](output_ownership.py)
 - [reaction_case_registry.py](reaction_case_registry.py)
 - [slab_self_weight_audit.py](slab_self_weight_audit.py)

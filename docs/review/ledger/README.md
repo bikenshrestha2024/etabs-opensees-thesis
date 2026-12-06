@@ -1,3 +1,11 @@
+## 2026-12-05 — Module 10 comparison snapshot follow-up
+
+PR #452 merged as `394ae6ed9a52b2ed1cd79d2a6a8b14a4ef428ea8` after six successful candidate CI workflows. [Follow-up source guide](../source/components/validation/visual_workbench.py.md#follow-up-comparison-snapshot-2026-12-05) records the same-snapshot callback correction, isolated red/green replay and remaining native gates. No experimental or project approval is implied.
+
+## 2026-12-05 — Module 10 ordered reference metrics
+
+[Focused source review and red/green evidence](../source/components/validation/visual_workbench.py.md#2026-12-05--module-10-ordered-reference-metrics) records the pinned baseline, tested numerical comparison safeguards, synthetic timing, and outstanding native and transitive review gates. Candidate status: CORRECTED; isolated regression verified; full CI and native acceptance not yet established. Previous evidence retained.
+
 ## 2026-11-29 — wall geometry numeric boundary
 
 [Checkpoint JSON](20261129_B9D7210_WALL_GEOMETRY_NUMERIC_BOUNDARY.json) records the finite tolerance/derived geometry regression, source fingerprint and remaining native limitations. Earlier evidence retained.
@@ -238,3 +246,61 @@ The integrated audit correctly rejected three stale source attestations after fu
 ## 2026-12-04 — Stage 38 existing-model NLTHA
 
 The Stage 38 launcher and its shared owner were reviewed against the current registered Soil C source contract. The corrections bind native motion arrays and saved results to the registered bytes, keep the staged model snapshot, and enforce a matching XY/YX result for the requested duration mode. The software checks and native component witness are recorded. Production acceptance remains **BLOCKED** pending a source-matched Windows building run and engineering review. [Stage 38 review and verification record](../../../engineering/agent_edits/20261204_STAGE38_EXISTING_NLTHA_REVIEW.md)
+
+
+## 2026-12-05 — Module 12 Lu specimen provenance
+
+[Focused wall validation review and source identity](../../source/components/validation/wall_validation.py.md#2026-12-05--module-12-lu-source-and-protocol-identity). Baseline `817bc6b2c90109d74b16f8230cee27f4f91dac50`; copied Lu function isolated red 2 failed/1 passed, green 3 passed, compilation passed. Same-byte model and protocol fingerprints; one fewer model-file read. Repository regression and native gates pending. No physical modeling change; historical evidence preserved.
+
+
+## 2026-12-05 — Module 10 saved report preflight
+
+PR #453 merged as `817bc6b2c90109d74b16f8230cee27f4f91dac50` after all six candidate workflows passed; PR #452 post-merge checks 7/7 passed. [Saved report preflight](../../source/components/validation/visual_workbench.py.md#follow-up-saved-report-preflight-2026-12-05) records the copied-prefix red/green replay, metadata and path safeguards and open native gates. Prior evidence retained.
+
+
+## 2026-12-05 — Module 11 measured BRB replay preflight
+
+[Module 11 focused review and verification](../../programs/29_NATIVE_FVD_BRB_RECORDER_VALIDATION.md#2026-12-05--module-11-measured-brb-replay-preflight). Pinned baseline `817bc6b2c90109d74b16f8230cee27f4f91dac50`; isolated copied schedule red 4 failed/1 passed, green 5 passed. Exact synthetic valid subdivision equivalence; early excess-budget rejection; valid-path timing regression disclosed. Actual repository regression and native gates pending. No previous evidence overwritten.
+
+
+## 2026-12-05 — Module 12 Lu final permitted increment
+
+[Focused review](../../source/components/validation/wall_validation.py.md#follow-up--last-permitted-lu-increment-2026-12-05). PR #456 merged as `554265ae492a109bc8a885100e1e40c7dae3b365` after 6/6 candidate CI. Last permitted successful step no longer falsely fails when the existing target criterion is met. Copied-loop replay red 2 failed/2 passed, green 4 passed. Actual-function regression added; CI pending. Same numerical settings and experimental acceptance gate retained; no native run claimed.
+
+
+## 2026-12-05 — Module 13 material section library export
+
+[Focused source review and verification](../../source/components/sections/library_excel.py.md#2026-12-05--module-13-exclusive-output-and-streaming-digest). Baseline `554265ae492a109bc8a885100e1e40c7dae3b365`. Exclusive workbook creation, failed-save cleanup and canonical streaming digest. Isolated red 3 failed/2 passed; green 5 passed. 16 MiB synthetic hash digest identical, Python allocation peak reduced; timing trade-off disclosed. Actual exporter regression and CI pending. Native project and source snapshot qualification remain open. Historical evidence preserved.
+
+
+## 2026-12-05 — Module 14 and Module 13 package follow-up
+
+Baseline `b27b8dc68b771fec6485dc1574fcc33568c8eaf1`; previous PR #459 production CI 12/12, 3,776 tests and 2,388 subtests passed. [Component runner review](../../source/components/validation/research_results_gui.py.md#2026-12-05--canonical-component-runner-and-result-ownership) and [library follow-up](../../source/components/sections/library_excel.py.md#2026-12-05--follow-up-same-byte-source-and-non-replacing-staged-xlsx-publication). Canonical/portable routing, nonzero failure status, exact fresh result folder, same-byte property provenance, non-replacing staged workbook, linked-path and sheet-title guards. Local synthetic subprocess/real XLSX regressions executed; actual candidate CI pending. No new physical model or native qualification. Remaining review, native acceptance and performance gates explicitly open.
+
+
+## 2026-12-05 — Module 15 and Module 14 recovery
+
+Baseline `e84831a57f91445b2992377100c2381297db1782`; PR #460 production CI 8/8, 3,785 tests and 2,388 subtests. [Demo owner](../../source/components/nonlinear_time_history/literature_demo.py.md#2026-12-05--exact-motion-snapshot-record-preflight-and-response-grid-reuse) and [component viewer follow-up](../../source/components/validation/research_results_gui.py.md#2026-12-05--isolate-malformed-saved-component-results). Local copied numerical boundary 14/14 and viewer callback 8/8 green after failing regressions. Synthetic recorder interpolation 4.1378x, exact equality, scope restricted. Fresh suite reservation, same-byte motion provenance, explicit GUI result ownership and per-panel corrupt-result recovery. Actual new CI pending; native, GUI and physical acceptance not verified. Prior evidence retained.
+
+
+## 2026-12-05 — Module 16 valid-node load connections
+
+[Module 16 guide](../../programs/19_AUDIT_LOAD_CONNECTIONS.md) records exact baseline, direct-node correction, synthetic RED/GREEN regression and 26.67x isolated audit benchmark with exact valid-input report equality. Previous Module 15 production commit `c11fcc5635bf0036913b0a20f40782fe9a642955` has 8/8 push workflows successful. Current candidate CI and native load-path acceptance remain pending. Preserve all earlier evidence.
+
+Follow-up: reject fractional, floating-point and boolean node tags instead of coercing them to integer IDs. Integer JSON tags and integer strings are accepted. The first candidate reproduced both invalid-tag failures; the corrected copy passed both subtests and the mixed-tag regression. Fresh 30 randomized valid-report comparisons exact; compilation passed. Repeated synthetic benchmark: 342.320 to 13.613 ms (25.15x), exact complete output. Full repository CI for the revised head remains pending.
+
+
+## 2026-12-05 — Module 17 gravity evidence integrity and cut recovery
+
+Module 16 PR #462 merged at `49324f2af841272f706efdd29c51a02ef02409c5`; its six exact candidate workflows passed, and seven observed push workflows passed. Module 17 follow-up: [index guard](../../source/components/gravity/output_ownership.py.md), [cut recovery](../../source/components/gravity/load_path_formulas.py.md), [program guide](../../programs/10_GRAVITY.md). Exact copied owner five green filesystem tests; copied cut function one green, 100 randomized exact comparisons, synthetic 1.2842x. Repository tests added. Fresh candidate CI, full semantic review, native force transfer, source EDB/workbook identity and 768.045 kN physical residual remain open. Historical evidence retained.
+
+
+## 2026-12-05 — Module 18 modal shape evidence
+
+Module 17 merge #464 production 12/12 observed workflows passed; original-object mass #409 merged at `66753c2d1ec7586a15401d193e851cd8f934c99f`. Module 18 selected-scope change: [mode-shape export completeness](../../source/components/modal/analysis.py.md) and [program guide](../../programs/11_MODAL_ULS_SLS.md). Copied function RED six failing subtests, GREEN six passing, 100/100 byte comparisons; regression added. No native project modal run or exhaustive semantic acceptance. Full CI pending.
+
+## 2026-12-05 — Modules 01–18 package verification
+
+[Package review and outstanding acceptance evidence](20261205_MODULES_01_18_PACKAGE_REVIEW.md).
+The review records inspected source ranges, reproducible software and isolated
+native checks, and unresolved building-level gates.

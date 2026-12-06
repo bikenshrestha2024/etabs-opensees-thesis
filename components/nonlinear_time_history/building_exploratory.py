@@ -1268,7 +1268,10 @@ def recover_saved_report(folder,output_dir):
         history=source/orientation/'Building_Nonlinear_history.csv'
         if not history.is_file():continue
         with history.open(encoding='utf-8-sig',newline='') as stream:rows=[{k:float(v) for k,v in r.items()} for r in csv.DictReader(stream)]
-        if not rows or any(not math.isfinite(r['time_s']) for r in rows):raise ValueError('Invalid saved history')
+        if not rows:raise ValueError('Invalid saved history')
+        from components.nonlinear_time_history.full_record_gate import verify_numeric_accepted_row
+        for index,row in enumerate(rows):
+            verify_numeric_accepted_row(row,row_index=index)
         if any(b['time_s']<=a['time_s'] for a,b in zip(rows,rows[1:])):raise ValueError('History times must strictly increase')
         case=out/orientation;case.mkdir(exist_ok=True);shutil.copy2(history,case/history.name)
         roof='Storey_'+str(groups[-1]['storey_number']);t=rows[-1]['time_s'];requested=float(config.get('duration_s') or 0)

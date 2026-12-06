@@ -88,3 +88,31 @@ def test_unused_channels_remain_lazy_and_missing_used_channel_fails():
     data["nodes"]["2"] = [1., 2., 7.6]
     with pytest.raises(KeyError, match="F2_UX_m"):
         floor_snapshot(data, stories, row)
+
+
+def test_snapshot_parses_reused_history_channels_once_per_sample():
+    class RecordedNumber(str):
+        def __float__(self):
+            conversions.append(str(self))
+            return float(str(self))
+
+    conversions = []
+    data = {
+        "diaphragms": [
+            {"master_tag": 1, "master_xyz": [0., 0., 4.]},
+            {"master_tag": 2, "master_xyz": [0., 0., 8.]},
+            {"master_tag": 3, "master_xyz": [0., 0., 12.]},
+        ],
+        "base_z_m": 0.,
+        "nodes": {"a": [2., 1., 4.], "b": [2., 1., 6.], "c": [2., 1., 8.]},
+    }
+    stories = [{"node": i, "story_name": f"S{i}"} for i in (1, 2, 3)]
+    row = {"S1_UX_m": RecordedNumber("1"), "S1_UY_m": RecordedNumber("2"),
+           "S1_RZ_rad": RecordedNumber("0.25"), "S2_UX_m": RecordedNumber("3"),
+           "S2_UY_m": RecordedNumber("4")}
+    expected = {"a": [.75, 2.5, 0., 0., 0., .25],
+                "b": [1.875, 3.25, 0., 0., 0., .125],
+                "c": [3., 4., 0., 0., 0., 0.]}
+    assert floor_snapshot(data, stories, row) == expected
+    assert sorted(conversions) == ["0.25", "1", "2", "3", "4"]
+    assert floor_snapshot(data, stories, {**row, "S1_UX_m": "2"})["a"][0] == 1.75

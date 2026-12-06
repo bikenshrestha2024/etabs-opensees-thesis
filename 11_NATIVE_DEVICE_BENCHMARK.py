@@ -21,6 +21,7 @@ import platform
 import sys
 import traceback
 from pathlib import Path
+from itertools import pairwise
 
 from components.sections.devices import (
     define_fvd_material, add_fvd_link, define_brb_core_material,
@@ -51,10 +52,28 @@ def _query(ops,element,response):
     except Exception as exc:
         return dict(response=response,values=[],supported=False,error=str(exc))
 
+def _write_history(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('x', newline='', encoding='utf-8') as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
 def _case(ops,kind,out,*,dt=0.002,duration=2.0):
-    """Build the model from scratch, run 2s of dynamic harmonic forcing."""
+    """Run harmonic forcing on a fresh isolated domain with a uniform time grid."""
     csv_path=out/(kind+"_Accepted_History.csv")
-    _require_fresh_outputs(csv_path)
+    partial_path = out / (kind + '_Partial_History.csv')
+    _require_fresh_outputs(csv_path, partial_path)
+    if not all(math.isfinite(value) and value > 0 for value in (dt, duration)):
+        raise ValueError('Time step and duration must be finite and positive')
+    intervals = duration / dt
+    if not math.isfinite(intervals):
+        raise ValueError('Duration must be a whole number of time steps')
+    n = round(intervals)
+    if not math.isclose(duration, n * dt, rel_tol=1e-12, abs_tol=0.):
+        raise ValueError('Duration must be a whole number of time steps')
+    if n < 10:
+        raise ValueError('Too few integration points')
     ops.wipe()
     ops.model("basic","-ndm",3,"-ndf",6)
     ops.node(1,0,0,0)
@@ -77,8 +96,6 @@ def _case(ops,kind,out,*,dt=0.002,duration=2.0):
                             core_area=0.001,material_tag=10)
         amplitude=400.0
         queries=("axialForce","deformations","material stressStrain")
-    n=int(round(duration/dt))
-    if n<10:raise ValueError("Too few integration points")
     force=[amplitude*math.sin(2*math.pi*1.0*i*dt) for i in range(n+1)]
     ops.timeSeries("Path",100,"-dt",dt,"-values",*force)
     ops.pattern("Plain",100,100)
@@ -92,29 +109,40 @@ def _case(ops,kind,out,*,dt=0.002,duration=2.0):
     ops.analysis("Transient")
     rows=[]
     last_accepted=0.0
+
+    def failed_step(step, return_code, reason, *, native_traceback=None):
+        report = {'status': 'FAILED_NATIVE_STEP', 'kind': kind, 'step': step,
+                  'last_accepted_time_s': last_accepted, 'return_code': return_code,
+                  'reason': reason, 'rows': len(rows), 'source_parameters': params}
+        if native_traceback:
+            report['traceback'] = native_traceback
+        if rows:
+            _write_history(partial_path, rows)
+            report['partial_history_csv'] = str(partial_path)
+        return report
+
     for step in range(n):
-        rc=int(ops.analyze(1,dt))
+        rc = None
+        try:
+            rc = int(ops.analyze(1, dt))
+            if rc == 0:
+                reached = float(ops.getTime())
+        except Exception as exc:
+            return failed_step(step + 1, rc, str(exc), native_traceback=traceback.format_exc())
         if rc!=0:
-            return {"status":"FAILED_NATIVE_STEP","kind":kind,"step":step+1,
-                    "last_accepted_time_s":last_accepted,
-                    "return_code":rc,"rows":len(rows),
-                    "source_parameters":params}
-        reached = float(ops.getTime())
-        if not math.isclose(reached, (step + 1) * dt, rel_tol=0.0, abs_tol=1e-9):
-            return {"status": "FAILED_NATIVE_STEP", "kind": kind, "step": step + 1,
-                    "last_accepted_time_s": last_accepted, "return_code": rc,
-                    "reason": "Native clock did not reach the prescribed step time",
-                    "rows": len(rows), "source_parameters": params}
-        r={"time_s":reached,
-           "displacement_m":float(ops.nodeDisp(2,1)),
-           "velocity_m_s":float(ops.nodeVel(2,1)),
-           "applied_force_kN":amplitude*math.sin(2*math.pi*reached)}
+            return failed_step(step + 1, rc, 'Native step did not converge')
+        if reached <= last_accepted or not math.isclose(reached, (step + 1) * dt, rel_tol=0.0, abs_tol=1e-9):
+            return failed_step(step + 1, rc, 'Native clock did not reach the prescribed step time')
+        try:
+            r = {"time_s": reached,
+                 "displacement_m": float(ops.nodeDisp(2, 1)),
+                 "velocity_m_s": float(ops.nodeVel(2, 1)),
+                 "applied_force_kN": amplitude * math.sin(2 * math.pi * reached)}
+        except Exception as exc:
+            return failed_step(step + 1, rc, str(exc), native_traceback=traceback.format_exc())
         # A successful solve and clock do not establish finite nodal response.
         if not all(math.isfinite(value) for value in r.values()):
-            return {"status":"FAILED_NATIVE_STEP","kind":kind,"step":step+1,
-                    "last_accepted_time_s":last_accepted,"return_code":rc,
-                    "reason":"Nonfinite required nodal response",
-                    "rows":len(rows),"source_parameters":params}
+            return failed_step(step + 1, rc, 'Nonfinite required nodal response')
         last_accepted = reached
         for name in queries:
             q=_query(ops,20,name)
@@ -127,10 +155,7 @@ def _case(ops,kind,out,*,dt=0.002,duration=2.0):
             else:
                 r[name+"_value"] = scalar
         rows.append(r)
-    out.mkdir(parents=True,exist_ok=True)
-    with csv_path.open("x",newline="",encoding="utf-8") as handle:
-        w=csv.DictWriter(handle,fieldnames=list(rows[0]))
-        w.writeheader();w.writerows(rows)
+    _write_history(csv_path, rows)
     required="basicForce_value" if kind=="FVD" else "axialForce_value"
     support=all(r[required] is not None for r in rows)
     if not support:
@@ -158,6 +183,28 @@ def _case(ops,kind,out,*,dt=0.002,duration=2.0):
             "warning":"Recorder availability verified only for this native binary. Check basicDisplacement, resisting action and energy balance separately."}
 
 
+def _replay_increments(u, L, h):
+    """Plan ordered replay subdivisions within the existing one-million-step budget.
+
+    L is yielding length (m), h is dimensionless maximum core strain increment.
+    Reject unrepresentable products or excessive schedules before native mutation.
+    [REF docs/programs/29_NATIVE_FVD_BRB_RECORDER_VALIDATION.md]
+    """
+    step_m = L*h
+    if not math.isfinite(step_m) or step_m <= 0.:
+        raise ValueError("Core displacement increment must be finite positive")
+    increments = []
+    remaining = 1000000
+    for a,b in pairwise(u):
+        ratio = abs(b-a)/step_m
+        if remaining < 1 or not ratio <= remaining:
+            raise ValueError("Replay exceeds one million increments; review measured units and step size")
+        count = math.ceil(ratio) or 1
+        increments.append(count)
+        remaining -= count
+    return increments
+
+
 def replay_measured_brb(ops, displacement_m, selection, *, yielding_length_m,
                         max_core_strain_increment):
     """Replay measured yielding-core displacements with frozen BRB parameters.
@@ -181,9 +228,7 @@ def replay_measured_brb(ops, displacement_m, selection, *, yielding_length_m,
     fatigue=selection["parameters"].get("fatigue") or {}
     if fatigue.get("enabled") is True and not math.isclose(L,fatigue["yielding_length_m"],rel_tol=1e-9,abs_tol=1e-9):
         raise ValueError("Replay core length differs from fatigue geometry")
-    increments=[max(1,math.ceil(abs(b-a)/(L*h))) for a,b in zip(u,u[1:])]
-    if sum(increments)>1000000:
-        raise ValueError("Replay exceeds one million increments; review measured units and step size")
+    increments=_replay_increments(u,L,h)
     ops.wipe()
     try:
         ops.model("basic","-ndm",3,"-ndf",3)
@@ -306,7 +351,9 @@ def main(argv=None):
     report_path=out/"Native_Device_Benchmark_Report.json"
     _require_fresh_outputs(report_path,
                            out/"FVD"/"FVD_Accepted_History.csv",
-                           out/"BRB"/"BRB_Accepted_History.csv")
+                           out/"FVD"/"FVD_Partial_History.csv",
+                           out/"BRB"/"BRB_Accepted_History.csv",
+                           out/"BRB"/"BRB_Partial_History.csv")
     out.mkdir(parents=True,exist_ok=True)
     report={"status":"NATIVE_NOT_RUN","python":sys.version,"platform":platform.platform(),
             "units":"kN-m-s","cases":[],"device_parameters":"ILLUSTRATIVE_NOT_CALIBRATED"}

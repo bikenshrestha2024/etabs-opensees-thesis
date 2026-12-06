@@ -15,9 +15,9 @@ from components.nbc105.constants import GRAVITY_M_S2
 from components.nbc105.clause_04_seismic_hazard import (
     VERTICAL_LOADING_CASES, validate_zoning_factor, vertical_spectrum_coefficient,
 )
-import json
 import math
 from pathlib import Path
+from components.inputs.output_contract import atomic_json, refuse_source_overwrite
 
 HORIZONTAL_AXES={"X":1,"Y":2}
 UNITS_TO_M_S2={"g":GRAVITY_M_S2,"m/s2":1.0}
@@ -164,8 +164,14 @@ def applied_motion_manifest(*,orientation,record_a,record_b,dt_s,units_a,
        caveat="Inspect original record unit provenance and source hashes; do not apply pattern -fact additionally.")
 
 def write_manifest(destination,**kwargs):
-    """[REF NBC105-2025 §9.3.1.1; OpenSees documentation: UniformExcitation pattern]"""
+    """Publish a derived command manifest without replacing either source.
+
+    [REF NBC105-2025 §9.3.1.1; OpenSees documentation: UniformExcitation pattern]
+    """
+    path=Path(destination).expanduser()
+    sources=(kwargs["record_a"],kwargs["record_b"])
+    refuse_source_overwrite(path,sources)
     result=applied_motion_manifest(**kwargs)
-    path=Path(destination);path.parent.mkdir(parents=True,exist_ok=True)
-    path.write_text(json.dumps(result,indent=2,allow_nan=False),encoding="utf-8")
+    refuse_source_overwrite(path,sources)
+    atomic_json(path,result)
     return result

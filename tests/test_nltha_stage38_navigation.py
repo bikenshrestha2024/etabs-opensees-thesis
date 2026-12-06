@@ -23,10 +23,11 @@ class DirectNLTHAStage38Navigation(unittest.TestCase):
         self.assertIn("components.nonlinear_time_history.direct_existing_model", code)
         self.assertNotIn("openseespy.opensees", code)
 
-    def test_stage38_documented_in_both_indices(self):
-        for path in ("docs/programs/00_PROGRAM_INDEX.md", "launchers/README.md"):
-            text = (ROOT / path).read_text(encoding="utf-8")
-            self.assertIn("31_DIRECT_EXISTING_NLTHA.py", text, path)
+    def test_stage38_discoverable_through_the_program_index(self):
+        from tools.audit_active_repository import inspect_launcher_readme, inspect_program_index
+
+        self.assertEqual(inspect_launcher_readme(ROOT)["status"], "CLEAN")
+        self.assertEqual(inspect_program_index(ROOT)["status"], "CLEAN")
 
     def test_single_owner_in_registry(self):
         with (ROOT/"engineering/registry/CANONICAL_MODULES.csv").open(newline="",encoding="utf-8") as f:

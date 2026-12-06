@@ -1,0 +1,16 @@
+{
+  "editor": "ChatGPT",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "branch": "fix/20261205-module10-reference-metrics",
+  "base_sha": "d8dd432cea071cfa2c3d969e47a617f3e46a11a5",
+  "task": "Module 10 measured-response comparison data integrity and stable RMSE",
+  "changed_files": [
+    "components/validation/visual_workbench.py",
+    "tests/test_visual_workbench_reference_metrics.py",
+    "docs/source/components/validation/visual_workbench.py.md",
+    "docs/review/ledger/README.md"
+  ],
+  "tests": "Isolated copy of pinned reference_metrics: 6 red failures; 7 green passes and 5 subtests passed. Synthetic 6001 sample function-only median speedup ~1.20x.",
+  "deferred": "Full repository CI, full GUI/native Windows/OpenSees/XARA, project-specific experimental validation and other transitive dependencies. No confidential source uploaded."
+}

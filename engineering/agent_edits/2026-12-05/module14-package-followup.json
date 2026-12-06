@@ -1,0 +1,11 @@
+{
+  "editor": "ChatGPT",
+  "provider": "OpenAI",
+  "model": "GPT-6.2",
+  "baseline": "b27b8dc68b771fec6485dc1574fcc33568c8eaf1",
+  "classification": "EXTEND_EXISTING",
+  "scope": "Module 14 runner and viewer; Module 13 remaining workbook source/output safeguards",
+  "tests": "Copied runner synthetic actual subprocess red/green owner, exit and destination tests; copied exporter real OpenPyXL, stubbed producer/hash/path imports: 6 passed; actual repository tests added, fresh CI pending. GUI and final cleanup exception variation not exercised locally.",
+  "engineering": "32 supports +44 mesh points, full 1D+1L incl roof live, separate NBC Table 5-1 preserved. No numerical model changes.",
+  "limitations": "No complete native ETABS/OpenSees/XARA/project evidence. No entire transitive review. Hard-link-capable destination required; no power-loss durability guarantee. No performance benchmark for this change."
+}

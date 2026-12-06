@@ -268,6 +268,11 @@ class ESMBothAxesArchiveTests(unittest.TestCase):
                 gui.rayleigh_ty = Mock()
                 gui.rayleigh_tx.get.return_value = "1.66"
                 gui.rayleigh_ty.get.return_value = "2.38"
+                gui.awx = Mock()
+                gui.awy = Mock()
+                gui.awx.get.return_value = "2.07"
+                gui.awy.get.return_value = "2.20"
+                gui._apply_reviewed_wall_policy = Mock()
                 gui.run_button = Mock()
                 gui.status = Mock()
                 events = []

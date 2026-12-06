@@ -76,3 +76,8 @@ Official DUDBC PDF page images checked: printed pp. 23–24 (Eq. 4.1(2), Fig. 4-
 ### Plotting integration
 
 `tools/plot_results.py --target-csv` now uses the authoritative target CSV reader. Both the Stage 34 `T_s,Sa_g` schema and historical `period_s,Sa_g` schema are supported; files containing both period columns are rejected as ambiguous. The plot labels supplied target CSVs as unverified source data. A valid CSV cannot establish the correct soil, original hazard or matching session.
+
+
+### 2026-12-05 — Module 19 target verification
+
+The numerical target formula, grid, CSV schema and manifest are unchanged. Verification counts every mismatching ordinate but retains at most the first 20 diagnostic records in input order. Zero ordinates are mismatches even if the absolute tolerance would otherwise hide them; the generic CSV reader remains unchanged for plotting compatibility. The absolute tolerance is a numerical comparison setting, not a code or spectrum-matching acceptance limit. The new regression cases cover zero ordinates under a small positive declared importance factor (synthetic edge case, not a proposed design value) and 31 mismatches with ordered first-20 reporting. No site, system, ground-motion or native building verification follows from these checks.

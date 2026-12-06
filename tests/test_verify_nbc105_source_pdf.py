@@ -68,6 +68,27 @@ class SourcePdfVerifier(unittest.TestCase):
         p.write_text(text, encoding="utf-8")
         return v.run(p)
 
+    def test_pdf_extraction_requests_explicit_utf8(self):
+        import hashlib
+        import tempfile
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"fixture.pdf"
+            path.write_bytes(b"synthetic mock input, not a real PDF")
+            with patch.object(v.subprocess,"run",side_effect=[
+                    SimpleNamespace(stdout="α —"),
+                    SimpleNamespace(stdout="Pages: 1\n")]) as run:
+                text,identity=v.extract_text(path)
+            self.assertEqual(text,"α —")
+            self.assertEqual(identity["pages"],1)
+            self.assertEqual(identity["sha256"],hashlib.sha256(path.read_bytes()).hexdigest())
+            call=run.call_args_list[0]
+            self.assertEqual(call.args[0][1:3],["-enc","UTF-8"])
+            self.assertEqual(call.kwargs["encoding"],"utf-8")
+            self.assertTrue(call.kwargs["check"])
+            self.assertEqual(run.call_args_list[1].kwargs["encoding"],"utf-8")
+
     def test_printed_values_all_match_code(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:

@@ -248,6 +248,9 @@ def compare_time_step_results(coarse,fine,*,max_relative_difference=None):
     for r in (coarse,fine):
         if r.get("status")!="FULL_DURATION_NUMERIC_SCREEN":
             raise ValueError("Time-step comparison requires two full-duration screens")
+        for key in ("full_record_completed", "time_monotonic", "accepted_channels_finite"):
+            if key in r and r[key] is not True:
+                raise ValueError("Time-step comparison contradicts completion evidence: " + key)
         if r.get("model_sha256")!=coarse.get("model_sha256") or r.get("record_sha256")!=coarse.get("record_sha256"):
             raise ValueError("Time-step comparison model or motion inputs differ")
     # Missing source hashes used to compare equal (None == None); such
@@ -330,7 +333,10 @@ def compare_time_step_results(coarse,fine,*,max_relative_difference=None):
             raise ValueError(f"Nonfinite time-step metric {key}")
         if a<0 or b<0:
             raise ValueError(f"Invalid time-step metric {key}: negative peak demand")
-        values[key]=dict(coarse=a,fine=b,relative_difference=abs(b-a)/max(abs(b),1e-12))
+        relative_difference=abs(b-a)/max(abs(b),1e-12)
+        if not math.isfinite(relative_difference):
+            raise ValueError(f"Nonfinite relative difference for time-step metric {key}")
+        values[key]=dict(coarse=a,fine=b,relative_difference=relative_difference)
     passed=None if max_relative_difference is None else all(
         item["relative_difference"]<=max_relative_difference for item in values.values())
     return dict(status="COMPARISON_COMPLETE_NOT_PHYSICAL_VALIDATION",

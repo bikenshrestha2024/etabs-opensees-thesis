@@ -80,6 +80,18 @@ class StoryMassOperatorTests(unittest.TestCase):
         bad=copy.deepcopy(conn);bad["elements"][0]["node_names"][0]="1"
         with self.assertRaisesRegex(ValueError,"identity"):
             compare_etabs_object_lumped_mass(model,bad,{"Dead":1.},ref,reference_g_m_s2=g)
+        # Integer and text aliases must not silently overwrite source rows.
+        for field in ("nodes", "nodal_mass"):
+            bad=copy.deepcopy(model)
+            bad[field][1]=copy.deepcopy(bad[field]["1"])
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError,"Duplicate normalized"):
+                compare_etabs_object_lumped_mass(bad,conn,{"Dead":1.},ref,reference_g_m_s2=g)
+        # Both representations independently remain supported.
+        integer_keys=copy.deepcopy(model)
+        for field in ("nodes", "nodal_mass"):
+            integer_keys[field]={int(k):v for k,v in integer_keys[field].items()}
+        self.assertEqual(out,compare_etabs_object_lumped_mass(
+            integer_keys,conn,{"Dead":1.},ref,reference_g_m_s2=g))
 
     def test_story_mass_plan_rejects_ambiguous_master_or_floor_identity(self):
         import copy

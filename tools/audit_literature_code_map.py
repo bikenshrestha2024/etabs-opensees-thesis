@@ -49,6 +49,7 @@ import ast
 import csv
 import hashlib
 import io
+import json
 import re
 import subprocess
 import sys
@@ -565,15 +566,210 @@ def write_outputs(root, out_dir):
     return md_path, csv_path
 
 
+
+def integration_coverage(root, citation_rows=None):
+    """Join the canonical generated value register with the live citation map.
+
+    [REF docs/source/tools/audit_literature_code_map.py.md]
+    One row per MASTER source, not one per R alias; numerical keys are counted
+    once. The Check field is retained exactly as generated, not upgraded to
+    project qualification. Does not open papers, execute solvers or regenerate
+    the numeric register; callers must independently verify register currency.
+    """
+    root = Path(root).resolve()
+    citation_rows = build_map(root) if citation_rows is None else citation_rows
+    master = {}
+    for row in citation_rows:
+        if row["series"] != "MASTER":
+            continue
+        source = row["reference_id"]
+        if source in master:
+            raise ValueError("Duplicate master source: " + source)
+        master[source] = row
+    statuses = ("MATCH", "MISMATCH", "DIFFERS_DOCUMENTED", "BY_CONSTRUCTION",
+                "NOT_APPLIED_TO_MODEL", "RUNTIME_CONSUMED")
+    counts = {source: dict.fromkeys(statuses, 0) for source in master}
+    keys = set()
+    path = root / "LITERATURE" / "Components" / "VERIFIED_SOURCE_VALUES.csv"
+    with path.open(encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle)
+        if not {"Key", "Source", "Check"} <= set(reader.fieldnames or ()):
+            raise ValueError("Verified value register is missing required columns")
+        for row in reader:
+            key, source, status = (row.get(k) for k in ("Key", "Source", "Check"))
+            if not key or key in keys:
+                raise ValueError("Missing or duplicate numerical key: " + str(key))
+            if source not in master:
+                raise ValueError("Unresolved numerical source: " + str(source))
+            if status not in statuses:
+                raise ValueError("Unknown numerical evidence status: " + str(status))
+            keys.add(key)
+            counts[source][status] += 1
+    sources = []
+    for source, citation in sorted(master.items()):
+        n = sum(counts[source].values())
+        sources.append(dict(source=source, title=citation["title"],
+                            doi=citation["doi"], aliases=citation["also_listed_as"],
+                            citation_status=citation["status"],
+                            citing_code_files=citation["citing_code_files"],
+                            citing_test_files=citation["citing_test_files"],
+                            numerical_rows=n, numerical_status_counts=counts[source],
+                            disposition=("NUMERICAL_EVIDENCE_REGISTERED" if n else
+                                         "NO_NUMERICAL_ROWS_REVIEW_APPLICABILITY"),
+                            project_acceptance="NOT_ASSESSED_BY_THIS_AUDIT"))
+    return dict(scope="CATALOGUE_AND_REGISTER_COVERAGE_ONLY",
+                value_register="LITERATURE/Components/VERIFIED_SOURCE_VALUES.csv",
+                source_count=len(sources), numerical_row_count=len(keys),
+                numerical_status_counts={status: sum(d[status] for d in counts.values())
+                                         for status in statuses},
+                sources=sources,
+                project_acceptance="NOT_ASSESSED_BY_THIS_AUDIT",
+                limitations=["A citation is provenance, not implementation or validation.",
+                             "Runtime consumption includes opt-in accessors.",
+                             "No numerical rows may be appropriate for a qualitative source.",
+                             "Value-register freshness requires the independent generator check."])
+
+
+
+def uploaded_pdf_coverage(path, catalogue_ids, pending_ids):
+    """Reconcile dated file records; reported SHA prefixes are not full fingerprints.
+
+    Candidate IDs and conflicting mappings are retained without promotion. Reading
+    status is inherited from the master source, not proof that a file was read.
+    """
+    required = {"file", "sha12", "matched_ID", "duplicate_of", "candidate_ID_UNVERIFIED"}
+    rows, by_name, groups = [], {}, {}
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        if not required <= set(reader.fieldnames or ()):
+            raise ValueError("Uploaded PDF inventory is missing required columns")
+        for raw in reader:
+            name, prefix = raw["file"].strip(), raw["sha12"].strip().lower()
+            sid, duplicate = raw["matched_ID"].strip(), raw["duplicate_of"].strip()
+            if not name or name in by_name or not re.fullmatch(r"[0-9a-f]{12}", prefix):
+                raise ValueError("Invalid or duplicate uploaded PDF record: " + name)
+            if sid and sid not in catalogue_ids:
+                raise ValueError("Unknown matched source ID: " + sid)
+            status = ("NOT_READ_IN_FULL" if sid in pending_ids else "RECORDED_READ_IN_FULL") if sid else None
+            entry = {"file": name, "sha12": prefix, "matched_source_id": sid or None,
+                     "candidate_source_id_unverified": raw["candidate_ID_UNVERIFIED"].strip() or None,
+                     "duplicate_of": duplicate or None, "recorded_source_read_status": status}
+            rows.append(entry)
+            by_name[name] = entry
+            groups.setdefault(prefix, []).append(entry)
+    for entry in rows:
+        duplicate = entry["duplicate_of"]
+        if duplicate and (duplicate == entry["file"] or duplicate not in by_name
+                          or by_name[duplicate]["sha12"] != entry["sha12"]):
+            raise ValueError("Invalid recorded duplicate link: " + entry["file"])
+    source_sets = {prefix: {r["matched_source_id"] for r in group if r["matched_source_id"]}
+                   for prefix, group in groups.items()}
+    mapped = {r["matched_source_id"] for r in rows if r["matched_source_id"]}
+    return {"scope": "REPORTED_FILE_METADATA_ONLY_NOT_ORIGINAL_PDF_VERIFICATION",
+            "file_row_count": len(rows), "reported_hash_prefix_group_count": len(groups),
+            "unmapped_file_rows": sum(r["matched_source_id"] is None for r in rows),
+            "wholly_unmapped_prefix_groups": sum(not ids for ids in source_sets.values()),
+            "mapped_source_count": len(mapped),
+            "reported_hash_prefix_conflicts": [
+                {"sha12": prefix, "source_ids": sorted(ids)}
+                for prefix, ids in sorted(source_sets.items()) if len(ids) > 1],
+            "rows": rows}
+
+
+def inventory_coverage(root):
+    """Reconcile recorded reading, bibliography, citations and numeric coverage.
+
+    [REF L037 Box 2; L028 pp. 61-65]
+    Reuse the existing reading classifier. No original PDFs, access rights or
+    model qualification are established by this metadata-only audit.
+    """
+    if __package__:
+        from .build_remaining_literature_list import is_read
+    else:
+        from build_remaining_literature_list import is_read
+    root = Path(root).resolve()
+    report = integration_coverage(root)
+    index = root / MASTER
+    pending = root / "LITERATURE" / "REMAINING_VERIFICATION_LIST.csv"
+    required = {"ID", "Title", "Authors", "DOI", "Category", "PDF_access_and_license",
+                "PDF_inventory", "Thesis_relevance", "Journal_or_report",
+                "Publication_date_or_status"}
+    catalogue = {}
+    with index.open(encoding="utf-8", newline="") as stream:
+        reader = csv.DictReader(stream)
+        if not required <= set(reader.fieldnames or ()):
+            raise ValueError("Master literature index is missing inventory metadata")
+        for row in reader:
+            sid = row["ID"].strip()
+            if not sid or sid in catalogue:
+                raise ValueError("Missing or duplicate inventory ID: " + sid)
+            catalogue[sid] = row
+    expected = {s["source"] for s in report["sources"]}
+    if set(catalogue) != expected:
+        raise ValueError("Master inventory and citation coverage disagree")
+    unread = {sid for sid, row in catalogue.items() if not is_read(row)}
+    with pending.open(encoding="utf-8", newline="") as stream:
+        reader = csv.DictReader(stream)
+        if not {"ID", "Read_status"} <= set(reader.fieldnames or ()):
+            raise ValueError("Remaining-verification register is missing metadata")
+        pending_rows = list(reader)
+    pending_ids = [row["ID"] for row in pending_rows]
+    if (set(pending_ids) != unread or len(pending_ids) != len(unread)
+            or any(row["Read_status"] != "NOT_READ_IN_FULL" for row in pending_rows)):
+        raise ValueError("Remaining-verification register is stale; regenerate it offline")
+    for entry in report["sources"]:
+        sid = entry["source"]
+        row = catalogue[sid]
+        entry["inventory"] = {
+            "category": row["Category"], "authors": row["Authors"],
+            "publication": row["Journal_or_report"],
+            "publication_date_or_status": row["Publication_date_or_status"],
+            "recorded_read_status": "NOT_READ_IN_FULL" if sid in unread else "RECORDED_READ_IN_FULL",
+            "access_and_license_note_present": bool(row["PDF_access_and_license"].strip()),
+            "pdf_inventory_note_present": bool(row["PDF_inventory"].strip()),
+            "thesis_relevance": row["Thesis_relevance"], "record_location": MASTER,
+        }
+    report["scope"] = "CATALOGUE_READING_CITATION_AND_NUMERICAL_COVERAGE_ONLY"
+    report["recorded_full_text_count"] = len(expected) - len(unread)
+    report["pending_full_text_count"] = len(unread)
+    report["pending_source_ids"] = sorted(unread)
+    report["input_sha256"] = {path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+                              for path in (index, pending, root / report["value_register"])}
+    uploaded = root / "LITERATURE" / "UPLOADED_PDF_INVENTORY_20261203.csv"
+    if uploaded.is_file():
+        report["uploaded_pdf_inventory"] = uploaded_pdf_coverage(uploaded, expected, unread)
+        report["input_sha256"][uploaded.relative_to(root).as_posix()] = hashlib.sha256(uploaded.read_bytes()).hexdigest()
+    else:
+        report["uploaded_pdf_inventory"] = {"scope": "DATED_FILE_REGISTER_UNAVAILABLE"}
+    report["limitations"].extend([
+        "Reading status is inherited from the catalogue classifier, not an independent re-read.",
+        "The index includes standards, software and metadata-only resources.",
+        "No PDF identity, access permission, material adoption or native verification is inferred.",
+        "PDF source notes are not copied to this derived JSON."
+    ])
+    return report
+
+
 def main(argv=None):
     """CLI entry point; ``--check`` compares against committed files."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--out-dir", type=Path, default=Path(DEFAULT_OUT))
-    parser.add_argument("--check", action="store_true",
-                        help="do not write; exit 1 when committed outputs differ")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true",
+                      help="do not write; exit 1 when committed outputs differ")
+    mode.add_argument("--integration-json", action="store_true",
+                      help="print source-by-source numerical and citation coverage; no writes")
+    mode.add_argument("--inventory-json", action="store_true",
+                      help="join reading and catalogue evidence with numerical coverage")
     options = parser.parse_args(argv)
     root = options.root.resolve()
+    if options.inventory_json:
+        print(json.dumps(inventory_coverage(root), indent=2, ensure_ascii=True, allow_nan=False))
+        return 0
+    if options.integration_json:
+        print(json.dumps(integration_coverage(root), indent=2, ensure_ascii=True, allow_nan=False))
+        return 0
     if options.check:
         rows = build_map(root)
         out_dir = options.out_dir if options.out_dir.is_absolute() else root / options.out_dir

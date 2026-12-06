@@ -51,7 +51,10 @@ def _safe_candidate(path):
 
 def _read_input_object(path):
     require_unlinked_export_path(path)
-    value = json.loads(path.read_text(encoding="utf-8-sig"))
+    try:
+        value = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise ValueError(f"Invalid JSON in selected export file {path}: {exc}") from exc
     if not isinstance(value, dict):
         raise ValueError("Expected JSON object in selected export: " + str(path))
     return value
@@ -337,6 +340,7 @@ def launcher_index_text():
         "E": "Nonlinear preparation and diagnostics",
         "F": "Production nonlinear analysis",
         "G": "Results and thesis evidence",
+        "H": "Independent verification and provenance",
     }
     lines = ["Launcher numbers are navigation labels, not mandatory analysis prerequisites.",
              "Run the desired file from the complete repository, or use tools/run_workflow.py."]

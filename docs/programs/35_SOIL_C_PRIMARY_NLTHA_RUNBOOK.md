@@ -1,5 +1,7 @@
 # Stage 35 — Soil C primary eight-pair nonlinear time-history analysis (NBC 105:2025)
 
+Stage 35 is the historical engineering label for this runbook. Start the current preflight with [launcher 29](../../29_SOIL_C_NLTHA_PREFLIGHT.py).
+
 **Revision:** 2026-11-04. **Engineering stage:** verified source-file metadata and matched waveform spectra; **NOT YET** full nonlinear building analysis or NBC design acceptance. **Do not commit raw earthquake samples, ETABS proprietary model data, or private structural drawings.**
 
 **Study focus:** 3D asymmetric, approximately 25-storey RC dual moment-frame/core-wall system with damped outriggers. Soil Type **C** is the **primary thesis case**; the separately prepared Soil D target is retained only as optional sensitivity. The sixteen supplied `Matched_*.txt` files are already spectrum-matched to **Soil C**. For each earthquake apply its two horizontal components SIMULTANEOUSLY and run both XY and YX in fresh structural domains. Three-dimensional structure does **not** mean a required Z ground-acceleration component without a separate NBC §4.3 vertical-action trigger review.
@@ -202,3 +204,7 @@ The modern OpenSees procedure must also preserve failed solver states, accepted 
 ## 2026-12-04 — register and preflight integrity
 
 The register now rejects duplicate case-insensitive filenames and exact waveform digests, invalid numeric metadata, missing/duplicate headers and malformed rows. Hashes are normalized to lowercase; the runner uses the existing streaming file digest helper for initial identification, then retains the strict parser's exact-byte check. A named reviewer must be nonblank text. Modal screening uses the smaller of the two registered sample intervals when they differ, without declaring a mismatched pair synchronized. The JSON report is atomically published by the common output contract, after source-overwrite protection. No new scaling or structural rule is introduced; real source bytes and original session evidence remain local and unavailable in this review.
+
+## 2026-12-05 — fail-fast optional modal input validation (Module 29)
+
+After checking the register and matched directory, validate completeness and finite positive numeric values of the five optional modal/time-step inputs before parsing any waveform. Reject Boolean values and normalize invalid conversion/overflow using the existing NBC positive-value helper. This avoids scanning 16 source files for malformed requests; valid numerical strings, omitted modal evidence, canonical period-window/time-step calculations, source hashing, timing and approval flags remain unchanged. Input-validation order changes for malformed requests only. No measured wall-clock speedup or native source verification is claimed. Regression: `tests/verify_soil_c_nltha_suite.py`.

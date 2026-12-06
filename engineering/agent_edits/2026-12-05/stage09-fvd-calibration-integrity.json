@@ -1,0 +1,18 @@
+{
+  "editor": "ChatGPT",
+  "base": "2fca7bd1eeac64b85a13df4418d48c9742c600dc",
+  "classification": "EXTEND_EXISTING",
+  "scope": "Module 09 Maxwell calibration",
+  "reviewed": [
+    "09_CALIBRATE_FVD_FROM_TEST.py full",
+    "tests/verify_fvd_measured_data_calibration_inputs.py full",
+    "components/sections/devices.py independent comparator",
+    "components/inputs/output_contract.py overwrite and atomic writers",
+    "docs/programs/30_FVD_EXPERIMENTAL_CALIBRATION.md",
+    "tracked FVD CSV path inventory"
+  ],
+  "contracts": "32 physical +44 mesh; full gravity 1D+1L including roof; NBC Table 5-1 separate; no adopted device values or numerical equations changed",
+  "tests": "Three new regression methods and Git-pinned synthetic ODE benchmark; CI pending",
+  "prior_ci": "fdd3820739f9be48dd6a50abd88c58bebaf3576c 7/7, 3730 passed, 12 skipped, 213 warnings, 2374 subtests",
+  "limitations": "No measured device test identified; no full transitive review, actual Windows execution, full experimental fit or project qualification."
+}

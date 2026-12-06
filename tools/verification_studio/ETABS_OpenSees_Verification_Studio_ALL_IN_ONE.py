@@ -478,8 +478,9 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;bor
     (folder/'report.html').write_text(page,encoding='utf-8')
 
 def compare_support_csv(source,output_dir):
+    """Compare mapped reactions in a fresh folder. [REF docs/programs/35_VERIFICATION_STUDIO.md]"""
     # User provided explicitly mapped source and target IDs. Never match by equal integer name.
-    source=Path(source);output_dir=Path(output_dir);output_dir.mkdir(parents=True,exist_ok=True)
+    source=Path(source);output_dir=Path(output_dir)
     with source.open(encoding='utf-8-sig',newline='') as f:rows=list(csv.DictReader(f))
     required={'opensees_node','etabs_unique_name','source_primary32','original_ETABS_FZ_kN','opensees_32_Rz_kN'}
     if not rows or not required.issubset(rows[0]):raise ValueError('Input CSV must have exact verified source/target ID and reaction columns')
@@ -487,13 +488,25 @@ def compare_support_csv(source,output_dir):
     if len(selected)!=32:raise ValueError(f'Expected exactly 32 mapped foundation reaction records, got {len(selected)}')
     def unique(vals,name):
         if len(set(vals))!=32:raise ValueError('Nonunique '+name+' mapping')
-    unique([r['opensees_node'] for r in selected],'OpenSees nodes');unique([r['etabs_unique_name'] for r in selected],'ETABS source points')
+    # Compare canonical integer tags without rewriting the original CSV labels.
+    try:
+        node_tags=[int(r['opensees_node']) for r in selected]
+    except (TypeError, ValueError) as exc:
+        raise ValueError('OpenSees node mapping requires integer tags') from exc
+    if any(tag<=0 for tag in node_tags):
+        raise ValueError('OpenSees node mapping requires positive tags')
+    source_ids=[(r['etabs_unique_name'] or '').strip() for r in selected]
+    if any(not value for value in source_ids):
+        raise ValueError('Missing ETABS source point mapping')
+    unique(node_tags,'OpenSees nodes');unique(source_ids,'ETABS source points')
     data=[]
     for r in selected:
         e=float(r['original_ETABS_FZ_kN']);o=float(r['opensees_32_Rz_kN'])
         if not all(map(math.isfinite,(e,o))):raise ValueError('Nonfinite reaction data')
         data.append({'etabs_point':r['etabs_unique_name'],'opensees_node':r['opensees_node'],'etabs_kN':e,'opensees_kN':o,'delta_kN':o-e,'abs_delta_kN':abs(o-e),'relative_percent':100*(o-e)/abs(e) if abs(e)>1e-9 else None})
     data.sort(key=lambda r:-r['abs_delta_kN'])
+    # A fresh directory protects both the source CSV and previous comparison reports.
+    output_dir.mkdir(parents=True)
     with (output_dir/'support32_mapped_comparison.csv').open('w',newline='',encoding='utf-8-sig') as f:
         w=csv.DictWriter(f,fieldnames=list(data[0]));w.writeheader();w.writerows(data)
     summary={'source_file':str(source),'count':32,'etabs_sum_kN':sum(r['etabs_kN'] for r in data),
@@ -593,7 +606,8 @@ def run_gui():
         file=filedialog.askopenfilename(title='Choose verified 32/76/97 mapped reaction CSV',filetypes=[('CSV','*.csv')]);
         if not file:return
         try:
-            folder=Path(output_var.get()).expanduser()/(dt.datetime.now().strftime('%Y%m%d_%H%M%S')+'_support32_compare')
+            stamp=dt.datetime.now().strftime('%Y%m%d_%H%M%S')
+            folder=Path(output_var.get()).expanduser()/f'{stamp}_support32_compare_{uuid.uuid4().hex[:6]}'
             summary=compare_support_csv(file,folder)
             notebook.select(logtab);append('32-support comparison: '+json.dumps(summary,indent=2))
             append('Comparison file: '+str(folder/'support32_mapped_comparison.csv'))
@@ -630,7 +644,11 @@ def main():
         return 0
     if args.self_test:self_test();return 0
     if args.compare_32:
-        print(json.dumps(compare_support_csv(args.compare_32,args.output),indent=2));return 0
+        try:
+            summary=compare_support_csv(args.compare_32,args.output)
+        except FileExistsError:
+            p.error('--output must name a new comparison directory')
+        print(json.dumps(summary,indent=2));return 0
     if args.worker:
         result=run_worker(args.worker,args.tolerance,args.output)
         return 0 if result['status'] in ('PASS','FAIL','BLOCKED','ANALYTICAL_PASS','ANALYTICAL_FAIL') else 1

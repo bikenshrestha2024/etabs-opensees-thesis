@@ -1,0 +1,18 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "e261502135d0414a50fee300ab6d61a318d8eb06",
+  "source_blob": "a06a452c94f6d93fa121534f26da75c6ddfcb752",
+  "scope": "EXTEND reviewed trial duration guards; document existing NLTHA execution ownership and proposed migration",
+  "tests": {
+    "isolated_transcribed_functions": {
+      "baseline_passed": 18,
+      "candidate_passed": 23,
+      "fixtures": 23
+    },
+    "production": "PENDING"
+  },
+  "native": "NOT_VERIFIED",
+  "performance": "NOT_MEASURED",
+  "engine_migration": "PROPOSED_NOT_IMPLEMENTED",
+  "engineering_contract": "unchanged"
+}

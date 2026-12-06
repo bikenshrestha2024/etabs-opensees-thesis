@@ -40,3 +40,8 @@ The read-only `result_roots(source, stages=..., include_legacy=...)` honors the 
 ## 2026-12-04 — stage-index publication
 
 The index writer reuses the canonical atomic JSON helper and validates the lexical destination including the final filename. Detectable junctions are treated like symlinks for this index scan. The file remains a replaceable navigation index; the schema and semantic fields are unchanged, while JSON ordering/formatting may differ. No old solver outputs are moved. Tests: `tests/test_output_layout.py`.
+
+
+## Material laboratory and export owner
+
+`existing_export_root` consolidates 03/04 selected-folder checks without creating a nested export. `material_lab_destination` returns `<export>/09_SOFTWARE_DIAGNOSTICS/RUNS/MATERIAL_LAB/<stable-workflow-id>` for Modules 06–09. Standalone material windows use the repository root. The helper validates links and existing selection; no directory is created by resolution. Historical directories and explicit custom output paths remain intact. Material calibration evidence is not a structural analysis stage.

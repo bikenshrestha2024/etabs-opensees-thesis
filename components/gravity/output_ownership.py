@@ -8,6 +8,7 @@ These helpers never move/rename historic results or claim solver equivalence.
 from __future__ import annotations
 from pathlib import Path
 import re
+from components.inputs.export_mirror import is_linked_path
 
 SECTIONS = {
     "INDEXES": "00_INDEXES",
@@ -28,9 +29,10 @@ SCENARIOS = (
 
 def _unlinked(path):
     """Reject redirects that could escape source-owned directories."""
-    path=Path(path).expanduser()
-    if any(p.is_symlink() for p in (path,*path.parents)):
-        raise ValueError("Refusing symlinked gravity destination: "+str(path))
+    path = Path(path).expanduser()
+    for component in (path, *path.parents):
+        if is_linked_path(component):
+            raise ValueError(f"Refusing symbolic link or junction in gravity destination: {component}")
     return path.resolve()
 
 
@@ -125,16 +127,21 @@ def workspace_for_dual_case_run(dual_run_folder):
 def index_path(root, name, *, create=False):
     """[REF docs/source/components/gravity/output_ownership.py.md]
     Index lives with indexes, not mixed with solver workbooks/plots."""
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+",str(name)):
+    if (not isinstance(name,str) or not re.fullmatch(r"[A-Za-z0-9_.-]+",name)
+            or name.endswith(".")):
         raise ValueError("Unsafe gravity index filename")
-    return section(root,"INDEXES",create=create)/name
+    # Validate the complete destination before creating directories or returning it.
+    dest=_unlinked(section(root,"INDEXES")/name)
+    if create:
+        dest.parent.mkdir(parents=True,exist_ok=True)
+    return dest
 
 
 def existing_index(root, name):
     """[REF docs/source/components/gravity/output_ownership.py.md]
     Read canonical first; preserve historical flat-index compatibility."""
     canonical=index_path(root,name)
-    return canonical if canonical.is_file() else _unlinked(root)/name
+    return canonical if canonical.is_file() else _unlinked(_unlinked(root)/name)
 
 
 def dual_runs_parent(root, *, create=False):

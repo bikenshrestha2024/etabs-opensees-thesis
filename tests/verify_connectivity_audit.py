@@ -59,6 +59,66 @@ class ConnectivityAuditChecks(unittest.TestCase):
         self.assertTrue(all(row["status"].startswith("no direct shared") for row in result["wall_object_connectivity"]))
         self.assertEqual(result["summary"]["missing_node_reference_count"], 0)
 
+    def test_mixed_tags_and_missing_shared_tags(self):
+        data = {
+            "nodes": {"1": [], "2": [], "3": []},
+            "supports": {"1": [], "99": []},
+            "frames": [{"object": "b", "category": "BEAM", "nodes": ["1", 99]}],
+            "shells": [
+                {"object": "floor", "category": "FLOOR", "nodes": [1, 99]},
+                {"object": "a", "category": "SHEAR WALL", "nodes": ["1", 2, 99]},
+                {"object": "a", "category": "SHEAR WALL", "nodes": [2]},
+                {"object": "b", "category": "SHEAR WALL", "nodes": [3, 99]},
+            ],
+        }
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests") as temp:
+            folder = Path(temp)
+            (folder / "OpenSees_Complete_Model_Data_V118.json").write_text(
+                json.dumps(data), encoding="utf-8")
+            result = AUDIT.audit(folder)
+        self.assertEqual(result["slabs"][0]["shared_beam_nodes"], 1)
+        self.assertEqual(result["slabs"][0]["shared_wall_nodes"], 1)
+        self.assertEqual(result["walls"][0]["supported_nodes"], 1)
+        self.assertEqual(result["walls"][0]["shared_other_wall_object_nodes"], 0)
+        self.assertEqual(result["summary"]["missing_node_reference_count"], 4)
+
+
+    def test_reject_fractional_and_boolean_tags(self):
+        for value in (1.5, True):
+            with self.subTest(value=value), tempfile.TemporaryDirectory(dir=ROOT / "tests") as temp:
+                folder = Path(temp)
+                data = {"nodes": {"1": []}, "supports": {},
+                        "frames": [{"object": "b", "category": "BEAM", "nodes": [value]}],
+                        "shells": []}
+                (folder / "OpenSees_Complete_Model_Data_V118.json").write_text(
+                    json.dumps(data), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    AUDIT.audit(folder)
+
+    def test_reject_distinct_catalog_keys_with_the_same_integer_tag(self):
+        for catalog in ("nodes", "supports"):
+            with self.subTest(catalog=catalog), tempfile.TemporaryDirectory() as temp:
+                folder = Path(temp)
+                data = {"nodes": {"1": [0, 0, 0]}, "supports": {},
+                        "frames": [], "shells": []}
+                data[catalog] = {"1": [0, 0, 0], "01": [1, 0, 0]}
+                (folder / "OpenSees_Complete_Model_Data_V118.json").write_text(
+                    json.dumps(data), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, f"Duplicate {catalog} node tag 1"):
+                    AUDIT.audit(folder)
+
+    def test_reject_exact_duplicate_keys_before_json_discards_them(self):
+        for catalog in ("nodes", "supports"):
+            with self.subTest(catalog=catalog), tempfile.TemporaryDirectory() as temp:
+                folder = Path(temp)
+                data = {"nodes": {}, "supports": {}, "frames": [], "shells": []}
+                source = json.dumps(data).replace(
+                    f'"{catalog}": {{}}', f'"{catalog}": {{"1": [], "1": [1]}}')
+                (folder / "OpenSees_Complete_Model_Data_V118.json").write_text(
+                    source, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "Duplicate JSON object key '1'"):
+                    AUDIT.audit(folder)
+
 
 if __name__ == "__main__":
     unittest.main()

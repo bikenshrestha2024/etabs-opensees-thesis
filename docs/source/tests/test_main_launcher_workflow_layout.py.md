@@ -11,3 +11,5 @@
 **Run:** python -m unittest discover -s tests -p 'test_main_launcher_workflow_layout.py' -v.
 
 **Limitations:** Static tests cannot demonstrate actual Tk geometry at Windows DPI or native solver correctness. GUI hand-testing and source model verification remain mandatory.
+
+2026-12-05: execute the actual AST-extracted shortcut with a mock controller to verify explicit custom JSON routing and the missing-manifest return. Also check selected-folder guards and failed-binding cleanup ordering in modal, linear and nonlinear launchers. No native GUI is constructed. Local transcribed callback replay: baseline one pass/one failure; corrected two passes. Full repository CI required.

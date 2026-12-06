@@ -4,6 +4,14 @@
 
 ## Folder layout and contents
 
+- [20261205_MARKDOWN_INTAKE_BATCH4.md](20261205_MARKDOWN_INTAKE_BATCH4.md) — 14 exports, converter-reported original hashes, edition separation, confined-concrete and steel/wall detailing reference integration.
+
+- [20261205_MARKDOWN_INTAKE_BATCH3.md](20261205_MARKDOWN_INTAKE_BATCH3.md) — third intake fingerprints, duplicate PEER report reconciliation and L024 reference benchmark.
+
+- [20261205_MARKDOWN_INTAKE_BATCH2.md](20261205_MARKDOWN_INTAKE_BATCH2.md) — 19 private exports, source identity, numerical additions and restrictions.
+
+- [20261205_MARKDOWN_INTAKE_RECONCILIATION.md](20261205_MARKDOWN_INTAKE_RECONCILIATION.md) — private Markdown export fingerprints, source identity crosswalk and bounded L070 implementation evidence; not original PDF or building verification.
+
 - [MASTER_LITERATURE_INDEX.csv](MASTER_LITERATURE_INDEX.csv) — searchable bibliography; DOI, authors, journal, publication date, PDF availability, citation count and provenance.
 - [CITATION_AND_PDF_POLICY.md](CITATION_AND_PDF_POLICY.md) — how citation counts and PDF permissions are recorded.
 - [UPLOAD_INVENTORY.md](UPLOAD_INVENTORY.md) — the five papers uploaded in this conversation, exact metadata and SHA256 storage requirements.
@@ -101,3 +109,17 @@ Every module in `components/nonlinear_time_history/` carries a module-docstring 
 The scanner compiles its fixed category patterns once, then classifies each cited source line once rather than once for every distinct reference on that line. DOI extraction, canonicalization, ordering, category expansion, unmatched-reference accounting, context length and output formats are unchanged. The focused regression tests compare category matching to the previous regular-expression method and verify complete occurrence rows for a multi-reference line. This is an algorithmic reduction in repeated matching; no elapsed-time speedup is claimed before benchmark execution. Source: `LITERATURE/tools/audit_source_citations.py`; test: `tests/test_source_citation_categories.py`. The scanner does not certify full-text reading or parameter validity.
 
 - [DOI intake review, 2026-12-03](DOI_INTAKE_REVIEW_20261203.md) — four verified bibliographic identities, production source cross-references and explicit pending full-text/parameter verification; not yet allocated new master IDs.
+
+## Source integration workflow
+
+Use `python tools/audit_literature_code_map.py --integration-json` after `python tools/build_verified_values_register.py --check` for coverage of **every master-index source**, including sources without numerical rows. The audit distinguishes recorded numerical evidence from citations and does not treat reading, runtime access or a zero-row source as engineering acceptance or failure. For completed M0–M6 cases, the optional `--literature-context` flag on `33_COMPARE_OUTRIGGERS.py` includes the published benchmark context without replacing project metrics. See [the stage guide](../docs/programs/27_M0_M6_OUTRIGGER_COMPARISON.md). No new registry or material defaults.
+
+## Full source inventory review
+
+`python tools/audit_literature_code_map.py --inventory-json` joins all master entries, recorded reading status, citation and numerical coverage without introducing a competing registry. Record actual original-file identity and reading scope before updating the canonical index. Methodology-only papers need not supply numerical constants. See [inventory review](20261205_FULL_INVENTORY_REVIEW.md).
+
+The inventory JSON also reconciles `UPLOADED_PDF_INVENTORY_20261203.csv` file-by-file when available, reporting unmapped entries and short-hash group conflicts without promoting candidate IDs or claiming original PDF identity. Use the resulting rows as the original-source verification queue; do not infer a full-text review or engineering acceptance from a mapped filename.
+
+### Recorded reading evidence — 2026-12-05
+
+The pinned 105-entry index (including L105 NBC 105:2025) contains 25 prose full-text assertions, 20 inherited/structured reading markers, 55 entries pending without full-read evidence and five pending scope-only. These are catalog classifications, not independently established full-text reads. The generated 60-entry pending list retains exactly the existing IDs and order. The classifier excludes known immediate negation and table/equation locators; it is not a natural-language proof of reading. No model values or engineering gates are changed. See [classifier guide](../docs/source/tools/build_remaining_literature_list.py.md).

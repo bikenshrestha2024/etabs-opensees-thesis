@@ -187,6 +187,46 @@ class EvidenceDashboardChecks(unittest.TestCase):
         self.assertFalse(result["stages"][0]["identity_verified"])
         self.assertIn("Evidence file changed during audit", result["stages"][0]["issues"])
 
+    def test_late_evidence_mutation_aborts_before_publication(self):
+        from components.validation import thesis_evidence_dashboard as dashboard
+
+        first = self.root / "source.txt"
+        second = self.root / "later.txt"
+        second.write_bytes(b"later evidence")
+        digest = hashlib.sha256(second.read_bytes()).hexdigest()
+        manifest = self.root / "manifest.json"
+        out = self.root / "reports"
+        out.mkdir()
+        prior = out / "Thesis_Evidence_Dashboard.json"
+        prior.write_bytes(b"previous report")
+        real_digest = dashboard.sha256_file
+        for operation in ("edit", "delete", "replace"):
+            with self.subTest(operation=operation):
+                first.write_bytes(b"reproducible source")
+                payload = self.payload(2)
+                payload["stages"][STAGES[1][0]]["evidence"] = [
+                    {"path": second.name, "sha256": digest}]
+                manifest.write_text(json.dumps(payload), encoding="utf-8")
+
+                def read_later_then_mutate(path):
+                    actual = real_digest(path)
+                    if path == second:
+                        if operation == "edit":
+                            first.write_bytes(b"changed content")
+                        elif operation == "delete":
+                            first.unlink()
+                        else:
+                            replacement = self.root / "replacement.txt"
+                            replacement.write_bytes(b"reproducible source")
+                            os.replace(replacement, first)
+                    return actual
+
+                with patch.object(dashboard, "sha256_file", side_effect=read_later_then_mutate):
+                    with self.assertRaisesRegex(ValueError, "Evidence file .*audit completion"):
+                        main(["--manifest", str(manifest), "--output-dir", str(out)])
+                self.assertEqual(prior.read_bytes(), b"previous report")
+                self.assertEqual(list(out.iterdir()), [prior])
+
     def test_publication_failure_restores_reports_already_replaced(self):
         out = self.root / "reports"
         out.mkdir()

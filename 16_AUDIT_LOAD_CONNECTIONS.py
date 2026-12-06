@@ -8,26 +8,73 @@ Workflow ID: audit_load_connections
 """
 import json, sys
 from pathlib import Path
-from collections import defaultdict
+from collections import Counter, defaultdict
+
+def _node_tag(value):
+    """Accept integer tags and integer strings, never truncate numeric values."""
+    if type(value) is int:
+        return value
+    if isinstance(value,str):
+        return int(value)
+    raise ValueError(f'Expected integer node tag, got {value!r}')
+
+
+def _catalog_tags(catalog, name):
+    """Return unambiguous tags from one source catalog."""
+    tags = set()
+    for key in catalog:
+        tag = _node_tag(key)
+        if tag in tags:
+            raise ValueError(f"Duplicate {name} node tag {tag} after normalizing {key!r}")
+        tags.add(tag)
+    return tags
+
+
+def _unique_json_object(pairs):
+    """Keep the serialized catalog from silently discarding duplicate keys."""
+    value = dict(pairs)
+    if len(value) != len(pairs):
+        counts = Counter(key for key, _ in pairs)
+        duplicate = next(key for key, count in counts.items() if count > 1)
+        raise ValueError(f"Duplicate JSON object key {duplicate!r}")
+    return value
+
 
 def audit(folder):
+    """Report direct sharing of existing integer node tags; do not infer force transfer.
+
+    Support counts reflect the supplied export, not independently verified foundations.
+    """
     folder=Path(folder)
-    data=json.loads((folder/'OpenSees_Complete_Model_Data_V118.json').read_text(encoding='utf-8-sig'))
+    source = folder / 'OpenSees_Complete_Model_Data_V118.json'
+    data = json.loads(source.read_text(encoding='utf-8-sig'), object_pairs_hook=_unique_json_object)
+    known_nodes = _catalog_tags(data["nodes"], "nodes")
+    supports = _catalog_tags(data["supports"], "supports") & known_nodes
     groups=defaultdict(set); counts=defaultdict(int)
-    for e in data['shells']:
-        key=(e['category'],str(e['object'])); groups[key].update(e['nodes']); counts[key]+=1
     frame_nodes=defaultdict(set)
-    for e in data['frames']: frame_nodes[e['category']].update(e['nodes'])
-    wall_objects={obj:nodes for (cat,obj),nodes in groups.items() if cat=='SHEAR WALL'}
-    walls=set().union(*(ns for (cat,_),ns in groups.items() if cat=='SHEAR WALL'))
-    supports=set(map(int,data['supports']))
-    known_nodes=set(map(int,data['nodes']))
-    element_rows=[('FRAME',e) for e in data['frames']]+[('SHELL',e) for e in data['shells']]
-    missing_node_references=[
-        {'kind':kind,'object':str(e['object']),'category':e['category'],
-         'nodes':[int(node) for node in e['nodes'] if int(node) not in known_nodes]}
-        for kind,e in element_rows if any(int(node) not in known_nodes for node in e['nodes'])
-    ]
+    missing_node_references=[]
+    # Normalize once, preserve missing-reference occurrence order, and count only
+    # existing node IDs as evidence of direct sharing.
+    for kind, elements in (('FRAME',data['frames']),('SHELL',data['shells'])):
+        for e in elements:
+            nodes=[_node_tag(node) for node in e['nodes']]
+            missing=[node for node in nodes if node not in known_nodes]
+            if missing:
+                missing_node_references.append({'kind':kind,'object':str(e['object']),
+                    'category':e['category'],'nodes':missing})
+            valid=set(nodes) & known_nodes
+            if kind=='FRAME':
+                frame_nodes[e['category']].update(valid)
+            else:
+                key=(e['category'],str(e['object']))
+                groups[key].update(valid); counts[key]+=1
+    # Count distinct wall objects, not shell cells. A node shared by two or
+    # more wall objects belongs to every corresponding other-wall intersection.
+    wall_membership=Counter(node for (cat,_),ns in groups.items()
+                            if cat=='SHEAR WALL' for node in ns)
+    walls=set(wall_membership)
+    shared_wall_nodes={node for node,count in wall_membership.items() if count>1}
+    all_frame_nodes=set().union(*frame_nodes.values())
     result={'folder':str(folder),
             'scope':'Direct node-ID evidence only. Missing direct sharing does not prove a disconnected load path where constraints, links or generated connectivity are present. Geometry, element stiffness, end forces, mesh convergence and ETABS comparison require independent verification.',
             'slabs':[], 'walls':[], 'wall_object_connectivity':[],
@@ -37,8 +84,7 @@ def audit(folder):
             row={'object':obj,'cells':counts[(cat,obj)],'shared_beam_nodes':len(ns & frame_nodes['BEAM']),'shared_wall_nodes':len(ns & walls),'shared_column_nodes':len(ns & frame_nodes['COLUMN']),'shared_brace_nodes':len(ns & frame_nodes['BRACE'])}
             result['slabs'].append(row)
         elif cat=='SHEAR WALL':
-            other_wall_nodes=set().union(*(other for other_obj,other in wall_objects.items() if other_obj!=obj))
-            row={'object':obj,'cells':counts[(cat,obj)],'shared_frame_nodes':len(ns & set().union(*frame_nodes.values())),'shared_brace_nodes':len(ns & frame_nodes['BRACE']),'supported_nodes':len(ns & supports),'shared_other_wall_object_nodes':len(ns & other_wall_nodes)}
+            row={'object':obj,'cells':counts[(cat,obj)],'shared_frame_nodes':len(ns & all_frame_nodes),'shared_brace_nodes':len(ns & frame_nodes['BRACE']),'supported_nodes':len(ns & supports),'shared_other_wall_object_nodes':len(ns & shared_wall_nodes)}
             result['walls'].append(row)
             result['wall_object_connectivity'].append({'object':obj,'cells':counts[(cat,obj)],'shared_other_wall_object_nodes':row['shared_other_wall_object_nodes'],'status':'shared node IDs found' if row['shared_other_wall_object_nodes'] else 'no direct shared node IDs; inspect constraints and load path'})
     result['summary']={'slab_objects':len(result['slabs']),'slabs_without_direct_beam_or_wall_node':sum(not (x['shared_beam_nodes'] or x['shared_wall_nodes']) for x in result['slabs']),'wall_objects':len(result['walls']),'wall_objects_without_direct_shared_wall_nodes':sum(not x['shared_other_wall_object_nodes'] for x in result['walls']),'missing_node_reference_count':sum(len(x['nodes']) for x in missing_node_references),'gravity_total_kN':data.get('total_downward_load_kN'),'gravity_by_pattern_kN':data.get('gravity_by_pattern_kN')}

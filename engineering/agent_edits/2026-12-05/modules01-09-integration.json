@@ -1,0 +1,23 @@
+{
+  "editor": "ChatGPT",
+  "base": "1fdaebbbed14154e94ca8efd43314dd71be4a426",
+  "classification": "EXTEND_EXISTING",
+  "scope": "Modules 01–09 navigation, source ownership, material outputs, calibration reservation",
+  "reviewed": [
+    "All nine launchers (Module 09 previously full review, current calibration reservation)",
+    "workflow_registry.py full",
+    "output_layout.py full",
+    "output_contract.py relevant APIs",
+    "application.py relevant callbacks and navigation",
+    "parameter_gui.py full",
+    "material_catalog.py relevant integration",
+    "steel_calibration_gui.py relevant integration",
+    "expanded_workbench_tabs.py relevant runner",
+    "tests/test_workflow_registry_migration.py full",
+    "tests/test_main_launcher_workflow_layout.py full",
+    "tests/test_crossmodule_output_stage_ownership.py full"
+  ],
+  "contracts": "32 physical +44 mesh; full 1D+1L including roof; separate NBC Table 5-1; no solver equations, source values, load purposes, support topology or project approvals changed",
+  "tests": "Two new cross-module regression methods; fresh CI pending",
+  "limitations": "Scoped integration, not complete transitive semantic review; Windows actual GUI and project qualification not verified; CLI child can continue if main window closes; explicit manual output choices remain supported."
+}

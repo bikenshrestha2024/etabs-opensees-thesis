@@ -156,15 +156,46 @@ def fvd(out):
  cycle=[r for r in linear if r['time_s']>=2.-1e-9];work=sum(.5*(a['y']+b['y'])*(b['x']-a['x']) for a,b in zip(cycle,cycle[1:]));expected_work=math.pi*.012**2*5000.*math.pi*K*K/(K*K+(5000.*math.pi)**2)
  return dict(parameters=dict(K_kN_m=K,Cd_kN_s_m_alpha=C,alpha=.3,frequency_Hz=.5,amplitudes_m=[.012,.024,.036],dt_s=.002,penalty_kN_m=1e12),checks=dict(linear_steady_cycle_work_kNm=work,linear_steady_cycle_reference_kNm=expected_work,linear_cycle_work_relative_error=abs(work-expected_work)/expected_work,linear_Maxwell_error_kN=err(linear),refined_error_kN=err(fine),prescribed_motion_error_m=max(abs(r['x']-r['prescribed_m']) for r in nonlinear)),status='NUMERICAL_LINEAR_REFERENCE_AND_NONLINEAR_EXAMPLE',parameter_basis='Nonlinear values from official ViscousDamper example converted from mm to m. Linear alpha=1,C=5000 selected for independent analytical ODE check, not experimental device.',x_label='Device extension (m)',y_label='Device force (kN)',files=['FVD_linear_reference.csv','FVD_nonlinear.csv'])
 
+def _read_plot_columns(path, overlay):
+    try:
+        with path.open(encoding='utf-8-sig', newline='') as stream:
+            reader = csv.DictReader(stream, strict=True)
+            headers = reader.fieldnames or []
+            position = 'time_s' if 'time_s' in headers else 'step'
+            columns = ('x', 'y', position) + ((overlay,) if overlay else ())
+            if len(headers) != len(set(headers)) or not set(columns).issubset(headers):
+                raise ValueError('requires unique columns ' + ', '.join(columns))
+            values = [[] for _ in columns]
+            for row in reader:
+                if None in row or any(value is None for value in row.values()):
+                    raise ValueError(f'wrong number of response columns at row {reader.line_num}')
+                sample = [float(row[key]) for key in columns]
+                if not all(math.isfinite(value) for value in sample):
+                    raise ValueError(f'nonfinite response at row {reader.line_num}')
+                for series, value in zip(values, sample):
+                    series.append(value)
+            if not values[0]:
+                raise ValueError('response has no samples')
+    except (csv.Error, TypeError, ValueError) as exc:
+        raise ValueError(f'{path.name}: {exc}') from exc
+    return values
+
+
 def figure(out,name,case):
  """Draw the response, history and notes figure for a validation case. [REF docs/source/components/validation/visual_materials.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
  from matplotlib.figure import Figure
  fig=Figure(figsize=(11,7),layout='constrained');ax=fig.add_subplot(221);history=fig.add_subplot(222);scheme=fig.add_subplot(223);notes=fig.add_subplot(224)
  for file in case['files']:
-  with (out/file).open(encoding='utf-8-sig') as f:rr=list(csv.DictReader(f))
-  x=[float(r['x']) for r in rr];y=[float(r['y']) for r in rr];ax.plot(x,y,label=file);history.plot([float(r.get('time_s',r['step'])) for r in rr],y,label=file)
-  if name=='BRB':ax.plot(x,[float(r['native_corotTruss_force_kN']) for r in rr],ls='--',label='Native corotTruss core verification')
-  if name=='FVD' and 'linear_reference' in file:ax.plot(x,[float(r['reference_kN']) for r in rr],ls='--',label='Independent linear Maxwell solution')
+  overlay = None
+  if name == 'BRB':
+   overlay = ('native_corotTruss_force_kN', 'Native corotTruss core verification')
+  elif name == 'FVD' and 'linear_reference' in file:
+   overlay = ('reference_kN', 'Independent linear Maxwell solution')
+  x, y, position, *reference = _read_plot_columns(out / file, overlay[0] if overlay else None)
+  ax.plot(x, y, label=file)
+  history.plot(position, y, label=file)
+  if overlay:
+   ax.plot(x, reference[0], ls='--', label=overlay[1])
  ax.set(xlabel=case['x_label'],ylabel=case['y_label'],title=name+' response path');history.set(xlabel='Time (s) for FVD; protocol step otherwise',ylabel=case['y_label'],title='Recorded native response');ax.legend(fontsize=7);ax.grid(alpha=.25);history.grid(alpha=.25)
  scheme.set(xlim=(0,10),ylim=(-2,2),title='Idealization schematic (not specimen photograph)')
  from matplotlib.patches import Rectangle

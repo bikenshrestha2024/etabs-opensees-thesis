@@ -33,3 +33,7 @@ The convergence recovery panel exposes the research-only final 1e-6 tolerance as
 
 ## 2026-11-25 default tolerance decision
 The unchecked Strict tolerance (1e-7) option selects 1e-6 by default and 1e-7 when checked, with no final fallback in either new GUI mode. The saved config and completion count identify actual tolerance policy. This replaces the previous opt-in relaxation checkbox.
+
+## 2026-12-06 — historical PR #373 platform-aware panel regression
+
+The panel test no longer uses the X11 DISPLAY variable as a universal requirement. It attempts Tk construction, skips only when Tk is absent or on Linux when X11 DISPLAY is absent and Tk raises TclError, and re-raises unexpected display errors. This enables actual Windows test execution where Tk is present; it does not certify Windows behavior from Linux. Local Linux CPython 3.13.5/Tk 8.6 with DISPLAY removed reproduced the expected headless TclError. The configured display in the local container was unavailable; no actual panel rendering or native analysis occurred. Production regression: `tests/verify_exploratory_options.py`.

@@ -1,0 +1,24 @@
+{
+  "editor": "ChatGPT",
+  "base": "61c31b2904bdeec70e8316ac472dcbaa07dfce40",
+  "classification": "EXTEND_EXISTING",
+  "scope": "Module 08 actual coupon fit, output safety, GUI display and benchmark",
+  "reviewed": [
+    "08_STEEL02_CALIBRATION.py full",
+    "Calibration_Steel02/01_CALIBRATE_STEEL02.py full",
+    "steel_calibration_gui.py full",
+    "grade_cards.py simulate",
+    "visual_materials.py uniaxial",
+    "data/provenance.json",
+    "data/matTestAllParamsReadStrain.tcl",
+    "archived fitted report",
+    "test_steel02_coupon_source_integrity.py full",
+    "steel02_carreno_reference.py full",
+    "SimCenter original documentation targeted sections"
+  ],
+  "contracts": "32 physical +44 mesh, full gravity 1D+1L including roof and separate NBC Table 5-1 preserved. No change to project steel, fixed or fitted parameter assumptions, source histories or optimizer tolerances.",
+  "tests": "Four new regression methods and opt-in actual native benchmark; fresh CI pending",
+  "prior_ci": "Module 07 main 7/7, 3725 tests passed, 11 skipped, 2364 subtests, 213 warnings, run 47475035444",
+  "native": "Project-specific calibration NOT_VERIFIED",
+  "limitations": "Full transitive review, complete paper reread, Windows GUI and project coupon qualification outstanding. Partial I/O results remain reserved; no process cancellation enhancement."
+}

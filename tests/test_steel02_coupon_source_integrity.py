@@ -70,3 +70,99 @@ class Steel02CouponSourceTests(unittest.TestCase):
             provenance.write_text(json.dumps(sources), encoding='utf-8')
             with self.assertRaisesRegex(ValueError, '342 finite'):
                 STUDY.load_coupon(data)
+
+
+    def test_native_fit_prefix_matches_legacy_full_history(self):
+        """Actual bundled coupon; independently retain full-history objective."""
+        from unittest.mock import patch
+        strain, stress, _ = STUDY.load_coupon(SOURCE)
+        native = STUDY.predict
+        history_lengths = []
+        def legacy(parameters, requested):
+            history_lengths.append(len(strain))
+            return native(parameters, strain)[:len(requested)]
+        with patch.object(STUDY, 'predict', side_effect=legacy):
+            old = STUDY.fit_coupon(strain, stress)
+        lengths = []
+        def observed(parameters, requested):
+            lengths.append(len(requested))
+            return native(parameters, requested)
+        with patch.object(STUDY, 'predict', side_effect=observed):
+            new = STUDY.fit_coupon(strain, stress)
+        self.assertEqual(set(lengths[:-1]), {256})
+        self.assertEqual(lengths[-1], 342)
+        self.assertEqual(len(lengths), len(history_lengths))
+        np.testing.assert_array_equal(old[0], new[0])
+        np.testing.assert_array_equal(old[1], new[1])
+        self.assertEqual(old[2].nfev, new[2].nfev)
+        self.assertEqual(new[3], 256)
+
+    def test_unsuccessful_optimizer_cannot_be_selected(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        strain, stress, _ = STUDY.load_coupon(SOURCE)
+        valid=SimpleNamespace(success=True,cost=2.,x=np.ones(7),nfev=2,message='ok')
+        failed=SimpleNamespace(success=False,cost=1.,x=np.ones(7),nfev=3,message='failed')
+        with patch.object(STUDY,'least_squares',side_effect=[failed,valid]), patch.object(STUDY,'predict',return_value=np.zeros(342)):
+            result=STUDY.fit_coupon(strain,stress)
+            self.assertIs(result[2],valid)
+            self.assertFalse(result[4][0]['eligible'])
+        with patch.object(STUDY,'least_squares',return_value=failed):
+            with self.assertRaisesRegex(RuntimeError,'No successful'):
+                STUDY.fit_coupon(strain,stress)
+
+    def test_output_reservation_preserves_old_evidence(self):
+        with tempfile.TemporaryDirectory() as td:
+            out=Path(td)/'run'
+            out.mkdir()
+            (out/'Calibration_Run.log').write_text('existing log')
+            self.assertEqual(STUDY.reserve_output(out),out)
+            with self.assertRaises(FileExistsError):
+                STUDY.reserve_output(out)
+            old=Path(td)/'old';old.mkdir()
+            report=old/'Steel02_Calibrated_Coupon.json';report.write_text('old evidence')
+            with self.assertRaises(FileExistsError):
+                STUDY.reserve_output(old)
+            self.assertEqual(report.read_text(),'old evidence')
+
+    def test_metrics_reject_invalid_histories(self):
+        for a,b in (([],[]),([1,2],[1]),([float('nan')],[1]),([[1]],[[1]])):
+            with self.subTest(a=a,b=b), self.assertRaises(ValueError):
+                STUDY.metrics(a,b)
+
+
+def test_actual_coupon_fit_benchmark():
+    """Nine paired actual native fits; exact output equality, no speed threshold."""
+    import os
+    import pytest
+    import time
+    import statistics
+    import platform
+    from unittest.mock import patch
+    if os.environ.get('RUN_STEEL02_BENCHMARK')!='1':
+        pytest.skip('Opt-in native Steel02 fit benchmark')
+    strain,stress,_=STUDY.load_coupon(SOURCE)
+    native=STUDY.predict
+    times={'legacy_full':[],'training_prefix':[]}
+    counts={}
+    for i in range(9):
+        results={}
+        for name in (('legacy_full','training_prefix') if i%2==0 else ('training_prefix','legacy_full')):
+            steps=[]
+            def evaluator(p,x):
+                history=strain if name=='legacy_full' else x
+                steps.append(len(history))
+                return native(p,history)[:len(x)]
+            start=time.perf_counter()
+            with patch.object(STUDY,'predict',side_effect=evaluator):
+                results[name]=STUDY.fit_coupon(strain,stress)
+            times[name].append(time.perf_counter()-start)
+            counts[name]=sum(steps)
+        np.testing.assert_array_equal(results['legacy_full'][0],results['training_prefix'][0])
+        np.testing.assert_array_equal(results['legacy_full'][1],results['training_prefix'][1])
+    print('STEEL02_BENCHMARK='+json.dumps(dict(
+        profiles=1,samples=342,training=256,repetitions=9,
+        python=platform.python_version(),platform=platform.platform(),
+        median_seconds={k:statistics.median(v) for k,v in times.items()},
+        native_strain_steps=counts,exact_fit_equivalence=True,
+        project_validation='NOT_VERIFIED'),sort_keys=True))
