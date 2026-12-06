@@ -104,11 +104,18 @@ def compare_completed_cases(payload, summaries, *, require_pairs=3):
             if key in keyed:raise ValueError(f"{variant} duplicate case {key}")
             if key[0] not in ("ULS","SLS") or key[2] not in ("XY","YX") or not key[1]:
                 raise ValueError(f"{variant} unsupported case key {key}")
+            if c.get("status")!="COMPLETED_EXPLORATORY_RECORD":
+                raise ValueError(f"{variant} case {key} lacks completed exploratory record status")
+            if c.get("diagnostic_excitation")!="XY":
+                raise ValueError(f"{variant} case {key} requires simultaneous XY excitation")
             gate=c.get("completion_gate",{})
-            if gate.get("full_record_completed") is not True or gate.get("status")!="FULL_DURATION_NUMERIC_SCREEN":
+            if (not isinstance(gate,dict) or gate.get("full_record_completed") is not True
+                    or gate.get("status")!="FULL_DURATION_NUMERIC_SCREEN"):
                 raise ValueError(f"{variant} case {key} not a full-duration numerical screen")
             if gate.get("accepted_channels_finite") is not True:
                 raise ValueError(f"{variant} case {key} has unverified finite channels")
+            if gate.get("time_monotonic") is not True:
+                raise ValueError(f"{variant} case {key} has unverified chronological history")
             # Same duration evidence is mandatory for the 224-case completion
             # audit and for the M0–M6 aggregation. A status flag alone is
             # insufficient evidence of a complete accepted history.

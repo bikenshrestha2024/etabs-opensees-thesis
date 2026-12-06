@@ -2,7 +2,7 @@
 
 Once all seven model variations have complete experimental and numerical input validation, use 33_COMPARE_OUTRIGGERS.py with M0_M6_Comparison_Manifest.json. The manifest must list one entry per variant M0–M6, source geometry/mass/record-settings SHA256 invariants, distinct model export SHA, outrigger floor lists, and paths to explicit case summary JSON files.
 
-Every case summary must identify pair_id, ULS/SLS, XY/YX, record SHA, finite full-duration evidence and comparable peak metrics. The comparator rejects missing pairs, partial runs, inconsistent input hashes and missing sources. It computes only numerical maximum reductions relative to M0; it never calls a design or device acceptance.
+Every case summary must identify pair_id, ULS/SLS, XY/YX, record SHA, finite full-duration evidence and comparable peak metrics. The comparator rejects missing pairs, partial runs, inconsistent input hashes and missing sources. It computes numerical maxima and separate ULS/SLS pair-level aggregation and reductions relative to M0; it never grants design or device acceptance.
 
 **Not yet supplied:** Seven independently reconstructed ETABS exports with actual M0–M6 geometry/devices, at least three paired motions for ULS and SLS, full-converged bidirectional Kobe and others, and reviewed component calibration. The research-only comparison will fail closed until these exist.
 
@@ -22,3 +22,7 @@ python 33_COMPARE_OUTRIGGERS.py M0_M6_Comparison_Manifest.json --literature-cont
 ```
 
 The optional flag adds a separate `literature_context` object using the existing canonical L011 irregular-composite FVD study (CSS/ESS), L024 scaled-steel FVD study (four PGA levels), and L015 coupled-wall frequency comparisons. It runs only after the existing full-duration source-identity comparison succeeds; the project results, aggregation, failure gates, and default report schema are unchanged. Published response ratios, units, source IDs and locators are preserved, with no cross-study ranking, extrapolation or acceptance thresholds. Source and project cases have distinct structural systems and records. No automatic project transfer. The exact helper results and opt-in isolation are tested by `tests/verify_variant_comparison.py`.
+
+## 2026-12-06 — completed-case and excitation consistency (Module 33)
+
+Require the existing exploratory writer's outer `status=COMPLETED_EXPLORATORY_RECORD`, `diagnostic_excitation=XY` (simultaneous two-component input, independent of XY/YX orientation), and completion gate's Boolean `time_monotonic=true` before aggregation. Contradictory, missing or malformed declarations fail closed even when the other nested completion flags look valid. Older incomplete summaries remain historical evidence and are not automatically upgraded. All duration, source SHA, case matching, metric, aggregation, and research-only approval checks remain unchanged. This verifies declared summary consistency only, not raw recorder contents, actual applied commands, model bytes or native convergence. Regression: `tests/verify_variant_comparison.py`.
