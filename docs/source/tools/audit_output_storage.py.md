@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Report the real disk usage of the user's selected ETABS-to-OpenSees **project output root** without deleting, moving, renaming, hardlinking or overwriting any original file. This provides a defensible answer to the reported ~2 GiB output size and distinguishes repeat evidence packages from unique source results. The in-conversation uploaded ZIPs only establish the contents of those ZIPs, not the full Windows directory size.
+Report the logical file sizes in the selected ETABS-to-OpenSees project output root. The audit verifies exact duplicates by SHA-256 and reports both repeated paths and independently stored copies. Paths that share a file identity count once when estimating independent duplicate bytes. The report measures logical size before any filesystem compression. [Optional Gravity NTFS compression](compact_gravity_storage.py.md)
 
 ## Usage
 
