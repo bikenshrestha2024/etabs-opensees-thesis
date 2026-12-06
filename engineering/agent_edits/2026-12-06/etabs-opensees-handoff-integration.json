@@ -1,0 +1,22 @@
+{
+  "editor": "OpenAI Codex",
+  "baseline": "5dbe51d6af4890b3e62a81f08e5c6d4b121418f2",
+  "prepared_change_base": "a7ebcfa210adf3adcb30aa2346ed1680d12d60bc",
+  "scope": "Integrate the saved transfer and ID lookup fixes, gravity evidence packaging, Rayleigh provenance and native verification findings",
+  "local_regression": {
+    "python": "3.12",
+    "passed": 56,
+    "subtests_passed": 9,
+    "test_files": [
+      "tests/test_esm_rayleigh_result_refresh.py",
+      "tests/test_esm_organized_export_gui.py",
+      "tests/test_main_launcher_workflow_layout.py",
+      "tests/test_postconversion_handoff_20261123.py",
+      "tests/verify_esm_blank_copy_rayleigh.py",
+      "tests/verify_gravity_comparison_bundle.py"
+    ]
+  },
+  "findings": "docs/validation/20261206_ETABS_OPENSEES_HANDOFF_FINDINGS.md",
+  "etabs_opensees_match": "NOT_VERIFIED",
+  "code_acceptance": "NOT_VERIFIED"
+}

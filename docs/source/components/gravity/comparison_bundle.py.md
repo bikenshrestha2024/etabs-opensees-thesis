@@ -13,6 +13,8 @@ The archive export is a data capture step, NOT a pass/fail engineering equivalen
 
 The Gravity GUI publishes the expanded evidence under `06_REVIEW/Gravity_Evidence` and its versioned archive under `07_EXPORT_ZIP/Gravity_Evidence_Upload`. The publisher verifies the staged ZIP CRC before publication. The organized archive is versioned and reads the selected saved case and its digest-matched comparison when available. Current slab formula manifests bind model data, config and workbook digests. Older manifests can still be included as `legacy_config_bound` evidence.
 
+The selected solver case supplies `direct_comparison` when its direct ETABS results are available. The evidence folder and ZIP store one copy of each byte-identical artifact. The manifest's `archive_aliases` maps each additional logical path to its stored member and records the byte count and SHA-256. `EVIDENCE_FILE_PATHS.txt` shows the same path mapping. Distinct artifacts retain their own entries.
+
 The primary 32-support scorecard accepts workbook-derived vertical reaction screening when the original workbook SHA and every saved OpenSees reaction and ETABS point mapping agree. An unsolved 76-support sensitivity case is optional for the primary package. Source fixity, local reaction differences and overall ETABS equivalence remain independent checks.
 
 ## 2026-12-05 — bind the 76-point diagnostic pair

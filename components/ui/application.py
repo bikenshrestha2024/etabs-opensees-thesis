@@ -2377,7 +2377,7 @@ class App:
         ttk.Label(source,text="ETABS model (.EDB)").grid(row=0,column=0,sticky="w",padx=(0,8),pady=3)
         ttk.Entry(source,textvariable=self.edb).grid(row=0,column=1,sticky="ew",pady=3)
         ttk.Button(source,text="Browse…",command=self._browse_file).grid(row=0,column=2,padx=(8,0),pady=3)
-        ttk.Label(source,text="OpenSees export folder").grid(row=1,column=0,sticky="w",padx=(0,8),pady=3)
+        ttk.Label(source,text="Shared case folder").grid(row=1,column=0,sticky="w",padx=(0,8),pady=3)
         ttk.Entry(source,textvariable=self.out).grid(row=1,column=1,sticky="ew",pady=3)
         ttk.Button(source,text="Browse…",command=self._browse_dir).grid(row=1,column=2,padx=(8,0),pady=3)
         ttk.Button(source,text="Select verified clear-beam model…",
@@ -2401,7 +2401,6 @@ class App:
                    command=self._open_conversion_worker_log).pack(anchor="w",pady=(2,0))
         ttk.Label(runbar, textvariable=self.conversion_progress,
                   wraplength=1050).pack(anchor="w", pady=(3, 0))
-        ttk.Button(runbar,text="Rebuild assembled model from saved ETABS export",command=self._rebuild_complete_export).pack(anchor="w",pady=(4,0))
         # One working stage at a time; every legacy callback is registered exactly once.
         nav=ttk.Frame(shell);nav.pack(fill="x",pady=(0,9))
         ttk.Label(nav,text="Find a tool",font=("Segoe UI",10,"bold")).pack(side="left",padx=(0,8))
@@ -2429,7 +2428,7 @@ class App:
         stage_tabs.add(stage_0,text="1. Import")
         stage_0.columnconfigure(0,weight=1,uniform="stagecols")
         stage_0.columnconfigure(1,weight=1,uniform="stagecols")
-        ttk.Label(stage_0,text="Read the original ETABS EDB, inspect connectivity and source loads. Keep the EDB unchanged.",wraplength=1050).grid(row=0,column=0,columnspan=2,sticky="w",padx=10,pady=(4,8))
+        ttk.Label(stage_0,text="Export the ETABS source model and review its connectivity, loads and input records. Continue to Model after transfer.",wraplength=1050).grid(row=0,column=0,columnspan=2,sticky="w",padx=10,pady=(4,8))
         group_0_0=make_group(stage_0,"Saved model views","Import & audit",0)
         group_0_1=make_group(stage_0,"Source audits","Import & audit",1)
         stage_frames.append(stage_0)
@@ -2439,7 +2438,7 @@ class App:
         stage_1.columnconfigure(1,weight=1,uniform="stagecols")
         model_header = ttk.Frame(stage_1)
         model_header.grid(row=0,column=0,columnspan=2,sticky="ew",padx=10,pady=(4,8))
-        ttk.Label(model_header,text="Review source mappings, materials and the assembled mesh.").pack(anchor="w")
+        ttk.Label(model_header,text="Review and build the OpenSees model from the selected saved export.").pack(anchor="w")
         ttk.Label(model_header,textvariable=self.out,wraplength=980).pack(anchor="w",pady=(2,0))
         group_1_0=make_group(stage_1,"Sections and reinforcement","Build the model",0)
         group_1_1=make_group(stage_1,"Load path and devices","Build the model",1)
@@ -2503,14 +2502,15 @@ class App:
         def review_selected_export():
             if self._model_review_folder() is not None:
                 stage_tabs.select(stage_1)
-        action(group_0_1,text='Review selected export in Model',command=review_selected_export)
+        action(group_0_1,text='Continue to OpenSees Model',command=review_selected_export)
         action(group_0_0,text="Open ETABS connectivity + load views",command=self._show_last_exports)
         action(group_0_0,text="Refresh saved 3D view controls (no ETABS/model assembly)",command=self._refresh_saved_source_views)
-        action(group_0_0,text="3D actual assembled 4×4 mesh (on demand; no ETABS rerun)",command=self._open_assembled_mesh_view)
         action(group_0_1,text="Generate full gravity load-path Excel (on demand; no ETABS rerun)",command=self._generate_storey_gravity_excel)
         ttk.Label(group_0_1,text="For ETABS/Excel gravity source-load review. This workbook does not calculate 32/76/97 solver reactions; use reaction comparison reports for restraint equivalence.",wraplength=420,justify="left",foreground="#59677b").pack(anchor="w",pady=(0,6))
         action(group_0_1,text="ETABS / OpenSees ID lookup + Excel support audit",command=self._open_id_lookup)
         action(group_0_1,text="Open ETABS frame / area load audit",command=self._open_load_audit_explanation)
+        action(group_1_0,text="Rebuild assembled model from saved ETABS export",command=self._rebuild_complete_export)
+        action(group_1_1,text="3D actual assembled 4×4 mesh (on demand)",command=self._open_assembled_mesh_view)
         action(group_1_0,text="ETABS section mapping → OpenSees fiber sections",command=self._open_section_mapping)
         action(group_1_0,text="OpenSees RC fiber section builder — Concrete01 + Steel02",command=self._open_fiber_section_builder)
         action(group_1_0,text="ETABS RC column size / bar review",command=self._open_column_section_review)
@@ -2744,8 +2744,12 @@ class App:
         if folder is None:
             return
         try:
-            import OpenSees_Earthquake_Analysis_NBC105_V111 as esm_launcher
-            script = Path(esm_launcher.__file__).resolve()
+            from components.shared.repository_paths import runtime_repo_root
+            source_root = runtime_repo_root(__file__, globals().get('_component_source'))
+            script = source_root/'OpenSees_Earthquake_Analysis_NBC105_V111.py'
+            if not script.is_file():
+                import OpenSees_Earthquake_Analysis_NBC105_V111 as esm_launcher
+                script = Path(esm_launcher.__file__).resolve()
             # Pass the converter output folder so the GUI opens the matching ETABS exports.
             return subprocess.Popen([sys.executable,str(script),folder],cwd=str(script.parent), env={**os.environ,'PYTHONIOENCODING':'utf-8','PYTHONUTF8':'1'})
         except Exception as exc:
@@ -3791,7 +3795,7 @@ class App:
                     "ETABS conversion finished",
                     "The conversion worker completed.\n\n"
                     + mirror_message + "\n\n"
-                    "Open Review selected export in Model to inspect the selected model. "
+                    "Use Continue to OpenSees Model on the Import tab to inspect the selected model. "
                     "ETABS equivalence and nonlinear readiness require engineering evidence.\n\n"
                     "Report: " + str(result.get("report")), parent=self.root
                 )

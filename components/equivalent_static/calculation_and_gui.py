@@ -650,6 +650,10 @@ def verify_generated_esm_result(script_path, export_dir):
 
 
 
+class RayleighReferenceMismatch(ValueError):
+    """A calculated period belongs to different ESM inputs."""
+
+
 class ESMGui:
     """Build the Tk window for NBC 105 equivalent-static analysis and wire its inputs to the calculators. [REF docs/source/components/equivalent_static/calculation_and_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     def __init__(self,root):
@@ -1298,26 +1302,6 @@ class ESMGui:
             self.etabs_modal_metadata={'source':'Excel references unless live ETABS replaces them','references':refs}
             for key,r in refs.items():
                 if isinstance(r,dict) and 'value' in r:data['audit'].append(dict(field='period_reference_'+key,value=r['value'],source=r['source'],sheet=r['sheet'],cell=r['cell']))
-            from openpyxl import Workbook
-            # The ESM dialog is initialized with state='Both'; unlike a
-            # preliminary Rayleigh run there was no rayleigh_state local here.
-            # The earlier NameError aborted source-provenance export silently.
-            selected_state=self.state.get().strip().upper()
-            if selected_state not in ('BOTH','ULS','SLS'):
-                raise ValueError('ESM state must be Both, ULS or SLS')
-            out=analysis_output_folder(self.export_dir,selected_state,stage='ESM') if self._output_is_automatic else Path(self.outdir.get())
-            out.mkdir(exist_ok=True,parents=True)
-            (out/'NBC105_Input_Provenance_V123.json').write_text(json.dumps(data,indent=2),encoding='utf-8')
-            wb=Workbook();ws=wb.active;ws.title='Imported inputs';ws.append(['Field','Value','Workbook/result file','Sheet','Cell'])
-            for row in data['audit']:ws.append([row[k] for k in ['field','value','source','sheet','cell']])
-            notes=wb.create_sheet('Review notes')
-            for note in data['notes']:notes.append([note])
-            segments=data['values'].get('wall_geometry_segments',[])
-            if segments:
-                walls=wb.create_sheet('Wall Aw geometry');headers=list(segments[0]);walls.append(headers)
-                for segment in segments:walls.append([segment[k] for k in headers])
-                walls.freeze_panes='A2';walls.auto_filter.ref=walls.dimensions
-            wb.save(out/'NBC105_Input_Provenance_V123.xlsx')
             present=data['values']
             missing=[k for k in ('awx','awy','Z','I','rmu','omegau','omegas')
                      if k not in present or not str(present[k]).strip()]
@@ -1339,6 +1323,29 @@ class ESMGui:
                 if self._apply_reviewed_wall_policy():
                     missing=[k for k in missing if k not in ('awx','awy')]
                     data['notes'].append('User-selected 2x12m grouping verified from source shell/node positions; historical Excel retained read-only.')
+            # The selected Aw may differ from the workbook default used during populate().
+            self.rayleigh_tx.set('');self.rayleigh_ty.set('')
+            periods_loaded=self._refresh_saved_rayleigh()
+            from openpyxl import Workbook
+            # The ESM dialog is initialized with state='Both'; unlike a
+            # preliminary Rayleigh run there was no rayleigh_state local here.
+            # The earlier NameError aborted source-provenance export silently.
+            selected_state=self.state.get().strip().upper()
+            if selected_state not in ('BOTH','ULS','SLS'):
+                raise ValueError('ESM state must be Both, ULS or SLS')
+            out=analysis_output_folder(self.export_dir,selected_state,stage='ESM') if self._output_is_automatic else Path(self.outdir.get())
+            out.mkdir(exist_ok=True,parents=True)
+            (out/'NBC105_Input_Provenance_V123.json').write_text(json.dumps(data,indent=2),encoding='utf-8')
+            wb=Workbook();ws=wb.active;ws.title='Imported inputs';ws.append(['Field','Value','Workbook/result file','Sheet','Cell'])
+            for row in data['audit']:ws.append([row[k] for k in ['field','value','source','sheet','cell']])
+            notes=wb.create_sheet('Review notes')
+            for note in data['notes']:notes.append([note])
+            segments=data['values'].get('wall_geometry_segments',[])
+            if segments:
+                walls=wb.create_sheet('Wall Aw geometry');headers=list(segments[0]);walls.append(headers)
+                for segment in segments:walls.append([segment[k] for k in headers])
+                walls.freeze_panes='A2';walls.auto_filter.ref=walls.dimensions
+            wb.save(out/'NBC105_Input_Provenance_V123.xlsx')
             if missing:
                 source_notes=[str(note) for note in data['notes']
                               if ('SCALING SUMMARY' in str(note) or
@@ -1352,6 +1359,8 @@ class ESMGui:
                           'No model-matched source fields were found.')
                     +' | Click Why are Aw/period fields blank? for the source and geometry errors. '
                     'You may manually enter independently verified Aw; no guessed values are used.')
+            elif periods_loaded:
+                self.status.set('ESM inputs and matching X/Y Rayleigh periods loaded. Review provenance.')
             else:
                 self.status.set('ESM workbook inputs loaded. Rayleigh periods require a matching '
                     'preliminary run; ETABS eigenperiods are reference-only. Review provenance.')
@@ -1736,7 +1745,7 @@ class ESMGui:
             issues.append('Could not verify source stiffness state: '+str(exc))
         return values,issues
 
-    def _run_rayleigh(self):
+    def _run_rayleigh(self, *, after_verified=None):
         """Run distinct ULS/SLS reference analyses when Both is selected.
 
         Previous behavior generated ULS only, while the Both ESM export
@@ -1745,6 +1754,8 @@ class ESMGui:
         no result is synthesized from the other state. Failed runs retain
         their logs and do not become imported periods.
         """
+        if getattr(self,'_rayleigh_running',False):
+            return
         try:
             areas,issues=self._rayleigh_input_preflight(
                 self.awx.get(),self.awy.get(),self.state.get(),self.export_dir)
@@ -1782,57 +1793,93 @@ class ESMGui:
             states=['ULS','SLS'] if self.state.get()=='Both' else [self.state.get()]
             if any(state not in ('ULS','SLS') for state in states):
                 raise ValueError('Select ULS, SLS or Both.')
-            frozen_inputs={name:getattr(self,name).get() for name in (
-                'awx','awy','soil','Z','I','rmu','omegau','omegas','vs30','n_spt','period_factor','path')}
+            python_exe=self.python_exe.get()
+            export_dir=Path(self.export_dir).resolve()
+            support_case=self.support_case_var.get()
+            mass_policy=self.seismic_mass_policy.get()
             out=Path(self.outdir.get());out.mkdir(parents=True,exist_ok=True)
+            self._rayleigh_running=True
             self.status.set('Running empirical ESM first, followed by centered Rayleigh for '+', '.join(states)+' X/Y…')
             def worker():
                 import os
                 from components.modal.rayleigh import RAYLEIGH_PREFIX
                 completed=[]
                 for state in states:
-                    command=[self.python_exe.get(),str(script),str(self.export_dir),
+                    command=[python_exe,str(script),str(export_dir),
                              str(awx),str(awy),'.01',state,json.dumps(reference_settings)]
                     try:
                         proc=subprocess.run(command,capture_output=True,text=True,
                             errors='replace',encoding='utf-8',
                             env={**os.environ, 'PYTHONIOENCODING':'utf-8', 'PYTHONUTF8':'1',
                                  'OPENSEES_GRAVITY_PROFILE':'SEISMIC_SOURCE',
-                                 'OPENSEES_SUPPORT_CASE':getattr(getattr(self,'support_case_var',None),'get',lambda:'PHYSICAL_32')(),
-                                 'OPENSEES_SEISMIC_MASS_POLICY':getattr(getattr(self,'seismic_mass_policy',None),'get',lambda:'SOURCE_DISTRIBUTED')()})
+                                 'OPENSEES_SUPPORT_CASE':support_case,
+                                 'OPENSEES_SEISMIC_MASS_POLICY':mass_policy})
                         log=out/(RAYLEIGH_PREFIX+'_'+state+'.log')
                         log.write_text(proc.stdout+'\n'+proc.stderr,encoding='utf-8')
                         if proc.returncode:
                             raise RuntimeError(state+' Rayleigh failed (exit '+str(proc.returncode)+
                                                '), see '+str(log)+': '+proc.stderr[-1200:])
                         completed.append(state)
-                        self.root.after(0,lambda state=state:self.status.set(
-                            state+' Rayleigh X/Y complete; '+str(len(completed))+
+                        self.root.after(0,lambda state=state,count=len(completed):self.status.set(
+                            state+' Rayleigh X/Y complete; '+str(count)+
                             '/'+str(len(states))+' states finished.'))
                     except Exception as exc:
                         reason=str(exc)
-                        self.root.after(0,lambda reason=reason:self.status.set(
-                            'Rayleigh run stopped: '+reason+
-                            ' | No periods fabricated for uncompleted states.'))
+                        def show_failure(reason=reason):
+                            self._rayleigh_running=False
+                            self.status.set('Rayleigh run stopped: '+reason)
+                        self.root.after(0,show_failure)
                         return
                 def refresh_periods():
+                    self._rayleigh_running=False
                     current_states=['ULS','SLS'] if self.state.get()=='Both' else [self.state.get()]
-                    if (current_states!=states or any(getattr(self,name).get()!=value
-                            for name,value in frozen_inputs.items())):
-                        self.status.set('Rayleigh results saved. Inputs changed during the run; '
-                                        'refresh or rerun for the current selections.')
+                    if (Path(self.export_dir).resolve()!=export_dir or current_states!=states
+                            or not self._refresh_saved_rayleigh()):
+                        self.status.set('Rayleigh results saved. The current model, story weights, '
+                                        'wall areas, support case or ESM inputs require a matching result.')
                         return
-                    self._load_project_inputs()
-                    for name,value in frozen_inputs.items():
-                        getattr(self,name).set(value)
                     self._show_empirical()
                     self.status.set('Empirical ESM and centered Rayleigh completed for '
                                     +', '.join(states)+' X/Y. Review the saved reference cases.')
+                    if after_verified is not None:
+                        after_verified()
                 self.root.after(0,refresh_periods)
             threading.Thread(target=worker,daemon=True).start()
         except Exception as exc:
+            self._rayleigh_running=False
             self.status.set('Rayleigh setup error: '+str(exc))
             messagebox.showerror('Rayleigh setup',str(exc),parent=self.root)
+
+    def _refresh_saved_rayleigh(self):
+        """Load paired periods against the current ESM form after wall-source selection."""
+        from components.inputs.project_workbooks import read_verified_rayleigh
+
+        state=self.state.get().strip().upper()
+        state='ULS' if state=='BOTH' else state
+        fields={'awx':self.awx.get(),'awy':self.awy.get()}
+        audit=[]
+        notes=[]
+        try:
+            if not math.isclose(float(self.period_factor.get()),1.25,abs_tol=1e-12,rel_tol=0):
+                return False
+            if not read_verified_rayleigh(self.export_dir,state,fields,audit,notes,
+                    selected_ledger=Path(self.path.get()),expected_settings=self._empirical_esm_settings(),
+                    support_case=self.support_case_var.get(),mass_policy=self.seismic_mass_policy.get()):
+                return False
+        except (ValueError,TypeError,KeyError,OSError):
+            return False
+        if not hasattr(self,'project_input_audit'):
+            self.project_input_audit={'values':{},'audit':[],'notes':[]}
+        for key in ('rayleigh_tx','rayleigh_ty','rayleigh_empirical_reference'):
+            self.project_input_audit['values'][key]=fields[key]
+        self.project_input_audit['audit']=[row for row in self.project_input_audit['audit']
+                                          if row['field'] not in ('rayleigh_tx','rayleigh_ty')]+audit
+        stale_note=f'Saved {state} Rayleigh results '
+        self.project_input_audit['notes']=[note for note in self.project_input_audit.get('notes',[])
+                                          if not str(note).startswith(stale_note)]
+        self.rayleigh_tx.set(str(fields['rayleigh_tx']))
+        self.rayleigh_ty.set(str(fields['rayleigh_ty']))
+        return True
 
     def _empirical_esm_settings(self):
         return dict(soil_type=self.soil.get(),zoning_factor_z=float(self.Z.get()),
@@ -1848,11 +1895,22 @@ class ESMGui:
             return None
         import hashlib
         current_sha=hashlib.sha256(Path(self.path.get()).read_bytes()).hexdigest()
-        if (current_sha!=reference['story_weights_sha256']
-                or reference['settings']!=self._empirical_esm_settings()
-                or not math.isclose(reference[axis]['Aw_m2'],aw,rel_tol=1e-8)
-                or not math.isclose(float(self.period_factor.get()),1.25,abs_tol=1e-12,rel_tol=0)):
-            raise ValueError(axis+': empirical Rayleigh reference inputs changed. Rerun Preliminary Rayleigh.')
+        settings=self._empirical_esm_settings()
+        labels={'soil_type':'soil class','zoning_factor_z':'Z','importance_factor_i':'importance factor',
+                'r_mu':'Rμ','omega_u':'Ωu','omega_s':'Ωs','vs30_m_s':'Vs30','n_spt_blow_30cm':'N-SPT'}
+        changes=[label for key,label in labels.items() if reference['settings'].get(key)!=settings.get(key)]
+        if current_sha!=reference['story_weights_sha256']:
+            changes.append('story-weight CSV')
+        if reference.get('support_case') is not None and reference['support_case']!=self.support_case_var.get():
+            changes.append('support case')
+        if reference.get('seismic_mass_policy') is not None and reference['seismic_mass_policy']!=self.seismic_mass_policy.get():
+            changes.append('seismic mass policy')
+        if not math.isclose(reference[axis]['Aw_m2'],aw,rel_tol=1e-8):
+            changes.append('Aw-'+axis)
+        if not math.isclose(float(self.period_factor.get()),1.25,abs_tol=1e-12,rel_tol=0):
+            changes.append('empirical period multiplier')
+        if changes:
+            raise RayleighReferenceMismatch(axis+' Rayleigh inputs differ in '+', '.join(changes)+'.')
         return reference[axis]
 
     def _apply_system_factors(self,_event=None):
@@ -2041,14 +2099,52 @@ class ESMGui:
         if not self.path.get(): self._browse(); return
         try: os.startfile(self.path.get())
         except Exception as e: messagebox.showerror("Could not open CSV",str(e))
-    def _calculate(self):
+    def _esm_export_selection(self):
+        return tuple(getattr(self,name).get() for name in (
+            'esm_module','direction','polarity','include_torsion','eccsign','centered_case',
+            'irregular','location','z_source','bdim','outdir','model_script'))
+
+    def _calculate(self, *, allow_preliminary=True):
         if self.esm_module.get()=="ETABS Linked Equivalent Static":
             return self._run_etabs_linked()
+        if getattr(self,'_rayleigh_running',False):
+            self.status.set('Preliminary Rayleigh is running. Wait for both directions to finish.')
+            return
+        try:
+            self._apply_reviewed_wall_policy()
+            pairs=(('X',self.rayleigh_tx.get().strip(),self.awx.get()),
+                   ('Y',self.rayleigh_ty.get().strip(),self.awy.get()))
+            periods_ready=all(period or (self.use_workbook_periods.get()
+                and getattr(self,'excel_t'+axis.lower()).get().strip()) for axis,period,_ in pairs)
+            mismatch=''
+            if periods_ready:
+                values=getattr(self,'project_input_audit',{}).get('values',{})
+                for axis,period,aw in pairs:
+                    if period:
+                        self._checked_empirical_reference(values,axis,period,float(aw))
+        except RayleighReferenceMismatch as exc:
+            periods_ready=False
+            mismatch=str(exc)
+        except (OSError,TypeError,ValueError) as exc:
+            self.last_runners=[];self.run_button.configure(state='disabled')
+            self.status.set('ESM input check failed. '+str(exc))
+            messagebox.showerror('ESM input check failed',str(exc));return
+        if not periods_ready and not self._refresh_saved_rayleigh():
+            self.last_runners=[];self.run_button.configure(state='disabled')
+            if allow_preliminary:
+                selection=self._esm_export_selection()
+
+                def resume_export():
+                    if self._esm_export_selection()!=selection:
+                        self.status.set('Rayleigh results saved. Export selections changed while it was running.')
+                        return
+                    self._calculate(allow_preliminary=False)
+
+                return self._run_rayleigh(after_verified=resume_export)
+            detail=mismatch or 'Both calculated directional periods must match the current ESM inputs.'
+            self.status.set(detail)
+            messagebox.showerror('Directional periods needed',detail);return
         if self.direction.get()=='Both X/Y':
-            if not all((self.rayleigh_tx if axis=='X' else self.rayleigh_ty).get().strip() or (self.use_workbook_periods.get() and (self.excel_tx if axis=='X' else self.excel_ty).get().strip()) for axis in ('X','Y')):
-                self.last_runners=[];self.run_button.configure(state='disabled')
-                self.status.set('Both X/Y export needs calculated Rayleigh periods in both axes. Excel reference periods are already shown separately. Run Preliminary Rayleigh (X/Y), then Calculate + export.')
-                messagebox.showerror('Directional periods needed',self.status.get());return
             all_runners=[]
             completed=[]
             try:

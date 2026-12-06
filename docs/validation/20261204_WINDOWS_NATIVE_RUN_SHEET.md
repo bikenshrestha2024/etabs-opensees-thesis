@@ -6,6 +6,8 @@
 
 **How to hand results back.** Send the small evidence files listed in the last column (JSON, CSV, logs). Do not send the `.EDB`, the exported workbooks or the model folders; they carry private data and are not needed to read the results. Absolute paths inside reports may be edited out first.
 
+See the [6 December handoff findings](20261206_ETABS_OPENSEES_HANDOFF_FINDINGS.md) for the later static gravity controls, remaining force checks, assignment review and ESM reproducibility results.
+
 ## 0. Do once before any gate
 
 1. `git pull` on `main`, then `git rev-parse HEAD` and keep the hash.

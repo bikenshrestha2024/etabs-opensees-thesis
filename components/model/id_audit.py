@@ -132,7 +132,82 @@ def export_id_audit(folder, payload=None, report=None):
                              "ETABS object ID, source member group, wall-to-perimeter "
                              "connection (CO), belt perimeter (BT), roof cap at "
                              "storey 25 (CT); confirm drawings and source geometry"])
-    body="""<!doctype html><meta charset=utf-8><title>ETABS / OpenSees ID lookup</title><style>body{font:15px Arial;margin:24px}input{padding:10px;width:280px}td,th{padding:8px;border:1px solid #ddd}table{border-collapse:collapse}th{background:#eef}tr.hide{display:none}</style><h2>ETABS / OpenSees exact ID lookup</h2><p>ETABS object unique names and OpenSees tags are independent. Preview tags are not assembled solver tags.</p><label>ETABS unique object name <input id=e placeholder='e.g. 251'></label> <label>OpenSees preview element tag <input id=o></label><button onclick="e.value='';o.value='';filter()">Clear</button><p id=count></p><table><thead><tr>"""+"".join("<th>"+html.escape(h)+"</th>" for h in headers)+"</tr></thead><tbody>"+"".join("<tr>"+"".join("<td>"+html.escape(str(v or ""))+"</td>" for v in r)+"</tr>" for r in rows)+"""</tbody></table><script>const e=document.getElementById('e'),o=document.getElementById('o');function filter(){let n=0;document.querySelectorAll('tbody tr').forEach(r=>{let ok=(!e.value.trim()||r.cells[0].textContent===e.value.trim())&&(!o.value.trim()||r.cells[5].textContent===o.value.trim());r.classList.toggle('hide',!ok);if(ok)n++});document.getElementById('count').textContent=n+' matching objects'}e.oninput=o.oninput=filter;filter()</script>"""
+    categories = sorted({str(row[2] or "") for row in rows}, key=lambda value: (value.casefold(), value))
+    category_options = "".join(
+        f'<option value="{html.escape(category)}">{html.escape(category or "Uncategorized")}</option>'
+        for category in categories
+    )
+    table_headers = "".join("<th>" + html.escape(header) + "</th>" for header in headers)
+    table_rows = "".join(
+        "<tr>" + "".join("<td>" + html.escape(str(value or "")) + "</td>" for value in row) + "</tr>"
+        for row in rows
+    )
+    body = """<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETABS / OpenSees ID lookup</title>
+<style>
+body { font: 15px Arial, sans-serif; margin: 24px; }
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.filters > label, .filter-field { display: grid; gap: 5px; min-width: 0; max-width: 100%; }
+.filters input, .filters select, .filters button { font: inherit; padding: 8px; box-sizing: border-box; }
+.filters input { max-width: 100%; }
+.table-scroll { overflow-x: auto; }
+td, th { padding: 8px; border: 1px solid #ddd; }
+table { width: 100%; border-collapse: collapse; }
+th { background: #eef; }
+</style>
+<h2>ETABS / OpenSees exact ID lookup</h2>
+<p>ETABS object unique names and OpenSees tags are independent. Preview tags are not assembled solver tags.</p>
+<div class="filters">
+  <label>ETABS unique object name <input id="e" placeholder="e.g. 251"></label>
+  <label>OpenSees preview element tag <input id="o"></label>
+  <div class="filter-field">
+    <label for="category">Category</label>
+    <select id="category"><option value="">All categories</option>""" + category_options + """</select>
+  </div>
+  <button id="clear" type="button">Clear</button>
+</div>
+<p id="count" role="status"></p>
+<div class="table-scroll">
+<table><thead><tr>""" + table_headers + """</tr></thead><tbody>""" + table_rows + """</tbody></table>
+</div>
+<script>
+const etabs = document.getElementById('e');
+const preview = document.getElementById('o');
+const category = document.getElementById('category');
+const count = document.getElementById('count');
+const rows = document.querySelectorAll('tbody tr');
+
+function filter() {
+  const etabsId = etabs.value.trim();
+  const previewTag = preview.value.trim();
+  const categoryValue = category.value;
+  const allCategories = category.selectedIndex === 0;
+  let matches = 0;
+  for (const row of rows) {
+    const visible = (!etabsId || row.cells[0].textContent === etabsId)
+      && (!previewTag || row.cells[5].textContent === previewTag)
+      && (allCategories || row.cells[2].textContent === categoryValue);
+    row.hidden = !visible;
+    if (visible) matches++;
+  }
+  count.textContent = matches + (matches === 1 ? ' matching object' : ' matching objects');
+}
+etabs.addEventListener('input', filter);
+preview.addEventListener('input', filter);
+category.addEventListener('change', filter);
+document.getElementById('clear').addEventListener('click', () => {
+  etabs.value = '';
+  preview.value = '';
+  category.selectedIndex = 0;
+  filter();
+});
+filter();
+</script>
+</html>
+"""
     (folder/"OpenSees_ID_Lookup.html").write_text(body,encoding="utf-8")
 
     # Same ID selection overlay in every Plotly export, independent of each

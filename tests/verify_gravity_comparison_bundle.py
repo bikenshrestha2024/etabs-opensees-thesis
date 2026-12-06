@@ -57,6 +57,47 @@ class GravityBundleTests(unittest.TestCase):
         self.assertTrue((self.root/"out"/second.stem/"EVIDENCE_MANIFEST.json").is_file())
         self.assertEqual(first_hash,hashlib.sha256(first.read_bytes()).hexdigest())
         self.assertEqual(original,hashlib.sha256(path.read_bytes()).hexdigest())
+
+    def test_archive_stores_identical_case_payload_once_and_records_alias(self):
+        direct = self.gravity / "Gravity_ETABS_OpenSees_Direct"
+        direct.mkdir()
+        native = direct / "etabs_gravity.json"
+        payload = b'{"case":"1. DL + LL","reference":"native"}'
+        native.write_bytes(payload)
+
+        manifest, archive = export_bundle(
+            self.export, self.gravity, self.root / "out", etabs_json=native)
+
+        alias, = [row for row in manifest["archive_aliases"]
+                  if row["relative_path"].endswith("/etabs_gravity.json")]
+        self.assertEqual(alias["stored_as"], "etabs/etabs_gravity.json")
+        self.assertEqual(alias["sha256"], hashlib.sha256(payload).hexdigest())
+        with zipfile.ZipFile(archive) as bundle:
+            members = [name for name in bundle.namelist()
+                       if name.endswith("/etabs_gravity.json")]
+            self.assertEqual(len(members), 1)
+            self.assertTrue(members[0].endswith("/" + alias["stored_as"]))
+            self.assertEqual(bundle.read(members[0]), payload)
+        self.assertEqual(native.read_bytes(), payload)
+
+    def test_selected_case_direct_comparison_owns_canonical_archive_path(self):
+        direct = self.gravity / "Gravity_ETABS_OpenSees_Direct"
+        direct.mkdir()
+        (direct / "Gravity_All_Support_Nodes.csv").write_text("point,Rz\n1,123\n")
+        comparison_root = self.root / "comparison_root"
+        stale = comparison_root / direct.name
+        stale.mkdir(parents=True)
+        (stale / "Gravity_All_Support_Nodes.csv").write_text("point,Rz\n9,999\n")
+
+        _, archive = export_bundle(self.export, self.gravity, self.root / "out",
+                                   comparison_root=comparison_root)
+
+        with zipfile.ZipFile(archive) as bundle:
+            member, = [name for name in bundle.namelist()
+                       if name.endswith("/Gravity_All_Support_Nodes.csv")]
+            self.assertTrue(member.endswith("/direct_comparison/Gravity_All_Support_Nodes.csv"))
+            self.assertIn(b"1,123", bundle.read(member))
+
     def test_bundle_always_exports_opensees_source_nodal_loads(self):
         model={"nodes":{"1":[0,0,0]},
                "unfactored_patterns":{"Dead":{"1":[0,0,-50,0,0,0]},

@@ -282,6 +282,7 @@ def run(folder, awx, awy, reference_fraction=.01, limit_state='ULS',
         result['load_case_purpose_audit']=require_seismic_build_report(build)
         supports=solver_reaction_support_tags(build,selected_case)
         result['support_case']=selected_case
+        result['seismic_mass_policy']=build['seismic_mass_policy']
         dof=1 if axis=='X' else 2
         masters=[int(r['master_node_tag']) for r in rows]
         # Establish the torsion-suppressed gravity equilibrium BEFORE taking
