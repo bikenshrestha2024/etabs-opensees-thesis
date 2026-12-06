@@ -15,6 +15,8 @@ In Spyder open `22_EQUIVALENT_STATIC.py` and run. Alternatively from the reposit
 ## Validation and results
 Review the program's actual run logs, input assumptions, generated files and solver status before interpreting engineering output. Material examples and smoke tests are not experimental calibration, and an incomplete nonlinear earthquake history must not be ranked. The building transient first-step failure remains unresolved.
 
+ESM calculation and case files are under `03_ESM/RUNS`. Batch status and runner logs are under `03_ESM/STATUS`. **Export combined Excel + ZIP** places the workbook and manifest under `03_ESM/REVIEW_SNAPSHOTS` and the ZIP under `03_ESM/07_EXPORT_ZIP`, including when reviewing a legacy case. [Combined ESM exporter](../source/components/equivalent_static/organized_exports.py.md)
+
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
 
 

@@ -1,6 +1,6 @@
 # ESM combined inspection and non-destructive folder organizer
 
-**What:** The copy-only exporter writes categorized ESM review trees under `03_ESM/REVIEW_SNAPSHOTS/<UTC timestamp>_<unique suffix>`. The snapshot and ZIP share that identifier. After checking for calculation evidence or an explicit manifest-only request, it copies ETABS-linked and OpenSees-direct artifacts by limit state, case and format. It writes `ESM_Combined_Inspection.xlsx`, `ESM_Export_Manifest.json`, a ZIP, and `LATEST_ESM_COMBINED_EXPORT.txt`.
+The combined exporter writes `ESM_Combined_Inspection.xlsx` and its manifest under `03_ESM/REVIEW_SNAPSHOTS/<UTC timestamp>_<unique suffix>`. It writes the ZIP with the same identifier to `03_ESM/07_EXPORT_ZIP`. The selected model folder supplies the evidence. A legacy selection can still supply files without becoming the ZIP destination. `LATEST_ESM_COMBINED_EXPORT.txt` links the review workbook, ZIP and manifest.
 
 **Why:** The original six X/Y ESM scripts and per-case JSON, CSV, XLSX and PNG are scattered among unrelated gravity and seismic results. Earlier export controls were difficult to find and lacked one combined inspection workbook.
 

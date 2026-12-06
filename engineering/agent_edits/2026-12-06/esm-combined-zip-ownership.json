@@ -1,0 +1,13 @@
+{
+  "editor": "OpenAI Codex",
+  "baseline": "943ccf88f3f686e3164530f5969ccce89ae5ea61",
+  "scope": "Route combined ESM ZIPs to the same 03_ESM stage as other ESM review outputs, for both legacy and current source selections",
+  "verification": {
+    "focused_tests_passed": 40,
+    "focused_tests_skipped": 3,
+    "focused_subtests_passed": 30,
+    "saved_windows_case_replayed": "12 calculation cases and 300 storey rows with canonical ZIP ownership and partial or failed batch status preserved",
+    "historical_zip_sha256_preserved": true
+  },
+  "open_issue": "The inspected batch had 12 report-export failures from duplicate drift_basis input. Solver report code is outside this routing change."
+}
