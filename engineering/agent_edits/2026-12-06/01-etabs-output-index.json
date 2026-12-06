@@ -1,0 +1,52 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "878f4dbd84f1e81b702ae11bb4ec865a9ee3e5ab",
+  "branch": "fix/20261206-etabs-output-index",
+  "target_folder": "01_ETABS",
+  "scope": "First numbered workflow gateway and its linked ETABS export mirror, audit and stage navigation paths.",
+  "coverage": {
+    "tracked_gateway_files": 1,
+    "gateway_files_read": ["01_ETABS/README.md"],
+    "linked_production_symbols_reviewed": {
+      "03_ORGANIZE_ETABS_EXPORT.py": ["main"],
+      "04_AUDIT_EXPORT_FOLDERS.py": ["main"],
+      "components/inputs/export_mirror.py": ["classification", "export_mirror"],
+      "components/inputs/folder_audit.py": ["write_folder_audit"],
+      "components/inputs/output_layout.py": ["write_stage_index"]
+    },
+    "remaining_coverage": "PARTIAL. Native CSI extraction, workbook source-cell calculations and ETABS–OpenSees physical comparison require their own review and source evidence."
+  },
+  "preflight": {
+    "read_first_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "100% dead plus 100% applicable live load, including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_and_workbook": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The first stage index recorded ETABS as absent because it inspected the tree before creating its destination. The writer now prepares only its manifest directory before scanning.",
+    "The stage index omitted all ETABS mirror categories and the folder audit directory. The ETABS row uses the mirror's existing category names and adds existing unlinked directories as relative navigation paths.",
+    "Module 03 published its index before its folder audit. Module 04 did not refresh the index. Both now refresh it after reporting, including optional Module 04 mirroring."
+  ],
+  "verification": {
+    "baseline_replay": "The three targeted regression cases failed on the exact baseline before the correction.",
+    "focused_suite": "96 passed, 1 skipped and 20 subtests passed. Strict repository numbering and navigation audit passed.",
+    "local_workbook_replay": "Module 04 produced a byte-identical copy of a synthetic XLSX. openpyxl reopened the mirrored formula cell without recalculation. No project workbook values were used.",
+    "methods": ["Superpowers test-driven debugging and verification", "GitHub", "Context7 Python and openpyxl documentation", "Python pytest and openpyxl"],
+    "tool_limits": "No Matt Pocock or Microsoft Excel connector was available. The scope was filesystem navigation and documentation, with no graphical surface change.",
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "etabs_output_index_software": "TESTED",
+    "private_windows_workbook_and_edb_identity": "NOT_VERIFIED",
+    "native_etabs_opensees_equivalence": "NOT_VERIFIED",
+    "repository_wide_output_ownership": "PARTIAL"
+  },
+  "next_actions": [
+    "On a private Windows export, run Modules 03 and 04 and compare the original and mirrored workbook SHA-256 values. Confirm the relative index targets open from the same export.",
+    "Begin the next numbered gateway at 02_OPENSEES using the shared run manifest and output ownership rules."
+  ]
+}

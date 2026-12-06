@@ -48,3 +48,5 @@ The index writer reuses the canonical atomic JSON helper and validates the lexic
 # Project output navigation
 
 The project stage index lists existing canonical output subfolders and `LATEST_*` pointer paths for each stage, including ESM case runs, solver status, combined snapshots and uploads. It stores relative paths and leaves the pointer contents in the local project.
+
+The index prepares its ETABS manifest directory before scanning, so the first publication records the ETABS stage as present. The `ETABS_EXPORT` row lists the existing mirror categories, `00_MANIFEST`, and `FOLDER_AUDITS`. The category names come from `export_mirror.MIRROR_CATEGORY_FOLDERS`. Linked directories are omitted. Both ETABS folder launchers publish the index after their reports so new audit folders are immediately discoverable.

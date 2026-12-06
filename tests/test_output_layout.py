@@ -98,6 +98,16 @@ class OutputLayoutTests(unittest.TestCase):
             self.assertEqual((root / "source.EDB").read_bytes(), b"original model")
             self.assertNotIn("original model", index_path.read_text())
 
+    def test_first_stage_index_includes_its_own_export_manifest_directory(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            index = write_stage_index(root)
+            rows = json.loads(index.read_text(encoding="utf-8"))["stages"]
+            etabs = next(row for row in rows if row["stage"] == "ETABS_EXPORT")
+            self.assertTrue(etabs["present"])
+            self.assertEqual(etabs["output_folders"], {"00_MANIFEST": "01_ETABS_EXPORT/00_MANIFEST"})
+            self.assertFalse((root / "02_GRAVITY").exists())
+
     def test_stage_index_locates_canonical_outputs_and_review_links(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
@@ -134,8 +144,8 @@ class OutputLayoutTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)/"case"
             root.mkdir()
-            mirror=root/"01_ETABS_EXPORT"
-            mirror.mkdir()
+            etabs_manifest=root/"01_ETABS_EXPORT"/"00_MANIFEST"
+            etabs_manifest.mkdir(parents=True)
             esm=root/"03_ESM"/"REVIEW_SNAPSHOTS"
             esm.mkdir(parents=True)
             general=esm/"LATEST_ORGANIZED_RESULT.txt"
@@ -148,12 +158,16 @@ class OutputLayoutTests(unittest.TestCase):
                 (esm/"LATEST_ESM_COMBINED_EXPORT.txt").symlink_to(target)
                 (root/"OpenSees_Analysis_Results").symlink_to(outside,
                                                               target_is_directory=True)
+                (etabs_manifest/"FOLDER_AUDITS").symlink_to(outside,
+                                                            target_is_directory=True)
             except (OSError,NotImplementedError):
                 self.skipTest("Host does not allow symbolic links")
             path=write_stage_index(root)
             manifest=json.loads(path.read_text(encoding="utf-8"))
             self.assertFalse(manifest["legacy_analysis_results_present"])
             self.assertTrue(manifest["legacy_analysis_results_link_refused"])
+            etabs_row=next(row for row in manifest["stages"] if row["stage"]=="ETABS_EXPORT")
+            self.assertNotIn("FOLDER_AUDITS", etabs_row["output_folders"])
             esm_row=next(row for row in manifest["stages"] if row["stage"]=="ESM")
             self.assertEqual(esm_row["latest_pointer"],
                              "03_ESM/REVIEW_SNAPSHOTS/LATEST_ORGANIZED_RESULT.txt")

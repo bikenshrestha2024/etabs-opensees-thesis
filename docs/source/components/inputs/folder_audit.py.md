@@ -12,8 +12,7 @@ Create a repeatable, non-destructive inventory of source export files and the re
 - `write_folder_audit(export_dir, verify_copies=True)`: uses the read-only audit above and **creates** timestamped `Folder_Audit_*.json` and `.md` under `01_ETABS_EXPORT/00_MANIFEST/FOLDER_AUDITS/`. Never overwrites an older report. Reports include local absolute paths and must not be committed to public GitHub.
 - `04_AUDIT_EXPORT_FOLDERS.py <export_root> [--mirror] [--skip-hash]`: optional `--mirror` creates classified copies with SHA verification using `export_mirror()`; originals and legacy result files remain unmoved. `--skip-hash` only inventories names and presence, so cannot certify mirror identity.
 
-The launcher resolves a path inside a known analysis stage to its owning export root before mirroring or writing the audit.
-- `03_ORGANIZE_ETABS_EXPORT.py` now additionally writes this audit after its existing mirror and stage-index procedures, preserving its existing return value and console status.
+The launchers resolve a path inside a known analysis stage to its owning export root before mirroring or writing the audit. `03_ORGANIZE_ETABS_EXPORT.py` writes the audit after mirroring. Both launchers refresh the stage index after their reports are published and print its `STAGE_INDEX` path. The folder audit API continues to return its two report paths.
 
 ## Classification and observed limitations
 

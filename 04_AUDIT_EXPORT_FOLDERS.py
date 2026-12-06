@@ -17,7 +17,7 @@ import argparse
 from pathlib import Path
 from components.inputs.folder_audit import write_folder_audit
 from components.inputs.export_mirror import export_mirror
-from components.inputs.output_layout import existing_export_root
+from components.inputs.output_layout import existing_export_root, write_stage_index
 
 
 def main(argv=None):
@@ -40,8 +40,10 @@ def main(argv=None):
         print("SOURCE_MIRROR_MANIFEST=" + str(copied))
     json_file, md_file = write_folder_audit(root,
                                             verify_copies=not args.skip_hash)
+    index = write_stage_index(root)
     print("FOLDER_AUDIT_JSON=" + str(json_file))
     print("FOLDER_AUDIT_MARKDOWN=" + str(md_file))
+    print("STAGE_INDEX=" + str(index))
     print("STATUS=LOCAL_FOLDER_AUDIT_ONLY_NOT_ENGINEERING_ACCEPTANCE")
     return json_file, md_file
 
