@@ -321,9 +321,16 @@ def run_model_spectrum(folder,config,output_dir):
     if not 0<float(config.get('damping',.05))<=.05:raise ValueError('Damping must be positive and no greater than 5 percent.')
     from components.shared.eigen_solver import validated_mode_count
     requested_modes = validated_mode_count(config.get('nmodes',40), name='nmodes')
-    from OpenSees_Model_Audit_V130 import implementation_digest,modal_numeric_digest
+    from components.model.load_and_diaphragm_audit import (
+        implementation_digest, modal_builder_digest, modal_numeric_digest)
     source_signature=implementation_digest();numeric_signature=modal_numeric_digest()
+    builder_signature=modal_builder_digest(build_complete_model)
     model_signature=sha256_file(folder/'OpenSees_Complete_Model_Data_V118.json')
+    model_config_path=folder/'OpenSees_Complete_Model_Config_V118.json'
+    model_config=json.loads(model_config_path.read_text(encoding='utf-8-sig'))
+    model_config_signature=sha256_file(model_config_path)
+    from components.modal.analysis import modal_model_basis_report
+    modal_basis=modal_model_basis_report(data,model_config,state)
     print('[STIFFNESS REVIEW] Production elastic wall shells retain source gross in-plane stiffness. Review NBC Table 3-1 effective wall EI and match ETABS before design use.',flush=True)
     results={}
     for axis,dof in [('X',1),('Y',2)]:
@@ -349,7 +356,15 @@ def run_model_spectrum(folder,config,output_dir):
             ops, nmodes=requested_modes,
             output_dir=out/('Modal_'+axis),
             story_nodes=modal_response_nodes(data))
-        modal.update(limit_state=state,model_sha256=model_signature,implementation_sha256=source_signature,modal_numeric_sha256=numeric_signature)
+        modal.update(limit_state=state, model_sha256=model_signature,
+                     model_config_sha256=model_config_signature,
+                     implementation_sha256=source_signature, modal_numeric_sha256=numeric_signature,
+                     modal_builder_sha256=builder_signature,
+                     gravity_profile=os.environ['OPENSEES_GRAVITY_PROFILE'],
+                     selected_support_case_verification=support_evidence,
+                     seismic_mass_policy=selected_mass, modal_model_basis_audit=dict(
+                         modal_basis, case_stiffness_basis=built.get(
+                             'stiffness_basis', modal_basis['case_stiffness_basis'])))
         # This modal reference belongs to this MRSM model/gravity state.
         # Never populate legacy all-stage results with a hidden cache copy.
         # Keep it with the originating MRSM solver outputs and case provenance.

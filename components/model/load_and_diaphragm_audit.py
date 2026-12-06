@@ -122,11 +122,12 @@ def implementation_digest(root=None):
     return digest.hexdigest()
 
 
-def modal_numeric_digest(root=None):
+def modal_numeric_digest(root=None, *, normalize_line_endings=False):
     """Fingerprint the existing modal numerical source scope.
 
     Args:
         root: Optional repository or components directory.
+        normalize_line_endings: Treat checkout and packaged LF/CRLF as equivalent.
 
     Returns:
         SHA-256 hex digest using the established modal source selection.
@@ -148,8 +149,26 @@ def modal_numeric_digest(root=None):
             tree=ast.parse(path.read_text(encoding='utf-8-sig'))
             for node in tree.body:
                 if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) and node.name!='autoselect_inputs':h.update(ast.dump(node,include_attributes=False).encode())
-        else:h.update(path.read_bytes())
+        else:
+            content = path.read_bytes()
+            h.update(content.replace(b'\r\n', b'\n') if normalize_line_endings else content)
     return h.hexdigest()
+
+
+def modal_builder_digest(builder):
+    """Fingerprint the assembly source tree actually loaded by a known builder.
+
+    [REF docs/source/components/model/load_and_diaphragm_audit.py.md]
+    """
+    from inspect import unwrap
+
+    filename = getattr(getattr(unwrap(builder), '__code__', None), 'co_filename', None)
+    if filename is None:
+        return None
+    source = Path(filename).resolve()
+    if not source.is_file() or source.parts[-3:] != ('components', 'model', 'assembly.py'):
+        return None
+    return modal_numeric_digest(source.parents[2], normalize_line_endings=True)
 
 
 def _find_components_root(root=None):

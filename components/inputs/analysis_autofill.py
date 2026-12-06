@@ -37,7 +37,9 @@ def workbook_adopted_period(height_m, aw_m2, rayleigh_s, factor=1.25):
 
 
 def matching_modal_reference(folder, state, model_sha, *,
-                             support_case=None, seismic_mass_policy=None):
+                             support_case=None, seismic_mass_policy=None,
+                             config_sha=None, stiffness_basis=None,
+                             compatible_fingerprints=None):
     """[REF docs/source/components/inputs/analysis_autofill.py.md]
     Read a saved modal result only for this model, state and selected policies.
 
@@ -45,22 +47,37 @@ def matching_modal_reference(folder, state, model_sha, *,
     A legacy result without required policy evidence is not compatible with
     a current LTHA selected policy; no filename/mtime fallback can override it.
     """
+    from components.inputs.output_contract import inspect_case_manifest
     from components.inputs.output_layout import result_roots
-    state=str(state).upper()
+    from components.model.support_case_contract import normalize_support_case
+
+    state=str(state).strip().upper()
     if state not in ("ULS","SLS") or not model_sha:
         return None
-    candidates=set()
+    selected_support = normalize_support_case(support_case) if support_case is not None else None
+    selected_mass = str(seismic_mass_policy).strip().upper() if seismic_mass_policy is not None else None
+    if selected_mass is not None and selected_mass not in ("SOURCE_DISTRIBUTED","STORY_LUMPED_NBC"):
+        return None
+    candidates = {}
     for root in result_roots(folder,stages=("MODAL",)):
-        candidates.update(root.rglob("NBC105_Modal_V111.json"))
-        candidates.update(root.rglob(f"NBC105_Modal_{state}_V127.json"))
-    excluded={"review_snapshots","organized_results","seismic_review_packages",
-              "07_export_zip","90_upload_packages"}
+        for filename in ("NBC105_Modal_V111.json", f"NBC105_Modal_{state}_V127.json"):
+            for path in root.rglob(filename):
+                candidates[path] = ("MODAL", path.parent.parent)
+    if config_sha and stiffness_basis and compatible_fingerprints:
+        for root in result_roots(folder, stages=("MRSM",), include_legacy=False):
+            pattern = f"RUNS/{state}/**/02_RESULTS/Modal_Reference/{state}/SEISMIC_SOURCE/NBC105_Modal_V111.json"
+            for path in root.glob(pattern):
+                candidates[path] = ("MRSM", path.parents[4])
+    excluded={"06_review","review_snapshots","organized_results","seismic_review_packages",
+              "07_export_zip","90_upload_packages","modal_reference"}
     eligible=[]
-    for path in candidates:
-        if any(part.casefold() in excluded for part in path.parts):
+    for path, (stage, run) in candidates.items():
+        blocked = excluded if stage == "MODAL" else excluded - {"modal_reference"}
+        if any(part.casefold() in blocked for part in path.parts):
             continue
         try:
             data=json.loads(path.read_text(encoding="utf-8-sig"))
+            mtime = path.stat().st_mtime_ns
         except (OSError,ValueError,TypeError):
             continue
         if (not isinstance(data,dict)
@@ -69,22 +86,41 @@ def matching_modal_reference(folder, state, model_sha, *,
                 or not isinstance(data.get("rows"),list)
                 or not data["rows"]):
             continue
-        if support_case is not None:
-            from components.model.support_case_contract import normalize_support_case
-            selected=normalize_support_case(support_case)
+        if config_sha is not None and data.get("model_config_sha256") != config_sha:
+            continue
+        basis = data.get("modal_model_basis_audit")
+        if stiffness_basis is not None and (
+                not isinstance(basis, dict) or basis.get("case_stiffness_basis") != stiffness_basis):
+            continue
+        if compatible_fingerprints is not None and not any(
+                isinstance(data.get(key), str) and data[key] in compatible_fingerprints
+                for key in ("modal_numeric_sha256", "implementation_sha256")):
+            continue
+        if compatible_fingerprints is not None and "modal_builder_sha256" in data and (
+                not isinstance(data["modal_builder_sha256"], str)
+                or data["modal_builder_sha256"] not in compatible_fingerprints):
+            continue
+        # Legacy standalone modal runners always selected SEISMIC_SOURCE.
+        # The MRSM cache must explicitly attest its executions' load basis.
+        default_gravity = "SEISMIC_SOURCE" if stage == "MODAL" else None
+        if data.get("gravity_profile", default_gravity) != "SEISMIC_SOURCE":
+            continue
+        if selected_support is not None:
             evidence=data.get("selected_support_case_verification")
             if (not isinstance(evidence,dict)
-                    or evidence.get("selected_profile")!=selected
+                    or evidence.get("selected_profile")!=selected_support
                     or evidence.get("status")!="MATCHED_SELECTED_CASE_NOT_NATIVE_EQUIVALENT"):
                 continue
-        if seismic_mass_policy is not None:
-            selected_mass=str(seismic_mass_policy).strip().upper()
-            if (selected_mass not in ("SOURCE_DISTRIBUTED","STORY_LUMPED_NBC")
-                    or data.get("seismic_mass_policy")!=selected_mass):
+        if selected_mass is not None and data.get("seismic_mass_policy") != selected_mass:
+            continue
+        if stage == "MRSM" or (run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json").exists():
+            evidence = inspect_case_manifest(run, expected_stage=stage)
+            if (not evidence["valid"] or evidence["solver_status"] != "COMPLETED_SOLVER_ONLY"
+                    or evidence.get("state") != state
+                    or evidence.get("model_sha256") not in (None, model_sha)):
                 continue
-        eligible.append(path)
-    return (max(eligible,key=lambda p:(p.stat().st_mtime_ns,str(p)))
-            if eligible else None)
+        eligible.append((mtime, str(path), path))
+    return max(eligible, default=(0, "", None))[2]
 
 
 def clear_history_reference(gui, reason):
@@ -93,13 +129,55 @@ def clear_history_reference(gui, reason):
     [REF docs/source/components/inputs/analysis_autofill.py.md]
     This resets GUI state only, not source data or a numerical model.
     """
-    for attr in ('t1x','t1y','p1','p2','tnx','tny'):
+    for attr, value in getattr(gui, "_history_autofill_values", {}).items():
         variable=getattr(gui,attr,None)
-        if variable is not None:
+        if variable is not None and variable.get() == value:
             variable.set('')
+    gui._history_autofill_values = {}
     gui.modal_reference_status=dict(usage='NOT_VERIFIED',reason=str(reason))
     gui.project_input_audit=dict(values={},notes=[str(reason)],
                                  modal_reference_status=gui.modal_reference_status)
+
+
+def _modal_history_periods(result, mode_count, notes):
+    from components.shared.eigen_solver import validated_mode_count
+
+    rows = {}
+    for row in result["rows"]:
+        try:
+            mode = validated_mode_count(row["mode"])
+            period = float(row["period_s"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if math.isfinite(period) and period > 0:
+            rows[mode] = (period, row)
+    periods = {}
+    for axis in ("X", "Y"):
+        key = "U" + axis + "_cumulative_percent"
+        for mode, (period, row) in sorted(rows.items()):
+            try:
+                participation = float(row[key])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if math.isfinite(participation) and participation >= 90:
+                periods["tn" + axis.lower()] = str(period)
+                notes.append(f"{axis} Tn from mode {mode} at {participation:.6g}% cumulative {axis} mass.")
+                break
+        else:
+            notes.append(f"{axis} modal mass did not reach 90%. Supply a reviewed directional Tn.")
+
+    try:
+        count = validated_mode_count(mode_count, name="modes to check")
+    except ValueError:
+        notes.append("Enter a valid mode count to load the Rayleigh calibration periods.")
+        return periods
+    band = [period for mode, (period, _) in rows.items() if mode <= count]
+    if len(band) == count and min(band) < max(band):
+        periods.update(p1=str(max(band)), p2=str(min(band)))
+        notes.append(f"Rayleigh calibration periods use the saved elastic eigenperiod range for modes 1–{count}.")
+    else:
+        notes.append(f"Rayleigh calibration requires distinct periods and complete modal coverage for modes 1–{count}.")
+    return periods
 
 
 def populate_linear(gui, folder):
@@ -110,73 +188,71 @@ def populate_linear(gui, folder):
     inputs=import_project_inputs(_runtime_repo_root(),folder,gui.ls.get())
     inputs['modal_reference_status']=gui.modal_reference_status
     gui.project_input_audit=inputs;v=inputs['values']
+    periods = {}
     for axis in ('x','y'):
         value=v.get('workbook_adopted_t'+axis)
         if value is not None:
-            getattr(gui,'t1'+axis).set(str(value));inputs['notes'].append(axis.upper()+' T1 imported as workbook adopted design-period reference; confirm for this current model.')
+            periods['t1'+axis] = str(value)
+            inputs['notes'].append(axis.upper()+' T1 imported as workbook adopted design-period reference; confirm for this current model.')
     datafile=folder/'OpenSees_Complete_Model_Data_V118.json'
+    model_sha = config_sha = stiffness_basis = fingerprints = None
     if datafile.is_file():
+        from components.modal.analysis import modal_model_basis_report
+        from components.model.load_and_diaphragm_audit import implementation_digest, modal_numeric_digest
+
         data=json.loads(datafile.read_text(encoding='utf-8-sig'))
         H=max(p[2] for p in data['nodes'].values())-data['base_z_m']
         for axis in ('x','y'):
             if 'aw'+axis in v and 'rayleigh_t'+axis in v:
                 period,deviation=workbook_adopted_period(H,v['aw'+axis],v['rayleigh_t'+axis],v.get('period_factor',1.25))
                 if deviation:
-                    getattr(gui,'t1'+axis).set('')
+                    periods.pop('t1'+axis, None)
                     inputs['notes'].append(axis.upper()+' '+deviation)
-                else:getattr(gui,'t1'+axis).set(f'{period:.9g}')
-    model_sha=sha256_file(datafile) if datafile.is_file() else None
+                else:periods['t1'+axis] = f'{period:.9g}'
+        model_sha = sha256_file(datafile)
+        config_path = folder / 'OpenSees_Complete_Model_Config_V118.json'
+        if config_path.is_file():
+            config = json.loads(config_path.read_text(encoding='utf-8-sig'))
+            config_sha = sha256_file(config_path)
+            stiffness_basis = modal_model_basis_report(data, config, gui.ls.get())["case_stiffness_basis"]
+        repo = _runtime_repo_root()
+        compatibility_path = repo / 'NUMERICAL_INPUT_COMPATIBILITY_V132.json'
+        compatibility = (json.loads(compatibility_path.read_text(encoding='utf-8-sig'))
+                         if compatibility_path.is_file() else {})
+        content_fingerprint = modal_numeric_digest(repo, normalize_line_endings=True)
+        runtime = folder / 'OpenSees_Runtime_V118'
+        fingerprints = {content_fingerprint, modal_numeric_digest(repo),
+                        implementation_digest(repo), *compatibility}
+        if (runtime / 'OpenSees_Complete_Export_V118.py').is_file():
+            assembly = runtime / 'components' / 'model' / 'assembly.py'
+            if assembly.is_file() and (
+                    modal_numeric_digest(runtime, normalize_line_endings=True) == content_fingerprint):
+                fingerprints.add(modal_numeric_digest(runtime))
+            else:
+                fingerprints.clear()
+                inputs['notes'].append('The bundled assembly runtime differs from the active modal solver. Refresh the export runtime and rerun Modal before importing periods.')
     modal=matching_modal_reference(
         folder,gui.ls.get(),model_sha,
         support_case=gui.support_case.get() if hasattr(gui,"support_case") else "PHYSICAL_32",
         seismic_mass_policy=(gui.seismic_mass_policy.get()
                              if hasattr(gui,"seismic_mass_policy")
-                             else "SOURCE_DISTRIBUTED"))
+                             else "SOURCE_DISTRIBUTED"),
+        config_sha=config_sha, stiffness_basis=stiffness_basis,
+        compatible_fingerprints=fingerprints)
     if modal is None:
         inputs['notes'].append(
-            'NO MATCHING SAVED MODAL REFERENCE: source model SHA and limit state '
-            'and selected support/mass policy must match; no unrelated elastic Tn/damping reference imported.')
-    if modal is not None and modal.is_file() and datafile.is_file():
+            'Run Modal on the selected elastic model with the same limit state, '
+            'support case and mass policy, then refresh. No saved modal or MRSM '
+            'eigen result matches the current model, stiffness and numerical implementation.')
+    else:
         result=json.loads(modal.read_text(encoding='utf-8-sig'))
         inputs['notes'].append('Modal input reference: '+str(modal))
-        from OpenSees_Model_Audit_V130 import implementation_digest
-        reference_sha=result.get('implementation_sha256')
-        compatibility_path=_runtime_repo_root()/'NUMERICAL_INPUT_COMPATIBILITY_V132.json'
-        compatibility=json.loads(compatibility_path.read_text(encoding='utf-8-sig')) if compatibility_path.is_file() else {}
-        from OpenSees_Model_Audit_V130 import modal_numeric_digest
-        implementation_matches=result.get('modal_numeric_sha256')==modal_numeric_digest(_runtime_repo_root()) or result.get('modal_numeric_sha256') in compatibility or reference_sha==implementation_digest(_runtime_repo_root()) or reference_sha in compatibility
-        if reference_sha in compatibility:inputs['notes'].append('Imported known-compatible V'+str(compatibility[reference_sha]['release'])+' modal reference with exact model-payload match; the transient runner rechecks fresh eigenmode damping.')
-        state_matches=result.get('limit_state','ULS')==gui.ls.get()
-        model_matches=result.get('model_sha256')==model_sha and model_sha is not None
-        gui.modal_reference_status=dict(path=str(modal),state_matches=state_matches,model_matches=model_matches,implementation_matches=bool(implementation_matches),usage='VERIFIED ELASTIC REFERENCE' if state_matches and model_matches and implementation_matches else 'UNVERIFIED ELASTIC STARTING REFERENCE; nonlinear initial stiffness not validated')
+        gui.modal_reference_status=dict(path=str(modal), state_matches=True, model_matches=True,
+                                        implementation_matches=True, model_config_sha256=config_sha,
+                                        stiffness_basis=stiffness_basis, usage='VERIFIED ELASTIC REFERENCE')
         inputs['modal_reference_status']=gui.modal_reference_status
-        if not (state_matches and model_matches and implementation_matches):
-            # [REF docs/source/components/inputs/analysis_autofill.py.md]
-            # Periods of a different geometry/stiffness code or limit state
-            # cannot be used to calibrate production nonlinear Rayleigh damping.
-            inputs['notes'].append(
-                'ELASTIC MODAL SOURCE REJECTED for Tn/damping: model SHA, state, '
-                'or numerical-implementation fingerprint does not match. '
-                'No TnX/TnY, damping P1/P2 auto-populated. Rerun Modal on the '
-                'exact selected model and check NONLINEAR initial-tangent modes.')
-        else:
-            rows=[r for r in result.get('rows',[]) if math.isfinite(float(r.get('period_s',0))) and float(r.get('period_s',0))>0]
-            for axis in ('x','y'):
-                reached=next((r for r in rows if float(r.get('U'+axis.upper()+'_cumulative_percent',0) or 0)>=90),None)
-                if reached:
-                    getattr(gui,'tn'+axis).set(str(reached['period_s']))
-                    inputs['notes'].append(axis.upper()+' Tn from MODE '+str(reached.get('mode','?'))+
-                        ' reaching 90% cumulative '+axis.upper()+' mass ('+
-                        str(reached.get('U'+axis.upper()+'_cumulative_percent'))+
-                        '%). Elastic-modal reference only; independently recompute nonlinear initial tangent.')
-                else:inputs['notes'].append(axis.upper()+' 90% mass threshold absent; directional Tn remains required.')
-            selected=rows[:int(gui.nmodes.get())]
-            if selected:
-                gui.p1.set(str(max(float(r['period_s']) for r in selected)));gui.p2.set(str(min(float(r['period_s']) for r in selected)))
-            inputs['notes'].append('Saved elastic eigenperiod band imported for Rayleigh calibration; this is distinct from the static Rayleigh-method design period.')
-            if not model_matches or not implementation_matches:
-                inputs['notes'].append('UNVERIFIED STARTING REFERENCE: saved modal model/code fingerprint differs or is absent. Values are visible for inspection, not certified current. Rerun Modal audit for this selected export/state; nonlinear initial eigenanalysis and readiness checks remain required.')
-            else:inputs['notes'].append('Model and numerical implementation fingerprints match the selected elastic modal case. Nonlinear initial stiffness is still checked separately.')
+        periods.update(_modal_history_periods(result, gui.nmodes.get(), inputs['notes']))
+        inputs['notes'].append('The history solver checks damping against fresh modes of the executed model.')
     # The MRSM and LTH windows must use the same NBC §5.1.3 adopted
     # directional T1 source. Previously this window cleared T1 X/Y, then
     # relied on project inputs that can be blank when an EDB path differs.
@@ -190,14 +266,14 @@ def populate_linear(gui, folder):
             if candidate not in (None, ''):
                 number = float(candidate)
                 if math.isfinite(number) and number > 0:
-                    getattr(gui, 't1' + axis).set(format(number, '.12g'))
+                    periods['t1' + axis] = format(number, '.12g')
         inputs['notes'].append('Linear TH directional adopted T1: ' + period_note)
         if 'research comparison only' in period_note.casefold():
             inputs['notes'].append(
                 'RESEARCH ONLY: original linked workbook T1 was not derived '
                 'from a fresh current-model Rayleigh run. Validate the EDB '
                 'identity, Aw and directional periods before accepting TH.')
-        if not all(getattr(gui, 't1' + axis).get().strip()
+        if not all(getattr(gui, 't1' + axis).get().strip() or periods.get('t1' + axis)
                    for axis in ('x', 'y')):
             inputs['notes'].append(
                 'BLOCKED T1: no complete source-reviewed X/Y periods; '
@@ -206,6 +282,11 @@ def populate_linear(gui, folder):
         inputs['notes'].append(
             'Directional period synchronization failed; T1 fields require '
             'manual reviewed input: ' + str(exc))
+    for attr, value in periods.items():
+        variable = getattr(gui, attr)
+        if not variable.get().strip():
+            variable.set(value)
+            gui._history_autofill_values[attr] = value
     gui.project_input_audit=inputs
     return inputs
 
@@ -234,12 +315,9 @@ def populate_available(gui,folder=None,role='linear_model_script'):
     old_output=gui.output.get() if hasattr(gui,'output') else ''
     output_is_automatic=bool(getattr(gui,'_output_is_automatic',False))
     try:
-        # The auto-selector only locates files. It cannot be relied upon to
-        # recompute NBC §5.1 directional T1 from the current export/state.
-        # Always synchronize period fields after selecting the model, including
-        # when the auto-selector returns True. Do not equate Rayleigh damping
-        # calibration eigenperiods (p1/p2) with adopted design T1 X/Y.
-        selected = bool(autoselect_inputs(gui,folder,role))
+        # Synchronize after selection so this also works with exported
+        # auto-selectors that only locate the builder and story CSV.
+        autoselect_inputs(gui,folder,role)
         model_path = Path(gui.model.get()) if hasattr(gui,'model') and gui.model.get() else None
         if (model_path is not None and model_path.is_file()
                 and model_path.resolve().parent==folder.resolve()):

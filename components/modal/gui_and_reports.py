@@ -34,8 +34,14 @@ OUT = Path({str(output)!r})
 sys.path.insert(0, str(MODEL.parent))
 sys.path.insert(0, {helper_dir!r})
 from components.shared.timing import operation_timing
+from components.model.load_and_diaphragm_audit import (
+    implementation_digest, modal_builder_digest, modal_numeric_digest)
+from components.shared.file_hashing import sha256_file
 try:
     if not MODEL.is_file(): raise FileNotFoundError(MODEL)
+    model_data_path=MODEL.parent/'OpenSees_Complete_Model_Data_V118.json'
+    config_path=MODEL.parent/'OpenSees_Complete_Model_Config_V118.json'
+    before={{p: sha256_file(p) for p in (model_data_path, config_path) if p.is_file()}}
     # This script must build the final model and assign the reviewed mass.
     # Include the intended gravity preload in the same script if P-Delta effects
     # are to be present in the eigenanalysis.
@@ -52,37 +58,39 @@ try:
     print('[MODAL SELECTED SUPPORT CASE VERIFIED]',_SELECTED_CASE,flush=True)
     import openseespy.opensees as ops
     from OpenSees_Modal_Analysis_NBC105_V111 import run_nbc105_modal_audit, modal_response_nodes
-    model_data_path=MODEL.parent/'OpenSees_Complete_Model_Data_V118.json'
     story_nodes=modal_response_nodes(json.loads(model_data_path.read_text(encoding='utf-8-sig'))) if model_data_path.is_file() else []
     run_nbc105_modal_audit(ops, nmodes={int(nmodes)}, output_dir=OUT,
                            solver={str(solver)!r},
                            period_inputs={period_inputs!r},
                            fundamental_mode_x={mode_x!r}, fundamental_mode_y={mode_y!r},
                            story_nodes=story_nodes)
-    from components.shared.file_hashing import sha256_file
-    data=MODEL.parent/'OpenSees_Complete_Model_Data_V118.json'
+    after={{p: sha256_file(p) for p in (model_data_path, config_path) if p.is_file()}}
+    if before != after:
+        raise ValueError('Model data or configuration changed while the modal solver was running')
     target=OUT/'NBC105_Modal_V111.json'
     result=json.loads(target.read_text(encoding='utf-8-sig'))
-    config_path=MODEL.parent/'OpenSees_Complete_Model_Config_V118.json'
-    model_payload=json.loads(data.read_text(encoding='utf-8-sig')) if data.is_file() else {{}}
+    model_payload=json.loads(model_data_path.read_text(encoding='utf-8-sig')) if model_data_path.is_file() else {{}}
     config_payload=json.loads(config_path.read_text(encoding='utf-8-sig')) if config_path.is_file() else {{}}
     from components.modal.analysis import modal_model_basis_report
     basis=modal_model_basis_report(model_payload,config_payload,
         {limit_state!r},{period_inputs!r})
+    basis['case_stiffness_basis']=_MODEL_NAMESPACE.get('MODEL_REPORT',{{}}).get(
+        'stiffness_basis',basis['case_stiffness_basis'])
     result['modal_model_basis_audit']=basis
     result['selected_support_case_verification']=_SELECTED_CASE
     result['seismic_mass_policy']={mass_policy!r}
+    result['gravity_profile']=os.environ['OPENSEES_GRAVITY_PROFILE']
     result['rayleigh_period_provenance']='EXTERNAL_GUI_INPUT_NOT_COMPUTED_BY_MODAL_SOLVER'
     result['limit_state']={limit_state!r}
     result['native_etabs_opensees_equivalence']='NOT_VERIFIED'
     print('[MODAL MODEL BASIS]',json.dumps(basis,sort_keys=True),flush=True)
-    if data.is_file():
-        result['model_sha256']=sha256_file(data)
-    if config_path.is_file():
-        result['model_config_sha256']=sha256_file(config_path)
-    from OpenSees_Model_Audit_V130 import implementation_digest, modal_numeric_digest
+    if model_data_path in after:
+        result['model_sha256']=after[model_data_path]
+    if config_path in after:
+        result['model_config_sha256']=after[config_path]
     result['implementation_sha256']=implementation_digest(Path({helper_dir!r}))
     result['modal_numeric_sha256']=modal_numeric_digest(Path({helper_dir!r}))
+    result['modal_builder_sha256']=modal_builder_digest(_MODEL_NAMESPACE.get('build_complete_model'))
     target.write_text(json.dumps(result,indent=2),encoding='utf-8')
 except Exception as exc:
     (OUT / 'NBC105_Modal_V111_error.txt').write_text(
@@ -92,9 +100,11 @@ except Exception as exc:
 
 
 @timed_outputs('Modal plot and workbook export','output')
-def _export_plot_and_excel(result, output):
+def _export_plot_and_excel(result, output, *, run_root=None):
     """Create optional Matplotlib and Excel views from the audit JSON."""
     output = Path(output)
+    figures = Path(run_root) / '04_FIGURES' if run_root else output
+    excel = Path(run_root) / '03_EXCEL' if run_root else output
     rows = result["rows"]
     warnings = []
     try:
@@ -124,8 +134,8 @@ def _export_plot_and_excel(result, output):
         axes[1].grid(True, alpha=.3); axes[1].legend()
         fig.suptitle("NBC 105:2025 modal audit — eigen results, not response-spectrum design actions")
         fig.tight_layout()
-        fig.savefig(output / "NBC105_Modal_V111.png", dpi=300)
-        fig.savefig(output / "NBC105_Modal_V111.pdf")
+        fig.savefig(figures / "NBC105_Modal_V111.png", dpi=300)
+        fig.savefig(figures / "NBC105_Modal_V111.pdf")
         plt.close(fig)
     except Exception as exc:
         warnings.append(f"Matplotlib plot not created: {exc}")
@@ -175,7 +185,7 @@ def _export_plot_and_excel(result, output):
                 summary.append((f"{axis} — status", pcheck.get(f"adopted_period_status_{axis}")))
         for cell in summary[1]: cell.font = Font(bold=True, color="FFFFFF"); cell.fill = PatternFill("solid", fgColor="244062")
         summary.column_dimensions["A"].width = 34; summary.column_dimensions["B"].width = 110
-        wb.save(output / "NBC105_Modal_V111.xlsx")
+        wb.save(excel / "NBC105_Modal_V111.xlsx")
     except Exception as exc:
         warnings.append(f"Excel workbook not created: {exc}")
     return warnings
@@ -212,6 +222,58 @@ def prepare_canonical_modal_run(export_dir, limit_state, model_script):
         "status":"MODEL_SCRIPT_IDENTIFIED_NOT_NATIVE_ETABS_EQUIVALENCE",
     })
     return run
+
+
+def bind_canonical_modal_result(run, model_script, result):
+    """Bind a completed modal case to its verified source files.
+
+    [REF docs/source/components/modal/gui_and_reports.py.md]
+    """
+    from components.inputs.output_contract import atomic_json, inspect_case_manifest
+    from components.inputs.output_layout import export_root_for
+    from components.inputs.project_workbooks import _source_edb_path
+    from components.shared.file_hashing import sha256_file
+
+    run = Path(run)
+    model = Path(model_script).resolve(strict=True)
+    inspected = inspect_case_manifest(run, expected_stage="MODAL")
+    if not inspected["valid"] or inspected["state"] != result["limit_state"]:
+        raise ValueError("Modal result does not belong to the selected run")
+    inputs = run / "00_INPUT_SOURCE"
+    case_path = inputs / "CASE_MANIFEST.json"
+    provenance_path = inputs / "MODAL_INPUT_PROVENANCE.json"
+    case = json.loads(case_path.read_text(encoding="utf-8-sig"))
+    provenance = json.loads(provenance_path.read_text(encoding="utf-8-sig"))
+    if case["source_script_sha256"] != sha256_file(model):
+        raise ValueError("Modal model script changed while the solver was running")
+    data = model.with_name("OpenSees_Complete_Model_Data_V118.json")
+    config = model.with_name("OpenSees_Complete_Model_Config_V118.json")
+    for path, field in ((data, "model_sha256"), (config, "model_config_sha256")):
+        if result.get(field) and (not path.is_file() or result[field] != sha256_file(path)):
+            raise ValueError("Modal model input changed while the solver was running: " + path.name)
+
+    edb_sha = None
+    source_context = export_root_for(model.parent) / "00_SOURCE_MANIFEST" / "PROJECT_CONTEXT.json"
+    if data.is_file() and result.get("model_sha256") and source_context.is_file():
+        context = json.loads(source_context.read_text(encoding="utf-8-sig"))
+        declared = context.get("source_edb")
+        exported = _source_edb_path(model.parent)
+        if declared and exported:
+            edb = Path(declared).expanduser().resolve()
+            if (edb == Path(exported).expanduser().resolve() and edb.suffix.lower() == '.edb'
+                    and edb.is_file() and sha256_file(edb) == context.get("source_edb_sha256")):
+                edb_sha = context["source_edb_sha256"]
+    model_sha = result.get("model_sha256")
+    case.update(model_sha256=model_sha, source_edb_sha256=edb_sha,
+                model_config_sha256=result.get("model_config_sha256"),
+                modal_builder_sha256=result.get("modal_builder_sha256"))
+    provenance.update(assembled_model_sha256=model_sha, source_edb_sha256=edb_sha,
+                      model_config_sha256=result.get("model_config_sha256"),
+                      modal_builder_sha256=result.get("modal_builder_sha256"))
+    if model_sha:
+        provenance["status"] = "SOURCE_FILES_IDENTIFIED_NOT_NATIVE_ETABS_EQUIVALENCE"
+    atomic_json(provenance_path, provenance)
+    atomic_json(case_path, case)
 
 
 def _modal_archive_matches(target, digests, status):
@@ -698,17 +760,14 @@ class ModalAuditGUI:
                         result = json.loads((output / "NBC105_Modal_V111.json").read_text(encoding="utf-8"))
                         result['limit_state']=state
                         (output/'NBC105_Modal_V111.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
-                        export_warnings = _export_plot_and_excel(result, output)
-                        import shutil
-                        shutil.copy2(output/'NBC105_Modal_V111.json',state_output/f'NBC105_Modal_{state}_V127.json')
+                        export_warnings = _export_plot_and_excel(result, output, run_root=run_root)
                         if run_root:
-                            for ext,dest in ((".xlsx","03_EXCEL"),(".csv","03_EXCEL"),
-                                             (".png","04_FIGURES"),(".pdf","04_FIGURES")):
-                                for artifact in output.glob("*"+ext):
-                                    shutil.copy2(artifact,run_root/dest/artifact.name)
+                            bind_canonical_modal_result(run_root, model, result)
                             record_case_status(run_root,"COMPLETED_SOLVER_ONLY",
                                 message="Eigenanalysis completed; physical equivalence unverified.")
                         else:
+                            import shutil
+                            shutil.copy2(output/'NBC105_Modal_V111.json',state_output/f'NBC105_Modal_{state}_V127.json')
                             shutil.copy2(output/'NBC105_Modal_V111.json',state_output/'NBC105_Modal_V111.json')
                         # ZIP is a separate evidence-publication gate; do not silently call it success.
                         evidence_zip=None

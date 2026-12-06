@@ -222,7 +222,7 @@ BINDING_FIELDS = ("model_config_sha256", "nonlinear_materials_file_sha256",
 BINDING_MISMATCH_CODES = ("model_config_changed", "material_file_changed", "wall_fsam_tags_changed")
 # Contradictions the run gate raises on only for an approved manifest.
 APPROVED_CONTRADICTION_CODES = ("material_file_missing", "material_file_not_found", "wall_fsam_tags_empty",
-                                "parameters_not_reviewed")
+                                "parameters_not_reviewed", "project_material_calibration")
 
 
 class BindingUnreadableError(RuntimeError):
@@ -279,6 +279,14 @@ def _resolved_material_path(model: Path, material: Any) -> Optional[Path]:
     return mp if mp.is_absolute() else model.parent / mp
 
 
+def trial_only_material_basis(basis: Any) -> bool:
+    """Recognize a declared literature transfer for exploratory runs.
+
+    [REF docs/NLTHA_READINESS_WORKFLOW.md]
+    """
+    return isinstance(basis, dict) and basis.get('status') == 'USER_DECLARED'
+
+
 def current_binding(model_script: Union[str, Path], config: Optional[Dict[str, Any]] = None) -> Dict[str, Optional[str]]:
     """Current SHA-256 binding values for a model (None when the item is absent/unconfigured).
 
@@ -330,6 +338,8 @@ def approval_binding_problems(model_script: Union[str, Path], config: Optional[D
     _config_file,opt = _model_options(model, config or {})
     if opt("nonlinear_parameters_reviewed") is not True:
         problems.append("nonlinear_parameters_reviewed is not True (source-specific calibration review required for approval)")
+    if trial_only_material_basis(opt('nonlinear_parameters_review_basis')):
+        problems.append('The declared trial material transfer requires project calibration before approval.')
     return problems
 
 
@@ -610,6 +620,10 @@ def diagnose_nonlinear_readiness(config: Dict[str, Any]) -> Dict[str, Any]:
         blockers.append(_blocker(
             "parameters_not_reviewed", "nonlinear_parameters_reviewed is not True.",
             "Review reinforcement, confinement and cyclic parameters, then record the review in the model config."))
+    if trial_only_material_basis(_opt('nonlinear_parameters_review_basis')):
+        blockers.append(_blocker(
+            'project_material_calibration', 'The selected material assignment is declared for numerical trials.',
+            'Provide calibrated project frame and wall materials and bind their review to the model.'))
     if data is not None and bound_ok:
         blockers.extend(_binding_blockers(data, model, config))
     stale = detect_stale_runtime(model)
@@ -653,7 +667,7 @@ def format_readiness_review(diagnosis: Dict[str, Any]) -> str:
     }
     material = {
         "material_file_missing", "material_file_not_found",
-        "wall_fsam_tags_empty", "parameters_not_reviewed",
+        "wall_fsam_tags_empty", "parameters_not_reviewed", "project_material_calibration",
     }
     for block in blocks:
         code = block.get("code", "")
@@ -701,7 +715,8 @@ def format_readiness_review(diagnosis: Dict[str, Any]) -> str:
 
 
 _NON_GATE_BLOCKER_CODES = ("material_file_missing", "material_file_not_found",
-                           "wall_fsam_tags_empty", "parameters_not_reviewed", "binding_not_recorded")
+                           "wall_fsam_tags_empty", "parameters_not_reviewed", "binding_not_recorded",
+                           "project_material_calibration")
 
 
 def material_prerequisite_notice(diagnosis: Dict[str, Any]) -> str:
