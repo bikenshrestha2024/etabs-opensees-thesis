@@ -21,3 +21,13 @@ Relevant register IDs: See subject-specific source citations. Consult [research 
 Review source syntax and imports, create a focused unit test, then run an isolated OpenSeesPy component or ETABS-comparison benchmark where applicable. For full-building NLTHA require all [thesis acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md).
 
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
+
+## 2026-12-06 — Exact excitation direction boundary
+
+Baseline commit: `dd57abac103291739d9361725991b3771892ce88`; original source blob `46cf5a34aa780ec844a2767097ab566a54efa26e`.
+
+`add_path_excitation` is shared by the active linear and nonlinear time-history runners through `OpenSees_Runtime_Utilities_V117.py`. The former `int(direction)` check accepted fractional values by truncation and accepted True as DOF 1. The new check rejects nonintegral or Boolean directions before any solver query or mutation; existing valid integer inputs, integer strings and integral numeric values retain the exact command, scaling, time step and tag-allocation behavior.
+
+Reproduce with `python -m unittest discover -s tests -p test_shared_excitation_direction.py -v`. Isolated local replay using the exact baseline source blob: 2 test methods, 4 failures and 2 errors before correction; 2 passed after correction (11 invalid and 5 valid subcases). Compilation of the isolated source/test fixture passed. Mocked command contract only; full repository CI, native OpenSees/ETABS and model-specific acceptance not established by this replay. No performance improvement claimed. No load, mass, model, solver algorithm, tolerance or engineering acceptance changes.
+
+References: [OpenSees UniformExcitation command](https://openseespydoc.readthedocs.io/en/latest/src/uniformExcitation.html), [Path TimeSeries](https://openseespydoc.readthedocs.io/en/latest/src/pathTs.html).

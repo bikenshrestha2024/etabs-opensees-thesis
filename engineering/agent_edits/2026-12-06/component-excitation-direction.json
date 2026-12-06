@@ -1,0 +1,27 @@
+{
+  "tool": "ChatGPT GitHub connector and isolated Python fixture",
+  "model": "GPT-6.2",
+  "base_sha": "dd57abac103291739d9361725991b3771892ce88",
+  "branch": "fix/component-excitation-direction-20261206",
+  "classification": "EXTEND",
+  "changed_files": [
+    "components/shared/runtime_utilities.py",
+    "tests/test_shared_excitation_direction.py",
+    "docs/source/components/shared/runtime_utilities.py.md",
+    "engineering/agent_edits/2026-12-06/component-excitation-direction.json"
+  ],
+  "baseline_blob": "46cf5a34aa780ec844a2767097ab566a54efa26e",
+  "candidate_source_blob": "5d2821efa580cb916c75193676c4ef6e3cb09e00",
+  "candidate_test_blob": "34d3f49ef7ee7e6ee5cc89fbd6fcdb312d02bdb7",
+  "tests": {
+    "baseline": "2 methods; 4 failures, 2 errors",
+    "candidate": "2 passed; 16 subcases",
+    "compilation": "isolated fixture passed",
+    "native": "NOT RUN",
+    "full_ci": "NOT RUN at commit preparation"
+  },
+  "source_identity": "UNAVAILABLE; no native model read or altered",
+  "physical_invariants": "PRESERVED",
+  "performance": "NOT MEASURED",
+  "scope": "Shared direction validation only; package inventory is not semantic verification"
+}
