@@ -3,3 +3,5 @@ excel/source/Storey[[:space:]]3[[:space:]]Outrigger[[:space:]]Belt[[:space:]]Tru
 docs/validation/LITERATURE_CODE_MAP.* text eol=lf
 archive/launchers/*.py text eol=lf
 docs/nbc105/normative_register/* text eol=lf
+# The V156 research preset verifies the raw model-data SHA-256.
+Saved_Project_V156/OpenSees_Complete_Model_Data_V118.json -text

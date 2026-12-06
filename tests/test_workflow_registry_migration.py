@@ -10,15 +10,19 @@ class WorkflowRegistryMigrationTests(unittest.TestCase):
     def test_registry_has_unique_semantic_ids_and_contiguous_display_order(self):
         from components.shared.workflow_registry import OPERATIONS, LEGACY_CANONICAL, resolve_launcher
 
-        self.assertEqual(len(OPERATIONS), 34)
+        self.assertEqual(len(OPERATIONS), 36)
         self.assertEqual(len({op.module_id for op in OPERATIONS}), len(OPERATIONS))
-        self.assertEqual([op.display_number for op in OPERATIONS], list(range(1, 35)))
+        self.assertEqual([op.display_number for op in OPERATIONS], list(range(1, 37)))
         self.assertEqual(audit.CANONICAL, {op.display_number: op.launcher for op in OPERATIONS})
         self.assertEqual(LEGACY_CANONICAL[17], "17_BUILDING_FULL_NONLINEAR.py")
         self.assertEqual(resolve_launcher("17_BUILDING_FULL_NONLINEAR.py"), "27_BUILDING_NONLINEAR_TRIAL.py")
         self.assertEqual(resolve_launcher("18_BUILDING_FULL_NONLINEAR.py"), "27_BUILDING_NONLINEAR_TRIAL.py")
         self.assertEqual(resolve_launcher("38_DIRECT_EXISTING_NLTHA.py"), "31_DIRECT_EXISTING_NLTHA.py")
         self.assertEqual(resolve_launcher("gravity"), "17_GRAVITY.py")
+        self.assertEqual(resolve_launcher("verification_studio"), "35_VERIFICATION_STUDIO.py")
+        self.assertEqual(resolve_launcher("ground_motion_provenance"), "36_GROUND_MOTION_PROVENANCE.py")
+        self.assertEqual(resolve_launcher("35_SOIL_C_NLTHA_PREFLIGHT.py"), "29_SOIL_C_NLTHA_PREFLIGHT.py")
+        self.assertEqual(resolve_launcher("36_SOIL_C_NLTHA_RUN_MATRIX.py"), "30_SOIL_C_NLTHA_RUN_MATRIX.py")
         with self.assertRaises(KeyError):
             resolve_launcher("17")  # Historical numbers alone are ambiguous.
 
@@ -58,6 +62,7 @@ class WorkflowRegistryMigrationTests(unittest.TestCase):
         self.assertIn('31_DIRECT_EXISTING_NLTHA.py', filenames)
         self.assertNotIn('38_DIRECT_EXISTING_NLTHA.py', filenames)
         self.assertIn('Production nonlinear analysis', rendered)
+        self.assertIn('Independent verification and provenance', rendered)
 
     def test_all_live_launchers_have_registry_bound_module_documentation(self):
         import ast

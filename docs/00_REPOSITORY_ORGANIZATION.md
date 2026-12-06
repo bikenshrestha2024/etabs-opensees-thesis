@@ -1,7 +1,7 @@
 # 00 — Work-order naming and repository organization
 
 ## Applied
-Canonical root entry points are listed in the [current program index](programs/00_PROGRAM_INDEX.md). The 34 launcher files have continuous numbers 01–34. The registry maps retired filenames to their live owners; use `python tools/run_workflow.py OLD_FILENAME.py` for historical commands. Each launcher has a linked guide. Original displaced source blobs are retained in the [2026-12-04 migration archive](../archive/launchers/20261204_numbering_baseline/README.md).
+The [current program index](programs/00_PROGRAM_INDEX.md) lists the consecutively numbered root entry points and their guides. The registry maps retired filenames to their live owners. Use `python tools/run_workflow.py OLD_FILENAME.py` for historical commands. Original displaced source blobs are retained in the [2026-12-04 migration archive](../archive/launchers/20261204_numbering_baseline/README.md).
 
 Root launchers own entry-point arguments and GUI startup. The shared
 [workflow registry](source/components/shared/workflow_registry.py.md) owns

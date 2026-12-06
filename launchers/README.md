@@ -1,42 +1,7 @@
-# Numbered launcher index
+# Launchers
 
-Start [01_MAIN_GUI.py](../01_MAIN_GUI.py). Use the stable ID or old filename with `python tools/run_workflow.py MODULE` for historical commands. Numbers are navigation labels, not analysis-stage or case IDs.
+Start the workbench with [01_MAIN_GUI.py](../01_MAIN_GUI.py). The [program index](../docs/programs/00_PROGRAM_INDEX.md) lists every numbered launcher and its guide.
 
-| Number | Canonical launcher |
-|---|---|
-| 01 | [01_MAIN_GUI.py](../01_MAIN_GUI.py) |
-| 02 | [02_INPUT_READINESS.py](../02_INPUT_READINESS.py) |
-| 03 | [03_ORGANIZE_ETABS_EXPORT.py](../03_ORGANIZE_ETABS_EXPORT.py) |
-| 04 | [04_AUDIT_EXPORT_FOLDERS.py](../04_AUDIT_EXPORT_FOLDERS.py) |
-| 05 | [05_NBC105_INPUT_SYNC.py](../05_NBC105_INPUT_SYNC.py) |
-| 06 | [06_MATERIAL_PARAMETER_SETUP.py](../06_MATERIAL_PARAMETER_SETUP.py) |
-| 07 | [07_LITERATURE_MATERIAL_PROFILES.py](../07_LITERATURE_MATERIAL_PROFILES.py) |
-| 08 | [08_STEEL02_CALIBRATION.py](../08_STEEL02_CALIBRATION.py) |
-| 09 | [09_CALIBRATE_FVD_FROM_TEST.py](../09_CALIBRATE_FVD_FROM_TEST.py) |
-| 10 | [10_MATERIAL_DEVICE_VALIDATION.py](../10_MATERIAL_DEVICE_VALIDATION.py) |
-| 11 | [11_NATIVE_DEVICE_BENCHMARK.py](../11_NATIVE_DEVICE_BENCHMARK.py) |
-| 12 | [12_WALL_VALIDATION.py](../12_WALL_VALIDATION.py) |
-| 13 | [13_EXPORT_MATERIAL_SECTION_LIBRARY.py](../13_EXPORT_MATERIAL_SECTION_LIBRARY.py) |
-| 14 | [14_COMPONENT_RESULTS.py](../14_COMPONENT_RESULTS.py) |
-| 15 | [15_LITERATURE_COMPONENT_DEMO.py](../15_LITERATURE_COMPONENT_DEMO.py) |
-| 16 | [16_AUDIT_LOAD_CONNECTIONS.py](../16_AUDIT_LOAD_CONNECTIONS.py) |
-| 17 | [17_GRAVITY.py](../17_GRAVITY.py) |
-| 18 | [18_MODAL_ULS_SLS.py](../18_MODAL_ULS_SLS.py) |
-| 19 | [19_NBC105_RC_DUAL_C_D_TARGETS.py](../19_NBC105_RC_DUAL_C_D_TARGETS.py) |
-| 20 | [20_NBC105_PAIR_SPECTRUM_AUDIT.py](../20_NBC105_PAIR_SPECTRUM_AUDIT.py) |
-| 21 | [21_NBC105_VERTICAL_APPLICABILITY_REVIEW.py](../21_NBC105_VERTICAL_APPLICABILITY_REVIEW.py) |
-| 22 | [22_EQUIVALENT_STATIC.py](../22_EQUIVALENT_STATIC.py) |
-| 23 | [23_RESPONSE_SPECTRUM.py](../23_RESPONSE_SPECTRUM.py) |
-| 24 | [24_LINEAR_TIME_HISTORY.py](../24_LINEAR_TIME_HISTORY.py) |
-| 25 | [25_TRACE_FAILED_ELEMENT.py](../25_TRACE_FAILED_ELEMENT.py) |
-| 26 | [26_NLTHA_TRIAGE.py](../26_NLTHA_TRIAGE.py) |
-| 27 | [27_BUILDING_NONLINEAR_TRIAL.py](../27_BUILDING_NONLINEAR_TRIAL.py) |
-| 28 | [28_NONLINEAR_REVIEWED_MODEL.py](../28_NONLINEAR_REVIEWED_MODEL.py) |
-| 29 | [29_SOIL_C_NLTHA_PREFLIGHT.py](../29_SOIL_C_NLTHA_PREFLIGHT.py) |
-| 30 | [30_SOIL_C_NLTHA_RUN_MATRIX.py](../30_SOIL_C_NLTHA_RUN_MATRIX.py) |
-| 31 | [31_DIRECT_EXISTING_NLTHA.py](../31_DIRECT_EXISTING_NLTHA.py) |
-| 32 | [32_NONLINEAR_PERFORMANCE.py](../32_NONLINEAR_PERFORMANCE.py) |
-| 33 | [33_COMPARE_OUTRIGGERS.py](../33_COMPARE_OUTRIGGERS.py) |
-| 34 | [34_THESIS_EVIDENCE_DASHBOARD.py](../34_THESIS_EVIDENCE_DASHBOARD.py) |
+From the repository root, run `python tools/run_workflow.py --list` to list stable workflow IDs and current paths. Use `python tools/run_workflow.py MODULE` with a stable ID or a filename from the [historical rename map](../docs/00_WORK_ORDER_RENAME_MAP.md).
 
-[Program guides](../docs/programs/00_PROGRAM_INDEX.md) · [Engineering sequence](../00_READ_FIRST_RUN_ORDER.md) · [Historical map](../archive/launchers/20261204_numbering_baseline/README.md)
+For analysis prerequisites, see the [engineering dependency map](../docs/review/00_CANONICAL_RUN_ORDER_AND_NAMING.md).

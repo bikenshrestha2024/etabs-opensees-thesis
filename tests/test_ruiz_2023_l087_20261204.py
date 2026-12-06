@@ -244,7 +244,7 @@ class ReferenceOnly(unittest.TestCase):
     def test_no_building_model_module_reads_the_ruiz_keys(self):
         import re
         pat = re.compile(r"ruiz2023")
-        readers = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "components").rglob("*.py") if pat.search(p.read_text(encoding="utf-8", errors="ignore")))
+        readers = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "components").rglob("*.py") if pat.search(p.read_text(encoding="utf-8", errors="ignore")))
         self.assertEqual(readers, ["components/sections/verified_source_values.py"])
 
     def test_model_layer_eps_c1_and_eps_cu1_are_unchanged(self):

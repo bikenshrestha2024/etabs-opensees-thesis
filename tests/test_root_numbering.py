@@ -81,8 +81,10 @@ class RootNumberingTests(unittest.TestCase):
             root = Path(folder)
             docs = root / 'docs/programs'
             docs.mkdir(parents=True)
-            for name in ('01_MAIN_GUI.py', '02_INPUT_READINESS.py'):
-                (root / name).write_text('pass\n', encoding='utf-8')
+            (root / '01_MAIN_GUI.py').write_text(
+                '"""[REF docs/programs/main.md]"""\n', encoding='utf-8')
+            (root / '02_INPUT_READINESS.py').write_text(
+                '"""[REF docs/programs/inputs.md]"""\n', encoding='utf-8')
             (docs / 'main.md').write_text('# Main', encoding='utf-8')
             (docs / 'inputs.md').write_text('# Inputs', encoding='utf-8')
             index = docs / '00_PROGRAM_INDEX.md'
@@ -91,6 +93,8 @@ class RootNumberingTests(unittest.TestCase):
             index.write_text(rows, encoding='utf-8')
             with patch.object(audit, 'CANONICAL', {1: '01_MAIN_GUI.py', 2: '02_INPUT_READINESS.py'}):
                 clean = audit.inspect_program_index(root)
+                index.write_text(rows.replace('[Guide](inputs.md)', '[Guide](main.md)'), encoding='utf-8')
+                wrong_guide = audit.inspect_program_index(root)
                 index.write_text(rows.replace('../../02_INPUT_READINESS.py', '../../01_MAIN_GUI.py')
                                  .replace('inputs.md', 'missing.md'), encoding='utf-8')
                 dirty = audit.inspect_program_index(root)
@@ -100,6 +104,8 @@ class RootNumberingTests(unittest.TestCase):
                 (docs / 'inputs.md').write_text('[Old startup](../../01.py)', encoding='utf-8')
                 broken_guide = audit.inspect_program_index(root)
             self.assertEqual(clean['status'], 'CLEAN')
+            self.assertEqual(wrong_guide['status'], 'VIOLATIONS')
+            self.assertEqual(wrong_guide['invalid_guide_links'], ['02_INPUT_READINESS.py'])
             self.assertEqual(dirty['status'], 'VIOLATIONS')
             self.assertEqual(dirty['invalid_launcher_links'], ['02_INPUT_READINESS.py'])
             self.assertEqual(dirty['invalid_guide_links'], ['02_INPUT_READINESS.py'])
@@ -125,26 +131,27 @@ class RootNumberingTests(unittest.TestCase):
             {'launcher': '32_NBC105_PAIR_SPECTRUM_AUDIT.py', 'line': 3},
         ])
 
-    def test_launchers_readme_rejects_wrong_order_wrong_target_and_broken_links(self):
+    def test_launchers_readme_requires_program_index_link(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            launchers = root / 'launchers'
-            launchers.mkdir()
-            canonical = {1: '01_MAIN_GUI.py', 2: '02_INPUT_READINESS.py'}
-            for name in canonical.values():
-                (root / name).write_text('pass\n', encoding='utf-8')
-            readme = launchers / 'README.md'
-            first = '| 01 | [01_MAIN_GUI.py](../01_MAIN_GUI.py) |\n'
-            second = '| 02 | [02_INPUT_READINESS.py](../02_INPUT_READINESS.py) |\n'
-            with patch.object(audit, 'CANONICAL', canonical):
-                readme.write_text(first + second, encoding='utf-8')
-                self.assertEqual(audit.inspect_launcher_readme(root)['status'], 'CLEAN')
-                readme.write_text(second + first.replace('../01_MAIN_GUI.py', '../02_INPUT_READINESS.py')
-                                  + '[Old startup](../01.py)\n', encoding='utf-8')
-                result = audit.inspect_launcher_readme(root)
+            index = root / 'docs/programs/00_PROGRAM_INDEX.md'
+            index.parent.mkdir(parents=True)
+            index.write_text('# Programs\n', encoding='utf-8')
+            (root / '01_MAIN_GUI.py').touch()
+            readme = root / 'launchers/README.md'
+            readme.parent.mkdir()
+            link = '[Program index](../docs/programs/00_PROGRAM_INDEX.md)\n'
+            readme.write_text(link, encoding='utf-8')
+            self.assertEqual(audit.inspect_launcher_readme(root)['status'], 'CLEAN')
+            readme.write_text(
+                '[Old startup](../01.py)\n'
+                '01 | [01_MAIN_GUI.py](../01_MAIN_GUI.py) |\n',
+                encoding='utf-8',
+            )
+            result = audit.inspect_launcher_readme(root)
             self.assertEqual(result['status'], 'VIOLATIONS')
-            self.assertTrue(result['registry_order_mismatch'])
-            self.assertEqual(result['invalid_launcher_links'], ['01_MAIN_GUI.py'])
+            self.assertTrue(result['missing_program_index_link'])
+            self.assertEqual(result['duplicate_launcher_rows'], ['01_MAIN_GUI.py'])
             self.assertEqual(result['broken_local_links'], ['../01.py'])
             output = root / 'navigation.json'
             inventory = {
@@ -159,3 +166,17 @@ class RootNumberingTests(unittest.TestCase):
             with patch.object(audit, 'inventory', return_value=inventory), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(audit.main(['--output', str(output), '--strict-navigation']), 2)
             self.assertEqual(json.loads(output.read_text())['launcher_readme'], result)
+
+    def test_hidden_index_links_do_not_count_as_navigation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            index = root / 'docs/programs/00_PROGRAM_INDEX.md'
+            index.parent.mkdir(parents=True)
+            index.write_text('# Programs\n', encoding='utf-8')
+            readme = root / 'launchers/README.md'
+            readme.parent.mkdir()
+            link = '[Program index](../docs/programs/00_PROGRAM_INDEX.md)'
+            for source in (f'<!-- {link} -->\n', f'~~~markdown\n{link}\n~~~\n'):
+                with self.subTest(source=source):
+                    readme.write_text(source, encoding='utf-8')
+                    self.assertTrue(audit.inspect_launcher_readme(root)['missing_program_index_link'])

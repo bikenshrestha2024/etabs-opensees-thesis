@@ -15,6 +15,7 @@ import sys
 import webbrowser
 
 from components.model.readiness_dashboard import audit, export_report, discover_project_model
+from components.shared.workflow_registry import resolve_launcher
 
 
 def launch(parent, folder):
@@ -407,7 +408,7 @@ def launch(parent, folder):
         """Launch independent B01–B12 benchmark GUI, not a model acceptance gate."""
         try:
             _spawn_tool(
-                ["tools/verification_studio/ETABS_OpenSees_Verification_Studio_ALL_IN_ONE.py"],
+                [resolve_launcher("verification_studio")],
                 "Independent OpenSeesPy verification studio",
             )
         except Exception as exc:

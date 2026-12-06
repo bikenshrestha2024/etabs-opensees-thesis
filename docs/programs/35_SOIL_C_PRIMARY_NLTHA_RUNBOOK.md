@@ -1,5 +1,7 @@
 # Stage 35 — Soil C primary eight-pair nonlinear time-history analysis (NBC 105:2025)
 
+Stage 35 is the historical engineering label for this runbook. Start the current preflight with [launcher 29](../../29_SOIL_C_NLTHA_PREFLIGHT.py).
+
 **Revision:** 2026-11-04. **Engineering stage:** verified source-file metadata and matched waveform spectra; **NOT YET** full nonlinear building analysis or NBC design acceptance. **Do not commit raw earthquake samples, ETABS proprietary model data, or private structural drawings.**
 
 **Study focus:** 3D asymmetric, approximately 25-storey RC dual moment-frame/core-wall system with damped outriggers. Soil Type **C** is the **primary thesis case**; the separately prepared Soil D target is retained only as optional sensitivity. The sixteen supplied `Matched_*.txt` files are already spectrum-matched to **Soil C**. For each earthquake apply its two horizontal components SIMULTANEOUSLY and run both XY and YX in fresh structural domains. Three-dimensional structure does **not** mean a required Z ground-acceleration component without a separate NBC §4.3 vertical-action trigger review.

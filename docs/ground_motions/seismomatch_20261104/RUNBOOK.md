@@ -32,7 +32,7 @@ The program checks:
 ## 02 — Original-vs-matched lineage verification
 
 ```powershell
-python tools/verify_original_matched_pairs.py --original-dir "D:/Thesis/Records/Original" --matched-dir "D:/Thesis/Records/Matched" --output "D:/Thesis/Results/Original_Matched_Lineage.json"
+python 36_GROUND_MOTION_PROVENANCE.py --original-dir records/original --matched-dir records/matched --output audit/original-matched-lineage.json
 ```
 
 For each original PEER/KATNP `.AT2` file, the program independently checks the `ACCELERATION TIME SERIES IN UNITS OF G` header, `NPTS`, `DT`, all numeric acceleration ordinates, source SHA256, PGA and declared sample count. It then joins each original A/B event-component identity with the corresponding matched register to tabulate original vs matched duration and PGA. Original and matched records are **read-only**.

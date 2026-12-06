@@ -21,7 +21,7 @@
 Always use the selected ETABS export case as the owning root; preserve `01_ETABS_EXPORT`, `02_GRAVITY`, `03_ESM`, `04_MODAL`, `05_MRSM`, `06_LINEAR_TIME_HISTORY` and `07_NONLINEAR_TIME_HISTORY`. Follow [the canonical folder/migration review](REVIEW_MAIN/08_SOFTWARE_SECURITY/20261114_CANONICAL_STAGE_FOLDER_AND_MIGRATION_AUDIT.md). Do not move source EDB/XLSX or live legacy files to make the directory look tidy: maintain a SHA-verified categorized mirror, audit consumer paths and migrate writer plus every reader atomically only after tests. Never commit real local case folder audits (contain absolute paths/project names) or confidential model evidence. Keep `.processing.json` sidecars out of categorized source mirrors. A folder index is a navigation artifact, not an engineering acceptance gate.
 
 ## Environment
-Windows; Spyder IDE; Python 3.12; conda-forge only. Keep source modules import-compatible and the canonical 01–34 launchers usable. Resolve current filenames and historical aliases through `components/shared/workflow_registry.py`; use `tools/run_workflow.py` for retired external command names. Preserve engineering evidence-stage identifiers independently of launcher display numbers. No external upload of sensitive ETABS exports or internal model datasets without permission.
+Windows; Spyder IDE; Python 3.12; conda-forge only. Keep source modules import-compatible and canonical numbered launchers usable. Resolve current filenames and historical aliases through `components/shared/workflow_registry.py`; use `tools/run_workflow.py` for retired external command names. Preserve engineering evidence-stage identifiers independently of launcher display numbers. No external upload of sensitive ETABS exports or internal model datasets without permission.
 
 ## Primary seismic code and exceptional supplementary sources (user design-basis decision, 2026-11-13)
 
@@ -66,7 +66,7 @@ Use [docs/rtfc/README.md](docs/rtfc/README.md) for concise **ROLE → TASK → F
 
 ## Active repository engineering review and naming safety
 
-Read the [physical engineering code-review register](docs/review/00_ACTIVE_CODE_ENGINEERING_REVIEW.md) and [canonical work order](docs/review/00_CANONICAL_RUN_ORDER_AND_NAMING.md) before structural physics or repository organization changes. Follow engineering prerequisites from the work order and use the [program index](docs/programs/00_PROGRAM_INDEX.md) for the current 01–34 display numbers. Run `python tools/audit_active_repository.py --strict-numbering --strict-navigation --fail-on-missing-canonical` before moving modules. Preserve import stability and data provenance. Record actual inspected source lines separately from static AST symbol discovery and base line-by-line review claims on the per-file ledger.
+Read the [physical engineering code-review register](docs/review/00_ACTIVE_CODE_ENGINEERING_REVIEW.md) and [canonical work order](docs/review/00_CANONICAL_RUN_ORDER_AND_NAMING.md) before structural physics or repository organization changes. Follow engineering prerequisites from the work order and use the [program index](docs/programs/00_PROGRAM_INDEX.md) for current display numbers. Run `python tools/audit_active_repository.py --strict-numbering --strict-navigation --fail-on-missing-canonical` before moving modules. Preserve import stability and data provenance. Record actual inspected source lines separately from static AST symbol discovery and base line-by-line review claims on the per-file ledger.
 
 ## Mandatory 3D E-SFI wall geometry/physics gate
 
