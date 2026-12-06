@@ -1163,7 +1163,10 @@ def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=F
 
 def read_verified_rayleigh(folder,state,values,audit,notes,*, selected_ledger=None,
                            expected_settings=None,support_case=None,mass_policy=None):
-    """Import the paired directional result against independently selected source inputs."""
+    """Import the paired directional result against independently selected source inputs.
+
+    [REF docs/source/components/inputs/project_workbooks.py.md]
+    """
     folder=Path(folder)
     state=str(state).strip().upper()
     from components.modal.rayleigh import (

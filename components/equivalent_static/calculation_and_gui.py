@@ -651,7 +651,10 @@ def verify_generated_esm_result(script_path, export_dir):
 
 
 class RayleighReferenceMismatch(ValueError):
-    """A calculated period belongs to different ESM inputs."""
+    """A calculated period belongs to different ESM inputs.
+
+    [REF docs/source/components/equivalent_static/calculation_and_gui.py.md]
+    """
 
 
 class ESMGui:
