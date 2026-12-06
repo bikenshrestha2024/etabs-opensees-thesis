@@ -563,7 +563,8 @@ def _run(config):
         verify_project_opening_manifest_required(config)
     if opening_manifest:
         opening_report=write_opening_report(
-            data,opening_manifest,out/'NLTHA_Wall_Opening_Preflight.json')
+            data,opening_manifest,out/'NLTHA_Wall_Opening_Preflight.json',
+            expected_sha256=config.get('expected_wall_openings_sha256'))
         if thesis_intent and opening_report['status']!='GEOMETRY_SCREEN_PASSED':
             raise ValueError(
                 'THESIS_NLTHA wall openings require nonempty verified opening declarations')
