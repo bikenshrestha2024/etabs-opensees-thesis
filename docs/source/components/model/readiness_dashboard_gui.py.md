@@ -10,6 +10,8 @@ Units are not inferred from filenames. Reviewer claims and actual native solver/
 
 The **OpenSees B01–B12 verification** action resolves the stable Studio ID in the workflow registry and runs its numbered launcher in the existing diagnostic process. [Verification Studio guide](../../../programs/35_VERIFICATION_STUDIO.md)
 
+**Import B01–B12 evidence** passes the selected run and project folder to the [shared Studio importer](../../tools/verification_studio/import_verified_runs.py.md). The importer resolves run layouts and publishes the summary in the owning export's `REVIEW_MAIN/VERIFICATION_STUDIO/` directory. The child log lives under `09_SOFTWARE_DIAGNOSTICS/RUNS/READINESS_TOOL_LOGS/`.
+
 **References:** [NBC105 seismic index](https://dudbc.gov.np/pages/24231978/), PEER 2015/12 and [thesis gates](../../../00_THESIS_ACCEPTANCE_GATES.md).
 
 [Module index](../../00_SOURCE_GUIDE_INDEX.md)

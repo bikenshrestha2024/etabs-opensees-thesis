@@ -11,6 +11,8 @@ python 35_VERIFICATION_STUDIO.py --run-all --output audit/studio
 
 The GUI requires Tk. B01–B11 require OpenSeesPy in the selected interpreter. B12 evaluates the signed velocity power law analytically. The CLI writes per-case JSON and a run summary, metrics CSV, manifest and HTML report. Read each case status and tolerance before reusing its result. For the optional `--compare-32` command, give `--output` a fresh directory so the mapped CSV and prior reports remain intact. [Studio case descriptions](../../tools/verification_studio/README.md)
 
+After a run, use the [02_OPENSEES evidence workflow](../../02_OPENSEES/README.md#import-a-local-studio-run) to publish the private consistency summary in the owning export.
+
 ## Literature and evidence
 
 - B01 uses the propped-beam reference for beam B1 under the uniform load in CSI's *Plane Frame with Beam Span Loads — Static Gravity Load Analysis*, Example 01, Table 1-1, Case II. B02–B11 use controlled component models and analytical comparisons or equilibrium checks. [CSI reference, pp. 1-2–1-3](https://www.csicertifications.us/documents/EXAMPLE1_Static_gravity_load_analysis_ETABS.pdf#page=2) · [Benchmark acceptance matrix](../../tools/verification_studio/THESIS_VALIDATION_MATRIX.md)
