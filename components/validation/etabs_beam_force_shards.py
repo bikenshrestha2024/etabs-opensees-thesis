@@ -101,9 +101,10 @@ def audit_beam_force_shards(shards, *, frame_elements=None, excel_row_limit=EXCE
             vals = []
             row_is_finite = True
             for c in _VALUES:
+                raw = row.get(c)
                 try:
-                    v = float(row.get(c))
-                except (TypeError, ValueError):
+                    v = float("nan") if isinstance(raw, bool) else float(raw)
+                except (TypeError, ValueError, OverflowError):
                     v = float("nan")
                 vals.append(v)
                 if not math.isfinite(v):

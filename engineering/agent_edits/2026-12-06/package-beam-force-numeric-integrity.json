@@ -1,0 +1,19 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "cdd1c46f3df16a1febac1652d021088388e99818",
+  "source_blob": "716b0cbdb376342b7198a27f6a0ba6e6644a789b",
+  "scope": "EXTEND existing streamed beam force audit scalar validation",
+  "tests": {
+    "isolated_transcribed_conversion_loop": {
+      "baseline_passed": 8,
+      "candidate_passed": 11,
+      "fixtures": 11,
+      "valid_repr_equal": 4,
+      "python": "3.13.5"
+    },
+    "production": "PENDING"
+  },
+  "native": "NOT_VERIFIED",
+  "performance": "NOT_MEASURED",
+  "engineering_contract": "unchanged"
+}

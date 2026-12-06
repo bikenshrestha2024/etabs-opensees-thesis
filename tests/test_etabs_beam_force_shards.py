@@ -67,6 +67,33 @@ class ShardLogicTests(unittest.TestCase):
         self.assertEqual(doc["frame_table_match"], {"beam_elements_missing_from_frame_table": 1, "story_disagreements": 1})
         self.assertEqual(doc["union_status"], "UNION_HAS_ERRORS")
 
+    def test_boolean_and_overflow_force_cells_are_invalid_rows(self):
+        for field in ("P", "V2", "V3", "T", "M2", "M3"):
+            for value in (True, False, 10**400):
+                with self.subTest(field=field, value=value):
+                    original = rows("7", cases=("A",), stations=(1.0,))[0]
+                    invalid = {**original, field: value}
+                    report = audit_beam_force_shards([("a", [original, invalid])])
+                    self.assertEqual(report["union_status"], "UNION_HAS_ERRORS")
+                    self.assertEqual(report["nonfinite_values"], 1)
+                    self.assertIn("NONFINITE_FORCE_VALUES",
+                                  [finding["id"] for finding in report["findings"]])
+                    # A malformed first occurrence must be reported too.
+                    report = audit_beam_force_shards([("a", [invalid])])
+                    self.assertEqual(report["nonfinite_values"], 1)
+                    self.assertEqual(report["union_status"], "UNION_HAS_ERRORS")
+                    self.assertEqual(report["union"]["unique_rows"], 1)
+
+    def test_finite_numeric_text_and_signed_zero_preserve_force_comparison(self):
+        original = rows("7", cases=("A",), stations=(1.0,))[0]
+        original["V2"] = -12.25
+        original["M3"] = -0.0
+        equivalent = {**original, "V2": "-12.25", "M3": "-0.0"}
+        report = audit_beam_force_shards([("a", [original]), ("b", [equivalent])])
+        self.assertEqual(report["union_status"], "UNION_COMPLETE_AND_CONSISTENT")
+        self.assertEqual(report["nonfinite_values"], 0)
+        self.assertEqual(report["repeated_rows_with_different_values"], 0)
+
     def test_missing_entire_case_step_detected(self):
         doc = audit_beam_force_shards([
             ("s", rows("1") + rows("2", cases=("A",)))])
