@@ -37,11 +37,12 @@ def _pos(x: float, name: str) -> float:
 def confined_ultimate_strain(rho_v: float, fyh_mpa: float, fcc_mpa: float, eps_shu: float | None = None) -> float:
     """Eq. 3.1: eps_cu = 0.004 + 1.4 rho_v fyh eps_shu / f'cc with eps_shu = 0.10 unless given.
 
-    Delegates to mander_confinement.ultimate_strain_energy_balance (coefficient from bosco2008.ecu.coeff).
+    Delegates to mander_confinement.ultimate_strain_energy_balance with the registered L071 intercept and coefficient.
     [REF L071 eq. 3.1, p. 3; docs/source/components/sections/bosco2008_rc_member_stiffness.py.md]
     """
     esu = _k("hoop.eps_shu") if eps_shu is None else eps_shu
-    return ultimate_strain_energy_balance(rho_v, fyh_mpa, esu, fcc_mpa, coefficient=_k("ecu.coeff"))
+    return ultimate_strain_energy_balance(rho_v, fyh_mpa, esu, fcc_mpa,
+                                          coefficient=_k("ecu.coeff"), base_strain=_k("ecu.base"))
 
 
 def strain_penetration_length(fy_mpa: float, db: float) -> float:

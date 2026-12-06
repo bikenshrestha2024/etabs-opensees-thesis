@@ -5,6 +5,7 @@ catches. Reference only; a passing test is not engineering acceptance.
 """
 import math
 import unittest
+from unittest.mock import patch
 
 from components.sections import bosco2008_rc_member_stiffness as B
 from components.sections import column_confinement_option as cco
@@ -13,6 +14,11 @@ from components.sections import wall_deformation_capacity as W
 
 
 class Eq31UltimateStrain(unittest.TestCase):
+    def test_base_is_read_from_the_bosco_row(self):
+        value = V.value
+        with patch.object(V, "value", side_effect=lambda key: 0.008 if key == "bosco2008.ecu.base" else value(key)):
+            self.assertAlmostEqual(B.confined_ultimate_strain(0.01, 450.0, 40.0), 0.02375)
+
     def test_hand_value_and_default_hoop_strain(self):
         # Eq. 3.1: rho_v 0.01, fyh 450, f'cc 40, eps_shu 0.10 (default): 0.004 + 1.4 x 0.01 x 450 x 0.10 / 40 = 0.01975.
         # Wrong: the longitudinal-bar limit 0.04 used as eps_shu gives 0.0103; coefficient 0.6 gives 0.01075.

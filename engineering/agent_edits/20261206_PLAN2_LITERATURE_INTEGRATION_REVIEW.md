@@ -2,6 +2,8 @@
 
 Reviewed 2026-12-06 against `main` at `0ac94d38`. The [Plan 2 reconciliation](20261206_MERGE_origin_main_reconciliation.md) entered `main` through merge `06ee563c`. The original session plan was unavailable. The merge record and commit history establish the scope reviewed here. The 202 documented key replacements preserve canonical values and units. L078 remains the canonical entry for IS 13920:2016. L104 records the related edition copy with a different file fingerprint.
 
+The [follow-up review](20261206_PLAN2_LITERATURE_FOLLOWUP.md) records the fixes and verification for the reference and attribution findings below.
+
 ## Third-storey Kobe steel-brace run
 
 The XY material assignment matched the SHA-256 in `Material_Model_Binding.json`. Its 23 wall ConcreteCM, SteelMPF and FSAM values exactly matched L006 Appendix B.3 in the canonical register. The research model used the PEER specimen web material and reinforcement ratios throughout its walls and transferred selected strength and strain inputs to unconfined frame Concrete01 and rebar Steel02. The model used 112 ordinary SHS Steel01 braces with an assumed 345 MPa yield strength. Its material assignment records `approval: false`. [PEER Report 2015/12](https://peer.berkeley.edu/publications/2015-12)

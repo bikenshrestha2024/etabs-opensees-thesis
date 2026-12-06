@@ -9,6 +9,8 @@
 - `penalty_factor` (eq. 7), `column_strength_constraint` (eqs. 8-9, capacity point supplied), `flange_demands` (eq. 16), `flange_tension_capacity` / `flange_compression_capacity` (eq. 17; the same forms give Table 1 phiP0' and phiP0 exactly), `strong_column_constraint` (eq. 20), `positive_moment_constraint` (eq. 13), `wall_web_length` (lw = hw + 2 tf), `shear_wall_cost` (eq. 3).
 - Register keys `kaveh2014.*`: database ranges and counts, unit costs, factors, design-example inputs, Table 4 optimum, eight printed Table 1 rows (`KAVEH2014_TABLE1`), Fig. 11 peak drift (DIGITIZED), discrepancies.
 
+Supply the capacity point on the same ray as the demand. For the penalty, pass column strength margins in the first argument and strong-column and positive-moment margins in `minimum_constraints`. The latter uses the paper's `g >= 0` convention. The penalty sums the magnitudes of violated margins from both arguments.
+
 ## Applicability
 CONTEXT ONLY. A cost-optimisation study of a 20-storey ACI 318-11 / ASCE 7-10 dual system with equivalent static linear analysis; it gives no nonlinear material, element or damping value and no NBC 105:2025 provision. Useful for the thesis only as background on the dual-system frame share (25 percent of lateral load on the frame alone, FEMA-451) and the strong-column check. The CSS algorithm is not implemented.
 

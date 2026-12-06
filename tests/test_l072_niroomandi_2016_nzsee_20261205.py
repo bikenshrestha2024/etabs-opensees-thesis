@@ -5,6 +5,7 @@ catches. Reference only; a passing test is not engineering acceptance.
 """
 import math
 import unittest
+from unittest.mock import patch
 
 from components.sections import column_confinement_option as cco
 from components.sections import niroomandi2016_wall_fe as N
@@ -12,6 +13,11 @@ from components.sections import verified_source_values as V
 
 
 class Equations(unittest.TestCase):
+    def test_registered_base_is_read_before_the_flexure_factor(self):
+        value = V.value
+        with patch.object(V, "value", side_effect=lambda key: 0.008 if key == "niroomandi2016.ecu.base" else value(key)):
+            self.assertAlmostEqual(N.ultimate_strain(0.02, 380.0, 40.0), 0.03594)
+
     def test_eq1_ec_for_table2_specimens(self):
         # Eq. 1 with Table 2 f'c: WC1D 29.1 -> 5000 sqrt(29.1) = 26,972 MPa; WD2D 32.1 -> 28,328 MPa. Wrong: 4700 (ACI) gives 25,354.
         self.assertAlmostEqual(N.elastic_modulus(V.value("niroomandi2016.table2.WC1D.fc")), 26972.2, delta=0.1)
