@@ -26,7 +26,9 @@ The [6 December static mesh comparison](../validation/20261206_ETABS_OPENSEES_HA
 
 ### Run the verified wall-edge meshes
 
-Use **Run verified wall-edge gravity meshes** next to the elastic rebuild controls. Choose the verified static archives for MESH_04, MESH_08 and MESH_16 and the common ETABS `1. DL + LL` reference JSON. When the project contains these inputs, the pickers open in its verified mesh input folder. The ordinary gravity results display the actual stiffness basis, including `LEGACY_GROSS_SHELL` on older baseline runs. The same verified operation is available from the launcher.
+Use **Run verified wall-edge gravity meshes** in **Verify ETABS and load path**. Gravity automatically selects the project’s verified MESH_04, MESH_08 and MESH_16 archives and common ETABS `1. DL + LL` reference from its verified input folder. If the set is incomplete, use the file pickers to supply it. **Choose wall-edge inputs…** opens the pickers explicitly. Gravity checks the EDB and topology identity before starting.
+
+Under **Saved result basis**, **Automatic: prefer verified wall edge** opens the first available verified mesh in MESH_04, MESH_08, MESH_16 order for the physical 32-support `1.0D + 1.0L` case. Select an individual mesh or **Selected model builder** to review a specific setup. The reaction field, saved plots and direct ETABS comparison use that same result. The builder view displays the actual stiffness basis, including `LEGACY_GROSS_SHELL` on older runs. Support setups 76 and 97 remain available in the builder view.
 
 ```powershell
 python 17_GRAVITY.py --verified-edge-input "<MESH_04 archive>" --verified-edge-input "<MESH_08 archive>" --verified-edge-input "<MESH_16 archive>" --etabs-reference "<ETABS gravity reference JSON>" --output-root "<case gravity run folder>"

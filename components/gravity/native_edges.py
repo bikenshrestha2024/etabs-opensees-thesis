@@ -27,6 +27,10 @@ CONFIG = "OpenSees_Complete_Model_Config_V118.json"
 TOPOLOGY = "OpenSees_Element_Connectivity.json"
 MANIFEST = "INPUT_MANIFEST.json"
 EDGES = "Gravity_Edge_Equations.json"
+MESH_SIZES = (4, 8, 16)
+PROJECT_INPUTS = Path("02_MODEL/SLAB_LOAD_PATH/VERIFIED_NATIVE_WALL_EDGE/01_INPUTS")
+PROJECT_RUNS = Path("02_GRAVITY/RUNS/VERIFIED_NATIVE_WALL_EDGE")
+REFERENCE_NAME = "ETABS_NATIVE_FULL_GRAVITY.json"
 PENALTY = 1e12
 DOFS = ("Ux", "Uy", "Uz", "Rx", "Ry", "Rz")
 REQUIRED_FILES = {
@@ -51,11 +55,78 @@ def _manifest(archive):
         raise ValueError("Native edge inputs differ from the package manifest")
     if (manifest["gravity_profile"] != PROFILE
             or type(manifest["mesh_subdivisions"]) is not int
-            or manifest["mesh_subdivisions"] not in (4, 8, 16)
+            or manifest["mesh_subdivisions"] not in MESH_SIZES
             or files[MODEL] != manifest["derived_model_sha256"]
             or any(not re.fullmatch(r"[a-f0-9]{64}", checksum) for checksum in files.values())):
         raise ValueError("Native edge package has an invalid profile, mesh or model identity")
     return manifest
+
+
+def _project_identity(project):
+    root = Path(project)
+    context = _read(root / "00_SOURCE_MANIFEST/PROJECT_CONTEXT.json")
+    return context["source_edb_sha256"], sha256_file(root / TOPOLOGY)
+
+
+def validate_project_inputs(project, archives, reference_path):
+    """Check the selected archives and reference against the owning export.
+
+    [REF docs/source/components/gravity/native_edges.py.md]
+    """
+    source_sha, topology_sha = _project_identity(project)
+    if _native_reference(reference_path)["original_source_edb_sha256"] != source_sha:
+        raise ValueError("ETABS reference belongs to a different selected project")
+    sizes = []
+    for path in archives:
+        with ZipFile(path) as archive:
+            manifest = _manifest(archive)
+        if (manifest["source_edb_sha256"], manifest["files"][TOPOLOGY]) != (source_sha, topology_sha):
+            raise ValueError(f"{Path(path).name} does not match the selected project EDB and topology")
+        sizes.append(manifest["mesh_subdivisions"])
+    if len(sizes) != len(set(sizes)):
+        raise ValueError("Select one verified archive per wall-edge mesh")
+    return tuple(sizes)
+
+
+def discover_project_inputs(project):
+    """Resolve the three previously verified archives and their native reference.
+
+    [REF docs/source/components/gravity/native_edges.py.md]
+    """
+    folder = Path(project) / PROJECT_INPUTS
+    archives = tuple(folder / f"MESH_{size:02}_Verified_Edge_Input.zip" for size in MESH_SIZES)
+    reference = folder / REFERENCE_NAME
+    if not all(path.is_file() for path in (*archives, reference)):
+        return None
+    if validate_project_inputs(project, archives, reference) != MESH_SIZES:
+        raise ValueError("Verified mesh archive names do not match their subdivision metadata")
+    return archives, reference
+
+
+def project_saved_model(project, workspace, size):
+    """Find the candidate model for the mesh's existing solver registry.
+
+    [REF docs/source/components/gravity/native_edges.py.md]
+    """
+    from components.gravity.output_ownership import existing_index, workspace_for_solver_case_run
+    from components.gravity.reaction_case_registry import INDEX_NAME
+
+    index = existing_index(workspace, INDEX_NAME)
+    if not index.is_file():
+        return None
+    entry = _read(index).get(f"{SCENARIO}|{PROFILE}")
+    if entry is None:
+        return None
+    run = Path(entry["result_path"]).resolve().parent
+    if workspace_for_solver_case_run(run) != Path(workspace).resolve():
+        raise ValueError("Saved wall-edge result is outside its selected mesh workspace")
+    model = run / "01_INPUTS" / NATIVE_EDGE_MODEL_NAME
+    manifest = _read(model.parent / MANIFEST)
+    if (manifest["mesh_subdivisions"] != size
+            or manifest["gravity_profile"] != PROFILE
+            or (manifest["source_edb_sha256"], manifest["files"][TOPOLOGY]) != _project_identity(project)):
+        raise ValueError("Saved wall-edge result uses a different mesh or selected project source")
+    return model
 
 
 def _stage(archive_path, folder, expected_source_sha):
@@ -287,6 +358,31 @@ def _compare(result, reference, topology):
     return rows
 
 
+def compare_saved_project_case(project, result_path, result):
+    """Recompute the displayed support comparison for the selected solved mesh.
+
+    [REF docs/source/components/gravity/native_edges.py.md]
+    """
+    run = Path(result_path).parent
+    report = _read(run / "ETABS_OpenSees_32_Comparison.json")
+    reference_path = Path(report.get("etabs_reference_path")
+                          or Path(project) / PROJECT_INPUTS / REFERENCE_NAME)
+    if (sha256_file(reference_path) != report["etabs_reference_sha256"]
+            or sha256_file(result_path) != report["result_sha256"]):
+        raise ValueError("Saved wall-edge result or ETABS reference differs from the recorded comparison")
+    reference = _native_reference(reference_path)
+    source_sha = _project_identity(project)[0]
+    if reference["original_source_edb_sha256"] != source_sha or report["source_edb_sha256"] != source_sha:
+        raise ValueError("Saved wall-edge comparison and ETABS reference belong to a different project")
+    rows = _compare(result, reference, _read(run / "01_INPUTS" / TOPOLOGY))
+    peak = max(rows, key=lambda row: abs(row["delta_Fz_kN"]))
+    return {"mesh": result["report"]["native_edge_gravity"]["mesh_subdivisions"],
+            "case": reference["case"], "support_count": len(rows),
+            "peak_difference_kN": abs(peak["delta_Fz_kN"]), "etabs_joint": peak["etabs_joint"],
+            "comparison_path": run / "ETABS_OpenSees_32_Support_Reactions.csv",
+            "reference_path": reference_path}
+
+
 def launch(argv=None):
     """Run a verified edge package from Module 17 in immutable gravity case directories.
 
@@ -300,10 +396,13 @@ def launch(argv=None):
     parser.add_argument("--verified-edge-input", type=Path, action="append", required=True)
     parser.add_argument("--etabs-reference", type=Path, required=True)
     parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--project-root", type=Path)
     parser.add_argument("--steps", type=int, default=1)
     args = parser.parse_args(argv)
     if args.steps < 1:
         parser.error("--steps must be positive")
+    if args.project_root is not None:
+        validate_project_inputs(args.project_root, args.verified_edge_input, args.etabs_reference)
     ref_digest = sha256_file(args.etabs_reference)
     reference = _native_reference(args.etabs_reference)
     source_sha = reference["original_source_edb_sha256"]
@@ -358,6 +457,7 @@ def launch(argv=None):
         peak = max(rows, key=lambda row: abs(row["delta_Fz_kN"]))
         summary = dict(
             mesh_subdivisions=size, source_edb_sha256=source_sha, etabs_reference_sha256=ref_digest,
+            etabs_reference_path=str(args.etabs_reference.resolve()),
             etabs_case=reference["case"], gravity_profile=PROFILE, support_count=len(rows),
             input_archive_sha256=archive_sha, model_sha256=manifest["derived_model_sha256"],
             settings_sha256=manifest["files"][CONFIG], result_sha256=sha256_file(case),

@@ -1,0 +1,21 @@
+{
+  "editor": "OpenAI Codex",
+  "baseline": "8bd68c80aba56ea8a9b2107b4ad4e8b073656378",
+  "scope": "Match verified wall-edge inputs to the selected project and share the exact saved case across Gravity reactions, plots and ETABS comparison",
+  "verification": {
+    "focused_tests_passed": 77,
+    "focused_tests_skipped": 3,
+    "gui_auto_selected_inputs": true,
+    "gravity_profile": "GRAVITY_1.0D_1.0L",
+    "etabs_case": "1. DL + LL",
+    "physical_supports": 32,
+    "connected_wall_base_mesh_points": 44,
+    "maximum_vertical_joint_difference_kN": {
+      "MESH_04": 199.862445,
+      "MESH_08": 200.461753,
+      "MESH_16": 200.611460
+    },
+    "worst_etabs_joint": "561",
+    "etabs_opensees_matched": "NOT_VERIFIED"
+  }
+}

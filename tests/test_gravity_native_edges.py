@@ -121,3 +121,48 @@ def test_comparison_preserves_valid_signed_six_component_rows():
         for key in ("delta_Fx_kN", "delta_Fy_kN", "delta_Mx_kNm",
                     "delta_My_kNm", "delta_Mz_kNm"):
             assert row[key] == 0.0
+
+
+def test_project_discovery_binds_all_three_meshes_to_the_selected_export(tmp_path):
+    from components.gravity.native_edges import TOPOLOGY, discover_project_inputs
+
+    source = tmp_path / "original.edb"
+    source.write_bytes(b"native source")
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    context = tmp_path / "00_SOURCE_MANIFEST"
+    context.mkdir()
+    (context / "PROJECT_CONTEXT.json").write_text(json.dumps(
+        {"source_edb_sha256": digest, "source_edb": str(source)}))
+    topology = tmp_path / TOPOLOGY
+    topology.write_bytes(b"model topology")
+    assert discover_project_inputs(tmp_path) is None
+
+    folder = tmp_path / "02_MODEL/SLAB_LOAD_PATH/VERIFIED_NATIVE_WALL_EDGE/01_INPUTS"
+    folder.mkdir(parents=True)
+    reference = folder / "ETABS_NATIVE_FULL_GRAVITY.json"
+    reference.write_text(json.dumps({
+        "case": "1. DL + LL",
+        "case_definition": [{"name": "Dead", "factor": 1.0}, {"name": "Live", "factor": 1.0}],
+        "matched_edb_identity": True,
+        "solved_in_separate_verified_copy": True,
+        "original_source_edb": str(source),
+        "original_source_edb_sha256": digest,
+        "summary": {"data_complete": True, "additive_check": True},
+    }))
+    archives = []
+    file_sha = hashlib.sha256(b"{}").hexdigest()
+    for size in (4, 8, 16):
+        path = folder / f"MESH_{size:02}_Verified_Edge_Input.zip"
+        archives.append(path)
+        with ZipFile(path, "w") as archive:
+            files = dict.fromkeys(REQUIRED_FILES, file_sha)
+            files[TOPOLOGY] = hashlib.sha256(topology.read_bytes()).hexdigest()
+            for name in files:
+                archive.writestr(name, topology.read_bytes() if name == TOPOLOGY else b"{}")
+            archive.writestr(MANIFEST, json.dumps(dict(
+                source_edb_sha256=digest, mesh_subdivisions=size, gravity_profile=PROFILE,
+                derived_model_sha256=file_sha, files=files)))
+    assert discover_project_inputs(tmp_path) == (tuple(archives), reference)
+    topology.write_bytes(b"different topology")
+    with pytest.raises(ValueError, match="selected project"):
+        discover_project_inputs(tmp_path)

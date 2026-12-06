@@ -175,6 +175,8 @@ class ReactionCaseRegistryTests(unittest.TestCase):
             reaction_support_verification_var=Var("SCREENING: 32 verified"),
             position_support_var=Var(""),
             _selected_wall_support_strategy=lambda:mode)
+        gui.saved_result_basis_var = Var("Selected model builder")
+        gui._saved_case_source = lambda: GravityAnalysisGUI._saved_case_source(gui)
         GravityAnalysisGUI._refresh_case_reaction(gui)
         self.assertEqual(gui.solved_reaction_var.get(),"No indexed run")
         self.assertIn("NO_CASE_INDEX",gui.solved_reaction_status_var.get())
@@ -258,6 +260,8 @@ class ReactionCaseRegistryTests(unittest.TestCase):
         gui=SimpleNamespace(output_var=var(str(self.output)),
             model_var=var(str(self.model)),gravity_profile_var=var("GRAVITY_1.0D_1.0L"),
             _selected_wall_support_strategy=lambda:mode)
+        gui.saved_result_basis_var = var("Selected model builder")
+        gui._saved_case_source = lambda: GravityAnalysisGUI._saved_case_source(gui)
         self.assertEqual(GravityAnalysisGUI._selected_result_path(gui),result.resolve())
         self.assertFalse((self.output/"Gravity_Result_V110.json").exists())
         gui.gravity_profile_var=var("AS_CONFIGURED")
