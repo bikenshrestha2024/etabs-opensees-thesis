@@ -13,9 +13,9 @@ import re
 from pathlib import Path
 
 if __package__:
-    from .verify_matched_waveforms import audit as audit_matched, ROOT
+    from .verify_matched_waveforms import _read_audit_register, _audit_rows, ROOT
 else:
-    from verify_matched_waveforms import audit as audit_matched, ROOT
+    from verify_matched_waveforms import _read_audit_register, _audit_rows, ROOT
 
 from components.inputs.output_contract import refuse_source_overwrite
 
@@ -68,12 +68,26 @@ def verify_original_matched(original_dir,matched_dir,orig_register=ORIGINAL_REGI
     for directory in (originals_dir, matches_dir):
         if not directory.is_dir():
             raise NotADirectoryError(f"Motion input directory does not exist: {directory}")
+    required={"event","component","original_filename","original_sha256",
+              "original_dt_s","original_pga_g","original_declared_npts"}
     with Path(orig_register).open(newline="",encoding="utf-8-sig") as f:
-        originals=list(csv.DictReader(f))
-    with Path(match_register).open(newline="",encoding="utf-8-sig") as f:
-        matches=list(csv.DictReader(f))
-    if len(originals)!=16 or len(matches)!=16:
+        reader=csv.DictReader(f,strict=True)
+        headers=reader.fieldnames or []
+        if not required.issubset(headers) or len(headers)!=len(set(headers)):
+            raise ValueError("Missing or duplicate original-register columns")
+        originals=list(reader)
+    if len(originals)!=16:
         raise ValueError("Expected exactly sixteen original and matched components")
+    if any(None in row or any(row.get(k) is None for k in required) for row in originals):
+        raise ValueError("Malformed original-register row")
+    names=[r["original_filename"] for r in originals]
+    if len({name.casefold() for name in names})!=len(names):
+        raise ValueError("Two components share an original filename")
+    if any(not name or Path(name).name!=name or name in (".","..")
+           or "/" in name or chr(92) in name or ":" in name for name in names):
+        raise ValueError("Unsafe original filename in register")
+    # Use the same validated matched rows for lineage, protection and auditing.
+    matches=_read_audit_register(match_register)
     original_map={(r["event"],r["component"]):r for r in originals}
     match_map={(r["event"],r["component"]):r for r in matches}
     if len(original_map)!=16 or set(original_map)!=set(match_map):
@@ -85,14 +99,11 @@ def verify_original_matched(original_dir,matched_dir,orig_register=ORIGINAL_REGI
             *(originals_dir / row["original_filename"] for row in originals),
             *(matches_dir / row["source_filename"] for row in matches),
         ))
-    verified_matched=audit_matched(matches_dir,match_register)
+    verified_matched=_audit_rows(matches_dir,matches)
     rows=[]
     for key in sorted(original_map):
         r=original_map[key];m=match_map[key]
-        filename=Path(r["original_filename"])
-        if filename.name!=r["original_filename"]:
-            raise ValueError("Unsafe original filename in register")
-        path=originals_dir/filename
+        path=originals_dir/r["original_filename"]
         if not path.is_file():
             rows.append(dict(event=key[0],component=key[1],
                              status="MISSING_ORIGINAL",filename=str(path)))
@@ -147,7 +158,7 @@ def main(argv=None):
     opts.output=opts.output.expanduser()
     try:
         result=verify_original_matched(opts.original_dir,opts.matched_dir,output=opts.output)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, csv.Error) as exc:
         p.error(str(exc))
     report=json.dumps(result,indent=2,allow_nan=False)
     opts.output.parent.mkdir(parents=True,exist_ok=True)
