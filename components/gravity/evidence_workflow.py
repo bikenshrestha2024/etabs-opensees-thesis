@@ -114,7 +114,7 @@ def latest_single_run(gravity_root, *, model_script=None):
 def package_gravity_review(model_script, gravity_root, *,
                            single_run=None, dual_run=None, etabs_json=None,
                            max_file_mb=40):
-    """Gather files and create a versioned ZIP under one central upload folder.
+    """Publish or reuse a versioned ZIP under one central upload folder.
 
     [REF components/gravity/comparison_bundle.py export_bundle]
     """
@@ -202,6 +202,8 @@ def path_log_entries(paths,report):
     for key,value in paths.items():
         if value is not None:
             entries.append(("EVIDENCE_"+key.upper(),str(value)))
+    if report.get("reused_existing_bundle"):
+        return entries + [("EVIDENCE_STATUS", "Existing upload ZIP reused for unchanged evidence. Inspect its manifest.")]
     # Log each collected file's exact on-disk source and its archive path.
     # The plain-text index inside the ZIP lists generated CSV derivatives too.
     for item in report["source_files"]:

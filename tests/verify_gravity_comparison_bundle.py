@@ -51,12 +51,45 @@ class GravityBundleTests(unittest.TestCase):
         original=hashlib.sha256(path.read_bytes()).hexdigest()
         _,first=export_bundle(self.export,self.gravity,self.root/"out")
         first_hash=hashlib.sha256(first.read_bytes()).hexdigest()
+        (self.gravity/"New_Result.csv").write_text("node,Rz\n1,123\n",encoding="utf8")
         _,second=export_bundle(self.export,self.gravity,self.root/"out")
         self.assertNotEqual(first,second)
         self.assertTrue(second.name.endswith("_V02.zip"))
         self.assertTrue((self.root/"out"/second.stem/"EVIDENCE_MANIFEST.json").is_file())
         self.assertEqual(first_hash,hashlib.sha256(first.read_bytes()).hexdigest())
         self.assertEqual(original,hashlib.sha256(path.read_bytes()).hexdigest())
+
+    def test_repeat_reuses_evidence_despite_appended_gui_log_and_sidecars(self):
+        log=self.gravity/"Gravity_GUI_Actions.log"
+        log.write_text("solver finished\n",encoding="utf8")
+        meta=self.gravity/"00_PROCESSING_METADATA"/"ARTIFACTS"
+        meta.mkdir(parents=True)
+        sidecar=meta/"Gravity_Storey_Load_Breakdown_V131.csv.processing.json"
+        sidecar.write_text('{"duration":1}',encoding="utf8")
+        (self.gravity/"Frame_Actions.csv").write_text("frame,N\n1,12\n",encoding="utf8")
+        review=self.gravity/"06_REVIEW"
+        review.mkdir()
+        (review/"old_manifest.json").write_text("{}",encoding="utf8")
+        out=review/"Gravity_Evidence"
+        _,first=export_bundle(self.export,self.gravity,out)
+        log.write_text("solver finished\npackage published\n",encoding="utf8")
+        sidecar.write_text('{"duration":2}',encoding="utf8")
+        _,second=export_bundle(self.export,self.gravity,out)
+        self.assertEqual(first,second)
+        with zipfile.ZipFile(first) as archive:
+            self.assertFalse(any("00_PROCESSING_METADATA/" in name or "06_REVIEW/" in name
+                                 for name in archive.namelist()))
+            self.assertTrue(any(name.endswith("/Frame_Actions.csv") for name in archive.namelist()))
+        self.assertTrue(sidecar.is_file())
+
+    def test_damaged_prior_package_is_not_reused(self):
+        out=self.root/"out"
+        _,first=export_bundle(self.export,self.gravity,out)
+        first.write_bytes(b"invalid ZIP")
+        _,second=export_bundle(self.export,self.gravity,out)
+        self.assertNotEqual(first,second)
+        self.assertEqual(first.read_bytes(),b"invalid ZIP")
+        self.assertTrue(zipfile.is_zipfile(second))
 
     def test_archive_stores_identical_case_payload_once_and_records_alias(self):
         direct = self.gravity / "Gravity_ETABS_OpenSees_Direct"

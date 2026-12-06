@@ -6,7 +6,9 @@ Read-only tool. Packages actual assembled ETABS→OpenSees source-export audit f
 
 Outputs: `Gravity_ETABS_OpenSees_Evidence.zip`, `Gravity_ETABS_OpenSees_Evidence/EVIDENCE_MANIFEST.json`, copied source audits, and direct numeric CSVs for OpenSees nodes, support reactions and 12-component beam local end actions (when recorded).
 
-The GUI **Bundle gravity evidence ZIP** button supplies the source export, run folder and optional ETABS results. The ETABS JSON structure is preserved verbatim for independent normalization, without guessing field names, model correspondence or units. Missing data are explicitly inventoried. Source limits: loads, member force directions and stiffness/section properties must still be validated against the live ETABS case.
+The GUI **Bundle gravity evidence ZIP** button supplies the source export, run folder and optional ETABS results. The ETABS JSON structure is preserved verbatim for independent normalization. Missing data are explicitly inventoried. Source loads, member force directions and stiffness properties still require the matching ETABS case for validation.
+
+The publisher reuses a checked review folder and ZIP when the selected run, source files, ETABS reference and report contents match. A changed evidence set gets the next version. The application log is a snapshot, with later entries available in `01_LOGS`. The generated support workbook’s values are also kept in CSV and JSON, so Office save timestamps do not generate a new version. The generic case scan skips processing sidecars, review folders and prior uploads. Solved results, solver logs and comparisons keep their owning paths.
 
 The archive export is a data capture step, NOT a pass/fail engineering equivalence test. See [gravity comparison instructions](../../../review/GRAVITY_ETABS_COMPARISON.md). Regression: [verify_gravity_comparison_bundle.py](../../../../tests/verify_gravity_comparison_bundle.py).
 # Workbook evidence and archive layout
