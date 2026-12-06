@@ -1156,6 +1156,19 @@ def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=F
                 notes.append('Live wall Aw reconstruction unavailable; imported workbook Aw remains a review input: '+str(exc))
     if geometry_only:
         return dict(values=values,audit=audit,notes=notes)
+    read_verified_rayleigh(folder,state,values,audit,notes)
+    notes.append('Regularity is not inferred from Excel or model symmetry. Confirm NBC §5.4 for the asymmetric building.')
+    return dict(values=values,audit=audit,notes=notes)
+
+
+def read_verified_rayleigh(folder,state,values,audit,notes,*, selected_ledger=None,
+                           expected_settings=None,support_case=None,mass_policy=None):
+    """Import the paired directional result against independently selected source inputs.
+
+    [REF docs/source/components/inputs/project_workbooks.py.md]
+    """
+    folder=Path(folder)
+    state=str(state).strip().upper()
     from components.modal.rayleigh import (
         RAYLEIGH_DISPLACEMENT_BASIS, RAYLEIGH_METHOD_VERSION, rayleigh_result_prefix,
         verify_empirical_esm_reference,
@@ -1191,7 +1204,14 @@ def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=F
                and result.get('limit_state')==state
                and result.get('model_sha256')==sha256_file(data)
                and ledger.is_file()
-               and result.get('story_weights_sha256')==sha256_file(ledger))
+               and result.get('story_weights_sha256')==sha256_file(ledger)
+               and (selected_ledger is None or (selected_ledger.is_file()
+                    and result.get('story_weights_sha256')==sha256_file(selected_ledger)))
+               and (expected_settings is None or result.get('empirical_esm_settings')==expected_settings)
+               and (support_case is None or result.get('support_case')==support_case)
+               # Older V127 results did not record this field. Only the default
+               # GUI policy is eligible to load legacy evidence.
+               and (mass_policy is None or result.get('seismic_mass_policy','SOURCE_DISTRIBUTED')==mass_policy))
         if valid:
             import csv
             with ledger.open(encoding='utf-8-sig', newline='') as stream:
@@ -1199,14 +1219,17 @@ def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=F
             for axis in ('X','Y'):
                 axis_result=result.get(axis,{})
                 period=axis_result.get('period_s')
-                aw=values.get('aw'+axis.lower())
+                try:
+                    aw=float(values.get('aw'+axis.lower()))
+                except (TypeError,ValueError,OverflowError):
+                    valid=False
+                    break
                 if (not isinstance(period,(int,float)) or isinstance(period,bool)
                         or not math.isfinite(period) or period<=0
                         or not isinstance(axis_result.get('Aw_m2'),(int,float))
                         or isinstance(axis_result.get('Aw_m2'),bool)
                         or not math.isfinite(axis_result['Aw_m2']) or axis_result['Aw_m2']<=0
-                        or aw is None
-                        or not math.isclose(axis_result['Aw_m2'],float(aw),rel_tol=1e-8,abs_tol=1e-9)):
+                        or not math.isclose(axis_result['Aw_m2'],aw,rel_tol=1e-8,abs_tol=1e-9)):
                     valid=False
                     break
                 try:
@@ -1221,25 +1244,31 @@ def import_project_inputs(root, export_dir,limit_state='ULS', *, geometry_only=F
                 if not valid:
                     break
             if valid:
-                for axis in ('X','Y'):put('rayleigh_t'+axis.lower(),result[axis]['period_s'],ray,axis,'period_s')
+                for axis in ('X','Y'):
+                    key='rayleigh_t'+axis.lower()
+                    values[key]=result[axis]['period_s']
+                    audit.append(dict(field=key,value=values[key],source=str(ray),sheet=axis,cell='period_s'))
                 values['rayleigh_empirical_reference'] = {
                     'settings':result['empirical_esm_settings'],
                     'story_weights_sha256':result['story_weights_sha256'],
+                    'support_case':result.get('support_case'),
+                    'seismic_mass_policy':result.get('seismic_mass_policy'),
                     **{axis:{
                         **result[axis]['empirical_esm_reference'],
                         'Aw_m2':result[axis]['Aw_m2'],
                         'rayleigh_period_s':result[axis]['period_s'],
                     } for axis in ('X','Y')},
                 }
-        if not valid:
+        if valid:
+            return True
+        else:
             notes.append(f'Saved {state} Rayleigh results are stale, incomplete, or inconsistent with the current model, seismic weights, or wall Aw; rerun the preliminary analysis.')
             saved_g=result.get('gravity_acceleration_m_s2')
             from components.nbc105.constants import GRAVITY_M_S2,SUPERSEDED_GRAVITY_M_S2
             if (isinstance(saved_g,(int,float)) and not isinstance(saved_g,bool) and math.isfinite(saved_g)
                     and not math.isclose(saved_g,GRAVITY_M_S2,rel_tol=1e-8)):
                 notes.append(f'Saved {state} Rayleigh results were recorded with g={saved_g:g} m/s^2; this release uses g={GRAVITY_M_S2:g} m/s^2 (NBC 105:2025 printed p. 7; the superseded 2026-11-21 value was {SUPERSEDED_GRAVITY_M_S2:g}), so results saved with any other g are rejected on import and the Rayleigh analysis must be re-run.')
-    notes.append('Regularity is not inferred from Excel or model symmetry. Confirm NBC §5.4 for the asymmetric building.')
-    return dict(values=values,audit=audit,notes=notes)
+    return False
 
 
 def populate(gui, root, folder):

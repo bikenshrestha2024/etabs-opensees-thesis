@@ -66,6 +66,16 @@ class LauncherWorkflowLayoutTests(unittest.TestCase):
         self.assertIn('_rebuild_verified_clear_beam(elastic_comparison=True,custom_elastic_settings=True)',self.code)
         self.assertIn('textvariable=self.out,wraplength=980',self.code)
 
+    def test_saved_model_tools_live_in_model_stage_once(self):
+        for method in ("_rebuild_complete_export", "_open_assembled_mesh_view"):
+            actions = [call for call in self.actions
+                       if any(k.arg == "command" and
+                              ast.unparse(k.value) == "self." + method
+                              for k in call.keywords)]
+            self.assertEqual(len(actions), 1, method)
+            self.assertIn(ast.unparse(actions[0].args[0]), {"group_1_0", "group_1_1"})
+        self.assertIn('command=review_selected_export', self.code)
+
     def test_explicit_elastic_shortcut_uses_picker_and_requires_bound_gui(self):
         # Execute the actual isolated callback, without loading Tk or native solvers.
         method = next(n for n in ast.walk(self.tree)
@@ -106,6 +116,26 @@ class LauncherWorkflowLayoutTests(unittest.TestCase):
                 guard = source.index("if not autoselect_inputs(gui, folder, '" + role + "'):")
                 cleanup = source.index("gui." + window + ".destroy()", guard)
                 self.assertLess(cleanup, source.index("gui.run()", cleanup))
+
+    def test_esm_launch_uses_application_root_before_an_import_fallback(self):
+        from tempfile import TemporaryDirectory
+
+        action=next(node for node in ast.walk(self.tree)
+                    if isinstance(node,ast.FunctionDef) and node.name=='_open_nbc105_esm')
+        with TemporaryDirectory() as folder:
+            root=Path(folder).resolve()
+            launcher=root/'OpenSees_Earthquake_Analysis_NBC105_V111.py'
+            launcher.touch()
+            start=Mock()
+            environment={'__file__':str(SRC),'Path':Path,'sys':sys,'os':__import__('os'),
+                         'subprocess':Mock(Popen=start),'messagebox':Mock()}
+            exec(compile(ast.Module(body=[action],type_ignores=[]),str(SRC),'exec'),environment)
+            app=Mock()
+            app._model_review_folder.return_value=str(root/'Model_Source')
+            with patch('components.shared.repository_paths.runtime_repo_root',return_value=root):
+                environment[action.name](app)
+            self.assertEqual(start.call_args.args[0],[sys.executable,str(launcher),str(root/'Model_Source')])
+            self.assertEqual(start.call_args.kwargs['cwd'],str(root))
 
     def test_log_keeps_copy_and_two_axes_of_scrolling(self):
         for item in ('orient="vertical",command=self.logbox.yview',

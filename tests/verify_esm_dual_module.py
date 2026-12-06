@@ -17,7 +17,12 @@ class TestESMModules(unittest.TestCase):
         self.assertIn("OpenSees Direct Equivalent Static",source)
         self.assertIn("ETABS Linked Equivalent Static",source)
         self.assertIn("def _run_etabs_linked(self):",source)
-        self.assertIn("def _calculate(self):",source)
+        gui = next(node for node in ast.parse(source).body
+                   if isinstance(node, ast.ClassDef) and node.name == "ESMGui")
+        calculate = next(node for node in gui.body
+                         if isinstance(node, ast.FunctionDef) and node.name == "_calculate")
+        self.assertEqual([arg.arg for arg in calculate.args.args], ["self"])
+        self.assertTrue(all(default is not None for default in calculate.args.kw_defaults))
         self.assertIn("def _use_explicit_excel_calculation(self):",source)
     def test_no_rs_scaling_in_adapter(self):
         source=LINK.read_text(encoding="utf-8")

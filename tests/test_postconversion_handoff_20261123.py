@@ -16,6 +16,19 @@ from components.sections.mapping_audit import collect, save_assignment, summariz
 from components.sections import mapping_gui
 
 
+def test_id_lookup_lists_each_saved_category_once(tmp_path):
+    folder = _fixture(tmp_path)
+    export_id_audit(folder)
+    lookup = (folder / "OpenSees_ID_Lookup.html").read_text(encoding="utf-8")
+    start = '<select id="category">'
+    assert start in lookup
+    category_options = lookup.split(start, 1)[1].split("</select>", 1)[0]
+    assert category_options.count("<option ") == 3
+    assert '<option value="">All categories</option>' in category_options
+    assert '<option value="BEAM">BEAM</option>' in category_options
+    assert '<option value="FLOOR">FLOOR</option>' in category_options
+
+
 def _fixture(root):
     nodes=[
         dict(etabs_point_name=str(50+i),opensees_node_tag=i,
