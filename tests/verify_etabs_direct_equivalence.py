@@ -10,7 +10,7 @@ from components.validation.etabs_direct_api import (
     extract_from_sap, validate_mapping, _arrays,
 )
 from components.validation.etabs_equivalence_report import evaluate,export_excel
-from components.validation.etabs_comparison import FIELDS
+from components.validation.etabs_comparison import FIELDS, compare
 
 
 class Setup:
@@ -86,6 +86,56 @@ def mapping(path,approval=True):
 
 
 class Tests(unittest.TestCase):
+    def test_esm_point_displacement_retains_sign_and_subtracts_verified_gravity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"Ultimate source.edb"
+            path.write_bytes(b"read only source")
+            sap=FakeSap(path)
+            sap.LoadCases=Names(["EQX_REVIEWED","GRAVITY_REVIEWED"])
+            sap.LoadCases.GetTypeOAPI=lambda name:(1,0,0)
+            sap.PointObj=type("Points",(),{"GetLocalAxes":lambda self,name:(0.,0.,0.,False,0)})()
+            setup=sap.Results.Setup
+            setup.cases={"EQX_REVIEWED":False,"GRAVITY_REVIEWED":True}
+
+            def joint_displ(point,item_type):
+                self.assertEqual((point,item_type),("351",0))
+                source=next(name for name,enabled in setup.cases.items() if enabled)
+                ux={"EQX_REVIEWED":-.015,"GRAVITY_REVIEWED":.005}[source]
+                return (1,[point],[point],[source],[""],[0.],[ux],[.8],[0.],[0.],[0.],[0.],0)
+
+            sap.Results.JointDispl=joint_displ
+            case={"etabs_case":"EQX_REVIEWED","method":"ESM","limit_state":"ULS",
+                  "case":"ULS_X-_E0","axis":"X","support_case":"PHYSICAL_32",
+                  "seismic_mass_policy":"SOURCE_DISTRIBUTED",
+                  "static_displacement_basis":"case_minus_gravity",
+                  "etabs_gravity_case":"GRAVITY_REVIEWED",
+                  "static_basis_note":"Reviewed both static cases and matched source support, mass and loading.",
+                  "points":[{"etabs_point":"351","same_location_verified":True}]}
+            spec={"source_edb":str(path),"assumptions_verified":True,"cases":[case]}
+
+            rows=extract_from_sap(sap,spec)
+            self.assertEqual(len(rows),1)
+            result=rows[0]
+            self.assertEqual((result['location'],result['basis']),('351','static_elastic_increment'))
+            self.assertAlmostEqual(result['value'],-.020)
+            self.assertEqual(result['etabs_gravity_case'],'GRAVITY_REVIEWED')
+            self.assertEqual(setup.cases,{"EQX_REVIEWED":False,"GRAVITY_REVIEWED":True})
+            self.assertEqual(sap.units,3)
+
+            ours=dict(result,value=-.020,source_execution_status='SOURCE_IDENTIFIED_NOT_NATIVE_ETABS_APPROVED')
+            self.assertEqual(compare([ours],rows,spec)[0]['status'],'PASS')
+            compared=compare([dict(ours,support_case='SOURCE_76')],rows,spec)[0]
+            self.assertEqual(compared['status'],'NOT_COMPARABLE')
+            self.assertIsNone(compared['etabs_value'])
+
+            sap.LoadCases.GetTypeOAPI=lambda name:((4 if name=='EQX_REVIEWED' else 1),0,0)
+            with self.assertRaisesRegex(ValueError,"linear static"):
+                extract_from_sap(sap,spec)
+            self.assertEqual(sap.units,3)
+            case['points'][0]['same_location_verified']=False
+            with self.assertRaisesRegex(ValueError,"verified point"):
+                validate_mapping(spec)
+
     def test_model_source_units_and_selection_are_restored(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"source.edb";path.write_bytes(b"read only source")

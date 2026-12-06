@@ -54,6 +54,28 @@ def _make_split_case(tmp):
 
 
 class ESMCanonicalLegacySplitTests(unittest.TestCase):
+    def test_combined_export_reuses_unchanged_evidence_and_keeps_changed_cases(self):
+        with TemporaryDirectory() as tmp:
+            legacy, canonical, names = _make_split_case(tmp)
+            linked = legacy / "ETABS_Linked_ESM"
+            linked.mkdir()
+            (linked / "Evidence.txt").write_text("legacy linked evidence", encoding="utf-8")
+            first = build_combined_esm_export(legacy)
+            second = build_combined_esm_export(canonical)
+            self.assertEqual(second["zip"], first["zip"])
+            self.assertEqual(second["folder"], first["folder"])
+            with ZipFile(second["zip"]) as zipped:
+                self.assertTrue(any(name.endswith("/Evidence.txt") for name in zipped.namelist()))
+            (canonical / names[1]).write_text("story_number,floor_force_kN\n1,101\n", encoding="utf-8")
+            third = build_combined_esm_export(legacy)
+            self.assertNotEqual(third["zip"], first["zip"])
+            self.assertTrue(Path(first["zip"]).is_file())
+            Path(third["zip"]).write_bytes(b"damaged")
+            last = build_combined_esm_export(legacy)
+            self.assertNotEqual(last["zip"], third["zip"])
+            with ZipFile(last["zip"]) as zipped:
+                self.assertIsNone(zipped.testzip())
+
     def test_combined_zip_uses_stage_even_with_existing_legacy_and_case_zip_folders(self):
         with TemporaryDirectory() as tmp:
             legacy, canonical, _ = _make_split_case(tmp)

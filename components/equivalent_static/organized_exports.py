@@ -14,7 +14,7 @@ from pathlib import Path
 import re
 import shutil
 from uuid import uuid4
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED
 
 _CASE = re.compile(r"(ULS|SLS)_[XY][+-]_E[+-0]", re.IGNORECASE)
 _STATE = re.compile(r"(ULS|SLS)", re.IGNORECASE)
@@ -49,12 +49,21 @@ def _exact_calculation_roots(root):
     """
     root = Path(root).resolve()
     roots = [root]
+    state = root.name.split("_", 1)[0].upper()
+    if state not in ("ULS", "SLS"):
+        return tuple(roots)
+    from components.inputs.export_mirror import is_linked_path
+
     if root.parent.name == "OpenSees_Analysis_Results":
-        state = root.name.split("_", 1)[0].upper()
-        if state in ("ULS", "SLS"):
-            candidate = root.parent.parent / "03_ESM" / "RUNS" / state / root.name
-            if candidate.is_dir() and not candidate.is_symlink():
-                roots.append(candidate)
+        candidate = root.parent.parent / "03_ESM" / "RUNS" / state / root.name
+        if candidate.is_dir() and not any(is_linked_path(path) for path in (candidate, *candidate.parents)):
+            roots.append(candidate)
+    elif (root.parent.name == state and root.parent.parent.name == "RUNS"
+          and root.parent.parent.parent.name == "03_ESM"):
+        project = root.parent.parent.parent.parent
+        legacy = project / "OpenSees_Analysis_Results" / root.name
+        if legacy.is_dir() and not any(is_linked_path(path) for path in (legacy, *legacy.parents)):
+            roots.insert(0, legacy)
     return tuple(roots)
 
 
@@ -414,6 +423,62 @@ def _latest_batch_status(root, calculation_roots=()):
                 "status_file": str(path), "error": str(exc)}
 
 
+def _matching_combined_snapshot(reviews, archives, revision):
+    """[REF docs/source/components/equivalent_static/organized_exports.py.md]
+    Reuse only a matching workbook and snapshot whose exact ZIP members still verify.
+    """
+    from components.inputs.export_mirror import require_unlinked_export_path
+
+    for candidate in sorted(reviews.glob("*/ESM_Export_Manifest.json"), reverse=True):
+        snapshot = candidate.parent
+        archive = archives / ("ESM_Combined_Inspection_" + snapshot.name + ".zip")
+        try:
+            data = require_unlinked_export_path(candidate).read_bytes()
+            overview = json.loads(data)
+            if (overview.get("review_content_sha256") != revision
+                    or overview.get("combined_workbook") != "ESM_Combined_Inspection.xlsx"):
+                continue
+            files = {row["snapshot_path"]: row["sha256"] for row in overview["files"]}
+            files["ESM_Combined_Inspection.xlsx"] = overview["combined_workbook_sha256"]
+            with ZipFile(require_unlinked_export_path(archive)) as zipped:
+                names = zipped.namelist()
+                if len(names) != len(files) + 1 or set(names) != set(files) | {candidate.name}:
+                    continue
+                if zipped.read(candidate.name) != data:
+                    continue
+                for name, digest in files.items():
+                    relative = Path(name)
+                    if relative.is_absolute() or ".." in relative.parts:
+                        break
+                    path = require_unlinked_export_path(snapshot / relative)
+                    if _sha256(path) != digest:
+                        break
+                    with zipped.open(name) as member:
+                        if hashlib.file_digest(member, "sha256").hexdigest() != digest:
+                            break
+                else:
+                    return snapshot, archive, overview
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, RuntimeError, BadZipFile):
+            continue
+    return None
+
+
+def _combined_export_result(snapshot, archive, overview, latest, *, reused):
+    workbook = snapshot / overview["combined_workbook"]
+    manifest = snapshot / "ESM_Export_Manifest.json"
+    pending = latest.with_name(f".{latest.name}.{uuid4().hex}.tmp")
+    try:
+        with pending.open("x", encoding="utf-8") as stream:
+            stream.write(f"{archive}\n{workbook}\n{manifest}\n")
+        pending.replace(latest)
+    finally:
+        pending.unlink(missing_ok=True)
+    return {"zip": str(archive), "workbook": str(workbook), "manifest": str(manifest),
+            "folder": str(snapshot), "source_count": len(overview["files"]), "cases": overview["case_count"],
+            "solver_batch_status": overview["solver_batch"]["status"],
+            "calculation_status": overview["calculation_status"], "reused": reused}
+
+
 def build_combined_esm_export(output_root, *, allow_incomplete=False):
     """Publish a copy-only combined ESM review workbook, manifest and ZIP.
 
@@ -431,8 +496,12 @@ def build_combined_esm_export(output_root, *, allow_incomplete=False):
         Does not edit source EDB, XLSX, model or case; copied evidence does not
         establish native ETABS equivalence or NBC high-rise code acceptance.
     """
-    root = Path(output_root).expanduser().resolve(strict=True)
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_layout import review_snapshots_for
+
+    root = require_unlinked_export_path(output_root).resolve(strict=True)
     calc_roots = _exact_calculation_roots(root)
+    root = calc_roots[0]
     selected = list(_source_files(root, calc_roots))
     selected.extend(_stage_comparison_sources(root, calc_roots))
     if not selected:
@@ -447,27 +516,34 @@ def build_combined_esm_export(output_root, *, allow_incomplete=False):
     datetime_token = f"{timestamp}_{uuid4().hex[:8]}"
     # Keep the original per-case scripts/results readable; publish immutable review
     # evidence under the selected ETABS export\u2019s 03_ESM subtree.
-    from components.inputs.export_mirror import require_unlinked_export_path
-    from components.inputs.output_layout import review_snapshots_for
-
     reviews = review_snapshots_for(root, "ESM")
     snapshot = require_unlinked_export_path(reviews / datetime_token)
     archives = require_unlinked_export_path(reviews.parent / "07_EXPORT_ZIP")
     latest = require_unlinked_export_path(reviews / "LATEST_ESM_COMBINED_EXPORT.txt")
+    inputs = [(module, source, _sha256(source), source.stat().st_size) for module, source in selected]
+    revision = hashlib.sha256(json.dumps({
+        "source": str(root), "files": sorted((role, str(src), digest, size) for role, src, digest, size in inputs),
+        "calculation_status": calculation_status, "batch": batch,
+    }, sort_keys=True).encode("utf-8")).hexdigest()
+    existing = _matching_combined_snapshot(reviews, archives, revision)
+    if existing is not None:
+        return _combined_export_result(*existing, latest, reused=True)
     snapshot.mkdir(parents=True, exist_ok=False)
     manifest = []
-    for module, source in selected:
+    for module, source, digest, size in inputs:
         case, state = _case_info(source)
         destination_dir = snapshot / _MODULES[module] / state / case / _CATEGORIES[source.suffix.lower()]
         destination_dir.mkdir(parents=True, exist_ok=True)
         target = destination_dir / source.name
-        if target.exists():
-            # Two saved runs can have a duplicate name; retain both and explain provenance.
-            target = destination_dir / (source.stem + "_" + _sha256(source)[:12] + source.suffix)
-        shutil.copy2(source, target)
+        if target.exists() and _sha256(target) != digest:
+            target = destination_dir / (source.stem + "_" + digest[:12] + source.suffix)
+        if not target.exists():
+            shutil.copy2(source, target)
+        if _sha256(target) != digest or target.stat().st_size != size:
+            raise OSError(f"ESM review source changed during collection: {source}")
         manifest.append({
             "source_path": str(source), "snapshot_path": target.relative_to(snapshot).as_posix(),
-            "sha256": _sha256(source), "bytes": source.stat().st_size,
+            "sha256": digest, "bytes": size,
             "module": _MODULES[module], "state": state, "case": case,
         })
     workbook = snapshot / "ESM_Combined_Inspection.xlsx"
@@ -519,6 +595,8 @@ def build_combined_esm_export(output_root, *, allow_incomplete=False):
         "acceptance": "COMPARISON_ONLY_NOT_NATIVE_ETABS_OR_NBC_CERTIFICATION",
         "original_outputs_modified": False,
         "combined_workbook": workbook.name,
+        "combined_workbook_sha256": _sha256(workbook),
+        "review_content_sha256": revision,
     }
     manifest_file = snapshot / "ESM_Export_Manifest.json"
     manifest_file.write_text(json.dumps(overview, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -528,12 +606,4 @@ def build_combined_esm_export(output_root, *, allow_incomplete=False):
         for file in sorted(snapshot.rglob("*")):
             if file.is_file():
                 zipped.write(file, arcname=file.relative_to(snapshot))
-    latest.write_text(str(archive) + "\n" + str(workbook) + "\n" +
-                      str(manifest_file) + "\n", encoding="utf-8")
-    return {
-        "zip": str(archive), "workbook": str(workbook),
-        "manifest": str(manifest_file), "folder": str(snapshot),
-        "source_count": len(manifest), "cases": len(cases),
-        "solver_batch_status": batch["status"],
-        "calculation_status": calculation_status,
-    }
+    return _combined_export_result(snapshot, archive, overview, latest, reused=False)

@@ -5,6 +5,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 from components.validation.seismic_review_bundle import bundle_seismic_review
 
 
@@ -105,6 +106,101 @@ class SeismicReviewBundleTests(unittest.TestCase):
             self.assertFalse(any("UPLOAD.zip" in n for n in names))
         self.assertTrue((self.out/"Seismic_Review_Packages"/
                          "LATEST_MRSM_REVIEW.txt").is_file())
+
+    def test_esm_repeat_reuses_zip_and_snapshot_without_rendering_template(self):
+        first = bundle_seismic_review(self.src, self.out, method="ESM")
+        original = hashlib.sha256(Path(first["zip"]).read_bytes()).hexdigest()
+        with patch("components.validation.seismic_review_bundle._write_template",
+                   side_effect=AssertionError("Unchanged review rendered again")):
+            second = bundle_seismic_review(self.src, self.out, method="ESM")
+        self.assertEqual(first["zip"], second["zip"])
+        self.assertEqual(first["folder"], second["folder"])
+        self.assertEqual(first["manifest"], second["manifest"])
+        self.assertEqual(hashlib.sha256(Path(second["zip"]).read_bytes()).hexdigest(), original)
+
+    def test_esm_new_template_rows_and_invalid_zip_publish_distinct_revisions(self):
+        with patch("components.validation.etabs_comparison.collect", return_value=[]):
+            empty = bundle_seismic_review(self.src, self.out, method="ESM")
+        rows = [{"method": "ESM", "case": "ULS_X+_E0", "value": 5.0,
+                 "source_file": str((self.out/"NBC105_ESM_Force_Profile_ULS_X+_E0_V111.json").resolve())}]
+        with patch("components.validation.etabs_comparison.collect", return_value=rows):
+            filled = bundle_seismic_review(self.src, self.out, method="ESM")
+            self.assertNotEqual(empty["zip"], filled["zip"])
+            Path(filled["zip"]).write_bytes(b"truncated legacy package")
+            rebuilt = bundle_seismic_review(self.src, self.out, method="ESM")
+            self.assertNotEqual(filled["zip"], rebuilt["zip"])
+            self.assertEqual(Path(filled["zip"]).read_bytes(), b"truncated legacy package")
+            self.assertEqual(rebuilt["zip"], bundle_seismic_review(self.src, self.out, method="ESM")["zip"])
+
+    def test_legacy_selected_esm_includes_exact_canonical_run_and_excludes_archives(self):
+        case_name = "ULS_Floor_3_model"
+        legacy = self.src/"OpenSees_Analysis_Results"/case_name
+        legacy.mkdir(parents=True)
+        (legacy/"NBC105_Rayleigh_Preliminary_V127_ULS.log").write_text("legacy diagnostic")
+        canonical = self.src/"03_ESM"/"RUNS"/"ULS"/case_name
+        canonical.mkdir(parents=True)
+        solver = canonical/"NBC105_ESM_OpenSees_Response_ULS_X+_E0.json"
+        solver.write_text("[]")
+        stale = legacy/"ESM_Review_20261206_171644_058037"/"OpenSees_Direct"
+        stale.mkdir(parents=True)
+        (stale/solver.name).write_text("stale archived response")
+        other = self.src/"02_GRAVITY"/"RUNS"/"another_model"
+        other.mkdir(parents=True)
+        (other/"OpenSees_Complete_Model_Data_V118.json").write_text("unrelated model")
+        review = bundle_seismic_review(self.src, legacy, method="ESM", include_comparison_template=False)
+        self.assertEqual(Path(review["zip"]).parent, self.src.resolve()/"03_ESM"/"07_EXPORT_ZIP")
+        evidence = {Path(item["source"]) for item in review["manifest"]["collected"]}
+        self.assertIn(solver.resolve(), evidence)
+        self.assertIn((legacy/"NBC105_Rayleigh_Preliminary_V127_ULS.log").resolve(), evidence)
+        self.assertNotIn((stale/solver.name).resolve(), evidence)
+        self.assertNotIn((other/"OpenSees_Complete_Model_Data_V118.json").resolve(), evidence)
+        self.assertEqual(review["manifest"]["analysis_output"], str(canonical.resolve()))
+        repeat = bundle_seismic_review(
+            self.src, canonical, method="ESM", include_comparison_template=False)
+        self.assertEqual(review["zip"], repeat["zip"])
+
+    def test_esm_rejects_oversize_before_copy_and_keeps_linked_excel_revision(self):
+        large = self.src/"OpenSees_Complete_Model_Data_V118.json"
+        large.write_bytes(b"x"*512)
+        linked = self.out/"ULTIMATE_ETABS_LINKED_ESM.xlsx"
+        with patch("components.validation.seismic_review_bundle._ESM_MAX_FILE_BYTES", 256):
+            first = bundle_seismic_review(
+                self.src, self.out, method="ESM", include_comparison_template=False)
+            linked.write_bytes(b"new original ETABS reference evidence")
+            second = bundle_seismic_review(
+                self.src, self.out, method="ESM", include_comparison_template=False)
+        self.assertNotEqual(first["zip"], second["zip"])
+        self.assertEqual(first["manifest"]["oversize_excluded"][0]["source"], str(large.resolve()))
+        for export in (first, second):
+            self.assertFalse((Path(export["folder"])/"Source_Provenance"/large.name).exists())
+            with zipfile.ZipFile(export["zip"]) as archive:
+                self.assertFalse(any(name.endswith(large.name) for name in archive.namelist()))
+
+    def test_esm_batch_status_keeps_only_the_current_runner_evidence(self):
+        canonical = self.src/"03_ESM"/"RUNS"/"ULS"/"ULS_Floor_3_model"
+        canonical.mkdir(parents=True)
+        runner = canonical/"OpenSees_Direct_NBC105_ESM_Load_And_Static_Analysis_ULS_X+_E0_V111.py"
+        runner.write_text("solver version 1")
+        for name, digest in (
+            ("20261206_171644_058037", hashlib.sha256(runner.read_bytes()).hexdigest()),
+            ("20261206_180105_897773", "obsolete"),
+        ):
+            batch = self.src/"03_ESM"/"STATUS"/name
+            batch.mkdir(parents=True)
+            log = batch/"solver.log"
+            log.write_text("failed analysis diagnostic")
+            (batch/"CASE_STATUS.json").write_text(json.dumps([{
+                "runner_path": str(runner.resolve()), "case": runner.name,
+                "runner_sha256": digest, "status": "FAILED", "log": str(log.resolve()),
+            }]))
+        review = bundle_seismic_review(
+            self.src, canonical, method="ESM", include_comparison_template=False)
+        files = [row["source"] for row in review["manifest"]["collected"]]
+        self.assertTrue(any("20261206_171644_058037" in name and name.endswith("CASE_STATUS.json")
+                            for name in files))
+        self.assertTrue(any("20261206_171644_058037" in name and name.endswith("solver.log")
+                            for name in files))
+        self.assertFalse(any("20261206_180105_897773" in name for name in files))
 
 
 if __name__=="__main__":

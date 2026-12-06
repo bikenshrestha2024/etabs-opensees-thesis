@@ -4,11 +4,13 @@
 
 ## Purpose
 
-The `bundle_seismic_review` function creates one timestamped editable review folder and one ZIP under the selected ESM or MRSM analysis directory's `Seismic_Review_Packages/` folder. An immutable SHA256 manifest accounts for each unique file. Same-byte files are preserved once and listed with exact source/target paths under `duplicates`. A standalone `RESTORE_DUPLICATES.py` reconstructs those paths after extraction without changing original sources. Never package earlier ZIPs recursively.
+The `bundle_seismic_review` function saves a review snapshot and upload ZIP for the selected ESM or MRSM calculation. Project ESM publishes to `03_ESM/REVIEW_SNAPSHOTS` and `03_ESM/07_EXPORT_ZIP`. The SHA-256 manifest lists each collected file and the original paths of byte-identical files. `RESTORE_DUPLICATES.py` reconstructs the duplicate paths in an extracted ZIP.
 
-Subfolders: `Source_Provenance`, `OpenSees_Direct`, `ETABS_Linked`, `ETABS_Native` (only user-supplied genuine independent ETABS result files), and `Comparisons` (the normalized Excel case / story / node comparison input template).
+The archive contains `Source_Provenance`, `OpenSees_Direct`, `ETABS_Linked`, `ETABS_Native` when supplied, and the normalized Excel template under `Comparisons`. When a historical ESM path points to the same case as an existing canonical run, both selections collect the canonical results and the exact legacy case's original evidence. The batch status and logs accompany the selected run when each recorded runner path and SHA-256 matches.
 
-The auto-packaging triggers after generating ESM loads, after creating the ETABS-linked original Excel reference copy, after finishing ESM solver cases, and after the MRSM batch completes. All actual present outputs in the method-specific analysis output root are scanned, rather than inferred from a fixed filename list.
+ESM provenance comes from the selected model export's top-level artifacts, with its own organized ETABS export as a fallback. The scanner skips historical reviews and other model builds. The manifest lists individual ESM files above the existing 150 MiB upload limit before any staging.
+
+Automatic and manual ESM review requests reuse the existing snapshot and ZIP when the source files, normalized template rows, and evidence manifest match and the package passes archive integrity checks. The template fingerprint covers the cell data. A new Excel timestamp alone has no effect. A changed source artifact, a new normalized result, or an incomplete archive produces a new revision with its own saved path. MRSM retains case-local review publication.
 
 ## Engineering data contract and limitations
 

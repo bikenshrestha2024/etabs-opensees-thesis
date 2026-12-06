@@ -3,9 +3,11 @@
 Printed 5.5.1.1 and 5.5.1.2 (p.36), 5.5.3 (p.37). Unit tests only.
 """
 import csv
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 from components.nbc105 import clause_05_dynamic_characteristics as c5
 from components.validation import response_checks
@@ -72,6 +74,36 @@ class DriftBases(unittest.TestCase):
                          "UNLABELLED_LEGACY")
         with self.assertRaises(ValueError):
             response_checks.drift_check([{"design_drift_ratio": 0.01}], "ULS", "ACTUAL")
+
+    def test_static_esm_export_accepts_rows_that_already_declare_the_basis(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            source = folder / "OpenSees_Complete_Model_Data_V118.json"
+            source.write_text(json.dumps({"nodes": {"1": [0, 0, 4]}, "frames": [], "shells": []}),
+                              encoding="utf-8")
+            response = {"response_case": "ULS_X+_E0", "design_drift_ratio": 0.01,
+                        "drift_basis": "ETABS_COMPARISON", "limit_state": "ULS"}
+            ops = SimpleNamespace(nodeDisp=lambda node: [0.0] * 6)
+            response_checks.export_static_response(ops, folder / "model.py", folder, [response], "ULS")
+            with (folder / "Drift_Check_ULS_X+_E0_V132.csv").open(encoding="utf-8-sig") as stream:
+                report, = csv.DictReader(stream)
+            self.assertEqual(report["drift_basis"], "ETABS_COMPARISON")
+            self.assertEqual(report["design_drift_ratio"], "0.01")
+            self.assertEqual(report["status"], "PASS")
+            self.assertTrue((folder / "Deformation_ULS_X+_E0_V132.json").is_file())
+            self.assertNotIn("status", response)
+
+    def test_report_preserves_declared_bases_and_refuses_conflicts(self):
+        declared = {"design_drift_ratio": 0.01, "drift_basis": "OPENSEES_ACTUAL"}
+        self.assertEqual(response_checks.drift_check([declared], "ULS")[0]["drift_basis"],
+                         "OPENSEES_ACTUAL")
+        other = dict(declared, drift_basis="ETABS_COMPARISON")
+        with self.assertRaisesRegex(ValueError, "refusing to mix drift bases"):
+            response_checks.drift_check([declared], "ULS", "ETABS_COMPARISON")
+        with self.assertRaisesRegex(ValueError, "refusing to mix drift bases"):
+            response_checks.drift_check([declared, other], "ULS")
+        with self.assertRaisesRegex(ValueError, "limit state SLS conflicts with ULS"):
+            response_checks.drift_check([dict(declared, limit_state="SLS")], "ULS")
 
     def test_production_paths_label_their_basis(self):
         root = Path(__file__).resolve().parents[1]

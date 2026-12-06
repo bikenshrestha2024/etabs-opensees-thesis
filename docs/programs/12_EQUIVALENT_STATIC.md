@@ -15,7 +15,17 @@ In Spyder open `22_EQUIVALENT_STATIC.py` and run. Alternatively from the reposit
 ## Validation and results
 Review the program's actual run logs, input assumptions, generated files and solver status before interpreting engineering output. Material examples and smoke tests are not experimental calibration, and an incomplete nonlinear earthquake history must not be ranked. The building transient first-step failure remains unresolved.
 
-ESM calculation and case files are under `03_ESM/RUNS`. Batch status and runner logs are under `03_ESM/STATUS`. **Export combined Excel + ZIP** places the workbook and manifest under `03_ESM/REVIEW_SNAPSHOTS` and the ZIP under `03_ESM/07_EXPORT_ZIP`, including when reviewing a legacy case. [Combined ESM exporter](../source/components/equivalent_static/organized_exports.py.md)
+ESM calculation and case files are under `03_ESM/RUNS`. Batch status and runner logs are under `03_ESM/STATUS`. Find these folders and the latest review pointers in `01_ETABS_EXPORT/00_MANIFEST/analysis_stage_index.json`. Both ESM review exporters place the expanded review under `03_ESM/REVIEW_SNAPSHOTS` and the upload ZIP under `03_ESM/07_EXPORT_ZIP`, including when reviewing a legacy case. Regenerating an intact review from unchanged evidence returns its existing workbook, manifest, and ZIP. [Combined ESM exporter](../source/components/equivalent_static/organized_exports.py.md)
+
+The automatic review uses the selected case's runner and response files, its matching batch status, and project evidence tied to the selected source. Its manifest records identical file aliases and files omitted by the ZIP size limit. An expanded snapshot or upload ZIP created for earlier data is retained with its existing paths. [Automatic seismic review](../source/components/validation/seismic_review_bundle.py.md)
+
+**Auto compare with source ETABS** resolves the EDB from the selected export's source manifest. It can reuse exact-source native evidence or use an approved case mapping for read-only ETABS extraction. For ESM, the direct API compares signed elastic displacements at mapped points and checks the gravity baseline declared by the mapping. Check the support case and mass operator displayed for the OpenSees response. A saved 76-support run stays diagnostic when the window is set to the 32-support case. Blank ETABS values in that situation indicate a blocked comparison. [ETABS comparison](../source/components/validation/etabs_comparison.py.md)
+
+### 2026-12-06 project output verification
+
+The reported duplicate archives represented three different review snapshots. The comparison templates progressed from 0 to 27,324 to 54,648 rows, and the latest archive included five new linked ETABS items. The last template counted previous snapshots again. A replay collecting the selected ESM run returned 27,324 rows, excluded unrelated gravity and mesh builds, and reused the same 10.4 MB ZIP from either saved folder. The 78 exact duplicates in expanded reviews were consolidated on the project drive, retaining the original paths and distinct archives.
+
+The saved OpenSees ESM reactions identify the 76-support diagnostic configuration. The source EDB lists lateral case candidates, and its exact-source ESM case and signed-response mapping still needs review. The comparison results remain blocked for the 32-support selection.
 
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
 

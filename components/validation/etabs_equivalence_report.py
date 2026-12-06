@@ -57,6 +57,7 @@ def evaluate(open_rows, ref_rows, fields, policy=None):
                 raise ValueError("Comparison tolerances must be finite and nonnegative")
             base[metric]=threshold
     idx={}
+    related={}
     def semantic_key(row, label):
         if not isinstance(row,dict):
             raise ValueError(label+" comparison entry must be a mapping")
@@ -89,6 +90,7 @@ def evaluate(open_rows, ref_rows, fields, policy=None):
         key=semantic_key(r,"ETABS")
         if key in idx:raise ValueError("Duplicate ETABS normalized key: "+repr(key))
         idx[key]=numeric_value(r,"ETABS",key)
+        related.setdefault(key[:6],[]).append(key)
     appeared=set()
     referenced=set()
     result=[]
@@ -105,7 +107,7 @@ def evaluate(open_rows, ref_rows, fields, policy=None):
         exact=v is not None
         # A unit or result-basis mismatch cannot be turned into an implicit
         # conversion. Keep it visible; don't claim those values are equal.
-        near=[k for k in idx if k[:6]==key[:6] and k!=key]
+        near=[k for k in related.get(key[:6],()) if k!=key]
         # A reference with the same physical quantity but different units or
         # response basis was PRESENT, not missing. Do not count it again as
         # MISSING_OPENSEES in the final unmatched-reference pass.
@@ -169,7 +171,7 @@ def export_excel(outdir, rows, etabs_rows, compared, policy):
         ["ETABS–OpenSees equivalence", "Software screening; NOT a Nepal code design approval"],
         ["Model/spectrum comparability approved",bool(policy.get("assumptions_verified",False))],
         ["Source selection","Exact .EDB and explicitly mapped ETABS analysis cases"],
-        ["Response basis","Modal CQC envelopes are not signed simultaneous response"],
+        ["Response basis","Reviewed signed ESM elastic point increments and explicitly mapped modal/MRSM quantities"],
         ["PASS",counts["PASS"]],["FAIL",counts["FAIL"]],
         ["NOT COMPARABLE",counts["NOT_COMPARABLE"]],
         ["MISSING ETABS",counts["MISSING_ETABS"]],
@@ -181,7 +183,9 @@ def export_excel(outdir, rows, etabs_rows, compared, policy):
     overview["A1"].font=Font(bold=True,color="FFFFFF");overview["A1"].fill=PatternFill("solid",fgColor=navy)
     headers=["method","limit_state","case","axis","location","metric","unit","basis","value","source_file"]
     sheet("OpenSees Results",rows,headers)
-    sheet("ETABS API Results",etabs_rows,headers+["etabs_source_case","etabs_step_type","etabs_step_number"])
+    sheet("ETABS API Results",etabs_rows,headers+[
+        "etabs_source_case","etabs_step_type","etabs_step_number","etabs_gravity_case",
+        "etabs_displacement_basis","support_case","seismic_mass_policy"])
     cmp_fields=headers[:8]+["value","etabs_value","difference","percent_difference","status","note"]
     ws=sheet("Comparison",compared,cmp_fields)
     for n,row in enumerate(compared,2):
