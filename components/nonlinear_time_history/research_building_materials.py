@@ -230,11 +230,10 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
     material_overrides=validate_material_overrides(material_overrides or {})
     basis=os.environ.get('OPENSEES_RESEARCH_MATERIAL_BASIS','PUBLISHED_REFERENCE')
     # [REF components/nonlinear_time_history/material_source_sets.py; R01 PEER 2015/12]
-    from components.nonlinear_time_history.material_source_sets import (
-        BASES,SINGLE_SOURCE_BASIS,peer_single_source,peer_fsam_panel_values)
-    if basis not in BASES:
+    from components.nonlinear_time_history import material_source_sets
+    if basis not in material_source_sets.BASES:
         raise ValueError('Unknown research material basis')
-    single=peer_single_source() if basis==SINGLE_SOURCE_BASIS else None
+    single=material_source_sets.peer_single_source() if basis==material_source_sets.SINGLE_SOURCE_BASIS else None
     if boundary_plan is not None and (not single or any(k.startswith('wall.') for k in material_overrides)):
         raise ValueError('PEER boundary transfer requires the unchanged single-source wall material card')
     transition_profile=os.environ.get('OPENSEES_STEELMPF_TRANSITION','OPENSEES_DOCUMENTED')
@@ -341,9 +340,10 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
     finally:
         sections.RC_SECTION_CONFIG.clear();sections.RC_SECTION_CONFIG.update(saved)
     from components.validation.parameter_studies import CM,MPF
-    c=wall['wall_concrete'];s=dict(wall['wall_steel'])
-    if single:
-        c=dict(single['wall_concrete']);s=dict(single['wall_steel'])
+    material=single if single else wall
+    c=dict(material['wall_concrete'])
+    s=dict(material['wall_steel'])
+    fsam=dict(material['fsam'])
     if grade_props:
         c=apply_to_wall_concrete(c,grade_props)
     for key, value in material_overrides.items():
@@ -368,9 +368,9 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
             s[steel_targets[key.split('.',1)[1]]]=value
     for key, value in material_overrides.items():
         if key=='wall.fsam_nu':
-            wall['fsam']['nu']=value
+            fsam['nu']=value
         elif key=='wall.fsam_alpha':
-            wall['fsam']['alpha']=value
+            fsam['alpha']=value
     steel_tag=961001;concrete_tag=961002
     ops.uniaxialMaterial('SteelMPF',steel_tag,*[s[k]*(1000. if k in ('fyp','fyn','E0') else 1.) for k in MPF])
     ops.uniaxialMaterial('ConcreteCM',concrete_tag,*[c[k]*(1000. if k in ('fpcc','Ec','ft') else 1.) for k in CM])
@@ -384,7 +384,7 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
             # PEER 2015/12 B.3 FSAM 6: published WEB rhoX=rhoY=.0074.
             # The source specimen's boundary FSAM 7 is NOT applied to
             # arbitrary building wall properties without a boundary map.
-            web=peer_fsam_panel_values()['web']
+            web=single['fsam_panels']['web']
             ratios['fsam_rouX_horizontal']=web['rho_x']
             ratios['fsam_rouY_vertical']=web['rho_y']
             ratios['source']='PEER_2015_12_APPENDIX_B3_WEB_SPECIMEN_TRANSFER'
@@ -395,7 +395,7 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
         tag=962000+i;tags[key]=tag
         ops.nDMaterial('FSAM',tag,0.,steel_tag,steel_tag,concrete_tag,
                        ratios['fsam_rouX_horizontal'],ratios['fsam_rouY_vertical'],
-                       wall['fsam']['nu'],wall['fsam']['alpha'])
+                       fsam['nu'],fsam['alpha'])
         rows.append(dict(property=key,fsam_tag=tag,thickness_m=p['thickness'],
                          reinforcement=ratios,confinement=('UNCONFINED WEB MATERIAL; SEE EXPLICIT BOUNDARY MAP' if boundary_plan else 'UNCONFINED WEB THROUGHOUT'),
                          source_region=('PEER_B3_WEB_NOT_BOUNDARY' if single else 'UNVERIFIED_LAYOUT'),
@@ -410,9 +410,10 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
     brace=brace_steel_parameters(material_overrides)
     from components.nonlinear_time_history.source_model_handoff import source_sha256
     source_cards=[ROOT/'Material_Catalog'/wall_file,ROOT/'Material_Catalog'/'Official_Concrete01.json']
-    source_cards.append(Path(__import__(
-        'components.nonlinear_time_history.material_source_sets',
-        fromlist=['peer_single_source']).__file__))
+    source_cards.append(Path(material_source_sets.__file__))
+    if single:
+        source_cards.append(Path(material_source_sets.register.__file__))
+        source_cards.extend(ROOT/'Material_Catalog'/name for name in material_source_sets.PEER_MATERIAL_METADATA_FILES)
     if boundary_plan is not None:
         source_cards.append(Path(__import__('components.nonlinear_time_history.wall_boundary_mapping',
                                          fromlist=['peer_boundary_materials']).__file__))
@@ -423,7 +424,7 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
         source_card_sha256={card.name:source_sha256(card) for card in source_cards},
         serialized_model_sha256=source_sha256(Path(folder)/'OpenSees_Complete_Model_Data_V118.json'),
         wall_constitutive_source=wall['source'],wall_source_locator=wall['citation'],
-        wall_concrete=c,wall_steel=s,fsam=wall['fsam'],wall_regions=rows,
+        wall_concrete=c,wall_steel=s,fsam=fsam,wall_regions=rows,
         wall_boundary_mapping=boundary_plan,wall_boundary_material=boundary_card,
         wall_boundary_fsam_tag=boundary_tag,
         material_overrides=material_overrides,

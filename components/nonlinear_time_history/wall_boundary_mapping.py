@@ -12,6 +12,8 @@ import json
 import math
 from pathlib import Path
 
+from components.sections.verified_source_values import peer_b3_wall_cards
+
 PROFILE = "PEER_B3_BOUNDARY_RESEARCH"
 TOL = 1e-7
 BOUNDARY_TAG = 963000
@@ -150,12 +152,10 @@ def peer_boundary_materials():
     [REF R01 PEER 2015/12 Appendix B.3; docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
     SteelMPF cR1 uses 18.5/20, not the printed absolute curvature coefficient.
     """
-    ksi=6.894757293168361
-    c=dict(fpcc=-10.479723*ksi,epcc=-.005873,Ec=5953.9187*ksi,rc=12.072964,
-           xcrn=1.023,ft=.335798*ksi,et=.00008,rt=1.2,xcrp=10000.)
-    s=dict(fyp=69.*ksi,fyn=69.*ksi,E0=29000.*ksi,bp=.005,bn=.005,
-           R0=20.,cR1=.925,cR2=.0015,a1=0.,a2=1.,a3=0.,a4=1.)
-    return dict(concrete=c,steel_vertical=s,rho_x=.0082,rho_y=.0587,nu=.8,alpha=.01,
+    cards = peer_b3_wall_cards()
+    rho = cards['rho']
+    return dict(concrete=cards['confined_concrete'],steel_vertical=cards['steel_boundary'],
+                rho_x=rho['rouXb'],rho_y=rho['rouYb'],**cards['fsam'],
                 source="PEER 2015/12 Appendix B.3 pp. 90-91, RW-A15-P10-S78",
                 scope="SPECIMEN_TRANSFER_ENTIRE_BOUNDARY_PANEL_NOT_PROJECT_REBAR")
 

@@ -65,12 +65,12 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `literature_demo` | 207 | 8 | yes | OpenSees documentation | 1 |
 | `literature_materials` | 41 | 3 | yes | OpenSees documentation, PEER 2015/12, R01 | 1 |
 | `material_draft` | 167 | 5 | yes | PEER 2015/12, R01 | 4 |
-| `material_source_sets` | 217 | 8 | yes | OpenSees documentation, PEER 2015/12, R01 | 4 |
+| `material_source_sets` | 218 | 8 | yes | OpenSees documentation, PEER 2015/12, R01 | 4 |
 | `nbc105_2025_audit` | 127 | 10 | yes | L105, NBC105-2025 | 2 |
 | `nbc105_horizontal_input` | 178 | 7 | yes | NBC105-2025, OpenSees documentation | 0 |
 | `one_storey_wall_probe` | 202 | 6 | yes | Kolozvari Lopez Massone 2023, OpenSees documentation, PEER 2015/12, R01 | 2 |
 | `paper_specimen_sources` | 90 | 4 | yes | PEER 2015/12, R01 | 0 |
-| `research_building_materials` | 472 | 11 | yes | Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 7 |
+| `research_building_materials` | 473 | 11 | yes | Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 7 |
 | `runner_and_gui` | 1568 | 15 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 7 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
 | `soil_c_nltha_suite` | 348 | 6 | yes | NBC105-2025 | 4 |

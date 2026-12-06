@@ -20,8 +20,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from components.sections import verified_source_values as register
+
 ROOT = Path(__file__).resolve().parents[2]
 SINGLE_SOURCE_BASIS = 'PEER_2015_12_SINGLE_SOURCE'
+PEER_MATERIAL_METADATA_FILES = ('PEER_Web_ConcreteCM.json', 'PEER_Web_SteelMPF.json')
 BASES = ('PUBLISHED_REFERENCE', 'M30_FE500_SENSITIVITY', SINGLE_SOURCE_BASIS)
 
 
@@ -30,7 +33,7 @@ def _card(name):
 
 
 
-def peer_fsam_panel_values():
+def peer_fsam_panel_values(cards=None):
     """[REF docs/source/components/nonlinear_time_history/material_source_sets.py.md]
     Exact *specimen* FSAM web and boundary values, PEER 2015/12 Appendix B.3.
 
@@ -40,9 +43,12 @@ def peer_fsam_panel_values():
     a real boundary-region map. This is direct literature transfer, not
     project reinforcement or independent material calibration.
     """
+    if cards is None:
+        cards = register.peer_b3_wall_cards()
+    rho = cards['rho']
     return dict(
-        web=dict(rho_x=0.0074, rho_y=0.0074, nu=0.8, alpha=0.01),
-        boundary=dict(rho_x=0.0082, rho_y=0.0587, nu=0.8, alpha=0.01),
+        web=dict(rho_x=rho['rouXw'], rho_y=rho['rouYw'], **cards['fsam']),
+        boundary=dict(rho_x=rho['rouXb'], rho_y=rho['rouYb'], **cards['fsam']),
         citation="Kolozvari, Orakcal and Wallace (2015), PEER 2015/12, Appendix B.3, printed pp. 90-91; specimen RW-A15-P10-S78",
         source="https://peer.berkeley.edu/sites/default/files/webpeer-2015-12-kristijan_kolozvari_kutay_orakcal_john_wallace.pdf",
         region_assignment="Only PEER web panel can be transferred uniformly without inventing a boundary-region source map",
@@ -55,30 +61,27 @@ def peer_single_source():
     [REF R01 PEER 2015/12 Appendix B.3, printed pp. 90–91]
     R01 supplies wall specimen inputs. Frame Concrete01 and Steel02 reuse
     selected wall material values with separately identified assumptions.
-    Output: dict(wall_concrete, wall_steel, frame_section, fsam, rows) where
-    rows is the provenance table (family, parameter, value, unit, status, locator).
+    The register supplies material values; the catalog supplies the citation metadata.
+    The rows are the provenance table (family, parameter, value, unit, status, locator).
     """
-    concrete = _card('PEER_Web_ConcreteCM.json')
-    steel = _card('PEER_Web_SteelMPF.json')
-    patch = _card('PEER_Web_ESFI_Patch.json')
-    c = dict(concrete['parameters'])
-    s = dict(steel['parameters'])
+    concrete, steel = (_card(name) for name in PEER_MATERIAL_METADATA_FILES)
+    cards = register.peer_b3_wall_cards()
+    c = cards['web_concrete']
+    s = cards['steel_web']
     # [REF R01 Figure 2.22 and Appendix B.3; OpenSees SteelMPF constructor]
     # https://github.com/OpenSees/OpenSees/blob/master/SRC/material/uniaxial/SteelMPF.cpp
     # PEER B.3 prints the absolute Menegotto-Pinto term a1=18.5 in
     # R = R0 - a1*xi/(a2+xi). OpenSees uses R = R0*(1 - cR1*xi/(cR2+xi)), so the
     # same-source value is cR1 = a1/R0 = 18.5/20 = 0.925. Passing 18.5 directly
     # makes R negative (NaN on the first reversal; verified natively).
-    printed_a1 = s['cR1']
-    if s['cR1'] > 1.:
-        s['cR1'] = s['cR1'] / s['R0']
+    printed_a1 = register.value('peer_b3.steel.A1')
     src, loc_c, loc_s = concrete['source'], concrete['citation'], steel['citation']
     frame = dict(cover_fc_mpa=abs(c['fpcc']), core_fcc_mpa=abs(c['fpcc']),
                  cover_epsc0=c['epcc'], core_epsc0=c['epcc'],
                  cover_fcu_mpa=0., core_fpcu_mpa=0., cover_epsU=-.006, core_epsU=-.006,
                  fy_rebar_mpa=s['fyp'], E0_mpa=s['E0'], steel_b=s['bp'],
                  steel_R0=s['R0'], steel_cR1=s['cR1'], steel_cR2=s['cR2'])
-    fsam = dict(patch['fsam'])
+    fsam = cards['fsam']
     rows = []
 
     def add(family, parameter, value, unit, status, locator):
@@ -102,20 +105,15 @@ def peer_single_source():
     for k in ('fy_rebar_mpa', 'E0_mpa', 'steel_b', 'steel_R0', 'steel_cR1', 'steel_cR2'):
         add('Frame rebar (Steel02)', k, frame[k], 'MPa' if k in ('fy_rebar_mpa', 'E0_mpa') else '-',
             'FROM_SOURCE', 'Same PEER web steel card (Steel02 uses the identical Menegotto-Pinto terms)')
-    panel = peer_fsam_panel_values()
+    panel = peer_fsam_panel_values(cards)
     for region in ('web', 'boundary'):
         for k, v in panel[region].items():
             add('FSAM panel', region + '.' + k, v, '-', 'FROM_SOURCE',
                 panel['citation'] + ' | FSAM panel ' + ('6 unconfined' if region == 'web' else '7 confined'))
-    for k, v in fsam.items():
-        # The existing catalog's numerical FSAM inputs are confirmed by
-        # Appendix B.3 as WEB parameters, rather than unattributed defaults.
-        if k in ('nu', 'alpha') and v != panel['web'][k]:
-            raise ValueError('PEER FSAM card differs from original Appendix B.3: ' + k)
     for family in ('Ordinary SHS brace (Steel01)', 'Fluid viscous damper', 'Buckling-restrained brace'):
         add(family, 'all', None, '-', 'NOT_IN_SOURCE',
             'PEER 2015/12 is an RC wall study; supply a separate cited device/brace card')
-    return dict(wall_concrete=c, wall_steel=s, frame_section=frame, fsam=fsam, rows=rows,
+    return dict(wall_concrete=c, wall_steel=s, frame_section=frame, fsam=fsam, fsam_panels=panel, rows=rows,
                 source=src, specimen=concrete.get('specimen_id'))
 
 
@@ -163,22 +161,25 @@ def baseline_values(basis, transition='OPENSEES_DOCUMENTED'):
     if basis not in BASES:
         raise ValueError('Unknown material basis: ' + str(basis))
     single = peer_single_source() if basis == SINGLE_SOURCE_BASIS else None
-    if basis == 'M30_FE500_SENSITIVITY':
-        wall, fc = _card('M30_Fe500_SFI_MVLEM_3D.json'), 24.0
-    else:
-        wall, fc = _card('PEER_Web_ESFI_Patch.json'), abs(_card('Official_Concrete01.json')['parameters']['fpc_MPa'])
-    frame = dict(cover_fc_mpa=fc, core_fcc_mpa=fc, cover_epsc0=-.002, core_epsc0=-.002, cover_fcu_mpa=0.,
-                 core_fpcu_mpa=0., cover_epsU=-.006, core_epsU=-.006, fy_rebar_mpa=500., E0_mpa=200000.,
-                 steel_b=.01, steel_R0=20., steel_cR1=.925, steel_cR2=.15)
-    groups = {'c': dict(wall['wall_concrete']), 's': dict(wall['wall_steel']), 'f': dict(wall['fsam'])}
+    web = {}
     if single:
-        frame.update(single['frame_section'])
-        groups.update(c=dict(single['wall_concrete']), s=dict(single['wall_steel']))
+        wall = single
+        frame = single['frame_section']
+        web = single['fsam_panels']['web']
     else:
+        if basis == 'M30_FE500_SENSITIVITY':
+            wall, fc = _card('M30_Fe500_SFI_MVLEM_3D.json'), 24.0
+        else:
+            wall = _card('PEER_Web_ESFI_Patch.json')
+            fc = abs(_card('Official_Concrete01.json')['parameters']['fpc_MPa'])
+        frame = dict(cover_fc_mpa=fc, core_fcc_mpa=fc, cover_epsc0=-.002, core_epsc0=-.002, cover_fcu_mpa=0.,
+                     core_fpcu_mpa=0., cover_epsU=-.006, core_epsU=-.006, fy_rebar_mpa=500., E0_mpa=200000.,
+                     steel_b=.01, steel_R0=20., steel_cR1=.925, steel_cR2=.15)
+    groups = {'c': dict(wall['wall_concrete']), 's': dict(wall['wall_steel']), 'f': dict(wall['fsam'])}
+    if not single:
         groups['s'].update({k: v for k, v in _steelmpf_transition(transition).items() if k != 'basis'})
     out = {'brace.fy_mpa': 345., 'brace.E_mpa': None, 'brace.b': .01,
-           'wall.rho_x': peer_fsam_panel_values()['web']['rho_x'] if single else None,
-           'wall.rho_y': peer_fsam_panel_values()['web']['rho_y'] if single else None}
+           'wall.rho_x': web.get('rho_x'), 'wall.rho_y': web.get('rho_y')}
     out.update({key: frame[field] for key, field in FRAME_OVERRIDE_TARGETS.items()})
     out.update({'wall.' + k: groups[g].get(field) for k, (g, field) in WALL_KEYS.items()})
     return out

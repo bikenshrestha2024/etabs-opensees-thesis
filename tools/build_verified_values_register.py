@@ -151,11 +151,16 @@ def rows() -> list:
     out = []
     for k in vsv.keys():
         v = vsv.get(k)
+        # Keep independent catalog comparisons and actual solver wiring visible together.
+        peer_consumer = next((module.removesuffix('.py') for module in _RUNTIME.get(k, ())
+                              if module.endswith(('material_source_sets.py', 'wall_boundary_mapping.py'))), None)
         if k in cons:
             desc, cv, *flag = cons[k]
             flag = [f for f in flag if f]
             ok = math.isclose(cv, v.value, rel_tol=1e-5 if k.endswith("ft_coeff") else 1e-9, abs_tol=1e-12)  # ft_coeff: card ft was converted from ksi
             check, cvs = ("MATCH" if ok else (flag[0] if flag else "MISMATCH")), f"{cv:.10g}"
+            if k.startswith("peer_b3.") and peer_consumer:
+                desc += f" (catalog check); {peer_consumer} reads the register for the PEER research profile"
         elif k in ("mander1988.fcc_c1", "mander1988.fcc_c2", "mander1988.fcc_c3"):
             desc, cvs, check = "mander_confinement.confined_peak_strength literal (equality enforced by tests/test_verified_source_values.py)", "", "BY_CONSTRUCTION"
         elif k in ("scott1982.residual_over_Kfc", "saatcioglu1992.residual_over_fcc"):
@@ -196,7 +201,9 @@ def render():
           "Any module gets a value with `from components.sections import verified_source_values as vsv; vsv.value('carreno.cR1')` "
           "(units: MPa, kN/m, dimensionless; `vsv.value(key, 'kN/m2')` converts).", "",
           f"Rows: {len(rs)}; " + ", ".join(f"{c} {v}" for c, v in n.items()) + ". Sources resolve in [`../MASTER_LITERATURE_INDEX.csv`](../MASTER_LITERATURE_INDEX.csv). "
-          "A value being text-verified means it was read in the source, not that it describes the thesis building.", "",
+          "A value being text-verified means it was read in the source, not that it describes the thesis building. "
+          "RUNTIME_CONSUMED records a read observed during tests. It includes opt-in reference and benchmark code, "
+          "so the label alone does not establish a solver material assignment.", "",
           "| Key | Value | Unit | Printed | Source | Locator | Consumer | Check |", "|---|---|---|---|---|---|---|---|"]
     for r in rs:
         md.append(f"| `{r['Key']}` | {r['Value']} | {r['Unit']} | {r['Printed']} | {r['Source']} | {r['Locator']} | {r['Consumer']} | {r['Check']} |")

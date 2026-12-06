@@ -1,4 +1,4 @@
-"""Record which verified-register keys production modules actually read at run time.
+"""Record which verified-register keys production modules read during tests.
 
 Runs the test suite in-process with `verified_source_values.get/value` wrapped; a read counts only when the calling
 frame is a production module (not tests, tools or the register itself). Output: LITERATURE/Components/REGISTER_RUNTIME_CONSUMERS.json.
@@ -29,20 +29,26 @@ def _production_consumer(frame, root):
         [REF docs/source/tools/build_register_consumer_map.py.md]
 
     Limitations:
-        Preserve inspect.getframeinfo's filename selection and the previous
-        path exclusions. Attribution is observed during tests, not a proof
+        Ignore synthetic frame names before resolving repository paths.
+        Attribution is observed during tests, not a proof
         that all production execution paths consume these values.
     """
     for _ in range(6):
         if frame is None:
             break
         filename = inspect.getsourcefile(frame) or inspect.getfile(frame)
+        function = frame.f_code.co_name
         frame = frame.f_back
+        if filename.startswith('<'):
+            continue
         try:
             rel = Path(filename).resolve().relative_to(root).as_posix()
         except ValueError:
             continue
-        if rel.startswith(("tests/", "tools/")) or rel.endswith("verified_source_values.py"):
+        if rel.startswith(("tests/", "tools/")) or rel.endswith(("verified_source_values.py", "conftest.py")):
+            continue
+        # A generic lookup can expose every key without a production consumer.
+        if rel == "components/sections/literature_parameter_sets.py" and function in ("family", "<dictcomp>"):
             continue
         return rel
     return None
@@ -74,9 +80,13 @@ def main() -> int:
         rc = pytest.main(["tests", "-q", "-p", "no:cacheprovider", "--deselect", "tests/test_material_result_display_recovery.py"])
     finally:
         vsv.get = orig_get
-    OUT.write_text(json.dumps({k: sorted(v) for k, v in sorted(seen.items())}, indent=1), encoding="utf-8")
     print(f"keys read by production modules: {len(seen)} of {len(vsv.keys())}; pytest rc={rc}")
-    return 0 if rc == 0 else 1
+    if rc != 0:
+        print(f"Existing consumer map retained after failed verification: {OUT.name}")
+        return 1
+    from components.inputs.output_contract import atomic_json
+    atomic_json(OUT, {k: sorted(v) for k, v in sorted(seen.items())})
+    return 0
 
 
 if __name__ == "__main__":

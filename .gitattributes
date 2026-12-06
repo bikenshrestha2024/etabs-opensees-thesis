@@ -1,6 +1,7 @@
 excel/source/Storey[[:space:]]3[[:space:]]Outrigger[[:space:]]Belt[[:space:]]Truss[[:space:]]Cap[[:space:]]Truss[[:space:]]ETABS[[:space:]]full[[:space:]]export[[:space:]]ULS[[:space:]]Case_compressed.xlsx filter=lfs diff=lfs merge=lfs -text
 
 docs/validation/LITERATURE_CODE_MAP.* text eol=lf
+LITERATURE/MASTER_LITERATURE_INDEX.csv text eol=lf
 archive/launchers/*.py text eol=lf
 docs/nbc105/normative_register/* text eol=lf
 # The V156 research preset verifies the raw model-data SHA-256.
