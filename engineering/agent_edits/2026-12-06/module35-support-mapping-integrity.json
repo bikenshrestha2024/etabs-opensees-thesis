@@ -1,0 +1,23 @@
+{
+  "editor": "ChatGPT GPT-6.2",
+  "baseline": "e9b4b31a63330800c04d7c1decdd20ae0151aecf",
+  "source_blobs": {
+    "single_file": "88701863a430eb3a5488ffde32afc9b0de4ad090",
+    "legacy": "4b5154042d449c0b6f9e4e64415a1c7e50b08633"
+  },
+  "scope": "EXTEND standalone support comparison identity guards",
+  "tests": {
+    "isolated_transcribed_single_file_comparator": {
+      "baseline_passed": 4,
+      "candidate_passed": 12,
+      "fixtures": 12,
+      "valid_output_equivalence": 2,
+      "python": "3.13.5",
+      "method": "real temporary CSV files; source bytes checked; not production import"
+    },
+    "production": "PENDING"
+  },
+  "native": "NOT_VERIFIED",
+  "performance": "NOT_MEASURED",
+  "engineering_contract": "unchanged"
+}

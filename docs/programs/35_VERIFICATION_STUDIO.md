@@ -18,3 +18,7 @@ The GUI requires Tk. B01–B11 require OpenSeesPy in the selected interpreter. B
 - B12 checks the force-law equation. Native viscous-element response and experimental damper calibration require separate evidence. [OpenSees Viscous material](https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/Viscous.html) · [Constantinou and Symans (1992), NCEER-92-0032](https://www.buffalo.edu/mceer/catalog.host.html/content/shared/www/mceer/publications/NCEER-92-0032.detail.html)
 
 Treat the output as independent component evidence for the exact model and metrics run. For source-bound ETABS comparisons and project acceptance, use the [thesis acceptance register](../00_THESIS_ACCEPTANCE_GATES.md).
+
+## 2026-12-06 — mapped support identity validation
+
+The 32-support comparator checks uniqueness using positive integer OpenSees tags, so different text representations of the same tag cannot count as separate supports. Selected ETABS source IDs must be nonblank and unique after trimming whitespace; case and original reported labels are retained. Both Studio variants reject invalid mappings before creating comparison output. The existing single-file fresh-output requirement remains; legacy two-file valid-output behavior is unchanged. No actual source mapping, physical restraints, loads, force values, tolerance or benchmark equation is changed. This still screens user-supplied mappings rather than proving the true project tag set or six-component native equivalence. Regression: `tests/test_verification_studio_dispatch_contract.py`.
