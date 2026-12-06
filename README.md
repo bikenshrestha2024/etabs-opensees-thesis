@@ -1,44 +1,21 @@
-> **Verified integrated CI findings (2026-11-22):** [396 active production Python modules; 32 clone groups; 82 executable legacy literals; open native acceptance gates](REVIEW_MAIN/08_SOFTWARE_SECURITY/20261122_VERIFIED_CI_AUDIT_READOUT.md). The source/migration audit is improved; no complete ETABS/OpenSees numerical certification or automatic historical data migration is claimed.
-
-> **Integrated source and migration audit (2026-11-22):** [Full current findings and explicit engineering acceptance gates](REVIEW_MAIN/08_SOFTWARE_SECURITY/20261122_INTEGRATED_ENGINEERING_AND_MIGRATION_AUDIT.md). The current GitHub static audit passed; six deferred import groups and 82 code/configuration legacy output references remain classified as review work. Native 32/76/97 gravity, NBC 105/ESM/MRSM, nonlinear time-history and complete saved-case migration are **not approved** by a green static check.
-
-> **Current active modules (2026-11-22):** [Unified component index](components/README.md) · [Source identity, module interfaces and duplicate-code review](docs/architecture/ACTIVE_MODULE_INTEGRATION_AUDIT_20261122.md) · [Uniform output ownership](docs/architecture/UNIFORM_OUTPUT_STRUCTURE_20261122.md). Legacy V134 module inventories and historical worksheets are not the current source of truth; the CI index checks actual checked-in Python files. Native ETABS/OpenSees engineering acceptance remains open.
-
-> **Integrated repository audit and evidence:** [Consolidated 3,039-file inventory, dependency findings, engineering acceptance gates and run output contract](REVIEW_MAIN/08_SOFTWARE_SECURITY/20261115_V31_INTEGRATED_REPOSITORY_AUDIT.md). [Repeatable audit script](tools/audit_repository_integrated.py); [review findings CSV](docs/review/ledger/20261115_V31_INTEGRATED_FINDINGS.csv). Passing static CI does not establish native ETABS/OpenSees equivalence.
-
-> **Root archive index:** [Historical research notes organized by family](archive/previous_versions/HISTORICAL_NOTES/README.md) (13 byte-identical relocated files; 173 tracked root files).
-
-> **Root organization audit (2026-11-15):** [Measured root clutter, relocation safety and verification gaps](docs/review/20261115_ROOT_LAYOUT_AND_COMPATIBILITY_AUDIT.md). Thirteen historical documentation-only notes were archived with unchanged Git blob SHAs; no solver modules or historical result artifacts were moved.
-
-> **Thesis knowledge base (what / when / why / how / where / which / who):** [Open the organized knowledge base](KNOWLEDGE_BASE/README.md) · [15 source-linked workflow cards](KNOWLEDGE_BASE/01_WORKFLOWS/WORKFLOW_CARDS.csv) · [folder ownership](KNOWLEDGE_BASE/02_REPOSITORY_STRUCTURE/README.md) · [UI speed and accuracy](KNOWLEDGE_BASE/03_UI_PERFORMANCE/README.md). Canonical launchers/source paths are preserved; no engineer signoff or NLTHA acceptance is inferred.
-
-**Start: [`01_MAIN_GUI.py`](01_MAIN_GUI.py)** · [Archived main launchers](archive/launchers/README.md) · [Ordered programs](launchers/README.md) · [All Excel workbooks](excel/README.md) · [Publication decisions](docs/review/EXCEL_AND_LAUNCHER_PUBLICATION_DECISIONS.md)
-
-> **Task-separated navigation (Phase 2):** [ETABS](01_ETABS/README.md) · [OpenSees](02_OPENSEES/README.md) · [Integration](03_INTEGRATION/README.md) · [Python](04_PYTHON/README.md) · [AI/Token saving](05_AI_TOKEN_SAVING/README.md) · [Research](06_RESEARCH/README.md) · [Thesis review](07_REVIEW_MAIN/README.md). [Python ownership and duplicate baseline](engineering/registry/INVENTORY_INTERPRETATION.md) · [Standalone benchmark scope](02_OPENSEES/README.md). The existing numerical launchers are **unchanged**; do not interpret a static inspection as ETABS/OpenSees solver validation.
-
-> **ETABS–OpenSees Thesis — New beginner task navigation:** [Start with ETABS, OpenSees, integration, Python, AI token-saving and research](engineering/README_START_HERE.md). See [governance rules](engineering/rules/CORE_RULES.md), [module owners](engineering/registry/CANONICAL_MODULES.csv) and [migration status](engineering/migration/ORGANIZATION_PHASE_1.md). This organizational overlay preserves existing launchers and solver modules; ETABS-free standalone OpenSees remains a future, gated milestone.
-
-> **2026-11-12 current thesis action plan:** [P0–P2 delivery workboard](docs/review/20261112_THESIS_DELIVERY_WORKBOARD.md) · [nonlinear readiness dashboard](docs/programs/02_NONLINEAR_READINESS_EVIDENCE_DASHBOARD.md) · [literature by use](LITERATURE/README.md). The readiness GUI detects the standard builder for inspection only; material references do not automatically qualify the project for NLTHA. No accepted full-model nonlinear result is claimed.
-
 # ETABS to OpenSeesPy - NBC 105:2025 thesis research
 
-**[00 — Ordered launchers](00_READ_FIRST_RUN_ORDER.md)** · **[Per-program manuals](docs/programs/00_PROGRAM_INDEX.md)** · **[Historical rename map](docs/00_WORK_ORDER_RENAME_MAP.md)** · **[Baseline handoff](START_HERE_V167.md)**
+Run [`01_MAIN_GUI.py`](01_MAIN_GUI.py) from the complete checkout to open the workbench.
 
-Use the [current launcher index](docs/programs/00_PROGRAM_INDEX.md) for all canonical entry points, including input synchronization, device benchmarks, motion audits and the evidence dashboard. Launcher numbers are sequential display IDs (01–34). The [00–09 engineering dependency map](docs/review/00_CANONICAL_RUN_ORDER_AND_NAMING.md) defines prerequisites. Use `python tools/run_workflow.py OLD_FILENAME.py` for names in the [historical migration map](docs/00_WORK_ORDER_RENAME_MAP.md). Experimental sources and historical outputs keep their provenance names.
+- For setup, analysis prerequisites and the 34 current launchers, use the [workflow start page](00_READ_FIRST_RUN_ORDER.md) and [program index](docs/programs/00_PROGRAM_INDEX.md).
+- For saved commands that use older filenames, use [launcher compatibility](launchers/README.md).
+- For source files and project conventions, use the [engineering navigation](engineering/README_START_HERE.md), [component index](components/README.md), [organization guide](docs/00_REPOSITORY_ORGANIZATION.md), [thesis knowledge base](KNOWLEDGE_BASE/README.md) and [Excel workbook index](excel/README.md).
 
-**Open blocker:** The full-building nonlinear time history still has an unresolved first-step transient failure; no complete validated NLTHA or certified optimum is claimed. The rename itself has not been validated by a native solver run.
+The full-building nonlinear time-history study still has an open first-step failure and pending model qualification. The [thesis acceptance gates](docs/00_THESIS_ACCEPTANCE_GATES.md) record the engineering status.
 
-[Research modeling basis](Research_Components/02_MODELLING_BASIS.md) · [Organization policy](docs/00_REPOSITORY_ORGANIZATION.md)
-
-
-**V169 nonlinear diagnostic enhancement:** [21 — NLTHA triage](docs/programs/21_NLTHA_TRIAGE.md) generates isolated ZERO/X/Y/XY probes, validates accelerogram quality and records explicit full-record evidence gates. Existing first-step failure is not resolved.
+Launcher 26 generates isolated ZERO/X/Y/XY probes, checks accelerogram quality and records full-record evidence gates. See the [NLTHA triage guide](docs/programs/21_NLTHA_TRIAGE.md).
 
 ## Research source documentation
 
 - [Active component source guides](docs/source/00_SOURCE_GUIDE_INDEX.md)
 - [Uniform output-folder standard](docs/OUTPUT_FOLDER_STANDARD.md) and read-only layout audit `tools/audit_output_layout.py`
 - [Scientific reference and citation register](docs/00_RESEARCH_REFERENCES.md)
-- [Thesis NLTHA acceptance gates](docs/00_THESIS_ACCEPTANCE_GATES.md)
+- [Research modeling basis](Research_Components/02_MODELLING_BASIS.md)
 - [Contributor / ChatGPT / Codex instructions](AGENTS.md)
 
 This documentation does not certify native solver convergence or project-specific material calibration.
@@ -53,6 +30,10 @@ The exploratory runner now includes physical wall geometry preflight (stage 01),
 ## Historical version organization
 
 Superseded root versioned reports, manifests and logs are stored under [archive/previous_versions](archive/previous_versions/README.md), grouped by filename family. Only the latest version in each family stays at root, except two older Python compatibility facades still consumed by the GUI. The archive manifest documents those exceptions and exact original hashes.
+
+- For the November 15 baseline, see the [integrated audit](REVIEW_MAIN/08_SOFTWARE_SECURITY/20261115_V31_INTEGRATED_REPOSITORY_AUDIT.md), [findings CSV](docs/review/ledger/20261115_V31_INTEGRATED_FINDINGS.csv) and [root layout review](docs/review/20261115_ROOT_LAYOUT_AND_COMPATIBILITY_AUDIT.md).
+- For the November 22 baseline, see the [CI findings](REVIEW_MAIN/08_SOFTWARE_SECURITY/20261122_VERIFIED_CI_AUDIT_READOUT.md), [migration and engineering audit](REVIEW_MAIN/08_SOFTWARE_SECURITY/20261122_INTEGRATED_ENGINEERING_AND_MIGRATION_AUDIT.md), [module integration audit](docs/architecture/ACTIVE_MODULE_INTEGRATION_AUDIT_20261122.md) and [output ownership review](docs/architecture/UNIFORM_OUTPUT_STRUCTURE_20261122.md).
+- For preserved material, see the [archived launchers](archive/launchers/README.md), [historical research notes](archive/previous_versions/HISTORICAL_NOTES/README.md), [V167 handoff](START_HERE_V167.md), [November 12 delivery workboard](docs/review/20261112_THESIS_DELIVERY_WORKBOARD.md) and [publication decisions](docs/review/EXCEL_AND_LAUNCHER_PUBLICATION_DECISIONS.md).
 
 
 The [expanded visual material workbench](docs/programs/06_MATERIAL_DEVICE_VALIDATION_EXPANDED.md) retains V149 Concrete01/Steel02/FVD/BRB plots and adds Concrete02/ConcreteCM/SteelMPF/E-SFI panels plus full research catalog and calibration tools.
@@ -69,7 +50,7 @@ NBC 105:2025 clause modules, matrices and project declarations: [clause register
 **2026-11 research update:** [Verified NBC 105:2025 NLTHA clauses, OpenSees implementation and recent research evidence](docs/00_NBC105_2025_NONLINEAR_RESEARCH_IMPLEMENTATION.md). The new optional strict metadata precheck does not approve real model behavior or a completed earthquake analysis.
 
 
-[Stage 32: NBC 105:2025 paired accelerogram spectrum scaling audit](docs/programs/32_NBC105_PAIR_SPECTRUM_AUDIT.md) screens actual records, computes separate X/Y spectral candidate factors, and selects the smaller when valid; this is research screening only.
+Launcher 20 screens paired records, computes separate X/Y spectral candidate factors and selects the smaller when valid. See the [NBC 105:2025 pair-spectrum audit guide](docs/programs/32_NBC105_PAIR_SPECTRUM_AUDIT.md).
 
 
 **Bidirectional earthquake setup:** [NBC 105:2025 XY/YX, vertical-action scope and exact OpenSees acceleration scaling](docs/programs/33_NBC105_XY_YX_VERTICAL_AND_SCALE_GUIDE.md). Horizontal XY/YX inputs remain 3D structural NLTHA; §4.3 vertical triggers require separate documented review.
@@ -93,7 +74,7 @@ The latest [16-component, eight-pair SeismoMatch record audit](docs/ground_motio
 
 ### Two NBC105:2025 target spectra (RC shear-wall dual system)
 
-Do not treat conditional Soil-C-only SeismoMatch PSA residuals as Soil-D validation. The target spectra are now separately generated under [Stage 34](docs/programs/34_NBC105_RC_DUAL_SOIL_C_D_TARGETS.md) from Eq 4.1(2) and the RC dual-system Table 5-2 (R_mu=3.5, Omega_u=1.4, Omega_s=1.2). Soil C and D must be reviewed as distinct analysis cases with separately assigned actual site category, Z/I and matched record set. The code intentionally refuses unreviewed extrapolation beyond 6 s.
+Launcher 19 generates separate Soil C and D spectra from Eq. 4.1(2) and the RC dual-system Table 5-2 (R_mu=3.5, Omega_u=1.4, Omega_s=1.2). Review each soil case with its actual site category, Z/I and matched record set. The implementation refuses unreviewed extrapolation beyond 6 s. See the [Soil C and D target guide](docs/programs/34_NBC105_RC_DUAL_SOIL_C_D_TARGETS.md).
 
 
 ## Soil C primary full NLTHA research workflow (2026-11-04)

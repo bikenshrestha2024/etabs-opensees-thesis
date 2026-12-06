@@ -195,7 +195,7 @@ class ReferenceOnly(unittest.TestCase):
     def test_no_building_model_module_reads_the_pacheco_keys(self):
         import re
         pat = re.compile(r"pacheco2019")
-        readers = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "components").rglob("*.py") if pat.search(p.read_text(encoding="utf-8", errors="ignore")))
+        readers = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "components").rglob("*.py") if pat.search(p.read_text(encoding="utf-8", errors="ignore")))
         self.assertEqual(readers, ["components/sections/verified_source_values.py"])
 
     def test_model_layer_still_uses_the_published_en2023_default(self):

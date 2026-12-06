@@ -30,4 +30,4 @@ position or NBC compliance.
 [Historical rename map](docs/00_WORK_ORDER_RENAME_MAP.md) ·
 [Review ledger](docs/review/ledger/README.md)
 
-[Clean numbered launcher list](launchers/README.md) · [All Excel workbooks](excel/README.md)
+[All Excel workbooks](excel/README.md)

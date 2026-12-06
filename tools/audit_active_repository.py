@@ -20,6 +20,7 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ROOTS = ("components", "src", "tests", "tools")
+PROGRAM_INDEX = Path("docs/programs/00_PROGRAM_INDEX.md")
 # Support both direct script and package import from a fresh checkout.
 import sys
 if str(ROOT) not in sys.path:
@@ -137,10 +138,13 @@ def inspect_root_numbering(root):
             "numbered_file_count": len(names), **findings}
 
 
-def _broken_local_links(document, source, root):
+def _inline_links(source):
+    return set(re.findall(r"\[[^\]\n]+\]\(([^)\s]+)\)", source))
+
+
+def _broken_local_links(document, links, root):
     """Find unresolved paths in the inline Markdown links used by launcher guides."""
     broken = []
-    links = set(re.findall(r"\[[^\]\n]+\]\(([^)\s]+)\)", source))
     for link in sorted(links):
         try:
             parts = urlsplit(link)
@@ -162,7 +166,7 @@ def inspect_program_index(root):
     [REF docs/source/tools/audit_active_repository.py.md] Navigation audit.
     """
     root = Path(root).resolve()
-    index = root / "docs/programs/00_PROGRAM_INDEX.md"
+    index = root / PROGRAM_INDEX
     findings = dict(index_read_error=None, registry_order_mismatch=False,
                     invalid_launcher_links=[], invalid_guide_links=[],
                     unreadable_program_guides=[], broken_program_links={})
@@ -178,25 +182,36 @@ def inspect_program_index(root):
         findings["index_read_error"] = type(exc).__name__
     expected = [(f"{number:02d}", name) for number, name in sorted(CANONICAL.items())]
     findings["registry_order_mismatch"] = [(n, name) for n, name, _, _ in rows] != expected
-    for _, name, launcher, guide in rows:
+    for number, name, launcher, guide in rows:
+        registered = CANONICAL.get(int(number)) == name
         try:
             target = (index.parent / launcher).resolve()
-            if name not in CANONICAL.values() or target != root / name or not target.is_file():
+            if not registered or target != root / name or not target.is_file():
                 findings["invalid_launcher_links"].append(name)
         except (OSError, RuntimeError, ValueError):
             findings["invalid_launcher_links"].append(name)
         try:
             target = (index.parent / guide).resolve()
             if not target.is_relative_to(root / "docs") or target.suffix != ".md" or not target.is_file():
-                findings["invalid_guide_links"].append(name)
-        except (OSError, RuntimeError, ValueError):
+                raise ValueError("Program guide must be a local Markdown file under docs/")
+            if registered:
+                launcher_file = root / name
+                if launcher_file.is_symlink():
+                    raise OSError("Linked launcher is not trusted")
+                launcher_source = launcher_file.read_text(encoding="utf-8-sig")
+                docstring = ast.get_docstring(ast.parse(launcher_source)) or ""
+                guide_path = target.relative_to(root).as_posix()
+                if f"[REF {guide_path}]" not in docstring:
+                    findings["invalid_guide_links"].append(name)
+        except (OSError, RuntimeError, ValueError, SyntaxError):
             findings["invalid_guide_links"].append(name)
     for guide in sorted(index.parent.glob("*.md")):
         relative = guide.relative_to(root).as_posix()
         try:
             if guide.is_symlink():
                 raise OSError("Linked program guide is not trusted")
-            links = _broken_local_links(guide, guide.read_text(encoding="utf-8-sig"), root)
+            source = guide.read_text(encoding="utf-8-sig")
+            links = _broken_local_links(guide, _inline_links(source), root)
         except (OSError, UnicodeError):
             findings["unreadable_program_guides"].append(relative)
         else:
@@ -207,13 +222,13 @@ def inspect_program_index(root):
 
 
 def inspect_launcher_readme(root):
-    """Check the quick launcher list and its inline local navigation links.
+    """Check that the launcher README points to the single numbered index.
 
     [REF docs/source/tools/audit_active_repository.py.md] Navigation audit.
     """
     root = Path(root).resolve()
     readme = root / "launchers/README.md"
-    findings = dict(read_error=None, registry_order_mismatch=False, invalid_launcher_links=[],
+    findings = dict(read_error=None, missing_program_index_link=False, duplicate_launcher_rows=[],
                     broken_local_links=[])
     try:
         if readme.is_symlink():
@@ -223,16 +238,12 @@ def inspect_launcher_readme(root):
         findings["read_error"] = type(exc).__name__
         source = ""
 
-    rows = re.findall(r"^\| (\d{2}) \| \[([^\]]+)\]\(([^)]+)\) \|\s*$", source, re.M)
-    expected = [(f"{number:02d}", name) for number, name in sorted(CANONICAL.items())]
-    findings["registry_order_mismatch"] = [(n, name) for n, name, _ in rows] != expected
-    for number, name, link in rows:
-        if name != CANONICAL.get(int(number)) or link != f"../{name}":
-            findings["invalid_launcher_links"].append(name)
-
-    findings["broken_local_links"] = _broken_local_links(readme, source, root)
-    return {"status": "VIOLATIONS" if any(findings.values()) else "CLEAN",
-            "row_count": len(rows), **findings}
+    links = _inline_links(source)
+    findings["missing_program_index_link"] = f"../{PROGRAM_INDEX.as_posix()}" not in links
+    findings["duplicate_launcher_rows"] = re.findall(
+        r"^\|[ \t]*\d{2}[ \t]*\|[ \t]*\[?`?([0-9]{2}_[A-Z0-9_]+\.py)\b", source, re.M)
+    findings["broken_local_links"] = _broken_local_links(readme, links, root)
+    return {"status": "VIOLATIONS" if any(findings.values()) else "CLEAN", **findings}
 
 
 def tracked_launcher_references(root=ROOT):
@@ -362,7 +373,7 @@ def main(argv=None):
     cli.add_argument("--strict-numbering", action="store_true",
                      help="Fail on any numbered root path or registry inconsistency.")
     cli.add_argument("--strict-navigation", action="store_true",
-                     help="Fail on inconsistent launcher tables or broken navigation links.")
+                     help="Fail on an inconsistent program index or broken launcher navigation.")
     cli.add_argument("--tracked-launcher-references", action="store_true",
                      help="Scan tracked text and workbook XML for literal launcher references.")
     args = cli.parse_args(argv)
