@@ -2,6 +2,8 @@
 
 [REF components/inputs/etabs_excel_selection.py]
 
+Gravity's incremental lot picker uses `select_analysis_lots(..., allow_partial=True)`. A read-only catalog resolves the unique reaction worksheet if present. The other workbook roles and overlapping analysis tables are rejected. A partial selection can be read into the private analysis reference while the independent reaction comparison awaits a Joint Reactions source.
+
 This module classifies **user-selected local** ETABS Excel workbooks without
 modifying files, changing ETABS model settings, inventing output data or
 requesting source upload. The roles are:

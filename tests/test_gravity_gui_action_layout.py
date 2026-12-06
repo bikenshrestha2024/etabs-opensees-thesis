@@ -65,6 +65,14 @@ class GravityLayoutTests(unittest.TestCase):
         self.assertIn('elastic_comparison=True,auto=True',self.source)
         self.assertIn('primary32_summary["numerical_agreement"]=="MISMATCH"',self.source)
         self.assertIn("max pointwise residual=",self.source)
+        self.assertIn("stiffness basis: ", self.source)
+        self.assertIn('command=self._run_verified_edge_meshes', self.source)
+
+    def test_analysis_lot_controls_allow_a_separate_read(self):
+        self.assertIn('text="Add analysis Excel lots…"', self.source)
+        self.assertIn('text="Clear analysis lots"', self.source)
+        self.assertIn('text="Read selected analysis lots"', self.source)
+        self.assertIn('self._build_combined_reference(analysis_only=True)', self.source)
 
     def test_physics_callbacks_and_analysis_routines_remain_named(self):
         for callback in ("run", "run_both_wall_supports", "_inputs",

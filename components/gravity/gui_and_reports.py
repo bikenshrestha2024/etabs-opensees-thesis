@@ -164,6 +164,8 @@ class GravityAnalysisGUI:
         self.etabs_native_assignment_var=tk.StringVar(value="")
         self.etabs_beam_forces_paths=[]
         self.etabs_analysis_paths=[]
+        self.etabs_lots_var = tk.StringVar(value="No analysis lots selected.")
+        self._analysis_lots_busy = False
         self.etabs_case_var = tk.StringVar(value="1. DL + LL")
         self.allow_alternate_edb = tk.BooleanVar(value=False)
         self.launch_etabs_for_gravity = tk.BooleanVar(value=True)
@@ -258,12 +260,13 @@ class GravityAnalysisGUI:
                 self.etabs_native_assignment_var.set("")
                 self.etabs_beam_forces_paths=[]
                 self.etabs_analysis_paths=[]
+                self._show_analysis_lots()
             self._registered_source_owner=original
             # Rebuilds share the original export's private source evidence.
             staged = staged_gravity_workbooks(original)
             for role, variable in (("etabs_full_table", self.etabs_full_table_var),
                                    ("etabs_assignment", self.etabs_native_assignment_var)):
-                if not variable.get():
+                if not variable.get() and not (role == "etabs_full_table" and self.etabs_analysis_paths):
                     value = staged.get(role)
                     if not value:
                         value = registered_project_source(folder, role, missing_lfs='skip')
@@ -286,6 +289,7 @@ class GravityAnalysisGUI:
                 chosen=select_analysis_lots(selected)
                 self.etabs_full_table_var.set(str(chosen["analysis"]))
                 self.etabs_analysis_paths=list(chosen["analysis_files"])
+                self._show_analysis_lots()
                 if len(chosen["analysis_files"])>1:
                     self.status_var.set(
                         f"Analysis lots selected: {len(chosen['analysis_files'])}; "
@@ -295,6 +299,69 @@ class GravityAnalysisGUI:
                         f"Single analysis file selected: {chosen['analysis'].name}.")
         except Exception as exc:
             messagebox.showerror("Wrong ETABS source role",str(exc),parent=self.win)
+
+    def _show_analysis_lots(self):
+        if not self.etabs_analysis_paths:
+            self.etabs_lots_var.set("No analysis lots selected.")
+            return
+        owner = self.etabs_full_table_var.get()
+        names = ", ".join(path.name for path in self.etabs_analysis_paths)
+        reaction_lot = Path(owner).name if owner else "pending"
+        self.etabs_lots_var.set(
+            f"{len(self.etabs_analysis_paths)} analysis workbook(s) | Joint Reactions: {reaction_lot}\n{names}")
+
+    def _clear_analysis_lots(self):
+        if self.etabs_full_table_var.get() in {str(path) for path in self.etabs_analysis_paths}:
+            self.etabs_full_table_var.set("")
+        self.etabs_analysis_paths = []
+        self._show_analysis_lots()
+
+    def _add_analysis_lots(self):
+        """Add original ETABS workbooks incrementally while resolving the reaction worksheet."""
+        if self._analysis_lots_busy:
+            return
+        selected = filedialog.askopenfilenames(
+            parent=self.win, title="Add ETABS analysis Excel lots",
+            filetypes=[("ETABS Excel workbooks", "*.xlsx *.xlsm")])
+        if not selected:
+            return
+        from queue import Empty, SimpleQueue
+        from components.inputs.etabs_excel_selection import select_analysis_lots
+
+        original = tuple(self.etabs_analysis_paths)
+        owner = self.etabs_full_table_var.get()
+        model = self.model_var.get()
+        results = SimpleQueue()
+        self._analysis_lots_busy = True
+        self.status_var.set("Checking selected Excel files for worksheet ownership…")
+
+        def work():
+            try:
+                results.put((select_analysis_lots((*original, *selected), allow_partial=True), None))
+            except Exception as exc:
+                results.put((None, str(exc)))
+
+        def poll():
+            try:
+                choice, error = results.get_nowait()
+            except Empty:
+                self.win.after(100, poll)
+                return
+            self._analysis_lots_busy = False
+            if (original != tuple(self.etabs_analysis_paths)
+                    or owner != self.etabs_full_table_var.get() or model != self.model_var.get()):
+                return
+            if error:
+                self.status_var.set("Excel lot selection needs review. Review the worksheet owners.")
+                messagebox.showerror("ETABS analysis lots", error, parent=self.win)
+                return
+            self.etabs_analysis_paths = choice["analysis_files"]
+            self.etabs_full_table_var.set(str(choice["analysis"] or ""))
+            self._show_analysis_lots()
+            self.status_var.set("Analysis workbook selection updated.")
+
+        threading.Thread(target=work, daemon=True).start()
+        self.win.after(100, poll)
 
     def _choose_all_etabs_excel_sources(self):
         """One multiselect picker for analysis, assignment, and ALL beam parts."""
@@ -323,6 +390,7 @@ class GravityAnalysisGUI:
                 self.etabs_native_assignment_var.set(str(grouped["assignment"]))
             self.etabs_beam_forces_paths=list(grouped["beam"])
             self.etabs_analysis_paths=list(grouped["analysis_files"])
+            self._show_analysis_lots()
             names=", ".join(path.name for path in grouped["beam"])
             self.status_var.set(
                 f"Sources selected: {len(grouped['analysis_files'])} analysis Excel files + "
@@ -462,33 +530,35 @@ class GravityAnalysisGUI:
         except Exception as exc:
             messagebox.showerror("ETABS beam-force audit",str(exc),parent=self.win)
 
-    def _build_combined_reference(self):
-        """Run the existing combined importer in a private source-only stage."""
+    def _build_combined_reference(self, *, analysis_only=False):
+        """Read selected Excel lots into the existing private reference store."""
         from components.inputs.output_layout import export_root_for
         from components.inputs.output_contract import create_case_run, record_case_status
         if getattr(self, "_combined_reference_busy", False):
             messagebox.showerror("Combined ETABS reference", "A combined reference import is already running", parent=self.win)
             return
         try:
-            if not self.model_var.get() or not self.etabs_analysis_paths or not self.etabs_beam_forces_paths:
+            analysis_paths = tuple(self.etabs_analysis_paths)
+            beam_paths = () if analysis_only else tuple(self.etabs_beam_forces_paths)
+            if not self.model_var.get() or not analysis_paths:
+                raise ValueError("Select the current model and its analysis Excel lot(s) first")
+            if not analysis_only and not beam_paths:
                 raise ValueError("Select current model and all analysis/beam Excel files together first")
             root = export_root_for(Path(self.model_var.get()).resolve().parent)
-            if not messagebox.askyesno("Build private combined reference",
-                    f"Read {len(self.etabs_analysis_paths)} analysis files and {len(self.etabs_beam_forces_paths)} beam files?\n"
-                    "This creates reference-only evidence, not EDB or solver acceptance.", parent=self.win):
-                return
-            stage = create_case_run(root, "ETABS_EXPORT", "COMBINED_REFERENCE", state="SOURCE_ONLY")
+            kind = "ANALYSIS_LOT_REFERENCE" if analysis_only else "COMBINED_REFERENCE"
+            stage = create_case_run(root, "ETABS_EXPORT", kind, state="SOURCE_ONLY")
             destination = stage / "02_RESULTS" / "ETABS_REFERENCE"
             log_path = stage / "01_LOGS" / "combined_reference.log"
             runner = _runtime_repo_root() / "tools" / "REGISTER_CURRENT_ETABS_TABLES.py"
             command = [sys.executable, str(runner), "--analysis-reference",
-                       *map(str, self.etabs_analysis_paths), "--reference-beams",
-                       *map(str, self.etabs_beam_forces_paths), "--reference-storage", "sqlite",
+                       *map(str, analysis_paths), "--reference-storage", "sqlite",
                        "--reference-output", str(destination)]
+            if beam_paths:
+                command.extend(("--reference-beams", *map(str, beam_paths)))
             import queue
             results = queue.SimpleQueue()
             self._combined_reference_busy = True
-            self.status_var.set("Building private all-case reference. Progress log: " + str(log_path))
+            self.status_var.set("Reading ETABS Excel workbooks. Progress log: " + str(log_path))
             record_case_status(stage, "RUNNING", message="Reading original workbook sources")
 
             def worker():
@@ -497,9 +567,14 @@ class GravityAnalysisGUI:
                         result = subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT, check=False)
                     if result.returncode != 0:
                         raise RuntimeError("Combined importer failed; see " + str(log_path))
-                    from components.inputs.etabs_table_bundle import CombinedReference
-                    index = destination / "ETABS_COMBINED_REFERENCE.private.json"
-                    coverage = CombinedReference(index).coverage()
+                    if analysis_only:
+                        index = destination / "ETABS_ANALYSIS_REFERENCE.private.json"
+                        data = json.loads(index.read_text(encoding="utf-8"))
+                        coverage = {"analysis_tables": len(data["tables"])}
+                    else:
+                        from components.inputs.etabs_table_bundle import CombinedReference
+                        index = destination / "ETABS_COMBINED_REFERENCE.private.json"
+                        coverage = CombinedReference(index).coverage()
                     record_case_status(stage, "INCOMPLETE", message="Reference bytes checked; native acceptance pending")
                     results.put((index, coverage, None))
                 except Exception as exc:
@@ -520,10 +595,13 @@ class GravityAnalysisGUI:
                     messagebox.showerror("Combined ETABS reference", error, parent=self.win)
                 else:
                     self.status_var.set("Reference bytes verified; native acceptance pending: " + str(index))
-                    messagebox.showinfo("Combined ETABS reference",
-                        f"{coverage['analysis_tables']} analysis tables and {coverage['beam_unique_rows']} unique beam rows.\n"
-                        f"Select this index in the readiness dashboard:\n{index}\nNative solver acceptance remains unverified.",
-                        parent=self.win)
+                    if analysis_only:
+                        detail = f"Read {coverage['analysis_tables']} analysis tables.\nReference: {index}"
+                    else:
+                        detail = (f"{coverage['analysis_tables']} analysis tables and "
+                                  f"{coverage['beam_unique_rows']} unique beam rows.\n"
+                                  f"Readiness dashboard index: {index}")
+                    messagebox.showinfo("ETABS Excel reference", detail, parent=self.win)
 
             threading.Thread(target=worker, daemon=True).start()
             self.win.after(250, poll)
@@ -1626,8 +1704,17 @@ class GravityAnalysisGUI:
         ttk.Checkbutton(form,
           text="Use a separately saved ETABS gravity-copy EDB (diagnostic only; model equivalence UNVERIFIED)",
           variable=self.allow_alternate_edb).pack(anchor="w",pady=(2,4))
-        self._path_row(form,"Analyzed ETABS full-table XLSX / Joint Reactions CSV (NOT beam parts)",
+        self._path_row(form,"ETABS Joint Reactions source (XLSX or CSV)",
             self.etabs_full_table_var,self._choose_etabs_full_table)
+        lot_controls = ttk.Frame(form)
+        lot_controls.pack(anchor="w", pady=(2, 4))
+        ttk.Button(lot_controls, text="Add analysis Excel lots…",
+                   command=self._add_analysis_lots).pack(side="left")
+        ttk.Button(lot_controls, text="Clear analysis lots",
+                   command=self._clear_analysis_lots).pack(side="left", padx=6)
+        ttk.Button(lot_controls, text="Read selected analysis lots",
+                   command=lambda: self._build_combined_reference(analysis_only=True)).pack(side="left")
+        ttk.Label(form, textvariable=self.etabs_lots_var, wraplength=1050).pack(anchor="w")
         self._path_row(form,
             "Original ETABS frame/material assignment XLSX (BEAM WEIGHT SOURCE)",
             self.etabs_native_assignment_var,
@@ -1723,6 +1810,8 @@ class GravityAnalysisGUI:
                    command=lambda:self._rebuild_verified_clear_beam(
                        elastic_comparison=True,custom_elastic_settings=True)
                    ).pack(side="left",padx=5)
+        ttk.Button(elastic_actions, text="Run verified wall-edge gravity meshes",
+                   command=self._run_verified_edge_meshes).pack(side="left", padx=5)
         ttk.Label(bar,text="Selected condition: ").pack(side="left",padx=(12,2))
         ttk.Label(bar,textvariable=self.gravity_profile_var).pack(side="left")
         ttk.Label(bar,textvariable=self.wall_support_strategy_var).pack(side="left",padx=8)
@@ -1764,8 +1853,6 @@ class GravityAnalysisGUI:
                 messagebox.showerror('Slab load path',str(exc),parent=self.win)
         action_button(verification_page,"Slab load path / formulas",
                       load_path,1,0)
-        action_button(verification_page, "Run verified wall-edge gravity meshes",
-                      self._run_verified_edge_meshes, 1, 1)
         action_button(exports_page,"Export member-action PDF pages",
                       self._export_all_pages,0,0)
         action_button(exports_page,"Bundle gravity evidence ZIP",
@@ -1975,24 +2062,37 @@ class GravityAnalysisGUI:
         """Run the regular Module 17 static solver on selected verified mesh inputs."""
         if self._gravity_busy:
             return
+        from components.gravity.output_ownership import section
+        from components.inputs.output_layout import export_root_for
+
+        selected_model = self.model_var.get().strip()
+        project = export_root_for(Path(selected_model).parent) if selected_model else None
+        inputs = (project / "02_MODEL/SLAB_LOAD_PATH/VERIFIED_NATIVE_WALL_EDGE/01_INPUTS"
+                  if project else None)
+        initial = {"initialdir": str(inputs)} if inputs and inputs.is_dir() else {}
         packages = filedialog.askopenfilenames(
             parent=self.win, title="Select the verified MESH_04, MESH_08 and MESH_16 input archives",
-            filetypes=[("Verified gravity input archives", "*.zip")])
+            filetypes=[("Verified gravity input archives", "*.zip")], **initial)
         if not packages:
             return
+        reference_options = dict(initial)
+        if inputs and (inputs / "ETABS_NATIVE_FULL_GRAVITY.json").is_file():
+            reference_options["initialfile"] = "ETABS_NATIVE_FULL_GRAVITY.json"
         reference = filedialog.askopenfilename(
             parent=self.win, title="Select the native ETABS 1. DL + LL gravity reference",
-            filetypes=[("ETABS gravity reference", "*.json")])
+            filetypes=[("ETABS gravity reference", "*.json")], **reference_options)
         if not reference:
             return
-        output = self.output_var.get().strip() or filedialog.askdirectory(
-            parent=self.win, title="Select a gravity output directory")
-        if not output:
-            return
-        from components.gravity.output_ownership import section
+        if project is not None and self._output_is_automatic:
+            destination = project / "02_GRAVITY/RUNS/VERIFIED_NATIVE_WALL_EDGE"
+        else:
+            output = self.output_var.get().strip() or filedialog.askdirectory(
+                parent=self.win, title="Select a gravity output directory")
+            if not output:
+                return
+            destination = Path(output) / "Verified_Wall_Edge"
 
         root = _runtime_repo_root()
-        destination = Path(output) / "Verified_Wall_Edge"
         try:
             log_path = section(destination, "LOGS", create=True) / (
                 datetime.now().strftime("Wall_Edge_Gravity_%Y%m%d_%H%M%S_%f.log"))
@@ -2014,7 +2114,17 @@ class GravityAnalysisGUI:
                     process = subprocess.run(command, cwd=root, stdout=stream, stderr=subprocess.STDOUT)
                 success = process.returncode == 0
                 message = str(log_path)
-            except OSError as exc:
+                if success:
+                    lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+                    batch = Path(lines[-1].strip()).resolve() if lines else log_path
+                    if (batch.parent != section(destination, "COMPARISONS")
+                            or not batch.name.startswith("Native_Edge_Gravity_") or batch.suffix != ".json"):
+                        raise ValueError("Verified wall-edge result summary is missing from " + str(log_path))
+                    cases = json.loads(batch.read_text(encoding="utf-8"))
+                    peaks = ", ".join(f"MESH_{case['mesh_subdivisions']:02}: "
+                                      f"{case['max_joint_difference_kN']:.3f} kN" for case in cases)
+                    message = "Maximum joint differences | " + peaks + " | " + str(batch)
+            except (OSError, ValueError, TypeError, KeyError) as exc:
                 success = False
                 message = str(exc)
 
@@ -2502,6 +2612,8 @@ class GravityAnalysisGUI:
         else:
             final_state="FINISHED"
             status_name="SOLVER FINISHED; structural ETABS equivalence NOT CERTIFIED"
+        basis = rep.get("stiffness_basis", "UNRECORDED")
+        status_name += " | stiffness basis: " + basis
         self._set_gravity_operation(final_state,
             status_name+" | "+str(out))
         self.status_var.set(f"{status_name} | equilibrium error {rep['equilibrium_error_percent']:.4g}% | {rep['elapsed_seconds']:.2f} s | outputs saved in {out}")
@@ -2515,6 +2627,8 @@ class GravityAnalysisGUI:
               if source_audit_ok else
               "WARNING: full exported source load audit blocked. Review GRAVITY_SOURCE_AUDIT_BLOCKED log.")
             +"\n\n"+status_name
+            +("\n\nFor the corrected benchmark, use Run verified wall-edge gravity meshes."
+              if basis == "LEGACY_GROSS_SHELL" and final_state == "MISMATCH" else "")
             +"\n\nWorkbooks, plots and source audit saved under:\n"+str(out))
         notify=messagebox.showwarning if final_state in ("BLOCKED","MISMATCH") else messagebox.showinfo
         notify("Gravity analysis result",message,parent=self.win)
