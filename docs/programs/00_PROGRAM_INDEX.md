@@ -2,6 +2,8 @@
 
 The root launchers run from 01 through 36. Start with `01_MAIN_GUI.py` and use the engineering dependency map to choose analysis prerequisites. Run `python tools/run_workflow.py OLD_FILENAME.py` for commands in the [historical filename map](../../archive/launchers/20261204_numbering_baseline/README.md). Historical engineering evidence retains its original stage numbers.
 
+In the workbench, select an export and choose **Export operation timings**. Open `09_SOFTWARE_DIAGNOSTICS/Operation_Timings.xlsx` to sort measured operations by duration, module, and outcome. The Ranking sheet groups repeated operations. The Operations sheet includes individual runs and UI dispatch times. A batch and its phases can overlap, so use each row's elapsed duration when locating a bottleneck. [Timing source guide](../source/components/shared/timing.py.md)
+
 | Step | Launcher | Guide | Function |
 |---|---|---|---|
 | 01 | [`01_MAIN_GUI.py`](../../01_MAIN_GUI.py) | [Guide](01_MAIN_GUI.md) | Sole main ETABS-to-OpenSees workbench launcher. |

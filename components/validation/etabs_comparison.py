@@ -1,6 +1,7 @@
 """ETABS/OpenSees comparison contract: explicit units, cases and result bases."""
 from pathlib import Path
 import csv,json,math,time
+from components.shared.timing import operation_timing
 FIELDS=['method','limit_state','case','axis','location','metric','unit','basis']
 _NATIVE_FIELDS=FIELDS+['value','source_file','etabs_source_case','etabs_step_type',
                        'etabs_step_number','etabs_gravity_case','etabs_displacement_basis',
@@ -430,58 +431,60 @@ def save(folder,etabs_path=None,etabs_rows=None,policy=None,*,results_root=None,
     out=_comparison_output(folder,results_root)
     out.mkdir(parents=True,exist_ok=True)
     source_issues=[]
-    rows=collect(folder,source_issues,results_root=results_root,
-                 expected_support_case=expected_support_case,
-                 expected_mass_policy=expected_mass_policy)
-    if not rows:
-        source_issues.append('ZERO_SOURCE_MATCHED_ROWS: Check result location, '
-                             'model SHA, limit state and completed solver outputs.')
-    (out/'Comparison_Source_Exclusions.json').write_text(json.dumps(source_issues,indent=2),encoding='utf-8')
-    def write(p,rr,fields):
-        with p.open('w',newline='',encoding='utf-8-sig') as h:
-            w=csv.DictWriter(h,fieldnames=fields,extrasaction='ignore')
-            w.writeheader();w.writerows(rr)
-    output_fields=FIELDS+['value','source_file','source_execution_status','status','support_case','seismic_mass_policy']
-    write(out/'OpenSees_Normalized.csv',rows,output_fields)
-    template=out/'ETABS_Normalized_Input.csv'
-    draft=[{**{k:r[k] for k in FIELDS},'value':''} for r in rows]
-    existing=None
-    if template.is_file():
-        with template.open(encoding='utf-8-sig',newline='') as stream:
-            existing=list(csv.DictReader(stream))
-    if existing is None or (existing!=draft and not any(r.get('value') for r in existing)):
-        write(template,draft,FIELDS+['value'])
-    if etabs_rows is not None and etabs_path:
-        raise ValueError('Choose either direct API rows or an imported CSV, not both.')
-    direct=etabs_rows is not None
-    native_source=etabs_path
-    if etabs_path:
-        with Path(etabs_path).open(encoding='utf-8-sig') as h:
-            etabs_rows=list(csv.DictReader(h))
-    if etabs_rows is not None:
-        compared=compare(rows,etabs_rows,policy)
-        if direct:
-            reference=_comparison_output(folder,None)
-            reference.mkdir(parents=True,exist_ok=True)
-            native_source=reference/'ETABS_API_Normalized.csv'
-            write(native_source,etabs_rows,_NATIVE_FIELDS)
-        fields=list(dict.fromkeys(FIELDS+['value','source_file','etabs_value','difference',
-                                       'percent_difference','status','note','matching_key']))
-        write(out/'Comparison.csv',compared,fields)
-        from components.validation.etabs_equivalence_report import export_excel
-        export_excel(out,rows,etabs_rows,compared,policy or {})
-        result=compared
-    else:
-        result=rows
-        write(out/'Comparison.csv',rows,output_fields)
-    (out/'Comparison_Guide.txt').write_text(GUIDE,encoding='utf-8')
-    (out/'Comparison_Execution_Profile.json').write_text(json.dumps(dict(support_case=expected_support_case,seismic_mass_policy=expected_mass_policy,source_identity_status='REVIEW_EACH_ROW'),indent=2),encoding='utf-8')
-    (out/'run.json').write_text(json.dumps(
-        dict(elapsed_s=time.perf_counter()-start,row_count=len(result),
-             etabs_file=str(native_source or ''),direct_api=direct,
-             evidence_verified=bool((policy or {}).get('assumptions_verified')),
-             scope=GUIDE),indent=2),encoding='utf-8')
-    return result,out
+    with operation_timing(out, 'ETABS comparison evidence collection'):
+        rows=collect(folder,source_issues,results_root=results_root,
+                     expected_support_case=expected_support_case,
+                     expected_mass_policy=expected_mass_policy)
+    with operation_timing(out, 'ETABS comparison export'):
+        if not rows:
+            source_issues.append('ZERO_SOURCE_MATCHED_ROWS: Check result location, '
+                                 'model SHA, limit state and completed solver outputs.')
+        (out/'Comparison_Source_Exclusions.json').write_text(json.dumps(source_issues,indent=2),encoding='utf-8')
+        def write(p,rr,fields):
+            with p.open('w',newline='',encoding='utf-8-sig') as h:
+                w=csv.DictWriter(h,fieldnames=fields,extrasaction='ignore')
+                w.writeheader();w.writerows(rr)
+        output_fields=FIELDS+['value','source_file','source_execution_status','status','support_case','seismic_mass_policy']
+        write(out/'OpenSees_Normalized.csv',rows,output_fields)
+        template=out/'ETABS_Normalized_Input.csv'
+        draft=[{**{k:r[k] for k in FIELDS},'value':''} for r in rows]
+        existing=None
+        if template.is_file():
+            with template.open(encoding='utf-8-sig',newline='') as stream:
+                existing=list(csv.DictReader(stream))
+        if existing is None or (existing!=draft and not any(r.get('value') for r in existing)):
+            write(template,draft,FIELDS+['value'])
+        if etabs_rows is not None and etabs_path:
+            raise ValueError('Choose either direct API rows or an imported CSV, not both.')
+        direct=etabs_rows is not None
+        native_source=etabs_path
+        if etabs_path:
+            with Path(etabs_path).open(encoding='utf-8-sig') as h:
+                etabs_rows=list(csv.DictReader(h))
+        if etabs_rows is not None:
+            compared=compare(rows,etabs_rows,policy)
+            if direct:
+                reference=_comparison_output(folder,None)
+                reference.mkdir(parents=True,exist_ok=True)
+                native_source=reference/'ETABS_API_Normalized.csv'
+                write(native_source,etabs_rows,_NATIVE_FIELDS)
+            fields=list(dict.fromkeys(FIELDS+['value','source_file','etabs_value','difference',
+                                           'percent_difference','status','note','matching_key']))
+            write(out/'Comparison.csv',compared,fields)
+            from components.validation.etabs_equivalence_report import export_excel
+            export_excel(out,rows,etabs_rows,compared,policy or {})
+            result=compared
+        else:
+            result=rows
+            write(out/'Comparison.csv',rows,output_fields)
+        (out/'Comparison_Guide.txt').write_text(GUIDE,encoding='utf-8')
+        (out/'Comparison_Execution_Profile.json').write_text(json.dumps(dict(support_case=expected_support_case,seismic_mass_policy=expected_mass_policy,source_identity_status='REVIEW_EACH_ROW'),indent=2),encoding='utf-8')
+        (out/'run.json').write_text(json.dumps(
+            dict(elapsed_s=time.perf_counter()-start,row_count=len(result),
+                 etabs_file=str(native_source or ''),direct_api=direct,
+                 evidence_verified=bool((policy or {}).get('assumptions_verified')),
+                 scope=GUIDE),indent=2),encoding='utf-8')
+        return result,out
 
 
 def verify_native_bundle(root, edb, expected_model_sha256):
@@ -602,6 +605,32 @@ def find_verified_etabs_csv(source_folder, results_root):
     return None,'No SHA-verified same-model ETABS API data; '+(' | '.join(reasons[:3]) or 'no sources')
 
 
+def find_approved_etabs_mapping(source_folder, edb):
+    """Get the saved reviewed map for an automatic fresh native read.
+
+    [REF docs/source/components/validation/etabs_comparison.py.md]
+    The original source, assembled model and exact approved mapping must match.
+    """
+    from components.validation.etabs_direct_api import fingerprint, validate_mapping
+
+    folder = Path(source_folder)
+    directory = _comparison_output(folder, None)
+    path = directory / 'ETABS_API_Mapping_SELECTED.json'
+    try:
+        evidence = json.loads((directory / 'ETABS_API_Provenance.json').read_text(encoding='utf-8-sig'))
+        mapping = json.loads(path.read_text(encoding='utf-8-sig'))
+        if (evidence.get('assumptions_verified') is True and mapping.get('assumptions_verified') is True
+                and Path(evidence['edb_path']).resolve() == Path(mapping['source_edb']).resolve() == Path(edb).resolve()
+                and evidence.get('edb_sha256') == fingerprint(edb)
+                and evidence.get('source_model_sha256') == fingerprint(folder / 'OpenSees_Complete_Model_Data_V118.json')
+                and evidence.get('mapping_sha256') == fingerprint(path)):
+            validate_mapping(mapping)
+            return path
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        pass
+    return None
+
+
 def find_native_reference_csv(source_folder, results_root):
     """Find source-bound native reference data without approving case equivalence.
 
@@ -698,8 +727,8 @@ def launch(parent,folder,results_root=None):
    return Path(str(data.get('source_edb',''))).resolve()==Path(chosen).resolve()
   except (OSError,ValueError,TypeError):
    return False
- def direct_api():
-  """Attach to the selected, already-open source .EDB in a COM STA thread."""
+ def direct_api(approved_config=None):
+  """Read native results in a COM STA thread using the reviewed map."""
   if latest['reading_etabs']:return
   import threading
   try:chosen=str(_bound_source_edb(folder))
@@ -710,7 +739,8 @@ def launch(parent,folder,results_root=None):
   verified_previous,_=find_verified_etabs_csv(folder,comparison_root)
   if verified_previous:
    previous=verified_previous.parent/'ETABS_API_Mapping_SELECTED.json'
-  config=(str(previous) if previous.is_file() and
+  config=(str(approved_config) if approved_config is not None else
+          str(previous) if previous.is_file() and
           _mapping_file_is_selected_source(previous,chosen)
           else filedialog.askopenfilename(
               parent=win,title='Select verified case-and-story mapping JSON',
@@ -726,6 +756,8 @@ def launch(parent,folder,results_root=None):
     import comtypes
     comtypes.CoInitialize()
     try:
+     if approved_config is not None and find_approved_etabs_mapping(folder,chosen)!=approved_config:
+      raise ValueError('The saved ETABS case mapping or its source changed before extraction.')
      mapping=json.loads(Path(config).read_text(encoding='utf-8-sig'))
      validate_mapping(mapping)
      if Path(mapping['source_edb']).resolve()!=Path(chosen).resolve():
@@ -740,7 +772,7 @@ def launch(parent,folder,results_root=None):
      model_source=Path(folder)/'OpenSees_Complete_Model_Data_V118.json'
      edb_sha=fingerprint(chosen)
      model_sha=fingerprint(model_source)
-     extracted=connect_and_extract(folder,mapping)
+     extracted=connect_and_extract(folder,mapping,automatic=True)
      if edb_sha!=fingerprint(chosen) or model_sha!=fingerprint(model_source):
       raise ValueError('ETABS source or OpenSees assembled model changed during extraction.')
      compared,out=save(folder,etabs_rows=extracted,policy=mapping,
@@ -762,6 +794,9 @@ def launch(parent,folder,results_root=None):
      latest.update(rows=compared,reading_etabs=False,
                    approved_auto_csv=str(csv_file.resolve()))
      path.set(str(csv_file))
+     if (support_filter.get(),mass_filter.get())!=(support,mass):
+      refresh()
+      return
      show_rows(compared)
      counts={k:sum(row.get('status')==k for row in compared) for k in ('PASS','FAIL','NOT_COMPARABLE','MISSING_ETABS','MISSING_OPENSEES')}
      status.set('Direct ETABS API complete. '+str(counts)+' | Excel/chart: '+str(out/'ETABS_OpenSees_Equivalence.xlsx'))
@@ -770,10 +805,11 @@ def launch(parent,folder,results_root=None):
     def failed(error=str(exc)):
      latest['reading_etabs']=False
      status.set('Direct ETABS comparison unavailable. '+error)
-     messagebox.showerror('ETABS direct API not comparable',error,parent=win)
+     if approved_config is None:
+      messagebox.showerror('ETABS direct API not comparable',error,parent=win)
     win.after(0,failed)
   latest['reading_etabs']=True
-  status.set('Reading the matching already-open EDB; files remain read-only…')
+  status.set('Reading the exact source EDB or an isolated copy of its saved results…')
   threading.Thread(target=worker,daemon=True).start()
  ttk.Button(bar,text='Direct ETABS API / EDB…',command=direct_api).pack(side='left')
  def observe_native(auto=False, source_edb=None):
@@ -794,10 +830,10 @@ def launch(parent,folder,results_root=None):
     import comtypes
     comtypes.CoInitialize()
     try:
-     from OpenSees_Project_Inputs_V123 import connect_etabs
-     from components.validation.etabs_direct_api import discover_native_base_reactions
-     evidence=discover_native_base_reactions(
-         connect_etabs().SapModel,chosen)
+     from components.validation.etabs_direct_api import discover_native_base_reactions, read_native_comparison_source
+     with operation_timing(comparison_output, 'ETABS native reactions read'):
+      evidence=read_native_comparison_source(chosen,
+          lambda sap, loaded: discover_native_base_reactions(sap,chosen,loaded_edb=loaded))
      columns=('etabs_case','case_kind','step_type','step_number','Fx_kN','Fy_kN','Fz_kN','Mx_kNm','My_kNm','Mz_kNm')
      if not auto:
       from datetime import datetime,timezone
@@ -815,11 +851,19 @@ def launch(parent,folder,results_root=None):
     def done():
      latest['native_observations']=evidence
      latest['reading_etabs']=False
-     status.set('LIVE ETABS SOURCE OBSERVED: '+str(len(evidence['rows']))+
+     status.set('ETABS SOURCE OBSERVED: '+str(len(evidence['rows']))+
                 ' raw reaction rows from exact EDB; '+str(len(evidence['excluded']))+
                 ' case read exceptions. Reviewed native case and response mapping is required.'+
                 ('' if auto else ' '+str(snapshot)))
-     if auto:return
+     if auto:
+      preview=[]
+      for row in evidence['rows']:
+       for axis in ('X','Y'):
+        preview.append(dict(method='ETABS',case=row['etabs_case'],axis=axis,location='BASE',
+                            metric='base_reaction',unit='kN',basis='native_signed_reference',
+                            etabs_value=row['F'+axis.lower()+'_kN'],status='NATIVE_REFERENCE_ONLY'))
+      show_rows((latest['rows'] or [])+preview)
+      return
      panel=tk.Toplevel(win);panel.title('Actual native ETABS BaseReact — RAW observations, not mapped comparison')
      panel.geometry('1060x530')
      ttk.Label(panel,text='Read-only native EDB / SHA256: '+str(evidence['source_edb_sha256'])+
@@ -876,7 +920,7 @@ def launch(parent,folder,results_root=None):
      if not auto:messagebox.showerror('Native ETABS observation unavailable',error,parent=win)
     win.after(0,failed)
   latest['reading_etabs']=True
-  status.set('Reading native analyzed base reactions from the exact already-open ETABS EDB; not modifying EDB…')
+  status.set('Reading saved native base reactions from the exact source EDB…')
   threading.Thread(target=worker,daemon=True).start()
 
  ttk.Button(bar,text='Read native ETABS values (live, read-only)',command=observe_native).pack(side='left',padx=3)
@@ -965,6 +1009,10 @@ def launch(parent,folder,results_root=None):
   try:edb=_bound_source_edb(folder)
   except (OSError,ValueError,TypeError,AttributeError) as exc:
    status.set('Automatic ETABS comparison unavailable. '+str(exc))
+   return
+  approved=find_approved_etabs_mapping(folder,edb)
+  if approved is not None:
+   direct_api(approved)
    return
   status.set('Exact source EDB: '+str(edb)+' | '+note)
   observe_native(auto=True,source_edb=edb)

@@ -365,7 +365,9 @@ def launch(parent, folder):
         try:
             project_root = export_root_for(project_var.get())
             stage = project_root / "07_NONLINEAR_TIME_HISTORY"
-            configs = sorted(stage.glob("RUNS/*/*/*/02_RESULTS/RunConfig.json"),
+            patterns = ("RUNS/*/*/02_RESULTS/RunConfig.json",
+                        "RUNS/*/*/*/02_RESULTS/RunConfig.json")
+            configs = sorted((p for pattern in patterns for p in stage.glob(pattern)),
                              key=lambda path: path.stat().st_mtime, reverse=True)
             suggested = configs[0] if configs else None
             source = filedialog.askopenfilename(

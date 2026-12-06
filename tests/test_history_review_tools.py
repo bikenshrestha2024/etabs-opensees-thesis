@@ -21,6 +21,9 @@ class HistoryReviewExportTests(unittest.TestCase):
             (root / "old.zip").write_bytes(b"dummy")
             zip_path, manifest = export_review_zip(root, "linear")
             self.assertTrue(zip_path.is_file())
+            timing_log = root / "00_PROCESSING_METADATA" / "Processing_Timings_V130.jsonl"
+            timing = json.loads(timing_log.read_text())
+            self.assertEqual((timing["stage"], timing["status"]), ("History review ZIP export", "completed"))
             self.assertTrue((root / "case" / "response.csv").is_file())
             self.assertEqual(manifest["status"], "REVIEW_EVIDENCE_NOT_ENGINEERING_ACCEPTANCE")
             with ZipFile(zip_path) as z:

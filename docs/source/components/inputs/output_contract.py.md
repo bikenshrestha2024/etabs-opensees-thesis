@@ -22,7 +22,9 @@ Auxiliary destinations remain distinct: `02_MODEL` (MESH_04/08/16 model assembly
 
 Manifest inspection returns the assembled-model SHA from the same validated read as the solver status. The presence of a source-script fingerprint is reported separately.
 
-## One consistent new case run
+## Case run layout
+
+Modal, MRSM and both history modules use `RUNS/<STATE>/<UTC-ID>` for new runs. Their manifests retain the full case identity and record `STATE_RUN`. Readers also accept the earlier `CASE_RUN` layout below. Modal publishes evidence directly under its stage's `07_EXPORT_ZIP`. Other modules retain case-level exports where required by their readers.
 
 ```text
 <export>/<STAGE>/RUNS/<STATE>/<CASE_ID>/<UTC_TIMESTAMP_RANDOM>/

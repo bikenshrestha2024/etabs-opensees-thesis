@@ -6,11 +6,43 @@ Windows ETABS v23 integration still requires independent verification.
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 from components.validation.etabs_direct_api import (
     extract_from_sap, validate_mapping, _arrays,
 )
 from components.validation.etabs_equivalence_report import evaluate,export_excel
 from components.validation.etabs_comparison import FIELDS, compare
+
+
+def test_auto_native_read_uses_isolated_source_when_attachment_fails(tmp_path):
+    from components.validation.etabs_direct_api import read_native_comparison_source
+
+    source = tmp_path / "Building ULS.EDB"
+    source.write_bytes(b"verified source")
+    result_file = source.with_suffix(".Y_")
+    result_file.write_bytes(b"existing ETABS results")
+    source.with_suffix(".bak").write_bytes(b"ignore unrecognised sidecars")
+    private_instance = SimpleNamespace(SapModel=object())
+    read_locations = []
+
+    def read(sap, loaded):
+        assert sap is private_instance.SapModel
+        assert loaded.name == source.name and loaded.parent != source.parent
+        assert loaded.read_bytes() == source.read_bytes()
+        assert loaded.with_suffix(".Y_").read_bytes() == result_file.read_bytes()
+        assert not loaded.with_suffix(".bak").exists()
+        read_locations.append(loaded)
+        return "native reference"
+
+    with patch("OpenSees_Project_Inputs_V123.connect_etabs", side_effect=RuntimeError("attachment failed")), \
+            patch("components.validation.gravity_etabs_direct._new_etabs_instance", return_value=private_instance) as open_private, \
+            patch("components.validation.gravity_etabs_direct._release_owned_instance") as close_private:
+        assert read_native_comparison_source(source, read) == "native reference"
+    open_private.assert_called_once_with(read_locations[0])
+    close_private.assert_called_once_with(private_instance)
+    assert source.read_bytes() == b"verified source"
+    assert not read_locations[0].exists()
 
 
 class Setup:

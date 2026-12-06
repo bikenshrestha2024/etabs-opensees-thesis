@@ -18,7 +18,7 @@ class HistoryOutputContractTests(unittest.TestCase):
                 for unit,basis in (("m","kN-m-s"),("mm","kN-mm-s")):
                     run=prepare_history_run(model,method,"ULS","Trial",
                                              model_length_unit=unit)
-                    self.assertTrue(run.is_relative_to(root/stage/"RUNS"/"ULS"))
+                    self.assertEqual(run.parent,root/stage/"RUNS"/"ULS")
                     manifest=json.loads((run/"00_INPUT_SOURCE"/"CASE_MANIFEST.json").read_text())
                     self.assertEqual(manifest["units"],basis)
                     self.assertEqual(manifest["solver_status"],"CREATED")
@@ -40,19 +40,20 @@ class HistoryOutputContractTests(unittest.TestCase):
             model.write_text("print('source A')\\n",encoding="utf-8")
             run=prepare_history_run(model,"LTHA","ULS","Trial",
                                     model_length_unit="m")
-            case=run.parent.name
+            manifest=json.loads((run/"00_INPUT_SOURCE"/"CASE_MANIFEST.json").read_text())
+            case=manifest["case_id"]
             expected=hashlib.sha256(model.read_bytes()).hexdigest()[:12]
             self.assertLessEqual(len(case),48)
             self.assertIn(expected,case)
             self.assertNotIn("LONG_NAME",case)
-            manifest=json.loads((run/"00_INPUT_SOURCE"/"CASE_MANIFEST.json").read_text())
             evidence=json.loads((run/"00_INPUT_SOURCE"/"HISTORY_INPUT_PROVENANCE.json").read_text())
-            self.assertEqual(manifest["case_id"],case)
             self.assertEqual(evidence["model_script_sha256"],hashlib.sha256(model.read_bytes()).hexdigest())
             model.write_text("print('source B')\\n",encoding="utf-8")
             second=prepare_history_run(model,"LTHA","ULS","Trial",
                                        model_length_unit="m")
-            self.assertNotEqual(case,second.parent.name)
+            revised=json.loads((second/"00_INPUT_SOURCE"/"CASE_MANIFEST.json").read_text())
+            self.assertNotEqual(case,revised["case_id"])
+            self.assertEqual(second.parent,run.parent)
             self.assertTrue(run.exists())
 
     def test_compact_case_id_is_shared_across_stage_keys(self):

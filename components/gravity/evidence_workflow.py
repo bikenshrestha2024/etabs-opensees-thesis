@@ -7,6 +7,7 @@ or OpenSees and does not infer model equivalence from force equilibrium.
 from __future__ import annotations
 from pathlib import Path
 from components.gravity.comparison_bundle import export_bundle
+from components.shared.timing import operation_timing
 
 
 def _require_same_model_run(result_file, model_script, *, scenario=None):
@@ -152,13 +153,14 @@ def package_gravity_review(model_script, gravity_root, *,
         path=Path(etabs_json).expanduser().resolve()
         if path.is_file():
             source_etabs=path
-    report,zip_path=export_bundle(
-        model.parent,gravity,output,
-        etabs_json=source_etabs,
-        dual_run_dir=dual,
-        comparison_root=root,
-        max_file_mb=max_file_mb,
-        zip_output_dir=uploads)
+    with operation_timing(root, "Gravity evidence ZIP"):
+        report,zip_path=export_bundle(
+            model.parent,gravity,output,
+            etabs_json=source_etabs,
+            dual_run_dir=dual,
+            comparison_root=root,
+            max_file_mb=max_file_mb,
+            zip_output_dir=uploads)
     folder=Path(report["output_folder"])
     paths={
         "latest_upload_pointer":str(index_path(root,"LATEST_GRAVITY_UPLOAD.txt",create=True)),

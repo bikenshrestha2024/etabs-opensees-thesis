@@ -3,8 +3,8 @@
 [REF docs/OUTPUT_FOLDER_STANDARD.md]
 [REF docs/source/components/inputs/output_contract.py.md]
 
-Checks that ``<export>/<stage>/RUNS/<state>/<case>/<run id>/`` contains exactly
-the eight ``output_contract.RUN_SUBFOLDERS`` and nothing else, that no entry is
+Checks that nested and compact run directories contain the canonical
+subfolders required for their layout, that no entry is
 a symbolic link, and passes the ``inspect_case_manifest`` issues through
 unchanged.  It never creates, moves, deletes or follows anything, and it reads
 only directory names plus the case manifest.  A layout PASS is not solver
@@ -42,12 +42,14 @@ def audit_run_layout(run_dir):
     ``manifest_issues``: ``inspect_case_manifest(...)["issues"]`` unchanged.
     """
     raw = Path(os.fspath(run_dir)).expanduser()
+    manifest = inspect_case_manifest(raw)
+    required = manifest.get("required_subfolders", RUN_SUBFOLDERS)
     result = {"run_dir": str(raw), "ok": False, "missing": [], "unexpected": [],
               "symlinks": [], "manifest_issues": [], "status": STATUS}
     if raw.is_symlink():
         result["symlinks"] = [str(raw)]
-        result["missing"] = list(RUN_SUBFOLDERS)
-        result["manifest_issues"] = inspect_case_manifest(raw)["issues"]
+        result["missing"] = list(required)
+        result["manifest_issues"] = manifest["issues"]
         return result
     present_dirs, unexpected, symlinks = set(), [], []
     if raw.is_dir():
@@ -56,16 +58,16 @@ def audit_run_layout(run_dir):
                 if entry.is_symlink():
                     symlinks.append(entry.name)
                     continue
-                if entry.name in RUN_SUBFOLDERS and entry.is_dir(follow_symlinks=False):
+                if entry.name in required and entry.is_dir(follow_symlinks=False):
                     present_dirs.add(entry.name)
-                elif entry.name not in RUN_SUBFOLDERS:
+                elif entry.name not in required:
                     unexpected.append(entry.name)
     # A subfolder name that is a plain file is neither present nor unexpected-by-name,
     # so it is reported as missing.
-    result["missing"] = [n for n in RUN_SUBFOLDERS if n not in present_dirs]
+    result["missing"] = [n for n in required if n not in present_dirs]
     result["unexpected"] = unexpected
     result["symlinks"] = symlinks
-    result["manifest_issues"] = inspect_case_manifest(raw)["issues"]
+    result["manifest_issues"] = manifest["issues"]
     result["ok"] = not (result["missing"] or unexpected or symlinks
                         or result["manifest_issues"])
     return result

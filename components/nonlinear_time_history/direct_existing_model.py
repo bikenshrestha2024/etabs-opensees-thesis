@@ -581,7 +581,8 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
     managed_run=None
     if output != selected.resolve():
         managed_run=create_case_run(config["model_folder"],"NLTHA",case_id,
-                                    state=config["limit_state"],model_sha256=current_sha)
+                                    state=config["limit_state"],model_sha256=current_sha,
+                                    run_layout="STATE_RUN")
         output=managed_run/"02_RESULTS"
     config=dict(config,expected_model_sha256=current_sha,output_dir=str(output),
                 expected_source_fingerprints=preflight["model_files_sha256"])

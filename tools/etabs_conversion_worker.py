@@ -62,6 +62,7 @@ def run(edb: Path, output: Path, include_live: bool, categorize: bool) -> dict:
     )
     from components.inputs.output_contract import atomic_json
     from components.inputs.lfs_workbook_recovery import audit_optional_gui_workbooks
+    from components.shared.timing import operation_timing
     from components.ui.application import convert_model
 
     output = require_import_root(output)
@@ -72,15 +73,17 @@ def run(edb: Path, output: Path, include_live: bool, categorize: bool) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     stage_clock = time.perf_counter()
     log("[WORKER STAGE START] Source EDB digest and project layout")
-    context = create_project_layout(str(edb), output)
+    with operation_timing(output, "ETABS source fingerprint and project layout"):
+        context = create_project_layout(str(edb), output)
     log(f"[WORKER STAGE OK] Source EDB digest and project layout: {time.perf_counter()-stage_clock:.2f}s")
     log("[PROJECT_SOURCE] EDB SHA256: " + context["source_edb_sha256"])
     log("[PROJECT_OUTPUT] Root: " + str(context["output_root"]))
     stage_clock = time.perf_counter()
     log("[WORKER STAGE START] Optional workbook verification")
-    optional = audit_optional_gui_workbooks(
-        REPO_ROOT, output, str(edb), log=log
-    )
+    with operation_timing(output, "Optional ETABS workbook verification"):
+        optional = audit_optional_gui_workbooks(
+            REPO_ROOT, output, str(edb), log=log
+        )
     log(f"[WORKER STAGE OK] Optional workbook verification: {time.perf_counter()-stage_clock:.2f}s")
     log("[SOURCE_GATE] Optional gravity workbook status: " +
         str(optional.get("evidence_status")))
@@ -95,13 +98,13 @@ def run(edb: Path, output: Path, include_live: bool, categorize: bool) -> dict:
     })
     stage_clock = time.perf_counter()
     log("[WORKER STAGE START] ETABS import, source viewer export, model assembly")
-    convert_model(str(edb), str(output), log, include_live,
-                  expected_edb_sha256=context["source_edb_sha256"])
+    with operation_timing(output, "ETABS import and model assembly"):
+        convert_model(str(edb), str(output), log, include_live,
+                      expected_edb_sha256=context["source_edb_sha256"])
     log(f"[WORKER STAGE OK] ETABS import and assembly: {time.perf_counter()-stage_clock:.2f}s")
-    report = validate_converter_report(
-        report_file, old_signature=previous_signature
-    )
-    incomplete_marker.unlink()
+    with operation_timing(output, "Verify ETABS conversion evidence"):
+        report = validate_converter_report(report_file, old_signature=previous_signature)
+        incomplete_marker.unlink()
     mirror = {"status": "not_requested"}
     if categorize:
         log("[WORKER STAGE START] Optional SHA-verified categorized export mirror")
@@ -109,8 +112,9 @@ def run(edb: Path, output: Path, include_live: bool, categorize: bool) -> dict:
         try:
             from components.inputs.export_mirror import export_mirror
             from components.inputs.output_layout import write_stage_index
-            manifest = export_mirror(output, exclude_live_conversion_log=True)
-            write_stage_index(output)
+            with operation_timing(output, "Publish categorized ETABS export"):
+                manifest = export_mirror(output, exclude_live_conversion_log=True)
+                write_stage_index(output)
             mirror = {"status": "completed", "manifest": str(manifest)}
             log(f"[WORKER STAGE OK] Optional categorized mirror: {time.perf_counter()-mirror_clock:.2f}s")
             log("[EXPORT_ORGANIZED] Categorized mirror generated; legacy outputs retained")

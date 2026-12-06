@@ -118,6 +118,7 @@ class GravityEvidenceWorkflowTests(unittest.TestCase):
         self.assertTrue(pointer.is_file())
         self.assertIn(paths["upload_zip"],pointer.read_text())
         self.assertIn(paths["exact_file_paths"],pointer.read_text())
+
         self.assertTrue(manifest.is_file())
         self.assertTrue(index.is_file())
         self.assertIn(str(self.gravity.resolve()),index.read_text())
@@ -131,6 +132,15 @@ class GravityEvidenceWorkflowTests(unittest.TestCase):
         labels=[stage for stage,msg in path_log_entries(paths,report)]
         self.assertIn("EVIDENCE_UPLOAD_ZIP",labels)
         self.assertIn("EVIDENCE_EVIDENCE_MANIFEST",labels)
+
+    def test_zip_packaging_records_elapsed_time(self):
+        package_gravity_review(self.script, self.gravity, single_run=self.gravity)
+        log = self.gravity / "00_PROCESSING_METADATA" / "Processing_Timings_V130.jsonl"
+        self.assertTrue(log.is_file())
+        records = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+        record, = [row for row in records if row["stage"] == "Gravity evidence ZIP"]
+        self.assertEqual(record["status"], "completed")
+        self.assertGreaterEqual(record["elapsed_seconds"], 0)
 
     def test_dual_run_and_offline_results_are_in_same_zip(self):
         dual=self._dual()

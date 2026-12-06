@@ -78,3 +78,6 @@ After the existing full-gravity load ledger reconciliation, the export recovers 
 ### Combined reference workflow
 
 Multi-select retains complementary analysis and separate beam files. Build combined reference invokes the canonical importer in a worker and writes a private SOURCE_ONLY run with log and verified index. Case status remains INCOMPLETE for native acceptance. The independent beam consolidation action confirms the exact selected gravity case and reports excluded rows. No native solver is invoked.
+## Elapsed operation time
+
+The gravity worker measures the native process and reads its outcome before recording completion. The same log includes per-scenario solver time, the verified wall-edge batch, source-load reconciliation, and direct native ETABS comparison. Workbook and figure export retain their separate timing. A nonzero exit or unavailable solver result records failure.

@@ -15,6 +15,7 @@ import re
 import shutil
 from uuid import uuid4
 from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED
+from components.shared.timing import timed_operation
 
 _CASE = re.compile(r"(ULS|SLS)_[XY][+-]_E[+-0]", re.IGNORECASE)
 _STATE = re.compile(r"(ULS|SLS)", re.IGNORECASE)
@@ -479,6 +480,7 @@ def _combined_export_result(snapshot, archive, overview, latest, *, reused):
             "calculation_status": overview["calculation_status"], "reused": reused}
 
 
+@timed_operation("ESM combined workbook and ZIP", "output_root")
 def build_combined_esm_export(output_root, *, allow_incomplete=False):
     """Publish a copy-only combined ESM review workbook, manifest and ZIP.
 

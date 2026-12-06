@@ -34,6 +34,7 @@ STATUSES = {
     "INTERRUPTED", "INCOMPLETE", "VERIFIED_ETABS_EQUIVALENCE",
 }
 CASE_COMPONENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
+STATE_RUN_ID = re.compile(r"\d{8}T\d{6}Z_[a-f0-9]{8}")
 
 
 def safe_component(value):
@@ -246,13 +247,16 @@ def style_workbook(workbook):
 def create_case_run(export_dir, stage, case_id, *,
                     state="AS_CONFIGURED", model_sha256=None,
                     source_edb_sha256=None, source_script_sha256=None,
-                    units="kN-m-s"):
+                    units="kN-m-s", run_layout="CASE_RUN"):
     """[REF docs/source/components/inputs/output_contract.py.md]
-    Create an explicitly identified RUNS/<state>/<case>/<unique-id> directory.
+    Create a run beneath RUNS/<state>, with an optional case directory.
 
     No source is touched and a fresh unique directory is used on every call.
-    All scalar tags and sha digests are supplied, never guessed from filenames.
+    All scalar tags and SHA digests are supplied. STATE_RUN retains case
+    identity in the manifest and groups modal ZIPs at the stage level.
     """
+    from components.inputs.export_mirror import is_linked_path
+
     root = export_root_for(export_dir)
     if not root.is_dir():
         raise NotADirectoryError(str(root))
@@ -266,6 +270,8 @@ def create_case_run(export_dir, stage, case_id, *,
             raise ValueError("Source/model/script SHA256 must contain exactly 64 hexadecimal characters")
     if not isinstance(units, str) or units not in ("kN-m-s", "kN-mm-s"):
         raise ValueError("Declare explicitly reviewed source units: kN-m-s or kN-mm-s")
+    if run_layout not in ("CASE_RUN", "STATE_RUN"):
+        raise ValueError("Use CASE_RUN or STATE_RUN for the run layout")
     # Shorten only source-fingerprinted NEW case runs. Preserve the complete
     # human label and source identity in the immutable input manifest. Existing
     # short/unfingerprinted/historical case folders retain their exact names.
@@ -290,32 +296,44 @@ def create_case_run(export_dir, stage, case_id, *,
     # Only inspect paths below the already resolved case root; older results
     # remain untouched and readable through their existing consumers.
     parent = root
-    for segment in (stage_folder, "RUNS", state, case_id):
+    segments = (stage_folder, "RUNS", state)
+    if run_layout == "CASE_RUN":
+        segments += (case_id,)
+    for segment in segments:
         parent = parent / segment
-        if parent.is_symlink():
+        if is_linked_path(parent):
             raise ValueError("Refusing linked run-output directory: " + str(parent))
     parent.mkdir(parents=True, exist_ok=True)
     now = datetime.now(timezone.utc)
-    run_id = now.strftime("%Y%m%dT%H%M%S_%fZ") + "_" + uuid4().hex[:8]
+    timestamp_format = "%Y%m%dT%H%M%SZ" if run_layout == "STATE_RUN" else "%Y%m%dT%H%M%S_%fZ"
+    run_id = now.strftime(timestamp_format) + "_" + uuid4().hex[:8]
     run = parent / run_id
     run.mkdir(exist_ok=False)
-    for name in RUN_SUBFOLDERS:
+    subfolders = _run_subfolders(stage_folder, run_layout)
+    for name in subfolders:
         (run / name).mkdir()
     manifest = {
         "schema": SCHEMA, "stage": stage_folder, "state": state,
         "case_id": case_id, "original_case_id": original_case_id,
         "case_label_mode": case_label_mode,
         "compact_source_basis": compact_source_basis,
+        "run_layout": run_layout,
         "run_id": run_id, "created_utc": now.isoformat(),
         "units": units, "source_edb_sha256": source_edb_sha256,
         "source_script_sha256": source_script_sha256,
         "model_sha256": model_sha256, "solver_status": "CREATED",
         "structural_acceptance": "NOT_VERIFIED",
         "files": [],
-        "subfolders": list(RUN_SUBFOLDERS),
+        "subfolders": list(subfolders),
     }
     atomic_json(run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json", manifest)
     return run
+
+
+def _run_subfolders(stage_folder, run_layout):
+    if stage_folder == canonical_stage_folder("MODAL") and run_layout == "STATE_RUN":
+        return RUN_SUBFOLDERS[:-1]
+    return RUN_SUBFOLDERS
 
 
 
@@ -375,17 +393,19 @@ def inspect_case_manifest(run_dir, *, expected_stage=None):
     Reports missing/inconsistent evidence as issues. Never converts solver
     status into engineering compliance, and never modifies archived outputs.
     """
+    from components.inputs.export_mirror import is_linked_path
+
     raw_run=Path(run_dir).expanduser()
     # Inspect the unresolved path before .resolve() erases symlink evidence.
     # A linked ancestor can redirect an otherwise convincing case manifest.
-    if any(component.is_symlink() for component in (raw_run, *raw_run.parents)):
+    if any(is_linked_path(component) for component in (raw_run, *raw_run.parents)):
         return {"run":str(raw_run),"valid":False,
                 "issues":["LINKED_CASE_MANIFEST_PATH"],
                 "solver_status":"UNKNOWN","engineering_acceptance":"NOT_VERIFIED"}
     run=raw_run.resolve()
     path=run/"00_INPUT_SOURCE"/"CASE_MANIFEST.json"
     issues=[]
-    if (run/"00_INPUT_SOURCE").is_symlink() or path.is_symlink():
+    if is_linked_path(run/"00_INPUT_SOURCE") or is_linked_path(path):
         return {"run":str(run),"valid":False,
                 "issues":["LINKED_CASE_MANIFEST_PATH"],
                 "solver_status":"UNKNOWN","engineering_acceptance":"NOT_VERIFIED"}
@@ -413,10 +433,17 @@ def inspect_case_manifest(run_dir, *, expected_stage=None):
                 raise ValueError("Noncanonical or missing identifier")
         except ValueError:
             issues.append("INVALID_"+name.upper())
-    # A manifest path must match the actual RUNS/state/case/run-id hierarchy.
-    if tuple(run.parts[-4:-1]) != ("RUNS",data.get("state"),data.get("case_id")):
+    run_layout = data.get("run_layout", "CASE_RUN")
+    if run_layout not in ("CASE_RUN", "STATE_RUN"):
+        issues.append("INVALID_RUN_LAYOUT")
+    hierarchy = ("RUNS", data.get("state"))
+    if run_layout != "STATE_RUN":
+        hierarchy += (data.get("case_id"),)
+    stage_depth = len(hierarchy)
+    if tuple(run.parts[-stage_depth-1:-1]) != hierarchy:
         issues.append("RUN_DIRECTORY_IDENTITY_MISMATCH")
-    if run.name!=data.get("run_id"):
+    if (run.name!=data.get("run_id")
+            or (run_layout == "STATE_RUN" and not STATE_RUN_ID.fullmatch(run.name))):
         issues.append("RUN_ID_MISMATCH")
     # A readable manifest is not sufficient: its recorded stage must match
     # the directory physically containing the RUNS hierarchy even when the
@@ -428,7 +455,7 @@ def inspect_case_manifest(run_dir, *, expected_stage=None):
     else:
         if recorded_stage != data.get("stage"):
             issues.append("NONCANONICAL_RECORDED_STAGE")
-        if len(run.parents) < 4 or run.parents[3].name != recorded_stage:
+        if len(run.parents) <= stage_depth or run.parents[stage_depth].name != recorded_stage:
             issues.append("RUN_STAGE_DIRECTORY_MISMATCH")
     if expected_stage is not None:
         if data.get("stage")!=canonical_stage_folder(expected_stage):
@@ -438,9 +465,10 @@ def inspect_case_manifest(run_dir, *, expected_stage=None):
         if value is not None and (not isinstance(value,str)
                  or re.fullmatch("[a-fA-F0-9]{64}",value) is None):
             issues.append("INVALID_"+field.upper())
-    for folder in RUN_SUBFOLDERS:
+    subfolders = _run_subfolders(data.get("stage"), run_layout)
+    for folder in subfolders:
         sub=run/folder
-        if not sub.is_dir() or sub.is_symlink():
+        if not sub.is_dir() or is_linked_path(sub):
             issues.append("MISSING_"+folder)
     # New labels carry an exact full-name/hash proof rather than relying on
     # truncated directory names. Older manifests lacking these optional fields
@@ -488,6 +516,7 @@ def inspect_case_manifest(run_dir, *, expected_stage=None):
     return {"run":str(run),"valid":not issues,"issues":issues,
             "stage":data.get("stage"),"state":data.get("state"),
             "case_id":data.get("case_id"),"run_id":data.get("run_id"),
+            "run_layout":run_layout,"required_subfolders":subfolders,
             "solver_status":solver_status,
             "engineering_acceptance":acceptance,
             "model_sha256":data.get("model_sha256") if not issues else None,
@@ -525,7 +554,8 @@ def prepare_history_run(model_script, stage, state, scope, *, model_length_unit)
     export=export_root_for(model.parent)
     run=create_case_run(export,method,case_id,state=state,
                         source_script_sha256=model_digest,
-                        units="kN-m-s" if model_length_unit=="m" else "kN-mm-s")
+                        units="kN-m-s" if model_length_unit=="m" else "kN-mm-s",
+                        run_layout="STATE_RUN")
     atomic_json(run/"00_INPUT_SOURCE"/"HISTORY_INPUT_PROVENANCE.json",{
         "model_script":str(model),
         "model_script_sha256":model_digest,

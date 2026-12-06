@@ -15,6 +15,9 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import re
+import shutil
+from tempfile import TemporaryDirectory
 
 UNITS_KN_M_C = 6  # ETABS eUnits.kN_m_C; verify active ETABS API enumeration.
 LINEAR_STATIC = 1  # CSI eLoadCaseType.LinearStatic.
@@ -200,7 +203,7 @@ def validate_mapping(mapping):
     return cases
 
 
-def extract_from_sap(sap, mapping):
+def extract_from_sap(sap, mapping, *, loaded_edb=None):
     """Read results directly from an already analysed ETABS model object.
 
     Physical comparability is NOT inferred from same-looking case names.
@@ -228,11 +231,10 @@ def extract_from_sap(sap, mapping):
                 raise ValueError("Cross-limit-state comparison blocked: source EDB is "+
                                  model_state+" but case is "+case["limit_state"])
     selected=Path(str(mapping.get("source_edb",""))).expanduser()
-    actual=Path(str(sap.GetModelFilename())).resolve()
     if not selected.is_file():
         raise FileNotFoundError("Select an existing original .EDB file on this Windows PC.")
-    if selected.resolve()!=actual:
-        raise ValueError("Active ETABS model is NOT selected source EDB. Open the correct file in ETABS first; no automatic model switching.")
+    selected=selected.resolve()
+    _verify_loaded_source(sap, selected, loaded_edb)
     original_units=sap.GetPresentUnits()
     snapshot=_snapshot_setup(sap)
     rows=[]
@@ -240,7 +242,7 @@ def extract_from_sap(sap, mapping):
         if value is None:return
         rows.append({**{k:str(m.get(k,"")) for k in ("method","limit_state","case","axis")},
             "location":str(location),"metric":metric,"unit":unit,"basis":basis,
-            "value":_finite(value,metric),"source_file":str(actual),
+            "value":_finite(value,metric),"source_file":str(selected),
             "etabs_source_case":str(source_case),"etabs_step_type":str((extra or {}).get("step_type","")),
             "etabs_step_number":(extra or {}).get("step_number",""),
             **({"etabs_gravity_case":m.get("etabs_gravity_case") or '',
@@ -342,28 +344,82 @@ def extract_from_sap(sap, mapping):
     return rows
 
 
-def connect_and_extract(folder, mapping):
-    """Attach to ETABS (Windows only); refuse wrong loaded source model.
+def _verify_loaded_source(sap, selected, loaded_edb):
+    loaded = Path(loaded_edb).resolve() if loaded_edb is not None else selected
+    actual = Path(str(sap.GetModelFilename())).resolve()
+    if actual != loaded or (loaded != selected and fingerprint(loaded) != fingerprint(selected)):
+        raise ValueError("Active ETABS model is NOT selected source EDB; its path or bytes do not match the selected model.")
 
-    No File.OpenFile/RunAnalysis/Save/unlock, and no upload of source EDB.
-    The existing project connector attaches to the active ETABS session.
+
+def read_native_comparison_source(source_edb, read):
+    """Read the exact active source or an isolated copy of its saved results.
+
+    [REF docs/source/components/validation/etabs_direct_api.py.md]
+    Only the private ETABS instance opened here is closed.
+    """
+    from OpenSees_Project_Inputs_V123 import connect_etabs
+    from components.validation.gravity_etabs_direct import _new_etabs_instance, _release_owned_instance
+
+    selected = Path(source_edb).expanduser().resolve(strict=True)
+    if not selected.is_file() or selected.suffix.lower() != ".edb":
+        raise ValueError("Select an existing original .EDB file.")
+    try:
+        session = connect_etabs()
+        sap = session.SapModel
+        loaded = Path(str(sap.GetModelFilename())).resolve()
+    except (OSError, RuntimeError, ImportError, ValueError, AttributeError):
+        loaded = None
+    if loaded == selected:
+        return read(sap, selected)
+
+    # CSI keys saved solver files to the original model basename. Copy known
+    # companion files under that same name, without saving or running ETABS.
+    result_file = re.compile(r"\.(?:Y(?:_|\$\$|[0-9][0-9A-F]?)?|K_[0-9A-F]+|MSH|OUT)", re.I)
+    original_sha = fingerprint(selected)
+    with TemporaryDirectory(prefix="etabs_read_") as temporary:
+        copy = Path(temporary) / selected.name
+        shutil.copy2(selected, copy)
+        for file in selected.parent.iterdir():
+            if (file.stem.casefold() == selected.stem.casefold()
+                    and result_file.fullmatch(file.suffix) and file.is_file()):
+                shutil.copy2(file, copy.parent / file.name)
+        if fingerprint(copy) != original_sha or fingerprint(selected) != original_sha:
+            raise ValueError("Source EDB changed while preparing the read-only comparison.")
+        private = _new_etabs_instance(copy)
+        try:
+            result = read(private.SapModel, copy)
+            if fingerprint(selected) != original_sha:
+                raise ValueError("Source EDB changed during the comparison read.")
+            return result
+        finally:
+            _release_owned_instance(private)
+
+
+def connect_and_extract(folder, mapping, *, automatic=False):
+    """Read reviewed native results from the selected existing ETABS model.
 
     [REF docs/source/components/validation/etabs_direct_api.py.md (software rule; no external source)]
     """
     from OpenSees_Project_Inputs_V123 import connect_etabs
     from components.inputs.project_workbooks import source_limit_state
-    current,reason=source_limit_state(folder)
-    if current:
-        for item in validate_mapping(mapping):
-            if item['limit_state']!=current:
-                raise ValueError('Selected export is '+current+
-                                 ' but ETABS comparison requests '+item['limit_state']+
-                                 '. '+reason)
-    app=connect_etabs()
-    return extract_from_sap(app.SapModel,{**mapping,'export_dir':str(folder)})
+    from components.shared.timing import operation_timing
+    with operation_timing(folder, 'ETABS mapped results read'):
+        current,reason=source_limit_state(folder)
+        if current:
+            for item in validate_mapping(mapping):
+                if item['limit_state']!=current:
+                    raise ValueError('Selected export is '+current+
+                                     ' but ETABS comparison requests '+item['limit_state']+
+                                     '. '+reason)
+        policy = {**mapping, 'export_dir': str(folder)}
+        if automatic:
+            return read_native_comparison_source(mapping["source_edb"],
+                lambda sap, loaded: extract_from_sap(sap, policy, loaded_edb=loaded))
+        app=connect_etabs()
+        return extract_from_sap(app.SapModel, policy)
 
 
-def discover_native_base_reactions(sap, source_edb, *, max_cases=250):
+def discover_native_base_reactions(sap, source_edb, *, max_cases=250, loaded_edb=None):
     """Read actual analyzed native ETABS case and combo base forces, as RAW data.
 
     [REF docs/validation/etabs_direct/README.md]
@@ -374,10 +430,15 @@ def discover_native_base_reactions(sap, source_edb, *, max_cases=250):
     selected=Path(source_edb).expanduser().resolve()
     if not selected.is_file() or selected.suffix.lower()!='.edb':
         raise FileNotFoundError('Exact existing source EDB is required for live native ETABS read.')
-    actual=Path(str(sap.GetModelFilename())).expanduser().resolve()
-    if actual!=selected:
-        raise ValueError('The active ETABS source EDB does not match the selected current model; '
-                         'open the exact source EDB in ETABS and retry.')
+    _verify_loaded_source(sap, selected, loaded_edb)
+    from components.validation.gravity_etabs_direct import _get_case_status
+    try:
+        available = _get_case_status(sap)
+    except (AttributeError, ValueError, RuntimeError, OSError):
+        available = {}
+    if available and 4 not in available.values():
+        raise RuntimeError(f"ETABS could read the source, but none of its {len(available)} load cases "
+                           "has saved finished results. Run the reviewed native cases to supply comparison values.")
     limit=int(max_cases)
     if limit<1 or limit>5000:
         raise ValueError('max_cases must be between 1 and 5000.')
@@ -428,7 +489,9 @@ def discover_native_base_reactions(sap, source_edb, *, max_cases=250):
         raise RuntimeError('ETABS returned no analyzed native BaseReact rows for available cases. '
                            'Run the correct case in ETABS and review excluded cases.')
     return dict(source_edb=str(selected),source_edb_sha256=fingerprint(selected),
-                observed_native_model=str(actual),
+                observed_native_model=str(selected),
+                native_read_basis=("ISOLATED_SAVED_RESULTS_COPY" if loaded_edb is not None
+                                   and Path(loaded_edb).resolve()!=selected else "ACTIVE_SOURCE_EDB"),
                 units='kN-m-s',analysis_equivalence='NOT_VERIFIED',
                 response_basis='RAW_ETABS_BASE_REACTIONS_SIGNED_NOT_CQC_NBC_MATCHED',
                 scanned_load_cases=len(case_names),scanned_combos=len(combo_names),

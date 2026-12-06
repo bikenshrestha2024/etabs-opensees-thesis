@@ -12,6 +12,7 @@ from __future__ import annotations
 
 __release__ = '134'
 from OpenSees_Timing_V130 import timed_outputs
+from components.shared.timing import OperationTimer
 import csv, json, math, os, sys, time, traceback, subprocess, threading, hashlib
 from pathlib import Path
 import tkinter as tk
@@ -2390,11 +2391,15 @@ class ESMGui:
         state_file = batch_folder / "CASE_STATUS.json"
         def worker():
             outcomes = []
+            batch_timer = OperationTimer(batch_folder, "ESM solver batch")
             try:
                 for index, script in enumerate(scripts, 1):
                     if self._esm_cancel_requested:
                         break
                     started = time.monotonic()
+                    case_name = script.stem.removeprefix(
+                        "OpenSees_Direct_NBC105_ESM_Load_And_Static_Analysis_").removesuffix("_V111")
+                    case_timer = OperationTimer(batch_folder, f"ESM case {case_name}")
                     log_path = batch_folder / ("GUI_Run_" + script.stem + ".log")
                     proc = None
                     runner_sha256 = None
@@ -2467,8 +2472,13 @@ class ESMGui:
                                     sink.write("\n[ESM_SAVED_EVIDENCE_INCOMPLETE] "+message+"\n")
                     except Exception as exc:
                         rc, status, message = -999, "FAILED", str(exc)
+                    except BaseException as exc:
+                        case_timer.finish("failed", error=str(exc))
+                        raise
                     finally:
                         self._esm_active_proc = None
+                    case_outcome = {"SUCCESS": "completed", "CANCELLED": "cancelled"}.get(status, "failed")
+                    case_timer.finish(case_outcome, error=None if case_outcome == "completed" else message)
                     entry = {"case": script.name, "runner_path": str(script),
                              "runner_sha256": runner_sha256,
                              "optional_reports": "FULL_PNG_XLSX" if optional_reports_for_run == "1" else "FAST_CORE_JSON_CSV",
@@ -2483,7 +2493,16 @@ class ESMGui:
                                         f"{e['elapsed_s']} s | {e['log']}"))
                     if status in ("CANCELLED", "TIMEOUT"):
                         break
+            except BaseException as exc:
+                batch_timer.finish("failed", error=str(exc))
+                raise
             finally:
+                batch_complete = len(outcomes) == len(scripts) and all(
+                    entry["status"] == "SUCCESS" for entry in outcomes)
+                batch_outcome = ("completed" if batch_complete else
+                                 "cancelled" if self._esm_cancel_requested else "failed")
+                batch_timer.finish(batch_outcome,
+                                   error=None if batch_complete else f"See {state_file.name}")
                 if len(outcomes)<len(scripts):
                     missing_status=("SKIPPED_CANCELLED" if self._esm_cancel_requested
                                     else "NOT_RUN")

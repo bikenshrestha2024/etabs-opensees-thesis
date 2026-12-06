@@ -1,6 +1,9 @@
 import sys
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -35,6 +38,26 @@ class FakeOpenSees:
 
 
 class ModalSolverAndPathTests(unittest.TestCase):
+    def test_modal_audit_records_native_phases_separately(self):
+        from components.modal.analysis import run_nbc105_modal_audit
+
+        class ModalPropertiesOpenSees(FakeOpenSees):
+            def modalProperties(self, flag):
+                return {
+                    "partiMassRatiosMX": [92.0, 2.0],
+                    "partiMassRatiosMY": [3.0, 90.0],
+                    "partiMassRatiosCumuMX": [92.0, 94.0],
+                    "partiMassRatiosCumuMY": [3.0, 93.0],
+                }
+
+        log = StringIO()
+        with TemporaryDirectory() as temp, redirect_stdout(log):
+            result = run_nbc105_modal_audit(ModalPropertiesOpenSees(), nmodes=2, output_dir=temp)
+        self.assertEqual(result["cumulative_UX_percent"], 94.0)
+        self.assertEqual(result["cumulative_UY_percent"], 93.0)
+        self.assertIn("[TIMING] Modal eigensolver | completed |", log.getvalue())
+        self.assertIn("[TIMING] Modal mass participation | completed |", log.getvalue())
+
     def test_native_solver_failure_falls_back_to_python_sparse(self):
         ops=FakeOpenSees(native_error=RuntimeError("native eigensolver error"))
         self.assertEqual(solve_eigen(ops,2,"-genBandArpack"),[1.0,2.0])

@@ -104,6 +104,7 @@ def _candidates(root, name):
         "RUNS/*/"+name,
         "RUNS/*/*/"+name,
         "RUNS/*/*/02_RESULTS/"+name,
+        "RUNS/*/*/03_EXCEL/"+name,
         "RUNS/*/*/*/02_RESULTS/"+name,
         "RUNS/*/*/*/03_EXCEL/"+name,
         "REVIEW_SNAPSHOTS/*/"+name,
