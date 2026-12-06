@@ -441,7 +441,11 @@ def run_gravity_stage(ops, support_nodes, total_applied_vertical_load_kN, *,
     started = time.perf_counter()
     diagnostics = None
     gravity_samples = []
-    reaction_at = ops.nodeReaction if support_reaction is None else support_reaction
+
+    def reaction_at(node, dof):
+        if support_reaction is None:
+            return ops.nodeReaction(node, dof)
+        return support_reaction(node, dof)
 
     def capture_gravity_sample():
         ops.reactions()
