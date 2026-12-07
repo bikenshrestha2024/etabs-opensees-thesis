@@ -664,6 +664,8 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
         atomic_json(staged / plan.name, preflight)
         atomic_json(staged / target.name, initial)
     if check_only:
+        if managed_run is not None:
+            record_case_status(managed_run, initial["status"])
         return initial
     try:
         if managed_run is not None:
@@ -710,7 +712,7 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
         )
         atomic_json(target, outcome)
         if managed_run is not None:
-            record_case_status(managed_run, "COMPLETED_SOLVER_ONLY" if is_full else "INCOMPLETE")
+            record_case_status(managed_run, "COMPLETED_SOLVER_ONLY" if is_full else outcome["status"])
         return outcome
     except BaseException as exc:
         if managed_run is not None:
