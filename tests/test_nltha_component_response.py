@@ -80,3 +80,28 @@ def test_plots_synchronized_accepted_component_curves(tmp_path):
     figure = response.plot_component_curves(tmp_path, "XY")
     assert figure.name == "Component_Force_Displacement.png"
     assert figure.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_coverage_distinguishes_intermittent_native_actions(tmp_path):
+    import json
+
+    class IntermittentDomain(Domain):
+        def eleResponse(self, tag, *channel):
+            if self.moved and channel == ("localForce",):
+                return []
+            return super().eleResponse(tag, *channel)
+
+    data = {"frames": [{"object": "B", "category": "BEAM", "nodes": [1, 2]}],
+            "shells": [], "nodes": {"1": [0, 0, 0], "2": [2, 0, 0]}}
+    ops = IntermittentDomain()
+    targets = response.select_components(data, {}, mode="all")
+    with response.record_components(tmp_path, ops, data, targets) as accepted:
+        accepted(0.0)
+        ops.moved = True
+        accepted(0.125)
+    coverage = json.loads((tmp_path / response.COVERAGE_FILE).read_text(encoding="utf-8"))
+    beam, = coverage["components"]
+    assert coverage["accepted_samples"] == 2
+    assert "frame_I_My_kNm" in beam["recorded_channels"]
+    assert "frame_I_My_kNm" not in beam["all_accepted_channels"]
+    assert "axial_extension_m" in beam["all_accepted_channels"]

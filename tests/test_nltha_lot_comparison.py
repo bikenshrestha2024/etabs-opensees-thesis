@@ -355,3 +355,38 @@ def test_exports_bound_component_and_device_curves_through_module_33(lots, tmp_p
     with pytest.raises(SystemExit):
         module_33([*args, "--table", "curves", "--output", str(rejected)])
     assert not rejected.exists()
+
+
+def test_coverage_reports_partial_response_for_recorded_member(lots):
+    from components.nonlinear_time_history.lot_comparison import compare_lots
+
+    case = lots[0] / "XY"
+    history = "Component_Accepted_History.csv"
+    coverage = "Component_Recorder_Coverage.json"
+    (case / history).write_text("time_s\n", encoding="utf-8")
+    _write(case / coverage, dict(recording_status="SAMPLING_ENDED", accepted_samples=3,
+        components=[dict(element_tag=100001, source_namespace="FRAME", source_object="B1",
+                         category="CONVENTIONAL OUTRIGGER",
+                         recorded_channels=["axial_extension_m", "axial_force_tension_positive_kN"],
+                         all_accepted_channels=["axial_extension_m"])]))
+    _bind(lots[0], "XY", history, coverage)
+    rows = compare_lots(*lots, table="coverage")
+    brace = next(row for row in rows if row["orientation"] == "XY" and
+                 row["lot"] == "conventional" and row["category"] == "CONVENTIONAL OUTRIGGER")
+    assert brace["channel_coverage"] == "INCOMPLETE"
+    assert brace["complete_element_count"] == 0
+    assert brace["missing_channels"] == "axial_force_tension_positive_kN"
+
+
+def test_rejects_bound_envelope_time_between_accepted_steps(lots):
+    from components.nonlinear_time_history.lot_comparison import compare_lots
+
+    case = lots[0] / "XY"
+    name = "Component_Response_Envelopes.csv"
+    (case / name).write_text(
+        "element_tag,source_namespace,source_object,category,channel,min,min_time_s,max,max_time_s\n"
+        "100001,FRAME,B1,CONVENTIONAL OUTRIGGER,axial_force_tension_positive_kN,-1,0.0025,3,0.01\n",
+        encoding="utf-8")
+    _bind(lots[0], "XY", name)
+    with pytest.raises(ValueError, match="accepted time grid"):
+        compare_lots(*lots, table="envelopes")

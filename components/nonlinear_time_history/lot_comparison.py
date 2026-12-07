@@ -9,13 +9,16 @@ import csv
 import json
 import math
 import os
+from bisect import bisect_left
 from itertools import chain, groupby, zip_longest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from components.model.display_ids import member_identity
 from components.model.support_case_contract import PROJECT_PRIMARY_32
-from components.nonlinear_time_history.component_response import REQUESTED_CATEGORIES, ROLE_NAMES
+from components.nonlinear_time_history.component_response import (
+    REQUESTED_CATEGORIES, REQUIRED_COMPONENT_CHANNELS, ROLE_NAMES,
+)
 from components.nonlinear_time_history.device_recording import active_device_catalog
 from components.nonlinear_time_history.direct_existing_model import (
     HISTORY_TIME_TOLERANCE_S,
@@ -307,30 +310,35 @@ def _checked_history(case):
     _same(source_sha256(path), case["verified"]["history_sha256"], "accepted history SHA256")
 
 
-def _support_extrema(case):
+def _history_clocks_and_support_extrema(case):
+    clocks = []
     bounds = {}
     for row in _checked_history(case):
         time = float(row["time_s"])
+        clocks.append(time)
         for key in REACTION_COMPONENTS:
             if key not in row:
                 continue
             value = float(row[key])
             low, high = bounds.get(key, ((value, time), (value, time)))
             bounds[key] = (min(low, (value, time)), (value, time) if value > high[0] else high)
-    for key, (low, high) in bounds.items():
-        yield (key, key.rsplit("_", 1)[-1]), (*low, *high)
+    extrema = [((key, key.rsplit("_", 1)[-1]), (*low, *high)) for key, (low, high) in bounds.items()]
+    return clocks, extrema
 
 
-def _saved_extrema(bound, keys, duration):
+def _saved_extrema(bound, keys, clocks):
     path, digest = bound
     with Path(path).open(encoding="utf-8-sig", newline="") as stream:
         for row in csv.DictReader(stream):
             identity = tuple(row[key] for key in keys)
             values = tuple(float(row[field]) for field in ("min", "min_time_s", "max", "max_time_s"))
             low, low_time, high, high_time = values
-            if (not all(identity) or not all(map(math.isfinite, values)) or low > high
-                    or any(t < 0 or t > duration + HISTORY_TIME_TOLERANCE_S for t in (low_time, high_time))):
+            if not all(identity) or not all(map(math.isfinite, values)) or low > high:
                 raise ValueError(f"Invalid envelope identity or extrema in {Path(path).name}")
+            for time in (low_time, high_time):
+                index = bisect_left(clocks, time - HISTORY_TIME_TOLERANCE_S)
+                if time < 0 or index == len(clocks) or clocks[index] > time + HISTORY_TIME_TOLERANCE_S:
+                    raise ValueError(f"{Path(path).name}: envelope timestamp is outside the accepted time grid")
             yield identity, values
     _same(source_sha256(path), digest, f"{Path(path).name} SHA256")
 
@@ -346,12 +354,12 @@ def _envelope_rows(orientation, cases, placement):
                         "element_tag", "category", "channel", "unit")
     tables = {}
     for role, case in zip(ROLES, cases):
-        duration = case["verified"]["full_record_duration_s"]
+        clocks, support_extrema = _history_clocks_and_support_extrema(case)
         for label, keys in formats.items():
             if label == "support_reaction_envelopes":
-                extrema = _support_extrema(case)
+                extrema = support_extrema
             elif label in case["artifacts"]:
-                extrema = _saved_extrema(case["artifacts"][label], keys, duration)
+                extrema = _saved_extrema(case["artifacts"][label], keys, clocks)
             else:
                 continue
             for identity, values in extrema:
@@ -385,6 +393,8 @@ def _component_coverage(case):
     coverage = _json(Path(path))
     _same(source_sha256(path), digest, "component coverage SHA256")
     _same(coverage["recording_status"], "SAMPLING_ENDED", "component recorder completion status")
+    if "accepted_samples" in coverage:
+        _same(coverage["accepted_samples"], case["verified"]["accepted_states"], "component recorder sample count")
     return coverage["components"]
 
 
@@ -478,6 +488,9 @@ def _curve_channels(artifact, row, base_channels):
 def _coverage_rows(orientation, role, case):
     components = _component_coverage(case)
     for category in (*REQUESTED_CATEGORIES, "FVD", "BRB", "GLOBAL"):
+        channel_coverage = ""
+        complete_count = None
+        missing = set()
         if category == "GLOBAL":
             matches = []
             status = ("BOUND" if "base_shear_roof_displacement" in case["artifacts"] else "UNAVAILABLE")
@@ -486,12 +499,22 @@ def _coverage_rows(orientation, role, case):
             status = ("NOT_ASSIGNED" if not matches else
                       "BOUND" if "device_accepted_history" in case["artifacts"] else "UNAVAILABLE")
         else:
-            matches = [item["element_tag"] for item in components
-                       if item["category"] == category and item["recorded_channels"]]
+            selected = [item for item in components if item["category"] == category]
+            matches = [item["element_tag"] for item in selected if item["recorded_channels"]]
             status = "BOUND" if matches and "component_accepted_history" in case["artifacts"] else "UNAVAILABLE"
+            if status == "BOUND" and all("all_accepted_channels" in item for item in selected):
+                required = set(REQUIRED_COMPONENT_CHANNELS[category])
+                gaps = [required.difference(item["all_accepted_channels"]) for item in selected]
+                missing = set().union(*gaps)
+                complete_count = sum(not gap for gap in gaps)
+                channel_coverage = "INCOMPLETE" if missing else "COMPLETE_FOR_SELECTED"
+            elif status == "BOUND":
+                channel_coverage = "LEGACY_SAMPLE_COVERAGE_UNKNOWN"
         yield dict(orientation=orientation, lot=role, category=category, status=status,
                    component_recording_mode=case["component_mode"],
-                   element_count=len(matches), element_tags=",".join(map(str, matches)))
+                   element_count=len(matches), element_tags=",".join(map(str, matches)),
+                   channel_coverage=channel_coverage, complete_element_count=complete_count,
+                   missing_channels=",".join(sorted(missing)))
 
 
 def _device_demands(orientation, role, case):
