@@ -8,7 +8,15 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+from components.inputs.export_mirror import require_unlinked_export_path
+from components.inputs.output_contract import atomic_json
 
 _LINK=re.compile(r"\[([^\]\n]+\.py)\]\(([^)]+\.py)\)")
 
@@ -55,14 +63,13 @@ def main(argv=None):
     """[REF docs/architecture/ACTIVE_MODULE_INTEGRATION_AUDIT_20261122.md]"""
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root",type=Path,
-                        default=Path(__file__).resolve().parents[1])
+                        default=_ROOT)
     parser.add_argument("--output",type=Path)
     parser.add_argument("--check",action="store_true")
     args=parser.parse_args(argv)
     report=audit(args.root)
     if args.output:
-        args.output.parent.mkdir(parents=True,exist_ok=True)
-        args.output.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+        atomic_json(require_unlinked_export_path(args.output), report, ensure_ascii=True)
     print(json.dumps({"module_count":len(report["packages"]),
                       "issues":report["issues"],"status":report["packaging_status"]},
                      indent=2))
