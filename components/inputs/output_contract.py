@@ -110,13 +110,15 @@ def refuse_source_overwrite(destination, sources):
             raise ValueError("Refusing to overwrite input with derived output: " + str(source))
 
 
-def atomic_json(path, data, *, durable=True):
+def atomic_json(path, data, *, durable=True, ensure_ascii=False):
     """[REF docs/source/components/inputs/output_contract.py.md]
     Write stable two-space UTF-8 JSON, replacing only the specified derived output.
 
     Args:
         path: Derived output file to create or replace.
         data: JSON-serialisable content; non-finite numbers are rejected.
+        ensure_ascii: Escape non-ASCII code points when a report must represent
+            filesystem names containing undecodable bytes.
         durable: When true (default) flush and fsync the temporary file before
             the atomic replace. When false only os.fsync is skipped (the stream
             is still flushed); the temp file and os.replace are unchanged, so a
@@ -136,7 +138,7 @@ def atomic_json(path, data, *, durable=True):
     tmp = Path(name)
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
-            json.dump(data, stream, indent=2, ensure_ascii=False, allow_nan=False,
+            json.dump(data, stream, indent=2, ensure_ascii=ensure_ascii, allow_nan=False,
                       sort_keys=True)
             stream.write("\n")
             stream.flush()

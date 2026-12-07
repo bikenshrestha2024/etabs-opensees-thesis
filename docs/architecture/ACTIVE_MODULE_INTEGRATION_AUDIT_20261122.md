@@ -22,6 +22,13 @@ All results are read-only source metadata, without source workbook contents.
 `--fail-on-shadowed` is an optional stricter review gate; pre-existing
 duplicate symbol candidates should first be triaged and resolved, not erased.
 
+The separate `tools/audit_repository_layout.py --output` and
+`tools/audit_component_readmes.py --output` commands publish a single complete
+JSON report through the shared atomic writer. A failed replacement preserves
+an existing report. Both use the shared linked-path checks. The component
+catalog's `--check` option writes diagnostics before returning exit code 2
+for stale navigation. [Output contract](../source/components/inputs/output_contract.py.md)
+
 ## 2. Responsibility and data lineage
 
 | Owner | Reads authoritative input from | Produces/validates | Downstream consumers |

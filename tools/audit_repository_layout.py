@@ -9,8 +9,16 @@ import argparse
 import json
 import re
 import subprocess
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+from components.inputs.export_mirror import require_unlinked_export_path
+from components.inputs.output_contract import atomic_json
 
 READABLE = {".py", ".md", ".json", ".csv", ".toml", ".yaml", ".yml",
             ".ini", ".txt", ".cfg", ".bat", ".ps1"}
@@ -117,18 +125,16 @@ def audit(root: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path,
-                        default=Path(__file__).resolve().parents[1])
+                        default=_ROOT)
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args()
     result = audit(args.root.resolve())
-    rendered = json.dumps(result, indent=2, ensure_ascii=False) + "\n"
     if args.output:
-        dest = args.output.expanduser().resolve()
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(rendered, encoding="utf-8")
+        dest = require_unlinked_export_path(args.output)
+        atomic_json(dest, result, ensure_ascii=True)
         print(f"Layout inventory: {dest}")
     else:
-        print(rendered, end="")
+        print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":
