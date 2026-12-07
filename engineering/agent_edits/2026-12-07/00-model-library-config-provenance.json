@@ -1,0 +1,49 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T07:15:04Z",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "6f75875d5b4b1cce91108824b9cd35bea2d1858b",
+  "branch": "fix/20261207-library-config-provenance",
+  "target_folder": "REVIEW_MAIN/00_MODEL",
+  "scope": "Distinguish the config recorded at model assembly from the current config in the material and section library workbook.",
+  "coverage": {
+    "tracked_records_at_baseline": 20,
+    "records_consulted": [
+      "REVIEW_MAIN/00_MODEL/20261113_MATERIAL_SECTION_LIBRARY_EXCEL_EXPORT.md",
+      "REVIEW_MAIN/00_MODEL/20261113_STAGE02_AREA_INTEGRATION_AND_SLAB_MESH_STUDY.md"
+    ],
+    "source_paths_traced": [
+      "components/model/assembly.py emitted config_sha256",
+      "components/sections/mapping_audit.py::source_parameter_inventory",
+      "components/sections/library_excel.py::export_material_section_library",
+      "components/ui/results.py material library export call",
+      "13_EXPORT_MATERIAL_SECTION_LIBRARY.py::main"
+    ],
+    "limits": "Scoped output and provenance review. The historical files, actual model calculations and native validation gates retain their original evidence and status."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_model_workbook_and_native_source_identity": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The workbook listed the current config digest without exposing the different config digest stored by model assembly. The provenance sheet now records the assembly config SHA-256 separately and compares it with the current config digest.",
+    "The assembly digest comes from the same JSON payload as the rows and model digest. Missing or invalid digests and caller-supplied tables stay NOT_VERIFIED. Saved rows remain available for review when the config differs.",
+    "The existing provenance cells, sheet names and publication path remain compatible. The new model review links the workbook guide and dated historical reports."
+  ],
+  "verification": {
+    "baseline_replay": "Before the change, workbook readback found neither the assembly config digest nor its comparison status in the provenance sheet.",
+    "targeted_tests": "42 passed, one Windows-only skip, and 48 subtests passed across model library, area inventory, slab mesh, Excel publication and review routing.",
+    "launcher_readback": "Ran the active launcher on two synthetic exports and reopened both files with openpyxl. The emitted digests, MATCH/MISMATCH states and source parameter row matched the fixtures.",
+    "static_checks": "Strict stage ownership, repository numbering and navigation, and compilation passed.",
+    "tools": ["GitHub", "Superpowers test-driven development", "Context7 openpyxl documentation", "openpyxl", "pytest"]
+  },
+  "acceptance": {
+    "workbook_provenance_and_readback": "TESTED",
+    "desktop_excel_native_etabs_and_engineering_acceptance": "NOT_VERIFIED"
+  }
+}

@@ -13,6 +13,10 @@
 
 The closed same-directory workbook is published with a non-replacing rename on Windows and a hard link on POSIX. A competing destination survives. Nonfinite numeric cells are rejected before publication with the worksheet, row and field in the error. Missing optional source values still export as blank cells. [Python 3.12 `os.rename`](https://docs.python.org/3.12/library/os.html#os.rename)
 
+## Assembly configuration provenance
+
+`00_README_PROVENANCE!B6` is the current config file's SHA-256. `B15` records the valid `config_sha256` from the same assembled-model JSON used for the source rows and the model digest in `B5`. `B16` reports `MATCH` or `MISMATCH` when both hashes are available. Missing or malformed assembly digests, missing current configs, and caller-supplied tables yield `NOT_VERIFIED`. `B14` retains its source-row binding status. A mismatched workbook remains available for inspecting the saved rows and deciding whether a fresh model build is required. [Model review](../../../../REVIEW_MAIN/00_MODEL/REVIEW.md)
+
 
 ## 2026-12-05 — Module 13 exclusive output and streaming digest
 

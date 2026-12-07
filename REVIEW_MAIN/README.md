@@ -48,6 +48,7 @@ This is a non-destructive, public-safe REVIEW directory. Do not upload the origi
 | Analysis | Folder | Critical checks |
 |---|---|---|
 | Input/source identity | [00_INPUT_PROVENANCE](00_INPUT_PROVENANCE/REVIEW.md) | EDB / workbook SHA256, load-state and Git LFS identity |
+| Model export and library | [00_MODEL](00_MODEL/REVIEW.md) | Assembly config and material-library workbook provenance |
 | **01 Import — export 02** | [2026-11-13 export 02](01_ETABS_IMPORT/20261113_EXPORT_02/01_IMPORT_AND_NONLINEAR_READINESS.md) | Source-identical re-export, topology, load/mass and actual nonlinear readiness |
 | Gravity | [01_GRAVITY](01_GRAVITY/REVIEW.md) | 32/76/97 nodes, native support reactions, source weight |
 | Equivalent static | [02_ESM](02_ESM/REVIEW.md) | opening-aware Aw, adopted T1, ESM eligibility |
