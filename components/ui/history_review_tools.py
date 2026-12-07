@@ -196,8 +196,10 @@ def _publish_history_zip(output_dir, analysis, max_file_bytes):
         "files": [], "excluded": [],
     }
     manifest_name = "REVIEW_EVIDENCE_MANIFEST.json"
-    with stage_new_report_bundle(target_dir, (dest.name,)) as (_, staged):
-        pending = staged / dest.name
+    staged_name = "review.zip"
+    with stage_new_report_bundle(target_dir, (dest.name,),
+                                 staging_filenames=(staged_name,)) as (_, staged):
+        pending = staged / staged_name
         with ZipFile(pending, "x", compression=ZIP_DEFLATED, compresslevel=6, allowZip64=True) as archive:
             for path in sorted(root.rglob("*")):
                 relative = path.relative_to(root)
@@ -223,6 +225,10 @@ def _publish_history_zip(output_dir, analysis, max_file_bytes):
             encoded = json.dumps(manifest, indent=2).encode("utf-8")
             archive.writestr(manifest_name, encoded)
         with ZipFile(pending) as archive:
+            names = archive.namelist()
+            expected = {manifest_name, *(entry["archive_path"] for entry in manifest["files"])}
+            if len(names) != len(expected) or set(names) != expected:
+                raise OSError("History ZIP members do not match the evidence manifest")
             if archive.read(manifest_name) != encoded:
                 raise OSError("History ZIP manifest verification failed")
             for entry in manifest["files"]:

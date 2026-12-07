@@ -58,7 +58,7 @@ This is a non-destructive, public-safe REVIEW directory. Do not upload the origi
 | Nonlinear time history | [06_NONLINEAR_TH](06_NONLINEAR_TH/REVIEW.md) | wall first-step failure, material validation |
 | Cross-model ETABS comparisons | [07_ETABS_OPENSEES](07_ETABS_OPENSEES/REVIEW.md) | apples-to-apples force/displacement comparisons |
 | Software and security | [08_SOFTWARE_SECURITY](08_SOFTWARE_SECURITY/REVIEW.md) | ZIP audit, GUI, credential safety |
-| Cross-cutting time history | [07_TIME_HISTORY](07_TIME_HISTORY/REVIEW.md) | Saved workbook routing, performance, preload and full-height bay verification |
+| Cross-cutting time history | [07_TIME_HISTORY](07_TIME_HISTORY/REVIEW.md) | Saved workbook routing, ZIP verification, performance, preload and full-height bay verification |
 | **Engineering Q&A** | [09_ENGINEERING_QA](09_ENGINEERING_QA/README.md) | NBC / IS code hierarchy, signed initial EL, physical NLTHA gravity, ETABS and OpenSees interpretation |
 | Repository audit | [09_REPOSITORY_AUDIT](09_REPOSITORY_AUDIT/REVIEW.md) | Active inventory, source identity and report publication |
 | Module handoff and readiness | [09_SOFTWARE_SECURITY](09_SOFTWARE_SECURITY/REVIEW.md) | Readiness report ownership and source-bound evidence |
