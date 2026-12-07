@@ -1,6 +1,7 @@
 """TDD regression for actual per-run 07_EXPORT_ZIP ownership (no ETABS/OpenSees)."""
 from __future__ import annotations
 import json
+from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -124,14 +125,21 @@ def test_mrsm_saved_report_stays_with_the_exact_run(tmp_path, monkeypatch):
     finally:
         wb.close()
 
+    full_review = bundle_seismic_review(project, run, method="MRSM", include_comparison_template=False)
+    organized_review = publish_mrsm_review(run)
+    expected_workbook = workbook_path.read_bytes()
+    with ZipFile(full_review["zip"]) as full, ZipFile(organized_review["zip_files"]["MRSM_RUN"]) as organized:
+        assert full.read(f"OpenSees_Direct/{workbook_path.name}") == expected_workbook
+        assert organized.read(f"MRSM/03_EXCEL/{workbook_path.name}") == expected_workbook
+
     saved_result.unlink()
     assert reports.saved_cases(run) == reports.saved_cases(output) == []
     with pytest.raises(ValueError, match="No saved MRSM_Results"):
         reports.export_reports(run)
 
 
-@pytest.mark.parametrize("interrupted", [True, False], ids=["interrupted", "invalid_xlsx"])
-def test_mrsm_failed_workbook_save_preserves_previous_report(tmp_path, monkeypatch, interrupted):
+@pytest.mark.parametrize("failure", ["interrupted", "invalid_zip", "invalid_workbook_xml", "missing_sheet"])
+def test_mrsm_failed_workbook_save_preserves_previous_report(tmp_path, monkeypatch, failure):
     from openpyxl import Workbook, load_workbook
     from components.response_spectrum import reports
 
@@ -151,11 +159,26 @@ def test_mrsm_failed_workbook_save_preserves_previous_report(tmp_path, monkeypat
     def broken_save(_workbook, path):
         path = Path(path)
         attempted.append(path)
-        path.write_bytes(b"incomplete XLSX container")
-        if interrupted:
+        if failure == "invalid_workbook_xml":
+            with ZipFile(path, "w") as archive:
+                archive.writestr("[Content_Types].xml", b"")
+                archive.writestr("xl/workbook.xml", b"")
+        elif failure == "missing_sheet":
+            complete = BytesIO()
+            save_workbook(Workbook(), complete)
+            with ZipFile(complete) as source, ZipFile(path, "w") as archive:
+                for name in source.namelist():
+                    if not name.startswith("xl/worksheets/"):
+                        archive.writestr(name, source.read(name))
+        else:
+            path.write_bytes(b"incomplete XLSX container")
+        if failure == "interrupted":
             raise OSError("interrupted MRSM workbook save")
 
-    error, pattern = (OSError, "interrupted MRSM") if interrupted else (ValueError, "invalid XLSX")
+    error, pattern = (
+        (OSError, "interrupted MRSM") if failure == "interrupted" else (ValueError, "invalid XLSX")
+    )
+    save_workbook = Workbook.save
     with monkeypatch.context() as failures:
         failures.setattr(Workbook, "save", broken_save)
         with pytest.raises(error, match=pattern):
