@@ -1436,7 +1436,7 @@ def export_gravity_beam_actions(ops,data,folder,limit_state,mode):
 def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='ULS',
                         research_profile=None, gravity_system='UmfPack',
                         wall_boundary_manifest=None, expected_boundary_sha256=None,
-                        native_edge_gravity=False):
+                        native_edge_gravity=False, element_map_output=None):
     """Build all supported structural families, loads, mass and diaphragms.
 
     [REF R10 NBC105-2025 §9.3.1 (3D model, gravity, P-Delta)] [REF R02 Kolozvari et al. 2023 (E-SFI-MVLEM-3D)]
@@ -1896,7 +1896,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         _write(folder/('Gravity_Profile_'+limit_state+'_'+profile+'_V142.json'),gravity_report)
         _write(folder/'OpenSees_Complete_Gravity_Check_V118.json',gravity_report)
         export_gravity_beam_actions(ops,data,folder,limit_state,mode)
-    _write(folder/'OpenSees_Complete_Element_Map_V118.json',element_map)
+    _write(element_map_output or folder/'OpenSees_Complete_Element_Map_V118.json',element_map)
     return dict(mode=mode,preload_completed=preload,nodes=len(ops.getNodeTags()),
                 elements=len(ops.getEleTags()),analysis_ready=False,
                 applied_vertical_load_kN=data['total_downward_load_kN'],

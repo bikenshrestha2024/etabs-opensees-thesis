@@ -44,6 +44,24 @@ The archived reconstruction's Northridge ULS trial completed **0.050 s in both X
 
 All four roof-displacement traces were monotonic over the short interval, so the base-shear curves show no reversal or hysteresis loop. The maximum section-1 steel strain bounds in the selected beam and column were 0.000226 and 0.000104 in both orientations, against nominal `Fy/E0 = 0.002014`. The bound sums the absolute axial strain and both extreme-fiber curvature terms. The generic brace reached 2.13% of nominal `Fy A`. This screens for nominal steel yield at the monitored locations. The wall panel histories give composite stresses and strains. Concrete cracking, wall constitutive state and unmonitored members require their own evidence. The building run used the archived conventional layout. FVD and BRB were checked in isolated models, and the three-lot building comparison still needs documented placements and matched histories.
 
+### Common short pulse and wall reversal follow-up
+
+Three native one-degree-of-freedom device fixtures received the same 1.000 s, 4 Hz force pulse, a `520 sin(2π × 4t) sin²(πt)` kN load. The mass was 0.5 kN·s²/m and the parallel elastic spring was 12,000 kN/m in each fixture. All three accepted 1,001 states at 0.001 s spacing, including time zero. The force balance residual remained below `0.000002 kN` at the saved states.
+
+The two steel specimens used a 1.000 m gauge length, 0.001 m² cross-section, 200 GPa initial modulus and 0.01 hardening ratio. Their nominal yield stresses were 345 MPa for Steel01 and 350 MPa for Steel02. The illustrative Maxwell link used `K = 2000 kN/m`, `C_d = 20 kN·(s/m)^0.3` and `α = 0.3`. The tapered force and parallel spring supplied the same boundary condition in each test.
+
+| Isolated device law | Peak stroke (mm) | Peak device force (kN) | Opposite-direction force gap at zero stroke (kN) | First accepted nominal yield crossing (s) |
+|---|---:|---:|---:|---:|
+| Conventional Steel01 | 15.661 | 372.872 | 683.100 | 0.410 |
+| FVD Maxwell link | 41.737 | 20.921 | 40.906 | Viscous response |
+| BRB Steel02 core | 14.502 | 375.503 | 652.867 | 0.310 |
+
+These checks compare the illustrative laws under the same load and oscillator. The CO, BT and CT frame assignments and device stiffnesses for the real building still require the corresponding ETABS IDs and project evidence. L042 supports the conventional system load paths. L011 and L012 frame the FVD and BRB evidence requirements and remain separate from these fixture parameters.
+
+The E-SFI-MVLEM-3D wall patch used the L006 web material, the L007 element, the same 600 kN initial axial preload, and four transverse stroke amplitudes from 0.0001 to 0.075 mm. With free or guided top rotation, every dense-solver replay accepted the 20 loading increments and returned `-3` on the first unloading increment, with nonfinite values in the native convergence test. A separate SFI-MVLEM-3D formulation control also stopped without a full cycle. These failures occurred even for the smallest stroke and establish a numerical reversal issue in the tested configuration. They leave wall hysteresis and yielding unresolved.
+
+The original Northridge conventional evidence passed Module 33's short-lot reader with 11 states and 77 curve rows per orientation. Legacy evidence remains usable because its solver-generated map was not a source input. New runs write their generated maps into the orientation folder. Module 33's `--short-trial` path was checked with a three-lot evidence fixture and rejects mixed scopes and unequal endpoints. [Short-trial comparison](../source/components/nonlinear_time_history/lot_comparison.py.md#compare-a-short-diagnostic-window)
+
 ## Literature and source identity
 
 Both Markdown converter reports reconcile to the local originals by SHA-256. The root report has 47 conversions and the second report has 14. The outputs cover 54 distinct input digests. Six groups repeat the same original and produced identical Markdown. The converted coverage leaves 11 source digests without a Markdown copy, including L032, L045 and L073. The root report identifies blank L009/L060 OCR pages and warnings about cached spreadsheet values. The source catalog remains the authority for publication versions and reading scope. [Supplied original file inventory](20261207_SUPPLIED_LITERATURE_FILE_INVENTORY.md) · [Material provenance review](20261207_COMPONENT_LITERATURE_INTEGRATION.md)
