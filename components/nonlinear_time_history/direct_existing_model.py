@@ -19,6 +19,7 @@ from components.inputs.output_contract import (
     atomic_json, compact_case_id, create_case_run, record_case_status, stage_new_report_bundle,
 )
 from components.inputs.output_layout import owned_run_destination
+from components.inputs.project_output_layout import has_incomplete_import
 from components.nonlinear_time_history.source_model_handoff import (
     required_source_files, source_sha256, source_file_fingerprints, literature_section_inventory
 )
@@ -170,6 +171,8 @@ def preflight_existing_model(config):
     Source files are sensitive and remain on the user's workstation; returned
     identity manifest belongs only in its selected local run output folder.
     """
+    if has_incomplete_import(config["model_folder"]):
+        raise RuntimeError("ETABS model transfer is incomplete; select a completed OpenSees export")
     source=required_source_files(config["model_folder"])
     output=Path(config["output_dir"]).expanduser().resolve()
     if source==output or output==source.parent:
