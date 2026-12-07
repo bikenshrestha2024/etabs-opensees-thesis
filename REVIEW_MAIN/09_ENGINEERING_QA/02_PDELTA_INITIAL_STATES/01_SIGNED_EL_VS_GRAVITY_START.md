@@ -30,10 +30,11 @@ If `p_static_EL = ±1.5EL` is deliberately retained, the model is experiencing a
 Because the researcher has explicitly adopted the IS §7.2(d) rule as the **compulsory initial P-Delta verification procedure**: separate signed lateral static states test second-order effects under specified initial combinations and provide a reproducible baseline to investigate stiffness sensitivity, stability, torsional effects and ETABS case dependency. A case can pass signed static equilibrium without qualifying the *entire nonlinear transient initial state*; both checkpoints remain.
 
 ### Conditional admissible study types
-- **Compulsory signed initial checks:** X±/Y±, `1.2D + 0.5IL ±1.5EL`, source-identified NBC EL; output `INITIAL_PDELTA_STATIC_CHECK`.
-- **NBC gravity-equilibrium NLTHA (recommended production branch):** perform source-correct §5.2 gravity, preserve gravity stresses and displacements, include geometric nonlinearity, freeze those gravity patterns and introduce ground acceleration without held static ±EL; output `GRAVITY_INITIALIZED_DYNAMIC`.
-- **Signed-EL-bias sensitivity (optional independent research branch):** only after documenting target physical scenario, load holding/unloading, initial state, stress damage, record relationship and double-demand check; output `SIGNED_EL_BIASED_DIAGNOSTIC`. Never merge its response with the governing NBC record ensemble without explicit approved rationale.
-- **No P-Delta control:** the `ZERO_LATERAL_REFERENCE_NO_PD` baseline is comparison-only, not NBC-compliant time-history analysis. **Zero initial** must never be misconstrued as removing required NBC §5.2 gravity.
+
+- **Compulsory signed initial checks** use X±/Y±, `1.2D + 0.5IL ±1.5EL`, and source-identified NBC EL.
+- **NBC gravity-equilibrium NLTHA** uses converged §5.2 gravity stresses and displacements with geometric nonlinearity. Freeze the gravity patterns, then introduce ground acceleration with no held static ±EL.
+- **Signed-EL-bias sensitivity** needs its own reviewed physical scenario, load hold or unload sequence, initial state, record relationship and double-demand check. Any use in the governing ensemble requires an approved rationale.
+- **No P-Delta control** is a diagnostic branch. Required NBC §5.2 gravity remains part of the governing history.
 
 ## Q4. Why does ETABS look different from OpenSees?
 
@@ -66,7 +67,7 @@ After successful gravity convergence, `ops.loadConst("-time",0.0)` (a) freezes l
 | NBC seismic weight / TH gravity | NBC §5.2 & Table 5-1 as cross-referenced by §§8.1.1.2/9.3.1.2 | D including self-weight and permanent loads + 0.6 storage live + 0.3 other live + 0 roof live, per actual classified source patterns; verify specific floor and occupancy |
 | Compulsory initial static P-Delta | Project-adopted IS §7.2(d) | 1.2DL + 0.5IL ±1.5EL (or wind variant when justified), using independently derived NBC EL |
 
-*Warning:* An actual ETABS mass source factor of `0.3` or `0.6` does **not** establish whether a pattern is dead or imposed load. The current `components/model/initial_pdelta.py` has an open classification risk; do not claim its native four cases are source-validated until corrected against actual ETABS load pattern types.
+The current signed-check implementation classifies unfactored patterns by name or by an explicit `seismic_load_categories` override and rejects unresolved categories. It assigns `1.2` to dead load and `0.5` to imposed load, including roof imposed load. Its separate NBC ledger check uses the seismic participation factors. For the project case, verify the assigned categories against the ETABS pattern definitions and actual occupancy before accepting any result. [Signed-check implementation](../../../docs/source/components/model/initial_pdelta.py.md) · [Load-purpose guide](../../../docs/source/components/model/load_case_purpose.py.md)
 
 ## Q7. What should happen before the nonlinear first step?
 
@@ -86,7 +87,13 @@ A physical research reason for signed lateral bias, the original and held load p
 
 ## Q9. How should the GUI and result folder label these branches?
 
-Use distinct, source-verified flags: `IS16700_PD_INIT_STATIC_{X+|X-|Y+|Y-}`; `NBC105_TH_GRAVITY_INITIALIZED_{XY|YX}`; `DIAGNOSTIC_NO_PDELTA`; and, if explicitly approved, `RESEARCH_SIGNED_EL_BIAS`. Save initial static case and NLTHA outputs separately, including `source_code`, `load_case_purpose`, `active_pattern_tags_at_t0`, `physical_initial_state_policy`, `solver`, `accepted_time_s`, `record_sha256`, `model_sha256`, `status`, `validation_gate` and an engineering reviewer. Do not silently change saved legacy path conventions without checking callers.
+| Workflow | Current saved evidence | What to verify |
+| --- | --- | --- |
+| Read-only ETABS EQX/EQY export | Under the selected destination, `ETABS_EQ_PDelta_Evidence_<timestamp>/ETABS_Active_Source_Identity.json` and `ETABS_EQ_Extraction.log`. The review ZIP is in that folder's `07_EXPORT_ZIP`. | Match the EDB SHA-256 and native case names. Check missing queries before using response tables. |
+| OpenSees signed initial checks | In the owning model export, `OpenSees_IS16700_Initial_PDelta_Results.json` contains `PD_INIT_EL_X_PLUS`, `PD_INIT_EL_X_MINUS`, `PD_INIT_EL_Y_PLUS` and `PD_INIT_EL_Y_MINUS`. | Check each case's `input_sha256`, `pattern_factors`, `support_case`, `seismic_mass_policy`, `limit_state` and recorded convergence. Compare native case evidence independently. |
+| Automatic Linear or Nonlinear history runs | `06_LINEAR_TIME_HISTORY/RUNS/<state>/<run-id>/` or `07_NONLINEAR_TIME_HISTORY/RUNS/<state>/<run-id>/` in the owning export. Start with `00_INPUT_SOURCE/CASE_MANIFEST.json` and `HISTORY_INPUT_PROVENANCE.json` in the same section. Logs are in `01_LOGS` and results are in `02_RESULTS`. | Check `solver_status`, accepted time, record/orientation and source script digest. The initial provenance record provides the script fingerprint. Verify assembled-model and EDB identities separately. |
+
+For a no-P-Delta or signed-EL sensitivity run, state the study purpose in its review record and cite the exact run. Record the active load patterns at time zero, gravity equilibrium, the source and record hashes, and the review decision when that evidence is available. Explicitly selected legacy locations may use a different layout. [Native ETABS evidence runbook](../../../docs/review/ETABS_EQX_EQY_PDELTA_NATIVE_VALIDATION_RUNBOOK_20261109.md) · [History output contract](../../../docs/source/components/inputs/output_contract.py.md) · [Review case template](../../90_TEMPLATES/ISSUE_TEMPLATE.md)
 
 ## Source and citation register
 
