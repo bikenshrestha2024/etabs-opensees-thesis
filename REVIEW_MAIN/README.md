@@ -59,7 +59,7 @@ This is a non-destructive, public-safe REVIEW directory. Do not upload the origi
 | Software and security | [08_SOFTWARE_SECURITY](08_SOFTWARE_SECURITY/REVIEW.md) | ZIP audit, GUI, credential safety |
 | Cross-cutting time history | [07_TIME_HISTORY](07_TIME_HISTORY/REVIEW.md) | Saved workbook routing, performance, preload and full-height bay verification |
 | **Engineering Q&A** | [09_ENGINEERING_QA](09_ENGINEERING_QA/README.md) | NBC / IS code hierarchy, signed initial EL, physical NLTHA gravity, ETABS and OpenSees interpretation |
-| Standard issue format | [90_TEMPLATES](90_TEMPLATES/ISSUE_TEMPLATE.md) | evidence and engineering judgment |
+| Standard issue format | [90_TEMPLATES](90_TEMPLATES/ISSUE_TEMPLATE.md) | Artifact ownership, verification and sign-off for a review case |
 
 ## Required nested folder structure for each local case
 ```text
@@ -95,7 +95,7 @@ The workbench's generated saved-case review belongs to the private export under 
 4. Independently verify geometry, wall openings, diaphragm and support DOFs, rigid offsets, slab load transfer, mass and effective EI.
 5. Compare gravity joint and group reactions; modal periods and matched mode participation; recovered story shear vs applied floor-force sums; drift at identical physical corners; base-shear scaling; and signed-history versus CQC envelope correctly.
 6. Record governing code section with edition and explicit interpretation, reviewer and evidence paths. Cite NBC 105:2025 as governing Nepal seismic code; IS 13920:2016 details ductile RCC but does not by itself replace NBC empirical Aw or seismic response rules.
-7. Keep each issue OPEN until native independent evidence and reviewer approval exist. Never self-certify a physical mismatch as solved.
+7. Keep physical discrepancies open until independent native evidence and reviewer approval exist. Record a software fix and its verification separately from the engineering decision.
 
 ## Review statuses
 OPEN_BLOCKER, OPEN_HIGH, INVESTIGATE, SOURCE_VERIFIED, NUMERICAL_ONLY, ETABS_OPENSEES_MATCHED, EXPERIMENT_VALIDATED, CODE_ACCEPTED, CLOSED_VERIFIED. These are separate evidence categories, not an automatic progression.
