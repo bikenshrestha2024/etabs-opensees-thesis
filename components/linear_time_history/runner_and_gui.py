@@ -42,6 +42,7 @@ from OpenSees_Step13_Analysis_Basis_V115 import rayleigh_coefficients, NBC105_MA
 # X-only screening remains available separately. Preserve records at scale 1.0.
 # ---------------------------------------------------------------------------
 RUN_LINEAR_TIME_HISTORY = False
+_WORKBOOK_NAME = "NBC105_Linear_Time_History_V115.xlsx"
 from OpenSees_Input_Records_V130 import (
     LTH_DEFAULT_MODE,LTH_X_ONLY_MODE,LTH_MATCHING_METADATA,
     LTH_DEFAULT_X_RECORDS,LTH_DEFAULT_Y_RECORDS,LTH_DEFAULT_PEER_PAIRS,
@@ -682,7 +683,8 @@ def _run_analysis(config):
         "T1_x_s": config["T1_x_s"], "T1_y_s": config["T1_y_s"], "Tn_x_s": config["Tn_x_s"], "Tn_y_s": config["Tn_y_s"],
         "damping_target_percent": config["damping_ratio_percent"], "time_step_rule": "min(record digitization interval, T1/100, Tn, 0.01 s)",
         "member_action_rule": "For ULS member strength evaluation, elastic member actions are divided by Rμ per NBC §8.1.3.2. This tool reports displacement/drift histories and does not calculate/design member actions.",
-        "records": records, "elapsed_seconds": time.perf_counter() - start}
+        "records": records, "elapsed_seconds": time.perf_counter() - start,
+        "workbook_publication": {"status": "PENDING"}}
     (out / "NBC105_Linear_Time_History_Summary_V115.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     # Optional overview plot and workbook; raw histories remain in CSV regardless.
     warnings = []
@@ -717,8 +719,19 @@ def _run_analysis(config):
         warnings.append(f"Matplotlib overview unavailable: {exc}")
     try:
         with operation_timing(out, "Linear time-history Excel export"):
+            from components.gravity.workbook_publishing import publish_workbook
+            from components.inputs.export_mirror import require_unlinked_export_path
+            from components.inputs.output_contract import inspect_case_manifest
             from openpyxl import Workbook
             from openpyxl.styles import Font, PatternFill
+            workbook_directory = require_unlinked_export_path(out).resolve()
+            if os.path.normcase(workbook_directory.name) == os.path.normcase("02_RESULTS"):
+                run_directory = workbook_directory.parent
+                owner = inspect_case_manifest(run_directory, expected_stage="LTHA")
+                if owner.get("manifest_problem") != "MISSING_CASE_MANIFEST":
+                    if not owner["valid"]:
+                        raise ValueError("Invalid LTHA run for Excel export: " + ", ".join(owner["issues"]))
+                    workbook_directory = run_directory / "03_EXCEL"
             wb = Workbook(); ws = wb.active; ws.title = "Case Summary"
             headers = list(records[0]) if records else []
             ws.append(headers)
@@ -756,8 +769,11 @@ def _run_analysis(config):
                     for r in rows: sh.append([r.get(h) for h in rows[0]])
                     for c in sh[1]: c.font = Font(bold=True, color="FFFFFF"); c.fill = PatternFill("solid", fgColor="244062")
                     sh.freeze_panes = "A2"; sh.auto_filter.ref = sh.dimensions
-            wb.save(out / "NBC105_Linear_Time_History_V115.xlsx")
+            digest = publish_workbook(wb, workbook_directory / _WORKBOOK_NAME,
+                                      temp_prefix=".lth_", temp_suffix=".xlsx.tmp")
+            summary["workbook_publication"] = {"status": "PUBLISHED", "sha256": digest}
     except Exception as exc:
+        summary["workbook_publication"] = {"status": "FAILED"}
         warnings.append(f"Excel workbook unavailable: {exc}")
     summary['selected_pair_ids']=config.get('selected_pair_ids')
     summary['preliminary_selection']=bool(config.get('preliminary_selection',False))
@@ -1119,7 +1135,10 @@ class LinearTimeHistoryGUI:
                                    message=gate["reason"])
                 from components.inputs.output_contract import copy_history_presentation
                 with operation_timing(contract_root, "Linear time-history presentation copy") as operation:
-                    for error in copy_history_presentation(contract_root, result_folder, log_path, gate["complete"]):
+                    for error in copy_history_presentation(
+                        contract_root, result_folder, log_path, gate["complete"],
+                        exclude_names=(_WORKBOOK_NAME,),
+                    ):
                         operation.finish("partial", error=error)
                         warning = log_history_presentation_warning(log_path, error)
                         self._log_queue.put(warning)

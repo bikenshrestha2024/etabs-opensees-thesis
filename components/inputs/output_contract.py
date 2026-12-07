@@ -485,16 +485,21 @@ def iter_stage_case_runs(stage_dir):
 
 
 
-def copy_history_presentation(run, results, log, complete):
-    """Copy optional files. [REF docs/source/components/inputs/output_contract.py.md]"""
+def copy_history_presentation(run, results, log, complete, *, exclude_names=()):
+    """Copy optional files except those already written in their owning folder.
+
+    [REF docs/source/components/inputs/output_contract.py.md]
+    """
     from shutil import copy2
 
     copies = [(log, results / log.name, None)]
     if complete:
+        excluded = {name.casefold() for name in exclude_names}
         folders = {".xlsx": "03_EXCEL", ".png": "04_FIGURES", ".pdf": "04_FIGURES"}
         copies.extend(
             (artifact, run / folder / artifact.name, 25 * 1024 * 1024)
             for suffix, folder in folders.items() for artifact in results.glob("*" + suffix)
+            if artifact.name.casefold() not in excluded
         )
     for source, destination, max_size in copies:
         if source == destination:
