@@ -12,7 +12,6 @@ from zipfile import ZipFile
 
 class HistoryReviewExportTests(unittest.TestCase):
     def test_saved_workbook_prefers_exact_canonical_companion(self):
-        from openpyxl import Workbook, load_workbook
         from components.inputs.output_contract import create_case_run
 
         with tempfile.TemporaryDirectory() as folder:
@@ -30,21 +29,11 @@ class HistoryReviewExportTests(unittest.TestCase):
                     wrong_revision.touch()
                     exact_name = f"{stem}_{version}.xlsx"
                     expected = run / "03_EXCEL" / exact_name
-                    workbook = Workbook()
-                    workbook.active["A1"] = f"{stage} {version}"
-                    workbook.save(expected)
-                    workbook.close()
+                    expected.touch()
                     raw_copy = summary.with_name(exact_name)
-                    raw_copy.write_bytes(expected.read_bytes())
+                    raw_copy.touch()
 
-                    selected = saved_history_workbook(summary)
-                    self.assertEqual(selected, expected)
-                    reopened = load_workbook(selected, read_only=True)
-                    try:
-                        self.assertEqual(reopened.active["A1"].value, f"{stage} {version}")
-                    finally:
-                        reopened.close()
-
+                    self.assertEqual(saved_history_workbook(summary), expected)
                     expected.unlink()
                     self.assertEqual(saved_history_workbook(summary), raw_copy)
                     raw_copy.unlink()

@@ -39,7 +39,8 @@
   ],
   "verification": {
     "baseline_replay": "Three assertions failed with the original lookup. Linear and Nonlinear bypassed the canonical workbook, and the legacy lookup accepted a decoy workbook when the exact match was missing.",
-    "integrated_tests": "91 tests and 271 subtests passed across workbook routing, openpyxl round trips, legacy history and ZIP paths, result inspection and completion contracts.",
+    "integrated_tests": "91 tests and 271 subtests passed across workbook routing, legacy history and ZIP paths, result inspection and completion contracts.",
+    "workbook_readback": "Separate openpyxl round trips reopened the matched Linear and Nonlinear workbooks. The routing tests use standard-library fixtures so they also run in the dependency-free history workflow.",
     "callback_check": "A mocked saved-results window invoked the real button callback and requested the exact 03_EXCEL path. Removing the workbook produced the missing-workbook message without launching a file.",
     "tools": ["Superpowers test-driven development and verification", "GitHub", "Context7 Python documentation", "pytest", "openpyxl"],
     "performance": "NOT_MEASURED"
