@@ -1,8 +1,12 @@
 """TDD regression for actual per-run 07_EXPORT_ZIP ownership (no ETABS/OpenSees)."""
 from __future__ import annotations
 import json
+import sys
+from datetime import datetime
+from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
+from types import SimpleNamespace
 from zipfile import ZipFile
 
 import pytest
@@ -216,3 +220,83 @@ def test_history_manual_zip_goes_to_sibling_seventh_run_folder(tmp_path):
 def test_legacy_noncanonical_root_gets_local_seventh_folder(tmp_path):
     root=tmp_path/"legacy_results";root.mkdir()
     assert review_zip_directory(root)==root/"07_EXPORT_ZIP"
+
+
+@pytest.fixture
+def native_eq_export(tmp_path, monkeypatch):
+    from tools.ETABS_EQX_EQY_PDELTA_EXPORT import main
+
+    edb = tmp_path / "fixture.edb"
+    edb.write_bytes(b"synthetic model identity")
+    sap = SimpleNamespace(GetModelFilename=lambda: str(edb), GetPresentUnits=lambda: 6)
+    adapter = SimpleNamespace(connect_etabs=lambda: SimpleNamespace(SapModel=sap))
+    monkeypatch.setitem(sys.modules, "OpenSees_Project_Inputs_V123", adapter)
+
+    def extract(_sap, out, *, log):
+        (out / "base_fixture.csv").write_bytes(b"fixture,1\n")
+        return {"selected_eq_case_names": ["EQX"], "failed_case_or_table_queries": 0}
+
+    monkeypatch.setattr(
+        "components.validation.etabs_eq_pdelta_native_extract.export_eq_pdelta_native_evidence",
+        extract,
+    )
+    output = tmp_path / "selected"
+    return output, lambda: main(output)
+
+
+def test_native_eq_zip_matches_local_manifest_and_stays_in_owning_folder(native_eq_export):
+    _, publish = native_eq_export
+    out = publish()
+    manifest = (out / "UPLOAD_MANIFEST.json").read_bytes()
+    archive = out / "07_EXPORT_ZIP" / (out.name + "_UPLOAD.zip")
+    with ZipFile(archive) as zipped:
+        rows = json.loads(manifest)["files"]
+        assert {entry["name"] for entry in rows} == {
+            "ETABS_Active_Source_Identity.json", "ETABS_EQ_Extraction.log", "base_fixture.csv",
+        }
+        assert set(zipped.namelist()) == {"UPLOAD_MANIFEST.json", *(row["name"] for row in rows)}
+        assert zipped.read("UPLOAD_MANIFEST.json") == manifest
+        for row in rows:
+            payload = zipped.read(row["name"])
+            assert payload == (out / row["name"]).read_bytes()
+            assert len(payload) == row["size"]
+            assert sha256(payload).hexdigest() == row["sha256"]
+
+
+def test_native_eq_exports_in_one_second_keep_separate_evidence(native_eq_export, monkeypatch):
+    _, publish = native_eq_export
+    timestamps = iter((datetime(2026, 12, 7, 12, 0, 0, 1), datetime(2026, 12, 7, 12, 0, 0, 2)))
+    monkeypatch.setattr("tools.ETABS_EQX_EQY_PDELTA_EXPORT.datetime",
+                        SimpleNamespace(now=lambda: next(timestamps)))
+    first = publish()
+    earlier, = (first / "07_EXPORT_ZIP").glob("*.zip")
+    previous = earlier.read_bytes()
+    second = publish()
+    assert first.name == "ETABS_EQ_PDelta_Evidence_20261207_120000"
+    assert second.name == first.name + "_2"
+    assert earlier.read_bytes() == previous
+    assert len(list((second / "07_EXPORT_ZIP").glob("*.zip"))) == 1
+
+
+@pytest.mark.parametrize("failure", ["interrupted", "changed_payload"])
+def test_native_eq_zip_failure_preserves_extraction_without_publishing(
+    native_eq_export, monkeypatch, failure,
+):
+    output, publish = native_eq_export
+    write = ZipFile.write
+
+    def fail(archive, source, arcname):
+        if arcname == "base_fixture.csv" and failure == "changed_payload":
+            archive.writestr(arcname, b"fixture,2\n")
+            return
+        write(archive, source, arcname)
+        if arcname == "base_fixture.csv":
+            raise OSError("Interrupted compression")
+
+    monkeypatch.setattr(ZipFile, "write", fail)
+    with pytest.raises(OSError, match="Interrupted compression|ZIP member"):
+        publish()
+    out, = output.iterdir()
+    assert (out / "base_fixture.csv").read_bytes() == b"fixture,1\n"
+    assert (out / "ETABS_EQ_Extraction_Error.log").is_file()
+    assert list((out / "07_EXPORT_ZIP").iterdir()) == []
