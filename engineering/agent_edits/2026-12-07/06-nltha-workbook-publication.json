@@ -27,6 +27,7 @@
   "verification": {
     "baseline": "The nonlinear canonical and flat tests opened a workbook after a simulated failed publication. The nonlinear GUI presentation subtest overwrote the current report with older raw bytes.",
     "targeted": "167 tests and 382 subtests passed across history workbook, output, archive, runner, completion and engineering contract paths. The synthetic retries retained identical CSV bytes and matched the published workbook digest in the review ZIP. Strict source navigation, Python compilation and review links passed.",
+    "generated_literature_map": "The first full CI run detected the changed runner line count. Regenerated the map; the only generated change was 1568 to 1576 lines. The map check and 11 literature-use tests passed.",
     "fixture_boundary": "A three-step, elastic two-node OpenSees fixture exercises both runner entry points. It substitutes project readiness and private-source inputs, and suppresses chart file rendering. It provides no project-scale material or solver acceptance."
   },
   "acceptance": {
