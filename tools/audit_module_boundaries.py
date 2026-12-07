@@ -9,10 +9,8 @@ import ast
 import csv
 import hashlib
 from importlib.util import resolve_name
-import os
 import subprocess
 import sys
-import tempfile
 from collections import defaultdict
 from pathlib import Path
 
@@ -21,7 +19,9 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from components.inputs.export_mirror import require_unlinked_export_path
-from components.inputs.output_contract import atomic_json, create_case_run, record_case_status
+from components.inputs.output_contract import (
+    atomic_json, create_case_run, record_case_status, stage_new_report_bundle,
+)
 from components.inputs.output_layout import existing_export_root
 
 ACTIVE_PREFIXES=("components/","src/","tools/","tests/","04_PYTHON/")
@@ -159,12 +159,6 @@ def save_audit(report, out):
 
     [REF docs/source/tools/audit_module_boundaries.py.md]
     """
-    out = require_unlinked_export_path(out).resolve()
-    targets = [require_unlinked_export_path(out / name) for name in REPORT_FILENAMES]
-    for target in targets:
-        if target.exists():
-            raise FileExistsError(f"Audit output already exists: {target}")
-    out.mkdir(parents=True, exist_ok=True)
     csv_name, readme_name, json_name = REPORT_FILENAMES
     lines = ["# Static module boundary audit", "",
              f"Source files inspected: {report['active_python_files']}",
@@ -172,8 +166,7 @@ def save_audit(report, out):
              f"Prohibited core imports: {len(report['forbidden_independent_core_imports'])}",
              f"Parse or source-access failures: {len(report['parse_failures'])}", "",
              "This is a static source inventory. Native ETABS/OpenSees validation remains unverified."]
-    with tempfile.TemporaryDirectory(prefix=".module_audit_", dir=out) as directory:
-        staged = Path(directory)
+    with stage_new_report_bundle(out, REPORT_FILENAMES) as (out, staged):
         with (staged / csv_name).open("w", newline="", encoding="utf-8-sig") as stream:
             writer = csv.writer(stream)
             writer.writerow(["Path", "Domain", "SHA256", "Parse status",
@@ -184,15 +177,6 @@ def save_audit(report, out):
                                  ";".join(row["symbols"]), ";".join(row["forbidden_imports"])])
         (staged / readme_name).write_text("\n".join(lines) + "\n", encoding="utf-8")
         atomic_json(staged / json_name, report)
-        # Publish the JSON index last. Each publication refuses replacement
-        # even if another writer creates the destination after the preflight.
-        for target in targets:
-            require_unlinked_export_path(target)
-            source = staged / target.name
-            if os.name == "nt":
-                source.rename(target)
-            else:
-                os.link(source, target)
     return out
 
 

@@ -1,0 +1,47 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "36c4441c34a8db9bb49396c21360c654fb89feb6",
+  "branch": "fix/20261207-source-discovery-output",
+  "target_folder": "05_AI_TOKEN_SAVING",
+  "scope": "Review the fifth numbered gateway and its source-discovery, task-context and edit-tracking dependencies. Use project-owned diagnostics and one publication contract for the two static Python audits.",
+  "coverage": {
+    "tracked_gateway_files": 1,
+    "gateway_files_read": ["05_AI_TOKEN_SAVING/README.md"],
+    "traced_context": [".agents/skills/token-efficient-thesis/SKILL.md", ".claude/skills/token-saving/SKILL.md", "CLAUDE.md", ".github/copilot-instructions.md", "ai/chatgpt/PROJECT_CONTEXT.md", "ai/deepseek/PROJECT_RULES.md", "docs/rtfc/README.md", "engineering/rules/AI_ATTRIBUTION.md"],
+    "reviewed_publication_and_readers": ["tools/repository_semantic_discovery.py", "tools/audit_module_boundaries.py", "components/inputs/output_contract.py", "tests/test_repository_semantic_discovery.py", "tests/verify_module_boundaries.py", ".github/workflows/repository-semantic-discovery.yml"],
+    "remaining_coverage": "PARTIAL. A pinned static inventory does not mark repository functions as semantically reviewed. Provider skill execution and token usage were not measured."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "100% dead plus 100% applicable live load including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_and_mapping": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "Source discovery could replace previous inventory files and write some reports before a rendering error. Both audit writers now share report staging, linked-target checks and exclusive publication. The JSON index is published last.",
+    "Source discovery only emitted a standalone folder. The project mode creates an independent SOURCE_ONLY case in 09_SOFTWARE_DIAGNOSTICS, using the same export owner for the root and recognized stage selections. Standalone filenames, CSV columns, schema and the existing CI path remain supported.",
+    "The gateway listed tool and skill paths without a focused inventory or handoff route. It now links to prompt templates, the module registry, the active discovery guide, tool-specific entry points and the existing edit attribution rules."
+  ],
+  "verification": {
+    "baseline_replay": "The prior writer replaced an occupied output and the prior CLI rejected --project. Both failures were reproduced in deterministic fixtures.",
+    "focused_architecture_suite": "18 tests passed across source discovery and the previously merged module-boundary audit.",
+    "focused_output_and_repository_suite": "53 tests and 150 subtests passed.",
+    "publication_replay": "Two launches from outside the source checkout with the export root and a nested stage selection created distinct valid runs. Each had eight reports, the pinned source SHA, one tracked fixture file, no untracked file and NOT_VERIFIED acceptance. A render error published no report files.",
+    "tools": ["Superpowers test-driven development and verification", "GitHub", "Context7 Python 3.12 documentation", "unittest and pytest"],
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "pinned_source_discovery_and_output_identity": "TESTED",
+    "repository_wide_semantic_review": "NOT_VERIFIED",
+    "native_windows_and_etabs_opensees_equivalence": "NOT_VERIFIED"
+  },
+  "next_actions": [
+    "Use the pinned inventory to select exact paths and symbols for manual review. Record the Git blob, caller contract and actual test evidence when recording semantic inspection.",
+    "On a Windows export, reproduce one source-discovery run, reopen its CSVs and check the manifest and pinned HEAD. Retain the old bundle when rerunning.",
+    "Continue with 06_RESEARCH and trace the active research and literature source ownership before proposing changes."
+  ]
+}
