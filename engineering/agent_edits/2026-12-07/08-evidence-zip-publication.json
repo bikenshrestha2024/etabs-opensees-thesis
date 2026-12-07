@@ -1,0 +1,58 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T05:26:56Z",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "b74baeb71114713cab53df477d5901c3f9143d65",
+  "branch": "fix/20261207-evidence-zip-publication",
+  "target_folder": "REVIEW_MAIN/08_SOFTWARE_SECURITY",
+  "scope": "Use the shared publication rules for explicit-file evidence ZIPs created by Modal and area integration.",
+  "coverage": {
+    "tracked_review_files_at_baseline": 57,
+    "records_consulted": [
+      "REVIEW_MAIN/08_SOFTWARE_SECURITY/REVIEW.md",
+      "REVIEW_MAIN/08_SOFTWARE_SECURITY/20261115_OUTPUT_EVIDENCE_INTEGRITY_V18.md",
+      "REVIEW_MAIN/08_SOFTWARE_SECURITY/20261115_V27_OUTPUT_IDENTITY_AND_LINKED_WRITER_REVIEW.md",
+      "REVIEW_MAIN/08_SOFTWARE_SECURITY/20261124_CROSS_MODULE_WORKFLOW_FOLDER_AUDIT.md"
+    ],
+    "source_paths_traced": [
+      "components/inputs/evidence_archive.py::publish_case_evidence_zip",
+      "components/inputs/review_zip_paths.py::review_zip_directory and ensure_review_zip_directory",
+      "components/inputs/output_contract.py::safe_component and stage_new_report_bundle",
+      "components/inputs/export_mirror.py::require_unlinked_export_path",
+      "components/modal/gui_and_reports.py::package_modal_evidence publication and revision logic",
+      "components/sections/area_elements.py::export_area_integration_inventory and package_area_instantiation_audit publication calls"
+    ],
+    "remaining_coverage": "PARTIAL. The inventory count includes dated historical records. This pass covers explicit-file ZIP publication and route regressions. Full repository history, LFS, dependencies, other archive implementations and native GUI flows require separate review."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "gravity_benchmark": "Full 1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_and_native_solver_responses": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "An existing no-overwrite destination could trigger full ZIP compression and verification before rejection. The shared staged report publisher now rejects the name before ZIP creation and publishes verified archives exclusively.",
+    "ZIP folder creation now uses the shared linked-path check for symlinks and detectable Windows junctions. ZIP names and categories follow the shared portable segment rules.",
+    "An explicitly allowed replace uses a private temporary directory on the destination filesystem. Verification failure preserves the prior archive and clears staging files. The evidence manifest and case-local placement retain the existing reader contract."
+  ],
+  "verification": {
+    "baseline_replay": "The existing-name regression failed because the ZIP writer was invoked before FileExistsError. The simulated CRC verification failure already preserved the old archive.",
+    "integrated_tests": "81 tests and 34 subtests passed, including portable names, preservation after a failed integrity check, Modal compact and saved-run routing, the area workbook round trip, and cross-module ZIP routes.",
+    "static_checks": ["Python compilation", "Strict output stage ownership", "Strict repository numbering and navigation"],
+    "tools": ["Superpowers test-driven development and verification", "GitHub", "Context7 Python documentation", "pytest", "openpyxl"],
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "explicit_file_archive_publication_and_fixture_integrity": "TESTED",
+    "private_windows_gui_export_and_desktop_excel": "NOT_VERIFIED",
+    "native_etabs_opensees_equivalence_and_nbc_acceptance": "NOT_VERIFIED"
+  },
+  "next_actions": [
+    "Verify repeat export on the private Windows output filesystem and reopen the source-only area workbook in desktop Excel. Check archive digests and absence of abandoned staging folders after a controlled failure.",
+    "Complete independent history, LFS and dependency review for RV-SEC-001. Review file selections before external sharing.",
+    "Continue with the cross-cutting REVIEW_MAIN/07_TIME_HISTORY records in the numbered review index."
+  ]
+}

@@ -63,10 +63,10 @@ def review_zip_directory(selected):
 def ensure_review_zip_directory(selected):
     """[REF docs/source/components/inputs/review_zip_paths.py.md]
     Create the selected case ZIP directory, refusing linked destinations."""
-    target=review_zip_directory(selected)
-    if any(part.is_symlink() for part in (target,*target.parents)):
-        raise ValueError("Refusing redirected ZIP destination: "+str(target))
-    target.mkdir(parents=True,exist_ok=True)
-    if target.is_symlink():
-        raise ValueError("Refusing redirected ZIP destination")
+    from components.inputs.export_mirror import require_unlinked_export_path
+
+    target = review_zip_directory(selected)
+    require_unlinked_export_path(target)
+    target.mkdir(parents=True, exist_ok=True)
+    require_unlinked_export_path(target)
     return target

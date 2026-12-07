@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 import unittest
+from unittest.mock import patch
 
 from components.inputs.evidence_archive import publish_case_evidence_zip
 
@@ -37,6 +38,44 @@ class EvidenceZipTests(unittest.TestCase):
                 publish_case_evidence_zip(root,filename='Modal.zip',files=[('lost.csv',root/'lost.csv')])
             self.assertFalse((root/'07_EXPORT_ZIP'/'Modal.zip').exists())
 
+    def test_no_overwrite_refuses_existing_name_before_building_zip(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / 'data.csv'
+            source.write_text('period_s\n2.4\n', encoding='utf-8')
+            files = [('02_RESULTS/data.csv', source)]
+            archive = publish_case_evidence_zip(
+                root, filename='Modal.zip', files=files, overwrite=False)
+            original = archive.read_bytes()
+            source.write_text('period_s\n2.6\n', encoding='utf-8')
+
+            with patch('components.inputs.evidence_archive.ZipFile',
+                       side_effect=AssertionError('existing output should be rejected first')):
+                with self.assertRaises(FileExistsError):
+                    publish_case_evidence_zip(
+                        root, filename='Modal.zip', files=files, overwrite=False)
+
+            self.assertEqual(archive.read_bytes(), original)
+            self.assertEqual(list(archive.parent.iterdir()), [archive])
+
+    def test_verification_failure_keeps_archive_and_cleans_staged_files(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / 'data.csv'
+            source.write_text('period_s\n2.4\n', encoding='utf-8')
+            files = [('02_RESULTS/data.csv', source)]
+            archive = publish_case_evidence_zip(root, filename='Modal.zip', files=files)
+            original = archive.read_bytes()
+
+            with patch.object(ZipFile, 'testzip', return_value='02_RESULTS/data.csv'):
+                for filename, overwrite in [('Modal.zip', True), ('Area.zip', False)]:
+                    with self.subTest(filename=filename), self.assertRaisesRegex(OSError, 'ZIP integrity'):
+                        publish_case_evidence_zip(
+                            root, filename=filename, files=files, overwrite=overwrite)
+
+            self.assertEqual(archive.read_bytes(), original)
+            self.assertEqual(list(archive.parent.iterdir()), [archive])
+
     def test_refuses_empty_archive_and_unsafe_paths(self):
         with TemporaryDirectory() as td:
             root=Path(td);source=root/'data.json';source.write_text('{}')
@@ -47,6 +86,17 @@ class EvidenceZipTests(unittest.TestCase):
                     publish_case_evidence_zip(root,filename='unsafe.zip',files=[(arcname,source)])
             with self.assertRaises(ValueError):
                 publish_case_evidence_zip(root,filename='unsafe.zip',files=[('same',source),('same',source)])
+
+    def test_rejects_nonportable_output_names(self):
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / 'data.json'
+            source.write_text('{}', encoding='utf-8')
+            for filename, category in [('NUL.zip', None), ('Area.zip', 'AREA.')]:
+                with self.subTest(filename=filename, category=category), self.assertRaises(ValueError):
+                    publish_case_evidence_zip(
+                        root, filename=filename, category=category, files=[('data.json', source)])
+            self.assertFalse((root / '07_EXPORT_ZIP').exists())
 
     def test_dedicated_category_and_linked_source_are_not_accepted(self):
         with TemporaryDirectory() as td:
