@@ -171,6 +171,20 @@ Controlled local benchmark: Python 3.13.5, openpyxl 3.1.5, Linux; a response she
 Regression: `tests/test_unified_output_contract.py` checks fixed constructor counts, in-memory value preservation, formula and numeric round-trip, number formats, sparse/empty sheets and existing freeze/filter settings. No timing thresholds in CI. Source EDB, original workbook and solver outputs are not modified or validated by this presentation change.
 
 
+## 2026-12-07 — Manifest status publication
+
+`record_case_status` compares the bytes it will update with the SHA-256
+returned by `inspect_case_manifest`. It passes that digest to
+`atomic_json(..., expected_sha256=...)`, which checks the destination again
+after the replacement file is staged. A detected change prevents replacement.
+The digest check and the atomic file replacement remain separate filesystem
+operations. All callers continue to use the existing manifest schema and
+status vocabulary.
+
+Shared JSON and CSV writers use the same symbolic-link and junction detection
+as review-bundle publishers. The writer checks each destination and its
+ancestors before staging and before publication. [Shared link check](export_mirror.py.md)
+
 ## 2026-12-01 — optional non-durable `atomic_json(..., durable=False)`
 
 `atomic_json(path, data, *, durable=True)` gained a keyword-only `durable` flag. The default (`True`) is unchanged: temp file, flush, `os.fsync`, linked-target rechecks, `os.replace`. With `durable=False` only `os.fsync` is skipped (the stream is still flushed); the temp file, `os.replace`, symlink checks, cleanup and the JSON bytes are identical, so a reader never observes a half-written file. Every existing caller keeps the default except the per-artifact sidecars in `components/shared/timing.py`. `write_table` and other writers are untouched.

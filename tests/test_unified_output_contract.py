@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from components.inputs.output_layout import (
     canonical_stage_folder, export_root_for, result_roots, STAGE_FOLDERS,
@@ -254,6 +255,59 @@ class UnifiedOutputContractTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"invalid case manifest"):
                 record_case_status(run,"RUNNING")
             self.assertEqual(before,actual.read_bytes())
+
+    def test_status_update_refuses_manifest_changed_after_inspection(self):
+        from components.inputs import output_contract
+
+        with tempfile.TemporaryDirectory() as folder:
+            run = create_case_run(folder, "GRAVITY", "test_case", state="ULS")
+            manifest = run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json"
+            revised = json.loads(manifest.read_bytes())
+            revised["units"] = "unverified"
+            newer_contents = json.dumps(revised).encode("utf-8")
+            inspect = output_contract.inspect_case_manifest
+
+            def inspect_then_change(path):
+                result = inspect(path)
+                manifest.write_bytes(newer_contents)
+                return result
+
+            with patch.object(output_contract, "inspect_case_manifest", inspect_then_change):
+                with self.assertRaisesRegex(ValueError, "manifest changed after inspection"):
+                    record_case_status(run, "COMPLETED_SOLVER_ONLY")
+            self.assertEqual(manifest.read_bytes(), newer_contents)
+
+    def test_status_update_refuses_manifest_changed_during_staging(self):
+        with tempfile.TemporaryDirectory() as folder:
+            run = create_case_run(folder, "GRAVITY", "test_case", state="ULS")
+            manifest = run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json"
+            revised = json.loads(manifest.read_bytes())
+            revised["solver_status"] = "FAILED"
+            revised["message"] = "Newer worker status"
+            newer_contents = json.dumps(revised).encode("utf-8")
+            dump = json.dump
+
+            def serialize_then_change(data, stream, **kwargs):
+                dump(data, stream, **kwargs)
+                manifest.write_bytes(newer_contents)
+
+            with patch("components.inputs.output_contract.json.dump", serialize_then_change):
+                with self.assertRaisesRegex(ValueError, "output changed before replacement"):
+                    record_case_status(run, "COMPLETED_SOLVER_ONLY")
+            self.assertEqual(manifest.read_bytes(), newer_contents)
+            self.assertEqual(list(manifest.parent.iterdir()), [manifest])
+
+    def test_shared_writers_refuse_detected_junctions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            junction = root / "redirected"
+            junction.mkdir()
+            with patch.object(Path, "is_junction", lambda path: path == junction, create=True):
+                with self.assertRaisesRegex(ValueError, "linked derived-output"):
+                    atomic_json(junction / "report.json", {"valid": True})
+                with self.assertRaisesRegex(ValueError, "linked derived-output"):
+                    write_table(junction / "report.csv", [{"value": 1}], columns=("value",))
+            self.assertEqual(list(junction.iterdir()), [])
 
     def test_linked_stage_or_case_folder_is_refused_without_external_writes(self):
         for linked_at in ("stage", "runs", "state", "case"):
