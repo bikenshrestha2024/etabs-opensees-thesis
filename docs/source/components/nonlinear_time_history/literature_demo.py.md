@@ -24,6 +24,12 @@ Review source syntax and imports, create a focused unit test, then run an isolat
 
 A completed teaching history requires finite recorded responses, a strictly advancing native clock that reaches each prescribed step time, and coverage through the record endpoint. The existing alternate solver algorithm is used only when a failed increment leaves the native clock at the previously accepted time. After a successful model build the demo clears the isolated native domain on return or error. A clock or response failure prevents writing a completed case history and summary.
 
+The suite stages its figures, run log, and comparison JSON and publishes the
+comparison JSON last. Completed case histories and summaries remain available
+for diagnosis if final publication fails. The saved-history loader requires all
+suite artifacts for folders carrying the run marker. It also supports older
+history-only exports. [Bundled benchmark](../../../../benchmarks/README.md)
+
 
 ## 2026-12-05 — exact motion snapshot, record preflight and response grid reuse
 

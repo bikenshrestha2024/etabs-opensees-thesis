@@ -64,7 +64,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `first_step_transition` | 221 | 5 | yes | - | 5 |
 | `full_record_gate` | 347 | 6 | none: numerical completeness checks of accepted states; NBC105-2025 §9.3 and PEER 2015/12 are separate acceptance gates not implemented here | - | 5 |
 | `ground_acceleration` | 86 | 3 | yes | OpenSees documentation | 0 |
-| `literature_demo` | 207 | 8 | yes | OpenSees documentation | 1 |
+| `literature_demo` | 243 | 8 | yes | OpenSees documentation | 1 |
 | `literature_materials` | 41 | 3 | yes | OpenSees documentation, PEER 2015/12, R01 | 1 |
 | `lot_comparison` | 1180 | 5 | yes | - | 5 |
 | `material_draft` | 167 | 5 | yes | PEER 2015/12, R01 | 4 |

@@ -9,7 +9,7 @@ def _runtime_repo_root():
     naming the facade. Their _component_source points to the real module.
     """
     return Path(globals().get("_component_source", __file__)).resolve().parents[2]
-import json,csv,sys,subprocess,threading,queue,math
+import sys,subprocess,threading,queue,math
 
 def launch(parent):
     """Open the literature RC portal demo window with record and output controls. [REF docs/source/components/ui/literature_demo_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
@@ -91,11 +91,8 @@ def show_results(parent,folder):
     from matplotlib.figure import Figure
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg,NavigationToolbar2Tk
     import numpy as np
-    from OpenSees_Literature_Demo_V137 import figure,PROFILE
-    folder=Path(folder)
-    def rows(name):
-        with (folder/name).open(encoding='utf-8-sig',newline='') as f:return [{k:float(v) for k,v in r.items()} for r in csv.DictReader(f)]
-    try:linear=rows('elastic_initial_tangent_history.csv');nonlinear=rows('nonlinear_fiber_history.csv')
+    from OpenSees_Literature_Demo_V137 import figure,PROFILE,read_saved_histories
+    try:linear,nonlinear=read_saved_histories(folder)
     except Exception as e:messagebox.showerror('Saved demo results',str(e),parent=parent);return
     win=tk.Toplevel(parent);win.title('Actual nonlinear benchmark response - history and yielding');win.geometry('1200x850');tabs=ttk.Notebook(win);tabs.pack(fill='both',expand=True)
     first=ttk.Frame(tabs);tabs.add(first,text='Elastic / nonlinear + material loops')
