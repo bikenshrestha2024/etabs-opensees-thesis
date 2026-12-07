@@ -231,6 +231,11 @@ def preflight_existing_model(config):
     report=json.loads((source/"OpenSees_Complete_Export_Report_V118.json").read_text(encoding="utf-8-sig"))
     if report.get("assembly_errors"):
         raise ValueError("Selected existing model export contains assembly_errors")
+    if package_source := config.get("response_package_source"):
+        from components.nonlinear_time_history.lot_comparison import check_response_package_source
+
+        check_response_package_source(source, data, fingerprints, cfg.get("display_member_roles") or {},
+                                      package_source["lot"], package_source["reviewed_roles"])
     from components.nonlinear_time_history.wall_boundary_mapping import load_boundary_plan
     boundary_plan=load_boundary_plan(data,fingerprints["OpenSees_Complete_Model_Data_V118.json"],
         config.get("wall_boundary_manifest"),int(cfg.get("wall_macro_fibers",5)),
@@ -730,6 +735,70 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
         raise
 
 
+def _response_package_arguments(parser):
+    parser.add_argument("--response-package", type=Path, metavar="OUTPUT.zip",
+                        help="Publish a checked Module 33 ZIP after both orientations complete")
+    parser.add_argument("--response-lot", choices=("conventional", "fvd", "brb"),
+                        help="Lot for the response package (default: conventional)")
+    parser.add_argument("--study-role-review", type=Path,
+                        help="Require reviewed ETABS IDs and record all eligible study components in the package")
+
+
+def _run_and_publish(parser, opts, config):
+    if opts.response_package is None:
+        if opts.response_lot or opts.study_role_review:
+            parser.error("--response-lot and --study-role-review require --response-package")
+        return run_existing_model_nltha(config, check_only=opts.check_only)
+    if opts.check_only:
+        parser.error("--response-package requires an actual XY/YX run; omit --check-only")
+    package = opts.response_package.expanduser().resolve()
+    if package.suffix.lower() != ".zip" or package.exists() or not package.parent.is_dir():
+        parser.error("--response-package requires a new .zip in an existing directory")
+    selected = Path(config["output_dir"])
+    if package.is_relative_to(selected) and owned_run_destination(
+            config["model_folder"], "NLTHA", "response-package", selected=selected) == selected:
+        parser.error("Place the response package outside the solver results directory")
+
+    from components.nonlinear_time_history import lot_comparison
+
+    report_args = []
+    lot = opts.response_lot or "conventional"
+    reviewed_roles, review_hash = None, None
+    if opts.study_role_review:
+        if config.get("component_history") == "off":
+            parser.error("--study-role-review requires component recording")
+        review = opts.study_role_review.expanduser().resolve()
+        try:
+            reviewed_roles, provenance = lot_comparison.read_study_role_review(review)
+            review_hash = provenance["etabs_brace_review_sha256"]
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            parser.error(str(exc))
+        config = {**config, "component_history": "all"}
+        report_args.extend(("--study-role-review", str(review)))
+
+    config = {**config, "response_package_source": {"lot": lot, "reviewed_roles": reviewed_roles}}
+    outcome = run_existing_model_nltha(config, check_only=False)
+    results = Path(outcome["output_dir"])
+    solver_status = results / lot_comparison.STATUS_FILE
+    status_hash = source_sha256(solver_status)
+    if outcome["status"] == "EXPLORATORY_TRUNCATED_TRIAL_ONLY":
+        report_args.append("--short-trial")
+    try:
+        if review_hash is not None and source_sha256(review) != review_hash:
+            parser.error("The study role review changed during the run; recheck it before exporting")
+        lot_comparison.main(["--lot", lot, str(results), "--output", str(package), *report_args])
+    except SystemExit:
+        print(f"Response export stopped. Verified XY/YX solver evidence remains at {results}", file=sys.stderr)
+        raise
+
+    link = dict(status="RESPONSE_PACKAGE_PUBLISHED", lot=lot, solver_status_sha256=status_hash,
+                response_package_path=str(package), response_package_sha256=source_sha256(package))
+    filename = "NLTHA_Response_Package.json"
+    with stage_new_report_bundle(results, (filename,)) as (_, staged):
+        atomic_json(staged / filename, link)
+    return {**outcome, "response_package": link}
+
+
 def main(argv=None):
     """[REF docs/source/components/nonlinear_time_history/direct_existing_model.py.md] Execute the one-file local NLTHA CLI."""
     argv = list(sys.argv[1:] if argv is None else argv)
@@ -740,12 +809,13 @@ def main(argv=None):
         matrix.add_argument("--matrix-config", required=True)
         matrix.add_argument("--output-dir", help="Explicit fresh destination; required for check-only")
         matrix.add_argument("--check-only", action="store_true")
+        _response_package_arguments(matrix)
         opts = matrix.parse_args(argv)
         config = load_stage36_research_config(opts.matrix_config, output_dir=opts.output_dir)
         if opts.check_only and (opts.output_dir is None or Path(config["output_dir"]).resolve()
                                 == Path(config["matrix_planned_output_dir"]).resolve()):
             matrix.error("--check-only requires a separate fresh --output-dir")
-        result = run_existing_model_nltha(config, check_only=opts.check_only)
+        result = _run_and_publish(matrix, opts, config)
         print(json.dumps(result, indent=2, allow_nan=False))
         return result
     p=argparse.ArgumentParser(
@@ -795,6 +865,7 @@ def main(argv=None):
                    help="Write input/section preflight only; no OpenSees solver call")
     p.add_argument("--first-step-focus-tags",nargs="+",type=int,default=None,
                    help="Opt into four-stage wall diagnostics using verified live solver element tags")
+    _response_package_arguments(p)
     opts=p.parse_args(argv)
     if opts.require_single_source:
         os.environ['OPENSEES_REQUIRE_SINGLE_SOURCE']='1'
@@ -828,7 +899,7 @@ def main(argv=None):
         config.update(diagnostic_first_step_wall=True,
                       first_step_focus_tags=diagnostic_focus_tags(
                           {"first_step_focus_tags":opts.first_step_focus_tags}))
-    result=run_existing_model_nltha(config,check_only=opts.check_only)
+    result=_run_and_publish(p, opts, config)
     print(json.dumps(result,indent=2,allow_nan=False))
     return result
 

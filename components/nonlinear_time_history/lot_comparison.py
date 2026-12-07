@@ -199,7 +199,8 @@ def _response_artifacts(case, summary, orientation):
     return result
 
 
-def _read_study_review(path):
+def read_study_role_review(path):
+    """Read reviewed IDs and bind digests. [REF docs/source/components/nonlinear_time_history/lot_comparison.py.md]"""
     digest = source_sha256(path)
     review = _json(path)
     _same(source_sha256(path), digest, "ETABS brace role review SHA256")
@@ -233,6 +234,13 @@ def _study_targets(role, model, member_roles, reviewed_roles, catalog):
     replacements = {item["tag"] for item in catalog}
     return {t["element_tag"]: (t["source_namespace"], t["source_object"], t["category"])
             for t in all_targets if t["element_tag"] not in replacements}
+
+
+def check_response_package_source(source, model, hashes, member_roles, lot, reviewed_roles):
+    """Check source lot and roles. [REF docs/source/components/nonlinear_time_history/lot_comparison.py.md]"""
+    catalog, _ = _active_settings(source, model, hashes, lot)
+    if reviewed_roles is not None:
+        _study_targets(lot, model, member_roles, reviewed_roles, catalog)
 
 
 def _check_study_case(role, orientation, case, targets):
@@ -1116,7 +1124,7 @@ def main(argv=None):
     try:
         reviewed_roles, study_provenance = (None, {})
         if args.study_role_review:
-            reviewed_roles, study_provenance = _read_study_review(args.study_role_review.expanduser())
+            reviewed_roles, study_provenance = read_study_role_review(args.study_role_review.expanduser())
         if args.lot:
             lot = _read_lot(folders[0], role, short_trial=args.short_trial, reviewed_roles=reviewed_roles)
             window = _scope_fields(lot["trial_duration_s"]) or {

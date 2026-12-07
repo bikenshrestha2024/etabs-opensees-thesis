@@ -65,7 +65,7 @@ The streamed CSV scan validates each row's width against the unique header befor
 
 ## 2026-12-04 — matrix config handoff
 
-`load_stage36_research_config` consumes one exact Stage 36 research JSON schema using duplicate-key and nonfinite-constant rejection; checks variant, event, pair, state, paths, time step, fixed research inputs and explicit motion-review declarations; delegates native configuration defaults to `make_research_nltha_config`. It records the exact consumed JSON SHA-256 and passes the selected case to the existing preflight/runner. The original plan is never rewritten. The full-run `null` duration maps to the direct runner's zero sentinel. The declared target workbook digest is not verified as a site/design source. The CLI branch accepts only `--matrix-config`, `--output-dir`, and `--check-only`; advanced options use the original explicit CLI. Check-only requires a separate output directory. Regression generates all 112 synthetic plans and checks actual config mapping, CLI dispatch and rejection; no native execution inferred.
+`load_stage36_research_config` consumes one exact Stage 36 research JSON schema using duplicate-key and nonfinite-constant rejection; checks variant, event, pair, state, paths, time step, fixed research inputs and explicit motion-review declarations; delegates native configuration defaults to `make_research_nltha_config`. It records the exact consumed JSON SHA-256 and passes the selected case to the existing preflight/runner. The original plan is never rewritten. The full-run `null` duration maps to the direct runner's zero sentinel. The declared target workbook digest is not verified as a site/design source. The matrix CLI accepts `--matrix-config`, `--output-dir`, `--check-only` and the response export options below. Advanced solver options use the explicit source CLI. Check-only requires a separate output directory. Regression generates all 112 synthetic plans and checks actual config mapping, CLI dispatch and rejection.
 
 ## 2026-12-05 — independent applied-command evidence integrity (Module 31)
 
@@ -80,3 +80,9 @@ The short XY/YX path now shares the saved-history verification used for whole re
 ## 2026-12-07 component histories
 
 The direct runner defaults to one source-identified representative in each available component category. Choose `--component-history all` for every eligible frame and wall panel or `off` for the legacy recorder set. The full-history gates and research material scope still apply. [Outputs and force conventions](component_response.py.md) · [Compare completed conventional/FVD/BRB lots](lot_comparison.py.md)
+
+## Response package handoff
+
+`--response-package OUTPUT.zip` checks the destination and selected source lot before the native solver starts. The conventional lot is the default. `--response-lot fvd` and `--response-lot brb` require corresponding active source brace replacements. `--study-role-review` selects all component recorders and checks the complete source role inventory. Input-only preflight is available separately through `--check-only`.
+
+The CLI uses the actual solver destination returned by Stage 38 to publish with the existing Module 33 reader. The publisher independently verifies the saved XY/YX outcomes. A short run automatically uses Module 33's diagnostic scope. The new local receipt `NLTHA_Response_Package.json` binds the ZIP digest to the saved solver-status digest, without modifying that solver status. A later export can read the saved solver evidence directly with Module 33. No mass, stiffness, material or time-stepping option is set by the packaging request. [Module 33 package](lot_comparison.py.md#export-all-checked-response-tables)

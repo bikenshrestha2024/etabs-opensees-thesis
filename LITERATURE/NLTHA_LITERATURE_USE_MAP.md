@@ -58,7 +58,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `component_response` | 416 | 7 | yes | L007 | 6 |
 | `damping_regions` | 172 | 14 | yes | Charney 2008, Chopra textbook, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
 | `device_recording` | 264 | 10 | yes | L010, L012, L053, L054, OpenSees documentation | 6 |
-| `direct_existing_model` | 838 | 10 | yes | NBC105-2025 | 10 |
+| `direct_existing_model` | 909 | 10 | yes | NBC105-2025 | 10 |
 | `energy_balance` | 250 | 8 | yes | Charney 2008, Christopoulos & Filiatrault 2006, Uang & Bertero 1990 | 0 |
 | `failure_evidence` | 245 | 3 | none: bounded diagnostic capture of solver state; no literature basis | OpenSees documentation | 1 |
 | `first_step_transition` | 221 | 5 | yes | - | 5 |
@@ -66,7 +66,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `ground_acceleration` | 86 | 3 | yes | OpenSees documentation | 0 |
 | `literature_demo` | 207 | 8 | yes | OpenSees documentation | 1 |
 | `literature_materials` | 41 | 3 | yes | OpenSees documentation, PEER 2015/12, R01 | 1 |
-| `lot_comparison` | 1172 | 3 | yes | - | 3 |
+| `lot_comparison` | 1180 | 5 | yes | - | 5 |
 | `material_draft` | 167 | 5 | yes | PEER 2015/12, R01 | 4 |
 | `material_source_sets` | 218 | 8 | yes | OpenSees documentation, PEER 2015/12, R01 | 4 |
 | `nbc105_2025_audit` | 127 | 10 | yes | L105, NBC105-2025 | 2 |

@@ -1,0 +1,23 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "ed31f1c73c1323d0ff04448f22f8a91d73c4b266",
+  "scope": "Chain one verified Stage 38 run to its Module 33 response package and record the current native launch and literature findings.",
+  "physical_model_contract": {
+    "physical_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2 Table 5-1",
+    "model_edits": []
+  },
+  "verification": {
+    "baseline": "Three workflow regressions reproduced rejection of the requested response-package option before the change.",
+    "focused": "87 tests and 170 subtests passed across the comparison, Stage 38 and accepted-history verification suites.",
+    "headless": "4446 passed, 16 skipped and 2892 subtests passed locally.",
+    "storey_3_25_source": "Stage 38 preflight rejected the missing native load-conversion audit. Source EDB and the native FNA export are retained privately.",
+    "storey_23_25_archival_execution": "Kocaeli 29.990 s pair launched with a 0.005 s step and PEER reference profile. XY gravity and initial modal work completed and 12 transient increments were accepted through 0.060 s. Neither full XY nor full YX had completed at this checkpoint.",
+    "literature": "Completed the remaining L016 experimental validation and limitations reading and cross-checked DOI identity. The catalog records 71 full-reading markers and 36 pending sources. LFSAFE benchmark remained separate from the active E-SFI-MVLEM-3D formulation."
+  },
+  "native_acceptance": "A complete Storey 3/25 run still requires the matching native Windows ETABS export. The separate archived numerical run has no full-pair or engineering-acceptance claim."
+}

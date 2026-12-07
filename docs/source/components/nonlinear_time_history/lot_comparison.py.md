@@ -35,6 +35,8 @@ The ZIP contains checked CSVs for global peaks, signed envelopes, coverage, buil
 
 Use a new destination outside all Stage 38 result directories. The package uses the same accepted-history readers as the CSV and workbook commands. It stages one CSV at a time and checks the completed archive before publishing it. Use Excel's **Data → From Text/CSV** to load extracted tables. Keep ETABS source IDs as text and use the CSV files directly for tables larger than an Excel worksheet. The comparison summary contains local evidence paths.
 
+Stage 38 can call this publisher directly after one verified XY/YX run. Its `--response-package` option checks the source lot before solving and creates a receipt linking the saved outcome to the ZIP. [Stage 38 integrated command](../../../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md#publish-one-run-and-its-response-package-together)
+
 ### Require the study's role map and complete histories
 
 ```powershell
