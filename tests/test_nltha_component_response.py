@@ -6,6 +6,24 @@ import pytest
 from components.nonlinear_time_history import component_response as response
 
 
+def test_force_displacement_reversal_checks_overlap_away_from_zero_stroke():
+    result = response.force_displacement_reversals([(1., 2.), (2., 4.), (3., 6.), (1.5, 4.)])
+    assert result["stroke_reversals"] == 1
+    assert result["matched_reversals"] == 1
+    assert result["max_branch_gap_kN"] == pytest.approx(1.)
+    assert result["gap_displacement_m"] == pytest.approx(1.5)
+
+
+def test_force_displacement_reversal_distinguishes_elastic_retrace_and_no_reversal():
+    outward = [(0., 0.), (1., 2.), (2., 4.), (2., 4.)]
+    assert response.force_displacement_reversals(outward)["max_branch_gap_kN"] is None
+    elastic = response.force_displacement_reversals(outward + [(1.5, 3.), (0., 0.)])
+    assert elastic["matched_reversals"] == 1
+    assert elastic["max_branch_gap_kN"] == 0.
+    with pytest.raises(ValueError, match="finite"):
+        response.force_displacement_reversals([(0., 0.), (1., float("nan"))])
+
+
 def test_selects_explicit_brace_roles_without_guessing_from_storey():
     frames = [{"object": name, "category": category, "nodes": [1, 2]}
               for name, category in (("B", "BEAM"), ("C", "COLUMN"), ("91", "BRACE"),

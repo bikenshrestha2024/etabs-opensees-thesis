@@ -4,6 +4,7 @@
   "recorded_at_utc": "2026-12-07T05:37:06Z",
   "repository": "bikenshrestha2024/etabs-opensees-thesis",
   "baseline": "2413bbea7e39864040a4726f24a296cfd6868b41",
+  "integration_base": "e198d5b6d84dea01852178f2c2b25af3be5ed3ec",
   "branch": "fix/20261207-saved-history-workbook",
   "target_folder": "REVIEW_MAIN/07_TIME_HISTORY",
   "scope": "Resolve the Excel companion for the selected saved time-history summary. Add a linked folder entry for the finding and the historical research records.",
