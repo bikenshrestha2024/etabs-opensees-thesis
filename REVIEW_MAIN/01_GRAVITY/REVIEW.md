@@ -1,6 +1,11 @@
-> **Latest evidence and GUI correction (12 November 2026, 22:24 local):** [RV-GRV-004, new full gravity evidence and CSI/OpenSees manual review](20261112_GRAVITY_GUI_AND_LOAD_PATH_EVIDENCE_REVIEW.md). Global 311367.31388-kN equilibrium and near-identical ETABS global total **do not close the load path**: 32 supports release 44 native-source restraints; 76/97 alternatives redistribute individual reactions; beam rigid-end stiffness and analysis mesh parity still lack proof. This is the active detailed review record.\n\n> **Case-purpose distinction:** Full gravity comparison = 1.0 dead + 1.0 live (including roof live). Seismic weight = 1.0 dead + 0.6 storage live + 0.3 other live + 0 roof live (NBC 105:2025 §5.2 Table 5-1). Different resultant loads are expected; they must be compared with ETABS only under matched load cases. [Audited procedure](../../07_REVIEW_MAIN/NBC105_2025_LOAD_CASE_PURPOSE_GUIDE.md).
-
 # Gravity engineering review
+
+The 7 December 2026 review traced the Module 17 upload from the selected saved case to the expanded evidence folder, ZIP, and latest-upload pointer. The publisher stages and checks the ZIP in its destination directory. A failed publication rolls back the new expanded folder and preserves existing revisions. [Publication contract](../../docs/source/components/gravity/comparison_bundle.py.md) · [Review checkpoint](../../engineering/agent_edits/2026-12-07/01-gravity-review-output.json)
+
+The 12 November 2026 review recorded 311367.31388 kN of global equilibrium. Comparing how that force reaches individual supports still requires matching the 32 physical supports and 44 wall mesh points, beam rigid-end stiffness, and analysis mesh. The 76- and 97-restraint cases are separate sensitivity runs. [RV-GRV-004](20261112_GRAVITY_GUI_AND_LOAD_PATH_EVIDENCE_REVIEW.md) · [Rebuilt elastic residual audit](../../docs/validation/20261122_REBUILT_ELASTIC_768KN_RESIDUAL_AUDIT.md)
+
+The full gravity comparison uses 1.0 dead plus 1.0 live, including assigned roof live. Seismic weight uses 1.0 dead plus 0.6 storage live plus 0.3 other live and excludes roof live under NBC 105:2025 §5.2 Table 5-1. Compare each resultant only with the matching ETABS case. [Load case purpose guide](../../07_REVIEW_MAIN/NBC105_2025_LOAD_CASE_PURPOSE_GUIDE.md)
+
 **RV-GRV-001 Support-reaction equivalence** — P0 OPEN_BLOCKER
 **RV-GRV-002 Load and weight equivalence** — P0 OPEN_HIGH
 **RV-GRV-003 32/76/97-node sensitivity and visualization** — P1 INVESTIGATE

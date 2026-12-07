@@ -377,13 +377,14 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
             raise ValueError("ETABS JSON must be an object")
     # Build in staging area; existing bundle is never overwritten by failed exports.
     output_dir.mkdir(parents=True,exist_ok=True)
+    from components.inputs.output_contract import stage_new_report_bundle
     from components.inputs.review_zip_paths import ensure_review_zip_directory
     zip_dir=ensure_review_zip_directory(zip_output_dir or output_dir)
     # Reserve matching names for the review folder and ZIP. Leave previous revisions intact.
     base_name="Gravity_ETABS_OpenSees_Evidence"
     bundle_name=base_name
     rev=1
-    while (output_dir/bundle_name).exists() or (zip_dir/(bundle_name+".zip")).exists():
+    while os.path.lexists(output_dir/bundle_name) or os.path.lexists(zip_dir/(bundle_name+".zip")):
         rev+=1
         bundle_name=base_name+f"_V{rev:02d}"
     dest=output_dir/bundle_name
@@ -901,16 +902,26 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
             "Inspect EVIDENCE_MANIFEST.json for MISSING and SKIPPED files.\n"
             "No missing physical responses are inferred.\n",encoding="utf8")
         zip_path=zip_dir/(bundle_name+".zip")
-        staged_zip=Path(tmp)/zip_path.name
-        with zipfile.ZipFile(staged_zip,"w",compression=zipfile.ZIP_DEFLATED) as z:
-            for file in stage.rglob("*"):
-                if file.is_file(): z.write(file,file.relative_to(stage.parent).as_posix())
-        with zipfile.ZipFile(staged_zip) as z:
-            invalid=z.testzip()
-            if invalid:
-                raise IOError('Gravity ZIP failed CRC verification: '+invalid)
-        stage.rename(dest)
-        staged_zip.replace(zip_path)
+        folder_published = False
+        try:
+            with stage_new_report_bundle(zip_dir, (zip_path.name,)) as (_, zip_stage):
+                staged_zip = zip_stage / zip_path.name
+                with zipfile.ZipFile(staged_zip, "x", compression=zipfile.ZIP_DEFLATED) as archive:
+                    for file in sorted(stage.rglob("*")):
+                        if file.is_file():
+                            archive.write(file, file.relative_to(stage.parent).as_posix())
+                with zipfile.ZipFile(staged_zip) as archive:
+                    invalid = archive.testzip()
+                    if invalid:
+                        raise OSError("Gravity ZIP failed CRC verification: " + invalid)
+                if os.path.lexists(dest):
+                    raise FileExistsError(f"Gravity review folder already exists: {dest}")
+                stage.rename(dest)
+                folder_published = True
+        except (OSError, ValueError):
+            if folder_published:
+                dest.rename(stage)
+            raise
     audit["output_folder"]=str(dest)
     audit["output_zip"]=str(zip_path)
     return audit,zip_path
