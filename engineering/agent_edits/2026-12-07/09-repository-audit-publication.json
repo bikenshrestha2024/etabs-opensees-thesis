@@ -29,11 +29,12 @@
   "findings_and_changes": [
     "Separate text and digest reads could associate symbols from one save with the digest of another. The active source audit now decodes and hashes one byte snapshot per file.",
     "An interrupted direct write could leave an incomplete JSON at the stable report location. The shared atomic writer preserves the earlier report when publication fails and still writes completed diagnostic reports for strict gate failures.",
-    "The inventory now labels the source as WORKING_TREE and records the available Git HEAD separately. Readers can distinguish this scope from pinned discovery and use per-file hashes to identify the bytes inspected."
+    "The inventory now labels the source as WORKING_TREE and records the available Git HEAD separately. Readers can distinguish this scope from pinned discovery and use per-file hashes to identify the bytes inspected.",
+    "Full repository verification exposed a regression from the previous Q&A review. The established study labels are restored next to their definitions. The evidence table continues to list the current writer paths and keys."
   ],
   "verification": {
     "baseline_replay": "Three assertions exposed the split source read, the lack of atomic replacement, and the missing source scope field.",
-    "integrated_tests": "59 tests and 34 subtests passed across active inventory, integrated audit, semantic discovery, launcher numbering and stage ownership.",
+    "integrated_tests": "59 tests and 34 subtests passed across active inventory, integrated audit, semantic discovery, launcher numbering and stage ownership. The four Q&A navigation tests passed after restoring the labels.",
     "static_checks": "Strict stage ownership, repository numbering and navigation passed. The active inventory audited 965 Python modules with no syntax errors. Readback matched all 965 digests, checkout HEAD, worktree scope and review links.",
     "tools": ["GitHub", "Superpowers test-driven development", "Context7 Python documentation", "pytest"]
   },
