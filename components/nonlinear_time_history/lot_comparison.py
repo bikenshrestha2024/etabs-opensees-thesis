@@ -48,7 +48,7 @@ ORIENTATIONS = ("XY", "YX")
 ROLES = ("conventional", "fvd", "brb")
 _HISTORY_TABLES = ("building_history", "component_history", "device_history", "curves")
 _SINGLE_WORKBOOK_TABLES = ("coverage", *_HISTORY_TABLES, "device_demands")
-_SINGLE_TABLES = (*_SINGLE_WORKBOOK_TABLES, "hysteresis")
+_SINGLE_TABLES = (*_SINGLE_WORKBOOK_TABLES, "response_curves", "hysteresis")
 REPORT_TABLES = ("summary", "envelopes", *_SINGLE_TABLES)
 MISSING_VARIANT_IDS = {"", "NONE", "N/A", "UNASSIGNED", "UNKNOWN", "UNSPECIFIED", "UNVERIFIED"}
 STATUS_FILE = "DIRECT_EXISTING_NLTHA_STATUS.json"
@@ -697,6 +697,59 @@ def _device_history_rows(orientation, role, case):
         yield result
 
 
+def _response_curve_rows(orientation, role, case):
+    """Export signed response pairs in accepted order, with units and source identity."""
+    common = _case_context(orientation, role, case)
+    common["accepted_history_sha256"] = case["verified"]["history_sha256"]
+
+    def point(row, artifact, family, curve, x, y, *, y_sign):
+        x_channel, x_value, x_unit, x_reference = x
+        y_channel, y_value, y_unit, y_reference = y
+        return dict(**common, time_s=row["time_s"], category=row["category"], element_tag=row["element_tag"],
+                    source_namespace=row["source_namespace"], source_object=row["source_object"],
+                    source_brace_role=row["source_brace_role"], recorder_sha256=case["artifacts"][artifact][1],
+                    curve_family=family, curve=curve,
+                    x_channel=x_channel, x_value=x_value, x_unit=x_unit, x_reference=x_reference,
+                    y_channel=y_channel, y_value=y_value, y_unit=y_unit, y_reference=y_reference, y_sign=y_sign)
+
+    for row in _curve_rows(orientation, role, case, "curves"):
+        category = row["category"]
+        artifact = {"GLOBAL": "base_shear_roof_displacement",
+                    "FVD": "device_accepted_history", "BRB": "device_accepted_history"}.get(
+                        category, "component_accepted_history")
+        force_reference = "FROZEN_GRAVITY_RELATIVE" if category == "GLOBAL" else "NATIVE_ELEMENT_RESPONSE"
+        yield point(row, artifact, "FORCE_DISPLACEMENT", row["curve"],
+                    (row["displacement_channel"], row["displacement_m"], "m", "FROZEN_GRAVITY_RELATIVE"),
+                    (row["force_channel"], row["force_kN"], "kN", force_reference),
+                    y_sign=row["force_sign"])
+
+    flexure_recorded = {}
+    for row in _component_history_rows(orientation, role, case):
+        if row["category"] not in ("BEAM", "COLUMN"):
+            continue
+        tag = row["element_tag"]
+        paired = row["section_1_Mz_kNm"] is not None
+        if flexure_recorded.setdefault(tag, paired) != paired:
+            raise ValueError(f"{role} {orientation}: inconsistent section 1 flexure coverage for element {tag}")
+        if not paired:
+            continue
+        for axis in "zy":
+            x_channel, y_channel = f"section_1_curvature_{axis}_1_per_m", f"section_1_M{axis}_kNm"
+            yield point(row, "component_accepted_history", "MOMENT_CURVATURE", f"section_1_{axis}",
+                        (x_channel, row[x_channel], "1/m", "NATIVE_LOCAL_SECTION"),
+                        (y_channel, row[y_channel], "kNm", "NATIVE_LOCAL_SECTION"), y_sign="AS_RECORDED")
+
+    if role == "fvd":
+        for row in _device_history_rows(orientation, role, case):
+            velocity, force = row["relative_velocity_m_s"], row["signed_force_kN"]
+            if velocity is None or force is None:
+                raise ValueError(f"{role} {orientation}: missing force–velocity sample for device {row['element_tag']}")
+            yield point(row, "device_accepted_history", "FORCE_VELOCITY", "axial_device",
+                        ("relative_velocity_m_s", velocity, "m/s", "RELATIVE_AXIAL_VELOCITY"),
+                        ("signed_force_kN", force, "kN", "NATIVE_ELEMENT_RESPONSE"),
+                        y_sign=row["sign_convention"] or "AS_RECORDED")
+
+
 def _hysteresis_rows(orientation, role, case):
     curves = {}
     for row in _curve_rows(orientation, role, case, "curves"):
@@ -809,7 +862,7 @@ def _case_table_rows(orientation, role, case, table):
     readers = {
         "coverage": _coverage_rows, "device_demands": _device_demands, "hysteresis": _hysteresis_rows,
         "building_history": _building_history_rows, "component_history": _component_history_rows,
-        "device_history": _device_history_rows,
+        "device_history": _device_history_rows, "response_curves": _response_curve_rows,
     }
     if table in readers:
         yield from readers[table](orientation, role, case)
@@ -883,8 +936,10 @@ def _study_report_rows(report_rows, provenance, table):
 
 
 def _check_omitted_study_tables(report_rows, selected):
-    if "curves" in selected:
+    if "curves" in selected or "response_curves" in selected:
         selected = (*selected, "base_curves")
+    if "response_curves" in selected:
+        selected = (*selected, "component_history")
     for table in ("building_history", "component_history", "device_history", "base_curves", "device_demands"):
         if table not in selected:
             for _ in report_rows(table):
@@ -924,7 +979,8 @@ def _write_workbook(path, report_rows, selected, scope):
     titles = {"summary": "Global peaks", "envelopes": "Signed envelopes", "coverage": "Coverage",
               "base_curves": "Base curves", "curves": "Force displacement", "device_demands": "Device demand",
               "hysteresis": "Branch comparison", "building_history": "Building history",
-              "component_history": "Component history", "device_history": "Device history"}
+              "component_history": "Component history", "device_history": "Device history",
+              "response_curves": "Response curves"}
     book = Workbook(write_only=True)
     header_font = Font(color="FFFFFF", bold=True)
     header_fill = PatternFill("solid", fgColor="203451")

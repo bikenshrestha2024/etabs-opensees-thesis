@@ -682,6 +682,58 @@ def test_exports_bound_component_and_device_curves_through_module_33(lots, tmp_p
     assert not rejected.exists()
 
 
+def test_response_curves_export_native_flexure_and_damper_velocity(lots, tmp_path):
+    from runpy import run_path
+    from openpyxl import load_workbook
+
+    _bound_member_history(lots[0])
+    device = "Device_Accepted_Step_History.csv"
+    (lots[1] / "XY" / device).write_text(
+        "time_s,element_tag,source_frame,device_kind,relative_displacement_m,relative_velocity_m_s,signed_force_kN,sign_convention\n"
+        "0,100001,B1,FVD,0,0,0,UNVERIFIED\n"
+        "0.005,100001,B1,FVD,-0.02,-0.4,-30,UNVERIFIED\n"
+        "0.01,100001,B1,FVD,0.03,0.6,40,UNVERIFIED\n", encoding="utf-8")
+    _bind(lots[1], "XY", device)
+    module_33 = run_path(str(Path(__file__).resolve().parents[1] / "33_COMPARE_OUTRIGGERS.py"))["main"]
+    output = tmp_path / "response curves.xlsx"
+    args = ["--lots", *map(str, lots), "--table", "response_curves", "--output", str(output)]
+    assert module_33(args) == 0
+    book = load_workbook(output, read_only=True)
+    try:
+        rows = book["Response curves"].values
+        headers = next(rows)
+        middle = [dict(zip(headers, row)) for row in rows if row[headers.index("time_s")] == 0.005]
+        assert {r["curve_family"] for r in middle} == {"FORCE_DISPLACEMENT", "MOMENT_CURVATURE", "FORCE_VELOCITY"}
+        moment = next(r for r in middle if r["y_channel"] == "section_1_Mz_kNm")
+        assert (moment["x_value"], moment["x_unit"], moment["y_value"], moment["y_unit"]) == (-0.001, "1/m", -40, "kNm")
+        velocity = next(r for r in middle if r["curve_family"] == "FORCE_VELOCITY")
+        assert (velocity["source_object"], velocity["source_brace_role"], velocity["x_value"],
+                velocity["x_unit"], velocity["y_value"], velocity["y_sign"]) == ("B1", "CO", -0.4, "m/s", -30, "UNVERIFIED")
+        assert all(len(r["accepted_history_sha256"]) == len(r["recorder_sha256"]) == 64 for r in middle)
+    finally:
+        book.close()
+
+
+def test_response_curves_refuse_a_partial_section_series(lots, tmp_path, capsys):
+    from components.nonlinear_time_history.lot_comparison import main
+
+    _bound_member_history(lots[0])
+    case = lots[0] / "XY"
+    name = "Component_Accepted_History.csv"
+    path = case / name
+    with path.open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.reader(stream))
+    rows[-1][rows[0].index("section_1_deformation_native")] = ""
+    with path.open("w", newline="", encoding="utf-8") as stream:
+        csv.writer(stream).writerows(rows)
+    _bind(lots[0], "XY", name, "Component_Recorder_Coverage.json", "BaseShear_RoofDisplacement_XY.csv")
+    output = tmp_path / "rejected.csv"
+    with pytest.raises(SystemExit):
+        main([*map(str, lots), "--table", "response_curves", "--output", str(output)])
+    assert "inconsistent section 1 flexure coverage" in capsys.readouterr().err
+    assert not output.exists()
+
+
 def test_coverage_reports_partial_response_for_recorded_member(lots):
     from components.nonlinear_time_history.lot_comparison import compare_lots
 

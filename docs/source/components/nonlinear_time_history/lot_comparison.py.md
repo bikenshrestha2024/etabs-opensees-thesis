@@ -18,6 +18,10 @@ python 33_COMPARE_OUTRIGGERS.py --lots "path/to/conventional/02_RESULTS" `
 
 Use the same command with `--table curves --output "path/to/05_COMPARISONS/Kobe_ULS_Curves.csv"` to export all available force–displacement points. Both commands accept either extension. A single-table XLSX divides large tables at Excel's worksheet row limit. The destination folder must exist and each destination file must be new and outside the three run folders.
 
+Use `--table response_curves` for one plot-ready table covering the same force–displacement pairs, local beam and column section-1 moment–curvature, and signed FVD force–velocity. Both axes carry channel names, numeric values, units and a reference convention. Group an Excel XY scatter series by lot, orientation, element, curve family and curve, and preserve its accepted time order. The table carries the accepted history and recorder SHA-256. Export large selections to CSV.
+
+Section-1 y and z traces use the native local FiberSection3d moment in kNm and its matching curvature in 1/m, including the initial gravity state. The individual Stage 38 preview plot can show changes from that state. A section series that loses one of its paired channels during the record rejects publication. FVD velocity is projected node-to-node link velocity in m/s. The force sign follows the native recorder's sign status. Use the force–displacement series for BRB and conventional axial brace comparison. [Recorder channels and signs](component_response.py.md)
+
 Add `--include-histories` to the three-lot XLSX command to include the accepted building, component and device histories and all available force–displacement curves alongside the default comparison sheets. For large runs, export an individual history to CSV with `--table building_history`, `--table component_history` or `--table device_history`.
 
 ### Require the study's role map and complete histories
