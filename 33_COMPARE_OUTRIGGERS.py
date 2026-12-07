@@ -1,4 +1,4 @@
-"""Stage 06 M0-M6 outrigger comparison, research evidence only.
+"""Compare M0–M6 research cases or completed conventional, FVD and BRB lots.
 
 python 33_COMPARE_OUTRIGGERS.py "D:/Thesis/M0_M6_Comparison_Manifest.json"
 
@@ -48,11 +48,26 @@ def literature_context():
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("manifest",type=Path)
+    parser.add_argument("manifest", type=Path, nargs="?", help="M0–M6 comparison manifest")
+    parser.add_argument("--lots", nargs=3, metavar=("CONVENTIONAL", "FVD", "BRB"),
+                        help="Compare three completed Stage 38 run directories")
+    parser.add_argument("--table", choices=("summary", "envelopes", "curves", "coverage"),
+                        help="Output table for --lots")
     parser.add_argument("--output",type=Path)
     parser.add_argument("--literature-context", action="store_true",
                         help="append published reference cases separately from project results")
     opts=parser.parse_args(argv)
+    if opts.lots:
+        if opts.manifest or opts.literature_context or opts.output is None:
+            parser.error("--lots requires --output and cannot be combined with a manifest or --literature-context")
+        from components.nonlinear_time_history.lot_comparison import main as lot_main
+
+        lot_args = [*opts.lots, "--output", str(opts.output)]
+        if opts.table:
+            lot_args.extend(("--table", opts.table))
+        return lot_main(lot_args)
+    if opts.manifest is None or opts.table:
+        parser.error("Supply a manifest or use --lots with three Stage 38 results directories")
     target=opts.output or opts.manifest.parent/"M0_M6_Research_Comparison.json"
     result=load_case_manifest(opts.manifest,output=target)
     if opts.literature_context:
