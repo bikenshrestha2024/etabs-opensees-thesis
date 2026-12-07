@@ -1,0 +1,54 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T12:00:24+00:00",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "ed31f1c73c1323d0ff04448f22f8a91d73c4b266",
+  "branch": "fix/20261207-organized-review-zip-publication",
+  "target_folder": "REVIEW_MAIN/08_SOFTWARE_SECURITY",
+  "coverage": {
+    "tracked_review_files_at_baseline": 57,
+    "scope": "Organized result publication in generic, module-split, MRSM and archive-only export modes.",
+    "sources": [
+      "components/ui/organized_results.py",
+      "components/inputs/output_contract.py",
+      "components/inputs/review_zip_paths.py"
+    ]
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "gravity_benchmark": "Full 1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1"
+  },
+  "findings_and_changes": [
+    "A failed combined export could leave a partial dated snapshot and overwrite archives referenced by an earlier locator. The organizer stages a complete revision before publication and uses snapshot-stamped ZIP names.",
+    "ZIP integrity alone could not bind the archived bytes to the source SHA-256. Every staged archive now checks exact membership and metadata and streams each entry to verify its size and SHA-256.",
+    "The organizer now checks symbolic links and detectable Windows junctions using the shared path check. It replaces the latest locator after all snapshot and ZIP paths publish.",
+    "Independent review found a deep-path staging regression. Compact staging names preserve the final path budget for expanded evidence and ZIPs."
+  ],
+  "verification": {
+    "baseline_replay": "An interrupted ZIP left a partial snapshot, and valid ZIPs with a same-size changed payload passed without detection.",
+    "fixture_scope": "Interrupted compression, unchanged earlier publication, successful retry, same-size CRC-valid payload mismatch in both copy modes, and a maximum-length bundle label.",
+    "integrated_tests": "116 tests and 188 subtests passed.",
+    "tools": [
+      "Superpowers",
+      "GitHub",
+      "Context7 Python documentation",
+      "pytest"
+    ],
+    "deep_paths": "Linux fixtures published a 4085-character snapshot member and a 4091-character ZIP.",
+    "static_checks": [
+      "Strict numbering and navigation",
+      "Strict output stage ownership",
+      "Python compilation"
+    ]
+  },
+  "remaining": [
+    "Confirm native Windows GUI export and opening the packaged workbooks in desktop Excel.",
+    "Use the redacted manifest to review the selected archive contents before external sharing. Payload inspection, repository history, Git LFS and dependency review remain open under RV-SEC-001.",
+    "Continue at REVIEW_MAIN/07_TIME_HISTORY in the review index."
+  ],
+  "native_etabs_opensees_equivalence_and_nbc_acceptance": "NOT_VERIFIED"
+}
