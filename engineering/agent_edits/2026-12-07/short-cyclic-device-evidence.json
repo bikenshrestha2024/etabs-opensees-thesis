@@ -1,0 +1,12 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "integration_base": "d77d9a805a6241511dd9264d2f26ab053dc3183c",
+  "scope": "Add same-stroke force comparisons and a cross-checked nominal BRB yield-strain marker to the isolated native device benchmark. Document the non-Kobe truncated building route.",
+  "physical_basis": "32 physical foundations and 44 shear-wall mesh points. Full 1D+1L gravity benchmark and NBC 105:2025 Table 5-1 seismic weight have distinct purposes.",
+  "verification": {
+    "focused_tests": "51 passed and 10 subtests passed",
+    "native_device_benchmark": "OpenSeesPy 3.8.0, 1,000 accepted states per device through 2.000 s. FVD opposite-direction force gap at zero stroke 9.187376 kN. BRB gap 692.979086 kN and first accepted nominal yield-strain crossing 0.172 s. Both native BRB material response mappings reconcile.",
+    "research_scope": "Isolated illustrative law and recorder checks. No Kobe run or changes to the thesis devices, solver settings, or acceptance gates."
+  }
+}
