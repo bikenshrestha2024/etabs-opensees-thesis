@@ -1,0 +1,47 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "c82f11d19c988ccb7dd9010ffaf18f033ac2b289",
+  "integration_base": "64a1b80789c5b09a715d25607c22acf78925ac75",
+  "branch": "fix/20261207-etabs-import-completion",
+  "target_folder": "REVIEW_MAIN/01_ETABS_IMPORT",
+  "scope": "Review the ETABS import evidence records and harden the worker-to-workbench completion handoff without moving numerical outputs.",
+  "coverage": {
+    "tracked_review_files": 4,
+    "review_files_read": ["20261113_EXPORT_01/01_IMPORT_FINDINGS.md", "20261113_EXPORT_02/01_IMPORT_AND_NONLINEAR_READINESS.md", "20261115_EXPORT_ROOT_ROLE_AND_NATIVE_GATES.md", "20261123_POSTCONVERSION_ID_MAPPING_WORKFLOW_AUDIT.md"],
+    "traced_paths": ["tools/etabs_conversion_worker.py", "components/inputs/project_output_layout.py", "components/inputs/output_layout.py", "components/inputs/output_contract.py", "components/ui/application.py", "components/model/assembly.py", "components/ui/saved_view_refresh.py"],
+    "remaining_coverage": "PARTIAL. Covers the worker completion contract and active workbench guards. Native source object mapping, the actual project workbook and physical acceptance of saved results require private evidence."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "100% dead plus 100% applicable live load including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_and_mapping": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "A fresh report with an empty error list could clear the warning without evidence of elastic assembly. Completion now requires a fresh unlinked report, an empty error list and a literal true elastic_assembled flag. A receipt records the original EDB digest and exact validated assembly-report digest before clearing the markers.",
+    "Incomplete-import status was written outside the canonical ETABS stage manifest and could be bypassed by selecting a nested analysis stage. New status files live in 01_ETABS_EXPORT/00_MANIFEST. Readers recognize the older marker, keep independent rebuild selections separate and retire both markers after verified completion.",
+    "The worker now passes the selected output path through shared link validation before resolution. Report names, root-level assembly files and model parameters retain their existing contracts. Readiness and model equivalence are recorded separately from completion."
+  ],
+  "verification": {
+    "baseline_replay": "Eight focused assertions failed before correction, including empty or false assembly status, acceptance of a linked report, missing canonical marker handling and nested selection bypass.",
+    "focused_tests": "51 tests and five subtests passed across worker, GUI isolation, output layout and ETABS ingest checks.",
+    "integrated_tests": "110 tests and 44 subtests passed. Strict output ownership, launcher numbering, navigation, compilation and review links passed.",
+    "retry_replay": "A synthetic failed conversion retained the report and markers. A successful retry produced a receipt with SHA-256 values matching the fixture inputs and removed both incomplete markers. A fresh non-assembled report left the incomplete marker and produced no receipt.",
+    "tools": ["Superpowers test-driven development and verification", "GitHub", "Context7 Python documentation", "pytest"],
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "worker_completion_record_and_stage_navigation": "TESTED",
+    "native_windows_etabs_oapi_and_gui_cancellation": "NOT_VERIFIED",
+    "physical_equivalence_and_nbc_acceptance": "NOT_VERIFIED"
+  },
+  "next_actions": [
+    "On the private Windows project, cancel an import and inspect the marker, then retry into the same export and confirm the completion record matches the EDB and assembly-report bytes before opening model review.",
+    "Reconcile actual source assignments, 32 support reactions and load-purpose-specific totals with independent ETABS results before interpreting the assembled model as equivalent.",
+    "Continue with REVIEW_MAIN/01_GRAVITY and trace the source-bound reaction and report consumers."
+  ]
+}

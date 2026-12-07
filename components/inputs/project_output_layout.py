@@ -15,7 +15,23 @@ from components.inputs.output_layout import ALL_STAGE_FOLDERS, LEGACY_STAGE_ALIA
 # Single registry. Historical 06_LINEAR_TH / 07_NONLINEAR_TH are readable
 # aliases but must not be created as competing new stage directories.
 MODULES = tuple(ALL_STAGE_FOLDERS.values())
-IMPORT_INCOMPLETE = Path("00_SOURCE_MANIFEST") / "IMPORT_INCOMPLETE.json"
+_IMPORT_MANIFEST_DIR = Path(canonical_stage_folder("ETABS_EXPORT")) / "00_MANIFEST"
+IMPORT_INCOMPLETE = _IMPORT_MANIFEST_DIR / "IMPORT_INCOMPLETE.json"
+IMPORT_COMPLETION = _IMPORT_MANIFEST_DIR / "IMPORT_COMPLETION.json"
+LEGACY_IMPORT_INCOMPLETE = Path("00_SOURCE_MANIFEST") / "IMPORT_INCOMPLETE.json"
+
+
+def has_incomplete_import(selected):
+    """Check both import markers through stage selections. [REF docs/source/components/inputs/project_output_layout.py.md]"""
+    from components.inputs.export_mirror import is_linked_path
+
+    folder = Path(selected).expanduser().resolve()
+    root = export_root_for(folder)
+    rebuilds = root / canonical_stage_folder("MODEL") / "REBUILDS"
+    if rebuilds in folder.parents:
+        root = folder
+    markers = (root / IMPORT_INCOMPLETE, root / LEGACY_IMPORT_INCOMPLETE)
+    return any(path.exists() or is_linked_path(path) for path in markers)
 
 
 def sha256_file(path):
@@ -29,12 +45,14 @@ def require_import_root(selected_output_root):
 
     [REF docs/source/components/inputs/project_output_layout.py.md]
     """
+    from components.inputs.export_mirror import require_unlinked_export_path
+
     if not str(selected_output_root).strip():
         raise ValueError("Select an explicit ETABS export root.")
-    candidate=Path(selected_output_root).expanduser()
-    if any(part.is_symlink() for part in (candidate,*candidate.parents)):
-        raise ValueError("Refusing linked ETABS export root.")
-    root=candidate.resolve()
+    try:
+        root = require_unlinked_export_path(selected_output_root).resolve()
+    except ValueError as exc:
+        raise ValueError("Refusing linked ETABS export root.") from exc
     if export_root_for(root)!=root or (root/"CLEAR_BEAM_REBUILD_STATUS.json").exists():
         raise ValueError("Import requires the original project export root, not a stage/run/rebuilt model folder. Select a new export root for a new import.")
     return root

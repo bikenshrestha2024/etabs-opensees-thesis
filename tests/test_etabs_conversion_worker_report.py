@@ -1,4 +1,5 @@
 """Native-independent completion-contract checks for the ETABS conversion worker."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -50,7 +51,11 @@ class TestWorkerReport(unittest.TestCase):
             report.write_text('{"assembly_errors": [], "revision": "previous"}')
             topology = output / "OpenSees_Element_Connectivity.json"
             topology.write_text('{"revision": "previous"}')
-            marker = output / "00_SOURCE_MANIFEST" / "IMPORT_INCOMPLETE.json"
+            legacy_marker = output / "00_SOURCE_MANIFEST" / "IMPORT_INCOMPLETE.json"
+            legacy_marker.parent.mkdir()
+            legacy_marker.write_text('{}', encoding="utf-8")
+            marker = output / "01_ETABS_EXPORT/00_MANIFEST/IMPORT_INCOMPLETE.json"
+            completion = marker.with_name("IMPORT_COMPLETION.json")
 
             def failing_conversion(_edb, folder, _log, _live, **kwargs):
                 topology.write_text('{"revision": "partial"}')
@@ -58,7 +63,7 @@ class TestWorkerReport(unittest.TestCase):
 
             def successful_conversion(_edb, folder, _log, _live, **kwargs):
                 topology.write_text('{"revision": "retry complete"}')
-                report.write_text('{"assembly_errors": [], "revision": "retry complete"}')
+                report.write_text('{"assembly_errors": [], "elastic_assembled": true, "revision": "retry complete"}')
 
             with (
                 mock.patch.dict(sys.modules, {application.__name__: application}),
@@ -71,11 +76,20 @@ class TestWorkerReport(unittest.TestCase):
                 self.assertEqual(json.loads(topology.read_text())["revision"], "partial")
                 self.assertEqual(json.loads(report.read_text())["revision"], "previous")
                 self.assertTrue(marker.is_file())
+                self.assertTrue(legacy_marker.is_file())
+                self.assertFalse(completion.exists())
 
                 application.convert_model = successful_conversion
                 result = run(edb, output, False, False)
                 self.assertEqual(result["status"], "EXPORT_COMPLETED_REVIEW_REQUIRED")
                 self.assertFalse(marker.exists())
+                self.assertFalse(legacy_marker.exists())
+                self.assertEqual(result["completion_manifest"], str(completion))
+                receipt = json.loads(completion.read_text(encoding="utf-8"))
+                self.assertEqual(receipt["assembly_report"], report.name)
+                self.assertEqual(receipt["assembly_report_sha256"], hashlib.sha256(report.read_bytes()).hexdigest())
+                self.assertEqual(receipt["source_edb_sha256"], hashlib.sha256(edb.read_bytes()).hexdigest())
+                self.assertEqual(receipt["model_equivalence"], "NOT_VERIFIED")
             log = output / "00_PROCESSING_METADATA" / "Processing_Timings_V130.jsonl"
             phases = [json.loads(line) for line in log.read_text().splitlines()]
             outcomes = [(row["stage"], row["status"]) for row in phases]
@@ -86,7 +100,7 @@ class TestWorkerReport(unittest.TestCase):
         def fake_conversion(_edb, output, _log, _live, **kwargs):
             folder = Path(output)
             (folder / "OpenSees_Complete_Export_Report_V118.json").write_text(
-                '{"assembly_errors": []}', encoding="utf-8")
+                '{"assembly_errors": [], "elastic_assembled": true}', encoding="utf-8")
             (folder / "ETABS_OpenSees_Conversion_Log.txt").write_text("active", encoding="utf-8")
 
         application = ModuleType("components.ui.application")
@@ -146,11 +160,54 @@ class TestWorkerReport(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "assembly_errors list"):
                     validate_converter_report(p)
 
+    def test_empty_errors_do_not_prove_elastic_assembly(self):
+        with tempfile.TemporaryDirectory() as td:
+            report = Path(td) / "report.json"
+            for fields in ({}, {"elastic_assembled": False}, {"elastic_assembled": "true"}):
+                report.write_text(json.dumps({"assembly_errors": [], **fields}), encoding="utf-8")
+                with self.subTest(fields=fields), self.assertRaisesRegex(RuntimeError, "elastic_assembled"):
+                    validate_converter_report(report)
+
+    def test_invalid_fresh_report_keeps_incomplete_marker(self):
+        application = ModuleType("components.ui.application")
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            edb = root / "source.EDB"
+            edb.write_bytes(b"synthetic source")
+            export = root / "export"
+            marker = export / "01_ETABS_EXPORT/00_MANIFEST/IMPORT_INCOMPLETE.json"
+            def report_without_assembly(*args, **kwargs):
+                (export / "OpenSees_Complete_Export_Report_V118.json").write_text(
+                    '{"assembly_errors": [], "elastic_assembled": false}', encoding="utf-8")
+
+            application.convert_model = report_without_assembly
+            with (
+                mock.patch.dict(sys.modules, {application.__name__: application}),
+                self.assertRaisesRegex(RuntimeError, "elastic_assembled"),
+            ):
+                run(edb, export, False, False)
+            self.assertTrue(marker.is_file())
+            self.assertFalse(marker.with_name("IMPORT_COMPLETION.json").exists())
+
+    def test_linked_report_cannot_pass_completion(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            original = root / "other-report.json"
+            original.write_text('{"assembly_errors": [], "elastic_assembled": true}', encoding="utf-8")
+            link = root / "report.json"
+            try:
+                link.symlink_to(original)
+            except (OSError, NotImplementedError):
+                self.skipTest("File symlinks unavailable")
+            with self.assertRaisesRegex(ValueError, "linked"):
+                validate_converter_report(link)
+
     def test_fresh_completed_assembly_is_reported_but_not_engineering_approved(self):
         with tempfile.TemporaryDirectory() as td:
             p=Path(td)/"report.json"
             p.write_text(json.dumps({
                 "assembly_errors":[],
+                "elastic_assembled":True,
                 "analysis_ready":False,
                 "nonlinear_ready":False
             }))
@@ -163,7 +220,7 @@ class TestWorkerReport(unittest.TestCase):
             p=Path(td)/"report.json"
             p.write_text(json.dumps({"assembly_errors":["old"]}))
             previous=_report_signature(p)
-            p.write_text(json.dumps({"assembly_errors":[],"revision":"new"}))
+            p.write_text(json.dumps({"assembly_errors":[],"elastic_assembled":True,"revision":"new"}))
             # Explicitly make mtime unique, independent of host timestamp granularity.
             stat=p.stat()
             os.utime(p,ns=(stat.st_atime_ns,stat.st_mtime_ns+1_000_000))

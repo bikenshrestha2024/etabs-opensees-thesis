@@ -2932,12 +2932,12 @@ class App:
         from components.shared.workflow_registry import numbered_input_command
         from components.inputs.output_layout import existing_export_root, material_lab_destination, owned_run_destination
         from components.inputs.export_mirror import require_unlinked_export_path
-        from components.inputs.project_output_layout import IMPORT_INCOMPLETE
+        from components.inputs.project_output_layout import has_incomplete_import
         from components.shared.timing import OperationTimer
         operation = None
         try:
             root=existing_export_root(self.out.get().strip())
-            if (root / IMPORT_INCOMPLETE).exists():
+            if has_incomplete_import(root):
                 raise ValueError('Incomplete ETABS import; complete Import before this tool.')
             repo=runtime_repo_root(__file__,globals().get('_component_source'))
             stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S_%fZ')+'_'+uuid4().hex[:8]
@@ -3363,9 +3363,9 @@ class App:
             messagebox.showwarning('Select a saved export',
                 'Choose the folder that contains the ETABS export.', parent=self.root)
             return None
-        from components.inputs.project_output_layout import IMPORT_INCOMPLETE
+        from components.inputs.project_output_layout import has_incomplete_import
         folder = Path(selected).expanduser().resolve()
-        if (folder / IMPORT_INCOMPLETE).exists():
+        if has_incomplete_import(folder):
             messagebox.showwarning(
                 'Incomplete ETABS import',
                 'This export may contain files from a failed or interrupted import. '
