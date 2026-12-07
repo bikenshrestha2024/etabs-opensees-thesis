@@ -1,0 +1,21 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "solver_baseline": "d77d9a805a6241511dd9264d2f26ab053dc3183c",
+  "scope": "Record the non-Kobe paired building smoke test and isolated cyclic material and device checks.",
+  "building": {
+    "model_sha256": "87b1d859cda13429d71fe1716ef20779f59d65e56ae2c7316ad5971209b3460c",
+    "source": "Rebuilt archived V156 connectivity, loads, sections and model metadata with the existing exporter and recovered starting configuration. The prior mass ledger reconciled at 9.80665 m/s2 and the current ledger at 9.81 m/s2.",
+    "setup": "Conventional research model, 32 physical supports, 44 shear-wall mesh points, NBC Table 5-1 seismic weight accounting distinct from full 1D+1L gravity benchmark.",
+    "event": "Northridge",
+    "status": "EXPLORATORY_TRUNCATED_TRIAL_ONLY",
+    "duration_s": 0.05,
+    "step_s": 0.005,
+    "accepted_states_per_orientation": 11,
+    "orientations": ["XY", "YX"],
+    "comparability": "The full-duration comparison reader rejected the short run. Device placements, CO/BT/CT role assignments and native ETABS equivalence remain unverified."
+  },
+  "isolated": "Accepted native cyclic beam, column, ordinary steel brace, FVD and BRB histories. The low-amplitude E-SFI-MVLEM-3D transient smoke test completed; the separate wall cycling attempts stopped before reversal was established.",
+  "artifacts": "Local Excel workbook read back with building and component histories, direction-specific envelopes, base and flexural charts, signed isolated curves, and the evidence scope. Original native files were retained.",
+  "excluded_event": "Kobe was not executed."
+}

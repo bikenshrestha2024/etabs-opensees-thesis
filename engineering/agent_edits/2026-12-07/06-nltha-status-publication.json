@@ -3,6 +3,7 @@
   "model": "UNKNOWN",
   "repository": "bikenshrestha2024/etabs-opensees-thesis",
   "baseline": "703ab61de0b8fd900fade525157ac5b2cbe6bb3a",
+  "integration_base": "38f92da6bc9c6ad300bb778f23d96177003bc08d",
   "branch": "fix/20261207-nltha-status-publication",
   "target_folder": "REVIEW_MAIN/06_NONLINEAR_TH",
   "scope": "Trace direct existing-model NLTHA from preflight to XY/YX status publication and canonical case completion.",
