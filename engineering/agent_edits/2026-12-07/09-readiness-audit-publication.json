@@ -4,7 +4,7 @@
   "recorded_at_utc": "2026-12-07T06:57:43Z",
   "repository": "bikenshrestha2024/etabs-opensees-thesis",
   "baseline": "52e9313bfff1f3aef6e9de7868eb2056da122965",
-  "integration_base": "1028c294b2755655886c8930c43b88888a6946c0",
+  "integration_base": "0b6bc567414ceb3bfd513c62837d252c5b47d86e",
   "branch": "fix/20261207-readiness-audit-publication",
   "target_folder": "REVIEW_MAIN/09_SOFTWARE_SECURITY",
   "scope": "Integrate the NLTHA readiness dashboard export with the canonical source-only diagnostics run contract.",
@@ -33,7 +33,7 @@
   ],
   "verification": {
     "baseline_replay": "Three initial tests exposed reuse of the same report path, the acceptance of a different selected project and the absence of a failed-run manifest after an injected I/O failure.",
-    "integrated_tests": "96 tests and 195 subtests passed across readiness export, source binding, existing workbook reference, stage ownership and review navigation.",
+    "integrated_tests": "153 tests and 367 subtests passed across readiness export, source binding, existing workbook reference, stage ownership, review navigation and the shared Stage 38 output checks.",
     "static_checks": "Strict stage ownership, repository numbering and navigation passed. The active inventory reported 965 Python modules and no syntax errors.",
     "tools": ["GitHub", "Superpowers test-driven development", "Context7 Python documentation", "pytest"]
   },

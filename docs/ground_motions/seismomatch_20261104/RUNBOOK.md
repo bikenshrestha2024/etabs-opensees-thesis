@@ -16,6 +16,16 @@
 
 The existing `Input_Records_V141` trees hold the 16 registered matched waveforms under `X.txt` and `Y.txt` within each event folder. Git checks them out with CRLF line endings. Those bytes match all 16 registered SHA-256 values. Use a fresh Git checkout if an existing working copy, raw Git download or ZIP contains LF-only copies.
 
+To export selected records from the current Git index into a fresh private folder, run `git checkout-index` with the checkout attributes. The following example stages the Gorkha pair.
+
+```powershell
+git checkout-index --prefix="D:/Thesis/Matched_Checkout/" -- `
+  "Input_Records_V141/KATNP.HNE.NQ.01_a_EW_PEER_Gorkha/X.txt" `
+  "Input_Records_V141/KATNP.HNE.NQ.01_a_EW_PEER_Gorkha/Y.txt"
+```
+
+Keep the trailing slash on the destination and check the exported SHA-256 values against the register. This method recovered exact registered bytes for Gorkha and Kobe in both tracked trees when the Cloud working copies contained LF line endings.
+
 Stage 38 accepts the checked files directly through `--x-path` and `--y-path`. For the registered-name directory used by the standalone verifier and the Soil C suite, copy the files to a private staging folder with the filenames in `matched_component_register.csv`. For Kobe, copy `Input_Records_V141/RSN1120_KOBE_TAK000/X.txt` to `Matched_RSN1120_KOBE_TAK000(1).txt` and `Y.txt` to `Matched_RSN1120_KOBE_TAK090.txt`. The verifier checks the resulting bytes against the same source hashes. The Loma Prieta endpoint policy and original spectrum-matching session review still apply.
 
 ## 01 — Matched-file verification

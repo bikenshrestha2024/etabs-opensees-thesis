@@ -110,6 +110,28 @@ The Gorkha matched tails contain 40,588 samples per direction after 120.000 s an
 
 For the initial implementation of Lots 2 and 3, review the source-bound replacement objects before running FVD and BRB cases. Distinguish CO, BT and CT by their actual assignments. Use the same A/B pair, axes, source geometry, seismic mass and window for each lot, then compare the accepted results using Module 33. The isolated device evidence above remains the available FVD/BRB evidence for this short building study. [Stage 38 procedure](../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md#4-running-nltha-immediately-on-the-existing-exported-model) · [Module 33](../source/components/nonlinear_time_history/lot_comparison.py.md#compare-a-short-diagnostic-window)
 
+## Follow-up on the matched Gorkha and Kobe records
+
+The private staged records and freshly exported Git copies both matched the registered Gorkha A/B pair. Each component contains 64,589 samples at 0.005 s and ends at 322.940 s. The recorded peak acceleration is 0.29540 g for A and 0.36868 g for B. The corresponding registered original endpoints are 120.000 s. A fresh Stage 38 `--check-only` request stopped at the source-processing review. The file identity and synchronized matched axes are verified. The 202.940 s duration extension still needs its source processing or an approved review of this exact pair. No native Gorkha building analysis began.
+
+The Kobe matched A/B pair contains 4,095 samples per component at 0.010 s, ends at 40.940 s and matches the registered hashes. The fresh archived-model Stage 38 diagnostic used a 0.005 s integration step. Both XY and YX completed the requested 0.050 s with 11 accepted states, including frozen gravity. The independent readback checked the source pairing, saved histories, finite channels and attained endpoint. The full-record Kobe exit cause documented above remains unresolved.
+
+| Kobe orientation | Absolute peak roof X / Y (mm) | Absolute peak interstorey drift X / Y (%) | Absolute peak base shear X / Y (kN) |
+|---|---:|---:|---:|
+| XY | 0.06051 / 0.02402 | 0.00033621 / 0.00014185 | 403.10 / 131.41 |
+| YX | 0.02402 / 0.06051 | 0.00013348 / 0.00035730 | 160.04 / 331.01 |
+
+The four roof-to-base-shear curves showed no measured displacement reversal. The selected beam and column section steel strain bounds were 0.000226 and 0.000104 against nominal yield strain 0.002014. The selected ordinary brace reached 2.13% of its nominal axial yield force. The recorded wall response and aligned-fiber strains cover one local portion of the conventional model.
+
+Both registered motions also ran independently in the same illustrative biaxial device setup used for the earlier suite. In each first 0.050 s window, the conventional steel and BRB stayed below nominal yield. For peak-centered 0.500 s windows starting from rest, the measured fixture results were as follows.
+
+| Record | Source window start (s) | First nominal steel crossing, conventional (s) | First nominal steel crossing, BRB (s) | Largest viscous branch gap at equal travel (kN) |
+|---|---:|---:|---:|---:|
+| Gorkha | 46.365 | 0.181 | 0.182 | 26.985 |
+| Kobe | 5.700 | 0.083 | 0.086 | 25.750 |
+
+The crossing times are relative to the fixture window. The three device laws remain separate from the project lot qualification and actual brace placement review. [Matched source workflow](../ground_motions/seismomatch_20261104/RUNBOOK.md) · [Managed Stage 38 output contract](../source/components/nonlinear_time_history/direct_existing_model.py.md)
+
 ## Literature and source identity
 
 Both Markdown converter reports reconcile to the local originals by SHA-256. The root report has 47 conversions and the second report has 14. The outputs cover 54 distinct input digests. Six groups repeat the same original and produced identical Markdown. The converted coverage leaves 11 source digests without a Markdown copy, including L032, L045 and L073. The root report identifies blank L009/L060 OCR pages and warnings about cached spreadsheet values. The source catalog remains the authority for publication versions and reading scope. [Supplied original file inventory](20261207_SUPPLIED_LITERATURE_FILE_INVENTORY.md) · [Material provenance review](20261207_COMPONENT_LITERATURE_INTEGRATION.md)

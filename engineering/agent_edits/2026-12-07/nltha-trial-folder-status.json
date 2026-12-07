@@ -44,5 +44,12 @@
     "focused_suite": "118 passed and 314 subtests passed, including managed input, verified trial and full-pair publication, source hash and accepted history gates, output routing and run discovery.",
     "waveforms": "The current matched source verifier passed the four selected Kobe and Gorkha component hashes. Gorkha's two matched series have 64589 samples at 0.005 s and end together at 322.940 s. The existing source-processing disposition is still required for a Stage 38 solve.",
     "native_acceptance": "The output-status tests use solver-free fixtures. The real managed Kobe input check is source-side evidence. No structural approval follows from either check."
+  },
+  "native_follow_up": {
+    "kobe_solver_baseline": "a71775e87246e4f18071bf197cddd7f391489fa7",
+    "archived_building_sha256": "87b1d859cda13429d71fe1716ef20779f59d65e56ae2c7316ad5971209b3460c",
+    "kobe_diagnostic": "Both XY and YX reached 0.050 s with eleven accepted states including frozen gravity. Stage 38 independently verified both outputs.",
+    "gorkha_diagnostic": "Both registered matched files end at 322.940 s. Stage 38 did not enter the building solver because the existing source-processing review is open. The isolated Gorkha and Kobe windows completed.",
+    "post_merge_focused_suite": "203 passed, one skipped and 352 subtests passed."
   }
 }
