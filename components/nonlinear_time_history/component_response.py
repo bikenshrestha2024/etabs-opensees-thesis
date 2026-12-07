@@ -21,8 +21,13 @@ FRAME_ACTIONS = tuple(f"frame_{end}_{channel}" for end in ("I", "J")
 WALL_ACTIONS = ("wall_bottom_Fx_kN", "wall_bottom_Fy_kN", "wall_bottom_Fz_kN",
                 "wall_bottom_Mx_kNm", "wall_bottom_My_kNm", "wall_bottom_Mz_kNm")
 WALL_TRANSLATIONS = tuple(f"wall_U{axis}_top_minus_bottom_m" for axis in "XYZ")
-NUMERIC = ("axial_extension_m", "axial_force_tension_positive_kN", *FRAME_ACTIONS, *WALL_ACTIONS,
-           *WALL_TRANSLATIONS)
+AXIAL_CHANNELS = ("axial_extension_m", "axial_force_tension_positive_kN")
+REQUIRED_COMPONENT_CHANNELS = {
+    **dict.fromkeys(("BEAM", "COLUMN"), (*AXIAL_CHANNELS, *FRAME_ACTIONS)),
+    **dict.fromkeys(ROLE_NAMES.values(), AXIAL_CHANNELS),
+    "SHEAR WALL": (*WALL_ACTIONS, *WALL_TRANSLATIONS),
+}
+NUMERIC = (*AXIAL_CHANNELS, *FRAME_ACTIONS, *WALL_ACTIONS, *WALL_TRANSLATIONS)
 NATIVE = ("frame_local_force_native", "section_1_force_native", "section_1_deformation_native",
           "wall_global_force_native", "wall_shear_deformation_native", "wall_curvature_native")
 HISTORY_FILE = "Component_Accepted_History.csv"
@@ -156,6 +161,8 @@ def record_components(output, ops, data, targets):
     """
     out = Path(output)
     coverage = {target["element_tag"]: set() for target in targets}
+    complete_channels = {tag: set() for tag in coverage}
+    accepted_samples = 0
     extrema = {}
     samplers = [(target, (_wall_sampler if target["category"] == "SHEAR WALL" else _frame_sampler)(
         ops, data, target)) for target in targets]
@@ -165,6 +172,7 @@ def record_components(output, ops, data, targets):
         writer.writeheader()
 
         def accepted(time_s):
+            nonlocal accepted_samples
             for target, sampler in samplers:
                 identity = {key: target[key] for key in IDENTITY}
                 row = sampler()
@@ -185,7 +193,12 @@ def record_components(output, ops, data, targets):
                         bounds.update(max=value, max_time_s=time_s)
                 writer.writerow(dict(time_s=time_s, **identity, **row))
                 coverage[tag].update(row)
+                if accepted_samples:
+                    complete_channels[tag].intersection_update(row)
+                else:
+                    complete_channels[tag].update(row)
             stream.flush()
+            accepted_samples += 1
 
         try:
             yield accepted
@@ -193,10 +206,14 @@ def record_components(output, ops, data, targets):
         finally:
             payload = {
                 "recording_status": "SAMPLING_ENDED" if completed else "PARTIAL_OR_FAILED",
+                "accepted_samples": accepted_samples,
                 "missing_categories": [name for name in REQUESTED_CATEGORIES
                                        if all(item["category"] != name for item in targets)],
-                "components": [dict(target, recorded_channels=sorted(coverage[target["element_tag"]]))
-                               for target in targets],
+                "components": [
+                    dict(target, recorded_channels=sorted(coverage[target["element_tag"]]),
+                         all_accepted_channels=sorted(complete_channels[target["element_tag"]]))
+                    for target in targets
+                ],
             }
             (out / COVERAGE_FILE).write_text(json.dumps(payload, indent=2, allow_nan=False), encoding="utf-8")
     if extrema:

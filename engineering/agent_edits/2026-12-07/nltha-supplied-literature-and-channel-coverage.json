@@ -1,0 +1,37 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "413498870afe2a92c1085c5fd8e800b5410267ed",
+  "branch": "codex/nltha-recording-coverage-literature",
+  "scope": "Verify the newly supplied literature set and strengthen the existing Stage 38 recording and Module 33 coverage reports.",
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "1D+1L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2 Table 5-1",
+    "current_project_native_edb_workbook_and_role_map": "UNAVAILABLE"
+  },
+  "literature_intake": {
+    "originals_transferred": 69,
+    "unique_original_hashes": 64,
+    "conversion_reports": 2,
+    "successful_conversion_entries": 61,
+    "verified_conversion_source_entries": 60,
+    "verified_derivative_character_counts": 60,
+    "limits": "The supplied L009 scan exceeded the transfer limit. The publisher edition was separately checked. The L001 PDF was available and its Markdown derivative remains unverified.",
+    "new_evidence": "Add response-oriented applicability guidance, correct the L069 edition descriptor, and record targeted primary L009 and L107 checks. Retain the existing parameter selections and reading classifications."
+  },
+  "reporting_changes": [
+    "Store the accepted sample count and distinguish channels ever recorded from channels present at every accepted sample.",
+    "Report missing required channels and complete selected-element counts. Label legacy sample coverage as unknown.",
+    "Check the recorded extrema against the case's accepted-time grid before exporting signed envelopes."
+  ],
+  "verification": {
+    "regression_before": "The three added regression tests failed on the original code.",
+    "focused_after": "134 tests and 116 subtests passed, including native OpenSeesPy device-law benchmarks, XLSX read-back, component history, lot comparison and literature audits.",
+    "register_checks": "Verified numeric, component and concrete registers are up to date. Citation map and pending-list generators were run.",
+    "native_project_nltha": "PENDING_MATCHED_MODEL_ROLE_MAP_AND_FULL_DURATION_LOTS"
+  }
+}
