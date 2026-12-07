@@ -7,11 +7,12 @@ Source EDB must not be edited by this diagnostic runner.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
-import os
 import sys
 import time
 import traceback
+from datetime import datetime, timezone
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -34,14 +35,22 @@ def validate_converter_report(report_file, *, old_signature=None):
 
     This is a worker completion contract, not an ETABS equivalence decision.
     """
-    path = Path(report_file)
+    document, _ = _validated_report(report_file, old_signature=old_signature)
+    return document
+
+
+def _validated_report(report_file, *, old_signature=None):
+    from components.inputs.export_mirror import require_unlinked_export_path
+
+    path = require_unlinked_export_path(report_file)
     signature = _report_signature(path)
     if signature is None or signature == old_signature:
         raise RuntimeError(
             "Conversion did not create a fresh OpenSees complete-export report. "
             "An old report must not be accepted as proof of this run."
         )
-    document = json.loads(path.read_text(encoding="utf-8-sig"))
+    content = path.read_bytes()
+    document = json.loads(content.decode("utf-8-sig"))
     if not isinstance(document, dict):
         raise ValueError("Complete-export report must be a JSON object")
     errors = document.get("assembly_errors")
@@ -53,19 +62,27 @@ def validate_converter_report(report_file, *, old_signature=None):
             "successful. Inspect the private report for complete diagnostics. "
             f"Recorded assembly error count: {len(errors)}"
         )
-    return document
+    if document.get("elastic_assembled") is not True:
+        raise RuntimeError("The complete-export report must confirm elastic_assembled=true.")
+    return document, hashlib.sha256(content).hexdigest()
 
 
 def run(edb: Path, output: Path, include_live: bool, categorize: bool) -> dict:
     from components.inputs.project_output_layout import (
-        IMPORT_INCOMPLETE, create_project_layout, require_import_root,
+        IMPORT_COMPLETION, IMPORT_INCOMPLETE, LEGACY_IMPORT_INCOMPLETE,
+        create_project_layout, require_import_root,
     )
+    from components.inputs.export_mirror import require_unlinked_export_path
     from components.inputs.output_contract import atomic_json
     from components.inputs.lfs_workbook_recovery import audit_optional_gui_workbooks
     from components.shared.timing import operation_timing
     from components.ui.application import convert_model
 
     output = require_import_root(output)
+    report_file = require_unlinked_export_path(output / "OpenSees_Complete_Export_Report_V118.json")
+    completion_manifest = require_unlinked_export_path(output / IMPORT_COMPLETION)
+    incomplete_marker = require_unlinked_export_path(output / IMPORT_INCOMPLETE)
+    legacy_marker = require_unlinked_export_path(output / LEGACY_IMPORT_INCOMPLETE)
 
     def log(line):
         print(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {line}", flush=True)
@@ -87,9 +104,7 @@ def run(edb: Path, output: Path, include_live: bool, categorize: bool) -> dict:
     log(f"[WORKER STAGE OK] Optional workbook verification: {time.perf_counter()-stage_clock:.2f}s")
     log("[SOURCE_GATE] Optional gravity workbook status: " +
         str(optional.get("evidence_status")))
-    report_file = output / "OpenSees_Complete_Export_Report_V118.json"
     previous_signature = _report_signature(report_file)
-    incomplete_marker = output / IMPORT_INCOMPLETE
     # The converter writes in place. Leave a durable warning if it exits or is
     # terminated before publishing a fresh, error-free assembly report.
     atomic_json(incomplete_marker, {
@@ -103,7 +118,20 @@ def run(edb: Path, output: Path, include_live: bool, categorize: bool) -> dict:
                       expected_edb_sha256=context["source_edb_sha256"])
     log(f"[WORKER STAGE OK] ETABS import and assembly: {time.perf_counter()-stage_clock:.2f}s")
     with operation_timing(output, "Verify ETABS conversion evidence"):
-        report = validate_converter_report(report_file, old_signature=previous_signature)
+        report, report_sha256 = _validated_report(report_file, old_signature=previous_signature)
+        status = {
+            "status": "EXPORT_COMPLETED_REVIEW_REQUIRED",
+            "source_edb_sha256": context["source_edb_sha256"],
+            "assembly_report": report_file.name,
+            "assembly_report_sha256": report_sha256,
+            "completed_utc": datetime.now(timezone.utc).isoformat(),
+            "elastic_assembled": True,
+            "analysis_ready_reported": report.get("analysis_ready") is True,
+            "nonlinear_ready_reported": report.get("nonlinear_ready") is True,
+            "model_equivalence": "NOT_VERIFIED",
+        }
+        atomic_json(completion_manifest, status)
+        legacy_marker.unlink(missing_ok=True)
         incomplete_marker.unlink()
     mirror = {"status": "not_requested"}
     if categorize:
@@ -125,15 +153,16 @@ def run(edb: Path, output: Path, include_live: bool, categorize: bool) -> dict:
     errors = report.get("assembly_errors") or []
     log("[WORKER COMPLETED] Assembly errors recorded: " + str(len(errors)))
     return {
-        "status": "EXPORT_COMPLETED_REVIEW_REQUIRED",
+        "status": status["status"],
         "report": str(report_file),
+        "completion_manifest": str(completion_manifest),
         "assembly_errors": errors[:25],
-        "analysis_ready_reported": bool(report.get("analysis_ready", False)),
-        "nonlinear_ready_reported": bool(report.get("nonlinear_ready", False)),
+        "analysis_ready_reported": status["analysis_ready_reported"],
+        "nonlinear_ready_reported": status["nonlinear_ready_reported"],
         "frame_segments": report.get("frame_segments"),
         "shell_mesh_cells": report.get("shell_mesh_cells"),
         "categorized_mirror": mirror,
-        "model_equivalence": "NOT_VERIFIED"
+        "model_equivalence": status["model_equivalence"],
     }
 
 
@@ -147,7 +176,7 @@ def main() -> int:
     try:
         if not args.edb.is_file():
             raise FileNotFoundError("ETABS EDB not found: " + str(args.edb))
-        response = run(args.edb.resolve(), args.output.resolve(),
+        response = run(args.edb.resolve(), args.output,
                        args.include_live, args.categorize)
         print("[WORKER_RESULT] " + json.dumps(response), flush=True)
         return 0

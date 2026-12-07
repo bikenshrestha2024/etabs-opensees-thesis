@@ -121,6 +121,8 @@ class TestConversionGuiIsolation(unittest.TestCase):
             marker = partial / '00_SOURCE_MANIFEST' / 'IMPORT_INCOMPLETE.json'
             marker.parent.mkdir(parents=True)
             marker.write_text('{}', encoding='utf-8')
+            nested = partial / '03_ESM' / 'RUNS' / 'ULS'
+            nested.mkdir(parents=True)
             isolated = partial / '02_MODEL' / 'REBUILDS' / 'verified'
             isolated.mkdir(parents=True)
             gui = Mock()
@@ -130,8 +132,25 @@ class TestConversionGuiIsolation(unittest.TestCase):
                 gui.out.get.return_value = str(partial)
                 self.assertIsNone(application.App._model_review_folder(gui))
                 warning.assert_called_once()
+                gui.out.get.return_value = str(nested)
+                self.assertIsNone(application.App._model_review_folder(gui))
                 gui.out.get.return_value = str(isolated)
                 self.assertEqual(application.App._model_review_folder(gui), str(isolated.resolve()))
+
+    def test_canonical_incomplete_import_marker_blocks_model_review(self):
+        from components.ui import application
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            marker = root / '01_ETABS_EXPORT/00_MANIFEST/IMPORT_INCOMPLETE.json'
+            marker.parent.mkdir(parents=True)
+            marker.write_text('{}', encoding='utf-8')
+            gui = Mock()
+            gui._conversion_process = None
+            gui.out.get.return_value = str(root)
+            with patch.object(application.messagebox, 'showwarning') as warning:
+                self.assertIsNone(application.App._model_review_folder(gui))
+                warning.assert_called_once()
 
     def test_completed_export_view_remains_bound_to_the_worker_folder(self):
         from components.ui import application
