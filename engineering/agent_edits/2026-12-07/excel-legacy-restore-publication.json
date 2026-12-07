@@ -1,0 +1,35 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T15:28:23+00:00",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "614da23e869d0712729999f891b9e3e0bbcdf59b",
+  "branch": "fix/20261207-excel-restore-publication",
+  "target_folder": "excel",
+  "scope": "Reconcile the workbook index and source registry with the committed catalog and harden the historical-path restore command.",
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_model_workbook_and_native_source_identity": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "A later destination conflict could leave earlier compatibility copies. The whole restore plan is checked before writing.",
+    "An interrupted copy could leave partial bytes under the final workbook name. Each staged copy now passes its catalog SHA256 before exclusive publication.",
+    "The Excel README pointed to a retired launcher. It now points to 01_MAIN_GUI.py and explains restore retry behavior.",
+    "All 68 workbook index entries and all four source registry roles agree with the catalog. The large source was present as an LFS pointer, and its OID and size match the catalog."
+  ],
+  "verification": {
+    "focused_tests": "56 passed and 54 subtests passed, including workbook inventory and identity, Git LFS recovery, source reuse, and engineering load purpose.",
+    "restore_replay": "In an isolated copy, all 63 historical entries were planned, restored, and subsequently verified ALREADY_IDENTICAL.",
+    "workbook_readback": "Openpyxl opened the two committed gravity verification workbooks read-only and reported 17 and 5 worksheets.",
+    "static_navigation": "Strict repository inventory with numbering and navigation checks passed."
+  },
+  "remaining": [
+    "The staged copy was exercised on Linux. Live Windows network shares and files held open in Excel remain unverified.",
+    "A later runtime I/O error can leave earlier verified files published. Repeating the command checks their SHA256 and restores the remaining files.",
+    "The large LFS workbook payload and native ETABS/OpenSees model equivalence were not verified."
+  ]
+}

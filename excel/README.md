@@ -33,7 +33,7 @@ EDB-bound source registry, and saves the chosen path to the private
 `<export>/project_sources.private.json` (never to tracked registry JSON).
 A missing, changed, cancelled or mismatched source blocks conversion; the
 GUI never treats a pointer as a legitimate XLSX. Manual Git commands are
-optional. Use `01.py` to open the canonical workbench.
+optional. Use `01_MAIN_GUI.py` to open the canonical workbench.
 [GitHub's ordinary file limit](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)
 requires LFS for a file this large.
 
@@ -46,9 +46,11 @@ python tools/restore_legacy_excel_paths.py
 python tools/restore_legacy_excel_paths.py --restore
 ```
 
-Existing compatibility files are never overwritten. Original external files
-on the user's drives remain unchanged. CSV recorder datasets stay with their
-analysis data; this migration covers Excel workbook extensions.
+The restore command checks every catalogued historical path and its SHA256
+before creating copies. It verifies each staged workbook before publishing it
+at its historical path and preserves an existing byte-identical copy. If an
+I/O failure interrupts a restore, rerun the command to resume from the copies
+already verified. CSV recorder datasets stay with their analysis data.
 
 See the [publication decision record](../docs/review/EXCEL_AND_LAUNCHER_PUBLICATION_DECISIONS.md)
 and the [ordered launchers](../launchers/README.md).
