@@ -142,6 +142,8 @@ On actual completion, inspect `DIRECT_EXISTING_NLTHA_STATUS.json` and `independe
 - original source model fingerprint and identical registered component pair/limit state/model identity;
 - complete native execution without any failed/written-over previous case.
 
+The direct runner stages its preflight and initial status before publishing them to a fresh output folder. It saves the verified XY/YX status before setting a managed case manifest to `COMPLETED_SOLVER_ONLY`. A short trial retains its diagnostic status. If the solver fails, the runner attempts to record both the case manifest and the detailed failure status. The traceback retains the original solver error and identifies any failed output write.
+
 A missing/corrupted/short response **fails closed** despite a positive runner return. The full-diagnostic output status is not a thesis engineering PASS. The 0.005-s Kobe X-wall obstacle, one-to-one 32-support gravity reaction mismatch, actual M45/steel detailing, core boundary/web FSAM, hysteresis, FVD, SeismoMatch provenance and NBC 105:2025 §9.3.3 remain mandatory distinct validations. The previous connectivity staging omission was corrected in current `building_exploratory` on `main`; this change does not duplicate staging or rebuild the user model.
 
 **Scientific basis for acceptance separation:** NBC 105:2025 §§9.3.1–9.3.3; NIST GCR 17-917-46v1 (2017) `https://nvlpubs.nist.gov/nistpubs/gcr/2017/NIST.GCR.17-917-46v1.pdf`; Kolozvari, López and Massone (2023), DOI `10.1016/j.engstruct.2023.116700` for 3D shear-flexure nonlinear wall idealization; OpenSees `E_SFI_MVLEM_3D` official documentation for element node/recorder conventions.

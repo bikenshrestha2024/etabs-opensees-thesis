@@ -15,6 +15,8 @@
 
 The direct runner resolves the requested output through the shared stage owner after source preflight. In-export legacy or wrong-stage selections use a fresh `07_NONLINEAR_TIME_HISTORY/RUNS` folder with a case ID tied to the model SHA, variant, state and earthquake. The status records the actual destination. Explicit NLTHA and external destinations still require a fresh or empty run folder.
 
+The source preflight and initial status use the [shared staged publisher](../inputs/output_contract.py.md). Subsequent status updates use atomic JSON writes. The managed case reaches `COMPLETED_SOLVER_ONLY` after the verified pair report is published. A solver failure or interruption updates the case manifest and detailed status independently. A failed evidence write is attached to the original exception.
+
 Stage 38 passes `--recovery-strategy` to the existing exploratory solver. `EARLY_ALTERNATIVES` remains the default. `BISECTION_FIRST` runs the bounded subdivision policy at the same convergence tolerance, motion, model and intended duration.
 
 ## 2026-11-22 — strict first-completed-case acceptance screen

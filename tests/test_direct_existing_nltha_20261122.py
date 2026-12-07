@@ -302,6 +302,26 @@ class ExistingModelNLTHATests(unittest.TestCase):
                     else:
                         self.assertTrue((expected/"DIRECT_EXISTING_NLTHA_STATUS.json").is_file())
 
+    def test_invalid_preflight_does_not_leave_partial_output_or_block_retry(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            output = root / "results"
+            config = make_research_nltha_config(
+                model_folder=root / "export", x_path=root / "A.txt", y_path=root / "B.txt",
+                output_dir=output, event="Kobe", variant_id="M0")
+            preflight = {"model_files_sha256": {"OpenSees_Complete_Model_Data_V118.json": "a" * 64}}
+            target = "components.nonlinear_time_history.direct_existing_model.preflight_existing_model"
+            with patch(target, return_value=dict(preflight, invalid=float("nan"))):
+                with self.assertRaisesRegex(ValueError, "Out of range float"):
+                    run_existing_model_nltha(config, check_only=True)
+            self.assertEqual(list(output.iterdir()), [])
+
+            with patch(target, return_value=preflight):
+                status = run_existing_model_nltha(config, check_only=True)
+            self.assertEqual(status["status"], "PREFLIGHT_ONLY_NO_SOLVER_RUN")
+            self.assertEqual(json.loads((output / "DIRECT_EXISTING_NLTHA_STATUS.json").read_bytes()),
+                             status)
+
 
     def test_cli_explicit_literature_profile_and_reviewed_motion_policy(self):
         argv=["--model-folder","model","--x-path","A.txt","--y-path","B.txt",
