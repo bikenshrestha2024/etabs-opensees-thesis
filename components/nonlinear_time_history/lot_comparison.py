@@ -8,9 +8,14 @@ import argparse
 import csv
 import json
 import math
+import os
+from itertools import chain, groupby, zip_longest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
+from components.model.display_ids import member_identity
 from components.model.support_case_contract import PROJECT_PRIMARY_32
+from components.nonlinear_time_history.component_response import REQUESTED_CATEGORIES, ROLE_NAMES
 from components.nonlinear_time_history.device_recording import active_device_catalog
 from components.nonlinear_time_history.direct_existing_model import (
     HISTORY_TIME_TOLERANCE_S,
@@ -28,6 +33,7 @@ from components.nonlinear_time_history.source_model_handoff import (
 )
 from components.nonlinear_time_history.variant_comparison import METRICS
 from components.sections.mapping_audit import DEVICE_INPUTS, OVERRIDES
+from components.shared.response_recorders import REACTION_COMPONENTS
 
 
 ORIENTATIONS = ("XY", "YX")
@@ -213,6 +219,13 @@ def _read_lot(folder, role):
     if not {str(tag) for tag in PROJECT_PRIMARY_32}.issubset(model.get("supports", {})):
         raise ValueError(f"{role} source model lacks the physical foundation tags")
     catalog, other = _active_settings(staged, model, hashes, role)
+    member_roles = _json(staged / REQUIRED_SOURCE_FILES[1]).get("display_member_roles") or {}
+    if not isinstance(member_roles, dict):
+        raise ValueError(f"{role}: invalid staged display_member_roles")
+    for device in catalog:
+        device["source_brace_role"] = member_identity("BRACE", member_roles.get(device["source_frame"]))["brace_role"]
+    roof = max(model.get("diaphragms", ()), key=lambda group: group["master_xyz"][2], default=None)
+    roof_story = f"Storey_{roof['storey_number']}" if roof is not None else None
 
     record_hash, digitization, duration = _registered_pair(preflight, config)
     summaries = [_json(folder / orientation / SUMMARY_FILE) for orientation in ORIENTATIONS]
@@ -263,7 +276,9 @@ def _read_lot(folder, role):
                                                   if key != OVERRIDES}
         artifacts = _response_artifacts(case, summary, orientation)
         cases[orientation] = dict(summary=summary, verified=actual, method=method,
-                                  material=material_settings, artifacts=artifacts)
+                                  material=material_settings, artifacts=artifacts,
+                                  history=case / HISTORY_FILE, catalog=catalog, roof_story=roof_story,
+                                  component_mode=config.get("component_history", "off"))
 
     external = {}
     for config_key, hash_key in (("wall_openings_manifest", "expected_wall_openings_sha256"),
@@ -285,38 +300,65 @@ def _read_lot(folder, role):
                 external=external, record_hash=record_hash)
 
 
+def _checked_history(case):
+    path = case["history"]
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        yield from csv.DictReader(stream)
+    _same(source_sha256(path), case["verified"]["history_sha256"], "accepted history SHA256")
+
+
+def _support_extrema(case):
+    bounds = {}
+    for row in _checked_history(case):
+        time = float(row["time_s"])
+        for key in REACTION_COMPONENTS:
+            if key not in row:
+                continue
+            value = float(row[key])
+            low, high = bounds.get(key, ((value, time), (value, time)))
+            bounds[key] = (min(low, (value, time)), (value, time) if value > high[0] else high)
+    for key, (low, high) in bounds.items():
+        yield (key, key.rsplit("_", 1)[-1]), (*low, *high)
+
+
+def _saved_extrema(bound, keys, duration):
+    path, digest = bound
+    with Path(path).open(encoding="utf-8-sig", newline="") as stream:
+        for row in csv.DictReader(stream):
+            identity = tuple(row[key] for key in keys)
+            values = tuple(float(row[field]) for field in ("min", "min_time_s", "max", "max_time_s"))
+            low, low_time, high, high_time = values
+            if (not all(identity) or not all(map(math.isfinite, values)) or low > high
+                    or any(t < 0 or t > duration + HISTORY_TIME_TOLERANCE_S for t in (low_time, high_time))):
+                raise ValueError(f"Invalid envelope identity or extrema in {Path(path).name}")
+            yield identity, values
+    _same(source_sha256(path), digest, f"{Path(path).name} SHA256")
+
+
 def _envelope_rows(orientation, cases, placement):
     formats = {
         "storey_envelopes": ("story", "direction", "channel", "unit"),
         "component_envelopes": ("source_namespace", "source_object", "element_tag", "category", "channel"),
+        "support_reaction_envelopes": ("channel", "unit"),
     }
     fields = ("min", "min_time_s", "max", "max_time_s")
     identity_columns = ("story", "direction", "source_namespace", "source_object",
                         "element_tag", "category", "channel", "unit")
-    durations = [case["verified"]["full_record_duration_s"] for case in cases]
     tables = {}
-    for role, case, duration in zip(ROLES, cases, durations):
+    for role, case in zip(ROLES, cases):
+        duration = case["verified"]["full_record_duration_s"]
         for label, keys in formats.items():
-            bound = case["artifacts"].get(label)
-            if not bound:
+            if label == "support_reaction_envelopes":
+                extrema = _support_extrema(case)
+            elif label in case["artifacts"]:
+                extrema = _saved_extrema(case["artifacts"][label], keys, duration)
+            else:
                 continue
-            path, digest = bound
-            with Path(path).open(encoding="utf-8-sig", newline="") as stream:
-                for row in csv.DictReader(stream):
-                    identity = tuple(row[key] for key in keys)
-                    if not all(identity):
-                        raise ValueError(f"{role} {orientation}: blank {label} identity")
-                    group = tables.setdefault((label, identity), {})
-                    if role in group:
-                        raise ValueError(f"{role} {orientation}: duplicate {label} identity")
-                    values = tuple(float(row[field]) for field in fields)
-                    low, low_time, high, high_time = values
-                    if (not all(map(math.isfinite, values)) or low > high
-                            or any(t < 0 or t > duration + HISTORY_TIME_TOLERANCE_S
-                                   for t in (low_time, high_time))):
-                        raise ValueError(f"{role} {orientation}: invalid {label} extrema")
-                    group[role] = values
-            _same(source_sha256(path), digest, f"{role} {orientation} {label} SHA256")
+            for identity, values in extrema:
+                group = tables.setdefault((label, identity), {})
+                if role in group:
+                    raise ValueError(f"{role} {orientation}: duplicate {label} identity")
+                group[role] = values
 
     result = []
     for (label, identity), group in sorted(tables.items()):
@@ -335,13 +377,160 @@ def _envelope_rows(orientation, cases, placement):
     return result
 
 
-def compare_lots(conventional, fvd, brb, *, table="summary"):
-    """Return per-orientation metric rows from three comparable Stage 38 runs.
+def _component_coverage(case):
+    bound = case["artifacts"].get("component_coverage")
+    if not bound:
+        return []
+    path, digest = bound
+    coverage = _json(Path(path))
+    _same(source_sha256(path), digest, "component coverage SHA256")
+    _same(coverage["recording_status"], "SAMPLING_ENDED", "component recorder completion status")
+    return coverage["components"]
 
-    [REF docs/source/components/nonlinear_time_history/lot_comparison.py.md]
-    """
-    if table not in ("summary", "envelopes"):
-        raise ValueError("Unknown lot comparison table")
+
+def _curve_rows(orientation, role, case, table):
+    specs = {
+        "base_shear_roof_displacement": [
+            (axis, f"roof_U{axis}_m", f"base_shear_{axis}_kN") for axis in "XY"],
+    }
+    if table == "curves":
+        specs.update(component_accepted_history=None, device_accepted_history=None)
+    if "base_shear_roof_displacement" in case["artifacts"] and case["roof_story"] is None:
+        raise ValueError(f"{role} {orientation}: missing source roof diaphragm")
+    if not any(name in case["artifacts"] for name in specs):
+        return
+    summary = case["summary"]
+    common = dict(orientation=orientation, lot=role, pair_id=summary["pair_id"],
+                  variant_id=summary["variant_id"], limit_state=summary["limit_state"],
+                  source_model_sha256=summary["model_sha256"], record_pair_sha256=summary["record_sha256"])
+    device_roles = {str(item["tag"]): item["source_brace_role"] for item in case["catalog"]}
+    component_roles = {category: role_code for role_code, category in ROLE_NAMES.items()}
+    for artifact, base_channels in specs.items():
+        if artifact not in case["artifacts"]:
+            continue
+        path, digest = case["artifacts"][artifact]
+        expected = None
+        if artifact == "component_accepted_history":
+            expected = {str(item["element_tag"]): (item["source_namespace"], str(item["source_object"]), item["category"])
+                        for item in _component_coverage(case)}
+        elif artifact == "device_accepted_history":
+            expected = {str(item["tag"]): ("FRAME", item["source_frame"], item["kind"]) for item in case["catalog"]}
+        with Path(path).open(encoding="utf-8-sig", newline="") as stream:
+            groups = groupby(csv.DictReader(stream), key=lambda row: float(row["time_s"]))
+            previous_profile = None
+            for accepted, group in zip_longest(_checked_history(case), groups):
+                if accepted is None or group is None or not math.isclose(
+                        float(accepted["time_s"]), group[0], rel_tol=0, abs_tol=HISTORY_TIME_TOLERANCE_S):
+                    raise ValueError(f"{role} {orientation}: {artifact} does not match the accepted-time grid")
+                clock = float(accepted["time_s"])
+                profile = {}
+                for row in group[1]:
+                    tag, identity, channels = _curve_channels(artifact, row, base_channels)
+                    ns, obj, category = identity
+                    if tag in profile or (expected is not None and expected.get(tag) != identity):
+                        raise ValueError(f"{role} {orientation}: invalid or duplicate {artifact} identity {tag}")
+                    active = []
+                    for curve, x_key, y_key in channels:
+                        x, y = row.get(x_key, ""), row.get(y_key, "")
+                        if not x or not y:
+                            if base_channels or artifact == "device_accepted_history":
+                                raise ValueError(f"{role} {orientation}: missing {artifact} response channel")
+                            continue
+                        displacement, force = float(x), float(y)
+                        if not math.isfinite(displacement) or not math.isfinite(force):
+                            raise ValueError(f"{role} {orientation}: nonfinite {artifact} response")
+                        if base_channels:
+                            accepted_keys = (f"{case['roof_story']}_U{curve}_m", y_key)
+                            _same((displacement, force), tuple(float(accepted[key]) for key in accepted_keys),
+                                  f"{role} {orientation} accepted roof displacement and base shear")
+                        active.append(curve)
+                        yield dict(**common, time_s=clock, category=category, element_tag=tag,
+                                   source_namespace=ns, source_object=obj,
+                                   source_brace_role=device_roles.get(tag, component_roles.get(category, "")),
+                                   curve=curve,
+                                   displacement_m=displacement, force_kN=force,
+                                   displacement_channel=x_key, force_channel=y_key,
+                                   force_sign=row.get("sign_convention") or
+                                   ("TENSION_POSITIVE" if y_key == "axial_force_tension_positive_kN" else "AS_RECORDED"))
+                    profile[tag] = tuple(active)
+                if expected is not None and set(profile) != set(expected):
+                    raise ValueError(f"{role} {orientation}: incomplete {artifact} element coverage")
+                if previous_profile is not None and profile != previous_profile:
+                    raise ValueError(f"{role} {orientation}: {artifact} curve channels change within the record")
+                previous_profile = profile
+        _same(source_sha256(path), digest, f"{role} {orientation} {artifact} SHA256")
+
+
+def _curve_channels(artifact, row, base_channels):
+    if base_channels:
+        return "", ("", "", "GLOBAL"), base_channels
+    tag = row["element_tag"]
+    if artifact == "device_accepted_history":
+        return tag, ("FRAME", row["source_frame"], row["device_kind"]), [
+            ("axial_device", "relative_displacement_m", "signed_force_kN")]
+    category = row["category"]
+    channels = [("axial_member", "axial_extension_m", "axial_force_tension_positive_kN")]
+    if category == "SHEAR WALL":
+        channels = [(axis, f"wall_U{axis}_top_minus_bottom_m", f"wall_bottom_F{axis.lower()}_kN") for axis in "XY"]
+    return tag, (row["source_namespace"], row["source_object"], category), channels
+
+
+def _coverage_rows(orientation, role, case):
+    components = _component_coverage(case)
+    for category in (*REQUESTED_CATEGORIES, "FVD", "BRB", "GLOBAL"):
+        if category == "GLOBAL":
+            matches = []
+            status = ("BOUND" if "base_shear_roof_displacement" in case["artifacts"] else "UNAVAILABLE")
+        elif category in ("FVD", "BRB"):
+            matches = [item["tag"] for item in case["catalog"] if item["kind"] == category]
+            status = ("NOT_ASSIGNED" if not matches else
+                      "BOUND" if "device_accepted_history" in case["artifacts"] else "UNAVAILABLE")
+        else:
+            matches = [item["element_tag"] for item in components
+                       if item["category"] == category and item["recorded_channels"]]
+            status = "BOUND" if matches and "component_accepted_history" in case["artifacts"] else "UNAVAILABLE"
+        yield dict(orientation=orientation, lot=role, category=category, status=status,
+                   component_recording_mode=case["component_mode"],
+                   element_count=len(matches), element_tags=",".join(map(str, matches)))
+
+
+def _device_demands(orientation, role, case):
+    bound = case["artifacts"].get("device_demand")
+    if not bound:
+        return
+    quantities = (
+        "peak_force_kN", "peak_displacement_m", "peak_velocity_m_s",
+        "signed_force_velocity_work_kNm", "signed_force_displacement_work_kNm",
+        "maxwell_dashpot_energy_estimate_kNm", "maxwell_spring_energy_change_kNm", "maxwell_energy_residual_kNm",
+        "brb_normalized_incremental_axial_work", "brb_peak_incremental_total_ductility",
+        "brb_peak_abs_native_core_strain", "brb_peak_native_fatigue_damage",
+    )
+    catalog = {str(item["tag"]): item for item in case["catalog"]}
+    path, digest = bound
+    with Path(path).open(encoding="utf-8-sig", newline="") as stream:
+        for row in csv.DictReader(stream):
+            tag = row["element_tag"]
+            device = catalog.pop(tag, None)
+            if (device is None or row["source_frame"] != device["source_frame"]
+                    or row["device_kind"] != device["kind"]
+                    or int(row["samples"]) != case["verified"]["accepted_states"]):
+                raise ValueError(f"{role} {orientation}: device demand differs from the checked case")
+            values = {name: float(row[name]) if row.get(name) else None for name in quantities}
+            if any(not math.isfinite(value) for value in values.values() if value is not None):
+                raise ValueError(f"{role} {orientation}: nonfinite device demand")
+            yield dict(orientation=orientation, lot=role, element_tag=tag,
+                       source_object=device["source_frame"], category=device["kind"],
+                       source_brace_role=device["source_brace_role"], samples=int(row["samples"]), **values,
+                       energy_sign_approved=row.get("energy_sign_approved"),
+                       fatigue_validated=row.get("fatigue_validated"),
+                       literature_diagnostic_status=row.get("literature_diagnostic_status"),
+                       fatigue_recorder_status=row.get("fatigue_recorder_status"))
+    if catalog:
+        raise ValueError(f"{role} {orientation}: missing device demand rows")
+    _same(source_sha256(path), digest, f"{role} {orientation} device demand SHA256")
+
+
+def _comparison(conventional, fvd, brb):
     folders = [Path(path).expanduser().resolve() for path in (conventional, fvd, brb)]
     if len(set(folders)) != len(ROLES):
         raise ValueError("Use three distinct Stage 38 output folders")
@@ -356,7 +545,6 @@ def compare_lots(conventional, fvd, brb, *, table="summary"):
     placement = ("SAME_REPLACEMENT_TAGS" if tags[1] == tags[2]
                  else "DIFFERENT_REPLACEMENT_TAGS_EFFECTS_CONFOUNDED")
 
-    rows = []
     for orientation in ORIENTATIONS:
         cases = [lot["cases"][orientation] for lot in lots]
         baseline = cases[0]["summary"]
@@ -365,15 +553,32 @@ def compare_lots(conventional, fvd, brb, *, table="summary"):
             _same(case["material"], cases[0]["material"], f"{orientation} effective structural material inputs")
             for key in CASE_SETTINGS:
                 _same(case["summary"].get(key), baseline.get(key), f"{orientation} {key}")
+    return lots, tags, placement
+
+
+def _report_rows(comparison, table):
+    lots, tags, placement = comparison
+    for orientation in ORIENTATIONS:
+        cases = [lot["cases"][orientation] for lot in lots]
+        baseline = cases[0]["summary"]
         if table == "envelopes":
-            rows.extend(_envelope_rows(orientation, cases, placement))
+            yield from _envelope_rows(orientation, cases, placement)
+            continue
+        if table in ("curves", "base_curves", "coverage", "device_demands"):
+            for role, case in zip(ROLES, cases):
+                if table == "coverage":
+                    yield from _coverage_rows(orientation, role, case)
+                elif table == "device_demands":
+                    yield from _device_demands(orientation, role, case)
+                else:
+                    yield from _curve_rows(orientation, role, case, table)
             continue
         for metric in METRICS:
             values = [_measure(case["summary"].get(metric), f"{orientation} {metric}") for case in cases]
             unit = "1" if "drift" in metric else metric.rsplit("_", 1)[-1]
             row = dict(orientation=orientation, metric=metric, unit=unit, pair_id=baseline["pair_id"],
                        variant_id=baseline["variant_id"], limit_state=baseline["limit_state"],
-                       source_model_sha256=baseline["model_sha256"], record_pair_sha256=base["record_hash"],
+                       source_model_sha256=baseline["model_sha256"], record_pair_sha256=lots[0]["record_hash"],
                        device_placement_basis=placement, status="EXPLORATORY_NUMERIC_COMPARISON_NO_APPROVAL")
             for role, lot, case, value, lot_tags in zip(ROLES, lots, cases, values, tags):
                 if role != "conventional":
@@ -392,34 +597,122 @@ def compare_lots(conventional, fvd, brb, *, table="summary"):
                     path, digest = case["artifacts"].get(label, ("", ""))
                     row[f"{role}_{label}"] = path
                     row[f"{role}_{label}_sha256"] = digest
-            rows.append(row)
-    return rows
+            yield row
+
+
+def compare_lots(conventional, fvd, brb, *, table="summary"):
+    """Return checked numerical response rows for one variant, record pair and limit state.
+
+    [REF docs/source/components/nonlinear_time_history/lot_comparison.py.md]
+    Use the CLI for streaming large curve tables.
+    """
+    if table not in ("summary", "envelopes", "curves", "coverage"):
+        raise ValueError("Unknown lot comparison table")
+    return list(_report_rows(_comparison(conventional, fvd, brb), table))
+
+
+def _write_csv(path, rows):
+    first = next(rows, None)
+    if first is None:
+        raise ValueError("No bound rows available for the selected comparison table")
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(first), lineterminator="\n")
+        writer.writeheader()
+        writer.writerow(first)
+        writer.writerows(rows)
+
+
+def _write_workbook(path, comparison, table):
+    from openpyxl import Workbook
+    from openpyxl.cell import WriteOnlyCell
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+
+    titles = {"summary": "Global peaks", "envelopes": "Signed envelopes", "coverage": "Coverage",
+              "base_curves": "Base curves", "curves": "Force displacement", "device_demands": "Device demand"}
+    selected = ("summary", "envelopes", "coverage", "base_curves", "device_demands") if table is None else (table,)
+    book = Workbook(write_only=True)
+    header_font = Font(color="FFFFFF", bold=True)
+    header_fill = PatternFill("solid", fgColor="203451")
+
+    def sheet_for(title, fields):
+        sheet = book.create_sheet(title)
+        sheet.freeze_panes = "C2"
+        sheet.sheet_view.showGridLines = False
+        sheet.row_dimensions[1].height = 30
+        for column, field in enumerate(fields, 1):
+            sheet.column_dimensions[get_column_letter(column)].width = min(42, max(14, len(field) + 2))
+        heading = [WriteOnlyCell(sheet, value=name) for name in fields]
+        for cell in heading:
+            cell.font = header_font
+            cell.fill = header_fill
+            cell.alignment = Alignment(wrap_text=True, vertical="center")
+        sheet.append(heading)
+        return sheet
+
+    try:
+        for key in selected:
+            rows = _report_rows(comparison, key)
+            first = next(rows, None)
+            if first is None:
+                sheet = sheet_for(titles[key], ("status",))
+                sheet.append(("NO_BOUND_ROWS",))
+                continue
+            fields = list(first)
+            sheet = sheet_for(titles[key], fields)
+            for index, row in enumerate(chain((first,), rows)):
+                # Reserve one row for the header on every sheet.
+                if index and index % 1_048_575 == 0:
+                    sheet = sheet_for(f"{titles[key]} {1 + index // 1_048_575}", fields)
+                cells = []
+                for value in row.values():
+                    if isinstance(value, str):
+                        cell = WriteOnlyCell(sheet, value=value)
+                        cell.data_type = "s"
+                        cells.append(cell)
+                    else:
+                        cells.append(value)
+                sheet.append(cells)
+        book.save(path)
+    finally:
+        for sheet in book.worksheets:
+            if not sheet.closed:
+                sheet.close()
+        book.close()
 
 
 def main(argv=None):
-    """Write a new comparison CSV without changing any source lot. [REF docs/source/components/nonlinear_time_history/lot_comparison.py.md]"""
+    """Publish a new comparison outside the evidence folders. [REF docs/source/components/nonlinear_time_history/lot_comparison.py.md]"""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     for role in ROLES:
         parser.add_argument(role, type=Path, help=f"Completed Stage 38 {role} results directory")
-    parser.add_argument("--table", choices=("summary", "envelopes"), default="summary",
-                        help="Global peaks or matched signed storey and component envelopes")
-    parser.add_argument("--output", required=True, type=Path, help="New comparison CSV outside all three results directories")
+    parser.add_argument("--table", choices=("summary", "envelopes", "curves", "coverage"),
+                        help="Select one table. An XLSX without this flag also includes base curves and device demands.")
+    parser.add_argument("--output", required=True, type=Path, help="New .csv or .xlsx outside the Stage 38 lot directories")
     args = parser.parse_args(argv)
     folders = [getattr(args, role).expanduser().resolve() for role in ROLES]
     destination = args.output.expanduser().resolve()
-    if destination.suffix.lower() != ".csv" or any(destination.is_relative_to(folder) for folder in folders):
-        parser.error("Output must be a new .csv file outside all Stage 38 lot directories")
+    suffix = destination.suffix.lower()
+    if suffix not in (".csv", ".xlsx") or any(destination.is_relative_to(folder) for folder in folders):
+        parser.error("Output must be a new .csv or .xlsx file outside all Stage 38 lot directories")
+    if destination.exists():
+        parser.error("Output already exists")
     try:
-        rows = compare_lots(*folders, table=args.table)
-        if not rows:
-            raise ValueError("No bound storey or component envelopes were found")
-        with destination.open("x", encoding="utf-8", newline="") as stream:
-            writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
-            writer.writeheader()
-            writer.writerows(rows)
+        comparison = _comparison(*folders)
+        with TemporaryDirectory(prefix=".nltha_comparison_", dir=destination.parent) as staging:
+            staged = Path(staging) / destination.name
+            if suffix == ".xlsx":
+                _write_workbook(staged, comparison, args.table)
+            else:
+                _write_csv(staged, _report_rows(comparison, args.table or "summary"))
+            # Publish a complete new file atomically. Neither operation replaces a concurrent target.
+            if os.name == "nt":
+                staged.rename(destination)
+            else:
+                os.link(staged, destination)
     except (OSError, ValueError, TypeError, KeyError, csv.Error) as exc:
         parser.error(str(exc))
-    print(f"Wrote {len(rows)} numerical comparison rows to {destination}")
+    print(f"Wrote numerical comparison to {destination}")
     return 0
 
 
