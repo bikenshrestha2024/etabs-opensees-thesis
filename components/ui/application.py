@@ -3423,10 +3423,10 @@ class App:
         if getattr(self, "_source_view_refresh_running", False):
             messagebox.showinfo("View refresh", "A source-view refresh is already running.",parent=self.root)
             return
-        export=Path(self.out.get().strip()).expanduser()
-        if not export.is_dir():
-            messagebox.showwarning("View refresh", "Select an existing export directory.",parent=self.root)
+        folder = self._model_review_folder()
+        if folder is None:
             return
+        export = Path(folder)
         self._source_view_refresh_running=True
         self.log("[VIEW REFRESH] Updating local HTML controls only; source export remains unchanged.")
         import threading
@@ -3487,7 +3487,10 @@ class App:
                 "The detailed gravity formula workbook is already being generated.",
                 parent=self.root)
             return
-        folder=Path(self.out.get().strip()).expanduser().resolve()
+        selected = self._model_review_folder()
+        if selected is None:
+            return
+        folder = Path(selected)
         needed=("OpenSees_Complete_Model_Data_V118.json",
                 "OpenSees_Complete_Model_Config_V118.json",
                 "OpenSees_Complete_Export_Report_V118.json")
@@ -3546,7 +3549,10 @@ class App:
         if getattr(self, "_assembled_view_running", False):
             messagebox.showinfo("Mesh view", "Mesh viewer is already generating.", parent=self.root)
             return
-        export_root = Path(self.out.get().strip()).expanduser()
+        folder = self._model_review_folder()
+        if folder is None:
+            return
+        export_root = Path(folder)
         if not (export_root / "OpenSees_Complete_Model_Data_V118.json").is_file():
             messagebox.showwarning(
                 "Assembled mesh unavailable",
@@ -3582,12 +3588,6 @@ class App:
         Do not launch Edge on a missing file, or present an old result from
         the same output folder while a new conversion is running.
         """
-        output = Path(self.out.get().strip()).expanduser()
-        if (output/"CLEAR_BEAM_REBUILD_STATUS.json").is_file():
-            messagebox.showerror("Immutable model variant","Select the original export folder before importing ETABS.",parent=self.root)
-            return
-        target = output / "OpenSees_ID_Lookup.html"
-        workbook = output / "OpenSees_ID_and_Support_Audit.xlsx"
         if getattr(self, "_conversion_process", None) is not None:
             messagebox.showinfo(
                 "ID audit not ready",
@@ -3597,6 +3597,15 @@ class App:
                 "in the same folder could belong to a previous run.",
                 parent=self.root)
             return
+        folder = self._model_review_folder()
+        if folder is None:
+            return
+        output = Path(folder)
+        if (output/"CLEAR_BEAM_REBUILD_STATUS.json").is_file():
+            messagebox.showerror("Immutable model variant","Select the original export folder before importing ETABS.",parent=self.root)
+            return
+        target = output / "OpenSees_ID_Lookup.html"
+        workbook = output / "OpenSees_ID_and_Support_Audit.xlsx"
         if not target.is_file() or target.stat().st_size == 0:
             available = ("The Excel support audit is available at:\\n" + str(workbook)
                          if workbook.is_file() else
@@ -3613,8 +3622,11 @@ class App:
         webbrowser.open(target.resolve().as_uri())
 
     def _open_load_audit_explanation(self):
+        folder = self._model_review_folder()
+        if folder is None:
+            return
         from OpenSees_Mapping_GUI_V125 import show_load_audit
-        return show_load_audit(self.root,self.out.get())
+        return show_load_audit(self.root, folder)
     def log(self,msg):
         line=f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {msg}"
         self.logbox.insert("end",line+"\n"); self.logbox.see("end"); self.root.update_idletasks()
@@ -3899,7 +3911,7 @@ class App:
                 self.runbtn.configure(state="normal")
                 self.cancel_conversion_btn.configure(state="disabled")
 
-    def _sync_export_mirror(self):
+    def _sync_export_mirror(self, selected):
         """Create hash-verified categorized copies, keeping flat legacy readers.
 
         A categorized-mirror conflict is an organization warning; it must not
@@ -3908,7 +3920,6 @@ class App:
         try:
             from components.inputs.export_mirror import export_mirror
             from components.inputs.output_layout import write_stage_index
-            selected=Path(self.out.get()).expanduser()
             manifest=export_mirror(selected)
             index=write_stage_index(selected)
             self.log("[EXPORT_ORGANIZED] Flat source retained; SHA-verified "
@@ -3931,6 +3942,10 @@ class App:
                 "invalidate both runs. Finish/cancel the first conversion and "
                 "inspect its status before rebuilding.",parent=self.root)
             return
+        folder = self._model_review_folder()
+        if folder is None:
+            return
+        selected = Path(folder)
         try:
             from OpenSees_Complete_Export_V118 import prepare_complete_export
             # Synchronize the selected project's copied runtime BEFORE rebuild.
@@ -3939,7 +3954,6 @@ class App:
             # ETABS confirms EQX has zero self-weight.
             # [REF docs/source/components/model/single_count_self_weight.py.md]
             from OpenSees_Release_Health_V142 import repair
-            selected=Path(self.out.get()).resolve()
             if (selected/"CLEAR_BEAM_REBUILD_STATUS.json").is_file():
                 raise ValueError("Verified rebuilds are immutable; select original export and create a new rebuild.")
             if not (selected/'OpenSees_Complete_Model_Data_V118.json').is_file():
@@ -3954,14 +3968,14 @@ class App:
             self.log('[RUNTIME_REFRESH] Copied current modules and verified EQX/EQY '
                      'zero-self-weight guard; source export remains unchanged: '
                      +str(health['runtime_path']))
-            manifest,report=prepare_complete_export(self.out.get(),frame_mapping=ETABS_TO_OPENSEES_SECTION)
-            self.log('Rebuilt complete-model entries; report: '+str(Path(self.out.get())/manifest['report']))
+            manifest,report=prepare_complete_export(folder,frame_mapping=ETABS_TO_OPENSEES_SECTION)
+            self.log('Rebuilt complete-model entries; report: '+str(selected/manifest['report']))
             if self.categorize_export.get():
-                self._sync_export_mirror()
+                self._sync_export_mirror(selected)
             if report['assembly_errors']:
                 messagebox.showwarning('Assembly needs inputs','\n'.join(report['assembly_errors']),parent=self.root)
             else:
-                messagebox.showinfo('Assembled model export rebuilt','Gravity/model/story files will be selected automatically in their analysis windows.\n\n'+str(Path(self.out.get())/manifest['report']),parent=self.root)
+                messagebox.showinfo('Assembled model export rebuilt','Gravity/model/story files will be selected automatically in their analysis windows.\n\n'+str(selected/manifest['report']),parent=self.root)
         except Exception as exc:
             messagebox.showerror('Could not rebuild export',str(exc),parent=self.root)
 

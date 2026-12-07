@@ -1,0 +1,49 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "b4f52584a6a5b411dbbc66694a600ac47b052e92",
+  "branch": "fix/20261207-import-action-guards",
+  "recorded_utc": "2026-12-07T07:25:31Z",
+  "target_folder": "REVIEW_MAIN/01_ETABS_IMPORT",
+  "scope": "Extend the existing import-completion guard to post-import workbench actions and link the folder from both review indexes.",
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "Full 1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_and_original_workbook": "UNAVAILABLE"
+  },
+  "actual_source_inspection": {
+    "review_folder": "Four existing historical records. Inspected import handoff and evidence summaries, with direct tracing of the current file-based guard and workbench actions.",
+    "owners": [
+      "components/ui/application.py: App._model_review_folder and six previously unguarded callbacks",
+      "components/inputs/project_output_layout.py: has_incomplete_import",
+      "tools/etabs_conversion_worker.py: incomplete marker and completion receipt publication",
+      "components/ui/saved_view_refresh.py: refresh_saved_views",
+      "components/sections/mapping_gui.py: show_load_audit",
+      "OpenSees_Release_Health_V142.py: repair"
+    ],
+    "prior_work": "Inspected commit 7996f6e3, the previous import-handoff checkpoint, existing callback tests and open pull requests. Reused the shared guard rather than creating a new completion test or receipt format."
+  },
+  "findings_and_changes": [
+    "Six callbacks could dispatch against saved files after an interrupted import because they checked the active worker or file presence but ignored the durable marker. All six now reuse the Model review guard for canonical and legacy markers.",
+    "The saved-export rebuild could read a different selection for assembly or mirroring after logging. Runtime refresh, assembly, report messages and optional categorized mirroring now use its checked export.",
+    "The numbered and authoritative review indexes link to one current import review and preserve the historical import records."
+  ],
+  "verification": {
+    "baseline": "Both markers failed to block all six callbacks in the deterministic regression before the fix.",
+    "focused": "119 passed, 1 skipped and 86 subtests passed across the import worker and workbench, layout, ID handoff, gravity-load purpose, workbook, and saved-view tests.",
+    "recovery_replay": "The callbacks blocked stale files before dispatch while either marker existed. With the markers cleared, the asynchronous callbacks, ID browser, load audit and rebuild dispatched. An injected selection change during the rebuild kept assembly and mirroring on the original export."
+  },
+  "acceptance": {
+    "guarded_workbench_dispatch": "TESTED",
+    "live_windows_gui_native_etabs_and_desktop_excel": "NOT_VERIFIED",
+    "project_mapping_and_physical_equivalence": "NOT_VERIFIED"
+  },
+  "next_evidence": [
+    "On the private Windows project, cancel an import into an export with previous results, confirm the warning, then retry and compare the completion receipt to the exact EDB and report bytes.",
+    "Review authored source object assignments, 32 physical support reactions and 44 mesh transfer points with independent native evidence."
+  ]
+}
