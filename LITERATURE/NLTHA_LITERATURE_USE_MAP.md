@@ -55,7 +55,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 |---|---|---|---|---|---|
 | `batch_execution` | 166 | 5 | none: process scheduling and input-hash binding; no literature basis | - | 4 |
 | `building_exploratory` | 1340 | 22 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 8 |
-| `component_response` | 324 | 6 | yes | L007 | 5 |
+| `component_response` | 353 | 6 | yes | L007 | 5 |
 | `damping_regions` | 172 | 14 | yes | Charney 2008, Chopra textbook, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
 | `device_recording` | 264 | 10 | yes | L010, L012, L053, L054, OpenSees documentation | 6 |
 | `direct_existing_model` | 823 | 10 | yes | NBC105-2025 | 10 |
