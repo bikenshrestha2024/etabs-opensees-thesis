@@ -3,6 +3,7 @@
   "model": "UNKNOWN",
   "repository": "bikenshrestha2024/etabs-opensees-thesis",
   "baseline": "c82f11d19c988ccb7dd9010ffaf18f033ac2b289",
+  "integration_base": "64a1b80789c5b09a715d25607c22acf78925ac75",
   "branch": "fix/20261207-etabs-import-completion",
   "target_folder": "REVIEW_MAIN/01_ETABS_IMPORT",
   "scope": "Review the ETABS import evidence records and harden the worker-to-workbench completion handoff without moving numerical outputs.",
