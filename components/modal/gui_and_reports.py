@@ -229,6 +229,8 @@ def bind_canonical_modal_result(run, model_script, result):
 
     [REF docs/source/components/modal/gui_and_reports.py.md]
     """
+    from hashlib import sha256
+    from components.inputs.export_mirror import require_unlinked_export_path
     from components.inputs.output_contract import atomic_json, inspect_case_manifest
     from components.inputs.output_layout import export_root_for
     from components.inputs.project_workbooks import _source_edb_path
@@ -251,6 +253,10 @@ def bind_canonical_modal_result(run, model_script, result):
     for path, field in ((data, "model_sha256"), (config, "model_config_sha256")):
         if result.get(field) and (not path.is_file() or result[field] != sha256_file(path)):
             raise ValueError("Modal model input changed while the solver was running: " + path.name)
+    result_bytes = require_unlinked_export_path(
+        run / "02_RESULTS" / "NBC105_Modal_V111.json").read_bytes()
+    if json.loads(result_bytes.decode("utf-8-sig")) != result:
+        raise ValueError("Saved modal result changed before completion was recorded")
 
     edb_sha = None
     source_context = export_root_for(model.parent) / "00_SOURCE_MANIFEST" / "PROJECT_CONTEXT.json"
@@ -266,7 +272,8 @@ def bind_canonical_modal_result(run, model_script, result):
     model_sha = result.get("model_sha256")
     case.update(model_sha256=model_sha, source_edb_sha256=edb_sha,
                 model_config_sha256=result.get("model_config_sha256"),
-                modal_builder_sha256=result.get("modal_builder_sha256"))
+                modal_builder_sha256=result.get("modal_builder_sha256"),
+                modal_result_sha256=sha256(result_bytes).hexdigest())
     provenance.update(assembled_model_sha256=model_sha, source_edb_sha256=edb_sha,
                       model_config_sha256=result.get("model_config_sha256"),
                       modal_builder_sha256=result.get("modal_builder_sha256"))
@@ -321,7 +328,7 @@ def _package_modal_evidence(root, limit_state, *, canonical):
     from components.inputs.evidence_archive import publish_case_evidence_zip
     from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
     from components.inputs.output_contract import (
-        atomic_json, inspect_case_manifest, modal_run_requires_manifest)
+        atomic_json, inspect_case_manifest, modal_run_requires_manifest, read_saved_modal_result)
     from components.inputs.review_zip_paths import review_zip_directory
     from components.shared.file_hashing import sha256_file
 
@@ -330,6 +337,7 @@ def _package_modal_evidence(root, limit_state, *, canonical):
         raise ValueError('A single reviewed ULS or SLS state is required')
     managed = modal_run_requires_manifest(root)
     reviewed = {}
+    run = None
     if managed:
         run = inspect_case_manifest(root, expected_stage='MODAL')
         if not run['valid']:
@@ -343,10 +351,7 @@ def _package_modal_evidence(root, limit_state, *, canonical):
             else root/'NBC105_Modal_V111.json')
     if not result.is_file():
         raise FileNotFoundError(f'No completed modal result to package: {result}')
-    result_bytes = require_unlinked_export_path(result).read_bytes()
-    result_data = json.loads(result_bytes.decode('utf-8-sig'))
-    if not isinstance(result_data, dict):
-        raise ValueError('Saved modal result must be a JSON object')
+    result_data, result_bytes = read_saved_modal_result(result, case_manifest=run)
     if result_data.get('limit_state') and result_data['limit_state'] != state:
         raise ValueError('Requested ZIP state differs from saved modal state')
     modes = result_data.get('returned_modes')

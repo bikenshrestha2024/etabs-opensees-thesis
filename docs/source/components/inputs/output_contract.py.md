@@ -185,3 +185,7 @@ Tests: `tests/test_timing_metadata_structure.py` (`SidecarDurabilityTests`) spie
 ## 2026-12-06 — ambiguous case manifest keys
 
 The existing shared case-manifest reader now rejects duplicate JSON keys at every object level (including equal values, Unicode-escaped aliases and objects in arrays). Inspection returns the existing UNREADABLE_CASE_MANIFEST diagnostic with UNKNOWN solver status. Status publication uses the same decoder and refuses an invalid manifest without rewriting it. UTF-8 with an optional BOM is supported by both readers; ordinary unique-key payloads, field order semantics, output format and schema remain unchanged. This is a syntax/identity check, not native convergence or engineering certification; concurrent file mutation between inspection and status update is not fully prevented. The local CPython 3.13.5 decoder replay on temporary files had 4/10 expected outcomes before and 10/10 after, with three valid payloads equal and input bytes preserved. Full production regression for every existing STAGE_FOLDERS entry is in tests/test_unified_output_contract.py; fresh CI required. No solver timing or physical-model change.
+
+## Modal result bytes
+
+When a modal case manifest contains `modal_result_sha256`, the value must be a valid SHA-256 digest. `read_saved_modal_result` checks the digest against the JSON bytes it returns and rejects a mismatch. Older cases may omit this field and continue through their existing completion and source checks. [Modal publication guide](../modal/gui_and_reports.py.md#completed-result-checksum)

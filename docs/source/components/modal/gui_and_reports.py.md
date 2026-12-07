@@ -63,3 +63,7 @@ The generated modal runner imports the shared SHA-256 helper after inserting the
 ## 2026-12-06 — completed modal case identity
 
 The modal worker checks the assembled data and configuration hashes before and after solving. The canonical case links those hashes and the actual assembly-code fingerprint to the original builder script. It records the ETABS EDB hash when the connectivity export and project manifest identify the same EDB and its current bytes match the manifest. The case retains its solver-only status and its original compact run ID.
+
+## Completed result checksum
+
+Before marking a canonical run complete, the worker checks the saved `02_RESULTS/NBC105_Modal_V111.json` against the result it used for the report and records its exact byte hash as `modal_result_sha256` in the case manifest. The shared reader checks the digest on the bytes it parses for the viewer, period references, ETABS comparison, and review ZIP. Older manifests without this field remain readable under their existing checks. If a completed result changes, keep the saved files for investigation and rerun Modal to produce a fresh result before exporting again. A rejected export preserves the earlier ZIP and locator. The checksum establishes result-file identity. Native modal equivalence still requires matched ETABS evidence. [Modal engineering review](../../../../REVIEW_MAIN/03_MODAL/REVIEW.md)

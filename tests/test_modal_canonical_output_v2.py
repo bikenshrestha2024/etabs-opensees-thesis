@@ -11,6 +11,57 @@ from components.inputs.output_contract import record_case_status
 
 
 class ModalLiveMigrationTests(unittest.TestCase):
+    def test_completed_modal_result_digest_is_checked_by_saved_consumers(self):
+        from components.inputs.analysis_autofill import matching_modal_reference
+        from components.modal.gui_and_reports import package_modal_evidence
+        from components.shared.file_hashing import sha256_file
+        from components.validation.etabs_comparison import collect
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            export = root / "export"
+            export.mkdir()
+            edb = root / "Ultimate source.edb"
+            edb.write_bytes(b"synthetic")
+            (export / "OpenSees_Element_Connectivity.json").write_text(json.dumps({
+                "source_edb": str(edb)}))
+            model_data = export / "OpenSees_Complete_Model_Data_V118.json"
+            model_data.write_text("{}")
+            model_sha = sha256_file(model_data)
+            run = prepare_canonical_modal_run(export, "ULS", self._model(export))
+            result = run / "02_RESULTS" / "NBC105_Modal_V111.json"
+            data = {"limit_state": "ULS", "model_sha256": model_sha,
+                    "returned_modes": 1, "rows": [{"mode": 1, "period_s": 1.5}]}
+            result.write_text(json.dumps(data), encoding="utf-8")
+            manifest_path = run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["modal_result_sha256"] = sha256_file(result)
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            record_case_status(run, "COMPLETED_SOLVER_ONLY")
+
+            self.assertEqual(saved_modal_result(export, "ULS"), result)
+            self.assertEqual(matching_modal_reference(export, "ULS", model_sha), result)
+            self.assertTrue(collect(export, results_root=run))
+            archive = package_modal_evidence(run, "ULS")
+            locator = archive.parent / "LATEST_MODAL_ULS.json"
+            previous = locator.read_bytes()
+            original = result.read_bytes()
+            result.write_bytes(original.replace(b"1.5", b"2.5"))
+
+            with self.subTest(consumer="viewer"):
+                self.assertIsNone(saved_modal_result(export, "ULS"))
+            with self.subTest(consumer="autofill"):
+                self.assertIsNone(matching_modal_reference(export, "ULS", model_sha))
+            with self.subTest(consumer="ETABS comparison"):
+                issues = []
+                self.assertEqual(collect(export, issues, results_root=run), [])
+                self.assertTrue(any("result SHA-256" in issue for issue in issues))
+            with self.subTest(consumer="ZIP"):
+                with self.assertRaisesRegex(ValueError, "result SHA-256"):
+                    package_modal_evidence(run, "ULS")
+                self.assertEqual(locator.read_bytes(), previous)
+                self.assertEqual(list(archive.parent.glob("*.zip")), [archive])
+
     def test_incomplete_modal_output_cannot_replace_the_latest_archive(self):
         from components.modal.gui_and_reports import package_modal_evidence
 
