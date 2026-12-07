@@ -24,6 +24,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from components.nbc105.constants import GRAVITY_M_S2  # noqa: E402
+from components.nonlinear_time_history.soil_c_nltha_suite import EXPLICIT_REVIEW  # noqa: E402
 from components.inputs.output_contract import (  # noqa: E402
     atomic_json, refuse_source_overwrite, _refuse_linked_output_target,
 )
@@ -246,7 +247,7 @@ def _audit_rows(directory, rows):
             "g_to_m_per_s2": GRAVITY_M_S2},
         "warnings": [
             "Matched PGA ratio is not original SeismoMatch scaling factor.",
-            "Inspect Gorkha matching source: 322.94 s vs original 120 s.",
+            EXPLICIT_REVIEW["Gorkha"],
             "Loma Prieta 0.005 s end mismatch requires explicit policy.",
             "Waveform provenance alone cannot approve NBC105 code compliance.",
         ]}
@@ -293,7 +294,7 @@ def markdown_report(report):
         "", "## Mandatory outstanding review", "",
         "- NBC 105:2025 §9.3.2.2 original SeismoMatch X/Y factors and lower-of-two rule not verified.",
         "- Verify the actual C(T)/Omega_u target normalization and Tn90 to sqrt(R_mu)*T1 interval.",
-        "- Gorkha matched 322.94s vs 120s original requires processing-trail review.",
+        "- " + EXPLICIT_REVIEW["Gorkha"],
         "- Loma Prieta A/B 0.005s mismatch requires documented synchronization/end-time policy.",
         "- Source waveform provenance is separate from gravity, wall, FVD, BRB and full-duration NLTHA approval.",
         "", "## Import rules", "",

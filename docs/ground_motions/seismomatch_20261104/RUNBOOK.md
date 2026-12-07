@@ -28,6 +28,8 @@ Keep the trailing slash on the destination and check the exported SHA-256 values
 
 Stage 38 accepts the checked files directly through `--x-path` and `--y-path`. For the registered-name directory used by the standalone verifier and the Soil C suite, copy the files to a private staging folder with the filenames in `matched_component_register.csv`. For Kobe, copy `Input_Records_V141/RSN1120_KOBE_TAK000/X.txt` to `Matched_RSN1120_KOBE_TAK000(1).txt` and `Y.txt` to `Matched_RSN1120_KOBE_TAK090.txt`. The verifier checks the resulting bytes against the same source hashes. The Loma Prieta endpoint policy and original spectrum-matching session review still apply.
 
+For Gorkha, preserve the distinction between the full 200 Hz CESMD KATNP source conversion and the older 6,001-sample PEER exports in the original register. The older files contain the exact source samples from 35.000 through 65.000 s, but declare a 0.020 s step. The 322.940 s matched pair has its own registered SHA-256 values and 0.005 s sampling. The lineage findings document the full-file source, remaining SeismoMatch session details and the separately reviewed Loma Prieta short-trial endpoint. [Ground-motion source review](../../validation/20261207_STOREY3_NLTHA_SHORT_EARTHQUAKES.md#gorkha-and-loma-prieta-source-review)
+
 ## 01 — Matched-file verification
 
 ```powershell
@@ -54,7 +56,7 @@ python 36_GROUND_MOTION_PROVENANCE.py --original-dir records/original --matched-
 For each original PEER/KATNP `.AT2` file, the program independently checks the `ACCELERATION TIME SERIES IN UNITS OF G` header, `NPTS`, `DT`, all numeric acceleration ordinates, source SHA256, PGA and declared sample count. It then joins each original A/B event-component identity with the corresponding matched register to tabulate original vs matched duration and PGA. Original and matched records are **read-only**.
 
 **Source-specific engineering reviews:**
-- Gorkha originals have 120-second waveform span while the matched outputs last 322.94s; investigate SeismoMatch project/resampling/export version.
+- Gorkha's 120-second original-register files are historical cropped exports. Use the full 0.005 s CESMD-derived source for lineage review and verify SeismoMatch endpoint handling independently.
 - Loma Prieta matched A/B differ by 0.005s; preserve originals and choose/document a paired end-of-record analysis policy before solver use.
 - Northridge matched record dt=0.020s; integration at dt=0.005s is a separate solver setting and requires the modal bound.
 - Never infer SeismoMatch's original amplitude scale from matched PGA / original PGA; time-domain wavelet matching changes shape.
