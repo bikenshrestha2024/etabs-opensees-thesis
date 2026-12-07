@@ -165,10 +165,14 @@ def test_mrsm_failed_workbook_save_preserves_previous_report(tmp_path, monkeypat
                 archive.writestr("xl/workbook.xml", b"")
         elif failure == "missing_sheet":
             complete = BytesIO()
-            save_workbook(Workbook(), complete)
+            simple = Workbook()
+            simple.remove(simple.active)
+            for name in _workbook.sheetnames:
+                simple.create_sheet(name)
+            save_workbook(simple, complete)
             with ZipFile(complete) as source, ZipFile(path, "w") as archive:
                 for name in source.namelist():
-                    if not name.startswith("xl/worksheets/"):
+                    if name != "xl/worksheets/sheet1.xml":
                         archive.writestr(name, source.read(name))
         else:
             path.write_bytes(b"incomplete XLSX container")

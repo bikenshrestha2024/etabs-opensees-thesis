@@ -28,7 +28,7 @@
   "findings": [
     "Writing directly to the final XLSX could overwrite a usable report with partial bytes or return success with an invalid container.",
     "The saved report uses the existing checked publisher. Its temporary suffix keeps staging files out of both MRSM review ZIPs. The final path, layout, field values and solver inputs keep their existing contracts.",
-    "The original shared ZIP-name check accepted a package with empty required XML parts. The revised publisher performs a read-only open and requires at least one readable sheet before replacing the destination.",
+    "The original shared ZIP-name check accepted a package with empty required XML parts. The revised publisher performs a read-only open and checks the complete ordered sheet list before replacing the destination.",
     "A failed save leaves the previous workbook available. The saved report action can be retried once the destination is writable."
   ],
   "verification": {

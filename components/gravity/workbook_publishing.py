@@ -19,7 +19,7 @@ def publish_workbook(
     [REF docs/source/components/gravity/workbook_publishing.py.md]
     Returns SHA256 of exactly the newly published XLSX bytes. Saves in an
     exclusive temporary file under the destination directory, checks that it
-    opens in read-only mode with at least one sheet, streams SHA256
+    opens in read-only mode with all expected sheets, streams SHA256
     using 1-MiB blocks, and atomically replaces the destination.
     Failed serialization, ZIP validation or hashing preserves any old file.
     Callers may use a temporary suffix their evidence collectors exclude.
@@ -47,8 +47,8 @@ def publish_workbook(
             with staged.open("rb") as stream:
                 checked = load_workbook(stream, read_only=True, keep_links=False)
                 try:
-                    if not checked.sheetnames:
-                        raise ValueError("workbook has no readable sheets")
+                    if checked.sheetnames != workbook.sheetnames:
+                        raise ValueError("workbook sheet names differ from the report")
                 finally:
                     checked.close()
         except Exception as exc:

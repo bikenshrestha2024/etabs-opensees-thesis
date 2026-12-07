@@ -18,7 +18,7 @@ Both a manifest-backed run folder and its `02_RESULTS` folder select that run's 
 
 ## Checked workbook publication
 
-The derived `MRSM_Results_V134.xlsx` is saved to a temporary `.xlsx.tmp` file beside its destination. Both review ZIP collectors exclude it. The shared publisher opens the staged workbook in read-only mode, requires at least one readable sheet, hashes the file, and atomically replaces the final workbook. An interrupted save, failed workbook open, or failed replacement leaves an existing workbook intact. After resolving the file or storage issue, use the same saved report action to retry. Plot export follows workbook publication on its existing path. [Shared workbook publisher](../gravity/workbook_publishing.py.md) · [MRSM engineering review](../../../../REVIEW_MAIN/04_MRSM/REVIEW.md)
+The derived `MRSM_Results_V134.xlsx` is saved to a temporary `.xlsx.tmp` file beside its destination. Both review ZIP collectors exclude it. The shared publisher opens the staged workbook in read-only mode, checks that all expected sheets open in order, hashes the file, and atomically replaces the final workbook. An interrupted save, failed validation, or failed replacement leaves an existing workbook intact. After resolving the file or storage issue, use the same saved report action to retry. Plot export follows workbook publication on its existing path. [Shared workbook publisher](../gravity/workbook_publishing.py.md) · [MRSM engineering review](../../../../REVIEW_MAIN/04_MRSM/REVIEW.md)
 
 ## Research and standards
 Relevant register IDs: R10. Consult [research reference register](../../../00_RESEARCH_REFERENCES.md). These identify potentially applicable publications, not proof of parameter calibration or test reproduction.
