@@ -43,18 +43,27 @@ def define_fvd_material(ops, *, material_tag, K, Cd, alpha,
 
 
 def fvd_card_from_literature(source="saxena2022"):
-    """Opt-in FVD card (K, Cd, alpha) from ONE registered paper, in kN-m-s. [REF L058 Saxena 2022, Methodology FVD paragraph]
+    """Return one complete published link tuple for an isolated reference.
 
-    Returns keyword arguments for ``define_fvd_material`` plus provenance. The numbers belong to that paper's
-    case-study building; using them here is a transfer, never a calibration, and no module default changes.
-    Only Saxena prints a complete K/Cd/alpha set (alpha = 1, so Cd is force/velocity in kN s/m); other papers
-    give Cd per rated force or no K, and are refused rather than mixed.
+    [REF L058 Saxena 2022, methodology; L011 Ozkaya and Gurbuz 2026, Table 6]
+    L011 K is the equivalent stiffness of the damper/extender assembly.
     """
-    if source != "saxena2022":
-        raise ValueError("Only 'saxena2022' prints a complete FVD K, Cd and alpha set; refusing to combine papers.")
     from components.sections.verified_source_values import value
-    return {"K": value("saxena2022.fvd.stiffness"), "Cd": value("saxena2022.fvd.damping_alpha1"), "alpha": 1.0,
-            "unit_note": "kN-m-s; Cd in kN s/m (alpha=1)", "source": "L058", "status": "TRANSFERRED_NOT_CALIBRATED"}
+    if source == 'saxena2022':
+        k, cd, alpha = value('saxena2022.fvd.stiffness'), value('saxena2022.fvd.damping_alpha1'), 1.0
+        ref, setup, locator = 'L058', 'Linear base-model ETABS link', 'Methodology, FVD paragraph'
+    elif source == 'ozkaya2026':
+        from components.sections.literature_parameter_sets import ozkaya2026_device
+        card = ozkaya2026_device()
+        k, cd, alpha = card['Keff'], card['C_si'], card['alpha']
+        ref, setup, locator = 'L011', 'Taylor 17170 damper and extender', 'Section 2.2, Table 6'
+    else:
+        raise ValueError('Choose saxena2022 or ozkaya2026 for a complete reference link tuple.')
+    group = dict(source=ref, setup=setup, locator=locator, use='Isolated reference link comparison',
+                 parameters=['K', 'Cd', 'alpha'])
+    return dict(K=k, Cd=cd, alpha=alpha, unit_note='kN-m-s with Cd in kN/(m/s)^alpha',
+                source=ref, status='TRANSFERRED_NOT_CALIBRATED', reference_only=True,
+                source_provenance={'groups': [group], 'reviewed_on': '2026-12-07'})
 
 
 def add_fvd_link(ops, *, element_tag, i_node, j_node, material_tag,

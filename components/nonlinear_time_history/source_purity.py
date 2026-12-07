@@ -19,12 +19,12 @@ from __future__ import annotations
 import os
 
 from components.sections import verified_source_values as _vsv
+from components.sections.mapping_audit import ENV_REQUIRE_SINGLE_SOURCE as ENV_REQUIRE
 from components.sections.column_confinement_option import (
     CORE_MODEL_CONCRETE01, CORE_MODEL_CONCRETE04, MODE_CONSISTENT, MODE_LITERATURE,
     MODE_UNCONFINED, MODE_UNCONFINED_CONSISTENT,
 )
 
-ENV_REQUIRE = "OPENSEES_REQUIRE_SINGLE_SOURCE"
 PEER = "L006 PEER 2015/12 Appendix B.3 (RW-A15-P10-S78)"
 OPENSEES_DOC = "L093 OpenSees SteelMPF documented transition"
 OPENSEES_PRIMER = "OpenSees primer Example 3.1 (Concrete01)"
@@ -65,7 +65,8 @@ BRACE_OPTION_SOURCES = {
 
 def assess(basis, *, grade_selected=False, confinement_mode=MODE_UNCONFINED,
            confinement_core_model=CORE_MODEL_CONCRETE01, material_overrides=None,
-           transition_profile="OPENSEES_DOCUMENTED", boundary_plan=False, brace_option=None):
+           transition_profile="OPENSEES_DOCUMENTED", boundary_plan=False, brace_option=None,
+           device_catalog=()):
     """Source ledger for the selected options. [REF docs/source/components/nonlinear_time_history/source_purity.py.md]"""
     overrides = dict(material_overrides or {})
     if brace_option is not None and brace_option not in BRACE_OPTION_SOURCES:
@@ -89,11 +90,13 @@ def assess(basis, *, grade_selected=False, confinement_mode=MODE_UNCONFINED,
         raise ValueError("Unknown material basis: " + str(basis))
     if grade_selected:
         wall.append(EN2023)
-        frame.append(EN2023)
+        if basis != 'PEER_2015_12_SINGLE_SOURCE':
+            frame.append(EN2023)
     if wall_overrides:
         wall.append(USER)
     if frame_overrides:
         frame.append(USER)
+    beam_sources = _unique(frame)
     mode = str(confinement_mode).upper()
     if mode not in (MODE_UNCONFINED, MODE_UNCONFINED_CONSISTENT):
         frame.append(MANDER)
@@ -112,20 +115,31 @@ def assess(basis, *, grade_selected=False, confinement_mode=MODE_UNCONFINED,
         "wall panel (ConcreteCM, SteelMPF, FSAM, web rho)": _unique(wall),
         "frame concrete and rebar (Concrete01/04, Steel02)": _unique(frame),
         brace_label: brace,
-        "FVD and BRB": [NONE],
     }
     rows = []
     for name, sources in components.items():
         literature = [s for s in sources if s not in (USER, NONE) and not s.startswith("NOMINAL")]
         rows.append(dict(component=name, sources=sources, literature_sources=literature,
                          mixed=len(sources) > 1))
+    for device in device_catalog:
+        provenance = device['source_provenance']
+        sources = _unique([group['source'] for group in provenance['groups']])
+        rows.append(dict(component=f"{device['kind']} at {device['source_frame']}",
+                         element_tag=device['tag'], sources=sources or [provenance['status']],
+                         mixed=provenance['mixed'], source_provenance=provenance))
+    if not device_catalog:
+        rows.append(dict(component='FVD and BRB', sources=[NONE], literature_sources=[], mixed=False))
     notes = []
     if basis == "PEER_2015_12_SINGLE_SOURCE" and boundary_plan:
         notes.append("Boundary FSAM panel is the same PEER specimen source, region taken from the user's map.")
     nu_peer, nu_l094 = wall_card_vs_kolozvari2019()["fsam_nu_or_eta"]
     notes.append("Kolozvari 2019 (L094) values are recorded in verified_source_values but are NOT applied; "
                  f"the wall card is PEER 2015/12 (FSAM nu {nu_peer!r} vs {nu_l094!r} in L094).")
-    return dict(basis=basis, components=rows, mixed=any(r["mixed"] for r in rows), notes=notes)
+    unclassified = any(device['source_provenance']['status'] == 'LEGACY_UNCLASSIFIED'
+                       for device in device_catalog)
+    return dict(basis=basis, components=rows, mixed=any(r["mixed"] for r in rows), notes=notes,
+                has_unclassified_devices=unclassified,
+                section_sources={'beam': beam_sources, 'column': _unique(frame)})
 
 
 def enforce(ledger, *, require=None):

@@ -17,6 +17,12 @@ class Card(unittest.TestCase):
         with self.assertRaises(ValueError):
             devices.fvd_card_from_literature("korkmaz2026")
 
+    def test_ozkaya_link_card_is_one_reference_assembly(self):
+        c = devices.fvd_card_from_literature("ozkaya2026")
+        self.assertEqual((c["K"], c["Cd"], c["alpha"]), (525378.0, 2639.0, 0.4))
+        self.assertTrue(c["reference_only"])
+        self.assertEqual(c["source_provenance"]["groups"][0]["parameters"], ["K", "Cd", "alpha"])
+
     def test_defaults_unchanged(self):
         class Ops:
             def uniaxialMaterial(self, *a): pass
