@@ -18,7 +18,20 @@ python 33_COMPARE_OUTRIGGERS.py --lots "path/to/conventional/02_RESULTS" `
 
 Use the same command with `--table curves --output "path/to/05_COMPARISONS/Kobe_ULS_Curves.csv"` to export all available force–displacement points. Both commands accept either extension. A single-table XLSX divides large tables at Excel's worksheet row limit. The destination folder must exist and each destination file must be new and outside the three run folders.
 
+Add `--include-histories` to the three-lot XLSX command to include the accepted building, component and device histories and all available force–displacement curves alongside the default comparison sheets. For large runs, export an individual history to CSV with `--table building_history`, `--table component_history` or `--table device_history`.
+
 The default comparison requires the full-duration Stage 38 numerical-screen status. It reopens both accepted histories and checks their original hashes, case summaries, completion gates, and bidirectional input command evidence. The locked A/B fingerprint comes from the committed waveform register and the staged input evidence. The reader can work after the original waveform paths are unavailable. A legacy solver-generated element map inside `isolated_model` is treated as derived output when it is absent from the source receipts. An input element map declared in those receipts must still match its hash.
+
+### Export one verified lot
+
+```powershell
+python 33_COMPARE_OUTRIGGERS.py --lot conventional "path/to/Kobe/02_RESULTS" `
+  --short-trial --output "path/to/05_COMPARISONS/Kobe_Conventional_0p05s.xlsx"
+```
+
+Use `fvd` or `brb` for the corresponding active-device lot. The reader applies the selected lot's source, recorder, duration and XY/YX checks before publication. Omit `--short-trial` for full-duration evidence. A single-lot workbook carries `SINGLE_LOT` and the full-duration or diagnostic analysis scope. It contains coverage, building history, component history, device history, force–displacement and device demand. A single-lot CSV requires an explicit `--table`. A sheet for an unavailable recorder reports its unavailable status.
+
+Building history includes signed roof, floor and interstorey displacement in m, interstorey drift ratios, summed gravity-relative base and support reactions, and recorded ground acceleration. It calculates interstorey displacement from consecutive accepted diaphragm translations in the source elevation order, using the recorder's fixed base reference for the first floor. Reaction forces are in kN and moments are in kNm. Component history includes local I/J forces, shear and bending moments for frame members, axial force and extension for braces, and wall panel bottom-edge actions and edge translations. For a recorded four-channel beam or column fiber section 1, it exposes the synchronous native My/Mz and y/z curvature as numeric columns alongside the original vectors. Device history includes signed axial force, travel, velocity, and any recorded BRB core strain or fatigue with their qualifications. Per-lot clocks, source and accepted-history digests follow each history.
 
 ### Compare a short diagnostic window
 
