@@ -17,3 +17,6 @@ The current active component modules are inventoried below. **These are module o
 - [validation](validation/README.md) — ETABS/OpenSees independent comparison and engineering review
 
 Authoritative integration policy: [Active module integration and source authority](../docs/architecture/ACTIVE_MODULE_INTEGRATION_AUDIT_20261122.md). Output layout: [Uniform source-owned stages](../docs/architecture/UNIFORM_OUTPUT_STRUCTURE_20261122.md). Current module coverage is checked by `tools/audit_component_readmes.py` in CI; the old V134 index is historical only.
+
+Shared run-manifest publication checks the inspected file's SHA-256 before
+updating run status. [Output standard](../docs/OUTPUT_FOLDER_STANDARD.md) · [Review findings and tests](../engineering/agent_edits/2026-12-07/components-manifest-publication.json)

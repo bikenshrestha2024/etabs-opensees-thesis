@@ -28,6 +28,12 @@ Both layouts can coexist. The [project-wide audits](architecture/UNIFORM_OUTPUT_
 `CREATED`, `RUNNING`, `COMPLETED_SOLVER_ONLY`, `FAILED`, `INTERRUPTED`, `INCOMPLETE`, `VERIFIED_ETABS_EQUIVALENCE`.
 `structural_acceptance` is `NOT_VERIFIED` until a human engineering review sets `VERIFIED_BY_ENGINEERING_REVIEW`. A solver status, and a layout audit PASS (`LAYOUT_ONLY_NOT_ENGINEERING_ACCEPTANCE`), are never engineering acceptance. `VERIFIED_ETABS_EQUIVALENCE` in a manifest is itself reported as `MANUAL_ENGINEERING_CERTIFICATION_REQUIRED`.
 
+Shared status updates check that the manifest still has the inspected SHA-256
+before editing it and again before replacing it. If either check detects a
+change, the later manifest stays in place. Shared JSON and CSV writers reject
+linked destinations, including detectable Windows junctions. The digest checks
+do not lock the file against other processes. [Publication contract](source/components/inputs/output_contract.py.md)
+
 ## Where else things go
 
 - Findings derived from a run: `docs/validation/run_findings/<STAGE>_<RUNID>.md` and `.json` (repository side; the run folder keeps the raw outputs).

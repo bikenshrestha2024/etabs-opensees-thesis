@@ -86,15 +86,17 @@ def compact_case_id(stage, scope, source_sha256, *, max_length=48):
 
 
 def _refuse_linked_output_target(target):
-    """Refuse pre-existing symbolic links in the destination path chain.
+    """Refuse symbolic links and detected junctions in the destination chain.
 
     This guards normal checked paths; it cannot close OS-level TOCTOU races
     when a different process concurrently changes directory entries.
     """
-    target=Path(target)
-    for component in (target,*target.parents):
-        if component.is_symlink():
-            raise ValueError("Refusing linked derived-output destination: "+str(component))
+    from components.inputs.export_mirror import is_linked_path
+
+    target = Path(target).absolute()
+    for component in (target, *target.parents):
+        if is_linked_path(component):
+            raise ValueError("Refusing linked derived-output destination: " + str(component))
 
 
 def refuse_source_overwrite(destination, sources):
@@ -110,7 +112,7 @@ def refuse_source_overwrite(destination, sources):
             raise ValueError("Refusing to overwrite input with derived output: " + str(source))
 
 
-def atomic_json(path, data, *, durable=True, ensure_ascii=False):
+def atomic_json(path, data, *, durable=True, ensure_ascii=False, expected_sha256=None):
     """[REF docs/source/components/inputs/output_contract.py.md]
     Write stable two-space UTF-8 JSON, replacing only the specified derived output.
 
@@ -119,16 +121,20 @@ def atomic_json(path, data, *, durable=True, ensure_ascii=False):
         data: JSON-serialisable content; non-finite numbers are rejected.
         ensure_ascii: Escape non-ASCII code points when a report must represent
             filesystem names containing undecodable bytes.
+        expected_sha256: Require an existing destination with this SHA-256
+            immediately before replacement.
         durable: When true (default) flush and fsync the temporary file before
             the atomic replace. When false only os.fsync is skipped (the stream
             is still flushed); the temp file and os.replace are unchanged, so a
             reader never sees a partial file.
 
     Limitations:
+        The digest check and replacement do not lock out other processes.
         With durable=False, after an operating-system crash the target may be
         empty or stale. Use it only for a record that a durable file also holds.
     """
-    target = Path(path)
+    requested = Path(path)
+    target = requested.absolute()
     _refuse_linked_output_target(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     # A concurrently substituted linked directory is not fully prevented
@@ -145,10 +151,15 @@ def atomic_json(path, data, *, durable=True, ensure_ascii=False):
             if durable:
                 os.fsync(stream.fileno())
         _refuse_linked_output_target(target)
+        if expected_sha256 is not None:
+            from components.shared.file_hashing import sha256_file
+
+            if sha256_file(target) != expected_sha256:
+                raise ValueError("Derived output changed before replacement: " + str(target))
         os.replace(tmp, target)
     finally:
         tmp.unlink(missing_ok=True)
-    return target
+    return requested
 
 
 @contextmanager
@@ -252,7 +263,8 @@ def write_table(path, rows, *, columns):
     if (not columns or any(not isinstance(c, str) or not c.strip()
                            for c in columns) or len(set(columns)) != len(columns)):
         raise ValueError("Unique nonempty string columns required")
-    target = Path(path)
+    requested = Path(path)
+    target = requested.absolute()
     _refuse_linked_output_target(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     _refuse_linked_output_target(target)
@@ -280,7 +292,7 @@ def write_table(path, rows, *, columns):
         os.replace(tmp, target)
     finally:
         tmp.unlink(missing_ok=True)
-    return target
+    return requested
 
 
 
@@ -832,16 +844,25 @@ def record_case_status(run_dir, status, *, message=None):
     """[REF docs/source/components/inputs/output_contract.py.md]
     Update the existing case manifest without inventing validation or load data.
     """
+    from hashlib import sha256
+
     status = str(status)
     if status not in STATUSES:
         raise ValueError("Unsupported solver status")
-    inspected=inspect_case_manifest(run_dir)
+    requested = Path(run_dir).expanduser()
+    run = requested.absolute()
+    inspected = inspect_case_manifest(run)
     if not inspected["valid"]:
         raise ValueError("Refusing status update for invalid case manifest: " +
                          ", ".join(inspected["issues"]))
-    file = Path(run_dir) / "00_INPUT_SOURCE" / "CASE_MANIFEST.json"
+    relative_manifest = Path("00_INPUT_SOURCE", "CASE_MANIFEST.json")
+    file = run / relative_manifest
     _refuse_linked_output_target(file)
-    data = _parse_case_manifest(file.read_bytes())
+    content = file.read_bytes()
+    inspected_sha = inspected["manifest_sha256"]
+    if sha256(content).hexdigest() != inspected_sha:
+        raise ValueError("Case manifest changed after inspection: " + str(file))
+    data = _parse_case_manifest(content)
     if data.get("schema") != SCHEMA:
         raise ValueError("Unknown case manifest schema")
     data["solver_status"] = status
@@ -854,7 +875,8 @@ def record_case_status(run_dir, status, *, message=None):
         data["structural_acceptance"] = "NOT_VERIFIED"
     elif data.get("structural_acceptance") != "VERIFIED_BY_ENGINEERING_REVIEW":
         raise ValueError("A solver cannot self-certify ETABS equivalence")
-    return atomic_json(file, data)
+    atomic_json(file, data, expected_sha256=inspected_sha)
+    return requested / relative_manifest
 
 
 def reserve_fresh_calibration_directory(destination, *, allowed_logs=()):
