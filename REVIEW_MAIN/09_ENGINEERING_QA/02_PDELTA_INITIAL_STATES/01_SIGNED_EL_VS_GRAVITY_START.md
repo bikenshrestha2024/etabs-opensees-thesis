@@ -31,10 +31,12 @@ Because the researcher has explicitly adopted the IS §7.2(d) rule as the **comp
 
 ### Conditional admissible study types
 
-- **Compulsory signed initial checks** use X±/Y±, `1.2D + 0.5IL ±1.5EL`, and source-identified NBC EL.
-- **NBC gravity-equilibrium NLTHA** uses converged §5.2 gravity stresses and displacements with geometric nonlinearity. Freeze the gravity patterns, then introduce ground acceleration with no held static ±EL.
-- **Signed-EL-bias sensitivity** needs its own reviewed physical scenario, load hold or unload sequence, initial state, record relationship and double-demand check. Any use in the governing ensemble requires an approved rationale.
-- **No P-Delta control** is a diagnostic branch. Required NBC §5.2 gravity remains part of the governing history.
+Use these labels when describing the study cases. Q9 lists the paths and keys emitted by the current writers. [Saved evidence locations](#q9-how-should-the-gui-and-result-folder-label-these-branches)
+
+- **Compulsory signed initial checks** (`INITIAL_PDELTA_STATIC_CHECK`) use X±/Y±, `1.2D + 0.5IL ±1.5EL`, and source-identified NBC EL.
+- **NBC gravity-equilibrium NLTHA** (`GRAVITY_INITIALIZED_DYNAMIC`) uses converged §5.2 gravity stresses and displacements with geometric nonlinearity. Freeze the gravity patterns, then introduce ground acceleration with no held static ±EL.
+- **Signed-EL-bias sensitivity** (`SIGNED_EL_BIASED_DIAGNOSTIC`) needs its own reviewed physical scenario, load hold or unload sequence, initial state, record relationship and double-demand check. Any use in the governing ensemble requires an approved rationale.
+- **No P-Delta control** (`ZERO_LATERAL_REFERENCE_NO_PD`) is a diagnostic branch. Required NBC §5.2 gravity remains part of the governing history.
 
 ## Q4. Why does ETABS look different from OpenSees?
 

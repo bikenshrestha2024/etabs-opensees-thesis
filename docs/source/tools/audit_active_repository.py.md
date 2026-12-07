@@ -18,6 +18,12 @@ Verification: the exact baseline audit blob `83a1fe43660d20cda16f666761600326d83
 
 The audit now derives the live canonical list from the shared [workflow registry](../components/shared/workflow_registry.py.md), reports all independent operations, and indexes literal launcher filename/stem references by source path and line. Matches include comments, documentation strings and tests; they are candidate dependencies, not verified runtime dispatch. Non-Python documents, binary workbooks, constructed paths and external commands require separate review. Existing strict root numbering behavior is unchanged.
 
+## Source identity and publication
+
+`source_scope` is `WORKING_TREE`. `git_revision` records the audit root's HEAD at the start of collection when Git can identify that checkout. Each Python entry derives symbols and SHA-256 from the same bytes, including a UTF-8 byte order mark when present. Edits in the working tree can differ from the recorded commit. For a review of exact Git objects, use the pinned discovery audit. [Pinned discovery guide](repository_semantic_discovery.py.md)
+
+The `--output` file is published through the shared atomic JSON writer. Failed writes leave the previous report readable. A strict numbering, navigation or syntax gate still publishes the completed diagnostic report before returning exit code 2. [Output contract](../components/inputs/output_contract.py.md) · [Repository audit findings](../../../REVIEW_MAIN/09_REPOSITORY_AUDIT/REVIEW.md)
+
 ### Tracked-file migration candidates
 
 `python tools/audit_active_repository.py --tracked-launcher-references --output audit/numbering_inventory.json` adds a tracked-file scan of supported UTF-8/UTF-16 text and workbook OOXML XML/relationship parts. The report contains paths, line/part locations, launcher names and unscanned paths/reasons, never cell contents. It does not resolve dynamically constructed references, unsupported binaries or distinguish all immutable history from active consumers. Text and workbook XML are capped at 8 MiB per file. Integrated CI publishes this report. No source file is rewritten.

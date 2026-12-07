@@ -14,6 +14,7 @@ import ast
 import hashlib
 import json
 import re
+import subprocess
 from collections import defaultdict
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -58,8 +59,18 @@ STAGE = [
 HISTORICAL_PREFIXES = ("Saved_Project_", "archive/", "Recovered_", "Regression_",
                        "Verification_", "Worked_Example_", "Viewer_", "Research_Components/")
 
-def _sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def _git_revision(root):
+    """Identify this checkout's HEAD without requiring Git for loose source trees."""
+    if not (root / '.git').exists():
+        return None
+    try:
+        result = subprocess.run(
+            ['git', '-C', str(root), 'rev-parse', '--verify', 'HEAD'],
+            capture_output=True, text=True, check=False,
+        )
+    except OSError:
+        return None
+    return result.stdout.strip() if result.returncode == 0 else None
 
 def inspect_one_python(path, root=ROOT):
     """Parse and compile Python syntax and return symbols; never execute it."""
@@ -68,8 +79,9 @@ def inspect_one_python(path, root=ROOT):
     try:
         if path.is_symlink():
             raise OSError("Linked source is not trusted")
-        source = path.read_text(encoding="utf-8-sig", errors="strict")
-        digest = _sha(path)
+        source_bytes = path.read_bytes()
+        source = source_bytes.decode("utf-8-sig")
+        digest = hashlib.sha256(source_bytes).hexdigest()
     except (OSError, UnicodeError) as exc:
         return dict(path=rel, lines=None, sha256=None,
                     parse_status="SOURCE_READ_ERROR", classes=[], functions=[],
@@ -260,7 +272,6 @@ def tracked_launcher_references(root=ROOT):
     undecodable files are explicitly listed rather than treated as reviewed.
     No workbooks, source files or engineering evidence are modified.
     """
-    import subprocess
     import os
     import zipfile
 
@@ -308,6 +319,7 @@ def tracked_launcher_references(root=ROOT):
 
 def inventory(root=ROOT):
     root = Path(root)
+    revision = _git_revision(root)
     entries = []
     entries.extend(inspect_one_python(p, root) for p in sorted(root.glob("*.py")) if p.is_file())
     for folder in SOURCE_ROOTS:
@@ -341,6 +353,8 @@ def inventory(root=ROOT):
                 {"path": entry["path"], "line": reference["line"]})
     return {
         "kind": "STATIC_REPOSITORY_REVIEW_NOT_NATIVE_ENGINEERING_VALIDATION",
+        "source_scope": "WORKING_TREE",
+        "git_revision": revision,
         "proposed_launcher_migration": proposed_migration(),
         "workflow_operations": [
             dict(module_id=op.module_id, display_number=op.display_number,
@@ -374,6 +388,8 @@ def inventory(root=ROOT):
     }
 
 def main(argv=None):
+    from components.inputs.output_contract import atomic_json
+
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--output", type=Path, default=Path("audit/active_inventory.json"))
     cli.add_argument("--fail-on-missing-canonical", action="store_true")
@@ -387,9 +403,7 @@ def main(argv=None):
     result = inventory()
     if args.tracked_launcher_references:
         result["tracked_launcher_references"] = tracked_launcher_references()
-    path = args.output
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    atomic_json(args.output, result)
     print(json.dumps({key: result[key] for key in (
         "kind", "active_python_module_count",
         "canonical_missing", "missing_source_guides", "syntax_errors")}, indent=2))
