@@ -11,6 +11,27 @@ from zipfile import ZipFile
 
 
 class HistoryReviewExportTests(unittest.TestCase):
+    def test_published_flat_workbook_matches_nested_summary(self):
+        from hashlib import sha256
+        from components.inputs.output_contract import create_case_run
+
+        with tempfile.TemporaryDirectory() as folder:
+            for stage, module, version in (("LTHA", "Linear", "V115"),
+                                           ("NLTHA", "Nonlinear", "V116")):
+                with self.subTest(stage=stage):
+                    run = create_case_run(folder, stage, "history", state="ULS", run_layout="STATE_RUN")
+                    flat = run / "manual_export"
+                    flat.mkdir()
+                    stem = f"NBC105_{module}_Time_History"
+                    workbook = flat / f"{stem}_{version}.xlsx"
+                    workbook.write_bytes(b"current nested export")
+                    (run / "03_EXCEL" / workbook.name).write_bytes(b"earlier owning-run report")
+                    summary = flat / f"{stem}_Summary_{version}.json"
+                    summary.write_text(json.dumps({"workbook_publication": {
+                        "status": "PUBLISHED", "sha256": sha256(workbook.read_bytes()).hexdigest(),
+                    }}), encoding="utf-8")
+                    self.assertEqual(saved_history_workbook(summary), workbook)
+
     def test_saved_workbook_prefers_exact_canonical_companion(self):
         from components.inputs.output_contract import create_case_run
 

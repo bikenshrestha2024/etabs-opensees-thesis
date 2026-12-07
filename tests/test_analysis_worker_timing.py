@@ -28,17 +28,26 @@ def test_linear_runner_records_a_preflight_failure(tmp_path):
 
 
 @pytest.mark.parametrize("canonical", [True, False], ids=["run", "flat"])
-def test_linear_report_save_failure_preserves_workbook_and_accepted_history(tmp_path, monkeypatch, canonical):
+@pytest.mark.parametrize("method", ["linear", "nonlinear"])
+def test_history_report_save_failure_preserves_workbook_and_accepted_history(tmp_path, monkeypatch, canonical, method):
     pytest.importorskip("openseespy.opensees")
     from matplotlib.figure import Figure
     from openpyxl import Workbook, load_workbook
     from zipfile import ZipFile
 
     from components.inputs.output_contract import create_case_run
-    from components.linear_time_history import runner_and_gui as runner
     from components.model import load_case_purpose, support_case_contract
     from components.shared import eigen_solver
     from components.ui.history_review_tools import export_review_zip, saved_history_workbook
+
+    if method == "linear":
+        from components.linear_time_history import runner_and_gui as runner
+        stage, version = "LTHA", "V115"
+    else:
+        from components.nonlinear_time_history import runner_and_gui as runner
+        stage, version = "NLTHA", "V116"
+        monkeypatch.setattr(runner, "_require_nonlinear_readiness", lambda config: {"path": "synthetic fixture"})
+    stem = f"NBC105_{method.title()}_Time_History"
 
     model = tmp_path / "elastic_fixture.py"
     model.write_text(
@@ -69,12 +78,12 @@ def test_linear_report_save_failure_preserves_workbook_and_accepted_history(tmp_
                  "OPENSEES_SEISMIC_MASS_POLICY", "OPENSEES_LIMIT_STATE"):
         monkeypatch.setenv(name, "")
 
-    run = (create_case_run(tmp_path, "LTHA", "Fixture", state="ULS", run_layout="STATE_RUN")
+    run = (create_case_run(tmp_path, stage, "Fixture", state="ULS", run_layout="STATE_RUN")
            if canonical else tmp_path / "flat")
     output = run / "02_RESULTS" if canonical else run
     workbook_dir = run / "03_EXCEL" if canonical else output
     workbook_dir.mkdir(parents=True, exist_ok=True)
-    workbook = workbook_dir / "NBC105_Linear_Time_History_V115.xlsx"
+    workbook = workbook_dir / f"{stem}_{version}.xlsx"
     prior = Workbook()
     prior.active["A1"] = "prior report"
     prior.save(workbook)
@@ -83,12 +92,14 @@ def test_linear_report_save_failure_preserves_workbook_and_accepted_history(tmp_
         # A CLI configuration can name the current results directory as '.'.
         monkeypatch.chdir(output)
     config = {
-        "execute_linear_time_history": True, "gravity_profile": "SEISMIC_SOURCE",
+        f"execute_{method}_time_history": True, "gravity_profile": "SEISMIC_SOURCE",
         "output_dir": "." if canonical else str(output),
         "model_script": str(model), "motion_mode": "X_ONLY_SCREENING", "limit_state": "ULS",
         "torsion_sensitive": False, "T1_x_s": 1., "Tn_x_s": .1, "T1_y_s": 1., "Tn_y_s": .1,
         "damping_period_1_s": .5, "damping_period_2_s": 1., "damping_ratio_percent": 2., "modes_to_check": 1,
     }
+    if method == "nonlinear":
+        config["rayleigh_scope"] = "GLOBAL_LEGACY"
 
     def interrupt_save(_workbook, path):
         Path(path).write_bytes(b"incomplete workbook")
@@ -98,10 +109,10 @@ def test_linear_report_save_failure_preserves_workbook_and_accepted_history(tmp_
         failures.setattr(Workbook, "save", interrupt_save)
         runner._run_analysis(config)
 
-    summary_path = output / "NBC105_Linear_Time_History_Summary_V115.json"
+    summary_path = output / f"{stem}_Summary_{version}.json"
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
     record, = summary["records"]
-    assert record["steps"] == 3
+    assert record["history_completion_gate"]["accepted_states"] == 3
     assert "simulated interrupted Excel save" in summary["output_warnings"][0]
     with pytest.raises(ValueError, match="Excel report for this summary was not published"):
         saved_history_workbook(summary_path)
@@ -123,7 +134,7 @@ def test_linear_report_save_failure_preserves_workbook_and_accepted_history(tmp_
             assert verified["Case Summary"]["A2"].value == "Fixture_X_ONLY"
         finally:
             verified.close()
-    archive_path, manifest = export_review_zip(output, "linear")
+    archive_path, manifest = export_review_zip(output, method)
     matching = [row for row in manifest["files"] if row["path"].endswith(workbook.name)]
     entry, = matching
     assert entry["path"] == workbook.relative_to(run).as_posix()

@@ -20,6 +20,10 @@ References are indexed in [the research source register](../../../00_RESEARCH_RE
 ## Required regression output
 Unit/metadata tests, isolated material or wall benchmarks, complete solver log, model+record hashes, type-safe status, full-record duration and independent ETABS/experiment comparison. Avoid marking a case verified if any gate remains unresolved.
 
+## Saved workbook publication
+
+The reviewed runner uses the shared history workbook publisher. A valid NLTHA manifest places the workbook in `03_EXCEL` next to `02_RESULTS`. Flat runs save it in their selected output directory. The publisher checks the workbook's sheet list and replaces the destination only after validation. The summary records `PENDING`, `FAILED`, or `PUBLISHED` with a workbook SHA-256. The GUI excludes this workbook from presentation copying and verifies the recorded digest before opening it. Review ZIPs retain run evidence, including any preceding workbook kept after a failed retry, and include the summary’s current publication status. [Shared output contract](../inputs/output_contract.py.md) · [Saved-results lookup](../ui/history_review_tools.py.md)
+
 [Source module index](../../00_SOURCE_GUIDE_INDEX.md) · [G00–G10 acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)
 
 

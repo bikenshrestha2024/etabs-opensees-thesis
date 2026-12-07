@@ -719,19 +719,9 @@ def _run_analysis(config):
         warnings.append(f"Matplotlib overview unavailable: {exc}")
     try:
         with operation_timing(out, "Linear time-history Excel export"):
-            from components.gravity.workbook_publishing import publish_workbook
-            from components.inputs.export_mirror import require_unlinked_export_path
-            from components.inputs.output_contract import inspect_case_manifest
+            from components.inputs.output_contract import publish_history_workbook
             from openpyxl import Workbook
             from openpyxl.styles import Font, PatternFill
-            workbook_directory = require_unlinked_export_path(out).resolve()
-            if os.path.normcase(workbook_directory.name) == os.path.normcase("02_RESULTS"):
-                run_directory = workbook_directory.parent
-                owner = inspect_case_manifest(run_directory, expected_stage="LTHA")
-                if owner.get("manifest_problem") != "MISSING_CASE_MANIFEST":
-                    if not owner["valid"]:
-                        raise ValueError("Invalid LTHA run for Excel export: " + ", ".join(owner["issues"]))
-                    workbook_directory = run_directory / "03_EXCEL"
             wb = Workbook(); ws = wb.active; ws.title = "Case Summary"
             headers = list(records[0]) if records else []
             ws.append(headers)
@@ -769,8 +759,7 @@ def _run_analysis(config):
                     for r in rows: sh.append([r.get(h) for h in rows[0]])
                     for c in sh[1]: c.font = Font(bold=True, color="FFFFFF"); c.fill = PatternFill("solid", fgColor="244062")
                     sh.freeze_panes = "A2"; sh.auto_filter.ref = sh.dimensions
-            digest = publish_workbook(wb, workbook_directory / _WORKBOOK_NAME,
-                                      temp_prefix=".lth_", temp_suffix=".xlsx.tmp")
+            digest = publish_history_workbook(wb, out, stage="LTHA", filename=_WORKBOOK_NAME)
             summary["workbook_publication"] = {"status": "PUBLISHED", "sha256": digest}
     except Exception as exc:
         summary["workbook_publication"] = {"status": "FAILED"}

@@ -129,6 +129,7 @@ def saved_history_workbook(summary_path):
     next to the summary.
     """
     from components.inputs.export_mirror import require_unlinked_export_path
+    from components.shared.file_hashing import sha256_file
 
     summary = require_unlinked_export_path(summary_path)
     marker = "_Time_History_Summary"
@@ -137,24 +138,24 @@ def saved_history_workbook(summary_path):
     if stage is None or summary.suffix.lower() != ".json" or not summary.is_file():
         return None
     publication = None
-    if stage == "LTHA":
-        report = json.loads(summary.read_text(encoding="utf-8-sig"))
-        if isinstance(report, dict) and "workbook_publication" in report:
-            publication = report["workbook_publication"]
-            if not isinstance(publication, dict) or publication.get("status") != "PUBLISHED":
-                raise ValueError("The Excel report for this summary was not published.")
+    report = json.loads(summary.read_text(encoding="utf-8-sig"))
+    if isinstance(report, dict) and "workbook_publication" in report:
+        publication = report["workbook_publication"]
+        if not isinstance(publication, dict) or publication.get("status") != "PUBLISHED":
+            raise ValueError("The Excel report for this summary was not published.")
     workbook_name = summary.stem.replace(marker, "_Time_History", 1) + ".xlsx"
     owner = _history_case_root(summary.parent, stage)
     folders = (owner / "03_EXCEL", summary.parent) if owner is not None else (summary.parent,)
+    mismatched = False
     for folder in folders:
         workbook = require_unlinked_export_path(folder / workbook_name)
         if workbook.is_file():
-            if publication is not None:
-                from components.shared.file_hashing import sha256_file
-
-                if sha256_file(workbook) != publication.get("sha256"):
-                    raise ValueError("The saved file does not match the workbook published for this summary.")
+            if publication is not None and sha256_file(workbook) != publication.get("sha256"):
+                mismatched = True
+                continue
             return workbook
+    if mismatched:
+        raise ValueError("The saved file does not match the workbook published for this summary.")
     return None
 
 
