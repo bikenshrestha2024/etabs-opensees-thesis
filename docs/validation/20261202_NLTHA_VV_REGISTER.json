@@ -675,12 +675,13 @@
       ],
       "modules": [
         "components/nonlinear_time_history/energy_balance.py",
+        "components/nonlinear_time_history/component_response.py",
         "components/nbc105/acceptance.py"
       ],
       "next_step": "Agree the performance outputs and limits with the supervisor before any run is interpreted.",
       "open_items": [
         "No reviewed member or component acceptance limits; the drift screen is not acceptance.",
-        "No building response set exists to check against."
+        "The paired 0.100 s pilot does not supply a full-record reference or a verified core/storey common cut."
       ],
       "tests": [
         "tests/test_energy_history_running_peak.py",
@@ -689,10 +690,11 @@
         "tests/test_nbc105_followup_drift_bases.py",
         "tests/test_nbc105_engineering_acceptance.py",
         "tests/test_recorder_field_union.py",
-        "tests/verify_response_recorders.py"
+        "tests/verify_response_recorders.py",
+        "tests/test_nltha_component_response.py"
       ],
       "title": "Response recording and performance outputs",
-      "verified": "Energy balance closes in the test models; drift extrema and recorder keys are tested."
+      "verified": "Energy balance closes in the test models. Drift extrema and accepted component channels are tested, and the 0.100 s Kobe pilot recorded both orientations."
     },
     {
       "blocker": "WINDOWS_RUN",
@@ -764,6 +766,7 @@
       ],
       "modules": [
         "components/nonlinear_time_history/variant_comparison.py",
+        "components/nonlinear_time_history/lot_comparison.py",
         "components/nonlinear_time_history/soil_c_run_matrix.py"
       ],
       "next_step": "Produce matched case summaries for M0-M6 with identical geometry, mass, motion and settings invariants.",
@@ -772,10 +775,11 @@
       ],
       "tests": [
         "tests/verify_variant_comparison.py",
+        "tests/test_nltha_lot_comparison.py",
         "tests/verify_soil_c_run_matrix.py"
       ],
       "title": "Outrigger variants M0-M6",
-      "verified": "The comparison fails closed on incomplete or mismatched cases."
+      "verified": "The comparison requires complete matched cases. The conventional/FVD/BRB reader flags differing replacement locations and compares signed response envelopes."
     },
     {
       "blocker": "USER_DECISION",

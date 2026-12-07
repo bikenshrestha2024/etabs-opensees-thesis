@@ -1,6 +1,6 @@
 # Nonlinear time-history analysis and M0–M6 investigations
 
-**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 32 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 34 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -16,6 +16,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 
 - [batch_execution.py](batch_execution.py)
 - [building_exploratory.py](building_exploratory.py)
+- [component_response.py](component_response.py)
 - [direct_existing_model.py](direct_existing_model.py)
 - [damping_regions.py](damping_regions.py)
 - [device_recording.py](device_recording.py)
@@ -26,6 +27,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [ground_acceleration.py](ground_acceleration.py)
 - [literature_demo.py](literature_demo.py)
 - [literature_materials.py](literature_materials.py)
+- [lot_comparison.py](lot_comparison.py)
 - [material_draft.py](material_draft.py)
 - [material_source_sets.py](material_source_sets.py)
 - [source_purity.py](source_purity.py)
@@ -53,3 +55,5 @@ All modules follow [the active integration and latest-source policy](../../docs/
 ## Direct full-model NLTHA from saved OpenSees export
 
 The [numbered launcher 31](../../31_DIRECT_EXISTING_NLTHA.py) delegates to [tools/run_existing_nltha.py](../../tools/run_existing_nltha.py). The CLI selects an existing exported model and actual matched A/B records, routes XY/YX to [direct_existing_model.py](direct_existing_model.py) and the shared [building_exploratory.py](building_exploratory.py) solver, stages topology and writes literature-section provenance through [source_model_handoff.py](source_model_handoff.py). Apply the read-first engineering contract and verify project rebar, FSAM walls, P-Delta and M0–M6 completion independently. See the [full existing-model NLTHA workflow](../../docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md).
+
+Review the [component outputs](../../docs/source/components/nonlinear_time_history/component_response.py.md) and [three-lot comparison](../../docs/source/components/nonlinear_time_history/lot_comparison.py.md) for completed conventional, FVD and BRB runs.
