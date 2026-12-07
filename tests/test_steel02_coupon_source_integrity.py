@@ -131,6 +131,82 @@ class Steel02CouponSourceTests(unittest.TestCase):
                 STUDY.metrics(a,b)
 
 
+
+def test_completion_report_hashes_every_calibration_artifact(tmp_path):
+    run = tmp_path / 'completed'
+    report = STUDY.run(run)
+    saved = json.loads((run / 'Steel02_Calibrated_Coupon.json').read_bytes())
+    expected = {
+        'Steel02_Comparison.csv', 'Steel02_Experimental_Fit.png', 'protocol.csv',
+        'Steel02_Application_Card.json', 'Native_Curve_Export/cyclic.csv',
+        'Native_Curve_Export/cyclic.png', 'Native_Curve_Export/Material_Curve_V151.xlsx',
+        'Native_Curve_Export/card.json',
+    }
+    assert saved == report
+    assert saved['artifact_sha256'] == {
+        name: hashlib.sha256((run / name).read_bytes()).hexdigest() for name in expected
+    }
+    assert saved['schema'] == 'steel02_calibration_result_v1'
+    assert saved['training_samples'] == 256
+    assert saved['withheld_samples'] == 86
+
+
+def test_bundled_and_older_results_remain_readable():
+    from components.validation.steel_calibration_results import read_calibration_results
+
+    report, strain, measured, predicted = read_calibration_results(SOURCE.parent / 'results')
+    assert 'artifact_sha256' not in report
+    assert len(strain) == len(measured) == len(predicted) == 342
+
+
+def test_workbench_rejects_modified_or_missing_published_artifacts(tmp_path):
+    import csv
+    from components.validation.steel_calibration_results import (
+        ARTIFACT_NAMES, COMPARISON_NAME, REPORT_NAME,
+        calibration_artifact_hashes, read_calibration_results,
+    )
+
+    run = tmp_path / 'copied'
+    shutil.copytree(SOURCE.parent / 'results', run)
+    # The genuine historical run did not ship the workbook in Git.
+    (run / 'Native_Curve_Export/Material_Curve_V151.xlsx').touch()
+    report_file = run / REPORT_NAME
+    report = json.loads(report_file.read_bytes())
+    report['artifact_sha256'] = calibration_artifact_hashes(run)
+    report_file.write_text(json.dumps(report), encoding='utf-8')
+    assert read_calibration_results(run)[0] == report
+
+    comparison = run / COMPARISON_NAME
+    original_csv = comparison.read_bytes()
+    with comparison.open(encoding='utf-8-sig', newline='') as stream:
+        rows = list(csv.reader(stream))
+    rows[1][4] = str(float(rows[1][4]) + 1)
+    rows[1][3] = str(float(rows[1][3]) + 1)
+    with comparison.open('w', encoding='utf-8-sig', newline='') as stream:
+        csv.writer(stream).writerows(rows)
+    np.testing.assert_equal(len(rows), 343)
+    import pytest
+    with pytest.raises(ValueError, match='SHA-256 mismatch: Steel02_Comparison.csv'):
+        read_calibration_results(run)
+    comparison.write_bytes(original_csv)
+
+    (run / 'Native_Curve_Export/cyclic.csv').unlink()
+    with pytest.raises(FileNotFoundError, match='Native_Curve_Export/cyclic.csv'):
+        read_calibration_results(run)
+
+    assert set(report['artifact_sha256']) == set(ARTIFACT_NAMES)
+    report['artifact_sha256'].pop('Native_Curve_Export/cyclic.csv')
+    report_file.write_text(json.dumps(report), encoding='utf-8')
+    with pytest.raises(ValueError, match='Incomplete calibration artifact hash map'):
+        read_calibration_results(run)
+
+    # A missing integrity field must not send a versioned run down the legacy path.
+    report['schema'] = 'steel02_calibration_result_v1'
+    report.pop('artifact_sha256')
+    report_file.write_text(json.dumps(report), encoding='utf-8')
+    with pytest.raises(ValueError, match='Incomplete calibration artifact hash map'):
+        read_calibration_results(run)
+
 def test_actual_coupon_fit_benchmark():
     """Nine paired actual native fits; exact output equality, no speed threshold."""
     import os

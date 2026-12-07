@@ -26,3 +26,11 @@ Review source syntax and imports, create a focused unit test, then run an isolat
 ## 2026-12-05 — Module 08 run and display integrity
 
 The launcher delegates to this existing owner and the isolated Calibration_Steel02/01_CALIBRATE_STEEL02.py child. A fresh microsecond-named directory and exclusive log protect previous results. Thread-start failure restores the run button. The result loader rejects incomplete/nonfinite histories, incorrect sample split/order and unsuccessful optimizer reports before drawing plots. The child publishes its report last. The original bundled result remains inspectable. Actual Windows Tk execution and process cancellation on close are not yet verified; the worker still schedules callbacks through Tk and the log is streamed. See [calibration basis](../../../../Calibration_Steel02/README.md).
+
+## Registered output verification
+
+The workbench verifies registered files before updating plots and parses
+the comparison CSV from the checked bytes. The status identifies historical
+runs without artifact hashes. Linked targets and absent or changed registered
+files are refused during load.
+[Saved result contract](steel_calibration_results.py.md)

@@ -1,0 +1,34 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T17:50:23.908985+00:00",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "e6146ad16ab2f068f9bb149c7ad68d138406d2a7",
+  "target_folder": "Calibration_Steel02",
+  "branch": "fix/20261207-steel02-calibration-evidence",
+  "preflight": {
+    "read_first_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "project_edb_and_workbook": "UNAVAILABLE_AND_NOT_USED_BY_COUPON"
+  },
+  "findings_and_changes": [
+    "The saved-run viewer checked row count and ordered sample labels without binding the plotted comparison bytes to the stored fit metrics.",
+    "The completion report now records SHA-256 for eight required artifacts after the fit and all exports finish. The fit viewer checks those paths and parses the exact compared CSV snapshot.",
+    "Older saved outputs still open with the existing numerical checks and an explicit legacy label. The input and historical result files retain their original Git blobs.",
+    "The program guide now identifies the current material-lab run root. A moved application card still requires updating the imported protocol path.",
+    "Independent review found that dropping the map could enter the legacy path. The versioned report now requires the complete map, and a regression verifies that omission is refused."
+  ],
+  "verification": {
+    "baseline_reproduction": "The completion report test failed before the change because the artifact hash map was absent.",
+    "focused": "59 tests and 69 subtests passed; one opt-in fit benchmark skipped.",
+    "native_linux": "Actual bundled SimCenter coupon replay used OpenSeesPy 3.8.0.0. All 342 numerical rows, parameters and fit metrics matched. CSVs, PNGs and workbook content apart from core metadata timestamps matched baseline. Reopened both worksheet tabs and the output conversion formula, and verified eight hashes.",
+    "independent_review": "The final result reader blob 099969b3cf41b48008829d230bfd06991d7bbbc2, writer 465df21db53096593992ebb7be1c6ff3d20979b7 and GUI b1411a4d144c26a07f3e7c1cd21dd65a5147cd93 were reviewed. Focused review passed 17 tests and seven subtests, with one opt-in skip. A comparison snapshot race fixture opened the CSV once and refused changed bytes on the next load."
+  },
+  "remaining": [
+    "Result hashes describe the files checked at workbench load time.",
+    "The fit and its withheld temporal tail use the same measured coupon. Independent specimen acceptance, project transfer and live Windows Excel and Spyder interaction remain unverified."
+  ]
+}
