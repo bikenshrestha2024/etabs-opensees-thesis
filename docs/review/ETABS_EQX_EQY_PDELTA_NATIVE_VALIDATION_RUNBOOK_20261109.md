@@ -191,7 +191,10 @@ the ESM applied-force sum for a recovered OpenSees section cut.
 
 Then use `tools/verify_eq_pdelta_4case_matrix.py` with a
 local JSON index containing the four case definitions, normalized
-story paths and proof metadata. Missing data are reported as
+story paths and proof metadata. Choose a fresh report directory for each
+attempt. [Template and output guide](../../examples/README.md)
+
+Missing data are reported as
 blocked; no automatic physical correction or guessed result
 is generated.
 
