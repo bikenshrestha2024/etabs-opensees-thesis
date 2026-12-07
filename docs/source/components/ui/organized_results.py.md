@@ -15,7 +15,7 @@ paths remain active. The organizer verifies every snapshot copy with SHA256.
 <existing analysis_output_folder>/
   Organized_Results/
     LATEST_ORGANIZED_RESULT.txt
-    <YYYYMMDD_HHMMSS_microseconds>/
+    <stamp>/
       Gravity/
       ESM/
       Modal/
@@ -24,20 +24,19 @@ paths remain active. The organizer verifies every snapshot copy with SHA256.
       Unclassified/
       EVIDENCE_MANIFEST.json
       README_FIRST.txt
-      ZIP_Exports/
-        Gravity_Review_UPLOAD.zip
-        ESM_Review_UPLOAD.zip
-        Modal_Review_UPLOAD.zip
-        MRSM_Review_UPLOAD.zip
-        Comparisons_Review_UPLOAD.zip
-        Unclassified_Review_UPLOAD.zip
-        ALL_MODULES_Review_UPLOAD.zip
+  07_EXPORT_ZIP/
+    Gravity_<stamp>_Review_UPLOAD.zip
+    ALL_MODULES_<stamp>_Review_UPLOAD.zip
 ```
 
 Each category retains an `Analysis/` or `GravityGUI/` subdirectory and
 the original relative path; thus a ULS MRSM folder, case name, report and
-node response remain distinguishable. An archive is created only for a
-nonempty category. The combined archive contains all included categories.
+node response remain distinguishable. The default mode creates an archive for each nonempty category and a
+combined archive. MRSM run review and archive-only mode each create one ZIP.
+Archive-only mode stores just the manifest and README in the dated folder.
+The case-local ZIP names share the snapshot's `YYYYMMDD_HHMMSS_microseconds`
+stamp. Use the returned paths or `LATEST_ORGANIZED_RESULT.txt` to locate the
+published revision. Earlier ZIP filenames remain usable.
 
 Files such as `.edb`, `.bak`, lock files, unfinished processing-sidecar
 files, old ZIPs and prior generated snapshots are excluded. As of V15,
@@ -72,7 +71,7 @@ disk space. Preserve original files for reproducibility.
 Test: `tests/test_organized_results.py`.
 
 
-## 2026-11-14 gravity-only review mode
+## Gravity-only review mode
 The generic `publish_organized_results` still uses the legacy all-module snapshot directory and `ALL_MODULES` ZIP by default, preserving ESM/MRSM callers. New opt-in keyword arguments:
 - `destination_parent`: specific case-specific snapshot root, e.g. `<ETABS export>/02_GRAVITY/REVIEW_SNAPSHOTS`.
 - `selected_modules`: strict subset of `MODULES`; the gravity GUI requests only `Gravity` and `Comparisons`.
@@ -80,7 +79,7 @@ The generic `publish_organized_results` still uses the legacy all-module snapsho
 
 The gravity GUI determines the ETABS export root from the selected results directory's `OpenSees_Analysis_Results` ancestor, or falls back to a `REVIEW_SNAPSHOTS` child of its selected output root. Historical solvers and evidence remain in their original paths. SHA256-checked immutable copies are produced and prior `REVIEW_SNAPSHOTS` folders are excluded from rescanning. This is a **review snapshot output fix**, not yet the migration of all upstream gravity producer and downstream reader paths. 
 
-Users should receive a `GRAVITY_REVIEW_Review_UPLOAD.zip` under `02_GRAVITY/REVIEW_SNAPSHOTS/<timestamp>/ZIP_Exports/` and a pointer at `02_GRAVITY/REVIEW_SNAPSHOTS/LATEST_ORGANIZED_RESULT.txt`. Sources may still be in legacy output directories until all module readers are migrated with regression tests. Non-gravity ESM, MRSM and modal reports should be published from their own module actions, not bundled by a gravity button.
+The gravity GUI publishes `GRAVITY_REVIEW_<stamp>_Review_UPLOAD.zip` in the selected case's `07_EXPORT_ZIP` and stores a pointer under its configured snapshot root. Sources may still be in legacy output directories until all module readers are migrated with regression tests. Non-gravity ESM, MRSM and modal reports should be published from their own module actions, not bundled by a gravity button.
 
 **Acceptance:** Run `python -m unittest tests.test_organized_results` and current CI; then perform GUI smoke tests on Windows. Comparing total support reactions or packaging reports is not proof of native ETABS/OpenSees equivalence.
 
@@ -96,12 +95,22 @@ This does **not** convert the historical all-module publisher into a canonical w
 The complete local `EVIDENCE_MANIFEST.json` retains absolute source paths for native provenance review. The **ZIP-internal** `EVIDENCE_MANIFEST.json` now replaces local absolute directory/file paths with `<REDACTED_LOCAL_PATH>`, while retaining archive relative snapshot paths, SHA256 and file sizes. It adds `source_path_policy=LOCAL_PATHS_REDACTED_FOR_UPLOAD_ZIP`. A subset ZIP contains only manifest entries for that subset. **Payloads are not scanned or sanitized**: run a private-data/secrets review of scripts, JSON, CSV, workbooks and logs before uploading to a public destination.
 
 
-## 2026-11-15 transaction preflight and path-integrity follow-up
+## Publication and integrity
 
-The snapshot generator now inventories and SHA256-fingerprints **all eligible source files before it creates the dated destination**. No classifiable files means no empty `Organized_Results/<timestamp>` run or new latest pointer. Source and optional gravity roots, explicit destination parent and `LATEST_ORGANIZED_RESULT.txt` are rejected if their original paths or ancestors are symbolic links, before `resolve()` could hide redirection. After each snapshot copy, the archived bytes and re-read source must both match the original preflight hash: a result that mutates during the copy is not certified as immutable evidence, and `LATEST_ORGANIZED_RESULT.txt` is not advanced when copy validation fails. Newly-created incomplete snapshots may remain as diagnostic evidence but are not presented as latest results.
+The organizer fingerprints the selected source files before staging the
+snapshot. Each expanded copy and its source must still match that fingerprint.
+Every staged ZIP is reopened to check the exact member set, metadata bytes and
+each payload's original size and SHA-256. Reading the full payload also checks
+CRC integrity. Link checks cover symbolic links and detectable Windows junctions.
 
-`tests/test_organized_results.py` includes no-eligible-files, source-mutation-during-copy and linked selected source/pointer regressions. This is still a file-evidence publisher, not a full multi-file atomic transaction, native solver proof, sensitive-payload scanner or 3D gravity/earthquake equivalence check. Review ZIP payloads manually before public uploads.
-
+A copy, compression or integrity failure discards staging and preserves the
+prior publication. Once all checks pass, the publisher publishes the expanded
+folder and creates revision-specific ZIPs exclusively. Compact staging paths
+fit within the final snapshot and ZIP path lengths. If final filesystem
+publication fails, verified companion ZIPs may remain under their new names.
+The locator is replaced only after the snapshot and every ZIP publish. A failed
+locator write preserves the prior locator and leaves the verified revision
+available by its stamped paths.
 
 Combined bundle names must differ from module names, including case variants on Windows. Each upload ZIP reports module counts for the files it actually contains. The local manifest continues to report counts for the complete snapshot.
 

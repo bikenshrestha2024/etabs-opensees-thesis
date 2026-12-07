@@ -35,12 +35,12 @@ STATUSES = {
     "INTERRUPTED", "INCOMPLETE", "VERIFIED_ETABS_EQUIVALENCE",
     "PREFLIGHT_ONLY_NO_SOLVER_RUN", "EXPLORATORY_TRUNCATED_TRIAL_ONLY",
 }
-CASE_COMPONENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
+CASE_COMPONENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 STATE_RUN_ID = re.compile(r"\d{8}T\d{6}Z_[a-f0-9]{8}")
 CASE_RUN_ID = re.compile(r"\d{8}T\d{6}_\d{6}Z_[a-f0-9]{8}")
 
 
-def safe_component(value):
+def safe_component(value, *, max_length=128):
     """[REF docs/source/components/inputs/output_contract.py.md]
     Validate one Windows-portable path segment; never clean away separators.
     """
@@ -49,7 +49,7 @@ def safe_component(value):
     if value is None or isinstance(value, bool):
         raise ValueError("Unsafe run/case identifier: " + repr(value))
     part = str(value).strip()
-    if (not CASE_COMPONENT.fullmatch(part) or part.endswith((".", " "))
+    if (len(part) > max_length or not CASE_COMPONENT.fullmatch(part) or part.endswith((".", " "))
             or part.upper().split(".")[0] in {
                 "CON", "PRN", "AUX", "NUL",
                 *(f"COM{i}" for i in range(1, 10)),
@@ -150,7 +150,7 @@ def atomic_json(path, data, *, durable=True):
 
 
 @contextmanager
-def stage_new_report_bundle(destination, filenames):
+def stage_new_report_bundle(destination, filenames, *, staging_filenames=None):
     """Stage a new report bundle and publish files in the supplied order.
 
     [REF docs/source/components/inputs/output_contract.py.md]
@@ -160,9 +160,12 @@ def stage_new_report_bundle(destination, filenames):
     from components.inputs.export_mirror import require_unlinked_export_path
 
     names = tuple(filenames)
-    if (not names or any(safe_component(name) != name for name in names)
-            or len({name.casefold() for name in names}) != len(names)):
-        raise ValueError("Report filenames must be distinct portable basenames")
+    staged_names = names if staging_filenames is None else tuple(staging_filenames)
+    for group in (names, staged_names):
+        if (not names or len(group) != len(names)
+                or any(safe_component(name, max_length=255) != name for name in group)
+                or len({name.casefold() for name in group}) != len(group)):
+            raise ValueError("Report filenames must be distinct portable basenames")
     output = require_unlinked_export_path(destination).resolve()
     targets = [require_unlinked_export_path(output / name) for name in names]
     for target in targets:
@@ -170,11 +173,11 @@ def stage_new_report_bundle(destination, filenames):
             raise FileExistsError(f"Audit output already exists: {target}")
     output.mkdir(parents=True, exist_ok=True)
     require_unlinked_export_path(output)
-    with tempfile.TemporaryDirectory(prefix=".staged_report_", dir=output) as directory:
+    with tempfile.TemporaryDirectory(prefix=".report_", dir=output) as directory:
         staged = Path(directory)
         yield output, staged
 
-        sources = [require_unlinked_export_path(staged / name) for name in names]
+        sources = [require_unlinked_export_path(staged / name) for name in staged_names]
         for source in sources:
             if not source.is_file():
                 raise FileNotFoundError(f"Report was not staged: {source.name}")
@@ -191,30 +194,49 @@ def stage_new_review_bundle(snapshot, archive):
     """Stage an expanded review and its archive beside their final paths.
 
     [REF docs/source/components/inputs/output_contract.py.md]
-    Yield the staged folder and ZIP path. Let the caller verify its archive
-    before publishing either artifact and update its locator after success.
+    Yield the staged folder and ZIP path.
+    """
+    archive = Path(archive)
+    with stage_new_review_archives(
+        snapshot, archive.parent, (archive.name,), compact_zip_names=False,
+    ) as (folder, zips):
+        yield folder, zips[archive.name]
+
+
+@contextmanager
+def stage_new_review_archives(snapshot, archive_directory, filenames, *, compact_zip_names=True):
+    """Stage a review folder and an ordered collection of related ZIPs.
+
+    [REF docs/source/components/inputs/output_contract.py.md]
+    Yield the staged folder and ZIP paths keyed by their final filenames.
     """
     from components.inputs.export_mirror import require_unlinked_export_path
 
     snapshot = require_unlinked_export_path(snapshot).resolve()
-    archive = require_unlinked_export_path(archive).resolve()
+    filenames = tuple(filenames)
+    staged_names = (tuple(f"{index}.zip" for index in range(len(filenames)))
+                    if compact_zip_names else filenames)
     if snapshot.exists():
         raise FileExistsError(f"Review folder already exists: {snapshot}")
     snapshot.parent.mkdir(parents=True, exist_ok=True)
     require_unlinked_export_path(snapshot)
-    with tempfile.TemporaryDirectory(prefix=".staged_review_", dir=snapshot.parent) as directory:
-        staged_snapshot = Path(directory) / snapshot.name
+    with tempfile.TemporaryDirectory(prefix=".rv_", dir=snapshot.parent) as directory:
+        staged_snapshot = Path(directory) / "review"
         staged_snapshot.mkdir()
         folder_published = False
         try:
-            with stage_new_report_bundle(archive.parent, (archive.name,)) as (_, staged_reports):
-                yield staged_snapshot, staged_reports / archive.name
+            with stage_new_report_bundle(archive_directory, filenames,
+                                         staging_filenames=staged_names) as (_, staged_reports):
+                yield staged_snapshot, {
+                    name: staged_reports / staged
+                    for name, staged in zip(filenames, staged_names)
+                }
                 require_unlinked_export_path(snapshot)
                 if snapshot.exists():
                     raise FileExistsError(f"Review folder already exists: {snapshot}")
                 staged_snapshot.rename(snapshot)
                 folder_published = True
-        except (OSError, ValueError):
+        except BaseException:
             if folder_published:
                 snapshot.rename(staged_snapshot)
             raise

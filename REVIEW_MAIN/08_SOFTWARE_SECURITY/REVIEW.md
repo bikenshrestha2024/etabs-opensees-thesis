@@ -2,6 +2,12 @@
 **RV-SW-001:** P1 OPEN_HIGH — review GUI usability and reliable output export
 **RV-SEC-001:** P0 INVESTIGATE — source/private evidence hygiene
 
+## 2026-12-07 — Organized review ZIP publication
+
+The organized exporter used shared ZIP filenames for later revisions. An interruption during compression could leave a new partial snapshot and replace archives still named by an earlier locator. ZIP creation also lacked a readback check against the source digests. All organized modes now use the same dated filename convention in the case's `07_EXPORT_ZIP`. The publisher stages each snapshot and verifies every ZIP's member list, metadata, sizes and SHA-256 before publication. The latest locator advances after the verified bundle publishes. [Organizer guide](../../docs/source/components/ui/organized_results.py.md) · [ZIP routing guide](../../docs/architecture/20261122_CANONICAL_REVIEW_ZIP_ROUTING.md)
+
+Regression fixtures cover interruption after module archives were prepared, a same-size payload change with a valid CRC, a retry that preserves the earlier archives, and the filesystem path budget for staging. Verify the GUI export on the private Windows filesystem and retain the separate history, LFS and dependency review under RV-SEC-001. [Scope and test evidence](../../engineering/agent_edits/2026-12-07/08-organized-review-zip-publication.json)
+
 ## 2026-12-07 — Local evidence ZIP publication
 
 The Modal and area-integration exporters share the explicit-file ZIP writer. The prior no-overwrite path built and checked a full ZIP even when the destination already existed. It also used its own reservation and move sequence. Both callers now use the shared staged publication contract. The final `07_EXPORT_ZIP` path receives the archive only after CRC and SHA-256 verification. An existing name raises `FileExistsError` before compression. Modal can then keep its existing revision selection or verified reuse. Source and destination checks use the shared symlink and Windows junction guard. The manifest schema, ZIP placement, and local-only behavior follow the existing contract. [Writer guide](../../docs/source/components/inputs/evidence_archive.py.md) · [ZIP routing guide](../../docs/source/components/inputs/review_zip_paths.py.md)

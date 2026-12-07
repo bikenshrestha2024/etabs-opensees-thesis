@@ -12,9 +12,14 @@ import json
 import os
 import re
 import shutil
+import tempfile
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
+
+from components.inputs.export_mirror import is_linked_path
+from components.inputs.output_contract import safe_component, stage_new_review_archives
+from components.inputs.review_zip_paths import ensure_review_zip_directory
 
 MODULES = ("Model", "Gravity", "ESM", "Modal", "MRSM", "LinearTH", "NonlinearTH", "Comparisons", "Unclassified")
 SKIP_DIRS = {
@@ -87,7 +92,8 @@ def publish_mrsm_review(results_root, *, destination_parent=None):
 def _refuse_linked_chain(path):
     """Refuse path redirection through selected roots, parents or latest links."""
     selected=Path(path).expanduser()
-    if any(item.is_symlink() for item in (selected,*selected.parents)):
+    absolute = selected.absolute()
+    if any(is_linked_path(item) for item in (absolute, *absolute.parents)):
         raise ValueError("Refusing linked organized-result source/output path")
     return selected
 
@@ -154,7 +160,7 @@ def _walk(root, *, destination, excluded_roots=()):
         here = Path(parent)
         dirs[:] = sorted(d for d in dirs
                          if d not in SKIP_DIRS and
-                         not (here / d).is_symlink() and
+                         not is_linked_path(here / d) and
                          (here / d).resolve() != destination and
                          destination not in (here / d).resolve().parents and
                          not any((here / d).resolve() == blocked or
@@ -162,7 +168,7 @@ def _walk(root, *, destination, excluded_roots=()):
                                  for blocked in excluded))
         for name in sorted(names):
             path = here / name
-            if path.is_symlink() or not path.is_file():
+            if is_linked_path(path) or not path.is_file():
                 continue
             lowered = name.casefold()
             if path.suffix.casefold() in SKIP_EXT or lowered.endswith(SKIP_SUFFIXES):
@@ -176,6 +182,44 @@ def _walk(root, *, destination, excluded_roots=()):
             if path.suffix.casefold() == ".zip":
                 continue
             yield path, path.relative_to(root)
+
+
+def _write_organized_archive(target, manifest, readme, snapshot, original_entries):
+    metadata = {
+        "EVIDENCE_MANIFEST.json": json.dumps(manifest, indent=2, ensure_ascii=False).encode("utf-8"),
+        "README_FIRST.txt": readme,
+    }
+    with zipfile.ZipFile(target, "x", compression=zipfile.ZIP_DEFLATED,
+                         compresslevel=6, allowZip64=True) as archive:
+        for name, payload in metadata.items():
+            archive.writestr(name, payload)
+        if original_entries is None:
+            for entry in manifest["entries"]:
+                archive.write(snapshot / entry["snapshot"], entry["snapshot"])
+        else:
+            for entry in original_entries:
+                path = _refuse_linked_chain(entry["source"])
+                if sha256(path) != entry["sha256"]:
+                    raise OSError("Source mutated before ZIP: " + str(path))
+                archive.write(path, entry["snapshot"])
+                if sha256(path) != entry["sha256"]:
+                    raise OSError("Source mutated during ZIP: " + str(path))
+
+    with zipfile.ZipFile(target) as archive:
+        expected = {*metadata, *(entry["snapshot"] for entry in manifest["entries"])}
+        names = archive.namelist()
+        if len(names) != len(expected) or set(names) != expected:
+            raise OSError("Review ZIP members do not match the manifest")
+        for name, payload in metadata.items():
+            if archive.read(name) != payload:
+                raise OSError("Review ZIP metadata mismatch: " + name)
+        for entry in manifest["entries"]:
+            name = entry["snapshot"]
+            if archive.getinfo(name).file_size != entry["bytes"]:
+                raise OSError("Review ZIP member size mismatch: " + name)
+            with archive.open(name) as stream:
+                if hashlib.file_digest(stream, "sha256").hexdigest() != entry["sha256"]:
+                    raise OSError("Review ZIP member digest mismatch: " + name)
 
 
 def publish_organized_results(results_root, *, gravity_root=None,
@@ -211,7 +255,6 @@ def publish_organized_results(results_root, *, gravity_root=None,
         raise ValueError("Destination parent may not be the source results root")
     if parent in root.parents:
         raise ValueError("Destination parent cannot be an ancestor of the source results root")
-    from components.inputs.output_contract import safe_component
     bundle_name = safe_component(bundle_name)
     if bundle_name.casefold() in {module.casefold() for module in MODULES}:
         raise ValueError("Bundle name conflicts with a module archive: " + bundle_name)
@@ -225,9 +268,6 @@ def publish_organized_results(results_root, *, gravity_root=None,
         "archive_only_no_extracted_copies": bool(archive_only),
         "entries": [], "skipped": [], "modules": {}, "source_sha256": {},
     }
-    # First enumerate evidence and hash all source files, then copy. Never
-    # use fuzzy model-state matching or edit active result files.
-    listed = []
     planned = set()
     for source_label, source_root in roots:
         for path, rel in _walk(source_root, destination=destination,
@@ -250,67 +290,19 @@ def publish_organized_results(results_root, *, gravity_root=None,
             if key in planned:
                 raise ValueError("Organized review destinations collide: " + str(snapshot))
             planned.add(key)
-            listed.append((source_root, path, snapshot, module))
-    if not listed:
+            _refuse_linked_chain(path)
+            manifest["entries"].append({
+                "module": module, "source": str(path),
+                "snapshot": snapshot.as_posix(),
+                "bytes": path.stat().st_size, "sha256": sha256(path),
+                "source_root": str(source_root),
+            })
+    if not manifest["entries"]:
         raise ValueError("No classifiable saved results. No ZIPs generated; check module output roots.")
-    # Prehash the *original selected sources* before creating any review
-    # output. A later mutation must not be mistaken for a verified snapshot.
-    expected_hashes={}
-    for _source_root, original, _snapshot, _module in listed:
-        _refuse_linked_chain(original)
-        expected_hashes[original]=sha256(original)
-    destination.mkdir(parents=True, exist_ok=False)
-    for source_root, original, snapshot, module in listed:
-        dest = destination / snapshot
-        _refuse_linked_chain(original)
-        digest = expected_hashes[original]
-        if archive_only:
-            # Snapshot data exists only in the compressed archive. Avoid
-            # extracted duplicate trees and per-module duplicate ZIPs.
-            if sha256(original) != digest:
-                raise IOError("Source changed during archive planning: " + str(original))
-        else:
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(original, dest)
-            if sha256(dest) != digest or sha256(original) != digest:
-                raise IOError("Source or snapshot changed during copy: " + str(original))
-        manifest["entries"].append({
-            "module": module, "source": str(original),
-            "snapshot": snapshot.as_posix(),
-            "bytes": original.stat().st_size, "sha256": digest,
-            "source_root": str(source_root),
-        })
-    # A single exact manifest makes it possible to review or regenerate the
-    # evidence without assuming analysis results are from the same EDB.
     counts = {module: sum(x["module"] == module for x in manifest["entries"])
               for module in MODULES}
     manifest["modules"] = counts
     manifest["file_count"] = len(manifest["entries"])
-    manifest_file = destination / "EVIDENCE_MANIFEST.json"
-    manifest_file.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
-    readme = destination / "README_FIRST.txt"
-    readme.write_text(
-        "THESIS ANALYSIS OUTPUT SNAPSHOT\n"
-        + ("MRSM case files: MRSM/02_RESULTS/<state>/<axis>/<eccentricity>.\n"
-           "Workbooks: MRSM/03_EXCEL. Figures: MRSM/04_FIGURES.\n"
-           "Modal evidence, gravity inputs and ETABS comparisons have dedicated folders.\n"
-           if mrsm_case_layout else
-           "Folders: Model, Gravity, ESM, Modal, MRSM, LinearTH, NonlinearTH, Comparisons, Unclassified.\n")
-        +
-        ("Original solver output files are UNCHANGED. Only ZIP+manifest saved; "
-         "no extracted duplicate evidence tree.\n" if archive_only else
-         "Original solver output files are UNCHANGED. These are verified copies.\n")
-        + "The manifest links each review file to its original run path.\n"
-        "Missing SLS/native ETABS output stays missing, not zero.\n"
-        "Review EVIDENCE_MANIFEST.json for source path and SHA256 of every copy.\n"
-        "The ZIPs are meant for sharing and debugging. They do not establish code compliance.\n",
-        encoding="utf-8")
-    # Review ZIPs are owned by the exact selected case, not a hidden
-    # 06_REVIEW/Organized_Results/<timestamp>/ZIP_Exports directory.
-    from components.inputs.review_zip_paths import ensure_review_zip_directory
-    zipdir = ensure_review_zip_directory(archive_destination or root)
-    archives = {}
-
     # The full, absolute-path evidence manifest stays LOCAL. Every upload ZIP
     # receives a path-redacted variant with the same SHA and relative snapshot
     # identities. This does not scan payloads for embedded secrets.
@@ -330,46 +322,69 @@ def publish_organized_results(results_root, *, gravity_root=None,
              else item.get("source"))
         for item in manifest["skipped"]
     ]
-    def archive(name, entries):
-        stem = name + ('_'+stamp if archive_only else '') + '_Review_UPLOAD'
-        target = zipdir / (stem + '.zip')
-        visible = {item["snapshot"] for item in entries}
-        subset_counts = {module: 0 for module in MODULES}
-        for entry in entries:
-            subset_counts[entry["module"]] += 1
-        limited = dict(
-            upload_manifest,
-            entries=[item for item in upload_manifest["entries"]
-                     if item["snapshot"] in visible],
-            file_count=len(entries),
-            modules=subset_counts,
-        )
-        with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED,
-                             compresslevel=6, allowZip64=True) as z:
-            z.writestr("EVIDENCE_MANIFEST.json",
-                       json.dumps(limited, indent=2, ensure_ascii=False))
-            z.write(readme, "README_FIRST.txt")
-            for entry in entries:
-                path = (Path(entry["source"]) if archive_only else
-                        destination / entry["snapshot"])
-                if archive_only and sha256(path) != entry["sha256"]:
-                    raise IOError("Source mutated before ZIP: " + str(path))
-                z.write(path, entry["snapshot"])
-                if archive_only and sha256(path) != entry["sha256"]:
-                    raise IOError("Source mutated during ZIP: " + str(path))
-        archives[name] = str(target)
+    archive_entries = {}
     if not mrsm_case_layout and not archive_only:
         for module in MODULES:
-            subset = [e for e in manifest["entries"] if e["module"] == module]
-            if subset:
-                archive(module, subset)
-    archive(bundle_name, manifest["entries"])
+            if counts[module]:
+                archive_entries[module] = [
+                    entry for entry in upload_manifest["entries"] if entry["module"] == module
+                ]
+    archive_entries[bundle_name] = upload_manifest["entries"]
+    zipdir = ensure_review_zip_directory(archive_destination or root)
+    targets = {name: zipdir / f"{name}_{stamp}_Review_UPLOAD.zip" for name in archive_entries}
+    archives = {name: str(path) for name, path in targets.items()}
+    manifest_file = destination / "EVIDENCE_MANIFEST.json"
+    with stage_new_review_archives(
+        destination, zipdir, (path.name for path in targets.values()),
+    ) as (snapshot, staged_zips):
+        if not archive_only:
+            for entry in manifest["entries"]:
+                original = _refuse_linked_chain(entry["source"])
+                copy = snapshot / entry["snapshot"]
+                copy.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(original, copy)
+                if sha256(copy) != entry["sha256"] or sha256(original) != entry["sha256"]:
+                    raise OSError("Source or snapshot changed during copy: " + str(original))
+        (snapshot / manifest_file.name).write_text(
+            json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+        readme = snapshot / "README_FIRST.txt"
+        readme.write_text(
+            "THESIS ANALYSIS OUTPUT SNAPSHOT\n"
+            + ("MRSM case files: MRSM/02_RESULTS/<state>/<axis>/<eccentricity>.\n"
+               "Workbooks: MRSM/03_EXCEL. Figures: MRSM/04_FIGURES.\n"
+               "Modal evidence, gravity inputs and ETABS comparisons have dedicated folders.\n"
+               if mrsm_case_layout else
+               "Folders: Model, Gravity, ESM, Modal, MRSM, LinearTH, NonlinearTH, Comparisons, Unclassified.\n")
+            +
+            ("Original solver output files are UNCHANGED. Only ZIP+manifest saved; "
+             "no extracted duplicate evidence tree.\n" if archive_only else
+             "Original solver output files are UNCHANGED. These are verified copies.\n")
+            + "The manifest links each review file to its original run path.\n"
+            "Missing SLS/native ETABS output stays missing, not zero.\n"
+            "Review EVIDENCE_MANIFEST.json for source path and SHA256 of every copy.\n"
+            "The ZIPs are meant for sharing and debugging. They do not establish code compliance.\n",
+            encoding="utf-8")
+        readme_bytes = readme.read_bytes()
+        for name, entries in archive_entries.items():
+            subset_counts = {module: 0 for module in MODULES}
+            for entry in entries:
+                subset_counts[entry["module"]] += 1
+            limited = dict(upload_manifest, entries=entries, file_count=len(entries),
+                           modules=subset_counts)
+            _write_organized_archive(
+                staged_zips[targets[name].name], limited, readme_bytes,
+                snapshot, manifest["entries"] if archive_only else None,
+            )
+
     latest = parent / "LATEST_ORGANIZED_RESULT.txt"
-    latest.write_text(
-        "FOLDER: " + str(destination) + "\n"
-        "MANIFEST: " + str(manifest_file) + "\n" +
-        "".join(label + "_ZIP: " + path + "\n" for label, path in archives.items()),
-        encoding="utf-8")
+    with tempfile.TemporaryDirectory(prefix=".loc_", dir=parent) as directory:
+        staged_latest = Path(directory) / "latest"
+        staged_latest.write_text(
+            "FOLDER: " + str(destination) + "\n"
+            "MANIFEST: " + str(manifest_file) + "\n" +
+            "".join(label + "_ZIP: " + path + "\n" for label, path in archives.items()),
+            encoding="utf-8")
+        staged_latest.replace(_refuse_linked_chain(latest))
     return {
         "folder": str(destination), "manifest": str(manifest_file),
         "zip_files": archives, "file_count": len(manifest["entries"]),

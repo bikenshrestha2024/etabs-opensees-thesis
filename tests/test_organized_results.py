@@ -47,6 +47,90 @@ class OrganizedReviewTests(unittest.TestCase):
                 for relative, snapshot in destinations.items():
                     self.assertEqual(archive.read(snapshot), (raw / relative).read_bytes())
 
+    def test_failed_combined_zip_preserves_previous_publication(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            gravity = root / "Gravity_Result.json"
+            gravity.write_bytes(b'{"run": 1}')
+            (root / "Modal_Result.json").write_bytes(b"{}")
+            first = publish_organized_results(root)
+            previous_archives = {
+                Path(path): Path(path).read_bytes()
+                for path in first["zip_files"].values()
+            }
+            parent = root / "Organized_Results"
+            latest = parent / "LATEST_ORGANIZED_RESULT.txt"
+            previous_locator = latest.read_bytes()
+            gravity.write_bytes(b'{"run": 2}')
+            original_write = zipfile.ZipFile.write
+            staged_payload_paths = []
+            staged_archives = set()
+
+            def fail_combined(archive, filename, arcname):
+                staged_payload_paths.append((Path(filename), arcname))
+                staged_archives.add(Path(archive.filename))
+                original_write(archive, filename, arcname)
+                # Each module contains one payload. The third archive combines both.
+                if len(staged_archives) == 3:
+                    raise OSError("Interrupted ZIP")
+
+            with patch.object(zipfile.ZipFile, "write", fail_combined):
+                with self.assertRaisesRegex(OSError, "Interrupted ZIP"):
+                    publish_organized_results(root)
+
+            self.assertEqual(latest.read_bytes(), previous_locator)
+            self.assertEqual(set(parent.iterdir()), {latest, Path(first["folder"])})
+            self.assertEqual(set((root / "07_EXPORT_ZIP").iterdir()), previous_archives.keys())
+            for path, payload in previous_archives.items():
+                self.assertEqual(path.read_bytes(), payload)
+
+            second = publish_organized_results(root)
+            combined = Path(second["zip_files"]["ALL_MODULES"])
+            self.assertIn(str(combined), latest.read_text(encoding="utf-8"))
+            self.assertIn(Path(second["folder"]).name, combined.name)
+            self.assertTrue(previous_archives.keys().isdisjoint(map(Path, second["zip_files"].values())))
+            for staged, member in staged_payload_paths:
+                self.assertLessEqual(len(str(staged)), len(str(Path(second["folder"]) / member)))
+            self.assertLessEqual(max(map(lambda path: len(str(path)), staged_archives)),
+                                 min(map(len, second["zip_files"].values())))
+            for path, payload in previous_archives.items():
+                self.assertEqual(path.read_bytes(), payload)
+            with zipfile.ZipFile(combined) as archive:
+                manifest = json.loads(archive.read("EVIDENCE_MANIFEST.json"))
+                entry = next(entry for entry in manifest["entries"] if entry["module"] == "Gravity")
+                self.assertEqual(entry["sha256"], sha256(gravity))
+                self.assertEqual(archive.read(entry["snapshot"]), gravity.read_bytes())
+
+    def test_revision_preserves_a_maximum_length_bundle_label(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "Gravity_Result.json").write_bytes(b"{}")
+            label = "G" * 128
+            report = publish_organized_results(root, bundle_name=label)
+            archive = Path(report["zip_files"][label])
+            stamp = Path(report["folder"]).name
+            self.assertEqual(archive.name, f"{label}_{stamp}_Review_UPLOAD.zip")
+            self.assertTrue(archive.is_file())
+
+    def test_valid_zip_with_incorrect_payload_is_never_published(self):
+        original_write = zipfile.ZipFile.write
+
+        def change_payload(archive, filename, arcname):
+            if arcname.endswith("Gravity_Result.json"):
+                archive.writestr(arcname, b'{"run": 2}')
+            else:
+                original_write(archive, filename, arcname)
+
+        for archive_only in (False, True):
+            with self.subTest(archive_only=archive_only), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / "Gravity_Result.json").write_bytes(b'{"run": 1}')
+                with patch.object(zipfile.ZipFile, "write", change_payload):
+                    with self.assertRaisesRegex(OSError, "ZIP member digest"):
+                        publish_organized_results(root, archive_only=archive_only)
+                self.assertEqual(list((root / "Organized_Results").iterdir()), [])
+                self.assertEqual(list((root / "07_EXPORT_ZIP").iterdir()), [])
+
     def test_classification(self):
         self.assertEqual(classify("MRSM_Results_V134.xlsx"), "MRSM")
         self.assertEqual(classify("NBC105_ESM_Force_Profile_ULS_X.png"), "ESM")
