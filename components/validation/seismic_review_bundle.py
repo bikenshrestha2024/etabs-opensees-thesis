@@ -7,7 +7,6 @@ import json
 import os
 from pathlib import Path
 import shutil
-from tempfile import TemporaryDirectory
 from threading import Lock
 import zipfile
 
@@ -347,14 +346,13 @@ def _approved_mrsm_evidence(source, results, run_metadata):
 
 
 def _publish_bundle(review_root, zip_root, manifest, template):
+    from components.inputs.output_contract import stage_new_review_bundle
+
     method = manifest["method"]
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     package = review_root/(method + "_Review_" + stamp)
     zip_path = zip_root/(package.name + "_UPLOAD.zip")
-    # Stage beside the destination on the same volume. A failed export leaves no snapshot.
-    with TemporaryDirectory(prefix=".review-", dir=review_root) as staging:
-        stage = Path(staging)/package.name
-        stage.mkdir()
+    with stage_new_review_bundle(package, zip_path) as (stage, staged_zip):
         for entry in manifest["collected"]:
             dest = stage/entry["path"]
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -387,7 +385,6 @@ def _publish_bundle(review_root, zip_root, manifest, template):
             item["bytes"] for item in manifest["duplicates"])
         (stage/"REVIEW_MANIFEST.json").write_text(
             json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
-        staged_zip = Path(staging)/zip_path.name
         with zipfile.ZipFile(staged_zip, "x", compression=zipfile.ZIP_DEFLATED,
                              compresslevel=9, allowZip64=True) as archive:
             for file in sorted(stage.rglob("*")):
@@ -401,12 +398,6 @@ def _publish_bundle(review_root, zip_root, manifest, template):
                 with archive.open(name) as archived:
                     if hashlib.file_digest(archived, "sha256").hexdigest() != digest:
                         raise IOError("Review ZIP member digest mismatch: " + name)
-        stage.rename(package)
-        try:
-            staged_zip.rename(zip_path)
-        except OSError:
-            package.rename(stage)
-            raise
     return package, zip_path, manifest
 
 

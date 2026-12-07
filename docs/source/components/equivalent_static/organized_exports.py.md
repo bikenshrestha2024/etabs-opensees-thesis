@@ -2,6 +2,8 @@
 
 The combined exporter writes `ESM_Combined_Inspection.xlsx` and its manifest under `03_ESM/REVIEW_SNAPSHOTS/<UTC timestamp>_<unique suffix>`. It writes the ZIP with the same identifier to `03_ESM/07_EXPORT_ZIP`. The selected model folder supplies the evidence. A legacy selection can still supply files without becoming the ZIP destination. `LATEST_ESM_COMBINED_EXPORT.txt` links the review workbook, ZIP and manifest.
 
+The publisher stages the workbook, manifest and expanded review under the review destination. It stages the ZIP under the upload destination and checks its CRC before publishing the pair. A failed ZIP write or publication leaves the previous review and locator available. [Shared output contract](../inputs/output_contract.py.md)
+
 **Why:** The original six X/Y ESM scripts and per-case JSON, CSV, XLSX and PNG are scattered among unrelated gravity and seismic results. Earlier export controls were difficult to find and lacked one combined inspection workbook.
 
 **When:** Export after computing ESM cases; this does NOT launch ETABS or OpenSees.

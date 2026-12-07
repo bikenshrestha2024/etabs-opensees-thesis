@@ -185,6 +185,40 @@ def stage_new_report_bundle(destination, filenames):
                 os.link(source, target)
 
 
+@contextmanager
+def stage_new_review_bundle(snapshot, archive):
+    """Stage an expanded review and its archive beside their final paths.
+
+    [REF docs/source/components/inputs/output_contract.py.md]
+    Yield the staged folder and ZIP path. Let the caller verify its archive
+    before publishing either artifact and update its locator after success.
+    """
+    from components.inputs.export_mirror import require_unlinked_export_path
+
+    snapshot = require_unlinked_export_path(snapshot).resolve()
+    archive = require_unlinked_export_path(archive).resolve()
+    if snapshot.exists():
+        raise FileExistsError(f"Review folder already exists: {snapshot}")
+    snapshot.parent.mkdir(parents=True, exist_ok=True)
+    require_unlinked_export_path(snapshot)
+    with tempfile.TemporaryDirectory(prefix=".staged_review_", dir=snapshot.parent) as directory:
+        staged_snapshot = Path(directory) / snapshot.name
+        staged_snapshot.mkdir()
+        folder_published = False
+        try:
+            with stage_new_report_bundle(archive.parent, (archive.name,)) as (_, staged_reports):
+                yield staged_snapshot, staged_reports / archive.name
+                require_unlinked_export_path(snapshot)
+                if snapshot.exists():
+                    raise FileExistsError(f"Review folder already exists: {snapshot}")
+                staged_snapshot.rename(snapshot)
+                folder_published = True
+        except (OSError, ValueError):
+            if folder_published:
+                snapshot.rename(staged_snapshot)
+            raise
+
+
 def write_table(path, rows, *, columns):
     """[REF docs/source/components/inputs/output_contract.py.md]
     Use consistent CSV headers/order; reject nonfinite numeric evidence.

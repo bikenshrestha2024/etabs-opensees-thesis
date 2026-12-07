@@ -12,6 +12,8 @@ ESM provenance comes from the selected model export's top-level artifacts, with 
 
 Automatic and manual ESM and MRSM reviews reuse an existing snapshot and ZIP when the source files, normalized template rows, and evidence manifest match and the archive passes integrity checks. The template fingerprint covers cell data, so a new Excel timestamp alone has no effect. Changed evidence or a damaged archive produces a new revision with its own saved path. MRSM retains case-local review publication.
 
+The expanded snapshot and ZIP are staged under their destination directories. The exporter reads and verifies each archive member before publishing either artifact. Exclusive ZIP publication preserves a competing archive and rolls back the new snapshot on failure. The locators update after publication succeeds. [Shared output contract](../inputs/output_contract.py.md)
+
 ## Engineering data contract and limitations
 
 An original ETABS-linked calculation workbook (source Aw and adopted period) is not a response result from ETABS analysis. The separate ETABS Native tab remains blank absent native ETABS results, and must not be represented as validated. The code does not read or alter source EDBs.
