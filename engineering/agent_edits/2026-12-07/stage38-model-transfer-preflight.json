@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-07",
+  "tool": "Codex",
+  "model": "UNKNOWN",
+  "base": "01c092f333d666c17ea75fb8a1143cca7f971ed4",
+  "scope": "Treat ETABS as the reference model reader and reject incomplete source transfers before Stage 38 OpenSeesPy preflight.",
+  "contract": {
+    "physical_foundation_supports": 32,
+    "shear_wall_mesh_points": 44,
+    "full_gravity": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 Table 5-1"
+  },
+  "verification": {
+    "focused_pytest": "88 tests and 137 subtests passed",
+    "reference_edb_intake": "Matches the prior project reference digest. The Linux transfer stopped before opening the source at the Windows COM dependency.",
+    "incomplete_transfer": "Stage 38 rejected the new transfer marker before creating results.",
+    "offline_opensees_preflight": "The existing archived Storey 23/25 export and registered Kocaeli pair passed Stage 38 check-only on Linux.",
+    "project_native_acceptance": "Open. Requires a completed native model export from the Storey 3/25 EDB."
+  }
+}

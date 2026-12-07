@@ -48,10 +48,11 @@ The owner supplied the native EDB. Its header reports ETABS 23.2.0, the same rel
 
 The follow-up EDB and EBK are byte-identical. The companion ETABS text snapshot provides a separate source cross-check. Its 750 beam, 450 column and 112 brace objects match the workbook by bay and storey, ordered end joints, assigned sections and rigid-zone factor. All 375 wall objects and 350 floor objects match by ordered point identities. The text includes 23 nonlinear modal history definitions, including the preload, and agrees with the workbook's FNA timing and acceleration assignments. It has no direct-integration history case. Embedded Kobe and Gorkha timestamps and ordinates match both registered components exactly. The text defines FVD and BRB properties. No explicit link-object placement was found. The private byte-preserving E2K copy is available for native recovery. Its import and the Stage 38 audit outputs still require Windows ETABS.
 
-Use the existing worker in the Windows environment with licensed ETABS and its OAPI. Select a new private export root and enable the live area-load audit and categorized export. The variables below stand for local paths.
+Use the existing worker for the one-time model transfer in the Windows `etabs_env312` environment. It reads the reference model through the ETABS API. The earlier FNA output is optional historical comparison evidence. OpenSeesPy runs all gravity, modal and NLTHA processing for this workflow. Select a new private export root and enable the live area-load audit and categorized export. The variables below stand for local paths.
 
 ```powershell
-python tools/etabs_conversion_worker.py --edb "$sourceEdb" --output "$exportRoot" --include-live --categorize
+conda run --no-capture-output -p 'D:\condaenvs\etabs_env312' python tools/etabs_conversion_worker.py `
+  --edb "$sourceEdb" --output "$exportRoot" --include-live --categorize
 ```
 
 Check the resulting `IMPORT_COMPLETION.json`, its source/report fingerprints and the assembly report. Read back the three Stage 38 files listed above. Match the 112 source braces against the reviewed CO/BT/CT IDs and review the 32 supports, 44 wall-mesh points, wall openings, load conversion and the project materials. Compare the full 1.0D + 1.0L benchmark and the NBC seismic weight on their respective bases. Check any FVD and BRB assignments and parameters before running the device lots. Then run Stage 38 preflight and a short XY/YX trial in each lot with `--component-history all`. Use the saved response pairs and constitutive indicators to assess hysteresis and inelastic onset. [Stage 38 runbook](../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md) · [Three-lot comparison guide](../source/components/nonlinear_time_history/lot_comparison.py.md)

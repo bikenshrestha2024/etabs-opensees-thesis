@@ -45,30 +45,48 @@ All six are **required and SHA-verified** by `source_model_handoff.py::stage_exi
 
 ## 4. Running NLTHA immediately on the existing exported model
 
-From the **current main GitHub repo checkout** in the user's Windows/Spyder Python 3.12 `etabs_env312` environment with a working native OpenSeesPy installation, run:
+### Transfer the reference model once
+
+ETABS supplies the reference model and authored assignments. The Windows conversion worker reads a private copy of the EDB through the ETABS API and writes the connected OpenSees model and its source audits. Historical FNA output is optional comparison evidence. Use `--include-live` to include the ordinary live-load assignments in the transfer audit. From the repository root in PowerShell, set `$sourceEdb` to the reference EDB and `$exportRoot` to a new private folder.
 
 ```powershell
-python tools/run_existing_nltha.py `
-  --model-folder "D:\Thesis\OpenSees_Exports\CURRENT_MODEL_RUN" `
-  --x-path "D:\Thesis\GroundMotions\Matched_Kobe_A.txt" `
-  --y-path "D:\Thesis\GroundMotions\Matched_Kobe_B.txt" `
-  --output-dir "D:\Thesis\OpenSees_Exports\CURRENT_MODEL_RUN\07_NONLINEAR_TIME_HISTORY\Kobe\ULS\PAPER_BASELINE" `
-  --event Kobe --variant-id UNVERIFIED --limit-state ULS --dt-s 0.005
+$envPrefix = 'D:\condaenvs\etabs_env312'
+conda run --no-capture-output -p $envPrefix python -c "import openseespy.opensees as ops; print(ops.version())"
+if ($LASTEXITCODE -ne 0) { throw 'OpenSeesPy import failed' }
+conda run --no-capture-output -p $envPrefix python tools/etabs_conversion_worker.py `
+  --edb "$sourceEdb" --output "$exportRoot" --include-live --categorize
+if ($LASTEXITCODE -ne 0) { throw 'ETABS model transfer failed' }
 ```
 
-The model, motion and output paths above are **illustrative placeholders**, not claimed existing on disk. Replace with matching real local files. The script **executes** the same local original source geometry through the repo's existing research nonlinear builder. Default is the **full motion duration** and both **XY/YX** in separate fresh OpenSees model builds. Since these sections use PEER source-transfer assumptions, even a numerical full record is **`COMPLETED_EXPLORATORY_RECORD`**, NOT `THESIS_NLTHA` material acceptance.
+Check `01_ETABS_EXPORT/00_MANIFEST/IMPORT_COMPLETION.json` and use `$exportRoot` as `--model-folder`. Stage 38 rejects an export marked incomplete even if all six model files are present. Transfer and review the assigned geometry, restraints, diaphragms, sections and loads once. OpenSeesPy performs the connected model build, gravity preload, modal extraction, XY/YX time integration and response recording using the exported inputs. Those stages can run on any supported OpenSeesPy environment with the reviewed export and ground motions. [Conversion worker guide](../source/tools/etabs_conversion_worker.py.md)
+
+### Run OpenSeesPy on the transferred model
+
+From the current GitHub checkout, use the Windows Conda prefix directly. Start with a short paired trial using the registered Kocaeli components.
+
+```powershell
+$envPrefix = 'D:\condaenvs\etabs_env312'
+conda run --no-capture-output -p $envPrefix python tools/run_existing_nltha.py `
+  --model-folder "D:\Thesis\OpenSees_Exports\CURRENT_MODEL_RUN" `
+  --x-path "D:\Thesis\GroundMotions\Matched_RSN1165_KOCAELI_IZT090(1).txt" `
+  --y-path "D:\Thesis\GroundMotions\Matched_RSN1165_KOCAELI_IZT180.txt" `
+  --output-dir "D:\Thesis\OpenSees_Exports\CURRENT_MODEL_RUN\07_NONLINEAR_TIME_HISTORY\Kocaeli\ULS\SHORT_TRIAL" `
+  --event Kocaeli --variant-id UNVERIFIED --limit-state ULS --dt-s 0.005 --trial-duration-s 0.05
+```
+
+Substitute the actual local paths and source variant. The script executes the source geometry through the research nonlinear builder, with separate fresh OpenSees model builds for XY and YX. For a full-record case use a fresh solver output directory and omit `--trial-duration-s`. The expected completed status under the PEER research-transfer basis is `EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN`.
 
 For a lightweight read-only input/section audit (does not solve):
 
 ```powershell
-python tools/run_existing_nltha.py --model-folder "D:\Thesis\OpenSees_Exports\CURRENT_MODEL_RUN" --x-path "D:\Thesis\GroundMotions\Matched_Kobe_A.txt" --y-path "D:\Thesis\GroundMotions\Matched_Kobe_B.txt" --output-dir "D:\Thesis\NLTHA_Check\Kobe" --event Kobe --variant-id UNVERIFIED --check-only
+conda run --no-capture-output -p $envPrefix python tools/run_existing_nltha.py --model-folder "D:\Thesis\OpenSees_Exports\CURRENT_MODEL_RUN" --x-path "D:\Thesis\GroundMotions\Matched_RSN1165_KOCAELI_IZT090(1).txt" --y-path "D:\Thesis\GroundMotions\Matched_RSN1165_KOCAELI_IZT180.txt" --output-dir "D:\Thesis\NLTHA_Check\Kocaeli" --event Kocaeli --variant-id UNVERIFIED --check-only
 ```
 
-For a short Kobe diagnostic, append `--trial-duration-s 0.1`. The runner independently checks the finite, ordered XY and YX histories through the requested endpoint before it records `EXPLORATORY_TRUNCATED_TRIAL_ONLY`. Evidence check 8 can show **Paired research trial complete**. Full-duration numerical results and engineering acceptance have separate evidence checks.
+The runner independently checks the finite, ordered XY and YX histories through the requested endpoint before it records `EXPLORATORY_TRUNCATED_TRIAL_ONLY`. Evidence check 8 can show **Paired research trial complete**. Full-duration numerical results and engineering acceptance have separate evidence checks.
 
 ### Publish one run and its response package together
 
-Use the existing full-record command above with `--response-package "$comparisonZip"`, where `$comparisonZip` is a new `.zip` in an existing comparison folder. Both the explicit source command and `--matrix-config` accept this option. The default package lot is `conventional`. Select `--response-lot fvd` or `--response-lot brb` when the source has the corresponding active device overrides. To publish all reviewed Storey 3/25 responses, also pass `--study-role-review "$roleReview"`. That option selects all eligible component recorders and requires the source CO, BT and CT assignments to match the review. Use a fresh solver destination and keep the ZIP outside the solver results directory.
+For a source-attributed run, add `--response-package "$comparisonZip"`, where `$comparisonZip` is a new `.zip` in an existing comparison folder. Both the explicit source command and `--matrix-config` accept this option. The default package lot is `conventional`. Select `--response-lot fvd` or `--response-lot brb` when the source has the corresponding active device overrides. To publish all reviewed Storey 3/25 responses, also pass `--study-role-review "$roleReview"`. That option selects all eligible component recorders and requires the source CO, BT and CT assignments to match the review. Use a fresh solver destination and keep the ZIP outside the solver results directory.
 
 Stage 38 checks the selected lot and any reviewed roles before starting OpenSees. It gives Module 33 the actual output directory only after both orientations pass accepted-history verification. The ZIP contains the recorder coverage, building, component and device histories, device demands and normalized curves. Full and short runs keep their existing evidence statuses. `NLTHA_Response_Package.json` in the actual results folder links the ZIP and verified solver status by SHA-256. [Response package and accepted channels](../source/components/nonlinear_time_history/lot_comparison.py.md#export-all-checked-response-tables)
 

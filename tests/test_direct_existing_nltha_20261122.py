@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from components.inputs.project_output_layout import IMPORT_INCOMPLETE, LEGACY_IMPORT_INCOMPLETE
 from components.nonlinear_time_history.source_model_handoff import (
     stage_existing_model_sources, solver_reaction_support_tags, literature_section_inventory
 )
@@ -52,6 +53,21 @@ class ExistingModelNLTHATests(unittest.TestCase):
             with self.assertRaisesRegex(FileNotFoundError,"OpenSees_Element_Connectivity"):
                 stage_existing_model_sources(src,p/"out")
             self.assertFalse((p/"out").exists())
+
+    def test_preflight_rejects_interrupted_transfer_with_stale_model_files(self):
+        for marker_name in (IMPORT_INCOMPLETE, LEGACY_IMPORT_INCOMPLETE):
+            with self.subTest(marker=marker_name), tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                source = self._source(root / "export")
+                marker = source / marker_name
+                marker.parent.mkdir(parents=True)
+                marker.write_text('{"status": "IMPORT_INCOMPLETE"}', encoding="utf-8")
+                config = make_research_nltha_config(model_folder=source, output_dir=root / "results",
+                                                   x_path=root / "a.txt", y_path=root / "b.txt",
+                                                   event="Kocaeli", variant_id="STOREY3_CAP25")
+                with self.assertRaisesRegex(RuntimeError, "model transfer is incomplete"):
+                    preflight_existing_model(config)
+                self.assertFalse((root / "results").exists())
 
     def test_real_reaction_set_is_from_live_solver_not_76_source_rows(self):
         primary=sorted(PROJECT_PRIMARY_32)

@@ -2,6 +2,8 @@
 
 **Responsibility:** spawn-safe, independent ETABS source-to-OpenSees conversion process invoked by `components.ui.application.App._run`; original `convert_model` is reused without changing numerical/geometry assignments.
 
+The worker uses ETABS only as the reader for the reference model and assignments. The connected assembly and later analysis run in OpenSeesPy. Saved FNA output serves as optional historical comparison evidence. [Windows handoff and OpenSeesPy run](../../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md#transfer-the-reference-model-once)
+
 The worker receives `--edb`, `--output`, optional `--include-live` and `--categorize`. It creates the project output layout, checks optional gravity workbooks without blocking EDB extraction, runs existing `convert_model` on the same worker main thread that owns ETABS COM, verifies that the expected `OpenSees_Complete_Export_Report_V118.json` exists, and optionally produces organized export mirrors.
 
 Optional workbook availability is recorded in `01_ETABS_EXPORT/00_MANIFEST/Optional_Workbook_Conversion_Audit.json`. The worker skips optional LFS pointers, leaving workbook recovery to the explicit evidence workflow. [Workbook recovery and audit guide](../components/inputs/lfs_workbook_recovery.py.md)
