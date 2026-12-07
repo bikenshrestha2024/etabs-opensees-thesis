@@ -152,6 +152,85 @@ class TestConversionGuiIsolation(unittest.TestCase):
                 self.assertIsNone(application.App._model_review_folder(gui))
                 warning.assert_called_once()
 
+    def test_post_import_actions_block_saved_files_until_retry_finishes(self):
+        from components.ui import application
+
+        actions = (
+            "_refresh_saved_source_views",
+            "_generate_storey_gravity_excel",
+            "_open_assembled_mesh_view",
+            "_open_id_lookup",
+            "_open_load_audit_explanation",
+            "_rebuild_complete_export",
+        )
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            files = (
+                "OpenSees_Complete_Model_Data_V118.json",
+                "OpenSees_Complete_Model_Config_V118.json",
+                "OpenSees_Complete_Export_Report_V118.json",
+                "OpenSees_ID_Lookup.html",
+            )
+            for filename in files:
+                (root / filename).write_text("leftover from previous import", encoding="utf-8")
+            gui = Mock()
+            gui.out.get.return_value = str(root)
+            gui._conversion_process = None
+            gui._source_view_refresh_running = False
+            gui._storey_gravity_excel_running = False
+            gui._assembled_view_running = False
+            gui._model_review_folder.side_effect = lambda: application.App._model_review_folder(gui)
+
+            with (
+                patch.object(application.messagebox, "showinfo"),
+                patch.object(application.messagebox, "showwarning") as warning,
+                patch.object(application.messagebox, "showerror"),
+                patch("threading.Thread") as thread,
+                patch("webbrowser.open") as browser,
+                patch("OpenSees_Mapping_GUI_V125.show_load_audit") as load_audit,
+                patch("OpenSees_Release_Health_V142.repair",
+                      return_value={"runtime_path": "test runtime"}) as repair,
+                patch("OpenSees_Complete_Export_V118.prepare_complete_export",
+                      return_value=({"report": files[2]}, {"assembly_errors": []})) as assemble,
+            ):
+                for relative_marker in (
+                    "01_ETABS_EXPORT/00_MANIFEST/IMPORT_INCOMPLETE.json",
+                    "00_SOURCE_MANIFEST/IMPORT_INCOMPLETE.json",
+                ):
+                    marker = root / relative_marker
+                    marker.parent.mkdir(parents=True, exist_ok=True)
+                    marker.write_text("{}", encoding="utf-8")
+                    for action in actions:
+                        with self.subTest(marker=relative_marker, action=action):
+                            warning.reset_mock()
+                            getattr(application.App, action)(gui)
+                            warning.assert_called_once()
+                            self.assertEqual(warning.call_args.args[0], "Incomplete ETABS import")
+                    marker.unlink()
+                thread.assert_not_called()
+                browser.assert_not_called()
+                load_audit.assert_not_called()
+                repair.assert_not_called()
+                assemble.assert_not_called()
+
+                for action in actions[:-1]:
+                    getattr(application.App, action)(gui)
+                self.assertEqual(thread.return_value.start.call_count, 3)
+                browser.assert_called_once_with((root / files[-1]).resolve().as_uri())
+                load_audit.assert_called_once_with(gui.root, str(root.resolve()))
+
+                runtime_audit = (root / "OpenSees_Runtime_V118" / "components" /
+                                 "model" / "single_count_self_weight.py")
+                runtime_audit.parent.mkdir(parents=True)
+                runtime_audit.write_text("ZERO_SELF_WEIGHT_NO_FACTORS_NEEDED", encoding="utf-8")
+                gui.log.side_effect = lambda _message: gui.out.get.configure_mock(
+                    return_value=str(root / "other-export"))
+                application.App._rebuild_complete_export(gui)
+                repair.assert_called_once()
+                assemble.assert_called_once_with(
+                    str(root.resolve()), frame_mapping=application.ETABS_TO_OPENSEES_SECTION)
+                gui._sync_export_mirror.assert_called_once_with(root.resolve())
+
     def test_completed_export_view_remains_bound_to_the_worker_folder(self):
         from components.ui import application
 

@@ -17,6 +17,7 @@ This numbered folder is the **front door** to the thesis review backbone. Existi
 |---|---|---|---|
 | 00 | Original source and input identity | [Input provenance](../REVIEW_MAIN/00_INPUT_PROVENANCE/REVIEW.md) | EDB/workbook and source SHA, LFS identity |
 | Model | Model export and library | [Model review](../REVIEW_MAIN/00_MODEL/REVIEW.md) | Assembly config and material-library workbook provenance |
+| Import | ETABS source conversion | [Import review](../REVIEW_MAIN/01_ETABS_IMPORT/REVIEW.md) | Export completion and post-import workbench actions |
 | 01 | Gravity | [Gravity](../REVIEW_MAIN/01_GRAVITY/REVIEW.md) | 32/76/97 support checks and load transfer |
 | 02 | Equivalent static method | [ESM](../REVIEW_MAIN/02_ESM/REVIEW.md) | Source Aw/T1 workbook and seismic force |
 | 03 | Modal | [Modal](../REVIEW_MAIN/03_MODAL/REVIEW.md) | T1 X/Y, mass and source stiffness |
