@@ -72,3 +72,4 @@ verified_values_register_tool,tools/build_verified_values_register.py,NEW_WITH_J
 source_purity,components/nonlinear_time_history/source_purity.py,NEW_WITH_JUSTIFICATION,"Per-component literature source ledger and single-source gate for NLTHA material assignment",UNIT_TESTED_NATIVE_FULL_BUILDING_PENDING
 verification_studio,tools/verification_studio/ETABS_OpenSees_Verification_Studio_ALL_IN_ONE.py,EXISTING,"Independent B01–B12 benchmark owner for numbered launcher 35",COMPONENT_BENCHMARK_TESTED
 ground_motion_provenance,tools/verify_original_matched_pairs.py,EXISTING,"Original and matched waveform lineage audit owner for numbered launcher 36",SOFTWARE_TESTED_SOURCE_DATA_PENDING
+steel_calibration_results,components/validation/steel_calibration_results.py,NEW_WITH_JUSTIFICATION,"Shared Steel02 completion artifact names and hash-checked saved result reader for the CLI and workbench",UNIT_TESTED_NOT_PROJECT_VERIFIED

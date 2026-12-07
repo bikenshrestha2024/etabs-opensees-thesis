@@ -1,6 +1,6 @@
 # ETABS/OpenSees independent comparison and engineering review
 
-**Active owner:** `components/validation/` · **Current Python modules:** 50 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/validation/` · **Current Python modules:** 51 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -59,6 +59,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [settings_audit.py](settings_audit.py)
 - [sfi_worker.py](sfi_worker.py)
 - [steel_calibration_gui.py](steel_calibration_gui.py)
+- [steel_calibration_results.py](steel_calibration_results.py)
 - [thesis_evidence_dashboard.py](thesis_evidence_dashboard.py)
 - [torsion_check.py](torsion_check.py)
 - [visual_materials.py](visual_materials.py)
