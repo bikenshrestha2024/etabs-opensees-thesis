@@ -50,6 +50,7 @@ def lots(tmp_path, monkeypatch):
         staged.mkdir(parents=True)
         for name in REQUIRED_SOURCE_FILES:
             _write(staged / name, {})
+        _write(staged / REQUIRED_SOURCE_FILES[1], dict(display_member_roles={"B1": "CO"}))
         model_path = staged / REQUIRED_SOURCE_FILES[0]
         _write(model_path, dict(frames=[dict(object="B1", nodes=[1, 2], category="BRACE"),
                                        dict(object="B2", nodes=[3, 4], category="BRACE")],
@@ -220,3 +221,137 @@ def test_compare_detail_joins_exact_sources_and_keeps_missing_rows_blank(lots):
     assert bending["fvd_min_time_s"] == 0.005
     assert bending["brb_min"] is None
     assert bending["coverage"] == "PARTIAL"
+
+
+def _bind(lot, orientation, *artifacts, history_changed=False):
+    case = lot / orientation
+    summary = case / "Case_Summary.json"
+    declared = {name: source_sha256(case / name) for name in artifacts}
+    _edit(summary, response_artifacts_sha256=declared)
+    status = lot / "DIRECT_EXISTING_NLTHA_STATUS.json"
+    payload = json.loads(status.read_text(encoding="utf-8"))
+    checked = payload["independently_checked_case_histories"][orientation]
+    checked["case_summary_sha256"] = source_sha256(summary)
+    if history_changed:
+        checked["history_sha256"] = source_sha256(case / "Building_Nonlinear_history.csv")
+    _write(status, payload)
+
+
+def _base_evidence(lot, *, curve_times=(0, 0.005, 0.01)):
+    from components.shared.response_recorders import REACTION_COMPONENTS
+
+    case = lot / "XY"
+    history = case / "Building_Nonlinear_history.csv"
+    with history.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(("time_s", *REACTION_COMPONENTS, "Storey_1_UX_m", "Storey_1_UY_m",
+                         "base_shear_X_kN", "base_shear_Y_kN"))
+        for time, value in ((0, 0), (0.005, -12), (0.01, 5)):
+            writer.writerow((time, value, -value, 0, value * 2, 0, 0,
+                             0.002 if time else 0, -0.001 if time else 0, -value, value))
+    name = "BaseShear_RoofDisplacement_XY.csv"
+    with (case / name).open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(("time_s", "roof_UX_m", "roof_UY_m", "base_shear_X_kN", "base_shear_Y_kN"))
+        for time in curve_times:
+            shear = {0: 0, .005: 12, .01: -5}[time]
+            writer.writerow((time, 0.002 if time else 0, -0.001 if time else 0, shear, -shear))
+    _bind(lot, "XY", name, history_changed=True)
+
+
+def test_compare_signed_reactions_and_export_excel_bundle(lots, tmp_path):
+    from openpyxl import load_workbook
+    from components.nonlinear_time_history.lot_comparison import compare_lots, main
+
+    _base_evidence(lots[0])
+    rows = compare_lots(*lots, table="envelopes")
+    force = next(row for row in rows if row["channel"] == "support_reaction_Fx_kN")
+    moment = next(row for row in rows if row["channel"] == "support_reaction_Mx_kNm")
+    assert (force["conventional_min"], force["conventional_min_time_s"], force["conventional_max"]) == (-12, 0.005, 5)
+    assert force["fvd_min"] is None
+    assert moment["unit"] == "kNm"
+    assert moment["conventional_min"] == -24
+    output = tmp_path / "comparison.xlsx"
+    assert main([*(str(path) for path in lots), "--output", str(output)]) == 0
+    with output.open("rb") as stream:
+        book = load_workbook(stream, read_only=True)
+        assert {"Global peaks", "Signed envelopes", "Coverage", "Base curves"} <= set(book.sheetnames)
+        points = book["Base curves"].values
+        fields = next(points)
+        point = next(item for item in map(lambda row: dict(zip(fields, row)), points)
+                     if item["time_s"] == 0.005 and item["curve"] == "X")
+        assert point["lot"] == "conventional"
+        assert point["displacement_m"] == 0.002
+        assert point["force_kN"] == 12
+        book.close()
+
+
+def test_export_curves_rejects_clock_gap_without_publishing(lots, tmp_path):
+    from components.nonlinear_time_history.lot_comparison import main
+
+    _base_evidence(lots[0], curve_times=(0, 0.01))
+    output = tmp_path / "curves.csv"
+    with pytest.raises(SystemExit):
+        main([*(str(path) for path in lots), "--table", "curves", "--output", str(output)])
+    assert not output.exists()
+
+
+def test_exports_bound_component_and_device_curves_through_module_33(lots, tmp_path):
+    from runpy import run_path
+    from openpyxl import load_workbook
+
+    case = lots[0] / "XY"
+    component = "Component_Accepted_History.csv"
+    coverage = "Component_Recorder_Coverage.json"
+    component_path = case / component
+    component_path.write_text(
+        "time_s,element_tag,source_namespace,source_object,category,axial_extension_m,axial_force_tension_positive_kN\n"
+        "0,100001,FRAME,B1,CONVENTIONAL OUTRIGGER,0,0\n"
+        "0.005,100001,FRAME,B1,CONVENTIONAL OUTRIGGER,-0.01,-10\n"
+        "0.01,100001,FRAME,B1,CONVENTIONAL OUTRIGGER,0.01,20\n", encoding="utf-8")
+    _write(case / coverage, dict(recording_status="SAMPLING_ENDED", components=[
+        dict(element_tag=100001, source_namespace="FRAME", source_object="B1",
+             category="CONVENTIONAL OUTRIGGER", recorded_channels=["axial_extension_m",
+                                                                  "axial_force_tension_positive_kN"])]))
+    _bind(lots[0], "XY", component, coverage)
+    case = lots[1] / "XY"
+    device = "Device_Accepted_Step_History.csv"
+    demand = "Device_Demand_Summary.csv"
+    (case / device).write_text(
+        "time_s,element_tag,source_frame,device_kind,relative_displacement_m,signed_force_kN,sign_convention\n"
+        "0,100001,B1,FVD,0,0,UNVERIFIED\n"
+        "0.005,100001,B1,FVD,-0.02,-30,UNVERIFIED\n"
+        "0.01,100001,B1,FVD,0.03,40,UNVERIFIED\n", encoding="utf-8")
+    (case / demand).write_text(
+        "element_tag,source_frame,device_kind,samples,peak_force_kN,peak_displacement_m\n"
+        "100001,B1,FVD,3,40,0.03\n", encoding="utf-8")
+    _bind(lots[1], "XY", device, demand)
+    module_33 = run_path(str(Path(__file__).resolve().parents[1] / "33_COMPARE_OUTRIGGERS.py"))["main"]
+    output = tmp_path / "all curves.csv"
+    args = ["--lots", *(str(path) for path in lots)]
+    assert module_33([*args, "--table", "curves", "--output", str(output)]) == 0
+    with output.open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    assert [(row["lot"], row["source_object"], row["force_sign"]) for row in rows[::3]] == [
+        ("conventional", "B1", "TENSION_POSITIVE"), ("fvd", "B1", "UNVERIFIED")]
+    assert [float(row["force_kN"]) for row in rows] == [0, -10, 20, 0, -30, 40]
+    assert {row["source_brace_role"] for row in rows} == {"CO"}
+    workbook = tmp_path / "report.xlsx"
+    assert module_33([*args, "--output", str(workbook)]) == 0
+    book = load_workbook(workbook, read_only=True)
+    try:
+        rows = book["Device demand"].values
+        summary = dict(zip(next(rows), next(rows)))
+        assert summary["peak_force_kN"] == 40
+        assert summary["peak_displacement_m"] == 0.03
+        assert summary["source_brace_role"] == "CO"
+    finally:
+        book.close()
+
+    component_path.write_text(component_path.read_text(encoding="utf-8").replace(
+        "-0.01,-10", "-0.01,"), encoding="utf-8")
+    _bind(lots[0], "XY", component, coverage)
+    rejected = tmp_path / "rejected.csv"
+    with pytest.raises(SystemExit):
+        module_33([*args, "--table", "curves", "--output", str(rejected)])
+    assert not rejected.exists()

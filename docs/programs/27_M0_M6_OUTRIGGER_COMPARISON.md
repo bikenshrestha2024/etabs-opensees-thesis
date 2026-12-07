@@ -26,3 +26,8 @@ The optional flag adds a separate `literature_context` object using the existing
 ## 2026-12-06 — completed-case and excitation consistency (Module 33)
 
 Require the existing exploratory writer's outer `status=COMPLETED_EXPLORATORY_RECORD`, `diagnostic_excitation=XY` (simultaneous two-component input, independent of XY/YX orientation), and completion gate's Boolean `time_monotonic=true` before aggregation. Contradictory, missing or malformed declarations fail closed even when the other nested completion flags look valid. Older incomplete summaries remain historical evidence and are not automatically upgraded. All duration, source SHA, case matching, metric, aggregation, and research-only approval checks remain unchanged. This verifies declared summary consistency only, not raw recorder contents, actual applied commands, model bytes or native convergence. Regression: `tests/verify_variant_comparison.py`.
+
+
+## Conventional, FVD and BRB runs
+
+Use `33_COMPARE_OUTRIGGERS.py --lots CONVENTIONAL FVD BRB --output Comparison.xlsx` for one registered record pair, structural variant and limit state. Supply the three completed Stage 38 `02_RESULTS` directories in that order. Select `--table curves` for all bound synchronized force–displacement pairs. The workbook includes signed storey, support and component extrema, device demands, coverage and base curves by default. [Three-lot evidence requirements and export commands](../source/components/nonlinear_time_history/lot_comparison.py.md)

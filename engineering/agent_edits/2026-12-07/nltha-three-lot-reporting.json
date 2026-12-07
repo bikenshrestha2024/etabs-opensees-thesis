@@ -1,0 +1,57 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "inspection_baseline": "4ecc440962ef4f14cc34a6d00a09df6df7b274d6",
+  "integration_base": "c82f11d19c988ccb7dd9010ffaf18f033ac2b289",
+  "branch": "codex/nltha-three-lot-comparison",
+  "scope": "Extend the existing Stage 38 three-lot reader and Module 33 launcher. Preserve Stage 38 source, accepted-duration and device-placement gates.",
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "1.0D+1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2 Table 5-1",
+    "current_private_edb_and_workbook": "UNAVAILABLE",
+    "physical_source_edits": []
+  },
+  "owners": [
+    "33_COMPARE_OUTRIGGERS.py",
+    "components/nonlinear_time_history/lot_comparison.py",
+    "tests/test_nltha_lot_comparison.py"
+  ],
+  "findings": [
+    "The earlier comparison linked artifacts and joined signed storey and component envelopes. Its detailed table omitted the existing summed support-reaction components.",
+    "Curve point export now verifies each lot's accepted-time grid and the persisted channel identities. Base curve values are checked against the bound roof and shear history. XLSX bundles use typed cells and preserve missing evidence as blank or unavailable.",
+    "A source-matched model and equal device locations are needed to isolate device type. The historical third-storey export has unresolved CO, BT and CT classifications and a truncated conventional Kobe recorder trial.",
+    "Per-support history, common-origin overturning and independently recovered full-core cuts require other evidence. A nodal-moment sum and individual wall panel outputs retain their original definitions."
+  ],
+  "literature": {
+    "references": [
+      "L006",
+      "L007",
+      "L010",
+      "L011",
+      "L012",
+      "L034",
+      "L091",
+      "L105"
+    ],
+    "primary_material_review": "L006 Appendix B.3 and L012 Tables 2, 4 and 5 plus the experimental cumulative-ductility basis",
+    "doi_metadata_confirmed": [
+      "L010",
+      "L011",
+      "L034",
+      "L091"
+    ],
+    "existing_reading_coverage": "107 registered, 68 with prior full-reading markers, 39 pending",
+    "changed_source_parameters_or_reading_statuses": false
+  },
+  "verification": {
+    "baseline_regression": "The new signed-support envelope test failed on the original reader.",
+    "focused_local": "126 tests and 88 subtests passed, including three-lot CSV/XLSX, duration and citation checks and native OpenSeesPy device-law tests.",
+    "initial_full_local": "4350 passed, 16 skipped, 4 failed. The two LFS failures were addressed independently by PR 538. The other failures concerned the cloud Tk symbol and an omitted shallow-checkout ledger revision.",
+    "current_main_replay": "40 tests and 13 subtests passed after the unrelated LFS fix, fetching the ledger revision and loading the Tcl compatibility symbol for the local headless run."
+  },
+  "project_nltha_acceptance": "PENDING_MATCHED_MODEL_ROLE_MAP_AND_THREE_FULL_DURATION_LOTS"
+}
