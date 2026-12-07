@@ -18,3 +18,7 @@ The native EDB selected in the application must be the sole authoritative physic
 - Never upload original EDB or private workbook to this public repository.
 
 No production conversion code was changed by this issue report.
+
+## 2026-12-07 software verification
+
+The optional conversion lookup skips LFS pointers before recovery. At the explicit workbook lookup, Git must confirm the worktree and exact tracked path before any LFS command. Archives placed below a `.git` marker and untracked pointers in a real worktree skip automatic recovery. Tracked pointer recovery in a linked worktree was exercised with a local simulated transfer and an exact digest check. The Windows ETABS conversion retest remains open. [Current audit route](REVIEW.md) · [Code and verification record](../../engineering/agent_edits/2026-12-07/00-input-provenance-output.json)

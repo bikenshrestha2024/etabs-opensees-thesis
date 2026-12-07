@@ -2,10 +2,13 @@
 import hashlib
 import json
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 import types
 
 import pytest
+from components.inputs import lfs_workbook_recovery as recovery
 from components.inputs.lfs_workbook_recovery import (
     is_lfs_pointer, recover_lfs_pointer, ensure_gui_workbooks)
 
@@ -91,6 +94,90 @@ def test_no_git_does_not_try_network_for_pointer(tmp_path):
     runtime,edb,original,pointer=_setup(tmp_path)
     ok,reason=recover_lfs_pointer(pointer,expected_sha256=_sha(original.read_bytes()))
     assert not ok and reason=="ARCHIVE_WITHOUT_GIT_METADATA"
+
+
+def test_invalid_parent_git_marker_never_reaches_lfs(tmp_path, monkeypatch):
+    if not shutil.which("git"):
+        pytest.skip("Git CLI unavailable")
+    (tmp_path / ".git").mkdir()
+    _, _, original, pointer = _setup(tmp_path)
+    real_run = subprocess.run
+
+    def reject_lfs(command, **kwargs):
+        assert "lfs" not in command
+        return real_run(command, **kwargs)
+
+    monkeypatch.setattr(recovery.subprocess, "run", reject_lfs)
+    result = recover_lfs_pointer(pointer, expected_sha256=_sha(original.read_bytes()))
+    assert result == (False, "ARCHIVE_WITHOUT_GIT_METADATA")
+    assert is_lfs_pointer(pointer)
+
+
+def test_untracked_workbook_in_a_real_checkout_never_reaches_lfs(tmp_path, monkeypatch):
+    if not shutil.which("git"):
+        pytest.skip("Git CLI unavailable")
+    _, _, original, pointer = _setup(tmp_path)
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    real_run = subprocess.run
+
+    def reject_lfs(command, **kwargs):
+        assert "lfs" not in command
+        return real_run(command, **kwargs)
+
+    monkeypatch.setattr(recovery.subprocess, "run", reject_lfs)
+    result = recover_lfs_pointer(pointer, expected_sha256=_sha(original.read_bytes()))
+    assert result == (False, "WORKBOOK_NOT_TRACKED")
+
+
+def test_tracked_workbook_in_linked_worktree_remains_recoverable(tmp_path, monkeypatch):
+    if not shutil.which("git"):
+        pytest.skip("Git CLI unavailable")
+    runtime, _, original, pointer = _setup(tmp_path)
+    rel = pointer.relative_to(runtime).as_posix()
+    git = ["git", "-C", str(runtime)]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "add", "--", rel], check=True)
+    subprocess.run([*git, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                    "commit", "-qm", "fixture"], check=True)
+    worktree = tmp_path / "worktree"
+    subprocess.run([*git, "worktree", "add", "--detach", "-q", str(worktree), "HEAD"], check=True)
+    assert (worktree / ".git").is_file()
+    real_run = subprocess.run
+    lfs_steps = []
+
+    def simulate_lfs(command, **kwargs):
+        if "lfs" not in command:
+            return real_run(command, **kwargs)
+        action = command[command.index("lfs") + 1]
+        lfs_steps.append(action)
+        if action == "pull":
+            assert f"--include={rel}" in command
+            (worktree / rel).write_bytes(original.read_bytes())
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(recovery.subprocess, "run", simulate_lfs)
+    result = recover_lfs_pointer(worktree / rel, expected_sha256=_sha(original.read_bytes()))
+    assert result == (True, "RECOVERED_AND_SHA256_VERIFIED")
+    assert lfs_steps == ["version", "pull"]
+    assert is_lfs_pointer(pointer)
+
+
+def test_conversion_skip_never_requests_lfs_or_recovery_dialog(tmp_path, monkeypatch):
+    from components.inputs import project_workbooks
+
+    runtime, edb, _, pointer = _setup(tmp_path)
+    export = tmp_path / "export"
+    export.mkdir()
+    (export / "OpenSees_Element_Connectivity.json").write_text(json.dumps({"source_edb": str(edb)}))
+    monkeypatch.setattr(project_workbooks, "_runtime_repo_root", lambda: runtime)
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("Optional conversion input started workbook recovery")
+
+    monkeypatch.setattr(recovery, "recover_lfs_pointer", unexpected)
+    monkeypatch.setattr(recovery, "select_original_workbook_for_registered_pointer", unexpected)
+    assert project_workbooks.registered_project_source(export, "etabs_full_table", missing_lfs="skip") is None
+    assert is_lfs_pointer(pointer)
 
 
 def test_downstream_registry_pointer_prompts_and_remembers_original(tmp_path,monkeypatch):

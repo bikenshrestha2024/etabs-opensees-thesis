@@ -31,8 +31,8 @@ def digest(path):
     return sha256_file(path)
 
 
-def _checkout(path):
-    """Only ascend from the input; never pull from an unrelated Git checkout."""
+def _checkout_candidate(path):
+    """Find nearby metadata for Git to validate before attempting LFS."""
     for parent in Path(path).resolve().parents:
         if (parent / ".git").exists():
             return parent
@@ -52,7 +52,7 @@ def recover_lfs_pointer(path, *, expected_sha256, timeout_seconds=180, log=None)
         if target.is_file() and digest(target) == expected_sha256:
             return True, "VALID_EXISTING_WORKBOOK"
         return False, "MISSING_OR_HASH_MISMATCH"
-    root = _checkout(target)
+    root = _checkout_candidate(target)
     if root is None:
         return False, "ARCHIVE_WITHOUT_GIT_METADATA"
     git = shutil.which("git")
@@ -60,6 +60,19 @@ def recover_lfs_pointer(path, *, expected_sha256, timeout_seconds=180, log=None)
         return False, "GIT_NOT_INSTALLED"
     relative = target.relative_to(root).as_posix()
     try:
+        checkout = subprocess.run([git, "-C", str(root), "rev-parse", "--show-toplevel"],
+                                  capture_output=True, encoding="utf-8", errors="surrogateescape",
+                                  timeout=15, check=False)
+        reported_root = checkout.stdout.rstrip("\r\n")
+        if checkout.returncode or not reported_root or Path(reported_root).resolve() != root:
+            return False, "ARCHIVE_WITHOUT_GIT_METADATA"
+        tracked = subprocess.run([git, "-C", str(root), "--literal-pathspecs", "ls-files",
+                                  "--error-unmatch", "--", relative],
+                                 capture_output=True, timeout=15, check=False)
+        if tracked.returncode == 1:
+            return False, "WORKBOOK_NOT_TRACKED"
+        if tracked.returncode:
+            return False, "GIT_LFS_RECOVERY_UNAVAILABLE"
         version = subprocess.run([git,"-C",str(root),"lfs","version"],
                                  capture_output=True,text=True,
                                  timeout=15,check=False)
@@ -85,7 +98,7 @@ def recover_lfs_pointer(path, *, expected_sha256, timeout_seconds=180, log=None)
         return False, "GIT_LFS_RECOVERY_UNAVAILABLE"
 
 
-def _registered_source(runtime_root, edb, role, export_dir=None, *, edb_hash=None):
+def _registered_source(runtime_root, edb, role, export_dir=None, *, edb_hash=None, registries=None):
     """Pick only SHA-bound sources matching the selected physical EDB.
 
     [REF docs/source/components/inputs/lfs_workbook_recovery.py.md]
@@ -94,11 +107,11 @@ def _registered_source(runtime_root, edb, role, export_dir=None, *, edb_hash=Non
     root = Path(runtime_root).resolve()
     if edb_hash is None:
         edb_hash = digest(edb)
-    locations = ([Path(export_dir).resolve() / "project_sources.private.json"]
-                 if export_dir is not None else [])
-    locations.extend([root / "project_sources.private.json",
-                      root / "excel" / "SOURCE_REGISTRY.json"])
-    for registry in locations:
+    if registries is None:
+        registries = ([Path(export_dir).resolve() / "project_sources.private.json"]
+                      if export_dir is not None else [])
+        registries.extend([root / "project_sources.private.json", root / "excel" / "SOURCE_REGISTRY.json"])
+    for registry in registries:
         if not registry.is_file():
             continue
         data = json.loads(registry.read_text(encoding="utf-8-sig"))
@@ -122,8 +135,16 @@ def audit_optional_gui_workbooks(runtime_root, export_dir, edb, *, log=None):
     preflight only records evidence availability. Missing optional Excel data
     cannot stop ETABS OAPI conversion or be mislabeled native validation.
     """
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_contract import atomic_json
+    from components.inputs.output_layout import canonical_stage_folder, export_root_for
+
     runtime_root = Path(runtime_root).resolve()
-    export_dir = Path(export_dir).resolve()
+    export_dir = export_root_for(require_unlinked_export_path(export_dir))
+    manifest_dir = export_dir / canonical_stage_folder("ETABS_EXPORT") / "00_MANIFEST"
+    target = require_unlinked_export_path(manifest_dir / "Optional_Workbook_Conversion_Audit.json")
+    canonical_registry = require_unlinked_export_path(manifest_dir / "PROJECT_SOURCES.private.json")
+    registries = (canonical_registry,) if canonical_registry.is_file() else None
     edb = Path(edb).resolve()
     if not edb.is_file():
         raise FileNotFoundError("Selected source EDB does not exist: " + str(edb))
@@ -132,7 +153,7 @@ def audit_optional_gui_workbooks(runtime_root, export_dir, edb, *, log=None):
     rows = {}
     for role in roles:
         found = _registered_source(runtime_root, edb, role, export_dir,
-                                   edb_hash=sha)
+                                   edb_hash=sha, registries=registries)
         if found is None:
             rows[role] = {"status": "NOT_REGISTERED_OPTIONAL"}
             continue
@@ -158,9 +179,7 @@ def audit_optional_gui_workbooks(runtime_root, export_dir, edb, *, log=None):
               "conversion_blocked": False}
     # A private sidecar preserves source identity without copying original
     # ETABS or Excel bytes into the public Git repository.
-    export_dir.mkdir(parents=True, exist_ok=True)
-    target = export_dir / "Optional_Workbook_Conversion_Audit.json"
-    target.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    atomic_json(target, result)
     return result
 
 
