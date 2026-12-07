@@ -1,6 +1,7 @@
 """TDD regression for actual per-run 07_EXPORT_ZIP ownership (no ETABS/OpenSees)."""
 from __future__ import annotations
 import json
+from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -42,6 +43,7 @@ def test_mrsm_seismic_bundle_zip_goes_to_run_owned_zip_folder(tmp_path):
     metadata=run/'02_RESULTS'/'00_PROCESSING_METADATA'
     metadata.mkdir()
     (metadata/'MRSM_Results.processing.json').write_text('{}',encoding='utf8')
+    (run/"02_RESULTS"/".mrsm_pending.xlsx.tmp").write_bytes(b"unfinished workbook")
     foreign=project/'02_MODEL'/'REBUILDS'/'OTHER'
     foreign.mkdir(parents=True)
     (foreign/'OpenSees_Complete_Model_Config_V118.json').write_text('{"other": true}',encoding='utf8')
@@ -59,13 +61,15 @@ def test_mrsm_seismic_bundle_zip_goes_to_run_owned_zip_folder(tmp_path):
         assert any(name.endswith('/MRSM_worker.log') for name in z.namelist())
         assert 'OpenSees_Direct/ULS_X_E0_Support_Reactions_V132.csv' in z.namelist()
         assert '06_REVIEW/SAVED_CASE_COMPLETENESS.json' in z.namelist()
-        assert not any('processing.json' in name or '/OTHER/' in name for name in z.namelist())
+        assert not any('processing.json' in name or '/OTHER/' in name
+                       or name.endswith(".xlsx.tmp") for name in z.namelist())
 
 
 def test_mrsm_organized_zip_goes_to_seventh_run_folder(tmp_path):
     _project,run=_run(tmp_path)
     (run/"02_RESULTS"/"MRSM_Results_V132.json").write_text(
         '{"X_E0":{"force_scale":1.0}}',encoding="utf8")
+    (run/"02_RESULTS"/".mrsm_pending.xlsx.tmp").write_bytes(b"unfinished workbook")
     result=publish_mrsm_review(run/"02_RESULTS")
     path=Path(result["zip_files"]["MRSM_RUN"])
     assert path.parent==run/"07_EXPORT_ZIP"
@@ -73,6 +77,7 @@ def test_mrsm_organized_zip_goes_to_seventh_run_folder(tmp_path):
     assert Path(result["folder"]).parent==run/"06_REVIEW"/"Organized_Results"
     with ZipFile(path) as z:
         assert "MRSM/02_RESULTS/MRSM_Results_V132.json" in z.namelist()
+        assert not any(name.endswith(".xlsx.tmp") for name in z.namelist())
 
     from_run = publish_mrsm_review(run)
     archive_from_run = Path(from_run["zip_files"]["MRSM_RUN"])
@@ -83,14 +88,8 @@ def test_mrsm_organized_zip_goes_to_seventh_run_folder(tmp_path):
         assert from_root.read(name) == from_results.read(name)
 
 
-def test_mrsm_saved_report_stays_with_the_exact_run(tmp_path, monkeypatch):
-    from openpyxl import load_workbook
-    from components.response_spectrum import reports
-
-    project, run = _run(tmp_path)
-    output = run / "02_RESULTS"
-    saved_result = output / "MRSM_Results_V132.json"
-    case = {
+def _saved_mrsm_case():
+    return {
         "limit_state": "ULS", "axis": "X", "model_sha256": "a" * 64,
         "unscaled_modal_base_shear_kN": 100, "reference_ESM_base_shear_kN": 120,
         "force_scale": 1.2, "scaled_modal_base_shear_kN": 120,
@@ -99,6 +98,16 @@ def test_mrsm_saved_report_stays_with_the_exact_run(tmp_path, monkeypatch):
         "stories": [{"story_number": 1, "height_m": 3.8, "scaled_story_shear_kN": 120,
                      "elastic_drift_ratio": .001, "design_drift_ratio": .004}],
     }
+
+
+def test_mrsm_saved_report_stays_with_the_exact_run(tmp_path, monkeypatch):
+    from openpyxl import load_workbook
+    from components.response_spectrum import reports
+
+    project, run = _run(tmp_path)
+    output = run / "02_RESULTS"
+    saved_result = output / "MRSM_Results_V132.json"
+    case = _saved_mrsm_case()
     saved_result.write_text(json.dumps({"X_E0": case}), encoding="utf-8")
     other = run.with_name("other") / "02_RESULTS" / saved_result.name
     other.parent.mkdir(parents=True)
@@ -116,10 +125,83 @@ def test_mrsm_saved_report_stays_with_the_exact_run(tmp_path, monkeypatch):
     finally:
         wb.close()
 
+    full_review = bundle_seismic_review(project, run, method="MRSM", include_comparison_template=False)
+    organized_review = publish_mrsm_review(run)
+    expected_workbook = workbook_path.read_bytes()
+    with ZipFile(full_review["zip"]) as full, ZipFile(organized_review["zip_files"]["MRSM_RUN"]) as organized:
+        assert full.read(f"OpenSees_Direct/{workbook_path.name}") == expected_workbook
+        assert organized.read(f"MRSM/03_EXCEL/{workbook_path.name}") == expected_workbook
+
     saved_result.unlink()
     assert reports.saved_cases(run) == reports.saved_cases(output) == []
     with pytest.raises(ValueError, match="No saved MRSM_Results"):
         reports.export_reports(run)
+
+
+@pytest.mark.parametrize("failure", ["interrupted", "invalid_zip", "invalid_workbook_xml", "missing_sheet"])
+def test_mrsm_failed_workbook_save_preserves_previous_report(tmp_path, monkeypatch, failure):
+    from openpyxl import Workbook, load_workbook
+    from components.response_spectrum import reports
+
+    _, run = _run(tmp_path)
+    output = run / "02_RESULTS"
+    result = output / "MRSM_Results_V132.json"
+    case = _saved_mrsm_case()
+    result.write_text(json.dumps({"X_E0": case}), encoding="utf-8")
+    monkeypatch.setattr(reports, "figures", lambda _cases: [])
+    target = Path(reports.export_reports(run))
+    previous_workbook = target.read_bytes()
+    case["stories"][0]["design_drift_ratio"] = .005
+    result.write_text(json.dumps({"X_E0": case}), encoding="utf-8")
+    result_bytes = result.read_bytes()
+    attempted = []
+
+    def broken_save(_workbook, path):
+        path = Path(path)
+        attempted.append(path)
+        if failure == "invalid_workbook_xml":
+            with ZipFile(path, "w") as archive:
+                archive.writestr("[Content_Types].xml", b"")
+                archive.writestr("xl/workbook.xml", b"")
+        elif failure == "missing_sheet":
+            complete = BytesIO()
+            simple = Workbook()
+            simple.remove(simple.active)
+            for name in _workbook.sheetnames:
+                simple.create_sheet(name)
+            save_workbook(simple, complete)
+            with ZipFile(complete) as source, ZipFile(path, "w") as archive:
+                for name in source.namelist():
+                    if name != "xl/worksheets/sheet1.xml":
+                        archive.writestr(name, source.read(name))
+        else:
+            path.write_bytes(b"incomplete XLSX container")
+        if failure == "interrupted":
+            raise OSError("interrupted MRSM workbook save")
+
+    error, pattern = (
+        (OSError, "interrupted MRSM") if failure == "interrupted" else (ValueError, "invalid XLSX")
+    )
+    save_workbook = Workbook.save
+    with monkeypatch.context() as failures:
+        failures.setattr(Workbook, "save", broken_save)
+        with pytest.raises(error, match=pattern):
+            reports.export_reports(output)
+    assert target.read_bytes() == previous_workbook
+    staged, = attempted
+    assert staged != target and staged.parent == target.parent
+    assert staged.name.endswith(".xlsx.tmp")
+    assert not staged.exists()
+    assert result.read_bytes() == result_bytes
+
+    assert Path(reports.export_reports(run)) == target
+    assert target.read_bytes() != previous_workbook
+    workbook = load_workbook(target, read_only=True, data_only=True)
+    try:
+        assert workbook["Case summary"]["I6"].value == .005
+        assert workbook["Case summary"]["M6"].value == str(result)
+    finally:
+        workbook.close()
 
 
 def test_history_manual_zip_goes_to_sibling_seventh_run_folder(tmp_path):
