@@ -184,7 +184,10 @@ def figure(linear,nonlinear):
     return fig
 
 def read_saved_histories(folder):
-    """Read the histories for graphing, gating managed runs on suite publication."""
+    """Read the histories for graphing, gating managed runs on suite publication.
+
+    [REF docs/source/components/nonlinear_time_history/literature_demo.py.md]
+    """
     folder = Path(folder)
     if (folder / _RUN_MARKER).exists():
         for name in (*_CASE_FILES, *_SUITE_FILES):

@@ -22,7 +22,7 @@
   ],
   "verification": {
     "baseline_replay": "The interrupted log fixture reproduced the published comparison before the fix.",
-    "focused_tests": "84 focused tests and 214 subtests passed.",
+    "focused_tests": "88 focused tests and 214 subtests passed, including the public-symbol reference-tag gate after its correction.",
     "native_rc_portal": "OpenSeesPy 3.8.0 completed both branches of the 31.16 s El Centro teaching run. Both 12465-row CSV files were byte-identical to baseline. Both source hashes, figure formats and graph data were checked.",
     "literature_and_navigation": "Generated literature map and strict inventory, numbering and navigation passed."
   },
