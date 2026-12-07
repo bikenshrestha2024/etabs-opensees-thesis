@@ -2,7 +2,7 @@
 
 ## Current mapping (2026-12-04)
 
-The [complete 56-path migration map](../archive/launchers/20261204_numbering_baseline/README.md) supersedes the earlier mapping below for execution. All 34 current root launchers are listed in the [program index](programs/00_PROGRAM_INDEX.md). To run a retired name, use `python tools/run_workflow.py OLD_FILENAME.py`. The original mapping is retained as historical provenance; it is not a live executable index.
+The [complete 56-path migration map](../archive/launchers/20261204_numbering_baseline/README.md) supersedes the earlier mapping below for execution. The [program index](programs/00_PROGRAM_INDEX.md) lists the current root launchers. To run a retired name, use `python tools/run_workflow.py OLD_FILENAME.py`. The original mapping below records the earlier migration.
 
 The compatibility command also accepts `01_START_ETABS_TO_OPENSEES.py` and `RUN_ETABS_TO_OPENSEES.py` from the earlier [startup archive](../archive/launchers/README.md). Both run `01_MAIN_GUI.py`. The 56-path map records the later numbering baseline.
 
