@@ -1,0 +1,33 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T15:50:58+00:00",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "86b03f72261c038286f9dce55c14e406021750f8",
+  "branch": "fix/20261207-standalone-benchmark-pair",
+  "target_folder": "src",
+  "scope": "Review the opt-in neutral model, standalone engine, lazy ETABS adapter and the standalone benchmark's JSON publication entry point.",
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "native_source_model_and_workbook_identity": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "A solver error during refresh could leave a new standalone_input.json paired with an old standalone_results.json. Stage the two strict JSON files and publish the result after the input using the shared rollback writer.",
+    "The independent axial comparison accepted a result detached from the supplied input if its displacement matched. Require the existing model SHA256 before comparing displacements.",
+    "Preserve local benchmark filenames, numerical fields, and diagnostic publication when a completed result fails the analytical test."
+  ],
+  "verification": {
+    "baseline_replay": "The solver-stop and mismatched-model regressions reproduced their respective failures.",
+    "focused_tests": "106 tests and 206 subtests passed, including output, source-boundary, and load-purpose checks.",
+    "native_synthetic_benchmark": "OpenSeesPy 3.8.0 reproduced the baseline input and result JSON values on first publication and refresh. Native vertical tip displacement was -3.9999999999999996e-05 m. Analytical displacement was -4e-05 m.",
+    "repository_navigation": "Strict inventory, numbering and navigation passed."
+  },
+  "remaining": [
+    "Readers can observe individual file replacements in progress and can reject an unmatched model digest.",
+    "Native Windows and ETABS-to-OpenSees full-building acceptance were not exercised."
+  ]
+}
