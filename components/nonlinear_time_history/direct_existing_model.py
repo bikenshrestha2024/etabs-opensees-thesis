@@ -735,13 +735,58 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
         raise
 
 
-def _response_package_arguments(parser):
-    parser.add_argument("--response-package", type=Path, metavar="OUTPUT.zip",
+def _response_package_arguments(parser, *, required=False):
+    parser.add_argument("--response-package", type=Path, metavar="OUTPUT.zip", required=required,
                         help="Publish a checked Module 33 ZIP after both orientations complete")
     parser.add_argument("--response-lot", choices=("conventional", "fvd", "brb"),
                         help="Lot for the response package (default: conventional)")
     parser.add_argument("--study-role-review", type=Path,
-                        help="Require reviewed ETABS IDs and record all eligible study components in the package")
+                        help="Require reviewed ETABS IDs and complete study component histories")
+
+
+def _response_package_destination(parser, path):
+    package = path.expanduser().resolve()
+    if package.suffix.lower() != ".zip" or package.exists() or not package.parent.is_dir():
+        parser.error("--response-package requires a new .zip in an existing directory")
+    return package
+
+
+def _publish_saved_responses(parser, opts, results, package, *, review_hash=None):
+    from components.nonlinear_time_history import lot_comparison
+
+    lot = opts.response_lot or "conventional"
+    solver_status = results / lot_comparison.STATUS_FILE
+    filename = "NLTHA_Response_Package.json"
+    if package.is_relative_to(results.resolve()):
+        parser.error("Place the response package outside the solver results directory")
+    try:
+        status_bytes = solver_status.read_bytes()
+        saved = json.loads(status_bytes.decode("utf-8-sig"))
+        status = saved.get("status") if isinstance(saved, dict) else None
+        if status not in ("EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN", "EXPLORATORY_TRUNCATED_TRIAL_ONLY"):
+            raise ValueError(f"Saved run requires completed XY/YX results (current status: {status})")
+        report_args = ["--lot", lot, str(results), "--output", str(package)]
+        if status == "EXPLORATORY_TRUNCATED_TRIAL_ONLY":
+            report_args.append("--short-trial")
+        if opts.study_role_review:
+            review = opts.study_role_review.expanduser().resolve()
+            if review_hash is not None and source_sha256(review) != review_hash:
+                raise ValueError("The study role review changed during the run; recheck it before exporting")
+            report_args.extend(("--study-role-review", str(review)))
+        status_hash = hashlib.sha256(status_bytes).hexdigest()
+        with stage_new_report_bundle(results, (filename,)) as (_, staged):
+            lot_comparison.main(report_args)
+            if source_sha256(solver_status) != status_hash:
+                raise ValueError("The saved solver status changed during response export")
+            link = dict(status="RESPONSE_PACKAGE_PUBLISHED", lot=lot, solver_status_sha256=status_hash,
+                        response_package_path=str(package), response_package_sha256=source_sha256(package))
+            atomic_json(staged / filename, link)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    except SystemExit:
+        print(f"Response export stopped. Saved solver evidence remains at {results}", file=sys.stderr)
+        raise
+    return {**saved, "output_dir": str(results), "response_package": link}
 
 
 def _run_and_publish(parser, opts, config):
@@ -751,9 +796,7 @@ def _run_and_publish(parser, opts, config):
         return run_existing_model_nltha(config, check_only=opts.check_only)
     if opts.check_only:
         parser.error("--response-package requires an actual XY/YX run; omit --check-only")
-    package = opts.response_package.expanduser().resolve()
-    if package.suffix.lower() != ".zip" or package.exists() or not package.parent.is_dir():
-        parser.error("--response-package requires a new .zip in an existing directory")
+    package = _response_package_destination(parser, opts.response_package)
     selected = Path(config["output_dir"])
     if package.is_relative_to(selected) and owned_run_destination(
             config["model_folder"], "NLTHA", "response-package", selected=selected) == selected:
@@ -761,7 +804,6 @@ def _run_and_publish(parser, opts, config):
 
     from components.nonlinear_time_history import lot_comparison
 
-    report_args = []
     lot = opts.response_lot or "conventional"
     reviewed_roles, review_hash = None, None
     if opts.study_role_review:
@@ -774,34 +816,29 @@ def _run_and_publish(parser, opts, config):
         except (OSError, ValueError, KeyError, TypeError) as exc:
             parser.error(str(exc))
         config = {**config, "component_history": "all"}
-        report_args.extend(("--study-role-review", str(review)))
 
     config = {**config, "response_package_source": {"lot": lot, "reviewed_roles": reviewed_roles}}
     outcome = run_existing_model_nltha(config, check_only=False)
     results = Path(outcome["output_dir"])
-    solver_status = results / lot_comparison.STATUS_FILE
-    status_hash = source_sha256(solver_status)
-    if outcome["status"] == "EXPLORATORY_TRUNCATED_TRIAL_ONLY":
-        report_args.append("--short-trial")
-    try:
-        if review_hash is not None and source_sha256(review) != review_hash:
-            parser.error("The study role review changed during the run; recheck it before exporting")
-        lot_comparison.main(["--lot", lot, str(results), "--output", str(package), *report_args])
-    except SystemExit:
-        print(f"Response export stopped. Verified XY/YX solver evidence remains at {results}", file=sys.stderr)
-        raise
-
-    link = dict(status="RESPONSE_PACKAGE_PUBLISHED", lot=lot, solver_status_sha256=status_hash,
-                response_package_path=str(package), response_package_sha256=source_sha256(package))
-    filename = "NLTHA_Response_Package.json"
-    with stage_new_report_bundle(results, (filename,)) as (_, staged):
-        atomic_json(staged / filename, link)
-    return {**outcome, "response_package": link}
+    publication = _publish_saved_responses(parser, opts, results, package, review_hash=review_hash)
+    return {**outcome, "response_package": publication["response_package"]}
 
 
 def main(argv=None):
     """[REF docs/source/components/nonlinear_time_history/direct_existing_model.py.md] Execute the one-file local NLTHA CLI."""
     argv = list(sys.argv[1:] if argv is None else argv)
+    if any(arg == "--package-results" or arg.startswith("--package-results=") for arg in argv):
+        publish = argparse.ArgumentParser(description="Publish the responses of one saved Stage 38 run",
+                                          allow_abbrev=False)
+        publish.add_argument("--package-results", type=Path, metavar="RESULTS", required=True,
+                             help="Directory containing the detailed Stage 38 solver status and XY/YX results")
+        _response_package_arguments(publish, required=True)
+        opts = publish.parse_args(argv)
+        results = opts.package_results.expanduser().absolute()
+        package = _response_package_destination(publish, opts.response_package)
+        result = _publish_saved_responses(publish, opts, results, package)
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return result
     if any(arg == "--matrix-config" or arg.startswith("--matrix-config=") for arg in argv):
         # Deliberately separate accepted options: never silently ignore a
         # conflicting source, material, scale, trial or solver CLI override.
@@ -820,7 +857,8 @@ def main(argv=None):
         return result
     p=argparse.ArgumentParser(
         description="Run the already exported 3D OpenSees model with literature-baseline nonlinear RC walls and XY/YX motions; research-only until calibrated.",
-        epilog="Alternatively use --matrix-config PLAN.json [--output-dir DIR] [--check-only].")
+        epilog="Alternatively use --matrix-config PLAN.json [--output-dir DIR] [--check-only], "
+               "or --package-results RESULTS --response-package OUTPUT.zip.")
     p.add_argument("--model-folder",required=True)
     p.add_argument("--x-path",required=True,help="Existing matched horizontal component A, NOT a fabricated motion")
     p.add_argument("--y-path",required=True,help="Existing matched horizontal component B")

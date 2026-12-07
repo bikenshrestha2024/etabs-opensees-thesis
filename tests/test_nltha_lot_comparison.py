@@ -576,6 +576,48 @@ def test_stage38_postprocessing_failure_keeps_verified_solver_status(lots, tmp_p
     assert not package.exists()
 
 
+@pytest.mark.parametrize("lots,short", [(None, False), ("short", True)], indirect=["lots"])
+def test_stage38_packages_saved_pair_without_starting_solver(lots, short, tmp_path, monkeypatch):
+    from zipfile import ZipFile
+    from components.nonlinear_time_history import direct_existing_model
+
+    results = lots[0]
+    _bound_member_history(results)
+    status = results / "DIRECT_EXISTING_NLTHA_STATUS.json"
+    original = status.read_bytes()
+    package = tmp_path / "Saved_Responses.zip"
+    monkeypatch.setattr(direct_existing_model, "run_existing_model_nltha",
+                        lambda *args, **kwargs: pytest.fail("Packaging must never start the solver"))
+    args = ["--package-results", str(results), "--response-package", str(package)]
+    outcome = direct_existing_model.main(args)
+    link = json.loads((results / "NLTHA_Response_Package.json").read_text())
+    assert link == outcome["response_package"]
+    assert link["response_package_sha256"] == source_sha256(package)
+    assert link["solver_status_sha256"] == source_sha256(status)
+    assert status.read_bytes() == original
+    with ZipFile(package) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        assert manifest["comparison_scope"] == ("TRUNCATED_DIAGNOSTIC" if short else "FULL_RECORD_NUMERICAL_SCREEN")
+        assert {item["orientation"] for item in manifest["cases"]} == {"XY", "YX"}
+    duplicate = tmp_path / "Duplicate_Responses.zip"
+    with pytest.raises(SystemExit):
+        direct_existing_model.main([*args[:-1], str(duplicate)])
+    assert not duplicate.exists()
+
+
+def test_stage38_refuses_to_package_active_pair(lots, tmp_path, capsys):
+    from components.nonlinear_time_history import direct_existing_model
+
+    results = lots[0]
+    _write(results / "DIRECT_EXISTING_NLTHA_STATUS.json", {"status": "NATIVE_NLTHA_STARTED"})
+    package = tmp_path / "Active_Responses.zip"
+    with pytest.raises(SystemExit):
+        direct_existing_model.main(["--package-results", str(results), "--response-package", str(package)])
+    assert "NATIVE_NLTHA_STARTED" in capsys.readouterr().err
+    assert not (results / "NLTHA_Response_Package.json").exists()
+    assert not package.exists()
+
+
 def test_response_package_checks_selected_lot_before_execution(lots):
     from components.nonlinear_time_history.lot_comparison import check_response_package_source
 
