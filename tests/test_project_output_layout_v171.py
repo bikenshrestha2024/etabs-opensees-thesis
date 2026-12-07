@@ -141,7 +141,7 @@ class ProjectOutputLayoutTests(unittest.TestCase):
             self.assertFalse(data["conversion_blocked"])
             self.assertEqual(data["evidence_status"],
                              "INCOMPLETE_OPTIONAL_GRAVITY_VALIDATION")
-            self.assertTrue((out / "Optional_Workbook_Conversion_Audit.json").exists())
+            self.assertTrue((out / "01_ETABS_EXPORT/00_MANIFEST/Optional_Workbook_Conversion_Audit.json").exists())
 
 
 if __name__ == "__main__":

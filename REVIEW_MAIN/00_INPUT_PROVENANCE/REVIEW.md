@@ -8,3 +8,9 @@
 **Required evidence:** EDB and workbook SHA256 before/after, export manifest and source-cell references; actual ETABS OAPI current model path, saved file hash, material sections, load patterns, mass source, end offsets, support DOFs, case settings and timestamp; generated OpenSees model and script revision; precise ULS/SLS distinction.
 
 **Acceptance:** independent identity and configuration checks, zero silent substitutions, explicit mapping for each model state. Preserve original sources read-only.
+
+## Current conversion audit
+
+The import worker writes `01_ETABS_EXPORT/00_MANIFEST/Optional_Workbook_Conversion_Audit.json` under the owning export. Each role records whether its source is registered, present, an LFS pointer, SHA-256 verified, or rejected for a hash mismatch. When `PROJECT_SOURCES.private.json` exists in the same manifest folder, it controls the audit's optional workbook identities. Keep the report private because it can contain local registry paths.
+
+The worker skips optional pointers during conversion. Use the explicit workbook evidence workflow to recover a tracked pointer or select the original workbook with the registered digest. Native EDB, workbook cell and ULS/SLS equivalence checks remain open. [Source guide](../../docs/source/components/inputs/lfs_workbook_recovery.py.md) · [Folder review and findings](../../engineering/agent_edits/2026-12-07/00-input-provenance-output.json)
