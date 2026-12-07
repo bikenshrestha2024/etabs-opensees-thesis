@@ -15,6 +15,22 @@
     {
       "folder": "03_INTEGRATION",
       "verified": "29 source-selection and comparison regressions passed. Existing full-solver readers require their original completion status."
+    },
+    {
+      "folder": "04_PYTHON",
+      "verified": "The module-boundary CLI published its managed diagnostic run. It scanned 965 active modules with no forbidden imports or parse failures."
+    },
+    {
+      "folder": "05_AI_TOKEN_SAVING",
+      "verified": "The source-discovery CLI wrote its managed run for the reviewed commit with zero AST errors. The inventory leaves semantic review unverified."
+    },
+    {
+      "folder": "06_RESEARCH",
+      "verified": "The literature inventory wrote its manifested output to the owning export, and the regenerated NLTHA citation map passed its currency check."
+    },
+    {
+      "folder": "07_REVIEW_MAIN",
+      "verified": "The baseline QA navigation test expected identifiers absent from the published P-Delta answer. The test now checks the answer's explicit gravity-only dynamic and signed-EL sensitivity conditions. All four review-navigation tests passed."
     }
   ],
   "physical_scope": {
