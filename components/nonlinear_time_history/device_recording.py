@@ -7,14 +7,15 @@ doi:10.3390/buildings16040711. Verify force sign in a device benchmark.
 """
 import json
 import math
-from pathlib import Path
 
-def active_device_catalog(folder,frames):
+def active_device_catalog(folder,frames,*,scenario=None,validate=False):
     """Read active source-frame device assignments without creating elements.
 
     Args:
         folder: Assembled-model folder with the existing override JSON.
         frames: Ordered assembled frame definitions.
+        scenario: Existing loaded override JSON for this build, when available.
+        validate: Check active assignments before native model creation.
 
     Returns:
         Active FVD/BRB element tags, source objects and end-node identities.
@@ -26,23 +27,27 @@ def active_device_catalog(folder,frames):
     Limitations:
         Mapping alone does not qualify device properties or native response.
     """
-    path=Path(folder)/"OpenSees_Element_Overrides_V125.json"
-    if not path.is_file():return []
-    config=json.loads(path.read_text(encoding="utf-8-sig"))
+    from components.sections.mapping_audit import OVERRIDES, device_source_provenance, read, validate_device
+    from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
+    config=read(folder,OVERRIDES) if scenario is None else scenario
     if not config.get("active"):return []
     overrides=config.get("assignments",{})
     result=[]
     for i,frame in enumerate(frames):
-        tag=100001+i
+        tag=FRAME_SOLVER_TAG_BASE+i
         obj=str(frame["object"])
         setting=overrides.get("SOLVER:"+str(tag),overrides.get("FRAME:"+obj,{}))
         kind={"FVD_MAXWELL":"FVD","BRB_STEEL02":"BRB"}.get(setting.get("target"))
         if kind:
             if len(frame.get("nodes",[]))!=2:raise ValueError("Device needs two nodes")
+            if validate and frame.get('category') != 'BRACE':
+                raise ValueError(f'{kind} assignment for {obj} requires a BRACE source member.')
+            provenance = validate_device(setting) if validate else device_source_provenance(setting)
             result.append(dict(tag=tag,kind=kind,source_frame=obj,
                                node_i=int(frame["nodes"][0]),
                                node_j=int(frame["nodes"][1]),
-                               parameters=dict(setting.get("parameters",{}))))
+                               parameters=dict(setting.get("parameters",{})),
+                               source_provenance=provenance))
     return result
 
 def _vector(raw):
@@ -231,6 +236,9 @@ def summarize_device_demands(rows, *, device_catalog=None):
                 record["brb_peak_abs_native_core_strain"]=max(abs(row["brb_native_core_strain"]) for row in fatigue_rows)
                 record["brb_peak_native_fatigue_damage"]=max(row["brb_native_fatigue_damage"] for row in fatigue_rows)
         p=catalog.get(tag,{}).get("parameters",{})
+        provenance=catalog.get(tag,{}).get('source_provenance')
+        if provenance is not None:
+            record['source_provenance_json']=json.dumps(provenance, ensure_ascii=False, sort_keys=True)
         try:
             if len(t)>=2 and record["device_kind"]=="FVD" and all(p.get(k) is not None for k in ("K","Cd","alpha")):
                 # [REF L010 DOI 10.3390/buildings16040711] Model-implied heat only;

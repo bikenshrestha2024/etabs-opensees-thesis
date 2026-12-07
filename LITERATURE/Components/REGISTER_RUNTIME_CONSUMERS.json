@@ -3966,6 +3966,15 @@
   "guerrero2025.fatigue.M4.exp": [
     "components/sections/damped_outrigger_literature.py"
   ],
+  "guerrero2025.numerical_brb_area.stories_11_15": [
+    "components/sections/literature_parameter_sets.py"
+  ],
+  "guerrero2025.numerical_brb_area.stories_1_5": [
+    "components/sections/literature_parameter_sets.py"
+  ],
+  "guerrero2025.numerical_brb_area.stories_6_10": [
+    "components/sections/literature_parameter_sets.py"
+  ],
   "guerrero2025.omega.intercept_max": [
     "components/sections/damped_outrigger_literature.py"
   ],

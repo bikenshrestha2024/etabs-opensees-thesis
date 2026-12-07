@@ -38,9 +38,14 @@ def cao2024_brb_calibration() -> dict:
 
 
 def guerrero2025_brb_steel02() -> dict:
-    """Guerrero et al. (2025) Steel02 constants calibrated to the tested BRB, with the tested core geometry. Opt-in; the building model keeps Steel01 corotTruss. [REF L012 Steel02 calibration]"""
+    """Return separate numerical-frame and physical-specimen reference values.
+
+    ``steel02`` and ``numerical_brb_area_m2`` describe the 15-storey model.
+    The legacy ``brb`` key holds the physical test specimens. [REF L012 Tables 2, 4, 5]
+    """
     s = family("guerrero2025.steel02.brb")
-    return {"source": "L012 Guerrero 2025", "steel02": {"Fy": s["fye"], "E0": s["Es"], "b": s["b"], "R0": s["R0"], "cR1": s["cR1"], "cR2": s["cR2"],
+    return {"source": "L012 Guerrero 2025", "reference_only": True,
+            "numerical_brb_area_m2": family("guerrero2025.numerical_brb_area"), "steel02": {"Fy": s["fye"], "E0": s["Es"], "b": s["b"], "R0": s["R0"], "cR1": s["cR1"], "cR2": s["cR2"],
                                                      "a1": s["a1"], "a2": s["a2"], "a3": s["a3"], "a4": s["a4"]}, "brb": family("guerrero2025.brb"),
             "aisc_min_cumulative_ductility": _v.value("guerrero2025.aisc_min_cumulative_ductility")}
 

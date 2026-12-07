@@ -22,3 +22,7 @@
 ## Literature links (indexed)
 The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
 - L031: J. B. Mander et al., *Theoretical stress-strain model for confined concrete*, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
+
+## Active device source audit
+
+`section_sources` reports beam and column choices individually. An active device receives its own component row, with source frame, solver tag and `source_provenance`. The trace contains the values, model units, review date and the source/setup that supplies each group. Where multiple setups are declared, it also records the reason. Legacy assignments with only a flat citation retain the label `LEGACY_UNCLASSIFIED` and fail the strict single-source device check. [Override schema](../sections/mapping_audit.py.md#active-device-source-provenance) · [Component review](../../../validation/20261207_COMPONENT_LITERATURE_INTEGRATION.md)
