@@ -58,6 +58,22 @@ class MigrationPreflightTests(unittest.TestCase):
                     run_workflow.main(['gravity_missing'])
                 self.assertEqual(run.call_count, 1)
 
+    def test_compatibility_dispatch_leaves_child_option_separator_intact(self):
+        from tools import run_workflow
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            script = root / '04_AUDIT_EXPORT_FOLDERS.py'
+            script.touch()
+            tail = ['--', '-project with spaces']
+            prefixes = (['audit_export_folders'], ['--', '22_AUDIT_EXPORT_FOLDERS.py'])
+            for prefix in prefixes:
+                with self.subTest(prefix=prefix), patch.object(run_workflow, 'ROOT', root):
+                    with patch.object(run_workflow.subprocess, 'run') as run:
+                        run.return_value.returncode = 0
+                        self.assertEqual(run_workflow.main([*prefix, *tail]), 0)
+                        run.assert_called_once_with([sys.executable, str(script), *tail], check=False)
+
     def test_pre_numbering_startup_names_resolve_without_rewriting_the_baseline_map(self):
         mapping = registry.proposed_migration()
         for name in ('01_START_ETABS_TO_OPENSEES.py', 'RUN_ETABS_TO_OPENSEES.py'):

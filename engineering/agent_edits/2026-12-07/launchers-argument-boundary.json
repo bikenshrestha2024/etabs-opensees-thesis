@@ -1,0 +1,32 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T15:39:10+00:00",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "13889c4c4d24d982145f67bcf852fb5eb538ad98",
+  "branch": "fix/20261207-launcher-argument-boundary",
+  "target_folder": "launchers",
+  "scope": "Verify the top-level launcher guide, current numbering, historical alias resolution and output routing through the compatibility dispatcher.",
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_model_workbook_and_native_source_identity": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The linked rename map hard-coded 34 live launchers. The dispatcher and the program index now provide the current inventory without repeating that count in the historical map.",
+    "Argparse consumed a child option separator immediately after a stable module ID. Forward the original argument tail so a hyphen-prefixed project path reaches its registered child with the separator intact.",
+    "Keep current filenames, historical aliases, working directory, child output and exit status under the same dispatch route."
+  ],
+  "verification": {
+    "baseline_replay": "The regression reproduced the dropped -- before a synthetic hyphen-prefixed export path.",
+    "focused_tests": "65 tests and 74 subtests passed.",
+    "strict_inventory": "All 966 active Python modules were inventoried, with no syntax errors, missing source guides or canonical launchers. Strict numbering and navigation passed.",
+    "isolated_command_replay": "All 36 CLI list rows match the registry. The stable folder-audit ID and its retired filename each produced JSON, Markdown and a stage index under an isolated export with a hyphen-prefixed name and spaces. Child argument failure returned exit 2."
+  },
+  "remaining": [
+    "Native Windows and Spyder launching and ETABS/OpenSees numerical acceptance were not exercised."
+  ]
+}
