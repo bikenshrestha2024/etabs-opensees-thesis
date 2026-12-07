@@ -59,6 +59,57 @@ def _write_history(path, rows):
         writer.writeheader()
         writer.writerows(rows)
 
+
+def _force_displacement_evidence(rows, force_key):
+    """Compare opposite stroke directions at zero travel and integrate the recorded path."""
+    work = sum(.5 * (a[force_key] + b[force_key]) * (b['displacement_m'] - a['displacement_m'])
+               for a, b in pairwise(rows))
+    crossings = []
+    moving = (i for i, row in enumerate(rows) if row['displacement_m'] != 0.)
+    for i, j in pairwise(moving):
+        a, b = rows[i], rows[j]
+        u, v = a['displacement_m'], b['displacement_m']
+        if (u < 0.) == (v < 0.):
+            continue
+        if j > i + 1:
+            zero = rows[i + 1]
+            time, force = zero['time_s'], zero[force_key]
+        else:
+            fraction = -u / (v - u)
+            time = a['time_s'] + fraction * (b['time_s'] - a['time_s'])
+            force = (1. - fraction) * a[force_key] + fraction * b[force_key]
+        crossings.append(dict(time_s=time, force_kN=force,
+                              direction='INCREASING' if v > u else 'DECREASING'))
+    increasing = [row['force_kN'] for row in crossings if row['direction'] == 'INCREASING']
+    decreasing = [row['force_kN'] for row in crossings if row['direction'] == 'DECREASING']
+    gap = (max(max(increasing) - min(decreasing), max(decreasing) - min(increasing))
+           if increasing and decreasing else None)
+    return dict(zero_stroke_crossings=crossings, max_opposite_direction_force_gap_kN=gap,
+                signed_force_displacement_work_kNm=work)
+
+
+def _brb_strain_evidence(rows, params):
+    """Check native response order against the isolated truss before interpreting strain."""
+    area, length = params['core_area_m2'], params['yielding_length_m']
+    modulus = params['E0']
+    threshold = params['Fy'] / modulus
+    strains = []
+    inelastic = []
+    for row in rows:
+        stress, strain = row['material_raw_response_1'], row['material_raw_response_2']
+        if (stress is None or strain is None
+                or not math.isclose(stress * area, row['axialForce_value'], rel_tol=1e-8, abs_tol=1e-7)
+                or not math.isclose(strain * length, row['displacement_m'], rel_tol=1e-8, abs_tol=1e-10)):
+            return dict(status='MATERIAL_RESPONSE_UNVERIFIED')
+        strains.append(strain)
+        inelastic.append(abs(strain - stress / modulus))
+    crossing = next((row['time_s'] for row, strain in zip(rows, strains)
+                     if abs(strain) >= threshold), None)
+    return dict(status='MATERIAL_RESPONSE_CROSS_CHECKED', nominal_yield_strain=threshold,
+                first_nominal_yield_strain_sample_s=crossing, max_abs_strain=max(map(abs, strains)),
+                max_abs_strain_minus_stress_over_E=max(inelastic))
+
+
 def _case(ops,kind,out,*,dt=0.002,duration=2.0):
     """Run harmonic forcing on a fresh isolated domain with a uniform time grid."""
     csv_path=out/(kind+"_Accepted_History.csv")
@@ -74,10 +125,11 @@ def _case(ops,kind,out,*,dt=0.002,duration=2.0):
         raise ValueError('Duration must be a whole number of time steps')
     if n < 10:
         raise ValueError('Too few integration points')
+    gauge_length_m = 1.0
     ops.wipe()
     ops.model("basic","-ndm",3,"-ndf",6)
     ops.node(1,0,0,0)
-    ops.node(2,1,0,0)
+    ops.node(2,gauge_length_m,0,0)
     ops.fix(1,1,1,1,1,1,1)
     ops.fix(2,0,1,1,1,1,1)
     ops.mass(2,1.0,1e-12,1e-12,1e-12,1e-12,1e-12)
@@ -92,8 +144,9 @@ def _case(ops,kind,out,*,dt=0.002,duration=2.0):
         params=define_brb_core_material(ops,material_tag=10,Fy=350000.,E0=200000000.,
                     b=.01,R0=20.,cR1=.925,cR2=.15,
                     a1=0.,a2=1.,a3=0.,a4=1.)
+        params.update(core_area_m2=0.001, yielding_length_m=gauge_length_m)
         add_brb_corot_truss(ops,element_tag=20,i_node=1,j_node=2,
-                            core_area=0.001,material_tag=10)
+                            core_area=params['core_area_m2'],material_tag=10)
         amplitude=400.0
         queries=("axialForce","deformations","material stressStrain")
     force=[amplitude*math.sin(2*math.pi*1.0*i*dt) for i in range(n+1)]
@@ -166,16 +219,23 @@ def _case(ops,kind,out,*,dt=0.002,duration=2.0):
                           rows[i][required]*rows[i]["velocity_m_s"])*
                       (rows[i]["time_s"]-rows[i-1]["time_s"])
                       for i in range(1,len(rows)))
-    if not math.isfinite(signed_power):
+    curve = _force_displacement_evidence(rows, required)
+    metrics = (signed_power, curve['signed_force_displacement_work_kNm'],
+               curve['max_opposite_direction_force_gap_kN'])
+    if any(value is not None and not math.isfinite(value) for value in metrics):
         return {"status":"RECORDER_UNSUPPORTED","kind":kind,
                 "history_csv":str(csv_path),"source_parameters":params,
-                "reason":"Nonfinite diagnostic force-velocity work"}
+                "reason":"Nonfinite diagnostic force work or branch gap"}
+    strain = (_brb_strain_evidence(rows, params) if kind == 'BRB'
+              else dict(status='PLASTIC_YIELD_NOT_APPLICABLE_VISCOUS_DEVICE'))
     return {"status":"NATIVE_COMPLETED_RECORDER_OBSERVED",
             "kind":kind,"history_csv":str(csv_path),
             "source_parameters":params,"samples":len(rows),
             "max_abs_force_kN":max(abs(r[required]) for r in rows),
             "max_abs_stroke_m":max(abs(r["displacement_m"]) for r in rows),
             "signed_internal_force_velocity_work_kNm":signed_power,
+            "force_displacement_evidence":curve,
+            "material_strain_evidence":strain,
             "raw_force_orientation":"UNVERIFIED",
             "energy_sign_verified":False,
             "damper_model_calibrated_to_experiment":False,
