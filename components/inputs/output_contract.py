@@ -485,6 +485,27 @@ def iter_stage_case_runs(stage_dir):
 
 
 
+def publish_history_workbook(workbook, results, *, stage, filename):
+    """Publish a history XLSX in its run's Excel section or in a flat export.
+
+    [REF docs/source/components/inputs/output_contract.py.md]
+    Return the SHA-256 of the verified workbook. A present manifest must match
+    the expected stage before selecting an adjacent output section.
+    """
+    from components.gravity.workbook_publishing import publish_workbook
+    from components.inputs.export_mirror import require_unlinked_export_path
+
+    directory = require_unlinked_export_path(results).resolve()
+    if os.path.normcase(directory.name) == os.path.normcase("02_RESULTS"):
+        owner = inspect_case_manifest(directory.parent, expected_stage=stage)
+        if owner.get("manifest_problem") != "MISSING_CASE_MANIFEST":
+            if not owner["valid"]:
+                raise ValueError(f"Invalid {stage} run for Excel export: " + ", ".join(owner["issues"]))
+            directory = directory.parent / "03_EXCEL"
+    return publish_workbook(workbook, directory / filename,
+                            temp_prefix=".history_", temp_suffix=".xlsx.tmp")
+
+
 def copy_history_presentation(run, results, log, complete, *, exclude_names=()):
     """Copy optional files except those already written in their owning folder.
 

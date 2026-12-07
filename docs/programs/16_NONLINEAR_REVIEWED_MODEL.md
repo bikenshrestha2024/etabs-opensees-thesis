@@ -15,6 +15,8 @@ In Spyder open `28_NONLINEAR_REVIEWED_MODEL.py` and run. Alternatively from the 
 ## Validation and results
 Review the program's actual run logs, input assumptions, generated files and solver status before interpreting engineering output. Material examples and smoke tests are not experimental calibration, and an incomplete nonlinear earthquake history must not be ranked. The building transient first-step failure remains unresolved.
 
+For canonical runs, `03_EXCEL/NBC105_Nonlinear_Time_History_V116.xlsx` is the workbook for the summary in `02_RESULTS`. The saved-results viewer verifies its SHA-256 before opening it. If publication fails, the summary carries an output warning and the accepted CSV histories remain available. Historical and standalone exports retain their existing lookup beside the summary. [Workbook publication guide](../source/components/nonlinear_time_history/runner_and_gui.py.md#saved-workbook-publication)
+
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
 
 ## 2026-12-05 — trial duration input integrity

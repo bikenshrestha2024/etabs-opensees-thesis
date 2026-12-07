@@ -18,6 +18,7 @@ Execution is OFF by default and requires a reviewed readiness manifest.
 from __future__ import annotations
 
 __release__ = '134'
+_WORKBOOK_NAME = "NBC105_Nonlinear_Time_History_V116.xlsx"
 from components.nbc105.constants import GRAVITY_M_S2
 from components.nonlinear_time_history.thesis_quality import (
     DEFAULT_CONVERGENCE_TOLERANCE, STRICT_CONVERGENCE_TOLERANCE, validate_convergence_settings,
@@ -854,7 +855,8 @@ def _run_analysis(config):
         "T1_x_s": config["T1_x_s"], "T1_y_s": config["T1_y_s"], "Tn_x_s": config["Tn_x_s"], "Tn_y_s": config["Tn_y_s"],
         "damping_target_percent": config["damping_ratio_percent"], "time_step_rule": "min(record digitization interval, T1/100, Tn, 0.01 s)",
         "member_action_rule": "Nonlinear inelastic deformation demands require material-standard limits under NBC 9.3.3.2. Do not divide nonlinear response actions by Rmu using the elastic-history rule. Component capacities and acceptance remain separately reviewed.",
-        "records": records, "elapsed_seconds": time.perf_counter() - start}
+        "records": records, "elapsed_seconds": time.perf_counter() - start,
+        "workbook_publication": {"status": "PENDING"}}
     summary["analysis_completion"] = (
         "TRUNCATED_DIAGNOSTIC_TRIAL — not a completed record suite or design assessment"
         if any(record["status"] == "COMPLETED_TRUNCATED_TRIAL" for record in records)
@@ -894,6 +896,7 @@ def _run_analysis(config):
         warnings.append(f"Matplotlib overview unavailable: {exc}")
     try:
         with operation_timing(out, "Nonlinear time-history Excel export"):
+            from components.inputs.output_contract import publish_history_workbook
             from openpyxl import Workbook
             from openpyxl.styles import Font, PatternFill
             wb = Workbook(); ws = wb.active; ws.title = "Case Summary"
@@ -932,8 +935,10 @@ def _run_analysis(config):
                     for r in rows: sh.append([r.get(h) for h in rows[0]])
                     for c in sh[1]: c.font = Font(bold=True, color="FFFFFF"); c.fill = PatternFill("solid", fgColor="244062")
                     sh.freeze_panes = "A2"; sh.auto_filter.ref = sh.dimensions
-            wb.save(out / "NBC105_Nonlinear_Time_History_V116.xlsx")
+            digest = publish_history_workbook(wb, out, stage="NLTHA", filename=_WORKBOOK_NAME)
+            summary["workbook_publication"] = {"status": "PUBLISHED", "sha256": digest}
     except Exception as exc:
+        summary["workbook_publication"] = {"status": "FAILED"}
         warnings.append(f"Excel workbook unavailable: {exc}")
     summary['selected_pair_ids']=config.get('selected_pair_ids')
     summary['preliminary_selection']=bool(config.get('preliminary_selection',False))
@@ -1499,7 +1504,10 @@ class NonlinearTimeHistoryGUI:
                                    message=gate["reason"])
                 from components.inputs.output_contract import copy_history_presentation
                 with operation_timing(contract_root, "Nonlinear time-history presentation copy") as operation:
-                    for error in copy_history_presentation(contract_root, result_folder, log_path, gate["complete"]):
+                    for error in copy_history_presentation(
+                        contract_root, result_folder, log_path, gate["complete"],
+                        exclude_names=(_WORKBOOK_NAME,),
+                    ):
                         operation.finish("partial", error=error)
                         warning = log_history_presentation_warning(log_path, error)
                         try:
