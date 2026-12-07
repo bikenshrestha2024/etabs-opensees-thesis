@@ -1,15 +1,22 @@
 """V142 output location and response-source tests. No native solver required."""
 import csv
+import hashlib
+import json
 import tempfile
 import unittest
 from pathlib import Path
+
+from openpyxl import load_workbook
+
+from components.inputs.output_contract import inspect_case_manifest
 from components.validation.case_review import collect, export
+from OpenSees_Case_Review_V142 import export as compatibility_export
 
 
 class CaseReviewCanonicalOutputTests(unittest.TestCase):
-    def test_drift_visible_from_new_stage_and_report_is_not_legacy(self):
+    def test_export_and_nested_selection_publish_fresh_matching_reports(self):
         with tempfile.TemporaryDirectory() as td:
-            root=Path(td)
+            root=Path(td).resolve()
             saved=root/"03_ESM"/"RUNS"/"ULS"/"X_E0"
             saved.mkdir(parents=True)
             drift=saved/"Drift_Check_ULS_X_E0.csv"
@@ -25,17 +32,41 @@ class CaseReviewCanonicalOutputTests(unittest.TestCase):
             self.assertEqual(result["deflection"],[])
             self.assertIn("NO_SAVED_LATERAL_DEFLECTION",
                           [x.get("status") for x in result["issues"]])
-            exported,out=export(root)
-            self.assertEqual(out,root/"09_SOFTWARE_DIAGNOSTICS"/"CASE_REVIEW_V142")
-            self.assertTrue((out/"All_Case_Review_V142.xlsx").is_file())
+            profile = root / "Gravity_Profile_ULS_V142.json"
+            profile.write_text('{"limit_state":"ULS","gravity_context":{"run_label":"sample"}}', encoding="utf-8")
+            legacy = root / "09_SOFTWARE_DIAGNOSTICS/CASE_REVIEW_V142"
+            legacy.mkdir(parents=True)
+            previous = legacy / "All_Case_Review_V142.json"
+            previous.write_bytes(b"previous report")
+            first_report, first_output = export(root)
+            second_report, second_output = compatibility_export(saved)
+            self.assertEqual(first_report, second_report)
+            self.assertEqual(len(first_report["preload_profiles"]), 1)
+            self.assertEqual(previous.read_bytes(), b"previous report")
+            self.assertNotEqual(first_output, second_output)
+            parent = root / "09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/SAVED_CASE_REVIEW"
+            source = Path(__file__).resolve().parents[1] / "components/validation/case_review.py"
+            for output in (first_output, second_output):
+                self.assertEqual(output.parent.parent, parent)
+                self.assertEqual(output.name, "02_RESULTS")
+                inspected = inspect_case_manifest(output.parent, expected_stage="SOFTWARE_DIAGNOSTICS")
+                self.assertTrue(inspected["valid"], inspected["issues"])
+                self.assertEqual(inspected["solver_status"], "INCOMPLETE")
+                self.assertEqual(inspected["engineering_acceptance"], "NOT_VERIFIED")
+                manifest = json.loads((output.parent / "00_INPUT_SOURCE/CASE_MANIFEST.json").read_text(encoding="utf-8"))
+                self.assertEqual(manifest["source_script_sha256"], hashlib.sha256(source.read_bytes()).hexdigest())
+                report = json.loads((output / "All_Case_Review_V142.json").read_text(encoding="utf-8"))
+                book = load_workbook(output / "All_Case_Review_V142.xlsx", read_only=True)
+                try:
+                    headers, row = book["Saved drift"].values
+                    self.assertEqual(dict(zip(headers, row))["demand"], report["drift"][0]["demand"])
+                    self.assertIn("Read errors", book.sheetnames)
+                finally:
+                    book.close()
             self.assertFalse((root/"OpenSees_Analysis_Results").exists())
-            exported2,out2=export(saved)
-            self.assertEqual(out2,out)
-            self.assertEqual(len(exported2["drift"]),1)
 
 
     def test_corrupt_evidence_is_reported_and_not_plotted(self):
-        import json
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
             (root/"Gravity_Profile_ULS_V142.json").write_text(
@@ -68,23 +99,28 @@ class CaseReviewCanonicalOutputTests(unittest.TestCase):
                     outside,target_is_directory=True)
             except (OSError,NotImplementedError):
                 self.skipTest("Host has no directory symlink support")
-            with self.assertRaisesRegex(ValueError,"linked case-review"):
+            with self.assertRaisesRegex(ValueError,"linked"):
                 export(root)
             self.assertEqual(list(outside.iterdir()),[])
 
-    def test_excel_report_is_replaced_without_partial_files(self):
+    def test_failed_report_preserves_previous_workbook_and_json(self):
         with tempfile.TemporaryDirectory() as td:
-            root=Path(td)
-            result,out=export(root)
-            xlsx=out/"All_Case_Review_V142.xlsx"
-            self.assertTrue(xlsx.is_file())
-            self.assertEqual(list(out.glob(".case_review_*")),[])
-            from openpyxl import load_workbook
-            book=load_workbook(xlsx,read_only=True)
-            self.assertIn("Read errors",book.sheetnames)
-            book.close()
-            export(root)
-            self.assertEqual(list(out.glob(".case_review_*")),[])
+            root = Path(td).resolve()
+            _, output = export(root)
+            def report_hashes():
+                return {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in output.iterdir()}
+
+            original = report_hashes()
+            profile = root / "Gravity_Profile_ULS_V142.json"
+            profile.write_text('{"limit_state":"ULS","gravity_context":{"factor":NaN}}', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                export(root)
+            self.assertEqual(report_hashes(), original)
+            failed = next(path for path in output.parent.parent.iterdir() if path != output.parent)
+            inspected = inspect_case_manifest(failed, expected_stage="SOFTWARE_DIAGNOSTICS")
+            self.assertTrue(inspected["valid"], inspected["issues"])
+            self.assertEqual(inspected["solver_status"], "FAILED")
+            self.assertEqual(list((failed / "02_RESULTS").iterdir()), [])
 
 if __name__=="__main__":
     unittest.main()

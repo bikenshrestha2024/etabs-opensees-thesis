@@ -1,7 +1,14 @@
 """Compare saved responses and expose combination/preload coverage without inventing runs."""
 from pathlib import Path
-import json,csv,os,math,tempfile
+import csv
+import hashlib
+import json
+import math
 from components.nbc105.clause_05_dynamic_characteristics import drift_limit_ratio
+
+WORKBOOK_NAME = "All_Case_Review_V142.xlsx"
+REPORT_NAME = "All_Case_Review_V142.json"
+FIGURE_NAME = "Drift_Deflection_Comparison_V142.png"
 
 def collect(folder):
     """Collect saved drift, deflection and load-combination coverage rows from result folders. [REF docs/source/components/validation/case_review.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
@@ -137,20 +144,10 @@ def collect(folder):
                 preload_profiles=profiles,combination_coverage=coverage)
 
 
-def export(folder):
-    """Write the case review workbook and files under the software diagnostics folder. [REF docs/source/components/validation/case_review.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
+def _review_workbook(result):
     from openpyxl import Workbook
-    from components.inputs.output_layout import export_root_for
-    folder=Path(folder)
-    result=collect(folder)
-    # Derived review, not a source model or a seismic solver case. Publish in
-    # one diagnostics module regardless of whether launched from export or case.
-    out=export_root_for(folder)/'09_SOFTWARE_DIAGNOSTICS'/'CASE_REVIEW_V142'
-    # A linked diagnostics folder must not redirect private engineering
-    # evidence outside the selected export root.
-    if out.parent.is_symlink() or out.is_symlink():
-        raise ValueError('Refusing linked case-review output directory')
-    out.mkdir(parents=True,exist_ok=True)
+    from components.inputs.output_contract import style_workbook
+
     wb=Workbook();wb.remove(wb.active)
     for key,title in [('drift','Saved drift'),('deflection','Saved deflection'),('preload_profiles','PDelta preload provenance'),('combination_coverage','Combination coverage'),('issues','Read errors')]:
         ws=wb.create_sheet(title);items=result[key]
@@ -163,21 +160,32 @@ def export(folder):
     note=wb.create_sheet('Read first');note.append(['Missing combination results are not PASS. Profiles select gravity preloads for future fresh model runs, with original seismic mass retained.'])
     note.append(['AS_CONFIGURED = source configured preload; GRAVITY_1.0D_1.0L = 100% dead + 100% live comparison; GRAVITY_1.2D_1.5L; UPLIFT_0.9D. Snow/liquid/earth/wind/vertical earthquake applicability still requires project action data.'])
     note.append(['Linear time history is a linear transient model about a selected preloaded state. It is not a full nonlinear PDelta time-history solution. Positive CQC component envelopes are not concurrent deformed shapes.'])
-    from components.inputs.output_contract import style_workbook, atomic_json
-    style_workbook(wb)
-    # Preserve the historical GUI workbook name but publish it atomically,
-    # so a failed save cannot replace a previously usable report with a
-    # truncated XLSX. The JSON writer already uses an atomic replacement.
-    fd,temp_name=tempfile.mkstemp(prefix='.case_review_',suffix='.xlsx',dir=out)
-    os.close(fd)
-    staged=Path(temp_name)
+    return style_workbook(wb)
+
+
+def export(folder):
+    """Publish a new saved-case review. [REF docs/source/components/validation/case_review.py.md]"""
+    from components.inputs.output_contract import (
+        atomic_json, create_case_run, record_case_status, stage_new_report_bundle,
+    )
+    from components.inputs.output_layout import existing_export_root
+
+    project = existing_export_root(folder)
+    result = collect(project)
+    # The compatibility launcher executes this file under its own __file__.
+    source = Path(export.__code__.co_filename)
+    run = create_case_run(project, "SOFTWARE_DIAGNOSTICS", "SAVED_CASE_REVIEW",
+                          state="SOURCE_ONLY", model_sha256=result["selected_serialized_model_sha256"],
+                          source_script_sha256=hashlib.sha256(source.read_bytes()).hexdigest())
     try:
-        wb.save(staged)
-        os.replace(staged,out/'All_Case_Review_V142.xlsx')
-    finally:
-        staged.unlink(missing_ok=True)
-    atomic_json(out/'All_Case_Review_V142.json',result)
-    return result,out
+        with stage_new_report_bundle(run / "02_RESULTS", (WORKBOOK_NAME, REPORT_NAME)) as (output, staged):
+            _review_workbook(result).save(staged / WORKBOOK_NAME)
+            atomic_json(staged / REPORT_NAME, result)
+    except (OSError, TypeError, ValueError):
+        record_case_status(run, "FAILED", message="Saved-case review publication failed")
+        raise
+    record_case_status(run, "INCOMPLETE", message="Saved-case review published. Native analysis remains unverified.")
+    return result, output
 
 
 def launch(parent,folder):
@@ -185,6 +193,7 @@ def launch(parent,folder):
     import tkinter as tk
     from tkinter import ttk,messagebox
     from matplotlib.figure import Figure
+    from components.inputs.output_contract import stage_new_report_bundle
     from OpenSees_Research_UI_V123 import embed_figures
     win=tk.Toplevel(parent);win.title('V142 saved drift / deflection and combination coverage');win.geometry('1200x800');controls=ttk.Frame(win);controls.pack(fill='x')
     ttk.Label(controls,text='Full gravity: 100% D + all L. Seismic runs: NBC 105:2025 Table 5-1. Select other gravity combinations only in the Gravity window.').pack(side='left')
@@ -213,9 +222,10 @@ def launch(parent,folder):
             if not result['drift'] and not result['deflection']:
                 fig.suptitle('NO SAVED SEISMIC RESPONSE — NOT ZERO DRIFT; CHECK CASE RESULTS AND IDENTITY',
                              color='#a13c23',fontsize=11)
-            fig.savefig(out/'Drift_Deflection_Comparison_V142.png',dpi=150)
+            with stage_new_report_bundle(out.parent / "04_FIGURES", (FIGURE_NAME,)) as (_, staged):
+                fig.savefig(staged / FIGURE_NAME, dpi=150)
             text.set(str(len(result['drift']))+' saved drift rows; '+str(len(result['deflection']))+
                      ' saved deflection rows. '+('NO VERIFIED RESPONSE: open Read errors worksheet and check analysis source paths. ' if not result['drift'] and not result['deflection'] else '')+
-                     'Full combination coverage remains subject to explicit case/identity verification. Workbook: '+str(out/'All_Case_Review_V142.xlsx'))
+                     'Full combination coverage remains subject to explicit case/identity verification. Workbook: '+str(out/WORKBOOK_NAME))
         except Exception as exc:messagebox.showerror('Case review',str(exc),parent=win)
     ttk.Button(controls,text='Refresh / export comparison',command=refresh).pack(side='left');refresh();return win
