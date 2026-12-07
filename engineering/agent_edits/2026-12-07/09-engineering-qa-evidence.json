@@ -1,0 +1,45 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T06:22:58Z",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "1c7b565d0ded5a1d01a7099d54c27b6a1502d014",
+  "branch": "docs/20261207-engineering-qa-evidence",
+  "target_folder": "REVIEW_MAIN/09_ENGINEERING_QA",
+  "scope": "Verify the seven Q&A documents and reconcile the initial-check and history evidence descriptions with the current output writers.",
+  "coverage": {
+    "tracked_documents_at_baseline": 7,
+    "source_paths_traced": [
+      "components/model/initial_pdelta.py::_signed_gravity_factors and ensure_initial_checks",
+      "components/model/load_case_purpose.py::classify_load_pattern and require_nbc_seismic_basis",
+      "tools/ETABS_EQX_EQY_PDELTA_EXPORT.py::main",
+      "components/inputs/output_contract.py::prepare_history_run and record_case_status",
+      "Linear and Nonlinear time-history runner calls to prepare_history_run"
+    ],
+    "limits": "Scoped source and documentation review of the evidence writers. Dated historical reports remain evidence of their original review."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_model_workbook_and_native_source_identity": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "Two live Q&A pages described an older D/IL classifier. Current signed checks classify unfactored patterns by name or explicit override and reject unresolved labels. Their separate NBC ledger check applies the seismic participation values. Native ETABS pattern and occupancy verification is still required.",
+    "The nine-question answer mixed conceptual study labels with actual output identifiers. Its evidence table now maps the read-only ETABS export, four signed OpenSees results and automatic Linear/Nonlinear runs to their actual owning paths and recorded fields.",
+    "The existing Q9 anchor remains usable. The numbered review index now lists the Q&A beside the other workstreams, and the Q&A links to the standard issue record."
+  ],
+  "verification": {
+    "output_trace": "Synthetic Linear and Nonlinear history preparation wrote manifests, script digests and logs/results directories in the documented stages. The synthetic source EDB and assembled-model hashes were unavailable, and engineering acceptance stayed NOT_VERIFIED.",
+    "classification": "The signed table applied 0.5 to a roof imposed-load fixture. The independent NBC seismic participation factor for the same roof category was 0.0.",
+    "static_checks": "Resolved local links across all seven Q&A files and rendered the Q9 table and existing heading anchor with Pandoc GFM. Strict repository numbering and navigation passed.",
+    "targeted_tests": "63 tests and 175 subtests passed.",
+    "tools": ["GitHub", "Context7 OpenSeesPy documentation", "Pandoc", "pytest"]
+  },
+  "acceptance": {
+    "documented_layout_and_synthetic_readback": "TESTED",
+    "native_etabs_opensees_state_transfer_and_nbc_acceptance": "NOT_VERIFIED"
+  }
+}

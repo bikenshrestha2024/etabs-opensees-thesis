@@ -4,8 +4,6 @@
 
 > **New Kobe linear-history evidence:** [full XY/YX pair review, drift and modal provenance](../REVIEW_MAIN/05_LINEAR_TH/20261112_KOBE_FULL_PAIR_TIMING_DRIFT_AND_PERIOD_AUDIT.md). Both cases completed; performance and engineering acceptance remain distinct.
 
-> **Engineering Q&A (new):** [Categorized code, P-Delta initialization, gravity/mass, ETABS/OpenSees and time-history answers](../REVIEW_MAIN/09_ENGINEERING_QA/README.md). Signed ±1.5EL static initial cases do not automatically constitute persistent lateral forcing for each NLTHA record; see the [nine-question explanation](../REVIEW_MAIN/09_ENGINEERING_QA/02_PDELTA_INITIAL_STATES/01_SIGNED_EL_VS_GRAVITY_START.md).
-
 # 07 — Thesis engineering review and discrepancy control
 
 **Canonical numbered navigation:** `07_REVIEW_MAIN/`.  
@@ -27,6 +25,7 @@ This numbered folder is the **front door** to the thesis review backbone. Existi
 | 07 | ETABS/OpenSees cross-model evidence | [Comparison](../REVIEW_MAIN/07_ETABS_OPENSEES/REVIEW.md) | Matched physical source and demand |
 | 08 | Software/security | [Software/security](../REVIEW_MAIN/08_SOFTWARE_SECURITY/REVIEW.md) | GUI, logs, ZIP export and protection |
 | TH | Cross-cutting time-history research | [History reviews](../REVIEW_MAIN/07_TIME_HISTORY/REVIEW.md) | Saved workbook routing, performance and full-height bay verification |
+| 09 | Engineering Q&A | [Engineering Q&A](../REVIEW_MAIN/09_ENGINEERING_QA/README.md) | Code basis, gravity purpose, P-Delta and saved evidence locations |
 | 90 | Standard issue record | [Issue template](../REVIEW_MAIN/90_TEMPLATES/ISSUE_TEMPLATE.md) | Reproducible discrepancy closure |
 
 The nested `07_TIME_HISTORY` folder predates this navigation layer and overlaps with 05/06 topics. Preserve its original reports and cross-link them; do not merge/move them without reviewing links and citations.
