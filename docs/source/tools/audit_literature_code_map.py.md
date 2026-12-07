@@ -37,3 +37,19 @@ Run `python tools/audit_literature_code_map.py --integration-json` to print a ma
 ## Dated PDF file reconciliation (2026-12-05)
 
 The existing `--inventory-json` report now joins the dated uploaded PDF file inventory, when present, with the canonical source IDs and recorded reading status. It reports every file row, recorded duplicate link, candidate ID (unverified), unmatched row count, distinct reported SHA-256 prefix groups, wholly unmatched groups and conflicting source IDs in a group. The input CSV is hashed; a missing dated register is explicit. Unknown assigned IDs, malformed prefixes, duplicate filenames and invalid duplicate links fail the audit. Conflicts remain visible and are never resolved automatically. Prefix equality is not full-byte identity, and source-level reading status does not establish reading of a particular copy. The audit neither opens PDFs nor verifies original bytes or adopts numerical parameters. Existing citation maps are unchanged. Seven synthetic helper tests were executed locally (new function absent before implementation, seven passed after); actual tracked-tree integration and full CI remain pending.
+
+## Project-owned inventory reports
+
+```powershell
+python tools/audit_literature_code_map.py --project "D:/Thesis/PrivateExport"
+```
+
+Select an existing export or a directory within one of its analysis stages. The project mode resolves the owning export, checks the same joined inventory as `--inventory-json`, then creates a new `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/LITERATURE_INVENTORY_AUDIT/<run-id>/`. A stale remaining-verification register exits `2` before creating a run. `AUDIT_REPORT_DIR` identifies the run's `02_RESULTS` directory.
+
+| File | Use |
+| --- | --- |
+| `LITERATURE_INVENTORY.json` | Full joined catalogue and input-register hashes, including the dated PDF file inventory when available |
+| `LITERATURE_COVERAGE.csv` | One row per master source ID with reading status, citation status, numerical counts by status and project acceptance, encoded as UTF-8 with a BOM for Excel |
+| `READ_FIRST.md` | Counts, report links by filename and acceptance scope |
+
+The writer stages the three reports, refuses existing or linked output files, and publishes the JSON index last. A failure during publication can leave companion files without the index. Retain that evidence and rerun into a new project diagnostics run. The manifest in `00_INPUT_SOURCE` records the tool's hash, solver status `INCOMPLETE` on successful publication and engineering acceptance `NOT_VERIFIED`. This mode leaves the repository's generated citation maps and canonical literature registers intact. [Folder review and findings](../../../engineering/agent_edits/2026-12-07/06-research-inventory-output.json)

@@ -1,7 +1,15 @@
 # 06 — Research, literature, standards and verification
 
-The active thesis investigates M0–M6 RC high-rise asymmetric-plan outrigger systems with conventional and damped, belt and cap trusses. Read `Research_Components/02_MODELLING_BASIS.md`, `docs/00_RESEARCH_REFERENCES.md`, `docs/00_THESIS_ACCEPTANCE_GATES.md`, and `docs/00_NLTHA_SIX_STAGE_EXECUTION_GUIDE.md`.
+The thesis compares M0–M6 outrigger configurations in an asymmetric-plan reinforced-concrete high-rise, including conventional and damped, belt and cap trusses. [Modelling basis](../Research_Components/02_MODELLING_BASIS.md) · [Scientific source register](../docs/00_RESEARCH_REFERENCES.md) · [Engineering acceptance gates](../docs/00_THESIS_ACCEPTANCE_GATES.md) · [Six-stage NLTHA guide](../docs/00_NLTHA_SIX_STAGE_EXECUTION_GUIDE.md)
 
 Current scientific blockers include source-specific native 32-support gravity equivalence, actual ETABS-native EQX/EQY PDelta result matching, SFI-MVLEM/FSAM project calibration, and element 110280 first-step failure. Soil C 112-config/224 XY/YX suite remains **planned unless verified solver evidence exists**.
 
-Retain original EDB-linked NBC 105:2025 workbook Aw/T1 decisions, dated code editions, verifiable clauses, official manuals, actual source DOI and material specimen data. Original matched records must not be double-scaled; all unknown data are NOT_VERIFIED, never zero-filled.
+Use the EDB-linked NBC 105:2025 workbook for the adopted Aw/T1 inputs. Record source editions, verifiable clauses, DOI links and specimen data. Preserve the original matched-record scaling and mark missing verification `NOT_VERIFIED`. [Literature inventory and source policy](../LITERATURE/README.md)
+
+Create a project literature inventory from the repository root.
+
+```powershell
+python tools/audit_literature_code_map.py --project "D:/Thesis/PrivateExport"
+```
+
+Every run writes a manifest and an Excel-readable CSV, full JSON inventory and read-first summary under `09_SOFTWARE_DIAGNOSTICS`. The audit reports recorded reading status, citations and numerical coverage. Engineering acceptance is recorded separately. [Audit guide](../docs/source/tools/audit_literature_code_map.py.md) · [Folder review and findings](../engineering/agent_edits/2026-12-07/06-research-inventory-output.json)

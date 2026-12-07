@@ -6,7 +6,9 @@
 Reads only metadata and source text: ``docs/00_RESEARCH_REFERENCES.md``,
 ``LITERATURE/MASTER_LITERATURE_INDEX.csv`` and ``*.py`` files under
 ``components/``, ``src/`` and ``tests/``.  It never opens a PDF, never uses the
-network and never writes outside ``--out-dir`` (which must be inside ``--root``).
+network. Citation map regeneration stays inside ``--root``.
+The optional ``--project`` mode publishes the joined inventory to a private
+export instead of regenerating the repository maps.
 
 Citation matching (provenance only, never validation):
   * register IDs ``R01``-``R13`` and master IDs ``L###`` inside a ``[REF ...]``
@@ -57,6 +59,7 @@ import tokenize
 from collections import deque
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
 REGISTER = "docs/00_RESEARCH_REFERENCES.md"
 MASTER = "LITERATURE/MASTER_LITERATURE_INDEX.csv"
 SCAN_DIRS = ("components", "src", "tests")
@@ -750,11 +753,59 @@ def inventory_coverage(root):
     return report
 
 
+def publish_project_inventory(root, project):
+    """Save a manifested research inventory and review table for an export.
+
+    [REF docs/source/tools/audit_literature_code_map.py.md]
+    """
+    from components.inputs.output_contract import (
+        atomic_json, create_case_run, record_case_status, stage_new_report_bundle,
+    )
+    from components.inputs.output_layout import existing_export_root
+
+    export_root = existing_export_root(project)
+    report = inventory_coverage(root)
+    script_hash = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    run = create_case_run(export_root, "SOFTWARE_DIAGNOSTICS", "LITERATURE_INVENTORY_AUDIT",
+                          state="SOURCE_ONLY", source_script_sha256=script_hash)
+    report_names = ("LITERATURE_COVERAGE.csv", "READ_FIRST.md", "LITERATURE_INVENTORY.json")
+    status_columns = tuple(report["numerical_status_counts"])
+    try:
+        with stage_new_report_bundle(run / "02_RESULTS", report_names) as (output, staged):
+            csv_name, readme_name, json_name = report_names
+            with (staged / csv_name).open("w", encoding="utf-8-sig", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(("source_id", "recorded_read_status", "citation_status", "numerical_rows",
+                                 *status_columns, "project_acceptance"))
+                for source in report["sources"]:
+                    source_id = source["source"]
+                    if source_id.lstrip().startswith(("=", "+", "-", "@")):
+                        source_id = "'" + source_id
+                    writer.writerow((source_id, source["inventory"]["recorded_read_status"],
+                                     source["citation_status"], source["numerical_rows"],
+                                     *(source["numerical_status_counts"][status] for status in status_columns),
+                                     source["project_acceptance"]))
+            readme = ["# Literature inventory", "",
+                      f"- Catalogue sources: {report['source_count']:,}",
+                      f"- Recorded full-text status: {report['recorded_full_text_count']:,}",
+                      f"- Pending full-text verification: {report['pending_full_text_count']:,}",
+                      f"- Numerical evidence rows: {report['numerical_row_count']:,}", "",
+                      f"Open the [coverage table]({csv_name}) to filter by source ID or the [inventory]({json_name}) for details.",
+                      "Reading status comes from the catalogue. Project engineering acceptance remains unverified.", ""]
+            (staged / readme_name).write_text("\n".join(readme), encoding="utf-8")
+            atomic_json(staged / json_name, report)
+    except (OSError, ValueError):
+        record_case_status(run, "FAILED", message="Literature inventory publication failed")
+        raise
+    record_case_status(run, "INCOMPLETE", message="Literature inventory published. Native analysis remains unverified.")
+    return output
+
+
 def main(argv=None):
     """CLI entry point; ``--check`` compares against committed files."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
-    parser.add_argument("--out-dir", type=Path, default=Path(DEFAULT_OUT))
+    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--out-dir", type=Path)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true",
                       help="do not write; exit 1 when committed outputs differ")
@@ -762,8 +813,19 @@ def main(argv=None):
                       help="print source-by-source numerical and citation coverage; no writes")
     mode.add_argument("--inventory-json", action="store_true",
                       help="join reading and catalogue evidence with numerical coverage")
+    mode.add_argument("--project", type=Path,
+                      help="publish a fresh inventory bundle under an existing project export")
     options = parser.parse_args(argv)
     root = options.root.resolve()
+    if options.project is not None:
+        if options.out_dir is not None:
+            parser.error("--project cannot be combined with --out-dir")
+        try:
+            output = publish_project_inventory(root, options.project)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        print(f"AUDIT_REPORT_DIR={output}")
+        return 0
     if options.inventory_json:
         print(json.dumps(inventory_coverage(root), indent=2, ensure_ascii=True, allow_nan=False))
         return 0
@@ -772,7 +834,7 @@ def main(argv=None):
         return 0
     if options.check:
         rows = build_map(root)
-        out_dir = options.out_dir if options.out_dir.is_absolute() else root / options.out_dir
+        out_dir = root / (options.out_dir or DEFAULT_OUT)
         stale = []
         for name, text in ((MD_NAME, render_markdown(rows)), (CSV_NAME, render_csv(rows))):
             path = out_dir / name
@@ -780,11 +842,13 @@ def main(argv=None):
                 stale.append(name)
         print("STALE: " + ", ".join(stale) if stale else "UP_TO_DATE")
         return 1 if stale else 0
-    md_path, csv_path = write_outputs(root, options.out_dir)
+    md_path, csv_path = write_outputs(root, options.out_dir or DEFAULT_OUT)
     print("wrote %s and %s" % (md_path.relative_to(root).as_posix(),
                                csv_path.relative_to(root).as_posix()))
     return 0
 
 
 if __name__ == "__main__":
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
     sys.exit(main())
