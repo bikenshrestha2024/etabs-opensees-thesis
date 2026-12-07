@@ -1,7 +1,10 @@
 """TDD regression for actual per-run 07_EXPORT_ZIP ownership (no ETABS/OpenSees)."""
 from __future__ import annotations
+import json
 from pathlib import Path
 from zipfile import ZipFile
+
+import pytest
 
 from components.inputs.review_zip_paths import review_zip_directory
 from components.ui.organized_results import publish_mrsm_review
@@ -44,6 +47,9 @@ def test_mrsm_seismic_bundle_zip_goes_to_run_owned_zip_folder(tmp_path):
     (foreign/'OpenSees_Complete_Model_Config_V118.json').write_text('{"other": true}',encoding='utf8')
     result=bundle_seismic_review(project,run/"02_RESULTS",method="MRSM",
                                 include_comparison_template=False)
+    from_run = bundle_seismic_review(project, run, method="MRSM",
+                                    include_comparison_template=False)
+    assert from_run == result
     path=Path(result["zip"])
     assert path.parent==run/"07_EXPORT_ZIP"
     assert path.is_file()
@@ -67,6 +73,53 @@ def test_mrsm_organized_zip_goes_to_seventh_run_folder(tmp_path):
     assert Path(result["folder"]).parent==run/"06_REVIEW"/"Organized_Results"
     with ZipFile(path) as z:
         assert "MRSM/02_RESULTS/MRSM_Results_V132.json" in z.namelist()
+
+    from_run = publish_mrsm_review(run)
+    archive_from_run = Path(from_run["zip_files"]["MRSM_RUN"])
+    assert archive_from_run.parent == path.parent
+    assert Path(from_run["folder"]).parent == Path(result["folder"]).parent
+    with ZipFile(path) as from_results, ZipFile(archive_from_run) as from_root:
+        name = "MRSM/02_RESULTS/MRSM_Results_V132.json"
+        assert from_root.read(name) == from_results.read(name)
+
+
+def test_mrsm_saved_report_stays_with_the_exact_run(tmp_path, monkeypatch):
+    from openpyxl import load_workbook
+    from components.response_spectrum import reports
+
+    project, run = _run(tmp_path)
+    output = run / "02_RESULTS"
+    saved_result = output / "MRSM_Results_V132.json"
+    case = {
+        "limit_state": "ULS", "axis": "X", "model_sha256": "a" * 64,
+        "unscaled_modal_base_shear_kN": 100, "reference_ESM_base_shear_kN": 120,
+        "force_scale": 1.2, "scaled_modal_base_shear_kN": 120,
+        "mass_participation_percent": 95, "status": "synthetic response",
+        "modal_rows": [],
+        "stories": [{"story_number": 1, "height_m": 3.8, "scaled_story_shear_kN": 120,
+                     "elastic_drift_ratio": .001, "design_drift_ratio": .004}],
+    }
+    saved_result.write_text(json.dumps({"X_E0": case}), encoding="utf-8")
+    other = run.with_name("other") / "02_RESULTS" / saved_result.name
+    other.parent.mkdir(parents=True)
+    other.write_text(json.dumps({"X_E0": dict(case, model_sha256="b" * 64)}), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="incompatible MRSM"):
+        reports.saved_cases(project)
+    assert reports.saved_cases(run) == reports.saved_cases(output) == [(saved_result, "X_E0", case)]
+    monkeypatch.setattr(reports, "figures", lambda _cases: [])
+    workbook_path = Path(reports.export_reports(run))
+    assert workbook_path.parent == output
+    wb = load_workbook(workbook_path, read_only=True)
+    try:
+        assert wb["Case summary"]["M6"].value == str(saved_result)
+    finally:
+        wb.close()
+
+    saved_result.unlink()
+    assert reports.saved_cases(run) == reports.saved_cases(output) == []
+    with pytest.raises(ValueError, match="No saved MRSM_Results"):
+        reports.export_reports(run)
 
 
 def test_history_manual_zip_goes_to_sibling_seventh_run_folder(tmp_path):

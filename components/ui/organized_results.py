@@ -73,7 +73,9 @@ def publish_mrsm_review(results_root, *, destination_parent=None):
 
     [REF docs/source/components/ui/organized_results.py.md]
     """
-    root = _refuse_linked_chain(results_root).resolve()
+    from components.inputs.output_layout import mrsm_review_selection
+
+    root, _ = mrsm_review_selection(results_root)
     if not (root / "MRSM_Results_V132.json").is_file():
         raise FileNotFoundError("No saved MRSM_Results_V132.json in " + str(root))
     if destination_parent is None and root.name == "02_RESULTS" and (root.parent / "06_REVIEW").is_dir():

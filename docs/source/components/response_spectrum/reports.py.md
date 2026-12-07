@@ -14,6 +14,8 @@ Document original ETABS export path/SHA, declared kN-m-s model units, stress con
 ## Outputs and failure conditions
 Capture source commit SHA, model/ground-motion fingerprint, ULS/SLS, record orientation, completed physical duration, solver diagnostics, exception traceback and linked reports. Mark failed or truncated runs and do not include them in thesis rankings.
 
+Both a manifest-backed run folder and its `02_RESULTS` folder select that run's `MRSM_Results_V132.json`. A missing selected file leaves the report empty even when sibling runs have saved responses. Excel, plots and processing metadata publish in the selected run's `02_RESULTS`. Choosing the stage or an export root retains the multi-run browser. [Shared output path guide](../inputs/output_layout.py.md)
+
 ## Research and standards
 Relevant register IDs: R10. Consult [research reference register](../../../00_RESEARCH_REFERENCES.md). These identify potentially applicable publications, not proof of parameter calibration or test reproduction.
 

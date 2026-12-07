@@ -1,0 +1,57 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "e20d697aa1995927cf59b543a77be95398b5b227",
+  "branch": "fix/20261207-mrsm-review-selection",
+  "target_folder": "REVIEW_MAIN/04_MRSM",
+  "scope": "Resolve a selected MRSM run consistently across saved reports, workbook and figure export, and both review ZIP publishers.",
+  "coverage": {
+    "tracked_review_files": 6,
+    "records_inspected": [
+      "REVIEW_MAIN/04_MRSM/REVIEW.md",
+      "REVIEW_MAIN/04_MRSM/20261112_MODAL_ESM_NBC55_AND_GUI_RESULT_REVIEW.md",
+      "REVIEW_MAIN/04_MRSM/20261114_CANONICAL_BATCH_OUTPUT_AND_SOURCE_GATES_V4.md",
+      "REVIEW_MAIN/04_MRSM/20261114_NONFINITE_SAVED_RESULT_GATE_V10.md",
+      "REVIEW_MAIN/04_MRSM/20261122_NATIVE_ETABS_SOURCE_AND_LTHA_INPUT_CASE_AUDIT.md",
+      "REVIEW_MAIN/04_MRSM/ISSUE_20261111_NATIVE_ETABS_RESPONSE_MISSING.md"
+    ],
+    "source_paths_traced": [
+      "components/inputs/output_layout.py::mrsm_review_selection and stage_review_owner",
+      "components/response_spectrum/reports.py::saved_cases and export_reports",
+      "components/response_spectrum/model_analysis.py (solver report call and saved export actions)",
+      "components/ui/organized_results.py::publish_mrsm_review",
+      "components/validation/seismic_review_bundle.py::bundle_seismic_review"
+    ],
+    "remaining_coverage": "PARTIAL. Software review covers selection and publication of existing artifacts. The saved numerical evidence gate and historical engineering interpretations are separate."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "gravity_benchmark": "Full 1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_and_matched_native_responses": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The full archive used a different collector and expanded output folder when selected from the run root. The organized archive rejected the same selection. Both now resolve the run to its 02_RESULTS and case manifest, including the canonical review and ZIP owners.",
+    "The saved report expanded discovery to sibling runs when the selected run root did not itself hold the result JSON. A manifest-backed selection now reads only its own 02_RESULTS, and missing response JSON produces no saved cases. The workbook and figure writer uses the same result directory.",
+    "Stage-level and standalone legacy discovery remain available. The scope correction does not change the six-case numerical gate, CQC, force-only scaling, displacement or drift interpretation."
+  ],
+  "verification": {
+    "baseline_replay": "Three tests failed before the fix. They showed duplicate full-review output, organized export failure from the run root, and report discovery of an incompatible sibling.",
+    "focused_tests": "34 tests and 39 subtests passed. The workbook regression verifies the recorded source path and missing-result handling using synthetic data.",
+    "integrated_tests": "130 tests and 215 subtests passed across MRSM, shared output contracts, comparison routing and legacy evidence.",
+    "tools": ["Superpowers test-driven development and verification", "GitHub", "Context7 Python documentation", "pytest", "openpyxl"],
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "saved_mrsm_review_scope_and_output_ownership": "TESTED",
+    "native_same_model_etabs_cqc_force_drift_and_nbc_acceptance": "NOT_VERIFIED"
+  },
+  "next_actions": [
+    "Confirm the private ULS and SLS reports and archives select the intended case and bind the reviewed native ETABS response and approved mapping to those runs.",
+    "Verify same-source effective stiffness, modal mass, eccentricity and CQC case settings. Compare recovered storey shear and same-basis displacement and drift independently from base-shear scaling.",
+    "Continue with REVIEW_MAIN/05_LINEAR_TH in the review index."
+  ]
+}

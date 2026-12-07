@@ -107,8 +107,7 @@ Combined bundle names must differ from module names, including case variants on 
 
 ## MRSM run review
 
-**Export organized run ZIP** publishes one archive under the selected run's
-`06_REVIEW/Organized_Results` when the canonical run folders exist. The review
+**Export organized run ZIP** accepts the run folder or its `02_RESULTS` folder. It places the expanded snapshot under the selected run's `06_REVIEW/Organized_Results` and the archive under `07_EXPORT_ZIP`. The review
 tree groups drift, forces, deformation and recorder indexes under
 `MRSM/02_RESULTS/<ULS or SLS>/<X or Y>/<E0, Eplus or Eminus>`.
 Excel and figures use `MRSM/03_EXCEL` and `MRSM/04_FIGURES`.

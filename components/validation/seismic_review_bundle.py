@@ -423,11 +423,16 @@ def bundle_seismic_review(source_export, analysis_output, *, method="ESM",
     """
     method=str(method).upper()
     if method not in {"ESM","MRSM"}:raise ValueError("method must be ESM or MRSM")
+    from components.inputs.output_layout import stage_review_owner, export_root_for, mrsm_review_selection
+
     source=require_unlinked_export_path(source_export).resolve()
-    output=require_unlinked_export_path(analysis_output).resolve()
+    if method == 'MRSM':
+        output, case_manifest = mrsm_review_selection(analysis_output)
+    else:
+        output = require_unlinked_export_path(analysis_output).resolve()
+        case_manifest = None
     if not source.is_dir() or not output.is_dir():
         raise FileNotFoundError("Model source and analysis output folders must exist")
-    from components.inputs.output_layout import stage_review_owner, export_root_for
     review_owner=stage_review_owner(source,output,method)
     # ESM uses a single module-level review folder, even when the selected
     # response was a long-named 03_ESM/RUNS/ULS or SLS case. This prevents
@@ -438,8 +443,7 @@ def bundle_seismic_review(source_export, analysis_output, *, method="ESM",
                       (output==model_root or model_root in output.parents))
     if stage_scoped_esm:
         review_owner=model_root/"03_ESM"
-    case_manifest = output.parent/'00_INPUT_SOURCE'/'CASE_MANIFEST.json'
-    canonical_mrsm = method == 'MRSM' and output.name == '02_RESULTS' and case_manifest.is_file()
+    canonical_mrsm = case_manifest is not None
     if canonical_mrsm:
         run_metadata=json.loads(case_manifest.read_text(encoding='utf-8-sig'))
         if run_metadata.get('stage') not in ('MRSM','05_MRSM'):
