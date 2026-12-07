@@ -321,13 +321,13 @@ def collect(folder, issues=None, *, results_root=None, expected_support_case='PH
             expected_mass_policy, issues,
         )
     if p is not None:
+        from components.inputs.output_contract import read_saved_modal_result
         try:
-            d = json.loads(p.read_text(encoding='utf-8-sig'))
-        except (OSError, ValueError):
+            d, _ = read_saved_modal_result(p)
+        except (OSError, ValueError) as exc:
+            issues.append(str(p) + ': unreadable or malformed modal result: ' + str(exc))
             d = None
-        if not isinstance(d, dict):
-            issues.append(str(p) + ': unreadable or malformed modal result')
-        elif accepted(d,p,d.get('limit_state',None if check_execution else state)):
+        if d is not None and accepted(d,p,d.get('limit_state',None if check_execution else state)):
             execution = None
             if check_execution:
                 evidence = d.get('selected_support_case_verification')

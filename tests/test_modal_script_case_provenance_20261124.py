@@ -40,6 +40,8 @@ class ModalSourceCaseIdentityTests(unittest.TestCase):
                 "limit_state": "ULS", "model_sha256": sha256_file(data),
                 "model_config_sha256": sha256_file(config), "modal_builder_sha256": "a" * 64,
             }
+            result_path = run / "02_RESULTS" / "NBC105_Modal_V111.json"
+            result_path.write_text(json.dumps(result), encoding="utf-8")
             bind_canonical_modal_result(run, source, result)
             record_case_status(run, "COMPLETED_SOLVER_ONLY")
             manifest_path = run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json"
@@ -47,7 +49,12 @@ class ModalSourceCaseIdentityTests(unittest.TestCase):
             self.assertEqual(manifest["model_sha256"], result["model_sha256"])
             self.assertEqual(manifest["source_edb_sha256"], sha256_file(edb))
             self.assertEqual(manifest["modal_builder_sha256"], "a" * 64)
+            self.assertEqual(manifest["modal_result_sha256"], sha256_file(result_path))
             self.assertTrue(inspect_case_manifest(run, expected_stage="MODAL")["valid"])
+            result_path.write_text(json.dumps({**result, "returned_modes": 1}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "result changed before completion"):
+                bind_canonical_modal_result(run, source, result)
+            self.assertEqual(json.loads(manifest_path.read_text()), manifest)
             config.write_text("changed", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "model input changed"):
                 bind_canonical_modal_result(run, source, result)

@@ -47,7 +47,8 @@ def matching_modal_reference(folder, state, model_sha, *,
     A legacy result without required policy evidence is not compatible with
     a current LTHA selected policy; no filename/mtime fallback can override it.
     """
-    from components.inputs.output_contract import inspect_case_manifest, modal_run_requires_manifest
+    from components.inputs.output_contract import (
+        inspect_case_manifest, modal_run_requires_manifest, read_saved_modal_result)
     from components.inputs.output_layout import result_roots
     from components.model.support_case_contract import normalize_support_case
 
@@ -75,8 +76,18 @@ def matching_modal_reference(folder, state, model_sha, *,
         blocked = excluded if stage == "MODAL" else excluded - {"modal_reference"}
         if any(part.casefold() in blocked for part in path.parts):
             continue
+        managed_modal = stage == "MODAL" and modal_run_requires_manifest(run)
+        if managed_modal and path.parent.name != "02_RESULTS":
+            continue
+        evidence = None
+        if stage == "MRSM" or managed_modal or (run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json").exists():
+            evidence = inspect_case_manifest(run, expected_stage=stage)
+            if (not evidence["valid"] or evidence["solver_status"] != "COMPLETED_SOLVER_ONLY"
+                    or evidence.get("state") != state
+                    or evidence.get("model_sha256") not in (None, model_sha)):
+                continue
         try:
-            data=json.loads(path.read_text(encoding="utf-8-sig"))
+            data, _ = read_saved_modal_result(path, case_manifest=evidence)
             mtime = path.stat().st_mtime_ns
         except (OSError,ValueError,TypeError):
             continue
@@ -113,17 +124,20 @@ def matching_modal_reference(folder, state, model_sha, *,
                 continue
         if selected_mass is not None and data.get("seismic_mass_policy") != selected_mass:
             continue
-        managed_modal = stage == "MODAL" and modal_run_requires_manifest(run)
-        if managed_modal and path.parent.name != "02_RESULTS":
-            continue
-        if stage == "MRSM" or managed_modal or (run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json").exists():
-            evidence = inspect_case_manifest(run, expected_stage=stage)
-            if (not evidence["valid"] or evidence["solver_status"] != "COMPLETED_SOLVER_ONLY"
-                    or evidence.get("state") != state
-                    or evidence.get("model_sha256") not in (None, model_sha)):
-                continue
         eligible.append((mtime, str(path), path))
     return max(eligible, default=(0, "", None))[2]
+
+
+def _read_modal_reference(path):
+    from components.inputs.output_contract import read_saved_modal_result
+
+    if path is None:
+        return None
+    try:
+        data, _ = read_saved_modal_result(path)
+    except (OSError, ValueError):
+        return None
+    return data
 
 
 def clear_history_reference(gui, reason):
@@ -243,13 +257,13 @@ def populate_linear(gui, folder):
                              else "SOURCE_DISTRIBUTED"),
         config_sha=config_sha, stiffness_basis=stiffness_basis,
         compatible_fingerprints=fingerprints)
-    if modal is None:
+    result = _read_modal_reference(modal)
+    if result is None:
         inputs['notes'].append(
             'Run Modal on the selected elastic model with the same limit state, '
             'support case and mass policy, then refresh. No saved modal or MRSM '
             'eigen result matches the current model, stiffness and numerical implementation.')
     else:
-        result=json.loads(modal.read_text(encoding='utf-8-sig'))
         inputs['notes'].append('Modal input reference: '+str(modal))
         gui.modal_reference_status=dict(path=str(modal), state_matches=True, model_matches=True,
                                         implementation_matches=True, model_config_sha256=config_sha,
@@ -399,8 +413,8 @@ def populate_site(app,folder=None):
     model=folder/'OpenSees_Complete_Model_Data_V118.json'
     model_sha=sha256_file(model) if model.is_file() else None
     modal=matching_modal_reference(folder,state,model_sha)
-    if modal is not None:
-        result=json.loads(modal.read_text(encoding='utf-8-sig'))
+    result = _read_modal_reference(modal)
+    if result is not None:
         for axis in ('X','Y'):
             row=next((r for r in result.get('rows',[]) if
                       float(r.get('U'+axis+'_cumulative_percent') or 0)>=90),None)

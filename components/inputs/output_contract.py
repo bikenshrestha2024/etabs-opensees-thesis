@@ -548,6 +548,32 @@ def modal_run_requires_manifest(run_dir):
     return False
 
 
+def read_saved_modal_result(path, *, case_manifest=None):
+    """Read and verify the same modal result bytes. [REF docs/source/components/inputs/output_contract.py.md]"""
+    from hashlib import sha256
+    from components.inputs.export_mirror import require_unlinked_export_path
+
+    path = require_unlinked_export_path(path)
+    run = path.parent.parent
+    if case_manifest is None and modal_run_requires_manifest(run):
+        case_manifest = inspect_case_manifest(run, expected_stage="MODAL")
+        if path.parent.name != "02_RESULTS":
+            raise ValueError("Saved modal result must be under the run's 02_RESULTS folder")
+    expected = None
+    if case_manifest is not None:
+        if (not case_manifest["valid"]
+                or case_manifest["solver_status"] != "COMPLETED_SOLVER_ONLY"):
+            raise ValueError("Saved modal result requires a valid completed case manifest")
+        expected = case_manifest.get("modal_result_sha256")
+    content = path.read_bytes()
+    if expected is not None and sha256(content).hexdigest() != expected.lower():
+        raise ValueError("Saved modal result SHA-256 differs from its completed case manifest")
+    data = json.loads(content.decode("utf-8-sig"))
+    if not isinstance(data, dict):
+        raise ValueError("Saved modal result must be a JSON object")
+    return data, content
+
+
 def inspect_case_manifest(run_dir, *, expected_stage=None):
     """[REF docs/source/components/inputs/output_contract.py.md]
     Read-only structural check shared by every producing module.
@@ -639,6 +665,11 @@ def inspect_case_manifest(run_dir, *, expected_stage=None):
         if value is not None and (not isinstance(value,str)
                  or re.fullmatch("[a-fA-F0-9]{64}",value) is None):
             issues.append("INVALID_"+field.upper())
+    modal_digest = data.get("modal_result_sha256")
+    if "modal_result_sha256" in data and (
+            data.get("stage") != "04_MODAL" or not isinstance(modal_digest, str)
+            or re.fullmatch("[a-fA-F0-9]{64}", modal_digest) is None):
+        issues.append("INVALID_MODAL_RESULT_SHA256")
     subfolders = _run_subfolders(data.get("stage"), run_layout)
     for folder in subfolders:
         sub=run/folder
@@ -696,6 +727,7 @@ def inspect_case_manifest(run_dir, *, expected_stage=None):
             "solver_status":solver_status,
             "engineering_acceptance":acceptance,
             "model_sha256":data.get("model_sha256") if not issues else None,
+            "modal_result_sha256":modal_digest if not issues else None,
             "model_sha256_recorded":bool(data.get("model_sha256")),
             "source_edb_sha256_recorded":bool(data.get("source_edb_sha256")),
             "source_script_sha256_recorded":bool(data.get("source_script_sha256")),
