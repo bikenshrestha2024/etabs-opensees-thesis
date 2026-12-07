@@ -253,6 +253,106 @@ class ReadinessTests(unittest.TestCase):
 
             self.assertFalse((root / "09_SOFTWARE_DIAGNOSTICS").exists())
 
+    def test_dashboard_refuses_changed_builder_at_the_same_path(self):
+        for change in ("edited", "deleted", "created"):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                model = root / "model.py"
+                if change != "created":
+                    model.write_text("pass\n", encoding="utf-8")
+                report = audit(root, model)
+                if change == "deleted":
+                    model.unlink()
+                else:
+                    model.write_text("changed = True\n", encoding="utf-8")
+
+                with self.assertRaisesRegex(ValueError, "Refresh and assess.*model"):
+                    publish_readiness_audit(report, root, model_script=model)
+                self.assertFalse((root / "09_SOFTWARE_DIAGNOSTICS").exists())
+
+                refreshed = audit(root, model)
+                published, _ = publish_readiness_audit(refreshed, root, model_script=model)
+                self.assertEqual(json.loads(published.read_text(encoding="utf-8")), refreshed)
+
+    def test_builder_changed_during_staging_leaves_failed_run(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            model = root / "model.py"
+            model.write_text("pass\n", encoding="utf-8")
+            report = audit(root, model)
+
+            def render_and_change(payload, destination):
+                result = export_report(payload, destination)
+                model.write_text("changed = True\n", encoding="utf-8")
+                return result
+
+            module = "components.model.readiness_dashboard"
+            with patch(module + ".export_report", side_effect=render_and_change):
+                with self.assertRaisesRegex(ValueError, "Refresh and assess.*model"):
+                    publish_readiness_audit(report, root, model_script=model)
+
+            manifest_path, = root.rglob("CASE_MANIFEST.json")
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(manifest["solver_status"], "FAILED")
+            self.assertEqual(list((manifest_path.parent.parent / "02_RESULTS").iterdir()), [])
+
+    def test_same_byte_builder_retarget_during_staging_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            project = root / "project"
+            project.mkdir()
+            model = project / "model.py"
+            other = root / "other.py"
+            model.write_bytes(b"pass\n")
+            other.write_bytes(model.read_bytes())
+            selected = project / "selected.py"
+            try:
+                selected.symlink_to(model)
+            except (OSError, NotImplementedError):
+                self.skipTest("Symbolic link creation unavailable")
+            report = audit(project, selected)
+
+            def render_and_retarget(payload, destination):
+                result = export_report(payload, destination)
+                selected.unlink()
+                selected.symlink_to(other)
+                return result
+
+            with patch("components.model.readiness_dashboard.export_report",
+                       side_effect=render_and_retarget):
+                with self.assertRaisesRegex(ValueError, "Refresh and assess.*model"):
+                    publish_readiness_audit(report, project, model_script=selected)
+
+            manifest_path, = project.rglob("CASE_MANIFEST.json")
+            self.assertEqual(json.loads(manifest_path.read_bytes())["solver_status"], "FAILED")
+            self.assertEqual(list((manifest_path.parent.parent / "02_RESULTS").iterdir()), [])
+
+    def test_model_digest_and_draft_share_one_assessment_fingerprint(self):
+        from components.model import readiness_dashboard
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            model = root / "model.py"
+            model.write_bytes(b"pass\n")
+            assessed_sha = hashlib.sha256(model.read_bytes()).hexdigest()
+            draft = root / "OpenSees_Model_Readiness_Draft_model_V134.json"
+            draft.write_text(json.dumps({
+                "model_script": str(model),
+                "model_script_sha256": assessed_sha,
+            }), encoding="utf-8")
+            actual = readiness_dashboard._sha256
+
+            def hash_then_edit(path):
+                digest = actual(path)
+                model.write_bytes(b"changed = True\n")
+                return digest
+
+            with patch.object(readiness_dashboard, "_sha256", side_effect=hash_then_edit) as digest:
+                report = audit(root, model)
+            self.assertEqual(digest.call_count, 1)
+            self.assertEqual(report["model_sha256"], assessed_sha)
+            self.assertEqual(report["draft_state"], "MODEL_BOUND_DRAFT_LOADED")
+
     def test_failed_dashboard_export_has_no_completed_report(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
