@@ -428,6 +428,8 @@ def test_single_lot_workbook_retains_clock_signs_and_short_scope(lots, tmp_path)
         rows = [dict(zip(header, row)) for row in building]
         assert any(r["channel"] == "support_reaction_Fx_kN" and r["value"] == -12 for r in rows)
         assert any(r["channel"] == "Storey_1_UX_m" and r["response_family"] == "ROOF" for r in rows)
+        interstorey = next(r for r in rows if r["channel"] == "Storey_1_interstorey_UX_m" and r["time_s"] == .005)
+        assert (interstorey["response_family"], interstorey["unit"], interstorey["value"]) == ("STOREY", "m", .002)
         assert {"Coverage", "Force displacement", "Device history"} <= set(book.sheetnames)
     finally:
         book.close()

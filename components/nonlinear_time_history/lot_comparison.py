@@ -243,8 +243,9 @@ def _read_lot(folder, role, *, short_trial=False):
         raise ValueError(f"{role}: invalid staged display_member_roles")
     for device in catalog:
         device["source_brace_role"] = member_identity("BRACE", member_roles.get(device["source_frame"]))["brace_role"]
-    roof = max(model.get("diaphragms", ()), key=lambda group: group["master_xyz"][2], default=None)
-    roof_story = f"Storey_{roof['storey_number']}" if roof is not None else None
+    diaphragms = sorted(model.get("diaphragms", ()), key=lambda group: group["master_xyz"][2])
+    storeys = tuple(f"Storey_{group['storey_number']}" for group in diaphragms)
+    roof_story = storeys[-1] if storeys else None
 
     record_hash, digitization, duration = _registered_pair(preflight, config)
     summaries = [_json(folder / orientation / SUMMARY_FILE) for orientation in ORIENTATIONS]
@@ -300,7 +301,7 @@ def _read_lot(folder, role, *, short_trial=False):
         artifacts = _response_artifacts(case, summary, orientation)
         cases[orientation] = dict(summary=summary, verified=actual, method=method,
                                   material=material_settings, artifacts=artifacts,
-                                  history=case / HISTORY_FILE, catalog=catalog, roof_story=roof_story,
+                                  history=case / HISTORY_FILE, catalog=catalog, roof_story=roof_story, storeys=storeys,
                                   component_mode=config.get("component_history", "off"))
 
     external = {}
@@ -520,7 +521,10 @@ def _curve_channels(artifact, category, base_channels):
 def _building_history_rows(orientation, role, case):
     common = _case_context(orientation, role, case)
     common["accepted_history_sha256"] = case["verified"]["history_sha256"]
+    storeys = case["storeys"]
+    adjacent_storeys = tuple(zip((None, *storeys), storeys))
     for row in _checked_history(case):
+        sample = dict(**common, time_s=float(row["time_s"]))
         for channel, value in row.items():
             family = None
             unit = channel.rsplit("_", 1)[-1]
@@ -537,8 +541,15 @@ def _building_history_rows(orientation, role, case):
             elif channel in ("ground_AccelX_m_s2", "ground_AccelY_m_s2"):
                 family, storey, unit = "INPUT", "", "m/s²"
             if family is not None:
-                yield dict(**common, time_s=float(row["time_s"]), response_family=family,
+                yield dict(**sample, response_family=family,
                            storey=storey, channel=channel, unit=unit, value=float(value))
+        for below, storey in adjacent_storeys:
+            for axis in "XY":
+                upper = _optional_response(row, f"{storey}_U{axis}_m")
+                lower = 0.0 if below is None else _optional_response(row, f"{below}_U{axis}_m")
+                if upper is not None and lower is not None:
+                    yield dict(**sample, response_family="STOREY", storey=storey, unit="m",
+                               channel=f"{storey}_interstorey_U{axis}_m", value=upper - lower)
 
 
 def _optional_response(row, channel):
@@ -851,7 +862,8 @@ def _write_workbook(path, report_rows, selected, scope):
                 if index and index % 1_048_575 == 0:
                     sheet = sheet_for(f"{titles[key]} {1 + index // 1_048_575}", fields)
                 cells = []
-                for value in row.values():
+                for field in fields:
+                    value = row.get(field)
                     if isinstance(value, str):
                         cell = WriteOnlyCell(sheet, value=value)
                         cell.data_type = "s"
