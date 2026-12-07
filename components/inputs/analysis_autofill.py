@@ -47,7 +47,7 @@ def matching_modal_reference(folder, state, model_sha, *,
     A legacy result without required policy evidence is not compatible with
     a current LTHA selected policy; no filename/mtime fallback can override it.
     """
-    from components.inputs.output_contract import inspect_case_manifest
+    from components.inputs.output_contract import inspect_case_manifest, modal_run_requires_manifest
     from components.inputs.output_layout import result_roots
     from components.model.support_case_contract import normalize_support_case
 
@@ -113,7 +113,10 @@ def matching_modal_reference(folder, state, model_sha, *,
                 continue
         if selected_mass is not None and data.get("seismic_mass_policy") != selected_mass:
             continue
-        if stage == "MRSM" or (run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json").exists():
+        managed_modal = stage == "MODAL" and modal_run_requires_manifest(run)
+        if managed_modal and path.parent.name != "02_RESULTS":
+            continue
+        if stage == "MRSM" or managed_modal or (run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json").exists():
             evidence = inspect_case_manifest(run, expected_stage=stage)
             if (not evidence["valid"] or evidence["solver_status"] != "COMPLETED_SOLVER_ONLY"
                     or evidence.get("state") != state

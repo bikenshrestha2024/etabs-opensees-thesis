@@ -54,6 +54,8 @@ Modal GUI now offers the shared `PHYSICAL_32`, `SOURCE_76`, `WALL_BASE_97` case 
 
 New modal runs use `04_MODAL/RUNS/<state>/<UTC-ID>`. Their archived ZIP and latest state locator live under `04_MODAL/07_EXPORT_ZIP`. A verified archive is reused when the same run's evidence has unchanged content. Changed evidence creates a new revision. Legacy runs and their saved case-local archive paths remain readable. The archive includes each identical presentation artifact once, and the solver data remains in `02_RESULTS`.
 
+Compact runs and earlier runs with a case manifest in `04_MODAL/RUNS` require a valid manifest for the selected state with `COMPLETED_SOLVER_ONLY` status. The exporter checks that the archived manifest and result match the exact bytes it reviewed. A failed check leaves the latest locator on its previous package. [Shared case manifest contract](../inputs/output_contract.py.md)
+
 ## 2026-12-03 — canonical file fingerprinting
 
 The generated modal runner imports the shared SHA-256 helper after inserting the actual repository root into sys.path. Modal model-data, configuration and source-script fingerprints continue to use exact bytes, in the original order and at the original validation points. No model script, modal solver settings or output status changes. Hashing never caches path contents; SHA-256 remains the digest of exact bytes. No new timing measurement is claimed. Fresh CI and native execution remain required. See `engineering/agent_edits/2026-12-03/modal-model-history-provenance.json`.

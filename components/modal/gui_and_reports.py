@@ -317,18 +317,40 @@ def package_modal_evidence(run_folder, limit_state, *, canonical=True):
 
 
 def _package_modal_evidence(root, limit_state, *, canonical):
+    from hashlib import sha256
     from components.inputs.evidence_archive import publish_case_evidence_zip
+    from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
+    from components.inputs.output_contract import (
+        atomic_json, inspect_case_manifest, modal_run_requires_manifest)
+    from components.inputs.review_zip_paths import review_zip_directory
+    from components.shared.file_hashing import sha256_file
+
     state=str(limit_state).strip().upper()
     if state not in ('ULS','SLS'):
         raise ValueError('A single reviewed ULS or SLS state is required')
+    managed = modal_run_requires_manifest(root)
+    reviewed = {}
+    if managed:
+        run = inspect_case_manifest(root, expected_stage='MODAL')
+        if not run['valid']:
+            raise ValueError('Invalid modal case manifest: ' + ', '.join(run['issues']))
+        if not canonical or run['state'] != state:
+            raise ValueError('Requested ZIP source or state differs from the canonical modal run')
+        if run['solver_status'] != 'COMPLETED_SOLVER_ONLY':
+            raise ValueError('Modal ZIP requires a COMPLETED_SOLVER_ONLY case')
+        reviewed['00_INPUT_SOURCE/CASE_MANIFEST.json'] = run['manifest_sha256']
     result=(root/'02_RESULTS'/'NBC105_Modal_V111.json' if canonical
             else root/'NBC105_Modal_V111.json')
     if not result.is_file():
         raise FileNotFoundError(f'No completed modal result to package: {result}')
-    result_data=json.loads(result.read_text(encoding='utf-8-sig'))
+    result_bytes = require_unlinked_export_path(result).read_bytes()
+    result_data = json.loads(result_bytes.decode('utf-8-sig'))
+    if not isinstance(result_data, dict):
+        raise ValueError('Saved modal result must be a JSON object')
     if result_data.get('limit_state') and result_data['limit_state'] != state:
         raise ValueError('Requested ZIP state differs from saved modal state')
-    if not result_data.get('returned_modes',0):
+    modes = result_data.get('returned_modes')
+    if type(modes) is not int or modes <= 0:
         raise ValueError('No completed eigenmodes in saved modal report')
     sections=(('00_INPUT_SOURCE','01_LOGS','02_RESULTS','03_EXCEL','04_FIGURES','06_REVIEW')
               if canonical else ('',))
@@ -349,15 +371,15 @@ def _package_modal_evidence(root, limit_state, *, canonical):
                         continue
                 name=f'{section}/{source.name}' if section else source.name
                 files.append((name,source))
-    from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
-    from components.inputs.output_contract import atomic_json
-    from components.inputs.review_zip_paths import review_zip_directory
-    from components.shared.file_hashing import sha256_file
-
     zip_dir=review_zip_directory(root)
     stage_archive = canonical and zip_dir != root/'07_EXPORT_ZIP'
     status = 'COMPLETED_EIGEN_AUDIT_NATIVE_MODEL_EQUIVALENCE_NOT_VERIFIED'
     digests = None
+    if managed:
+        reviewed[result.relative_to(root).as_posix()] = sha256(result_bytes).hexdigest()
+        digests = {name: sha256_file(require_unlinked_export_path(source)) for name, source in files}
+        if any(digests.get(name) != digest for name, digest in reviewed.items()):
+            raise ValueError('Modal completion evidence changed during collection; retry the export')
     if stage_archive:
         if root.parent.name != state:
             raise ValueError('Requested ZIP state differs from modal run folder state')
@@ -614,6 +636,8 @@ class ModalAuditGUI:
 
     def _export_saved_zip(self):
         """Package an earlier completed case without re-running the modal solver."""
+        from components.inputs.output_contract import modal_run_requires_manifest
+
         chosen=filedialog.askdirectory(parent=self.root,
             title="Select completed modal run or its 02_RESULTS folder",
             initialdir=self._last_result_folder or self.output.get())
@@ -624,7 +648,8 @@ class ModalAuditGUI:
             if root.name in ('00_INPUT_SOURCE','01_LOGS','02_RESULTS','03_EXCEL',
                              '04_FIGURES','06_REVIEW','07_EXPORT_ZIP'):
                 root=root.parent
-            canonical=(root/'00_INPUT_SOURCE'/'CASE_MANIFEST.json').is_file()
+            canonical=(modal_run_requires_manifest(root)
+                       or (root/'00_INPUT_SOURCE'/'CASE_MANIFEST.json').is_file())
             result=(root/'02_RESULTS'/'NBC105_Modal_V111.json' if canonical
                     else root/'NBC105_Modal_V111.json')
             data=json.loads(result.read_text(encoding='utf-8-sig'))
