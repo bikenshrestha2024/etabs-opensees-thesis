@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from tools.audit_active_repository import inventory
 from tools.audit_repository_integrated import (
@@ -142,10 +143,104 @@ class IntegratedAuditTests(unittest.TestCase):
                           {unit["path"] for unit in units})
             index = (out / "README.md").read_text(encoding="utf-8")
             artifacts = {p.relative_to(out).as_posix() for p in out.rglob("*")
-                         if p.is_file() and p.name != "README.md"}
+                         if p.is_file() and p.name not in {"README.md", ".audit-refresh.lock"}}
             for relative in artifacts:
                 self.assertIn(f"]({relative})", index)
             self.assertFalse((root/"09_SOFTWARE_DIAGNOSTICS").exists())
+
+    def test_failed_nested_refresh_preserves_existing_bundle_and_other_reports(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            out = root / "integrated"
+            sibling = out / "13_LAUNCHER_MIGRATION" / "numbering.json"
+            sibling.parent.mkdir(parents=True)
+            sibling.write_bytes(b"independent report")
+            report = audit(root)
+            summary, _ = save(report, out)
+            previous = {path.relative_to(out): path.read_bytes()
+                        for path in out.rglob("*") if path.is_file()}
+
+            (root / "README.md").write_text("new indexed file", encoding="utf-8")
+            subprocess.run(["git", "-C", str(root), "add", "README.md"], check=True)
+            updated = audit(root)
+            original_replace = Path.replace
+
+            def fail_overview(source, target):
+                if Path(target) == summary:
+                    raise OSError("simulated overview replacement failure")
+                return original_replace(source, target)
+
+            with patch.object(Path, "replace", fail_overview):
+                with self.assertRaisesRegex(OSError, "overview replacement failure"):
+                    save(updated, out)
+            current = {path.relative_to(out): path.read_bytes()
+                       for path in out.rglob("*") if path.is_file()}
+            self.assertEqual(current, previous)
+            save(updated, out)
+            self.assertEqual(json.loads(summary.read_bytes())["tracked_file_count"], 1)
+            self.assertEqual(sibling.read_bytes(), b"independent report")
+
+    def test_interrupted_first_publication_removes_new_reports(self):
+        from tools.audit_report_publication import stage_audit_refresh
+
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td).resolve() / "reports"
+            replace = Path.replace
+
+            def interrupt_overview(source, target):
+                if Path(target) == out / "summary.json":
+                    raise KeyboardInterrupt()
+                return replace(source, target)
+
+            with patch.object(Path, "replace", interrupt_overview), self.assertRaises(KeyboardInterrupt):
+                with stage_audit_refresh(out, overview="summary.json") as staging:
+                    staging("summary.json").write_text("{}", encoding="utf-8")
+                    staging("rows.csv").write_text("value\n1\n", encoding="utf-8")
+            self.assertEqual({path.name for path in out.iterdir()}, {".audit-refresh.lock"})
+
+    def test_concurrent_refresh_cannot_publish_into_the_same_directory(self):
+        from tools.audit_report_publication import stage_audit_refresh
+
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td).resolve() / "reports"
+            replace = Path.replace
+
+            def attempt_overlapping_refresh(source, target):
+                if Path(target) == out / "summary.json":
+                    with self.assertRaisesRegex(OSError, "audit refresh lock"):
+                        with stage_audit_refresh(out, overview="summary.json") as staging:
+                            staging("summary.json").write_text("{}", encoding="utf-8")
+                return replace(source, target)
+
+            with patch.object(Path, "replace", attempt_overlapping_refresh):
+                with stage_audit_refresh(out, overview="summary.json") as staging:
+                    staging("summary.json").write_text('{"winner": true}', encoding="utf-8")
+            self.assertEqual(json.loads((out / "summary.json").read_bytes()), {"winner": True})
+
+    def test_failed_rollback_retains_a_map_of_original_reports(self):
+        from tools.audit_report_publication import stage_audit_refresh
+
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td).resolve() / "reports"
+            out.mkdir()
+            (out / "rows.csv").write_bytes(b"previous")
+            replace = Path.replace
+
+            def fail_publication_and_rollback(source, target):
+                if Path(target).name == "summary.json" or source.name.startswith("b"):
+                    raise OSError("simulated write failure")
+                return replace(source, target)
+
+            with patch.object(Path, "replace", fail_publication_and_rollback):
+                with self.assertRaisesRegex(OSError, "rollback could not restore rows.csv"):
+                    with stage_audit_refresh(out, overview="summary.json") as staging:
+                        staging("rows.csv").write_bytes(b"new")
+                        staging("summary.json").write_text("{}", encoding="utf-8")
+            recovery, = (path for path in out.iterdir() if path.is_dir())
+            mapping = json.loads((recovery / "map").read_bytes())
+            self.assertEqual((recovery / mapping["rows.csv"]["backup"]).read_bytes(), b"previous")
+            self.assertIsNone(mapping["summary.json"]["backup"])
 
     def test_version_pinned_semantic_attestation_marks_only_exact_source(self):
         from tools.audit_repository_integrated import apply_source_review_attestations, indexed_git_objects

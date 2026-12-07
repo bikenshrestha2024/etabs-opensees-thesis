@@ -4,14 +4,32 @@ All fixtures operate in temporary local directories. No source model edited,
 no OpenSees solver executed, no physical equivalence asserted.
 """
 import ast
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from components.inputs.output_layout import owned_run_destination
 
 
 class StageOwnershipTests(unittest.TestCase):
+    def test_strict_audit_publishes_complete_failure_diagnostics(self):
+        from tools.audit_output_stage_ownership import audit, main
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "components").mkdir()
+            out = root / "reports"
+            report = audit(root)
+            report["contract_violations"] = [{"reason": "synthetic stage violation"}]
+            with patch("tools.audit_output_stage_ownership.audit", return_value=report):
+                self.assertEqual(main(["--repo", str(root), "--report-dir", str(out), "--strict"]), 2)
+            saved = json.loads((out / "all_active_output_ownership.json").read_bytes())
+            self.assertEqual(saved, report)
+            self.assertTrue((out / "legacy_reference_review_queue.csv").is_file())
+            self.assertTrue((out / "declared_run_stage_calls.csv").is_file())
+
     def test_static_run_stage_call_inventory_covers_all_modules_and_dynamic_stages(self):
         from tools.audit_output_stage_ownership import audit
         with tempfile.TemporaryDirectory() as td:
