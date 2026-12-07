@@ -4,9 +4,11 @@
 [REF L007 E-SFI-MVLEM-3D, doi:10.1016/j.engstruct.2023.116700]
 """
 from contextlib import contextmanager
+from bisect import bisect_left
 import csv
 import json
 import math
+from itertools import pairwise
 from pathlib import Path
 
 from components.model.display_ids import member_identity
@@ -243,6 +245,67 @@ def write_storey_envelopes(output, stories, rows):
                                     min=lowest[key]*factor, min_time_s=lowest["time_s"],
                                     max=highest[key]*factor, max_time_s=highest["time_s"]))
     return write_rows(Path(output) / "Storey_Response_Envelopes.csv", results)
+
+
+def _interpolate_branch(branch, strokes, stroke):
+    right = bisect_left(strokes, stroke)
+    if strokes[right] == stroke:
+        return branch[right][1]
+    left_x, left_force = branch[right - 1]
+    right_x, right_force = branch[right]
+    fraction = (stroke - left_x) / (right_x - left_x)
+    return (1. - fraction) * left_force + fraction * right_force
+
+
+def force_displacement_reversals(points):
+    """Compare adjacent loading branches at common strokes in a chronological kN–m curve.
+
+    [REF docs/source/components/nonlinear_time_history/component_response.py.md]
+    The maximum force separation does not establish a material yield state.
+    """
+    tolerance_m = 1e-12
+    moving = []
+    sample_count = 0
+    for stroke, force in points:
+        if not math.isfinite(stroke) or not math.isfinite(force):
+            raise ValueError("Force–displacement reversal review requires finite samples")
+        sample_count += 1
+        if not moving or abs(stroke - moving[-1][0]) > tolerance_m:
+            moving.append((stroke, force))
+
+    branches = []
+    current = moving[:1]
+    increasing = None
+    for first, second in pairwise(moving):
+        direction = second[0] > first[0]
+        if increasing is not None and increasing != direction:
+            branches.append(current if increasing else current[::-1])
+            current = [first]
+        increasing = direction
+        current.append(second)
+    if len(current) > 1:
+        branches.append(current if increasing else current[::-1])
+
+    best_gap = best_stroke = None
+    matches = 0
+    for first, second in pairwise(branches):
+        lower, upper = max(first[0][0], second[0][0]), min(first[-1][0], second[-1][0])
+        if upper - lower <= tolerance_m:
+            continue
+        matches += 1
+        x_first, x_second = ([stroke for stroke, _ in branch] for branch in (first, second))
+        # The difference of two piecewise-linear branches is also piecewise
+        # linear. Its absolute maximum is attained at a knot or overlap end.
+        knots = sorted({lower, upper, *(x for x in x_first + x_second if lower < x < upper)})
+        for stroke in knots:
+            gap = abs(_interpolate_branch(first, x_first, stroke)
+                      - _interpolate_branch(second, x_second, stroke))
+            if not math.isfinite(gap):
+                raise ValueError("Nonfinite force–displacement branch separation")
+            if best_gap is None or gap > best_gap:
+                best_gap, best_stroke = gap, stroke
+    return dict(sample_count=sample_count, stroke_reversals=max(0, len(branches) - 1),
+                matched_reversals=matches, max_branch_gap_kN=best_gap, gap_displacement_m=best_stroke)
 
 
 def _fiber_bending_lines(rows):

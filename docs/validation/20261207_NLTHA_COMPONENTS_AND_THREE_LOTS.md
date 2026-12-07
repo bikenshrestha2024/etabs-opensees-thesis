@@ -62,6 +62,28 @@ The E-SFI-MVLEM-3D wall patch used the L006 web material, the L007 element, the 
 
 The original Northridge conventional evidence passed Module 33's short-lot reader with 11 states and 77 curve rows per orientation. Legacy evidence remains usable because its solver-generated map was not a source input. New runs write their generated maps into the orientation folder. Module 33's `--short-trial` path was checked with a three-lot evidence fixture and rejects mixed scopes and unequal endpoints. [Short-trial comparison](../source/components/nonlinear_time_history/lot_comparison.py.md#compare-a-short-diagnostic-window)
 
+## Why the archived Kobe run ended early
+
+The archived studies record distinct attempts. The early X-only run rejected its first 0.005 s increment. The 29 November XY trace advanced to 2.575 s before its first rejected Newton step at the attempted 2.580 s endpoint. Recovery advanced that trajectory to about 2.620 s. A separate later attempt preserved 531 finite XY samples through 2.62125 s of 40.940 s and has no recorded terminal reason or YX completion. The 0.100 s paired Kobe diagnostic did reach its planned endpoint. Post-failure wall outputs from the early trace help locate the numerical problem. They do not establish the cause of the later process exit or a particular material failure. [First rejected increment](../review/ledger/20261130_7FE190C_NLTHA_FIRST_REJECTION.md) · [Saved recovery evidence](../review/ledger/20261129_0245F90_WINDOWS_WORKFLOW_AND_NATIVE_EVIDENCE.md) · [Short paired run](https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/526)
+
+## Short non-Kobe recorded-motion windows
+
+The isolated biaxial OpenSeesPy 3.8.0 probe used the seven registered non-Kobe A/B pairs in both orientations with each of the conventional Steel01, FVD and BRB laws. It used the same two-axis 150 kN·s²/m mass and parallel elastic springs of 12,000 and 18,000 kN/m in each scenario. The steel elements were 1 m long with 0.001 m² area, 200 GPa initial modulus and 0.01 hardening. The nominal yield stresses were 345 MPa and 350 MPa, respectively. The illustrative FVD used `K = 2000 kN/m`, `C_d = 20 kN·(s/m)^0.3` and `α = 0.3`. No Kobe run was started.
+
+All 42 probe cases completed the first 0.050 s at a 0.001 s step. Neither steel law crossed its nominal yield strain in that first window. The largest interpolated force gap on opposite branches was about `2.22 × 10⁻¹¹ kN`. A second 0.500 s window was centered on each time series pair's maximum vector acceleration where the common recorded span permitted. Each case started from rest with virgin material and used the source acceleration at its local start. The time step was 0.001 s. The maximum checked equilibrium residual across both sets was below `1.9 × 10⁻⁷ kN`. The original file hashes and timestamps were retained. The probe did not add or alter a source sample, including Loma Prieta's unmatched last sample.
+
+| Record | First nominal Steel01 crossing (s) | First nominal BRB crossing (s) | Largest FVD force gap at matched stroke (kN) |
+|---|---:|---:|---:|
+| Gorkha | 0.181 | 0.182 | 26.985 |
+| Landers | 0.049 | 0.050 | 26.784 |
+| Northridge | 0.126 | 0.126 | 25.707 |
+| Kocaeli | 0.058 | 0.059 | 25.699 |
+| Chi-Chi | 0.119 | 0.122 | 26.499 |
+| Hector Mine | 0.060 | 0.061 | 25.225 |
+| Loma Prieta | 0.068 | 0.069 | 25.757 |
+
+These crossing times are measured from the start of the peak-centered isolated window and take the first observed axis/orientation for each device. They cannot establish onset on the continuing building trajectory. Stage 38 still blocks Gorkha pending an explanation of the 120 s original duration versus the 322.94 s matched duration. It independently blocks Loma Prieta pending review of the 0.005 s end-time difference. The isolated probe used the recorded common span for diagnostics. L042, L011 and L012 support the conventional, viscous and BRB comparison methods. The measured curves and illustrated parameter values remain distinct from a calibrated building model. [Waveform review requirements](../ground_motions/seismomatch_20261104/RUNBOOK.md)
+
 ## Literature and source identity
 
 Both Markdown converter reports reconcile to the local originals by SHA-256. The root report has 47 conversions and the second report has 14. The outputs cover 54 distinct input digests. Six groups repeat the same original and produced identical Markdown. The converted coverage leaves 11 source digests without a Markdown copy, including L032, L045 and L073. The root report identifies blank L009/L060 OCR pages and warnings about cached spreadsheet values. The source catalog remains the authority for publication versions and reading scope. [Supplied original file inventory](20261207_SUPPLIED_LITERATURE_FILE_INVENTORY.md) · [Material provenance review](20261207_COMPONENT_LITERATURE_INTEGRATION.md)

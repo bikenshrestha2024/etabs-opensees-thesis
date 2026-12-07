@@ -17,7 +17,7 @@ from tempfile import TemporaryDirectory
 from components.model.display_ids import member_identity
 from components.model.support_case_contract import PROJECT_PRIMARY_32
 from components.nonlinear_time_history.component_response import (
-    REQUESTED_CATEGORIES, REQUIRED_COMPONENT_CHANNELS, ROLE_NAMES,
+    REQUESTED_CATEGORIES, REQUIRED_COMPONENT_CHANNELS, ROLE_NAMES, force_displacement_reversals,
 )
 from components.nonlinear_time_history.device_recording import active_device_catalog
 from components.nonlinear_time_history.direct_existing_model import (
@@ -500,6 +500,18 @@ def _curve_channels(artifact, row, base_channels):
     return tag, (row["source_namespace"], row["source_object"], category), channels
 
 
+def _hysteresis_rows(orientation, role, case):
+    curves = {}
+    for row in _curve_rows(orientation, role, case, "curves"):
+        key = (row["category"], row["element_tag"], row["curve"])
+        point = (row.pop("displacement_m"), row.pop("force_kN"))
+        row.pop("time_s")
+        _, points = curves.setdefault(key, (row, []))
+        points.append(point)
+    for identity, points in curves.values():
+        yield {**identity, **force_displacement_reversals(points)}
+
+
 def _coverage_rows(orientation, role, case):
     components = _component_coverage(case)
     for category in (*REQUESTED_CATEGORIES, "FVD", "BRB", "GLOBAL"):
@@ -603,12 +615,14 @@ def _numeric_rows(comparison, table):
         if table == "envelopes":
             yield from _envelope_rows(orientation, cases, placement)
             continue
-        if table in ("curves", "base_curves", "coverage", "device_demands"):
+        if table in ("curves", "base_curves", "coverage", "device_demands", "hysteresis"):
             for role, case in zip(ROLES, cases):
                 if table == "coverage":
                     yield from _coverage_rows(orientation, role, case)
                 elif table == "device_demands":
                     yield from _device_demands(orientation, role, case)
+                elif table == "hysteresis":
+                    yield from _hysteresis_rows(orientation, role, case)
                 else:
                     yield from _curve_rows(orientation, role, case, table)
             continue
@@ -661,8 +675,10 @@ def compare_lots(conventional, fvd, brb, *, table="summary", short_trial=False):
     [REF docs/source/components/nonlinear_time_history/lot_comparison.py.md]
     Use the CLI for streaming large curve tables.
     """
-    if table not in ("summary", "envelopes", "curves", "coverage"):
+    if table not in ("summary", "envelopes", "curves", "coverage", "hysteresis"):
         raise ValueError("Unknown lot comparison table")
+    if table == "hysteresis" and not short_trial:
+        raise ValueError("The hysteresis table requires short-trial mode")
     return list(_report_rows(_comparison(conventional, fvd, brb, short_trial=short_trial), table))
 
 
@@ -684,7 +700,8 @@ def _write_workbook(path, comparison, table):
     from openpyxl.utils import get_column_letter
 
     titles = {"summary": "Global peaks", "envelopes": "Signed envelopes", "coverage": "Coverage",
-              "base_curves": "Base curves", "curves": "Force displacement", "device_demands": "Device demand"}
+              "base_curves": "Base curves", "curves": "Force displacement", "device_demands": "Device demand",
+              "hysteresis": "Branch comparison"}
     selected = ("summary", "envelopes", "coverage", "base_curves", "device_demands") if table is None else (table,)
     book = Workbook(write_only=True)
     header_font = Font(color="FFFFFF", bold=True)
@@ -744,10 +761,12 @@ def main(argv=None):
         parser.add_argument(role, type=Path, help=f"Completed Stage 38 {role} results directory")
     parser.add_argument("--short-trial", action="store_true",
                         help="Compare three completed truncated diagnostics with identical endpoints")
-    parser.add_argument("--table", choices=("summary", "envelopes", "curves", "coverage"),
+    parser.add_argument("--table", choices=("summary", "envelopes", "curves", "coverage", "hysteresis"),
                         help="Select one table. An XLSX without this flag also includes base curves and device demands.")
     parser.add_argument("--output", required=True, type=Path, help="New .csv or .xlsx outside the Stage 38 lot directories")
     args = parser.parse_args(argv)
+    if args.table == "hysteresis" and not args.short_trial:
+        parser.error("The hysteresis table requires short-trial mode")
     folders = [getattr(args, role).expanduser().resolve() for role in ROLES]
     destination = args.output.expanduser().resolve()
     suffix = destination.suffix.lower()

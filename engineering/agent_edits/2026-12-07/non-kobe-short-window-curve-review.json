@@ -1,0 +1,19 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "integration_base": "b74baeb71114713cab53df477d5901c3f9143d65",
+  "scope": "Add a short-trial force–displacement branch comparison to Module 33, trace the archived Kobe stop, and document the isolated non-Kobe matched-record probes.",
+  "physical_contract": {
+    "support_count": 32,
+    "wall_mesh_points": 44,
+    "full_gravity": "1.0D + 1.0L",
+    "seismic_weight": "NBC 105:2025 Table 5-1",
+    "physics_changes": []
+  },
+  "verification": {
+    "focused_regression": "49 tests and 19 subtests passed. The new curve and short-trial table tests initially failed on the previous implementation.",
+    "native_probe": "OpenSeesPy 3.8.0 completed 84 isolated cases over seven non-Kobe events, two windows, three device laws and both orientations. The 168 channel trajectories were checked for finite states, registered source hashes and equilibrium. The largest equilibrium residual was below 1.9e-7 kN.",
+    "archived_kobe": "The early X-only attempt rejected the first step. The 29 November XY trace first rejected the step attempting 2.580 s. The later XY run saved 531 states through 2.62125 s and has no recorded exit reason. No Kobe analysis was launched.",
+    "engineering_limits": "The isolated peak-window yield markers are local to the virgin fixtures and do not establish building onset. Gorkha and Loma Prieta still require Stage 38 source-policy review."
+  }
+}
