@@ -59,7 +59,7 @@ def main(argv=None):
     parser.add_argument("--study-role-review", type=Path, help="Require reviewed ETABS roles and complete response histories")
     parser.add_argument("--short-trial", action="store_true",
                         help="Read explicitly truncated diagnostics with --lot or --lots")
-    parser.add_argument("--output",type=Path)
+    parser.add_argument("--output", type=Path, help="Comparison path; use .zip for all checked Stage 38 tables")
     parser.add_argument("--literature-context", action="store_true",
                         help="append published reference cases separately from project results")
     opts=parser.parse_args(argv)

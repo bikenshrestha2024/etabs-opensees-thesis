@@ -14,6 +14,7 @@ from functools import partial
 from itertools import chain, groupby, zip_longest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
 
 from components.model.display_ids import member_identity
 from components.model.support_case_contract import PROJECT_PRIMARY_32
@@ -50,6 +51,8 @@ _HISTORY_TABLES = ("building_history", "component_history", "device_history", "c
 _SINGLE_WORKBOOK_TABLES = ("coverage", *_HISTORY_TABLES, "device_demands")
 _SINGLE_TABLES = (*_SINGLE_WORKBOOK_TABLES, "response_curves", "hysteresis")
 REPORT_TABLES = ("summary", "envelopes", *_SINGLE_TABLES)
+_PACKAGE_TABLES = ("coverage", "building_history", "component_history", "device_history",
+                   "device_demands", "response_curves")
 MISSING_VARIANT_IDS = {"", "NONE", "N/A", "UNASSIGNED", "UNKNOWN", "UNSPECIFIED", "UNVERIFIED"}
 STATUS_FILE = "DIRECT_EXISTING_NLTHA_STATUS.json"
 PREFLIGHT_FILE = "DIRECT_EXISTING_NLTHA_SOURCE_AND_SECTION_BASIS.json"
@@ -959,15 +962,51 @@ def compare_lots(conventional, fvd, brb, *, table="summary", short_trial=False):
     return list(_report_rows(_comparison(conventional, fvd, brb, short_trial=short_trial), table))
 
 
-def _write_csv(path, rows):
+def _write_csv(path, rows, *, allow_empty=False):
     first = next(rows, None)
     if first is None:
+        if allow_empty:
+            return 0
         raise ValueError("No bound rows available for the selected comparison table")
     with path.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(first), lineterminator="\n")
         writer.writeheader()
         writer.writerow(first)
-        writer.writerows(rows)
+        count = 1
+        for count, row in enumerate(rows, 2):
+            writer.writerow(row)
+    return count
+
+
+def _write_response_package(path, report_rows, tables, scope, lots, roles):
+    cases = []
+    for role, lot in zip(roles, lots):
+        for orientation in ORIENTATIONS:
+            case = lot["cases"][orientation]
+            verified = case["verified"]
+            cases.append(dict(**_case_context(orientation, role, case),
+                              accepted_history_sha256=verified["history_sha256"],
+                              case_summary_sha256=verified["case_summary_sha256"],
+                              analyzed_duration_s=verified["last_time_s"]))
+
+    inventory = {}
+    with ZipFile(path, "x", compression=ZIP_DEFLATED, compresslevel=3) as archive:
+        for table in tables:
+            csv_path = path.parent / f"{table}.csv"
+            rows = _write_csv(csv_path, _study_report_rows(report_rows, scope, table), allow_empty=True)
+            if rows == 0:
+                inventory[table] = dict(status="NO_BOUND_ROWS", rows=0)
+                continue
+            inventory[table] = dict(status="EXPORTED", rows=rows, file=csv_path.name,
+                                    sha256=source_sha256(csv_path))
+            archive.write(csv_path, arcname=csv_path.name)
+            csv_path.unlink()
+        archive.writestr("manifest.json", json.dumps(dict(schema="nltha-response-package-v1", **scope,
+                          engineering_acceptance="NOT_VERIFIED", cases=cases, tables=inventory), indent=2))
+    with ZipFile(path) as archive:
+        invalid = archive.testzip()
+        if invalid is not None:
+            raise ValueError(f"Failed to verify packaged table {invalid}")
 
 
 def _write_workbook(path, report_rows, selected, scope):
@@ -1046,7 +1085,8 @@ def main(argv=None):
                         help="Include checked time series in the three-lot XLSX bundle")
     parser.add_argument("--study-role-review", type=Path,
                         help="Require reviewed ETABS roles and complete response histories")
-    parser.add_argument("--output", required=True, type=Path, help="New .csv or .xlsx outside the Stage 38 lot directories")
+    parser.add_argument("--output", required=True, type=Path,
+                        help="New .csv, .xlsx or response .zip outside the Stage 38 lot directories")
     args = parser.parse_args(argv)
     if args.table == "hysteresis" and not args.short_trial:
         parser.error("The hysteresis table requires short-trial mode")
@@ -1061,14 +1101,16 @@ def main(argv=None):
         folders = [folder.expanduser().resolve() for folder in args.lots]
     destination = args.output.expanduser().resolve()
     suffix = destination.suffix.lower()
-    if suffix not in (".csv", ".xlsx") or any(destination.is_relative_to(folder) for folder in folders):
-        parser.error("Output must be a new .csv or .xlsx file outside all Stage 38 lot directories")
+    if suffix not in (".csv", ".xlsx", ".zip") or any(destination.is_relative_to(folder) for folder in folders):
+        parser.error("Output must be a new .csv, .xlsx or .zip file outside all Stage 38 lot directories")
     if destination.exists():
         parser.error("Output already exists")
     if args.lot and suffix == ".csv" and args.table is None:
         parser.error("Select --table for a single-lot CSV")
     if args.include_histories and (args.lot or args.table or suffix != ".xlsx"):
         parser.error("--include-histories requires the three-lot XLSX bundle without --table")
+    if suffix == ".zip" and args.table:
+        parser.error("A response ZIP includes all applicable tables; omit --table")
     if args.study_role_review and suffix == ".csv" and not args.table:
         parser.error("Select --table for a study CSV")
     try:
@@ -1092,6 +1134,14 @@ def main(argv=None):
             if args.include_histories:
                 default_tables += _HISTORY_TABLES
         selected = (args.table,) if args.table else default_tables
+        if suffix == ".zip":
+            package_lots, package_roles = ([lot], (role,)) if args.lot else (comparison[0], ROLES)
+            scope = dict(report_scope="SINGLE_LOT" if args.lot else "THREE_LOTS",
+                         comparison_scope="FULL_RECORD_NUMERICAL_SCREEN",
+                         analyzed_duration_s=package_lots[0]["cases"]["XY"]["verified"]["last_time_s"]) | scope
+            selected = _PACKAGE_TABLES if args.lot else ("summary", "envelopes", *_PACKAGE_TABLES)
+            if args.short_trial:
+                selected += ("hysteresis",)
         if study_provenance:
             _check_omitted_study_tables(report_rows, selected)
             report_rows = partial(_study_report_rows, report_rows, study_provenance)
@@ -1100,6 +1150,8 @@ def main(argv=None):
             staged = Path(staging) / destination.name
             if suffix == ".xlsx":
                 _write_workbook(staged, report_rows, selected, scope)
+            elif suffix == ".zip":
+                _write_response_package(staged, report_rows, selected, scope, package_lots, package_roles)
             else:
                 _write_csv(staged, report_rows(args.table or "summary"))
             # Publish a complete new file atomically. Neither operation replaces a concurrent target.
@@ -1107,7 +1159,7 @@ def main(argv=None):
                 staged.rename(destination)
             else:
                 os.link(staged, destination)
-    except (OSError, ValueError, TypeError, KeyError, csv.Error) as exc:
+    except (OSError, ValueError, TypeError, KeyError, csv.Error, BadZipFile) as exc:
         parser.error(str(exc))
     description = "single-lot response export" if args.lot else (
         "short-trial comparison" if args.short_trial else "numerical comparison")

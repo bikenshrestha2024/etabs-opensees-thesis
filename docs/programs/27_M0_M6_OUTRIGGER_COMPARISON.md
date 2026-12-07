@@ -45,4 +45,6 @@ The V138 startup archives contain Storey 3/25 geometry and 0.050 s Kobe XY/YX di
 
 Use `--study-role-review Storey3_ETABS_Role_Review.json` to require the reviewed CO/BT/CT source IDs and recorded response coverage in both orientations. Add `--include-histories` for the detailed Excel tables. For a compact comparison report, Module 33 checks the same saved histories and publishes the summary and coverage sheets. [Study export contract](../source/components/nonlinear_time_history/lot_comparison.py.md#require-the-studys-role-map-and-complete-histories)
 
+Use `.zip` as the output extension to publish the checked histories, curves, envelopes and coverage together as CSV tables with a case and table manifest. [Response package command](../source/components/nonlinear_time_history/lot_comparison.py.md#export-all-checked-response-tables)
+
 Select `--table response_curves` for a plot-ready Excel or CSV table with force–displacement, section moment–curvature and FVD force–velocity on the accepted clocks. Each series retains the original member ID, solver tag, axis units and channel reference. [Response curve format](../source/components/nonlinear_time_history/lot_comparison.py.md)

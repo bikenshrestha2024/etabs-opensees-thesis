@@ -24,6 +24,17 @@ Section-1 y and z traces use the native local FiberSection3d moment in kNm and i
 
 Add `--include-histories` to the three-lot XLSX command to include the accepted building, component and device histories and all available force–displacement curves alongside the default comparison sheets. For large runs, export an individual history to CSV with `--table building_history`, `--table component_history` or `--table device_history`.
 
+### Export all checked response tables
+
+```powershell
+python 33_COMPARE_OUTRIGGERS.py --lots "conventional/02_RESULTS" "fvd/02_RESULTS" "brb/02_RESULTS" `
+  --study-role-review "Storey3_ETABS_Role_Review.json" --output "05_COMPARISONS/Kobe_ULS_Study.zip"
+```
+
+The ZIP contains checked CSVs for global peaks, signed envelopes, coverage, building and member histories, device histories and demands, and the normalized response curves. The same output extension works with `--lot` for a single lot's histories, coverage, device demands and curves. `--short-trial` adds the branch-comparison table. The lot and the accepted XY/YX clock travel with each history, and the manifest identifies the analysis scope and duration, checked case fingerprints, row counts and CSV hashes. `NO_BOUND_ROWS` identifies tables for which the selected evidence has no rows. Per-element gaps appear in the coverage table. With `--study-role-review`, missing required recorder evidence still stops publication.
+
+Use a new destination outside all Stage 38 result directories. The package uses the same accepted-history readers as the CSV and workbook commands. It stages one CSV at a time and checks the completed archive before publishing it. Use Excel's **Data → From Text/CSV** to load extracted tables. Keep ETABS source IDs as text and use the CSV files directly for tables larger than an Excel worksheet. The comparison summary contains local evidence paths.
+
 ### Require the study's role map and complete histories
 
 ```powershell

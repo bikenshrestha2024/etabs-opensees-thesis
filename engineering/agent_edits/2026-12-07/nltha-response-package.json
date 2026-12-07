@@ -1,0 +1,23 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "4b0843625c492c169c93a865ce9018393cff636e",
+  "scope": "Publish the checked Stage 38 response tables in one atomic local package and integrate the ETABS text-source and L042 review findings.",
+  "physical_model_contract": {
+    "physical_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2 Table 5-1",
+    "model_edits": []
+  },
+  "verification": {
+    "baseline": "The package regressions failed because the reader rejected .zip outputs.",
+    "focused": "33 lot-comparison and component-response tests passed.",
+    "headless_suite": "4436 passed, 16 skipped and 2890 subtests passed locally.",
+    "native_archive": "Six archived conventional Storey 23/25 short pairs exported. Readback validated ZIP integrity and every exported CSV hash and row count. Each archive includes XY and YX through 0.050 s.",
+    "source_text": "ETABS 23.2.0 text snapshot independently joined to the FNA workbook by object bay and storey, ordered end joints, frame section and rigid-zone factor. Verified 750 beams, 450 columns, 112 braces, 375 wall objects and 350 floors; all 23 FNA definitions agree on output timing and acceleration assignments.",
+    "literature": "Completed L042 PDF pp. 10–18 and retained the preceding substantive review and reference-only register entries. The catalog now records 70 full-reading markers and 37 pending sources."
+  },
+  "native_acceptance": "Native ETABS conversion and current Storey 3/25 conventional, FVD and BRB runs remain pending. The three-lot package regression uses synthetic receipts. No earthquake solver was run in this change."
+}

@@ -474,6 +474,56 @@ def test_three_lot_workbook_can_include_checked_histories(lots, tmp_path):
         book.close()
 
 
+@pytest.mark.parametrize("lots", ["short"], indirect=True)
+def test_module_33_packages_checked_three_lot_tables(lots, tmp_path):
+    from hashlib import sha256
+    from runpy import run_path
+    from zipfile import ZipFile
+
+    _bound_member_history(lots[0])
+    module_33 = run_path(str(Path(__file__).resolve().parents[1] / "33_COMPARE_OUTRIGGERS.py"))["main"]
+    output = tmp_path / "Comparison.zip"
+    assert module_33(["--lots", *map(str, lots), "--short-trial", "--output", str(output)]) == 0
+    with ZipFile(output) as archive:
+        assert archive.testzip() is None
+        manifest = json.loads(archive.read("manifest.json"))
+        assert manifest["comparison_scope"] == "TRUNCATED_DIAGNOSTIC"
+        assert manifest["analyzed_duration_s"] == 0.01
+        assert manifest["engineering_acceptance"] == "NOT_VERIFIED"
+        assert {(entry["lot"], entry["orientation"]) for entry in manifest["cases"]} == {
+            (role, direction) for role in ("conventional", "fvd", "brb") for direction in ("XY", "YX")}
+        assert set(manifest["tables"]) == {"summary", "envelopes", "coverage", "building_history",
+                                            "component_history", "device_history", "device_demands",
+                                            "response_curves", "hysteresis"}
+        expected_files = {"manifest.json"}
+        for entry in manifest["tables"].values():
+            if entry["status"] == "NO_BOUND_ROWS":
+                assert entry == {"status": "NO_BOUND_ROWS", "rows": 0}
+                continue
+            expected_files.add(entry["file"])
+            data = archive.read(entry["file"])
+            assert sha256(data).hexdigest() == entry["sha256"]
+            rows = list(csv.DictReader(data.decode("utf-8").splitlines()))
+            assert len(rows) == entry["rows"]
+            assert {row["comparison_scope"] for row in rows} == {"TRUNCATED_DIAGNOSTIC"}
+        assert set(archive.namelist()) == expected_files
+        assert manifest["tables"]["device_history"]["status"] == "NO_BOUND_ROWS"
+        curves = list(csv.DictReader(archive.read("response_curves.csv").decode("utf-8").splitlines()))
+        assert {row["curve_family"] for row in curves} == {"FORCE_DISPLACEMENT", "MOMENT_CURVATURE"}
+
+
+def test_package_rejects_invalid_bound_history_without_publication(lots, tmp_path, capsys):
+    from components.nonlinear_time_history.lot_comparison import main
+
+    _bound_member_history(lots[0], last_time=.012)
+    output = tmp_path / "Incomplete.zip"
+    with pytest.raises(SystemExit):
+        main(["--lot", "conventional", str(lots[0]), "--output", str(output)])
+    assert "does not match the accepted-time grid" in capsys.readouterr().err
+    assert not output.exists()
+    assert not list(tmp_path.glob(".nltha_comparison_*"))
+
+
 def _study_review(path, roles):
     _write(path, dict(scope="SOURCE_ROLE_REVIEW_ONLY", etabs_workbook_sha256="c" * 64,
                       display_member_roles=roles))
