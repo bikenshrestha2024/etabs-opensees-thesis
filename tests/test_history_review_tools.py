@@ -127,6 +127,41 @@ class HistoryReviewExportTests(unittest.TestCase):
             self.assertEqual(target.read_bytes(), previous)
             self.assertEqual(list(target.parent.iterdir()), [target])
 
+    def test_zip_with_unlisted_extra_member_is_never_published(self):
+        original_write = ZipFile.write
+        for analysis in ("linear", "nonlinear"):
+            with self.subTest(analysis=analysis), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                (root / "response.csv").write_text("time_s,ux_m\n0,0\n")
+
+                def add_unlisted_member(archive, source, *args, **kwargs):
+                    original_write(archive, source, *args, **kwargs)
+                    archive.writestr("unexpected.txt", "unlisted fixture")
+
+                with patch.object(ZipFile, "write", add_unlisted_member):
+                    with self.assertRaisesRegex(OSError, "History ZIP members"):
+                        export_review_zip(root, analysis)
+                self.assertEqual(list((root / "07_EXPORT_ZIP").iterdir()), [])
+
+    def test_zip_staging_fits_within_the_final_path_budget(self):
+        original_write = ZipFile.write
+        for analysis in ("linear", "nonlinear"):
+            with self.subTest(analysis=analysis), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                (root / "response.csv").write_text("time_s,ux_m\n0,0\n")
+                staged_archives = []
+
+                def record_staged_path(archive, source, *args, **kwargs):
+                    staged_archives.append(Path(archive.filename))
+                    original_write(archive, source, *args, **kwargs)
+
+                with patch.object(ZipFile, "write", record_staged_path):
+                    final, _ = export_review_zip(root, analysis)
+                self.assertTrue(final.is_file())
+                self.assertEqual(len(staged_archives), 1)
+                self.assertLessEqual(len(str(staged_archives[0])), len(str(final)))
+                self.assertFalse(staged_archives[0].exists())
+
     def test_source_change_during_archive_copy_leaves_no_published_zip(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

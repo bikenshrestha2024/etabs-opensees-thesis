@@ -1,5 +1,11 @@
 # Cross-cutting time-history review
 
+## Shared review ZIP verification · 2026-12-07
+
+The Linear and Nonlinear history GUIs share the review ZIP publisher. It previously checked the manifest and each listed file but could publish unlisted members. The exporter now compares the complete member list with the manifest before reading member bytes. Missing, extra and duplicate entries stop publication. It also uses a short staging filename so a valid final archive path has enough room for staging. The case-local `07_EXPORT_ZIP` layout and dated names follow the existing routing contract. [Exporter guide](../../docs/source/components/ui/history_review_tools.py.md) · [ZIP routing](../../docs/architecture/20261122_CANONICAL_REVIEW_ZIP_ROUTING.md)
+
+Synthetic tests exercised both analysis types, including unlisted members, staging length, preserved prior ZIPs, source mutation and canonical run routing. Private Windows GUI export and workbook opening remain unverified. Full-record performance, native gravity state transfer and structural acceptance are covered by the separate research gates below. [Review scope and test evidence](../../engineering/agent_edits/2026-12-07/07-history-zip-integrity.json)
+
 ## Saved workbook routing · 2026-12-07
 
 The **Open saved Excel** button previously opened the first matching workbook beside the selected JSON summary. It could bypass the canonical workbook in `03_EXCEL` or open another revision from the same directory. The viewer now takes the analysis name and revision from the selected summary, checks the same run's `03_EXCEL` first, and falls back to the exact workbook beside the summary. If both are missing, the viewer identifies the selected summary in the message. [Viewer guide](../../docs/source/components/ui/history_results.py.md)
