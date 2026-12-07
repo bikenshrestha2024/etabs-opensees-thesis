@@ -186,7 +186,7 @@ def stage_new_report_bundle(destination, filenames, *, staging_filenames=None):
             raise FileExistsError(f"Audit output already exists: {target}")
     output.mkdir(parents=True, exist_ok=True)
     require_unlinked_export_path(output)
-    with tempfile.TemporaryDirectory(prefix=".report_", dir=output) as directory:
+    with tempfile.TemporaryDirectory(prefix=".r", dir=output) as directory:
         staged = Path(directory)
         yield output, staged
 

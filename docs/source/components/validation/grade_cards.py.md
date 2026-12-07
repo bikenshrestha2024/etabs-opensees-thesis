@@ -21,3 +21,16 @@ Relevant register IDs: R01 R04 R05 R10 R12 R13. Consult [research reference regi
 Review source syntax and imports, create a focused unit test, then run an isolated OpenSeesPy component or ETABS-comparison benchmark where applicable. For full-building NLTHA require all [thesis acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md).
 
 [Module documentation index](../../00_SOURCE_GUIDE_INDEX.md)
+
+
+## Grade curve publication
+
+The grade-card launcher creates a fresh `GradeCurve_*` directory. The native
+coupon worker stages its CSV, PNG and XLSX using the common report publisher.
+It reopens the workbook before publication and publishes `card.json` last,
+with `artifact_sha256` values for the three companions. A staging failure
+publishes none of those files. A filesystem failure during the final moves can
+leave companions without the completion card. Existing result files are
+refused before solving. The GUI input, process log, playback path, worksheet
+names, units, chart and conversion formulas keep their existing formats.
+[Calibration references and output guide](../../../../Calibration_References_V152/READ_FIRST.md)

@@ -18,6 +18,9 @@ def card(model,grade):
  return dict(model=model,grade=grade,status='UNCALIBRATED INPUT CARD',parameters=params,experimental_source='',specimen_id='',strength_basis='Measured cylinder compression required; M label alone is cube grade' if model=='Concrete01' else 'Measured cyclic coupon; Fe grade is not a Steel02 calibration',protocol_csv='',units='strain, MPa',sources=SOURCES,notes='Null values require measured or explicitly justified parameters. R0/cR values are documentation recommendations, not Fe-specific experiments. UCSD Grade60 ASTM A615/A706 is not equivalent to Fe415/500/550 without evidence. FVD/BRB/walls require independent component parameters.')
 def simulate(data,out):
  """Run the native coupon history for a card and write the response CSV. [REF components/validation/visual_materials.py SOURCES (Concrete01/Steel02 formulations; uncalibrated card)]"""
+ from components.gravity.workbook_publishing import publish_workbook
+ from components.inputs.output_contract import stage_new_report_bundle
+ from components.shared.file_hashing import sha256_file
  from components.validation.visual_materials import uniaxial,ramp,write
  pars=data['parameters'];keys=['fpc_MPa','epsc0','fpcu_MPa','epsU'] if data['model']=='Concrete01' else ['Fy_MPa','E_MPa','b','R0','cR1','cR2','a1','a2','a3','a4'];values=[float(pars[k]) for k in keys]
  if not all(math.isfinite(v) for v in values):raise ValueError('Finite parameters required')
@@ -32,25 +35,46 @@ def simulate(data,out):
   with Path(data['protocol_csv']).open(encoding='utf-8-sig',newline='') as stream:
    protocol=[float(r['strain']) for r in csv.DictReader(stream)]
   if len(protocol)<2 or not all(math.isfinite(e) for e in protocol):raise ValueError('Protocol needs at least two finite strain samples in original order')
- out=Path(out);out.mkdir(parents=True,exist_ok=True);rows=uniaxial(data['model'],values,protocol);write(out/'cyclic.csv',rows)
- from matplotlib.figure import Figure
- from matplotlib.backends.backend_agg import FigureCanvasAgg
- fig=Figure(figsize=(9,5),layout='constrained');FigureCanvasAgg(fig);ax=fig.add_subplot();ax.plot([r['x'] for r in rows],[r['y'] for r in rows]);ax.set(xlabel='Strain',ylabel='Stress (MPa)',title=data['grade']+' '+data['model']+' - supplied parameters, NOT experimental acceptance');ax.grid(alpha=.25);fig.savefig(out/'cyclic.png',dpi=150)
- # Runtime exporter, consistent with existing desktop workbook exporters.
- from openpyxl import Workbook
- from openpyxl.chart import ScatterChart,Series,Reference
- wb=Workbook();ws=wb.active;ws.title='Cyclic curve';ws.append(['Step','Strain','Stress MPa','Tangent MPa','Stress kN per m2'])
- for i,r in enumerate(rows,2):ws.append([r['step'],r['x'],r['y'],r['tangent'],'=C'+str(i)+'*1000'])
- ws.freeze_panes='A2';ws.auto_filter.ref=ws.dimensions
- chart=ScatterChart();chart.title='Supplied parameter cyclic response';chart.x_axis.title='Strain';chart.y_axis.title='Stress MPa';chart.series.append(Series(Reference(ws,min_col=3,min_row=2,max_row=len(rows)+1),Reference(ws,min_col=2,min_row=2,max_row=len(rows)+1)));ws.add_chart(chart,'G2')
- ps=wb.create_sheet('Parameters and sources');ps.append(['Item','Value','Basis'])
- for k in keys:ps.append([k,pars[k],'User supplied; calibration not established'])
- for k,v in SOURCES.items():ps.append([k,v,'Reference scope must match specimen'])
- ps.append(['Grade',data['grade'],'Label is not measured cyclic behaviour']);ps.append(['Initial modulus formula', '=2*ABS(B2)/ABS(B3)' if data['model']=='Concrete01' else '=B3','Concrete01 initial tangent or Steel02 supplied E, MPa'])
- for sheet in wb:
-  for col in sheet.columns:sheet.column_dimensions[col[0].column_letter].width=28
- wb.save(out/'Material_Curve_V151.xlsx')
- data=dict(data,finished_at=datetime.datetime.now().astimezone().isoformat(),status='NATIVE CURVE GENERATED - CALIBRATION NOT ESTABLISHED');(out/'card.json').write_text(json.dumps(data,indent=2),encoding='utf8');return rows
+ csv_name,figure_name,workbook_name,card_name=(
+  'cyclic.csv','cyclic.png','Material_Curve_V151.xlsx','card.json')
+ # Publish the completion card only after its three verified companions.
+ filenames=(csv_name,figure_name,workbook_name,card_name)
+ staging_names=('c.csv','p.png','w.xlsx','c.json')
+ with stage_new_report_bundle(out,filenames,staging_filenames=staging_names) as (_,staged):
+  csv_path,figure_path,workbook_path,card_path=(staged/name for name in staging_names)
+  rows=uniaxial(data['model'],values,protocol)
+  write(csv_path,rows)
+  from matplotlib.figure import Figure
+  from matplotlib.backends.backend_agg import FigureCanvasAgg
+  fig=Figure(figsize=(9,5),layout='constrained');FigureCanvasAgg(fig);ax=fig.add_subplot();ax.plot([r['x'] for r in rows],[r['y'] for r in rows]);ax.set(xlabel='Strain',ylabel='Stress (MPa)',title=data['grade']+' '+data['model']+' - supplied parameters, NOT experimental acceptance');ax.grid(alpha=.25);fig.savefig(figure_path,dpi=150)
+  # Runtime exporter, consistent with existing desktop workbook exporters.
+  from openpyxl import Workbook
+  from openpyxl.chart import ScatterChart,Series,Reference
+  wb=Workbook();ws=wb.active;ws.title='Cyclic curve';ws.append(['Step','Strain','Stress MPa','Tangent MPa','Stress kN per m2'])
+  for i,r in enumerate(rows,2):ws.append([r['step'],r['x'],r['y'],r['tangent'],'=C'+str(i)+'*1000'])
+  ws.freeze_panes='A2';ws.auto_filter.ref=ws.dimensions
+  chart=ScatterChart();chart.title='Supplied parameter cyclic response';chart.x_axis.title='Strain';chart.y_axis.title='Stress MPa';chart.series.append(Series(Reference(ws,min_col=3,min_row=2,max_row=len(rows)+1),Reference(ws,min_col=2,min_row=2,max_row=len(rows)+1)));ws.add_chart(chart,'G2')
+  ps=wb.create_sheet('Parameters and sources');ps.append(['Item','Value','Basis'])
+  for k in keys:ps.append([k,pars[k],'User supplied; calibration not established'])
+  for k,v in SOURCES.items():ps.append([k,v,'Reference scope must match specimen'])
+  ps.append(['Grade',data['grade'],'Label is not measured cyclic behaviour']);ps.append(['Initial modulus formula', '=2*ABS(B2)/ABS(B3)' if data['model']=='Concrete01' else '=B3','Concrete01 initial tangent or Steel02 supplied E, MPa'])
+  for sheet in wb:
+   for col in sheet.columns:sheet.column_dimensions[col[0].column_letter].width=28
+  workbook_sha256=publish_workbook(wb,workbook_path,temp_prefix='.w',temp_suffix='')
+  artifact_sha256={
+   csv_name:sha256_file(csv_path),
+   figure_name:sha256_file(figure_path),
+   workbook_name:workbook_sha256,
+  }
+  report=dict(data,finished_at=datetime.datetime.now().astimezone().isoformat(),
+              status='NATIVE CURVE GENERATED - CALIBRATION NOT ESTABLISHED',
+              artifact_sha256=artifact_sha256)
+  # The private staging file is published only after the stream closes.
+  with card_path.open('x',encoding='utf-8',newline='\n') as stream:
+   json.dump(report,stream,indent=2,allow_nan=False)
+   stream.write('\n')
+ return rows
+
 
 def launch(parent):
  """Open the grade cards and native cyclic curve window. [REF docs/source/components/validation/grade_cards.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
@@ -76,7 +100,7 @@ def launch(parent):
   import os
   os.startfile(str(Path(__file__).resolve().parents[2]/'Calibration_References_V152'))
  ttk.Button(bar,text='Published Steel02 specimen card',command=published).pack(side='left')
- ttk.Button(win,text='Open supplied calibration papers and source cards',command=references).pack(anchor='w')
+ ttk.Button(win,text='Open calibration source cards',command=references).pack(anchor='w')
  def run():
   try:
    data=json.loads(edit.get('1.0','end'));out=filedialog.askdirectory(parent=win,title='New material curve output folder')
