@@ -1,5 +1,6 @@
 """Filesystem-only compatibility tests for seven-stage run output contract."""
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -297,6 +298,33 @@ class UnifiedOutputContractTests(unittest.TestCase):
             self.assertEqual(manifest.read_bytes(), newer_contents)
             self.assertEqual(list(manifest.parent.iterdir()), [manifest])
 
+    def test_relative_status_update_keeps_the_inspected_run(self):
+        from components.inputs import output_contract
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            other = root / "other"
+            other.mkdir()
+            run = create_case_run(root, "GRAVITY", "test_case", state="ULS")
+            relative_run = run.relative_to(root)
+            inspection = output_contract.inspect_case_manifest
+            initial_cwd = Path.cwd()
+
+            def inspect_then_move(path):
+                result = inspection(path)
+                os.chdir(other)
+                return result
+
+            try:
+                os.chdir(root)
+                with patch.object(output_contract, "inspect_case_manifest", inspect_then_move):
+                    manifest = record_case_status(relative_run, "RUNNING")
+            finally:
+                os.chdir(initial_cwd)
+            self.assertFalse(manifest.is_absolute())
+            self.assertEqual(json.loads((root / manifest).read_bytes())["solver_status"], "RUNNING")
+            self.assertEqual(list(other.iterdir()), [])
+
     def test_shared_writers_refuse_detected_junctions(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
@@ -308,6 +336,37 @@ class UnifiedOutputContractTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "linked derived-output"):
                     write_table(junction / "report.csv", [{"value": 1}], columns=("value",))
             self.assertEqual(list(junction.iterdir()), [])
+
+    def test_relative_writers_keep_the_original_destination_during_staging(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            first = root / "first"
+            second = root / "second"
+            first.mkdir()
+            second.mkdir()
+            initial_cwd = Path.cwd()
+            dump = json.dump
+
+            def serialize_then_move(data, stream, **kwargs):
+                dump(data, stream, **kwargs)
+                os.chdir(second)
+
+            def rows():
+                os.chdir(second)
+                yield {"value": 2}
+
+            try:
+                os.chdir(first)
+                with patch("components.inputs.output_contract.json.dump", serialize_then_move):
+                    self.assertEqual(atomic_json("report.json", {"value": 1}), Path("report.json"))
+                os.chdir(first)
+                self.assertEqual(write_table("report.csv", rows(), columns=("value",)),
+                                 Path("report.csv"))
+            finally:
+                os.chdir(initial_cwd)
+            self.assertEqual(json.loads((first / "report.json").read_bytes()), {"value": 1})
+            self.assertEqual((first / "report.csv").read_text(encoding="utf-8"), "value\n2\n")
+            self.assertEqual(list(second.iterdir()), [])
 
     def test_linked_stage_or_case_folder_is_refused_without_external_writes(self):
         for linked_at in ("stage", "runs", "state", "case"):

@@ -27,11 +27,12 @@
   "findings_and_changes": [
     "The shared status writer could validate one manifest but parse a replacement that had different identity fields. It now binds the bytes it edits to the inspected manifest digest.",
     "A newer worker update could be overwritten while the replacement was being staged. The atomic JSON writer now supports a destination digest precondition and checks it immediately before replacing a case manifest.",
-    "Shared JSON and CSV writers now recognize detectable junctions using the same path check as report bundles."
+    "Shared JSON and CSV writers now recognize detectable junctions using the same path check as report bundles.",
+    "Independent review showed that a working-directory change during a relative write could redirect publication. JSON, CSV and status writers now anchor relative paths at entry."
   ],
   "verification": {
     "baseline_replay": "Three focused tests failed before the change for manifest changes after inspection and during staging, and a synthetic detected junction.",
-    "focused_tests": "114 tests and 184 subtests passed.",
+    "focused_tests": "116 tests and 184 subtests passed.",
     "static_checks": [
       "Python compilation",
       "Strict repository numbering and navigation",

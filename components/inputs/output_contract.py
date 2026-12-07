@@ -133,7 +133,8 @@ def atomic_json(path, data, *, durable=True, ensure_ascii=False, expected_sha256
         With durable=False, after an operating-system crash the target may be
         empty or stale. Use it only for a record that a durable file also holds.
     """
-    target = Path(path)
+    requested = Path(path)
+    target = requested.absolute()
     _refuse_linked_output_target(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     # A concurrently substituted linked directory is not fully prevented
@@ -158,7 +159,7 @@ def atomic_json(path, data, *, durable=True, ensure_ascii=False, expected_sha256
         os.replace(tmp, target)
     finally:
         tmp.unlink(missing_ok=True)
-    return target
+    return requested
 
 
 @contextmanager
@@ -262,7 +263,8 @@ def write_table(path, rows, *, columns):
     if (not columns or any(not isinstance(c, str) or not c.strip()
                            for c in columns) or len(set(columns)) != len(columns)):
         raise ValueError("Unique nonempty string columns required")
-    target = Path(path)
+    requested = Path(path)
+    target = requested.absolute()
     _refuse_linked_output_target(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     _refuse_linked_output_target(target)
@@ -290,7 +292,7 @@ def write_table(path, rows, *, columns):
         os.replace(tmp, target)
     finally:
         tmp.unlink(missing_ok=True)
-    return target
+    return requested
 
 
 
@@ -847,11 +849,14 @@ def record_case_status(run_dir, status, *, message=None):
     status = str(status)
     if status not in STATUSES:
         raise ValueError("Unsupported solver status")
-    inspected=inspect_case_manifest(run_dir)
+    requested = Path(run_dir).expanduser()
+    run = requested.absolute()
+    inspected = inspect_case_manifest(run)
     if not inspected["valid"]:
         raise ValueError("Refusing status update for invalid case manifest: " +
                          ", ".join(inspected["issues"]))
-    file = Path(run_dir).expanduser() / "00_INPUT_SOURCE" / "CASE_MANIFEST.json"
+    relative_manifest = Path("00_INPUT_SOURCE", "CASE_MANIFEST.json")
+    file = run / relative_manifest
     _refuse_linked_output_target(file)
     content = file.read_bytes()
     inspected_sha = inspected["manifest_sha256"]
@@ -870,7 +875,8 @@ def record_case_status(run_dir, status, *, message=None):
         data["structural_acceptance"] = "NOT_VERIFIED"
     elif data.get("structural_acceptance") != "VERIFIED_BY_ENGINEERING_REVIEW":
         raise ValueError("A solver cannot self-certify ETABS equivalence")
-    return atomic_json(file, data, expected_sha256=inspected_sha)
+    atomic_json(file, data, expected_sha256=inspected_sha)
+    return requested / relative_manifest
 
 
 def reserve_fresh_calibration_directory(destination, *, allowed_logs=()):

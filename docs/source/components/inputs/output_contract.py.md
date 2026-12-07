@@ -183,7 +183,7 @@ status vocabulary.
 
 Shared JSON and CSV writers use the same symbolic-link and junction detection
 as review-bundle publishers. The writer checks each destination and its
-ancestors before staging and before publication. [Shared link check](export_mirror.py.md)
+ancestors before staging and before publication. Relative destinations and run paths are anchored to the working directory at call entry and keep their existing return form. [Shared link check](export_mirror.py.md)
 
 ## 2026-12-01 — optional non-durable `atomic_json(..., durable=False)`
 
