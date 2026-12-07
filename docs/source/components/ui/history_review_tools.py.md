@@ -8,6 +8,8 @@
 
 **Publication.** A canonical run and its input, log, or result sections resolve to the same source. The exporter skips earlier reviews, processing sidecars, hidden files, links, existing archives, EDB and credential extensions, and over-limit files. It stages the archive beside the destination, checks the archived manifest and each member's CRC and SHA-256, and publishes without replacing an existing ZIP. The run retains the export timing. Logs may contain local paths. [Shared publication contract](../inputs/output_contract.py.md)
 
+`saved_history_workbook(summary_path)` resolves the workbook with the selected summary's module and revision. It prefers `03_EXCEL` in the owning run and checks beside the summary if the presentation copy is absent. It returns `None` when a match is unavailable. [Saved results window](history_results.py.md)
+
 **Units:** SHA256 is dimensionless; byte limits in bytes; physical values are copied unchanged. The module does not derive structural results or change kN-m-s quantities.
 
 **Verification:** `python -m unittest discover -s tests -p test_history_review_tools.py -v`; the workflow also checks syntax. Windows Tk manual scrolling and OpenSees executable tests are separate requirements.

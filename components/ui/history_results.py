@@ -1,6 +1,8 @@
 """Open completed history graphics, Excel and unit audit without rerunning analysis."""
 from pathlib import Path
-import json,csv
+import csv
+import json
+import os
 
 
 def launch(parent,folder,summary_path=None):
@@ -9,6 +11,7 @@ def launch(parent,folder,summary_path=None):
     from tkinter import ttk,messagebox
     from OpenSees_Results_UI_V127 import summary_figure
     from OpenSees_Research_UI_V123 import embed_figures
+    from components.ui.history_review_tools import export_review_zip_dialog, saved_history_workbook
     folder=Path(folder);paths=sorted((p for p in folder.rglob('*Time_History_Summary*.json') if not p.name.endswith('.processing.json')),key=lambda p:p.stat().st_mtime,reverse=True)
     win=tk.Toplevel(parent);win.title('Completed history results — charts, Excel and acceleration units');win.geometry('1250x850');choice=tk.StringVar();bar=ttk.Frame(win);bar.pack(fill='x');box=ttk.Combobox(bar,textvariable=choice,values=[str(p) for p in paths],state='readonly',width=110);box.pack(fill='x',expand=True)
     note=tk.StringVar();ttk.Label(win,textvariable=note,wraplength=1170).pack(anchor='w');buttons=ttk.Frame(win);buttons.pack(fill='x');units=ttk.Treeview(win,columns=['Record/component','Input unit','Motion scale','Unit conversion','Total Path factor','Applied PGA (model units)'],show='headings',height=3)
@@ -43,13 +46,25 @@ def launch(parent,folder,summary_path=None):
         body.update_idletasks();canvas.configure(scrollregion=canvas.bbox('all'));canvas.yview_moveto(0)
         win._history_summary=result
     def open_excel():
-        path=Path(choice.get()).parent if choice.get() else folder;files=list(path.glob('*Time_History*.xlsx'))
-        if files:__import__('os').startfile(str(files[0]))
-        else:messagebox.showinfo('Excel','No saved workbook found in '+str(path),parent=win)
+        selection = choice.get()
+        if not selection:
+            messagebox.showinfo('Excel', 'Select a saved history summary first.', parent=win)
+            return
+        try:
+            workbook = saved_history_workbook(selection)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror('Excel', str(exc), parent=win)
+            return
+        if workbook is None:
+            messagebox.showinfo('Excel', f'No matching workbook for {Path(selection).name}.', parent=win)
+            return
+        try:
+            os.startfile(str(workbook))
+        except (AttributeError, OSError) as exc:
+            messagebox.showerror('Excel', f'Could not open {workbook}\n\n{exc}', parent=win)
     ttk.Button(buttons,text='Open saved Excel',command=open_excel).pack(side='left');ttk.Button(buttons,text='Full input / response data and playback',command=lambda:__import__('OpenSees_History_Inspection_V133').launch(win,Path(choice.get()).parent if choice.get() else folder)).pack(side='left')
     ttk.Button(buttons,text='Scroll ▲',command=lambda:canvas.yview_scroll(-4,'units')).pack(side='left',padx=(8,0))
     ttk.Button(buttons,text='Scroll ▼',command=lambda:canvas.yview_scroll(4,'units')).pack(side='left')
-    from components.ui.history_review_tools import export_review_zip_dialog
     ttk.Button(buttons,text='Export selected run ZIP',
                command=lambda:export_review_zip_dialog(win,Path(choice.get()).parent if choice.get() else folder,
                                                        'nonlinear' if 'Nonlinear' in Path(choice.get()).name else 'linear')).pack(side='left',padx=8)

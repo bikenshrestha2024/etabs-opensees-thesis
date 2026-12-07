@@ -14,6 +14,8 @@ Document original ETABS export path/SHA, declared kN-m-s model units, stress con
 ## Outputs and failure conditions
 Capture source commit SHA, model/ground-motion fingerprint, ULS/SLS, record orientation, completed physical duration, solver diagnostics, exception traceback and linked reports. Mark failed or truncated runs and do not include them in thesis rankings.
 
+**Open saved Excel** resolves the workbook from the selected summary's module and revision. For example, `02_RESULTS/NBC105_Linear_Time_History_Summary_V115.json` selects `03_EXCEL/NBC105_Linear_Time_History_V115.xlsx` in the same run. If the presentation copy is absent, the button checks for that exact workbook beside the summary. The same rule applies to Nonlinear and historical flat exports. The viewer reports missing or unopenable workbooks. [Shared history review functions](history_review_tools.py.md)
+
 ## Research and standards
 Relevant register IDs: See module's underlying computational dependencies. Consult [research reference register](../../../00_RESEARCH_REFERENCES.md). These identify potentially applicable publications, not proof of parameter calibration or test reproduction.
 

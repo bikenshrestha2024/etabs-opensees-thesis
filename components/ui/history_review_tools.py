@@ -120,6 +120,31 @@ def _category(path):
     return "Analysis"
 
 
+def saved_history_workbook(summary_path):
+    """Find the exact workbook for a selected summary without scanning other runs.
+
+    [REF docs/source/components/ui/history_review_tools.py.md]
+    Prefer the owning run's 03_EXCEL. The original beside the summary is a
+    fallback for flat exports and runs without a presentation copy.
+    """
+    from components.inputs.export_mirror import require_unlinked_export_path
+
+    summary = require_unlinked_export_path(summary_path)
+    marker = "_Time_History_Summary"
+    stage = next((stage for module, stage in _HISTORY_LAYOUT.values()
+                  if f"{module}{marker}" in summary.stem), None)
+    if stage is None or summary.suffix.lower() != ".json" or not summary.is_file():
+        return None
+    workbook_name = summary.stem.replace(marker, "_Time_History", 1) + ".xlsx"
+    owner = _history_case_root(summary.parent, stage)
+    if owner is not None:
+        workbook = require_unlinked_export_path(owner / "03_EXCEL" / workbook_name)
+        if workbook.is_file():
+            return workbook
+    workbook = require_unlinked_export_path(summary.with_name(workbook_name))
+    return workbook if workbook.is_file() else None
+
+
 def export_review_zip(output_dir, analysis, *, max_file_bytes=512 * 1024 * 1024):
     """Archive existing local run evidence, not source models or external records.
 
