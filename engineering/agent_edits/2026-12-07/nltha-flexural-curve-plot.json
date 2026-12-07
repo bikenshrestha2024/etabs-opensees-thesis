@@ -1,0 +1,11 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "integration_base": "703ab61de0b8fd900fade525157ac5b2cbe6bb3a",
+  "scope": "Plot paired local section moment and curvature for the selected beam and column in the existing NLTHA component figure. Solver, response capture, file schema and input gates are unchanged.",
+  "verification": {
+    "source": "OpenSees FiberSection3d defines response order P, Mz, My, T and bar fiber strain d0 - y*d1 + z*d2. The existing nonlinear research build uses those fiber sections with forceBeamColumn.",
+    "focused_regression": "19 passed. The new axis-pairing test failed before the implementation, then verified both axes and rejected missing and malformed response vectors.",
+    "saved_history_replay": "Generated a separate figure from the completed 0.050 s Northridge XY accepted histories. The original Stage 38 publication and hashes were retained."
+  }
+}

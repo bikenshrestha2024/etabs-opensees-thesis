@@ -82,6 +82,22 @@ def test_plots_synchronized_accepted_component_curves(tmp_path):
     assert figure.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
 
 
+def test_flexure_pairs_each_native_moment_with_its_own_curvature():
+    rows = [
+        {"section_1_force_native": "[40, 12, -30, 100]",
+         "section_1_deformation_native": "[0.002, -0.125, 0.25, 0.2]"},
+        {"section_1_force_native": "[45, -17, 22, 390]",
+         "section_1_deformation_native": "[0.003, 0.125, -0.25, 0.3]"},
+    ]
+    assert response._fiber_bending_lines(rows) == [
+        ([(0.0, 0.), (0.25, -29.)], "Local z"),
+        ([(0.0, 0.), (-0.5, 52.)], "Local y"),
+    ]
+    for missing in ("", "[1, 2, 3]", "[1, NaN, 3, 4]"):
+        rows[1]["section_1_deformation_native"] = missing
+        assert response._fiber_bending_lines(rows) == []
+
+
 def test_coverage_distinguishes_intermittent_native_actions(tmp_path):
     import json
 

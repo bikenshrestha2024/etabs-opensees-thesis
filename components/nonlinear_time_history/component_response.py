@@ -245,6 +245,29 @@ def write_storey_envelopes(output, stories, rows):
     return write_rows(Path(output) / "Storey_Response_Envelopes.csv", results)
 
 
+def _fiber_bending_lines(rows):
+    """Pair local moment and curvature from native FiberSection3d responses."""
+    pairs = []
+    for row in rows:
+        try:
+            force = json.loads(row.get("section_1_force_native") or "[]")
+            deformation = json.loads(row.get("section_1_deformation_native") or "[]")
+            # In FiberSection3d the paired order is P, Mz, My, T.
+            if any(not isinstance(vector, list) or len(vector) != 4
+                   or not all(type(value) in (int, float) and math.isfinite(value) for value in vector)
+                   for vector in (force, deformation)):
+                return []
+        except (ValueError, TypeError, OverflowError):
+            return []
+        pairs.append((force, deformation))
+    if len(pairs) < 2:
+        return []
+    initial_force, initial_deformation = pairs[0]
+    return [([(deformation[i] - initial_deformation[i], force[i] - initial_force[i])
+              for force, deformation in pairs], label)
+            for i, label in ((1, "Local z"), (2, "Local y"))]
+
+
 def plot_component_curves(output, orientation):
     """Plot synchronized accepted force and displacement pairs.
 
@@ -268,7 +291,7 @@ def plot_component_curves(output, orientation):
         if lines:
             panels.append((title, xlabel, ylabel, lines))
 
-    def add_representatives(path, category_key, source_key, panel_spec):
+    def add_representatives(path, category_key, source_key, panel_spec, *, add_flexure=False):
         if not path.is_file():
             return
         selected = {}
@@ -279,7 +302,13 @@ def plot_component_curves(output, orientation):
                 if row["element_tag"] == tag:
                     rows.append(row)
         for category, (tag, rows) in selected.items():
-            add_panel(f"{category.title()} · {rows[0][source_key]} / {tag}", rows, *panel_spec(category))
+            title = f"{category.title()} · {rows[0][source_key]} / {tag}"
+            add_panel(title, rows, *panel_spec(category))
+            if add_flexure and category in ("BEAM", "COLUMN"):
+                lines = _fiber_bending_lines(rows)
+                if lines:
+                    panels.append((title + " · section 1", "Curvature change (1/m)",
+                                   "Moment change (kN m)", lines))
 
     base = out / f"BaseShear_RoofDisplacement_{orientation}.csv"
     if base.is_file():
@@ -295,7 +324,7 @@ def plot_component_curves(output, orientation):
         return ([("axial_extension_m", "axial_force_tension_positive_kN", "")],
                 "Projected axial extension (mm)", "Axial force, tension positive (kN)")
 
-    add_representatives(out / HISTORY_FILE, "category", "source_object", frame_or_wall)
+    add_representatives(out / HISTORY_FILE, "category", "source_object", frame_or_wall, add_flexure=True)
     add_representatives(out / "Device_Accepted_Step_History.csv", "device_kind", "source_frame",
                         lambda _: ([("relative_displacement_m", "signed_force_kN", "")],
                                    "Axial device travel (mm)", "Signed device force (kN)"))
