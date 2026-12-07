@@ -526,10 +526,25 @@ def _unique_manifest_keys(pairs):
     return data
 
 
-def _read_case_manifest(path):
-    """Read one unambiguous case manifest without altering source bytes."""
-    return json.loads(path.read_text(encoding='utf-8-sig'),
+def _parse_case_manifest(content):
+    """Parse one unambiguous UTF-8 case manifest."""
+    return json.loads(content.decode('utf-8-sig'),
                       object_pairs_hook=_unique_manifest_keys)
+
+
+def modal_run_requires_manifest(run_dir):
+    """Recognize manifest-backed and compact modal runs, including missing manifests.
+
+    [REF docs/source/components/inputs/output_contract.py.md]
+    Older pre-manifest results retain their historical discovery path.
+    """
+    run = Path(run_dir)
+    manifest = run / '00_INPUT_SOURCE' / 'CASE_MANIFEST.json'
+    for parent in run.parents:
+        if parent.name == 'RUNS' and parent.parent.name == canonical_stage_folder('MODAL'):
+            return (manifest.exists() or manifest.is_symlink()
+                    or (run.parent.parent == parent and bool(STATE_RUN_ID.fullmatch(run.name))))
+    return False
 
 
 def inspect_case_manifest(run_dir, *, expected_stage=None):
@@ -539,6 +554,7 @@ def inspect_case_manifest(run_dir, *, expected_stage=None):
     Reports missing/inconsistent evidence as issues. Never converts solver
     status into engineering compliance, and never modifies archived outputs.
     """
+    from hashlib import sha256
     from components.inputs.export_mirror import is_linked_path
 
     raw_run=Path(run_dir).expanduser()
@@ -563,7 +579,8 @@ def inspect_case_manifest(run_dir, *, expected_stage=None):
                 "manifest_problem":"MISSING_CASE_MANIFEST",
                 "solver_status":"UNKNOWN","engineering_acceptance":"NOT_VERIFIED"}
     try:
-        data=_read_case_manifest(path)
+        content = path.read_bytes()
+        data = _parse_case_manifest(content)
     except (OSError,ValueError,TypeError):
         return {"run":str(run),"valid":False,"issues":["UNREADABLE_CASE_MANIFEST"],
                 "manifest_problem":"UNREADABLE_OR_INVALID_JSON",
@@ -670,6 +687,7 @@ def inspect_case_manifest(run_dir, *, expected_stage=None):
         # No automated tool may certify a model from a manifest string alone.
         issues.append("MANUAL_ENGINEERING_CERTIFICATION_REQUIRED")
     return {"run":str(run),"valid":not issues,"issues":issues,
+            "manifest_sha256":sha256(content).hexdigest(),
             "manifest_problem":manifest_problem,
             "stage":data.get("stage"),"state":data.get("state"),
             "case_id":data.get("case_id"),"run_id":data.get("run_id"),
@@ -740,7 +758,7 @@ def record_case_status(run_dir, status, *, message=None):
                          ", ".join(inspected["issues"]))
     file = Path(run_dir) / "00_INPUT_SOURCE" / "CASE_MANIFEST.json"
     _refuse_linked_output_target(file)
-    data = _read_case_manifest(file)
+    data = _parse_case_manifest(file.read_bytes())
     if data.get("schema") != SCHEMA:
         raise ValueError("Unknown case manifest schema")
     data["solver_status"] = status

@@ -99,35 +99,35 @@ def saved_modal_result(folder, state):
     snapshot copies and unrecognised result structures are excluded.
     This is a viewer locator, not model-source equivalence certification.
     """
+    from components.inputs.output_contract import inspect_case_manifest, modal_run_requires_manifest
     from components.inputs.output_layout import result_roots
     state=str(state).strip().upper()
     if state not in ("ULS","SLS"):
         raise ValueError("Modal result requires explicit ULS or SLS")
     candidates=[]
     for root in result_roots(folder,stages=("MODAL",)):
-        for p in root.rglob("NBC105_Modal_V111.json"):
-            if any(x.casefold() in {"review_snapshots","organized_results",
-                    "zip_exports","07_export_zip","review_zips","seismic_review_packages"} for x in p.parts):
-                continue
-            inferred=next((x[-3:].upper() for x in p.parts if x.upper() in
-                           ("MODAL_ULS","MODAL_SLS")),None)
-            try:
-                d=json.loads(p.read_text(encoding="utf-8-sig"))
-            except (ValueError,OSError):
-                continue
-            actual=str(d.get("limit_state",inferred or "")).upper()
-            if actual!=state or not isinstance(d.get("rows"),list):
-                continue
-            candidates.append(p)
-        for p in root.rglob(f"NBC105_Modal_{state}_V127.json"):
-            if any(x.casefold() in {"review_snapshots","organized_results",
-                    "zip_exports","07_export_zip","review_zips","seismic_review_packages"} for x in p.parts):
-                continue
-            try:
-                d=json.loads(p.read_text(encoding="utf-8-sig"))
-            except (ValueError,OSError):
-                continue
-            if str(d.get("limit_state",state)).upper()==state and isinstance(d.get("rows"),list):
+        for filename, default_state in (("NBC105_Modal_V111.json", ""),
+                                        (f"NBC105_Modal_{state}_V127.json", state)):
+            for p in root.rglob(filename):
+                if any(x.casefold() in {"review_snapshots", "organized_results", "zip_exports",
+                        "07_export_zip", "review_zips", "seismic_review_packages"} for x in p.parts):
+                    continue
+                if modal_run_requires_manifest(p.parent.parent):
+                    if p.parent.name != "02_RESULTS":
+                        continue
+                    run = inspect_case_manifest(p.parent.parent, expected_stage="MODAL")
+                    if (not run["valid"] or run["state"] != state
+                            or run["solver_status"] != "COMPLETED_SOLVER_ONLY"):
+                        continue
+                inferred = default_state or next((x[-3:].upper() for x in p.parts if x.upper() in
+                                                  ("MODAL_ULS", "MODAL_SLS")), "")
+                try:
+                    data = json.loads(p.read_text(encoding="utf-8-sig"))
+                except (ValueError, OSError):
+                    continue
+                if (not isinstance(data, dict) or str(data.get("limit_state", inferred)).upper() != state
+                        or not isinstance(data.get("rows"), list)):
+                    continue
                 candidates.append(p)
     if not candidates:
         return None

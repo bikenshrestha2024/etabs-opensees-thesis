@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from components.modal.gui_and_reports import prepare_canonical_modal_run
 from components.ui.results import saved_modal_result
@@ -10,6 +11,97 @@ from components.inputs.output_contract import record_case_status
 
 
 class ModalLiveMigrationTests(unittest.TestCase):
+    def test_incomplete_modal_output_cannot_replace_the_latest_archive(self):
+        from components.modal.gui_and_reports import package_modal_evidence
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            model = self._model(root)
+            complete = prepare_canonical_modal_run(root, 'ULS', model)
+            output = '02_RESULTS/NBC105_Modal_V111.json'
+            (complete / output).write_text('{"returned_modes":40,"limit_state":"ULS"}')
+            record_case_status(complete, 'COMPLETED_SOLVER_ONLY')
+            archive = package_modal_evidence(complete, 'ULS')
+            locator = archive.parent / 'LATEST_MODAL_ULS.json'
+            prior = locator.read_bytes()
+            incomplete = prepare_canonical_modal_run(root, 'ULS', model)
+            (incomplete / output).write_text('{"returned_modes":40,"limit_state":"ULS"}')
+            for status in ('CREATED', 'RUNNING', 'FAILED', 'INTERRUPTED', 'INCOMPLETE'):
+                with self.subTest(status=status):
+                    record_case_status(incomplete, status)
+                    with self.assertRaisesRegex(ValueError, 'COMPLETED_SOLVER_ONLY'):
+                        package_modal_evidence(incomplete, 'ULS')
+                    self.assertEqual(locator.read_bytes(), prior)
+                    self.assertEqual(list(archive.parent.glob('*.zip')), [archive])
+
+    def test_incomplete_modal_case_is_not_the_saved_view_or_period_reference(self):
+        import os
+        from components.inputs.analysis_autofill import matching_modal_reference
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            model = self._model(root)
+            complete = prepare_canonical_modal_run(root, 'ULS', model)
+            incomplete = prepare_canonical_modal_run(root, 'ULS', model)
+            result_name = '02_RESULTS/NBC105_Modal_V111.json'
+            completed_result = complete / result_name
+            incomplete_result = incomplete / result_name
+            model_sha = '1' * 64
+            payload = {'limit_state': 'ULS', 'model_sha256': model_sha,
+                       'returned_modes': 1, 'rows': [{'mode': 1, 'period_s': 2.4}]}
+            for result in (completed_result, incomplete_result):
+                result.write_text(json.dumps(payload), encoding='utf-8')
+            os.utime(completed_result, (1_700_000_000, 1_700_000_000))
+            os.utime(incomplete_result, (1_700_000_001, 1_700_000_001))
+            record_case_status(complete, 'COMPLETED_SOLVER_ONLY')
+            record_case_status(incomplete, 'FAILED')
+            with self.subTest(status='FAILED'):
+                self.assertEqual(saved_modal_result(root, 'ULS'), completed_result)
+            (incomplete / '00_INPUT_SOURCE/CASE_MANIFEST.json').unlink()
+            with self.subTest(reader='saved view'):
+                self.assertEqual(saved_modal_result(root, 'ULS'), completed_result)
+            with self.subTest(reader='period reference'):
+                self.assertEqual(matching_modal_reference(root, 'ULS', model_sha), completed_result)
+
+    def test_modal_run_with_missing_manifest_cannot_fall_back_to_legacy_archive(self):
+        from components.modal.gui_and_reports import package_modal_evidence
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run = prepare_canonical_modal_run(root, 'SLS', self._model(root))
+            (run / '02_RESULTS/NBC105_Modal_V111.json').write_text('{"returned_modes":40}')
+            (run / '00_INPUT_SOURCE/CASE_MANIFEST.json').unlink()
+            with self.assertRaisesRegex(ValueError, 'MISSING_CASE_MANIFEST'):
+                package_modal_evidence(run, 'SLS')
+            self.assertFalse((run / '07_EXPORT_ZIP').exists())
+
+    def test_modal_archive_rejects_a_manifest_changed_during_collection(self):
+        from components.modal.gui_and_reports import package_modal_evidence
+        from components.shared.file_hashing import sha256_file
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run = prepare_canonical_modal_run(root, 'ULS', self._model(root))
+            result = run / '02_RESULTS/NBC105_Modal_V111.json'
+            result.write_text('{"returned_modes":40,"limit_state":"ULS"}')
+            record_case_status(run, 'COMPLETED_SOLVER_ONLY')
+            case = run / '00_INPUT_SOURCE/CASE_MANIFEST.json'
+            changed = False
+
+            def change_status(path):
+                nonlocal changed
+                if Path(path) == case and not changed:
+                    completed = b'"COMPLETED_SOLVER_ONLY"'
+                    failed = b'"FAILED"'.ljust(len(completed))
+                    case.write_bytes(case.read_bytes().replace(completed, failed, 1))
+                    changed = True
+                return sha256_file(path)
+
+            with patch('components.shared.file_hashing.sha256_file', side_effect=change_status):
+                with self.assertRaisesRegex(ValueError, 'changed during collection'):
+                    package_modal_evidence(run, 'ULS')
+            self.assertEqual(list((root / '04_MODAL/07_EXPORT_ZIP').glob('*')), [])
+
     def test_modal_stage_zip_reuses_same_evidence_and_preserves_revisions(self):
         from zipfile import ZipFile
         from components.modal.gui_and_reports import package_modal_evidence
@@ -21,6 +113,7 @@ class ModalLiveMigrationTests(unittest.TestCase):
             model.write_text('pass\n',encoding='utf-8')
             run=prepare_canonical_modal_run(root,'ULS',model)
             (run/'02_RESULTS'/'NBC105_Modal_V111.json').write_text('{"returned_modes":40,"limit_state":"ULS"}')
+            record_case_status(run,'COMPLETED_SOLVER_ONLY')
             for section in ('02_RESULTS','03_EXCEL'):
                 (run/section/'modes.csv').write_text('mode,period\n1,2.4\n')
             original=package_modal_evidence(run,'ULS')

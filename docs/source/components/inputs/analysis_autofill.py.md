@@ -14,6 +14,8 @@ Document original ETABS export path/SHA, declared kN-m-s model units, stress con
 ## Outputs and failure conditions
 Capture source commit SHA, model/ground-motion fingerprint, ULS/SLS, record orientation, completed physical duration, solver diagnostics, exception traceback and linked reports. Mark failed or truncated runs and do not include them in thesis rankings.
 
+Period autofill requires the same-state `COMPLETED_SOLVER_ONLY` manifest for compact and manifest-backed Modal runs. Removing a compact run's manifest makes its saved result ineligible. Existing model, support and mass checks still apply. [Modal output guide](../../../programs/11_MODAL_ULS_SLS.md)
+
 ## Research and standards
 Relevant register IDs: R10. Consult [research reference register](../../../00_RESEARCH_REFERENCES.md). These identify potentially applicable publications, not proof of parameter calibration or test reproduction.
 

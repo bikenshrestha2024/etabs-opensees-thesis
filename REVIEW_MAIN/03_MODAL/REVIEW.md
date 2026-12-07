@@ -1,4 +1,7 @@
 # Modal analysis review
+
+The 7 December 2026 review traced modal results from the case manifest to the viewer, period autofill, and review ZIP. Compact runs and earlier runs with a case manifest are eligible only after their same-state manifest records solver completion. ZIP publication binds the archived manifest and result to the exact bytes checked for that export. [Output guide](../../docs/programs/11_MODAL_ULS_SLS.md) · [Review checkpoint](../../engineering/agent_edits/2026-12-07/03-modal-output-completion.json)
+
 **RV-MOD-001:** P0 OPEN_HIGH — eigenperiod and stiffness equivalence
 **RV-MOD-002:** P1 INVESTIGATE — X/Y mass participation, damping and GUI period sourcing
 
