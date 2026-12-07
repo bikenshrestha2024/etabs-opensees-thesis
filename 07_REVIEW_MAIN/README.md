@@ -26,7 +26,7 @@ This numbered folder is the **front door** to the thesis review backbone. Existi
 | 06 | Nonlinear time history | [NLTHA](../REVIEW_MAIN/06_NONLINEAR_TH/REVIEW.md) | First-step core-wall failure and materials |
 | 07 | ETABS/OpenSees cross-model evidence | [Comparison](../REVIEW_MAIN/07_ETABS_OPENSEES/REVIEW.md) | Matched physical source and demand |
 | 08 | Software/security | [Software/security](../REVIEW_MAIN/08_SOFTWARE_SECURITY/REVIEW.md) | GUI, logs, ZIP export and protection |
-| TH | Cross-cutting time-history research | [History reviews](../REVIEW_MAIN/07_TIME_HISTORY/20261112_KOBE_LINEAR_PARTIAL_BATCH_AND_PERFORMANCE_REVIEW.md) | Performance and full-height bay verification |
+| TH | Cross-cutting time-history research | [History reviews](../REVIEW_MAIN/07_TIME_HISTORY/REVIEW.md) | Saved workbook routing, performance and full-height bay verification |
 | 90 | Standard issue record | [Issue template](../REVIEW_MAIN/90_TEMPLATES/ISSUE_TEMPLATE.md) | Reproducible discrepancy closure |
 
 The nested `07_TIME_HISTORY` folder predates this navigation layer and overlaps with 05/06 topics. Preserve its original reports and cross-link them; do not merge/move them without reviewing links and citations.

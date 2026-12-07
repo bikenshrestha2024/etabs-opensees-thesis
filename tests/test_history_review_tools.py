@@ -6,11 +6,67 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from components.ui.history_review_tools import export_review_zip
+from components.ui.history_review_tools import export_review_zip, saved_history_workbook
 from zipfile import ZipFile
 
 
 class HistoryReviewExportTests(unittest.TestCase):
+    def test_saved_workbook_prefers_exact_canonical_companion(self):
+        from openpyxl import Workbook, load_workbook
+        from components.inputs.output_contract import create_case_run
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            for stage, module, version, layout in (
+                ("LTHA", "Linear", "V115", "STATE_RUN"),
+                ("NLTHA", "Nonlinear", "V116", "CASE_RUN"),
+            ):
+                with self.subTest(stage=stage):
+                    run = create_case_run(root, stage, "history", state="ULS", run_layout=layout)
+                    stem = f"NBC105_{module}_Time_History"
+                    summary = run / "02_RESULTS" / f"{stem}_Summary_{version}.json"
+                    summary.write_text("{}", encoding="utf-8")
+                    wrong_revision = summary.with_name(f"{stem}_V100.xlsx")
+                    wrong_revision.touch()
+                    exact_name = f"{stem}_{version}.xlsx"
+                    expected = run / "03_EXCEL" / exact_name
+                    workbook = Workbook()
+                    workbook.active["A1"] = f"{stage} {version}"
+                    workbook.save(expected)
+                    workbook.close()
+                    raw_copy = summary.with_name(exact_name)
+                    raw_copy.write_bytes(expected.read_bytes())
+
+                    selected = saved_history_workbook(summary)
+                    self.assertEqual(selected, expected)
+                    reopened = load_workbook(selected, read_only=True)
+                    try:
+                        self.assertEqual(reopened.active["A1"].value, f"{stage} {version}")
+                    finally:
+                        reopened.close()
+
+                    expected.unlink()
+                    self.assertEqual(saved_history_workbook(summary), raw_copy)
+                    raw_copy.unlink()
+                    self.assertIsNone(saved_history_workbook(summary))
+
+    def test_legacy_summary_uses_only_exact_workbook_in_its_folder(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            run = root / "legacy_run"
+            run.mkdir()
+            summary = run / "NBC105_Linear_Time_History_Summary_V115.json"
+            summary.write_text("{}", encoding="utf-8")
+            expected_name = "NBC105_Linear_Time_History_V115.xlsx"
+            (root / expected_name).touch()
+            (run / "NBC105_Linear_Time_History_V114.xlsx").touch()
+            (run / "NBC105_Nonlinear_Time_History_V115.xlsx").touch()
+            self.assertIsNone(saved_history_workbook(summary))
+
+            exact = run / expected_name
+            exact.touch()
+            self.assertEqual(saved_history_workbook(summary), exact)
+
     def test_canonical_history_children_export_the_same_run_evidence(self):
         from components.inputs.output_contract import create_case_run
         from components.ui.history_review_tools import choose_history_run_folder

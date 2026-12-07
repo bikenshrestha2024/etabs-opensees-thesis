@@ -1,0 +1,57 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T05:37:06Z",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "2413bbea7e39864040a4726f24a296cfd6868b41",
+  "branch": "fix/20261207-saved-history-workbook",
+  "target_folder": "REVIEW_MAIN/07_TIME_HISTORY",
+  "scope": "Resolve the Excel companion for the selected saved time-history summary. Add a linked folder entry for the finding and the historical research records.",
+  "coverage": {
+    "tracked_review_files_at_baseline": 3,
+    "records_consulted": [
+      "REVIEW_MAIN/07_TIME_HISTORY/20261112_KOBE_LINEAR_PARTIAL_BATCH_AND_PERFORMANCE_REVIEW.md",
+      "REVIEW_MAIN/07_TIME_HISTORY/20261112_LINEAR_SPEED_AND_25_STOREY_SUBSTRUCTURE_GATE.md",
+      "REVIEW_MAIN/07_TIME_HISTORY/20261113_NBC_GRAVITY_PRELOAD_TO_EQ_TRANSIENT_DECISION.md"
+    ],
+    "source_paths_traced": [
+      "components/linear_time_history/runner_and_gui.py summary, workbook and presentation copy calls",
+      "components/nonlinear_time_history/runner_and_gui.py summary, workbook and presentation copy calls",
+      "components/inputs/output_contract.py::copy_history_presentation",
+      "OpenSees_History_Results_V134.py compatibility launcher",
+      "components/ui/history_results.py::launch and the Open saved Excel callback",
+      "components/ui/history_review_tools.py run owner and companion resolution"
+    ],
+    "remaining_coverage": "PARTIAL. This pass covers the saved workbook route. Native input provenance, transient performance, preload, convergence and response equivalence require independent evidence."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "gravity_benchmark": "Full 1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_and_native_solver_responses": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The saved-results window looked only beside the selected summary and opened the first workbook matching a general history glob. The summary's module and revision now select the exact workbook in the same run's 03_EXCEL, with a same-name legacy fallback beside the summary.",
+    "With no selection or no matching workbook, the button reports the missing evidence. An OS launch failure is shown with the matching workbook path.",
+    "The three historical reviews retain their original text and links. The new review links the early partial Kobe snapshot to the later full-pair record and keeps workbook evidence distinct from engineering acceptance."
+  ],
+  "verification": {
+    "baseline_replay": "Three assertions failed with the original lookup. Linear and Nonlinear bypassed the canonical workbook, and the legacy lookup accepted a decoy workbook when the exact match was missing.",
+    "integrated_tests": "91 tests and 271 subtests passed across workbook routing, openpyxl round trips, legacy history and ZIP paths, result inspection and completion contracts.",
+    "callback_check": "A mocked saved-results window invoked the real button callback and requested the exact 03_EXCEL path. Removing the workbook produced the missing-workbook message without launching a file.",
+    "tools": ["Superpowers test-driven development and verification", "GitHub", "Context7 Python documentation", "pytest", "openpyxl"],
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "saved_history_workbook_path_and_fixture_readback": "TESTED",
+    "private_windows_gui_excel_open": "NOT_VERIFIED",
+    "native_etabs_opensees_and_nbc_acceptance": "NOT_VERIFIED"
+  },
+  "next_actions": [
+    "On a private Windows export, select each saved Linear and Nonlinear summary and verify that Open saved Excel opens its exact workbook in the matching run. Bind workbook contents to the checked source and accepted native run before using them as thesis evidence.",
+    "Keep the full-record and native gravity handoff checks linked from the historical research reviews.",
+    "Continue with the next unreviewed entry of the repository review index."
+  ]
+}
