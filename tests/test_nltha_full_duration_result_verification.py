@@ -5,6 +5,7 @@ claim a full building analysis or calibrated E-SFI-MVLEM-3D behavior.
 """
 import csv
 import json
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -197,6 +198,73 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
                         status = json.loads((output / "DIRECT_EXISTING_NLTHA_STATUS.json")
                                             .read_text(encoding="utf-8"))
                         self.assertEqual(status["status"], "NATIVE_NLTHA_INCOMPLETE")
+
+    def test_completed_manifest_follows_the_verified_pair_report(self):
+        export = self.root / "export"
+        export.mkdir()
+        config = dict(self.config, model_folder=str(export), output_dir=str(export),
+                      analysis_intent="RESEARCH_DIAGNOSTIC", soil_c_primary_nltha=False)
+        preflight = {"model_files_sha256": {"OpenSees_Complete_Model_Data_V118.json": DIGEST_MODEL}}
+        record_case_status = native.record_case_status
+
+        def copy_saved_pair(settings):
+            output = Path(settings["output_dir"])
+            for orientation in ("XY", "YX"):
+                shutil.copytree(self.root / orientation, output / orientation)
+            return {"cases": self.cases}
+
+        def check_completion(run, state, **kwargs):
+            if state == "COMPLETED_SOLVER_ONLY":
+                file = run / "02_RESULTS/DIRECT_EXISTING_NLTHA_STATUS.json"
+                saved = json.loads(file.read_bytes())
+                self.assertEqual(saved["status"], "EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN")
+                self.assertEqual(set(saved["independently_checked_case_histories"]), {"XY", "YX"})
+            return record_case_status(run, state, **kwargs)
+
+        with (patch.object(native, "preflight_existing_model", return_value=preflight),
+              patch.object(native, "record_case_status", side_effect=check_completion)):
+            report = native.run_existing_model_nltha(config, executor=copy_saved_pair)
+        output = Path(report["output_dir"])
+        manifest = json.loads((output.parent / "00_INPUT_SOURCE/CASE_MANIFEST.json").read_bytes())
+        self.assertEqual(manifest["solver_status"], "COMPLETED_SOLVER_ONLY")
+
+    def test_failed_status_publication_keeps_original_solver_error_and_marks_case_failed(self):
+        export = self.root / "export"
+        export.mkdir()
+        config = dict(self.config, model_folder=str(export), output_dir=str(export),
+                      analysis_intent="RESEARCH_DIAGNOSTIC")
+        preflight = {"model_files_sha256": {"OpenSees_Complete_Model_Data_V118.json": DIGEST_MODEL}}
+        status_name = "DIRECT_EXISTING_NLTHA_STATUS.json"
+        write_text = Path.write_text
+        replace = native.os.replace
+
+        def deny_failure_status(path, content):
+            if Path(path).name == status_name and json.loads(content)["status"] == "NATIVE_NLTHA_INCOMPLETE":
+                raise OSError("simulated failure status publication error")
+
+        def check_write(path, data, *args, **kwargs):
+            deny_failure_status(path, data)
+            return write_text(path, data, *args, **kwargs)
+
+        def check_replace(source, target):
+            if Path(target).name == status_name:
+                deny_failure_status(target, Path(source).read_bytes())
+            return replace(source, target)
+
+        def fail_transient(_settings):
+            raise RuntimeError("synthetic native transient failure")
+
+        with (patch.object(native, "preflight_existing_model", return_value=preflight),
+              patch.object(Path, "write_text", check_write),
+              patch.object(native.os, "replace", check_replace)):
+            with self.assertRaisesRegex(RuntimeError, "synthetic native transient failure") as caught:
+                native.run_existing_model_nltha(config, executor=fail_transient)
+
+        status_file, = export.rglob(status_name)
+        self.assertEqual(json.loads(status_file.read_bytes())["status"], "NATIVE_NLTHA_STARTED")
+        manifest = status_file.parents[1] / "00_INPUT_SOURCE/CASE_MANIFEST.json"
+        self.assertEqual(json.loads(manifest.read_bytes())["solver_status"], "FAILED")
+        self.assertIn("simulated failure status publication error", " ".join(caught.exception.__notes__))
 
     def test_history_rejects_extra_and_missing_fields(self):
         path = self.root / "XY" / "Building_Nonlinear_history.csv"

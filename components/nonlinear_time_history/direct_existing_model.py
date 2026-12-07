@@ -15,7 +15,9 @@ import os
 import sys
 import traceback
 from pathlib import Path
-from components.inputs.output_contract import compact_case_id, create_case_run, record_case_status
+from components.inputs.output_contract import (
+    atomic_json, compact_case_id, create_case_run, record_case_status, stage_new_report_bundle,
+)
 from components.inputs.output_layout import owned_run_destination
 from components.nonlinear_time_history.source_model_handoff import (
     required_source_files, source_sha256, source_file_fingerprints, literature_section_inventory
@@ -645,24 +647,27 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
     output.mkdir(parents=True,exist_ok=True)
     target=output/"DIRECT_EXISTING_NLTHA_STATUS.json"
     plan=output/"DIRECT_EXISTING_NLTHA_SOURCE_AND_SECTION_BASIS.json"
-    with plan.open("x",encoding="utf-8") as stream:
-        json.dump(preflight,stream,indent=2,allow_nan=False)
-    def status(phase,**values):
-        record=dict(status=phase,analysis_intent=config["analysis_intent"],
-                    original_source_untouched=True,
-                    output_dir=str(output),
+
+    def status_record(phase, **values):
+        return dict(status=phase, analysis_intent=config["analysis_intent"],
+                    original_source_untouched=True, output_dir=str(output),
                     recorded_at=datetime.datetime.now().astimezone().isoformat(),
-                    model_sha256=preflight["model_files_sha256"]["OpenSees_Complete_Model_Data_V118.json"],
-                    matrix_config_sha256=config.get("matrix_config_sha256"),
+                    model_sha256=current_sha, matrix_config_sha256=config.get("matrix_config_sha256"),
                     **values)
-        target.write_text(json.dumps(record,indent=2,allow_nan=False),encoding="utf-8")
-        return record
+
+    initial = status_record(
+        "PREFLIGHT_ONLY_NO_SOLVER_RUN" if check_only else "NATIVE_NLTHA_STARTED",
+        note=("Use a fresh run folder without --check-only to start OpenSees nonlinear transient"
+              if check_only else "Not evidence that analysis completed"),
+    )
+    with stage_new_report_bundle(output, (plan.name, target.name)) as (_, staged):
+        atomic_json(staged / plan.name, preflight)
+        atomic_json(staged / target.name, initial)
     if check_only:
-        return status("PREFLIGHT_ONLY_NO_SOLVER_RUN",note="Use a fresh run folder without --check-only to start OpenSees nonlinear transient")
-    if managed_run is not None:
-        record_case_status(managed_run,"RUNNING")
-    status("NATIVE_NLTHA_STARTED",note="Not evidence that analysis completed")
+        return initial
     try:
+        if managed_run is not None:
+            record_case_status(managed_run, "RUNNING")
         if executor is None:
             try:
                 import openseespy.opensees  # noqa: F401
@@ -693,25 +698,33 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
                 c["source_model_sha256"] != preflight["model_files_sha256"]["OpenSees_Complete_Model_Data_V118.json"]
                 for c in verified_pair.values()):
             raise ValueError("Saved paired case model differs from preflight source SHA256")
+        outcome = status_record(
+            "EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN" if is_full else "EXPLORATORY_TRUNCATED_TRIAL_ONLY",
+            case_ids=[c.get("orientation") for c in cases],
+            independently_checked_case_histories=verified_pair,
+            native_solver_executed=True,
+            thesis_materials_approved=False,
+            etabs_opensees_equivalence_verified=False,
+            full_thesis_nltha_accepted=False,
+            note="Solver numerical screen only; independent native model/material and code gates remain open",
+        )
+        atomic_json(target, outcome)
         if managed_run is not None:
-            record_case_status(managed_run,"COMPLETED_SOLVER_ONLY" if is_full else "INCOMPLETE")
-        return status("EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN"
-                      if is_full else "EXPLORATORY_TRUNCATED_TRIAL_ONLY",
-                      case_ids=[c.get("orientation") for c in cases],
-                      independently_checked_case_histories=verified_pair,
-                      native_solver_executed=True,
-                      thesis_materials_approved=False,
-                      etabs_opensees_equivalence_verified=False,
-                      full_thesis_nltha_accepted=False,
-                      note="Solver numerical screen only; independent native model/material and code gates remain open")
+            record_case_status(managed_run, "COMPLETED_SOLVER_ONLY" if is_full else "INCOMPLETE")
+        return outcome
     except BaseException as exc:
-        status("NATIVE_NLTHA_INCOMPLETE",
-               failed_reason=str(exc),error_type=type(exc).__name__,
-               native_solver_passed=False,
-               traceback=traceback.format_exc(limit=15))
         if managed_run is not None:
-            record_case_status(managed_run,"INTERRUPTED" if isinstance(exc,KeyboardInterrupt)
-                               else "FAILED",message=str(exc))
+            try:
+                case_status = "INTERRUPTED" if isinstance(exc, KeyboardInterrupt) else "FAILED"
+                record_case_status(managed_run, case_status, message=str(exc))
+            except (OSError, TypeError, ValueError) as write_error:
+                exc.add_note(f"Could not publish NLTHA case manifest status: {write_error}")
+        try:
+            atomic_json(target, status_record(
+                "NATIVE_NLTHA_INCOMPLETE", failed_reason=str(exc), error_type=type(exc).__name__,
+                native_solver_passed=False, traceback=traceback.format_exc(limit=15)))
+        except (OSError, TypeError, ValueError) as write_error:
+            exc.add_note(f"Could not publish detailed NLTHA failure status: {write_error}")
         raise
 
 

@@ -1,4 +1,7 @@
 # Nonlinear time-history review
+
+The 7 December 2026 review traced the direct runner from the source preflight to the saved XY/YX result and case manifest. The runner now saves the verified result before publishing solver completion. If writing failure evidence also fails, the original solver error remains available. [Direct NLTHA output guide](../../docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md) · [Review checkpoint](../../engineering/agent_edits/2026-12-07/06-nltha-status-publication.json)
+
 **RV-NLTH-001:** P0 OPEN_BLOCKER — first-step X wall nonfinite response
 **RV-NLTH-002:** P0 OPEN_BLOCKER — project wall/frame/device calibration
 **RV-NLTH-003:** P0 OPEN_HIGH — full Soil C XY/YX record suite and source provenance
