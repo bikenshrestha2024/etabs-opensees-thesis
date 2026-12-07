@@ -152,10 +152,13 @@ COMPARISON_WORKBOOK_NAME = "ETABS_OpenSees_Equivalence.xlsx"
 
 def export_excel(outdir, rows, etabs_rows, compared, policy):
     """Create read-only-to-sources Excel comparison with charts and provenance. [REF docs/source/components/validation/etabs_equivalence_report.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
+    from components.gravity.workbook_publishing import publish_workbook
+    from components.inputs.export_mirror import require_unlinked_export_path
     from openpyxl import Workbook
     from openpyxl.chart import ScatterChart, Reference, Series
     from openpyxl.styles import Font, PatternFill, Alignment
-    outdir=Path(outdir);outdir.mkdir(parents=True,exist_ok=True)
+    target = Path(outdir) / COMPARISON_WORKBOOK_NAME
+    require_unlinked_export_path(target)
     wb=Workbook();overview=wb.active;overview.title="Summary"
     navy="17324A";green="DDF2E7";red="FCE8E6"
     def sheet(name, data, headers):
@@ -229,6 +232,5 @@ def export_excel(outdir, rows, etabs_rows, compared, policy):
     graphs.column_dimensions["A"].width=45
     graphs.column_dimensions["B"].width=20
     graphs.column_dimensions["C"].width=20
-    target=outdir/COMPARISON_WORKBOOK_NAME
-    wb.save(target)
+    publish_workbook(wb, target, temp_prefix=".comparison_", temp_suffix=".xlsx.tmp")
     return target
