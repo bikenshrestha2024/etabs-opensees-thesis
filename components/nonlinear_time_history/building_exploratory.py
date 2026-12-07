@@ -508,7 +508,7 @@ def _run(config):
     # Previously omitted Element_Connectivity caused native 32-support
     # selection to fail in the isolated model. Never overwrite the source.
     from components.nonlinear_time_history.source_model_handoff import (
-        stage_existing_model_sources, literature_section_inventory,
+        ELEMENT_MAP_FILE, stage_existing_model_sources, literature_section_inventory,
         solver_reaction_support_tags)
     expected=config.get('expected_model_sha256')
     if expected:
@@ -713,6 +713,7 @@ def _run(config):
         from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
         os.environ['OPENSEES_GRAVITY_PROFILE']=require_seismic_profile(config.get('gravity_profile'))
         _set_run_stage('model_build_and_gravity',orientation=orientation,case_output_dir=str(case))
+        runtime_element_map = case / ELEMENT_MAP_FILE
         boundary_options={}
         if config.get('wall_boundary_manifest'):
             if not full_wall or config.get('analysis_intent')=='THESIS_NLTHA':
@@ -722,7 +723,8 @@ def _run(config):
         assembled_report=build_complete_model(
             model, mode='nonlinear', preload=True,
             limit_state=config.get('limit_state','ULS'),
-            research_profile=profile, gravity_system=gravity_system, **boundary_options)
+            research_profile=profile, gravity_system=gravity_system,
+            element_map_output=runtime_element_map, **boundary_options)
         require_seismic_build_report(assembled_report)
         import openseespy.opensees as ops
         if focus_tags:
@@ -898,7 +900,7 @@ def _run(config):
         diag={
             'evidence_output_path':str(case/'First_Step_Failure_Evidence.json'),
             'first_rejection_output_path':str(case/'First_Rejected_Interval.json'),
-            'element_map_path':str(model/'OpenSees_Complete_Element_Map_V118.json'),
+            'element_map_path':str(runtime_element_map),
             'suspect_tags':focus_tags or suspect_tags or None,
             'preserve_first_step_failure_evidence':bool(focus_tags),
             'efficient_recovery':True,

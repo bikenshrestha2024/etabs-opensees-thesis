@@ -1,0 +1,21 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "integration_base": "5e7ccc0a6973f21e5657e6f77713320b839c406a",
+  "scope": "Add an explicitly labeled comparison of matched Stage 38 truncated trials and keep generated solver element maps outside the frozen model inputs. Document native isolated pulse histories and wall reversal checks.",
+  "preflight": {
+    "read_first_contract": "CHECKED",
+    "physical_supports": 32,
+    "wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_mass_basis": "NBC 105:2025 Table 5-1",
+    "model_physics_changes": []
+  },
+  "verification": {
+    "focused_suite": "113 passed, 189 subtests passed. Short mode and legacy generated-map tests failed before implementation. Native assembly confirmed that the orientation destination receives the same generated map and a staged map stays byte-identical.",
+    "saved_northridge": "The legacy conventional 0.050 s XY/YX run was read without modifying the evidence. Both accepted histories contain 11 states and export 77 synchronized curve rows per orientation. The full-duration gate still rejects the run.",
+    "isolated_openSeesPy": "OpenSeesPy 3.8.0 accepted 1001 states in each 1.000 s common-pulse case. Cross-checked nominal yield-strain markers are 0.410 s for conventional Steel01 and 0.310 s for BRB Steel02. The FVD shows a viscous loop. Excel rows and charts were read back.",
+    "wall": "E-SFI-MVLEM-3D recovered no completed unloading cycle under the tested guided and free top-rotation cases. The SFI-MVLEM-3D control also failed before a full cycle. No accepted wall yield claim was made."
+  },
+  "outstanding_building_evidence": "Project-matched ETABS source and CO/BT/CT role and FVD/BRB placement evidence. No new full-building runs or Kobe history were executed."
+}

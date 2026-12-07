@@ -53,6 +53,8 @@ def main(argv=None):
                         help="Compare three completed Stage 38 run directories")
     parser.add_argument("--table", choices=("summary", "envelopes", "curves", "coverage"),
                         help="Output table for --lots")
+    parser.add_argument("--short-trial", action="store_true",
+                        help="With --lots, compare three truncated diagnostics with identical endpoints")
     parser.add_argument("--output",type=Path)
     parser.add_argument("--literature-context", action="store_true",
                         help="append published reference cases separately from project results")
@@ -65,8 +67,10 @@ def main(argv=None):
         lot_args = [*opts.lots, "--output", str(opts.output)]
         if opts.table:
             lot_args.extend(("--table", opts.table))
+        if opts.short_trial:
+            lot_args.append("--short-trial")
         return lot_main(lot_args)
-    if opts.manifest is None or opts.table:
+    if opts.manifest is None or opts.table or opts.short_trial:
         parser.error("Supply a manifest or use --lots with three Stage 38 results directories")
     target=opts.output or opts.manifest.parent/"M0_M6_Research_Comparison.json"
     result=load_case_manifest(opts.manifest,output=target)

@@ -18,7 +18,17 @@ python 33_COMPARE_OUTRIGGERS.py --lots "path/to/conventional/02_RESULTS" `
 
 Use the same command with `--table curves --output "path/to/05_COMPARISONS/Kobe_ULS_Curves.csv"` to export all available force–displacement points. Both commands accept either extension. A single-table XLSX divides large tables at Excel's worksheet row limit. The destination folder must exist and each destination file must be new and outside the three run folders.
 
-The comparison requires the full-duration Stage 38 numerical-screen status. It reopens both accepted histories and checks their original hashes, case summaries, completion gates, and bidirectional input command evidence. The locked A/B fingerprint comes from the committed waveform register and the staged input evidence. The reader can work after the original waveform paths are unavailable. It does not change model, motion, or result files.
+The default comparison requires the full-duration Stage 38 numerical-screen status. It reopens both accepted histories and checks their original hashes, case summaries, completion gates, and bidirectional input command evidence. The locked A/B fingerprint comes from the committed waveform register and the staged input evidence. The reader can work after the original waveform paths are unavailable. A legacy solver-generated element map inside `isolated_model` is treated as derived output when it is absent from the source receipts. An input element map declared in those receipts must still match its hash.
+
+### Compare a short diagnostic window
+
+```powershell
+python 33_COMPARE_OUTRIGGERS.py --lots "path/to/conventional/02_RESULTS" `
+  "path/to/fvd/02_RESULTS" "path/to/brb/02_RESULTS" --short-trial `
+  --output "path/to/05_COMPARISONS/Northridge_0.05s_Diagnostic.xlsx"
+```
+
+Each lot must have its own completed XY/YX Stage 38 truncated result with the same positive requested duration. The reader verifies the accepted endpoint independently for each orientation and checks the same input identities used in the full-record comparison. Mixed full and trial evidence or different trial endpoints stop comparison. Every trial output row carries `TRUNCATED_DIAGNOSTIC` and `analyzed_duration_s`, including single-table CSV and XLSX. Peaks and percentage changes refer to the selected window. Use `--component-history all` in each trial for exact same-member coverage.
 
 All lots must use the same explicit variant ID and staged source file set and content except for `OpenSees_Element_Overrides_V125.json`. Project IDs such as `THIRD_STOREY_STEEL` are valid. The conventional model has no active FVD or BRB. The FVD and BRB lots each need their corresponding active overrides on source braces. The CSV reports the active counts and solver tags. If the FVD and BRB placements differ, such as outermost FVDs compared with BRBs at all selected locations, the comparison measures the combined effect of device type and placement. The reader also compares the 32 support tags, supplemental geometry and reinforcement identity, structural material settings, damping method and ratio, and transient controls. Rayleigh coefficients can differ when each model's modal frequencies differ.
 

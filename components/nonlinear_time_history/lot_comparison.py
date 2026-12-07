@@ -23,6 +23,7 @@ from components.nonlinear_time_history.device_recording import active_device_cat
 from components.nonlinear_time_history.direct_existing_model import (
     HISTORY_TIME_TOLERANCE_S,
     verify_full_duration_pair_outputs,
+    verify_truncated_pair_outputs,
 )
 from components.nonlinear_time_history.seismomatch_audit import (
     MATCHED_SOURCE_PROCESSING,
@@ -30,6 +31,7 @@ from components.nonlinear_time_history.seismomatch_audit import (
 )
 from components.nonlinear_time_history.soil_c_nltha_suite import FIELD_TYPE
 from components.nonlinear_time_history.source_model_handoff import (
+    ELEMENT_MAP_FILE,
     REQUIRED_SOURCE_FILES,
     source_file_fingerprints,
     source_sha256,
@@ -187,13 +189,16 @@ def _response_artifacts(case, summary, orientation):
     return result
 
 
-def _read_lot(folder, role):
+def _read_lot(folder, role, *, short_trial=False):
     status = _json(folder / STATUS_FILE)
-    if (status.get("status") != "EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN"
+    expected_status = ("EXPLORATORY_TRUNCATED_TRIAL_ONLY" if short_trial
+                       else "EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN")
+    if (status.get("status") != expected_status
             or status.get("native_solver_executed") is not True
             or status.get("analysis_intent") != "RESEARCH_DIAGNOSTIC"
             or sorted(status.get("case_ids", [])) != sorted(ORIENTATIONS)):
-        raise ValueError(f"{role} requires a completed Stage 38 full-duration numerical screen")
+        scope = "truncated diagnostic" if short_trial else "full-duration numerical screen"
+        raise ValueError(f"{role} requires a completed Stage 38 {scope}")
     checked = status.get("independently_checked_case_histories")
     if not isinstance(checked, dict) or set(checked) != set(ORIENTATIONS):
         raise ValueError(f"{role} requires independently checked XY and YX histories")
@@ -211,7 +216,12 @@ def _read_lot(folder, role):
 
     staged = folder / "isolated_model"
     hashes = source_file_fingerprints(staged)
-    for expected in (preflight.get("model_files_sha256"), config.get("expected_source_fingerprints"),
+    source_manifest = preflight.get("model_files_sha256")
+    # Older runners put their generated map in the staged folder. A map bound
+    # at source preflight is still checked like every other selected input.
+    if isinstance(source_manifest, dict) and ELEMENT_MAP_FILE not in source_manifest:
+        hashes.pop(ELEMENT_MAP_FILE, None)
+    for expected in (source_manifest, config.get("expected_source_fingerprints"),
                      _json(folder / "NLTHA_Isolated_Model_Source_Hashes.json")):
         _same(hashes, expected, f"{role} staged source file set or SHA256")
     model_hash = hashes[REQUIRED_SOURCE_FILES[0]]
@@ -232,7 +242,8 @@ def _read_lot(folder, role):
 
     record_hash, digitization, duration = _registered_pair(preflight, config)
     summaries = [_json(folder / orientation / SUMMARY_FILE) for orientation in ORIENTATIONS]
-    verified = verify_full_duration_pair_outputs(folder, config, summaries)
+    verify = verify_truncated_pair_outputs if short_trial else verify_full_duration_pair_outputs
+    verified = verify(folder, config, summaries)
     cases = {}
     for orientation, summary in zip(ORIENTATIONS, summaries):
         case = folder / orientation
@@ -243,6 +254,9 @@ def _read_lot(folder, role):
                            ("accepted_states", "accepted-state count"), ("source_model_sha256", "source model"),
                            ("record_pair_sha256", "record pair")):
             _same(evidence.get(key), actual[key], f"{role} {orientation} {label}")
+        if short_trial:
+            for key in ("requested_duration_s", "last_time_s"):
+                _same(evidence.get(key), actual[key], f"{role} {orientation} {key}")
         _same(actual["source_model_sha256"], model_hash, f"{role} {orientation} source model")
         _same(actual["record_pair_sha256"], record_hash, f"{role} {orientation} registered record pair")
         clocks = (actual["full_record_duration_s"], evidence.get("full_record_duration_s"))
@@ -300,7 +314,8 @@ def _read_lot(folder, role):
     external["reinforcement_register_sha256"] = source_sha256(reinforcement) if reinforcement.is_file() else None
     return dict(folder=folder, config=config, cases=cases, catalog=catalog, nondevice=other,
                 source={key: sha for key, sha in hashes.items() if key != OVERRIDES},
-                external=external, record_hash=record_hash)
+                external=external, record_hash=record_hash,
+                trial_duration_s=config["duration_s"] if short_trial else None)
 
 
 def _checked_history(case):
@@ -553,13 +568,14 @@ def _device_demands(orientation, role, case):
     _same(source_sha256(path), digest, f"{role} {orientation} device demand SHA256")
 
 
-def _comparison(conventional, fvd, brb):
+def _comparison(conventional, fvd, brb, *, short_trial=False):
     folders = [Path(path).expanduser().resolve() for path in (conventional, fvd, brb)]
     if len(set(folders)) != len(ROLES):
         raise ValueError("Use three distinct Stage 38 output folders")
-    lots = [_read_lot(folder, role) for role, folder in zip(ROLES, folders)]
+    lots = [_read_lot(folder, role, short_trial=short_trial) for role, folder in zip(ROLES, folders)]
     base = lots[0]
     for role, lot in zip(ROLES[1:], lots[1:]):
+        _same(lot["trial_duration_s"], base["trial_duration_s"], f"{role} diagnostic duration")
         for key in ("source", "external", "record_hash", "nondevice"):
             _same(lot[key], base[key], f"{role} {key} basis")
         for key in (*SETTING_KEYS, "pair_id", "variant_id", "limit_state"):
@@ -579,7 +595,7 @@ def _comparison(conventional, fvd, brb):
     return lots, tags, placement
 
 
-def _report_rows(comparison, table):
+def _numeric_rows(comparison, table):
     lots, tags, placement = comparison
     for orientation in ORIENTATIONS:
         cases = [lot["cases"][orientation] for lot in lots]
@@ -623,7 +639,23 @@ def _report_rows(comparison, table):
             yield row
 
 
-def compare_lots(conventional, fvd, brb, *, table="summary"):
+def _scope_fields(comparison):
+    duration = comparison[0][0]["trial_duration_s"]
+    if duration is None:
+        return {}
+    return dict(comparison_scope="TRUNCATED_DIAGNOSTIC", analyzed_duration_s=duration)
+
+
+def _report_rows(comparison, table):
+    scope = _scope_fields(comparison)
+    for row in _numeric_rows(comparison, table):
+        row.update(scope)
+        if scope and table == "summary":
+            row["status"] = "EXPLORATORY_SHORT_TRIAL_COMPARISON_NO_APPROVAL"
+        yield row
+
+
+def compare_lots(conventional, fvd, brb, *, table="summary", short_trial=False):
     """Return checked numerical response rows for one variant, record pair and limit state.
 
     [REF docs/source/components/nonlinear_time_history/lot_comparison.py.md]
@@ -631,7 +663,7 @@ def compare_lots(conventional, fvd, brb, *, table="summary"):
     """
     if table not in ("summary", "envelopes", "curves", "coverage"):
         raise ValueError("Unknown lot comparison table")
-    return list(_report_rows(_comparison(conventional, fvd, brb), table))
+    return list(_report_rows(_comparison(conventional, fvd, brb, short_trial=short_trial), table))
 
 
 def _write_csv(path, rows):
@@ -678,8 +710,9 @@ def _write_workbook(path, comparison, table):
             rows = _report_rows(comparison, key)
             first = next(rows, None)
             if first is None:
-                sheet = sheet_for(titles[key], ("status",))
-                sheet.append(("NO_BOUND_ROWS",))
+                empty = dict(status="NO_BOUND_ROWS", **_scope_fields(comparison))
+                sheet = sheet_for(titles[key], empty)
+                sheet.append(list(empty.values()))
                 continue
             fields = list(first)
             sheet = sheet_for(titles[key], fields)
@@ -709,6 +742,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     for role in ROLES:
         parser.add_argument(role, type=Path, help=f"Completed Stage 38 {role} results directory")
+    parser.add_argument("--short-trial", action="store_true",
+                        help="Compare three completed truncated diagnostics with identical endpoints")
     parser.add_argument("--table", choices=("summary", "envelopes", "curves", "coverage"),
                         help="Select one table. An XLSX without this flag also includes base curves and device demands.")
     parser.add_argument("--output", required=True, type=Path, help="New .csv or .xlsx outside the Stage 38 lot directories")
@@ -721,7 +756,7 @@ def main(argv=None):
     if destination.exists():
         parser.error("Output already exists")
     try:
-        comparison = _comparison(*folders)
+        comparison = _comparison(*folders, short_trial=args.short_trial)
         with TemporaryDirectory(prefix=".nltha_comparison_", dir=destination.parent) as staging:
             staged = Path(staging) / destination.name
             if suffix == ".xlsx":
@@ -735,7 +770,8 @@ def main(argv=None):
                 os.link(staged, destination)
     except (OSError, ValueError, TypeError, KeyError, csv.Error) as exc:
         parser.error(str(exc))
-    print(f"Wrote numerical comparison to {destination}")
+    description = "short-trial comparison" if args.short_trial else "numerical comparison"
+    print(f"Wrote {description} to {destination}")
     return 0
 
 

@@ -29,11 +29,13 @@ def _edit(path, **values):
 
 
 @pytest.fixture
-def lots(tmp_path, monkeypatch):
+def lots(tmp_path, monkeypatch, request):
     from components.nonlinear_time_history import soil_c_nltha_suite
 
     motion_a, motion_b = "a" * 64, "b" * 64
-    event, duration, step = "Kobe", 0.01, 0.005
+    trial = getattr(request, "param", None)
+    event, endpoint, step = "Northridge", 0.01, 0.005
+    duration = 0.02 if trial else endpoint
     pair = dict(event=event, target_soil="C", source_sha256_A=motion_a,
                 source_sha256_B=motion_b, runtime_dt_s=step, runtime_duration_s=duration)
     register = {(event, comp): dict(matched_sha256=digest, matched_dt_s=step,
@@ -69,7 +71,8 @@ def lots(tmp_path, monkeypatch):
         model_hash = hashes[model_path.name]
         config = make_research_nltha_config(model_folder=folder, output_dir=folder,
                                            x_path=tmp_path / "A.txt", y_path=tmp_path / "B.txt",
-                                           event=event, variant_id=VARIANT)
+                                           event=event, variant_id=VARIANT,
+                                           trial_duration_s=endpoint if trial else 0.)
         config.update(expected_source_fingerprints=hashes, expected_model_sha256=model_hash)
         _write(folder / "RunConfig.json", config)
         _write(folder / "NLTHA_Isolated_Model_Source_Hashes.json", hashes)
@@ -82,9 +85,10 @@ def lots(tmp_path, monkeypatch):
         for orientation in ("XY", "YX"):
             case = folder / orientation
             case.mkdir()
-            gate = dict(status="FULL_DURATION_NUMERIC_SCREEN", full_record_completed=True,
+            gate = dict(status="TRUNCATED_DIAGNOSTIC" if trial else "FULL_DURATION_NUMERIC_SCREEN",
+                        full_record_completed=not trial,
                         time_monotonic=True, accepted_channels_finite=True, full_record_duration_s=duration,
-                        achieved_time_s=duration, requested_duration_s=duration, accepted_states=3,
+                        achieved_time_s=endpoint, requested_duration_s=endpoint, accepted_states=3,
                         first_time_s=0.0, min_accepted_step_s=step, max_accepted_step_s=step)
             gate_path = case / "Accepted_History_Completion_Gate.json"
             _write(gate_path, gate)
@@ -94,8 +98,10 @@ def lots(tmp_path, monkeypatch):
             metrics = dict.fromkeys(("peak_roof_UX_m", "peak_roof_UY_m", "max_story_drift_X",
                                      "max_story_drift_Y", "peak_base_shear_X_kN", "peak_base_shear_Y_kN",
                                      "peak_roof_torsion_rad"), multiplier)
-            _write(summary, dict(orientation=orientation, status="COMPLETED_EXPLORATORY_RECORD", completion_gate=gate,
-                                 physical_time_s=duration, full_record_duration_s=duration, model_sha256=model_hash,
+            _write(summary, dict(orientation=orientation,
+                                 status="COMPLETED_TRUNCATED_TRIAL" if trial else "COMPLETED_EXPLORATORY_RECORD",
+                                 completion_gate=gate, physical_time_s=endpoint,
+                                 full_record_duration_s=duration, model_sha256=model_hash,
                                  record_sha256=record_hash, pair_id=event, variant_id=VARIANT, limit_state="ULS",
                                  diagnostic_excitation="XY", diagnostic_zero_damping=False, diagnostic_mass_damping=False,
                                  rayleigh_scope="STRUCTURAL_REGION", inherent_damping_ratio=.025,
@@ -119,16 +125,18 @@ def lots(tmp_path, monkeypatch):
             storey.write_text("story,channel\n", encoding="utf-8")
             if lot == "fvd":
                 _edit(summary, response_artifacts_sha256={storey.name: source_sha256(storey)})
-            checked[orientation] = dict(status="FULL_DURATION_NUMERIC_SCREEN_NOT_DESIGN_APPROVAL",
+            checked[orientation] = dict(status=("TRUNCATED_PAIRED_NUMERIC_SCREEN_NOT_DESIGN_APPROVAL" if trial
+                                                else "FULL_DURATION_NUMERIC_SCREEN_NOT_DESIGN_APPROVAL"),
                                         source_model_sha256=model_hash, record_pair_sha256=record_hash,
                                         history_sha256=source_sha256(history_path), case_summary_sha256=source_sha256(summary),
                                         completion_gate_sha256=source_sha256(gate_path), accepted_states=3,
-                                        full_record_duration_s=duration, first_time_s=0.0, last_time_s=duration,
-                                        requested_duration_s=duration, min_accepted_step_s=step, max_accepted_step_s=step,
+                                        full_record_duration_s=duration, first_time_s=0.0, last_time_s=endpoint,
+                                        requested_duration_s=endpoint, min_accepted_step_s=step, max_accepted_step_s=step,
                                         applied_input_command_evidence=dict(command_manifest_sha256=source_sha256(command_path),
                                             digitization_interval_s=step))
         _write(folder / "DIRECT_EXISTING_NLTHA_STATUS.json",
-               dict(status="EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN", native_solver_executed=True,
+               dict(status=("EXPLORATORY_TRUNCATED_TRIAL_ONLY" if trial
+                            else "EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN"), native_solver_executed=True,
                     analysis_intent="RESEARCH_DIAGNOSTIC", case_ids=["XY", "YX"], model_sha256=model_hash,
                     independently_checked_case_histories=checked))
         out.append(folder)
@@ -152,6 +160,83 @@ def test_compare_complete_lots_in_orientation_order(lots, tmp_path):
     assert len(roof[0]["fvd_storey_envelopes_sha256"]) == 64
     assert roof[0]["fvd_component_envelopes"] == ""
     assert roof[0]["brb_storey_envelopes"] == ""
+
+
+@pytest.mark.parametrize("lots", ["short"], indirect=True)
+def test_completed_short_trials_are_explicit_and_label_every_table(lots, tmp_path):
+    from components.nonlinear_time_history.lot_comparison import compare_lots
+    import runpy
+
+    for lot in lots:
+        _base_evidence(lot)
+    with pytest.raises(ValueError, match="full-duration"):
+        compare_lots(*lots)
+    for table in ("summary", "envelopes", "curves", "coverage"):
+        rows = compare_lots(*lots, short_trial=True, table=table)
+        assert rows and {row["comparison_scope"] for row in rows} == {"TRUNCATED_DIAGNOSTIC"}
+        assert {row["analyzed_duration_s"] for row in rows} == {0.01}
+    assert {row["status"] for row in compare_lots(*lots, short_trial=True)} == {
+        "EXPLORATORY_SHORT_TRIAL_COMPARISON_NO_APPROVAL"}
+    output = tmp_path / "Trial_comparison.xlsx"
+    launcher = runpy.run_path(str(Path(__file__).resolve().parents[1] / "33_COMPARE_OUTRIGGERS.py"))
+    assert launcher["main"](["--lots", *map(str, lots), "--short-trial", "--output", str(output)]) == 0
+    from openpyxl import load_workbook
+    book = load_workbook(output, read_only=True)
+    try:
+        for sheet in book:
+            header, row, *_ = sheet.values
+            assert row[header.index("comparison_scope")] == "TRUNCATED_DIAGNOSTIC"
+            assert row[header.index("analyzed_duration_s")] == 0.01
+    finally:
+        book.close()
+
+
+@pytest.mark.parametrize("lots", ["short"], indirect=True)
+def test_rejects_two_individually_complete_trials_with_different_endpoints(lots):
+    from components.nonlinear_time_history.lot_comparison import compare_lots
+
+    brb = lots[2]
+    endpoint = 0.005
+    _edit(brb / "RunConfig.json", duration_s=endpoint)
+    receipt = brb / "DIRECT_EXISTING_NLTHA_STATUS.json"
+    checked = json.loads(receipt.read_bytes())["independently_checked_case_histories"]
+    for orientation, evidence in checked.items():
+        case = brb / orientation
+        gate_path = case / "Accepted_History_Completion_Gate.json"
+        _edit(gate_path, requested_duration_s=endpoint, achieved_time_s=endpoint, accepted_states=2)
+        summary = case / "Case_Summary.json"
+        _edit(summary, physical_time_s=endpoint, completion_gate=json.loads(gate_path.read_bytes()))
+        history = case / "Building_Nonlinear_history.csv"
+        history.write_text("time_s,accepted_example\n0,0\n0.005,1\n", encoding="utf-8")
+        evidence.update(accepted_states=2, requested_duration_s=endpoint, last_time_s=endpoint,
+                        history_sha256=source_sha256(history), case_summary_sha256=source_sha256(summary),
+                        completion_gate_sha256=source_sha256(gate_path))
+    _edit(receipt, independently_checked_case_histories=checked)
+    with pytest.raises(ValueError, match="diagnostic duration"):
+        compare_lots(*lots, short_trial=True)
+
+
+def test_rejects_full_records_in_short_trial_mode(lots):
+    from components.nonlinear_time_history.lot_comparison import compare_lots
+
+    with pytest.raises(ValueError, match="truncated diagnostic"):
+        compare_lots(*lots, short_trial=True)
+
+
+def test_legacy_runtime_map_absent_from_source_receipts_is_derived_output(lots):
+    from components.nonlinear_time_history.lot_comparison import compare_lots
+
+    name = "OpenSees_Complete_Element_Map_V118.json"
+    for index, lot in enumerate(lots):
+        _write(lot / "isolated_model" / name, {"FRAME:B1": [100001 + index]})
+    assert compare_lots(*lots)
+    lot = lots[0]
+    manifest = lot / "DIRECT_EXISTING_NLTHA_SOURCE_AND_SECTION_BASIS.json"
+    hashes = json.loads(manifest.read_bytes())["model_files_sha256"]
+    hashes[name] = "f" * 64
+    _edit(manifest, model_files_sha256=hashes)
+    with pytest.raises(ValueError, match="staged source file"):
+        compare_lots(*lots)
 
 
 @pytest.mark.parametrize("changed,reason", [

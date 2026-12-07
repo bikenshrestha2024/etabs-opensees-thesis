@@ -13,6 +13,7 @@ from pathlib import Path
 
 from components.inputs.project_output_layout import sha256_file as source_sha256
 
+ELEMENT_MAP_FILE = "OpenSees_Complete_Element_Map_V118.json"
 REQUIRED_SOURCE_FILES = (
     "OpenSees_Complete_Model_Data_V118.json",
     "OpenSees_Complete_Model_Config_V118.json",
@@ -24,7 +25,7 @@ REQUIRED_SOURCE_FILES = (
 OPTIONAL_SOURCE_FILES = (
     "OpenSees_Complete_Story_Masters_V118.csv",
     "OpenSees_Element_Overrides_V125.json",
-    "OpenSees_Complete_Element_Map_V118.json",
+    ELEMENT_MAP_FILE,
 )
 
 
