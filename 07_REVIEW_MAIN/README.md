@@ -1,4 +1,6 @@
-> **Gravity P0:** [Latest 32/76/97 source and support redistribution evidence, load-path manual sources and UI workflow correction](../REVIEW_MAIN/01_GRAVITY/20261112_GRAVITY_GUI_AND_LOAD_PATH_EVIDENCE_REVIEW.md). Global equilibrium is confirmed; foundation reaction and element load-transfer equivalence remain unresolved.\n\n> **NBC 105 load-purpose distinction:** [Full gravity versus seismic weight and LTH preload](NBC105_2025_LOAD_CASE_PURPOSE_GUIDE.md). Intentional changes in live-load participation are not direct ETABS/OpenSees error evidence.
+> **Gravity P0** [Dated 32/76/97 source and support redistribution review](../REVIEW_MAIN/01_GRAVITY/20261112_GRAVITY_GUI_AND_LOAD_PATH_EVIDENCE_REVIEW.md). The reviewed cases balance global reactions. Foundation reaction and element load-transfer equivalence remain unresolved.
+
+> **NBC 105 load purposes** [Full gravity, seismic weight and linear history preload](NBC105_2025_LOAD_CASE_PURPOSE_GUIDE.md). Compare matching purposes and live-load factors when assessing ETABS/OpenSees differences.
 
 > **New Kobe linear-history evidence:** [full XY/YX pair review, drift and modal provenance](../REVIEW_MAIN/05_LINEAR_TH/20261112_KOBE_FULL_PAIR_TIMING_DRIFT_AND_PERIOD_AUDIT.md). Both cases completed; performance and engineering acceptance remain distinct.
 
@@ -28,6 +30,10 @@ This numbered folder is the **front door** to the thesis review backbone. Existi
 | 90 | Standard issue record | [Issue template](../REVIEW_MAIN/90_TEMPLATES/ISSUE_TEMPLATE.md) | Reproducible discrepancy closure |
 
 The nested `07_TIME_HISTORY` folder predates this navigation layer and overlaps with 05/06 topics. Preserve its original reports and cross-link them; do not merge/move them without reviewing links and citations.
+
+## Saved-case review outputs
+
+Open **ULS/SLS drift / deflection + combination / PDelta review** in the workbench, or **Compare saved drift + deflection** in the saved-results window. Each refresh writes a new review under `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/SAVED_CASE_REVIEW/` in the owning export. The workbook and JSON are in `02_RESULTS`, and the GUI plot is in `04_FIGURES`. Start with the workbook's **Read errors** tab to check missing and incompatible evidence. Structural acceptance remains `NOT_VERIFIED`. [Output guide](../docs/source/components/validation/case_review.py.md) · [Folder review and findings](../engineering/agent_edits/2026-12-07/07-saved-review-output.json)
 
 ## How review supports the thesis
 
