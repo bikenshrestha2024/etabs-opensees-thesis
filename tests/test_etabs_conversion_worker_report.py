@@ -84,7 +84,7 @@ class TestWorkerReport(unittest.TestCase):
                 self.assertEqual(result["status"], "EXPORT_COMPLETED_REVIEW_REQUIRED")
                 self.assertFalse(marker.exists())
                 self.assertFalse(legacy_marker.exists())
-                self.assertEqual(result["completion_manifest"], str(completion))
+                self.assertEqual(Path(result["completion_manifest"]), completion)
                 receipt = json.loads(completion.read_text(encoding="utf-8"))
                 self.assertEqual(receipt["assembly_report"], report.name)
                 self.assertEqual(receipt["assembly_report_sha256"], hashlib.sha256(report.read_bytes()).hexdigest())
