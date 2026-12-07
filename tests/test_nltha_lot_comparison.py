@@ -33,7 +33,8 @@ def lots(tmp_path, monkeypatch, request):
     from components.nonlinear_time_history import soil_c_nltha_suite
 
     motion_a, motion_b = "a" * 64, "b" * 64
-    trial = getattr(request, "param", None)
+    trial = getattr(request, "param", None) == "short"
+    study = getattr(request, "param", None) == "study"
     event, endpoint, step = "Northridge", 0.01, 0.005
     duration = 0.02 if trial else endpoint
     pair = dict(event=event, target_soil="C", source_sha256_A=motion_a,
@@ -52,10 +53,15 @@ def lots(tmp_path, monkeypatch, request):
         staged.mkdir(parents=True)
         for name in REQUIRED_SOURCE_FILES:
             _write(staged / name, {})
-        _write(staged / REQUIRED_SOURCE_FILES[1], dict(display_member_roles={"B1": "CO"}))
+        member_roles = {"B1": "CO", "B2": "BT", "B3": "CT"} if study else {"B1": "CO"}
+        _write(staged / REQUIRED_SOURCE_FILES[1], dict(display_member_roles=member_roles))
         model_path = staged / REQUIRED_SOURCE_FILES[0]
-        _write(model_path, dict(frames=[dict(object="B1", nodes=[1, 2], category="BRACE"),
-                                       dict(object="B2", nodes=[3, 4], category="BRACE")],
+        frames = [dict(object="B1", nodes=[1, 2], category="BRACE"),
+                  dict(object="B2", nodes=[3, 4], category="BRACE")]
+        if study:
+            frames += [dict(object=obj, nodes=[1, 2], category=category)
+                       for obj, category in (("B3", "BRACE"), ("M1", "BEAM"), ("C1", "COLUMN"))]
+        _write(model_path, dict(frames=frames, shells=[dict(object="W1", nodes=[1, 2, 3, 4], category="SHEAR WALL")],
                                 diaphragms=[dict(storey_number=1, master_xyz=[0, 0, 3])],
                                 supports={str(tag): True for tag in PROJECT_PRIMARY_32},
                                 config_sha256=source_sha256(staged / REQUIRED_SOURCE_FILES[1])))
@@ -74,6 +80,8 @@ def lots(tmp_path, monkeypatch, request):
                                            event=event, variant_id=VARIANT,
                                            trial_duration_s=endpoint if trial else 0.)
         config.update(expected_source_fingerprints=hashes, expected_model_sha256=model_hash)
+        if study:
+            config["component_history"] = "all"
         _write(folder / "RunConfig.json", config)
         _write(folder / "NLTHA_Isolated_Model_Source_Hashes.json", hashes)
         _write(folder / "DIRECT_EXISTING_NLTHA_SOURCE_AND_SECTION_BASIS.json",
@@ -464,6 +472,143 @@ def test_three_lot_workbook_can_include_checked_histories(lots, tmp_path):
         assert all(len(row["recorder_sha256"]) == 64 for row in rows)
     finally:
         book.close()
+
+
+def _study_review(path, roles):
+    _write(path, dict(scope="SOURCE_ROLE_REVIEW_ONLY", etabs_workbook_sha256="c" * 64,
+                      display_member_roles=roles))
+    return path
+
+
+def _study_responses(lot, orientation, kind):
+    from components.nonlinear_time_history.component_response import (
+        REQUIRED_COMPONENT_CHANNELS, select_components,
+    )
+    from components.shared.response_recorders import REACTION_COMPONENTS
+
+    source = lot / "isolated_model"
+    model = json.loads((source / REQUIRED_SOURCE_FILES[0]).read_text())
+    roles = json.loads((source / REQUIRED_SOURCE_FILES[1]).read_text())["display_member_roles"]
+    case = lot / orientation
+    times = (0, .005, .01)
+
+    def save(name, fields, rows):
+        with (case / name).open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.DictWriter(stream, fieldnames=fields)
+            writer.writeheader()
+            writer.writerows(rows)
+        return name
+
+    base_fields = ("base_shear_X_kN", "base_shear_Y_kN")
+    building_fields = ("Storey_1_UX_m", "Storey_1_UY_m", "Storey_1_UZ_m", "Storey_1_RZ_rad",
+                       "Storey_1_drift_X", "Storey_1_drift_Y", *base_fields, *REACTION_COMPONENTS)
+    save("Building_Nonlinear_history.csv", ("time_s", *building_fields),
+         [dict(time_s=time, **dict.fromkeys(building_fields, time)) for time in times])
+    curve_fields = ("roof_UX_m", "roof_UY_m", *base_fields)
+    base = save(f"BaseShear_RoofDisplacement_{orientation}.csv", ("time_s", *curve_fields),
+                [dict(time_s=time, **dict.fromkeys(curve_fields, time)) for time in times])
+    device = 100001 if kind else None
+    targets = select_components(model, roles, mode="all", device_tags=[device] if device else [])
+    components = []
+    for target in targets:
+        item = {k: v for k, v in target.items() if k != "nodes"}
+        channels = list(REQUIRED_COMPONENT_CHANNELS[item["category"]])
+        components.append(dict(**item, recorded_channels=channels, all_accepted_channels=channels))
+    coverage = "Component_Recorder_Coverage.json"
+    _write(case / coverage, dict(recording_status="SAMPLING_ENDED", accepted_samples=len(times),
+                                 components=components))
+    component = save("Component_Accepted_History.csv",
+                     ("time_s", "element_tag", "source_namespace", "source_object", "category",
+                      *sorted({channel for item in components for channel in item["recorded_channels"]})),
+                     [dict(time_s=time, **{k: v for k, v in item.items() if not k.endswith("_channels")},
+                           **dict.fromkeys(item["recorded_channels"], time))
+                      for time in times for item in components])
+    artifacts = [base, coverage, component]
+    if kind:
+        identity = dict(element_tag=device, source_frame="B1", device_kind=kind)
+        fields = ("relative_displacement_m", "relative_velocity_m_s", "signed_force_kN")
+        artifacts += [save("Device_Accepted_Step_History.csv", ("time_s", *identity, *fields),
+                           [dict(time_s=time, **identity, **dict.fromkeys(fields, time)) for time in times]),
+                      save("Device_Demand_Summary.csv", (*identity, "samples"),
+                           [dict(**identity, samples=len(times))])]
+    _bind(lot, orientation, *artifacts, history_changed=True)
+    return artifacts
+
+
+@pytest.mark.parametrize("lots", ["study"], indirect=True)
+def test_study_workbook_requires_reviewed_roles_and_complete_member_histories(lots, tmp_path, capsys):
+    from runpy import run_path
+    from openpyxl import load_workbook
+
+    launcher = run_path(str(Path(__file__).resolve().parents[1] / "33_COMPARE_OUTRIGGERS.py"))["main"]
+    reference = tmp_path / "role_review.json"
+    output = tmp_path / "study.xlsx"
+    args = ["--lots", *map(str, lots), "--study-role-review", str(reference), "--output", str(output)]
+    _study_review(reference, {"B1": "BT", "B2": "CO", "B3": "CT"})
+    with pytest.raises(SystemExit):
+        launcher(args)
+    assert "ETABS brace roles" in capsys.readouterr().err
+    assert not output.exists()
+    _study_review(reference, {"B1": "CO", "B2": "BT", "B3": "CT"})
+    with pytest.raises(SystemExit):
+        launcher(args)
+    assert "missing study response artifacts" in capsys.readouterr().err
+
+    for lot, kind in zip(lots, ("", "FVD", "BRB")):
+        for orientation in ("XY", "YX"):
+            artifacts = _study_responses(lot, orientation, kind)
+    case = lots[-1] / "YX"
+    coverage = case / "Component_Recorder_Coverage.json"
+    original_coverage = coverage.read_text()
+    reduced = json.loads(original_coverage)
+    reduced["components"].pop()
+    _write(coverage, reduced)
+    _bind(lots[-1], "YX", *artifacts, history_changed=True)
+    with pytest.raises(SystemExit):
+        launcher(args)
+    assert "component recorder targets differ from the study model" in capsys.readouterr().err
+    assert not output.exists()
+    coverage.write_text(original_coverage)
+
+    history = case / "Component_Accepted_History.csv"
+    original = history.read_text()
+    rows = list(csv.reader(original.splitlines()))
+    row = next(row for row in reversed(rows[1:]) if row[rows[0].index("category")] == "BEAM")
+    row[rows[0].index("frame_I_My_kNm")] = ""
+    with history.open("w", newline="", encoding="utf-8") as output_stream:
+        csv.writer(output_stream).writerows(rows)
+    _bind(lots[-1], "YX", *artifacts, history_changed=True)
+    with pytest.raises(SystemExit):
+        launcher(args)
+    assert "frame_I_My_kNm" in capsys.readouterr().err
+    assert not output.exists()
+    history.write_text(original)
+    _bind(lots[-1], "YX", *artifacts, history_changed=True)
+
+    assert launcher(args) == 0
+    with output.open("rb") as stream:
+        book = load_workbook(stream, read_only=True)
+        assert "Coverage" in book.sheetnames and "Component history" not in book.sheetnames
+        book.close()
+    output = tmp_path / "study_histories.xlsx"
+    assert launcher([*args[:-1], str(output), "--include-histories"]) == 0
+    with output.open("rb") as stream:
+        book = load_workbook(stream, read_only=True)
+        rows = book["Device history"].values
+        fields = next(rows)
+        records = [dict(zip(fields, row)) for row in rows]
+        assert {(r["orientation"], r["category"], r["source_brace_role"]) for r in records} == {
+            (o, k, "CO") for o in ("XY", "YX") for k in ("FVD", "BRB")}
+        assert {r["etabs_brace_review_sha256"] for r in records} == {source_sha256(reference)}
+        assert {"Building history", "Component history", "Force displacement", "Coverage"} <= set(book.sheetnames)
+        book.close()
+    output = tmp_path / "components.csv"
+    assert launcher(["--lot", "conventional", str(lots[0]), "--study-role-review", str(reference),
+                     "--table", "component_history", "--output", str(output)]) == 0
+    with output.open(newline="", encoding="utf-8") as stream:
+        records = list(csv.DictReader(stream))
+    assert {r["category"] for r in records} == {
+        "BEAM", "COLUMN", "CONVENTIONAL OUTRIGGER", "BELT TRUSS", "CAP TRUSS", "SHEAR WALL"}
 
 
 def test_export_curves_rejects_clock_gap_without_publishing(lots, tmp_path):

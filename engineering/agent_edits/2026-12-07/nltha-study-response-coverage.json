@@ -1,0 +1,26 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "51cd9a5d9d9538f09c7d22e1ee603bac8142885e",
+  "scope": "Require a reviewed ETABS brace role inventory and complete saved response channels for a study comparison.",
+  "physical_model_contract": {
+    "physical_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2 Table 5-1",
+    "model_edits": []
+  },
+  "study_reference": {
+    "etabs_workbook_sha256": "9ca7f5c146ca8247e2b228c7995e766791486b87dc87c81d7b099090c779c191",
+    "brace_roles": {"CO": 20, "BT": 36, "CT": 56},
+    "inspection": "Checked the recovered V138 evidence and the current Stage 38 status inventory. Six archived paired short trial receipts are available. No full Stage 38 receipt was found in the checked workspace."
+  },
+  "verification": {
+    "baseline": "The regression rejected the original CLI because the study-role option was unavailable.",
+    "comparison_fixture": "Three paired lots with checked synthetic recorders test mismatched roles, missing artifacts, a missing recorder target, a blank moment despite a complete coverage declaration, compact Excel, detailed Excel and single-lot CSV.",
+    "saved_native_replay": "The strict export refused the Storey 23 conventional Kobe diagnostic with 56 missing objects, 56 objects outside the review and 56 role changes. No study workbook was published. The ordinary exporter preserved 11 accepted states per orientation through 0.050 s.",
+    "literature": "Response and applicability crosswalk verified. No parameter changes or new full-paper reading status."
+  },
+  "native_acceptance": "Current Storey 3 handoff and complete conventional, FVD and BRB XY/YX study histories are not available. No new earthquake history was executed."
+}

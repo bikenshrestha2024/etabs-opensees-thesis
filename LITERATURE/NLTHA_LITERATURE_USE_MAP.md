@@ -66,7 +66,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `ground_acceleration` | 86 | 3 | yes | OpenSees documentation | 0 |
 | `literature_demo` | 207 | 8 | yes | OpenSees documentation | 1 |
 | `literature_materials` | 41 | 3 | yes | OpenSees documentation, PEER 2015/12, R01 | 1 |
-| `lot_comparison` | 954 | 3 | yes | - | 3 |
+| `lot_comparison` | 1064 | 3 | yes | - | 3 |
 | `material_draft` | 167 | 5 | yes | PEER 2015/12, R01 | 4 |
 | `material_source_sets` | 218 | 8 | yes | OpenSees documentation, PEER 2015/12, R01 | 4 |
 | `nbc105_2025_audit` | 127 | 10 | yes | L105, NBC105-2025 | 2 |
