@@ -1,0 +1,47 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "8772816fd45ee06e67c931faffbb1c49216b691e",
+  "branch": "fix/20261207-research-inventory-output",
+  "target_folder": "06_RESEARCH",
+  "scope": "Review the sixth numbered gateway and publish the existing joined literature inventory through project-owned diagnostics.",
+  "coverage": {
+    "tracked_gateway_files": 1,
+    "gateway_files_read": ["06_RESEARCH/README.md"],
+    "traced_research_basis": ["Research_Components/02_MODELLING_BASIS.md", "docs/00_RESEARCH_REFERENCES.md", "docs/00_THESIS_ACCEPTANCE_GATES.md", "docs/00_NLTHA_SIX_STAGE_EXECUTION_GUIDE.md", "LITERATURE/README.md"],
+    "reviewed_publication_and_registers": ["tools/audit_literature_code_map.py", "tests/test_literature_code_map.py", "components/inputs/output_contract.py", "tools/build_remaining_literature_list.py", "tools/audit_nltha_literature_use.py"],
+    "remaining_coverage": "PARTIAL. Includes an integrated review of the existing literature inventory and output path. Does not establish the reading of original papers, verify original PDF bytes, or close a physical model acceptance gate."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "100% dead plus 100% applicable live load including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_and_mapping": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The joined inventory was available on stdout without a project-owned artifact. The new project mode resolves the export owner and publishes a fresh, manifested SOURCE_ONLY run in 09_SOFTWARE_DIAGNOSTICS with the existing JSON content, a concise Excel-readable coverage table and a reading guide.",
+    "The new mode reuses the shared staged publication contract. It validates the catalogue join before creating a run, protects earlier files and publishes the JSON index last. Existing stdout modes and the generated repository citation-map contract are preserved.",
+    "The research gateway and literature guide now link directly to the active publication, canonical research sources and engineering gates. Reading status is a catalogue assertion and is kept distinct from numerical evidence and project acceptance."
+  ],
+  "verification": {
+    "baseline_replay": "The existing CLI rejected the project-publication option. Two new fixture regressions verified the repeatable export layout and stale-register refusal before output creation.",
+    "focused_tests": "28 literature map tests passed. The wider literature and output-contract selection passed 101 tests and 197 subtests.",
+    "real_register_replay": "105 source rows and 9136 numerical-register entries reconciled between JSON and CSV. The catalogue records 68 full-text statuses and 37 pending statuses. The dated PDF inventory contains 102 reported file rows. Both export selections produced valid isolated manifests with identical report hashes. Legacy inventory stdout remained byte-identical.",
+    "freshness_and_navigation": ["Literature citation map", "Verified source value register", "NLTHA citation-use map", "Strict output stage ownership", "Strict launcher numbering and navigation"],
+    "tools": ["Superpowers test-driven development and verification", "GitHub", "Context7 Python 3.12 documentation", "unittest and pytest"],
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "literature_inventory_and_output_round_trip": "TESTED",
+    "independent_original_pdf_reading_and_identity": "NOT_VERIFIED",
+    "native_etabs_opensees_and_code_acceptance": "NOT_VERIFIED"
+  },
+  "next_actions": [
+    "Use the pending full-text statuses to select sources for original-document review and preserve actual access, DOI, publication identity, SHA-256 and reading scope.",
+    "On the private Windows project, confirm that Excel opens the coverage CSV and that its ID, status and count agree with the JSON without changing the adopted Aw/T1 workbook.",
+    "Continue with 07_REVIEW_MAIN and trace the live acceptance and review-output routes."
+  ]
+}
