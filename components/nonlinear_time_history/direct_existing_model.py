@@ -55,7 +55,7 @@ def make_research_nltha_config(*, model_folder, x_path, y_path, output_dir,
         earthquake_event=event.strip(),pair_id=event.strip(),
         variant_id=variant_id.strip(),limit_state=limit_state,
         analysis_intent="RESEARCH_DIAGNOSTIC",
-        nonlinear_walls=True,
+        nonlinear_walls=True,component_history="representative",
         material_basis="PEER_2015_12_SINGLE_SOURCE",
         steelmpf_transition="PEER_APPENDIX_EXACT",
         support_case="PHYSICAL_32",
@@ -773,6 +773,9 @@ def main(argv=None):
                    help="Reduce requested step to available nonlinear modal limits, without modifying source motion")
     p.add_argument("--require-single-source",action="store_true",
                    help="Refuse a run in which one component (wall or frame) mixes values from more than one source")
+    p.add_argument("--component-history", choices=("representative", "all", "off"),
+                   default="representative",
+                   help="Record all accepted times for one tag per sourced category, every eligible tag, or disable component capture")
     p.add_argument("--check-only",action="store_true",
                    help="Write input/section preflight only; no OpenSees solver call")
     p.add_argument("--first-step-focus-tags",nargs="+",type=int,default=None,
@@ -788,6 +791,7 @@ def main(argv=None):
         trial_duration_s=opts.trial_duration_s,strict_tolerance=opts.strict_tolerance)
     config["recovery_strategy"] = opts.recovery_strategy
     config["refine_research_dt"] = opts.refine_research_dt
+    config["component_history"] = opts.component_history
     config.update(material_basis=opts.material_basis,
                   material_parameter_status="RESEARCH_TRANSFER_OR_SENSITIVITY_UNCALIBRATED",
                   column_core_confinement=opts.column_core_confinement,
