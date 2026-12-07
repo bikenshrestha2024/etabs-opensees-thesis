@@ -84,12 +84,49 @@ def esfi(out,element='E_SFI_MVLEM_3D'):
  o.wipe()
  return {'status':'NUMERICAL_SMOKE_COMPLETED','gravity_relative_error':abs(reaction-600)/600,'history_rows':len(rows),'material_scope':'PEER 2015 RW-A15-P10-S78 web card; not Kolozvari 2023 SD-06 or project calibration','boundary_scope':'Single restrained patch; not a core corner/biaxial benchmark','loading':'0.05 s low-amplitude synthetic acceleration in m/s2; not earthquake validation'}
 
+def _read_lu_sources(*names):
+ """Read the registered specimen bytes before use.
+
+ CRLF checkouts are matched against the LF digest. Callers receive the
+ original bytes for parsing and exact run fingerprints.
+ [REF docs/source/components/validation/wall_validation.py.md]
+ """
+ source_dir=ROOT/'wall_validation_sources'
+ manifest_bytes=(source_dir/'SOURCE_MANIFEST.json').read_bytes()
+ records=json.loads(manifest_bytes.decode('utf-8-sig'))
+ if not isinstance(records,list) or not all(isinstance(row,dict) for row in records):
+  raise ValueError('Lu source manifest requires an array of records')
+ sources={}
+ for name in names:
+  matches=[row for row in records if row.get('file')==name]
+  if len(matches)!=1:
+   raise ValueError('Lu source manifest requires exactly one record for '+name)
+  raw=(source_dir/name).read_bytes()
+  digest=hashlib.sha256(raw.replace(b'\r\n',b'\n')).hexdigest()
+  if digest!=matches[0].get('checkout_lf_sha256'):
+   raise ValueError('Lu specimen checkout SHA-256 mismatch: '+name)
+  sources[name]=raw
+ return sources,hashlib.sha256(manifest_bytes).hexdigest()
+
+
 def lu(out,full=False):
  """Run checked official model construction; replace unchecked original solver loop. [REF components/validation/wall_validation.py SOURCES lu2015 (Lu 2015 doi:10.1016/j.finel.2015.01.006; OpenSeesPyDoc RCshearwall)]"""
- import openseespy.opensees as o
- source=ROOT/'wall_validation_sources/RCshearwall.py'
- source_bytes=source.read_bytes()
+ model_name='RCshearwall.py'
+ protocol_name='RCshearwall_Load_input.txt'
+ names=(model_name,protocol_name) if full else (model_name,)
+ sources,manifest_sha256=_read_lu_sources(*names)
+ source=ROOT/'wall_validation_sources'/model_name
+ source_bytes=sources[model_name]
  tree=ast.parse(source_bytes.decode('utf-8-sig'))
+ targets=[.0001,-.0001,0.]
+ protocol_sha256=None
+ if full:
+  protocol_bytes=sources[protocol_name]
+  targets=[float(x) for x in protocol_bytes.decode('utf-8-sig').split()]
+  protocol_sha256=hashlib.sha256(protocol_bytes).hexdigest()
+ if not targets or not all(math.isfinite(target) for target in targets):
+  raise ValueError('Lu protocol requires nonempty finite displacement targets')
+ import openseespy.opensees as o
  allowed={'wipe','model','nDMaterial','uniaxialMaterial','section','node','element','fixY'}
  # Only execute literal model-definition calls; no imports, file writes, plotting or original unchecked analyses.
  env={name:getattr(o,name) for name in allowed};env['ShellType']='ShellNLDKGQ'
@@ -102,14 +139,6 @@ def lu(out,full=False):
  _finite_response(reaction,'gravity reaction')
  o.loadConst('-time',0);o.wipeAnalysis();o.timeSeries('Linear',2);o.pattern('Plain',2,2);o.load(53,1,0,0,0,0,0)
  o.constraints('Penalty',1e20,1e20);o.numberer('RCM');o.system('BandGeneral');o.test('NormDispIncr',1e-5,1000);o.algorithm('KrylovNewton');o.integrator('DisplacementControl',53,1,1e-5);o.analysis('Static')
- targets=[.0001,-.0001,0.]
- protocol_sha256=None
- if full:
-  protocol_bytes=(ROOT/'wall_validation_sources/RCshearwall_Load_input.txt').read_bytes()
-  targets=[float(x) for x in protocol_bytes.decode('utf-8-sig').split()]
-  protocol_sha256=hashlib.sha256(protocol_bytes).hexdigest()
- if not targets or not all(math.isfinite(target) for target in targets):
-  raise ValueError('Lu protocol requires nonempty finite displacement targets')
  rows=[dict(displacement_m=_finite_response(o.nodeDisp(53,1),'initial displacement_m'),base_shear_kN=0.)]
  for target in targets:
   for _ in range(10000):
@@ -127,7 +156,7 @@ def lu(out,full=False):
     write_csv(out/'lu_numerical_history.csv',rows)
     raise RuntimeError('Target step bound exceeded; partial finite rows retained')
  write_csv(out/'lu_numerical_history.csv',rows);o.wipe()
- return {'status':'CYCLIC_RUN_COMPLETED' if full else 'NUMERICAL_SMOKE_COMPLETED','gravity_relative_error':abs(reaction-246000)/246000,'history_rows':len(rows),'experimental_validation':'NOT_ACCEPTED: needs protocol alignment, metric review and independent validation','native_units':'N,m,s; outputs converted to kN,m','source_sha256':hashlib.sha256(source_bytes).hexdigest(),'protocol_sha256':protocol_sha256,'boundary_scope':'Official specimen includes special boundary reinforcement. Do not copy into unconfined core.'}
+ return {'status':'CYCLIC_RUN_COMPLETED' if full else 'NUMERICAL_SMOKE_COMPLETED','gravity_relative_error':abs(reaction-246000)/246000,'history_rows':len(rows),'experimental_validation':'NOT_ACCEPTED: needs protocol alignment, metric review and independent validation','native_units':'N,m,s; outputs converted to kN,m','source_sha256':hashlib.sha256(source_bytes).hexdigest(),'protocol_sha256':protocol_sha256,'source_manifest_sha256':manifest_sha256,'boundary_scope':'Official specimen includes special boundary reinforcement. Do not copy into unconfined core.'}
 
 def compare(reference,simulation,out):
  """Compare signed peaks/whole-path work without unsafe cyclic displacement interpolation. [REF components/validation/wall_validation.py CHECKS cyclic_experiment (signed peaks and work; no external source)]"""
@@ -160,12 +189,13 @@ def new_run_directory(root):
 
 def _lu_plot_reference():
  """Read the published two-column mm/kN curve for the optional visual overlay."""
- source=ROOT/'wall_validation_sources/RCshearwall_TestOutput.txt'
- raw=source.read_bytes()
+ name='RCshearwall_TestOutput.txt'
+ sources,manifest_sha256=_read_lu_sources(name)
+ raw=sources[name]
  values=[tuple(map(float,line.split())) for line in raw.decode('utf-8-sig').splitlines() if line.strip()]
  if len(values)<2 or any(len(row)!=2 or not all(map(math.isfinite,row)) for row in values):
   raise ValueError('Lu plot reference requires at least two finite displacement/shear pairs')
- return values,hashlib.sha256(raw).hexdigest()
+ return values,hashlib.sha256(raw).hexdigest(),manifest_sha256
 
 def run(out,route='both',full=False):
  """Run the selected wall validation routes and write the report files. [REF components/validation/wall_validation.py SOURCES and CHECKS (R01/R02 wall benchmarks; numerical verification only)]"""
@@ -206,11 +236,16 @@ def run(out,route='both',full=False):
  reference_values=[]
  if route in ('both','lu2015'):
   try:
-   reference_values,reference_sha=_lu_plot_reference()
+   values,reference_sha,manifest_sha=_lu_plot_reference()
+   route_manifest_sha=report['routes']['lu2015'].get('source_manifest_sha256')
+   if route_manifest_sha is not None and route_manifest_sha!=manifest_sha:
+    raise ValueError('Lu source manifest changed before reading the visual overlay')
   except (OSError,ValueError) as exc:
    report['lu_plot_reference']={'status':'UNAVAILABLE','reason':str(exc)}
   else:
-   report['lu_plot_reference']={'status':'AVAILABLE_FOR_VISUAL_OVERLAY','sha256':reference_sha}
+   reference_values=values
+   report['lu_plot_reference']={'status':'AVAILABLE_FOR_VISUAL_OVERLAY','sha256':reference_sha,
+                                'source_manifest_sha256':manifest_sha}
  from components.inputs.output_contract import atomic_json
  atomic_json(out/'wall_validation.json',report)
  write_csv(out/'validation_matrix.csv',[dict(check=k,**v) for k,v in report['checks'].items()])
