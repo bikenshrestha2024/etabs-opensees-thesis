@@ -1,0 +1,21 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "85172750ea5349a70db0c4ec3f50ec4d94580374",
+  "scope": "Offer one checked curve-table schema for force-displacement, RC section moment-curvature and fluid viscous damper force-velocity.",
+  "physical_model_contract": {
+    "physical_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2 Table 5-1",
+    "model_edits": []
+  },
+  "verification": {
+    "baseline": "Two focused regressions failed on the unrecognized response_curves table.",
+    "native_archive": "Module 33 exported 242 signed accepted points per event from six archived 0.050 s conventional Storey 23/25 diagnostics. Both orientations have 11 accepted states. The private Kobe workbook contains 11 checked Excel scatter charts.",
+    "fixture": "Checked three-lot export preserves local z moment/curvature ordering, signed relative FVD velocity and force, source role and exact history/recorder hashes. A partial section series blocks file publication.",
+    "literature": "L060 and L071 frame response basis, L007 wall panel versus full-wall basis, L011 link travel versus dashpot motion, and L012 BRB core versus total travel."
+  },
+  "native_acceptance": "Full source-matched Storey 3 study histories for conventional, FVD and BRB remain outstanding. The archive was read only and no new earthquake ran."
+}
