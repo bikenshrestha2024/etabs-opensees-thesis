@@ -19,6 +19,7 @@ from components.shared.timing import timed_operation
 
 _CASE = re.compile(r"(ULS|SLS)_[XY][+-]_E[+-0]", re.IGNORECASE)
 _STATE = re.compile(r"(ULS|SLS)", re.IGNORECASE)
+_SUMMARY_INPUT_BASIS = "SHA256_VERIFIED_SNAPSHOT"
 _MODULES = {
     "etabs": "ETABS_Linked_Equivalent_Static",
     "opensees": "OpenSees_Direct_Equivalent_Static",
@@ -169,12 +170,12 @@ def _case_info(path):
     return "GENERAL", match.group(1).upper() if match else "UNSPECIFIED"
 
 
-def _data_rows(input_root, calculation_roots=()):
+def _data_rows(staged_calculations):
+    """Read verified snapshot files while retaining original source labels."""
     cases, stories = [], []
-    roots = calculation_roots or (input_root,)
-    for file in sorted({f for base in roots for f in Path(base).glob("NBC105_ESM_Calculation_*.json")}):
+    for file, staged in sorted(staged_calculations.items()):
         try:
-            document = json.loads(file.read_text(encoding="utf-8-sig"))
+            document = json.loads(staged.read_text(encoding="utf-8-sig"))
             if not isinstance(document, dict):
                 raise ValueError("calculation JSON must contain an object")
             case = str(document.get("response_case") or document.get("direction_case") or file.stem)
@@ -509,12 +510,17 @@ def build_combined_esm_export(output_root, *, allow_incomplete=False):
     selected.extend(_stage_comparison_sources(root, calc_roots))
     if not selected:
         raise ValueError("No ESM source output files found. Calculate and export a case first.")
-    cases, stories = _data_rows(root, calc_roots)
-    if not cases and not allow_incomplete:
+    calculation_sources = {
+        source for role, source in selected
+        if role == "opensees" and source.parent in calc_roots
+        and source.match("NBC105_ESM_Calculation_*.json")
+    }
+    if not calculation_sources and not allow_incomplete:
         raise ValueError("ESM artifacts were found, but no calculation JSON is available; "
                          "an engineering combined result cannot be generated.")
     batch = _latest_batch_status(root, calc_roots)
-    calculation_status = "CALCULATION_JSON_AVAILABLE" if cases else "NO_CALCULATION_JSON"
+    calculation_status = ("CALCULATION_JSON_AVAILABLE"
+                          if calculation_sources else "NO_CALCULATION_JSON")
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
     datetime_token = f"{timestamp}_{uuid4().hex[:8]}"
     # Keep the original per-case scripts/results readable; publish immutable review
@@ -527,6 +533,7 @@ def build_combined_esm_export(output_root, *, allow_incomplete=False):
     revision = hashlib.sha256(json.dumps({
         "source": str(root), "files": sorted((role, str(src), digest, size) for role, src, digest, size in inputs),
         "calculation_status": calculation_status, "batch": batch,
+        "summary_input_basis": _SUMMARY_INPUT_BASIS,
     }, sort_keys=True).encode("utf-8")).hexdigest()
     existing = _matching_combined_snapshot(reviews, archives, revision)
     if existing is not None:
@@ -534,6 +541,7 @@ def build_combined_esm_export(output_root, *, allow_incomplete=False):
     archive = archives / ("ESM_Combined_Inspection_" + datetime_token + ".zip")
     with stage_new_review_bundle(snapshot, archive) as (staged_snapshot, staged_zip):
         manifest = []
+        staged_calculations = {}
         for module, source, digest, size in inputs:
             case, state = _case_info(source)
             destination_dir = staged_snapshot / _MODULES[module] / state / case / _CATEGORIES[source.suffix.lower()]
@@ -545,11 +553,14 @@ def build_combined_esm_export(output_root, *, allow_incomplete=False):
                 shutil.copy2(source, target)
             if _sha256(target) != digest or target.stat().st_size != size:
                 raise OSError(f"ESM review source changed during collection: {source}")
+            if source in calculation_sources:
+                staged_calculations[source] = target
             manifest.append({
                 "source_path": str(source), "snapshot_path": target.relative_to(staged_snapshot).as_posix(),
                 "sha256": digest, "bytes": size,
                 "module": _MODULES[module], "state": state, "case": case,
             })
+        cases, stories = _data_rows(staged_calculations)
         workbook = staged_snapshot / "ESM_Combined_Inspection.xlsx"
         _combined_workbook(workbook, cases, stories, manifest)
         # Report state must be visible directly inside the workbook, not only JSON.
@@ -593,6 +604,7 @@ def build_combined_esm_export(output_root, *, allow_incomplete=False):
             "solver_batch": batch,
             "calculation_status": calculation_status,
             "calculation_source_roots": [str(v) for v in calc_roots],
+            "summary_input_basis": _SUMMARY_INPUT_BASIS,
             "snapshot_status": ("CALCULATIONS_MISSING_SOLVER_ONLY" if not cases else
                                 "COMPLETE_SOLVER_ONLY" if batch["status"] == "COMPLETE_SOLVER_ONLY"
                                 else "PARTIAL_OR_UNVERIFIED"),
