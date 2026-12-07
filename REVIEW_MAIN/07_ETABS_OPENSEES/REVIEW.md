@@ -1,4 +1,7 @@
 # Native ETABS ↔ OpenSees equivalence protocol
+
+The 7 December 2026 review found that selecting a completed MRSM run could bring sibling responses into its comparison. A selected canonical Modal, ESM, or MRSM run now contributes only its own `02_RESULTS`. A missing or invalid run manifest, incomplete solver status, or source mismatch prevents that selection from contributing rows. [Comparison guide](../../docs/source/components/validation/etabs_comparison.py.md) · [Review checkpoint](../../engineering/agent_edits/2026-12-07/07-comparison-selected-run-evidence.json)
+
 **RV-EQV-001:** P0 OPEN_BLOCKER — missing independently source-matched comparison results
 
 **Order:** (1) EDB and XLSX provenance; (2) geometry/mesh and support DOFs (32/76/97 sensitivity); (3) load case/self-weight/diaphragm/master mapping; (4) effective stiffness, shear transfer, frame offsets and P-Delta; (5) mass/period/modes; (6) ESM/RSA; (7) LTH; (8) qualified NLTHA.

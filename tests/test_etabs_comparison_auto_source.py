@@ -23,7 +23,7 @@ def _project(tmp_path):
 
 
 def _esm_response(folder, model, value):
-    folder.mkdir(parents=True)
+    folder.mkdir(parents=True, exist_ok=True)
     path = folder / 'NBC105_ESM_OpenSees_Response_ULS_X+_E0.json'
     path.write_text(json.dumps({
         'model_sha256': fingerprint(model), 'limit_state': 'ULS', 'axis': 'X',
@@ -49,6 +49,93 @@ def _modal_result(export, model, *, layout='STATE_RUN', status='COMPLETED_SOLVER
     }))
     record_case_status(run, status)
     return run
+
+
+def _mrsm_result(export, model, value, *, layout='STATE_RUN',
+                 status='COMPLETED_SOLVER_ONLY', manifest_sha=None):
+    run = create_case_run(export, 'MRSM', 'M0', state='ULS', run_layout=layout,
+                          model_sha256=manifest_sha or fingerprint(model))
+    result = run / '02_RESULTS' / 'MRSM_Results_V132.json'
+    result.write_text(json.dumps({'X_E0': {
+        'model_sha256': fingerprint(model), 'limit_state': 'ULS', 'axis': 'X',
+        'scaled_modal_base_shear_kN': value, 'stories': [],
+        'support_case': 'PHYSICAL_32', 'seismic_mass_policy': 'SOURCE_DISTRIBUTED',
+        'support_case_evidence': {'status': 'MATCHED_SELECTED_CASE_NOT_NATIVE_EQUIVALENT'},
+    }}))
+    record_case_status(run, status)
+    return run, result
+
+
+@pytest.mark.parametrize('layout', ['CASE_RUN', 'STATE_RUN'])
+def test_selected_mrsm_comparison_exports_only_the_selected_run(tmp_path, layout):
+    _, export, model = _project(tmp_path)
+    run, source = _mrsm_result(export, model, 120, layout=layout)
+    _mrsm_result(export, model, 180, layout=layout)
+    _modal_result(export, model)
+
+    rows, report = comparison.save(export, results_root=run)
+    from_results, same_report = comparison.save(export, results_root=source.parent)
+
+    assert report == same_report
+    assert rows == from_results
+    assert [(row['method'], row['value'], row['source_file']) for row in rows] == [
+        ('MRSM', 120, str(source)),
+    ]
+    with (report / 'Comparison.csv').open(encoding='utf-8-sig', newline='') as stream:
+        assert [row['source_file'] for row in csv.DictReader(stream)] == [str(source)]
+
+
+@pytest.mark.parametrize('status, manifest_sha, reason', [
+    ('RUNNING', None, 'COMPLETED_SOLVER_ONLY'),
+    ('COMPLETED_SOLVER_ONLY', 'f' * 64, 'assembled model SHA'),
+])
+def test_selected_mrsm_comparison_requires_matching_completed_case(tmp_path, status, manifest_sha, reason):
+    _, export, model = _project(tmp_path)
+    _mrsm_result(export, model, 180)
+    run, _ = _mrsm_result(export, model, 120, status=status, manifest_sha=manifest_sha)
+    _modal_result(export, model)
+    issues = []
+
+    assert comparison.collect(export, issues, results_root=run) == []
+    assert any(reason in issue for issue in issues)
+
+
+def test_empty_selected_esm_run_does_not_import_export_level_results(tmp_path):
+    _, export, model = _project(tmp_path)
+    run = create_case_run(export, 'ESM', 'M0', state='ULS', run_layout='STATE_RUN',
+                          model_sha256=fingerprint(model))
+    record_case_status(run, 'COMPLETED_SOLVER_ONLY')
+    _esm_response(export / '03_ESM' / 'RUNS' / 'ULS' / 'legacy', model, 0.004)
+
+    assert comparison.collect(export, results_root=run) == []
+    assert any(row['method'] == 'ESM' for row in comparison.collect(export))
+    source = _esm_response(run / '02_RESULTS', model, 0.009)
+    rows = comparison.collect(export, results_root=run)
+    assert [(row['metric'], row['value'], row['source_file']) for row in rows] == [
+        ('displacement', 0.009, str(source)), ('drift_ratio', 0.001, str(source)),
+    ]
+
+
+def test_unsupported_selected_history_run_cannot_import_modal_evidence(tmp_path):
+    _, export, model = _project(tmp_path)
+    run = create_case_run(export, 'LTHA', 'M0', state='ULS', run_layout='STATE_RUN',
+                          model_sha256=fingerprint(model))
+    record_case_status(run, 'COMPLETED_SOLVER_ONLY')
+    _modal_result(export, model)
+    issues = []
+
+    assert comparison.collect(export, issues, results_root=run / '02_RESULTS') == []
+    assert any('no normalized comparison reader' in issue for issue in issues)
+
+
+def test_missing_compact_manifest_does_not_revert_to_project_discovery(tmp_path):
+    _, export, model = _project(tmp_path)
+    run, _ = _mrsm_result(export, model, 120)
+    _modal_result(export, model)
+    (run / '00_INPUT_SOURCE' / 'CASE_MANIFEST.json').unlink()
+
+    with pytest.raises(ValueError, match='MISSING_CASE_MANIFEST'):
+        comparison.collect(export, results_root=run / '02_RESULTS')
 
 
 @pytest.mark.parametrize('layout', ['CASE_RUN', 'STATE_RUN'])

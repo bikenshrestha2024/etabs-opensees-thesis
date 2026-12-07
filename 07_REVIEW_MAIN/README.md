@@ -33,6 +33,8 @@ The nested `07_TIME_HISTORY` folder predates this navigation layer and overlaps 
 
 ## Saved-case review outputs
 
+For an ETABS comparison of one completed Modal, ESM, or MRSM run, select that run or its `02_RESULTS` folder. Both selections publish the comparison under the same run path in `08_ETABS_COMPARISONS/RUNS`. Choose the export root to browse project-wide evidence. [Comparison guide](../docs/source/components/validation/etabs_comparison.py.md)
+
 Open **ULS/SLS drift / deflection + combination / PDelta review** in the workbench, or **Compare saved drift + deflection** in the saved-results window. Each refresh writes a new review under `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/SAVED_CASE_REVIEW/` in the owning export. The workbook and JSON are in `02_RESULTS`, and the GUI plot is in `04_FIGURES`. Start with the workbook's **Read errors** tab to check missing and incompatible evidence. Structural acceptance remains `NOT_VERIFIED`. [Output guide](../docs/source/components/validation/case_review.py.md) · [Folder review and findings](../engineering/agent_edits/2026-12-07/07-saved-review-output.json)
 
 ## How review supports the thesis
