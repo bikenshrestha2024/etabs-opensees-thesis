@@ -1,0 +1,34 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T16:53:03+00:00",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "22886125b792157add1d9921f466c1e5c59f8753",
+  "branch": "fix/20261207-docs-json-source-publication",
+  "target_folder": "docs",
+  "scope": "Review the generated JSON field guides, source disclosure boundary, and index publication.",
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "native_project_and_workbook_identity": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "An untracked local JSON file could be included in the generated documentation. Use tracked paths outside documentation directories.",
+    "The generator read fields and digest from separate snapshots. Derive both from a single byte read.",
+    "Direct writes and early pruning could leave an interrupted generation mixed. Stage changes, publish the index last, roll back replacement failures and prune obsolete guides afterward."
+  ],
+  "verification": {
+    "baseline_replay": "Reproduced untracked JSON inclusion, a field/hash mismatch and direct publication bypassing the injected replacement failure.",
+    "focused_tests": "63 focused tests and 60 subtests passed.",
+    "isolated_full_generation": "Generated and checked all 824 applicable tracked JSON guides. The untracked local fixture was excluded.",
+    "repository_navigation": "Strict inventory, numbering and navigation passed."
+  },
+  "remaining": [
+    "The existing JSON documentation workflow publishes generated pages as a CI artifact. The commit carries generator changes, guides and review findings.",
+    "Readers can observe an in-progress replacement. Obsolete-page cleanup follows publication and check mode reports leftovers.",
+    "No native engineering verification was performed for this documentation change."
+  ]
+}
