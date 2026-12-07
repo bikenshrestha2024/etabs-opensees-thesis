@@ -12,7 +12,7 @@ import zipfile
 from pathlib import Path
 
 
-def publish_workbook(workbook, destination, *, temp_prefix=".gravity_") -> str:
+def publish_workbook(workbook, destination, *, temp_prefix=".gravity_", temp_suffix=".xlsx") -> str:
     """Save and hash a large XLSX without corrupting an existing destination.
 
     [REF docs/source/components/gravity/workbook_publishing.py.md]
@@ -21,6 +21,7 @@ def publish_workbook(workbook, destination, *, temp_prefix=".gravity_") -> str:
     the ZIP central directory contains minimum workbook parts, streams its
     SHA256 using 1-MiB blocks, and atomically replaces the destination.
     Failed serialization, ZIP validation or hashing preserves any old file.
+    Callers may use a temporary suffix their evidence collectors exclude.
     This verifies the XLSX container, not formulas or engineering acceptance.
     """
     target=Path(destination)
@@ -33,7 +34,7 @@ def publish_workbook(workbook, destination, *, temp_prefix=".gravity_") -> str:
     for part in (target,*target.parents):
         if part.is_symlink():
             raise ValueError("Refusing linked XLSX output destination")
-    fd,name=tempfile.mkstemp(prefix=temp_prefix,suffix=".xlsx",dir=target.parent)
+    fd,name=tempfile.mkstemp(prefix=temp_prefix,suffix=temp_suffix,dir=target.parent)
     os.close(fd)
     staged=Path(name)
     try:

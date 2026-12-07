@@ -4,7 +4,7 @@
 
 **Purpose:** One shared XLSX publishing boundary used by the on-demand gravity workbook and mesh-specific Slab_Load_Path_MESH_04/08/16 workbook workflows. Formula and FEM calculations stay in their original modules. This helper handles only serialized artifact integrity.
 
-**Public API:** publish_workbook(workbook, destination, temp_prefix=".gravity_") -> str returns the SHA256 of final workbook bytes. Target must be an XLSX under a non-symlinked path. An exclusive temporary XLSX in the target directory is saved first. Validate ZIP central directory and workbook parts ([Content_Types].xml and xl/workbook.xml); compute SHA256 via streamed 1 MiB reads (never load entire workbook into RAM); finally replace the destination atomically with os.replace. Temporary files are deleted on all failures.
+**Public API:** `publish_workbook(workbook, destination, temp_prefix=".gravity_", temp_suffix=".xlsx")` returns the SHA256 of final workbook bytes. The target must be an XLSX under an unlinked path. The publisher first saves to an exclusive temporary file in the target directory. MRSM uses `.xlsx.tmp` so its review collectors ignore staging files. The publisher checks the ZIP central directory and workbook parts, computes SHA256 in 1 MiB reads, and atomically replaces the destination with `os.replace`. Temporary files are deleted on failure.
 
 **Failure behavior:** Interrupted XLSX serialization, corrupt ZIP or locked destination leaves any prior destination intact. Storey-gravity caller records FORMULA_WORKBOOK_EXPORT_FAILED. Mesh-specific caller does not publish a success manifest on failure. ZIP and checksum checks do NOT evaluate formulas, prove source-model equivalence, verify support reactions, or certify convergence.
 

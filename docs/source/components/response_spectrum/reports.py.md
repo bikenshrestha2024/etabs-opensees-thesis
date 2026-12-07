@@ -16,6 +16,10 @@ Capture source commit SHA, model/ground-motion fingerprint, ULS/SLS, record orie
 
 Both a manifest-backed run folder and its `02_RESULTS` folder select that run's `MRSM_Results_V132.json`. A missing selected file leaves the report empty even when sibling runs have saved responses. Excel, plots and processing metadata publish in the selected run's `02_RESULTS`. Choosing the stage or an export root retains the multi-run browser. [Shared output path guide](../inputs/output_layout.py.md)
 
+## Checked workbook publication
+
+The derived `MRSM_Results_V134.xlsx` is saved to a temporary `.xlsx.tmp` file beside its destination. Both review ZIP collectors exclude it. The shared publisher checks the ZIP container and required workbook parts, hashes the staged file, and atomically replaces the final workbook. An interrupted save, invalid container, or failed replacement leaves an existing workbook intact. After resolving the file or storage issue, use the same saved report action to retry. Plot export follows workbook publication on its existing path. [Shared workbook publisher](../gravity/workbook_publishing.py.md) · [MRSM engineering review](../../../../REVIEW_MAIN/04_MRSM/REVIEW.md)
+
 ## Research and standards
 Relevant register IDs: R10. Consult [research reference register](../../../00_RESEARCH_REFERENCES.md). These identify potentially applicable publications, not proof of parameter calibration or test reproduction.
 
