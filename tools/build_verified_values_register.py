@@ -66,6 +66,10 @@ def consumers() -> dict:
     # documented differences between this paper's calibration and the PEER 2015/12 specimen listing held in the cards
     out["kolozvari2019.fsam.eta_slender"] = ("PEER_Web_ESFI_Patch fsam.nu (PEER 2015/12 prints 0.8)", fs["nu"], "DIFFERS_DOCUMENTED")
     out["kolozvari2019.steel.a2_default"] = ("PEER_Web_ESFI_Patch wall_steel.cR2 (PEER 2015/12 prints 0.0015)", ws["cR2"], "DIFFERS_DOCUMENTED")
+    # L107 independently calibrates the planar benchmark for the same specimen as L006 Appendix B.3.
+    out["kolozvari2015ii.fsam.eta"] = ("PEER_Web_ESFI_Patch fsam.nu", fs["nu"], "DIFFERS_DOCUMENTED")
+    out["kolozvari2015ii.fsam.RW_A15_P10_S78.alpha"] = ("PEER_Web_ESFI_Patch fsam.alpha", fs["alpha"], "DIFFERS_DOCUMENTED")
+    out["kolozvari2015ii.steel.a2"] = ("PEER_Web_ESFI_Patch wall_steel.cR2", ws["cR2"], "DIFFERS_DOCUMENTED")
     # PEER Report 2015/12 (L006) values printed in its RW-A15-P10-S78 example match the cards
     out["peer2015_12.fsam.example_RW_A15_P10_S78.nu"] = ("PEER_Web_ESFI_Patch fsam.nu", fs["nu"])
     out["peer2015_12.fsam.example_RW_A15_P10_S78.alfadow"] = ("PEER_Web_ESFI_Patch fsam.alpha", fs["alpha"])
