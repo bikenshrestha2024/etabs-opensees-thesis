@@ -89,6 +89,10 @@ def _sha256(path):
     return sha256_file(path)
 
 
+def _model_sha256(model):
+    return _sha256(model) if model is not None and model.is_file() else None
+
+
 def _candidates(root, name):
     """Search only known project output locations, not unrelated user folders."""
     base = [root / name, root / "OpenSees_Analysis_Results" / name]
@@ -151,8 +155,8 @@ def discover_project_model(folder):
     return None, "NO_PROJECT_NONLINEAR_BUILDER_FOUND"
 
 
-def _load_draft(model):
-    if model is None or not model.is_file():
+def _load_draft(model, model_sha256):
+    if model_sha256 is None:
         return None, "NO_MODEL_SELECTED"
     draft = model.with_name("OpenSees_Model_Readiness_Draft_" + model.stem + "_V134.json")
     if not draft.is_file():
@@ -163,7 +167,7 @@ def _load_draft(model):
             return None, "INVALID_DRAFT"
         if Path(data.get("model_script", "")).resolve() != model.resolve():
             return None, "MODEL_PATH_MISMATCH"
-        if data.get("model_script_sha256") != _sha256(model):
+        if data.get("model_script_sha256") != model_sha256:
             return None, "MODEL_SHA_MISMATCH"
         # The production NLTHA gate also binds config/material/FSAM inputs.
         # A review claim cannot outlive changes to those same inputs merely
@@ -196,12 +200,13 @@ def audit(folder, model_script=None, *, reference_index=None, reference_beam_pat
     """Run the readiness audit and return its results. [REF docs/source/components/model/readiness_dashboard.py.md (software rule; no external source)]"""
     root = Path(folder).expanduser().resolve()
     model = Path(model_script).expanduser().resolve() if model_script else None
-    draft, draft_state = _load_draft(model)
+    model_sha256 = _model_sha256(model)
+    draft, draft_state = _load_draft(model, model_sha256)
     # A signed draft must belong to the current project's exact model.
     # A manually selected file from another project can be inspected, but
     # may not assert readiness using unrelated project evidence.
     model_within_project = bool(
-        model is not None and model.is_file() and model.is_relative_to(root)
+        model_sha256 is not None and model.is_relative_to(root)
     )
     if model is not None and not model_within_project:
         draft = None
@@ -221,7 +226,7 @@ def audit(folder, model_script=None, *, reference_index=None, reference_beam_pat
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "project_folder": str(root),
         "model_script": str(model) if model else None,
-        "model_sha256": _sha256(model) if model and model.is_file() else None,
+        "model_sha256": model_sha256,
         "draft_state": draft_state,
         "approved_for_nltha": False,
         "readiness_level": "DIAGNOSTIC_ONLY",
@@ -338,7 +343,7 @@ def publish_readiness_audit(report, project_folder, *, model_script=None):
     """Publish one assessment to a fresh source-only diagnostics run.
 
     [REF docs/source/components/model/readiness_dashboard.py.md]
-    Project and model selections must match the assessment being saved.
+    The project, model selection and model fingerprint must match the assessment.
     """
     from components.inputs.export_mirror import require_unlinked_export_path
     from components.inputs.output_contract import (
@@ -346,16 +351,25 @@ def publish_readiness_audit(report, project_folder, *, model_script=None):
     )
 
     project = require_unlinked_export_path(project_folder).resolve()
-    selected_model = Path(model_script).expanduser().resolve() if model_script else None
+    selected_path = Path(model_script).expanduser().absolute() if model_script else None
     assessed_model = Path(report["model_script"]) if report["model_script"] else None
-    if project != Path(report["project_folder"]) or selected_model != assessed_model:
-        raise ValueError("Refresh and assess the selected project and model before exporting")
+    refresh_message = "Refresh and assess the selected project and model before exporting"
+    if project != Path(report["project_folder"]):
+        raise ValueError(refresh_message)
+    expected_sha = report["model_sha256"]
 
+    def require_current_model():
+        selected_model = selected_path.resolve() if selected_path is not None else None
+        if selected_model != assessed_model or _model_sha256(selected_model) != expected_sha:
+            raise ValueError(refresh_message)
+
+    require_current_model()
     run = create_case_run(project, "SOFTWARE_DIAGNOSTICS", "READINESS_AUDIT",
-                          state="SOURCE_ONLY", source_script_sha256=report["model_sha256"])
+                          state="SOURCE_ONLY", source_script_sha256=expected_sha)
     try:
         with stage_new_report_bundle(run / "02_RESULTS", (REPORT_MARKDOWN, REPORT_JSON)) as (output, staged):
             export_report(report, staged)
+            require_current_model()
     except (OSError, TypeError, ValueError):
         record_case_status(run, "FAILED", message="Readiness audit publication failed")
         raise
