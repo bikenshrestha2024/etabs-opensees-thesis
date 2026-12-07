@@ -38,7 +38,7 @@ Paths are relative to the supplied folder. Each checked file occurs once in this
 | L037 | `sdata201618 - L037.pdf` | 9, `cdddd9f4808f`. Recorded full. FAIR data methodology. |
 | L038 | `VandV - L038.pdf` | 10. Recorded full. Nobile verification and validation course material. |
 | L041 | `bathe1985 - L041.pdf` | 17. Recorded full. Bathe–Dvorkin plate element. |
-| L042 | `Advances in Civil Engineering - 2020 - Alhaddad - Outrigger and Belt‐Truss System Design for High‐Rise Buildings - L042.pdf` | 30, `a683fdddeacc`. Partial review of selected sections and Tables 1–11. Secondary review context. |
+| L042 | `Advances in Civil Engineering - 2020 - Alhaddad - Outrigger and Belt‐Truss System Design for High‐Rise Buildings - L042.pdf` | 30, `a683fdddeacc`. Full article reviewed across the two reviews. The design studies and their tabulated results provide secondary context. |
 | L043 | `kolozvari2018 - L043.pdf` | 17, `ef8ae5ede998`. Recorded full. Flexural and shear-flexural wall and column models. |
 | L045 | `charney2008_3 - L045.pdf` | 12, `608e22225f2a`. Recorded full. Damping benchmark and sensitivity. |
 | L046 | `tbi-working-group-led-by-co-chairs-ron-ha-burger-and-jack-moehle_10.9.17_withlinks - L046.pdf` | 147, `d157997b8ac2`. Partial review of Sections 3.6 through 6 and selected pages. PEER TBI is supplementary. |
