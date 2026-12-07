@@ -171,15 +171,25 @@ def test_completed_short_trials_are_explicit_and_label_every_table(lots, tmp_pat
         _base_evidence(lot)
     with pytest.raises(ValueError, match="full-duration"):
         compare_lots(*lots)
-    for table in ("summary", "envelopes", "curves", "coverage"):
+    for table in ("summary", "envelopes", "curves", "coverage", "hysteresis"):
         rows = compare_lots(*lots, short_trial=True, table=table)
         assert rows and {row["comparison_scope"] for row in rows} == {"TRUNCATED_DIAGNOSTIC"}
         assert {row["analyzed_duration_s"] for row in rows} == {0.01}
+    rows = compare_lots(*lots, short_trial=True, table="hysteresis")
+    assert len(rows) == 6
+    assert {row["orientation"] for row in rows} == {"XY"}
+    assert {row["curve"] for row in rows} == {"X", "Y"}
+    assert all(row["sample_count"] == 3 for row in rows)
     assert {row["status"] for row in compare_lots(*lots, short_trial=True)} == {
         "EXPLORATORY_SHORT_TRIAL_COMPARISON_NO_APPROVAL"}
     output = tmp_path / "Trial_comparison.xlsx"
     launcher = runpy.run_path(str(Path(__file__).resolve().parents[1] / "33_COMPARE_OUTRIGGERS.py"))
     assert launcher["main"](["--lots", *map(str, lots), "--short-trial", "--output", str(output)]) == 0
+    branch_csv = tmp_path / "Trial_hysteresis.csv"
+    assert launcher["main"](["--lots", *map(str, lots), "--short-trial", "--table", "hysteresis",
+                             "--output", str(branch_csv)]) == 0
+    with branch_csv.open(newline="", encoding="utf-8") as stream:
+        assert len(list(csv.DictReader(stream))) == len(rows)
     from openpyxl import load_workbook
     book = load_workbook(output, read_only=True)
     try:
@@ -221,6 +231,8 @@ def test_rejects_full_records_in_short_trial_mode(lots):
 
     with pytest.raises(ValueError, match="truncated diagnostic"):
         compare_lots(*lots, short_trial=True)
+    with pytest.raises(ValueError, match="requires short-trial mode"):
+        compare_lots(*lots, table="hysteresis")
 
 
 def test_legacy_runtime_map_absent_from_source_receipts_is_derived_output(lots):

@@ -51,7 +51,7 @@ def main(argv=None):
     parser.add_argument("manifest", type=Path, nargs="?", help="M0–M6 comparison manifest")
     parser.add_argument("--lots", nargs=3, metavar=("CONVENTIONAL", "FVD", "BRB"),
                         help="Compare three completed Stage 38 run directories")
-    parser.add_argument("--table", choices=("summary", "envelopes", "curves", "coverage"),
+    parser.add_argument("--table", choices=("summary", "envelopes", "curves", "coverage", "hysteresis"),
                         help="Output table for --lots")
     parser.add_argument("--short-trial", action="store_true",
                         help="With --lots, compare three truncated diagnostics with identical endpoints")
