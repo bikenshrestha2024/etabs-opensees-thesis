@@ -266,7 +266,8 @@ class SoilCPreflightTests(unittest.TestCase):
             a, b = (Path(d) / entries["Gorkha", component]["source_filename"] for component in "AB")
             with patch("components.nonlinear_time_history.soil_c_nltha_suite.register_rows", return_value=entries):
                 for approval in (False, "false", "true", 1):
-                    with self.subTest(approval=approval), self.assertRaisesRegex(ValueError, "Gorkha"):
+                    with self.subTest(approval=approval), self.assertRaisesRegex(
+                            ValueError, r"Gorkha.*full.*0\.005 s.*CESMD"):
                         verify_runner_pair(a, b, gorkha_processing_approved=approval, reviewer="source-reviewer")
                 pair = verify_runner_pair(a, b, gorkha_processing_approved=True, reviewer="source-reviewer")
                 self.assertTrue(pair["gorkha_provenance_reviewed"])

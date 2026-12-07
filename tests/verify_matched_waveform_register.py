@@ -110,6 +110,8 @@ class WaveformTests(unittest.TestCase):
             self.assertEqual(result["pair_synchronization_review_count"],1)
             self.assertEqual(result["status"],"SOURCE_INTEGRITY_PASSED_PAIR_REVIEW_REQUIRED")
             self.assertFalse(result["nbc105_common_lower_factor_verified"])
+            self.assertTrue(any("Gorkha" in line and "0.005 s CESMD" in line
+                                for line in result["warnings"]))
 
 
     def test_tiny_dt_does_not_permit_repeated_times(self):

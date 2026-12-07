@@ -43,7 +43,10 @@ FIELD_TYPE = {
 # by file names and require record selection metadata for each station.
 EVENT_ORDER = tuple(FIELD_TYPE)
 EXPLICIT_REVIEW = {
-    "Gorkha": "Matched exports span 322.94 s; original files span 120 s. Verify full processing/export history.",
+    "Gorkha": (
+        "Gorkha requires explicit project-source review of the full 0.005 s CESMD-derived PEER "
+        "records and the 322.940 s SeismoMatch pair."
+    ),
     "Loma Prieta": "Component A ends 39.975 s, B ends 39.980 s; confirm an explicit end-time policy.",
 }
 
@@ -280,7 +283,7 @@ def verify_runner_pair(x_path, y_path, *, registered_event=None,
     if registered_event is not None and registered_event != event:
         raise ValueError("Selected event does not match source waveform SHA256")
     if event == "Gorkha" and gorkha_processing_approved is not True:
-        raise ValueError("Gorkha source expands 120s to 322.94s; explicit project-source review required")
+        raise ValueError(EXPLICIT_REVIEW[event])
     if event == "Loma Prieta" and loma_end_policy != "append_zero_reviewed":
         raise ValueError("Loma Prieta original matched A/B differ by 0.005s; explicitly review zero-extension or revise source")
     named_reviewer = isinstance(reviewer, str) and bool(reviewer.strip())
