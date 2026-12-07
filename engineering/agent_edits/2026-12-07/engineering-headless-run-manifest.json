@@ -1,0 +1,32 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T16:44:17+00:00",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "bc375c9f25b191411a71a5b90d026aeb16906610",
+  "branch": "fix/20261207-engineering-headless-manifest",
+  "target_folder": "engineering",
+  "scope": "Review the run-config guide and headless NLTHA output manifest for source identity and run-folder isolation.",
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_project_and_workbook_identity": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The wrapper hashed the config and model data after the solver call. Hash the same bytes used to configure and preflight the run, preserving the caller's expected model hash as a gate.",
+    "The wrapper could write a failure manifest into the source after a rejected output selection. Validate the unlinked separate destination and reserve it for one run before dispatch.",
+    "Publish the manifest with the common atomic JSON writer. Keep existing runner completion statuses and record raised calls without promoting a gate."
+  ],
+  "verification": {
+    "baseline_replay": "Reproduced post-call config hash drift, output reuse and a failure-manifest attempt in the source folder.",
+    "focused_tests": "77 focused tests and 194 subtests passed.",
+    "strict_navigation": "Strict inventory, numbering and navigation passed."
+  },
+  "remaining": [
+    "Native Windows and ETABS/OpenSees building controls and full-duration histories were not executed for this wrapper change.",
+    "The manifest's model-data digest covers the file checked by preflight. The runner's existing handoff retains its own source-file and solver checks."
+  ]
+}
