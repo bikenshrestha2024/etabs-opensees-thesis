@@ -383,6 +383,87 @@ def test_compare_signed_reactions_and_export_excel_bundle(lots, tmp_path):
         book.close()
 
 
+def _bound_member_history(lot, *, last_time=.01):
+    case = lot / "XY"
+    member = dict(element_tag=100003, source_namespace="FRAME", source_object="4", category="BEAM")
+    coverage = "Component_Recorder_Coverage.json"
+    history = "Component_Accepted_History.csv"
+    _write(case / coverage, dict(recording_status="SAMPLING_ENDED", accepted_samples=3,
+                                 components=[dict(**member, recorded_channels=["frame_I_My_kNm"])]))
+    with (case / history).open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=("time_s", *member, "frame_I_Vy_kN", "frame_I_My_kNm",
+                                                    "section_1_force_native", "section_1_deformation_native"))
+        writer.writeheader()
+        for time in (0, .005, last_time):
+            writer.writerow(dict(time_s=time, **member, frame_I_Vy_kN=-7, frame_I_My_kNm=15,
+                                 section_1_force_native="[1,-40,50,0]",
+                                 section_1_deformation_native="[0,-0.001,0.002,0]"))
+    _base_evidence(lot)
+    _bind(lot, "XY", coverage, history, "BaseShear_RoofDisplacement_XY.csv")
+
+
+@pytest.mark.parametrize("lots", ["short"], indirect=True)
+def test_single_lot_workbook_retains_clock_signs_and_short_scope(lots, tmp_path):
+    import runpy
+    from openpyxl import load_workbook
+
+    _bound_member_history(lots[0])
+    launcher = runpy.run_path(str(Path(__file__).resolve().parents[1] / "33_COMPARE_OUTRIGGERS.py"))
+    output = tmp_path / "single.xlsx"
+    args = ["--lot", "conventional", str(lots[0]), "--output", str(output)]
+    with pytest.raises(SystemExit):
+        launcher["main"](args)
+    assert not output.exists()
+    assert launcher["main"]([*args, "--short-trial"]) == 0
+    book = load_workbook(output, read_only=True, data_only=True)
+    try:
+        actions = book["Component history"].values
+        header = next(actions)
+        action = dict(zip(header, list(actions)[1]))
+        assert (action["time_s"], action["frame_I_Vy_kN"], action["frame_I_My_kNm"]) == (.005, -7, 15)
+        assert (action["section_1_Mz_kNm"], action["section_1_curvature_z_1_per_m"]) == (-40, -.001)
+        assert action["report_scope"] == "SINGLE_LOT" and action["comparison_scope"] == "TRUNCATED_DIAGNOSTIC"
+        building = book["Building history"].values
+        header = next(building)
+        rows = [dict(zip(header, row)) for row in building]
+        assert any(r["channel"] == "support_reaction_Fx_kN" and r["value"] == -12 for r in rows)
+        assert any(r["channel"] == "Storey_1_UX_m" and r["response_family"] == "ROOF" for r in rows)
+        assert {"Coverage", "Force displacement", "Device history"} <= set(book.sheetnames)
+    finally:
+        book.close()
+
+
+def test_component_history_rejects_off_grid_evidence(lots, tmp_path, capsys):
+    from components.nonlinear_time_history.lot_comparison import main
+
+    _bound_member_history(lots[0], last_time=.012)
+    output = tmp_path / "invalid.xlsx"
+    with pytest.raises(SystemExit):
+        main([*map(str, lots), "--table", "component_history", "--output", str(output)])
+    assert not output.exists()
+    assert "does not match the accepted-time grid" in capsys.readouterr().err
+
+
+def test_three_lot_workbook_can_include_checked_histories(lots, tmp_path):
+    from openpyxl import load_workbook
+    from components.nonlinear_time_history.lot_comparison import main
+
+    _bound_member_history(lots[0])
+    output = tmp_path / "comparison_with_histories.xlsx"
+    assert main([*map(str, lots), "--include-histories", "--output", str(output)]) == 0
+    book = load_workbook(output, read_only=True)
+    try:
+        assert {"Global peaks", "Signed envelopes", "Building history", "Component history",
+                "Device history", "Force displacement"} <= set(book.sheetnames)
+        records = book["Component history"].values
+        header = next(records)
+        rows = [dict(zip(header, row)) for row in records]
+        assert len(rows) == 3 and {row["lot"] for row in rows} == {"conventional"}
+        assert all(len(row["recorder_sha256"]) == 64 for row in rows)
+    finally:
+        book.close()
+
+
 def test_export_curves_rejects_clock_gap_without_publishing(lots, tmp_path):
     from components.nonlinear_time_history.lot_comparison import main
 

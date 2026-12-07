@@ -10,6 +10,7 @@ import json
 import math
 import os
 from bisect import bisect_left
+from functools import partial
 from itertools import chain, groupby, zip_longest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -17,6 +18,7 @@ from tempfile import TemporaryDirectory
 from components.model.display_ids import member_identity
 from components.model.support_case_contract import PROJECT_PRIMARY_32
 from components.nonlinear_time_history.component_response import (
+    NATIVE as COMPONENT_NATIVE, NUMERIC as COMPONENT_NUMERIC,
     REQUESTED_CATEGORIES, REQUIRED_COMPONENT_CHANNELS, ROLE_NAMES, force_displacement_reversals,
 )
 from components.nonlinear_time_history.device_recording import active_device_catalog
@@ -43,6 +45,10 @@ from components.shared.response_recorders import REACTION_COMPONENTS
 
 ORIENTATIONS = ("XY", "YX")
 ROLES = ("conventional", "fvd", "brb")
+_HISTORY_TABLES = ("building_history", "component_history", "device_history", "curves")
+_SINGLE_WORKBOOK_TABLES = ("coverage", *_HISTORY_TABLES, "device_demands")
+_SINGLE_TABLES = (*_SINGLE_WORKBOOK_TABLES, "hysteresis")
+REPORT_TABLES = ("summary", "envelopes", *_SINGLE_TABLES)
 MISSING_VARIANT_IDS = {"", "NONE", "N/A", "UNASSIGNED", "UNKNOWN", "UNSPECIFIED", "UNVERIFIED"}
 STATUS_FILE = "DIRECT_EXISTING_NLTHA_STATUS.json"
 PREFLIGHT_FILE = "DIRECT_EXISTING_NLTHA_SOURCE_AND_SECTION_BASIS.json"
@@ -413,91 +419,188 @@ def _component_coverage(case):
     return coverage["components"]
 
 
+def _case_context(orientation, role, case):
+    summary = case["summary"]
+    return dict(orientation=orientation, lot=role, pair_id=summary["pair_id"],
+                variant_id=summary["variant_id"], limit_state=summary["limit_state"],
+                source_model_sha256=summary["model_sha256"], record_pair_sha256=summary["record_sha256"])
+
+
+def _artifact_rows(orientation, role, case, artifact):
+    if artifact not in case["artifacts"]:
+        return
+    path, digest = case["artifacts"][artifact]
+    if artifact == "component_accepted_history":
+        expected = {str(item["element_tag"]): (item["source_namespace"], str(item["source_object"]), item["category"])
+                    for item in _component_coverage(case)}
+    elif artifact == "device_accepted_history":
+        expected = {str(item["tag"]): ("FRAME", item["source_frame"], item["kind"]) for item in case["catalog"]}
+    else:
+        expected = {"": ("", "", "GLOBAL")}
+    with Path(path).open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        header = reader.fieldnames or ()
+        if "time_s" not in header or len(set(header)) != len(header):
+            raise ValueError(f"{role} {orientation}: invalid {artifact} header")
+        groups = groupby(reader, key=lambda row: float(row["time_s"]))
+        for accepted, group in zip_longest(_checked_history(case), groups):
+            if accepted is None or group is None or not math.isclose(
+                    float(accepted["time_s"]), group[0], rel_tol=0, abs_tol=HISTORY_TIME_TOLERANCE_S):
+                raise ValueError(f"{role} {orientation}: {artifact} does not match the accepted-time grid")
+            seen = set()
+            for row in group[1]:
+                if None in row or None in row.values():
+                    raise ValueError(f"{role} {orientation}: invalid {artifact} row width")
+                if artifact == "component_accepted_history":
+                    tag = row["element_tag"]
+                    identity = (row["source_namespace"], row["source_object"], row["category"])
+                elif artifact == "device_accepted_history":
+                    tag = row["element_tag"]
+                    identity = ("FRAME", row["source_frame"], row["device_kind"])
+                else:
+                    tag, identity = "", ("", "", "GLOBAL")
+                if tag in seen or expected.get(tag) != identity:
+                    raise ValueError(f"{role} {orientation}: invalid or duplicate {artifact} identity {tag}")
+                seen.add(tag)
+                yield accepted, row, tag, identity
+            if seen != expected.keys():
+                raise ValueError(f"{role} {orientation}: incomplete {artifact} element coverage")
+    _same(source_sha256(path), digest, f"{role} {orientation} {artifact} SHA256")
+
+
 def _curve_rows(orientation, role, case, table):
-    specs = {
-        "base_shear_roof_displacement": [
-            (axis, f"roof_U{axis}_m", f"base_shear_{axis}_kN") for axis in "XY"],
-    }
+    base = "base_shear_roof_displacement"
+    specs = {base: [(axis, f"roof_U{axis}_m", f"base_shear_{axis}_kN") for axis in "XY"]}
     if table == "curves":
         specs.update(component_accepted_history=None, device_accepted_history=None)
-    if "base_shear_roof_displacement" in case["artifacts"] and case["roof_story"] is None:
+    if base in case["artifacts"] and case["roof_story"] is None:
         raise ValueError(f"{role} {orientation}: missing source roof diaphragm")
-    if not any(name in case["artifacts"] for name in specs):
-        return
-    summary = case["summary"]
-    common = dict(orientation=orientation, lot=role, pair_id=summary["pair_id"],
-                  variant_id=summary["variant_id"], limit_state=summary["limit_state"],
-                  source_model_sha256=summary["model_sha256"], record_pair_sha256=summary["record_sha256"])
+    common = _case_context(orientation, role, case)
     device_roles = {str(item["tag"]): item["source_brace_role"] for item in case["catalog"]}
-    component_roles = {category: role_code for role_code, category in ROLE_NAMES.items()}
+    component_roles = {category: code for code, category in ROLE_NAMES.items()}
     for artifact, base_channels in specs.items():
-        if artifact not in case["artifacts"]:
-            continue
-        path, digest = case["artifacts"][artifact]
-        expected = None
-        if artifact == "component_accepted_history":
-            expected = {str(item["element_tag"]): (item["source_namespace"], str(item["source_object"]), item["category"])
-                        for item in _component_coverage(case)}
-        elif artifact == "device_accepted_history":
-            expected = {str(item["tag"]): ("FRAME", item["source_frame"], item["kind"]) for item in case["catalog"]}
-        with Path(path).open(encoding="utf-8-sig", newline="") as stream:
-            groups = groupby(csv.DictReader(stream), key=lambda row: float(row["time_s"]))
-            previous_profile = None
-            for accepted, group in zip_longest(_checked_history(case), groups):
-                if accepted is None or group is None or not math.isclose(
-                        float(accepted["time_s"]), group[0], rel_tol=0, abs_tol=HISTORY_TIME_TOLERANCE_S):
-                    raise ValueError(f"{role} {orientation}: {artifact} does not match the accepted-time grid")
-                clock = float(accepted["time_s"])
-                profile = {}
-                for row in group[1]:
-                    tag, identity, channels = _curve_channels(artifact, row, base_channels)
-                    ns, obj, category = identity
-                    if tag in profile or (expected is not None and expected.get(tag) != identity):
-                        raise ValueError(f"{role} {orientation}: invalid or duplicate {artifact} identity {tag}")
-                    active = []
-                    for curve, x_key, y_key in channels:
-                        x, y = row.get(x_key, ""), row.get(y_key, "")
-                        if not x or not y:
-                            if base_channels or artifact == "device_accepted_history":
-                                raise ValueError(f"{role} {orientation}: missing {artifact} response channel")
-                            continue
-                        displacement, force = float(x), float(y)
-                        if not math.isfinite(displacement) or not math.isfinite(force):
-                            raise ValueError(f"{role} {orientation}: nonfinite {artifact} response")
-                        if base_channels:
-                            accepted_keys = (f"{case['roof_story']}_U{curve}_m", y_key)
-                            _same((displacement, force), tuple(float(accepted[key]) for key in accepted_keys),
-                                  f"{role} {orientation} accepted roof displacement and base shear")
-                        active.append(curve)
-                        yield dict(**common, time_s=clock, category=category, element_tag=tag,
-                                   source_namespace=ns, source_object=obj,
-                                   source_brace_role=device_roles.get(tag, component_roles.get(category, "")),
-                                   curve=curve,
-                                   displacement_m=displacement, force_kN=force,
-                                   displacement_channel=x_key, force_channel=y_key,
-                                   force_sign=row.get("sign_convention") or
-                                   ("TENSION_POSITIVE" if y_key == "axial_force_tension_positive_kN" else "AS_RECORDED"))
-                    profile[tag] = tuple(active)
-                if expected is not None and set(profile) != set(expected):
-                    raise ValueError(f"{role} {orientation}: incomplete {artifact} element coverage")
-                if previous_profile is not None and profile != previous_profile:
-                    raise ValueError(f"{role} {orientation}: {artifact} curve channels change within the record")
-                previous_profile = profile
-        _same(source_sha256(path), digest, f"{role} {orientation} {artifact} SHA256")
+        profiles = {}
+        for accepted, row, tag, (namespace, obj, category) in _artifact_rows(orientation, role, case, artifact):
+            active = []
+            for curve, x_key, y_key in _curve_channels(artifact, category, base_channels):
+                x, y = row.get(x_key, ""), row.get(y_key, "")
+                if not x or not y:
+                    if base_channels or artifact == "device_accepted_history":
+                        raise ValueError(f"{role} {orientation}: missing {artifact} response channel")
+                    continue
+                displacement, force = float(x), float(y)
+                if not math.isfinite(displacement) or not math.isfinite(force):
+                    raise ValueError(f"{role} {orientation}: nonfinite {artifact} response")
+                if base_channels:
+                    accepted_keys = (f"{case['roof_story']}_U{curve}_m", y_key)
+                    _same((displacement, force), tuple(float(accepted[key]) for key in accepted_keys),
+                          f"{role} {orientation} accepted roof displacement and base shear")
+                active.append(curve)
+                yield dict(**common, time_s=float(accepted["time_s"]), category=category, element_tag=tag,
+                           source_namespace=namespace, source_object=obj,
+                           source_brace_role=device_roles.get(tag, component_roles.get(category, "")),
+                           curve=curve, displacement_m=displacement, force_kN=force,
+                           displacement_channel=x_key, force_channel=y_key,
+                           force_sign=row.get("sign_convention") or
+                           ("TENSION_POSITIVE" if y_key == "axial_force_tension_positive_kN" else "AS_RECORDED"))
+            if profiles.setdefault(tag, active) != active:
+                raise ValueError(f"{role} {orientation}: {artifact} curve channels change within the record")
 
 
-def _curve_channels(artifact, row, base_channels):
+def _curve_channels(artifact, category, base_channels):
     if base_channels:
-        return "", ("", "", "GLOBAL"), base_channels
-    tag = row["element_tag"]
+        return base_channels
     if artifact == "device_accepted_history":
-        return tag, ("FRAME", row["source_frame"], row["device_kind"]), [
-            ("axial_device", "relative_displacement_m", "signed_force_kN")]
-    category = row["category"]
-    channels = [("axial_member", "axial_extension_m", "axial_force_tension_positive_kN")]
+        return [("axial_device", "relative_displacement_m", "signed_force_kN")]
     if category == "SHEAR WALL":
-        channels = [(axis, f"wall_U{axis}_top_minus_bottom_m", f"wall_bottom_F{axis.lower()}_kN") for axis in "XY"]
-    return tag, (row["source_namespace"], row["source_object"], category), channels
+        return [(axis, f"wall_U{axis}_top_minus_bottom_m", f"wall_bottom_F{axis.lower()}_kN") for axis in "XY"]
+    return [("axial_member", "axial_extension_m", "axial_force_tension_positive_kN")]
+
+
+def _building_history_rows(orientation, role, case):
+    common = _case_context(orientation, role, case)
+    common["accepted_history_sha256"] = case["verified"]["history_sha256"]
+    for row in _checked_history(case):
+        for channel, value in row.items():
+            family = None
+            unit = channel.rsplit("_", 1)[-1]
+            if channel.startswith("Storey_"):
+                storey = "_".join(channel.split("_", 2)[:2])
+                quantity = channel.removeprefix(storey + "_")
+                family = "ROOF" if storey == case["roof_story"] and quantity in ("UX_m", "UY_m", "UZ_m", "RZ_rad") else "STOREY"
+                if quantity.startswith("drift_"):
+                    unit = "1"
+                elif quantity.endswith("_m_s2"):
+                    unit = "m/s²"
+            elif channel in REACTION_COMPONENTS or channel.startswith("base_shear_"):
+                family, storey = "BASE", ""
+            elif channel in ("ground_AccelX_m_s2", "ground_AccelY_m_s2"):
+                family, storey, unit = "INPUT", "", "m/s²"
+            if family is not None:
+                yield dict(**common, time_s=float(row["time_s"]), response_family=family,
+                           storey=storey, channel=channel, unit=unit, value=float(value))
+
+
+def _optional_response(row, channel):
+    raw = row.get(channel, "")
+    if raw == "":
+        return None
+    value = float(raw)
+    if not math.isfinite(value):
+        raise ValueError(f"Nonfinite recorded response for {channel}")
+    return value
+
+
+def _component_history_rows(orientation, role, case):
+    artifact = "component_accepted_history"
+    if artifact not in case["artifacts"]:
+        return
+    common = _case_context(orientation, role, case)
+    common.update(accepted_history_sha256=case["verified"]["history_sha256"],
+                  recorder_sha256=case["artifacts"][artifact][1])
+    component_roles = {category: code for code, category in ROLE_NAMES.items()}
+    for accepted, raw, tag, (namespace, obj, category) in _artifact_rows(
+            orientation, role, case, artifact):
+        result = dict(**common, time_s=float(accepted["time_s"]), element_tag=tag, source_namespace=namespace,
+                      source_object=obj, category=category, source_brace_role=component_roles.get(category, ""))
+        result.update((key, _optional_response(raw, key)) for key in COMPONENT_NUMERIC)
+        vectors = {}
+        for channel in COMPONENT_NATIVE:
+            saved = raw.get(channel, "")
+            values = json.loads(saved) if saved else []
+            if not isinstance(values, list) or not all(type(v) in (int, float) and math.isfinite(v) for v in values):
+                raise ValueError(f"Invalid recorded vector for {channel}")
+            vectors[channel] = values
+            result[channel] = saved or None
+        force = vectors["section_1_force_native"]
+        deformation = vectors["section_1_deformation_native"]
+        # FiberSection3d uses P, Mz, My, T, with the same deformation order.
+        paired = category in ("BEAM", "COLUMN") and len(force) == len(deformation) == 4
+        result.update(section_1_Mz_kNm=force[1] if paired else None,
+                      section_1_My_kNm=force[2] if paired else None,
+                      section_1_curvature_z_1_per_m=deformation[1] if paired else None,
+                      section_1_curvature_y_1_per_m=deformation[2] if paired else None)
+        yield result
+
+
+def _device_history_rows(orientation, role, case):
+    artifact = "device_accepted_history"
+    if artifact not in case["artifacts"]:
+        return
+    common = _case_context(orientation, role, case)
+    common.update(accepted_history_sha256=case["verified"]["history_sha256"],
+                  recorder_sha256=case["artifacts"][artifact][1])
+    device_roles = {str(item["tag"]): item["source_brace_role"] for item in case["catalog"]}
+    for accepted, raw, tag, (namespace, obj, category) in _artifact_rows(
+            orientation, role, case, artifact):
+        result = dict(**common, time_s=float(accepted["time_s"]), element_tag=tag, source_namespace=namespace,
+                      source_object=obj, category=category, source_brace_role=device_roles[tag])
+        for key in ("relative_displacement_m", "relative_velocity_m_s", "signed_force_kN",
+                    "brb_native_core_strain", "brb_native_fatigue_damage"):
+            result[key] = _optional_response(raw, key)
+        for key in ("force_response_type", "sign_convention", "qualification", "fatigue_recorder_status"):
+            result[key] = raw.get(key) or None
+        yield result
 
 
 def _hysteresis_rows(orientation, role, case):
@@ -607,6 +710,24 @@ def _comparison(conventional, fvd, brb, *, short_trial=False):
     return lots, tags, placement
 
 
+def _case_table_rows(orientation, role, case, table):
+    readers = {
+        "coverage": _coverage_rows, "device_demands": _device_demands, "hysteresis": _hysteresis_rows,
+        "building_history": _building_history_rows, "component_history": _component_history_rows,
+        "device_history": _device_history_rows,
+    }
+    if table in readers:
+        yield from readers[table](orientation, role, case)
+    else:
+        yield from _curve_rows(orientation, role, case, table)
+
+
+def _single_report_rows(lot, role, table, scope):
+    for orientation in ORIENTATIONS:
+        for row in _case_table_rows(orientation, role, lot["cases"][orientation], table):
+            yield {**row, **scope}
+
+
 def _numeric_rows(comparison, table):
     lots, tags, placement = comparison
     for orientation in ORIENTATIONS:
@@ -615,16 +736,9 @@ def _numeric_rows(comparison, table):
         if table == "envelopes":
             yield from _envelope_rows(orientation, cases, placement)
             continue
-        if table in ("curves", "base_curves", "coverage", "device_demands", "hysteresis"):
+        if table != "summary":
             for role, case in zip(ROLES, cases):
-                if table == "coverage":
-                    yield from _coverage_rows(orientation, role, case)
-                elif table == "device_demands":
-                    yield from _device_demands(orientation, role, case)
-                elif table == "hysteresis":
-                    yield from _hysteresis_rows(orientation, role, case)
-                else:
-                    yield from _curve_rows(orientation, role, case, table)
+                yield from _case_table_rows(orientation, role, case, table)
             continue
         for metric in METRICS:
             values = [_measure(case["summary"].get(metric), f"{orientation} {metric}") for case in cases]
@@ -653,15 +767,14 @@ def _numeric_rows(comparison, table):
             yield row
 
 
-def _scope_fields(comparison):
-    duration = comparison[0][0]["trial_duration_s"]
+def _scope_fields(duration):
     if duration is None:
         return {}
     return dict(comparison_scope="TRUNCATED_DIAGNOSTIC", analyzed_duration_s=duration)
 
 
 def _report_rows(comparison, table):
-    scope = _scope_fields(comparison)
+    scope = _scope_fields(comparison[0][0]["trial_duration_s"])
     for row in _numeric_rows(comparison, table):
         row.update(scope)
         if scope and table == "summary":
@@ -675,7 +788,7 @@ def compare_lots(conventional, fvd, brb, *, table="summary", short_trial=False):
     [REF docs/source/components/nonlinear_time_history/lot_comparison.py.md]
     Use the CLI for streaming large curve tables.
     """
-    if table not in ("summary", "envelopes", "curves", "coverage", "hysteresis"):
+    if table not in REPORT_TABLES:
         raise ValueError("Unknown lot comparison table")
     if table == "hysteresis" and not short_trial:
         raise ValueError("The hysteresis table requires short-trial mode")
@@ -693,7 +806,7 @@ def _write_csv(path, rows):
         writer.writerows(rows)
 
 
-def _write_workbook(path, comparison, table):
+def _write_workbook(path, report_rows, selected, scope):
     from openpyxl import Workbook
     from openpyxl.cell import WriteOnlyCell
     from openpyxl.styles import Alignment, Font, PatternFill
@@ -701,8 +814,8 @@ def _write_workbook(path, comparison, table):
 
     titles = {"summary": "Global peaks", "envelopes": "Signed envelopes", "coverage": "Coverage",
               "base_curves": "Base curves", "curves": "Force displacement", "device_demands": "Device demand",
-              "hysteresis": "Branch comparison"}
-    selected = ("summary", "envelopes", "coverage", "base_curves", "device_demands") if table is None else (table,)
+              "hysteresis": "Branch comparison", "building_history": "Building history",
+              "component_history": "Component history", "device_history": "Device history"}
     book = Workbook(write_only=True)
     header_font = Font(color="FFFFFF", bold=True)
     header_fill = PatternFill("solid", fgColor="203451")
@@ -724,10 +837,10 @@ def _write_workbook(path, comparison, table):
 
     try:
         for key in selected:
-            rows = _report_rows(comparison, key)
+            rows = report_rows(key)
             first = next(rows, None)
             if first is None:
-                empty = dict(status="NO_BOUND_ROWS", **_scope_fields(comparison))
+                empty = dict(status="NO_BOUND_ROWS", **scope)
                 sheet = sheet_for(titles[key], empty)
                 sheet.append(list(empty.values()))
                 continue
@@ -757,31 +870,60 @@ def _write_workbook(path, comparison, table):
 def main(argv=None):
     """Publish a new comparison outside the evidence folders. [REF docs/source/components/nonlinear_time_history/lot_comparison.py.md]"""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    for role in ROLES:
-        parser.add_argument(role, type=Path, help=f"Completed Stage 38 {role} results directory")
+    parser.add_argument("lots", type=Path, nargs="*", help="Conventional, FVD and BRB results directories in that order")
+    parser.add_argument("--lot", nargs=2, metavar=("ROLE", "RESULTS"),
+                        help="Export one checked conventional, fvd or brb lot")
     parser.add_argument("--short-trial", action="store_true",
-                        help="Compare three completed truncated diagnostics with identical endpoints")
-    parser.add_argument("--table", choices=("summary", "envelopes", "curves", "coverage", "hysteresis"),
-                        help="Select one table. An XLSX without this flag also includes base curves and device demands.")
+                        help="Read completed truncated diagnostics with identical endpoints per comparison")
+    parser.add_argument("--table", choices=REPORT_TABLES, help="Select one table. XLSX also supports a default bundle.")
+    parser.add_argument("--include-histories", action="store_true",
+                        help="Include checked time series in the three-lot XLSX bundle")
     parser.add_argument("--output", required=True, type=Path, help="New .csv or .xlsx outside the Stage 38 lot directories")
     args = parser.parse_args(argv)
     if args.table == "hysteresis" and not args.short_trial:
         parser.error("The hysteresis table requires short-trial mode")
-    folders = [getattr(args, role).expanduser().resolve() for role in ROLES]
+    if args.lot:
+        role, folder = args.lot
+        if role not in ROLES or args.lots or (args.table and args.table not in _SINGLE_TABLES):
+            parser.error("Use --lot with one conventional, fvd or brb results folder and a single-lot table")
+        folders = [Path(folder).expanduser().resolve()]
+    else:
+        if len(args.lots) != len(ROLES):
+            parser.error("Supply three results directories or select --lot ROLE RESULTS")
+        folders = [folder.expanduser().resolve() for folder in args.lots]
     destination = args.output.expanduser().resolve()
     suffix = destination.suffix.lower()
     if suffix not in (".csv", ".xlsx") or any(destination.is_relative_to(folder) for folder in folders):
         parser.error("Output must be a new .csv or .xlsx file outside all Stage 38 lot directories")
     if destination.exists():
         parser.error("Output already exists")
+    if args.lot and suffix == ".csv" and args.table is None:
+        parser.error("Select --table for a single-lot CSV")
+    if args.include_histories and (args.lot or args.table or suffix != ".xlsx"):
+        parser.error("--include-histories requires the three-lot XLSX bundle without --table")
     try:
-        comparison = _comparison(*folders, short_trial=args.short_trial)
+        if args.lot:
+            lot = _read_lot(folders[0], role, short_trial=args.short_trial)
+            window = _scope_fields(lot["trial_duration_s"]) or {
+                "comparison_scope": "FULL_RECORD_NUMERICAL_SCREEN",
+                "analyzed_duration_s": lot["cases"]["XY"]["verified"]["last_time_s"],
+            }
+            scope = dict(report_scope="SINGLE_LOT", lot=role, **window)
+            report_rows = partial(_single_report_rows, lot, role, scope=scope)
+            default_tables = _SINGLE_WORKBOOK_TABLES
+        else:
+            comparison = _comparison(*folders, short_trial=args.short_trial)
+            scope = _scope_fields(comparison[0][0]["trial_duration_s"])
+            report_rows = partial(_report_rows, comparison)
+            default_tables = ("summary", "envelopes", "coverage", "base_curves", "device_demands")
+            if args.include_histories:
+                default_tables += _HISTORY_TABLES
         with TemporaryDirectory(prefix=".nltha_comparison_", dir=destination.parent) as staging:
             staged = Path(staging) / destination.name
             if suffix == ".xlsx":
-                _write_workbook(staged, comparison, args.table)
+                _write_workbook(staged, report_rows, (args.table,) if args.table else default_tables, scope)
             else:
-                _write_csv(staged, _report_rows(comparison, args.table or "summary"))
+                _write_csv(staged, report_rows(args.table or "summary"))
             # Publish a complete new file atomically. Neither operation replaces a concurrent target.
             if os.name == "nt":
                 staged.rename(destination)
@@ -789,7 +931,8 @@ def main(argv=None):
                 os.link(staged, destination)
     except (OSError, ValueError, TypeError, KeyError, csv.Error) as exc:
         parser.error(str(exc))
-    description = "short-trial comparison" if args.short_trial else "numerical comparison"
+    description = "single-lot response export" if args.lot else (
+        "short-trial comparison" if args.short_trial else "numerical comparison")
     print(f"Wrote {description} to {destination}")
     return 0
 
