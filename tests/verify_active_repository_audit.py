@@ -1,4 +1,5 @@
 """Run-order and static-source audits; solver-free, no model data."""
+import hashlib
 import importlib
 import json
 import runpy
@@ -9,6 +10,7 @@ import unittest
 import re
 from pathlib import Path
 from unittest.mock import patch
+from tools import audit_active_repository as active_audit
 from tools.audit_active_repository import inventory, inspect_one_python, CANONICAL
 from components.shared.workflow_registry import resolve_launcher
 
@@ -156,6 +158,39 @@ class NumberedLauncherTests(unittest.TestCase):
             self.assertEqual(result["matches"], [])
 
 class AuditTests(unittest.TestCase):
+    def test_audit_hash_matches_the_bytes_used_for_symbol_discovery(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'fixture.py'
+            source.write_text('def earlier_save():\n    pass\n', encoding='utf-8')
+            saved_bytes = b'\xef\xbb\xbfdef latest_save():\n    pass\n'
+
+            with patch.object(Path, 'read_bytes', return_value=saved_bytes):
+                record = inspect_one_python(source, root)
+
+            self.assertEqual(record['sha256'], hashlib.sha256(saved_bytes).hexdigest())
+            self.assertEqual(record['functions'], [{'name': 'latest_save', 'line': 1}])
+
+    def test_cli_keeps_previous_report_when_replacement_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            report = root / 'active_inventory.json'
+            previous = b'{"previous_audit":true}\n'
+            report.write_bytes(previous)
+            collected = inventory(root)
+
+            with patch.object(active_audit, 'inventory', return_value=collected):
+                with patch('os.replace', side_effect=OSError('simulated local I/O failure')):
+                    with self.assertRaisesRegex(OSError, 'simulated local I/O failure'):
+                        active_audit.main(['--output', str(report)])
+                self.assertEqual(report.read_bytes(), previous)
+                self.assertEqual(list(root.iterdir()), [report])
+
+                result = active_audit.main(['--output', str(report), '--fail-on-missing-canonical'])
+                self.assertEqual(result, 2)
+                self.assertEqual(json.loads(report.read_text(encoding='utf-8')), collected)
+                self.assertEqual(list(root.iterdir()), [report])
+
     def test_project_launchers_present(self):
         result=inventory()
         self.assertFalse(result["canonical_missing"])
@@ -197,6 +232,8 @@ class AuditTests(unittest.TestCase):
                              {"01_MAIN_GUI.py", "OpenSees_Runtime.py"})
             self.assertIn("05_NBC105_INPUT_SYNC.py", result["canonical_missing"])
             self.assertIn("34_THESIS_EVIDENCE_DASHBOARD.py", result["canonical_missing"])
+            self.assertEqual(result["source_scope"], "WORKING_TREE")
+            self.assertIsNone(result["git_revision"])
 
     def test_new_src_packages_are_inventoried_and_invalid_utf8_is_reported(self):
         with tempfile.TemporaryDirectory() as d:

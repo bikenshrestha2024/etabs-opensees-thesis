@@ -1,0 +1,44 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T06:42:40Z",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "a71775e87246e4f18071bf197cddd7f391489fa7",
+  "branch": "fix/20261207-active-audit-provenance",
+  "target_folder": "REVIEW_MAIN/09_REPOSITORY_AUDIT",
+  "scope": "Keep active inventory source identity and JSON publication consistent through the existing audit CLI.",
+  "coverage": {
+    "tracked_historical_records": 6,
+    "source_paths_traced": [
+      "tools/audit_active_repository.py::inspect_one_python, inventory and main",
+      "tools/audit_repository_integrated.py::audit",
+      "tools/repository_semantic_discovery.py::collect and write_report",
+      "components/inputs/output_contract.py::atomic_json",
+      ".github/workflows/integrated-repository-audit.yml active inventory invocation"
+    ],
+    "limits": "The review focused on the active inventory CLI and its associated reports. The historical checkpoint retains its pinned counts and scope. Other multi-file audit packages and native engineering gates require independent review."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_model_workbook_and_native_source_identity": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "Separate text and digest reads could associate symbols from one save with the digest of another. The active source audit now decodes and hashes one byte snapshot per file.",
+    "An interrupted direct write could leave an incomplete JSON at the stable report location. The shared atomic writer preserves the earlier report when publication fails and still writes completed diagnostic reports for strict gate failures.",
+    "The inventory now labels the source as WORKING_TREE and records the available Git HEAD separately. Readers can distinguish this scope from pinned discovery and use per-file hashes to identify the bytes inspected."
+  ],
+  "verification": {
+    "baseline_replay": "Three assertions exposed the split source read, the lack of atomic replacement, and the missing source scope field.",
+    "integrated_tests": "59 tests and 34 subtests passed across active inventory, integrated audit, semantic discovery, launcher numbering and stage ownership.",
+    "static_checks": "Strict stage ownership, repository numbering and navigation passed. The active inventory audited 965 Python modules with no syntax errors. Readback matched all 965 digests, checkout HEAD, worktree scope and review links.",
+    "tools": ["GitHub", "Superpowers test-driven development", "Context7 Python documentation", "pytest"]
+  },
+  "acceptance": {
+    "active_inventory_source_identity_and_replacement": "TESTED",
+    "complete_semantic_review_and_native_engineering_acceptance": "NOT_VERIFIED"
+  }
+}

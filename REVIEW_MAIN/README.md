@@ -59,6 +59,7 @@ This is a non-destructive, public-safe REVIEW directory. Do not upload the origi
 | Software and security | [08_SOFTWARE_SECURITY](08_SOFTWARE_SECURITY/REVIEW.md) | ZIP audit, GUI, credential safety |
 | Cross-cutting time history | [07_TIME_HISTORY](07_TIME_HISTORY/REVIEW.md) | Saved workbook routing, performance, preload and full-height bay verification |
 | **Engineering Q&A** | [09_ENGINEERING_QA](09_ENGINEERING_QA/README.md) | NBC / IS code hierarchy, signed initial EL, physical NLTHA gravity, ETABS and OpenSees interpretation |
+| Repository audit | [09_REPOSITORY_AUDIT](09_REPOSITORY_AUDIT/REVIEW.md) | Active inventory, source identity and report publication |
 | Standard issue format | [90_TEMPLATES](90_TEMPLATES/ISSUE_TEMPLATE.md) | Artifact ownership, verification and sign-off for a review case |
 
 ## Required nested folder structure for each local case
