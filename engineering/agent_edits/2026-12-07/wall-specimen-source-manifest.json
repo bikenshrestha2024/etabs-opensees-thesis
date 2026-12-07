@@ -1,0 +1,38 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T17:24:24.948549+00:00",
+  "baseline": "87af9c28f6e05ed62256d394a142f87c0515dc4a",
+  "branch": "fix/20261207-wall-source-provenance",
+  "target_folder": "wall_validation_sources",
+  "implementation_owner": "components/validation/wall_validation.py",
+  "preflight": {
+    "read_first_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "project_edb_and_workbook_hashes": "UNAVAILABLE_AND_NOT_USED_BY_SPECIMEN_ROUTE"
+  },
+  "findings": [
+    "Each of the three legacy manifest hashes differed from both current checked-in bytes and the observed upstream bytes. The original byte representation is unverified.",
+    "All three active specimen files matched the pinned upstream OpenSeesPyDoc revision ce0d8f1ded3c722119c44d5b3a2073c9dce47828 followed by one final LF. The specimen files, project template and historical copies were preserved.",
+    "The Lu model and full cyclic protocol were consumed without checking the manifest. The optional curve could be changed and still be drawn as the published overlay.",
+    "Independent review found that a changed manifest could pair a completed result with an overlay from a different manifest snapshot. Completed routes now require the overlay to match their manifest digest."
+  ],
+  "integration": [
+    "Keep legacy digest metadata and record separate pinned upstream and LF checkout digests.",
+    "Validate the model and full cyclic protocol before issuing native commands. Keep raw input digests and add the manifest snapshot digest to completed Lu reports.",
+    "Verify the optional overlay independently and use its existing UNAVAILABLE status on error. Keep numerical output files and existing report keys."
+  ],
+  "verification": {
+    "red": "6 expected failures and 20 passes in the wall isolation suite before the implementation.",
+    "focused": "118 passed and 203 subtests passed, including bundled inputs, CRLF checkout semantics, native command isolation by mock, and optional overlay fallback.",
+    "native_linux_trial": "OpenSeesPy 3.8.0.0 reported missing PSUMAT at baseline and candidate. Both ended with Lu specimen gravity failed: -3, FAILED_OR_PARTIAL, identical validation matrix bytes and reference SHA-256. Neither produced a numerical history.",
+    "independent_review": "Verified the three upstream blobs through the GitHub connector, inspected final wall_validation.py blob c5ee9ec7b2531f1d2c85e4705a7722326683b566 and passed seven focused tests. The mixed snapshot regression failed before the final correction and passed after it."
+  },
+  "remaining": [
+    "Retain the old hashes as historical metadata until the original archived download bytes can be identified.",
+    "Verify the Lu route on a compatible native Windows build and qualify the full cyclic protocol against the published specimen. Native ETABS transfer, experimental validation and code acceptance remain unverified."
+  ]
+}

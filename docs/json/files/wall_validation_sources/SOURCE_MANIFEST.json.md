@@ -2,8 +2,8 @@
 
 **Source:** [wall_validation_sources/SOURCE_MANIFEST.json](../../../../wall_validation_sources/SOURCE_MANIFEST.json)
 **Classification:** FILE_PROVENANCE_MANIFEST
-**SHA-256 (source bytes):** 9372cb837fe0d1b903ad3b5da1dd2ce7ef44c6dbc7f118fb174519e216f60682
-**Size:** 1301 bytes
+**SHA-256 (source bytes):** 4938b6fd3f74a2da0c9cfbbfa24f614cadad9f507f4560c90ddd1c6d96c49e3b
+**Size:** 2064 bytes
 **Root JSON type:** array
 **Content inspection:** Directly parsed from checkout; value units and validation status are NOT inferred.
 
@@ -18,6 +18,9 @@
 | $[].retrieved | str |
 | $[].attribution | str |
 | $[].scope | str |
+| $[].upstream_revision | str |
+| $[].upstream_sha256 | str |
+| $[].checkout_lf_sha256 | str |
 
 ## Interpretation and provenance
 

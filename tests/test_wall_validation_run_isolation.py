@@ -1,6 +1,23 @@
 """Software-only output ownership regression; no native wall solve implied."""
+import hashlib
+import json
+import sys
+from types import ModuleType
+from unittest.mock import Mock
+
 import pytest
 from components.validation import wall_validation as wall
+
+
+def write_source_manifest(source):
+    rows = [
+        {'file': path.name,
+         'checkout_lf_sha256': hashlib.sha256(path.read_bytes().replace(b'\r\n', b'\n')).hexdigest()}
+        for path in sorted(source.glob('RCshearwall*'))
+    ]
+    manifest = source / 'SOURCE_MANIFEST.json'
+    manifest.write_text(json.dumps(rows), encoding='utf-8')
+    return hashlib.sha256(manifest.read_bytes()).hexdigest()
 
 
 @pytest.fixture
@@ -8,6 +25,7 @@ def fake_route(tmp_path, monkeypatch):
     source = tmp_path / 'wall_validation_sources'
     source.mkdir()
     (source / 'RCshearwall_TestOutput.txt').write_text('0 0\n1 1\n')
+    write_source_manifest(source)
     monkeypatch.setattr(wall, 'ROOT', tmp_path)
     calls = []
 
@@ -97,6 +115,7 @@ def test_unavailable_lu_reference_keeps_numerical_report_and_plot(tmp_path, fake
         path.unlink()
     else:
         path.write_text(contents)
+        write_source_manifest(path.parent)
     monkeypatch.setattr(wall, 'lu', lambda out, full: {'status': 'NUMERICAL_SMOKE_COMPLETED'})
     out = tmp_path / 'lu'
     report = wall.run(out, route='lu2015')
@@ -104,6 +123,74 @@ def test_unavailable_lu_reference_keeps_numerical_report_and_plot(tmp_path, fake
     assert report['lu_plot_reference']['status'] == 'UNAVAILABLE'
     assert json.loads((out / 'wall_validation.json').read_text())['lu_plot_reference'] == report['lu_plot_reference']
     assert (out / 'wall_diagnostics.png').is_file()
+
+
+def test_bundled_lu_sources_match_manifest():
+    names = ('RCshearwall.py', 'RCshearwall_Load_input.txt', 'RCshearwall_TestOutput.txt')
+    payloads, manifest_sha = wall._read_lu_sources(*names)
+    values, reference_sha, reference_manifest_sha = wall._lu_plot_reference()
+    assert len(values) >= 2
+    assert reference_sha == hashlib.sha256(payloads[names[2]]).hexdigest()
+    assert reference_manifest_sha == manifest_sha
+
+
+def test_changed_lu_overlay_is_not_published_as_reference(tmp_path, fake_route, monkeypatch):
+    source = tmp_path / 'wall_validation_sources' / 'RCshearwall_TestOutput.txt'
+    source.write_bytes(b'0 0\n1 2\n')
+    monkeypatch.setattr(wall, 'lu', lambda out, full: {'status': 'NUMERICAL_SMOKE_COMPLETED'})
+    out = tmp_path / 'lu'
+    report = wall.run(out, route='lu2015')
+    assert report['diagnostic_status'] == 'COMPLETED_NUMERICAL_ONLY'
+    assert report['lu_plot_reference']['status'] == 'UNAVAILABLE'
+    assert 'SHA-256 mismatch' in report['lu_plot_reference']['reason']
+    assert (out / 'wall_diagnostics.png').is_file()
+
+
+@pytest.mark.parametrize('filename', [
+    'RCshearwall.py', 'RCshearwall_Load_input.txt', 'SOURCE_MANIFEST.json',
+])
+def test_invalid_lu_source_fails_before_model_commands(tmp_path, monkeypatch, filename):
+    source = tmp_path / 'wall_validation_sources'
+    source.mkdir()
+    (source / 'RCshearwall.py').write_bytes(b'model("basic", "-ndm", 3, "-ndf", 6)\n')
+    (source / 'RCshearwall_Load_input.txt').write_bytes(b'0.0\n')
+    write_source_manifest(source)
+    if filename == 'SOURCE_MANIFEST.json':
+        manifest = source / filename
+        rows = json.loads(manifest.read_bytes())
+        manifest.write_text(json.dumps([*rows, rows[1]]), encoding='utf-8')
+    else:
+        (source / filename).write_bytes(b'# changed\n' if filename.endswith('.py') else b'-0.0\n')
+    monkeypatch.setattr(wall, 'ROOT', tmp_path)
+    ops = Mock()
+    ops.nodeReaction.return_value = 49200.
+    ops.nodeDisp.return_value = 0.
+    ops.analyze.return_value = 0
+    parent = ModuleType('openseespy')
+    parent.opensees = ops
+    monkeypatch.setitem(sys.modules, 'openseespy', parent)
+    monkeypatch.setitem(sys.modules, 'openseespy.opensees', ops)
+    with pytest.raises(ValueError, match='SHA-256 mismatch|exactly one record'):
+        wall.lu(tmp_path, full=True)
+    assert ops.mock_calls == []
+    assert not (tmp_path / 'lu_numerical_history.csv').exists()
+
+
+def test_lu_overlay_rejects_a_different_manifest_snapshot(tmp_path, fake_route, monkeypatch):
+    manifest = tmp_path / 'wall_validation_sources' / 'SOURCE_MANIFEST.json'
+    original_sha = hashlib.sha256(manifest.read_bytes()).hexdigest()
+
+    def lu(out, full):
+        rows = json.loads(manifest.read_bytes())
+        rows[0]['new_revision_note'] = 'updated during the solve'
+        manifest.write_text(json.dumps(rows), encoding='utf-8')
+        return {'status': 'NUMERICAL_SMOKE_COMPLETED', 'source_manifest_sha256': original_sha}
+
+    monkeypatch.setattr(wall, 'lu', lu)
+    report = wall.run(tmp_path / 'lu', route='lu2015')
+    assert report['diagnostic_status'] == 'COMPLETED_NUMERICAL_ONLY'
+    assert report['lu_plot_reference']['status'] == 'UNAVAILABLE'
+    assert 'manifest changed' in report['lu_plot_reference']['reason']
 
 
 def test_linked_run_root_refused(tmp_path):
@@ -132,11 +219,6 @@ def test_comparison_never_overwrites_reference(tmp_path):
 
 @pytest.mark.parametrize('mutate_source', [False, True])
 def test_lu_source_identity(tmp_path, monkeypatch, mutate_source):
-    import hashlib
-    import sys
-    from types import ModuleType
-    from unittest.mock import Mock
-
     source_dir = tmp_path / 'wall_validation_sources'
     source_dir.mkdir()
     source = source_dir / 'RCshearwall.py'
@@ -145,6 +227,7 @@ def test_lu_source_identity(tmp_path, monkeypatch, mutate_source):
     protocol = source_dir / 'RCshearwall_Load_input.txt'
     protocol_bytes = b'\xef\xbb\xbf0.0\r\n'
     protocol.write_bytes(protocol_bytes)
+    manifest_sha = write_source_manifest(source_dir)
     monkeypatch.setattr(wall, 'ROOT', tmp_path)
     ops = Mock()
     ops.nodeReaction.return_value = 49200.
@@ -163,23 +246,20 @@ def test_lu_source_identity(tmp_path, monkeypatch, mutate_source):
     result = wall.lu(tmp_path, full=True)
     ops.model.assert_called_once_with('basic', '-ndm', 3, '-ndf', 6)
     assert result['source_sha256'] == hashlib.sha256(original).hexdigest()
+    assert result['source_manifest_sha256'] == manifest_sha
     assert result['status'] == 'CYCLIC_RUN_COMPLETED'
     assert result['gravity_relative_error'] == 0.
     assert result['history_rows'] == 1
 
 
 def test_full_protocol_fingerprint(tmp_path, monkeypatch):
-    import hashlib
-    import sys
-    from types import ModuleType
-    from unittest.mock import Mock
-
     source_dir = tmp_path / 'wall_validation_sources'
     source_dir.mkdir()
     (source_dir / 'RCshearwall.py').write_text(
         'model("basic", "-ndm", 3, "-ndf", 6)\n')
     raw = b'\xef\xbb\xbf0.0\r\n'
     (source_dir / 'RCshearwall_Load_input.txt').write_bytes(raw)
+    write_source_manifest(source_dir)
     monkeypatch.setattr(wall, 'ROOT', tmp_path)
     ops = Mock()
     ops.nodeReaction.return_value = 49200.
@@ -199,15 +279,13 @@ def test_full_protocol_fingerprint(tmp_path, monkeypatch):
 ])
 def test_lu_final_permitted_increment(tmp_path, monkeypatch, target, expected_steps, completes):
     import csv
-    import sys
-    from types import ModuleType
-    from unittest.mock import Mock
 
     source_dir = tmp_path / 'wall_validation_sources'
     source_dir.mkdir()
     (source_dir / 'RCshearwall.py').write_text(
         'model("basic", "-ndm", 3, "-ndf", 6)\n', encoding='utf-8')
     (source_dir / 'RCshearwall_Load_input.txt').write_text(str(target), encoding='utf-8')
+    write_source_manifest(source_dir)
     monkeypatch.setattr(wall, 'ROOT', tmp_path)
     ops = Mock()
     state = dict(u=0., du=0., steps=0, displacement_control=False)

@@ -20,3 +20,9 @@ Review the program's actual run logs, input assumptions, generated files and sol
 ## Diagnostic execution and evidence (2026-12-04)
 
 Launcher `12_WALL_VALIDATION.py` (historical Stage 07) opens the existing isolated wall-validation GUI. For a local CLI run use `python components/validation/wall_validation.py --route kolozvari2023` or `--route lu2015`; add `--full-lu-cyclic` for the full prescribed Lu protocol. A failed route now produces a nonzero standalone CLI exit. A zero exit denotes numerical diagnostics only, never specimen or project acceptance. The GUI displays a bounded log tail; the complete log remains local. No project boundary confinement is inferred. See [implementation guide](../source/components/validation/wall_validation.py.md).
+
+The Lu route checks bundled specimen inputs before solving. Check the manifest
+digest in the run JSON when comparing saved reports across checkouts. A missing
+or changed reference curve suppresses the overlay while retaining the diagnostic
+response. Use the complete source bundle when copying an active runtime.
+[Specimen source and output guide](../../wall_validation_sources/README.md)
