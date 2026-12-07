@@ -24,7 +24,7 @@ Paths are relative to the supplied folder. Each checked file occurs once in this
 | L013 | `Experimental-and-numerical-study-of-buckling-restrained-braces-configured-with-out-of-plane - L013.pdf` | 15. Recorded full. BRB out-of-plane eccentricity tests. |
 | L014 | `ji2018 - L014.pdf` | 11. Recorded full. Coupled axial tension and shear in RC walls. |
 | L015 | `Moein Rezapour - L015.pdf`<br>`new/Macro-modelling-approach-for-nonlinear-analysis-of-coupled-concrete-shear-walls-with-symmetrical - L015.pdf` | Both 34. Root image-only print `665dc11efb50` confirmed by OCR. The text edition `21c4c2bdb181` matches the recorded full review and register. |
-| L016 | `s10518-025-02165-2 - L016.pdf`<br>`new/A-new-layered-shell-model-for-reinforced-concrete-walls-II-experimental-validation-against - L016.pdf` | Both 42 and byte-identical, `871b688a00eb`. Partial review, including Table 1 and selected experimental-validation sections. |
+| L016 | `s10518-025-02165-2 - L016.pdf`<br>`new/A-new-layered-shell-model-for-reinforced-concrete-walls-II-experimental-validation-against - L016.pdf` | Both 42 and byte-identical, `871b688a00eb`. Full article reviewed across the two reviews, including the warping, strain-penetration, and diagonal-loading cases. |
 | L017 | `Optimal-parameters-for-tall-buildings-with-a-single-viscously-damped-outrigger-considering - L017.pdf` | 27. Recorded full. Single viscously damped outrigger comparison. |
 | L020 | `1-s2.0-S2352012425027146-main (3) - L020.pdf` | 20. Recorded full. Wall and outrigger force-reduction-factor study. |
 | L022 | `1-s2.0-S0267726126004884-main - L022.pdf` | 16. Recorded full. Outriggers on controlled rocking walls. |

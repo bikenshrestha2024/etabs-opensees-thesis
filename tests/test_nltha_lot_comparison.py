@@ -524,6 +524,69 @@ def test_package_rejects_invalid_bound_history_without_publication(lots, tmp_pat
     assert not list(tmp_path.glob(".nltha_comparison_*"))
 
 
+@pytest.mark.parametrize("lots,short", [(None, False), ("short", True)], indirect=["lots"])
+def test_stage38_hands_verified_managed_results_to_module33(lots, short, tmp_path, monkeypatch):
+    from zipfile import ZipFile
+    from components.nonlinear_time_history import direct_existing_model
+
+    results = lots[0]
+    _bound_member_history(results)
+    saved = results / "DIRECT_EXISTING_NLTHA_STATUS.json"
+    receipt = json.loads(saved.read_text())
+    monkeypatch.setattr(direct_existing_model, "run_existing_model_nltha",
+                        lambda config, **kwargs: {**receipt, "output_dir": str(results)})
+    package = tmp_path / "Run_Responses.zip"
+    args = ["--model-folder", str(results / "isolated_model"), "--output-dir", str(tmp_path / "stage"),
+            "--x-path", "matched_a.txt", "--y-path", "matched_b.txt", "--event", "Northridge",
+            "--variant-id", VARIANT, "--response-package", str(package)]
+    if short:
+        args.extend(("--trial-duration-s", "0.01"))
+    result = direct_existing_model.main(args)
+    assert result["status"] == receipt["status"]
+    link = json.loads((results / "NLTHA_Response_Package.json").read_text())
+    assert link == result["response_package"]
+    assert link["response_package_sha256"] == source_sha256(package)
+    assert link["solver_status_sha256"] == source_sha256(saved)
+    assert json.loads(saved.read_text()) == receipt
+    with ZipFile(package) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        assert manifest["comparison_scope"] == ("TRUNCATED_DIAGNOSTIC" if short else "FULL_RECORD_NUMERICAL_SCREEN")
+        assert {item["orientation"] for item in manifest["cases"]} == {"XY", "YX"}
+
+
+def test_stage38_postprocessing_failure_keeps_verified_solver_status(lots, tmp_path, monkeypatch, capsys):
+    from components.nonlinear_time_history import direct_existing_model
+
+    results = lots[0]
+    _bound_member_history(results, last_time=.012)
+    saved = results / "DIRECT_EXISTING_NLTHA_STATUS.json"
+    receipt = json.loads(saved.read_text())
+    monkeypatch.setattr(direct_existing_model, "run_existing_model_nltha",
+                        lambda config, **kwargs: {**receipt, "output_dir": str(results)})
+    package = tmp_path / "Invalid_Responses.zip"
+    with pytest.raises(SystemExit):
+        direct_existing_model.main([
+            "--model-folder", str(results / "isolated_model"), "--output-dir", str(results),
+            "--x-path", "matched_a.txt", "--y-path", "matched_b.txt", "--event", "Northridge",
+            "--variant-id", VARIANT, "--response-package", str(package),
+        ])
+    assert "does not match the accepted-time grid" in capsys.readouterr().err
+    assert json.loads(saved.read_text()) == receipt
+    assert not (results / "NLTHA_Response_Package.json").exists()
+    assert not package.exists()
+
+
+def test_response_package_checks_selected_lot_before_execution(lots):
+    from components.nonlinear_time_history.lot_comparison import check_response_package_source
+
+    staged = lots[1] / "isolated_model"
+    model = json.loads((staged / REQUIRED_SOURCE_FILES[0]).read_text())
+    source_hashes = source_file_fingerprints(staged)
+    check_response_package_source(staged, model, source_hashes, {}, "fvd", None)
+    with pytest.raises(ValueError, match="lot device mapping"):
+        check_response_package_source(staged, model, source_hashes, {}, "conventional", None)
+
+
 def _study_review(path, roles):
     _write(path, dict(scope="SOURCE_ROLE_REVIEW_ONLY", etabs_workbook_sha256="c" * 64,
                       display_member_roles=roles))
