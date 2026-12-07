@@ -26,3 +26,7 @@ The final `Demo_Comparison.json` is published after both figures and the run log
 The viewer checks the expected files before opening a managed run. Older
 exports containing just the response histories can still be opened.
 [Bundled input and outputs](../../benchmarks/README.md)
+
+## Published component parameter mappings
+
+The separate reference runner writes specimen mappings and optional native component checks using the existing OpenSeesPy environment. See the [command and output formats](../source/components/validation/literature_component_mapping.py.md) and the [exact tables and unresolved project evidence](../validation/20261207_NLTHA_OPEN_PARAMETER_MAPPING.md).

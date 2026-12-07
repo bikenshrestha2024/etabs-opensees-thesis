@@ -1,0 +1,26 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T17:06:45Z",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "branch": "main",
+  "baseline": "bc375c9f25b191411a71a5b90d026aeb16906610",
+  "integration_parent": "9313b82d5f798d576032e3071e545084462ee867",
+  "scope": "Map source-checked OpenSeesPy reference inputs for CYC, PC01-N19, G2, MR2 and C10. Add separate native checks for the existing PEER wall, Taylor FVD and numerical-frame BRB cards.",
+  "source_ids": ["L006", "L011", "L012", "L108", "L109", "L110", "L111", "L112", "L113"],
+  "source_provenance": "L108 through L113 record PDF hashes or bibliographic verification. CYC values come from the public DesignSafe author manuscript. The Naish attachment is one page and supplies no executable calibration.",
+  "model_contract": {
+    "physical_foundations": 32,
+    "wall_mesh_points": 44,
+    "full_gravity_case": "1.0D + 1.0L",
+    "seismic_weight": "NBC 105:2025 §5.2 Table 5-1",
+    "project_assembly_loaded": false
+  },
+  "verification": {
+    "native": "OpenSeesPy 3.8.0 created separate PEER web and boundary FSAM tags. The FVD synthetic check wrote 6001 samples and the BRB unit-length core check wrote 121.",
+    "focused": "58 passed, 2 skipped and 17 subtests passed after updating main. The focused consumer audit observed the reference mapping read 156 verified-register keys.",
+    "wider_suite": "Initial instrumented run reported 4412 passed and 85 skipped, with failures from the missing new validation catalog link and the sandbox Git or path environment. The catalog link was added. A rerun of all 33 reported failing test nodes returned 30 passed, 3 skipped and 23 subtests passed using the working Windows Git environment and a consistently cased temporary directory.",
+    "register_and_navigation": "Regenerated the value, citation, remaining-literature and runtime-consumer records. Verified register freshness and strict repository navigation."
+  },
+  "remaining": "Project drawings, device placement and qualification, and cyclic material fits described in the mapping report. The measured reference geometries were not transferred into the building."
+}
