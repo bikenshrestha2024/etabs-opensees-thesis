@@ -1,0 +1,53 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "d77d9a805a6241511dd9264d2f26ab053dc3183c",
+  "branch": "fix/20261207-history-review-publication",
+  "target_folder": "REVIEW_MAIN/05_LINEAR_TH",
+  "scope": "Verify selected Linear Time History run evidence and publish consistent local archives. Exercise the shared Nonlinear Time History exporter for compatibility.",
+  "coverage": {
+    "tracked_review_files": 2,
+    "records_inspected": [
+      "REVIEW_MAIN/05_LINEAR_TH/REVIEW.md",
+      "REVIEW_MAIN/05_LINEAR_TH/20261112_KOBE_FULL_PAIR_TIMING_DRIFT_AND_PERIOD_AUDIT.md"
+    ],
+    "source_paths_traced": [
+      "components/linear_time_history/runner_and_gui.py (case creation, logs and export action)",
+      "components/nonlinear_time_history/runner_and_gui.py (shared export action)",
+      "components/ui/history_review_tools.py::choose_history_run_folder and export_review_zip",
+      "components/inputs/output_contract.py::stage_new_report_bundle",
+      "components/inputs/review_zip_paths.py::ensure_review_zip_directory"
+    ],
+    "remaining_coverage": "PARTIAL. This pass covers archive source ownership and publication. The historical physics and runtime observations were reviewed from recorded evidence, without rerunning the native cases."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "gravity_benchmark": "Full 1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_and_matched_native_history_responses": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The GUI could resolve a run to the directory containing its newest marker, leaving sibling inputs, logs or responses out of the ZIP. The shared exporter and chooser now resolve to the same case manifest owner. Earlier reviews and processing sidecars are excluded.",
+    "The existing writer opened the final ZIP directly and could replace a previous archive with the same name. It now stages and verifies the archive before exclusive publication under the run's 07_EXPORT_ZIP.",
+    "Changing a response between hashing and copying could leave the archived member inconsistent with the manifest. The new verification reads the staged members and checks the recorded sizes and SHA-256 digests. The history completion fields, physics, records, and report values are preserved."
+  ],
+  "verification": {
+    "baseline_replay": "Reproduced wrong canonical selection for both analysis types, overwrite of a previous timestamped ZIP, and publication after a response changed during copy.",
+    "focused_tests": "24 tests and two subtests passed across history archive selection, publication and shared ZIP routing.",
+    "integrated_tests": "93 tests and 43 subtests passed across history, linear time-history, routing and output contracts.",
+    "tools": ["Superpowers test-driven development and verification", "GitHub", "Context7 Python documentation", "pytest"],
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "history_zip_scope_and_publication": "TESTED",
+    "native_etabs_opensees_history_equivalence_and_nbc_acceptance": "NOT_VERIFIED"
+  },
+  "next_actions": [
+    "On the private Windows case, export the completed Kobe XY/YX run from the GUI result selection and verify the manifest includes both orientations, the exact run configuration and solver log.",
+    "Continue separate verification of native modal and damping inputs, same-source history responses, and full-record scope for the eight matched pairs.",
+    "Continue with REVIEW_MAIN/06_NONLINEAR_TH in the review index."
+  ]
+}

@@ -1,6 +1,9 @@
-> **Latest full-pair evidence:** [2026-11-12 Kobe XY/YX completed 8,188 steps in 4 h 32 m 44 s](20261112_KOBE_FULL_PAIR_TIMING_DRIFT_AND_PERIOD_AUDIT.md). ULS drift screen is preliminary; directional T1 needs modal provenance review; solver time dominates. Prior half-finished screenshots do not describe the finalized batch.
-
 # Linear time-history review
+
+The 7 December 2026 review checked how the GUI and local exporter select and publish a history ZIP. Selecting a canonical run or one of its sections now collects the same run evidence. The exporter verifies the staged ZIP against the manifest before publishing it. [Linear history output guide](../../docs/programs/14_LINEAR_TIME_HISTORY.md) · [Review checkpoint](../../engineering/agent_edits/2026-12-07/05-linear-history-review-publication.json)
+
+The 12 November Kobe XY/YX review recorded 8,188 completed steps in 4 h 32 m 44 s. Its ULS drift screen is preliminary, and directional T1 still needs source-matched modal review. [Kobe timing and period audit](20261112_KOBE_FULL_PAIR_TIMING_DRIFT_AND_PERIOD_AUDIT.md)
+
 **RV-LTH-001:** P0 OPEN_HIGH — short diagnostics versus full records
 **RV-LTH-002:** P1 OPEN_HIGH — damping and periods, source states
 
