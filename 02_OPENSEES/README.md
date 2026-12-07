@@ -8,6 +8,10 @@ Use `python tools/run_standalone_benchmark.py` only for the demonstrated small e
 
 [Beginner guide](../engineering/topics/OPENSEES.md) · [future dependency boundary](../engineering/rules/MODULE_BOUNDARIES.md)
 
+## Find an NLTHA run
+
+Use the owning export's `07_NONLINEAR_TIME_HISTORY` directory as the destination for Module 31. Each managed run has a `00_INPUT_SOURCE/CASE_MANIFEST.json` and a `02_RESULTS/DIRECT_EXISTING_NLTHA_STATUS.json`. The manifest identifies an input-only check, a verified short XY/YX pair or a full numerical pair. Read the detailed status for the checked endpoint and history fingerprints. [Direct NLTHA runbook](../docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md#4-running-nltha-immediately-on-the-existing-exported-model)
+
 ## Standalone OpenSeesPy verification (B01–B12)
 
 Use launcher 35 for the standalone Studio and keep generated records with the local verification evidence. The acceptance matrix identifies the native evidence needed to extend each benchmark finding to the thesis model. [Launcher guide](../docs/programs/35_VERIFICATION_STUDIO.md) · [Thesis acceptance matrix](../tools/verification_studio/THESIS_VALIDATION_MATRIX.md)

@@ -296,7 +296,8 @@ class ExistingModelNLTHATests(unittest.TestCase):
                         self.assertEqual(results.parents[1],canonical_stage/"RUNS"/"ULS")
                         manifest=json.loads((results.parent/"00_INPUT_SOURCE"/
                                              "CASE_MANIFEST.json").read_text(encoding="utf-8"))
-                        self.assertEqual(manifest["solver_status"],"CREATED")
+                        self.assertEqual(manifest["solver_status"],status["status"])
+                        self.assertEqual(manifest["structural_acceptance"],"NOT_VERIFIED")
                         self.assertEqual(manifest["model_sha256"],"a"*64)
                         self.assertEqual(manifest["run_layout"],"STATE_RUN")
                     else:
