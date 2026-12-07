@@ -207,6 +207,14 @@ _add("kolozvari2019.concrete.post_peak_tension_slope", 0.05, "1", _K, "Section 5
 _add("kolozvari2019.solver.tolerance", 1e-5, "1", _K, "Section 5.3", "Newton displacement-norm tolerance; switch to initial stiffness after 100 iterations without convergence", "W01")
 _add("kolozvari2019.min_aspect_ratio_baseline", 1.0, "1", _K, "Section 3.1", "baseline SFI-MVLEM zero horizontal stress assumption holds for cantilever walls with aspect ratio above 1.0; squat walls underpredict strength and stiffness", "W01")
 
+# Kolozvari, Tran, Orakcal and Wallace, Part II (L107). Journal benchmark only.
+_add("kolozvari2015ii.fsam.eta", 1.0, "1", "L107", "PDF p. 6, Calibration of Model Parameters",
+     "Aggregate interlock friction coefficient used for all five planar wall tests", "W05")
+_add("kolozvari2015ii.fsam.RW_A15_P10_S78.alpha", 0.005, "1", "L107", "PDF p. 6, Table 4, Test 4",
+     "Dowel-action stiffness coefficient calibrated for specimen RW-A15-P10-S78 in the journal study", "W05")
+_add("kolozvari2015ii.steel.a2", 0.15, "1", "L107", "PDF p. 5, Calibration of Model Parameters",
+     "Menegotto-Pinto reinforcement transition parameter used in the journal study", "W04")
+
 # Nonlinear concrete stress-strain models, read in their primary papers (2026-12-02)
 _S = "L074"   # Scott, Park, Priestley 1982, ACI Journal 79(1), modified Kent-Park, eqs. 1-4
 _add("scott1982.peak_strain_coeff", 0.002, "1", _S, "eq. 1-2", "strain at peak stress is 0.002 K (unconfined K = 1)", "C01")
