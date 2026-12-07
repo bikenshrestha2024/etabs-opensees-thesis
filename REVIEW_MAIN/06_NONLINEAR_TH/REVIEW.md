@@ -2,6 +2,8 @@
 
 The 7 December 2026 review traced the direct runner from the source preflight to the saved XY/YX result and case manifest. The runner now saves the verified result before publishing solver completion. If writing failure evidence also fails, the original solver error remains available. [Direct NLTHA output guide](../../docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md) · [Review checkpoint](../../engineering/agent_edits/2026-12-07/06-nltha-status-publication.json)
 
+The Gorkha and Kobe source recheck verifies the registered 322.940 s and 40.940 s matched pairs. Gorkha still requires processing review for the duration extension. The fresh Kobe 0.050 s diagnostic reached its endpoint in XY and YX. [Source checks and short-run results](../../docs/validation/20261207_NLTHA_COMPONENTS_AND_THREE_LOTS.md#follow-up-on-the-matched-gorkha-and-kobe-records)
+
 **RV-NLTH-001:** P0 OPEN_BLOCKER — first-step X wall nonfinite response
 **RV-NLTH-002:** P0 OPEN_BLOCKER — project wall/frame/device calibration
 **RV-NLTH-003:** P0 OPEN_HIGH — full Soil C XY/YX record suite and source provenance
