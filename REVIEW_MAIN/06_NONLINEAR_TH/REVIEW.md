@@ -4,7 +4,7 @@ The 7 December 2026 review traced the direct runner from the source preflight to
 
 The Gorkha and Kobe source recheck verifies the registered 322.940 s and 40.940 s matched pairs. Gorkha still requires processing review for the duration extension. The fresh Kobe 0.050 s diagnostic reached its endpoint in XY and YX. [Source checks and short-run results](../../docs/validation/20261207_NLTHA_COMPONENTS_AND_THREE_LOTS.md#follow-up-on-the-matched-gorkha-and-kobe-records)
 
-The study ETABS workbook resolves 20 Storey 3 outrigger braces, 36 Storey 3 belt-truss braces and 56 Storey 25 cap-truss braces. The archived OpenSees model has Storey 23 braces in the lower tier. The study needs the matching Storey 3 handoff and complete conventional, FVD and BRB XY/YX results. [ETABS source and role evidence](../../docs/validation/20261207_NLTHA_COMPONENTS_AND_THREE_LOTS.md#storey-3-etabs-source-and-brace-assignment)
+The study ETABS workbook resolves 20 Storey 3 outrigger braces, 36 Storey 3 belt-truss braces and 56 Storey 25 cap-truss braces. The V138 archive matches all 112 brace IDs, sections and endpoints and contains short conventional Kobe XY/YX histories with elastic walls. The V156-derived diagnostics have Storey 23 braces in the lower tier. The study needs the three missing V138 handoff files or a current same-source export, and complete conventional, FVD and BRB XY/YX results. [Storey 3 source reconciliation](../../docs/validation/20261207_NLTHA_COMPONENTS_AND_THREE_LOTS.md#storey-3-v138-archive-recheck)
 
 **RV-NLTH-001:** P0 OPEN_BLOCKER — first-step X wall nonfinite response
 **RV-NLTH-002:** P0 OPEN_BLOCKER — project wall/frame/device calibration
