@@ -124,8 +124,9 @@ def saved_history_workbook(summary_path):
     """Find the exact workbook for a selected summary without scanning other runs.
 
     [REF docs/source/components/ui/history_review_tools.py.md]
-    Prefer the owning run's 03_EXCEL. The original beside the summary is a
-    fallback for flat exports and runs without a presentation copy.
+    Prefer the owning run's 03_EXCEL and check the publication digest when
+    the summary records it. Historical flat exports may keep the workbook
+    next to the summary.
     """
     from components.inputs.export_mirror import require_unlinked_export_path
 
@@ -135,14 +136,26 @@ def saved_history_workbook(summary_path):
                   if f"{module}{marker}" in summary.stem), None)
     if stage is None or summary.suffix.lower() != ".json" or not summary.is_file():
         return None
+    publication = None
+    if stage == "LTHA":
+        report = json.loads(summary.read_text(encoding="utf-8-sig"))
+        if isinstance(report, dict) and "workbook_publication" in report:
+            publication = report["workbook_publication"]
+            if not isinstance(publication, dict) or publication.get("status") != "PUBLISHED":
+                raise ValueError("The Excel report for this summary was not published.")
     workbook_name = summary.stem.replace(marker, "_Time_History", 1) + ".xlsx"
     owner = _history_case_root(summary.parent, stage)
-    if owner is not None:
-        workbook = require_unlinked_export_path(owner / "03_EXCEL" / workbook_name)
+    folders = (owner / "03_EXCEL", summary.parent) if owner is not None else (summary.parent,)
+    for folder in folders:
+        workbook = require_unlinked_export_path(folder / workbook_name)
         if workbook.is_file():
+            if publication is not None:
+                from components.shared.file_hashing import sha256_file
+
+                if sha256_file(workbook) != publication.get("sha256"):
+                    raise ValueError("The saved file does not match the workbook published for this summary.")
             return workbook
-    workbook = require_unlinked_export_path(summary.with_name(workbook_name))
-    return workbook if workbook.is_file() else None
+    return None
 
 
 def export_review_zip(output_dir, analysis, *, max_file_bytes=512 * 1024 * 1024):

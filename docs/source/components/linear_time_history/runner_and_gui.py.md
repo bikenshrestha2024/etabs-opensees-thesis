@@ -16,6 +16,10 @@ Document original ETABS export path/SHA, declared kN-m-s model units, stress con
 ## Outputs and failure conditions
 Capture source commit SHA, model/ground-motion fingerprint, ULS/SLS, record orientation, completed physical duration, solver diagnostics, exception traceback and linked reports. Mark failed or truncated runs and do not include them in thesis rankings.
 
+### Saved workbook publication
+
+When the output directory is `02_RESULTS` in a valid LTHA run, the worker saves `NBC105_Linear_Time_History_V115.xlsx` directly to the sibling `03_EXCEL`. Flat outputs use their selected results directory. The publisher checks the full sheet list in read-only mode before replacing the prior file. The summary records `PENDING`, `PUBLISHED` with the new workbook SHA-256, or `FAILED` with an output warning. A failed export preserves the previous workbook and the current accepted CSV histories. The saved-results viewer requires a matching digest for a new summary and explains when publication failed. The GUI skips this workbook during presentation copying. Historical summaries still use the exact-name workbook lookup. [Shared workbook publisher](../gravity/workbook_publishing.py.md) · [Saved-results viewer](../ui/history_results.py.md) · [Folder review](../../../../REVIEW_MAIN/05_LINEAR_TH/REVIEW.md)
+
 ## Research and standards
 Relevant register IDs: R10. Consult [research reference register](../../../00_RESEARCH_REFERENCES.md). These identify potentially applicable publications, not proof of parameter calibration or test reproduction.
 
