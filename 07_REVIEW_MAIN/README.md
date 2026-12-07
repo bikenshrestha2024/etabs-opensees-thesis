@@ -47,7 +47,7 @@ Open **ULS/SLS drift / deflection + combination / PDelta review** in the workben
 
 **Why:** a successful import, gravity equilibrium, solver return code or one history orientation must not be mistaken for a validated nonlinear high-rise model.
 
-**How:** create an issue using [the existing template](../REVIEW_MAIN/90_TEMPLATES/ISSUE_TEMPLATE.md), capture source-model version/SHA, original numerical results and full log, precise engineering hypothesis, testable correction, independently recovered comparison and review status. Keep private binaries in local evidence outputs, not the public repository.
+Use the standard issue record to connect the selected run, source identities, case-local evidence, correction and reviewer decision. Store private binaries with the case and use redacted references in the review. [Issue template](../REVIEW_MAIN/90_TEMPLATES/ISSUE_TEMPLATE.md)
 
 **Where:** begin here, follow links to the authoritative `REVIEW_MAIN/<case>/` file; model-bound private evidence remains under the user's existing local analysis output root. Do not relocate files purely to change numbering.
 
