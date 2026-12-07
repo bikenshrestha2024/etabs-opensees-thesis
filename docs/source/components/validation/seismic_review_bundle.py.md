@@ -45,6 +45,6 @@ Temporary-filesystem coverage for ESM routing is in `tests/test_stage_owned_seis
 
 # Canonical MRSM review folders
 
-An MRSM run's `02_RESULTS` remains the solver source. The expanded review lives under its sibling `06_REVIEW/Seismic_Review_Packages`, with its ZIP and archive pointer under `07_EXPORT_ZIP`. The review includes the selected run's input manifest, logs, results and reports. It excludes timing sidecars, prior packages and unrelated rebuilt model files. The packager checks the original model digest when the case manifest records it and verifies staged archive contents before publication.
+Select the MRSM run or its `02_RESULTS` folder to collect the same evidence and reuse an unchanged archive. The expanded review lives under `06_REVIEW/Seismic_Review_Packages`, with its ZIP and archive pointer under `07_EXPORT_ZIP`. The review includes the selected run's input manifest, logs, results and reports. It excludes timing sidecars, prior packages and unrelated rebuilt model files. The packager checks the original model digest when the case manifest records it and verifies staged archive contents before publication.
 
 A canonical MRSM review also includes the approved native ETABS CSV and its mapping and provenance when the original EDB, assembled model, CSV and mapping hashes agree and a reviewed response row matches a saved MRSM case, axis and state. The archive preserves the verified CSV bytes. In the absence of such evidence, the comparison template remains available for later review.

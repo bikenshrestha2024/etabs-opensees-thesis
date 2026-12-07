@@ -1,4 +1,7 @@
 # MRSM response spectrum / CQC review
+
+The 7 December 2026 folder review traced the selected MRSM run through the saved reports and both archive exporters. Selecting the run or its `02_RESULTS` folder now picks the same evidence and output owner. If a selected run lacks its response JSON, the report shows that the run has no saved response. [MRSM output guide](../../docs/programs/13_RESPONSE_SPECTRUM.md) · [Review checkpoint](../../engineering/agent_edits/2026-12-07/04-mrsm-review-selection.json)
+
 **RV-RSA-001:** P0 OPEN_HIGH — ETABS native comparison missing
 **RV-RSA-002:** P1 INVESTIGATE — base-shear scaling, edge drift and graph provenance
 

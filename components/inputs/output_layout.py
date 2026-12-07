@@ -203,6 +203,23 @@ def stage_review_owner(export_dir, selected_output, stage):
     return selected
 
 
+def mrsm_review_selection(selected_output):
+    """Resolve a selected MRSM run or its result folder to the same source.
+
+    [REF docs/source/components/inputs/output_layout.py.md]
+    Return the result directory and optional case manifest. Standalone
+    historical result directories keep their existing scope.
+    """
+    from components.inputs.export_mirror import require_unlinked_export_path
+
+    selected = require_unlinked_export_path(selected_output).resolve()
+    run = selected.parent if selected.name == '02_RESULTS' else selected
+    manifest = require_unlinked_export_path(run / '00_INPUT_SOURCE' / 'CASE_MANIFEST.json')
+    if manifest.is_file():
+        return require_unlinked_export_path(run / '02_RESULTS'), manifest
+    return selected, None
+
+
 def review_snapshots_for(source_path, stage):
     """[REF docs/source/components/inputs/output_layout.py.md]\n    Return the single canonical copy-only review parent for a known stage."""
     key = str(stage).upper()
