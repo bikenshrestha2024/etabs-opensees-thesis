@@ -1,0 +1,58 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "413498870afe2a92c1085c5fd8e800b5410267ed",
+  "branch": "fix/20261207-gravity-review-publication",
+  "target_folder": "REVIEW_MAIN/01_GRAVITY",
+  "scope": "Trace Module 17 gravity evidence from the saved run to the expanded review folder, upload ZIP and latest-upload pointer.",
+  "coverage": {
+    "tracked_review_files": 22,
+    "review_records_inspected": [
+      "REVIEW_MAIN/01_GRAVITY/REVIEW.md",
+      "REVIEW_MAIN/01_GRAVITY/20261121_SINGLE_OWNER_FOLDER_DUPLICATION_REVIEW.md",
+      "REVIEW_MAIN/01_GRAVITY/20261122_SOURCE_LOG_AND_REACTION_ACCEPTANCE.md (source and acceptance excerpt)",
+      "docs/validation/20261122_REBUILT_ELASTIC_768KN_RESIDUAL_AUDIT.md"
+    ],
+    "source_paths_traced": [
+      "components/gravity/gui_and_reports.py::_publish_gravity_evidence",
+      "components/gravity/evidence_workflow.py::package_gravity_review",
+      "components/gravity/comparison_bundle.py::export_bundle",
+      "components/gravity/comparison_bundle.py::_review_matches",
+      "components/inputs/review_zip_paths.py::ensure_review_zip_directory",
+      "components/inputs/output_contract.py::stage_new_report_bundle"
+    ],
+    "remaining_coverage": "PARTIAL. Other gravity review records were inventoried. This pass covers the evidence publishing path and its callers."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "gravity_benchmark": "Full 1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_case_and_geometry": "UNAVAILABLE",
+    "historical_residuals_kN": {"gross_shell": 3041.266, "rebuilt_elastic": 768.045}
+  },
+  "findings_and_changes": [
+    "The ZIP was staged in the expanded report directory, so moving it into a separately selected ZIP root could cross filesystems. Staging and CRC verification now run in the shared report publisher under the canonical ZIP destination.",
+    "A ZIP created after initial version selection could be overwritten. Exclusive publication now preserves it. When ZIP publication fails, the new expanded folder is moved back to its staging area for cleanup. A retry can use the next revision.",
+    "The GUI continues to write its latest-upload pointer after both artifacts are published. Existing filenames, archive members, evidence classifications, recorded source bytes and comparison values retain their contracts."
+  ],
+  "verification": {
+    "baseline_replay": "Both new assertions failed on the baseline. The writer overwrote an intervening ZIP and verified its own ZIP under the other artifact's output root.",
+    "focused_tests": "17 gravity bundle tests passed with synthetic saved evidence. The tests checked CRC staging location, extracted and archived manifest equality, preservation of a competing ZIP, cleanup and next-revision retry.",
+    "integrated_tests": "308 tests and 488 subtests passed, with one environment-dependent skip, across gravity and shared output contracts. Strict repository navigation and stage ownership audits passed.",
+    "tools": ["Superpowers test-driven development and verification", "GitHub", "Context7 Python documentation", "pytest"],
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "gravity_evidence_publication": "TESTED",
+    "native_windows_etabs_oapi": "NOT_RUN",
+    "physical_and_nbc_acceptance": "NOT_VERIFIED"
+  },
+  "next_actions": [
+    "On the private Windows project, export from the same saved run twice and check that the index points to the same verified package. If the review and upload roots live on different volumes, confirm that both paths appear in the manifest.",
+    "Use a same-case native ETABS extraction and independently matched point mapping to reconcile the node-level rebuilt-elastic residual and check force transfer through the 44 wall mesh points.",
+    "Continue with REVIEW_MAIN/02_ESM in the review index."
+  ]
+}
