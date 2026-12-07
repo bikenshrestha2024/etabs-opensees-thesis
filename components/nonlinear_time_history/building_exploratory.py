@@ -221,7 +221,7 @@ def _run_material_sensitivity(config):
     source, output = validate_output_separation(
         config['model_folder'], config['output_dir'])
     output.mkdir(parents=True, exist_ok=True)
-    if parameter.startswith(('frame.', 'wall.')) and not config.get('nonlinear_walls'):
+    if parameter.startswith(('frame.', 'beam.', 'column.', 'wall.')) and not config.get('nonlinear_walls'):
         raise ValueError('Frame and wall sensitivity requires the nonlinear E-SFI-MVLEM-3D material profile.')
 
     # [REF R01 PEER 2015/12 B.3; docs/source/components/nonlinear_time_history/material_source_sets.py.md]
@@ -236,7 +236,11 @@ def _run_material_sensitivity(config):
     )
     material_basis=config.get('material_basis','PUBLISHED_REFERENCE')
     material_transition=config.get('steelmpf_transition','OPENSEES_DOCUMENTED')
-    baseline=baseline_values(material_basis,material_transition).get(parameter)
+    frame_parameter = ('frame.' + parameter.split('.', 1)[1]
+                       if parameter.startswith(('beam.', 'column.')) else parameter)
+    baseline=baseline_values(material_basis,material_transition).get(frame_parameter)
+    if frame_parameter != parameter:
+        baseline=base_overrides.get(parameter, base_overrides.get(frame_parameter, baseline))
     parsed=source_table(material_basis)
     if parameter.startswith('wall.'):
         shorthand=parameter.split('.',1)[1]
@@ -245,10 +249,11 @@ def _run_material_sensitivity(config):
         family='Wall concrete (ConcreteCM)' if canonical and canonical[0]=='c' else (
             'Reinforcing steel (SteelMPF)' if canonical and canonical[0]=='s'
             else 'FSAM panel')
-    elif parameter.startswith('frame.'):
-        paper_parameter=FRAME_OVERRIDE_TARGETS.get(parameter)
+    elif frame_parameter.startswith('frame.'):
+        paper_parameter=FRAME_OVERRIDE_TARGETS.get(frame_parameter)
         family='Frame concrete (Concrete01)' if paper_parameter and (
-            'fc' in paper_parameter or 'eps' in paper_parameter) else 'Frame rebar (Steel02)'
+            'fc' in paper_parameter or 'eps' in paper_parameter) else (
+                'Frame rebar (Steel02)' if paper_parameter else 'Frame reinforcement layout')
     else:
         paper_parameter=parameter
         family='Ordinary SHS brace (Steel01)'
@@ -497,7 +502,8 @@ def _run(config):
         brace_steel_parameters, validate_material_overrides,
     )
     material_overrides=validate_material_overrides(config.get('material_overrides',{}))
-    if not full_wall and any(key.startswith(('frame.', 'wall.')) for key in material_overrides):
+    frame_overrides = any(key.startswith(('frame.', 'beam.', 'column.')) for key in material_overrides)
+    if not full_wall and (frame_overrides or any(key.startswith('wall.') for key in material_overrides)):
         raise ValueError('Frame and wall material overrides require nonlinear_walls=true.')
     os.environ['OPENSEES_RESEARCH_MATERIAL_OVERRIDES']=json.dumps(material_overrides)
     source,out=validate_output_separation(config['model_folder'],config['output_dir'])
@@ -691,6 +697,10 @@ def _run(config):
     assumptions=dict(profile=profile,scope='EXPLORATORY_ASSUMED_MATERIALS_NOT_DESIGN_ACCEPTANCE',source_model_sha256=stage_hashes['OpenSees_Complete_Model_Data_V118.json'],frame_materials='Existing illustrative M35 / Fe550 RC templates; not source M45 project calibration',wall_materials='ELASTIC WALLS: source E/thickness; flexural factor ULS0.5 / SLS0.7 through plate modifier. Frame-nonlinear exploratory model; full FSAM wall trial failed and is not substituted silently.',braces=f'112 hinged SHS objects: corotTruss / Steel01, source area, E={brace_e}, Fy={brace_fy:g} MPa, b={brace_b:g}; ordinary axial brace idealization only, no flexural buckling/fatigue/fracture and not a BRB core qualification',material_overrides=material_overrides,floors='Source geometry, IS16700 ULS0.25/SLS0.35 elastic slab bending and gross membrane stiffness',gravity='Assembled source preload and nodal masses retained',limitation='Exploratory response and runtime only. No NBC design acceptance, reinforcement or collapse assessment.',records=[dict(path=str(config[k]),source_units=r[2],unit_conversion=unit_factor[r[2]],motion_scale=scale,total_Path_factor=unit_factor[r[2]]*scale) for k,r in zip(('x_path','y_path'),records)])
     if full_wall:
         assumptions.update(frame_materials=('PEER 2015/12 Appendix B.3 concrete (fpcc, epcc) and same-card steel in Steel02; Concrete01 post-peak terms assumed; bar-layout templates remain assumptions' if config.get('material_basis')=='PEER_2015_12_SINGLE_SOURCE' else 'Literature unconfined Concrete01 + nominal Fe500 Steel02; existing bar-layout templates remain assumptions'),wall_materials='Nonlinear E_SFI_MVLEM_3D + ConcreteCM / SteelMPF / FSAM; exact selected parameters exported per property',material_basis=config.get('material_basis','PUBLISHED_REFERENCE'),steelmpf_transition_profile=config.get('steelmpf_transition','OPENSEES_DOCUMENTED'),limitation='Research material transfer and reinforcement templates, not experimental building calibration or NBC design acceptance')
+        if frame_overrides:
+            assumptions['frame_materials'] = (
+                'Concrete01 and Steel02 with explicit research overrides. '
+                'See Research_Material_Assignment_V161.json for applied frame sections.')
     from Define_Section_V109 import RC_SECTION_CONFIG
     assumptions['RC_template_inputs']=RC_SECTION_CONFIG
     (out/'ASSUMPTIONS_NOT_DESIGN.json').write_text(json.dumps(assumptions,indent=2),encoding='utf-8');(out/'RunConfig.json').write_text(json.dumps(config,indent=2),encoding='utf-8');summary=[]
@@ -1255,7 +1265,9 @@ def _run(config):
             record_sha256=record_pair_sha256,
             model_sha256=assumptions['source_model_sha256'],
             wall_model='E_SFI_MVLEM_3D' if full_wall else 'ELASTIC',
-            frame_model='LITERATURE_CONCRETE01_NOMINAL_FE500' if full_wall else 'NONLINEAR_ILLUSTRATIVE_RC_FIBERS',
+            frame_model=('RESEARCH_CONCRETE01_STEEL02_WITH_OVERRIDES' if frame_overrides
+                         else 'LITERATURE_CONCRETE01_NOMINAL_FE500' if full_wall
+                         else 'NONLINEAR_ILLUSTRATIVE_RC_FIBERS'),
             gravity_system=gravity_system,transient_system=transient_system,
             diagnostic_excitation=excitation,
             diagnostic_zero_damping=bool(config.get('diagnostic_zero_damping')),

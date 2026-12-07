@@ -1,5 +1,7 @@
 # Short earthquake response on the transferred Storey 3/25 model
 
+The later Kobe rerun applies distinct literature inputs to the beams, columns, conventional braces and selected wall junction bands. [Literature-mapped Storey 3 Kobe diagnostic](20261207_STOREY3_LITERATURE_KOBE.md)
+
 The Windows OpenSeesPy 3.8.0 trials use the completed Storey 3/25 reference transfer, the conventional layout and the registered Soil C horizontal pairs at an additional scale of 1.0. Each building orientation starts from its own frozen seismic gravity state and uses a 0.005 s transient step. The 32 physical foundations and 44 wall-mesh points retain their separate roles. The separate full-gravity benchmark remains 1.0D + 1.0L. The short records screen numerical startup and response recording. [Model transfer](20261207_NLTHA_COMPONENTS_AND_THREE_LOTS.md#windows-transfer-and-independent-openseespy-run) · [NBC 105:2025](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf)
 
 ## Conventional building

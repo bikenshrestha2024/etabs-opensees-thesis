@@ -206,7 +206,8 @@ def _define_rc(ops, key, unit_system="kN-m"):
     _define_rc_materials(ops, q, unit_system)
     H=q["width_mm"]*ls; B=q["depth_mm"]*ls; cover=q["cover_mm"]*ls
     tie=q["tie_diameter_mm"]*ls; db=q["bar_diameter_mm"]*ls
-    n=int(q["bars_per_side"])
+    nz=int(q.get("bars_along_z", q["bars_per_side"]))
+    ny=int(q.get("bars_along_y", q["bars_per_side"]))
     # [REF docs/source/components/sections/column_confinement_option.py.md]
     # Legacy patch uses outer hoop face; consistent mode uses the same
     # hoop centreline as the confinement pressure and effective area.
@@ -215,7 +216,12 @@ def _define_rc(ops, key, unit_system="kN-m"):
         raise ValueError("Unknown concrete core patch boundary")
     inset=cover+tie/2 if boundary=="HOOP_CENTRELINE" else cover
     cy=H/2-inset; cz=B/2-inset
-    if min(cy,cz)<=0 or n<2: raise ValueError(f"Invalid RC section configuration: {key}")
+    if min(cy,cz)<=0 or min(ny,nz)<2: raise ValueError(f"Invalid RC section configuration: {key}")
+    offset_mm=q["cover_mm"]+q["tie_diameter_mm"]+q["bar_diameter_mm"]/2
+    y=(q["width_mm"]/2-offset_mm)*ls
+    z=(q["depth_mm"]/2-offset_mm)*ls
+    if min(y,z)<=0:
+        raise ValueError(f"Reinforcement lies outside the RC section: {key}")
     # Add elastic Saint-Venant torsion so the 3-D forceBeamColumn section is
     # stable in torsion. Flexure/axial response remains nonlinear fiber-based.
     # [REF IS 456:2000 Cl. 6.2.3.1 (Ec = 5000 sqrt(fck); see LITERATURE/Concrete/NONLINEAR_CONCRETE_PARAMETER_REGISTER.md C09)]
@@ -233,19 +239,17 @@ def _define_rc(ops, key, unit_system="kN-m"):
     ops.patch("rect", int(q["cover_tag"]), int(q["cover_fibers"]), int(q["core_fibers"])*2, cy, -B/2, H/2, B/2)
     ops.patch("rect", int(q["cover_tag"]), int(q["core_fibers"]), int(q["cover_fibers"]), -cy, -B/2, cy, -cz)
     ops.patch("rect", int(q["cover_tag"]), int(q["core_fibers"]), int(q["cover_fibers"]), -cy, cz, cy, B/2)
-    area=math.pi*db**2/4; offset=q["cover_mm"]+q["tie_diameter_mm"]+q["bar_diameter_mm"]/2
-    y=q["width_mm"]/2-offset; z=q["depth_mm"]/2-offset
-    y*=ls; z*=ls
-    for j in range(n):
-        zz=-z+2*z*j/(n-1)
+    area=math.pi*db**2/4
+    for j in range(nz):
+        zz=-z+2*z*j/(nz-1)
         ops.fiber(y, zz, area, int(q["rebar_tag"]))
         ops.fiber(-y, zz, area, int(q["rebar_tag"]))
-    for j in range(1,n-1):
-        yy=-y+2*y*j/(n-1)
+    for j in range(1,ny-1):
+        yy=-y+2*y*j/(ny-1)
         ops.fiber(yy, z, area, int(q["rebar_tag"]))
         ops.fiber(yy, -z, area, int(q["rebar_tag"]))
     return {"section_tag": int(q["section_tag"]), "width_mm": q["width_mm"],
-            "depth_mm": q["depth_mm"], "bars": 4*n-4,
+            "depth_mm": q["depth_mm"], "bars": 2*(ny+nz)-4,
             "G_MPa_for_torsion": G_mpa, "J_mm4_for_torsion": J_mm4,
             "GJ_model_units": GJ_model, "poisson_ratio_assumed": nu,
             "configuration": q, "unit_system": unit_system}

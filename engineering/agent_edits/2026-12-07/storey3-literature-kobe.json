@@ -1,0 +1,27 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T17:44:15Z",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "fde55f9809c4ee21b6a3347c79387ace4f9de894",
+  "branch": "main",
+  "scope": "Run the transferred Storey 3 conventional-brace research model with distinct frame roles and an explicit wall boundary assignment. Review the supplied C10 benchmark archives.",
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1"
+  },
+  "findings_and_changes": [
+    "Used existing verified-source register values for Marder CYC, Rodrigues PC01-N19 and Salawdeh–Goggins G2. Added scoped beam and column research overrides and independent bar counts on both pairs of faces.",
+    "Verified the 350-panel PEER boundary assumption against the local wall mesh and its 100 source openings. Reviewed the published Shegay C10 simulation section geometry and processed experimental hysteresis separately.",
+    "Recorded the two checked Kobe orientations, response curves and trace limits in the validation report. Corrected the legacy nominal frame material label for future overridden cases."
+  ],
+  "verification": {
+    "final_focused_tests": "142 passed, 1 skipped, 178 subtests passed.",
+    "wider_suite": "4,431 passed, 79 skipped and 42 failed checks during the unnormalized Windows run. The 30 unique affected tests reran with the Git and temporary-path environment normalized: 27 passed, 3 skipped and 21 subtests passed.",
+    "static_audits": "Strict inventory, numbering and navigation passed. Literature source map and regenerated NLTHA use map passed their check modes.",
+    "native_runs": "OpenSeesPy 3.8.0 Windows. Kobe XY and YX reached 0.100 s with 20 accepted Newton increments and zero rejected attempts in both cases. Verified hashed response ZIP and actual input component swaps."
+  }
+}
