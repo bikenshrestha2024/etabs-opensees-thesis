@@ -307,15 +307,29 @@ def _review_matches(audit, output_dir, zip_dir, base_name):
             if (prior.get("review_content_sha256") != audit["review_content_sha256"]
                     or prior.get("output_folder") != str(folder) or prior.get("output_zip") != str(archive)):
                 continue
+            notes = ("EVIDENCE_FILE_PATHS.txt", "README_UPLOAD_FIRST.txt", "REVIEW_76_NODES_FIRST.txt")
+            packaged = prior["packaged_files"]
+            expected_files = {manifest.name, *notes, *(item["relative_path"] for item in packaged)}
+            if len(expected_files) != len(packaged) + len(notes) + 1:
+                continue
+            entries = list(folder.rglob("*"))
+            if any(is_linked_path(entry) for entry in entries):
+                continue
+            if {entry.relative_to(folder).as_posix() for entry in entries
+                    if entry.is_file()} != expected_files:
+                continue
             with zipfile.ZipFile(archive) as bundle:
                 prefix = folder.name + "/"
+                names = bundle.namelist()
+                if (len(names) != len(expected_files)
+                        or set(names) != {prefix + name for name in expected_files}):
+                    continue
                 if bundle.read(prefix + manifest.name) != encoded:
                     continue
-                notes = ("EVIDENCE_FILE_PATHS.txt", "README_UPLOAD_FIRST.txt", "REVIEW_76_NODES_FIRST.txt")
                 if any(is_linked_path(folder/name) or (folder/name).read_bytes() != bundle.read(prefix + name)
                        for name in notes):
                     continue
-                for item in prior["packaged_files"]:
+                for item in packaged:
                     member = folder / item["relative_path"]
                     if (not member.is_relative_to(folder) or ".." in member.parts
                             or any(is_linked_path(part) for part in (member, *member.parents)
@@ -613,7 +627,10 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
                            and not is_linked_path(directory/name)]
                 for name in sorted(filenames):
                     candidate = directory/name
+                    # A legacy flat run can share the workspace with the
+                    # upload pointer, which changes after every publication.
                     if (candidate.suffix.lower() not in allowed_run_suffixes or name.endswith(".processing.json")
+                            or name == "LATEST_GRAVITY_UPLOAD.txt"
                             or str(candidate) in existing_sources or is_linked_path(candidate)):
                         continue
                     rel = candidate.relative_to(run_root)

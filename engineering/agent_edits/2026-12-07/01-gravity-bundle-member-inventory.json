@@ -1,0 +1,40 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "2cbef93b7dba84fb0c4c4299fbeafe802bb5b3e8",
+  "branch": "fix/20261207-gravity-bundle-member-inventory",
+  "recorded_utc": "2026-12-07T07:45:48Z",
+  "target_folder": "REVIEW_MAIN/01_GRAVITY",
+  "scope": "Verify exact membership of saved Module 17 gravity bundle pairs before reusing them.",
+  "actual_source_inspection": {
+    "review_directory": "22 tracked files at the baseline. Inspected the current review entry and the previous gravity publication findings. Full historical and function-level review is incomplete.",
+    "owner": "components/gravity/comparison_bundle.py, _review_matches and the staging/publication section of export_bundle",
+    "callers": "Traced package_gravity_review in components/gravity/evidence_workflow.py, the upload pointer, the bundle CLI, and the existing reuse tests.",
+    "prior_work": "Checked the earlier atomic publication and repeated-export changes, documented output paths, and open pull requests. Reused the existing manifest and revision mechanism."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "Full 1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_project_edb_workbook_and_native_results": "UNAVAILABLE"
+  },
+  "findings": [
+    "Previously the reuse path verified declared files but ignored unlisted files in the expanded package or archive. Name-based ZIP lookups also left duplicate members undetected.",
+    "Reuse now requires the manifest inventory and four package metadata files in both outputs, with unique ZIP names and unlinked expanded entries. Existing file hash checks remain in place.",
+    "Keep supplementary evidence outside an already published revision. An altered package is preserved and a valid revision is selected or created.",
+    "The generic flat-run scan was including LATEST_GRAVITY_UPLOAD.txt, causing consecutive unchanged exports to create new revisions. Exclude the navigation pointer from the payload."
+  ],
+  "verification": {
+    "baseline": "Three cases reproduced the reuse failure: extra file in the expanded folder, extra ZIP member, and duplicate ZIP member. The flat-run workflow also reproduced the pointer causing the unchanged export to get a second revision.",
+    "focused": "68 tests and 57 subtests passed across gravity bundle and upload workflow, Excel workbook publication, load purpose and the read-first engineering contract.",
+    "replay": "The public Module 17 packaging entry advanced the pointer to a clean revision, preserved the previous archive, and reused the new revision on repeat. Reopened the bundled synthetic XLSX with openpyxl and confirmed its 50 kN source row."
+  },
+  "acceptance": {
+    "local_zip_and_folder_reuse": "TESTED",
+    "native_etabs_and_project_workbook": "NOT_VERIFIED",
+    "pointwise_reaction_equivalence": "NOT_VERIFIED"
+  }
+}
