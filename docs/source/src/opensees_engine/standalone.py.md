@@ -4,6 +4,9 @@
 
 `axial_cantilever_check(data, results)` compares a **two-node vertical axial synthetic cantilever** against the elementary elastic axial solution. Its endpoint selection must use element tag references, not node-list order; regression `tests/verify_standalone_neutral_model.py` checks reversed input ordering. Units are kN-m-s, displacement m, reactions kN/kNm. This is not 3D RCC wall/shell/FVD/BRB/full NLTHA validation; `etabs_equivalence=NOT_APPLICABLE`.
 
+The comparison requires the result's `model_sha256` to match the supplied
+input before evaluating displacements. The [standalone benchmark CLI](../../tools/run_standalone_benchmark.py.md) publishes the bound input and result together.
+
 
 ## 3D force and moment equilibrium gate (2026-11-15)
 
