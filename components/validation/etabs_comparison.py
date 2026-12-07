@@ -21,7 +21,7 @@ def _derived_folder(name):
 
 def _selected_case_run(export, location):
     from components.inputs.export_mirror import is_linked_path
-    from components.inputs.output_contract import inspect_case_manifest
+    from components.inputs.output_contract import STATE_RUN_ID, inspect_case_manifest
     from components.inputs.output_layout import STAGE_FOLDERS
 
     if not location.is_relative_to(export):
@@ -42,6 +42,8 @@ def _selected_case_run(export, location):
             if report['valid']:
                 return candidate, report
             problems.extend(report['issues'])
+    if not problems and STATE_RUN_ID.fullmatch(parts[3]):
+        problems.append('MISSING_CASE_MANIFEST')
     if problems:
         raise ValueError('Invalid selected comparison run: ' + ', '.join(problems))
     return None
@@ -184,13 +186,6 @@ def _modal_comparison_source(folder, root, selected_modal, state, model_sha,
 
     filename = 'NBC105_Modal_V111.json'
     if selected_modal:
-        run, report = selected_modal
-        if report['solver_status'] != 'COMPLETED_SOLVER_ONLY':
-            issues.append(str(run) + ': selected modal run requires COMPLETED_SOLVER_ONLY')
-            return None, True
-        if report['state'] != state or report.get('model_sha256') not in (None, model_sha):
-            issues.append(str(run) + ': selected modal state or assembled model SHA mismatch')
-            return None, True
         result = root / filename
         if is_linked_path(result) or not result.is_file():
             issues.append(str(result) + ': missing or linked selected modal result')
@@ -211,6 +206,7 @@ def collect(folder, issues=None, *, results_root=None, expected_support_case='PH
     Historical model outputs without a model hash remain on disk but are not
     silently imported. A result with a different hash is excluded. Separate
     model and limit-state identity is more important than a filename match.
+    A selected manifested run supplies only its own completed stage results.
 
     [REF docs/source/components/validation/etabs_comparison.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]
     """
@@ -225,9 +221,9 @@ def collect(folder, issues=None, *, results_root=None, expected_support_case='PH
     root=(require_unlinked_export_path(results_root).resolve() if results_root is not None
           else folder/'OpenSees_Analysis_Results')
     run = _selected_case_run(export_root_for(folder), root) if results_root is not None else None
-    selected_modal = run if run and run[1]['stage'] == '04_MODAL' else None
+    selected_stage = run[1]['stage'] if run else None
     if run:
-        root = run[0] / '02_RESULTS'
+        root = require_unlinked_export_path(run[0] / '02_RESULTS')
     rows={}
     ambiguous=set()
     issues=[] if issues is None else issues
@@ -238,12 +234,20 @@ def collect(folder, issues=None, *, results_root=None, expected_support_case='PH
     selected_state,state_note=source_limit_state(folder)
     if selected_state is None:
         raise ValueError('Cannot prove one-model/one-state ETABS comparison: '+state_note)
-    # Search the selected output root and the canonical source-bound root.
-    # Existing strict model hash/limit-state gates still reject stale evidence.
-    # Search stage-owned result roots plus historical shared outputs.
-    # Saved-case model SHA and ULS/SLS checks below remain mandatory.
+    if run:
+        case, manifest = run
+        if manifest['solver_status'] != 'COMPLETED_SOLVER_ONLY':
+            issues.append(f'{case}: selected comparison run requires COMPLETED_SOLVER_ONLY')
+            return []
+        if manifest['state'] != selected_state or manifest.get('model_sha256') not in (None, expected):
+            issues.append(f'{case}: selected comparison state or assembled model SHA mismatch')
+            return []
+        if selected_stage not in ('03_ESM', '04_MODAL', '05_MRSM'):
+            issues.append(f'{case}: no normalized comparison reader for selected stage {selected_stage}')
+            return []
+    # Only project and legacy selections browse neighboring result roots.
     scan_roots = [root]
-    candidates=() if selected_modal else (
+    candidates=() if run else (
         *result_roots(folder, stages=('GRAVITY','ESM','MODAL','MRSM',
                                       'LTHA','NLTHA'), include_legacy=True),
         analysis_output_folder(folder, selected_state, stage='ESM'),
@@ -254,8 +258,10 @@ def collect(folder, issues=None, *, results_root=None, expected_support_case='PH
         candidate = Path(candidate).resolve()
         if candidate.is_dir() and candidate not in scan_roots:
             scan_roots.append(candidate)
-    def scan(pattern, *, esm=False):
-        selected_esm=(results_root is not None and esm and
+    def scan(pattern, *, stage):
+        if selected_stage is not None and selected_stage != stage:
+            return
+        selected_esm=(results_root is not None and stage == '03_ESM' and
                       any(root.glob('NBC105_ESM_OpenSees_Response_*.json')))
         bases=[root] if selected_esm else scan_roots
         seen = set()
@@ -308,10 +314,12 @@ def collect(folder, issues=None, *, results_root=None, expected_support_case='PH
             return False
         return True
     state=selected_state
-    p,check_execution = _modal_comparison_source(
-        folder, root, selected_modal, state, expected, expected_support_case,
-        expected_mass_policy, issues,
-    )
+    p, check_execution = None, False
+    if selected_stage in (None, '04_MODAL'):
+        p, check_execution = _modal_comparison_source(
+            folder, root, selected_stage == '04_MODAL', state, expected, expected_support_case,
+            expected_mass_policy, issues,
+        )
     if p is not None:
         try:
             d = json.loads(p.read_text(encoding='utf-8-sig'))
@@ -337,7 +345,7 @@ def collect(folder, issues=None, *, results_root=None, expected_support_case='PH
             for axis in ('X','Y'):
                 add('MODAL',state,'MODAL',axis,'ALL','cumulative_mass','percent','modal_mass',
                     d.get('cumulative_U'+axis+'_percent'),p,execution)
-    for p in scan('MRSM_Results_V132.json'):
+    for p in scan('MRSM_Results_V132.json', stage='05_MRSM'):
         if already_collected(p):continue
         document=json.loads(p.read_text(encoding='utf-8-sig'))
         if not isinstance(document,dict):
@@ -364,7 +372,7 @@ def collect(folder, issues=None, *, results_root=None, expected_support_case='PH
                 add('MRSM',state,case,axis,r['story_number'],'drift_ratio',
                     'ratio','CQC_design_unscaled_by_7_5',r.get('design_drift_ratio'),p,execution)
     esm_profiles={}
-    for p in scan('NBC105_ESM_OpenSees_Response_*.json',esm=True):
+    for p in scan('NBC105_ESM_OpenSees_Response_*.json', stage='03_ESM'):
         if 'Response_META_' in p.name:continue
         document=json.loads(p.read_text(encoding='utf-8-sig'))
         if isinstance(document,list):
@@ -423,7 +431,7 @@ def collect(folder, issues=None, *, results_root=None, expected_support_case='PH
     # Optional full-node static displacement comparison. The ETABS point
     # name is the only supported location key; generated mesh nodes without
     # native ETABS counterparts remain in raw CSV, not invented matches.
-    for p in scan('NBC105_ESM_All_Node_Displacements_*.csv',esm=True):
+    for p in scan('NBC105_ESM_All_Node_Displacements_*.csv', stage='03_ESM'):
         with p.open('r',newline='',encoding='utf-8-sig') as f:
             records=list(csv.DictReader(f))
         if not records:continue
