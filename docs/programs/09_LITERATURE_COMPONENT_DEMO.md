@@ -21,3 +21,8 @@ Review the program's actual run logs, input assumptions, generated files and sol
 ## Run ownership and source evidence
 
 Choose the parent output folder in Module 15; new comparisons receive unique Demo_* child directories. Direct CLI usage: `python OpenSees_Literature_Demo_V137.py --record benchmarks/elCentro.at2 --out <fresh-run-directory> --dt .0025 --factor 1.0`. The original AT2 bytes are read once, with both case summaries carrying the same SHA-256. Reused suite output is rejected, including prior failed attempts. Existing saved folders remain viewable. This isolated RC portal is not the project M0–M6 model or a spectrum-matched Nepal assessment. [Technical review](../source/components/nonlinear_time_history/literature_demo.py.md).
+
+The final `Demo_Comparison.json` is published after both figures and the run log.
+The viewer checks the expected files before opening a managed run. Older
+exports containing just the response histories can still be opened.
+[Bundled input and outputs](../../benchmarks/README.md)
