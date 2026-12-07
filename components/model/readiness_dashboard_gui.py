@@ -14,7 +14,7 @@ import subprocess
 import sys
 import webbrowser
 
-from components.model.readiness_dashboard import audit, export_report, discover_project_model
+from components.model.readiness_dashboard import audit, discover_project_model, publish_readiness_audit
 from components.shared.workflow_registry import resolve_launcher
 
 
@@ -275,10 +275,8 @@ def launch(parent, folder):
         try:
             if not state["report"]:
                 raise ValueError("Refresh and assess before exporting")
-            from components.inputs.output_layout import owned_run_destination
-            target = owned_run_destination(
-                project_var.get(), "SOFTWARE_DIAGNOSTICS", "READINESS_AUDIT")
-            js, md = export_report(state["report"], target)
+            js, md = publish_readiness_audit(state["report"], project_var.get().strip(),
+                                             model_script=model_var.get().strip() or None)
             messagebox.showinfo("Readiness exported",
                 "Read-only evidence audit saved:\n" + str(js) + "\n" + str(md) +
                 "\n\nNo engineering approval was granted.", parent=win)

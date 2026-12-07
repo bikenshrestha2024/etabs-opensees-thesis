@@ -6,7 +6,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from components.model.readiness_dashboard import GROUPS, audit, export_report, discover_project_model
+from components.model.readiness_dashboard import (
+    GROUPS, audit, discover_project_model, export_report, publish_readiness_audit,
+)
 
 class ReadinessTests(unittest.TestCase):
     def test_discover_unique_nonlin_builder_for_inspection_only(self):
@@ -199,6 +201,78 @@ class ReadinessTests(unittest.TestCase):
             loaded = json.loads(paths[0].read_text(encoding="utf-8"))
             self.assertFalse(loaded["approved_for_nltha"])
             self.assertIn("## Evidence detail", paths[1].read_text(encoding="utf-8"))
+
+    def test_dashboard_exports_are_independent_diagnostic_runs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            model = root / "model.py"
+            model.write_text("pass\n", encoding="utf-8")
+            report = audit(root, model)
+            first_json, first_md = publish_readiness_audit(report, root, model_script=model)
+            first_bytes = (first_json.read_bytes(), first_md.read_bytes())
+            refreshed = audit(root, model)
+            refreshed["created_at_utc"] = "2026-12-07T01:00:00+00:00"
+            second_json, second_md = publish_readiness_audit(refreshed, root, model_script=model)
+
+            self.assertNotEqual(first_json.parent, second_json.parent)
+            self.assertEqual((first_json.read_bytes(), first_md.read_bytes()), first_bytes)
+            self.assertEqual(second_md.parent, second_json.parent)
+            run = second_json.parent.parent
+            owner = root / "09_SOFTWARE_DIAGNOSTICS" / "RUNS" / "SOURCE_ONLY" / "READINESS_AUDIT"
+            self.assertEqual(run.parent, owner)
+            self.assertEqual(second_json.parent.name, "02_RESULTS")
+            manifest = json.loads((run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json").read_text())
+            self.assertEqual(manifest["source_script_sha256"], report["model_sha256"])
+            self.assertEqual(manifest["solver_status"], "INCOMPLETE")
+            self.assertEqual(manifest["structural_acceptance"], "NOT_VERIFIED")
+            self.assertEqual(json.loads(second_json.read_text(encoding="utf-8")), refreshed)
+
+    def test_dashboard_requires_an_assessment_for_the_selected_project(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            previous = root / "previous"
+            selected = root / "selection"
+            previous.mkdir()
+            selected.mkdir()
+            report = audit(previous)
+
+            with self.assertRaisesRegex(ValueError, "Refresh and assess"):
+                publish_readiness_audit(report, selected)
+
+            self.assertEqual(list(selected.iterdir()), [])
+
+    def test_dashboard_requires_an_assessment_for_the_selected_model(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            model = root / "assessed.py"
+            model.write_text("pass\n", encoding="utf-8")
+            report = audit(root, model)
+
+            with self.assertRaisesRegex(ValueError, "Refresh and assess"):
+                publish_readiness_audit(report, root, model_script=root / "selection.py")
+
+            self.assertFalse((root / "09_SOFTWARE_DIAGNOSTICS").exists())
+
+    def test_failed_dashboard_export_has_no_completed_report(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            report = audit(root)
+            original_write = Path.write_text
+
+            def fail_markdown(path, content, *args, **kwargs):
+                if path.name == "Nonlinear_Readiness_Audit.md":
+                    raise OSError("simulated Markdown write failure")
+                return original_write(path, content, *args, **kwargs)
+
+            with patch.object(Path, "write_text", fail_markdown):
+                with self.assertRaisesRegex(OSError, "simulated Markdown write failure"):
+                    publish_readiness_audit(report, root)
+
+            manifest_path, = root.rglob("CASE_MANIFEST.json")
+            manifest = json.loads(manifest_path.read_text())
+            self.assertEqual(manifest["solver_status"], "FAILED")
+            self.assertEqual(manifest["structural_acceptance"], "NOT_VERIFIED")
+            self.assertEqual(list((manifest_path.parent.parent / "02_RESULTS").iterdir()), [])
 
 if __name__ == "__main__":
     unittest.main()
