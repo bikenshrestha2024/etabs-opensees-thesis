@@ -20,6 +20,19 @@ Use the same command with `--table curves --output "path/to/05_COMPARISONS/Kobe_
 
 Add `--include-histories` to the three-lot XLSX command to include the accepted building, component and device histories and all available force–displacement curves alongside the default comparison sheets. For large runs, export an individual history to CSV with `--table building_history`, `--table component_history` or `--table device_history`.
 
+### Require the study's role map and complete histories
+
+```powershell
+python 33_COMPARE_OUTRIGGERS.py --lots "conventional/02_RESULTS" "fvd/02_RESULTS" "brb/02_RESULTS" `
+  --study-role-review "Storey3_ETABS_Role_Review.json" --output "05_COMPARISONS/Kobe_ULS_Study.xlsx"
+```
+
+The review JSON uses `scope: SOURCE_ROLE_REVIEW_ONLY`, the `etabs_workbook_sha256` of the reviewed reference, and `display_member_roles` mapping ETABS unique frame IDs to CO, BT and CT. The reader compares that entire map to the original staged source members with their recorded roles. An assigned FVD or BRB replaces its source brace in the response inventory and retains the original ETABS ID and role. The workbook records the review file SHA-256 alongside the declared ETABS workbook SHA-256. The review is a check of IDs and roles. Geometric and native source equivalence have their own checks.
+
+Use `--component-history all` in Stage 38. Study mode compares the complete recorder target inventory to the staged beams, columns, braces and wall panels. For both orientations it checks accepted building displacement and drift, the six summed support reactions and base-shear curve, required component channels, and the active device force, stroke and velocity histories and demand table. Missing required channels reject publication even if the file manifest claims they were recorded. Native section, strain and fatigue diagnostics keep their available-channel status.
+
+The default three-lot XLSX still uses compact comparison sheets. Study mode checks all required time histories even if a compact report omits them. Use `--include-histories` to include those histories in Excel or `--table component_history --output Component_History.csv` for a streamed table. The same study check works with `--lot` and with the explicit `--short-trial` scope.
+
 The default comparison requires the full-duration Stage 38 numerical-screen status. It reopens both accepted histories and checks their original hashes, case summaries, completion gates, and bidirectional input command evidence. The locked A/B fingerprint comes from the committed waveform register and the staged input evidence. The reader can work after the original waveform paths are unavailable. A legacy solver-generated element map inside `isolated_model` is treated as derived output when it is absent from the source receipts. An input element map declared in those receipts must still match its hash.
 
 ### Export one verified lot

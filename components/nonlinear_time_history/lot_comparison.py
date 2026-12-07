@@ -20,6 +20,7 @@ from components.model.support_case_contract import PROJECT_PRIMARY_32
 from components.nonlinear_time_history.component_response import (
     NATIVE as COMPONENT_NATIVE, NUMERIC as COMPONENT_NUMERIC,
     REQUESTED_CATEGORIES, REQUIRED_COMPONENT_CHANNELS, ROLE_NAMES, force_displacement_reversals,
+    select_components,
 )
 from components.nonlinear_time_history.device_recording import active_device_catalog
 from components.nonlinear_time_history.direct_existing_model import (
@@ -195,7 +196,66 @@ def _response_artifacts(case, summary, orientation):
     return result
 
 
-def _read_lot(folder, role, *, short_trial=False):
+def _read_study_review(path):
+    digest = source_sha256(path)
+    review = _json(path)
+    _same(source_sha256(path), digest, "ETABS brace role review SHA256")
+    workbook = review.get("etabs_workbook_sha256")
+    roles = review.get("display_member_roles")
+    if (review.get("scope") != "SOURCE_ROLE_REVIEW_ONLY"
+            or not isinstance(workbook, str) or len(workbook) != 64
+            or any(c not in "0123456789abcdef" for c in workbook)
+            or not isinstance(roles, dict)
+            or any(not obj.strip() or obj != obj.strip() or code not in ("CO", "BT", "CT")
+                   for obj, code in roles.items())
+            or set(roles.values()) != {"CO", "BT", "CT"}):
+        raise ValueError("ETABS brace role review requires a workbook SHA256 and CO, BT and CT assignments")
+    return roles, dict(etabs_brace_review_sha256=digest, etabs_reference_workbook_sha256=workbook)
+
+
+def _study_targets(role, model, member_roles, reviewed_roles, catalog):
+    all_targets = select_components(model, member_roles, mode="all")
+    brace_roles = {category: code for code, category in ROLE_NAMES.items()}
+    actual = {t["source_object"]: brace_roles[t["category"]]
+              for t in all_targets if t["category"] in brace_roles}
+    missing = reviewed_roles.keys() - actual.keys()
+    unexpected = actual.keys() - reviewed_roles.keys()
+    different = sum(actual[obj] != reviewed_roles[obj] for obj in actual.keys() & reviewed_roles.keys())
+    if missing or unexpected or different:
+        raise ValueError(f"{role}: mismatched ETABS brace roles "
+                         f"({len(missing)} missing objects, {len(unexpected)} unreviewed objects, "
+                         f"{different} different roles)")
+    if not {"BEAM", "COLUMN", "SHEAR WALL"}.issubset(t["category"] for t in all_targets):
+        raise ValueError(f"{role}: study model requires source beams, columns and shear walls")
+    replacements = {item["tag"] for item in catalog}
+    return {t["element_tag"]: (t["source_namespace"], t["source_object"], t["category"])
+            for t in all_targets if t["element_tag"] not in replacements}
+
+
+def _check_study_case(role, orientation, case, targets):
+    required = {"base_shear_roof_displacement", "component_coverage", "component_accepted_history"}
+    if case["catalog"]:
+        required.update(("device_accepted_history", "device_demand"))
+    missing = required.difference(case["artifacts"])
+    if missing:
+        raise ValueError(f"{role} {orientation}: missing study response artifacts {', '.join(sorted(missing))}")
+    if not case["storeys"] or case["component_mode"] != "all":
+        raise ValueError(f"{role} {orientation}: study export requires diaphragms and --component-history all")
+    coverage = _component_coverage(case)
+    recorded = {item["element_tag"]: (item["source_namespace"], item["source_object"], item["category"])
+                for item in coverage}
+    if len(coverage) != len(recorded) or recorded != targets:
+        raise ValueError(f"{role} {orientation}: component recorder targets differ from the study model")
+    for item in coverage:
+        channels = set(REQUIRED_COMPONENT_CHANNELS[item["category"]])
+        absent = channels.difference(item.get("all_accepted_channels", ()))
+        if absent:
+            raise ValueError(f"{role} {orientation}: element {item['element_tag']} missing accepted channels "
+                             + ", ".join(sorted(absent)))
+    case["study_responses"] = True
+
+
+def _read_lot(folder, role, *, short_trial=False, reviewed_roles=None):
     status = _json(folder / STATUS_FILE)
     expected_status = ("EXPLORATORY_TRUNCATED_TRIAL_ONLY" if short_trial
                        else "EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN")
@@ -241,6 +301,7 @@ def _read_lot(folder, role, *, short_trial=False):
     member_roles = _json(staged / REQUIRED_SOURCE_FILES[1]).get("display_member_roles") or {}
     if not isinstance(member_roles, dict):
         raise ValueError(f"{role}: invalid staged display_member_roles")
+    targets = None if reviewed_roles is None else _study_targets(role, model, member_roles, reviewed_roles, catalog)
     for device in catalog:
         device["source_brace_role"] = member_identity("BRACE", member_roles.get(device["source_frame"]))["brace_role"]
     diaphragms = sorted(model.get("diaphragms", ()), key=lambda group: group["master_xyz"][2])
@@ -303,6 +364,8 @@ def _read_lot(folder, role, *, short_trial=False):
                                   material=material_settings, artifacts=artifacts,
                                   history=case / HISTORY_FILE, catalog=catalog, roof_story=roof_story, storeys=storeys,
                                   component_mode=config.get("component_history", "off"))
+        if targets is not None:
+            _check_study_case(role, orientation, cases[orientation], targets)
 
     external = {}
     for config_key, hash_key in (("wall_openings_manifest", "expected_wall_openings_sha256"),
@@ -523,7 +586,17 @@ def _building_history_rows(orientation, role, case):
     common["accepted_history_sha256"] = case["verified"]["history_sha256"]
     storeys = case["storeys"]
     adjacent_storeys = tuple(zip((None, *storeys), storeys))
+    required = set()
+    if case.get("study_responses"):
+        required.update(REACTION_COMPONENTS, ("base_shear_X_kN", "base_shear_Y_kN"),
+                        (f"{case['roof_story']}_{key}" for key in ("UZ_m", "RZ_rad")),
+                        (f"{story}_{key}" for story in storeys for key in ("UX_m", "UY_m", "drift_X", "drift_Y")))
     for row in _checked_history(case):
+        if required:
+            missing = required.difference(row)
+            if missing:
+                raise ValueError(f"{role} {orientation}: missing building channels {', '.join(sorted(missing))}")
+            required.clear()
         sample = dict(**common, time_s=float(row["time_s"]))
         for channel, value in row.items():
             family = None
@@ -575,6 +648,11 @@ def _component_history_rows(orientation, role, case):
         result = dict(**common, time_s=float(accepted["time_s"]), element_tag=tag, source_namespace=namespace,
                       source_object=obj, category=category, source_brace_role=component_roles.get(category, ""))
         result.update((key, _optional_response(raw, key)) for key in COMPONENT_NUMERIC)
+        if case.get("study_responses"):
+            missing = [key for key in REQUIRED_COMPONENT_CHANNELS[category] if result[key] is None]
+            if missing:
+                raise ValueError(f"{role} {orientation}: missing recorded response for element {tag}: "
+                                 + ", ".join(missing))
         vectors = {}
         for channel in COMPONENT_NATIVE:
             saved = raw.get(channel, "")
@@ -602,13 +680,18 @@ def _device_history_rows(orientation, role, case):
     common.update(accepted_history_sha256=case["verified"]["history_sha256"],
                   recorder_sha256=case["artifacts"][artifact][1])
     device_roles = {str(item["tag"]): item["source_brace_role"] for item in case["catalog"]}
+    required = ("relative_displacement_m", "relative_velocity_m_s", "signed_force_kN")
     for accepted, raw, tag, (namespace, obj, category) in _artifact_rows(
             orientation, role, case, artifact):
         result = dict(**common, time_s=float(accepted["time_s"]), element_tag=tag, source_namespace=namespace,
                       source_object=obj, category=category, source_brace_role=device_roles[tag])
-        for key in ("relative_displacement_m", "relative_velocity_m_s", "signed_force_kN",
-                    "brb_native_core_strain", "brb_native_fatigue_damage"):
+        for key in (*required, "brb_native_core_strain", "brb_native_fatigue_damage"):
             result[key] = _optional_response(raw, key)
+        if case.get("study_responses"):
+            missing = [key for key in required if result[key] is None]
+            if missing:
+                raise ValueError(f"{role} {orientation}: missing recorded response for device {tag}: "
+                                 + ", ".join(missing))
         for key in ("force_response_type", "sign_convention", "qualification", "fatigue_recorder_status"):
             result[key] = raw.get(key) or None
         yield result
@@ -694,11 +777,12 @@ def _device_demands(orientation, role, case):
     _same(source_sha256(path), digest, f"{role} {orientation} device demand SHA256")
 
 
-def _comparison(conventional, fvd, brb, *, short_trial=False):
+def _comparison(conventional, fvd, brb, *, short_trial=False, reviewed_roles=None):
     folders = [Path(path).expanduser().resolve() for path in (conventional, fvd, brb)]
     if len(set(folders)) != len(ROLES):
         raise ValueError("Use three distinct Stage 38 output folders")
-    lots = [_read_lot(folder, role, short_trial=short_trial) for role, folder in zip(ROLES, folders)]
+    lots = [_read_lot(folder, role, short_trial=short_trial, reviewed_roles=reviewed_roles)
+            for role, folder in zip(ROLES, folders)]
     base = lots[0]
     for role, lot in zip(ROLES[1:], lots[1:]):
         _same(lot["trial_duration_s"], base["trial_duration_s"], f"{role} diagnostic duration")
@@ -791,6 +875,20 @@ def _report_rows(comparison, table):
         if scope and table == "summary":
             row["status"] = "EXPLORATORY_SHORT_TRIAL_COMPARISON_NO_APPROVAL"
         yield row
+
+
+def _study_report_rows(report_rows, provenance, table):
+    for row in report_rows(table):
+        yield {**row, **provenance}
+
+
+def _check_omitted_study_tables(report_rows, selected):
+    if "curves" in selected:
+        selected = (*selected, "base_curves")
+    for table in ("building_history", "component_history", "device_history", "base_curves", "device_demands"):
+        if table not in selected:
+            for _ in report_rows(table):
+                pass
 
 
 def compare_lots(conventional, fvd, brb, *, table="summary", short_trial=False):
@@ -890,6 +988,8 @@ def main(argv=None):
     parser.add_argument("--table", choices=REPORT_TABLES, help="Select one table. XLSX also supports a default bundle.")
     parser.add_argument("--include-histories", action="store_true",
                         help="Include checked time series in the three-lot XLSX bundle")
+    parser.add_argument("--study-role-review", type=Path,
+                        help="Require reviewed ETABS roles and complete response histories")
     parser.add_argument("--output", required=True, type=Path, help="New .csv or .xlsx outside the Stage 38 lot directories")
     args = parser.parse_args(argv)
     if args.table == "hysteresis" and not args.short_trial:
@@ -913,9 +1013,14 @@ def main(argv=None):
         parser.error("Select --table for a single-lot CSV")
     if args.include_histories and (args.lot or args.table or suffix != ".xlsx"):
         parser.error("--include-histories requires the three-lot XLSX bundle without --table")
+    if args.study_role_review and suffix == ".csv" and not args.table:
+        parser.error("Select --table for a study CSV")
     try:
+        reviewed_roles, study_provenance = (None, {})
+        if args.study_role_review:
+            reviewed_roles, study_provenance = _read_study_review(args.study_role_review.expanduser())
         if args.lot:
-            lot = _read_lot(folders[0], role, short_trial=args.short_trial)
+            lot = _read_lot(folders[0], role, short_trial=args.short_trial, reviewed_roles=reviewed_roles)
             window = _scope_fields(lot["trial_duration_s"]) or {
                 "comparison_scope": "FULL_RECORD_NUMERICAL_SCREEN",
                 "analyzed_duration_s": lot["cases"]["XY"]["verified"]["last_time_s"],
@@ -924,16 +1029,21 @@ def main(argv=None):
             report_rows = partial(_single_report_rows, lot, role, scope=scope)
             default_tables = _SINGLE_WORKBOOK_TABLES
         else:
-            comparison = _comparison(*folders, short_trial=args.short_trial)
+            comparison = _comparison(*folders, short_trial=args.short_trial, reviewed_roles=reviewed_roles)
             scope = _scope_fields(comparison[0][0]["trial_duration_s"])
             report_rows = partial(_report_rows, comparison)
             default_tables = ("summary", "envelopes", "coverage", "base_curves", "device_demands")
             if args.include_histories:
                 default_tables += _HISTORY_TABLES
+        selected = (args.table,) if args.table else default_tables
+        if study_provenance:
+            _check_omitted_study_tables(report_rows, selected)
+            report_rows = partial(_study_report_rows, report_rows, study_provenance)
+            scope.update(study_provenance)
         with TemporaryDirectory(prefix=".nltha_comparison_", dir=destination.parent) as staging:
             staged = Path(staging) / destination.name
             if suffix == ".xlsx":
-                _write_workbook(staged, report_rows, (args.table,) if args.table else default_tables, scope)
+                _write_workbook(staged, report_rows, selected, scope)
             else:
                 _write_csv(staged, report_rows(args.table or "summary"))
             # Publish a complete new file atomically. Neither operation replaces a concurrent target.
