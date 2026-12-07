@@ -1,6 +1,9 @@
-> **12 November 2026 — ESM UI, combined categorized exports and ETABS mapping safety:** [Latest evidence and correction record](20261112_ESM_GUI_EXPORT_CASE_MAPPING_AND_JOINT_GATES.md). Applied-force charts are not recovered ETABS story shear; native source EDB identity and 6m/12m Aw grouping remain open. The ESM review snapshot is deliberately copy-only and non-certified.
-
 # ESM review — NBC 105:2025 Aw, periods and applicability
+
+The 7 December 2026 review traced the combined workbook and automatic ESM ZIP to their common output stage. Both exporters verify the staged archive before publishing the folder and ZIP. A failed attempt preserves existing packages and their locators. [Output guide](../../docs/programs/12_EQUIVALENT_STATIC.md) · [Review checkpoint](../../engineering/agent_edits/2026-12-07/02-esm-review-output.json)
+
+The 12 November review distinguished applied-force charts from recovered ETABS story shear. Matching the native EDB and verifying the 6 m and 12 m effective wall-area groupings remain open. [ESM GUI and ETABS mapping review](20261112_ESM_GUI_EXPORT_CASE_MAPPING_AND_JOINT_GATES.md) · [Aw validation gates](Aw_Validation/REVIEW_GATES.md)
+
 **RV-ESM-001 Aw-X opening mismatch:** P0 OPEN_HIGH
 **RV-ESM-002 ESM case provenance / source identity:** P0 OPEN_HIGH
 **RV-ESM-003 code eligibility, site class and period:** P0 OPEN_HIGH

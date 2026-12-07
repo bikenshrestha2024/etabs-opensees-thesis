@@ -1,0 +1,56 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "b29744dae29465063fa504ddaadf8ae2d7eac8e9",
+  "branch": "fix/20261207-esm-review-publication",
+  "target_folder": "REVIEW_MAIN/02_ESM",
+  "scope": "Trace Module 22 combined and automatic review exports, including workbook, manifest, ZIP, and locator publication.",
+  "coverage": {
+    "tracked_review_files": 19,
+    "records_inspected": [
+      "REVIEW_MAIN/02_ESM/REVIEW.md",
+      "REVIEW_MAIN/02_ESM/20261123_POST_CONVERSION_ESM_WORKFLOW_AND_OUTPUT_HANDOFF.md (workflow and gate excerpt)",
+      "REVIEW_MAIN/02_ESM/20261117_EXPLICIT_EXCEL_STREAMING_SOURCE_IDENTITY_REVIEW.md",
+      "REVIEW_MAIN/02_ESM/Aw_Validation/REVIEW_GATES.md"
+    ],
+    "source_paths_traced": [
+      "components/equivalent_static/calculation_and_gui.py::_export_combined_results and _auto_bundle_seismic_review",
+      "components/equivalent_static/organized_exports.py::build_combined_esm_export and _matching_combined_snapshot",
+      "components/validation/seismic_review_bundle.py::bundle_seismic_review and _publish_bundle",
+      "components/inputs/output_contract.py::stage_new_report_bundle and stage_new_review_bundle",
+      "components/response_spectrum/model_analysis.py (shared MRSM publisher call sites)"
+    ],
+    "remaining_coverage": "PARTIAL. The other files were inventoried. This pass covers the ESM export publication paths and their callers."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "gravity_benchmark": "Full 1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_geometry_and_native_cases": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The combined exporter published the final folder and wrote directly to the final ZIP. A ZIP write failure left both an incomplete archive and an expanded review without a matching package. The exporter now stages both artifacts and performs CRC verification before publication.",
+    "The automatic exporter staged its ZIP under the snapshot root and used a rename that can replace a competing file on POSIX. Both exporters now stage each artifact on its destination filesystem and use the same exclusive ZIP publication. A publication failure rolls back the new folder before either exporter advances its locator.",
+    "Existing ESM folder owners, workbook fields, result states, manifest schema, and archive member paths retain their contracts. The common automatic MRSM caller retains its case-local output owner."
+  ],
+  "verification": {
+    "baseline_replay": "Three regression tests failed on the baseline, reproducing an incomplete combined pair, missing CRC validation and overwrite of an intervening automatic ZIP.",
+    "focused_tests": "25 tests and two subtests passed. Combined failure and retry tests use a real synthetic inspection workbook. The automatic race test preserves the competing file and previous locator.",
+    "integrated_tests": "251 tests and 270 subtests passed with one skip across ESM, MRSM and shared output contracts.",
+    "tools": ["Superpowers test-driven development and verification", "GitHub", "Context7 Python documentation", "pytest", "openpyxl"],
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "software_review_publication": "TESTED",
+    "native_windows_etabs_openSees_same_model_response": "NOT_RUN",
+    "nbc_method_eligibility_Aw_T1_and_site_Vs30": "NOT_VERIFIED"
+  },
+  "next_actions": [
+    "Use the same private Windows ESM case for both export actions and verify that the latest locators identify the intended completed packages.",
+    "Bind the reviewed Aw and T1 evidence to the actual EDB and workbook hashes, ULS or SLS state, physical support mapping and native signed-response case. Retain the high-rise ULS comparison-only classification and verify Vs30 separately.",
+    "Continue with REVIEW_MAIN/03_MODAL in the review index."
+  ]
+}

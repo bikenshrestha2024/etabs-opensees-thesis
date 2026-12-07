@@ -90,6 +90,37 @@ class SeismicReviewBundleTests(unittest.TestCase):
         (self.out/"MRSM_ULS"/"MRSM_Results_V132.json").write_text(
             '{"ULS_X_E0":{"base_shear_kN":22.5}}')
 
+    def test_esm_zip_destination_race_preserves_prior_review_and_competing_archive(self):
+        original = bundle_seismic_review(self.src, self.out, method="ESM",
+                                         include_comparison_template=False)
+        archive = Path(original["zip"])
+        snapshot = Path(original["folder"])
+        prior_archive = archive.read_bytes()
+        locator = snapshot.parent / "LATEST_ESM_REVIEW.txt"
+        prior_locator = locator.read_bytes()
+        (self.out / "NBC105_ESM_Force_Profile_ULS_X+_E0_V111.json").write_text('{"force_kN":26}')
+        opened = zipfile.ZipFile.open
+        contested = []
+
+        def publish_competing_archive(bundle, *args, **kwargs):
+            if bundle.mode == "r" and bundle.filename.endswith("_UPLOAD.zip"):
+                target = archive.parent / Path(bundle.filename).name
+                if target != archive and not contested:
+                    target.write_bytes(b"competing archive")
+                    contested.append(target)
+            return opened(bundle, *args, **kwargs)
+
+        with patch.object(zipfile.ZipFile, "open", publish_competing_archive):
+            with self.assertRaises(FileExistsError):
+                bundle_seismic_review(self.src, self.out, method="ESM",
+                                      include_comparison_template=False)
+
+        target, = contested
+        self.assertEqual(target.read_bytes(), b"competing archive")
+        self.assertEqual(archive.read_bytes(), prior_archive)
+        self.assertEqual(locator.read_bytes(), prior_locator)
+        self.assertEqual(set(snapshot.parent.iterdir()), {snapshot, locator})
+
     def test_esm_exact_bytes_deduplicated_restorable(self):
         log = StringIO()
         with redirect_stdout(log):

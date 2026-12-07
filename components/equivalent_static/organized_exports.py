@@ -499,6 +499,7 @@ def build_combined_esm_export(output_root, *, allow_incomplete=False):
         establish native ETABS equivalence or NBC high-rise code acceptance.
     """
     from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_contract import stage_new_review_bundle
     from components.inputs.output_layout import review_snapshots_for
 
     root = require_unlinked_export_path(output_root).resolve(strict=True)
@@ -530,82 +531,85 @@ def build_combined_esm_export(output_root, *, allow_incomplete=False):
     existing = _matching_combined_snapshot(reviews, archives, revision)
     if existing is not None:
         return _combined_export_result(*existing, latest, reused=True)
-    snapshot.mkdir(parents=True, exist_ok=False)
-    manifest = []
-    for module, source, digest, size in inputs:
-        case, state = _case_info(source)
-        destination_dir = snapshot / _MODULES[module] / state / case / _CATEGORIES[source.suffix.lower()]
-        destination_dir.mkdir(parents=True, exist_ok=True)
-        target = destination_dir / source.name
-        if target.exists() and _sha256(target) != digest:
-            target = destination_dir / (source.stem + "_" + digest[:12] + source.suffix)
-        if not target.exists():
-            shutil.copy2(source, target)
-        if _sha256(target) != digest or target.stat().st_size != size:
-            raise OSError(f"ESM review source changed during collection: {source}")
-        manifest.append({
-            "source_path": str(source), "snapshot_path": target.relative_to(snapshot).as_posix(),
-            "sha256": digest, "bytes": size,
-            "module": _MODULES[module], "state": state, "case": case,
-        })
-    workbook = snapshot / "ESM_Combined_Inspection.xlsx"
-    _combined_workbook(workbook, cases, stories, manifest)
-    # Report state must be visible directly inside the workbook, not only JSON.
-    from openpyxl import load_workbook
-    wb = load_workbook(workbook)
-    status_sheet = wb.create_sheet("Solver Batch Status")
-    status_sheet.append(("Item", "Value"))
-    for key in ("status", "completed", "record_count", "expected_scripts", "status_file", "error"):
-        if key in batch:
-            status_sheet.append((key, str(batch[key])))
-    for key in ("missing_cases", "duplicate_cases", "unexpected_cases", "runner_identity_issues", "status_sha256"):
-        if key in batch:
-            status_sheet.append((key, ", ".join(batch[key]) if isinstance(batch[key], list) else str(batch[key])))
-    status_sheet.append(())
-    status_sheet.append(("Case", "Execution status", "Exit code", "Elapsed (s)"))
-    for item in batch.get("records", []):
-        status_sheet.append((item.get("case"), item.get("status"),
-                             item.get("return_code"), item.get("elapsed_s")))
-    status_sheet.append(("Note", "This workbook can contain calculated ESM forces before all solver cases finish."))
-    status_sheet.append(("Engineering status", "NOT NATIVE ETABS VERIFIED; ULS high-rise ESM comparison only"))
-    status_sheet.append(("Calculation JSON", calculation_status))
-    if not cases:
-        status_sheet.append(("Missing data", "No T, V, Wi or Fi inferred; locate source-aligned 03_ESM/RUNS JSON."))
-    from openpyxl.styles import Alignment, Font, PatternFill
-    status_sheet.freeze_panes = "B2"
-    status_sheet.column_dimensions["A"].width = 70
-    status_sheet.column_dimensions["B"].width = 36
-    status_sheet.column_dimensions["C"].width = 18
-    status_sheet.column_dimensions["D"].width = 22
-    for column in status_sheet[1]:
-        column.font = Font(bold=True, color="FFFFFF")
-        column.fill = PatternFill("solid", fgColor="203A5F")
-    for row in status_sheet.iter_rows():
-        for cell in row:
-            cell.alignment = Alignment(vertical="top", wrap_text=False)
-    wb.save(workbook)
-    overview = {
-        "schema": "ESM_ORGANIZED_V1", "source_root": str(root),
-        "created_utc": datetime.now(timezone.utc).isoformat(), "files": manifest,
-        "case_count": len(cases), "story_rows": len(stories),
-        "solver_batch": batch,
-        "calculation_status": calculation_status,
-        "calculation_source_roots": [str(v) for v in calc_roots],
-        "snapshot_status": ("CALCULATIONS_MISSING_SOLVER_ONLY" if not cases else
-                            "COMPLETE_SOLVER_ONLY" if batch["status"] == "COMPLETE_SOLVER_ONLY"
-                            else "PARTIAL_OR_UNVERIFIED"),
-        "acceptance": "COMPARISON_ONLY_NOT_NATIVE_ETABS_OR_NBC_CERTIFICATION",
-        "original_outputs_modified": False,
-        "combined_workbook": workbook.name,
-        "combined_workbook_sha256": _sha256(workbook),
-        "review_content_sha256": revision,
-    }
-    manifest_file = snapshot / "ESM_Export_Manifest.json"
-    manifest_file.write_text(json.dumps(overview, indent=2, ensure_ascii=False), encoding="utf-8")
-    archives.mkdir(parents=True, exist_ok=True)
     archive = archives / ("ESM_Combined_Inspection_" + datetime_token + ".zip")
-    with ZipFile(archive, "x", compression=ZIP_DEFLATED, compresslevel=6) as zipped:
-        for file in sorted(snapshot.rglob("*")):
-            if file.is_file():
-                zipped.write(file, arcname=file.relative_to(snapshot))
+    with stage_new_review_bundle(snapshot, archive) as (staged_snapshot, staged_zip):
+        manifest = []
+        for module, source, digest, size in inputs:
+            case, state = _case_info(source)
+            destination_dir = staged_snapshot / _MODULES[module] / state / case / _CATEGORIES[source.suffix.lower()]
+            destination_dir.mkdir(parents=True, exist_ok=True)
+            target = destination_dir / source.name
+            if target.exists() and _sha256(target) != digest:
+                target = destination_dir / (source.stem + "_" + digest[:12] + source.suffix)
+            if not target.exists():
+                shutil.copy2(source, target)
+            if _sha256(target) != digest or target.stat().st_size != size:
+                raise OSError(f"ESM review source changed during collection: {source}")
+            manifest.append({
+                "source_path": str(source), "snapshot_path": target.relative_to(staged_snapshot).as_posix(),
+                "sha256": digest, "bytes": size,
+                "module": _MODULES[module], "state": state, "case": case,
+            })
+        workbook = staged_snapshot / "ESM_Combined_Inspection.xlsx"
+        _combined_workbook(workbook, cases, stories, manifest)
+        # Report state must be visible directly inside the workbook, not only JSON.
+        from openpyxl import load_workbook
+        wb = load_workbook(workbook)
+        status_sheet = wb.create_sheet("Solver Batch Status")
+        status_sheet.append(("Item", "Value"))
+        for key in ("status", "completed", "record_count", "expected_scripts", "status_file", "error"):
+            if key in batch:
+                status_sheet.append((key, str(batch[key])))
+        for key in ("missing_cases", "duplicate_cases", "unexpected_cases", "runner_identity_issues", "status_sha256"):
+            if key in batch:
+                status_sheet.append((key, ", ".join(batch[key]) if isinstance(batch[key], list) else str(batch[key])))
+        status_sheet.append(())
+        status_sheet.append(("Case", "Execution status", "Exit code", "Elapsed (s)"))
+        for item in batch.get("records", []):
+            status_sheet.append((item.get("case"), item.get("status"),
+                                 item.get("return_code"), item.get("elapsed_s")))
+        status_sheet.append(("Note", "This workbook can contain calculated ESM forces before all solver cases finish."))
+        status_sheet.append(("Engineering status", "NOT NATIVE ETABS VERIFIED; ULS high-rise ESM comparison only"))
+        status_sheet.append(("Calculation JSON", calculation_status))
+        if not cases:
+            status_sheet.append(("Missing data", "No T, V, Wi or Fi inferred; locate source-aligned 03_ESM/RUNS JSON."))
+        from openpyxl.styles import Alignment, Font, PatternFill
+        status_sheet.freeze_panes = "B2"
+        status_sheet.column_dimensions["A"].width = 70
+        status_sheet.column_dimensions["B"].width = 36
+        status_sheet.column_dimensions["C"].width = 18
+        status_sheet.column_dimensions["D"].width = 22
+        for column in status_sheet[1]:
+            column.font = Font(bold=True, color="FFFFFF")
+            column.fill = PatternFill("solid", fgColor="203A5F")
+        for row in status_sheet.iter_rows():
+            for cell in row:
+                cell.alignment = Alignment(vertical="top", wrap_text=False)
+        wb.save(workbook)
+        overview = {
+            "schema": "ESM_ORGANIZED_V1", "source_root": str(root),
+            "created_utc": datetime.now(timezone.utc).isoformat(), "files": manifest,
+            "case_count": len(cases), "story_rows": len(stories),
+            "solver_batch": batch,
+            "calculation_status": calculation_status,
+            "calculation_source_roots": [str(v) for v in calc_roots],
+            "snapshot_status": ("CALCULATIONS_MISSING_SOLVER_ONLY" if not cases else
+                                "COMPLETE_SOLVER_ONLY" if batch["status"] == "COMPLETE_SOLVER_ONLY"
+                                else "PARTIAL_OR_UNVERIFIED"),
+            "acceptance": "COMPARISON_ONLY_NOT_NATIVE_ETABS_OR_NBC_CERTIFICATION",
+            "original_outputs_modified": False,
+            "combined_workbook": workbook.name,
+            "combined_workbook_sha256": _sha256(workbook),
+            "review_content_sha256": revision,
+        }
+        manifest_file = staged_snapshot / "ESM_Export_Manifest.json"
+        manifest_file.write_text(json.dumps(overview, indent=2, ensure_ascii=False), encoding="utf-8")
+        with ZipFile(staged_zip, "x", compression=ZIP_DEFLATED, compresslevel=6) as zipped:
+            for file in sorted(staged_snapshot.rglob("*")):
+                if file.is_file():
+                    zipped.write(file, arcname=file.relative_to(staged_snapshot))
+        with ZipFile(staged_zip) as zipped:
+            invalid = zipped.testzip()
+            if invalid:
+                raise OSError("ESM combined ZIP failed CRC verification: " + invalid)
     return _combined_export_result(snapshot, archive, overview, latest, reused=False)
