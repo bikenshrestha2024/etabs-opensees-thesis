@@ -14,6 +14,7 @@ import math
 import os
 import re
 import tempfile
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from decimal import Decimal
 from numbers import Integral, Real
@@ -145,6 +146,43 @@ def atomic_json(path, data, *, durable=True):
     finally:
         tmp.unlink(missing_ok=True)
     return target
+
+
+@contextmanager
+def stage_new_report_bundle(destination, filenames):
+    """Stage a new report bundle and publish files in the supplied order.
+
+    [REF docs/source/components/inputs/output_contract.py.md]
+    Yield the output and staging directories. Put the index last so a
+    publication failure can leave companions without a completion index.
+    """
+    from components.inputs.export_mirror import require_unlinked_export_path
+
+    names = tuple(filenames)
+    if (not names or any(safe_component(name) != name for name in names)
+            or len({name.casefold() for name in names}) != len(names)):
+        raise ValueError("Report filenames must be distinct portable basenames")
+    output = require_unlinked_export_path(destination).resolve()
+    targets = [require_unlinked_export_path(output / name) for name in names]
+    for target in targets:
+        if target.exists():
+            raise FileExistsError(f"Audit output already exists: {target}")
+    output.mkdir(parents=True, exist_ok=True)
+    require_unlinked_export_path(output)
+    with tempfile.TemporaryDirectory(prefix=".staged_report_", dir=output) as directory:
+        staged = Path(directory)
+        yield output, staged
+
+        sources = [require_unlinked_export_path(staged / name) for name in names]
+        for source in sources:
+            if not source.is_file():
+                raise FileNotFoundError(f"Report was not staged: {source.name}")
+        for source, target in zip(sources, targets):
+            require_unlinked_export_path(target)
+            if os.name == "nt":
+                source.rename(target)
+            else:
+                os.link(source, target)
 
 
 def write_table(path, rows, *, columns):

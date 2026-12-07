@@ -1,7 +1,13 @@
 # 05 — AI agents, low-token context and edit tracking
 
-Canonical rules: [CORE_RULES](../engineering/rules/CORE_RULES.md). Keep existing `AGENTS.md`, `.agents/skills/token-efficient-thesis/SKILL.md`, and `.claude/skills/token-saving/SKILL.md`. Use tool-specific short pointers `CLAUDE.md`, `.github/copilot-instructions.md`, `ai/chatgpt/PROJECT_CONTEXT.md`, and `ai/deepseek/PROJECT_RULES.md`.
+Start with the repository's read-first and cross-agent rules. Open the skill or adapter for the tool in use. [AGENTS.md](../AGENTS.md) · [Core rules](../engineering/rules/CORE_RULES.md) · [Tool and skill index](../engineering/topics/AI_AGENTS.md)
 
-Every agent must search the current module index and duplicate symbols before adding any file. Actual code change editor attribution is recorded in `engineering/agent_edits/`; never infer it from commit author or a label.
+Give the agent a bounded prompt with the goal, source file or function, relevant decision, test, expected artifact, missing native evidence and edit limits. Search the current module registry and existing symbols before adding a file. For an exact commit inventory, generate discovery evidence and search only the relevant paths or symbols. [Prompt templates](../docs/rtfc/README.md) · [Canonical module registry](../engineering/registry/CANONICAL_MODULES.csv)
 
-For new tasks, supply a bounded prompt: goal, source file/function, relevant decision and source, tests, expected output, missing native evidence, and edit limits.
+```powershell
+python tools/repository_semantic_discovery.py --root . --project "D:/Thesis/PrivateExport"
+```
+
+Each invocation creates a new manifested run under `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/REPOSITORY_SEMANTIC_DISCOVERY/`. For temporary standalone or CI reports, use `--out` with a fresh directory. The inventory identifies committed paths and symbols to review and records semantic and engineering acceptance separately. [Source discovery guide](../docs/source/tools/repository_semantic_discovery.py.md)
+
+Record the actual editor, observed model if available, tested revision, inspected scope, remaining checks and next action in `engineering/agent_edits/`. [Attribution rules](../engineering/rules/AI_ATTRIBUTION.md) · [Folder review and findings](../engineering/agent_edits/2026-12-07/05-source-discovery-output.json)
