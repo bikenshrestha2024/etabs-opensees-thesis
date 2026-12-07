@@ -1,0 +1,28 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "integration_base": "1c7b565d0ded5a1d01a7099d54c27b6a1502d014",
+  "scope": "Record the paired short conventional building runs, waveform source dispositions and native wall checks.",
+  "solver_baseline": "b74baeb71114713cab53df477d5901c3f9143d65",
+  "comparison_update": "09f1b3394d2fbf8519ad8427a928e938f5e87336",
+  "trial": {
+    "events": [
+      "Landers",
+      "Northridge",
+      "Kocaeli",
+      "Chi-Chi",
+      "Hector Mine"
+    ],
+    "orientations": [
+      "XY",
+      "YX"
+    ],
+    "duration_s": 0.05,
+    "step_s": 0.005,
+    "accepted_states_per_orientation": 11,
+    "archived_source_sha256": "87b1d859cda13429d71fe1716ef20779f59d65e56ae2c7316ad5971209b3460c"
+  },
+  "wall": "OpenSeesPy 3.8.0 matched the aligned FSAM strains to native steel queries. The fixed-shortening patch returned to zero after its first cracked cycle, then produced a nonfinite response on the next increment.",
+  "source_gates": "The Gorkha provenance and Loma Prieta endpoint preflights did not pass. No Kobe analysis was started.",
+  "verification": "Ten validated accepted histories and case receipts. Workbook readback of clocks, coverage, base reactions, member flexure and wall strain. 36 focused tests passed."
+}

@@ -4,6 +4,7 @@
   "recorded_at_utc": "2026-12-07T06:22:58Z",
   "repository": "bikenshrestha2024/etabs-opensees-thesis",
   "baseline": "1c7b565d0ded5a1d01a7099d54c27b6a1502d014",
+  "integration_base": "cec7cad76a0da5684ce3ecb7d0d1dcad51725384",
   "branch": "docs/20261207-engineering-qa-evidence",
   "target_folder": "REVIEW_MAIN/09_ENGINEERING_QA",
   "scope": "Verify the seven Q&A documents and reconcile the initial-check and history evidence descriptions with the current output writers.",
