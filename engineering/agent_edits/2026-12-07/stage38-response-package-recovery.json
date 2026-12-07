@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-07",
+  "scope": "Stage 38 publication from saved, independently checked solver results",
+  "baseline": "d987352a423038a2eb8d8223eac02d06639e0af8",
+  "change": "Use the same Module 33 validation and receipt for results published at launch or from a saved run. Module 33 retains its source, material, case and accepted-history checks.",
+  "tests": {
+    "regression_before_implementation": "Three new recovery cases failed on the missing CLI path.",
+    "focused_after_implementation": "90 tests and 170 subtests passed.",
+    "native_saved_results": {
+      "duration_s": 0.05,
+      "event": "Kocaeli",
+      "orientations": ["XY", "YX"],
+      "scope": "TRUNCATED_DIAGNOSTIC",
+      "verification": "ZIP readback, manifest scope and orientations, ZIP digest and solver status digest"
+    }
+  },
+  "active_native_record_checkpoint": {
+    "case": "Archived Storey 23/25 conventional numerical screen",
+    "event": "Kocaeli",
+    "orientation": "XY",
+    "target_s_per_orientation": 29.99,
+    "last_verified_time_s": 1.48,
+    "accepted_intervals": 296,
+    "finite_csv_channels": 325,
+    "rejected_attempts": 0,
+    "bisections": 0,
+    "yx": "Pending at checkpoint",
+    "project_storeys_3_25": "Source-matched ETABS OAPI export and reviewed project materials remain required."
+  },
+  "literature": {
+    "id": "L039",
+    "doi": "10.2495/FSI050111",
+    "publisher_pdf_sha256": "e662b415b8e57b07023fadea9f9f02dba858a2f7f7c046368dbfd49f053d1f9a",
+    "printed_pages": "109–117 including Figures 1–2",
+    "applied_to": "Code and calculation verification evidence are tracked separately from experimental validation."
+  }
+}
