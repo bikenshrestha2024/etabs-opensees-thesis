@@ -8,6 +8,7 @@
 ## Contents
 - `elastic_modulus` (eq. 1, 5000 sqrt(f'c)), `volumetric_ratio` (rho_s = Avx/(dc s) + Avy/(bc s)), `ultimate_strain` (eq. 2 with eps_su = 0.06, times 1.5 when `flexure=True`, the paper's choice), `fracture_energy` (eq. 3, Remmel; unit not printed).
 - Register keys `niroomandi2016.*`: Tables 1-3 (Kabeyasawa et al. 2014 walls WC and WD), loading drifts, Sec. 3.1 results, discrepancies.
+- `ultimate_strain` passes the registered L072 intercept and coefficient to the shared equation before applying the optional flexure factor.
 
 ## Applicability and consumers
 The model is a DIANA curved-shell (Q20SH) total-strain rotating-crack model of one-third-scale Japanese walls; it is not the thesis OpenSees wall model. `column_confinement_option.ASSUMPTIONS['hoop_ultimate_strain'] = 0.06` cites this paper; the register checks it (MATCH). The Ec 5000 row is a register cross-check against `mander1988.Ec_coeff` only (no code reads either key; production `concrete_grade` uses the IS 456 5000 sqrt(fck) on cube strength). The 1.5 factor on eq. 2 is not used by the repository (eps_cu in the column core option is eq. 2 without the factor, k = 0.6 default or 1.4).

@@ -53,6 +53,18 @@ class ConstraintsAndPenalty(unittest.TestCase):
         with self.assertRaises(ValueError):
             K.column_strength_constraint(1000.0, 200.0, 1500.0, 400.0)
 
+    def test_column_capacity_requires_the_same_ray(self):
+        with self.assertRaisesRegex(ValueError, "ray"):
+            K.column_strength_constraint(1000.0, 200.0, -1500.0, -300.0)
+        self.assertAlmostEqual(K.column_strength_constraint(-1000.0, -200.0, -1500.0, -300.0), -1.0 / 3.0)
+        self.assertEqual(K.column_strength_constraint(0.0, 0.0, -1500.0, -300.0), -1.0)
+
+    def test_penalty_composes_maximum_and_minimum_constraints(self):
+        column = K.column_strength_constraint(1000.0, 200.0, 800.0, 160.0)
+        strong_column = K.strong_column_constraint(1200.0, 800.0)
+        beam = K.positive_moment_constraint(0.004, 0.01)
+        self.assertAlmostEqual(K.penalty_factor([column], minimum_constraints=[strong_column, beam]), 1.45**2)
+
     def test_flange_demands_and_other_constraints(self):
         # Eq. 16: Mu 12,000 kN m, Pu 5,000 kN, z 5.1 m (lw 6.0 - tf 0.9): Tu = 2352.9, Cu = 7352.9 kN. Wrong: Cu = Pu/2 + Mu/z.
         tu, cu = K.flange_demands(12000.0, 5000.0, 5.1)
