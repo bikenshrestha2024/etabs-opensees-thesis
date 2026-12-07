@@ -4,9 +4,9 @@
 
 **Inputs:** Parent Tk frame and its Text widget for scrollbar attachment; an existing output directory path; analysis identifier `linear` or `nonlinear`; optional per-file byte limit.
 
-**Outputs:** In-process Tk scrollbar widgets; user-confirmed `Review_ZIPs/<analysis>_<timestamp>.zip` with relative-file SHA256 inventory (`REVIEW_EVIDENCE_MANIFEST.json`).
+**Outputs:** Tk scrollbar widgets and a user-confirmed archive under the selected run's `07_EXPORT_ZIP` with a SHA-256 inventory in `REVIEW_EVIDENCE_MANIFEST.json`.
 
-**Side effects:** Adds only a new local ZIP in the selected output folder; never overwrites original results or source models. Hidden files, symlinks, existing archives, EDB/credential extensions and over-limit files are excluded. May contain unredacted personal paths inside logs; user must review before sharing.
+**Publication.** A canonical run and its input, log, or result sections resolve to the same source. The exporter skips earlier reviews, processing sidecars, hidden files, links, existing archives, EDB and credential extensions, and over-limit files. It stages the archive beside the destination, checks the archived manifest and each member's CRC and SHA-256, and publishes without replacing an existing ZIP. The run retains the export timing. Logs may contain local paths. [Shared publication contract](../inputs/output_contract.py.md)
 
 **Units:** SHA256 is dimensionless; byte limits in bytes; physical values are copied unchanged. The module does not derive structural results or change kN-m-s quantities.
 

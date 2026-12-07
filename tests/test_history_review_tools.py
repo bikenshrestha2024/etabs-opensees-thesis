@@ -11,6 +11,74 @@ from zipfile import ZipFile
 
 
 class HistoryReviewExportTests(unittest.TestCase):
+    def test_canonical_history_children_export_the_same_run_evidence(self):
+        from components.inputs.output_contract import create_case_run
+        from components.ui.history_review_tools import choose_history_run_folder
+
+        for analysis, stage, module in (("linear", "LTHA", "Linear"),
+                                        ("nonlinear", "NLTHA", "Nonlinear")):
+            with self.subTest(analysis=analysis), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                run = create_case_run(root, stage, "history", state="ULS", run_layout="STATE_RUN")
+                config = run / "00_INPUT_SOURCE" / f"NBC105_{module}_Time_History_RunConfig.json"
+                log = run / "01_LOGS" / f"NBC105_{module}_Time_History_Run_V115.log"
+                result = run / "02_RESULTS" / f"NBC105_{module}_Time_History_Summary.json"
+                config.write_text("{}")
+                log.write_text("saved run log")
+                result.write_text("{}")
+                prior = run / "07_EXPORT_ZIP" / result.name
+                prior.write_text("older extracted review")
+                os.utime(config, (1_699_999_990, 1_699_999_990))
+                os.utime(result, (1_700_000_000, 1_700_000_000))
+                os.utime(log, (1_700_000_010, 1_700_000_010))
+                os.utime(prior, (1_700_000_020, 1_700_000_020))
+
+                self.assertEqual(choose_history_run_folder(root, analysis), run)
+                self.assertEqual(choose_history_run_folder(result.parent, analysis), run)
+                archive, manifest = export_review_zip(result.parent, analysis)
+                repeated, run_manifest = export_review_zip(run, analysis)
+                self.assertEqual(manifest, run_manifest)
+                self.assertEqual(manifest["source_directory"], str(run))
+                self.assertEqual(archive.parent, run / "07_EXPORT_ZIP")
+                self.assertNotEqual(archive, repeated)
+                for path in (config, log, result):
+                    self.assertIn(path.relative_to(run).as_posix(),
+                                  {row["path"] for row in manifest["files"]})
+
+    def test_export_never_replaces_an_existing_revision(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "response.csv").write_text("time_s,ux_m\n0,0\n")
+            target = root / "07_EXPORT_ZIP" / "Linear_Time_History_20261207_000000_000000.zip"
+            target.parent.mkdir()
+            with ZipFile(target, "x") as archive:
+                archive.writestr("earlier_review.txt", "original evidence")
+            previous = target.read_bytes()
+            with patch("components.ui.history_review_tools.datetime") as clock:
+                clock.now.return_value.strftime.return_value = "20261207_000000_000000"
+                with self.assertRaises(FileExistsError):
+                    export_review_zip(root, "linear")
+            self.assertEqual(target.read_bytes(), previous)
+            self.assertEqual(list(target.parent.iterdir()), [target])
+
+    def test_source_change_during_archive_copy_leaves_no_published_zip(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            response = root / "response.csv"
+            response.write_text("time_s,ux_m\n0,0\n")
+            write = ZipFile.write
+
+            def change_response(archive, file, *args, **kwargs):
+                if Path(file) == response.resolve():
+                    self.assertEqual(list((root / "07_EXPORT_ZIP").glob("*.zip")), [])
+                    response.write_text("time_s,ux_m\n0,1\n")
+                return write(archive, file, *args, **kwargs)
+
+            with patch.object(ZipFile, "write", change_response):
+                with self.assertRaisesRegex(OSError, "response.csv"):
+                    export_review_zip(root, "linear")
+            self.assertEqual(list((root / "07_EXPORT_ZIP").iterdir()), [])
+
     def test_preserves_originals_and_excludes_archives(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
