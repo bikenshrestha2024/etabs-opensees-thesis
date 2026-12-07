@@ -5,6 +5,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from tools.audit_cross_module_consistency import scan_consistency,save,owner
 
@@ -60,6 +61,29 @@ class CrossModuleConsistencyTests(unittest.TestCase):
             save(report,out)
             self.assertTrue((out/"01_ALL_MODULE_CONSISTENCY.json").is_file())
             self.assertTrue((out/"03_DUPLICATE_FUNCTION_CANDIDATES.csv").is_file())
+
+    def test_failed_refresh_keeps_previous_json_and_csv_reports(self):
+        from tools import audit_cross_module_consistency
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "components").mkdir()
+            out = root / "reports"
+            report = scan_consistency(root)
+            save(report, out)
+            previous = {path.name: path.read_bytes() for path in out.iterdir()}
+            report["active_sources_scanned"] += 1
+            actual = audit_cross_module_consistency._write_csv
+
+            def fail_last(path, columns, rows):
+                if columns == ("source", "line", "version", "status"):
+                    raise OSError("simulated CSV write failure")
+                return actual(path, columns, rows)
+
+            with patch.object(audit_cross_module_consistency, "_write_csv", fail_last):
+                with self.assertRaisesRegex(OSError, "CSV write failure"):
+                    save(report, out)
+            self.assertEqual({path.name: path.read_bytes() for path in out.iterdir()}, previous)
 
     def test_historic_github_snapshots_excluded_and_no_auto_deletion(self):
         with tempfile.TemporaryDirectory() as tmp:

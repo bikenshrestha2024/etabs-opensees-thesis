@@ -29,3 +29,7 @@ the cross-module owner-catalog test took 10.00 s before and 4.88 s after (7 runs
 each); `scan_consistency` called directly took about 8.8 s before and 5.0 s after. The remaining dominant cost is `ast.dump` and the
 separate `scan_source` parse in `tools/audit_live_output_writers.py`, which this
 audit calls unchanged.
+
+## Report refresh
+
+The five named reports use the shared staged refresh. The JSON overview is published after the companion CSVs. [Publication guide](audit_report_publication.py.md)

@@ -1,0 +1,42 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T15:14:21+00:00",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "84e48cbb9e09cef4defbac19778d03c2ec99bf88",
+  "branch": "fix/20261207-staged-audit-refresh",
+  "target_folder": "tools",
+  "scope": "Stable multi-file report refresh for the integrated repository, cross-module and output-stage ownership audits.",
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_model_workbook_and_native_source_identity": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "Direct writes could mix reports from two refreshes after a CSV or filesystem error. Each tool now stages the complete report and publishes its existing overview last.",
+    "A failed replacement now triggers rollback of completed replacements. The helper serializes cooperating updates to the same destination and preserves sibling report files.",
+    "The integrated audit source attestation was checked against the exact unchanged function text before repinning its containing Git blob.",
+    "Independent review identified a path-budget regression from staging full names. Compact names preserve long report paths and the recovery map identifies retained originals if rollback also fails."
+  ],
+  "verification": {
+    "baseline_replay": "The cross-module CSV write failure left a changed JSON overview. The integrated CLI bypassed the injected replacement failure before adopting staged publication.",
+    "tools": [
+      "Superpowers",
+      "GitHub",
+      "Context7 Python 3.12 documentation",
+      "pytest"
+    ],
+    "focused_tests": "74 tests and 32 subtests passed.",
+    "deep_paths": "Independent Linux fixture published and refreshed a report bundle at a 4084-character path.",
+    "concurrency": "Independent Linux subprocess check refused an overlapping publisher and released the lock on process exit."
+  },
+  "remaining": [
+    "Readers opening multiple files during publication can observe a mixed version. Forced process exits can leave recovery state.",
+    "Verify real Windows network shares and reports held open in Excel.",
+    "Other writers in tools, including older audit exporters, retain their own scoped review requirements."
+  ],
+  "native_engineering_and_independent_semantic_review": "NOT_VERIFIED"
+}

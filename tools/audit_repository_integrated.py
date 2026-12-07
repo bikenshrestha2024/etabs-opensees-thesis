@@ -26,6 +26,7 @@ if str(_SOURCE_ROOT) not in sys.path:
 
 from tools.audit_active_repository import inventory
 from tools.audit_live_output_writers import scan_source
+from tools.audit_report_publication import stage_audit_refresh
 from tools.audit_repository_layout import tracked_paths
 from tools.security_audit import audit as security_audit
 
@@ -751,67 +752,62 @@ def audit(root: Path) -> dict:
     }
 
 
-def save(report: dict, directory: Path) -> tuple[Path, Path]:
+def _render_reports(report: dict, stage_path) -> tuple[Path, Path]:
     """Create a stable review package with per-subject outputs, no source mutation.
 
     Files contain tracked relative paths and summary observations only; user
     EDB/XLSX contents, actual secret values and native solver inputs stay out.
     """
-    directory.mkdir(parents=True, exist_ok=True)
-    summary = directory / "00_OVERVIEW" / "integrated_audit.json"
-    register = directory / "01_TRACKED_FILES" / "tracked_file_register.csv"
+    summary = Path("00_OVERVIEW", "integrated_audit.json")
+    register = Path("01_TRACKED_FILES", "tracked_file_register.csv")
     pieces = (
-        (directory / "02_DEPENDENCIES" / "import_graph.json",
+        (Path("02_DEPENDENCIES", "import_graph.json"),
          report["dependency_graph"]),
-        (directory / "03_FINDINGS" / "consolidated_findings.json",
+        (Path("03_FINDINGS", "consolidated_findings.json"),
          {"schema": report["schema"], "findings": report["findings"]}),
-        (directory / "04_ACCEPTANCE" / "acceptance_gates.json",
+        (Path("04_ACCEPTANCE", "acceptance_gates.json"),
          {"schema": report["schema"], "acceptance": report["acceptance"],
           "limitations": report["limitations"]}),
-        (directory / "05_OUTPUT_WRITERS" / "writer_summary.json",
+        (Path("05_OUTPUT_WRITERS", "writer_summary.json"),
          {"schema": report["schema"], "totals": report["writer_scan_totals"],
           "parse_failures": report["writer_parse_failures"]}),
-        (directory / "08_SEMANTIC_REVIEW" / "attestation_validation.json",
+        (Path("08_SEMANTIC_REVIEW", "attestation_validation.json"),
          {"schema":report["schema"],
           "source_review_attested_count":report["source_review_attested_count"],
           "independent_semantic_review_completed_count":
               report["semantic_review_completed_count"],
           "issues":report["source_review_attestation_issues"],
           "engineering_acceptance":"NOT_VERIFIED"}),
-        (directory / "07_ARCHIVE_PROVENANCE" / "exact_blob_duplicates.json",
+        (Path("07_ARCHIVE_PROVENANCE", "exact_blob_duplicates.json"),
          {"schema":report["schema"],"git_revision":report["git_revision"],
           "git_identity_scope":report["git_identity_scope"],
           "duplicate_groups":report["exact_duplicate_git_blob_groups"],
           "warning":"Identical Git objects are not permission to move or remove active paths."}),
-        (directory / "06_SECURITY" / "secret_scan_summary.json",
+        (Path("06_SECURITY", "secret_scan_summary.json"),
          {"schema": report["schema"],
           "current_tree_candidate_count": report["tracked_secret_candidate_count"],
           "skipped_binary_or_oversized_count":
               report["secret_scan_skipped_binary_or_oversized_count"],
           "status": "CURRENT_TRACKED_TREE_PATTERN_SCAN_ONLY"}),
     )
-    summary.parent.mkdir(parents=True, exist_ok=True)
-    register.parent.mkdir(parents=True, exist_ok=True)
-    summary.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+    stage_path(summary).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
                        encoding="utf-8")
-    with register.open("w", newline="", encoding="utf-8") as stream:
+    with stage_path(register).open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(
             stream, fieldnames=("path", "classification", "audit_state", "parse_status",
                         "git_mode", "git_blob_sha"))
         writer.writeheader()
         writer.writerows(report["file_register"])
-    semantic = directory / "08_SEMANTIC_REVIEW" / "function_review_register.csv"
-    semantic.parent.mkdir(parents=True, exist_ok=True)
-    with semantic.open("w", encoding="utf-8", newline="") as stream:
+    semantic = Path("08_SEMANTIC_REVIEW", "function_review_register.csv")
+    with stage_path(semantic).open("w", encoding="utf-8", newline="") as stream:
         columns=("path", "git_blob_sha", "symbol", "kind", "start_line",
                  "end_line", "risk_signals", "semantic_review_status",
                  "reviewer", "evidence")
         writer=csv.DictWriter(stream, fieldnames=columns)
         writer.writeheader()
         writer.writerows(report["semantic_review_units"])
-    facades = directory / "09_FACADE_COMPATIBILITY" / "facade_source_context.csv"
-    facades.parent.mkdir(parents=True, exist_ok=True)
-    with facades.open("w",encoding="utf-8",newline="") as stream:
+    facades = Path("09_FACADE_COMPATIBILITY", "facade_source_context.csv")
+    with stage_path(facades).open("w",encoding="utf-8",newline="") as stream:
         columns=("facade","facade_git_blob_sha","implementation",
                  "implementation_git_blob_sha","target_present",
                  "implementation_file_context_lines",
@@ -820,16 +816,15 @@ def save(report: dict, directory: Path) -> tuple[Path, Path]:
         writer.writeheader()
         writer.writerows(report["exec_facade_contracts"])
     for target, data in pieces:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+        stage_path(target).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n",
                           encoding="utf-8")
     artifacts = [summary, register, semantic, facades, *(target for target, _ in pieces)]
     links = []
     for path in sorted(artifacts):
-        relative = path.relative_to(directory).as_posix()
+        relative = path.as_posix()
         links.append(f"- [{relative}]({relative})")
     index = "\n".join(links)
-    (directory / "README.md").write_text(
+    stage_path("README.md").write_text(
         "# Static repository audit evidence\n\n"
         f"{index}\n\n"
         "Use the integrated JSON for machine processing and the linked reports "
@@ -837,6 +832,17 @@ def save(report: dict, directory: Path) -> tuple[Path, Path]:
         "have separate evidence gates.\n",
         encoding="utf-8")
     return summary, register
+
+
+def save(report: dict, directory: Path) -> tuple[Path, Path]:
+    """Publish the integrated audit after rendering its full report bundle.
+
+    [REF docs/source/tools/audit_repository_integrated.py.md]
+    """
+    directory = Path(directory).expanduser()
+    with stage_audit_refresh(directory, overview=Path("00_OVERVIEW", "integrated_audit.json")) as stage_path:
+        summary, register = _render_reports(report, stage_path)
+    return directory / summary, directory / register
 
 
 def main(argv=None) -> int:
