@@ -1,0 +1,31 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "01f34a043da44942e49e8d39efca77f6c2874245",
+  "scope": "Check the supplied native ETABS source, record the converter outcome and integrate the L107 wall calibration and L042 comparison criteria.",
+  "physical_model_contract": {
+    "physical_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2 Table 5-1",
+    "model_edits": []
+  },
+  "native_source_intake": {
+    "edb_header_program_version": "23.2.0",
+    "compressed_workbook_program_version": "23.2.0",
+    "worker": "tools/etabs_conversion_worker.py",
+    "worker_result": "IMPORT_INCOMPLETE",
+    "failed_stage": "ETABS connection and source model extraction",
+    "failure": "comtypes is unavailable on the Linux executor",
+    "edb_to_workbook_equivalence": "UNVERIFIED",
+    "source_fingerprint_and_log": "Private local intake",
+    "new_building_history_started": false
+  },
+  "verification": {
+    "regression_before": "L107 benchmark test failed on a missing registered value.",
+    "regression_after": "23 passed in tests/test_verified_source_values.py.",
+    "literature": "L107 all 12 PDF pages reviewed and three published values registered as DIFFERS_DOCUMENTED against the L006 Appendix B.3 card. L042 targeted sections reread. Master index records 69 full-reading markers and 38 pending."
+  },
+  "deferred_native_checks": "Open original EDB through licensed Windows ETABS, generate and check the source handoff, bind role and device assignments, and run a short Storey 3/25 XY/YX comparison before full histories."
+}
