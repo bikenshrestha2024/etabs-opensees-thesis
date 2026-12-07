@@ -101,6 +101,8 @@ Regression: `tests/test_unified_output_contract.py`. This is software validation
 
 `record_case_status()` now obtains a read-only `inspect_case_manifest(run_dir)` result and **refuses every invalid or misfiled manifest** before changing `solver_status`. A valid schema string alone is insufficient: stage/state/case/run path identity, declared units, SHA syntax, enumerated subfolders and status constraints are checked together. The inspector also reports `LINKED_CASE_MANIFEST_PATH` when the run root, `00_INPUT_SOURCE` directory or manifest file is a direct symlink; it does not rewrite old results. Existing valid new-run transitions remain compatible. This gate does **not** independently verify the ETABS EDB, physical load path, native solver completion or engineering certification.
 
+For managed Stage 38 folders, `PREFLIGHT_ONLY_NO_SOLVER_RUN` identifies a published input check and `EXPLORATORY_TRUNCATED_TRIAL_ONLY` identifies a published diagnostic with verified XY and YX histories. Full exploratory records keep `COMPLETED_SOLVER_ONLY`. Inspect the detailed Stage 38 status for the history and source evidence. All three folder states carry `NOT_VERIFIED` structural acceptance.
+
 Regression: `tests/test_unified_output_contract.py` tests mismatched stage/case/run/units, linked source manifest and unchanged original JSON on refusal.
 
 

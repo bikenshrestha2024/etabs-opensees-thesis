@@ -228,6 +228,40 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
         manifest = json.loads((output.parent / "00_INPUT_SOURCE/CASE_MANIFEST.json").read_bytes())
         self.assertEqual(manifest["solver_status"], "COMPLETED_SOLVER_ONLY")
 
+    def test_managed_short_trial_manifest_records_verified_diagnostic(self):
+        from components.inputs.output_contract import inspect_case_manifest
+
+        export = self.root / "export"
+        export.mkdir()
+        config = dict(self.config, model_folder=str(export), output_dir=str(export),
+                      analysis_intent="RESEARCH_DIAGNOSTIC", duration_s=.01)
+        pair = self._source_pair_fixture()
+        pair["runtime_duration_s"] = 40.94
+        preflight = {"model_files_sha256": {"OpenSees_Complete_Model_Data_V118.json": DIGEST_MODEL},
+                     "matched_component_pair_source": pair}
+        for index, case in enumerate(self.cases):
+            case.update(status="COMPLETED_TRUNCATED_TRIAL", full_record_duration_s=40.94,
+                        record_sha256=REGISTERED_FIXTURE_DIGEST)
+            case["completion_gate"].update(status="TRUNCATED_DIAGNOSTIC", full_record_completed=False,
+                                           full_record_duration_s=40.94)
+            self._save_case_metadata(index)
+
+        def copy_saved_pair(settings):
+            for orientation in ("XY", "YX"):
+                shutil.copytree(self.root / orientation, Path(settings["output_dir"]) / orientation)
+            return {"cases": self.cases}
+
+        with patch.object(native, "preflight_existing_model", return_value=preflight):
+            report = native.run_existing_model_nltha(config, executor=copy_saved_pair)
+
+        self.assertEqual(report["status"], "EXPLORATORY_TRUNCATED_TRIAL_ONLY")
+        self.assertEqual(set(report["independently_checked_case_histories"]), {"XY", "YX"})
+        output = Path(report["output_dir"])
+        manifest = inspect_case_manifest(output.parent, expected_stage="NLTHA")
+        self.assertTrue(manifest["valid"], manifest["issues"])
+        self.assertEqual(manifest["solver_status"], report["status"])
+        self.assertEqual(manifest["engineering_acceptance"], "NOT_VERIFIED")
+
     def test_failed_status_publication_keeps_original_solver_error_and_marks_case_failed(self):
         export = self.root / "export"
         export.mkdir()

@@ -49,8 +49,8 @@ class EngineeringQANavigation(unittest.TestCase):
     def test_conclusions_and_open_gates_are_not_hidden(self):
         detailed = PAGES[3].read_text(encoding="utf-8")
         for required in (
-            "COMPULSORY", "GRAVITY_INITIALIZED_DYNAMIC",
-            "SIGNED_EL_BIASED_DIAGNOSTIC", "loadConst",
+            "COMPULSORY", "NBC gravity-equilibrium NLTHA", "no held static ±EL",
+            "Signed-EL-bias sensitivity", "double-demand check", "loadConst",
             "wipeAnalysis", "5.2", "double-count",
             "2025", "NOT", "CSI", "OpenSees",
         ):
