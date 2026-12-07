@@ -27,6 +27,7 @@ This numbered folder is the **front door** to the thesis review backbone. Existi
 | TH | Cross-cutting time-history research | [History reviews](../REVIEW_MAIN/07_TIME_HISTORY/REVIEW.md) | Saved workbook routing, performance and full-height bay verification |
 | 09 | Engineering Q&A | [Engineering Q&A](../REVIEW_MAIN/09_ENGINEERING_QA/README.md) | Code basis, gravity purpose, P-Delta and saved evidence locations |
 | Audit | Repository audit | [Repository audit review](../REVIEW_MAIN/09_REPOSITORY_AUDIT/REVIEW.md) | Active inventory, source identity and report publication |
+| Handoff | Module handoff and readiness | [Handoff review](../REVIEW_MAIN/09_SOFTWARE_SECURITY/REVIEW.md) | Readiness report ownership and source-bound evidence |
 | 90 | Standard issue record | [Issue template](../REVIEW_MAIN/90_TEMPLATES/ISSUE_TEMPLATE.md) | Reproducible discrepancy closure |
 
 The nested `07_TIME_HISTORY` folder predates this navigation layer and overlaps with 05/06 topics. Preserve its original reports and cross-link them; do not merge/move them without reviewing links and citations.

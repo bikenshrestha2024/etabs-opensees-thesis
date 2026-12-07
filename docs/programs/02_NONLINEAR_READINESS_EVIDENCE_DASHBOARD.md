@@ -8,7 +8,7 @@ Open the existing GUI and select **OpenSees nonlinear readiness / calibration st
 - Distinguishes `MISSING_EVIDENCE`, `EVIDENCE_FOUND_REVIEW_REQUIRED` and `REVIEWED_SIGNOFF_CLAIM`.
 - Hashes evidence with SHA256 and lists exact candidate file paths; file existence **never** becomes a numerical PASS.
 - Uses the existing `OpenSees_Model_Readiness_Draft_*_V134.json` review mechanism. A changed model source hash or path invalidates signoff; even valid reviewer signoff is **not** a building-level physical validation pass.
-- Exports `OpenSees_Analysis_Results/Readiness_Audit/Nonlinear_Readiness_Audit.json` and `.md`.
+- **Export evidence** saves `Nonlinear_Readiness_Audit.json` and `.md` together in `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/READINESS_AUDIT/<run-id>/02_RESULTS/`. Each export has its own run. Refresh the assessment after changing the project or model selection. [Handoff and publication review](../../REVIEW_MAIN/09_SOFTWARE_SECURITY/REVIEW.md)
 - Buttons: choose project, choose exact model-builder script, refresh, open model-bound review, inspect dependency preflight, export evidence and open project folder.
 
 ### Separation of analysis levels

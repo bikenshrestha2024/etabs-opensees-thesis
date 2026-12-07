@@ -194,10 +194,13 @@ create_case_run(root, 'MRSM', 'viewer')
         calls=[n for n in ast.walk(tree) if isinstance(n,ast.Call)
                and isinstance(n.func,ast.Name)
                and n.func.id=="owned_run_destination"]
-        self.assertGreaterEqual(len(calls),4)
+        self.assertGreaterEqual(len(calls),3)
         for call in calls:
             self.assertTrue(any(isinstance(arg,ast.Constant)
                 and arg.value=="SOFTWARE_DIAGNOSTICS" for arg in call.args))
+        self.assertTrue(any(isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name) and node.func.id == "publish_readiness_audit"
+            for node in ast.walk(tree)))
         response=ast.parse((repo/"components/validation/response_checks.py")
                            .read_text(encoding="utf-8-sig"))
         self.assertTrue(any(isinstance(n,ast.Call)

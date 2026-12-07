@@ -1,0 +1,44 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T06:57:43Z",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "52e9313bfff1f3aef6e9de7868eb2056da122965",
+  "integration_base": "1028c294b2755655886c8930c43b88888a6946c0",
+  "branch": "fix/20261207-readiness-audit-publication",
+  "target_folder": "REVIEW_MAIN/09_SOFTWARE_SECURITY",
+  "scope": "Integrate the NLTHA readiness dashboard export with the canonical source-only diagnostics run contract.",
+  "coverage": {
+    "tracked_historical_records": 2,
+    "source_paths_traced": [
+      "components/model/readiness_dashboard_gui.py::launch refresh, results and export callbacks",
+      "components/model/readiness_dashboard.py::audit and export_report",
+      "components/inputs/output_contract.py::create_case_run, stage_new_report_bundle and record_case_status",
+      "components/validation/case_review.py::export source-only run precedent"
+    ],
+    "limits": "Scoped readiness export and output ownership review. The dated handoff reviews retain their original evidence and engineering status."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_model_workbook_and_native_source_identity": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "Repeated dashboard exports overwrote the same fixed JSON and Markdown paths. Each export now creates a fresh source-only readiness run in the owning software diagnostics stage and places the pair in 02_RESULTS.",
+    "The dashboard could save a cached report after the project field changed. Project and model selections now have to match the displayed assessment before publication. Its model-script digest is recorded in the manifest when available.",
+    "A failure generating Markdown could leave a JSON-only partial export. Both files are now staged before publication, with JSON last. Failed publication keeps the run FAILED, while a completed evidence export remains INCOMPLETE for solver status and NOT_VERIFIED for engineering acceptance."
+  ],
+  "verification": {
+    "baseline_replay": "Three initial tests exposed reuse of the same report path, the acceptance of a different selected project and the absence of a failed-run manifest after an injected I/O failure.",
+    "integrated_tests": "96 tests and 195 subtests passed across readiness export, source binding, existing workbook reference, stage ownership and review navigation.",
+    "static_checks": "Strict stage ownership, repository numbering and navigation passed. The active inventory reported 965 Python modules and no syntax errors.",
+    "tools": ["GitHub", "Superpowers test-driven development", "Context7 Python documentation", "pytest"]
+  },
+  "acceptance": {
+    "readiness_audit_output_ownership_and_status": "TESTED",
+    "private_windows_gui_and_native_engineering_acceptance": "NOT_VERIFIED"
+  }
+}

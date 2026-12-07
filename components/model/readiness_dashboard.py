@@ -15,6 +15,9 @@ from pathlib import Path
 from components.model.readiness import READINESS_CHECK_KEYS
 from components.model.readiness_gui import _is_reviewed_evidence_reference
 
+REPORT_JSON = "Nonlinear_Readiness_Audit.json"
+REPORT_MARKDOWN = "Nonlinear_Readiness_Audit.md"
+
 GROUPS = (
     ("model", "ETABS geometry and topology",
      "Independent comparison of source geometry, story groups, floor/core openings, coupling beams and node mapping",
@@ -286,8 +289,8 @@ def export_report(report, output_folder):
     """Write audit only to requested project output folder. Never edit the draft. [REF docs/source/components/model/readiness_dashboard.py.md (software rule; no external source)]"""
     destination = Path(output_folder).expanduser().resolve()
     destination.mkdir(parents=True, exist_ok=True)
-    json_path = destination / "Nonlinear_Readiness_Audit.json"
-    md_path = destination / "Nonlinear_Readiness_Audit.md"
+    json_path = destination / REPORT_JSON
+    md_path = destination / REPORT_MARKDOWN
     json_path.write_text(json.dumps(report, indent=2, ensure_ascii=False),
                          encoding="utf-8")
     lines = [
@@ -329,3 +332,32 @@ def export_report(report, output_folder):
     lines += ["- " + item for item in report["limitations"]]
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return json_path, md_path
+
+
+def publish_readiness_audit(report, project_folder, *, model_script=None):
+    """Publish one assessment to a fresh source-only diagnostics run.
+
+    [REF docs/source/components/model/readiness_dashboard.py.md]
+    Project and model selections must match the assessment being saved.
+    """
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_contract import (
+        create_case_run, record_case_status, stage_new_report_bundle,
+    )
+
+    project = require_unlinked_export_path(project_folder).resolve()
+    selected_model = Path(model_script).expanduser().resolve() if model_script else None
+    assessed_model = Path(report["model_script"]) if report["model_script"] else None
+    if project != Path(report["project_folder"]) or selected_model != assessed_model:
+        raise ValueError("Refresh and assess the selected project and model before exporting")
+
+    run = create_case_run(project, "SOFTWARE_DIAGNOSTICS", "READINESS_AUDIT",
+                          state="SOURCE_ONLY", source_script_sha256=report["model_sha256"])
+    try:
+        with stage_new_report_bundle(run / "02_RESULTS", (REPORT_MARKDOWN, REPORT_JSON)) as (output, staged):
+            export_report(report, staged)
+    except (OSError, TypeError, ValueError):
+        record_case_status(run, "FAILED", message="Readiness audit publication failed")
+        raise
+    record_case_status(run, "INCOMPLETE", message="Readiness audit published without a native analysis run")
+    return output / REPORT_JSON, output / REPORT_MARKDOWN

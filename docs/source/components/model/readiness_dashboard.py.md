@@ -79,3 +79,7 @@ gate remains authoritative.
 ### Combined workbook evidence
 
 `audit(..., reference_index=..., reference_beam_paths=...)` inspects an explicit combined private index and reports per-stage table coverage separately from model-bound sign-off. JSON/Markdown retain this separation. Workbook coverage cannot approve NLTHA or replace native checks.
+
+## Dashboard export publication
+
+`publish_readiness_audit` checks that the selected project and model match the saved assessment and creates a fresh `SOURCE_ONLY/READINESS_AUDIT` run under the owning software diagnostics stage. The case manifest records the assessment's model-script SHA-256 when available. Both reports are staged before publication to `02_RESULTS`. The JSON is published last. A failed export records `FAILED`. A published run remains `INCOMPLETE` for solver status and `NOT_VERIFIED` for structural acceptance. Direct callers of `export_report` can still write the existing filenames to an explicitly supplied directory. [Output contract](../inputs/output_contract.py.md)
