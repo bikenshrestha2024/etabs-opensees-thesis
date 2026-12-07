@@ -64,6 +64,8 @@ The archived Storey 23/25 conventional model was used for a separate full-durati
 
 The subsequent XY checkpoint reached 1.480 s over 296 accepted increments. An independent read confirmed all 325 channels were finite and all 297 saved states, including time zero, were on the 0.005 s grid. The solver reported zero rejected attempts and no bisection at that point. YX had yet to start.
 
+At the 1.500 s XY checkpoint, linear interpolation between saved points at −5 mm roof displacement gave loading-direction force gaps of 2,440 kN in X and 3,944 kN in Y. These are branch separations in the global base-shear curve. In the recorded beam and column, conservative section-1 strain bounds were 0.000422 and 0.000160 against a nominal steel yield strain of 0.002014. The representative ordinary brace reached 3.67% of its modeled nominal yield force. This screens those recorded steel responses. Concrete and wall constitutive state and the unrecorded components remain unresolved.
+
 Use `--response-package` at launch or `--package-results` on saved results. Both commands produce the response ZIP and a receipt that binds the exact solver-status and package digests. The saved-results command was exercised against the native 0.050 s Kocaeli pair. The ZIP passed readback, carries the short-trial scope and contains both orientations. A full-record package still requires accepted histories through 29.990 s in XY and YX. [One-run command and evidence handoff](../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md#publish-one-run-and-its-response-package-together)
 
 ## Short-run hysteresis checks

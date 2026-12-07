@@ -6,6 +6,7 @@
   "tests": {
     "regression_before_implementation": "Three new recovery cases failed on the missing CLI path.",
     "focused_after_implementation": "90 tests and 170 subtests passed.",
+    "local_suite": "4452 tests and 2894 subtests passed, with 16 skipped.",
     "native_saved_results": {
       "duration_s": 0.05,
       "event": "Kocaeli",
@@ -26,6 +27,17 @@
     "bisections": 0,
     "yx": "Pending at checkpoint",
     "project_storeys_3_25": "Source-matched ETABS OAPI export and reviewed project materials remain required."
+  },
+  "xy_response_screen_through_1p500_s": {
+    "common_roof_displacement_mm": -5.0,
+    "base_shear_branch_difference_x_kN": 2440.457,
+    "base_shear_branch_difference_y_kN": 3944.049,
+    "branch_difference_method": "Interpolate base shear on the increasing and decreasing roof displacement branches within the accepted time grid.",
+    "nominal_steel_strain_screen": "Absolute axial strain plus a conservative extreme-fiber bound using both recorded section-1 curvatures.",
+    "beam_max_strain_bound": 0.0004220093,
+    "column_max_strain_bound": 0.0001598026,
+    "representative_brace_peak_fraction_of_fy_a": 0.03667,
+    "scope": "Global branch separation and sampled nominal steel screens. Concrete and wall constitutive state requires separate evidence."
   },
   "literature": {
     "id": "L039",
