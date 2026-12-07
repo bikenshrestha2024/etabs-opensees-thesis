@@ -4,6 +4,9 @@
 
 ## Folder layout and contents
 
+- [2026-12-07 component literature integration](../docs/validation/20261207_COMPONENT_LITERATURE_INTEGRATION.md) — material and device sourcing, reference setups and project evidence gaps.
+- [2026-12-07 supplied file inventory](../docs/validation/20261207_SUPPLIED_LITERATURE_FILE_INVENTORY.md) — file identities, duplicate editions and recorded reading coverage.
+
 - [20261205_MARKDOWN_INTAKE_BATCH4.md](20261205_MARKDOWN_INTAKE_BATCH4.md) — 14 exports, converter-reported original hashes, edition separation, confined-concrete and steel/wall detailing reference integration.
 
 - [20261205_MARKDOWN_INTAKE_BATCH3.md](20261205_MARKDOWN_INTAKE_BATCH3.md) — third intake fingerprints, duplicate PEER report reconciliation and L024 reference benchmark.

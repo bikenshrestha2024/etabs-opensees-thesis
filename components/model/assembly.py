@@ -1601,6 +1601,10 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     overrides=scenario.get('assignments',{}) if scenario.get('active') else {}
     if mode=='elastic' and any(v.get('target') in ('FVD_MAXWELL','BRB_STEEL02') for v in overrides.values()):
         raise ValueError('Active FVD/BRB scenario requires a calibrated nonlinear model. Disable scenario activation to run the unchanged elastic baseline.')
+    device_catalog=()
+    if mode=='nonlinear' and overrides:
+        from components.nonlinear_time_history.device_recording import active_device_catalog
+        device_catalog=active_device_catalog(folder,data['frames'],scenario=scenario,validate=True)
     import openseespy.opensees as ops
     ops.wipe(); ops.model('basic','-ndm',3,'-ndf',6)
     for n,p in data['nodes'].items(): ops.node(int(n),*p)
@@ -1624,7 +1628,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             from components.nonlinear_time_history.research_building_materials import define_building_materials
             research_wall=define_building_materials(
                 ops,data,folder,material_overrides=material_overrides,
-                boundary_plan=boundary_plan)
+                boundary_plan=boundary_plan,
+                device_catalog=device_catalog)
         else:
             define_all_fiber_sections(ops,unit_system='kN-m')
         if research and research_profile!='LITERATURE_BUILDING_NL_V161':

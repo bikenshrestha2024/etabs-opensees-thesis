@@ -224,7 +224,7 @@ def check_project_material_qualification(config):
     )
 
 
-def define_building_materials(ops,data,folder,material_overrides=None,*,boundary_plan=None):
+def define_building_materials(ops,data,folder,material_overrides=None,*,boundary_plan=None,device_catalog=()):
     """[REF R01 PEER 2015/12 Appendix B.3; components/nonlinear_time_history/material_source_sets.py]"""
     import Define_Section_V109 as sections
     material_overrides=validate_material_overrides(material_overrides or {})
@@ -417,10 +417,14 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
     if boundary_plan is not None:
         source_cards.append(Path(__import__('components.nonlinear_time_history.wall_boundary_mapping',
                                          fromlist=['peer_boundary_materials']).__file__))
+    if device_catalog:
+        from components.sections.mapping_audit import OVERRIDES
+        source_cards.append(Path(folder)/OVERRIDES)
     from components.nonlinear_time_history import source_purity as _purity
     purity=_purity.enforce(_purity.assess(basis,grade_selected=bool(grade_props),confinement_mode=confinement_mode,
         confinement_core_model=confinement_core_model,
-        material_overrides=material_overrides,transition_profile=transition_profile,boundary_plan=boundary_plan is not None))
+        material_overrides=material_overrides,transition_profile=transition_profile,boundary_plan=boundary_plan is not None,
+        device_catalog=device_catalog))
     report=dict(source_purity=purity,concrete_grade=grade_props,basis=basis,scope='LITERATURE_INFORMED_RESEARCH_NOT_PROJECT_CALIBRATION',
         source_card_sha256={card.name:source_sha256(card) for card in source_cards},
         serialized_model_sha256=source_sha256(Path(folder)/'OpenSees_Complete_Model_Data_V118.json'),
@@ -465,7 +469,10 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
         element_source='https://doi.org/10.1016/j.engstruct.2023.116700',
         stress_units='kN/m2 = MPa*1000 exactly once',approval=False)
     Path(folder,'Research_Material_Assignment_V161.json').write_text(json.dumps(report,indent=2),encoding='utf8')
-    print('[SOURCE PURITY]','MIXED' if purity['mixed'] else 'SINGLE_PER_COMPONENT','|',' ; '.join(r['component'].split(' (')[0]+' <- '+' + '.join(x.split(' ')[0] for x in r['sources']) for r in purity['components']),flush=True)
+    classification = 'MIXED' if purity['mixed'] else 'SINGLE_PER_COMPONENT'
+    if purity['has_unclassified_devices']:
+        classification = 'MIXED_AND_UNCLASSIFIED' if purity['mixed'] else 'UNCLASSIFIED_DEVICES'
+    print('[SOURCE PURITY]',classification,'|',' ; '.join(r['component'].split(' (')[0]+' <- '+' + '.join(x.split(' ')[0] for x in r['sources']) for r in purity['components']),flush=True)
     print('[RESEARCH MATERIALS]',basis,'| column core',confinement_mode,'| nonlinear frames AND E_SFI_MVLEM_3D walls | material assignment exported',flush=True)
     return dict(property_tags=tags,report=report,boundary_tag=boundary_tag,
                 brace_fy_mpa=brace['fy_mpa'],
