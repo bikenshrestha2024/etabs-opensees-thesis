@@ -525,7 +525,7 @@ def save(folder,etabs_path=None,etabs_rows=None,policy=None,*,results_root=None,
     """
     from components.inputs.export_mirror import require_unlinked_export_path
     from components.inputs.output_contract import refuse_source_overwrite
-    from components.validation.etabs_equivalence_report import COMPARISON_WORKBOOK_NAME
+    from components.validation.etabs_equivalence_report import COMPARISON_WORKBOOK_NAME, export_excel
 
     start=time.perf_counter();folder=Path(folder)
     out=require_unlinked_export_path(_comparison_output(folder,results_root))
@@ -557,6 +557,11 @@ def save(folder,etabs_path=None,etabs_rows=None,policy=None,*,results_root=None,
                      expected_support_case=expected_support_case,
                      expected_mass_policy=expected_mass_policy)
     with operation_timing(out, 'ETABS comparison export'):
+        compared = None
+        if etabs_rows is not None:
+            compared = compare(rows, etabs_rows, policy)
+            # Finish workbook publication before changing existing CSV evidence.
+            export_excel(out, rows, etabs_rows, compared, policy or {})
         if not rows:
             source_issues.append('ZERO_SOURCE_MATCHED_ROWS: Check result location, '
                                  'model SHA, limit state and completed solver outputs.')
@@ -575,16 +580,13 @@ def save(folder,etabs_path=None,etabs_rows=None,policy=None,*,results_root=None,
                     existing=list(csv.DictReader(stream))
             if existing is None or (existing!=draft and not any(r.get('value') for r in existing)):
                 write(template,draft,FIELDS+['value'])
-        if etabs_rows is not None:
-            compared=compare(rows,etabs_rows,policy)
+        if compared is not None:
             if direct:
                 native_source.parent.mkdir(parents=True,exist_ok=True)
                 write(native_source,etabs_rows,_NATIVE_FIELDS)
             fields=list(dict.fromkeys(FIELDS+['value','source_file','etabs_value','difference',
                                            'percent_difference','status','note','matching_key']))
             write(out/'Comparison.csv',compared,fields)
-            from components.validation.etabs_equivalence_report import export_excel
-            export_excel(out,rows,etabs_rows,compared,policy or {})
             result=compared
         else:
             result=rows

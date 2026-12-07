@@ -1,0 +1,39 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "4bc568dca75598a2964e8988f215a781c264b7b1",
+  "branch": "fix/20261207-comparison-workbook-publication",
+  "recorded_utc": "2026-12-07T11:47:34Z",
+  "target_folder": "REVIEW_MAIN/07_ETABS_OPENSEES",
+  "scope": "Refresh the derived comparison workbook through the common checked publisher. Preserve the previous comparison outputs when workbook publication fails.",
+  "source_inspected": [
+    "Six tracked folder files inventoried. Read the current folder review and the selected-run evidence checkpoint.",
+    "Traced comparison save, workbook rendering, the Direct ETABS API mapping/provenance handoff and temporary file filtering by review collectors."
+  ],
+  "read_first": {
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_and_source_matched_response": "UNAVAILABLE"
+  },
+  "findings": [
+    "The workbook writer serialized into the final XLSX. An interrupted save damaged the previous workbook after the CSV comparison and normalized native reference had already changed.",
+    "The exporter accepted invalid workbook bytes when the serializer returned normally. The checked publisher now validates a staged workbook and replaces the target before the associated CSV or run files are refreshed.",
+    "A failed workbook publish leaves the prior files intact. The existing output owner, comparison keys, input-template checks and source-equivalence gate remain in place."
+  ],
+  "verification": {
+    "baseline": "The interrupted-save test observed changed bytes, the invalid-package test observed no exception, and the simulated replacement-lock test observed no replacement attempt.",
+    "targeted": "151 tests and 191 subtests passed. All three workbook failures preserved the preceding report files and native CSV. A retry wrote the same output paths, and reopening the workbook agreed with both CSVs on the updated synthetic modal value. Strict numbering, navigation, compilation and review links passed.",
+    "fixture_boundary": "Synthetic modal JSON and normalized ETABS rows. No private EDB or native API session."
+  },
+  "acceptance": {
+    "source_checked": "WORKBOOK_AND_ASSOCIATED_REPORT_PUBLICATION",
+    "numerically_converged": "NOT_VERIFIED",
+    "etabs_opensees_matched": "NOT_VERIFIED",
+    "experiment_validated": "NOT_VERIFIED",
+    "code_accepted": "NOT_VERIFIED",
+    "desktop_excel": "NOT_VERIFIED"
+  }
+}

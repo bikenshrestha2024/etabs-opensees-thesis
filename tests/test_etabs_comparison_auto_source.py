@@ -170,6 +170,68 @@ def test_selected_modal_run_and_results_publish_one_comparison(tmp_path, layout)
     assert model.read_text() == '{}'
 
 
+@pytest.mark.parametrize('failure', ['interrupted', 'invalid_package', 'locked_destination'])
+def test_failed_comparison_workbook_keeps_previous_report_and_native_csv(tmp_path, monkeypatch, failure):
+    import os
+    from pathlib import Path
+    from openpyxl import Workbook, load_workbook
+    from components.validation.etabs_equivalence_report import COMPARISON_WORKBOOK_NAME
+
+    edb, export, model = _project(tmp_path)
+    run = _modal_result(export, model)
+    old_reference = dict(method='MODAL', limit_state='ULS', case='MODAL', axis='',
+                         location='1', metric='period', unit='s', basis='eigen', value=1.5)
+    _, out = comparison.save(export, etabs_rows=[old_reference], results_root=run)
+    workbook = out / COMPARISON_WORKBOOK_NAME
+    native_csv = comparison._comparison_output(export, None) / 'ETABS_API_Normalized.csv'
+    prior = {path: path.read_bytes() for path in out.iterdir() if path.is_file()}
+    prior[native_csv] = native_csv.read_bytes()
+    new_reference = dict(old_reference, value=1.75)
+
+    def invalid_save(_workbook, destination):
+        Path(destination).write_bytes(b'incomplete workbook')
+        if failure == 'interrupted':
+            raise OSError('simulated interrupted save')
+
+    replace = os.replace
+
+    def locked_destination(source, destination):
+        if Path(destination) == workbook:
+            raise PermissionError('simulated Excel file lock')
+        return replace(source, destination)
+
+    error, message = {
+        'interrupted': (OSError, 'simulated interrupted save'),
+        'invalid_package': (ValueError, 'invalid XLSX'),
+        'locked_destination': (PermissionError, 'simulated Excel file lock'),
+    }[failure]
+    with monkeypatch.context() as faults:
+        if failure == 'locked_destination':
+            faults.setattr(os, 'replace', locked_destination)
+        else:
+            faults.setattr(Workbook, 'save', invalid_save)
+        with pytest.raises(error, match=message):
+            comparison.save(export, etabs_rows=[new_reference], results_root=run / '02_RESULTS')
+
+    assert {path: path.read_bytes() for path in prior} == prior
+    assert {path for path in out.iterdir() if path.is_file()} == set(prior) - {native_csv}
+    rows, destination = comparison.save(export, etabs_rows=[new_reference], results_root=run)
+    assert destination == out
+    assert next(row for row in rows if row['metric'] == 'period')['etabs_value'] == 1.75
+    with (out / 'Comparison.csv').open(encoding='utf-8-sig', newline='') as stream:
+        assert next(row for row in csv.DictReader(stream) if row['metric'] == 'period')['etabs_value'] == '1.75'
+    with native_csv.open(encoding='utf-8-sig', newline='') as stream:
+        assert next(csv.DictReader(stream))['value'] == '1.75'
+    published = load_workbook(workbook, read_only=True)
+    try:
+        header, *data = published['Comparison'].values
+        period = next(row for row in data if row[header.index('metric')] == 'period')
+        assert period[header.index('etabs_value')] == 1.75
+    finally:
+        published.close()
+    assert edb.read_bytes() == b'original native model'
+
+
 def test_project_comparison_discovers_source_matched_canonical_modal_results(tmp_path):
     _, export, model = _project(tmp_path)
     _modal_result(export, model)

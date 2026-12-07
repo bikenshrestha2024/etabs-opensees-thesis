@@ -1,5 +1,7 @@
 # Native ETABS ↔ OpenSees equivalence protocol
 
+The comparison now validates and publishes the replacement Excel report before refreshing its CSV and metadata. Interrupted serialization, an invalid workbook, or a simulated Excel file lock leaves the previous comparison and normalized native CSV intact. The retry uses the same comparison folder. [Comparison guide](../../docs/source/components/validation/etabs_comparison.py.md#workbook-refresh) · [Verification checkpoint](../../engineering/agent_edits/2026-12-07/07-comparison-workbook-publication.json)
+
 The 7 December 2026 review found that selecting a completed MRSM run could bring sibling responses into its comparison. A selected canonical Modal, ESM, or MRSM run now contributes only its own `02_RESULTS`. A missing or invalid run manifest, incomplete solver status, or source mismatch prevents that selection from contributing rows. [Comparison guide](../../docs/source/components/validation/etabs_comparison.py.md) · [Review checkpoint](../../engineering/agent_edits/2026-12-07/07-comparison-selected-run-evidence.json)
 
 **RV-EQV-001:** P0 OPEN_BLOCKER — missing independently source-matched comparison results
