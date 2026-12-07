@@ -2,7 +2,9 @@
 from pathlib import Path
 import hashlib
 import json
+import os
 import runpy
+import re
 import subprocess
 from unittest.mock import patch
 import pytest
@@ -30,6 +32,30 @@ def test_all_distributed_workbooks_are_catalogued_under_excel():
                 assert path.stat().st_size==entry['bytes']
 
 
+def test_excel_index_and_approved_sources_agree_with_catalog():
+    folder = ROOT / 'excel'
+    entries = json.loads((folder / 'WORKBOOK_CATALOG.json').read_text(encoding='utf-8'))['workbooks']
+    catalog = {entry['path'].removeprefix('excel/'): entry for entry in entries}
+    lines = (folder / 'INDEX.md').read_text(encoding='utf-8').splitlines()
+    rows = [re.fullmatch(r'\| \[(.+)\]\(<(.+)>\) \| ([\d.]+) \| `([a-f0-9]+)` \| (\w+) \|', line)
+            for line in lines if line.startswith('| [')]
+    assert all(rows)
+    assert sorted(row[2] for row in rows) == sorted(catalog)
+    for row in rows:
+        label, path, size, hash_prefix, kind = row.groups()
+        entry = catalog[path]
+        assert label == path
+        assert size == f"{entry['bytes'] / 2**20:.3f}"
+        assert hash_prefix == entry['sha256'][:12]
+        assert kind == entry['kind']
+
+    registry = json.loads((folder / 'SOURCE_REGISTRY.json').read_text(encoding='utf-8'))
+    for source in registry['sources'].values():
+        entry = catalog[source['path']]
+        assert source['path'].startswith('source/')
+        assert entry['sha256'] == source['sha256']
+
+
 def test_main_launcher_publication_has_single_entry_and_archive():
     from tools.audit_active_repository import CANONICAL
     assert CANONICAL[1] == "01_MAIN_GUI.py"
@@ -53,6 +79,90 @@ def test_restore_is_planned_then_byte_exact_and_never_overwrites(tmp_path):
     (tmp_path/'old/example.xlsx').write_bytes(b'other research output')
     with pytest.raises(ValueError,match='Refusing to overwrite'):
         restore_legacy_workbooks(tmp_path,apply=True)
+
+
+def workbook_restore_fixture(root, names):
+    folder = root / 'excel'
+    folder.mkdir()
+    entries = []
+    for name in names:
+        source = folder / name
+        source.write_bytes(b'original synthetic workbook ' + name.encode())
+        entries.append({'path': f'excel/{name}', 'legacy_path': f'old/{name}',
+                        'sha256': hashlib.sha256(source.read_bytes()).hexdigest()})
+    (folder / 'WORKBOOK_CATALOG.json').write_text(json.dumps({'workbooks': entries}), encoding='utf-8')
+
+
+@pytest.mark.parametrize('obstruction', ['workbook', 'ancestor'])
+def test_restore_checks_later_conflicts_before_writing(tmp_path, obstruction):
+    workbook_restore_fixture(tmp_path, ['first.xlsx', 'second.xlsx'])
+    old = tmp_path / 'old'
+    old.mkdir()
+    conflict = old / 'second.xlsx'
+    if obstruction == 'ancestor':
+        catalog_path = tmp_path / 'excel/WORKBOOK_CATALOG.json'
+        catalog = json.loads(catalog_path.read_text(encoding='utf-8'))
+        catalog['workbooks'][1]['legacy_path'] = 'old/second.xlsx/nested.xlsx'
+        catalog_path.write_text(json.dumps(catalog), encoding='utf-8')
+    conflict.write_bytes(b'other research output')
+
+    error = ValueError if obstruction == 'workbook' else NotADirectoryError
+    with pytest.raises(error):
+        restore_legacy_workbooks(tmp_path, apply=True)
+
+    assert not (old / 'first.xlsx').exists()
+    assert conflict.read_bytes() == b'other research output'
+
+
+def test_interrupted_restore_leaves_no_partial_workbook_and_can_retry(tmp_path):
+    workbook_restore_fixture(tmp_path, ['example.xlsx'])
+    target = tmp_path / 'old/example.xlsx'
+
+    def interrupted_copy(source, destination):
+        Path(destination).write_bytes(b'partial')
+        raise OSError('copy interrupted')
+
+    with patch('tools.restore_legacy_excel_paths.shutil.copy2', side_effect=interrupted_copy):
+        with pytest.raises(OSError, match='copy interrupted'):
+            restore_legacy_workbooks(tmp_path, apply=True)
+
+    assert list(target.parent.iterdir()) == []
+    assert restore_legacy_workbooks(tmp_path, apply=True)[0]['status'] == 'RESTORED'
+    assert restore_legacy_workbooks(tmp_path, apply=True)[0]['status'] == 'ALREADY_IDENTICAL'
+
+
+@pytest.mark.parametrize('concurrent_bytes', [b'different', b'original synthetic workbook example.xlsx'])
+def test_restore_respects_destination_created_during_copy(tmp_path, concurrent_bytes):
+    from tools import restore_legacy_excel_paths as restore_tool
+
+    workbook_restore_fixture(tmp_path, ['example.xlsx'])
+    target = tmp_path / 'old/example.xlsx'
+    real_copy = restore_tool.shutil.copy2
+
+    def concurrent_copy(source, staged):
+        real_copy(source, staged)
+        target.write_bytes(concurrent_bytes)
+
+    with patch.object(restore_tool.shutil, 'copy2', side_effect=concurrent_copy):
+        if concurrent_bytes == b'different':
+            with pytest.raises(ValueError, match='Refusing to overwrite'):
+                restore_legacy_workbooks(tmp_path, apply=True)
+        else:
+            assert restore_legacy_workbooks(tmp_path, apply=True)[0]['status'] == 'ALREADY_IDENTICAL'
+    assert target.read_bytes() == concurrent_bytes
+    assert list(target.parent.iterdir()) == [target]
+
+
+def test_restore_refuses_target_aliased_to_catalogued_workbook(tmp_path):
+    workbook_restore_fixture(tmp_path, ['example.xlsx'])
+    target = tmp_path / 'old/example.xlsx'
+    target.parent.mkdir()
+    try:
+        os.link(tmp_path / 'excel/example.xlsx', target)
+    except OSError as exc:
+        pytest.skip(f'Hard links unavailable: {exc}')
+    with pytest.raises(ValueError, match='aliased workbook'):
+        restore_legacy_workbooks(tmp_path, apply=True)
 
 
 def test_export_copies_only_small_established_calculators(tmp_path):
