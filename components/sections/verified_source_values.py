@@ -5605,6 +5605,122 @@ _add("lin2023.discrepancy.specimen_height_abstract", 9, "m", "L025", "Abstract a
 # clause values were reconciled onto the L078 keys and the three permitted grades re-registered as is13920_2016.amd2.cl5_3_1.grade_* (L078 PDF p. 31).
 
 
+# [REF L108 Rodrigues et al. 2016; L109 Salawdeh and Goggins 2013; L110 Massone et al. 2019;
+# L111 Shegay et al. 2018; L113 Marder et al. 2018].
+for _prefix, _source, _locator, _values in (
+    ("rodrigues2016.pc01_n19", "L108", "Fig. 1, p. 04015085-2", (
+        ("width", 300, "mm"), ("depth", 500, "mm"), ("actuator_height", 1500, "mm"),
+        ("longitudinal_count", 14, "1"), ("long_face_bars_including_corners", 5, "1"),
+        ("short_face_bars_including_corners", 4, "1"), ("longitudinal_diameter", 12, "mm"),
+        ("hoop_diameter", 6, "mm"), ("lower_hoop_spacing", 150, "mm"),
+        ("upper_hoop_spacing", 75, "mm"), ("lower_detail_height", 1200, "mm"),
+    )),
+    ("rodrigues2016.pc01_n19", "L108", "Table 1, PC01-N19, p. 04015085-2", (
+        ("fcm", 27.92, "MPa"), ("fy", 575.6, "MPa"), ("fu", 682.8, "MPa"),
+        ("Es", 195980, "MPa"), ("ultimate_steel_strain", 0.2204, "1"),
+    )),
+    ("rodrigues2016.pc01_n19", "L108", "Fig. 5, PC01-N19, p. 04015085-4", (
+        ("axial_mean", 300, "kN"), ("axial_half_range", 150, "kN"),
+    )),
+    ("rodrigues2016.pc01_n19", "L108", "Table 2, PC01-N19, p. 04015085-7", (
+        ("peak_force_positive", 167.6, "kN"), ("peak_force_negative", -122.4, "kN"),
+    )),
+    ("salawdeh2013.g2", "L109", "Table 1, G2, p. 334", (
+        ("width", 40, "mm"), ("depth", 40, "mm"), ("thickness", 2.5, "mm"),
+        ("length", 1100, "mm"), ("fy", 285, "MPa"), ("normalized_slenderness", 0.40, "1"),
+        ("camber_over_length", 0.10, "%"), ("test_cycles_to_fracture", 15, "1"),
+        ("model_cycles_to_fracture", 14, "1"),
+    )),
+    ("salawdeh2013.g2", "L109", "Sec. 3, pp. 335–336 and Fig. 4, p. 336", (
+        ("unstiffened_elements", 2, "1"), ("lobatto_points_each_unstiffened_element", 10, "1"),
+        ("fibers_through_wall", 3, "1"), ("min_section_fibers", 180, "1"),
+    )),
+    ("salawdeh2013.g2", "L109", "Sec. 4, p. 340", (
+        ("fatigue_E0", 0.19, "1"), ("fatigue_m", -0.50, "1"),
+    )),
+    ("massone2019.mr2", "L110", "Sec. 2.1 pp. 319–320 and Fig. 2, MR2, p. 320", (
+        ("width", 900, "mm"), ("thickness", 150, "mm"), ("clear_height", 2650, "mm"),
+        ("opening_width", 270, "mm"), ("opening_height", 300, "mm"),
+        ("end_bars_each", 4, "1"), ("end_bar_diameter", 16, "mm"),
+        ("jamb_bars_each", 2, "1"), ("jamb_bar_diameter", 10, "mm"),
+        ("above_opening_vertical_web_bars", 4, "1"), ("web_bar_diameter", 8, "mm"),
+        ("standard_web_horizontal_spacing", 200, "mm"), ("end_stirrup_diameter", 6, "mm"),
+        ("lower_end_stirrup_spacing", 70, "mm"),
+    )),
+    ("massone2019.mr2", "L110", "Sec. 2.2 p. 319 and Table 1, p. 320", (
+        ("fc", 39.6, "MPa"), ("end_fy", 495, "MPa"), ("end_fu", 688, "MPa"),
+        ("jamb_fy", 490, "MPa"), ("jamb_fu", 698, "MPa"),
+        ("web_fy", 507, "MPa"), ("web_fu", 690, "MPa"),
+        ("stirrup_fy", 415, "MPa"), ("stirrup_fu", 480, "MPa"),
+    )),
+    ("massone2019.mr2", "L110", "Sec. 2.5, p. 321; Fig. 4, p. 322", (
+        ("nominal_axial_ratio", 0.07, "1"), ("actuator_height", 2800, "mm"),
+    )),
+    ("massone2019.mr2", "L110", "Fig. 15(b,f), MR2 SAFE zones, p. 328", (
+        ("safe_opening_web_rho_horizontal", 0.43, "%"), ("safe_opening_web_rho_vertical", 0, "%"),
+        ("safe_lower_end_rho_horizontal", 0.84, "%"), ("safe_lower_end_rho_vertical", 3.97, "%"),
+        ("safe_above_opening_web_rho_horizontal", 0.34, "%"), ("safe_above_opening_web_rho_vertical", 0.21, "%"),
+        ("safe_upper_end_rho_horizontal", 0.72, "%"), ("safe_upper_end_rho_vertical", 3.97, "%"),
+        ("safe_top_web_rho_horizontal", 0.68, "%"), ("safe_top_web_rho_vertical", 0.42, "%"),
+        ("safe_jamb_rho_horizontal", 0.34, "%"), ("safe_jamb_rho_vertical", 0.78, "%"),
+    )),
+    ("massone2019.mr2", "L110", "Table 2, MR2, tests column, p. 329", (
+        ("measured_maximum_drift", 2.6, "%"),
+    )),
+    ("shegay2018.c10", "L111", "Test Wall Design, Fig. 2, p. 04018124-3; Fig. 4(a), p. 04018124-4", (
+        ("width", 2250, "mm"), ("thickness", 200, "mm"), ("clear_height", 3500, "mm"),
+        ("end_bar_diameter", 16, "mm"), ("end_bar_spacing", 80, "mm"),
+        ("end_bars_per_curtain_each_end", 5, "1"), ("curtains", 2, "1"),
+        ("end_bar_center_offset", 45, "mm"), ("web_bar_diameter", 10, "mm"),
+        ("web_vertical_bars_per_curtain", 10, "1"), ("web_vertical_spacing", 140, "mm"),
+        ("web_horizontal_spacing", 130, "mm"), ("boundary_hoop_diameter", 6, "mm"),
+        ("boundary_hoop_spacing", 65, "mm"), ("top_to_base_moment_ratio", 0.57, "1"),
+    )),
+    ("shegay2018.c10", "L111", "Tables 2–3, C10, p. 04018124-3", (
+        ("target_axial_ratio", 0.10, "1"), ("rho_long_end", 0.027, "1"),
+        ("rho_long_web", 0.0052, "1"),
+    )),
+    ("shegay2018.c10", "L111", "Table 5, C10 and coupon rows, p. 04018124-5", (
+        ("fc", 32.7, "MPa"), ("concrete_peak_strain", -0.0026, "1"),
+        ("hoop_fy", 393, "MPa"), ("hoop_fu", 534, "MPa"),
+        ("web_fy", 507, "MPa"), ("web_fu", 653, "MPa"),
+        ("end_fy", 543, "MPa"), ("end_fu", 677, "MPa"),
+    )),
+    ("shegay2018.c10", "L111", "Table 7, C10, p. 04018124-10", (
+        ("measured_axial_ratio", 0.09, "1"), ("mean_peak_base_moment", 4622, "kN*m"),
+        ("drift_at_twenty_percent_strength_loss", 3.1, "%"),
+    )),
+    ("marder2018.cyc", "L113", "DesignSafe manuscript Fig. 1, PDF p. 5", (
+        ("width", 320, "mm"), ("depth", 720, "mm"), ("projecting_length", 2750, "mm"),
+        ("clear_cover", 25, "mm"), ("bars_top", 4, "1"), ("bars_bottom", 4, "1"),
+        ("longitudinal_diameter", 20, "mm"), ("stirrup_diameter", 10, "mm"),
+        ("hinge_stirrup_legs", 4, "1"), ("hinge_stirrup_spacing", 120, "mm"),
+        ("hinge_detail_length", 1440, "mm"), ("outer_stirrup_legs", 2, "1"),
+        ("outer_stirrup_spacing", 145, "mm"),
+    )),
+    ("marder2018.cyc", "L113", "DesignSafe manuscript Fig. 2, PDF p. 6", (
+        ("actuator_height", 2580, "mm"),
+    )),
+    ("marder2018.cyc", "L113", "DesignSafe manuscript Fig. 5 text, PDF p. 10, and Table 2, PDF p. 11, CYC", (
+        ("fc", 40.9, "MPa"), ("concrete_peak_strain_magnitude", 0.0014, "1"),
+        ("concrete_secant_at_0p4fc", 39500, "MPa"),
+    )),
+    ("marder2018.cyc", "L113", "DesignSafe manuscript Table 3, PDF p. 12, batch including CYC", (
+        ("longitudinal_fy", 301, "MPa"), ("longitudinal_fu", 444, "MPa"),
+        ("longitudinal_strain_at_hardening", 0.023, "1"),
+        ("longitudinal_strain_at_ultimate", 0.207, "1"),
+        ("stirrup_fu", 670, "MPa"), ("stirrup_strain_at_ultimate", 0.113, "1"),
+    )),
+    ("marder2018.cyc", "L113", "DesignSafe manuscript loading protocols, PDF pp. 13–14", (
+        ("protocol_reference_yield_displacement", 7.0, "mm"),
+        ("protocol_cycles_at_each_level", 2, "1"),
+    )),
+):
+    for _name, _printed, _units in _values:
+        _add(f"{_prefix}.{_name}", _printed, _units, _source, _locator,
+             "REFERENCE_ONLY: " + _name.replace("_", " "))
+
+
 def _main():  # python -m components.sections.verified_source_values
     for k in keys():
         v = _TABLE[k]

@@ -1,6 +1,6 @@
 # ETABS/OpenSees independent comparison and engineering review
 
-**Active owner:** `components/validation/` · **Current Python modules:** 46 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/validation/` · **Current Python modules:** 50 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -40,6 +40,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [gravity_node_comparison.py](gravity_node_comparison.py)
 - [gravity_reactions_3d.py](gravity_reactions_3d.py)
 - [irregularity_review.py](irregularity_review.py)
+- [literature_component_mapping.py](literature_component_mapping.py)
 - [material_benchmarks.py](material_benchmarks.py)
 - [material_catalog.py](material_catalog.py)
 - [material_sensitivity.py](material_sensitivity.py)
