@@ -19,8 +19,8 @@
 | S07 | Damping model | G07 | SOURCE_CHECKED | WINDOWS_RUN | 4 |
 | S08 | Ground motions: selection, scaling and input | G07 | SOURCE_CHECKED | USER_DATA | 9 |
 | S09 | Transient integration and full-record completion | G07 | SOURCE_CHECKED | WINDOWS_RUN | 7 |
-| S10 | Response recording and performance outputs | G08 | SOURCE_CHECKED | USER_DECISION | 7 |
-| S11 | Outrigger variants M0-M6 | G09 | SOURCE_CHECKED | WINDOWS_RUN | 2 |
+| S10 | Response recording and performance outputs | G08 | SOURCE_CHECKED | USER_DECISION | 8 |
+| S11 | Outrigger variants M0-M6 | G09 | SOURCE_CHECKED | WINDOWS_RUN | 3 |
 | S12 | Acceptance and thesis-quality gate | G10 | SOURCE_CHECKED | USER_DECISION | 5 |
 
 **Next-action split.** Needs a Windows OpenSeesPy run: S01, S03, S05, S07, S09, S11. Needs private data from you: S02, S08. Needs a decision from you: S04, S06, S10, S12.
@@ -223,12 +223,12 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
 
 - **Gates:** G08. **Clauses:** NBC105-2025 9.3.3; 9.3.3.1; 5.5.3; 9.3.3.2.
 - **Highest gate in repo:** `SOURCE_CHECKED`. **Blocker:** `USER_DECISION`.
-- **Modules:** `components/nonlinear_time_history/energy_balance.py`, `components/nbc105/acceptance.py`
-- **Tests:** `tests/test_energy_history_running_peak.py`, `tests/test_history_edge_drift_keys.py`, `tests/test_linear_drift_extrema.py`, `tests/test_nbc105_followup_drift_bases.py`, `tests/test_nbc105_engineering_acceptance.py`, `tests/test_recorder_field_union.py`, `tests/verify_response_recorders.py`
-- **Verified (container):** Energy balance closes in the test models; drift extrema and recorder keys are tested.
+- **Modules:** `components/nonlinear_time_history/energy_balance.py`, `components/nonlinear_time_history/component_response.py`, `components/nbc105/acceptance.py`
+- **Tests:** `tests/test_energy_history_running_peak.py`, `tests/test_history_edge_drift_keys.py`, `tests/test_linear_drift_extrema.py`, `tests/test_nbc105_followup_drift_bases.py`, `tests/test_nbc105_engineering_acceptance.py`, `tests/test_recorder_field_union.py`, `tests/verify_response_recorders.py`, `tests/test_nltha_component_response.py`
+- **Verified (container):** Energy balance closes in the test models. Drift extrema and accepted component channels are tested, and the 0.100 s Kobe pilot recorded both orientations.
 - **Open:**
   - No reviewed member or component acceptance limits; the drift screen is not acceptance.
-  - No building response set exists to check against.
+  - The paired 0.100 s pilot does not supply a full-record reference or a verified core/storey common cut.
 - **Next verification step:** Agree the performance outputs and limits with the supervisor before any run is interpreted.
 - **Literature:**
   - L046, PEER Tall Buildings Initiative, *Guidelines for Performance-Based Seismic Design of Tall Buildings Version 2.03*, DOI none recorded. Use: Performance quantities and acceptance practice for tall buildings.
@@ -238,9 +238,9 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
 
 - **Gates:** G09. **Clauses:** NBC105-2025 9.3.3.
 - **Highest gate in repo:** `SOURCE_CHECKED`. **Blocker:** `WINDOWS_RUN`.
-- **Modules:** `components/nonlinear_time_history/variant_comparison.py`, `components/nonlinear_time_history/soil_c_run_matrix.py`
-- **Tests:** `tests/verify_variant_comparison.py`, `tests/verify_soil_c_run_matrix.py`
-- **Verified (container):** The comparison fails closed on incomplete or mismatched cases.
+- **Modules:** `components/nonlinear_time_history/variant_comparison.py`, `components/nonlinear_time_history/lot_comparison.py`, `components/nonlinear_time_history/soil_c_run_matrix.py`
+- **Tests:** `tests/verify_variant_comparison.py`, `tests/test_nltha_lot_comparison.py`, `tests/verify_soil_c_run_matrix.py`
+- **Verified (container):** The comparison requires complete matched cases. The conventional/FVD/BRB reader flags differing replacement locations and compares signed response envelopes.
 - **Open:**
   - The seven M0-M6 response sets do not exist; devices must be calibrated first (S06).
 - **Next verification step:** Produce matched case summaries for M0-M6 with identical geometry, mass, motion and settings invariants.

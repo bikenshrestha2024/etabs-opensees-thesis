@@ -15,7 +15,7 @@ Resolution rules and the full citation of every source that is not in the master
 | EN 1992-1-1:2023 | INDEXED | EN 1992-1-1:2023 Eurocode 2 Part 1-1 | `source_purity` (1) |
 | Kolozvari Lopez Massone 2023 | INDEXED | Kolozvari K., Lopez C.N., Massone L.M. (2023) Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls, Eng. Struct., doi:10.1016/j.engstruct.2023.116700 | `one_storey_wall_probe` (1), `wall_diagnostics` (1) |
 | L006 | INDEXED | Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading | `source_purity` (2) |
-| L007 | INDEXED | Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls | `wall_diagnostics` (1) |
+| L007 | INDEXED | Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls | `component_response` (1), `wall_diagnostics` (1) |
 | L010 | INDEXED | A Procedure for the Estimation of the Supplemental Damping for Design and Retrofit of RC Buildings with FVDs | `device_recording` (2), `variant_comparison` (1) |
 | L012 | INDEXED | Cumulative ductility and fatigue life of Buckling-Restrained Braces under severe seismic loading conditions: An experimental study | `device_recording` (2) |
 | L031 | INDEXED | Theoretical stress-strain model for confined concrete | `source_purity` (1) |
@@ -54,10 +54,11 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | Module | Lines | Tags | Module-level tag | Sources cited | Internal cross-references |
 |---|---|---|---|---|---|
 | `batch_execution` | 166 | 5 | none: process scheduling and input-hash binding; no literature basis | - | 4 |
-| `building_exploratory` | 1302 | 22 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 8 |
+| `building_exploratory` | 1340 | 22 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 8 |
+| `component_response` | 307 | 6 | yes | L007 | 5 |
 | `damping_regions` | 172 | 14 | yes | Charney 2008, Chopra textbook, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
 | `device_recording` | 264 | 10 | yes | L010, L012, L053, L054, OpenSees documentation | 6 |
-| `direct_existing_model` | 819 | 10 | yes | NBC105-2025 | 10 |
+| `direct_existing_model` | 823 | 10 | yes | NBC105-2025 | 10 |
 | `energy_balance` | 250 | 8 | yes | Charney 2008, Christopoulos & Filiatrault 2006, Uang & Bertero 1990 | 0 |
 | `failure_evidence` | 245 | 3 | none: bounded diagnostic capture of solver state; no literature basis | OpenSees documentation | 1 |
 | `first_step_transition` | 221 | 5 | yes | - | 5 |
@@ -65,6 +66,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `ground_acceleration` | 86 | 3 | yes | OpenSees documentation | 0 |
 | `literature_demo` | 207 | 8 | yes | OpenSees documentation | 1 |
 | `literature_materials` | 41 | 3 | yes | OpenSees documentation, PEER 2015/12, R01 | 1 |
+| `lot_comparison` | 428 | 3 | yes | - | 3 |
 | `material_draft` | 167 | 5 | yes | PEER 2015/12, R01 | 4 |
 | `material_source_sets` | 218 | 8 | yes | OpenSees documentation, PEER 2015/12, R01 | 4 |
 | `nbc105_2025_audit` | 127 | 10 | yes | L105, NBC105-2025 | 2 |

@@ -74,3 +74,7 @@ The independent saved-history verifier now requires the applied-command manifest
 `--wall-openings-manifest` accepts nonempty geometry declarations bound to the selected assembled model SHA-256. Preflight checks shell occupancy and records the declaration digest. The native run rechecks the digest before reporting the mesh geometry. The declarations do not alter elements, wall constitutive inputs, or gravity and seismic weights.
 
 The short XY/YX path now shares the saved-history verification used for whole records. It requires matching summaries, excitation manifests, finite numeric channels, recorded step sizes, the requested trial endpoint, and the verified source-record duration. Both histories carry distinct trial status even when both reach the complete trial window.
+
+## 2026-12-07 component histories
+
+The direct runner defaults to one source-identified representative in each available component category. Choose `--component-history all` for every eligible frame and wall panel or `off` for the legacy recorder set. The full-history gates and research material scope still apply. [Outputs and force conventions](component_response.py.md) · [Compare completed conventional/FVD/BRB lots](lot_comparison.py.md)
