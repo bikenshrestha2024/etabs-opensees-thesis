@@ -1,0 +1,31 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "b29744dae29465063fa504ddaadf8ae2d7eac8e9",
+  "scope": "Verify existing source and numerical evidence for the conventional, FVD and BRB building comparison and recover the available ETABS reference envelopes.",
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2 Table 5-1",
+    "model_physics_edits": []
+  },
+  "checks": [
+    "Verified the 530969448-byte ETABS workbook against its tracked Git LFS SHA-256 and read the named response and source tables.",
+    "Checked Kobe orientation assignments, FNA case type, and Max/Min-only result shape. Reused the existing reference-envelope summarizer.",
+    "Checked brace object and group membership, link definition and assignment-table availability, and per-case member coverage.",
+    "Counted source files, independently verified archived model/config SHA mismatch, compared packaged waveform hashes with the motion register, and executed the existing Stage 38 check-only command to the registered-pair rejection.",
+    "Inspected the active tree, relevant historical GitHub pull requests and branch trees, GitHub artifact inventory, workspace and connected Drive. Case study papers and device benchmarks remain reference evidence."
+  ],
+  "public_artifacts": "Sanitized findings and links. Original tables, detailed model inputs and extracted Excel results remain local.",
+  "project_openSees_comparison": "FULL_SOURCE_BOUND_XY_YX_LOTS_NOT_FOUND_IN_ACCESSIBLE_EVIDENCE",
+  "integration_base": "558c684038853136d43bf61d733d857c5b9e7876",
+  "verification": {
+    "focused_tests": "86 passed and 94 subtests passed against the integration base",
+    "literature_use_map": "UP_TO_DATE",
+    "independent_reference": "16 Kobe envelope values match the earlier reference audit with roof displacement converted from mm to m",
+    "local_excel_readback": "17 worksheets and all nine selected response tables checked. 112 unresolved original brace IDs retained."
+  }
+}

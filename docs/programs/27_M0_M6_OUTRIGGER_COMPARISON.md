@@ -31,3 +31,6 @@ Require the existing exploratory writer's outer `status=COMPLETED_EXPLORATORY_RE
 ## Conventional, FVD and BRB runs
 
 Use `33_COMPARE_OUTRIGGERS.py --lots CONVENTIONAL FVD BRB --output Comparison.xlsx` for one registered record pair, structural variant and limit state. Supply the three completed Stage 38 `02_RESULTS` directories in that order. Select `--table curves` for all bound synchronized force–displacement pairs. The workbook includes signed storey, support and component extrema, device demands, coverage and base curves by default. [Three-lot evidence requirements and export commands](../source/components/nonlinear_time_history/lot_comparison.py.md)
+
+
+The checked-in third-storey ETABS workbook provides reference envelopes for the paired Kobe FNA cases. Use the source case type, original response units and beam coverage when reviewing those values. The three-device-lot exporter needs the corresponding full Stage 38 accepted histories. [Verified evidence inventory](../validation/20261207_NLTHA_COMPONENTS_AND_THREE_LOTS.md#existing-project-evidence-recheck)
