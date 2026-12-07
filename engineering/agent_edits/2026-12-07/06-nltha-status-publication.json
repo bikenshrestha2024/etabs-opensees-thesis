@@ -40,6 +40,7 @@
     "baseline_replay": "Three failed assertions reproduced partial preflight publication, premature manifest completion and a write error replacing the original solver failure.",
     "focused_tests": "56 tests and 170 subtests passed with synthetic metadata and paired history fixtures.",
     "integrated_tests": "152 tests and 329 subtests passed with one skip across the direct runner, lot comparison, history contracts, case completion and workflow status.",
+    "integration_checks": "After incorporating current main, 157 tests and 329 subtests passed with one skip, including the component history tests. Regenerating the literature use map refreshed the changed module line count. All 11 literature map checks passed.",
     "tools": ["Superpowers test-driven development and verification", "GitHub", "Context7 Python documentation", "pytest"],
     "performance": "NOT_MEASURED"
   },
