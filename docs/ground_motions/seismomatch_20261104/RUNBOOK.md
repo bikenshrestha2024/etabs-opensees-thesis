@@ -9,8 +9,14 @@
 - Use Python 3.12 (e.g. the project's existing conda-forge Spyder environment).
 - All source-integrity utilities use **Python standard library only**. Do not install a third-party parser or upload earthquake time-series files.
 - Execute from the repository root, or execute the scripts by filename using the same Python interpreter.
-- Clone/pull main; **keep the 16 original `.AT2` and 16 matched `.txt` files in private local folders**, not the public GitHub repository. Never rewrite files merely to make a checksum pass.
+- Keep original PEER/KATNP files and local SeismoMatch work in private local folders. Preserve existing evidence files and use separate output folders.
 - Default source registers are versioned under `docs/ground_motions/seismomatch_20261104`.
+
+### Tracked waveform checkout
+
+The existing `Input_Records_V141` trees hold the 16 registered matched waveforms under `X.txt` and `Y.txt` within each event folder. Git checks them out with CRLF line endings. Those bytes match all 16 registered SHA-256 values. Use a fresh Git checkout if an existing working copy, raw Git download or ZIP contains LF-only copies.
+
+Stage 38 accepts the checked files directly through `--x-path` and `--y-path`. For the registered-name directory used by the standalone verifier and the Soil C suite, copy the files to a private staging folder with the filenames in `matched_component_register.csv`. For Kobe, copy `Input_Records_V141/RSN1120_KOBE_TAK000/X.txt` to `Matched_RSN1120_KOBE_TAK000(1).txt` and `Y.txt` to `Matched_RSN1120_KOBE_TAK090.txt`. The verifier checks the resulting bytes against the same source hashes. The Loma Prieta endpoint policy and original spectrum-matching session review still apply.
 
 ## 01 — Matched-file verification
 

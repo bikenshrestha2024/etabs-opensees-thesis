@@ -1,0 +1,24 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "integration_base": "e20d697aa1995927cf59b543a77be95398b5b227",
+  "scope": "Preserve the original line endings of the tracked registered SeismoMatch waveforms at Git checkout and document the recovered archived configuration and preflight.",
+  "changed_files": [
+    ".gitattributes",
+    "docs/ground_motions/seismomatch_20261104/RUNBOOK.md",
+    "docs/programs/27_M0_M6_OUTRIGGER_COMPARISON.md",
+    "docs/validation/20261207_NLTHA_COMPONENTS_AND_THREE_LOTS.md"
+  ],
+  "source_checks": {
+    "etabs_kobe_workbook": "All 8190 X/Y ordinates exactly equal the packaged Kobe samples. All sample times agree within 1e-12 s.",
+    "waveform_checkout": "The original LF-only checkout failed the registered hashes. The edited attributes verified all 32 copies against both registers with core.autocrlf false, true and input.",
+    "standalone_waveform_verifier": "16 source checks passed. Exit 3 records the existing Loma Prieta pair endpoint review.",
+    "archived_config": "Both startup copies match the exact configuration SHA-256 pinned in the V156 assembled model. The neighboring V156 config contains the extra floor_subdivisions setting.",
+    "stage_38": "With recovered Kobe inputs the unmodified V156 folder reached the model/config identity failure. The isolated copy with its pinned configuration passed check-only and reports 97 source restrained points, 32 selected physical supports and unverified wall-mesh transfer."
+  },
+  "preserved_engineering_basis": "32 physical supports and 44 wall mesh points. The full 1D+1L gravity benchmark is separate from NBC 105:2025 Table 5-1 seismic weight.",
+  "pending": "Source-matched current export, reviewed brace and device role/placement assignments, native equivalence and full XY/YX results for the three device lots.",
+  "solver_execution": "NONE",
+  "public_waveform_or_native_model_blob_changes": []
+}
