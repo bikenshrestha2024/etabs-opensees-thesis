@@ -3,6 +3,7 @@
   "model": "UNKNOWN",
   "repository": "bikenshrestha2024/etabs-opensees-thesis",
   "baseline": "8772816fd45ee06e67c931faffbb1c49216b691e",
+  "integration_base": "40ea4b3d5e363d97a226e59c8f9e8b9eec0d6068",
   "branch": "fix/20261207-research-inventory-output",
   "target_folder": "06_RESEARCH",
   "scope": "Review the sixth numbered gateway and publish the existing joined literature inventory through project-owned diagnostics.",
@@ -29,7 +30,7 @@
   "verification": {
     "baseline_replay": "The existing CLI rejected the project-publication option. Two new fixture regressions verified the repeatable export layout and stale-register refusal before output creation.",
     "focused_tests": "28 literature map tests passed. The wider literature and output-contract selection passed 101 tests and 197 subtests.",
-    "real_register_replay": "105 source rows and 9136 numerical-register entries reconciled between JSON and CSV. The catalogue records 68 full-text statuses and 37 pending statuses. The dated PDF inventory contains 102 reported file rows. Both export selections produced valid isolated manifests with identical report hashes. Legacy inventory stdout remained byte-identical.",
+    "real_register_replay": "After integrating PR #535, 107 source rows and 9139 numerical-register entries reconciled between JSON and CSV. The catalogue records 68 full-text statuses and 39 pending statuses. The dated PDF inventory contains 102 reported file rows. Both export selections produced valid isolated manifests with identical report hashes. Legacy inventory stdout remained byte-identical when run against the same updated inputs.",
     "freshness_and_navigation": ["Literature citation map", "Verified source value register", "NLTHA citation-use map", "Strict output stage ownership", "Strict launcher numbering and navigation"],
     "tools": ["Superpowers test-driven development and verification", "GitHub", "Context7 Python 3.12 documentation", "unittest and pytest"],
     "performance": "NOT_MEASURED"
