@@ -1,0 +1,52 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T13:52:35+00:00",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "62402536da281c1c94e09350ff287ea83a978314",
+  "branch": "fix/20261207-native-eq-evidence-zip",
+  "target_folder": "REVIEW_MAIN/09_ENGINEERING_QA",
+  "tracked_review_documents_at_baseline": 7,
+  "scope": "Output publication for the read-only native ETABS EQX/EQY and P-Delta evidence launcher documented in question 9.",
+  "source_paths": [
+    "tools/ETABS_EQX_EQY_PDELTA_EXPORT.py",
+    "components/validation/etabs_eq_pdelta_native_extract.py",
+    "components/inputs/review_zip_paths.py",
+    "components/inputs/output_contract.py"
+  ],
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_model_workbook_and_native_source_identity": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "Interrupted compression left a partial archive in the case-owned ZIP folder. Publication now uses exclusive creation and compact staging.",
+    "A valid ZIP could contain a same-length payload with the wrong SHA-256. ZIP readback compares exact member names, manifest bytes, sizes and SHA-256.",
+    "The second of two exports in the same second failed at folder creation. The exporter retains its first timestamped path and reserves a numbered revision only after an exclusive directory collision. This preserves the first export's path budget."
+  ],
+  "verification": {
+    "baseline_replay": "Synthetic launcher tests reproduced interrupted compression, CRC-valid changed payload and same-second collision.",
+    "focused_tests": "68 tests and 69 subtests passed.",
+    "static_checks": [
+      "Python compilation",
+      "Strict repository numbering and navigation",
+      "Strict output stage ownership"
+    ],
+    "tools": [
+      "Superpowers",
+      "GitHub",
+      "Context7 Python 3.12 documentation",
+      "pytest"
+    ],
+    "deep_paths": "Independent Linux fixture published the original 4084-character ZIP path and two same-second revisions at 4088 characters."
+  },
+  "remaining": [
+    "Run the read-only launcher against an already-open native ETABS model on Windows. Check the native table selection restore, response files and EDB identity.",
+    "Check case definitions, gravity equilibrium, verified transfer of state and the native acceptance gates independently.",
+    "Continue with REVIEW_MAIN/09_REPOSITORY_AUDIT in index order."
+  ],
+  "native_etabs_opensees_state_transfer_and_nbc_acceptance": "NOT_VERIFIED"
+}
