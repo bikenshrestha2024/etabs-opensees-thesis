@@ -26,7 +26,8 @@ def test_manifest_complete_modal_same_selected_model_not_engineering_approved(tm
     model=root/"OpenSees_Complete_Model_Data_V118.json"
     model.write_text('{"source":"A"}')
     sha=hashlib.sha256(model.read_bytes()).hexdigest()
-    run=create_case_run(root,"MODAL","MODAL_X",state="ULS",model_sha256=sha)
+    run=create_case_run(root,"MODAL","MODAL_X",state="ULS",model_sha256=sha,
+                        run_layout="STATE_RUN")
     (run/"02_RESULTS"/"NBC105_Modal_V111.json").write_text('{"periods":[2.4]}')
     record_case_status(run,"COMPLETED_SOLVER_ONLY")
     result=workflow_evidence_status(root)
@@ -104,6 +105,30 @@ def test_stage_38_result_is_visible_only_in_diagnostic_row(tmp_path):
     assert results[8][0].startswith("NO FILE")
 
 
+def test_completed_kobe_trial_appears_as_paired_research_evidence(tmp_path):
+    model = tmp_path / 'OpenSees_Complete_Model_Data_V118.json'
+    model.write_text('{}', encoding='utf-8')
+    digest = hashlib.sha256(model.read_bytes()).hexdigest()
+    run = create_case_run(tmp_path, 'NLTHA', 'KOBE_TRIAL', state='ULS', model_sha256=digest)
+    record_case_status(run, 'INCOMPLETE')
+    outcome = run / '02_RESULTS' / 'DIRECT_EXISTING_NLTHA_STATUS.json'
+    screen = dict(status='TRUNCATED_PAIRED_NUMERIC_SCREEN_NOT_DESIGN_APPROVAL',
+                  source_model_sha256=digest, last_time_s=.1, requested_duration_s=.1,
+                  full_record_duration_s=40.94, accepted_states=21)
+    sidecar = dict(status='EXPLORATORY_TRUNCATED_TRIAL_ONLY', analysis_intent='RESEARCH_DIAGNOSTIC',
+                   model_sha256=digest, independently_checked_case_histories={'XY': screen, 'YX': dict(screen)})
+    outcome.write_text(json.dumps(sidecar), encoding='utf-8')
+
+    results = workflow_evidence_status(tmp_path)
+    assert results[7][0] == 'PAIRED RESEARCH TRIAL COMPLETE'
+    assert '0.1 s' in results[7][1]
+    assert results[8][0].startswith('NO FILE')
+
+    sidecar['independently_checked_case_histories']['YX']['last_time_s'] = .05
+    outcome.write_text(json.dumps(sidecar), encoding='utf-8')
+    assert workflow_evidence_status(tmp_path)[7][0] == 'CANDIDATE - SOLVER COMPLETION NOT VERIFIED'
+
+
 def test_rebuild_readiness_uses_selected_model_and_owning_runs(tmp_path):
     name = "OpenSees_Complete_Model_Data_V118.json"
     (tmp_path / name).write_text('{"model":"original"}', encoding="utf-8")
@@ -133,8 +158,10 @@ def test_reads_running_manifest_before_the_current_model_has_a_result(tmp_path):
     model = tmp_path / "OpenSees_Complete_Model_Data_V118.json"
     model.write_text("{}", encoding="utf-8")
     digest = hashlib.sha256(model.read_bytes()).hexdigest()
-    for stage, state, index in (("MRSM", "RUNNING", 5), ("MODAL", "COMPLETED_SOLVER_ONLY", 3)):
-        run = create_case_run(tmp_path, stage, "MODEL_CURRENT", state="ULS", model_sha256=digest)
+    for stage, state, index, layout in (("MRSM", "RUNNING", 5, "CASE_RUN"),
+                                        ("MODAL", "COMPLETED_SOLVER_ONLY", 3, "STATE_RUN")):
+        run = create_case_run(tmp_path, stage, "MODEL_CURRENT", state="ULS",
+                              model_sha256=digest, run_layout=layout)
         record_case_status(run, state)
         status, description = workflow_evidence_status(tmp_path)[index]
         assert status == f"MANIFEST RECORDS {state} - RESULT FILE UNAVAILABLE"

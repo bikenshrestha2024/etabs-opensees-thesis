@@ -1,10 +1,13 @@
 """Offline source discovery: immutable inventories and honest acceptance boundaries."""
 import pathlib
 import ast
+import json
 import subprocess
+import sys
 import tempfile
 import unittest
 
+from components.inputs.output_contract import inspect_case_manifest
 from tools.repository_semantic_discovery import (
     classify, collect, write_report, _resolve_imports, _io_call_candidates
 )
@@ -54,6 +57,58 @@ class DiscoveryTests(unittest.TestCase):
             self.assertTrue((output/"TRACKED_INVENTORY.csv").is_file())
             self.assertTrue((output/"SYMBOL_DISCOVERY_NOT_REVIEWED.csv").is_file())
             self.assertTrue((output/"READ_ME_FIRST.md").is_file())
+
+            existing = root / "existing"
+            existing.mkdir()
+            summary = existing / "DISCOVERY_SUMMARY.json"
+            summary.write_bytes(b"previous discovery")
+            with self.assertRaises(FileExistsError):
+                write_report(results, existing)
+            self.assertEqual(summary.read_bytes(), b"previous discovery")
+            self.assertEqual(list(existing.iterdir()), [summary])
+
+            interrupted = root / "interrupted"
+            with self.assertRaises(TypeError):
+                write_report({**results, "symbols": None}, interrupted)
+            self.assertEqual(list(interrupted.iterdir()), [])
+
+    def test_cli_publishes_fresh_project_discovery_runs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = pathlib.Path(directory).resolve()
+            repository = workspace / "repo"
+            repository.mkdir()
+            git = ["git", "-C", str(repository)]
+            subprocess.run([*git, "init", "-q"], check=True)
+            (repository / "public.py").write_text("def reviewed_candidate(): pass\n", encoding="utf-8")
+            subprocess.run([*git, "add", "public.py"], check=True)
+            subprocess.run([*git, "-c", "user.email=audit@example.invalid", "-c", "user.name=Test",
+                            "commit", "-qm", "fixture"], check=True)
+            head = subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()
+            (repository / "private.py").write_text("def local_only(): pass\n", encoding="utf-8")
+            export = workspace / "export"
+            nested = export / "04_MODAL" / "RUNS" / "ULS"
+            nested.mkdir(parents=True)
+            script = pathlib.Path(__file__).resolve().parents[1] / "tools" / "repository_semantic_discovery.py"
+            command = [sys.executable, str(script), "--root", str(repository), "--project"]
+            for selected in (export, nested):
+                completed = subprocess.run([*command, str(selected)], cwd=workspace,
+                                           capture_output=True, text=True, timeout=35)
+                self.assertEqual(completed.returncode, 0, completed.stderr)
+
+            parent = export / "09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/REPOSITORY_SEMANTIC_DISCOVERY"
+            runs = sorted(parent.iterdir())
+            self.assertEqual(len(runs), 2)
+            for run in runs:
+                manifest = inspect_case_manifest(run, expected_stage="SOFTWARE_DIAGNOSTICS")
+                self.assertTrue(manifest["valid"], manifest["issues"])
+                self.assertEqual(manifest["solver_status"], "INCOMPLETE")
+                self.assertEqual(manifest["engineering_acceptance"], "NOT_VERIFIED")
+                output = run / "02_RESULTS"
+                summary = json.loads((output / "DISCOVERY_SUMMARY.json").read_text(encoding="utf-8"))
+                self.assertEqual(summary["head"], head)
+                self.assertEqual(summary["tracked_files"], 1)
+                self.assertEqual(summary["acceptance"]["S2_COMPLETE_SEMANTIC_REVIEW"], "NOT_VERIFIED")
+                self.assertEqual(len(list(output.iterdir())), 8)
 
     def test_static_dependency_edges_are_classified_not_claimed_executed(self):
         files=[

@@ -27,10 +27,14 @@ def _k(name: str) -> float:
     return vsv.value(_P + name)
 
 
-def penalty_factor(constraint_values: Iterable[float]) -> float:
-    """Eq. 7: f_penalty = (1 + kappa1 nu)^kappa2, nu = sum of max(0, g_i), kappa1 = 1, kappa2 = 2 (g_i written as g <= 0).
+def penalty_factor(constraint_values: Iterable[float], *, minimum_constraints: Iterable[float] = ()) -> float:
+    """Eq. 7: f_penalty = (1 + kappa1 nu)^kappa2, with nu the sum of constraint violations.
+
+    Pass g <= 0 checks such as column strength in ``constraint_values``.
+    Pass g >= 0 checks such as strong-column and positive-moment margins in ``minimum_constraints``.
     [REF L052 eq. 7, p. 2185; docs/source/components/sections/kaveh_zakian_2014_dual_optimisation.py.md]"""
     nu = sum(max(0.0, float(g)) for g in constraint_values)
+    nu += sum(max(0.0, -float(g)) for g in minimum_constraints)
     return (1.0 + _k("penalty.kappa1") * nu) ** _k("penalty.kappa2")
 
 
@@ -41,8 +45,13 @@ def column_strength_constraint(pu: float, mu: float, pa: float, ma: float) -> fl
     if la <= 0.0:
         raise ValueError("capacity point A must not be the origin")
     lu = math.hypot(pu, mu)
-    if lu > 0.0 and la > 0.0 and abs(pu * ma - mu * pa) > 1e-9 * lu * la:
-        raise ValueError("A must lie on the ray OB (same Pu/Mu ratio)")
+    if not math.isfinite(lu) or not math.isfinite(la):
+        raise ValueError("demand and capacity points must be finite")
+    if lu > 0.0:
+        u_p, u_m = pu / lu, mu / lu
+        a_p, a_m = pa / la, ma / la
+        if abs(u_p * a_m - u_m * a_p) > 1e-9 or u_p * a_p + u_m * a_m <= 0.0:
+            raise ValueError("A must lie on the same ray as OB")
     return lu / la - 1.0
 
 

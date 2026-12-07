@@ -4,9 +4,11 @@
 
 **Inputs:** Parent Tk frame and its Text widget for scrollbar attachment; an existing output directory path; analysis identifier `linear` or `nonlinear`; optional per-file byte limit.
 
-**Outputs:** In-process Tk scrollbar widgets; user-confirmed `Review_ZIPs/<analysis>_<timestamp>.zip` with relative-file SHA256 inventory (`REVIEW_EVIDENCE_MANIFEST.json`).
+**Outputs:** Tk scrollbar widgets and a user-confirmed archive under the selected run's `07_EXPORT_ZIP` with a SHA-256 inventory in `REVIEW_EVIDENCE_MANIFEST.json`.
 
-**Side effects:** Adds only a new local ZIP in the selected output folder; never overwrites original results or source models. Hidden files, symlinks, existing archives, EDB/credential extensions and over-limit files are excluded. May contain unredacted personal paths inside logs; user must review before sharing.
+**Publication.** A canonical run and its input, log, or result sections resolve to the same source. The exporter skips earlier reviews, processing sidecars, hidden files, links, existing archives, EDB and credential extensions, and over-limit files. It uses a short staging filename beside the destination. Before publishing, it checks that the ZIP contains exactly one copy of the manifest and of each listed member. It also checks the archived manifest bytes and each member's size, CRC and SHA-256. Publication preserves prior ZIP revisions. The run retains the export timing. Logs may contain local paths. [Shared publication contract](../inputs/output_contract.py.md)
+
+`saved_history_workbook(summary_path)` resolves the workbook with the selected summary's module and revision. It checks `03_EXCEL` in the owning run and the folder beside the summary. When a linear or nonlinear summary has publication metadata, only a successful publication with an exact workbook SHA-256 is eligible. That check also handles a flat export nested under a run with an earlier workbook. The review ZIP remains a snapshot of files in the run, including any prior workbook preserved on a failed retry. The summary in the ZIP records the latest publication status. [Saved results window](history_results.py.md)
 
 **Units:** SHA256 is dimensionless; byte limits in bytes; physical values are copied unchanged. The module does not derive structural results or change kN-m-s quantities.
 

@@ -1,0 +1,41 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "4b0843625c492c169c93a865ce9018393cff636e",
+  "branch": "fix/20261207-nonlinear-history-workbook",
+  "recorded_utc": "2026-12-07T11:32:47Z",
+  "target_folder": "REVIEW_MAIN/06_NONLINEAR_TH",
+  "scope": "Workbook publication for the reviewed nonlinear runner, including shared history layout, viewer and review ZIP behavior.",
+  "inspection": [
+    "Inventoried 23 tracked folder files. Inspected the current review, prior direct-runner checkpoint and workbook-relevant runner, GUI and archive paths.",
+    "Traced the stage 28 runner and its existing stage 24 integration. The separate direct-existing-model route retains its existing result and failure reporting."
+  ],
+  "read_first": {
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_source_edb_workbook_and_reference_histories": "UNAVAILABLE"
+  },
+  "findings": [
+    "The reviewed nonlinear runner serialized into the final workbook in the raw results folder. A failed save could leave an unreadable workbook while the summary retained an older exact-name workbook candidate.",
+    "After the nonlinear worker finished, presentation copying could overwrite a newer report with an older file from the raw results folder.",
+    "Both history runners now use one checked workbook publisher and verify publication status and digest through the existing saved-results lookup. Workbook failure remains separate from solver and record completion.",
+    "An explicit flat export can sit under a canonical run containing an earlier workbook with the same name. The lookup uses the digest to select the exact match across both locations."
+  ],
+  "verification": {
+    "baseline": "The nonlinear canonical and flat tests opened a workbook after a simulated failed publication. The nonlinear GUI presentation subtest overwrote the current report with older raw bytes.",
+    "targeted": "167 tests and 382 subtests passed across history workbook, output, archive, runner, completion and engineering contract paths. The synthetic retries retained identical CSV bytes and matched the published workbook digest in the review ZIP. Strict source navigation, Python compilation and review links passed.",
+    "generated_literature_map": "The first full CI run detected the changed runner line count. Regenerated the map; the only generated change was 1568 to 1576 lines. The map check and 11 literature-use tests passed.",
+    "fixture_boundary": "A three-step, elastic two-node OpenSees fixture exercises both runner entry points. It substitutes project readiness and private-source inputs, and suppresses chart file rendering. It provides no project-scale material or solver acceptance."
+  },
+  "acceptance": {
+    "source_checked": "WORKBOOK_PUBLICATION_AND_READER_PATHS",
+    "numerically_converged": "SYNTHETIC_FIXTURE_ONLY",
+    "etabs_opensees_matched": "NOT_VERIFIED",
+    "experiment_validated": "NOT_VERIFIED",
+    "code_accepted": "NOT_VERIFIED",
+    "desktop_excel_and_private_full_record": "NOT_VERIFIED"
+  }
+}

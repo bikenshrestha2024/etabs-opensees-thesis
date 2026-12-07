@@ -17,6 +17,35 @@ class Ops:
     def eleResponse(self,tag,response):return [25.]
     def getTime(self):return .005
 class Tests(unittest.TestCase):
+    def test_isolated_device_curve_distinguishes_crossings_and_touches(self):
+        launcher = Path(__file__).resolve().parents[1] / '11_NATIVE_DEVICE_BENCHMARK.py'
+        diagnostic = runpy.run_path(str(launcher))['_force_displacement_evidence']
+        values = [(-1., -3.), (0., 0.), (-1., -3.), (1., 5.), (0., -1.), (-1., -3.)]
+        rows = [dict(time_s=i, displacement_m=u, force=f) for i, (u, f) in enumerate(values)]
+        result = diagnostic(rows, 'force')
+        self.assertEqual(result['zero_stroke_crossings'], [
+            dict(time_s=2.5, force_kN=1., direction='INCREASING'),
+            dict(time_s=4, force_kN=-1., direction='DECREASING'),
+        ])
+        self.assertEqual(result['max_opposite_direction_force_gap_kN'], 2.)
+        self.assertEqual(result['signed_force_displacement_work_kNm'], 2.)
+        self.assertIsNone(diagnostic(rows[:3], 'force')['max_opposite_direction_force_gap_kN'])
+
+    def test_isolated_brb_yield_requires_verified_material_order_and_geometry(self):
+        launcher = Path(__file__).resolve().parents[1] / '11_NATIVE_DEVICE_BENCHMARK.py'
+        diagnostic = runpy.run_path(str(launcher))['_brb_strain_evidence']
+        params = dict(Fy=300., E0=200000., core_area_m2=0.01, yielding_length_m=2.)
+        rows = [dict(time_s=t, displacement_m=2.*strain, axialForce_value=stress*.01,
+                     material_raw_response_1=stress, material_raw_response_2=strain)
+                for t, strain, stress in ((.01, .001, 200.), (.02, -.002, -301.))]
+        result = diagnostic(rows, params)
+        self.assertEqual(result['nominal_yield_strain'], .0015)
+        self.assertEqual(result['first_nominal_yield_strain_sample_s'], .02)
+        self.assertAlmostEqual(result['max_abs_strain_minus_stress_over_E'], .000495)
+        self.assertIsNone(diagnostic(rows[:1], params)['first_nominal_yield_strain_sample_s'])
+        rows[1]['material_raw_response_2'] = None
+        self.assertEqual(diagnostic(rows, params), {'status': 'MATERIAL_RESPONSE_UNVERIFIED'})
+
     def test_mapping(self):
         with tempfile.TemporaryDirectory() as d:
             Path(d,"OpenSees_Element_Overrides_V125.json").write_text(json.dumps(

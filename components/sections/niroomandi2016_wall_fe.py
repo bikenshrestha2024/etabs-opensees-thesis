@@ -50,7 +50,8 @@ def ultimate_strain(rho_s: float, fyh_mpa: float, fcc_mpa: float, eps_su: float 
     """Eq. 2, eps_cu = 0.004 + 1.4 rho_s fyh eps_su / f'cc (eps_su = 0.06 unless given), times 1.5 when ``flexure`` (the paper's choice).
     [REF L072 eq. 2 and following text, pp. 3, 5; docs/source/components/sections/niroomandi2016_wall_fe.py.md]"""
     esu = _k("eps_su_uls") if eps_su is None else eps_su
-    eps = ultimate_strain_energy_balance(rho_s, fyh_mpa, esu, fcc_mpa, coefficient=_k("ecu.coeff"))
+    eps = ultimate_strain_energy_balance(rho_s, fyh_mpa, esu, fcc_mpa,
+                                         coefficient=_k("ecu.coeff"), base_strain=_k("ecu.base"))
     return eps * _k("ecu.flexure_factor") if flexure else eps
 
 

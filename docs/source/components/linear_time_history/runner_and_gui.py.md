@@ -16,6 +16,10 @@ Document original ETABS export path/SHA, declared kN-m-s model units, stress con
 ## Outputs and failure conditions
 Capture source commit SHA, model/ground-motion fingerprint, ULS/SLS, record orientation, completed physical duration, solver diagnostics, exception traceback and linked reports. Mark failed or truncated runs and do not include them in thesis rankings.
 
+### Saved workbook publication
+
+When the output directory is `02_RESULTS` in a valid LTHA run, the worker saves `NBC105_Linear_Time_History_V115.xlsx` directly to the sibling `03_EXCEL`. Flat outputs use their selected results directory. The publisher checks the full sheet list in read-only mode before replacing the prior file. The summary records `PENDING`, `PUBLISHED` with the new workbook SHA-256, or `FAILED` with an output warning. A failed export preserves the previous workbook and the current accepted CSV histories. The saved-results viewer requires a matching digest for a new summary and explains when publication failed. The GUI skips this workbook during presentation copying. Historical summaries still use the exact-name workbook lookup. [Shared workbook publisher](../gravity/workbook_publishing.py.md) · [Saved-results viewer](../ui/history_results.py.md) · [Folder review](../../../../REVIEW_MAIN/05_LINEAR_TH/REVIEW.md)
+
 ## Research and standards
 Relevant register IDs: R10. Consult [research reference register](../../../00_RESEARCH_REFERENCES.md). These identify potentially applicable publications, not proof of parameter calibration or test reproduction.
 
@@ -63,3 +67,6 @@ The shared LTHA/NLTHA input reader rejects duplicate normalized storey names or 
 ## 2026-12-05 — consistent LTHA diagnostic report scope
 
 The existing per-case accepted-history gate and numerical responses remain authoritative. When any case in a batch is truncated, the aggregate record-set/statistic labels, pair summaries, X-only envelope, JSON assessment scope, overview and X-only plots, Excel aggregation and method sheet, and final report log identify the whole batch as diagnostic. A preliminary full-duration subset retains its existing preliminary status. X-only overview labels no longer imply XY/YX or a hard-coded six-record count. No change to aggregation values, drift numerical screens, source inputs, integration, solver, tolerances or engineering acceptance gates. The numeric drift screen is not a code acceptance finding. Local isolated Python replay of the previous display expression and proposed scope logic: 2/4 before, 4/4 after; production callback/label tests added, CI pending at creation. Native ETABS/OpenSees runs not executed.
+## Elapsed operation time
+
+The complete linear worker records elapsed analysis time, and the GUI records the native process outcome after checking the case ledger. Per-case profiling retains assembly, damping, transient integration, and response export timings. Batch overview plots, Excel export, and presentation copy have separate elapsed times. A terminated process records cancellation.

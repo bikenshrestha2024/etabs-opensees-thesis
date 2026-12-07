@@ -1,8 +1,8 @@
-> **Gravity P0:** [Latest 32/76/97 source and support redistribution evidence, load-path manual sources and UI workflow correction](../REVIEW_MAIN/01_GRAVITY/20261112_GRAVITY_GUI_AND_LOAD_PATH_EVIDENCE_REVIEW.md). Global equilibrium is confirmed; foundation reaction and element load-transfer equivalence remain unresolved.\n\n> **NBC 105 load-purpose distinction:** [Full gravity versus seismic weight and LTH preload](NBC105_2025_LOAD_CASE_PURPOSE_GUIDE.md). Intentional changes in live-load participation are not direct ETABS/OpenSees error evidence.
+> **Gravity P0** [Dated 32/76/97 source and support redistribution review](../REVIEW_MAIN/01_GRAVITY/20261112_GRAVITY_GUI_AND_LOAD_PATH_EVIDENCE_REVIEW.md). The reviewed cases balance global reactions. Foundation reaction and element load-transfer equivalence remain unresolved.
+
+> **NBC 105 load purposes** [Full gravity, seismic weight and linear history preload](NBC105_2025_LOAD_CASE_PURPOSE_GUIDE.md). Compare matching purposes and live-load factors when assessing ETABS/OpenSees differences.
 
 > **New Kobe linear-history evidence:** [full XY/YX pair review, drift and modal provenance](../REVIEW_MAIN/05_LINEAR_TH/20261112_KOBE_FULL_PAIR_TIMING_DRIFT_AND_PERIOD_AUDIT.md). Both cases completed; performance and engineering acceptance remain distinct.
-
-> **Engineering Q&A (new):** [Categorized code, P-Delta initialization, gravity/mass, ETABS/OpenSees and time-history answers](../REVIEW_MAIN/09_ENGINEERING_QA/README.md). Signed ±1.5EL static initial cases do not automatically constitute persistent lateral forcing for each NLTHA record; see the [nine-question explanation](../REVIEW_MAIN/09_ENGINEERING_QA/02_PDELTA_INITIAL_STATES/01_SIGNED_EL_VS_GRAVITY_START.md).
 
 # 07 — Thesis engineering review and discrepancy control
 
@@ -16,6 +16,8 @@ This numbered folder is the **front door** to the thesis review backbone. Existi
 | ID | Workstream | Issue register | Decision focus |
 |---|---|---|---|
 | 00 | Original source and input identity | [Input provenance](../REVIEW_MAIN/00_INPUT_PROVENANCE/REVIEW.md) | EDB/workbook and source SHA, LFS identity |
+| Model | Model export and library | [Model review](../REVIEW_MAIN/00_MODEL/REVIEW.md) | Assembly config and material-library workbook provenance |
+| Import | ETABS source conversion | [Import review](../REVIEW_MAIN/01_ETABS_IMPORT/REVIEW.md) | Export completion and post-import workbench actions |
 | 01 | Gravity | [Gravity](../REVIEW_MAIN/01_GRAVITY/REVIEW.md) | 32/76/97 support checks and load transfer |
 | 02 | Equivalent static method | [ESM](../REVIEW_MAIN/02_ESM/REVIEW.md) | Source Aw/T1 workbook and seismic force |
 | 03 | Modal | [Modal](../REVIEW_MAIN/03_MODAL/REVIEW.md) | T1 X/Y, mass and source stiffness |
@@ -24,10 +26,21 @@ This numbered folder is the **front door** to the thesis review backbone. Existi
 | 06 | Nonlinear time history | [NLTHA](../REVIEW_MAIN/06_NONLINEAR_TH/REVIEW.md) | First-step core-wall failure and materials |
 | 07 | ETABS/OpenSees cross-model evidence | [Comparison](../REVIEW_MAIN/07_ETABS_OPENSEES/REVIEW.md) | Matched physical source and demand |
 | 08 | Software/security | [Software/security](../REVIEW_MAIN/08_SOFTWARE_SECURITY/REVIEW.md) | GUI, logs, ZIP export and protection |
-| TH | Cross-cutting time-history research | [History reviews](../REVIEW_MAIN/07_TIME_HISTORY/20261112_KOBE_LINEAR_PARTIAL_BATCH_AND_PERFORMANCE_REVIEW.md) | Performance and full-height bay verification |
+| TH | Cross-cutting time-history research | [History reviews](../REVIEW_MAIN/07_TIME_HISTORY/REVIEW.md) | Saved workbook routing, performance and full-height bay verification |
+| 09 | Engineering Q&A | [Engineering Q&A](../REVIEW_MAIN/09_ENGINEERING_QA/README.md) | Code basis, gravity purpose, P-Delta and saved evidence locations |
+| Audit | Repository audit | [Repository audit review](../REVIEW_MAIN/09_REPOSITORY_AUDIT/REVIEW.md) | Active inventory, source identity and report publication |
+| Handoff | Module handoff and readiness | [Handoff review](../REVIEW_MAIN/09_SOFTWARE_SECURITY/REVIEW.md) | Readiness report ownership and source-bound evidence |
 | 90 | Standard issue record | [Issue template](../REVIEW_MAIN/90_TEMPLATES/ISSUE_TEMPLATE.md) | Reproducible discrepancy closure |
 
 The nested `07_TIME_HISTORY` folder predates this navigation layer and overlaps with 05/06 topics. Preserve its original reports and cross-link them; do not merge/move them without reviewing links and citations.
+
+## Saved-case review outputs
+
+For an ETABS comparison of one completed Modal, ESM, or MRSM run, select that run or its `02_RESULTS` folder. Both selections publish the comparison under the same run path in `08_ETABS_COMPARISONS/RUNS`. Choose the export root to browse project-wide evidence. [Comparison guide](../docs/source/components/validation/etabs_comparison.py.md)
+
+Modal and area-integration evidence ZIPs publish to the owning `07_EXPORT_ZIP` after CRC and SHA-256 verification. If a no-overwrite export finds an existing name, the previous archive stays available. [Software and security review](../REVIEW_MAIN/08_SOFTWARE_SECURITY/REVIEW.md#2026-12-07--local-evidence-zip-publication)
+
+Open **ULS/SLS drift / deflection + combination / PDelta review** in the workbench, or **Compare saved drift + deflection** in the saved-results window. Each refresh writes a new review under `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/SAVED_CASE_REVIEW/` in the owning export. The workbook and JSON are in `02_RESULTS`, and the GUI plot is in `04_FIGURES`. Start with the workbook's **Read errors** tab to check missing and incompatible evidence. Structural acceptance remains `NOT_VERIFIED`. [Output guide](../docs/source/components/validation/case_review.py.md) · [Folder review and findings](../engineering/agent_edits/2026-12-07/07-saved-review-output.json)
 
 ## How review supports the thesis
 
@@ -37,7 +50,7 @@ The nested `07_TIME_HISTORY` folder predates this navigation layer and overlaps 
 
 **Why:** a successful import, gravity equilibrium, solver return code or one history orientation must not be mistaken for a validated nonlinear high-rise model.
 
-**How:** create an issue using [the existing template](../REVIEW_MAIN/90_TEMPLATES/ISSUE_TEMPLATE.md), capture source-model version/SHA, original numerical results and full log, precise engineering hypothesis, testable correction, independently recovered comparison and review status. Keep private binaries in local evidence outputs, not the public repository.
+Use the standard issue record to connect the selected run, source identities, case-local evidence, correction and reviewer decision. Store private binaries with the case and use redacted references in the review. [Issue template](../REVIEW_MAIN/90_TEMPLATES/ISSUE_TEMPLATE.md)
 
 **Where:** begin here, follow links to the authoritative `REVIEW_MAIN/<case>/` file; model-bound private evidence remains under the user's existing local analysis output root. Do not relocate files purely to change numbering.
 

@@ -8,21 +8,31 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
-from uuid import uuid4
+from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from components.inputs.export_mirror import require_unlinked_export_path
+from components.inputs.output_contract import safe_component, stage_new_report_bundle
 from components.inputs.review_zip_paths import ensure_review_zip_directory
 
 
 _PACKAGE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*\.zip$")
-_CATEGORY_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 _BLOCKED_SUFFIXES = {'.zip', '.7z', '.rar', '.edb', '.pem', '.key', '.p12', '.env'}
 
 
-def _refuse_linked_path(path: Path) -> None:
-    if any(p.is_symlink() for p in (path, *path.parents)):
-        raise ValueError(f"Refusing symlinked evidence path: {path}")
+@contextmanager
+def _stage_zip(target: Path, *, overwrite: bool):
+    if not overwrite:
+        with stage_new_report_bundle(target.parent, (target.name,)) as (_, staged):
+            yield staged / target.name
+        return
+    with TemporaryDirectory(prefix='.staged_zip_', dir=target.parent) as directory:
+        temporary = Path(directory) / target.name
+        yield temporary
+        require_unlinked_export_path(target)
+        temporary.replace(target)
 
 
 def _sha256(path: Path) -> str:
@@ -38,19 +48,20 @@ def publish_case_evidence_zip(source_run, *, filename, files, category=None,
     files is an iterable of (archive_relative_path, absolute_source_path).
     [REF docs/source/components/inputs/evidence_archive.py.md]
     Only explicitly selected files are included; duplicate or unsafe archive
-    paths and symlinks fail closed. Do not package sensitive source files unless
+    paths and filesystem links fail closed. Do not package sensitive source files unless
     the user has explicitly selected the local evidence package for review.
     expected_sha256 optionally binds every archive path to a previously reviewed digest.
     With overwrite=False, publish only if the destination name is still free.
     """
     root = Path(source_run).expanduser()
-    _refuse_linked_path(root)
+    require_unlinked_export_path(root)
     if not root.is_dir():
         raise NotADirectoryError(f"Evidence source folder is absent: {root}")
-    if not isinstance(filename, str) or not _PACKAGE_NAME.fullmatch(filename):
+    if (not isinstance(filename, str) or not _PACKAGE_NAME.fullmatch(filename)
+            or safe_component(filename) != filename):
         raise ValueError('ZIP filename must be a single safe .zip filename')
     if category is not None and (not isinstance(category, str)
-                                 or not _CATEGORY_NAME.fullmatch(category)):
+                                 or safe_component(category) != category):
         raise ValueError('ZIP category must be a single safe folder name')
     selected = list(files)
     if not selected:
@@ -67,7 +78,7 @@ def publish_case_evidence_zip(source_run, *, filename, files, category=None,
             raise ValueError(f"Unsafe/duplicate ZIP archive path: {name!r}")
         seen.add(archive_name.as_posix())
         path = Path(src).expanduser()
-        _refuse_linked_path(path)
+        require_unlinked_export_path(path)
         if not path.is_file():
             raise FileNotFoundError(f"Missing ZIP evidence file: {path}")
         if path.suffix.lower() in _BLOCKED_SUFFIXES:
@@ -81,11 +92,10 @@ def publish_case_evidence_zip(source_run, *, filename, files, category=None,
     destination = ensure_review_zip_directory(root)
     if category:
         destination /= category
-    _refuse_linked_path(destination)
+    require_unlinked_export_path(destination)
     destination.mkdir(parents=True, exist_ok=True)
     target = destination / filename
-    _refuse_linked_path(target)
-    temporary = target.with_name(target.name + '.tmp-' + uuid4().hex)
+    require_unlinked_export_path(target)
     manifest = {
         'schema': 'thesis-evidence-zip-v1',
         'status': str(status),
@@ -95,8 +105,8 @@ def publish_case_evidence_zip(source_run, *, filename, files, category=None,
         'files': [{k: e[k] for k in ('archive_path', 'bytes', 'sha256')}
                   for e in entries],
     }
-    try:
-        with ZipFile(temporary, 'w', compression=ZIP_DEFLATED,
+    with _stage_zip(target, overwrite=overwrite) as temporary:
+        with ZipFile(temporary, 'x', compression=ZIP_DEFLATED,
                      compresslevel=6, allowZip64=True) as archive:
             for entry in entries:
                 if (_sha256(entry['path']) != entry['sha256'] or
@@ -117,17 +127,4 @@ def publish_case_evidence_zip(source_run, *, filename, files, category=None,
                         digest.update(chunk)
                 if digest.hexdigest() != entry['sha256']:
                     raise IOError(f"Source changed while packaging: {entry['archive_path']}")
-        if overwrite:
-            temporary.replace(target)
-        else:
-            reservation = target.with_name(target.name + '.reserve')
-            reservation.mkdir()
-            try:
-                if target.exists():
-                    raise FileExistsError(target)
-                temporary.rename(target)
-            finally:
-                reservation.rmdir()
-    finally:
-        temporary.unlink(missing_ok=True)
     return target

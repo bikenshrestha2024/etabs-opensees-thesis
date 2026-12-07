@@ -3,7 +3,11 @@ import tempfile
 import json
 import unittest
 from pathlib import Path
-from components.inputs.output_layout import export_root_for, review_snapshots_for, STAGE_FOLDERS, write_stage_index, canonical_gravity_run_root
+from components.inputs.output_contract import create_case_run
+from components.inputs.output_layout import (
+    canonical_gravity_run_root, export_root_for, result_roots,
+    review_snapshots_for, STAGE_FOLDERS, write_stage_index,
+)
 
 
 class OutputLayoutTests(unittest.TestCase):
@@ -43,6 +47,30 @@ class OutputLayoutTests(unittest.TestCase):
             self.assertFalse(new.exists())
             self.assertFalse(old.exists())
 
+    def test_contract_case_names_do_not_select_a_different_export_root(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            modal = root / STAGE_FOLDERS["MODAL"]
+            for case_id in ("03_ESM", "06_LINEAR_TH", "REVIEW_MAIN",
+                            "OpenSees_Analysis_Results"):
+                with self.subTest(case_id=case_id):
+                    run = create_case_run(root, "MODAL", case_id, state="ULS")
+                    results = run / "02_RESULTS"
+                    self.assertEqual(export_root_for(results), root)
+                    self.assertEqual(result_roots(results, stages=("MODAL",)), (modal,))
+                    self.assertEqual(review_snapshots_for(results, "MODAL"),
+                                     modal / "REVIEW_SNAPSHOTS")
+                    self.assertEqual(canonical_gravity_run_root(results), results)
+
+    def test_compact_run_descendants_keep_the_outer_stage_owner(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            run = create_case_run(root, "LTHA", "trial", state="04_MODAL",
+                                  run_layout="STATE_RUN")
+            nested = run / "02_RESULTS" / "03_ESM" / "RUNS" / "auxiliary"
+            self.assertEqual(export_root_for(nested), root)
+            self.assertFalse(nested.exists())
+
     def test_stage_index_preserves_private_inputs_and_does_not_infer_pass(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td) / "case_2"
@@ -69,6 +97,16 @@ class OutputLayoutTests(unittest.TestCase):
             self.assertFalse(stages["NLTHA"]["present"])
             self.assertEqual((root / "source.EDB").read_bytes(), b"original model")
             self.assertNotIn("original model", index_path.read_text())
+
+    def test_first_stage_index_includes_its_own_export_manifest_directory(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            index = write_stage_index(root)
+            rows = json.loads(index.read_text(encoding="utf-8"))["stages"]
+            etabs = next(row for row in rows if row["stage"] == "ETABS_EXPORT")
+            self.assertTrue(etabs["present"])
+            self.assertEqual(etabs["output_folders"], {"00_MANIFEST": "01_ETABS_EXPORT/00_MANIFEST"})
+            self.assertFalse((root / "02_GRAVITY").exists())
 
     def test_stage_index_locates_canonical_outputs_and_review_links(self):
         with tempfile.TemporaryDirectory() as td:
@@ -106,8 +144,8 @@ class OutputLayoutTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)/"case"
             root.mkdir()
-            mirror=root/"01_ETABS_EXPORT"
-            mirror.mkdir()
+            etabs_manifest=root/"01_ETABS_EXPORT"/"00_MANIFEST"
+            etabs_manifest.mkdir(parents=True)
             esm=root/"03_ESM"/"REVIEW_SNAPSHOTS"
             esm.mkdir(parents=True)
             general=esm/"LATEST_ORGANIZED_RESULT.txt"
@@ -120,12 +158,16 @@ class OutputLayoutTests(unittest.TestCase):
                 (esm/"LATEST_ESM_COMBINED_EXPORT.txt").symlink_to(target)
                 (root/"OpenSees_Analysis_Results").symlink_to(outside,
                                                               target_is_directory=True)
+                (etabs_manifest/"FOLDER_AUDITS").symlink_to(outside,
+                                                            target_is_directory=True)
             except (OSError,NotImplementedError):
                 self.skipTest("Host does not allow symbolic links")
             path=write_stage_index(root)
             manifest=json.loads(path.read_text(encoding="utf-8"))
             self.assertFalse(manifest["legacy_analysis_results_present"])
             self.assertTrue(manifest["legacy_analysis_results_link_refused"])
+            etabs_row=next(row for row in manifest["stages"] if row["stage"]=="ETABS_EXPORT")
+            self.assertNotIn("FOLDER_AUDITS", etabs_row["output_folders"])
             esm_row=next(row for row in manifest["stages"] if row["stage"]=="ESM")
             self.assertEqual(esm_row["latest_pointer"],
                              "03_ESM/REVIEW_SNAPSHOTS/LATEST_ORGANIZED_RESULT.txt")

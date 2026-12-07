@@ -122,11 +122,12 @@ def implementation_digest(root=None):
     return digest.hexdigest()
 
 
-def modal_numeric_digest(root=None):
+def modal_numeric_digest(root=None, *, source_line_ending=None):
     """Fingerprint the existing modal numerical source scope.
 
     Args:
         root: Optional repository or components directory.
+        source_line_ending: Optional LF or CRLF bytes for checkout compatibility.
 
     Returns:
         SHA-256 hex digest using the established modal source selection.
@@ -138,6 +139,8 @@ def modal_numeric_digest(root=None):
         Source identity is not numerical convergence or ETABS equivalence.
     """
     import hashlib
+    if source_line_ending not in (None, b'\n', b'\r\n'):
+        raise ValueError('Modal source line ending must be LF or CRLF')
     root=_find_components_root(root)
     paths=['model/assembly.py','gravity/solver_stack.py','sections/definitions.py','modal/analysis.py','model/analysis_basis.py']
     h=hashlib.sha256()
@@ -148,8 +151,28 @@ def modal_numeric_digest(root=None):
             tree=ast.parse(path.read_text(encoding='utf-8-sig'))
             for node in tree.body:
                 if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) and node.name!='autoselect_inputs':h.update(ast.dump(node,include_attributes=False).encode())
-        else:h.update(path.read_bytes())
+        else:
+            content = path.read_bytes()
+            if source_line_ending is not None:
+                content = content.replace(b'\r\n', b'\n').replace(b'\n', source_line_ending)
+            h.update(content)
     return h.hexdigest()
+
+
+def modal_builder_digest(builder):
+    """Fingerprint the assembly source tree actually loaded by a known builder.
+
+    [REF docs/source/components/model/load_and_diaphragm_audit.py.md]
+    """
+    from inspect import unwrap
+
+    filename = getattr(getattr(unwrap(builder), '__code__', None), 'co_filename', None)
+    if filename is None:
+        return None
+    source = Path(filename).resolve()
+    if not source.is_file() or source.parts[-3:] != ('components', 'model', 'assembly.py'):
+        return None
+    return modal_numeric_digest(source.parents[2], source_line_ending=b'\n')
 
 
 def _find_components_root(root=None):

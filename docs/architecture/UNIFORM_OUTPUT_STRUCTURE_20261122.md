@@ -33,9 +33,12 @@ output ownership must reuse these, not create competing top-level run roots.
   90_UPLOAD_PACKAGES/
 ```
 
-Each **new, contract-aware analysis run** uses
-`<STAGE>/RUNS/<state>/<case-id>/<unique-run-id>/` with exactly the shared
-eight run subfolders. For ESM/MRSM etc, `state` is ULS or SLS as
+The shared manifest identifies two run layouts. `CASE_RUN` uses
+`<STAGE>/RUNS/<state>/<case-id>/<unique-run-id>/`. `STATE_RUN` uses
+`<STAGE>/RUNS/<state>/<unique-run-id>/` and records the case ID in the manifest.
+Modal, MRSM, LTHA and NLTHA use the compact layout for new contract-aware runs.
+Compact Modal runs publish ZIP files under `<STAGE>/07_EXPORT_ZIP`.
+For ESM/MRSM etc, `state` is ULS or SLS as
 appropriate. Source-only ETABS imports use `SOURCE_ONLY`, have status
 `INCOMPLETE` rather than implying solver completion, and never claim
 structural equivalence. Stage-specific auxiliary directories remain distinct.
@@ -75,6 +78,13 @@ status. It **never** relocates files, interprets solver equations, reads
 source XLSX/EDB contents, or changes analysis files. Private names/paths
 are not published to GitHub automatically. An explicit local execution
 is still required to audit the user's Windows output folder.
+
+The uniform output audit and the stage migration audit share the same run
+discovery. Both read current compact and historical case-nested runs from a
+mixed export, flag missing manifests at the expected run path and reject linked
+run paths. Manifest copies inside results and snapshots remain artifacts.
+Selecting a descendant of a stage's `RUNS` tree preserves that stage's export
+owner even when a case or artifact name matches another stage or a legacy folder.
 
 ## Unresolved production-wide migration gates
 

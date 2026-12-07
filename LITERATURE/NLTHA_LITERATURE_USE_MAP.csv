@@ -11,6 +11,7 @@ EN 1992-1-1:2023,INDEXED,EN 1992-1-1:2023 Eurocode 2 Part 1-1,source_purity,1
 Kolozvari Lopez Massone 2023,INDEXED,"Kolozvari K., Lopez C.N., Massone L.M. (2023) Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls, Eng. Struct., doi:10.1016/j.engstruct.2023.116700",one_storey_wall_probe,1
 Kolozvari Lopez Massone 2023,INDEXED,"Kolozvari K., Lopez C.N., Massone L.M. (2023) Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls, Eng. Struct., doi:10.1016/j.engstruct.2023.116700",wall_diagnostics,1
 L006,INDEXED,Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading,source_purity,2
+L007,INDEXED,Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls,component_response,1
 L007,INDEXED,Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls,wall_diagnostics,1
 L010,INDEXED,A Procedure for the Estimation of the Supplemental Damping for Design and Retrofit of RC Buildings with FVDs,device_recording,2
 L010,INDEXED,A Procedure for the Estimation of the Supplemental Damping for Design and Retrofit of RC Buildings with FVDs,variant_comparison,1
@@ -19,6 +20,7 @@ L031,INDEXED,Theoretical stress-strain model for confined concrete,source_purity
 L053,INDEXED,Toward Earthquake-Resistant Design of Concentrically Braced Steel-Frame Structures,device_recording,2
 L054,INDEXED,Loading protocols for qualification testing of BRBs considering global performance requirements,device_recording,2
 L068,INDEXED,EN 1992-1-1:2023 Eurocode 2 Design of concrete structures Part 1-1,source_purity,1
+L074,INDEXED,Stress-strain behavior of concrete confined by overlapping hoops at low and high strain rates,source_purity,1
 L094,INDEXED,Shear-flexure-interaction models for planar and flanged reinforced concrete walls,source_purity,2
 L105,INDEXED,NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision),nbc105_2025_audit,1
 LATBSDC 2020,CITED_NOT_INDEXED,Los Angeles Tall Buildings Structural Design Council (2020) An Alternative Procedure for Seismic Analysis and Design of Tall Buildings Located in the Los Angeles Region (2020 edition),building_exploratory,2

@@ -1,0 +1,46 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "b9f23eaafbf989a1e92387479cd9a7564c38da67",
+  "branch": "fix/20261207-saved-review-output",
+  "target_folder": "07_REVIEW_MAIN",
+  "scope": "Review the numbered engineering review gateway and fix the workbook, JSON and figure publication reached by the saved-case review actions.",
+  "coverage": {
+    "tracked_gateway_files": 2,
+    "gateway_files_read": ["07_REVIEW_MAIN/README.md", "07_REVIEW_MAIN/NBC105_2025_LOAD_CASE_PURPOSE_GUIDE.md"],
+    "traced_paths": ["REVIEW_MAIN/README.md", "REVIEW_MAIN/08_SOFTWARE_SECURITY/20261114_CANONICAL_STAGE_FOLDER_AND_MIGRATION_AUDIT.md", "OpenSees_Case_Review_V142.py", "components/ui/application.py", "components/ui/results.py", "components/validation/case_review.py", "components/validation/saved_case_identity.py", "components/inputs/output_layout.py", "components/inputs/output_contract.py"],
+    "remaining_coverage": "PARTIAL. This pass covers the gateway and the live saved-case review outputs. The 192 tracked files in the separate REVIEW_MAIN issue tree require their own workstream review."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "100% dead plus 100% applicable live load including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_and_mapping": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The fixed output directory could carry a new workbook alongside an old JSON when the JSON write failed. Saved-case review now creates a fresh SOURCE_ONLY diagnostics run with an input manifest and stages workbook plus JSON in 02_RESULTS before publication. Existing historical reports and filenames are preserved.",
+    "Selecting a nested saved case changed the preload profiles in the project-wide review. Both the export root and its nested stage selection now resolve to the same source owner before collection.",
+    "The workbench and saved-results actions use the same compatibility launcher. After generating the workbook and JSON, the GUI writes its optional figure in the new run's 04_FIGURES directory. The manifest binds the implementation file even when invoked through the compatibility launcher."
+  ],
+  "verification": {
+    "baseline_replay": "Two failing fixtures showed missing export-level preload context and a changed prior workbook after JSON serialization failure.",
+    "focused_tests": "13 tests passed in the review, saved-case identity and physical-basis suites. A wider output and load-purpose selection passed 78 tests and 190 subtests.",
+    "workbook_replay": "Reopened both generated XLSX reports with openpyxl in read-only mode. The saved drift demand matched the JSON from the same run. The export root and nested stage gave identical review content and separate valid manifests.",
+    "publication_fault_replay": "The failed run recorded FAILED with an empty 02_RESULTS directory. Both files in the prior review retained their exact SHA-256 values. A linked diagnostics destination left the outside directory empty.",
+    "static_checks": ["Strict stage ownership", "Strict launcher numbering and navigation", "Python compilation"],
+    "tools": ["Superpowers test-driven development and verification", "GitHub", "Context7 openpyxl documentation", "unittest", "pytest", "openpyxl"],
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "saved_case_report_owner_and_round_trip": "TESTED",
+    "windows_gui_refresh_and_excel_desktop": "NOT_VERIFIED",
+    "native_etabs_opensees_equivalence_and_code_acceptance": "NOT_VERIFIED"
+  },
+  "next_actions": [
+    "On a private Windows export, refresh the saved-case review through both workbench routes and reopen the workbook in Excel. Compare the JSON and optional image from the same run and retain separate engineering acceptance evidence.",
+    "Continue with REVIEW_MAIN/00_INPUT_PROVENANCE, the first issue register linked by the numbered gateway. Trace the EDB and workbook identity chain before reviewing later stage outputs."
+  ]
+}

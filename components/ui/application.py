@@ -2354,6 +2354,7 @@ class App:
             try:repair(Path(__file__).resolve().parent,self.out.get());messagebox.showinfo('Runtime updated','Selected export runtime refreshed. Re-export loads if its audit has zero assignments; old analysis results were not recalculated.',parent=self.root)
             except Exception as exc:messagebox.showerror('Runtime repair',str(exc),parent=self.root)
         ttk.Button(toolbar,text='Refresh runtime / diagnose versions',command=repair_runtime).pack(side="left",padx=4)
+        ttk.Button(toolbar,text="Export operation timings",command=self._export_operation_timings).pack(side="left",padx=4)
         def open_saved(name):
             folder=self._model_review_folder()
             if folder is None:return
@@ -2419,8 +2420,8 @@ class App:
             group_stages[str(panel)]=stage_name
             return panel
         def action(parent,text,command):
-            """Preserve original callback; additionally index it for keyboard-search discovery."""
-            button=ttk.Button(parent,text=text,command=command)
+            """Record GUI dispatch separately from a solver or export worker."""
+            button=ttk.Button(parent,text=text,command=lambda:self._invoke_workflow_action(text,command))
             button.pack(fill="x",pady=4)
             self._launcher_actions.append((group_stages[str(parent)],str(text),button))
             return button
@@ -2931,10 +2932,12 @@ class App:
         from components.shared.workflow_registry import numbered_input_command
         from components.inputs.output_layout import existing_export_root, material_lab_destination, owned_run_destination
         from components.inputs.export_mirror import require_unlinked_export_path
-        from components.inputs.project_output_layout import IMPORT_INCOMPLETE
+        from components.inputs.project_output_layout import has_incomplete_import
+        from components.shared.timing import OperationTimer
+        operation = None
         try:
             root=existing_export_root(self.out.get().strip())
-            if (root / IMPORT_INCOMPLETE).exists():
+            if has_incomplete_import(root):
                 raise ValueError('Incomplete ETABS import; complete Import before this tool.')
             repo=runtime_repo_root(__file__,globals().get('_component_source'))
             stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S_%fZ')+'_'+uuid4().hex[:8]
@@ -2959,6 +2962,7 @@ class App:
             log_dir=require_unlinked_export_path(owned_run_destination(root,'SOFTWARE_DIAGNOSTICS','NUMBERED_INPUT_LOGS')/stamp)
             log_dir.mkdir(parents=True,exist_ok=False)
             log=log_dir/'run.log'
+            operation=OperationTimer(log_dir,"Numbered workflow "+module_id)
             with log.open('x',encoding='utf-8') as stream:
                 proc=subprocess.Popen([sys.executable,'-u',str(script),*args[1:]],cwd=str(repo),
                     stdout=stream,stderr=subprocess.STDOUT,
@@ -2970,12 +2974,68 @@ class App:
                 if code is None:
                     self.root.after(250,poll)
                     return
+                operation.finish("completed" if code == 0 else "failed",
+                                 error=None if code == 0 else f"Worker exit {code}")
                 self._numbered_input_process=None
                 self.log('['+module_id+'] Exit '+str(code)+' | '+str(log))
                 messagebox.showinfo('Numbered workflow','Exit '+str(code)+'; inspect local log and outputs. This is not engineering acceptance.\n'+str(log),parent=self.root)
             self.root.after(250,poll)
         except Exception as exc:
+            if operation is not None:
+                operation.finish("failed", error=exc)
             messagebox.showerror('Numbered workflow',str(exc),parent=self.root)
+
+    def _invoke_workflow_action(self, label, command):
+        from components.inputs.output_layout import existing_export_root
+        from components.shared.timing import operation_timing
+
+        selection = self.out.get().strip()
+        try:
+            folder = existing_export_root(selection) if selection else None
+        except (OSError, ValueError):
+            folder = None
+        with operation_timing(folder, "Workflow action: " + label, kind="ui_dispatch"):
+            return command()
+
+    def _export_operation_timings(self):
+        """[REF docs/source/components/ui/application.py.md] Build the timing workbook off the Tk event loop."""
+        from threading import Thread
+        from components.inputs.output_layout import existing_export_root
+        from components.shared.timing import operation_timing, write_operation_timing_report
+
+        if getattr(self, "_timing_report_running", False):
+            return
+        try:
+            selection = self.out.get().strip()
+            if not selection:
+                raise ValueError("Select a project output folder first.")
+            folder = existing_export_root(selection)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("Operation timings", str(exc), parent=self.root)
+            return
+
+        def complete(report=None, count=0, error=None):
+            self._timing_report_running = False
+            if error:
+                messagebox.showerror("Operation timings", error, parent=self.root)
+                return
+            self.log(f"[TIMING REPORT] {count} operations | {report}")
+            try:
+                os.startfile(str(report))
+            except (AttributeError, OSError):
+                messagebox.showinfo("Operation timings saved", str(report), parent=self.root)
+
+        def worker():
+            try:
+                with operation_timing(folder / "09_SOFTWARE_DIAGNOSTICS", "Build operation timing workbook"):
+                    report, count = write_operation_timing_report(folder)
+            except Exception as exc:
+                self.root.after(0, lambda error=str(exc): complete(error=error))
+            else:
+                self.root.after(0, lambda: complete(report, count))
+
+        self._timing_report_running = True
+        Thread(target=worker, daemon=True).start()
 
     def _launch_selected_tool(self, module_name, entry='launch', *, path_arg=False):
         """One selected-folder boundary for case-dependent specialist actions."""
@@ -3303,9 +3363,9 @@ class App:
             messagebox.showwarning('Select a saved export',
                 'Choose the folder that contains the ETABS export.', parent=self.root)
             return None
-        from components.inputs.project_output_layout import IMPORT_INCOMPLETE
+        from components.inputs.project_output_layout import has_incomplete_import
         folder = Path(selected).expanduser().resolve()
-        if (folder / IMPORT_INCOMPLETE).exists():
+        if has_incomplete_import(folder):
             messagebox.showwarning(
                 'Incomplete ETABS import',
                 'This export may contain files from a failed or interrupted import. '
@@ -3363,10 +3423,10 @@ class App:
         if getattr(self, "_source_view_refresh_running", False):
             messagebox.showinfo("View refresh", "A source-view refresh is already running.",parent=self.root)
             return
-        export=Path(self.out.get().strip()).expanduser()
-        if not export.is_dir():
-            messagebox.showwarning("View refresh", "Select an existing export directory.",parent=self.root)
+        folder = self._model_review_folder()
+        if folder is None:
             return
+        export = Path(folder)
         self._source_view_refresh_running=True
         self.log("[VIEW REFRESH] Updating local HTML controls only; source export remains unchanged.")
         import threading
@@ -3427,7 +3487,10 @@ class App:
                 "The detailed gravity formula workbook is already being generated.",
                 parent=self.root)
             return
-        folder=Path(self.out.get().strip()).expanduser().resolve()
+        selected = self._model_review_folder()
+        if selected is None:
+            return
+        folder = Path(selected)
         needed=("OpenSees_Complete_Model_Data_V118.json",
                 "OpenSees_Complete_Model_Config_V118.json",
                 "OpenSees_Complete_Export_Report_V118.json")
@@ -3486,7 +3549,10 @@ class App:
         if getattr(self, "_assembled_view_running", False):
             messagebox.showinfo("Mesh view", "Mesh viewer is already generating.", parent=self.root)
             return
-        export_root = Path(self.out.get().strip()).expanduser()
+        folder = self._model_review_folder()
+        if folder is None:
+            return
+        export_root = Path(folder)
         if not (export_root / "OpenSees_Complete_Model_Data_V118.json").is_file():
             messagebox.showwarning(
                 "Assembled mesh unavailable",
@@ -3522,12 +3588,6 @@ class App:
         Do not launch Edge on a missing file, or present an old result from
         the same output folder while a new conversion is running.
         """
-        output = Path(self.out.get().strip()).expanduser()
-        if (output/"CLEAR_BEAM_REBUILD_STATUS.json").is_file():
-            messagebox.showerror("Immutable model variant","Select the original export folder before importing ETABS.",parent=self.root)
-            return
-        target = output / "OpenSees_ID_Lookup.html"
-        workbook = output / "OpenSees_ID_and_Support_Audit.xlsx"
         if getattr(self, "_conversion_process", None) is not None:
             messagebox.showinfo(
                 "ID audit not ready",
@@ -3537,6 +3597,15 @@ class App:
                 "in the same folder could belong to a previous run.",
                 parent=self.root)
             return
+        folder = self._model_review_folder()
+        if folder is None:
+            return
+        output = Path(folder)
+        if (output/"CLEAR_BEAM_REBUILD_STATUS.json").is_file():
+            messagebox.showerror("Immutable model variant","Select the original export folder before importing ETABS.",parent=self.root)
+            return
+        target = output / "OpenSees_ID_Lookup.html"
+        workbook = output / "OpenSees_ID_and_Support_Audit.xlsx"
         if not target.is_file() or target.stat().st_size == 0:
             available = ("The Excel support audit is available at:\\n" + str(workbook)
                          if workbook.is_file() else
@@ -3553,8 +3622,11 @@ class App:
         webbrowser.open(target.resolve().as_uri())
 
     def _open_load_audit_explanation(self):
+        folder = self._model_review_folder()
+        if folder is None:
+            return
         from OpenSees_Mapping_GUI_V125 import show_load_audit
-        return show_load_audit(self.root,self.out.get())
+        return show_load_audit(self.root, folder)
     def log(self,msg):
         line=f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {msg}"
         self.logbox.insert("end",line+"\n"); self.logbox.see("end"); self.root.update_idletasks()
@@ -3585,8 +3657,10 @@ class App:
             messagebox.showerror("Missing output folder",
                                  "Select a project export folder.", parent=self.root)
             return
+        self._conversion_operation = None
         try:
             from components.inputs.project_output_layout import require_import_root
+            from components.shared.timing import OperationTimer
             output=require_import_root(output)
             if output==edb.resolve() or output in edb.resolve().parents:
                 raise ValueError('Output root must not be an ancestor of the source EDB.')
@@ -3645,6 +3719,7 @@ class App:
                     self.log("[MESH PREFLIGHT REVIEW] Could not parse saved config: " + str(exc))
             else:
                 self.log("[MESH PREFLIGHT] No saved mesh config. Model assembly defaults to 4 subdivisions per source-panel direction.")
+            self._conversion_operation = OperationTimer(worker_log.parent, "ETABS conversion worker")
             with worker_log.open("w", encoding="utf-8") as stream:
                 flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
                 self._conversion_process = subprocess.Popen(
@@ -3658,6 +3733,8 @@ class App:
                      ". Output folder: " + str(output))
             self.root.after(250, self._poll_conversion_worker)
         except Exception as exc:
+            if self._conversion_operation is not None:
+                self._conversion_operation.finish("failed", error=exc)
             self._conversion_process = None
             self.runbtn.configure(state="normal")
             self.cancel_conversion_btn.configure(state="disabled")
@@ -3766,6 +3843,14 @@ class App:
                         self.log("[CHILD] " + line)
             cancelled = self._conversion_cancel_requested
             result = self._conversion_result
+            operation = getattr(self, "_conversion_operation", None)
+            if operation is not None:
+                if cancelled:
+                    operation.finish("cancelled")
+                elif returncode == 0 and isinstance(result, dict):
+                    operation.finish("completed")
+                else:
+                    operation.finish("failed", error=f"No completed converter report; worker exit {returncode}")
             self._conversion_process = None
             self.runbtn.configure(state="normal")
             self.cancel_conversion_btn.configure(state="disabled")
@@ -3816,11 +3901,17 @@ class App:
             if process.poll() is None:
                 self.root.after(700, self._poll_conversion_worker)
             else:
+                operation = getattr(self, "_conversion_operation", None)
+                if operation is not None:
+                    if self._conversion_cancel_requested:
+                        operation.finish("cancelled")
+                    else:
+                        operation.finish("failed", error=exc)
                 self._conversion_process = None
                 self.runbtn.configure(state="normal")
                 self.cancel_conversion_btn.configure(state="disabled")
 
-    def _sync_export_mirror(self):
+    def _sync_export_mirror(self, selected):
         """Create hash-verified categorized copies, keeping flat legacy readers.
 
         A categorized-mirror conflict is an organization warning; it must not
@@ -3829,7 +3920,6 @@ class App:
         try:
             from components.inputs.export_mirror import export_mirror
             from components.inputs.output_layout import write_stage_index
-            selected=Path(self.out.get()).expanduser()
             manifest=export_mirror(selected)
             index=write_stage_index(selected)
             self.log("[EXPORT_ORGANIZED] Flat source retained; SHA-verified "
@@ -3852,6 +3942,10 @@ class App:
                 "invalidate both runs. Finish/cancel the first conversion and "
                 "inspect its status before rebuilding.",parent=self.root)
             return
+        folder = self._model_review_folder()
+        if folder is None:
+            return
+        selected = Path(folder)
         try:
             from OpenSees_Complete_Export_V118 import prepare_complete_export
             # Synchronize the selected project's copied runtime BEFORE rebuild.
@@ -3860,7 +3954,6 @@ class App:
             # ETABS confirms EQX has zero self-weight.
             # [REF docs/source/components/model/single_count_self_weight.py.md]
             from OpenSees_Release_Health_V142 import repair
-            selected=Path(self.out.get()).resolve()
             if (selected/"CLEAR_BEAM_REBUILD_STATUS.json").is_file():
                 raise ValueError("Verified rebuilds are immutable; select original export and create a new rebuild.")
             if not (selected/'OpenSees_Complete_Model_Data_V118.json').is_file():
@@ -3875,14 +3968,14 @@ class App:
             self.log('[RUNTIME_REFRESH] Copied current modules and verified EQX/EQY '
                      'zero-self-weight guard; source export remains unchanged: '
                      +str(health['runtime_path']))
-            manifest,report=prepare_complete_export(self.out.get(),frame_mapping=ETABS_TO_OPENSEES_SECTION)
-            self.log('Rebuilt complete-model entries; report: '+str(Path(self.out.get())/manifest['report']))
+            manifest,report=prepare_complete_export(folder,frame_mapping=ETABS_TO_OPENSEES_SECTION)
+            self.log('Rebuilt complete-model entries; report: '+str(selected/manifest['report']))
             if self.categorize_export.get():
-                self._sync_export_mirror()
+                self._sync_export_mirror(selected)
             if report['assembly_errors']:
                 messagebox.showwarning('Assembly needs inputs','\n'.join(report['assembly_errors']),parent=self.root)
             else:
-                messagebox.showinfo('Assembled model export rebuilt','Gravity/model/story files will be selected automatically in their analysis windows.\n\n'+str(Path(self.out.get())/manifest['report']),parent=self.root)
+                messagebox.showinfo('Assembled model export rebuilt','Gravity/model/story files will be selected automatically in their analysis windows.\n\n'+str(selected/manifest['report']),parent=self.root)
         except Exception as exc:
             messagebox.showerror('Could not rebuild export',str(exc),parent=self.root)
 

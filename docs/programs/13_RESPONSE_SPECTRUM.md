@@ -15,6 +15,8 @@ In Spyder open `23_RESPONSE_SPECTRUM.py` and run. Alternatively from the reposit
 ## Validation and results
 Review the program's actual run logs, input assumptions, generated files and solver status before interpreting engineering output. Material examples and smoke tests are not experimental calibration, and an incomplete nonlinear earthquake history must not be ranked. The building transient first-step failure remains unresolved.
 
+For a run in `05_MRSM/RUNS`, either the run folder or its `02_RESULTS` folder selects the same saved responses. Workbook and plot export writes to `02_RESULTS`. Full and organized review snapshots go under `06_REVIEW`, and their upload ZIPs go under `07_EXPORT_ZIP`. If the selected run has no response JSON, the report remains empty. A stage-level selection still browses saved runs. [Saved MRSM report guide](../source/components/response_spectrum/reports.py.md)
+
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
 
 

@@ -320,7 +320,7 @@ class Bookkeeping(unittest.TestCase):
 
     def test_index_row(self):
         raw = (ROOT / "LITERATURE" / "MASTER_LITERATURE_INDEX.csv").read_bytes()
-        self.assertEqual(raw.count(b"\r\n"), raw.count(b"\n"))  # CRLF kept
+        self.assertNotIn(b"\r", raw)  # Canonical literature index uses LF.
         rows = {r["ID"]: r for r in csv.DictReader(raw.decode("utf-8").splitlines(), delimiter=",")}
         r = rows["L022"]
         self.assertEqual(r["DOI"], "10.1016/j.soildyn.2026.110576")

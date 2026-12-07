@@ -1,5 +1,6 @@
 """Differential caller attribution checks for the register runtime audit."""
 import inspect
+import json
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -57,3 +58,29 @@ def test_accessor_restored_when_pytest_raises():
         with pytest.raises(RuntimeError, match="test interruption"):
             audit.main()
     assert vsv.get is orig
+
+
+def test_generated_frame_names_are_not_production_paths(tmp_path, monkeypatch):
+    root = tmp_path.resolve()
+    monkeypatch.chdir(root)
+    test_file = root / "tests" / "reader.py"
+    prod = root / "components" / "runner.py"
+    assert _call_chain(root, [prod, "<frozen runpy>", test_file], _new) == "components/runner.py"
+
+
+def test_generic_lookup_is_attributed_to_its_caller(tmp_path, monkeypatch):
+    import pytest
+    from components.sections import literature_parameter_sets as parameters
+
+    def run_tests(_args):
+        parameters.family("aguaguina2019.ca")
+        parameters.ozkaya2026_device()
+        return 0
+
+    output = tmp_path / "map.json"
+    monkeypatch.setattr(audit, "OUT", output)
+    monkeypatch.setattr(pytest, "main", run_tests)
+    assert audit.main() == 0
+    observed = json.loads(output.read_text(encoding="utf-8"))
+    assert not any(key.startswith("aguaguina2019.") for key in observed)
+    assert observed["ozkaya2026.fvd.C_printed_kN_per_mps_alpha"] == ["components/sections/literature_parameter_sets.py"]

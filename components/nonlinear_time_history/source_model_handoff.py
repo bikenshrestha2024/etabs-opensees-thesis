@@ -13,6 +13,7 @@ from pathlib import Path
 
 from components.inputs.project_output_layout import sha256_file as source_sha256
 
+ELEMENT_MAP_FILE = "OpenSees_Complete_Element_Map_V118.json"
 REQUIRED_SOURCE_FILES = (
     "OpenSees_Complete_Model_Data_V118.json",
     "OpenSees_Complete_Model_Config_V118.json",
@@ -24,7 +25,7 @@ REQUIRED_SOURCE_FILES = (
 OPTIONAL_SOURCE_FILES = (
     "OpenSees_Complete_Story_Masters_V118.csv",
     "OpenSees_Element_Overrides_V125.json",
-    "OpenSees_Complete_Element_Map_V118.json",
+    ELEMENT_MAP_FILE,
 )
 
 
@@ -105,6 +106,7 @@ def literature_section_inventory(data, config):
     Frame dimensions/rebar cards originate from existing repository templates;
     NOT an experimental specimen or source ETABS bar schedule.
     """
+    from components.model.readiness import trial_only_material_basis
     from components.sections.definitions import RC_SECTION_CONFIG, SECTION_TAGS
     if not isinstance(data,dict) or not isinstance(config,dict):
         raise TypeError("OpenSees model data/config must be JSON objects")
@@ -161,7 +163,8 @@ def literature_section_inventory(data, config):
                          source_property=name,panel_count=0)
             walls[name]=current
         current["panel_count"]+=1
-    reviewed=config.get("nonlinear_parameters_reviewed") is True
+    reviewed=(config.get("nonlinear_parameters_reviewed") is True
+              and not trial_only_material_basis(config.get('nonlinear_parameters_review_basis')))
     configured=bool(config.get("nonlinear_materials_file")) and bool(config.get("nonlinear_wall_fsam_tags"))
     return dict(
         status=("PROJECT_CARDS_EXIST_REQUIRE_INDEPENDENT_CALIBRATION"

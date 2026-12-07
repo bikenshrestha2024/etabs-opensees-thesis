@@ -20,6 +20,10 @@ References are indexed in [the research source register](../../../00_RESEARCH_RE
 ## Required regression output
 Unit/metadata tests, isolated material or wall benchmarks, complete solver log, model+record hashes, type-safe status, full-record duration and independent ETABS/experiment comparison. Avoid marking a case verified if any gate remains unresolved.
 
+## Saved workbook publication
+
+The reviewed runner uses the shared history workbook publisher. A valid NLTHA manifest places the workbook in `03_EXCEL` next to `02_RESULTS`. Flat runs save it in their selected output directory. The publisher checks the workbook's sheet list and replaces the destination only after validation. The summary records `PENDING`, `FAILED`, or `PUBLISHED` with a workbook SHA-256. The GUI excludes this workbook from presentation copying and verifies the recorded digest before opening it. Review ZIPs retain run evidence, including any preceding workbook kept after a failed retry, and include the summary’s current publication status. [Shared output contract](../inputs/output_contract.py.md) · [Saved-results lookup](../ui/history_review_tools.py.md)
+
 [Source module index](../../00_SOURCE_GUIDE_INDEX.md) · [G00–G10 acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)
 
 
@@ -79,3 +83,6 @@ The code in this module cites these indexed papers. A citation records provenanc
 ## 2026-12-05 — trial duration input integrity
 
 Reject JSON Boolean durations in both the reviewed output-scope selector and the analyzed-duration calculator; normalize oversized-integer conversion errors to ValueError. Retain numeric-string compatibility, zero as full record, positive trial capping, and the existing scope-only blank/None convention. The duration equations, full-record classification tolerance, motion handling and readiness requirements are unchanged. This is software validation, not a native convergence result. Regression: `tests/verify_v134.py` and `tests/test_nltha_readiness_dialog_and_scope_20261122.py`.
+## Elapsed operation time
+
+The GUI records the native process duration and its outcome from the case ledger, including cancellation. Per-case profiling retains assembly, damping, transient integration, and response export timings. Batch overview plots, Excel export, and presentation copy have separate elapsed times. These records describe software operations and preserve the numerical case status.

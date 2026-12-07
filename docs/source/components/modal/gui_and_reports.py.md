@@ -50,10 +50,20 @@ Modal GUI now offers the shared `PHYSICAL_32`, `SOURCE_76`, `WALL_BASE_97` case 
 `prepare_canonical_modal_run` now checks that the selected builder is an existing `.py` file, SHA-256 hashes the script contents once, and passes that checksum as **`source_script_sha256`** to the shared `create_case_run`. It saves the exact same checksum in `00_INPUT_SOURCE/MODAL_INPUT_PROVENANCE.json`. A long `ULS_Floor_3_...` case label is compacted to at most 48 characters beneath `04_MODAL/RUNS/<ULS|SLS>/<case-id>/<unique-run-id>`; subsequent script source changes select a distinct new parent without moving previously created runs. No EDB name or `latest` fallback becomes an artificial script fingerprint. For a short label, original name remains unchanged.
 
 **Provenance status:** `model_script_sha256` identifies a source code file, NOT the assembled-model SHA, original EDB SHA, stiffness state, reinforcement/material calibration or a numerically equivalent ETABS model. `assembled_model_sha256` and `source_edb_sha256` remain `null` when native evidence is unavailable. Saved Modal result consumers still use the established state-specific result and manifest paths; old long cases remain discoverable. This is only filesystem/source-identity verification. `tests/test_modal_script_case_provenance_20261124.py` and `tests/test_modal_canonical_output_v2.py` cover the new and existing reader behavior.
-# Re-exporting modal evidence
+## Re-exporting modal evidence
 
-Re-exporting a completed modal run adds a numbered ZIP beside its existing evidence. When the case has identical display files in the solver and organized folders, the archive includes the organized Excel, CSV and figure copies. Original solver data stays readable in `02_RESULTS`.
+New modal runs use `04_MODAL/RUNS/<state>/<UTC-ID>`. Their archived ZIP and latest state locator live under `04_MODAL/07_EXPORT_ZIP`. A verified archive is reused when the same run's evidence has unchanged content. Changed evidence creates a new revision. Legacy runs and their saved case-local archive paths remain readable. The archive includes each identical presentation artifact once, and the solver data remains in `02_RESULTS`.
+
+Compact runs and earlier runs with a case manifest in `04_MODAL/RUNS` require a valid manifest for the selected state with `COMPLETED_SOLVER_ONLY` status. The exporter checks that the archived manifest and result match the exact bytes it reviewed. A failed check leaves the latest locator on its previous package. [Shared case manifest contract](../inputs/output_contract.py.md)
 
 ## 2026-12-03 — canonical file fingerprinting
 
 The generated modal runner imports the shared SHA-256 helper after inserting the actual repository root into sys.path. Modal model-data, configuration and source-script fingerprints continue to use exact bytes, in the original order and at the original validation points. No model script, modal solver settings or output status changes. Hashing never caches path contents; SHA-256 remains the digest of exact bytes. No new timing measurement is claimed. Fresh CI and native execution remain required. See `engineering/agent_edits/2026-12-03/modal-model-history-provenance.json`.
+
+## 2026-12-06 — completed modal case identity
+
+The modal worker checks the assembled data and configuration hashes before and after solving. The canonical case links those hashes and the actual assembly-code fingerprint to the original builder script. It records the ETABS EDB hash when the connectivity export and project manifest identify the same EDB and its current bytes match the manifest. The case retains its solver-only status and its original compact run ID.
+
+## Completed result checksum
+
+Before marking a canonical run complete, the worker checks the saved `02_RESULTS/NBC105_Modal_V111.json` against the result it used for the report and records its exact byte hash as `modal_result_sha256` in the case manifest. The shared reader checks the digest on the bytes it parses for the viewer, period references, ETABS comparison, and review ZIP. Older manifests without this field remain readable under their existing checks. If a completed result changes, keep the saved files for investigation and rerun Modal to produce a fresh result before exporting again. A rejected export preserves the earlier ZIP and locator. The checksum establishes result-file identity. Native modal equivalence still requires matched ETABS evidence. [Modal engineering review](../../../../REVIEW_MAIN/03_MODAL/REVIEW.md)

@@ -307,15 +307,29 @@ def _review_matches(audit, output_dir, zip_dir, base_name):
             if (prior.get("review_content_sha256") != audit["review_content_sha256"]
                     or prior.get("output_folder") != str(folder) or prior.get("output_zip") != str(archive)):
                 continue
+            notes = ("EVIDENCE_FILE_PATHS.txt", "README_UPLOAD_FIRST.txt", "REVIEW_76_NODES_FIRST.txt")
+            packaged = prior["packaged_files"]
+            expected_files = {manifest.name, *notes, *(item["relative_path"] for item in packaged)}
+            if len(expected_files) != len(packaged) + len(notes) + 1:
+                continue
+            entries = list(folder.rglob("*"))
+            if any(is_linked_path(entry) for entry in entries):
+                continue
+            if {entry.relative_to(folder).as_posix() for entry in entries
+                    if entry.is_file()} != expected_files:
+                continue
             with zipfile.ZipFile(archive) as bundle:
                 prefix = folder.name + "/"
+                names = bundle.namelist()
+                if (len(names) != len(expected_files)
+                        or set(names) != {prefix + name for name in expected_files}):
+                    continue
                 if bundle.read(prefix + manifest.name) != encoded:
                     continue
-                notes = ("EVIDENCE_FILE_PATHS.txt", "README_UPLOAD_FIRST.txt", "REVIEW_76_NODES_FIRST.txt")
                 if any(is_linked_path(folder/name) or (folder/name).read_bytes() != bundle.read(prefix + name)
                        for name in notes):
                     continue
-                for item in prior["packaged_files"]:
+                for item in packaged:
                     member = folder / item["relative_path"]
                     if (not member.is_relative_to(folder) or ".." in member.parts
                             or any(is_linked_path(part) for part in (member, *member.parents)
@@ -377,13 +391,14 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
             raise ValueError("ETABS JSON must be an object")
     # Build in staging area; existing bundle is never overwritten by failed exports.
     output_dir.mkdir(parents=True,exist_ok=True)
+    from components.inputs.output_contract import stage_new_report_bundle
     from components.inputs.review_zip_paths import ensure_review_zip_directory
     zip_dir=ensure_review_zip_directory(zip_output_dir or output_dir)
     # Reserve matching names for the review folder and ZIP. Leave previous revisions intact.
     base_name="Gravity_ETABS_OpenSees_Evidence"
     bundle_name=base_name
     rev=1
-    while (output_dir/bundle_name).exists() or (zip_dir/(bundle_name+".zip")).exists():
+    while os.path.lexists(output_dir/bundle_name) or os.path.lexists(zip_dir/(bundle_name+".zip")):
         rev+=1
         bundle_name=base_name+f"_V{rev:02d}"
     dest=output_dir/bundle_name
@@ -612,7 +627,10 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
                            and not is_linked_path(directory/name)]
                 for name in sorted(filenames):
                     candidate = directory/name
+                    # A legacy flat run can share the workspace with the
+                    # upload pointer, which changes after every publication.
                     if (candidate.suffix.lower() not in allowed_run_suffixes or name.endswith(".processing.json")
+                            or name == "LATEST_GRAVITY_UPLOAD.txt"
                             or str(candidate) in existing_sources or is_linked_path(candidate)):
                         continue
                     rel = candidate.relative_to(run_root)
@@ -901,16 +919,26 @@ def export_bundle(export_dir, gravity_dir, output_dir, *, etabs_json=None,
             "Inspect EVIDENCE_MANIFEST.json for MISSING and SKIPPED files.\n"
             "No missing physical responses are inferred.\n",encoding="utf8")
         zip_path=zip_dir/(bundle_name+".zip")
-        staged_zip=Path(tmp)/zip_path.name
-        with zipfile.ZipFile(staged_zip,"w",compression=zipfile.ZIP_DEFLATED) as z:
-            for file in stage.rglob("*"):
-                if file.is_file(): z.write(file,file.relative_to(stage.parent).as_posix())
-        with zipfile.ZipFile(staged_zip) as z:
-            invalid=z.testzip()
-            if invalid:
-                raise IOError('Gravity ZIP failed CRC verification: '+invalid)
-        stage.rename(dest)
-        staged_zip.replace(zip_path)
+        folder_published = False
+        try:
+            with stage_new_report_bundle(zip_dir, (zip_path.name,)) as (_, zip_stage):
+                staged_zip = zip_stage / zip_path.name
+                with zipfile.ZipFile(staged_zip, "x", compression=zipfile.ZIP_DEFLATED) as archive:
+                    for file in sorted(stage.rglob("*")):
+                        if file.is_file():
+                            archive.write(file, file.relative_to(stage.parent).as_posix())
+                with zipfile.ZipFile(staged_zip) as archive:
+                    invalid = archive.testzip()
+                    if invalid:
+                        raise OSError("Gravity ZIP failed CRC verification: " + invalid)
+                if os.path.lexists(dest):
+                    raise FileExistsError(f"Gravity review folder already exists: {dest}")
+                stage.rename(dest)
+                folder_published = True
+        except (OSError, ValueError):
+            if folder_published:
+                dest.rename(stage)
+            raise
     audit["output_folder"]=str(dest)
     audit["output_zip"]=str(zip_path)
     return audit,zip_path

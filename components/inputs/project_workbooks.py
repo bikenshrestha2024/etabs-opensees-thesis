@@ -75,14 +75,13 @@ def registered_project_source(export_dir, role, *, missing_lfs='error'):
             from components.inputs.lfs_workbook_recovery import (
                 is_lfs_pointer, recover_lfs_pointer)
             if is_lfs_pointer(path):
+                # Conversion skips optional pointers without starting LFS or
+                # asking for a private workbook. Explicit verification may recover it.
+                if missing_lfs == 'skip':
+                    return None
                 recovered, reason = recover_lfs_pointer(
                     path, expected_sha256=entry.get('sha256'))
                 if not recovered:
-                    # Conversion's optional workbook-copy stage must never ask
-                    # for a private XLSX; explicit ETABS/gravity verification
-                    # still rejects LFS pointers and cannot silently PASS.
-                    if missing_lfs == 'skip':
-                        return None
                     if missing_lfs != 'error':
                         raise ValueError("Unsupported missing_lfs policy")
                     # Explicit downstream resolver may run after GUI

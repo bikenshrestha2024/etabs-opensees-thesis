@@ -1436,7 +1436,7 @@ def export_gravity_beam_actions(ops,data,folder,limit_state,mode):
 def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='ULS',
                         research_profile=None, gravity_system='UmfPack',
                         wall_boundary_manifest=None, expected_boundary_sha256=None,
-                        native_edge_gravity=False):
+                        native_edge_gravity=False, element_map_output=None):
     """Build all supported structural families, loads, mass and diaphragms.
 
     [REF R10 NBC105-2025 §9.3.1 (3D model, gravity, P-Delta)] [REF R02 Kolozvari et al. 2023 (E-SFI-MVLEM-3D)]
@@ -1601,6 +1601,10 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     overrides=scenario.get('assignments',{}) if scenario.get('active') else {}
     if mode=='elastic' and any(v.get('target') in ('FVD_MAXWELL','BRB_STEEL02') for v in overrides.values()):
         raise ValueError('Active FVD/BRB scenario requires a calibrated nonlinear model. Disable scenario activation to run the unchanged elastic baseline.')
+    device_catalog=()
+    if mode=='nonlinear' and overrides:
+        from components.nonlinear_time_history.device_recording import active_device_catalog
+        device_catalog=active_device_catalog(folder,data['frames'],scenario=scenario,validate=True)
     import openseespy.opensees as ops
     ops.wipe(); ops.model('basic','-ndm',3,'-ndf',6)
     for n,p in data['nodes'].items(): ops.node(int(n),*p)
@@ -1624,7 +1628,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             from components.nonlinear_time_history.research_building_materials import define_building_materials
             research_wall=define_building_materials(
                 ops,data,folder,material_overrides=material_overrides,
-                boundary_plan=boundary_plan)
+                boundary_plan=boundary_plan,
+                device_catalog=device_catalog)
         else:
             define_all_fiber_sections(ops,unit_system='kN-m')
         if research and research_profile!='LITERATURE_BUILDING_NL_V161':
@@ -1891,7 +1896,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         _write(folder/('Gravity_Profile_'+limit_state+'_'+profile+'_V142.json'),gravity_report)
         _write(folder/'OpenSees_Complete_Gravity_Check_V118.json',gravity_report)
         export_gravity_beam_actions(ops,data,folder,limit_state,mode)
-    _write(folder/'OpenSees_Complete_Element_Map_V118.json',element_map)
+    _write(element_map_output or folder/'OpenSees_Complete_Element_Map_V118.json',element_map)
     return dict(mode=mode,preload_completed=preload,nodes=len(ops.getNodeTags()),
                 elements=len(ops.getEleTags()),analysis_ready=False,
                 applied_vertical_load_kN=data['total_downward_load_kN'],

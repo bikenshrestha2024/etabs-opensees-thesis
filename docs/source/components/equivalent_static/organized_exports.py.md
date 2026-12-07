@@ -2,6 +2,8 @@
 
 The combined exporter writes `ESM_Combined_Inspection.xlsx` and its manifest under `03_ESM/REVIEW_SNAPSHOTS/<UTC timestamp>_<unique suffix>`. It writes the ZIP with the same identifier to `03_ESM/07_EXPORT_ZIP`. The selected model folder supplies the evidence. A legacy selection can still supply files without becoming the ZIP destination. `LATEST_ESM_COMBINED_EXPORT.txt` links the review workbook, ZIP and manifest.
 
+The publisher stages the workbook, manifest and expanded review under the review destination. It stages the ZIP under the upload destination and checks its CRC before publishing the pair. A failed ZIP write or publication leaves the previous review and locator available. [Shared output contract](../inputs/output_contract.py.md)
+
 **Why:** The original six X/Y ESM scripts and per-case JSON, CSV, XLSX and PNG are scattered among unrelated gravity and seismic results. Earlier export controls were difficult to find and lacked one combined inspection workbook.
 
 **When:** Export after computing ESM cases; this does NOT launch ETABS or OpenSees.
@@ -106,3 +108,7 @@ Create the same header font, fill and body alignment once per combined workbook.
 Combined ESM exports identify their revision using the selected source file hashes and saved batch status. Before reusing a revision, the exporter checks the expanded snapshot, the workbook and every archive member against its manifest. Identical files with the same destination are staged once. The manifest retains the source paths for each alias. A changed revision or invalid prior archive produces a fresh snapshot.
 
 Actual local Linux CPython 3.13.5 / openpyxl 3.1.5 benchmark, manually copied original formatting loop and the proposed style reuse: one 5,001-row by 20-column sheet (header case, storey, value0..value17; data row i: ['ULS_X_E0', i%25] + [(i-j)*.000123456789012345 if j%5 else None for j in range(18)]) and a one-cell no-data sheet, 100,021 cells. Warm both loops once; five alternating repetitions on the preconstructed workbook. Median 1.265258901 s versus 0.800309056 s. Separate fresh 1,000-data-row workbook pairs had all six internal xl/ ZIP members byte-identical. Full ZIP metadata and peak memory not compared. Deterministic production helper regression in tests/test_esm_organized_export_gui.py compares internal XML with the old formatter. Raw timings in agent-edit record. Two public docstrings normalized; no legacy citation exceptions removed. Formatting-only benchmark, not full ESM export, native Windows or solver timing. Native acceptance NOT_VERIFIED.
+
+## Combined workbook source binding
+
+Case Summary and Storey Forces read the selected calculation copies after staging verifies their SHA-256 hashes and byte counts. Those same copies go into the ZIP. A source save after hashing causes the copy check to fail if the staged bytes differ, and the previous review and locator stay available. The manifest records `summary_input_basis: SHA256_VERIFIED_SNAPSHOT`. The first export after this change creates a new revision. Later exports can reuse that verified revision when the inputs match. Earlier packages stay readable. [ESM review](../../../../REVIEW_MAIN/02_ESM/REVIEW.md)

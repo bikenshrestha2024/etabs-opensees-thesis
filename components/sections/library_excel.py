@@ -88,6 +88,7 @@ def export_material_section_library(folder, path=None, *, tables=None):
         raise FileNotFoundError(f"Selected model export folder does not exist: {folder}")
     model_path = require_unlinked_export_path(folder / "OpenSees_Complete_Model_Data_V118.json")
     config_path = require_unlinked_export_path(folder / "OpenSees_Complete_Model_Config_V118.json")
+    assembly_config_sha = "NOT_RECORDED"
     if tables is None:
         if model_path.is_file():
             raw = model_path.read_bytes()
@@ -96,6 +97,9 @@ def export_material_section_library(folder, path=None, *, tables=None):
             del raw
             if not isinstance(payload, dict):
                 raise ValueError("Model source must be a JSON object")
+            recorded_config = payload.get("config_sha256")
+            if isinstance(recorded_config, str) and re.fullmatch(r"[a-fA-F0-9]{64}", recorded_config):
+                assembly_config_sha = recorded_config.lower()
             binding = "MODEL_DATA_ROWS_AND_DIGEST_SAME_BYTES"
         else:
             payload = {}
@@ -119,13 +123,17 @@ def export_material_section_library(folder, path=None, *, tables=None):
     wb = Workbook()
     metadata = wb.active
     metadata.title = "00_README_PROVENANCE"
+    current_config_sha = _fingerprint(config_path)
+    config_binding = "NOT_VERIFIED"
+    if assembly_config_sha != "NOT_RECORDED" and current_config_sha != "NOT_PRESENT":
+        config_binding = "MATCH" if assembly_config_sha == current_config_sha else "MISMATCH"
     metadata_rows = [
         ("Report", "OpenSees material and section library — 02 Model"),
         ("Scope", "Source inventory and illustrative/current parameter records; not a design/certification document"),
         ("Generated UTC", datetime.now(timezone.utc).isoformat()),
         ("Selected model export", str(folder.resolve())),
         ("Model data SHA256", model_sha),
-        ("Model config SHA256", _fingerprint(config_path)),
+        ("Model config SHA256", current_config_sha),
         ("Source EDB", "Original model is not opened or modified by this exporter"),
         ("Analysis basis", "NBC 105:2025 governs seismic; IS 16700:2023 project-required initial P-Delta and conventional slab bending only"),
         ("Current source parameters", "Elastic ETABS source values, NOT cyclic/reinforcement calibration"),
@@ -134,6 +142,8 @@ def export_material_section_library(folder, path=None, *, tables=None):
         ("Data handling", "Exports only to the selected local model folder; review before sharing"),
         ("Workflow", "Do not re-import this spreadsheet as solver settings without validated import and source-hash check"),
         ("Source parameter binding", binding),
+        ("Assembly config SHA256", assembly_config_sha),
+        ("Model config binding", config_binding),
     ]
     for row in metadata_rows:
         metadata.append([_safe_excel_value(v) for v in row])

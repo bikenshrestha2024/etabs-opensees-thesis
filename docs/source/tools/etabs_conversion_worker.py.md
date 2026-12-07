@@ -2,11 +2,17 @@
 
 **Responsibility:** spawn-safe, independent ETABS source-to-OpenSees conversion process invoked by `components.ui.application.App._run`; original `convert_model` is reused without changing numerical/geometry assignments.
 
+The worker uses ETABS only as the reader for the reference model and assignments. The connected assembly and later analysis run in OpenSeesPy. Saved FNA output serves as optional historical comparison evidence. [Windows handoff and OpenSeesPy run](../../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md#transfer-the-reference-model-once)
+
 The worker receives `--edb`, `--output`, optional `--include-live` and `--categorize`. It creates the project output layout, checks optional gravity workbooks without blocking EDB extraction, runs existing `convert_model` on the same worker main thread that owns ETABS COM, verifies that the expected `OpenSees_Complete_Export_Report_V118.json` exists, and optionally produces organized export mirrors.
+
+Optional workbook availability is recorded in `01_ETABS_EXPORT/00_MANIFEST/Optional_Workbook_Conversion_Audit.json`. The worker skips optional LFS pointers, leaving workbook recovery to the explicit evidence workflow. [Workbook recovery and audit guide](../components/inputs/lfs_workbook_recovery.py.md)
 
 **Streams:** emits timestamped stage logs to stdout with `flush=True`. GUI redirects stdout and stderr to `<case>/09_SOFTWARE_DIAGNOSTICS/ETABS_Conversion_Worker.log` and polls. A final `[WORKER_RESULT]` JSON record means the worker finished; `EXPORT_COMPLETED_REVIEW_REQUIRED` is NOT a model acceptance status. Failure emits traceback and a nonzero exit code; GUI must reject partially written data.
 
-Before overwriting export files, the worker writes `00_SOURCE_MANIFEST/IMPORT_INCOMPLETE.json` in the selected case. It removes the marker once a fresh assembly report passes the worker completion checks. Failure or cancellation before that point leaves the marker in place. Workbench actions that resolve a folder through Model review block that case until a successful Import. Older exports without a marker and independent rebuild folders remain available.
+Before updating export files, the worker writes `01_ETABS_EXPORT/00_MANIFEST/IMPORT_INCOMPLETE.json` in the selected case. It requires an unlinked fresh assembly report, an empty `assembly_errors` list and `elastic_assembled=true`. It then publishes `IMPORT_COMPLETION.json` atomically in the same manifest directory. The completion record binds the EDB SHA-256 to the exact validated bytes of the root-level `OpenSees_Complete_Export_Report_V118.json` and records the two readiness flags separately. The worker reports the completion path and clears the incomplete marker, including any older `00_SOURCE_MANIFEST/IMPORT_INCOMPLETE.json`, only after publication.
+
+Failure or cancellation before completion leaves the incomplete marker in place. Use that marker to identify the current attempt, even if the folder still contains a completion record from an earlier successful import. Workbench review and numbered input actions recognize both marker locations through nested analysis-stage selections. Independently selected rebuilds retain their own scope. Older completed exports without these records remain readable.
 
 Before ETABS opens its private working copy, the converter checks the copy's SHA256 against the EDB digest already recorded in the project context. This catches an EDB replacement between source registration and COM startup, even when the replacement has the same file size.
 

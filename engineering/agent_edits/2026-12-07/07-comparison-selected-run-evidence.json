@@ -1,0 +1,55 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "5e7ccc0a6973f21e5657e6f77713320b839c406a",
+  "branch": "fix/20261207-comparison-selected-run-evidence",
+  "target_folder": "REVIEW_MAIN/07_ETABS_OPENSEES",
+  "scope": "Bind a selected canonical comparison report to its exact OpenSees run and stage. Preserve project-wide and historical discovery and the independent native reference checks.",
+  "coverage": {
+    "tracked_review_files": 6,
+    "records_inspected": [
+      "REVIEW_MAIN/07_ETABS_OPENSEES/REVIEW.md",
+      "REVIEW_MAIN/07_ETABS_OPENSEES/ISSUE_20261111_CANONICAL_SOURCE_OUTPUT_ROUTING.md",
+      "REVIEW_MAIN/07_ETABS_OPENSEES/20261115_V24_NUMERIC_EQUIVALENCE_SCREEN_CORRECTIONS.md",
+      "REVIEW_MAIN/07_ETABS_OPENSEES/20261115_V28_SAVED_DRIFT_MANIFEST_AND_PARTIAL_RESULT_GATE.md",
+      "REVIEW_MAIN/07_ETABS_OPENSEES/20261115_V29_SAVED_RESULT_SOURCE_IDENTITY.md",
+      "REVIEW_MAIN/07_ETABS_OPENSEES/20261115_V30_NUMERIC_OVERFLOW_AND_SOURCE_IDENTITY.md"
+    ],
+    "source_paths_traced": [
+      "components/validation/etabs_comparison.py::_selected_case_run, _comparison_destinations, collect and save",
+      "components/inputs/output_contract.py::inspect_case_manifest",
+      "components/validation/etabs_equivalence_report.py::evaluate",
+      "components/validation/etabs_comparison.py::find_native_reference_csv and find_verified_etabs_csv"
+    ],
+    "remaining_coverage": "PARTIAL. The software pass covers run selection and normalized report inputs. Native source model, mapping and engineering equivalence require separate evidence."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "gravity_benchmark": "Full 1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_and_matched_native_responses": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "A selected MRSM report could scan sibling runs, discard the selected response as ambiguous and substitute modal evidence. Manifested Modal, ESM and MRSM selections now read only the exact run and stage. The run and its 02_RESULTS folder use the existing common comparison destination.",
+    "Running, stale-source, or empty selected runs could acquire rows from outside the selection. The collector now checks completion, limit state and available manifest model SHA before reading selected results. Compact selections with missing manifests fail explicitly, and unsupported selected stages report an exclusion.",
+    "Project-wide discovery and historical result lookup retain their scopes. Native reference approval, numeric response matching and engineering acceptance rules are unchanged."
+  ],
+  "verification": {
+    "baseline_replay": "Six failures reproduced cross-run ambiguity in both run layouts, stale or running MRSM results leaking into comparisons, a missing compact manifest triggering project discovery and an empty ESM run borrowing another response.",
+    "integrated_tests": "183 tests and 45 subtests passed across comparison routing, source identity, native-reference fixtures, equivalence screens and review ZIPs.",
+    "tools": ["Superpowers test-driven development and verification", "GitHub", "Context7 Python documentation", "pytest", "openpyxl"],
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "selected_comparison_source_scope_and_report_routing": "TESTED",
+    "same_source_native_etabs_opensees_physical_and_nbc_acceptance": "NOT_VERIFIED"
+  },
+  "next_actions": [
+    "Reopen a completed private Modal, ESM or MRSM run from both the run folder and 02_RESULTS. Verify every normalized OpenSees source file resolves to that run before loading an approved ETABS reference.",
+    "Bind matched ETABS EDB, workbook, case and point references. Review signed reactions and independent storey-section cuts, and keep CQC envelopes and signed transient responses in their own response bases.",
+    "Continue with REVIEW_MAIN/08_SOFTWARE_SECURITY in the review index."
+  ]
+}

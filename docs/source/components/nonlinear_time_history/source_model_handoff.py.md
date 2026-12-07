@@ -1,5 +1,7 @@
 # Source model handoff — original OpenSees export and literature sections
 
+The staged element map is an optional source input. Stage 38 writes the rebuilt solver map into the orientation result folder, used by first-step diagnostics, so it does not replace the staged input or add a new file to the source receipt. Legacy runs may have an unbound solver map inside `isolated_model`. Module 33 treats that file as an output and still requires the three original source receipts to match the staged inputs.
+
 **Source:** [source_model_handoff.py](../../../../components/nonlinear_time_history/source_model_handoff.py). **Owner:** existing-model NLTHA inputs, SHA provenance, physical-support recorder identity. **User data:** original ETABS-derived JSONs remain on the user's local drive; no private files committed.
 
 ## `stage_existing_model_sources(source, destination)`

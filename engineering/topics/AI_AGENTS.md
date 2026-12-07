@@ -1,5 +1,13 @@
 # AI collaborators and token efficiency
-Canonical rules: [CORE_RULES](../rules/CORE_RULES.md). Existing root `AGENTS.md` plus `.agents/skills/token-efficient-thesis/SKILL.md` and `.claude/skills/token-saving/SKILL.md` remain active. Tool adapters are concise pointers, not parallel redefinitions.
-Codex: root AGENTS.md. Claude Code: CLAUDE.md. GitHub Copilot: .github/copilot-instructions.md and scoped .instructions.md. ChatGPT Work: ai/chatgpt/PROJECT_CONTEXT.md as supplied project instructions. DeepSeek: ai/deepseek/PROJECT_RULES.md manually supplied context.
-Keep prompts focused: task, canonical source, exact evidence, tests, edit boundary, result, next action. Log actual editor and tests; never infer model identity from Git username.
+Start with [AGENTS.md](../../AGENTS.md) and the [core rules](../rules/CORE_RULES.md). Use the relevant adapter and skill for the tool in use.
+
+| Tool | Repository instructions |
+| --- | --- |
+| Codex | [Token-efficient thesis skill](../../.agents/skills/token-efficient-thesis/SKILL.md) |
+| Claude Code | [CLAUDE.md](../../CLAUDE.md) and [token-saving skill](../../.claude/skills/token-saving/SKILL.md) |
+| GitHub Copilot | [Copilot instructions](../../.github/copilot-instructions.md) and applicable scoped instructions |
+| ChatGPT Work | [Manually supplied project context](../../ai/chatgpt/PROJECT_CONTEXT.md) |
+| DeepSeek | [Manually supplied project rules](../../ai/deepseek/PROJECT_RULES.md) |
+
+Keep prompts focused on the task, canonical source, exact evidence, tests, edit boundary, expected result and next action. Pin source-discovery inventories to a Git revision and record the actual editor and tests for each change. [Folder workflow](../../05_AI_TOKEN_SAVING/README.md) · [Edit attribution](../rules/AI_ATTRIBUTION.md)
 Literature-based values and NLTHA runs: [LITERATURE_VALUES_AND_NLTHA](../rules/LITERATURE_VALUES_AND_NLTHA.md); skill copies `.agents/skills/literature-values-nltha/SKILL.md` (Codex) and `.claude/skills/literature-values-nltha/SKILL.md` (Claude Code) must stay identical (a test checks it).

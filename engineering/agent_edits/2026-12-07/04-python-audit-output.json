@@ -1,0 +1,53 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "09cd2257b5b6887efa1d9797d9e610624382b0d5",
+  "integration_base": "634449b65ee7c947c47a2403ebbb7d412dec2698",
+  "branch": "fix/20261207-python-audit-output",
+  "target_folder": "04_PYTHON",
+  "scope": "Review the fourth numbered gateway and integrate the linked module-boundary audit with project-owned diagnostics.",
+  "coverage": {
+    "tracked_gateway_files": 1,
+    "gateway_files_read": ["04_PYTHON/README.md"],
+    "semantically_reviewed": ["tools/audit_module_boundaries.py", "tests/verify_module_boundaries.py", ".github/workflows/architecture-boundaries.yml"],
+    "traced_dependencies": ["tools/audit_active_repository.py", "tools/run_workflow.py", "tools/RUN_FULL_OUTPUT_MIGRATION_AUDIT.py", "components/inputs/output_contract.py", "components/inputs/output_layout.py", "components/inputs/export_mirror.py"],
+    "working_tree_static_scan": 961,
+    "remaining_coverage": "PARTIAL. AST inventory is separate from semantic review of the scanned modules, dynamic imports and native project acceptance."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "100% dead plus 100% applicable live load including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_and_mapping": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The standalone report could replace an existing bundle. Publication now checks all three filenames before writing, refuses linked paths or replacement, and publishes the JSON index last.",
+    "The audit previously only accepted an output directory. The project option now resolves the export owner through the shared contract and creates a fresh, manifested SOURCE_ONLY run in 09_SOFTWARE_DIAGNOSTICS. The compatible CI destination and Excel-readable CSV are preserved.",
+    "Prefix matching flagged unrelated imports such as etabs_notes, while from src import etabs_adapter could escape detection. The AST scanner now checks exact module boundaries and resolves relative package paths.",
+    "Python encoding cookies were ignored and missing tracked files aborted publication. The scanner now honors declared encodings, reports unusable tracked files and includes tracked Python sources under the 04_PYTHON gateway."
+  ],
+  "verification": {
+    "baseline_replay": "Five focused regressions failed before the correction.",
+    "focused_architecture_suite": "26 tests passed across the module audit, neutral schema and optional ETABS adapter boundary.",
+    "focused_output_contract_suite": "35 tests and 144 subtests passed.",
+    "static_snapshot": "961 tracked Python paths, zero prohibited independent-core imports, zero source-access or parse failures, zero exact active duplicate groups.",
+    "contract_replay": "Two successive project runs launched from another working directory through a nested stage selection produced two valid manifests and all three reports, including a UTF-8 BOM in each CSV.",
+    "strict_repository_checks": ["Output stage ownership", "Root numbering and navigation with missing canonical launchers treated as errors"],
+    "tools": ["Superpowers test-driven debugging and verification", "GitHub", "Context7 Python 3.12 documentation", "unittest and pytest"],
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "static_inventory_and_output_identity": "TESTED",
+    "native_windows_spyder_and_etabs": "NOT_VERIFIED",
+    "native_etabs_opensees_equivalence": "NOT_VERIFIED",
+    "whole_repository_output_ownership": "PARTIAL"
+  },
+  "next_actions": [
+    "On the private Windows export, run the audit twice with Python 3.12 and the export selected, reopen both CSVs in Excel, and confirm distinct run paths and NOT_VERIFIED engineering acceptance.",
+    "Use dynamic dependency review and native same-source evidence before treating duplicate hashes or static imports as grounds for deleting a source or changing engineering acceptance.",
+    "Continue with 05_AI_TOKEN_SAVING and trace its linked inventories, skills and context checkpoints."
+  ]
+}

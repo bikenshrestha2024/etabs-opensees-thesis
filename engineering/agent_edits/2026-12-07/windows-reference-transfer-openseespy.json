@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-07",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "execution_baseline": "1d39bdc3553848a42df2da997b8e018a3d3ee0c8",
+  "scope": "Read the reference Storey 3/25 EDB on Windows, run the transferred model in OpenSeesPy, and record the numerical evidence and its limits.",
+  "changed_paths": [
+    "docs/validation/20261207_NLTHA_COMPONENTS_AND_THREE_LOTS.md",
+    "tests/test_etabs_conversion_worker_report.py",
+    "engineering/agent_edits/2026-12-07/windows-reference-transfer-openseespy.json"
+  ],
+  "verification": {
+    "source_reader": "The ETABS COM export used a verified working copy, closed without saving, and published a completion receipt with zero assembly errors. The original EDB digest matched before and after transfer.",
+    "model_preflight": "Python 3.12.14 and OpenSeesPy 3.8.0 passed Stage 38 preflight for the transferred assembly and registered Kobe A/B pair.",
+    "native_kobe_trial": "After ETABS closed, OpenSeesPy reached 0.100 s in both orientations at 0.005 s. Each orientation saved 21 finite states and recorded 7,262 component tags. The separate response ZIP passed CRC, solver and ZIP binding, table digest and row-count checks.",
+    "focused_pytest": "102 passed, one skipped, 175 subtests passed. The retry assertion now compares filesystem paths using pathlib, covering the reproduced Windows path case difference.",
+    "physical_basis": "32 physical foundations and 44 distinct wall-mesh points. Keep 1.0D + 1.0L and the NBC 105:2025 seismic preload and mass basis distinct."
+  },
+  "remaining": [
+    "Full-duration conventional XY and YX results and finite accepted histories through 40.940 s.",
+    "Reviewed brace roles, source-ID assignments and qualified model parameters for the FVD and BRB lots.",
+    "Physical support-transfer and project material verification."
+  ]
+}

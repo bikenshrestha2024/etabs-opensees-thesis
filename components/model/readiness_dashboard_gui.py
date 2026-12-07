@@ -14,7 +14,7 @@ import subprocess
 import sys
 import webbrowser
 
-from components.model.readiness_dashboard import audit, export_report, discover_project_model
+from components.model.readiness_dashboard import audit, discover_project_model, publish_readiness_audit
 from components.shared.workflow_registry import resolve_launcher
 
 
@@ -275,10 +275,8 @@ def launch(parent, folder):
         try:
             if not state["report"]:
                 raise ValueError("Refresh and assess before exporting")
-            from components.inputs.output_layout import owned_run_destination
-            target = owned_run_destination(
-                project_var.get(), "SOFTWARE_DIAGNOSTICS", "READINESS_AUDIT")
-            js, md = export_report(state["report"], target)
+            js, md = publish_readiness_audit(state["report"], project_var.get().strip(),
+                                             model_script=model_var.get().strip() or None)
             messagebox.showinfo("Readiness exported",
                 "Read-only evidence audit saved:\n" + str(js) + "\n" + str(md) +
                 "\n\nNo engineering approval was granted.", parent=win)
@@ -365,7 +363,9 @@ def launch(parent, folder):
         try:
             project_root = export_root_for(project_var.get())
             stage = project_root / "07_NONLINEAR_TIME_HISTORY"
-            configs = sorted(stage.glob("RUNS/*/*/*/02_RESULTS/RunConfig.json"),
+            patterns = ("RUNS/*/*/02_RESULTS/RunConfig.json",
+                        "RUNS/*/*/*/02_RESULTS/RunConfig.json")
+            configs = sorted((p for pattern in patterns for p in stage.glob(pattern)),
                              key=lambda path: path.stat().st_mtime, reverse=True)
             suggested = configs[0] if configs else None
             source = filedialog.askopenfilename(
@@ -422,19 +422,12 @@ def launch(parent, folder):
             )
             if not selected:
                 return
-            source = Path(selected).expanduser().resolve()
-            if not (source / "B01.json").is_file() and (source / "cases" / "B01.json").is_file():
-                source = source / "cases"
-            project_root = Path(project_var.get()).expanduser().resolve()
-            if not project_root.is_dir():
-                raise NotADirectoryError("Selected project folder does not exist")
-            destination = (
-                project_root / "REVIEW_MAIN" / "VERIFICATION_STUDIO" /
-                "B01_B12_COMPONENT_EVIDENCE_SUMMARY.json"
-            )
+            project = project_var.get().strip()
+            if not project or not Path(project).expanduser().is_dir():
+                raise NotADirectoryError("Select an existing project folder before importing evidence")
             _spawn_tool(
                 ["tools/verification_studio/import_verified_runs.py",
-                 "--results", str(source), "--out", str(destination)],
+                 "--results", selected, "--project", project],
                 "Local benchmark evidence consistency review",
             )
         except Exception as exc:

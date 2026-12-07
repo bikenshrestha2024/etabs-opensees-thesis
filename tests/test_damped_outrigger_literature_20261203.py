@@ -1,6 +1,7 @@
 """Seven read papers: printed numbers, limiting cases and source resolution. [REF docs/source/components/sections/damped_outrigger_literature.py.md]"""
 import csv
 import math
+import runpy
 import sys
 import unittest
 from pathlib import Path
@@ -13,6 +14,17 @@ from components.sections import verified_source_values as vsv  # noqa: E402
 
 
 class DampedOutriggerLiteratureTests(unittest.TestCase):
+    def test_comparison_launcher_keeps_registered_studies_as_reference_evidence(self):
+        launcher = runpy.run_path(str(ROOT / "33_COMPARE_OUTRIGGERS.py"))
+        context = launcher["literature_context"]()
+        self.assertEqual(context["status"], "REFERENCE_ONLY_NOT_PROJECT_ACCEPTANCE")
+        self.assertFalse(context["project_transfer_approved"])
+        ozkaya, zhou, rezapour = context["studies"]
+        self.assertEqual(ozkaya["device"]["C_si"], vsv.value("ozkaya2026.fvd.C_printed_kN_per_mps_alpha"))
+        self.assertEqual(zhou["device"]["C"], vsv.value("zhou2013.damper.C_printed_N_per_mps_alpha"))
+        self.assertEqual(rezapour["source"], "L015")
+        self.assertEqual(len(rezapour["cases"]), 2)
+
     def test_sources_resolve_and_blocks_present(self):
         ids = {r["ID"] for r in csv.DictReader(open(ROOT / "LITERATURE" / "MASTER_LITERATURE_INDEX.csv", encoding="utf-8"))}
         for pre, src in (("chen2010", "L033"), ("smith2007", "L001"), ("malik2023", "L017"), ("lin2018", "L056"),

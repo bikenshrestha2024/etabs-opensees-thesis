@@ -26,3 +26,25 @@ The optional flag adds a separate `literature_context` object using the existing
 ## 2026-12-06 — completed-case and excitation consistency (Module 33)
 
 Require the existing exploratory writer's outer `status=COMPLETED_EXPLORATORY_RECORD`, `diagnostic_excitation=XY` (simultaneous two-component input, independent of XY/YX orientation), and completion gate's Boolean `time_monotonic=true` before aggregation. Contradictory, missing or malformed declarations fail closed even when the other nested completion flags look valid. Older incomplete summaries remain historical evidence and are not automatically upgraded. All duration, source SHA, case matching, metric, aggregation, and research-only approval checks remain unchanged. This verifies declared summary consistency only, not raw recorder contents, actual applied commands, model bytes or native convergence. Regression: `tests/verify_variant_comparison.py`.
+
+
+## Conventional, FVD and BRB runs
+
+Use `33_COMPARE_OUTRIGGERS.py --lots CONVENTIONAL FVD BRB --output Comparison.xlsx` for one registered record pair, structural variant and limit state. Supply the three completed Stage 38 `02_RESULTS` directories in that order. Select `--table curves` for all bound synchronized force–displacement pairs. The workbook includes signed storey, support and component extrema, device demands, coverage and base curves by default. [Three-lot evidence requirements and export commands](../source/components/nonlinear_time_history/lot_comparison.py.md)
+
+
+The checked-in third-storey ETABS workbook provides reference envelopes for the paired Kobe FNA cases. Use the source case type, original response units and beam coverage when reviewing those values. The three-device-lot exporter needs the corresponding full Stage 38 accepted histories. [Verified evidence inventory](../validation/20261207_NLTHA_COMPONENTS_AND_THREE_LOTS.md#existing-project-evidence-recheck)
+
+The tracked Kobe pair can be used for Stage 38 after a hash-verified Git checkout. The archived conventional model passed an isolated input preflight with its recovered configuration. The three device lots still need source-reviewed assignments and full-record XY/YX results. [Waveform checkout and checks](../ground_motions/seismomatch_20261104/RUNBOOK.md#tracked-waveform-checkout)
+
+For a workflow check, add `--short-trial` to `--lots`. Supply completed Stage 38 XY/YX trials with the same requested endpoint for all three lots. The export labels the diagnostic scope and duration in every table. [Short-trial comparison](../source/components/nonlinear_time_history/lot_comparison.py.md#compare-a-short-diagnostic-window)
+
+Use `--lot conventional RESULTS --short-trial --output Case.xlsx` to inspect one saved XY/YX trial before the replacement lots are available. Use `--include-histories` with the complete three-lot workbook for signed building, component and device histories on each lot's accepted clock. For the Storey 3 study model, match the ETABS object IDs and brace roles before comparing lots. [Study model reconciliation](../validation/20261207_NLTHA_COMPONENTS_AND_THREE_LOTS.md#storey-3-etabs-source-and-brace-assignment)
+
+The V138 startup archives contain Storey 3/25 geometry and 0.050 s Kobe XY/YX displacement histories. They require the missing source handoff before a fresh Stage 38 run. Use the archived histories for their recorded displacement and drift channels, and use the current Stage 38 recorder for reaction, component and device histories on the complete matching source. [V138 archive evidence](../validation/20261207_NLTHA_COMPONENTS_AND_THREE_LOTS.md#storey-3-v138-archive-recheck)
+
+Use `--study-role-review Storey3_ETABS_Role_Review.json` to require the reviewed CO/BT/CT source IDs and recorded response coverage in both orientations. Add `--include-histories` for the detailed Excel tables. For a compact comparison report, Module 33 checks the same saved histories and publishes the summary and coverage sheets. [Study export contract](../source/components/nonlinear_time_history/lot_comparison.py.md#require-the-studys-role-map-and-complete-histories)
+
+Use `.zip` as the output extension to publish the checked histories, curves, envelopes and coverage together as CSV tables with a case and table manifest. [Response package command](../source/components/nonlinear_time_history/lot_comparison.py.md#export-all-checked-response-tables)
+
+Select `--table response_curves` for a plot-ready Excel or CSV table with force–displacement, section moment–curvature and FVD force–velocity on the accepted clocks. Each series retains the original member ID, solver tag, axis units and channel reference. [Response curve format](../source/components/nonlinear_time_history/lot_comparison.py.md)

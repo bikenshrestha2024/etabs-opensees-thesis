@@ -1,0 +1,56 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "2cbef93b7dba84fb0c4c4299fbeafe802bb5b3e8",
+  "scope": "Reconcile the V138 worked-example geometry and native archived startup histories against the Storey 3 ETABS reference.",
+  "physical_model_contract": {
+    "physical_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2 Table 5-1",
+    "model_edits": []
+  },
+  "verified_source": {
+    "etabs_workbook_sha256": "9ca7f5c146ca8247e2b228c7995e766791486b87dc87c81d7b099090c779c191",
+    "archived_v138_model_sha256": "a56dac47f9fce6ce614c3e9d72429b5ac4d698558b06def293808c818bd3be0c",
+    "archived_v138_model_config_sha256": "d643463a171b8804556b6019c6099dbaf7e5bd6c14f5c78125749826fea78e51",
+    "same_v138_model_and_config_in_both_orientations": true,
+    "frame_ids_sections_and_endpoints_matched": {"beam": 750, "column": 450, "brace": 112},
+    "frame_endpoint_tolerance_m": 0.0001,
+    "brace_role_counts": {"CO": 20, "BT": 36, "CT": 56},
+    "maximum_brace_endpoint_difference_m": 1.4210854715202004e-14,
+    "area_ids_bounds_and_panel_area_sums_matched": {"wall": 375, "floor": 350},
+    "area_bounds_tolerance_m": 0.0001,
+    "area_sum_tolerance_m2": 0.001,
+    "role_review_applied_to_archived_configuration": false
+  },
+  "archived_kobe_uls": {
+    "scope": "ARCHIVED_TRUNCATED_V138_ELASTIC_WALL",
+    "frame_model": "NONLINEAR_ILLUSTRATIVE_RC_FIBERS",
+    "serialized_restrained_entries": 77,
+    "accepted_duration_s": 0.05,
+    "full_record_duration_s": 40.94,
+    "accepted_states_per_orientation": 11,
+    "checked_out_history_sha256": {
+      "XY": "d418cafac3913ddc1818f76d8faa8d9001bbea5ee069920338d8b93e882c8e97",
+      "YX": "b68d0c8da3e2b0710f6c68453c247e81c45d6316868c8aca7cc6c1013cf6047f"
+    },
+    "original_crlf_history_sha256": {
+      "XY": "b8589b61432d6e8448717cf8ac0271bc2cf6dafedacf6f0c5ee5520e30640ad3",
+      "YX": "16f7a45b54935729fec1609c6aaa0ec860617a31711699ecfc6531474feeecef"
+    },
+    "archived_history_channels": "Signed diaphragm displacements, roof torsion and interstorey drift. No base reaction, member actions or force-displacement histories."
+  },
+  "stage38_preflight": {
+    "first_missing_file": "OpenSees_Load_Conversion_Audit.json",
+    "additional_missing_files": [
+      "OpenSees_Source_Model_Metadata_V118.json",
+      "OpenSees_Element_Connectivity.json"
+    ],
+    "new_native_analysis_started": false,
+    "full_storey3_three_lot_evidence": "NOT_FOUND"
+  },
+  "literature_rechecked": ["L006", "L007", "L011", "L012", "L042"],
+  "distribution": "This record carries summarized evidence. The detailed model reconciliation workbook and object role map remain in the workspace."
+}

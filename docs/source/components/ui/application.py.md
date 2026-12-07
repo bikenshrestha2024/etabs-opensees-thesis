@@ -101,6 +101,8 @@ Lowest-elevation six-DOF fixities in the topology/load-only preview are explicit
 
 Use **Continue to OpenSees Model** on the Import tab after transferring the ETABS model or selecting an existing case folder. The Model tab shows the selected folder and contains the saved-export rebuild and assembled mesh viewer. Opening the tab does not run ETABS, rebuild the model, or copy any files. The completed worker's saved load view stays associated with the folder used for that worker, even if the folder field changes before completion. See the worker's report for assembly errors and engineering readiness.
 
+HTML refresh, detailed gravity Excel, assembled mesh view, ID lookup, frame and area load audit, and saved-export rebuild all check the selected export for an incomplete-import marker before using its files. This covers canonical and legacy marker locations. Retry Import for the same export to clear the warning through successful completion. When a saved-export rebuild starts, runtime refresh, assembly, the report path, and optional categorized mirroring use the same checked export. [ETABS import review](../../../../REVIEW_MAIN/01_ETABS_IMPORT/REVIEW.md)
+
 
 2026-11-26: Gravity/NBC exposes the existing elastic comparison rebuild through a manifest-bound shortcut. Results exposes the existing full migration audit using the selected export root, explicit confirmation, SHA duplicate and format checks, and a child process; logs and reports remain local. Nonlinear displays the selected folder, without altering the newer native launchers or engineering gates.
 

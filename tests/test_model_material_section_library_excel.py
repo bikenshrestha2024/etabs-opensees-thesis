@@ -150,7 +150,10 @@ class ModelSectionLibraryExcelTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             source = root / "OpenSees_Complete_Model_Data_V118.json"
-            raw = b'{"frames":[],"marker":17}'
+            config = root / "OpenSees_Complete_Model_Config_V118.json"
+            config.write_bytes(b'{"floor_subdivisions":4}')
+            built_with = hashlib.sha256(config.read_bytes()).hexdigest()
+            raw = json.dumps({"frames": [], "marker": 17, "config_sha256": built_with}).encode()
             source.write_bytes(raw)
             mapping = ModuleType("OpenSees_Mapping_Audit_V125")
             mapping.library = mapping.parameter_sources = mapping.validation_inventory = lambda: []
@@ -166,8 +169,59 @@ class ModelSectionLibraryExcelTests(unittest.TestCase):
                 self.assertEqual(wb["Current source parameters"]["A2"].value, 17)
                 self.assertEqual(wb["00_README_PROVENANCE"]["B5"].value, hashlib.sha256(raw).hexdigest())
                 self.assertEqual(wb["00_README_PROVENANCE"]["B14"].value, "MODEL_DATA_ROWS_AND_DIGEST_SAME_BYTES")
+                self.assertEqual(wb["00_README_PROVENANCE"]["B15"].value, built_with)
+                self.assertEqual(wb["00_README_PROVENANCE"]["B16"].value, "MATCH")
             finally:
                 wb.close()
+
+    def test_workbook_distinguishes_config_changes_and_missing_evidence(self):
+        import hashlib
+        import json
+        from unittest.mock import patch
+        from openpyxl import load_workbook
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            model = root / "OpenSees_Complete_Model_Data_V118.json"
+            config = root / "OpenSees_Complete_Model_Config_V118.json"
+            original = b'{"floor_subdivisions":4}'
+            current = b'{"floor_subdivisions":8}'
+            built_with = hashlib.sha256(original).hexdigest()
+            current_hash = hashlib.sha256(current).hexdigest()
+
+            for name, payload, observed, status, recorded in (
+                ("changed", {"config_sha256": built_with}, current_hash, "MISMATCH", built_with),
+                ("legacy", {}, current_hash, "NOT_VERIFIED", "NOT_RECORDED"),
+                ("invalid", {"config_sha256": "unavailable"}, current_hash, "NOT_VERIFIED", "NOT_RECORDED"),
+                ("missing", {"config_sha256": built_with}, "NOT_PRESENT", "NOT_VERIFIED", built_with),
+            ):
+                with self.subTest(name=name):
+                    model.write_text(json.dumps(payload), encoding="utf-8")
+                    if observed == "NOT_PRESENT":
+                        config.unlink(missing_ok=True)
+                    else:
+                        config.write_bytes(current)
+                    with patch.object(module, "library_tables", return_value=[]):
+                        path = module.export_material_section_library(root, path=root / f"{name}.xlsx")
+                    book = load_workbook(path, read_only=True)
+                    try:
+                        provenance = book["00_README_PROVENANCE"]
+                        self.assertEqual(provenance["B6"].value, observed)
+                        self.assertEqual(provenance["B15"].value, recorded)
+                        self.assertEqual(provenance["B16"].value, status)
+                    finally:
+                        book.close()
+
+            model.write_text(json.dumps({"config_sha256": built_with}), encoding="utf-8")
+            path = module.export_material_section_library(root, path=root / "supplied.xlsx", tables=[])
+            book = load_workbook(path, read_only=True)
+            try:
+                provenance = book["00_README_PROVENANCE"]
+                self.assertEqual(provenance["B14"].value, "CALLER_SUPPLIED_TABLES_NOT_SOURCE_BOUND")
+                self.assertEqual(provenance["B15"].value, "NOT_RECORDED")
+                self.assertEqual(provenance["B16"].value, "NOT_VERIFIED")
+            finally:
+                book.close()
 
     def test_destination_not_visible_while_serializing(self):
         from unittest.mock import patch

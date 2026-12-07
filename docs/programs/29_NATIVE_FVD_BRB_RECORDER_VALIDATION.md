@@ -8,6 +8,12 @@ The script constructs independent 3D two-node FVD and corotTruss BRB models and 
 
 Supported documented recorders: twoNodeLink basicForce, basicDisplacement, localForce; corotTruss axialForce and deformations. Actual return shapes must be checked in the installed binary, especially for material stress/strain queries. The report includes raw force-velocity work but deliberately does NOT certify damping energy, sign convention, stiffness accuracy, BRB fatigue or physical specimen validation.
 
+### Short cyclic response review
+
+In `Native_Device_Benchmark_Report.json`, `force_displacement_evidence` records the interpolated internal force at each zero-stroke crossing and the largest force difference between opposite directions at that stroke. An exact recorded zero uses the first zero sample between opposite nonzero displacements. A touch without a sign change does not count. The force-gap field is blank when only one direction crossed zero. The signed integral is work along the recorded path. A path that ends at a different state can include a change in stored energy.
+
+For the BRB, `material_strain_evidence` checks that the queried stress times core area equals the native axial force and that strain times gauge length equals the projected stroke. The report then gives `Fy/E0`, the first **accepted** sample at or beyond that nominal strain, and `max(abs(strain - stress/E0))`. Steel02 transitions smoothly. The nominal-strain crossing is a reproducible marker within the benchmark, and the strain decomposition corroborates the inelastic response. Missing or incompatible native material responses leave the strain evidence unverified. A force gap in the FVD illustrates its viscous loop. Its yielding field is marked inapplicable.
+
 A native step must return zero and land on its scheduled time. On failure the launcher exits with status `2`, and `Native_Device_Benchmark_Report.json` records `FAILED_NATIVE_STEP`, the native return code, the step number and the last accepted time.
 
 A missing required force query also exits with status `2` and reports `RECORDER_UNSUPPORTED`. The CSV retains all accepted samples. The optional two-value material query uses the element-specific argument order and preserves the returned values in `material_raw_response_1` and `material_raw_response_2`.

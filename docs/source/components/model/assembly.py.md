@@ -2,6 +2,8 @@
 
 **Implementation:** [assembly.py](../../../../components/model/assembly.py), notably `_wall_panel_nodes`, `_mesh_areas` and `build_complete_model`.
 
+`build_complete_model` writes the generated solver element map to `element_map_output` when the caller supplies one. Stage 38 directs it to the orientation result folder. Other callers still receive `OpenSees_Complete_Element_Map_V118.json` in the existing model folder.
+
 For verified wall-edge gravity, the assembler uses thin floor elements only in the elastic ULS physical-32 full-gravity build with preload disabled. It returns the assembled applied load from the current profile. Source edge constraints and their solve are owned by [the gravity route](../gravity/native_edges.py.md).
 
 - **Source:** actual ETABS export geometry, family tags, material/section records, wall quads and opening mesh, kg/kN-m-s consistency.

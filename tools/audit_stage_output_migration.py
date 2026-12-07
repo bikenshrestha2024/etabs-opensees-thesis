@@ -20,8 +20,19 @@ _ROOT=Path(__file__).resolve().parents[1]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0,str(_ROOT))
 
-from components.inputs.output_contract import SCHEMA, atomic_json, inspect_case_manifest, style_workbook
+from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
+from components.inputs.output_contract import (
+    atomic_json, inspect_case_manifest, iter_stage_case_runs, style_workbook,
+)
 from components.inputs.output_layout import STAGE_FOLDERS, AUXILIARY_FOLDERS, export_root_for
+
+_LINK_PROBLEMS = {
+    "STAGE": "SYMLINKED_STAGE_ROOT_REFUSED",
+    "RUNS": "SYMLINKED_RUN_ROOT_REFUSED",
+    "STATE": "SYMLINKED_RUN_STATE_REFUSED",
+    "CASE": "SYMLINKED_RUN_CASE_REFUSED",
+    "RUN": "SYMLINKED_RUN_FOLDER_REFUSED",
+}
 
 
 def audit_stage_migration(export_dir):
@@ -31,7 +42,7 @@ def audit_stage_migration(export_dir):
     This reports what is present, not whether the stage's producer was
     migrated, solver converged or the model satisfies NBC 105:2025.
     """
-    root=export_root_for(export_dir)
+    root=export_root_for(require_unlinked_export_path(export_dir))
     if not root.is_dir():
         raise NotADirectoryError(root)
     stages=[]
@@ -41,89 +52,27 @@ def audit_stage_migration(export_dir):
         manifests=[]
         statuses={}
         unmanifested=[]
-        if stage.is_symlink():
-            unmanifested.append({"manifest":stage.relative_to(root).as_posix(),
-                                 "problem":"SYMLINKED_STAGE_ROOT_REFUSED"})
-        elif runs.is_symlink():
-            unmanifested.append({"manifest":runs.relative_to(root).as_posix(),
-                                 "problem":"SYMLINKED_RUN_ROOT_REFUSED"})
-        elif runs.is_dir():
-            # Existing run folders with no CASE_MANIFEST were invisible in
-            # the earlier rglob-only inventory. Inspect precisely the
-            # canonical RUNS/<state>/<case>/<run-id> depth, without following
-            # linked intermediate directories or claiming a solver ran.
-            for state_dir in sorted(runs.iterdir()):
-                if state_dir.is_symlink():
-                    unmanifested.append({
-                        "manifest":state_dir.relative_to(root).as_posix(),
-                        "problem":"SYMLINKED_RUN_STATE_REFUSED"})
-                    continue
-                if not state_dir.is_dir():
-                    continue
-                for case_dir in sorted(state_dir.iterdir()):
-                    if case_dir.is_symlink():
-                        unmanifested.append({
-                            "manifest":case_dir.relative_to(root).as_posix(),
-                            "problem":"SYMLINKED_RUN_CASE_REFUSED"})
-                        continue
-                    if not case_dir.is_dir():
-                        continue
-                    for run_dir in sorted(case_dir.iterdir()):
-                        if run_dir.is_symlink():
-                            unmanifested.append({
-                                "manifest":run_dir.relative_to(root).as_posix(),
-                                "problem":"SYMLINKED_RUN_FOLDER_REFUSED"})
-                            continue
-                        if not run_dir.is_dir():
-                            continue
-                        source_dir = run_dir/"00_INPUT_SOURCE"
-                        manifest_path = source_dir/"CASE_MANIFEST.json"
-                        # A linked input folder or linked manifest must not be
-                        # treated as evidence from the selected export case.
-                        # pathlib.rglob does not consistently enumerate files
-                        # beneath such links, so check the exact canonical
-                        # location explicitly before the manifest scan.
-                        if source_dir.is_symlink():
-                            problem = "SYMLINKED_RUN_INPUT_SOURCE_REFUSED"
-                        elif manifest_path.is_symlink():
-                            problem = "SYMLINKED_RUN_MANIFEST_REFUSED"
-                        elif not manifest_path.is_file():
-                            problem = "MISSING_CASE_MANIFEST"
-                        else:
-                            continue
-                        unmanifested.append({
-                            "manifest":manifest_path.relative_to(root).as_posix(),
-                            "problem":problem})
-            for p in sorted(runs.rglob("CASE_MANIFEST.json")):
-                if p.is_symlink() or any(q.is_symlink() for q in p.parents if q!=root):
-                    continue
-                try:
-                    item=json.loads(p.read_text(encoding="utf-8-sig"))
-                except (ValueError,OSError):
-                    unmanifested.append({"manifest":p.relative_to(root).as_posix(),
-                                         "problem":"UNREADABLE_OR_INVALID_JSON"})
-                    continue
-                if not isinstance(item, dict):
-                    unmanifested.append({"manifest":p.relative_to(root).as_posix(),
-                                         "problem":"NONOBJECT_CASE_MANIFEST"})
-                    continue
-                if item.get("schema")!=SCHEMA:
-                    unmanifested.append({"manifest":p.relative_to(root).as_posix(),
-                                         "problem":"UNKNOWN_MANIFEST_SCHEMA"})
-                    continue
-                details=inspect_case_manifest(p.parent.parent,expected_stage=key)
-                statuses[details["solver_status"]]=statuses.get(details["solver_status"],0)+1
-                manifests.append(details)
-                if not details["valid"]:
-                    unmanifested.append({
-                        "manifest":p.relative_to(root).as_posix(),
-                        "problem":"INVALID_CASE_CONTRACT",
-                        "issues":details["issues"],
-                    })
+        for run, linked_level in iter_stage_case_runs(stage):
+            if linked_level:
+                unmanifested.append({"manifest":run.relative_to(root).as_posix(),
+                                     "problem":_LINK_PROBLEMS[linked_level]})
+                continue
+            path = (run/"00_INPUT_SOURCE"/"CASE_MANIFEST.json").relative_to(root).as_posix()
+            details = inspect_case_manifest(run, expected_stage=key)
+            if details.get("manifest_problem"):
+                unmanifested.append({"manifest":path,
+                                     "problem":details["manifest_problem"]})
+                continue
+            status = details["solver_status"]
+            statuses[status] = statuses.get(status, 0) + 1
+            manifests.append(details)
+            if not details["valid"]:
+                unmanifested.append({"manifest":path, "problem":"INVALID_CASE_CONTRACT",
+                                     "issues":details["issues"]})
         stages.append({
             "stage":key,"directory":dirname,
-            "exists":stage.is_dir() and not stage.is_symlink(),
-            "symlink_refused":stage.is_symlink() or runs.is_symlink(),
+            "exists":not is_linked_path(stage) and stage.is_dir(),
+            "symlink_refused":is_linked_path(stage) or is_linked_path(runs),
             "run_manifest_count":len(manifests),
             "missing_run_manifest_count":sum(
                 x["problem"]=="MISSING_CASE_MANIFEST" for x in unmanifested),
@@ -146,8 +95,8 @@ def audit_stage_migration(export_dir):
         "stages":stages,
         "auxiliary_folders":[{
             "name":key,"directory":folder,
-            "exists":(root/folder).is_dir() and not (root/folder).is_symlink(),
-            "symlink_refused":(root/folder).is_symlink(),
+            "exists":not is_linked_path(root/folder) and (root/folder).is_dir(),
+            "symlink_refused":is_linked_path(root/folder),
             "assessment":"AUXILIARY_FOLDER_NOT_SOLVER_STATUS"
         } for key,folder in AUXILIARY_FOLDERS.items()],
         "summary":{

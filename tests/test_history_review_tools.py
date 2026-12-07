@@ -6,11 +6,180 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from components.ui.history_review_tools import export_review_zip
+from components.ui.history_review_tools import export_review_zip, saved_history_workbook
 from zipfile import ZipFile
 
 
 class HistoryReviewExportTests(unittest.TestCase):
+    def test_published_flat_workbook_matches_nested_summary(self):
+        from hashlib import sha256
+        from components.inputs.output_contract import create_case_run
+
+        with tempfile.TemporaryDirectory() as folder:
+            for stage, module, version in (("LTHA", "Linear", "V115"),
+                                           ("NLTHA", "Nonlinear", "V116")):
+                with self.subTest(stage=stage):
+                    run = create_case_run(folder, stage, "history", state="ULS", run_layout="STATE_RUN")
+                    flat = run / "manual_export"
+                    flat.mkdir()
+                    stem = f"NBC105_{module}_Time_History"
+                    workbook = flat / f"{stem}_{version}.xlsx"
+                    workbook.write_bytes(b"current nested export")
+                    (run / "03_EXCEL" / workbook.name).write_bytes(b"earlier owning-run report")
+                    summary = flat / f"{stem}_Summary_{version}.json"
+                    summary.write_text(json.dumps({"workbook_publication": {
+                        "status": "PUBLISHED", "sha256": sha256(workbook.read_bytes()).hexdigest(),
+                    }}), encoding="utf-8")
+                    self.assertEqual(saved_history_workbook(summary), workbook)
+
+    def test_saved_workbook_prefers_exact_canonical_companion(self):
+        from components.inputs.output_contract import create_case_run
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            for stage, module, version, layout in (
+                ("LTHA", "Linear", "V115", "STATE_RUN"),
+                ("NLTHA", "Nonlinear", "V116", "CASE_RUN"),
+            ):
+                with self.subTest(stage=stage):
+                    run = create_case_run(root, stage, "history", state="ULS", run_layout=layout)
+                    stem = f"NBC105_{module}_Time_History"
+                    summary = run / "02_RESULTS" / f"{stem}_Summary_{version}.json"
+                    summary.write_text("{}", encoding="utf-8")
+                    wrong_revision = summary.with_name(f"{stem}_V100.xlsx")
+                    wrong_revision.touch()
+                    exact_name = f"{stem}_{version}.xlsx"
+                    expected = run / "03_EXCEL" / exact_name
+                    expected.touch()
+                    raw_copy = summary.with_name(exact_name)
+                    raw_copy.touch()
+
+                    self.assertEqual(saved_history_workbook(summary), expected)
+                    expected.unlink()
+                    self.assertEqual(saved_history_workbook(summary), raw_copy)
+                    raw_copy.unlink()
+                    self.assertIsNone(saved_history_workbook(summary))
+
+    def test_legacy_summary_uses_only_exact_workbook_in_its_folder(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            run = root / "legacy_run"
+            run.mkdir()
+            summary = run / "NBC105_Linear_Time_History_Summary_V115.json"
+            summary.write_text("{}", encoding="utf-8")
+            expected_name = "NBC105_Linear_Time_History_V115.xlsx"
+            (root / expected_name).touch()
+            (run / "NBC105_Linear_Time_History_V114.xlsx").touch()
+            (run / "NBC105_Nonlinear_Time_History_V115.xlsx").touch()
+            self.assertIsNone(saved_history_workbook(summary))
+
+            exact = run / expected_name
+            exact.touch()
+            self.assertEqual(saved_history_workbook(summary), exact)
+
+    def test_canonical_history_children_export_the_same_run_evidence(self):
+        from components.inputs.output_contract import create_case_run
+        from components.ui.history_review_tools import choose_history_run_folder
+
+        for analysis, stage, module in (("linear", "LTHA", "Linear"),
+                                        ("nonlinear", "NLTHA", "Nonlinear")):
+            with self.subTest(analysis=analysis), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                run = create_case_run(root, stage, "history", state="ULS", run_layout="STATE_RUN")
+                config = run / "00_INPUT_SOURCE" / f"NBC105_{module}_Time_History_RunConfig.json"
+                log = run / "01_LOGS" / f"NBC105_{module}_Time_History_Run_V115.log"
+                result = run / "02_RESULTS" / f"NBC105_{module}_Time_History_Summary.json"
+                config.write_text("{}")
+                log.write_text("saved run log")
+                result.write_text("{}")
+                prior = run / "07_EXPORT_ZIP" / result.name
+                prior.write_text("older extracted review")
+                os.utime(config, (1_699_999_990, 1_699_999_990))
+                os.utime(result, (1_700_000_000, 1_700_000_000))
+                os.utime(log, (1_700_000_010, 1_700_000_010))
+                os.utime(prior, (1_700_000_020, 1_700_000_020))
+
+                self.assertEqual(choose_history_run_folder(root, analysis), run)
+                self.assertEqual(choose_history_run_folder(result.parent, analysis), run)
+                archive, manifest = export_review_zip(result.parent, analysis)
+                repeated, run_manifest = export_review_zip(run, analysis)
+                self.assertEqual(manifest, run_manifest)
+                self.assertEqual(manifest["source_directory"], str(run))
+                self.assertEqual(archive.parent, run / "07_EXPORT_ZIP")
+                self.assertNotEqual(archive, repeated)
+                for path in (config, log, result):
+                    self.assertIn(path.relative_to(run).as_posix(),
+                                  {row["path"] for row in manifest["files"]})
+
+    def test_export_never_replaces_an_existing_revision(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "response.csv").write_text("time_s,ux_m\n0,0\n")
+            target = root / "07_EXPORT_ZIP" / "Linear_Time_History_20261207_000000_000000.zip"
+            target.parent.mkdir()
+            with ZipFile(target, "x") as archive:
+                archive.writestr("earlier_review.txt", "original evidence")
+            previous = target.read_bytes()
+            with patch("components.ui.history_review_tools.datetime") as clock:
+                clock.now.return_value.strftime.return_value = "20261207_000000_000000"
+                with self.assertRaises(FileExistsError):
+                    export_review_zip(root, "linear")
+            self.assertEqual(target.read_bytes(), previous)
+            self.assertEqual(list(target.parent.iterdir()), [target])
+
+    def test_zip_with_unlisted_extra_member_is_never_published(self):
+        original_write = ZipFile.write
+        for analysis in ("linear", "nonlinear"):
+            with self.subTest(analysis=analysis), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                (root / "response.csv").write_text("time_s,ux_m\n0,0\n")
+
+                def add_unlisted_member(archive, source, *args, **kwargs):
+                    original_write(archive, source, *args, **kwargs)
+                    archive.writestr("unexpected.txt", "unlisted fixture")
+
+                with patch.object(ZipFile, "write", add_unlisted_member):
+                    with self.assertRaisesRegex(OSError, "History ZIP members"):
+                        export_review_zip(root, analysis)
+                self.assertEqual(list((root / "07_EXPORT_ZIP").iterdir()), [])
+
+    def test_zip_staging_fits_within_the_final_path_budget(self):
+        original_write = ZipFile.write
+        for analysis in ("linear", "nonlinear"):
+            with self.subTest(analysis=analysis), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                (root / "response.csv").write_text("time_s,ux_m\n0,0\n")
+                staged_archives = []
+
+                def record_staged_path(archive, source, *args, **kwargs):
+                    staged_archives.append(Path(archive.filename))
+                    original_write(archive, source, *args, **kwargs)
+
+                with patch.object(ZipFile, "write", record_staged_path):
+                    final, _ = export_review_zip(root, analysis)
+                self.assertTrue(final.is_file())
+                self.assertEqual(len(staged_archives), 1)
+                self.assertLessEqual(len(str(staged_archives[0])), len(str(final)))
+                self.assertFalse(staged_archives[0].exists())
+
+    def test_source_change_during_archive_copy_leaves_no_published_zip(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            response = root / "response.csv"
+            response.write_text("time_s,ux_m\n0,0\n")
+            write = ZipFile.write
+
+            def change_response(archive, file, *args, **kwargs):
+                if Path(file) == response.resolve():
+                    self.assertEqual(list((root / "07_EXPORT_ZIP").glob("*.zip")), [])
+                    response.write_text("time_s,ux_m\n0,1\n")
+                return write(archive, file, *args, **kwargs)
+
+            with patch.object(ZipFile, "write", change_response):
+                with self.assertRaisesRegex(OSError, "response.csv"):
+                    export_review_zip(root, "linear")
+            self.assertEqual(list((root / "07_EXPORT_ZIP").iterdir()), [])
+
     def test_preserves_originals_and_excludes_archives(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -21,6 +190,9 @@ class HistoryReviewExportTests(unittest.TestCase):
             (root / "old.zip").write_bytes(b"dummy")
             zip_path, manifest = export_review_zip(root, "linear")
             self.assertTrue(zip_path.is_file())
+            timing_log = root / "00_PROCESSING_METADATA" / "Processing_Timings_V130.jsonl"
+            timing = json.loads(timing_log.read_text())
+            self.assertEqual((timing["stage"], timing["status"]), ("History review ZIP export", "completed"))
             self.assertTrue((root / "case" / "response.csv").is_file())
             self.assertEqual(manifest["status"], "REVIEW_EVIDENCE_NOT_ENGINEERING_ACCEPTANCE")
             with ZipFile(zip_path) as z:

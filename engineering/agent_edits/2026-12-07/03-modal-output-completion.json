@@ -1,0 +1,52 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "558c684038853136d43bf61d733d857c5b9e7876",
+  "integration_base": "dadbd5c5137b9196398976a964ae92f9c936e200",
+  "branch": "fix/20261207-modal-completed-evidence",
+  "target_folder": "REVIEW_MAIN/03_MODAL",
+  "scope": "Align Modal saved-result selection, time-history modal-period autofill, and review archive publication with the solver completion record.",
+  "coverage": {
+    "tracked_review_files": 1,
+    "records_inspected": ["REVIEW_MAIN/03_MODAL/REVIEW.md", "docs/programs/11_MODAL_ULS_SLS.md"],
+    "source_paths_traced": [
+      "components/modal/gui_and_reports.py (runner handoff, ZIP publisher, saved ZIP action)",
+      "components/ui/results.py::saved_modal_result",
+      "components/inputs/analysis_autofill.py::matching_modal_reference",
+      "components/inputs/output_contract.py::inspect_case_manifest",
+      "components/inputs/review_zip_paths.py::review_zip_directory",
+      "components/inputs/evidence_archive.py::publish_case_evidence_zip",
+      "components/validation/etabs_comparison.py::_modal_comparison_source"
+    ],
+    "remaining_coverage": "PARTIAL. The folder review covers the saved result publication and discovery path. Modal stiffness, mass, shape correspondence and damping require independent engineering evidence."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "gravity_benchmark": "Full 1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_and_matched_native_modal_cases": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "A result JSON could survive a failed or interrupted eigenanalysis and win the saved-result viewer or be published as a completed ZIP. The viewer and ZIP action now require the same-state COMPLETED_SOLVER_ONLY manifest for compact runs and manifest-backed runs under the Modal stage.",
+    "Removing a compact run manifest previously sent the result through the historical archive or period-reference path. The shared modal run check recognizes compact IDs without a manifest and requires completion evidence. Pre-manifest historical results keep their existing lookup.",
+    "Archive collection now compares the exact inspected case manifest and result bytes with the selected ZIP members. A changed file aborts publication and preserves the earlier latest locator. Solver settings, eigenvalues, mass properties, and run and ZIP owners retain their existing contracts."
+  ],
+  "verification": {
+    "baseline_replay": "Reproduced archive publication from five incomplete states, selection of newer failed or missing-manifest results, missing-manifest fallback, and publication after a same-size completion status change during collection.",
+    "integrated_tests": "123 tests and 218 subtests passed across Modal, history references, saved ZIP publication and output contracts. The suite covers compact and historical layouts with synthetic evidence.",
+    "tools": ["Superpowers test-driven development and verification", "GitHub", "Context7 Python documentation", "pytest"],
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "modal_completed_case_output_handoff": "TESTED",
+    "native_windows_etabs_modal_equivalence_and_nbc_acceptance": "NOT_VERIFIED"
+  },
+  "next_actions": [
+    "On the private Windows case, compare the selected ZIP manifest, result and locator digest against the same completed ULS or SLS run.",
+    "Match ETABS and OpenSees directional periods, per-storey mass and mode shapes with the same support, stiffness and diaphragm basis. Review damping and the directional 90% mass cutoff separately.",
+    "Continue with REVIEW_MAIN/04_MRSM in the review index."
+  ]
+}

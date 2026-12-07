@@ -1,6 +1,7 @@
 """Numbered workflow and factual input inventory; no automatic calibration approval."""
 from pathlib import Path
 import json
+import math
 from components.nbc105.constants import GRAVITY_M_S2
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.shared.workflow_registry import OPERATIONS, resolve_launcher
@@ -149,6 +150,34 @@ def _candidate_description(path):
             f"Candidate: {path} | SHA, case status and completeness NOT checked.")
 
 
+def _paired_trial_seconds(path, source_sha):
+    try:
+        outcome = _read_input_object(path)
+    except (OSError, ValueError):
+        return None
+    histories = outcome.get('independently_checked_case_histories')
+    if (outcome.get('status') != 'EXPLORATORY_TRUNCATED_TRIAL_ONLY'
+            or outcome.get('analysis_intent') != 'RESEARCH_DIAGNOSTIC'
+            or outcome.get('model_sha256') != source_sha
+            or not isinstance(histories, dict) or set(histories) != {'XY', 'YX'}):
+        return None
+    endpoints = []
+    for orientation in ('XY', 'YX'):
+        case = histories[orientation]
+        if (not isinstance(case, dict)
+                or case.get('status') != 'TRUNCATED_PAIRED_NUMERIC_SCREEN_NOT_DESIGN_APPROVAL'
+                or case.get('source_model_sha256') != source_sha
+                or type(case.get('accepted_states')) is not int or case['accepted_states'] < 2):
+            return None
+        last, requested, total = (case.get(key) for key in (
+            'last_time_s', 'requested_duration_s', 'full_record_duration_s'))
+        if (any(type(v) not in (int, float) or not math.isfinite(v) for v in (last, requested, total))
+                or not 0 < requested < total or abs(last - requested) > 1e-7):
+            return None
+        endpoints.append(requested)
+    return endpoints[0] if endpoints[0] == endpoints[1] else None
+
+
 def workflow_status(folder):
     """[REF docs/source/OpenSees_Workflow_V144.py.md] Discover candidate filenames."""
     from components.inputs.output_layout import export_root_for
@@ -175,14 +204,16 @@ def _result_evidence(path, stage_dir, stage, source_sha):
             f"Candidate: {path} | This is review/export evidence, not a solver run. "
             "Select completed stage RUNS evidence.")
     parts = relative.parts
-    if len(parts) < 6 or parts[0] != "RUNS" or parts[4] != "02_RESULTS":
+    output_index = next((index for index in (3, 4)
+                         if len(parts) > index + 1 and parts[index] == "02_RESULTS"), None)
+    if output_index is None or parts[0] != "RUNS":
         return 0, state, description + " | STAGE FILE NOT A CANONICAL SOLVER RESULT"
-    result_dir = stage_dir.joinpath(*parts[:5])
+    result_dir = stage_dir.joinpath(*parts[:output_index + 1])
     if any(item.is_symlink() for item in (path.parent, *path.parent.parents)
            if item.is_relative_to(result_dir)):
         return 0, state, description + " | LINKED RESULT PATH"
 
-    identity = inspect_case_manifest(stage_dir.joinpath(*parts[:4]), expected_stage=stage)
+    identity = inspect_case_manifest(result_dir.parent, expected_stage=stage)
     if not identity["valid"]:
         return 0, "CANDIDATE - RUN MANIFEST INCOMPLETE", (
             f"Candidate: {path} | Manifest issues: {', '.join(identity['issues'])}")
@@ -197,11 +228,18 @@ def _result_evidence(path, stage_dir, stage, source_sha):
     if recorded.lower() != source_sha:
         return 0, "CANDIDATE - MODEL IDENTITY MISMATCH", (
             f"Candidate: {path} | Assembled model SHA differs from the selected model.")
+    if (stage == 'NLTHA' and solver_status == 'INCOMPLETE'
+            and path.name == 'DIRECT_EXISTING_NLTHA_STATUS.json'):
+        seconds = _paired_trial_seconds(path, source_sha)
+        if seconds is not None:
+            return 3, 'PAIRED RESEARCH TRIAL COMPLETE', (
+                f'Candidate: {path} | MODEL SHA MATCHED. XY and YX reached {seconds:g} s. '
+                'The full earthquake and engineering acceptance require separate evidence.')
     if solver_status != "COMPLETED_SOLVER_ONLY":
         return 2, "CANDIDATE - SOLVER COMPLETION NOT VERIFIED", (
             f"Candidate: {path} | MODEL SHA MATCHED. Manifest solver status={solver_status}. "
             "Numerical completeness requires independent evidence.")
-    return 3, _COMPLETED_MANIFEST, (
+    return 4, _COMPLETED_MANIFEST, (
         f"Candidate: {path} | MODEL SHA MATCHED. Manifest records COMPLETED_SOLVER_ONLY. "
         "Response completeness, convergence, structural equivalence and engineering "
         "acceptance require independent evidence.")
@@ -215,7 +253,8 @@ def _manifest_only_evidence(stage_dir, stage, source_sha):
     except (OSError, ValueError):
         return None
     try:
-        paths = sorted(stage_dir.glob("RUNS/*/*/*/00_INPUT_SOURCE/CASE_MANIFEST.json"),
+        paths = sorted((path for location in ("RUNS/*/*", "RUNS/*/*/*")
+                        for path in stage_dir.glob(location + "/00_INPUT_SOURCE/CASE_MANIFEST.json")),
                        key=lambda path: (path.parents[1].name, str(path)), reverse=True)
     except OSError:
         return None

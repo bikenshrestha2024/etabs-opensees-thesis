@@ -16,6 +16,7 @@ from components.nbc105.constants import GRAVITY_M_S2
 from components.nonlinear_time_history.thesis_quality import (
     STRICT_CONVERGENCE_TOLERANCE, validate_convergence_settings,
 )
+from contextlib import nullcontext
 from pathlib import Path
 import json,math,time,csv,shutil,hashlib,datetime
 import traceback
@@ -507,7 +508,7 @@ def _run(config):
     # Previously omitted Element_Connectivity caused native 32-support
     # selection to fail in the isolated model. Never overwrite the source.
     from components.nonlinear_time_history.source_model_handoff import (
-        stage_existing_model_sources, literature_section_inventory,
+        ELEMENT_MAP_FILE, stage_existing_model_sources, literature_section_inventory,
         solver_reaction_support_tags)
     expected=config.get('expected_model_sha256')
     if expected:
@@ -531,8 +532,8 @@ def _run(config):
     else:
         os.environ.pop('OPENSEES_APPROVED_REINFORCEMENT_REGISTER',None)
     data=json.loads((model/'OpenSees_Complete_Model_Data_V118.json').read_text(encoding='utf-8-sig'));start=time.perf_counter();unit_factor={'g':GRAVITY_M_S2,'m/s2':1.};records=[]
-    section_ledger=literature_section_inventory(
-        data,json.loads((model/'OpenSees_Complete_Model_Config_V118.json').read_text(encoding='utf-8-sig')))
+    staged_config=json.loads((model/'OpenSees_Complete_Model_Config_V118.json').read_text(encoding='utf-8-sig'))
+    section_ledger=literature_section_inventory(data,staged_config)
     (out/'NLTHA_Literature_Section_Basis.json').write_text(
         json.dumps(section_ledger,indent=2,allow_nan=False),encoding='utf-8')
     (out/'NLTHA_Isolated_Model_Source_Hashes.json').write_text(
@@ -563,7 +564,8 @@ def _run(config):
         verify_project_opening_manifest_required(config)
     if opening_manifest:
         opening_report=write_opening_report(
-            data,opening_manifest,out/'NLTHA_Wall_Opening_Preflight.json')
+            data,opening_manifest,out/'NLTHA_Wall_Opening_Preflight.json',
+            expected_sha256=config.get('expected_wall_openings_sha256'))
         if thesis_intent and opening_report['status']!='GEOMETRY_SCREEN_PASSED':
             raise ValueError(
                 'THESIS_NLTHA wall openings require nonempty verified opening declarations')
@@ -711,6 +713,7 @@ def _run(config):
         from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
         os.environ['OPENSEES_GRAVITY_PROFILE']=require_seismic_profile(config.get('gravity_profile'))
         _set_run_stage('model_build_and_gravity',orientation=orientation,case_output_dir=str(case))
+        runtime_element_map = case / ELEMENT_MAP_FILE
         boundary_options={}
         if config.get('wall_boundary_manifest'):
             if not full_wall or config.get('analysis_intent')=='THESIS_NLTHA':
@@ -720,7 +723,8 @@ def _run(config):
         assembled_report=build_complete_model(
             model, mode='nonlinear', preload=True,
             limit_state=config.get('limit_state','ULS'),
-            research_profile=profile, gravity_system=gravity_system, **boundary_options)
+            research_profile=profile, gravity_system=gravity_system,
+            element_map_output=runtime_element_map, **boundary_options)
         require_seismic_build_report(assembled_report)
         import openseespy.opensees as ops
         if focus_tags:
@@ -896,7 +900,7 @@ def _run(config):
         diag={
             'evidence_output_path':str(case/'First_Step_Failure_Evidence.json'),
             'first_rejection_output_path':str(case/'First_Rejected_Interval.json'),
-            'element_map_path':str(model/'OpenSees_Complete_Element_Map_V118.json'),
+            'element_map_path':str(runtime_element_map),
             'suspect_tags':focus_tags or suspect_tags or None,
             'preserve_first_step_failure_evidence':bool(focus_tags),
             'efficient_recovery':True,
@@ -946,6 +950,14 @@ def _run(config):
         from components.nonlinear_time_history.device_recording import (
             active_device_catalog,prepare_device_sampler,summarize_device_demands)
         active_devices=active_device_catalog(model,data['frames'])
+        component_mode=config.get('component_history','off')
+        component_context=nullcontext()
+        if component_mode!='off':
+            from components.nonlinear_time_history import component_response
+            component_targets=component_response.select_components(
+                data,staged_config.get('display_member_roles') or {},mode=component_mode,
+                device_tags={device['tag'] for device in active_devices})
+            component_context=component_response.record_components(case,ops,data,component_targets)
         device_samplers=[prepare_device_sampler(ops,d,data['nodes']) for d in active_devices]
         device_rows=[]
         tracked_element_rows=[]
@@ -1033,6 +1045,8 @@ def _run(config):
             # record has consumed hours of CPU time. A zero solver return
             # code does NOT imply every recorder response is finite.
             verify_numeric_accepted_row(row, row_index=len(rows))
+            if component_accepted is not None:
+                component_accepted(row['time_s'])
             if suspect_tags and config.get('analysis_intent','RESEARCH_DIAGNOSTIC')!='THESIS_NLTHA':
                 from components.nonlinear_time_history.failure_evidence import snapshot_selected_state
                 snapshot_selected_state(ops,
@@ -1046,7 +1060,7 @@ def _run(config):
         _set_run_stage('transient_analysis',orientation=orientation,case_output_dir=str(case),
                        requested_duration_s=end,record_duration_s=record_end,
                        integration_step_s=dt,started_at=datetime.datetime.now().astimezone().isoformat())
-        with history.open('w',newline='',encoding='utf-8-sig') as stream:
+        with history.open('w',newline='',encoding='utf-8-sig') as stream, component_context as component_accepted:
             accept = _capture_history_writer(stream, capture, rows, timing)
             try:
                 while ops.getTime()<end-1e-10:
@@ -1165,6 +1179,31 @@ def _run(config):
         recorder_files.append((tracked_element_path.name,[
             'selected frame/brace/device tag axial force and gravity-relative projected axial extension',
             'local force vector retained as JSON in native OpenSees local-end ordering']))
+        response_artifacts={}
+        if component_mode!='off':
+            from components.shared.file_hashing import sha256_file
+            storey_path=component_response.write_storey_envelopes(case,stories,rows)
+            curve=component_response.plot_component_curves(case,orientation)
+            gravity_reference=case/'Support_Gravity_Reference.json'
+            gravity_reference.write_text(json.dumps(dict(
+                support_node_tags=support_nodes,gravity_state_resultants=base_reaction_reference,
+            ),indent=2,allow_nan=False),encoding='utf-8')
+            response_names=[component_response.HISTORY_FILE,component_response.COVERAGE_FILE,
+                            component_response.ENVELOPE_FILE,storey_path.name,gravity_reference.name,
+                            base_curve_path.name,'Device_Accepted_Step_History.csv','Device_Demand_Summary.csv']
+            if curve:
+                response_names.append(curve.name)
+                recorder_files.append((curve.name,['synchronized force–displacement curves']))
+            response_artifacts={name:sha256_file(case/name) for name in response_names if (case/name).is_file()}
+            recorder_files.extend([
+                (gravity_reference.name,['physical support tags and six gravity-frozen reaction components']),
+                (component_response.HISTORY_FILE,['accepted frame end actions and paired section response',
+                    'brace axial force/extension','wall panel bottom-edge resultants and edge translations']),
+                (component_response.COVERAGE_FILE,['selected source objects and available channels']),
+                (storey_path.name,['signed storey displacement and interstorey displacement/drift extrema']),
+            ])
+            if (case/component_response.ENVELOPE_FILE).is_file():
+                recorder_files.append((component_response.ENVELOPE_FILE,['component extrema with accepted times']))
         if energy_summary is not None:
             recorder_files.append(('Energy_Balance.csv',[
                 'relative input, kinetic, Rayleigh, strain/hysteretic, device and gravity work (kJ)',
@@ -1223,6 +1262,8 @@ def _run(config):
             diagnostic_mass_damping=bool(config.get('diagnostic_mass_damping')),
             rayleigh_alphaM=alpha,rayleigh_betaKcomm=beta,inherent_damping_ratio=zeta,rayleigh_scope=rayleigh_scope,
             energy_balance_status=energy_summary['status'] if energy_summary else 'NOT_RECORDED',
+            component_history_mode=component_mode,
+            response_artifacts_sha256=response_artifacts,
             material_overrides=material_overrides,
             status='COMPLETED_TRUNCATED_TRIAL' if end<record_end else 'COMPLETED_EXPLORATORY_RECORD',
             physical_time_s=end,full_record_duration_s=record_end,

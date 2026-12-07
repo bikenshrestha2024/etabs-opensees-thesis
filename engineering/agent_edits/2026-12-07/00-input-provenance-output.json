@@ -1,0 +1,46 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "4ecc440962ef4f14cc34a6d00a09df6df7b274d6",
+  "branch": "fix/20261207-input-provenance-output",
+  "target_folder": "REVIEW_MAIN/00_INPUT_PROVENANCE",
+  "scope": "Review optional workbook evidence in the first engineering issue register and align workbook audit ownership with the ETABS export manifest.",
+  "coverage": {
+    "tracked_review_files": 2,
+    "review_files_read": ["REVIEW_MAIN/00_INPUT_PROVENANCE/REVIEW.md", "REVIEW_MAIN/00_INPUT_PROVENANCE/ISSUE_20261111_LFS_CONVERSION_BLOCK.md"],
+    "traced_paths": ["components/inputs/lfs_workbook_recovery.py", "components/inputs/project_workbooks.py", "components/inputs/etabs_table_bundle.py", "components/inputs/output_layout.py", "components/inputs/output_contract.py", "tools/etabs_conversion_worker.py"],
+    "remaining_coverage": "PARTIAL. Covers optional workbook discovery, audit publication and LFS lookup. The adopted Aw/T1 cells, current EDB identity, ULS/SLS wiring and original workbooks require matching private ETABS evidence."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "100% dead plus 100% applicable live load including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_and_mapping": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "An incidental .git marker could lead the archive path into LFS execution. Automatic recovery now requires a verified worktree and the exact tracked index path. Explicit linked-worktree recovery still verifies the resulting bytes against the registered workbook hash.",
+    "The optional conversion lookup tried recovery before applying its skip policy. It now skips optional LFS pointers without running LFS or opening a picker. Explicit workbook verification retains recovery and the original-file fallback.",
+    "The optional audit wrote directly beside flat export files and could disagree with the canonical workbook registration. It now writes atomically to the owning export's 01_ETABS_EXPORT/00_MANIFEST, refuses linked output paths and uses the current private registry when present. The report schema and historical flat audit files are preserved."
+  ],
+  "verification": {
+    "baseline_replay": "Eight focused assertions failed before the correction, including the two previously reproduced local LFS failures, an untracked workbook under a real Git checkout, optional conversion recovery, and canonical audit ownership.",
+    "focused_tests": "23 tests and two subtests passed across LFS recovery, optional workbook digest caching and project output layout.",
+    "integrated_tests": "113 tests and 55 subtests passed across workbook, output ownership, load-purpose and conversion paths. Strict output stage ownership, numbering and navigation passed.",
+    "input_integrity": "The source workbook pointer remains unchanged during conversion skip. Explicit recovery was simulated without a network request in an actual tracked linked worktree. The released report and EDB/workbook identity data were checked with synthetic fixtures.",
+    "tools": ["Superpowers test-driven development and verification", "GitHub", "Context7 official Git documentation", "pytest"],
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "optional_workbook_lookup_and_manifest_output": "TESTED",
+    "live_external_lfs_transfer": "NOT_VERIFIED",
+    "native_windows_etabs_oapi_and_state_equivalence": "NOT_VERIFIED"
+  },
+  "next_actions": [
+    "On Windows, convert a private source EDB with the optional workbook unavailable. Confirm conversion creates the canonical audit and that explicit table verification can recover or locate the original workbook separately.",
+    "Bind the actual EDB, original Aw/T1 workbook cells and workbook digest to the same verified ULS or SLS state before accepting any structural comparison.",
+    "Continue with REVIEW_MAIN/01_ETABS_IMPORT and trace the native export handoff and incomplete-import marker."
+  ]
+}

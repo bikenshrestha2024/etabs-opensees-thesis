@@ -167,9 +167,12 @@ Or in Spyder console:
 %runfile D:/path/to/opensees-nbc105-research/tools/ETABS_EQX_EQY_PDELTA_EXPORT.py --wdir
 ```
 
-Select a local output folder. The script produces
-`ETABS_EQ_PDelta_Evidence_YYYYMMDD_HHMMSS_UPLOAD.zip`,
-with `ETABS_EQ_PDELTA_NATIVE_INDEX.json`, saved native base
+Select a local output folder. Each extraction has its own timestamped
+`ETABS_EQ_PDelta_Evidence_<stamp>` folder. Its `07_EXPORT_ZIP` contains
+`ETABS_EQ_PDelta_Evidence_<stamp>_UPLOAD.zip` after verification. Exports
+in the same second add a revision suffix to the folder and ZIP names.
+The archive includes `UPLOAD_MANIFEST.json`, `ETABS_EQ_PDELTA_NATIVE_INDEX.json`,
+saved native base
 reaction steps, raw story tables when available, case names,
 file hashes and explicit unsupported/missing-table entries.
 

@@ -1,0 +1,52 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T14:17:35+00:00",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "43df135cccf584b4fa3dda2ab428d3574200c74b",
+  "branch": "fix/20261207-readiness-source-revalidation",
+  "target_folder": "REVIEW_MAIN/09_SOFTWARE_SECURITY",
+  "tracked_review_documents_at_baseline": 3,
+  "scope": "Model-builder identity during readiness report assessment and publication.",
+  "source_paths_traced": [
+    "components/model/readiness_dashboard.py::audit, _load_draft and publish_readiness_audit",
+    "components/model/readiness_dashboard_gui.py::launch export callback",
+    "components/model/readiness.py::current_binding and approval_binding_problems",
+    "components/inputs/output_contract.py::create_case_run, stage_new_report_bundle and record_case_status"
+  ],
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_model_workbook_and_native_source_identity": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "Matching a selected path allowed a stale readiness assessment after editing, removing or creating the builder there. The publisher rechecks its recorded SHA-256 before creating the diagnostics run.",
+    "A builder edit during report rendering now prevents publication of the staged pair. The diagnostics manifest records the failed export.",
+    "Two model hash reads during an assessment allowed the draft check and displayed fingerprint to describe different bytes. Both now use one computed fingerprint.",
+    "Independent review reproduced a redirected same-byte builder selection during staging. Re-resolving the original selection prevents a matching digest from retaining the previous project binding."
+  ],
+  "verification": {
+    "baseline_replay": "Tests exposed stale publication for modified, removed or newly created builders, a builder edit during staging and a second digest during assessment.",
+    "focused_tests": "156 tests and 157 subtests passed.",
+    "static_checks": [
+      "Python compilation",
+      "Strict repository numbering and navigation",
+      "Strict output stage ownership"
+    ],
+    "tools": [
+      "Superpowers",
+      "GitHub",
+      "Context7 Python 3.12 documentation",
+      "pytest"
+    ]
+  },
+  "remaining": [
+    "Native Windows Tk and ETABS/OpenSees source handoff validation remain open.",
+    "The export check revalidates the builder. Config, material, workbook and other candidate evidence retain their assessment-time semantics.",
+    "Continue at REVIEW_MAIN/90_TEMPLATES in index order."
+  ],
+  "native_engineering_acceptance": "NOT_VERIFIED"
+}

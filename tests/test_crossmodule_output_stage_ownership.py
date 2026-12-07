@@ -125,10 +125,14 @@ create_case_run(root, 'MRSM', 'viewer')
             result=root/"04_MODAL"/"RUNS"/"ULS"/"case"/"run"/"02_RESULTS"/"NBC105_Modal_V111.json"
             result.parent.mkdir(parents=True)
             result.write_text('{"status":"NOT_ENGINEERING_ACCEPTANCE"}',encoding="utf-8")
+            short=root/"04_MODAL"/"RUNS"/"ULS"/"20261206T134444Z_abcd0123"/"02_RESULTS"/result.name
+            short.parent.mkdir(parents=True)
+            short.write_bytes(result.read_bytes())
             evidence=available_evidence(builder)
             key="modal_periods_modes_and_mass_participation_reviewed"
             self.assertIn(key,evidence)
-            self.assertIn(str(result),evidence[key])
+            self.assertIn(str(result.resolve()),evidence[key])
+            self.assertIn(str(short.resolve()),evidence[key])
 
     def test_deformation_viewer_discovers_esm_mrsm_nltha_and_legacy(self):
         from components.ui.response_viewer import find_deformation_cases
@@ -190,10 +194,13 @@ create_case_run(root, 'MRSM', 'viewer')
         calls=[n for n in ast.walk(tree) if isinstance(n,ast.Call)
                and isinstance(n.func,ast.Name)
                and n.func.id=="owned_run_destination"]
-        self.assertGreaterEqual(len(calls),4)
+        self.assertGreaterEqual(len(calls),3)
         for call in calls:
             self.assertTrue(any(isinstance(arg,ast.Constant)
                 and arg.value=="SOFTWARE_DIAGNOSTICS" for arg in call.args))
+        self.assertTrue(any(isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name) and node.func.id == "publish_readiness_audit"
+            for node in ast.walk(tree)))
         response=ast.parse((repo/"components/validation/response_checks.py")
                            .read_text(encoding="utf-8-sig"))
         self.assertTrue(any(isinstance(n,ast.Call)

@@ -48,7 +48,8 @@ This is a non-destructive, public-safe REVIEW directory. Do not upload the origi
 | Analysis | Folder | Critical checks |
 |---|---|---|
 | Input/source identity | [00_INPUT_PROVENANCE](00_INPUT_PROVENANCE/REVIEW.md) | EDB / workbook SHA256, load-state and Git LFS identity |
-| **01 Import — export 02** | [2026-11-13 export 02](01_ETABS_IMPORT/20261113_EXPORT_02/01_IMPORT_AND_NONLINEAR_READINESS.md) | Source-identical re-export, topology, load/mass and actual nonlinear readiness |
+| Model export and library | [00_MODEL](00_MODEL/REVIEW.md) | Assembly config and material-library workbook provenance |
+| ETABS import | [01_ETABS_IMPORT](01_ETABS_IMPORT/REVIEW.md) | Export completion, post-import actions, source topology and native readiness |
 | Gravity | [01_GRAVITY](01_GRAVITY/REVIEW.md) | 32/76/97 nodes, native support reactions, source weight |
 | Equivalent static | [02_ESM](02_ESM/REVIEW.md) | opening-aware Aw, adopted T1, ESM eligibility |
 | Modal | [03_MODAL](03_MODAL/REVIEW.md) | X/Y eigenmodes, mass and effective stiffness |
@@ -57,8 +58,11 @@ This is a non-destructive, public-safe REVIEW directory. Do not upload the origi
 | Nonlinear time history | [06_NONLINEAR_TH](06_NONLINEAR_TH/REVIEW.md) | wall first-step failure, material validation |
 | Cross-model ETABS comparisons | [07_ETABS_OPENSEES](07_ETABS_OPENSEES/REVIEW.md) | apples-to-apples force/displacement comparisons |
 | Software and security | [08_SOFTWARE_SECURITY](08_SOFTWARE_SECURITY/REVIEW.md) | ZIP audit, GUI, credential safety |
+| Cross-cutting time history | [07_TIME_HISTORY](07_TIME_HISTORY/REVIEW.md) | Saved workbook routing, ZIP verification, performance, preload and full-height bay verification |
 | **Engineering Q&A** | [09_ENGINEERING_QA](09_ENGINEERING_QA/README.md) | NBC / IS code hierarchy, signed initial EL, physical NLTHA gravity, ETABS and OpenSees interpretation |
-| Standard issue format | [90_TEMPLATES](90_TEMPLATES/ISSUE_TEMPLATE.md) | evidence and engineering judgment |
+| Repository audit | [09_REPOSITORY_AUDIT](09_REPOSITORY_AUDIT/REVIEW.md) | Active inventory, source identity and report publication |
+| Module handoff and readiness | [09_SOFTWARE_SECURITY](09_SOFTWARE_SECURITY/REVIEW.md) | Readiness report ownership and source-bound evidence |
+| Standard issue format | [90_TEMPLATES](90_TEMPLATES/ISSUE_TEMPLATE.md) | Artifact ownership, verification and sign-off for a review case |
 
 ## Required nested folder structure for each local case
 ```text
@@ -81,6 +85,8 @@ REVIEW_MAIN/
 ```
 **Private evidence directories should be created outside the public repository or securely excluded from Git.** This repository contains the review register and issue templates, not raw private evidence. Preserve existing active output paths; copy only redacted review artifacts, never move solver results by assumption.
 
+The workbench's generated saved-case review belongs to the private export under `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/SAVED_CASE_REVIEW/`. It records saved drift, deflection and combination coverage while the issue records here remain the place for engineering findings and sign-off. [Saved-case review guide](../docs/source/components/validation/case_review.py.md)
+
 **Mandatory source hierarchy:** [NBC 105 governing / IS 16700 exceptions matrix](../KNOWLEDGE_BASE/06_COORDINATED_RUNBOOK/NBC105_GOVERNING_CODE_MATRIX.md). All seismic methods and design cases use NBC. IS 16700 provides the **COMPULSORY, source-documented signed initial EQ P-Delta cases** and **REQUIRED conventional-slab flexural modifier**, plus clearly supplementary checks.
 
 **P0 initial-state transfer:** [NBC §8.1.1.3/§9.3.1.3 + IS 16700 §7.2(d) source and analysis review](00_MODEL/20261113_NBC_IS_INITIAL_PDELTA_CODE_HIERARCHY.md). EQ with P-Delta must use verified initial P-Delta states without double-counted static EQ; EQ without P-Delta is a diagnostic control, not NBC compliant. All remaining IS checks are supplementary.
@@ -92,7 +98,7 @@ REVIEW_MAIN/
 4. Independently verify geometry, wall openings, diaphragm and support DOFs, rigid offsets, slab load transfer, mass and effective EI.
 5. Compare gravity joint and group reactions; modal periods and matched mode participation; recovered story shear vs applied floor-force sums; drift at identical physical corners; base-shear scaling; and signed-history versus CQC envelope correctly.
 6. Record governing code section with edition and explicit interpretation, reviewer and evidence paths. Cite NBC 105:2025 as governing Nepal seismic code; IS 13920:2016 details ductile RCC but does not by itself replace NBC empirical Aw or seismic response rules.
-7. Keep each issue OPEN until native independent evidence and reviewer approval exist. Never self-certify a physical mismatch as solved.
+7. Keep physical discrepancies open until independent native evidence and reviewer approval exist. Record a software fix and its verification separately from the engineering decision.
 
 ## Review statuses
 OPEN_BLOCKER, OPEN_HIGH, INVESTIGATE, SOURCE_VERIFIED, NUMERICAL_ONLY, ETABS_OPENSEES_MATCHED, EXPERIMENT_VALIDATED, CODE_ACCEPTED, CLOSED_VERIFIED. These are separate evidence categories, not an automatic progression.

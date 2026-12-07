@@ -8,15 +8,18 @@ import ast
 import builtins
 import csv
 import io
+import json
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import tokenize
 import unittest
 from pathlib import Path
 from unittest import mock
 
+from components.inputs.output_contract import inspect_case_manifest
 from tools import audit_literature_code_map as tool
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,6 +55,31 @@ def make_fixture(base):
     (root / "tests").mkdir()
     (root / "tests" / "test_wall.py").write_text(
         'def test_a():\n    assert "R03" in "R03"\n', encoding="utf-8")
+    return root
+
+
+def make_inventory_fixture(base):
+    root = make_fixture(base)
+    catalogue = root / tool.MASTER
+    with catalogue.open(encoding="utf-8", newline="") as stream:
+        reader = csv.DictReader(stream)
+        fields = list(reader.fieldnames)
+        rows = list(reader)
+    extra = ["PDF_access_and_license", "PDF_inventory", "Thesis_relevance"]
+    with catalogue.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fields + extra)
+        writer.writeheader()
+        for row in rows:
+            row.update(PDF_access_and_license="private",
+                       PDF_inventory="READ_IN_FULL" if row["ID"] == "L001" else "",
+                       Thesis_relevance="benchmark only")
+            writer.writerow(row)
+    directory = root / "LITERATURE" / "Components"
+    directory.mkdir()
+    (directory / "VERIFIED_SOURCE_VALUES.csv").write_text(
+        "Key,Source,Check\na,L001,MATCH\n", encoding="utf-8")
+    (root / "LITERATURE" / "REMAINING_VERIFICATION_LIST.csv").write_text(
+        "ID,Read_status\nL002,NOT_READ_IN_FULL\n", encoding="utf-8")
     return root
 
 
@@ -393,27 +421,8 @@ class IntegrationCoverageTests(unittest.TestCase):
 
     def test_inventory_reconciles_reading_and_rejects_stale_pending(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = make_fixture(tmp)
-            catalogue = root / tool.MASTER
-            with catalogue.open(encoding="utf-8", newline="") as f:
-                reader = csv.DictReader(f)
-                fields = list(reader.fieldnames)
-                rows = list(reader)
-            extra = ["PDF_access_and_license", "PDF_inventory", "Thesis_relevance"]
-            with catalogue.open("w", encoding="utf-8", newline="") as f:
-                writer = csv.DictWriter(f, fields + extra)
-                writer.writeheader()
-                for row in rows:
-                    row.update(PDF_access_and_license="private",
-                               PDF_inventory="READ_IN_FULL" if row["ID"] == "L001" else "",
-                               Thesis_relevance="benchmark only")
-                    writer.writerow(row)
-            directory = root / "LITERATURE" / "Components"
-            directory.mkdir()
-            (directory / "VERIFIED_SOURCE_VALUES.csv").write_text(
-                "Key,Source,Check\na,L001,MATCH\n", encoding="utf-8")
+            root = make_inventory_fixture(tmp)
             pending = root / "LITERATURE" / "REMAINING_VERIFICATION_LIST.csv"
-            pending.write_text("ID,Read_status\nL002,NOT_READ_IN_FULL\n", encoding="utf-8")
             result = tool.inventory_coverage(root)
             self.assertEqual(result["source_count"], 2)
             self.assertEqual(result["recorded_full_text_count"], 1)
@@ -427,6 +436,57 @@ class IntegrationCoverageTests(unittest.TestCase):
             pending.write_text("ID,Read_status\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "stale"):
                 tool.inventory_coverage(root)
+
+    def test_project_inventory_preserves_outputs_and_acceptance(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp).resolve()
+            root = make_inventory_fixture(workspace / "checkout")
+            export = workspace / "export"
+            nested = export / "05_MRSM" / "RUNS" / "ULS"
+            nested.mkdir(parents=True)
+            command = [sys.executable, str(ROOT / "tools/audit_literature_code_map.py"),
+                       "--root", str(root)]
+            for selected in (export, nested):
+                result = subprocess.run([*command, "--project", str(selected)], cwd=workspace,
+                                        capture_output=True, text=True, timeout=35)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+            parent = export / "09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/LITERATURE_INVENTORY_AUDIT"
+            runs = sorted(parent.iterdir())
+            self.assertEqual(len(runs), 2)
+            expected = tool.inventory_coverage(root)
+            for run in runs:
+                manifest = inspect_case_manifest(run, expected_stage="SOFTWARE_DIAGNOSTICS")
+                self.assertTrue(manifest["valid"], manifest["issues"])
+                self.assertEqual(manifest["solver_status"], "INCOMPLETE")
+                self.assertEqual(manifest["engineering_acceptance"], "NOT_VERIFIED")
+                output = run / "02_RESULTS"
+                self.assertEqual({p.name for p in output.iterdir()},
+                                 {"LITERATURE_INVENTORY.json", "LITERATURE_COVERAGE.csv", "READ_FIRST.md"})
+                self.assertEqual(json.loads((output / "LITERATURE_INVENTORY.json").read_text(encoding="utf-8")),
+                                 expected)
+                table = output / "LITERATURE_COVERAGE.csv"
+                self.assertTrue(table.read_bytes().startswith(b"\xef\xbb\xbf"))
+                with table.open(encoding="utf-8-sig", newline="") as stream:
+                    rows = list(csv.DictReader(stream))
+                self.assertEqual([(row["source_id"], row["recorded_read_status"], row["numerical_rows"])
+                                  for row in rows], [("L001", "RECORDED_READ_IN_FULL", "1"),
+                                                     ("L002", "NOT_READ_IN_FULL", "0")])
+            self.assertFalse((root / "docs/validation").exists())
+
+    def test_stale_project_inventory_leaves_export_untouched(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp).resolve()
+            root = make_inventory_fixture(workspace / "checkout")
+            (root / "LITERATURE/REMAINING_VERIFICATION_LIST.csv").write_text("ID,Read_status\n", encoding="utf-8")
+            export = workspace / "export"
+            export.mkdir()
+            result = subprocess.run([sys.executable, str(ROOT / "tools/audit_literature_code_map.py"),
+                                     "--root", str(root), "--project", str(export)],
+                                    capture_output=True, text=True, timeout=35)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn("Remaining-verification register is stale", result.stderr)
+            self.assertEqual(list(export.iterdir()), [])
 
     def test_uploaded_pdf_inventory_keeps_file_and_source_status_separate(self):
         with tempfile.TemporaryDirectory() as tmp:

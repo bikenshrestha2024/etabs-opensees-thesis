@@ -53,3 +53,14 @@ Actual local CPython 3.13.5 Linux benchmark of the original next-expression and 
 ## Literature links (indexed)
 The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
 - L054: Mario Aguaguiña et al., *Loading protocols for qualification testing of BRBs considering global performance requirements*, doi:10.1016/j.engstruct.2019.03.094. Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
+
+## Active device source provenance
+
+For an active FVD or BRB assignment, `parameters.source_provenance` can record a review date (`reviewed_on`, YYYY-MM-DD) and one or more `groups`. Each group supplies `source` (master ID with author or a project evidence ID), `setup` (device, specimen or numerical model), `locator` (page/table/test sheet), `use` (how the value was taken, converted or inferred), and `parameters` (the exact keys it supplies). Give every active key one group. Add a top-level `mix_reason` when multiple source setups supply values, including separate specimens or models in the same paper. Cite the calibration in the existing assignment `citation` and explicitly review device weight.
+
+- FVD keys are `K` in kN/m, `Cd` in kN/(m/s)^alpha, and dimensionless `alpha`. Document whether the stiffness is for the device alone or the device and extenders/connections as a series assembly.
+- BRB keys are `core_area` in m², `Fy` and `E0` in kN/m², and `b`, `R0`, `cR1`, `cR2`, `a1`–`a4` as ratios. When fatigue is enabled, trace `fatigue.E0`, `fatigue.m`, `fatigue.strain_min`, `fatigue.strain_max` and `fatigue.yielding_length_m`. The fatigue citation and yielding-segment review remain required.
+- With `OPENSEES_REQUIRE_SINGLE_SOURCE=1`, the active device must declare one setup covering all its inputs. Outside strict mode, old assignments with a flat citation are classified as `LEGACY_UNCLASSIFIED`.
+- Campaign outputs record the source frame, OpenSees element tag, values, units and review trace. The source model's brace category and existing element mapping determine eligible assignments.
+
+See the [component literature review](../../../validation/20261207_COMPONENT_LITERATURE_INTEGRATION.md) for the source and scope of each single-paper reference card.

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 __release__ = '134'
 from OpenSees_Timing_V130 import timed_outputs
+from components.shared.timing import operation_timing
 
 import csv
 import json
@@ -419,15 +420,16 @@ def run_nbc105_modal_audit(ops, *, nmodes=30, output_dir=".",
             validated_mode_count(selected, name=f"fundamental_mode_{axis}")
     started = time.perf_counter()
     from components.shared.eigen_solver import solve_eigen
-    eigvals = solve_eigen(ops, nmodes, solver)
-    eigvals = [float(x) for x in eigvals]
-    if not eigvals:
-        raise RuntimeError("OpenSees returned no eigenvalues")
-    if any(not math.isfinite(x) or x <= 0 for x in eigvals):
-        raise RuntimeError("Eigenvalues must be finite and positive; inspect model stability, restraints, and mass")
+    with operation_timing(output_dir, "Modal eigensolver"):
+        eigvals = [float(x) for x in solve_eigen(ops, nmodes, solver)]
+        if not eigvals:
+            raise RuntimeError("OpenSees returned no eigenvalues")
+        if any(not math.isfinite(x) or x <= 0 for x in eigvals):
+            raise RuntimeError("Eigenvalues must be finite and positive; inspect model stability, restraints, and mass")
 
     # modalProperties reports participation ratios in percent (not fractions).
-    props = ops.modalProperties("-return")
+    with operation_timing(output_dir, "Modal mass participation"):
+        props = ops.modalProperties("-return")
     n = len(eigvals)
     periods = _series(props, "eigenPeriod", n,
                       [2.0 * math.pi / math.sqrt(v) for v in eigvals])
@@ -470,8 +472,9 @@ def run_nbc105_modal_audit(ops, *, nmodes=30, output_dir=".",
 
     mode_shape_path = None
     if story_nodes:
-        mode_shape_path = export_story_mode_shapes(
-            ops, eigvals, periods, story_nodes, output_dir)
+        with operation_timing(output_dir, "Modal story mode-shape export"):
+            mode_shape_path = export_story_mode_shapes(
+                ops, eigvals, periods, story_nodes, output_dir)
 
     ux_final = ux_cum[-1]
     uy_final = uy_cum[-1]

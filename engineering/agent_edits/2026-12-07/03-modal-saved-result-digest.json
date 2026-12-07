@@ -1,0 +1,45 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "85172750ea5349a70db0c4ec3f50ec4d94580374",
+  "branch": "fix/20261207-modal-saved-result-digest",
+  "recorded_utc": "2026-12-07T09:01:48Z",
+  "target_folder": "REVIEW_MAIN/03_MODAL",
+  "scope": "Bind saved modal result bytes to the completed case used by the viewer, period autofill, comparison, and ZIP.",
+  "actual_source_inspection": {
+    "review_directory": "One tracked review file. Read the current modal review, output guide, and earlier completion checkpoint.",
+    "owners": [
+      "components/modal/gui_and_reports.py: completed result binding and ZIP publication",
+      "components/inputs/output_contract.py: manifest checks and shared modal result reader",
+      "components/ui/results.py: saved modal selection and plot data",
+      "components/inputs/analysis_autofill.py: modal reference selection and period input",
+      "components/validation/etabs_comparison.py: normalized modal evidence"
+    ],
+    "limit": "The review covers the saved result handoff. Native mass and mode-shape correspondence, stiffness and damping remain independent engineering work."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "gravity_benchmark": "Full 1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_and_native_cases": "UNAVAILABLE"
+  },
+  "findings": [
+    "A same-model, same-state JSON replacement could pass the existing saved completion checks and feed all four consumers.",
+    "New canonical completions pin the saved modal JSON with modal_result_sha256. The shared reader checks the bytes it parses, and older manifests without this field retain the existing completion and source checks.",
+    "Keep a changed result and the earlier ZIP for investigation. Generate a fresh completed run when its result fails the checksum."
+  ],
+  "verification": {
+    "baseline": "Replacing a synthetic 1.5 s period with a 2.5 s period reproduced the gap in the viewer, period autofill, ETABS comparison and review ZIP.",
+    "regression": "All four made the replacement ineligible after the fix; the previous ZIP and locator stayed available. The producer tests assert the recorded hash and reject a result changed before binding.",
+    "integrated": "155 tests and 272 subtests passed, including shared output-contract, historical path, history reference, and comparison tests. Strict output ownership, launcher numbering, navigation, compilation and review links passed.",
+    "replay": "Generated real plot and XLSX artifacts for a synthetic modal result and reopened the archived workbook at 1.5 s. The archived JSON matched its case checksum. Substituting 2.5 s preserved the previous archive and locator. Restoring the exact result bytes reused the original ZIP."
+  },
+  "acceptance": {
+    "modal_result_byte_identity": "TESTED",
+    "native_etabs_opensees_modal_equivalence": "NOT_VERIFIED",
+    "desktop_excel_and_live_windows_viewer": "NOT_VERIFIED"
+  }
+}

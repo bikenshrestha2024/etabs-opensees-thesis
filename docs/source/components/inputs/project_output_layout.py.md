@@ -29,6 +29,10 @@ Project initialization checks existing `00_SOURCE_MANIFEST`, `PROJECT_CONTEXT.js
 
 The immutable clear-beam rebuild is not an import. The rebuild tool reserves a new directory under `02_MODEL/REBUILDS/VERIFIED_CLEAR_BEAM/<unique-run>` (or an explicit standalone CLI destination) and writes its running marker. `require_rebuild_root` checks the destination independently of the strict import guard; `create_rebuild_layout` only binds the freshly reserved variant, checks the original EDB SHA again, and writes a variant-local project context with `layout_kind` and `original_export_root`. It does not create analysis-stage directories or update the original manifest. Existing imports, arbitrary nested stages, links, and reused variants remain blocked. No physical model or load parameters change. Regression: `tests/verify_spyder_clear_beam_rebuild.py` exercises the real rebuild entry through the assembly call with synthetic source evidence and a mocked assembly boundary; this does not certify native gravity.
 
+## Import completion records
+
+`has_incomplete_import(selected)` resolves the owning export for nested stage selections and checks both `01_ETABS_EXPORT/00_MANIFEST/IMPORT_INCOMPLETE.json` and the older `00_SOURCE_MANIFEST/IMPORT_INCOMPLETE.json`. An independently selected rebuild keeps its own marker scope. The import worker writes `IMPORT_COMPLETION.json` in the canonical manifest directory before clearing any incomplete marker. Import reuses the existing unlinked export validation, including detectable Windows junctions. [Worker output contract](../../tools/etabs_conversion_worker.py.md)
+
 
 ## Shared file fingerprint implementation
 

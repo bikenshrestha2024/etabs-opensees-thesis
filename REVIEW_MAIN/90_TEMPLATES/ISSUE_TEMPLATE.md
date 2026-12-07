@@ -1,39 +1,88 @@
-# Review case: RV-<STAGE>-NNN
-**Severity:** P0/P1/P2
-**Status:** OPEN_BLOCKER / OPEN_HIGH / INVESTIGATE / CLOSED_VERIFIED
-**Reviewed on:** YYYY-MM-DD
-**Reviewer:** TBD
+# Review case `RV-<STAGE>-NNN`
+
+| Field | Entry |
+| --- | --- |
+| Severity | `P0` / `P1` / `P2` |
+| Issue status | `OPEN_BLOCKER` / `OPEN_HIGH` / `INVESTIGATE` / `CLOSED_VERIFIED` |
+| Review date and reviewer | YYYY-MM-DD · TBD |
+| Scope and affected workflow | Name the workflow and whether the finding concerns software, engineering, or both. |
+| Related work | Link the issue, PR, or related review. |
+
+Use the numbered sections in the review record and link to files in the existing local case directories. Use the GitHub form for an RTFC request and link this completed record for the resulting evidence and decision. [Local case layout](../README.md#required-nested-folder-structure-for-each-local-case) · [RTFC issue form](../../.github/ISSUE_TEMPLATE/engineering_rtfc.yml)
 
 ## 00 Issue and problem statement
-Exact observed symptom, analysis state, baseline, expected response; never assert a cause without evidence.
+
+Record the observed symptom, expected response, and shortest reproducible steps. Identify the baseline and where the symptom appears in the log, output, or GUI.
 
 ## 01 Source/input manifest
-EDB SHA256, Excel SHA256 and source cells, Git SHA, ETABS version, OpenSeesPy version, OS, run time, source/model export, units (kN–m–s), state ULS/SLS, case and gravity combination, support set.
+
+| Identity | Baseline | Rerun or comparison |
+| --- | --- | --- |
+| Git commit and active entry point | | |
+| Owning export, run ID, manifest reference and run timestamp | | |
+| EDB, source workbook and generated model SHA-256, adopted worksheet cells | | |
+| Export and configuration fingerprints, ground-motion file hashes where applicable | | |
+| Model variant, limit state, case, load purpose, support set and record orientation | | |
+| ETABS and OpenSeesPy versions, OS, units and sign conventions | | |
+
+Record unavailable identities as `UNAVAILABLE`. For gravity, distinguish the full `1.0D + 1.0L` comparison from the NBC 105:2025 §5.2 Table 5-1 seismic-weight basis. Identify the 32 physical foundation supports and the 44 wall mesh points separately when they are relevant. [Provenance rules](../../engineering/rules/PROVENANCE.md) · [Physical model contract](../../engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md)
 
 ## 02 Native ETABS
-Run evidence, joint/area/frame IDs, constraint configuration, reactions, spectra, modal shape, storey data, verified unit and sign; paths and SHA. Do not commit sensitive original data.
+
+Record the native case, relevant joint, area or frame IDs, restraints, comparable response data, units and signs. Reference the run and source evidence in the artifact table below.
 
 ## 03 OpenSees
-Model build SHA, element/node map, solver settings, statuses, outputs, log, native test case and accepted step.
+
+Record the matching case, model build and element or node map, solver settings, run status, and last accepted step or time where relevant. Retain partial or failed outputs with their recorded status.
+
+| Artifact | Producer and run ID | Path relative to owning run or redacted evidence reference | SHA-256 | State |
+| --- | --- | --- | --- | --- |
+| Input manifest or configuration | | | | |
+| Logs and raw results | | | | |
+| Workbook, comparison table or figure | | | | |
 
 ## 04 Comparison tables
-Metric | Case | Location | ETABS | OpenSees | Unit | Delta | Difference (%) | Evidence | Status.
-Missing case must say MISSING, not 0.
+
+| Metric | Case | Location | ETABS | OpenSees | Unit | Delta | Difference (%) | Evidence | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| | | | | | | | | | |
+
+Record the delta convention, percentage denominator, and tolerance. Use `MISSING` for an unavailable response and reserve zero for an observed zero.
 
 ## 05 Plots
-Comparable axes, units, common level coordinates; modal shape, story shear/displacement/drift, joint reactions. State explicit CQC versus signed history distinction.
+
+Link the figures and source data. Record common coordinates, axis units and the response basis, including whether the figure shows a CQC envelope or a signed history.
 
 ## 06 Engineering judgement
-Separate OBSERVED, HYPOTHESIS, TEST, CONFIRMED CAUSE, IMPLICATION; list governing NBC 105:2025 and IS 13920:2016 clauses as actually applicable, exact source/edition and assumptions; state whether safe to use for thesis.
+
+Separate the observation, hypothesis, test, confirmed cause and implication. Record the governing clause, edition, assumptions, and permitted thesis use. [Governing code and supplementary sources](../../KNOWLEDGE_BASE/06_COORDINATED_RUNBOOK/NBC105_GOVERNING_CODE_MATRIX.md)
 
 ## 07 Corrective actions
-Small reversible code/model fixes with before/after source hash; native input preserved.
+
+Link the change and before/after commits or source hashes. Identify affected readers and writers and record how the original evidence can be recovered.
 
 ## 08 Tests and acceptance
-Software tests, native ETABS and OpenSees reruns, numeric/physical validation and review signature as separate flags: SOURCE_CHECKED, NUMERICALLY_CONVERGED, ETABS_OPENSEES_MATCHED, EXPERIMENT_VALIDATED, CODE_ACCEPTED.
+
+| Verification | Result | Exact command or native run ID | Evidence reference |
+| --- | --- | --- | --- |
+| Software tests and CI | `NOT RUN` | | |
+| Native ETABS rerun | `NOT RUN` | | |
+| Native OpenSees rerun | `NOT RUN` | | |
+
+| Engineering gate | Result | Evidence reference |
+| --- | --- | --- |
+| `SOURCE_CHECKED` | `NOT_VERIFIED` | |
+| `NUMERICALLY_CONVERGED` | `NOT_VERIFIED` | |
+| `ETABS_OPENSEES_MATCHED` | `NOT_VERIFIED` | |
+| `EXPERIMENT_VALIDATED` | `NOT_VERIFIED` | |
+| `CODE_ACCEPTED` | `NOT_VERIFIED` | |
+
+Record the evidence for each gate independently. A software review can close the reported software defect while engineering gates remain `NOT_VERIFIED`. [Engineering gates](../../engineering/rules/ENGINEERING_GATES.md) · [PR verification template](../../.github/pull_request_template.md)
 
 ## 09 Signoff and decision
-OPEN / NOT FOR DESIGN / CONDITIONALLY_REVIEWED / CLOSED_VERIFIED with reviewer/date and supporting hashes.
+
+Record the decision and its scope, reviewer and date, linked evidence, and owner of each open action. Use `OPEN`, `NOT FOR DESIGN`, `CONDITIONALLY_REVIEWED`, or `CLOSED_VERIFIED` for the decision as applicable.
 
 ## 10 Private evidence
-Store locally, exclude from public Git; provide redacted ZIP only when approved.
+
+Keep original EDBs, sensitive workbooks, logs and private paths in the local evidence store. Use redacted references in public Git and record approval before sharing any evidence ZIP.

@@ -1,0 +1,55 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T14:57:54+00:00",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "5f1030b00ba455ea299bd299c91d5cf19d1a6891",
+  "branch": "fix/20261207-component-manifest-publication",
+  "target_folder": "components",
+  "scope": "Shared run manifest state publication and JSON/CSV path checks.",
+  "navigation": {
+    "review_template": "Existing standard record checked by rendering six tables, eleven sections and seven repository links.",
+    "numbered_top_level_gateways": "Existing output review checkpoints found for 01_ETABS through 07_REVIEW_MAIN.",
+    "tracked_component_files_at_baseline": 287,
+    "inspected_paths": [
+      "components/inputs/output_contract.py::inspect_case_manifest, record_case_status, atomic_json and write_table",
+      "components/inputs/export_mirror.py::is_linked_path"
+    ]
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_model_workbook_and_native_source_identity": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The shared status writer could validate one manifest but parse a replacement that had different identity fields. It now binds the bytes it edits to the inspected manifest digest.",
+    "A newer worker update could be overwritten while the replacement was being staged. The atomic JSON writer now supports a destination digest precondition and checks it immediately before replacing a case manifest.",
+    "Shared JSON and CSV writers now recognize detectable junctions using the same path check as report bundles.",
+    "Independent review showed that a working-directory change during a relative write could redirect publication. JSON, CSV and status writers now anchor relative paths at entry."
+  ],
+  "verification": {
+    "baseline_replay": "Three focused tests failed before the change for manifest changes after inspection and during staging, and a synthetic detected junction.",
+    "focused_tests": "116 tests and 184 subtests passed.",
+    "static_checks": [
+      "Python compilation",
+      "Strict repository numbering and navigation",
+      "Strict output stage ownership"
+    ],
+    "tools": [
+      "Superpowers",
+      "GitHub",
+      "Context7 Python 3.12 documentation",
+      "Pandoc",
+      "pytest"
+    ]
+  },
+  "remaining": [
+    "The digest checks detect observed changes. A lock against concurrent manifest writers remains a separate contract.",
+    "The junction test simulates platform detection. Native Windows junction and network filesystem behavior require direct verification.",
+    "Continue top-level review with the active tools folder and multi-file audit refresh behavior."
+  ],
+  "repository_wide_semantic_review_and_native_engineering_acceptance": "NOT_VERIFIED"
+}

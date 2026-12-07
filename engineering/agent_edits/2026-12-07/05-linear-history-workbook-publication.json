@@ -1,0 +1,42 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "01f34a043da44942e49e8d39efca77f6c2874245",
+  "branch": "fix/20261207-linear-history-workbook",
+  "recorded_utc": "2026-12-07T11:15:57Z",
+  "target_folder": "REVIEW_MAIN/05_LINEAR_TH",
+  "scope": "Checked publication and routing for the optional linear history workbook, from the worker through saved-results and ZIP readers.",
+  "source_inspected": [
+    "components/linear_time_history/runner_and_gui.py workbook export and GUI worker",
+    "components/inputs/output_contract.py run manifest and presentation copy",
+    "components/gravity/workbook_publishing.py staged read-only verification and replacement",
+    "components/ui/history_review_tools.py workbook lookup and ZIP selection"
+  ],
+  "preflight": {
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_source_edb_workbook_and_reference_history": "UNAVAILABLE"
+  },
+  "findings": [
+    "An interrupted direct save left a partial workbook in a canonical run's results directory or overwrote the previous workbook in a flat export.",
+    "The GUI could copy an older raw workbook over a current workbook in 03_EXCEL after a completed run.",
+    "The canonical runner now publishes once to 03_EXCEL through the shared checked writer and excludes that workbook from presentation copying. Flat exports use the selected output directory. Historical workbooks remain eligible for the existing exact-name lookup.",
+    "A failed rerun retains the preceding workbook. The saved-results viewer verifies publication status and SHA-256 from the selected summary before opening the report. Review ZIPs retain run evidence and include the summary describing workbook publication status."
+  ],
+  "verification": {
+    "baseline": "Both native synthetic runner layouts failed the publication regression. The simulated GUI process also copied an old workbook over the canonical report.",
+    "targeted": "131 tests and 210 subtests passed, including native OpenSees three-step synthetic histories in both layouts, matching CSV bytes after retry, rejection of a previous or substituted workbook, read-only workbook and ZIP digest checks, and compatibility tests for both GUI workers.",
+    "native_fixture_boundary": "Elastic two-node fixture with synthetic motion inputs. Private-source preflight and presentation graphics are stubbed."
+  },
+  "acceptance": {
+    "source_checked": "SCOPED_WORKBOOK_AND_REVIEW_PATHS",
+    "numerically_converged": "SYNTHETIC_FIXTURE_ONLY",
+    "etabs_opensees_matched": "NOT_VERIFIED",
+    "experiment_validated": "NOT_VERIFIED",
+    "code_accepted": "NOT_VERIFIED",
+    "desktop_excel_and_private_full_record": "NOT_VERIFIED"
+  }
+}

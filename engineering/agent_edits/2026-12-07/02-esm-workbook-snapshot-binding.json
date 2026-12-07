@@ -1,0 +1,42 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "51cd9a5d9d9538f09c7d22e1ee603bac8142885e",
+  "branch": "fix/20261207-esm-workbook-snapshot-binding",
+  "recorded_utc": "2026-12-07T08:46:20Z",
+  "target_folder": "REVIEW_MAIN/02_ESM",
+  "scope": "Bind the Module 22 combined workbook to the verified calculation JSON included with it.",
+  "actual_source_inspection": {
+    "review_directory": "19 tracked files at baseline. Reviewed the current index and previous combined and automatic export checkpoint. Full historical and function-level review remains incomplete.",
+    "owners": [
+      "components/equivalent_static/organized_exports.py: calculation source selection, _data_rows, build_combined_esm_export, and review reuse",
+      "components/inputs/output_contract.py: shared staging and publication",
+      "components/validation/seismic_review_bundle.py: separate automatic export"
+    ],
+    "callers": "Traced the existing Module 22 combined export, legacy/canonical case discovery, workbook, archive and latest locator. Checked prior PR work and open PRs."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "gravity_benchmark": "Full 1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_and_native_cases": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The combined export rendered summary and floor rows from live JSON before hashing and copying it. A save in between could leave the workbook and archived calculation inconsistent.",
+    "Build the two worksheets from the staged calculation copies after hash and length verification, preserving source names and order. Include the source basis in the manifest and reuse key so earlier packages are retained and a bound revision is generated.",
+    "The combined exporter keeps the established staged publication and cleanup behavior. The separate automatic ZIP, solver and engineering eligibility are outside this edit."
+  ],
+  "verification": {
+    "baseline": "A synthetic source save during export produced a workbook period of 1.98128089 s and an archived calculation period of 2.25 s.",
+    "regression": "Reopened the actual emitted XLSX from the ZIP and verified its 2.25 s period and 235 kN storey force against the archived calculation. The archive digest matched the manifest and the repeated export reused the verified revision.",
+    "targeted": "189 tests and 118 subtests passed, one skipped. Output stage ownership, canonical numbering and navigation, compilation, and review links passed."
+  },
+  "acceptance": {
+    "combined_workbook_to_archived_calculation": "TESTED",
+    "native_windows_etabs_opensees_and_desktop_excel": "NOT_VERIFIED",
+    "nbc_esm_eligibility_aw_t1_site_class": "NOT_VERIFIED"
+  }
+}

@@ -162,6 +162,11 @@ class HistoryBatchGateTests(unittest.TestCase):
             run = create_case_run(td, stage, "KOBE", state="ULS")
             config = run / "00_INPUT_SOURCE" / "config.json"
             config.write_text(json.dumps({"output_dir": str(run / "02_RESULTS")}), encoding="utf-8")
+            module, version = ("Linear", "V115") if stage == "LTHA" else ("Nonlinear", "V116")
+            name = f"NBC105_{module}_Time_History_{version}.xlsx"
+            (run / "02_RESULTS" / name).write_bytes(b"older flat workbook")
+            workbook = run / "03_EXCEL" / name
+            workbook.write_bytes(b"new canonical workbook")
             gui = object.__new__(gui_class)
             gui._run_contract_root = run
             gui.case_board = {"ledger": CaseLedger(run / "ledger.json", ["Kobe_XY"])}
@@ -180,6 +185,7 @@ class HistoryBatchGateTests(unittest.TestCase):
                 gui._worker("python", config)
 
             self.assertEqual(inspect_case_manifest(run)["solver_status"], "COMPLETED_SOLVER_ONLY")
+            self.assertEqual(workbook.read_bytes(), b"new canonical workbook")
             log, = (run / "01_LOGS").glob("*.log")
             self.assertIn("[SUCCESS]", log.read_text(encoding="utf-8"))
             detail = "presentation destination locked" if failure == "copy" else "result window closed"

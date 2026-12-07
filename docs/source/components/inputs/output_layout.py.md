@@ -4,7 +4,7 @@
 
 **Purpose:** one deterministic source of naming for `01_ETABS_EXPORT`, `02_GRAVITY`, `03_ESM`, `04_MODAL`, `05_MRSM`, `06_LINEAR_TIME_HISTORY`, `07_NONLINEAR_TIME_HISTORY`. This resolves a **review snapshot parent only**; moving active generated solvers, model files or results is not part of this change.
 
-**Inputs/outputs:** `export_root_for(path)` accepts a Path/string inside a known `OpenSees_Analysis_Results` or stage folder. It returns the nearest identified export root as Path. If no recognizable ancestor exists, it treats the supplied path as an explicit export root. `review_snapshots_for(path, stage)` validates stage and returns `<export>/<stage-folder>/REVIEW_SNAPSHOTS`; caller must explicitly create the destination. Case-sensitive source files are not renumbered or rewritten. Units: filesystem paths only, no engineering units.
+**Inputs/outputs:** `export_root_for(path)` accepts a path inside `OpenSees_Analysis_Results` or a known stage folder and returns its owning export root. Within a recognized `<stage>/RUNS` tree, state, case and artifact names can match stage or legacy folder names while retaining the outer stage owner. This rule applies to both nested case runs and compact runs and keeps result discovery, review snapshots and legacy gravity routing consistent. Outside a stage run tree, the existing legacy and stage markers apply. An unrecognized path is treated as an explicit export root. `review_snapshots_for(path, stage)` validates the stage and returns `<export>/<stage-folder>/REVIEW_SNAPSHOTS` for the caller to create. These helpers resolve filesystem paths.
 
 **Side effects:** none. No ETABS OAPI, Git LFS, internet/network access, solver or shell load. Does not inspect files or claim model identity. Resolve paths only from selected case root; do not mix case state/configuration or historical results based on a matching folder name.
 
@@ -29,6 +29,8 @@ The optional `write_stage_index(export_dir)` writes atomically to `01_ETABS_EXPO
 
 ## 2026-11-23 — Stage-owned new review files from legacy selections
 
+`mrsm_review_selection` accepts the selected run folder or its `02_RESULTS` folder. For a manifest-backed selection it returns the run's `02_RESULTS` and exact case manifest path. Saved reports and both MRSM ZIP exporters use this resolution. A historical results directory without a case manifest keeps its existing scope.
+
 The selected native/legacy analysis-output folder remains a **read-only source** for historical case evidence. `stage_review_owner(export_dir, selected_output, stage)` maps new review publication under the owning `03_ESM` or `05_MRSM` stage when the GUI selected an old `OpenSees_Analysis_Results` location or another stage within the same export. Existing canonical run folders preserve their own local `07_EXPORT_ZIP`; explicit outside-export custom locations remain opt-in overrides. The ESM legacy route comparison writes to `03_ESM/COMPARISONS`, and seismic review ZIPs to `<stage>/07_EXPORT_ZIP` with snapshots in `<stage>/REVIEW_SNAPSHOTS`. No existing files are moved or invalidated; see `tests/test_stage_owned_seismic_legacy_routing.py`. This is **folder provenance only**, not native structural acceptance.
 
 
@@ -48,3 +50,5 @@ The index writer reuses the canonical atomic JSON helper and validates the lexic
 # Project output navigation
 
 The project stage index lists existing canonical output subfolders and `LATEST_*` pointer paths for each stage, including ESM case runs, solver status, combined snapshots and uploads. It stores relative paths and leaves the pointer contents in the local project.
+
+The index prepares its ETABS manifest directory before scanning, so the first publication records the ETABS stage as present. The `ETABS_EXPORT` row lists the existing mirror categories, `00_MANIFEST`, and `FOLDER_AUDITS`. The category names come from `export_mirror.MIRROR_CATEGORY_FOLDERS`. Linked directories are omitted. Both ETABS folder launchers publish the index after their reports so new audit folders are immediately discoverable.

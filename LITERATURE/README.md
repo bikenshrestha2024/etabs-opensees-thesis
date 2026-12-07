@@ -4,6 +4,9 @@
 
 ## Folder layout and contents
 
+- [2026-12-07 component literature integration](../docs/validation/20261207_COMPONENT_LITERATURE_INTEGRATION.md) — material and device sourcing, reference setups and project evidence gaps.
+- [2026-12-07 supplied file inventory](../docs/validation/20261207_SUPPLIED_LITERATURE_FILE_INVENTORY.md) — file identities, duplicate editions and recorded reading coverage.
+
 - [20261205_MARKDOWN_INTAKE_BATCH4.md](20261205_MARKDOWN_INTAKE_BATCH4.md) — 14 exports, converter-reported original hashes, edition separation, confined-concrete and steel/wall detailing reference integration.
 
 - [20261205_MARKDOWN_INTAKE_BATCH3.md](20261205_MARKDOWN_INTAKE_BATCH3.md) — third intake fingerprints, duplicate PEER report reconciliation and L024 reference benchmark.
@@ -117,6 +120,8 @@ Use `python tools/audit_literature_code_map.py --integration-json` after `python
 ## Full source inventory review
 
 `python tools/audit_literature_code_map.py --inventory-json` joins all master entries, recorded reading status, citation and numerical coverage without introducing a competing registry. Record actual original-file identity and reading scope before updating the canonical index. Methodology-only papers need not supply numerical constants. See [inventory review](20261205_FULL_INVENTORY_REVIEW.md).
+
+Use `python tools/audit_literature_code_map.py --project "D:/Thesis/PrivateExport"` to save that joined inventory as a new project diagnostics run. Open `LITERATURE_COVERAGE.csv` in Excel to filter by master source ID, recorded reading status, citation status and numerical evidence counts. See the [audit guide](../docs/source/tools/audit_literature_code_map.py.md) for the reports and their verification scope.
 
 The inventory JSON also reconciles `UPLOADED_PDF_INVENTORY_20261203.csv` file-by-file when available, reporting unmapped entries and short-hash group conflicts without promoting candidate IDs or claiming original PDF identity. Use the resulting rows as the original-source verification queue; do not infer a full-text review or engineering acceptance from a mapped filename.
 

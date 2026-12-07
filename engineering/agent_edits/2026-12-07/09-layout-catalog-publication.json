@@ -1,0 +1,56 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T14:07:37+00:00",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "4b4b3e28381528a73e38db90a3ea038ab18069b9",
+  "branch": "fix/20261207-static-audit-json-publication",
+  "target_folder": "REVIEW_MAIN/09_REPOSITORY_AUDIT",
+  "tracked_review_documents_at_baseline": 7,
+  "scope": "Single-file report publication by the repository layout and component catalog CLI entry points.",
+  "source_paths_traced": [
+    "tools/audit_repository_layout.py::main",
+    "tools/audit_component_readmes.py::main",
+    "components/inputs/output_contract.py::atomic_json",
+    "components/inputs/export_mirror.py::require_unlinked_export_path",
+    ".github/workflows/repository-integrity.yml",
+    ".github/workflows/integrated-repository-audit.yml"
+  ],
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_model_workbook_and_native_source_identity": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "Both CLI output paths previously bypassed the shared atomic JSON writer. They now render beside the destination and replace it after serialization succeeds.",
+    "The layout CLI resolved the destination before applying link checks and the catalog wrote through a linked directory. Both now check symbolic links and detectable junctions before publication.",
+    "The component catalog still writes an intact report before returning status 2 for stale README links.",
+    "The shared writer's UTF-8 default cannot encode filesystem surrogate characters. Both audit CLIs opt into JSON escaping for lossless path strings and the writer retains its existing default."
+  ],
+  "verification": {
+    "baseline_replay": "Neither baseline CLI attempted an atomic replacement in the injected-failure fixtures. The revised CLIs raise the injected error and preserve the prior report bytes.",
+    "focused_tests": "90 tests and 172 subtests passed.",
+    "cli_readback": "Both scripts ran from outside the repository. Report readback covered 4544 tracked layout entries and 13 current component catalogs.",
+    "static_checks": [
+      "Python compilation",
+      "Strict repository numbering and navigation",
+      "Strict output stage ownership"
+    ],
+    "tools": [
+      "Superpowers",
+      "GitHub",
+      "Context7 Python 3.12 documentation",
+      "pytest"
+    ]
+  },
+  "remaining": [
+    "Review generation consistency of the separate integrated and cross-module multi-file reports.",
+    "Verify live Windows filesystem behavior if reports are written to a network share or held open by another application.",
+    "Continue at REVIEW_MAIN/09_SOFTWARE_SECURITY in index order."
+  ],
+  "independent_semantic_review_and_native_engineering_acceptance": "NOT_VERIFIED",
+  "integration_base": "1d39bdc3553848a42df2da997b8e018a3d3ee0c8"
+}

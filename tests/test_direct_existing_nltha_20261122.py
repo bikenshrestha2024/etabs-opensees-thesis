@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from components.inputs.project_output_layout import IMPORT_INCOMPLETE, LEGACY_IMPORT_INCOMPLETE
 from components.nonlinear_time_history.source_model_handoff import (
     stage_existing_model_sources, solver_reaction_support_tags, literature_section_inventory
 )
@@ -52,6 +53,21 @@ class ExistingModelNLTHATests(unittest.TestCase):
             with self.assertRaisesRegex(FileNotFoundError,"OpenSees_Element_Connectivity"):
                 stage_existing_model_sources(src,p/"out")
             self.assertFalse((p/"out").exists())
+
+    def test_preflight_rejects_interrupted_transfer_with_stale_model_files(self):
+        for marker_name in (IMPORT_INCOMPLETE, LEGACY_IMPORT_INCOMPLETE):
+            with self.subTest(marker=marker_name), tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                source = self._source(root / "export")
+                marker = source / marker_name
+                marker.parent.mkdir(parents=True)
+                marker.write_text('{"status": "IMPORT_INCOMPLETE"}', encoding="utf-8")
+                config = make_research_nltha_config(model_folder=source, output_dir=root / "results",
+                                                   x_path=root / "a.txt", y_path=root / "b.txt",
+                                                   event="Kocaeli", variant_id="STOREY3_CAP25")
+                with self.assertRaisesRegex(RuntimeError, "model transfer is incomplete"):
+                    preflight_existing_model(config)
+                self.assertFalse((root / "results").exists())
 
     def test_real_reaction_set_is_from_live_solver_not_76_source_rows(self):
         primary=sorted(PROJECT_PRIMARY_32)
@@ -293,13 +309,35 @@ class ExistingModelNLTHATests(unittest.TestCase):
                             "DIRECT_EXISTING_NLTHA_STATUS.json"))),1)
                         results=Path(status["output_dir"])
                         self.assertEqual(results.name,"02_RESULTS")
-                        self.assertEqual(results.parents[2],canonical_stage/"RUNS"/"ULS")
+                        self.assertEqual(results.parents[1],canonical_stage/"RUNS"/"ULS")
                         manifest=json.loads((results.parent/"00_INPUT_SOURCE"/
                                              "CASE_MANIFEST.json").read_text(encoding="utf-8"))
-                        self.assertEqual(manifest["solver_status"],"CREATED")
+                        self.assertEqual(manifest["solver_status"],status["status"])
+                        self.assertEqual(manifest["structural_acceptance"],"NOT_VERIFIED")
                         self.assertEqual(manifest["model_sha256"],"a"*64)
+                        self.assertEqual(manifest["run_layout"],"STATE_RUN")
                     else:
                         self.assertTrue((expected/"DIRECT_EXISTING_NLTHA_STATUS.json").is_file())
+
+    def test_invalid_preflight_does_not_leave_partial_output_or_block_retry(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            output = root / "results"
+            config = make_research_nltha_config(
+                model_folder=root / "export", x_path=root / "A.txt", y_path=root / "B.txt",
+                output_dir=output, event="Kobe", variant_id="M0")
+            preflight = {"model_files_sha256": {"OpenSees_Complete_Model_Data_V118.json": "a" * 64}}
+            target = "components.nonlinear_time_history.direct_existing_model.preflight_existing_model"
+            with patch(target, return_value=dict(preflight, invalid=float("nan"))):
+                with self.assertRaisesRegex(ValueError, "Out of range float"):
+                    run_existing_model_nltha(config, check_only=True)
+            self.assertEqual(list(output.iterdir()), [])
+
+            with patch(target, return_value=preflight):
+                status = run_existing_model_nltha(config, check_only=True)
+            self.assertEqual(status["status"], "PREFLIGHT_ONLY_NO_SOLVER_RUN")
+            self.assertEqual(json.loads((output / "DIRECT_EXISTING_NLTHA_STATUS.json").read_bytes()),
+                             status)
 
 
     def test_cli_explicit_literature_profile_and_reviewed_motion_policy(self):

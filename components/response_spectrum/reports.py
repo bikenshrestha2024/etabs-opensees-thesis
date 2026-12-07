@@ -18,10 +18,15 @@ def saved_cases(folder):
     A repeated result from the same model selects the latest original solver
     file, not a report ZIP copy. This is file-scoped selection, not acceptance.
     """
-    folder=Path(folder).expanduser().resolve()
-    from components.inputs.output_layout import result_roots,export_root_for
-    if (folder/'MRSM_Results_V132.json').is_file():
-        candidates=[folder/'MRSM_Results_V132.json']
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_layout import result_roots, export_root_for, mrsm_review_selection
+
+    folder, manifest = mrsm_review_selection(folder)
+    saved = folder / 'MRSM_Results_V132.json'
+    if manifest is not None:
+        candidates = [require_unlinked_export_path(saved)]
+    elif saved.is_file():
+        candidates = [saved]
     else:
         candidates=[folder/('MRSM_'+state)/'MRSM_Results_V132.json'
                     for state in ('ULS','SLS')]
@@ -173,7 +178,6 @@ def _set_report_column_widths(ws):
         ws.column_dimensions[get_column_letter(index)].width = 22
 
 
-@timed_outputs('MRSM charts and Excel report','folder')
 def export_reports(folder):
     """Export the authoritative saved MRSM cases to Excel and plots.
 
@@ -193,7 +197,15 @@ def export_reports(folder):
         Reads existing responses; does not solve a new model or establish
         native equivalence or code acceptance.
     """
-    folder=Path(folder);cases=saved_cases(folder)
+    from components.inputs.output_layout import mrsm_review_selection
+
+    output, _ = mrsm_review_selection(folder)
+    return _export_reports(output)
+
+
+@timed_outputs('MRSM charts and Excel report','folder')
+def _export_reports(folder):
+    cases = saved_cases(folder)
     if not cases:raise ValueError('No saved MRSM_Results_V132.json in '+str(folder))
     # Application runtime uses its existing openpyxl dependency, as the gravity and history exporters do.
     from openpyxl import Workbook
@@ -244,11 +256,14 @@ def export_reports(folder):
         for c in ws[header]:c.font=Font(bold=True,color='FFFFFF');c.fill=PatternFill('solid',fgColor='16334C')
         _set_report_column_widths(ws)
         if ws==summary:ws.column_dimensions['M'].width=65
-    wb.save(folder/'MRSM_Results_V134.xlsx')
+    from components.gravity.workbook_publishing import publish_workbook
+
+    workbook_path = folder / 'MRSM_Results_V134.xlsx'
+    publish_workbook(wb, workbook_path, temp_prefix='.mrsm_', temp_suffix='.xlsx.tmp')
     for title,fig in figures(cases):
         stem=title.split()[0]+'_MRSM_Profiles_V134'
         for ext in ('png','pdf'):fig.savefig(folder/(stem+'.'+ext),dpi=180)
-    return str(folder/'MRSM_Results_V134.xlsx')
+    return str(workbook_path)
 
 
 def launch(parent,folder):

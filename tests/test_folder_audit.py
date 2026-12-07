@@ -292,13 +292,46 @@ def test_organizer_uses_same_root_for_all_outputs(tmp_path):
     manifest = main([str(nested)])
     directory = root / "01_ETABS_EXPORT" / "00_MANIFEST"
     assert manifest == directory / "export_mirror_manifest.json"
-    assert (directory / "analysis_stage_index.json").is_file()
+    index = json.loads((directory / "analysis_stage_index.json").read_text(encoding="utf-8"))
+    etabs = next(row for row in index["stages"] if row["stage"] == "ETABS_EXPORT")
+    assert etabs["output_folders"] == {
+        "00_MANIFEST": "01_ETABS_EXPORT/00_MANIFEST",
+        "02_MAPPING": "01_ETABS_EXPORT/02_MAPPING",
+        "FOLDER_AUDITS": "01_ETABS_EXPORT/00_MANIFEST/FOLDER_AUDITS",
+    }
     report = json.loads(next((directory / "FOLDER_AUDITS").glob("*.json")).read_text())
     assert report["selected_export"] == str(root)
     assert report["mirror_pairs_hash_checked"] == 1
     assert not report["conflicting_categorized_copies"]
     assert not (nested / "01_ETABS_EXPORT").exists()
     assert source.read_text() == '{"nodes":[1]}'
+
+
+def test_auditor_indexes_mirrored_workbook_and_local_report(tmp_path):
+    from openpyxl import Workbook, load_workbook
+
+    root = tmp_path.resolve()
+    launcher = Path(__file__).resolve().parents[1] / "04_AUDIT_EXPORT_FOLDERS.py"
+    main = runpy.run_path(str(launcher))["main"]
+    source = root / "assignment.xlsx"
+    workbook = Workbook()
+    workbook.active["A1"] = "=1+2"
+    workbook.save(source)
+    workbook.close()
+    original = source.read_bytes()
+
+    report, _ = main([str(root), "--mirror"])
+
+    index = json.loads((report.parent.parent / "analysis_stage_index.json").read_text(encoding="utf-8"))
+    etabs = next(row for row in index["stages"] if row["stage"] == "ETABS_EXPORT")
+    copy = root / etabs["output_folders"]["01_SOURCE"] / source.name
+    assert root / etabs["output_folders"]["FOLDER_AUDITS"] == report.parent
+    assert source.read_bytes() == copy.read_bytes() == original
+    reopened = load_workbook(copy, read_only=True, data_only=False)
+    try:
+        assert reopened.active["A1"].value == "=1+2"
+    finally:
+        reopened.close()
 
 
 def test_organizer_refuses_missing_selection(tmp_path):

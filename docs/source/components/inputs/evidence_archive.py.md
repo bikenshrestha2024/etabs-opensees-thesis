@@ -7,8 +7,9 @@
 \`publish_case_evidence_zip(source_run, filename=..., files=[(archive_path, source_file), ...], category=None, status=...)\` returns the saved ZIP path.
 
 - The caller provides each source path and the corresponding portable ZIP entry; the publisher does not search other run folders or include parent projects.
-- Reject an empty selection, duplicate or escaping ZIP entry, symlinked source/output, missing file and blocked archive/credential file types.
-- Compute source SHA-256 and byte sizes, include an \`EVIDENCE_MANIFEST.json\`, and validate both CRC and extracted SHA-256 values before atomically publishing the ZIP.
+- Require portable output names and categories. Reject an empty selection, duplicate or escaping ZIP entry, symlink or Windows junction in the source/output path, missing file and blocked archive/credential file types.
+- Compute source SHA-256 and byte sizes, include an \`EVIDENCE_MANIFEST.json\`, and validate both CRC and extracted SHA-256 values in a staging directory beside the final archive.
+- With `overwrite=False`, an existing name raises `FileExistsError` before ZIP creation. The shared `stage_new_report_bundle` also enforces exclusive publication when compression finishes. With `overwrite=True`, the verified archive replaces the target atomically. A verification failure discards staging files and preserves any previously published archive.
 - Use \`ensure_review_zip_directory\` so the archive belongs to the nearest selected canonical case's \`07_EXPORT_ZIP\`. Source files are read-only. This function does not upload anything.
 - A ZIP may include local file paths already present in copied JSON/provenance records, so inspect it before external sharing.
 

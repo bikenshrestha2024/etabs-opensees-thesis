@@ -143,6 +143,20 @@ class VerifiedValuesTests(unittest.TestCase):
         diff = {r["Key"] for r in rows if r["Check"] == "DIFFERS_DOCUMENTED"}
         self.assertTrue({"kolozvari2019.fsam.eta_slender", "kolozvari2019.steel.a2_default"} <= diff)
 
+    def test_journal_wall_calibration_stays_separate_from_peer_appendix(self):
+        keys = {
+            "kolozvari2015ii.fsam.eta": 1.0,
+            "kolozvari2015ii.fsam.RW_A15_P10_S78.alpha": 0.005,
+            "kolozvari2015ii.steel.a2": 0.15,
+        }
+        for key, number in keys.items():
+            self.assertEqual(vsv.get(key).source, "L107")
+            self.assertEqual(vsv.value(key), number)
+        with (ROOT / "LITERATURE" / "Components" / "VERIFIED_SOURCE_VALUES.csv").open(encoding="utf-8") as stream:
+            flags = {r["Key"]: r["Check"] for r in csv.DictReader(stream)}
+        self.assertEqual({flags[key] for key in keys}, {"DIFFERS_DOCUMENTED"})
+        self.assertEqual(vsv.peer_b3_wall_cards()["fsam"], {"nu": 0.8, "alpha": 0.01})
+
     def test_yang_limit_is_not_a_baseline(self):
         self.assertEqual(vsv.value("yang.damping_coeff_limit"), 700.0)
         self.assertLess(vsv.value("yang.damping_coeff_optimised_a"), vsv.value("yang.damping_coeff_limit"))

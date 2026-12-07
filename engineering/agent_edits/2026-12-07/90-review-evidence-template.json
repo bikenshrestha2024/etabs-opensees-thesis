@@ -1,0 +1,40 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T05:54:55Z",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "f6629a660a1b306d84b2701b9fdabd4698ac42f1",
+  "branch": "docs/20261207-review-evidence-template",
+  "target_folder": "REVIEW_MAIN/90_TEMPLATES",
+  "coverage": {
+    "tracked_files_at_baseline": 1,
+    "records_reviewed": [
+      "REVIEW_MAIN/90_TEMPLATES/ISSUE_TEMPLATE.md",
+      "REVIEW_MAIN/README.md case layout and methodology",
+      "07_REVIEW_MAIN/README.md case directory and review guidance",
+      ".github/ISSUE_TEMPLATE/engineering_rtfc.yml",
+      ".github/pull_request_template.md",
+      "engineering/rules/PROVENANCE.md",
+      "engineering/rules/ENGINEERING_GATES.md"
+    ]
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_model_identity_and_native_results": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The comparison headings were plain text and the issue record left artifact ownership and evidence references implicit. The template now renders fillable tables for baseline and rerun identities, run-relative artifacts, comparative responses and their tolerances.",
+    "The prior acceptance section listed five independent gates in one sentence. The new default rows separate software and native executions from the engineering gates, each of which starts at NOT_VERIFIED.",
+    "The template and both review indexes now reference the existing local case layout, privacy rules, RTFC request and PR evidence format. The 11 numbered sections remain available for new case records."
+  ],
+  "verification": {
+    "rendering": "Pandoc in GFM mode confirmed six rendered tables and 11 ordered sections, verified repository links and the case-layout anchor, and rendered a synthetic software-only entry with all five engineering gates still NOT_VERIFIED.",
+    "targeted_repository_checks": "8 tests and 5 subtests passed for the RTFC contract, documentation coverage and knowledge map. The strict numbering and navigation audit passed.",
+    "runtime_and_native_acceptance": "NOT_RUN. This change concerns the review record and indexes."
+  },
+  "follow_up": "Use the template on the next real review case and link its run manifest and redacted evidence before recording an engineering decision."
+}

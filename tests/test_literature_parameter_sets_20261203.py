@@ -35,7 +35,11 @@ class ParameterSets(unittest.TestCase):
         g = P.guerrero2025_brb_steel02()["steel02"]
         self.assertEqual((g["Fy"], g["E0"], g["R0"]), (300.0, 200000.0, 25.0))
         self.assertAlmostEqual(g["a2"], 1.0)
-        b = P.guerrero2025_brb_steel02()["brb"]
+        card = P.guerrero2025_brb_steel02()
+        self.assertTrue(card["reference_only"])
+        for stories, area in (("stories_1_5", 0.00886), ("stories_6_10", 0.00709), ("stories_11_15", 0.00443)):
+            self.assertAlmostEqual(card["numerical_brb_area_m2"][stories], area)
+        b = card["brb"]
         self.assertAlmostEqual(b["K_theory"] * b["uy"], 200.0, delta=2.0)  # Py = K uy, printed 200 kN
 
     def test_korkmaz_catalog(self):

@@ -15,8 +15,11 @@ import os
 import sys
 import traceback
 from pathlib import Path
-from components.inputs.output_contract import compact_case_id, create_case_run, record_case_status
+from components.inputs.output_contract import (
+    atomic_json, compact_case_id, create_case_run, record_case_status, stage_new_report_bundle,
+)
 from components.inputs.output_layout import owned_run_destination
+from components.inputs.project_output_layout import has_incomplete_import
 from components.nonlinear_time_history.source_model_handoff import (
     required_source_files, source_sha256, source_file_fingerprints, literature_section_inventory
 )
@@ -55,7 +58,7 @@ def make_research_nltha_config(*, model_folder, x_path, y_path, output_dir,
         earthquake_event=event.strip(),pair_id=event.strip(),
         variant_id=variant_id.strip(),limit_state=limit_state,
         analysis_intent="RESEARCH_DIAGNOSTIC",
-        nonlinear_walls=True,
+        nonlinear_walls=True,component_history="representative",
         material_basis="PEER_2015_12_SINGLE_SOURCE",
         steelmpf_transition="PEER_APPENDIX_EXACT",
         support_case="PHYSICAL_32",
@@ -168,6 +171,8 @@ def preflight_existing_model(config):
     Source files are sensitive and remain on the user's workstation; returned
     identity manifest belongs only in its selected local run output folder.
     """
+    if has_incomplete_import(config["model_folder"]):
+        raise RuntimeError("ETABS model transfer is incomplete; select a completed OpenSees export")
     source=required_source_files(config["model_folder"])
     output=Path(config["output_dir"]).expanduser().resolve()
     if source==output or output==source.parent:
@@ -229,6 +234,11 @@ def preflight_existing_model(config):
     report=json.loads((source/"OpenSees_Complete_Export_Report_V118.json").read_text(encoding="utf-8-sig"))
     if report.get("assembly_errors"):
         raise ValueError("Selected existing model export contains assembly_errors")
+    if package_source := config.get("response_package_source"):
+        from components.nonlinear_time_history.lot_comparison import check_response_package_source
+
+        check_response_package_source(source, data, fingerprints, cfg.get("display_member_roles") or {},
+                                      package_source["lot"], package_source["reviewed_roles"])
     from components.nonlinear_time_history.wall_boundary_mapping import load_boundary_plan
     boundary_plan=load_boundary_plan(data,fingerprints["OpenSees_Complete_Model_Data_V118.json"],
         config.get("wall_boundary_manifest"),int(cfg.get("wall_macro_fibers",5)),
@@ -236,6 +246,24 @@ def preflight_existing_model(config):
     if boundary_plan and (config["material_basis"]!="PEER_2015_12_SINGLE_SOURCE"
             or any(k.startswith("wall.") for k in overrides)):
         raise ValueError("Boundary mapping needs unchanged PEER single-source wall materials")
+    opening_source = None
+    if config.get('wall_openings_manifest'):
+        from components.nonlinear_time_history.wall_topology import validate_openings
+
+        opening_path = Path(config['wall_openings_manifest']).resolve(strict=True)
+        raw_openings = opening_path.read_bytes()
+        manifest = json.loads(raw_openings.decode('utf-8-sig'))
+        if (not isinstance(manifest, dict) or manifest.get('assembled_model_sha256')
+                != fingerprints[data_path.name]):
+            raise ValueError('Wall opening manifest must match the selected assembled model SHA-256')
+        declarations = manifest.get('wall_openings')
+        if not declarations:
+            raise ValueError('Wall opening manifest requires nonempty source declarations')
+        geometry = validate_openings(data, declarations)
+        if geometry['status'] != 'GEOMETRY_SCREEN_PASSED':
+            raise ValueError('Wall opening manifest conflicts with the selected wall mesh')
+        opening_source = {'path': str(opening_path), 'sha256': hashlib.sha256(raw_openings).hexdigest(),
+                          'declared_count': len(declarations), 'status': geometry['status']}
     schedule=literature_section_inventory(data,cfg)
     if source_file_fingerprints(source)!=fingerprints:
         raise ValueError("NLTHA source file set or SHA changed during preflight")
@@ -251,6 +279,7 @@ def preflight_existing_model(config):
         wall_mesh_transfer_native_equivalence="NOT_VERIFIED",
         literature_section_inventory=schedule,
         wall_boundary_mapping=boundary_plan,
+        wall_opening_source=opening_source,
         applied_material_basis=config["material_basis"],
         literature_material_rows=material_rows,
         material_overrides=overrides,
@@ -376,14 +405,35 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
     The direct runner supplies the verified Soil C source timing and hashes;
     standalone metadata-only inspection without source_pair is a limited screen.
     """
+    if config.get("duration_s") not in (None, 0, 0.0):
+        raise ValueError("A truncated trial is not a full record")
+    return _verify_paired_saved_outputs(output_dir, config, cases, source_pair=source_pair)
+
+
+def verify_truncated_pair_outputs(output_dir, config, cases, *, source_pair=None):
+    """Verify both saved orientations through the explicit diagnostic end time.
+
+    [REF docs/source/components/nonlinear_time_history/direct_existing_model.py.md]
+    """
+    requested = config.get('duration_s')
+    if (isinstance(requested, bool) or not isinstance(requested, (int, float))
+            or not math.isfinite(requested) or requested <= 0):
+        raise ValueError('Expected a positive finite diagnostic duration')
+    return _verify_paired_saved_outputs(output_dir, config, cases, source_pair=source_pair,
+                                        trial_duration_s=requested)
+
+
+def _verify_paired_saved_outputs(output_dir, config, cases, *, source_pair, trial_duration_s=None):
     import csv
     import re
 
     if (config.get("orientations") != ["XY", "YX"]
             or config.get("diagnostic_excitation") != "XY"):
         raise ValueError("A full XY/YX paired run requires bidirectional XY excitation")
-    if config.get("duration_s") not in (None, 0, 0.0):
-        raise ValueError("A truncated trial is not a full record")
+    full_record = trial_duration_s is None
+    expected_summary = 'COMPLETED_EXPLORATORY_RECORD' if full_record else 'COMPLETED_TRUNCATED_TRIAL'
+    expected_gate = 'FULL_DURATION_NUMERIC_SCREEN' if full_record else 'TRUNCATED_DIAGNOSTIC'
+    scope = 'full-duration' if full_record else 'truncated trial'
     configured_dt = config.get("dt_s", .005)
     if (isinstance(configured_dt, bool) or not isinstance(configured_dt, (int, float))
             or not math.isfinite(configured_dt) or not 0 < configured_dt <= .01):
@@ -414,13 +464,13 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
     for direction in ("XY", "YX"):
         saved = by_orientation[direction]
         gate = saved.get("completion_gate")
-        if (saved.get("status") != "COMPLETED_EXPLORATORY_RECORD"
+        if (saved.get("status") != expected_summary
                 or not isinstance(gate, dict)
-                or gate.get("status") != "FULL_DURATION_NUMERIC_SCREEN"
-                or gate.get("full_record_completed") is not True
+                or gate.get("status") != expected_gate
+                or gate.get("full_record_completed") is not full_record
                 or gate.get("time_monotonic") is not True
                 or gate.get("accepted_channels_finite") is not True):
-            raise ValueError(direction + " is not a full-duration completed numerical case with a finite monotonic history gate")
+            raise ValueError(direction + f" is not a {scope} completed numerical case with a finite monotonic history gate")
         folder = Path(output_dir) / direction
         summary_path = folder / "Case_Summary.json"
         gate_path = folder / "Accepted_History_Completion_Gate.json"
@@ -453,14 +503,16 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
             if type(count_expected) is not int:
                 raise ValueError("accepted_states must be an integer")
         except (KeyError, ValueError, TypeError, OverflowError) as exc:
-            raise ValueError(direction + " invalid full-duration gate numbers") from exc
+            raise ValueError(direction + f" invalid {scope} gate numbers") from exc
+        expected_end = end if full_record else trial_duration_s
         if (not all(math.isfinite(v) and v > 0 for v in (end, last, physical_end, summary_end, requested))
                 or count_expected < 2
-                or abs(last - end) > HISTORY_TIME_TOLERANCE_S
-                or abs(physical_end - end) > HISTORY_TIME_TOLERANCE_S
+                or (not full_record and end - expected_end <= HISTORY_TIME_TOLERANCE_S)
+                or abs(last - expected_end) > HISTORY_TIME_TOLERANCE_S
+                or abs(physical_end - expected_end) > HISTORY_TIME_TOLERANCE_S
                 or abs(summary_end - end) > HISTORY_TIME_TOLERANCE_S
-                or abs(requested - end) > HISTORY_TIME_TOLERANCE_S):
-            raise ValueError(direction + " full-duration end/achieved time mismatch")
+                or abs(requested - expected_end) > HISTORY_TIME_TOLERANCE_S):
+            raise ValueError(direction + f" {scope} end/achieved time mismatch")
         if source_pair is not None:
             if abs(end - source_pair["runtime_duration_s"]) > HISTORY_TIME_TOLERANCE_S:
                 raise ValueError("Full-record duration differs from verified input waveform")
@@ -529,7 +581,7 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
                 previous = t
                 count += 1
         if (first is None or abs(first) > HISTORY_TIME_TOLERANCE_S or count != count_expected
-                or previous is None or abs(previous - end) > HISTORY_TIME_TOLERANCE_S):
+                or previous is None or abs(previous - expected_end) > HISTORY_TIME_TOLERANCE_S):
             raise ValueError(direction + " accepted states / recorded duration does not match completion gate")
         # Independently compare the writer's complete numerical gate with the
         # streamed CSV. Valid adaptive substeps need not be uniform.
@@ -543,7 +595,8 @@ def verify_full_duration_pair_outputs(output_dir, config, cases, *, source_pair=
                     or not math.isclose(raw, actual, rel_tol=1e-8, abs_tol=1e-12)):
                 raise ValueError(direction + " recorded history gate disagrees with " + field)
         results[direction] = {
-            "status": "FULL_DURATION_NUMERIC_SCREEN_NOT_DESIGN_APPROVAL",
+            "status": ("FULL_DURATION_NUMERIC_SCREEN_NOT_DESIGN_APPROVAL" if full_record
+                       else "TRUNCATED_PAIRED_NUMERIC_SCREEN_NOT_DESIGN_APPROVAL"),
             "accepted_states": count,
             "full_record_duration_s": end,
             "first_time_s": first, "last_time_s": previous,
@@ -581,12 +634,16 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
     managed_run=None
     if output != selected.resolve():
         managed_run=create_case_run(config["model_folder"],"NLTHA",case_id,
-                                    state=config["limit_state"],model_sha256=current_sha)
+                                    state=config["limit_state"],model_sha256=current_sha,
+                                    run_layout="STATE_RUN")
         output=managed_run/"02_RESULTS"
     config=dict(config,expected_model_sha256=current_sha,output_dir=str(output),
                 expected_source_fingerprints=preflight["model_files_sha256"])
     if preflight.get('wall_boundary_mapping'):
         config['expected_boundary_sha256']=preflight['wall_boundary_mapping']['manifest_sha256']
+    if opening_source := preflight.get('wall_opening_source'):
+        config.update(wall_openings_manifest=opening_source['path'],
+                      expected_wall_openings_sha256=opening_source['sha256'])
     # An existing case may contain a successful XY/YX run or first-failure
     # snapshots. Never mix a rerun into those immutable scientific records.
     if output.exists():
@@ -598,24 +655,29 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
     output.mkdir(parents=True,exist_ok=True)
     target=output/"DIRECT_EXISTING_NLTHA_STATUS.json"
     plan=output/"DIRECT_EXISTING_NLTHA_SOURCE_AND_SECTION_BASIS.json"
-    with plan.open("x",encoding="utf-8") as stream:
-        json.dump(preflight,stream,indent=2,allow_nan=False)
-    def status(phase,**values):
-        record=dict(status=phase,analysis_intent=config["analysis_intent"],
-                    original_source_untouched=True,
-                    output_dir=str(output),
+
+    def status_record(phase, **values):
+        return dict(status=phase, analysis_intent=config["analysis_intent"],
+                    original_source_untouched=True, output_dir=str(output),
                     recorded_at=datetime.datetime.now().astimezone().isoformat(),
-                    model_sha256=preflight["model_files_sha256"]["OpenSees_Complete_Model_Data_V118.json"],
-                    matrix_config_sha256=config.get("matrix_config_sha256"),
+                    model_sha256=current_sha, matrix_config_sha256=config.get("matrix_config_sha256"),
                     **values)
-        target.write_text(json.dumps(record,indent=2,allow_nan=False),encoding="utf-8")
-        return record
+
+    initial = status_record(
+        "PREFLIGHT_ONLY_NO_SOLVER_RUN" if check_only else "NATIVE_NLTHA_STARTED",
+        note=("Use a fresh run folder without --check-only to start OpenSees nonlinear transient"
+              if check_only else "Not evidence that analysis completed"),
+    )
+    with stage_new_report_bundle(output, (plan.name, target.name)) as (_, staged):
+        atomic_json(staged / plan.name, preflight)
+        atomic_json(staged / target.name, initial)
     if check_only:
-        return status("PREFLIGHT_ONLY_NO_SOLVER_RUN",note="Use a fresh run folder without --check-only to start OpenSees nonlinear transient")
-    if managed_run is not None:
-        record_case_status(managed_run,"RUNNING")
-    status("NATIVE_NLTHA_STARTED",note="Not evidence that analysis completed")
+        if managed_run is not None:
+            record_case_status(managed_run, initial["status"])
+        return initial
     try:
+        if managed_run is not None:
+            record_case_status(managed_run, "RUNNING")
         if executor is None:
             try:
                 import openseespy.opensees  # noqa: F401
@@ -640,37 +702,146 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
         source_pair = preflight.get("matched_component_pair_source")
         if is_full and config.get("soil_c_primary_nltha") is True and source_pair is None:
             raise ValueError("Full Soil C run requires verified source waveform timing")
-        verified_pair = (verify_full_duration_pair_outputs(
-            output, config, cases, source_pair=source_pair) if is_full else {})
-        if is_full and any(
+        verify_pair = verify_full_duration_pair_outputs if is_full else verify_truncated_pair_outputs
+        verified_pair = verify_pair(output, config, cases, source_pair=source_pair)
+        if any(
                 c["source_model_sha256"] != preflight["model_files_sha256"]["OpenSees_Complete_Model_Data_V118.json"]
                 for c in verified_pair.values()):
-            raise ValueError("Saved full-duration case model differs from preflight source SHA256")
+            raise ValueError("Saved paired case model differs from preflight source SHA256")
+        outcome = status_record(
+            "EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN" if is_full else "EXPLORATORY_TRUNCATED_TRIAL_ONLY",
+            case_ids=[c.get("orientation") for c in cases],
+            independently_checked_case_histories=verified_pair,
+            native_solver_executed=True,
+            thesis_materials_approved=False,
+            etabs_opensees_equivalence_verified=False,
+            full_thesis_nltha_accepted=False,
+            note="Solver numerical screen only; independent native model/material and code gates remain open",
+        )
+        atomic_json(target, outcome)
         if managed_run is not None:
-            record_case_status(managed_run,"COMPLETED_SOLVER_ONLY" if is_full else "INCOMPLETE")
-        return status("EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN"
-                      if is_full else "EXPLORATORY_TRUNCATED_TRIAL_ONLY",
-                      case_ids=[c.get("orientation") for c in cases],
-                      independently_checked_case_histories=verified_pair,
-                      native_solver_executed=True,
-                      thesis_materials_approved=False,
-                      etabs_opensees_equivalence_verified=False,
-                      full_thesis_nltha_accepted=False,
-                      note="Solver numerical screen only; independent native model/material and code gates remain open")
+            record_case_status(managed_run, "COMPLETED_SOLVER_ONLY" if is_full else outcome["status"])
+        return outcome
     except BaseException as exc:
-        status("NATIVE_NLTHA_INCOMPLETE",
-               failed_reason=str(exc),error_type=type(exc).__name__,
-               native_solver_passed=False,
-               traceback=traceback.format_exc(limit=15))
         if managed_run is not None:
-            record_case_status(managed_run,"INTERRUPTED" if isinstance(exc,KeyboardInterrupt)
-                               else "FAILED",message=str(exc))
+            try:
+                case_status = "INTERRUPTED" if isinstance(exc, KeyboardInterrupt) else "FAILED"
+                record_case_status(managed_run, case_status, message=str(exc))
+            except (OSError, TypeError, ValueError) as write_error:
+                exc.add_note(f"Could not publish NLTHA case manifest status: {write_error}")
+        try:
+            atomic_json(target, status_record(
+                "NATIVE_NLTHA_INCOMPLETE", failed_reason=str(exc), error_type=type(exc).__name__,
+                native_solver_passed=False, traceback=traceback.format_exc(limit=15)))
+        except (OSError, TypeError, ValueError) as write_error:
+            exc.add_note(f"Could not publish detailed NLTHA failure status: {write_error}")
         raise
+
+
+def _response_package_arguments(parser, *, required=False):
+    parser.add_argument("--response-package", type=Path, metavar="OUTPUT.zip", required=required,
+                        help="Publish a checked Module 33 ZIP after both orientations complete")
+    parser.add_argument("--response-lot", choices=("conventional", "fvd", "brb"),
+                        help="Lot for the response package (default: conventional)")
+    parser.add_argument("--study-role-review", type=Path,
+                        help="Require reviewed ETABS IDs and complete study component histories")
+
+
+def _response_package_destination(parser, path):
+    package = path.expanduser().resolve()
+    if package.suffix.lower() != ".zip" or package.exists() or not package.parent.is_dir():
+        parser.error("--response-package requires a new .zip in an existing directory")
+    return package
+
+
+def _publish_saved_responses(parser, opts, results, package, *, review_hash=None):
+    from components.nonlinear_time_history import lot_comparison
+
+    lot = opts.response_lot or "conventional"
+    solver_status = results / lot_comparison.STATUS_FILE
+    filename = "NLTHA_Response_Package.json"
+    if package.is_relative_to(results.resolve()):
+        parser.error("Place the response package outside the solver results directory")
+    try:
+        status_bytes = solver_status.read_bytes()
+        saved = json.loads(status_bytes.decode("utf-8-sig"))
+        status = saved.get("status") if isinstance(saved, dict) else None
+        if status not in ("EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN", "EXPLORATORY_TRUNCATED_TRIAL_ONLY"):
+            raise ValueError(f"Saved run requires completed XY/YX results (current status: {status})")
+        report_args = ["--lot", lot, str(results), "--output", str(package)]
+        if status == "EXPLORATORY_TRUNCATED_TRIAL_ONLY":
+            report_args.append("--short-trial")
+        if opts.study_role_review:
+            review = opts.study_role_review.expanduser().resolve()
+            if review_hash is not None and source_sha256(review) != review_hash:
+                raise ValueError("The study role review changed during the run; recheck it before exporting")
+            report_args.extend(("--study-role-review", str(review)))
+        status_hash = hashlib.sha256(status_bytes).hexdigest()
+        with stage_new_report_bundle(results, (filename,)) as (_, staged):
+            lot_comparison.main(report_args)
+            if source_sha256(solver_status) != status_hash:
+                raise ValueError("The saved solver status changed during response export")
+            link = dict(status="RESPONSE_PACKAGE_PUBLISHED", lot=lot, solver_status_sha256=status_hash,
+                        response_package_path=str(package), response_package_sha256=source_sha256(package))
+            atomic_json(staged / filename, link)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    except SystemExit:
+        print(f"Response export stopped. Saved solver evidence remains at {results}", file=sys.stderr)
+        raise
+    return {**saved, "output_dir": str(results), "response_package": link}
+
+
+def _run_and_publish(parser, opts, config):
+    if opts.response_package is None:
+        if opts.response_lot or opts.study_role_review:
+            parser.error("--response-lot and --study-role-review require --response-package")
+        return run_existing_model_nltha(config, check_only=opts.check_only)
+    if opts.check_only:
+        parser.error("--response-package requires an actual XY/YX run; omit --check-only")
+    package = _response_package_destination(parser, opts.response_package)
+    selected = Path(config["output_dir"])
+    if package.is_relative_to(selected) and owned_run_destination(
+            config["model_folder"], "NLTHA", "response-package", selected=selected) == selected:
+        parser.error("Place the response package outside the solver results directory")
+
+    from components.nonlinear_time_history import lot_comparison
+
+    lot = opts.response_lot or "conventional"
+    reviewed_roles, review_hash = None, None
+    if opts.study_role_review:
+        if config.get("component_history") == "off":
+            parser.error("--study-role-review requires component recording")
+        review = opts.study_role_review.expanduser().resolve()
+        try:
+            reviewed_roles, provenance = lot_comparison.read_study_role_review(review)
+            review_hash = provenance["etabs_brace_review_sha256"]
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            parser.error(str(exc))
+        config = {**config, "component_history": "all"}
+
+    config = {**config, "response_package_source": {"lot": lot, "reviewed_roles": reviewed_roles}}
+    outcome = run_existing_model_nltha(config, check_only=False)
+    results = Path(outcome["output_dir"])
+    publication = _publish_saved_responses(parser, opts, results, package, review_hash=review_hash)
+    return {**outcome, "response_package": publication["response_package"]}
 
 
 def main(argv=None):
     """[REF docs/source/components/nonlinear_time_history/direct_existing_model.py.md] Execute the one-file local NLTHA CLI."""
     argv = list(sys.argv[1:] if argv is None else argv)
+    if any(arg == "--package-results" or arg.startswith("--package-results=") for arg in argv):
+        publish = argparse.ArgumentParser(description="Publish the responses of one saved Stage 38 run",
+                                          allow_abbrev=False)
+        publish.add_argument("--package-results", type=Path, metavar="RESULTS", required=True,
+                             help="Directory containing the detailed Stage 38 solver status and XY/YX results")
+        _response_package_arguments(publish, required=True)
+        opts = publish.parse_args(argv)
+        results = opts.package_results.expanduser().absolute()
+        package = _response_package_destination(publish, opts.response_package)
+        result = _publish_saved_responses(publish, opts, results, package)
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return result
     if any(arg == "--matrix-config" or arg.startswith("--matrix-config=") for arg in argv):
         # Deliberately separate accepted options: never silently ignore a
         # conflicting source, material, scale, trial or solver CLI override.
@@ -678,17 +849,19 @@ def main(argv=None):
         matrix.add_argument("--matrix-config", required=True)
         matrix.add_argument("--output-dir", help="Explicit fresh destination; required for check-only")
         matrix.add_argument("--check-only", action="store_true")
+        _response_package_arguments(matrix)
         opts = matrix.parse_args(argv)
         config = load_stage36_research_config(opts.matrix_config, output_dir=opts.output_dir)
         if opts.check_only and (opts.output_dir is None or Path(config["output_dir"]).resolve()
                                 == Path(config["matrix_planned_output_dir"]).resolve()):
             matrix.error("--check-only requires a separate fresh --output-dir")
-        result = run_existing_model_nltha(config, check_only=opts.check_only)
+        result = _run_and_publish(matrix, opts, config)
         print(json.dumps(result, indent=2, allow_nan=False))
         return result
     p=argparse.ArgumentParser(
         description="Run the already exported 3D OpenSees model with literature-baseline nonlinear RC walls and XY/YX motions; research-only until calibrated.",
-        epilog="Alternatively use --matrix-config PLAN.json [--output-dir DIR] [--check-only].")
+        epilog="Alternatively use --matrix-config PLAN.json [--output-dir DIR] [--check-only], "
+               "or --package-results RESULTS --response-package OUTPUT.zip.")
     p.add_argument("--model-folder",required=True)
     p.add_argument("--x-path",required=True,help="Existing matched horizontal component A, NOT a fabricated motion")
     p.add_argument("--y-path",required=True,help="Existing matched horizontal component B")
@@ -711,6 +884,8 @@ def main(argv=None):
     p.add_argument("--column-core-confinement",choices=MODES,default="UNCONFINED",
                    help="Mander code-minimum confinement is an explicit assumed-detailing sensitivity")
     p.add_argument("--column-confinement-ecu-coefficient",type=float,choices=(0.6,1.4),default=0.6)
+    p.add_argument('--wall-openings-manifest',type=Path,
+                   help='Local ETABS opening declarations bound to the assembled model SHA-256')
     p.add_argument("--wall-boundary-manifest",type=Path,help="Local source-bound PEER wall boundary map; omit for web-only reference")
     p.add_argument("--column-core-model",choices=CORE_MODELS,default="Concrete01",
                    help="Confined-core material; Concrete04 keeps the cover elastic modulus and requires a confined profile")
@@ -724,10 +899,14 @@ def main(argv=None):
                    help="Reduce requested step to available nonlinear modal limits, without modifying source motion")
     p.add_argument("--require-single-source",action="store_true",
                    help="Refuse a run in which one component (wall or frame) mixes values from more than one source")
+    p.add_argument("--component-history", choices=("representative", "all", "off"),
+                   default="representative",
+                   help="Record all accepted times for one tag per sourced category, every eligible tag, or disable component capture")
     p.add_argument("--check-only",action="store_true",
                    help="Write input/section preflight only; no OpenSees solver call")
     p.add_argument("--first-step-focus-tags",nargs="+",type=int,default=None,
                    help="Opt into four-stage wall diagnostics using verified live solver element tags")
+    _response_package_arguments(p)
     opts=p.parse_args(argv)
     if opts.require_single_source:
         os.environ['OPENSEES_REQUIRE_SINGLE_SOURCE']='1'
@@ -739,6 +918,7 @@ def main(argv=None):
         trial_duration_s=opts.trial_duration_s,strict_tolerance=opts.strict_tolerance)
     config["recovery_strategy"] = opts.recovery_strategy
     config["refine_research_dt"] = opts.refine_research_dt
+    config["component_history"] = opts.component_history
     config.update(material_basis=opts.material_basis,
                   material_parameter_status="RESEARCH_TRANSFER_OR_SENSITIVITY_UNCALIBRATED",
                   column_core_confinement=opts.column_core_confinement,
@@ -749,6 +929,8 @@ def main(argv=None):
                   loma_end_policy=opts.loma_end_policy)
     if opts.wall_boundary_manifest is not None:
         config['wall_boundary_manifest']=str(opts.wall_boundary_manifest.resolve())
+    if opts.wall_openings_manifest is not None:
+        config['wall_openings_manifest']=str(opts.wall_openings_manifest.resolve())
     if opts.material_overrides_json is not None:
         from components.nonlinear_time_history.research_building_materials import validate_material_overrides
         config["material_overrides"]=validate_material_overrides(
@@ -758,7 +940,7 @@ def main(argv=None):
         config.update(diagnostic_first_step_wall=True,
                       first_step_focus_tags=diagnostic_focus_tags(
                           {"first_step_focus_tags":opts.first_step_focus_tags}))
-    result=run_existing_model_nltha(config,check_only=opts.check_only)
+    result=_run_and_publish(p, opts, config)
     print(json.dumps(result,indent=2,allow_nan=False))
     return result
 

@@ -1,0 +1,54 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T13:40:56+00:00",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "d987352a423038a2eb8d8223eac02d06639e0af8",
+  "branch": "fix/20261207-history-zip-integrity",
+  "target_folder": "REVIEW_MAIN/07_TIME_HISTORY",
+  "tracked_review_files_at_baseline": 4,
+  "scope": "Synthetic review ZIP publication tests for the shared Linear and Nonlinear GUI exporter. Existing research records were consulted for scope.",
+  "owner_and_callers": {
+    "publisher": "components/ui/history_review_tools.py::_publish_history_zip",
+    "shared_staging": "components/inputs/output_contract.py::stage_new_report_bundle",
+    "route": "components/inputs/review_zip_paths.py::ensure_review_zip_directory",
+    "gui_callers": [
+      "components/linear_time_history/runner_and_gui.py",
+      "components/nonlinear_time_history/runner_and_gui.py"
+    ]
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "gravity_benchmark": "Full 1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_and_workbook_identity": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The publisher read and verified each member named in the manifest but accepted a valid ZIP containing unlisted members. Exact member names and their count now gate publication.",
+    "Staging under the complete final basename added 17 characters in the baseline fixture. The exporter now uses the shared compact staging option with the same final filenames and exclusive publication."
+  ],
+  "verification": {
+    "baseline_replay": "Both changes were exercised with failing tests for Linear and Nonlinear before implementation.",
+    "focused_tests": "57 tests and 37 subtests passed.",
+    "deep_paths": "Linux fixtures published and reopened Linear and Nonlinear ZIPs at 4083 and 4086 characters, respectively.",
+    "static_checks": [
+      "Python compilation",
+      "Strict repository numbering and navigation",
+      "Strict output stage ownership"
+    ],
+    "tools": [
+      "Superpowers",
+      "GitHub",
+      "Context7 Python 3.12 documentation",
+      "pytest"
+    ]
+  },
+  "remaining": [
+    "Verify export on the private Windows GUI and filesystem. Verify desktop Excel and native engineering evidence through their respective checks.",
+    "Keep full-record performance, transfer of native preload state and structural acceptance as separate research gates.",
+    "Continue with REVIEW_MAIN/09_ENGINEERING_QA in index order."
+  ],
+  "native_etabs_opensees_equivalence_and_nbc_acceptance": "NOT_VERIFIED"
+}

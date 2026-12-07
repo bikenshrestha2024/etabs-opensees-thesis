@@ -66,6 +66,14 @@ class CompleteExportTests(unittest.TestCase):
             self.assertAlmostEqual(report['total_downward_load_kN'],48)
             result=build_complete_model(p,preload=True)
             self.assertTrue(result['preload_completed'])
+            default_map = p / 'OpenSees_Complete_Element_Map_V118.json'
+            native_map = default_map.read_bytes()
+            default_map.write_text('{"source_marker": []}',encoding='utf-8')
+            frozen_map = default_map.read_bytes()
+            separate_map = p / 'runtime_element_map.json'
+            build_complete_model(p, element_map_output=separate_map)
+            self.assertEqual(separate_map.read_bytes(), native_map)
+            self.assertEqual(default_map.read_bytes(), frozen_map)
             check=json.loads((p/'OpenSees_Complete_Gravity_Check_V118.json').read_text())
             self.assertLess(check['equilibrium_error_percent'],1e-6)
             self.assertTrue(all(v>0 and math.isfinite(v) for v in ops.eigen(2)))

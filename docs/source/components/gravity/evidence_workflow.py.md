@@ -63,3 +63,6 @@ absent ETABS direct result remains MISSING until actually extracted.
 
 Tests: \`tests/verify_gravity_comparison_bundle.py\` and
 \`tests/verify_gravity_evidence_workflow.py\`.
+## Evidence ZIP timing
+
+The existing upload route records the elapsed time spent collecting and publishing the Gravity evidence ZIP. Reuse follows the same route and records the time spent checking the existing package.

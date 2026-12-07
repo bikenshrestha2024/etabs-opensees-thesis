@@ -2,6 +2,7 @@
 from components.nbc105.constants import GRAVITY_M_S2
 from components.nbc105.clause_05_dynamic_characteristics import drift_limit_ratio
 from components.shared.file_hashing import sha256_file
+from components.shared.timing import operation_timing
 from pathlib import Path
 import csv,json,math,time
 import numpy as np
@@ -320,9 +321,16 @@ def run_model_spectrum(folder,config,output_dir):
     if not 0<float(config.get('damping',.05))<=.05:raise ValueError('Damping must be positive and no greater than 5 percent.')
     from components.shared.eigen_solver import validated_mode_count
     requested_modes = validated_mode_count(config.get('nmodes',40), name='nmodes')
-    from OpenSees_Model_Audit_V130 import implementation_digest,modal_numeric_digest
+    from components.model.load_and_diaphragm_audit import (
+        implementation_digest, modal_builder_digest, modal_numeric_digest)
     source_signature=implementation_digest();numeric_signature=modal_numeric_digest()
+    builder_signature=modal_builder_digest(build_complete_model)
     model_signature=sha256_file(folder/'OpenSees_Complete_Model_Data_V118.json')
+    model_config_path=folder/'OpenSees_Complete_Model_Config_V118.json'
+    model_config=json.loads(model_config_path.read_text(encoding='utf-8-sig'))
+    model_config_signature=sha256_file(model_config_path)
+    from components.modal.analysis import modal_model_basis_report
+    modal_basis=modal_model_basis_report(data,model_config,state)
     print('[STIFFNESS REVIEW] Production elastic wall shells retain source gross in-plane stiffness. Review NBC Table 3-1 effective wall EI and match ETABS before design use.',flush=True)
     results={}
     for axis,dof in [('X',1),('Y',2)]:
@@ -337,9 +345,10 @@ def run_model_spectrum(folder,config,output_dir):
             raise ValueError('Unknown selected MRSM mass policy')
         os.environ['OPENSEES_SEISMIC_MASS_POLICY']=selected_mass
         print('[MRSM START]',state,axis,'support_case='+selected_support,'mass='+selected_mass,flush=True)
-        built=build_complete_model(folder,mode='elastic',preload=True,limit_state=state)
-        require_seismic_build_report(built)
-        support_evidence=require_runtime_support_case(selected_support,built)
+        with operation_timing(out, f"MRSM {axis} model assembly and gravity preload"):
+            built=build_complete_model(folder,mode='elastic',preload=True,limit_state=state)
+            require_seismic_build_report(built)
+            support_evidence=require_runtime_support_case(selected_support,built)
         print('[MRSM SELECTED SUPPORT CASE VERIFIED]',support_evidence,flush=True)
         print('[MRSM STAGE]',state,axis,'gravity converged; solving eigenmodes, then CQC response and NBC force scaling. This is one state of the selected batch.',flush=True)
         from components.modal.analysis import modal_response_nodes
@@ -347,7 +356,15 @@ def run_model_spectrum(folder,config,output_dir):
             ops, nmodes=requested_modes,
             output_dir=out/('Modal_'+axis),
             story_nodes=modal_response_nodes(data))
-        modal.update(limit_state=state,model_sha256=model_signature,implementation_sha256=source_signature,modal_numeric_sha256=numeric_signature)
+        modal.update(limit_state=state, model_sha256=model_signature,
+                     model_config_sha256=model_config_signature,
+                     implementation_sha256=source_signature, modal_numeric_sha256=numeric_signature,
+                     modal_builder_sha256=builder_signature,
+                     gravity_profile=os.environ['OPENSEES_GRAVITY_PROFILE'],
+                     selected_support_case_verification=support_evidence,
+                     seismic_mass_policy=selected_mass, modal_model_basis_audit=dict(
+                         modal_basis, case_stiffness_basis=built.get(
+                             'stiffness_basis', modal_basis['case_stiffness_basis'])))
         # This modal reference belongs to this MRSM model/gravity state.
         # Never populate legacy all-stage results with a hidden cache copy.
         # Keep it with the originating MRSM solver outputs and case provenance.
@@ -383,116 +400,119 @@ def run_model_spectrum(folder,config,output_dir):
             case_axis=axis+('_Eplus' if ecc_sign==1 else '_Eminus' if ecc_sign==-1 else '_E0')
             modal_u=[];modal_f=[];modal_d=[];modal_edge=[];modal_shear=[];modal_V=[];modal_reactions=[];force_checks=[]
             print('[MRSM CASE START]',state,axis+'_'+('E0' if ecc_sign==0 else 'Eplus' if ecc_sign==1 else 'Eminus'),flush=True)
-            for row in rows:
-                T=row['period_s'];Sa=design_cd(T,config)*GRAVITY_M_S2
-                gamma_x=float(props['partiFactorM'+axis][row['mode']-1])
-                gm=sum(float(data['nodal_mass'].get(str(n),0.))*sum(float(ops.nodeEigenvector(n,row['mode'],j))**2 for j in (1,2,3)) for n in ns)
-                torque_generalized=0.
-                if ecc_sign:
-                    if eccentricity_properties is None:
-                        eccentricity_properties = _floor_eccentricity_properties(
-                            data, groups, floor_members, axis)
-                    for master_tag, breadth, mass in eccentricity_properties:
-                        torque_generalized += ecc_sign*.05*breadth*mass*ops.nodeEigenvector(master_tag,row['mode'],6)
-                desired_gamma=gamma_x+(torque_generalized/gm if gm else 0.)
-                # Native RSA can generate the same eigenvector displacement using any nonzero participation factor.
-                factors=[float(props.get(key,[0.]*len(rows))[row['mode']-1]) for key in ('partiFactorMX','partiFactorMY','partiFactorMZ','partiFactorRMX','partiFactorRMY','partiFactorRMZ')]
-                excitation=max(range(6),key=lambda j:abs(factors[j]));input_sa=Sa*desired_gamma/factors[excitation] if abs(factors[excitation])>1e-20 else 0.
-                # Exact ordinate at the mode period; the two equal values avoid interpolation error.
-                ops.responseSpectrumAnalysis(excitation+1,'-Tn',0.,6.,'-Sa',0.,0.,'-mode',row['mode'])
-                baseline=[np.asarray(ops.eleForce(e),float) for e in elements]
-                ops.reactions();baseline_reactions=np.asarray([ops.nodeReaction(n) for n in support_tags])
-                response_sign=1. if input_sa>=0 else -1.
-                ops.responseSpectrumAnalysis(excitation+1,'-Tn',0.,6.,'-Sa',abs(input_sa),abs(input_sa),'-mode',row['mode'])
-                ops.reactions();reactions=(np.asarray([ops.nodeReaction(n) for n in support_tags])-baseline_reactions)*response_sign;modal_reactions.append(reactions)
-                u=np.asarray([ops.nodeDisp(n) for n in display_ns]);forces=[np.asarray(ops.eleForce(e),float)-b for e,b in zip(elements,baseline)]
-                modal_u.append(u*response_sign);modal_f.append(np.concatenate(forces)*response_sign)
-                floor=np.asarray([ops.nodeDisp(g['master_tag'],dof) for g in groups]);h=np.diff([0.]+[g['master_xyz'][2]-data['base_z_m'] for g in groups]);modal_d.append(np.diff(np.r_[0.,floor])/h*response_sign)
-                if floor_edge_properties is None:
-                    floor_edge_properties = _prepare_floor_edges(data, groups, axis)
-                modal_edge.append(_modal_floor_edge_drifts(
-                    floor_edge_properties, axis, ops, dof, response_sign))
-                gamma = desired_gamma
-                if floor_shear_masses is None:
-                    floor_shear_masses = _prepare_floor_shear_masses(data, floor_members)
-                force_by_level = _modal_floor_shear_forces(
-                    floor_shear_masses, ops, row['mode'], dof, gamma, Sa)
-                modal_shear.append(np.cumsum(force_by_level[::-1])[::-1]);modal_V.append(gm*gamma_x*desired_gamma*Sa)
-                reaction=float(reactions[:,dof-1].sum());expected=modal_V[-1]
-                force_checks.append(dict(mode=row['mode'],modal_inertia_base_shear_kN=expected,modal_support_reaction_kN=reaction,error_kN=reaction+expected,error_percent=100*abs(reaction+expected)/max(1.,abs(expected))))
-            rho=cqc_matrix([r['omega_rad_s'] for r in rows],float(config.get('damping',.05)))
-            raw_V=float(combine(modal_V,rho));reference=calculate_esm(stories,period_s=float(config['T1_'+axis]),soil_type=config['soil'],zoning_factor_z=float(config['Z']),importance_factor_i=float(config['I']),limit_state=state,r_mu=float(config['rmu']),omega_u=float(config['omegau']),omega_s=float(config['omegas']),irregular=True,diagnostic_reference=True)
-            from components.nbc105.clause_07_modal_response_spectrum import force_scale_factor
-            scale=force_scale_factor(reference['base_shear_kN'],raw_V);u=combine(modal_u,rho);d=combine(modal_d,rho);shear=combine(modal_shear,rho)*scale;f=combine(modal_f,rho)*scale
-            amp=float(config['rmu']) if state=='ULS' else 1.
-            edge_d=combine(modal_edge,rho)*amp
-            # NBC force scale is deliberately not applied to displacement/drift; ESM kd is not an MRSM factor.
-            story_result=[dict(story_number=g['storey_number'],height_m=g['master_xyz'][2]-data['base_z_m'],elastic_displacement_m=float(u[display_ns.index(int(g['master_tag'])),dof-1]),design_displacement_m=float(u[display_ns.index(int(g['master_tag'])),dof-1]*amp),elastic_drift_ratio=float(d[i]),design_drift_ratio=float(max(edge_d[2*i:2*i+2])),master_design_drift_ratio=float(d[i]*amp),scaled_story_shear_kN=float(shear[i])) for i,g in enumerate(groups)]
-            write_csv(out/(state+'_'+case_axis+'_Drift_V132.csv'),drift_check(story_result,state,'ETABS_COMPARISON'))
-            write_csv(out/(state+'_'+case_axis+'_Modal_Force_Equilibrium_V132.csv'),force_checks)
-            support_envelope=combine(modal_reactions,rho)*scale
-            write_csv(out/(state+'_'+case_axis+'_Support_Reactions_V132.csv'),[dict(node_tag=n,**{('F'+str(j+1)+'_kN' if j<3 else 'M'+str(j-2)+'_kNm'):float(v) for j,v in enumerate(support_envelope[i])}) for i,n in enumerate(support_tags)])
-            sizes=[len(v) for v in forces];offset=0;force_rows=[]
-            for tag,size in zip(elements,sizes):
-                for j,value in enumerate(f[offset:offset+size]):force_rows.append(dict(element_tag=tag,global_component_index=j+1,scaled_modal_force=float(value),unit='kN for translational components; kN m for rotational components',note='CQC seismic envelope only; combine gravity separately and preserve action correlations for member design.'))
-                offset+=size
-            write_csv(out/(state+'_'+case_axis+'_Element_Force_Envelopes_V132.csv'),force_rows)
-            profile_path=out/(state+'_'+case_axis+'_CQC_Story_Response_Profile.csv')
-            write_csv(profile_path,[
-                dict(story_number=r["story_number"],height_m=r["height_m"],
-                     elastic_displacement_m=r["elastic_displacement_m"],
-                     design_displacement_m=r["design_displacement_m"],
-                     elastic_drift_ratio=r["elastic_drift_ratio"],
-                     design_drift_ratio=r["design_drift_ratio"],
-                     scaled_story_shear_kN=r["scaled_story_shear_kN"])
-                for r in story_result
-            ])
-            deformation=dict(nodes=display_nodes,limit_state=state,response_case=case_axis,dof_names=['Ux','Uy','Uz','Rx','Ry','Rz'],dof_availability=[True]*6,eccentricity_sign=ecc_sign,elements=[e['nodes'] for e in data['frames']+data['shells']],displacements={str(n):(u[j]*amp).tolist() for j,n in enumerate(display_ns)},note=state+' '+axis+' MRSM component-wise positive CQC envelope; not a simultaneous physical shape. Force base-shear scale is not applied.')
-            deformation['model_sha256']=model_signature
-            deformation_path=out/('Deformation_MRSM_'+state+'_'+case_axis+'_V132.json')
-            deformation_path.write_text(json.dumps(deformation),encoding='utf-8')
-            deformation_digest=sha256_file(deformation_path)
-            result=dict(model_sha256=model_signature,implementation_sha256=source_signature,modal_numeric_sha256=numeric_signature, support_case=selected_support, seismic_mass_policy=selected_mass, support_case_evidence=support_evidence, gravity_profile=__import__('os').environ.get('OPENSEES_GRAVITY_PROFILE','AS_CONFIGURED'),limit_state=state,axis=axis,accidental_eccentricity_sign=ecc_sign,unscaled_modal_base_shear_kN=raw_V,reference_ESM_base_shear_kN=reference['base_shear_kN'],force_scale=scale,scaled_modal_base_shear_kN=raw_V*scale,displacement_scale_from_7_5=1.,drift_amplification=amp,drift_basis='ETABS_COMPARISON',combination='CQC, equal modal damping',mass_participation_percent=modal['cumulative_U'+axis+'_percent'],stories=story_result,modal_base_shears_kN=modal_V,modal_rows=rows,units='kN m s; dimensionless Cd converted to m/s2 using 9.81',scope='Elastic model with inherent torsion plus signed 5 percent per-floor eccentric inertia torque; lumped floor influence vector on unchanged eigenmodes. Orthogonal member design combinations require review; member design not performed.',status='ANALYSIS COMPLETE / DESIGN COMBINATIONS REQUIRE REVIEW')
-            result['deformation_sha256']=deformation_digest
-            if structural_system_rows is not None:
-                result['structural_system_rows'] = structural_system_rows
-            relevant=[r['error_percent'] for r in force_checks if abs(r['modal_inertia_base_shear_kN'])>max(1.,max(abs(v) for v in modal_V)*1e-4)]
-            result['stiffness_review']='Gross in-plane elastic wall stiffness: review NBC Table 3-1; no compliance certification.'
-            result['modal_force_equilibrium_max_relevant_percent']=max(relevant or [0.])
-            result['modal_force_equilibrium_note']='Native elastic RSA force diagnostic about a gravity-preloaded geometric model; inspect residuals. 1 percent is an implementation review threshold, not an NBC-prescribed tolerance.'
-            if max(relevant or [0.])>1.:result['status']='FORCE EQUILIBRIUM NEEDS REVIEW - do not use member force envelopes for design'
-            from components.shared.response_recorders import write_recorder_index
-            write_recorder_index(
-                out, "modal_response_spectrum",
-                [
-                    (profile_path.name, [
-                        "story displacement", "story drift", "scaled story shear"]),
-                    (state+'_'+case_axis+'_Support_Reactions_V132.csv', [
-                        "component-wise CQC support reaction envelope"]),
-                    (state+'_'+case_axis+'_Element_Force_Envelopes_V132.csv', [
-                        "component-wise CQC element force envelope"]),
-                    ('Deformation_MRSM_'+state+'_'+case_axis+'_V132.json', [
-                        "component-wise CQC nodal displacement envelope"]),
-                    ('Modal_'+axis+'/Modal_Story_Mode_Shapes.csv', [
-                        "raw and normalized diaphragm/perimeter mode shapes"]),
-                ],
-                notes=[
-                    "CQC displacement, drift, support-reaction and force envelopes are independently combined components; they are not one simultaneous physical response state and must not be interpreted as a hysteresis path.",
-                    "Gravity effects and correlated member design combinations require separate review.",
-                ],
-                filename="Response_Recorder_Index_"+state+"_"+case_axis+".json",
-            )
+            with operation_timing(out, f"MRSM {case_axis} modal response and force recovery"):
+                for row in rows:
+                    T=row['period_s'];Sa=design_cd(T,config)*GRAVITY_M_S2
+                    gamma_x=float(props['partiFactorM'+axis][row['mode']-1])
+                    gm=sum(float(data['nodal_mass'].get(str(n),0.))*sum(float(ops.nodeEigenvector(n,row['mode'],j))**2 for j in (1,2,3)) for n in ns)
+                    torque_generalized=0.
+                    if ecc_sign:
+                        if eccentricity_properties is None:
+                            eccentricity_properties = _floor_eccentricity_properties(
+                                data, groups, floor_members, axis)
+                        for master_tag, breadth, mass in eccentricity_properties:
+                            torque_generalized += ecc_sign*.05*breadth*mass*ops.nodeEigenvector(master_tag,row['mode'],6)
+                    desired_gamma=gamma_x+(torque_generalized/gm if gm else 0.)
+                    # Native RSA can generate the same eigenvector displacement using any nonzero participation factor.
+                    factors=[float(props.get(key,[0.]*len(rows))[row['mode']-1]) for key in ('partiFactorMX','partiFactorMY','partiFactorMZ','partiFactorRMX','partiFactorRMY','partiFactorRMZ')]
+                    excitation=max(range(6),key=lambda j:abs(factors[j]));input_sa=Sa*desired_gamma/factors[excitation] if abs(factors[excitation])>1e-20 else 0.
+                    # Exact ordinate at the mode period; the two equal values avoid interpolation error.
+                    ops.responseSpectrumAnalysis(excitation+1,'-Tn',0.,6.,'-Sa',0.,0.,'-mode',row['mode'])
+                    baseline=[np.asarray(ops.eleForce(e),float) for e in elements]
+                    ops.reactions();baseline_reactions=np.asarray([ops.nodeReaction(n) for n in support_tags])
+                    response_sign=1. if input_sa>=0 else -1.
+                    ops.responseSpectrumAnalysis(excitation+1,'-Tn',0.,6.,'-Sa',abs(input_sa),abs(input_sa),'-mode',row['mode'])
+                    ops.reactions();reactions=(np.asarray([ops.nodeReaction(n) for n in support_tags])-baseline_reactions)*response_sign;modal_reactions.append(reactions)
+                    u=np.asarray([ops.nodeDisp(n) for n in display_ns]);forces=[np.asarray(ops.eleForce(e),float)-b for e,b in zip(elements,baseline)]
+                    modal_u.append(u*response_sign);modal_f.append(np.concatenate(forces)*response_sign)
+                    floor=np.asarray([ops.nodeDisp(g['master_tag'],dof) for g in groups]);h=np.diff([0.]+[g['master_xyz'][2]-data['base_z_m'] for g in groups]);modal_d.append(np.diff(np.r_[0.,floor])/h*response_sign)
+                    if floor_edge_properties is None:
+                        floor_edge_properties = _prepare_floor_edges(data, groups, axis)
+                    modal_edge.append(_modal_floor_edge_drifts(
+                        floor_edge_properties, axis, ops, dof, response_sign))
+                    gamma = desired_gamma
+                    if floor_shear_masses is None:
+                        floor_shear_masses = _prepare_floor_shear_masses(data, floor_members)
+                    force_by_level = _modal_floor_shear_forces(
+                        floor_shear_masses, ops, row['mode'], dof, gamma, Sa)
+                    modal_shear.append(np.cumsum(force_by_level[::-1])[::-1]);modal_V.append(gm*gamma_x*desired_gamma*Sa)
+                    reaction=float(reactions[:,dof-1].sum());expected=modal_V[-1]
+                    force_checks.append(dict(mode=row['mode'],modal_inertia_base_shear_kN=expected,modal_support_reaction_kN=reaction,error_kN=reaction+expected,error_percent=100*abs(reaction+expected)/max(1.,abs(expected))))
+            with operation_timing(out, f"MRSM {case_axis} CQC combination and case exports"):
+                rho=cqc_matrix([r['omega_rad_s'] for r in rows],float(config.get('damping',.05)))
+                raw_V=float(combine(modal_V,rho));reference=calculate_esm(stories,period_s=float(config['T1_'+axis]),soil_type=config['soil'],zoning_factor_z=float(config['Z']),importance_factor_i=float(config['I']),limit_state=state,r_mu=float(config['rmu']),omega_u=float(config['omegau']),omega_s=float(config['omegas']),irregular=True,diagnostic_reference=True)
+                from components.nbc105.clause_07_modal_response_spectrum import force_scale_factor
+                scale=force_scale_factor(reference['base_shear_kN'],raw_V);u=combine(modal_u,rho);d=combine(modal_d,rho);shear=combine(modal_shear,rho)*scale;f=combine(modal_f,rho)*scale
+                amp=float(config['rmu']) if state=='ULS' else 1.
+                edge_d=combine(modal_edge,rho)*amp
+                # NBC force scale is deliberately not applied to displacement/drift; ESM kd is not an MRSM factor.
+                story_result=[dict(story_number=g['storey_number'],height_m=g['master_xyz'][2]-data['base_z_m'],elastic_displacement_m=float(u[display_ns.index(int(g['master_tag'])),dof-1]),design_displacement_m=float(u[display_ns.index(int(g['master_tag'])),dof-1]*amp),elastic_drift_ratio=float(d[i]),design_drift_ratio=float(max(edge_d[2*i:2*i+2])),master_design_drift_ratio=float(d[i]*amp),scaled_story_shear_kN=float(shear[i])) for i,g in enumerate(groups)]
+                write_csv(out/(state+'_'+case_axis+'_Drift_V132.csv'),drift_check(story_result,state,'ETABS_COMPARISON'))
+                write_csv(out/(state+'_'+case_axis+'_Modal_Force_Equilibrium_V132.csv'),force_checks)
+                support_envelope=combine(modal_reactions,rho)*scale
+                write_csv(out/(state+'_'+case_axis+'_Support_Reactions_V132.csv'),[dict(node_tag=n,**{('F'+str(j+1)+'_kN' if j<3 else 'M'+str(j-2)+'_kNm'):float(v) for j,v in enumerate(support_envelope[i])}) for i,n in enumerate(support_tags)])
+                sizes=[len(v) for v in forces];offset=0;force_rows=[]
+                for tag,size in zip(elements,sizes):
+                    for j,value in enumerate(f[offset:offset+size]):force_rows.append(dict(element_tag=tag,global_component_index=j+1,scaled_modal_force=float(value),unit='kN for translational components; kN m for rotational components',note='CQC seismic envelope only; combine gravity separately and preserve action correlations for member design.'))
+                    offset+=size
+                write_csv(out/(state+'_'+case_axis+'_Element_Force_Envelopes_V132.csv'),force_rows)
+                profile_path=out/(state+'_'+case_axis+'_CQC_Story_Response_Profile.csv')
+                write_csv(profile_path,[
+                    dict(story_number=r["story_number"],height_m=r["height_m"],
+                         elastic_displacement_m=r["elastic_displacement_m"],
+                         design_displacement_m=r["design_displacement_m"],
+                         elastic_drift_ratio=r["elastic_drift_ratio"],
+                         design_drift_ratio=r["design_drift_ratio"],
+                         scaled_story_shear_kN=r["scaled_story_shear_kN"])
+                    for r in story_result
+                ])
+                deformation=dict(nodes=display_nodes,limit_state=state,response_case=case_axis,dof_names=['Ux','Uy','Uz','Rx','Ry','Rz'],dof_availability=[True]*6,eccentricity_sign=ecc_sign,elements=[e['nodes'] for e in data['frames']+data['shells']],displacements={str(n):(u[j]*amp).tolist() for j,n in enumerate(display_ns)},note=state+' '+axis+' MRSM component-wise positive CQC envelope; not a simultaneous physical shape. Force base-shear scale is not applied.')
+                deformation['model_sha256']=model_signature
+                deformation_path=out/('Deformation_MRSM_'+state+'_'+case_axis+'_V132.json')
+                deformation_path.write_text(json.dumps(deformation),encoding='utf-8')
+                deformation_digest=sha256_file(deformation_path)
+                result=dict(model_sha256=model_signature,implementation_sha256=source_signature,modal_numeric_sha256=numeric_signature, support_case=selected_support, seismic_mass_policy=selected_mass, support_case_evidence=support_evidence, gravity_profile=__import__('os').environ.get('OPENSEES_GRAVITY_PROFILE','AS_CONFIGURED'),limit_state=state,axis=axis,accidental_eccentricity_sign=ecc_sign,unscaled_modal_base_shear_kN=raw_V,reference_ESM_base_shear_kN=reference['base_shear_kN'],force_scale=scale,scaled_modal_base_shear_kN=raw_V*scale,displacement_scale_from_7_5=1.,drift_amplification=amp,drift_basis='ETABS_COMPARISON',combination='CQC, equal modal damping',mass_participation_percent=modal['cumulative_U'+axis+'_percent'],stories=story_result,modal_base_shears_kN=modal_V,modal_rows=rows,units='kN m s; dimensionless Cd converted to m/s2 using 9.81',scope='Elastic model with inherent torsion plus signed 5 percent per-floor eccentric inertia torque; lumped floor influence vector on unchanged eigenmodes. Orthogonal member design combinations require review; member design not performed.',status='ANALYSIS COMPLETE / DESIGN COMBINATIONS REQUIRE REVIEW')
+                result['deformation_sha256']=deformation_digest
+                if structural_system_rows is not None:
+                    result['structural_system_rows'] = structural_system_rows
+                relevant=[r['error_percent'] for r in force_checks if abs(r['modal_inertia_base_shear_kN'])>max(1.,max(abs(v) for v in modal_V)*1e-4)]
+                result['stiffness_review']='Gross in-plane elastic wall stiffness: review NBC Table 3-1; no compliance certification.'
+                result['modal_force_equilibrium_max_relevant_percent']=max(relevant or [0.])
+                result['modal_force_equilibrium_note']='Native elastic RSA force diagnostic about a gravity-preloaded geometric model; inspect residuals. 1 percent is an implementation review threshold, not an NBC-prescribed tolerance.'
+                if max(relevant or [0.])>1.:result['status']='FORCE EQUILIBRIUM NEEDS REVIEW - do not use member force envelopes for design'
+                from components.shared.response_recorders import write_recorder_index
+                write_recorder_index(
+                    out, "modal_response_spectrum",
+                    [
+                        (profile_path.name, [
+                            "story displacement", "story drift", "scaled story shear"]),
+                        (state+'_'+case_axis+'_Support_Reactions_V132.csv', [
+                            "component-wise CQC support reaction envelope"]),
+                        (state+'_'+case_axis+'_Element_Force_Envelopes_V132.csv', [
+                            "component-wise CQC element force envelope"]),
+                        ('Deformation_MRSM_'+state+'_'+case_axis+'_V132.json', [
+                            "component-wise CQC nodal displacement envelope"]),
+                        ('Modal_'+axis+'/Modal_Story_Mode_Shapes.csv', [
+                            "raw and normalized diaphragm/perimeter mode shapes"]),
+                    ],
+                    notes=[
+                        "CQC displacement, drift, support-reaction and force envelopes are independently combined components; they are not one simultaneous physical response state and must not be interpreted as a hysteresis path.",
+                        "Gravity effects and correlated member design combinations require separate review.",
+                    ],
+                    filename="Response_Recorder_Index_"+state+"_"+case_axis+".json",
+                )
             results[case_axis]=result;print('[MRSM COMPLETE]',state,case_axis,'| '+('centered e=0' if ecc_sign==0 else ('signed eccentricity +5% breadth' if ecc_sign==1 else 'signed eccentricity -5% breadth')),'| Vraw=',raw_V,'| force S=',scale,flush=True)
-    (out/'MRSM_Results_V132.json').write_text(json.dumps(results,indent=2),encoding='utf-8')
-    import matplotlib
-    matplotlib.use('Agg')
-    import matplotlib.pyplot as plt
-    fig,ax=plt.subplots(1,2,figsize=(11,6),layout='constrained')
-    for axis,res in results.items():
-        z=[r['height_m'] for r in res['stories']];ax[0].plot([r['scaled_story_shear_kN'] for r in res['stories']],z,label=axis);ax[1].plot([r['design_drift_ratio'] for r in res['stories']],z,label=axis)
-    ax[0].set(xlabel='Force-scaled storey shear (kN)',ylabel='Height (m)');ax[1].set(xlabel='Unscaled design drift ratio');ax[1].axvline(drift_limit_ratio(state),color='r',ls='--')
-    for a in ax:a.grid(alpha=.2);a.legend()
-    fig.savefig(out/'MRSM_Profiles_V132.png',dpi=160);plt.close(fig)
+    with operation_timing(out, "MRSM batch results and profile plots"):
+        (out/'MRSM_Results_V132.json').write_text(json.dumps(results,indent=2),encoding='utf-8')
+        import matplotlib
+        matplotlib.use('Agg')
+        import matplotlib.pyplot as plt
+        fig,ax=plt.subplots(1,2,figsize=(11,6),layout='constrained')
+        for axis,res in results.items():
+            z=[r['height_m'] for r in res['stories']];ax[0].plot([r['scaled_story_shear_kN'] for r in res['stories']],z,label=axis);ax[1].plot([r['design_drift_ratio'] for r in res['stories']],z,label=axis)
+        ax[0].set(xlabel='Force-scaled storey shear (kN)',ylabel='Height (m)');ax[1].set(xlabel='Unscaled design drift ratio');ax[1].axvline(drift_limit_ratio(state),color='r',ls='--')
+        for a in ax:a.grid(alpha=.2);a.legend()
+        fig.savefig(out/'MRSM_Profiles_V132.png',dpi=160);plt.close(fig)
     from OpenSees_MRSM_Reports_V134 import export_reports
     export_reports(out)
     return results
@@ -818,10 +838,8 @@ def review_saved_mrsm_batch(output_root, source_folder, selected_fields):
             return reviewed("NUMERIC_EVIDENCE_INCOMPLETE",
                             "Linked MRSM saved run is not accepted")
         run = run_raw.resolve()
-        exact_stage = stage.resolve()
-        if (len(run.parents) < 4 or run.parents[3] != exact_stage
-                or run.parents[2].name != "RUNS"
-                or run.parents[1].name != state):
+        state_root = stage.resolve() / "RUNS" / state
+        if state_root not in (run.parent, run.parent.parent):
             return reviewed("NUMERIC_EVIDENCE_INCOMPLETE",
                             "Saved MRSM run is outside the selected stage/state")
         checked = inspect_case_manifest(run, expected_stage="MRSM")
@@ -1044,7 +1062,8 @@ def launch(parent,folder):
                         if model_hash!=selected_model_sha:
                             raise ValueError('MRSM source model changed after batch selection; select current source again')
                         run_root=create_case_run(folder,'MRSM','MRSM_'+current['gravity_profile'],
-                                                 state=state,model_sha256=model_hash)
+                                                 state=state,model_sha256=model_hash,
+                                                 run_layout="STATE_RUN")
                         current_run=run_root
                         ledger.set_provenance(run_dir=str(run_root))
                         latest_result['run']=run_root
@@ -1130,7 +1149,8 @@ def launch(parent,folder):
                         from components.validation.seismic_review_bundle import bundle_seismic_review
                         if current_run is None:
                             raise ValueError('No MRSM output created')
-                        package=bundle_seismic_review(folder,current_run/'02_RESULTS',method="MRSM")
+                        with operation_timing(current_run, "MRSM review ZIP"):
+                            package=bundle_seismic_review(folder,current_run/'02_RESULTS',method="MRSM")
                         append("[MRSM_AUTO_REVIEW_ZIP] "+package["zip"]+"\n")
                     except Exception as pack_exc:
                         append("[MRSM_REVIEW_PACKAGING_FAILED] "+str(pack_exc)+"\\n")
@@ -1174,7 +1194,9 @@ def launch(parent,folder):
         def worker():
             try:
                 from components.validation.seismic_review_bundle import bundle_seismic_review
-                package=bundle_seismic_review(folder,selected,method='MRSM')
+                run_folder = selected.parent if selected.name == "02_RESULTS" else selected
+                with operation_timing(run_folder, "MRSM review ZIP"):
+                    package=bundle_seismic_review(folder,selected,method='MRSM')
                 append('[MRSM_REVIEW_ZIP] '+package['zip']+'\n')
                 operation('EXPORTED','MRSM review ZIP: '+package['zip'])
             except Exception as exc:
@@ -1192,7 +1214,9 @@ def launch(parent,folder):
         def worker():
             try:
                 from components.ui.organized_results import publish_mrsm_review
-                result=publish_mrsm_review(selected)
+                run_folder = selected.parent if selected.name == "02_RESULTS" else selected
+                with operation_timing(run_folder, "MRSM organized review ZIP"):
+                    result=publish_mrsm_review(selected)
                 append('[ORGANIZED_MRSM_RUN_ZIP] '+
                        result['zip_files']['MRSM_RUN']+'\n')
                 append('[ORGANIZED_MANIFEST] '+result['manifest']+'\n')

@@ -1,0 +1,85 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "0ac94d38869cade99383a9cde260b2b1d831a042",
+  "branch": "fix/20261206-uniform-run-audits",
+  "scope": "EXTEND the shared output contract and export ownership resolver",
+  "scope_basis": "The request linked the repository root and left TARGET_FOLDER blank. The first batch covers manifested run discovery and its project-wide consumers.",
+  "preflight": {
+    "contract_checked": true,
+    "physical_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_purpose": "GRAVITY_1.0D_1.0L including applicable assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_case_identity": "UNAVAILABLE"
+  },
+  "context_sources": [
+    "User directive and relevant ChatGPT project context",
+    "Repository root instructions, engineering rules, source guides and KNOWLEDGE_BASE",
+    "GitHub issues #136, #141 and #177, and merged PRs #521, #522 and #524",
+    "Two Codex collaborators independently reproduced the project audit mismatch"
+  ],
+  "unavailable_context": ["Private Claude, Claude Code and DeepSeek session history"],
+  "coverage": {
+    "baseline_tracked_paths_inventoried": 4472,
+    "baseline_directories_including_repository_root": 581,
+    "components_inputs_tracked_paths": 21,
+    "modified_implementation_and_test_paths": 6,
+    "reviewed_unchanged_caller_paths": 2,
+    "coverage_status": "PARTIAL. Inventory counts do not describe semantic coverage outside the listed symbols."
+  },
+  "reviewed_symbols": {
+    "components/inputs/output_contract.py": {
+      "baseline_blob": "0941e292b1f730e17bc272587bd19bf2f0a4af1c",
+      "symbols": ["create_case_run", "iter_stage_case_runs", "inspect_case_manifest"],
+      "evidence": "Both audit layouts use the existing manifest inspector. Archived manifest copies stay outside the run inventory."
+    },
+    "components/inputs/output_layout.py": {
+      "baseline_blob": "918919d2aa886ecd9013d7846fdf2805085f427b",
+      "symbols": ["export_root_for", "result_roots", "review_snapshots_for", "canonical_gravity_run_root"],
+      "evidence": "Selections beneath a stage RUNS directory retain the export owner even when names match stage or legacy aliases."
+    },
+    "tools/audit_stage_output_migration.py": {
+      "baseline_blob": "7b8d827c043d665f98f2ce16bcdfbbe660ff6ff7",
+      "symbols": ["audit_stage_migration", "export_uniform_inventory_excel"]
+    },
+    "tools/audit_uniform_output_structure.py": {
+      "baseline_blob": "f6e5f1c802a8b6e805e2956e2b67c6a114b58b20",
+      "symbols": ["audit_export_layout"]
+    },
+    "tools/RUN_FULL_OUTPUT_MIGRATION_AUDIT.py": {
+      "baseline_blob": "69104fa8f06802882c59954831c7fa6a1debccae",
+      "symbols": ["run_full_audit"]
+    },
+    "components/ui/application.py": {
+      "baseline_blob": "3c3d5986876252b27b3e7d701e1a8241b5666c78",
+      "symbols": ["_open_all_module_file_audit"]
+    }
+  },
+  "verification": {
+    "red": "Mixed Modal, MRSM, LTHA and NLTHA fixtures generated 31 false audit findings. Missing compact manifests, misplaced case-level manifests, historical run labels and stage-shaped aliases reproduced separately.",
+    "focused_pytest": "116 tests and 244 subtests passed. Includes gravity support scenarios and NBC load-purpose tests.",
+    "full_local_pytest": "4307 passed, 16 skipped and 3 failed. The baseline had 4301 passed, 16 skipped and the same 3 failures in the Cloud environment.",
+    "windows_ci_follow_up": "The first candidate exposed a test-only comparison of a Windows short temp path to a resolved path. The mixed-layout fixtures now resolve their roots before comparing paths.",
+    "all_module_audit_replay": "Two legitimate runs in each of Modal, MRSM, LTHA and NLTHA, zero layout issues, engineering acceptance NOT_VERIFIED.",
+    "static_stage_ownership": "467 active Python files, zero parse or enforced ownership violations. The reader/writer matrix retains 338 review candidates.",
+    "baseline_environment_failures": [
+      "tests/test_lfs_workbook_recovery.py::test_archive_without_git_uses_dialog_and_private_override",
+      "tests/test_lfs_workbook_recovery.py::test_no_git_does_not_try_network_for_pointer",
+      "tests/test_visual_workbench_reference_metrics.py::SavedReportPreflightTests::test_corrupt_last_case_keeps_all_previous_graphs"
+    ],
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "software_output_discovery": "TESTED",
+    "native_windows_saved_case_parity": "NOT_VERIFIED",
+    "source_checked": "NOT_VERIFIED",
+    "numerically_converged": "NOT_VERIFIED",
+    "etabs_opensees_matched": "NOT_VERIFIED",
+    "experiment_validated": "NOT_VERIFIED",
+    "code_accepted": "NOT_VERIFIED",
+    "whole_repository_output_migration": "PARTIAL"
+  },
+  "next_action": "On the private Windows export, run tools/RUN_FULL_OUTPUT_MIGRATION_AUDIT.py against one export containing both layouts, then reopen one compact and one historical saved run against their source fingerprints under issue #141."
+}

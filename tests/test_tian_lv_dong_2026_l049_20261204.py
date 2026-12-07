@@ -299,11 +299,17 @@ class ScopeAndIntegration(unittest.TestCase):
                 pass
         self.assertEqual(users, [])
 
-    def test_register_marks_keys_not_applied_to_model(self):
+    def test_register_limits_observed_consumption_to_the_reference_module(self):
         csv_path = ROOT / "LITERATURE" / "Components" / "VERIFIED_SOURCE_VALUES.csv"
-        rows = [r for r in csv.DictReader(open(csv_path, encoding="utf-8")) if r["Key"].startswith(S)]
+        with csv_path.open(encoding="utf-8", newline="") as stream:
+            rows = [r for r in csv.DictReader(stream) if r["Key"].startswith(S)]
         self.assertEqual(len(rows), 496)
-        self.assertEqual({r["Check"] for r in rows}, {"NOT_APPLIED_TO_MODEL"})
+        reference_module = Path(T.__file__).relative_to(ROOT).as_posix()
+        for row in rows:
+            if row["Check"] == "RUNTIME_CONSUMED":
+                self.assertEqual(row["Consumer"].partition(" (")[0], reference_module, row["Key"])
+            else:
+                self.assertEqual(row["Check"], "NOT_APPLIED_TO_MODEL", row["Key"])
 
     def test_every_public_function_carries_a_ref_tag(self):
         src = (ROOT / "components" / "sections" / "tian_lv_dong_2026_circular_brace.py").read_text(encoding="utf-8")

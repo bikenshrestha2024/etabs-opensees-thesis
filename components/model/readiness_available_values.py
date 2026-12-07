@@ -5,13 +5,21 @@ A sourced value is a candidate input, not an engineering acceptance decision.
 """
 from __future__ import annotations
 
-import hashlib
+import csv
+from hashlib import sha256
+from io import BytesIO
+from itertools import chain
 import json
 import math
 from pathlib import Path
 from uuid import uuid4
+from zipfile import BadZipFile
 
-from components.model.readiness import READINESS_CHECK_KEYS
+from components.model.readiness import READINESS_CHECK_KEYS, trial_only_material_basis
+
+LITERATURE_STATUS_INPUT = Path('00_SOURCE_MANIFEST') / 'Literature_Status.xlsx'
+NATIVE_SECTION_AUDIT = Path('01_ETABS_EXPORT') / '05_AUDITS' / 'ETABS_Native_NLTHA_Input_Audit.json'
+_LITERATURE_STATUSES = ('READ_IN_FULL', 'PARTIAL', 'NEEDS_CONTEXT', 'NOT_MARKED')
 
 
 def _sha256(path: Path) -> str:
@@ -43,6 +51,52 @@ def _read_obj(path: Path) -> dict:
     if not isinstance(result,dict):
         raise ValueError("Expected object in selected project input: "+str(path))
     return result
+
+
+def read_literature_status(path: Path) -> dict:
+    """Bind a reading-status sheet to indexed citations without adopting material values.
+
+    [REF docs/NLTHA_READINESS_WORKFLOW.md]
+    """
+    from openpyxl import load_workbook
+
+    index = Path(__file__).resolve().parents[2] / 'LITERATURE' / 'MASTER_LITERATURE_INDEX.csv'
+    with index.open(encoding='utf-8-sig', newline='') as stream:
+        indexed = {row['ID']: row for row in csv.DictReader(stream)}
+    raw = path.read_bytes()
+    book = load_workbook(BytesIO(raw), read_only=True, data_only=True)
+    statuses = {}
+    totals = dict.fromkeys(_LITERATURE_STATUSES, 0)
+    try:
+        rows = book['Status'].values
+        headers = next(rows, ())
+        fields = ('ID', 'Title', 'DOI', 'Read status')
+        if any(headers.count(field) != 1 for field in fields):
+            raise ValueError('Status sheet needs unique ID, Title, DOI and Read status columns')
+        positions = [headers.index(field) for field in fields]
+        for number, row in enumerate(rows, start=2):
+            if not any(value is not None for value in row):
+                continue
+            identifier, title, doi, status = (str(row[i] or '').strip() for i in positions)
+            source = indexed.get(identifier)
+            if (source is None or identifier in statuses
+                    or title != source['Title'].strip()
+                    or doi.casefold() != source['DOI'].strip().casefold()):
+                raise ValueError(f'Status row {number} has a duplicate ID or mismatched citation ({identifier})')
+            if status not in totals:
+                raise ValueError(f'Status row {number} has an unknown reading status ({status})')
+            statuses[identifier] = status
+            totals[status] += 1
+        if not statuses:
+            raise ValueError('Status sheet contains no indexed sources')
+    finally:
+        book.close()
+    return {
+        'source': {'path': str(path), 'sha256': sha256(raw).hexdigest(), 'bytes': len(raw)},
+        'reading_status_counts': totals,
+        'reading_status_by_index_id': statuses,
+        'scope': 'BIBLIOGRAPHIC_STATUS_ONLY',
+    }
 
 
 def _finite_number(value):
@@ -95,7 +149,9 @@ def _modal_candidate(root, data_sha):
         # Read every canonical candidate; retain at most one matching payload.
         # A second matching source, even after the former 40-file cap, blocks reuse.
         try:
-            for path in stage.glob(state + "/*/*/02_RESULTS/NBC105_Modal_V111.json"):
+            candidates = chain.from_iterable(stage.glob(f'{state}/{layout}/02_RESULTS/NBC105_Modal_V111.json')
+                                               for layout in ('*', '*/*'))
+            for path in candidates:
                 if not _local_source(root, path):
                     state_rejected += 1
                     continue
@@ -160,7 +216,7 @@ def _modal_candidate(root, data_sha):
     },valid_by_state
 
 
-def collect_available_project_values(model_script) -> dict:
+def collect_available_project_values(model_script, *, literature_workbook=None) -> dict:
     """[REF docs/source/components/model/readiness_available_values.py.md]
 
     Reuse only available *actual selected export* facts and the installed
@@ -194,6 +250,12 @@ def collect_available_project_values(model_script) -> dict:
     values={"source_config":project_config}
     if data:
         values["geometry"]=_summarize_geometry(data)
+        if data.get('frames') and 'frame_section_mapping' in cfg:
+            from components.nonlinear_time_history.source_model_handoff import literature_section_inventory
+            try:
+                values['section_assignments'] = literature_section_inventory(data, cfg)
+            except (TypeError, ValueError) as exc:
+                values['section_assignment_issue'] = str(exc)
         for key in ("gravity_by_pattern_kN","total_downward_load_kN"):
             if key in data:
                 values[key]=data[key]
@@ -213,8 +275,26 @@ def collect_available_project_values(model_script) -> dict:
         values["source_support_metadata"]={key:metadata[key] for key in (
             "support_count","source_support_count","physical_support_count",
             "source_edb_sha256","source_edb_path") if key in metadata}
-    serialized= root/"OpenSees_Complete_Model_Data_V118.json"
-    sha=sources.get(serialized.name,{}).get("sha256")
+    sha=sources.get('OpenSees_Complete_Model_Data_V118.json',{}).get('sha256')
+    native_path = root / NATIVE_SECTION_AUDIT
+    if _local_source(root, native_path):
+        try:
+            project_source = load('00_SOURCE_MANIFEST/PROJECT_CONTEXT.json')
+            raw = native_path.read_bytes()
+            native = json.loads(raw.decode('utf-8-sig'))
+            expected = project_source.get('source_edb_sha256') or metadata.get('source_edb_sha256')
+            if (not isinstance(native, dict) or native.get('schema') != 'ETABS_NATIVE_NLTHA_INPUT_AUDIT_V1'
+                    or native.get('source_unchanged') is not True or not isinstance(expected, str)
+                    or len(expected) != 64 or native.get('source_edb_sha256') != expected):
+                raise ValueError('Native NLTHA input audit does not match the selected project source EDB SHA-256')
+            if not sha or native.get('assembled_model_sha256') != sha:
+                raise ValueError('Native NLTHA input audit does not match the selected assembled model SHA-256')
+            values['etabs_native_section_inputs'] = native
+            sources['ETABS_NATIVE_NLTHA_INPUT_AUDIT'] = {
+                'path': str(native_path), 'sha256': sha256(raw).hexdigest(), 'bytes': len(raw),
+            }
+        except (OSError, ValueError) as exc:
+            values['etabs_native_section_inputs_issue'] = str(exc)
     modal_ref,modal_by_state=_modal_candidate(root,sha)
     if modal_by_state:
         values["modal_mass_screen_by_state"]=modal_by_state
@@ -239,6 +319,14 @@ def collect_available_project_values(model_script) -> dict:
         "boundary_fsam":fsam["boundary"],
         "boundary_mapping":"NOT_AVAILABLE_FROM_CURRENT_MODEL_AND_NOT_ASSIGNED",
     }
+    workbook=Path(literature_workbook).expanduser() if literature_workbook else root/LITERATURE_STATUS_INPUT
+    if literature_workbook or _local_source(root, workbook):
+        try:
+            status = read_literature_status(require_unlinked_export_path(workbook).resolve())
+            sources['LITERATURE_STATUS_WORKBOOK'] = status.pop('source')
+            values['literature_reading_status'] = status
+        except (OSError, ValueError, KeyError, ImportError, BadZipFile) as exc:
+            values['literature_status_issue'] = str(exc)
     missing=[]
     if not cfg.get("nonlinear_materials_file"):
         missing.append("nonlinear_materials_file")
@@ -246,6 +334,10 @@ def collect_available_project_values(model_script) -> dict:
         missing.append("nonlinear_wall_fsam_tags")
     if cfg.get("nonlinear_parameters_reviewed") is not True:
         missing.append("nonlinear_parameters_reviewed")
+    basis=cfg.get('nonlinear_parameters_review_basis')
+    if trial_only_material_basis(basis):
+        missing.append('project_material_calibration')
+        values['parameter_review_basis'] = basis
     if cfg.get("nonlinear_materials_file"):
         raw=Path(cfg["nonlinear_materials_file"]).expanduser()
         mat=raw if raw.is_absolute() else root/raw
@@ -264,7 +356,7 @@ def collect_available_project_values(model_script) -> dict:
             "tags":cfg["nonlinear_wall_fsam_tags"],
             "meaning":"CONFIGURED_MAPPING_NOT_GEOMETRY_OR_CYCLICALLY_VALIDATED"}
     from components.model.readiness_gui import available_evidence
-    _hints,discovered=available_evidence(model,with_metadata=True)
+    _hints,discovered=available_evidence(model,with_metadata=True,config=cfg)
     checks={}
     for key in READINESS_CHECK_KEYS:
         paths=[p for p in discovered.get(key,()) if _local_source(root,Path(p))]
@@ -291,7 +383,7 @@ def collect_available_project_values(model_script) -> dict:
     }
 
 
-def attach_available_values_to_draft(model_script, draft_path):
+def attach_available_values_to_draft(model_script, draft_path, *, literature_workbook=None):
     """[REF docs/source/components/model/readiness_available_values.py.md]
     Store source-backed values in a current UNAPPROVED draft; preserve review.
     """
@@ -302,15 +394,18 @@ def attach_available_values_to_draft(model_script, draft_path):
     draft=draft.resolve()
     if draft.parent!=model.parent:
         raise ValueError("Readiness draft must belong to selected model folder")
-    data=_read_obj(draft)
+    raw=draft.read_bytes()
+    before=sha256(raw).hexdigest()
+    data=json.loads(raw.decode('utf-8-sig'))
+    if not isinstance(data,dict):
+        raise ValueError('Expected a JSON object in the readiness draft')
     if data.get("approved_for_nltha") is True:
         raise ValueError("Cannot change an approved human readiness manifest")
     if (str(Path(str(data.get("model_script",""))).expanduser().resolve())!=str(model)
             or data.get("model_script_sha256")!=_sha256(model)):
         raise ValueError("Readiness model binding mismatch; rebind the UNAPPROVED draft first")
-    snapshot=collect_available_project_values(model)
+    snapshot=collect_available_project_values(model,literature_workbook=literature_workbook)
     # Re-read before the atomic write so a concurrently edited review is never overwritten.
-    before=_sha256(draft)
     data["available_project_values"]=snapshot
     if _sha256(draft)!=before:
         raise RuntimeError("Readiness draft changed during value collection; refused overwrite")

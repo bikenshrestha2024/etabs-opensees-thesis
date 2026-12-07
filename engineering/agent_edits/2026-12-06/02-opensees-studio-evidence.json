@@ -1,0 +1,51 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "b0430ec669bc36411e46016b184691cecb8e19c4",
+  "branch": "fix/20261206-opensees-studio-evidence",
+  "target_folder": "02_OPENSEES",
+  "scope": "Review the second numbered workflow gateway and harden its linked Studio evidence import and summary publication.",
+  "coverage": {
+    "tracked_gateway_files": 1,
+    "gateway_files_read": ["02_OPENSEES/README.md"],
+    "traced_entry_points": ["35_VERIFICATION_STUDIO.py", "tools/verification_studio/ETABS_OpenSees_Verification_Studio_ALL_IN_ONE.py", "components/model/readiness_dashboard_gui.py", "tools/verification_studio/import_verified_runs.py"],
+    "reviewed_behavior": "Standalone report layout and case stamps, dashboard import arguments, shared source and output path validation, public-facing operator instructions.",
+    "coverage_status": "PARTIAL. Production gravity, modal, response-spectrum and NLTHA solver implementations require separate case-bound evidence."
+  },
+  "preflight": {
+    "read_first_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "100% dead plus 100% applicable live load including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "native_project_edb_workbook_and_mapping": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The CLI previously rejected a valid Studio run root. The shared importer now accepts a run or its cases directory and identifies missing cases in partial runs.",
+    "Dashboard imports selected inside a stage could write a nested project review folder. Dashboard and CLI now resolve the same owning export and canonical summary path with --project.",
+    "Explicit summary output could overwrite a raw input or another project's file. The writer checks source paths and aliases, protects existing unrelated files and publishes JSON atomically.",
+    "Rejection messages could echo a private path from arbitrary input metadata. Summary status diagnostics are controlled and solver and Studio versions use bounded tokens.",
+    "The README pointed at an obsolete readiness logs path. The current project-owned log directory is now documented."
+  ],
+  "verification": {
+    "baseline_replay": "Observed a false rejection for a valid run root, a byte change to B01.json when selected as the output and a synthetic private path copied into a rejected summary. Targeted regression tests failed before the correction.",
+    "offline_studio_suite": "21 passed",
+    "focused_repository_suite": "55 passed and 47 subtests passed",
+    "native_component_replay": "The current standalone launcher ran B01–B12 locally, producing 11 native component passes, one analytical pass and 58 passing metrics. The source-bound summary round trip returned EVIDENCE_CONSISTENT and kept thesis model equivalence NOT_VERIFIED.",
+    "methods": ["Superpowers test-driven debugging and verification", "Context7 Python documentation", "GitHub", "OpenSeesPy component launcher", "pytest and unittest"],
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "studio_import_and_publication": "TESTED",
+    "standalone_openSeespy_component_benchmarks": "REPLAYED",
+    "native_windows_dashboard_replay": "NOT_VERIFIED",
+    "native_etabs_project_equivalence": "NOT_VERIFIED",
+    "whole_repository_output_ownership": "PARTIAL"
+  },
+  "next_actions": [
+    "On the private Windows export, open the dashboard from a nested run folder, import a saved Studio run and confirm the owning export summary, log and input fingerprints.",
+    "Review raw Studio launch routing before changing standalone output defaults. Preserve the portable standalone launcher outside the repository.",
+    "Continue with the 03_INTEGRATION gateway and trace how verified reports are discovered across ETABS and OpenSees stages."
+  ]
+}

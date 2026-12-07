@@ -1,0 +1,55 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "baseline": "a71775e87246e4f18071bf197cddd7f391489fa7",
+  "scope": "Inspect the numbered workflow gateways in order and align managed NLTHA folder manifests with the published input check or short-pair outcome.",
+  "folder_checks": [
+    {
+      "folder": "01_ETABS",
+      "verified": "Both export folder launchers resolve the same owner and publish a local audit and relative stage index. The folder, mirror and output-layout suite passed 52 tests and 6 subtests with one skip."
+    },
+    {
+      "folder": "02_OPENSEES",
+      "verified": "The managed Stage 38 input-check manifest previously stayed CREATED and a verified short XY/YX result was labeled INCOMPLETE. Both mismatches reproduced in tests. The shared status contract now recognizes the published input-only and truncated trial outcomes. A real Kobe managed source check verified the canonical result location, matching status and NOT_VERIFIED structural acceptance."
+    },
+    {
+      "folder": "03_INTEGRATION",
+      "verified": "29 source-selection and comparison regressions passed. Existing full-solver readers require their original completion status."
+    },
+    {
+      "folder": "04_PYTHON",
+      "verified": "The module-boundary CLI published its managed diagnostic run. It scanned 965 active modules with no forbidden imports or parse failures."
+    },
+    {
+      "folder": "05_AI_TOKEN_SAVING",
+      "verified": "The source-discovery CLI wrote its managed run for the reviewed commit with zero AST errors. The inventory leaves semantic review unverified."
+    },
+    {
+      "folder": "06_RESEARCH",
+      "verified": "The literature inventory wrote its manifested output to the owning export, and the regenerated NLTHA citation map passed its currency check."
+    },
+    {
+      "folder": "07_REVIEW_MAIN",
+      "verified": "The baseline QA navigation test expected identifiers absent from the published P-Delta answer. The test now checks the answer's explicit gravity-only dynamic and signed-EL sensitivity conditions. All four review-navigation tests passed."
+    }
+  ],
+  "physical_scope": {
+    "physical_supports": 32,
+    "wall_mesh_points": 44,
+    "full_gravity": "1.0D + 1.0L",
+    "seismic_weight": "NBC 105:2025 Table 5-1",
+    "changes": []
+  },
+  "verification": {
+    "focused_suite": "118 passed and 314 subtests passed, including managed input, verified trial and full-pair publication, source hash and accepted history gates, output routing and run discovery.",
+    "waveforms": "The current matched source verifier passed the four selected Kobe and Gorkha component hashes. Gorkha's two matched series have 64589 samples at 0.005 s and end together at 322.940 s. The existing source-processing disposition is still required for a Stage 38 solve.",
+    "native_acceptance": "The output-status tests use solver-free fixtures. The real managed Kobe input check is source-side evidence. No structural approval follows from either check."
+  },
+  "native_follow_up": {
+    "kobe_solver_baseline": "a71775e87246e4f18071bf197cddd7f391489fa7",
+    "archived_building_sha256": "87b1d859cda13429d71fe1716ef20779f59d65e56ae2c7316ad5971209b3460c",
+    "kobe_diagnostic": "Both XY and YX reached 0.050 s with eleven accepted states including frozen gravity. Stage 38 independently verified both outputs.",
+    "gorkha_diagnostic": "Both registered matched files end at 322.940 s. Stage 38 did not enter the building solver because the existing source-processing review is open. The isolated Gorkha and Kobe windows completed.",
+    "post_merge_focused_suite": "203 passed, one skipped and 352 subtests passed."
+  }
+}

@@ -7,6 +7,8 @@ import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from zipfile import ZipFile
 
 from components.equivalent_static.organized_exports import (
@@ -60,8 +62,11 @@ class ESMCanonicalLegacySplitTests(unittest.TestCase):
             linked = legacy / "ETABS_Linked_ESM"
             linked.mkdir()
             (linked / "Evidence.txt").write_text("legacy linked evidence", encoding="utf-8")
-            first = build_combined_esm_export(legacy)
-            second = build_combined_esm_export(canonical)
+            log = StringIO()
+            with redirect_stdout(log):
+                first = build_combined_esm_export(legacy)
+                second = build_combined_esm_export(canonical)
+            self.assertEqual(log.getvalue().count("[TIMING] ESM combined workbook and ZIP | completed |"), 2)
             self.assertEqual(second["zip"], first["zip"])
             self.assertEqual(second["folder"], first["folder"])
             with ZipFile(second["zip"]) as zipped:

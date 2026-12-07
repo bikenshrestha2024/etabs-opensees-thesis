@@ -5,6 +5,7 @@ claim a full building analysis or calibrated E-SFI-MVLEM-3D behavior.
 """
 import csv
 import json
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -148,6 +149,25 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
             native.verify_full_duration_pair_outputs(
                 self.root, self.config, self.cases, source_pair=pair)
 
+    def test_short_pair_requires_the_requested_endpoint_in_each_saved_history(self):
+        pair = self._source_pair_fixture()
+        pair['runtime_duration_s'] = 40.94
+        config = dict(self.config, duration_s=.01)
+        for index, case in enumerate(self.cases):
+            case.update(status='COMPLETED_TRUNCATED_TRIAL', full_record_duration_s=40.94,
+                        record_sha256=REGISTERED_FIXTURE_DIGEST)
+            case['completion_gate'].update(status='TRUNCATED_DIAGNOSTIC',
+                                           full_record_completed=False, full_record_duration_s=40.94)
+            self._save_case_metadata(index)
+        evidence = native.verify_truncated_pair_outputs(self.root, config, self.cases, source_pair=pair)
+        self.assertEqual({case['last_time_s'] for case in evidence.values()}, {.01})
+        self.assertEqual({case['full_record_duration_s'] for case in evidence.values()}, {40.94})
+        self.assertEqual(evidence['YX']['status'], 'TRUNCATED_PAIRED_NUMERIC_SCREEN_NOT_DESIGN_APPROVAL')
+        path = self.root / 'YX' / 'Building_Nonlinear_history.csv'
+        path.write_text('time_s,Storey_25_UX_m\n0,0\n0.005,0.002\n', encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'YX accepted states / recorded duration'):
+            native.verify_truncated_pair_outputs(self.root, config, self.cases, source_pair=pair)
+
     def test_requested_run_mode_requires_both_orientations_to_match(self):
         trial = "COMPLETED_TRUNCATED_TRIAL"
         full = "COMPLETED_EXPLORATORY_RECORD"
@@ -167,7 +187,10 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
                                     for orientation, status in zip(("XY", "YX"), statuses)]}
                 with patch.object(native, "preflight_existing_model", return_value=preflight):
                     if duration > 0 and statuses == (trial, trial):
-                        status = native.run_existing_model_nltha(config, executor=lambda _: result)
+                        with patch.object(native, 'verify_truncated_pair_outputs', return_value={
+                                d: {'source_model_sha256': DIGEST_MODEL} for d in ('XY', 'YX')}) as verify:
+                            status = native.run_existing_model_nltha(config, executor=lambda _: result)
+                            verify.assert_called_once()
                         self.assertEqual(status["status"], "EXPLORATORY_TRUNCATED_TRIAL_ONLY")
                     else:
                         with self.assertRaisesRegex(RuntimeError, "expected.*COMPLETED_"):
@@ -175,6 +198,107 @@ class CompletedExistingNLTHAEvidence(unittest.TestCase):
                         status = json.loads((output / "DIRECT_EXISTING_NLTHA_STATUS.json")
                                             .read_text(encoding="utf-8"))
                         self.assertEqual(status["status"], "NATIVE_NLTHA_INCOMPLETE")
+
+    def test_completed_manifest_follows_the_verified_pair_report(self):
+        export = self.root / "export"
+        export.mkdir()
+        config = dict(self.config, model_folder=str(export), output_dir=str(export),
+                      analysis_intent="RESEARCH_DIAGNOSTIC", soil_c_primary_nltha=False)
+        preflight = {"model_files_sha256": {"OpenSees_Complete_Model_Data_V118.json": DIGEST_MODEL}}
+        record_case_status = native.record_case_status
+
+        def copy_saved_pair(settings):
+            output = Path(settings["output_dir"])
+            for orientation in ("XY", "YX"):
+                shutil.copytree(self.root / orientation, output / orientation)
+            return {"cases": self.cases}
+
+        def check_completion(run, state, **kwargs):
+            if state == "COMPLETED_SOLVER_ONLY":
+                file = run / "02_RESULTS/DIRECT_EXISTING_NLTHA_STATUS.json"
+                saved = json.loads(file.read_bytes())
+                self.assertEqual(saved["status"], "EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN")
+                self.assertEqual(set(saved["independently_checked_case_histories"]), {"XY", "YX"})
+            return record_case_status(run, state, **kwargs)
+
+        with (patch.object(native, "preflight_existing_model", return_value=preflight),
+              patch.object(native, "record_case_status", side_effect=check_completion)):
+            report = native.run_existing_model_nltha(config, executor=copy_saved_pair)
+        output = Path(report["output_dir"])
+        manifest = json.loads((output.parent / "00_INPUT_SOURCE/CASE_MANIFEST.json").read_bytes())
+        self.assertEqual(manifest["solver_status"], "COMPLETED_SOLVER_ONLY")
+
+    def test_managed_short_trial_manifest_records_verified_diagnostic(self):
+        from components.inputs.output_contract import inspect_case_manifest
+
+        export = self.root / "export"
+        export.mkdir()
+        config = dict(self.config, model_folder=str(export), output_dir=str(export),
+                      analysis_intent="RESEARCH_DIAGNOSTIC", duration_s=.01)
+        pair = self._source_pair_fixture()
+        pair["runtime_duration_s"] = 40.94
+        preflight = {"model_files_sha256": {"OpenSees_Complete_Model_Data_V118.json": DIGEST_MODEL},
+                     "matched_component_pair_source": pair}
+        for index, case in enumerate(self.cases):
+            case.update(status="COMPLETED_TRUNCATED_TRIAL", full_record_duration_s=40.94,
+                        record_sha256=REGISTERED_FIXTURE_DIGEST)
+            case["completion_gate"].update(status="TRUNCATED_DIAGNOSTIC", full_record_completed=False,
+                                           full_record_duration_s=40.94)
+            self._save_case_metadata(index)
+
+        def copy_saved_pair(settings):
+            for orientation in ("XY", "YX"):
+                shutil.copytree(self.root / orientation, Path(settings["output_dir"]) / orientation)
+            return {"cases": self.cases}
+
+        with patch.object(native, "preflight_existing_model", return_value=preflight):
+            report = native.run_existing_model_nltha(config, executor=copy_saved_pair)
+
+        self.assertEqual(report["status"], "EXPLORATORY_TRUNCATED_TRIAL_ONLY")
+        self.assertEqual(set(report["independently_checked_case_histories"]), {"XY", "YX"})
+        output = Path(report["output_dir"])
+        manifest = inspect_case_manifest(output.parent, expected_stage="NLTHA")
+        self.assertTrue(manifest["valid"], manifest["issues"])
+        self.assertEqual(manifest["solver_status"], report["status"])
+        self.assertEqual(manifest["engineering_acceptance"], "NOT_VERIFIED")
+
+    def test_failed_status_publication_keeps_original_solver_error_and_marks_case_failed(self):
+        export = self.root / "export"
+        export.mkdir()
+        config = dict(self.config, model_folder=str(export), output_dir=str(export),
+                      analysis_intent="RESEARCH_DIAGNOSTIC")
+        preflight = {"model_files_sha256": {"OpenSees_Complete_Model_Data_V118.json": DIGEST_MODEL}}
+        status_name = "DIRECT_EXISTING_NLTHA_STATUS.json"
+        write_text = Path.write_text
+        replace = native.os.replace
+
+        def deny_failure_status(path, content):
+            if Path(path).name == status_name and json.loads(content)["status"] == "NATIVE_NLTHA_INCOMPLETE":
+                raise OSError("simulated failure status publication error")
+
+        def check_write(path, data, *args, **kwargs):
+            deny_failure_status(path, data)
+            return write_text(path, data, *args, **kwargs)
+
+        def check_replace(source, target):
+            if Path(target).name == status_name:
+                deny_failure_status(target, Path(source).read_bytes())
+            return replace(source, target)
+
+        def fail_transient(_settings):
+            raise RuntimeError("synthetic native transient failure")
+
+        with (patch.object(native, "preflight_existing_model", return_value=preflight),
+              patch.object(Path, "write_text", check_write),
+              patch.object(native.os, "replace", check_replace)):
+            with self.assertRaisesRegex(RuntimeError, "synthetic native transient failure") as caught:
+                native.run_existing_model_nltha(config, executor=fail_transient)
+
+        status_file, = export.rglob(status_name)
+        self.assertEqual(json.loads(status_file.read_bytes())["status"], "NATIVE_NLTHA_STARTED")
+        manifest = status_file.parents[1] / "00_INPUT_SOURCE/CASE_MANIFEST.json"
+        self.assertEqual(json.loads(manifest.read_bytes())["solver_status"], "FAILED")
+        self.assertIn("simulated failure status publication error", " ".join(caught.exception.__notes__))
 
     def test_history_rejects_extra_and_missing_fields(self):
         path = self.root / "XY" / "Building_Nonlinear_history.csv"

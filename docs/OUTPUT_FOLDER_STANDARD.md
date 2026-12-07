@@ -18,13 +18,21 @@ Every new analysis run writes to one identified directory. The layout is created
     07_EXPORT_ZIP/      zip archive of the run
 ```
 
-The run id is `YYYYmmddTHHMMSS_ffffffZ_<8 hex>` (UTC stamp plus a random hash); a new directory is created on every call and an existing one is never reused. `<stage folder>`, `<state>` and `<case>` are single Windows-portable path segments validated by `output_layout.canonical_stage_folder` and `output_contract.safe_component`. Nothing else may sit directly in the run directory, and no entry may be a symbolic link.
+`CASE_RUN` uses the tree above and a run ID of `YYYYmmddTHHMMSS_ffffffZ_<8 hex>`. `STATE_RUN` uses `RUNS/<state>/<run-id>` with a run ID of `YYYYmmddTHHMMSSZ_<8 hex>` and keeps the case identity in `00_INPUT_SOURCE/CASE_MANIFEST.json`. Modal, MRSM, LTHA and NLTHA use `STATE_RUN` for new contract-aware runs. Modal puts `07_EXPORT_ZIP` at the stage root. The timestamp is UTC and the suffix is random. Each call creates a unique directory. Stage, state and case names use Windows-portable path segments. Run entries are the declared subfolders and must be real directories.
+
+Both layouts can coexist. The [project-wide audits](architecture/UNIFORM_OUTPUT_STRUCTURE_20261122.md#metadata-only-audit) inspect each run once at its contract depth and report missing manifests at the run's expected input path.
 
 ## Status vocabulary
 
 `CASE_MANIFEST.json` (schema `ETABS_OPENSEES_OUTPUT_CASE_V1`) records `solver_status`, one of `output_contract.STATUSES`:
 `CREATED`, `RUNNING`, `COMPLETED_SOLVER_ONLY`, `FAILED`, `INTERRUPTED`, `INCOMPLETE`, `VERIFIED_ETABS_EQUIVALENCE`.
 `structural_acceptance` is `NOT_VERIFIED` until a human engineering review sets `VERIFIED_BY_ENGINEERING_REVIEW`. A solver status, and a layout audit PASS (`LAYOUT_ONLY_NOT_ENGINEERING_ACCEPTANCE`), are never engineering acceptance. `VERIFIED_ETABS_EQUIVALENCE` in a manifest is itself reported as `MANUAL_ENGINEERING_CERTIFICATION_REQUIRED`.
+
+Shared status updates check that the manifest still has the inspected SHA-256
+before editing it and again before replacing it. If either check detects a
+change, the later manifest stays in place. Shared JSON and CSV writers reject
+linked destinations, including detectable Windows junctions. The digest checks
+do not lock the file against other processes. [Publication contract](source/components/inputs/output_contract.py.md)
 
 ## Where else things go
 
@@ -50,4 +58,4 @@ Old outputs stay where they are; the audit tool reports them as non-conforming r
 
 ## Canonical `07_EXPORT_ZIP` owner (2026-11-22)
 
-All **new** local review ZIPs must live in the selected source-case's `07_EXPORT_ZIP`, including gravity, mesh diagnostics, ESM, MRSM, LTHA, NLTHA and independent native checks. Non-ZIP source/solver reports remain in their original slots; old ZIPs remain at their original paths. A solved modal case may have an empty `07_EXPORT_ZIP` when export was not requested. Read the [cross-module migration and security contract](architecture/20261122_CANONICAL_REVIEW_ZIP_ROUTING.md).
+New local review ZIPs use the owning `07_EXPORT_ZIP` destination. Compact Modal runs use the stage folder's ZIP destination. Historical Modal runs use their case-local destination. Gravity, mesh diagnostics, ESM, MRSM, LTHA, NLTHA and independent native checks follow their existing stage or run publication contracts. See the [cross-module migration and security contract](architecture/20261122_CANONICAL_REVIEW_ZIP_ROUTING.md).

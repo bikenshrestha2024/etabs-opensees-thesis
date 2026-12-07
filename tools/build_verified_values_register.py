@@ -66,6 +66,10 @@ def consumers() -> dict:
     # documented differences between this paper's calibration and the PEER 2015/12 specimen listing held in the cards
     out["kolozvari2019.fsam.eta_slender"] = ("PEER_Web_ESFI_Patch fsam.nu (PEER 2015/12 prints 0.8)", fs["nu"], "DIFFERS_DOCUMENTED")
     out["kolozvari2019.steel.a2_default"] = ("PEER_Web_ESFI_Patch wall_steel.cR2 (PEER 2015/12 prints 0.0015)", ws["cR2"], "DIFFERS_DOCUMENTED")
+    # L107 independently calibrates the planar benchmark for the same specimen as L006 Appendix B.3.
+    out["kolozvari2015ii.fsam.eta"] = ("PEER_Web_ESFI_Patch fsam.nu", fs["nu"], "DIFFERS_DOCUMENTED")
+    out["kolozvari2015ii.fsam.RW_A15_P10_S78.alpha"] = ("PEER_Web_ESFI_Patch fsam.alpha", fs["alpha"], "DIFFERS_DOCUMENTED")
+    out["kolozvari2015ii.steel.a2"] = ("PEER_Web_ESFI_Patch wall_steel.cR2", ws["cR2"], "DIFFERS_DOCUMENTED")
     # PEER Report 2015/12 (L006) values printed in its RW-A15-P10-S78 example match the cards
     out["peer2015_12.fsam.example_RW_A15_P10_S78.nu"] = ("PEER_Web_ESFI_Patch fsam.nu", fs["nu"])
     out["peer2015_12.fsam.example_RW_A15_P10_S78.alfadow"] = ("PEER_Web_ESFI_Patch fsam.alpha", fs["alpha"])
@@ -115,8 +119,12 @@ def consumers() -> dict:
     out["bosco2008.hoop.eps_shu"] = ("column_confinement_option.ASSUMPTIONS hoop_ultimate_strain_sensitivity (high case)", max(cco.ASSUMPTIONS["hoop_ultimate_strain_sensitivity"]))
     for _k14 in ("niroomandi2016.ecu.coeff", "bosco2008.ecu.coeff"):
         out[_k14] = ("column_confinement_option.ASSUMPTIONS ecu_coefficients (k = 1.4 option)", max(cco.ASSUMPTIONS["ecu_coefficients"]))
-    for _k04 in ("niroomandi2016.ecu.base", "bosco2008.ecu.base"):
-        out[_k04] = ("mander_confinement.ultimate_strain_energy_balance base term (value at rho_s -> 0)", mc.ultimate_strain_energy_balance(1e-300, 1.0, 1.0, 1.0, coefficient=1.0))
+    for source, consumer in (("niroomandi2016", "niroomandi2016_wall_fe.ultimate_strain"),
+                             ("bosco2008", "bosco2008_rc_member_stiffness.confined_ultimate_strain")):
+        out[f"{source}.ecu.base"] = (
+            f"{consumer} reads the source value; cross-check against the shared closed-form default (rho_s -> 0)",
+            mc.ultimate_strain_energy_balance(1e-300, 1.0, 1.0, 1.0, coefficient=1.0),
+        )
     out["bosco2008.Lsp.coeff"] = ("shegay2019.nz.Lp.sp_coeff used by wall_deformation_capacity.nz_lsp (same printed 0.022)", vsv.value("shegay2019.nz.Lp.sp_coeff"))
     out["niroomandi2016.Ec_coeff"] = ("REGISTER CROSS-CHECK ONLY, no code consumer: mander1988.Ec_coeff (same printed 5000 sqrt(f'c)); production concrete_grade uses the IS 456 5000 sqrt(fck) on cube strength, a different formula", vsv.value("mander1988.Ec_coeff"))
     # Kolozvari et al. (2018) RW-A15-P10-S78 (Table 2) against the wall reference profile that the cards were built from
@@ -151,11 +159,16 @@ def rows() -> list:
     out = []
     for k in vsv.keys():
         v = vsv.get(k)
+        # Keep independent catalog comparisons and actual solver wiring visible together.
+        peer_consumer = next((module.removesuffix('.py') for module in _RUNTIME.get(k, ())
+                              if module.endswith(('material_source_sets.py', 'wall_boundary_mapping.py'))), None)
         if k in cons:
             desc, cv, *flag = cons[k]
             flag = [f for f in flag if f]
             ok = math.isclose(cv, v.value, rel_tol=1e-5 if k.endswith("ft_coeff") else 1e-9, abs_tol=1e-12)  # ft_coeff: card ft was converted from ksi
             check, cvs = ("MATCH" if ok else (flag[0] if flag else "MISMATCH")), f"{cv:.10g}"
+            if k.startswith("peer_b3.") and peer_consumer:
+                desc += f" (catalog check); {peer_consumer} reads the register for the PEER research profile"
         elif k in ("mander1988.fcc_c1", "mander1988.fcc_c2", "mander1988.fcc_c3"):
             desc, cvs, check = "mander_confinement.confined_peak_strength literal (equality enforced by tests/test_verified_source_values.py)", "", "BY_CONSTRUCTION"
         elif k in ("scott1982.residual_over_Kfc", "saatcioglu1992.residual_over_fcc"):
@@ -196,7 +209,9 @@ def render():
           "Any module gets a value with `from components.sections import verified_source_values as vsv; vsv.value('carreno.cR1')` "
           "(units: MPa, kN/m, dimensionless; `vsv.value(key, 'kN/m2')` converts).", "",
           f"Rows: {len(rs)}; " + ", ".join(f"{c} {v}" for c, v in n.items()) + ". Sources resolve in [`../MASTER_LITERATURE_INDEX.csv`](../MASTER_LITERATURE_INDEX.csv). "
-          "A value being text-verified means it was read in the source, not that it describes the thesis building.", "",
+          "A value being text-verified means it was read in the source, not that it describes the thesis building. "
+          "RUNTIME_CONSUMED records a read observed during tests. It includes opt-in reference and benchmark code, "
+          "so the label alone does not establish a solver material assignment.", "",
           "| Key | Value | Unit | Printed | Source | Locator | Consumer | Check |", "|---|---|---|---|---|---|---|---|"]
     for r in rs:
         md.append(f"| `{r['Key']}` | {r['Value']} | {r['Unit']} | {r['Printed']} | {r['Source']} | {r['Locator']} | {r['Consumer']} | {r['Check']} |")

@@ -207,6 +207,14 @@ _add("kolozvari2019.concrete.post_peak_tension_slope", 0.05, "1", _K, "Section 5
 _add("kolozvari2019.solver.tolerance", 1e-5, "1", _K, "Section 5.3", "Newton displacement-norm tolerance; switch to initial stiffness after 100 iterations without convergence", "W01")
 _add("kolozvari2019.min_aspect_ratio_baseline", 1.0, "1", _K, "Section 3.1", "baseline SFI-MVLEM zero horizontal stress assumption holds for cantilever walls with aspect ratio above 1.0; squat walls underpredict strength and stiffness", "W01")
 
+# Kolozvari, Tran, Orakcal and Wallace, Part II (L107). Journal benchmark only.
+_add("kolozvari2015ii.fsam.eta", 1.0, "1", "L107", "PDF p. 6, Calibration of Model Parameters",
+     "Aggregate interlock friction coefficient used for all five planar wall tests", "W05")
+_add("kolozvari2015ii.fsam.RW_A15_P10_S78.alpha", 0.005, "1", "L107", "PDF p. 6, Table 4, Test 4",
+     "Dowel-action stiffness coefficient calibrated for specimen RW-A15-P10-S78 in the journal study", "W05")
+_add("kolozvari2015ii.steel.a2", 0.15, "1", "L107", "PDF p. 5, Calibration of Model Parameters",
+     "Menegotto-Pinto reinforcement transition parameter used in the journal study", "W04")
+
 # Nonlinear concrete stress-strain models, read in their primary papers (2026-12-02)
 _S = "L074"   # Scott, Park, Priestley 1982, ACI Journal 79(1), modified Kent-Park, eqs. 1-4
 _add("scott1982.peak_strain_coeff", 0.002, "1", _S, "eq. 1-2", "strain at peak stress is 0.002 K (unconfined K = 1)", "C01")
@@ -734,7 +742,7 @@ _add("lin2018.table6.heq1", 0.085, "1", _LN, "Table 6", "mode-1 equivalent dampi
 
 _SX = "L058"
 _add("saxena2022.fvd.stiffness", 50000.0, "kN/m", _SX, "Methodology, FVD paragraph", "effective stiffness of the base-model FVD link", "O05")
-_add("saxena2022.fvd.damping_alpha1", 8000000.0, "1", _SX, "Methodology, FVD paragraph", "printed damping coefficient kN-s/m of the base model (alpha = 1 in that model)", "O05")
+_add("saxena2022.fvd.damping_alpha1", 8000000.0, "kN*s/m", _SX, "Methodology, FVD paragraph", "printed damping coefficient of the linear base model", "O05")
 _add("saxena2022.viscoelastic.stiffness", 62750.13, "kN/m", _SX, "Viscoelastic paragraph", "initial stiffness of the viscoelastic damper", "O05")
 _add("saxena2022.viscoelastic.damping", 69676.63, "1", _SX, "Viscoelastic paragraph", "printed damping coefficient kN-s/m, unit exponent", "O05")
 _add("saxena2022.pfd.slip_load_best", 350.0, "kN", _SX, "Results, PFD paragraph", "PFD slip load that gave the best response (M_PFD)", "O05")
@@ -759,7 +767,7 @@ _add("korkmaz2026.sdr_limited_damage.max", 0.40, "1", _KK, "Section 4.1 step 1",
 _add("korkmaz2026.inherent_damping", 0.05, "1", _KK, "Section 3.2", "inherent damping ratio subtracted to get the supplemental ratio", "O06")
 for _fid, _f, _c, _s, _k in ((100, 100.0, 150.0, 7.6, 33095.0), (250, 250.0, 369.0, 7.6, 58300.0), (500, 500.0, 738.0, 10.2, 83320.0), (750, 750.0, 981.0, 10.2, 126455.0)):
     _add(f"korkmaz2026.table4.F{_fid}.rated_force", _f, "kN", _KK, "Table 4", f"rated force of the {_fid} kN FVD", "O06")
-    _add(f"korkmaz2026.table4.F{_fid}.C", _c, "1", _KK, "Table 4", f"damping coefficient kN (s/m)^a of the {_fid} kN FVD (a = 0.3)", "O06")
+    _add(f"korkmaz2026.table4.F{_fid}.C", _c, "kN/(m/s)^a", _KK, "Table 4", f"damping coefficient of the {_fid} kN FVD (a = 0.3)", "O06")
     _add(f"korkmaz2026.table4.F{_fid}.stroke", _s, "cm", _KK, "Table 4", f"stroke limit of the {_fid} kN FVD", "O06")
     _add(f"korkmaz2026.table4.F{_fid}.brace_k", _k, "kN/m", _KK, "Table 4", f"stiffness k_db,NL of the brace paired with the {_fid} kN FVD", "O06")
 
@@ -777,6 +785,9 @@ _add("guerrero2025.brb.Py_test_tension", 183.0, "kN", _GB, "Section 3.2", "avera
 _add("guerrero2025.brb.post_yield_tension", 0.05, "1", _GB, "Section 3.2", "tested post-yield stiffness ratio, tension", "O07")
 _add("guerrero2025.brb.post_yield_compression", 0.06, "1", _GB, "Section 3.2", "tested post-yield stiffness ratio, compression", "O07")
 _add("guerrero2025.brb.beta_test", 1.2, "1", _GB, "Section 3.3", "tested compressive overstrength factor (almost constant)", "O07")
+for _stories, _area in (("stories_1_5", 88.6), ("stories_6_10", 70.9), ("stories_11_15", 44.3)):
+    _add(f"guerrero2025.numerical_brb_area.{_stories}", _area, "cm2", _GB,
+         "Table 4, PDF p. 4", "15-storey numerical BRB cross-section area", "O07")
 _add("guerrero2025.steel02.brb.fye", 300.0, "MPa", _GB, "Table 5", "BRB Steel02 expected yield strength", "O07")
 _add("guerrero2025.steel02.brb.Es", 200.0, "GPa", _GB, "Table 5", "BRB Steel02 elastic modulus", "O07")
 _add("guerrero2025.steel02.brb.b", 0.02, "1", _GB, "Table 5", "BRB Steel02 post-yield ratio (2.0 % of Es)", "O07")

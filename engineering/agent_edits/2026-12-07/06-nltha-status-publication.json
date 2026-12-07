@@ -1,0 +1,56 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "703ab61de0b8fd900fade525157ac5b2cbe6bb3a",
+  "integration_base": "38f92da6bc9c6ad300bb778f23d96177003bc08d",
+  "branch": "fix/20261207-nltha-status-publication",
+  "target_folder": "REVIEW_MAIN/06_NONLINEAR_TH",
+  "scope": "Trace direct existing-model NLTHA from preflight to XY/YX status publication and canonical case completion.",
+  "coverage": {
+    "tracked_review_files": 23,
+    "records_inspected": [
+      "REVIEW_MAIN/06_NONLINEAR_TH/REVIEW.md",
+      "REVIEW_MAIN/06_NONLINEAR_TH/20261118_RECORDED_HISTORY_COMPLETION_REVIEW.md",
+      "REVIEW_MAIN/06_NONLINEAR_TH/20261115_V23_SOIL_C_224_COMPLETION_EVIDENCE.md",
+      "REVIEW_MAIN/06_NONLINEAR_TH/20261115_V26_XWALL_FIRST_STEP_FAILURE_EVIDENCE_INTEGRITY.md (publication and diagnostic contract)"
+    ],
+    "source_paths_traced": [
+      "components/nonlinear_time_history/direct_existing_model.py::run_existing_model_nltha and paired saved-output verification",
+      "components/inputs/output_contract.py::stage_new_report_bundle, atomic_json and record_case_status",
+      "components/nonlinear_time_history/lot_comparison.py (direct status and preflight inputs)",
+      "tools/audit_soil_c_case_completion.py::inspect_case (history and completion inputs)"
+    ],
+    "remaining_coverage": "PARTIAL. This pass covers direct runner metadata publication and failure reporting. The remaining investigation records were inventoried. Native material, model, motion and response acceptance still require independent evidence."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "gravity_benchmark": "Full 1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_and_matched_native_histories": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The direct runner could leave an incomplete preflight JSON in a fresh output folder when serialization failed. The initial preflight and status are now staged together and published under the existing run owner.",
+    "The case manifest previously reported solver completion before its verified XY/YX status was available. The runner now publishes the detailed status atomically before updating the case manifest. Truncated trials retain their diagnostic classification.",
+    "A failure writing the detailed status previously masked the original solver error and could leave the case manifest running. The runner now attempts both failure records independently and attaches any publication error to the original exception."
+  ],
+  "verification": {
+    "baseline_replay": "Three failed assertions reproduced partial preflight publication, premature manifest completion and a write error replacing the original solver failure.",
+    "focused_tests": "56 tests and 170 subtests passed with synthetic metadata and paired history fixtures.",
+    "integrated_tests": "152 tests and 329 subtests passed with one skip across the direct runner, lot comparison, history contracts, case completion and workflow status.",
+    "integration_checks": "After incorporating current main, 157 tests and 329 subtests passed with one skip, including the component history tests. Regenerating the literature use map refreshed the changed module line count. All 11 literature map checks passed.",
+    "tools": ["Superpowers test-driven development and verification", "GitHub", "Context7 Python documentation", "pytest"],
+    "performance": "NOT_MEASURED"
+  },
+  "acceptance": {
+    "nltha_status_publication_and_failure_attribution": "TESTED",
+    "first_step_material_and_wall_stability_native_histories_and_nbc_acceptance": "NOT_VERIFIED"
+  },
+  "next_actions": [
+    "On a private Windows run, verify that the case manifest and direct status agree after an interrupted run, a short trial and a source-verified full XY/YX pair.",
+    "Retain the last accepted response for the first-step X wall investigation and reconcile source geometry, restraint transfer and calibrated materials independently before counting a 224-orientation suite or ranking variants.",
+    "Continue with REVIEW_MAIN/07_ETABS_OPENSEES in the review index."
+  ]
+}

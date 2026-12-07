@@ -1,0 +1,45 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "c080a3b6bafdef1d51ca09e0a8e9305558a622da",
+  "branch": "fix/20261207-mrsm-atomic-report-workbook",
+  "recorded_utc": "2026-12-07T09:15:20Z",
+  "target_folder": "REVIEW_MAIN/04_MRSM",
+  "scope": "Publish the saved MRSM XLSX through the checked workbook publisher while keeping the existing report and ZIP owners.",
+  "actual_source_inspection": {
+    "review_directory": "Six tracked files. Inspected the current review entry, prior scoped-review checkpoint, and active report guide. This pass covers workbook publication.",
+    "owners": [
+      "components/response_spectrum/reports.py: export_reports and _export_reports",
+      "components/gravity/workbook_publishing.py: shared XLSX staging, validation and replacement",
+      "components/inputs/output_layout.py: mrsm_review_selection",
+      "components/validation/seismic_review_bundle.py and components/ui/organized_results.py: MRSM review archive collectors"
+    ],
+    "readers": "Traced the native solver's postprocessing call, the saved report action, and both saved-run archive routes."
+  },
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "gravity_benchmark": "Full 1.0D + 1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_edb_workbook_and_native_cases": "UNAVAILABLE"
+  },
+  "findings": [
+    "Writing directly to the final XLSX could overwrite a usable report with partial bytes or return success with an invalid container.",
+    "The saved report uses the existing checked publisher. Its temporary suffix keeps staging files out of both MRSM review ZIPs. The final path, layout, field values and solver inputs keep their existing contracts.",
+    "The original shared ZIP-name check accepted a package with empty required XML parts. The revised publisher performs a read-only open and checks the complete ordered sheet list before replacing the destination.",
+    "A failed save leaves the previous workbook available. The saved report action can be retried once the destination is writable."
+  ],
+  "verification": {
+    "baseline": "An interrupted serialization overwrote the report with partial bytes. A simulated serializer that returned invalid bytes produced no export error.",
+    "targeted": "126 tests and 186 subtests passed across MRSM output routing, ESM and gravity workbook publication, and source and output contracts. Coverage includes interrupted serialization, invalid ZIP, empty workbook XML, missing worksheet, retry and both archive payloads.",
+    "replay": "The simulated destination lock preserved the previous workbook and four plot files. A successful retry yielded a readable XLSX with the updated synthetic drift and identical workbook bytes in both the full and organized MRSM ZIPs.",
+    "static": "Strict output ownership, canonical numbering and navigation, compilation, and review links passed."
+  },
+  "acceptance": {
+    "mrsm_saved_xlsx_publication": "TESTED",
+    "native_etabs_opensees_and_desktop_excel": "NOT_VERIFIED",
+    "matched_cqc_response_and_nbc_acceptance": "NOT_VERIFIED"
+  }
+}

@@ -1,7 +1,8 @@
-"""Reproducible inventory and source-symbol discovery; NOT a semantic-review certificate.
+"""Reproducible inventory and source-symbol discovery from a pinned Git tree.
 
 Run within a Git checkout. Does not import or execute thesis modules, use ETABS,
-read untracked files, or publish engineering data. Outputs are case-local.
+read untracked files, or publish engineering data.
+[REF docs/source/tools/repository_semantic_discovery.py.md]
 """
 from __future__ import annotations
 import argparse
@@ -9,11 +10,26 @@ import ast
 import csv
 import hashlib
 import json
-import os
 from pathlib import Path
 import subprocess
+import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from components.inputs.output_contract import (
+    atomic_json, create_case_run, record_case_status, stage_new_report_bundle,
+)
+from components.inputs.output_layout import existing_export_root
+
+REPORT_FILENAMES = (
+    "TRACKED_INVENTORY.csv", "SYMBOL_DISCOVERY_NOT_REVIEWED.csv", "IMPORT_EDGES.csv",
+    "RESOLVED_IMPORT_CLASSIFICATION.csv", "OUTPUT_READER_WRITER_REVIEW_QUEUE.csv",
+    "SUSPICIOUS_PATTERN_QUEUE.csv", "READ_ME_FIRST.md", "DISCOVERY_SUMMARY.json",
+)
 
 PYTHON_ROOTS = ("components/", "src/", "tools/", "ai/", "Research_Components/")
 ARCHIVE_ROOTS = ("archive/", "Saved_Project_", "Worked_Example_", "Verification_",
@@ -272,35 +288,11 @@ def collect(root):
 
 
 def write_report(result, out):
-    out=Path(out);out.mkdir(parents=True,exist_ok=True)
-    def save_csv(name, columns, rows):
-        with (out/name).open("w", newline="", encoding="utf-8") as f:
-            writer=csv.DictWriter(f,fieldnames=columns,extrasaction="ignore")
-            writer.writeheader();writer.writerows(rows)
-    save_csv("TRACKED_INVENTORY.csv",
-             ["path","git_blob_sha1","git_mode","category","is_python","exists","sha256","semantic_status"],
-             result["files"])
-    save_csv("SYMBOL_DISCOVERY_NOT_REVIEWED.csv",
-             ["path","symbol","kind","start_line","end_line","sha256_file",
-              "review_status","reviewer","caller_contract","test_evidence"],
-             result["symbols"])
-    save_csv("IMPORT_EDGES.csv",["source","imported","relative","line"],
-             [dict(zip(["source","imported","relative","line"],r))
-              for r in result["import_edges"]])
-    save_csv("RESOLVED_IMPORT_CLASSIFICATION.csv",
-             ["source","imported","resolved","resolution","target_path","line"],
-             result["resolved_imports"])
-    save_csv("OUTPUT_READER_WRITER_REVIEW_QUEUE.csv",
-             ["source","line","call","kind","literal_argument","contract_status"],
-             result["io_candidates"])
-    save_csv("SUSPICIOUS_PATTERN_QUEUE.csv",
-             ["path","line","pattern","status"],result["risk_patterns"])
+    """Publish a new discovery bundle. [REF docs/source/tools/repository_semantic_discovery.py.md]"""
     summary={k:v for k,v in result.items() if k not in (
         "files","symbols","import_edges","resolved_imports",
         "io_candidates","risk_patterns","duplicate_blob_groups")}
     summary["duplicate_blob_examples"]=result["duplicate_blob_groups"][:25]
-    (out/"DISCOVERY_SUMMARY.json").write_text(json.dumps(
-        summary,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     lines=["# Repository source discovery — not a semantic certificate","",
            "HEAD: `"+result["head"]+"`","",
            f"- Tracked files: {result['tracked_files']:,}",
@@ -315,17 +307,59 @@ def write_report(result, out):
            "not a function-by-function semantic audit. Native ETABS/OpenSees "
            "checks are not executed.", "", "## Classification"]
     lines += [f"- {k}: {v}" for k,v in result["categories"].items()]
-    (out/"READ_ME_FIRST.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
+    import_columns = ["source", "imported", "relative", "line"]
+    with stage_new_report_bundle(out, REPORT_FILENAMES) as (out, staged):
+        def save_csv(name, columns, rows):
+            with (staged / name).open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.DictWriter(stream, fieldnames=columns, extrasaction="ignore")
+                writer.writeheader()
+                writer.writerows(rows)
+
+        save_csv("TRACKED_INVENTORY.csv",
+                 ["path", "git_blob_sha1", "git_mode", "category", "is_python", "exists", "sha256", "semantic_status"],
+                 result["files"])
+        save_csv("SYMBOL_DISCOVERY_NOT_REVIEWED.csv",
+                 ["path", "symbol", "kind", "start_line", "end_line", "sha256_file",
+                  "review_status", "reviewer", "caller_contract", "test_evidence"],
+                 result["symbols"])
+        save_csv("IMPORT_EDGES.csv", import_columns,
+                 (dict(zip(import_columns, edge)) for edge in result["import_edges"]))
+        save_csv("RESOLVED_IMPORT_CLASSIFICATION.csv",
+                 ["source", "imported", "resolved", "resolution", "target_path", "line"], result["resolved_imports"])
+        save_csv("OUTPUT_READER_WRITER_REVIEW_QUEUE.csv",
+                 ["source", "line", "call", "kind", "literal_argument", "contract_status"], result["io_candidates"])
+        save_csv("SUSPICIOUS_PATTERN_QUEUE.csv", ["path", "line", "pattern", "status"], result["risk_patterns"])
+        (staged / "READ_ME_FIRST.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        atomic_json(staged / "DISCOVERY_SUMMARY.json", summary)
     return out
 
 
-def main():
-    p=argparse.ArgumentParser()
-    p.add_argument("--root",default=".")
-    p.add_argument("--out",default="AUDIT_RUNS/semantic_discovery")
-    args=p.parse_args()
-    result=collect(args.root)
-    out=write_report(result,args.out)
+def main(argv=None):
+    """Run pinned source discovery. [REF docs/source/tools/repository_semantic_discovery.py.md]"""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path("."), help="Git checkout to inventory")
+    destination = parser.add_mutually_exclusive_group()
+    destination.add_argument("--out", type=Path, help="Standalone folder with unused report filenames")
+    destination.add_argument("--project", type=Path, help="Existing export or folder inside an analysis stage")
+    args = parser.parse_args(argv)
+    try:
+        project = existing_export_root(args.project) if args.project is not None else None
+        result = collect(args.root)
+        if project is None:
+            out = write_report(result, args.out or Path("AUDIT_RUNS/semantic_discovery"))
+        else:
+            source_hash = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+            run = create_case_run(project, "SOFTWARE_DIAGNOSTICS", "REPOSITORY_SEMANTIC_DISCOVERY",
+                                  state="SOURCE_ONLY", source_script_sha256=source_hash)
+            try:
+                out = write_report(result, run / "02_RESULTS")
+            except (OSError, ValueError):
+                record_case_status(run, "FAILED", message="Pinned source discovery publication failed")
+                raise
+            record_case_status(run, "INCOMPLETE",
+                               message="Pinned source discovery published. Native analysis remains unverified.")
+    except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as exc:
+        parser.error(str(exc))
     summary={"head":result["head"],"output":str(out),
              "tracked_files":result["tracked_files"],
              "python_files":result["python_files"],

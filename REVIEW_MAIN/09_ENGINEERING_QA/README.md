@@ -1,6 +1,6 @@
 # Engineering questions and answers — review index
 
-**Project:** 25-storey asymmetric high-rise, ETABS-to-OpenSeesPy, NBC 105:2025. **Status:** living engineering decision register, not a compliance certificate. **Updated:** 2026-11-13.
+**Project** 25-storey asymmetric high-rise, ETABS-to-OpenSeesPy, NBC 105:2025. **Updated** 2026-12-07. Engineering acceptance remains open.
 
 The canonical `REVIEW_MAIN/00_MODEL`, `01_GRAVITY`, `05_LINEAR_TH`, `06_NONLINEAR_TH` and `07_TIME_HISTORY` issue records remain authoritative. The Q&A entries here explain assumptions and direct readers to those issues; they do **not** replace result logs or move any historical evidence.
 
@@ -14,9 +14,13 @@ The canonical `REVIEW_MAIN/00_MODEL`, `01_GRAVITY`, `05_LINEAR_TH`, `06_NONLINEA
 | [04_ETABS_OPENSEES](04_ETABS_OPENSEES/README.md) | Can ETABS's initial-case tangent stiffness be directly copied into OpenSees NLTHA? | Static linearization and full nonlinear constitutive-history continuation are different; see source/test crosswalk | **Not certified** |
 | [05_TIME_HISTORY](05_TIME_HISTORY/README.md) | What must be preserved when switching from gravity to ground motion? | Converged gravity, `loadConst`, `wipeAnalysis`, new excitation patterns, baseline reference, paired XY/YX | **Requires native end-to-end checks** |
 
-## Every new question must contain
+## Native EQX/EQY evidence ZIP · 2026-12-07
 
-**Question; short answer; why; adopted source and exact clause (edition/amendment); when applicable; OpenSees/ETABS implication; evidence needed; status; owner; links to the canonical issue and provenance.** Never say “verified” merely because a command executed, a GUI showed green, or a code example compiled.
+The read-only ETABS launcher now stages and verifies its review ZIP before publishing it under the extraction's `07_EXPORT_ZIP`. It checks the entire member list and compares the manifest bytes, file sizes and SHA-256 digests. Exports in the same second receive distinct numbered folders. If packaging fails, the extracted tables and error log remain available while the final ZIP path stays empty. [Evidence paths and checks](02_PDELTA_INITIAL_STATES/01_SIGNED_EL_VS_GRAVITY_START.md#q9-how-should-the-gui-and-result-folder-label-these-branches) · [Test evidence](../../engineering/agent_edits/2026-12-07/09-native-eq-evidence-zip.json)
+
+## Recording evidence for a question
+
+State the question, short answer, rationale, applicable source edition and clause, and practical implication for ETABS or OpenSees. Link the owning issue and evidence, and record the owner and verification status. The signed initial-state answer identifies the current files and reported fields for each workflow. [Saved evidence locations](02_PDELTA_INITIAL_STATES/01_SIGNED_EL_VS_GRAVITY_START.md#q9-how-should-the-gui-and-result-folder-label-these-branches) · [Review case template](../90_TEMPLATES/ISSUE_TEMPLATE.md)
 
 ### Related canonical documents
 - [P0 initial-case code hierarchy](../00_MODEL/20261113_NBC_IS_INITIAL_PDELTA_CODE_HIERARCHY.md)

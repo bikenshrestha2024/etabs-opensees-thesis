@@ -14,6 +14,8 @@ Document original ETABS export path/SHA, declared kN-m-s model units, stress con
 ## Outputs and failure conditions
 Capture source commit SHA, model/ground-motion fingerprint, ULS/SLS, record orientation, completed physical duration, solver diagnostics, exception traceback and linked reports. Mark failed or truncated runs and do not include them in thesis rankings.
 
+Period autofill requires the same-state `COMPLETED_SOLVER_ONLY` manifest for compact and manifest-backed Modal runs. Removing a compact run's manifest makes its saved result ineligible. Existing model, support and mass checks still apply. [Modal output guide](../../../programs/11_MODAL_ULS_SLS.md)
+
 ## Research and standards
 Relevant register IDs: R10. Consult [research reference register](../../../00_RESEARCH_REFERENCES.md). These identify potentially applicable publications, not proof of parameter calibration or test reproduction.
 
@@ -64,3 +66,9 @@ Saved modal eigenperiods imported by Linear TH must match source model JSON SHA,
 ## 2026-12-03 — canonical bounded-memory file fingerprints
 
 The changed file digest call sites delegate to `components.shared.file_hashing.sha256_file`. Exact SHA-256 of raw file bytes, path guards, comparison order, checks before and after execution and existing failure handling are retained. In-memory encoded-input hashing and reads needed for JSON parsing remain distinct. No cross-case fingerprint cache, stale-source reuse, solver or engineering calculation change. The canonical helper's transcribed body was timed locally on a deterministic 44,724,480-byte synthetic file (not a project model): median 39.857 to 29.891 ms, peak Python allocations 44,729,018 to 275,872 bytes, exact digest equality on every trial. This measures standalone hashing, not full-module or native analysis execution. Evidence: `engineering/agent_edits/2026-12-03/mrsm-gravity-input-fingerprints.json`. Existing provenance and regression tests must pass fresh CI before integration.
+
+## 2026-12-06 — Modal values in both time-history windows
+
+Linear and nonlinear history use the same resolver for completed modal runs and source-bound MRSM modal caches. The selection checks assembled model and configuration hashes, stiffness basis, ULS/SLS, support case, mass policy, seismic gravity profile, and numerical implementation. New results also record the numerical fingerprint of the assembly builder they executed. CRLF/LF differences between the Windows checkout and exported runtime preserve the normalized fingerprint. A different bundled assembly requires an updated runtime and a matching modal run.
+
+Changing the selected model, state, support case, mass policy, or damping mode count refreshes the reference. Manual fields survive refresh. The resolver clears automatic values when their source becomes ineligible. Tn follows the first mode reaching 90% mass in each direction. Rayleigh damping requires a complete range of checked modes with distinct endpoints. Nonlinear execution verifies damping against its own fresh modes.

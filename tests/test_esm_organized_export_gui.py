@@ -2,9 +2,11 @@
 import ast
 import json
 import hashlib
+from io import BytesIO
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from components.equivalent_static.organized_exports import build_combined_esm_export
@@ -123,6 +125,88 @@ class ESMCombinedExportTests(unittest.TestCase):
             with ZipFile(result["zip"]) as archive:
                 self.assertTrue(all(row["snapshot_path"] in archive.namelist()
                                     for row in index["files"]))
+
+    def test_combined_workbook_uses_the_archived_calculation_when_source_is_saved(self):
+        from openpyxl import load_workbook
+        from components.equivalent_static import organized_exports
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = self._make_case(root)
+            updated = json.loads(source.read_text(encoding="utf-8"))
+            updated["period_s"] = 2.25
+            updated["stories"][0]["lateral_force_kN"] = 235
+            original_batch_status = organized_exports._latest_batch_status
+
+            def save_during_export(*args):
+                result = original_batch_status(*args)
+                source.write_text(json.dumps(updated), encoding="utf-8")
+                return result
+
+            with patch.object(organized_exports, "_latest_batch_status",
+                              side_effect=save_during_export):
+                result = build_combined_esm_export(root)
+
+            manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
+            self.assertEqual(manifest["summary_input_basis"], "SHA256_VERIFIED_SNAPSHOT")
+            entry, = [row for row in manifest["files"] if Path(row["source_path"]) == source]
+            with ZipFile(result["zip"]) as archive:
+                archived = archive.read(entry["snapshot_path"])
+                self.assertEqual(hashlib.sha256(archived).hexdigest(), entry["sha256"])
+                calculation = json.loads(archived)
+                self.assertEqual(calculation, updated)
+                workbook = load_workbook(BytesIO(archive.read(manifest["combined_workbook"])),
+                                         read_only=True, data_only=True)
+                try:
+                    headings, row = workbook["Case Summary"].values
+                    self.assertEqual(row[headings.index("Period T1 (s)")], calculation["period_s"])
+                    headings, row = workbook["Storey Forces"].values
+                    self.assertEqual(row[headings.index("Fi (kN)")],
+                                     calculation["stories"][0]["lateral_force_kN"])
+                finally:
+                    workbook.close()
+            self.assertTrue(build_combined_esm_export(root)["reused"])
+
+    def test_failed_zip_write_preserves_prior_review_and_leaves_no_partial_pair(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            calculation = self._make_case(root)
+            original = build_combined_esm_export(root)
+            snapshot = Path(original["folder"])
+            archive = Path(original["zip"])
+            locator = snapshot.parent / "LATEST_ESM_COMBINED_EXPORT.txt"
+            previous_locator = locator.read_bytes()
+            previous_archive = archive.read_bytes()
+            calculation.write_bytes(calculation.read_bytes() + b"\n")
+            write = ZipFile.write
+
+            def fail_archive_write(bundle, *args, **kwargs):
+                if Path(bundle.filename).name.startswith("ESM_Combined_Inspection_"):
+                    raise OSError("simulated ZIP write failure")
+                return write(bundle, *args, **kwargs)
+
+            with patch.object(ZipFile, "write", fail_archive_write):
+                with self.assertRaisesRegex(OSError, "simulated ZIP write failure"):
+                    build_combined_esm_export(root)
+
+            self.assertEqual(set(snapshot.parent.iterdir()), {snapshot, locator})
+            self.assertEqual(list(archive.parent.iterdir()), [archive])
+            self.assertEqual(locator.read_bytes(), previous_locator)
+            self.assertEqual(archive.read_bytes(), previous_archive)
+            retried = build_combined_esm_export(root)
+            self.assertNotEqual(retried["zip"], original["zip"])
+            self.assertTrue(Path(retried["workbook"]).is_file())
+
+    def test_combined_zip_integrity_failure_leaves_no_published_pair(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_case(root)
+            with patch.object(ZipFile, "testzip", return_value="ESM_Combined_Inspection.xlsx"):
+                with self.assertRaisesRegex(OSError, "CRC"):
+                    build_combined_esm_export(root)
+            stage = root / "03_ESM"
+            self.assertEqual(list((stage / "REVIEW_SNAPSHOTS").iterdir()), [])
+            self.assertEqual(list((stage / "07_EXPORT_ZIP").iterdir()), [])
 
     def test_running_batch_not_misreported_as_completed(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -92,6 +92,11 @@ def modal_classification(row):
 
 
 def saved_modal_result(folder, state):
+    """Locate the selected modal JSON. [REF docs/source/components/ui/results.py.md]"""
+    return _saved_modal_result_data(folder, state)[0]
+
+
+def _saved_modal_result_data(folder, state):
     """[REF docs/source/components/ui/results.py.md]
     Locate a real saved modal JSON in canonical or historical directories.
 
@@ -99,40 +104,42 @@ def saved_modal_result(folder, state):
     snapshot copies and unrecognised result structures are excluded.
     This is a viewer locator, not model-source equivalence certification.
     """
+    from components.inputs.output_contract import (
+        inspect_case_manifest, modal_run_requires_manifest, read_saved_modal_result)
     from components.inputs.output_layout import result_roots
     state=str(state).strip().upper()
     if state not in ("ULS","SLS"):
         raise ValueError("Modal result requires explicit ULS or SLS")
-    candidates=[]
+    best = None
     for root in result_roots(folder,stages=("MODAL",)):
-        for p in root.rglob("NBC105_Modal_V111.json"):
-            if any(x.casefold() in {"review_snapshots","organized_results",
-                    "zip_exports","07_export_zip","review_zips","seismic_review_packages"} for x in p.parts):
-                continue
-            inferred=next((x[-3:].upper() for x in p.parts if x.upper() in
-                           ("MODAL_ULS","MODAL_SLS")),None)
-            try:
-                d=json.loads(p.read_text(encoding="utf-8-sig"))
-            except (ValueError,OSError):
-                continue
-            actual=str(d.get("limit_state",inferred or "")).upper()
-            if actual!=state or not isinstance(d.get("rows"),list):
-                continue
-            candidates.append(p)
-        for p in root.rglob(f"NBC105_Modal_{state}_V127.json"):
-            if any(x.casefold() in {"review_snapshots","organized_results",
-                    "zip_exports","07_export_zip","review_zips","seismic_review_packages"} for x in p.parts):
-                continue
-            try:
-                d=json.loads(p.read_text(encoding="utf-8-sig"))
-            except (ValueError,OSError):
-                continue
-            if str(d.get("limit_state",state)).upper()==state and isinstance(d.get("rows"),list):
-                candidates.append(p)
-    if not candidates:
-        return None
-    candidates=sorted(set(candidates),key=lambda p:(p.stat().st_mtime_ns,str(p)),reverse=True)
-    return candidates[0]
+        for filename, default_state in (("NBC105_Modal_V111.json", ""),
+                                        (f"NBC105_Modal_{state}_V127.json", state)):
+            for p in root.rglob(filename):
+                if any(x.casefold() in {"review_snapshots", "organized_results", "zip_exports",
+                        "07_export_zip", "review_zips", "seismic_review_packages"} for x in p.parts):
+                    continue
+                run = None
+                if modal_run_requires_manifest(p.parent.parent):
+                    if p.parent.name != "02_RESULTS":
+                        continue
+                    run = inspect_case_manifest(p.parent.parent, expected_stage="MODAL")
+                    if (not run["valid"] or run["state"] != state
+                            or run["solver_status"] != "COMPLETED_SOLVER_ONLY"):
+                        continue
+                inferred = default_state or next((x[-3:].upper() for x in p.parts if x.upper() in
+                                                  ("MODAL_ULS", "MODAL_SLS")), "")
+                try:
+                    data, _ = read_saved_modal_result(p, case_manifest=run)
+                    mtime = p.stat().st_mtime_ns
+                except (ValueError, OSError):
+                    continue
+                if (not isinstance(data, dict) or str(data.get("limit_state", inferred)).upper() != state
+                        or not isinstance(data.get("rows"), list)):
+                    continue
+                rank = (mtime, str(p))
+                if best is None or rank > best[0]:
+                    best = (rank, p, data)
+    return (None, None) if best is None else (best[1], best[2])
 
 
 def modal_results(parent,folder):
@@ -143,17 +150,17 @@ def modal_results(parent,folder):
     from components.inputs.project_workbooks import analysis_output_folder
     export_folder=next((path for path in (folder,*folder.parents)
                         if (path/'OpenSees_Element_Connectivity.json').is_file()),None)
-    def modal_path(state):
-        return saved_modal_result(export_folder or folder,state)
+    saved = {state: _saved_modal_result_data(export_folder or folder, state)
+             for state in ("ULS", "SLS")}
     win=tk.Toplevel(parent);win.title('Modal audit results — ULS / SLS');win.geometry('1160x760')
     ttk.Button(win,text='Open ULS / SLS comparison chart',command=lambda:modal_comparison(win,folder)).pack(anchor='w')
     tabs=ttk.Notebook(win);tabs.pack(fill='both',expand=True)
     compare_frame=ttk.Frame(tabs);tabs.add(compare_frame,text='ULS / SLS comparison')
     compare_fig=Figure(figsize=(11,5),layout='constrained');compare_axes=compare_fig.subplots(1,2)
     for state,style in [('ULS','-'),('SLS','--')]:
-        reference=modal_path(state)
-        if reference is not None and reference.is_file():
-            records=json.loads(reference.read_text(encoding='utf-8-sig')).get('rows',[]);modes=[r['mode'] for r in records]
+        reference, result = saved[state]
+        if reference is not None:
+            records=result['rows'];modes=[r['mode'] for r in records]
             compare_axes[0].plot(modes,[r['period_s'] for r in records],ls=style,label=state)
             for key,label,color in [('UX_cumulative_percent','X','tab:blue'),('UY_cumulative_percent','Y','tab:orange'),('RZ_cumulative_percent','Rz','tab:green')]:compare_axes[1].plot(modes,[r.get(key,0) or 0 for r in records],ls=style,color=color,label=state+' '+label)
     compare_axes[0].set(title='ULS / SLS eigenperiod comparison',xlabel='Mode',ylabel='Period (s)');compare_axes[1].set(title='ULS / SLS cumulative participation',xlabel='Mode',ylabel='Participation (%)',ylim=(0,105));compare_axes[1].axhline(90,color='black',ls=':')
@@ -170,11 +177,11 @@ def modal_results(parent,folder):
     ttk.Button(compare_frame,text='Export comparison PNG',command=export_comparison).pack(anchor='w')
     for state in ('ULS','SLS'):
         frame=ttk.Frame(tabs);tabs.add(frame,text=state+' modal audit')
-        path=modal_path(state)
-        if path is None or not path.is_file():
+        path, result = saved[state]
+        if path is None:
             ttk.Label(frame,text=f'No saved {state} modal result — missing is NOT zero response. Run this stiffness case to populate the tab.').pack()
             continue
-        result=json.loads(path.read_text(encoding='utf-8-sig'));rows=result['rows']
+        rows=result['rows']
         ttk.Label(frame,text=f'{state} | '+str(path)).pack(anchor='w')
         fig=Figure(figsize=(10,4),layout='constrained');axes=fig.subplots(1,2);x=[r['mode'] for r in rows]
         axes[0].plot(x,[r['period_s'] for r in rows],'o-');axes[0].set(title=f'{state} eigenperiods',xlabel='Mode',ylabel='Period (s)')
@@ -302,12 +309,12 @@ def modal_comparison(parent,folder):
     win=tk.Toplevel(parent);win.title('ULS then SLS modal comparison');win.geometry('1200x750')
     fig=Figure(figsize=(12,7),layout='constrained');axes=fig.subplots(2,2,sharex='row')
     for col,state in enumerate(('ULS','SLS')):
-        path=saved_modal_result(folder,state)
+        path, result = _saved_modal_result_data(folder,state)
         if path is None:
             axes[0,col].text(.1,.5,'No saved '+state+' modal result — NOT ZERO RESPONSE',
                              transform=axes[0,col].transAxes)
             continue
-        rows=json.loads(path.read_text(encoding='utf-8-sig'))['rows'];x=[r['mode'] for r in rows]
+        rows=result['rows'];x=[r['mode'] for r in rows]
         axes[0,col].plot(x,[r['period_s'] for r in rows],'o-');axes[0,col].set(title=state+' eigenperiods',ylabel='Period (s)')
         for key,label in [('UX_cumulative_percent','X'),('UY_cumulative_percent','Y'),('RZ_cumulative_percent','Rz')]:axes[1,col].plot(x,[r.get(key,0) or 0 for r in rows],label=label)
         axes[1,col].set(xlabel='Mode',ylabel='Cumulative participation (%)',ylim=(0,105));axes[1,col].axhline(90,color='black',ls='--');axes[1,col].legend()

@@ -1,16 +1,17 @@
 """Build a read-only review archive from the selected seismic case and its source."""
 from __future__ import annotations
+import csv
 from datetime import datetime, timezone
 import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
-from tempfile import TemporaryDirectory
 from threading import Lock
 import zipfile
 
 from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
+from components.shared.timing import timed_operation
 
 ALLOWED={".py",".json",".jsonl",".csv",".tsv",".xlsx",".xlsm",".xls",
          ".txt",".log",".md",".pdf",".png",".svg",".html",".htm",
@@ -293,8 +294,8 @@ def _verified_bundle(manifest, plan, package, archive_path):
     return True
 
 
-def _reusable_esm_bundle(review_root, zip_root, plan):
-    for package in sorted(review_root.glob("ESM_Review_*"), reverse=True):
+def _reusable_bundle(review_root, zip_root, plan):
+    for package in sorted(review_root.glob(plan["method"] + "_Review_*"), reverse=True):
         try:
             manifest_path = require_unlinked_export_path(package/"REVIEW_MANIFEST.json")
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -310,15 +311,48 @@ def _reusable_esm_bundle(review_root, zip_root, plan):
     return None
 
 
+def _approved_mrsm_evidence(source, results, run_metadata):
+    from components.validation.etabs_comparison import find_verified_etabs_csv
+
+    if not run_metadata.get("model_sha256"):
+        return ()
+    native, _ = find_verified_etabs_csv(source, results)
+    if native is None:
+        return ()
+    try:
+        native = require_unlinked_export_path(native)
+        mapping = require_unlinked_export_path(native.with_name("ETABS_API_Mapping_SELECTED.json"))
+        provenance = require_unlinked_export_path(native.with_name("ETABS_API_Provenance.json"))
+        evidence = json.loads(provenance.read_text(encoding="utf-8-sig"))
+        if evidence.get("mapping_sha256") != _sha(mapping) or evidence.get("native_csv_sha256") != _sha(native):
+            return ()
+        state = run_metadata.get("state")
+        cases = json.loads((results / "MRSM_Results_V132.json").read_text(encoding="utf-8-sig"))
+        approval = json.loads(mapping.read_text(encoding="utf-8-sig"))["cases"]
+        scope = {(case["case"], case["axis"], case["etabs_case"]): case for case in approval
+                 if case["method"] == "MRSM" and case["limit_state"] == state and case["case"] in cases}
+        with native.open(encoding="utf-8-sig", newline="") as stream:
+            for row in csv.DictReader(stream):
+                case = scope.get((row.get("case"), row.get("axis"), row.get("etabs_source_case")))
+                if row.get("method") != "MRSM" or row.get("limit_state") != state or not case:
+                    continue
+                if ((case.get("force_basis_verified") is True and row.get("basis") == "CQC_force_scaled")
+                        or (case.get("displacement_basis_verified") is True
+                            and row.get("basis") == "CQC_design_unscaled_by_7_5")):
+                    return native, mapping, provenance
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        pass
+    return ()
+
+
 def _publish_bundle(review_root, zip_root, manifest, template):
+    from components.inputs.output_contract import stage_new_review_bundle
+
     method = manifest["method"]
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     package = review_root/(method + "_Review_" + stamp)
     zip_path = zip_root/(package.name + "_UPLOAD.zip")
-    # Stage beside the destination on the same volume. A failed export leaves no snapshot.
-    with TemporaryDirectory(prefix=".review-", dir=review_root) as staging:
-        stage = Path(staging)/package.name
-        stage.mkdir()
+    with stage_new_review_bundle(package, zip_path) as (stage, staged_zip):
         for entry in manifest["collected"]:
             dest = stage/entry["path"]
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -351,7 +385,6 @@ def _publish_bundle(review_root, zip_root, manifest, template):
             item["bytes"] for item in manifest["duplicates"])
         (stage/"REVIEW_MANIFEST.json").write_text(
             json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
-        staged_zip = Path(staging)/zip_path.name
         with zipfile.ZipFile(staged_zip, "x", compression=zipfile.ZIP_DEFLATED,
                              compresslevel=9, allowZip64=True) as archive:
             for file in sorted(stage.rglob("*")):
@@ -365,12 +398,6 @@ def _publish_bundle(review_root, zip_root, manifest, template):
                 with archive.open(name) as archived:
                     if hashlib.file_digest(archived, "sha256").hexdigest() != digest:
                         raise IOError("Review ZIP member digest mismatch: " + name)
-        stage.rename(package)
-        try:
-            staged_zip.rename(zip_path)
-        except OSError:
-            package.rename(stage)
-            raise
     return package, zip_path, manifest
 
 
@@ -380,6 +407,7 @@ def _write_locator(path, contents):
         path.write_text(contents, encoding="utf-8")
 
 
+@timed_operation("Seismic review package export", "analysis_output")
 def bundle_seismic_review(source_export, analysis_output, *, method="ESM",
                           native_etabs=None, include_comparison_template=True,
                           diagnostic_only=True):
@@ -387,7 +415,7 @@ def bundle_seismic_review(source_export, analysis_output, *, method="ESM",
 
     [REF docs/source/components/validation/seismic_review_bundle.py.md]
 
-    - Never reads or changes an EDB.
+    - Verifies native source identity by fingerprint without opening ETABS or editing an EDB.
     - Oversize ESM evidence is reported before copying. MRSM keeps ZIP64 support.
     - Byte-for-byte duplicate files are represented by explicit aliases and
       can be losslessly restored using RESTORE_DUPLICATES.py.
@@ -395,11 +423,16 @@ def bundle_seismic_review(source_export, analysis_output, *, method="ESM",
     """
     method=str(method).upper()
     if method not in {"ESM","MRSM"}:raise ValueError("method must be ESM or MRSM")
+    from components.inputs.output_layout import stage_review_owner, export_root_for, mrsm_review_selection
+
     source=require_unlinked_export_path(source_export).resolve()
-    output=require_unlinked_export_path(analysis_output).resolve()
+    if method == 'MRSM':
+        output, case_manifest = mrsm_review_selection(analysis_output)
+    else:
+        output = require_unlinked_export_path(analysis_output).resolve()
+        case_manifest = None
     if not source.is_dir() or not output.is_dir():
         raise FileNotFoundError("Model source and analysis output folders must exist")
-    from components.inputs.output_layout import stage_review_owner, export_root_for
     review_owner=stage_review_owner(source,output,method)
     # ESM uses a single module-level review folder, even when the selected
     # response was a long-named 03_ESM/RUNS/ULS or SLS case. This prevents
@@ -410,8 +443,7 @@ def bundle_seismic_review(source_export, analysis_output, *, method="ESM",
                       (output==model_root or model_root in output.parents))
     if stage_scoped_esm:
         review_owner=model_root/"03_ESM"
-    case_manifest = output.parent/'00_INPUT_SOURCE'/'CASE_MANIFEST.json'
-    canonical_mrsm = method == 'MRSM' and output.name == '02_RESULTS' and case_manifest.is_file()
+    canonical_mrsm = case_manifest is not None
     if canonical_mrsm:
         run_metadata=json.loads(case_manifest.read_text(encoding='utf-8-sig'))
         if run_metadata.get('stage') not in ('MRSM','05_MRSM'):
@@ -502,7 +534,12 @@ def bundle_seismic_review(source_export, analysis_output, *, method="ESM",
                 collect(file,section+'/'+rel.as_posix())
         for file,rel in _file_rows(review_owner/'06_REVIEW',[review_root]):
             collect(file,'06_REVIEW/'+rel.as_posix())
-    if native_etabs:
+    approved = _approved_mrsm_evidence(source, output, run_metadata) if canonical_mrsm and not native_etabs else ()
+    if approved:
+        for file in approved:
+            collect(file, "ETABS_Native/" + file.name)
+        manifest["independent_ETABS_response_verified"] = True
+    elif native_etabs:
         p=require_unlinked_export_path(native_etabs).resolve()
         if p.is_file():
             collect(p,"ETABS_Native/"+p.name)
@@ -518,19 +555,18 @@ def bundle_seismic_review(source_export, analysis_output, *, method="ESM",
     template = None
     if include_comparison_template:
         allowed_sources = ({Path(item["source"]) for item in manifest["collected"] + manifest["duplicates"]}
-                           if method == "ESM" else None)
+                           if method == "ESM" or canonical_mrsm else None)
         template = _template_data(source, roots[0] if roots else output, method,
                                   manifest["warnings"], allowed_sources)
-    if method == "ESM":
-        manifest["comparison_template_sha256"] = _json_digest(template) if template is not None else None
-        manifest["evidence_sha256"] = _json_digest(manifest)
+    manifest["comparison_template_sha256"] = _json_digest(template) if template is not None else None
+    manifest["evidence_sha256"] = _json_digest(manifest)
     from components.inputs.review_zip_paths import review_zip_directory
     with _PUBLISH_LOCK:
         review_root.mkdir(parents=True, exist_ok=True)
         zip_root = require_unlinked_export_path(
             review_owner/"07_EXPORT_ZIP" if stage_scoped_esm else review_zip_directory(review_owner))
         zip_root.mkdir(parents=True, exist_ok=True)
-        existing = _reusable_esm_bundle(review_root, zip_root, manifest) if method == "ESM" else None
+        existing = _reusable_bundle(review_root, zip_root, manifest)
         package, zip_path, manifest = existing or _publish_bundle(review_root, zip_root, manifest, template)
         # Both locators continue pointing at the same ZIP.
         _write_locator(

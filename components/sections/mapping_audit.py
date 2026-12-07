@@ -2,15 +2,23 @@
 
 __release__ = '134'
 from OpenSees_Timing_V130 import timed_outputs
+from datetime import date
 from pathlib import Path
 import json
 import math
+import os
 
 OVERRIDES='OpenSees_Element_Overrides_V125.json'
+ENV_REQUIRE_SINGLE_SOURCE = 'OPENSEES_REQUIRE_SINGLE_SOURCE'
 STEEL_REF='https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/Steel02.html'
 FVD_REF='https://opensees.berkeley.edu/wiki/index.php/ViscousDamper_Material'
 CONCRETE_REF='https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/Concrete01.html'
 FVD_EXAMPLE='https://opensees.ist.berkeley.edu/wiki/index.php?title=Dynamic_Analyses_of_1-Story_Moment_Frame_with_Viscous_Dampers'
+DEVICE_INPUTS = {
+    'FVD_MAXWELL': ('K', 'Cd', 'alpha'),
+    'BRB_STEEL02': ('core_area', 'Fy', 'E0', 'b', 'R0', 'cR1', 'cR2', 'a1', 'a2', 'a3', 'a4'),
+}
+FATIGUE_INPUTS = ('E0', 'm', 'strain_min', 'strain_max', 'yielding_length_m')
 
 
 def read(folder,name,default=None):
@@ -371,8 +379,6 @@ def add_device(ops, tag, e, selection):
     from OpenSees_FVD_BRB_Devices_V115 import define_brb_fatigue_material
     validate_device(selection)
     p=selection.get('parameters',{});target=selection['target']
-    if not selection.get('citation') or not p.get('weight_reviewed'):
-        raise ValueError('Record the device parameter citation and physical-weight review before execution.')
     mat=900000+tag;ni,nj=e['nodes']
     if target=='FVD_MAXWELL':
         define_fvd_material(ops,material_tag=mat,K=p['K'],Cd=p['Cd'],alpha=p['alpha'])
@@ -431,7 +437,7 @@ def _brb_fatigue_parameters(p):
     citation = fatigue.get('citation')
     if not isinstance(citation, str) or not citation.strip():
         raise ValueError("BRB fatigue requires a specimen-specific parameter citation.")
-    keys=('E0','m','strain_min','strain_max','yielding_length_m')
+    keys=FATIGUE_INPUTS
     if any(type(fatigue.get(k)) not in (int,float) or not math.isfinite(fatigue[k]) for k in keys):
         raise ValueError("BRB fatigue requires finite numeric parameters and yielding length.")
     if not (fatigue['E0']>0 and fatigue['m']<0 and fatigue['strain_min']<0<fatigue['strain_max'] and fatigue['yielding_length_m']>0):
@@ -441,6 +447,69 @@ def _brb_fatigue_parameters(p):
     return fatigue
 
 
+def device_source_provenance(selection):
+    """Trace every active device input to one declared source setup.
+
+    A setup identifies a specimen, a paper's analytical model, or a project
+    calibration. Multiple setups need a documented reason, even when they
+    share a paper. Legacy free-text citations remain unclassified.
+    [REF docs/source/components/sections/mapping_audit.py.md]
+    """
+    parameters = selection.get('parameters', {})
+    target = selection.get('target')
+    required = set(DEVICE_INPUTS[target])
+    fatigue = parameters.get('fatigue')
+    if target == 'BRB_STEEL02' and isinstance(fatigue, dict) and fatigue.get('enabled') is True:
+        required.update('fatigue.' + key for key in FATIGUE_INPUTS)
+    value_map = {key: (fatigue.get(key.split('.', 1)[1]) if key.startswith('fatigue.') else parameters.get(key))
+                 for key in sorted(required)}
+    units = {key: '1' for key in value_map}
+    units.update({'K': 'kN/m', 'Cd': 'kN/(m/s)^alpha'} if target == 'FVD_MAXWELL'
+                 else {'core_area': 'm2', 'Fy': 'kN/m2', 'E0': 'kN/m2'})
+    if 'fatigue.yielding_length_m' in units:
+        units['fatigue.yielding_length_m'] = 'm'
+    fatigue_citation = fatigue.get('citation', '') if isinstance(fatigue, dict) else ''
+    declaration = parameters.get('source_provenance')
+    if declaration is None:
+        return dict(status='LEGACY_UNCLASSIFIED', citation=selection.get('citation', ''),
+                    fatigue_citation=fatigue_citation,
+                    values=value_map, units=units, groups=[], mixed=False)
+    groups = declaration.get('groups') if isinstance(declaration, dict) else None
+    if not isinstance(groups, list) or not groups:
+        raise ValueError('Device source_provenance requires a nonempty groups list.')
+    normalized = []
+    covered = set()
+    for group in groups:
+        if not isinstance(group, dict):
+            raise ValueError('Each device provenance group must be a mapping.')
+        fields = ('source', 'setup', 'locator', 'use')
+        if any(not isinstance(group.get(key), str) or not group[key].strip() for key in fields):
+            raise ValueError('Each device provenance group needs source, setup, locator and use.')
+        keys = group.get('parameters')
+        if (not isinstance(keys, list) or not keys or any(not isinstance(key, str) for key in keys)
+                or len(set(keys)) != len(keys) or covered.intersection(keys) or not set(keys) <= required):
+            raise ValueError('Device provenance must assign each active input once, using its exact parameter name.')
+        covered.update(keys)
+        normalized.append(dict({key: group[key].strip() for key in fields}, parameters=list(keys)))
+    if covered != required:
+        raise ValueError('Device provenance missing active inputs: ' + ', '.join(sorted(required - covered)))
+    mixed = len({(group['source'].casefold(), group['setup'].casefold()) for group in normalized}) > 1
+    reason = declaration.get('mix_reason', '')
+    if not isinstance(reason, str) or (mixed and not reason.strip()):
+        raise ValueError('Multiple device source setups require a nonempty mix_reason.')
+    reviewed_on = declaration.get('reviewed_on')
+    try:
+        review_date = date.fromisoformat(reviewed_on)
+    except (TypeError, ValueError) as exc:
+        raise ValueError('Device source_provenance requires a reviewed_on date (YYYY-MM-DD).') from exc
+    if reviewed_on != review_date.isoformat():
+        raise ValueError('Device source_provenance reviewed_on must use YYYY-MM-DD.')
+    return dict(status='DOCUMENTED_MIXED' if mixed else 'SINGLE_DECLARED_SETUP',
+                citation=selection.get('citation', ''), fatigue_citation=fatigue_citation,
+                values=value_map, units=units, groups=normalized, reviewed_on=reviewed_on,
+                mix_reason=reason.strip(), mixed=mixed)
+
+
 def validate_device(selection):
     """Check existing required numeric device parameters and review declarations.
 
@@ -448,7 +517,7 @@ def validate_device(selection):
         selection: Device target, source citation and parameter mapping.
 
     Returns:
-        None on successful screening; raises ValueError on rejected inputs.
+        Active device provenance on success. Invalid inputs raise ValueError.
 
     References:
         [REF docs/source/components/sections/mapping_audit.py.md]
@@ -459,14 +528,20 @@ def validate_device(selection):
     """
     p=selection.get('parameters',{});target=selection.get('target')
     if p.get('reference_only'):raise ValueError('The published benchmark is reference-only. Supply project-calibrated parameters before activating a device scenario.')
-    if not selection.get('citation') or not p.get('weight_reviewed'):
+    citation = selection.get('citation')
+    if not isinstance(citation, str) or not citation.strip() or p.get('weight_reviewed') is not True:
         raise ValueError('Device activation requires a project parameter citation and physical-weight review.')
-    keys=('K','Cd','alpha') if target=='FVD_MAXWELL' else ('core_area','Fy','E0','b','R0','cR1','cR2','a1','a2','a3','a4')
-    missing=[k for k in keys if not isinstance(p.get(k),(int,float)) or not math.isfinite(p[k])]
+    keys=DEVICE_INPUTS.get(target)
+    if keys is None:raise ValueError('Not an executable device target')
+    missing=[k for k in keys if type(p.get(k)) not in (int,float) or not math.isfinite(p[k])]
     if missing:raise ValueError('Missing/invalid calibrated device parameters: '+', '.join(missing))
     if target=='FVD_MAXWELL' and (p['K']<=0 or p['Cd']<=0 or not 0<p['alpha']<=1):raise ValueError('FVD requires K>0, Cd>0 and 0<alpha<=1')
     if target=='BRB_STEEL02' and (min(p['core_area'],p['Fy'],p['E0'],p['R0'],p['cR1'],p['cR2'])<=0 or not 0<=p['b']<1):raise ValueError('Invalid BRB core area, strengths, stiffness or hardening parameters')
     if target=='BRB_STEEL02':_brb_fatigue_parameters(p)
+    provenance=device_source_provenance(selection)
+    if os.environ.get(ENV_REQUIRE_SINGLE_SOURCE) == '1' and provenance['status'] != 'SINGLE_DECLARED_SETUP':
+        raise ValueError('Strict single-source device checking requires one documented setup with complete provenance.')
+    return provenance
 
 
 def export_excel(folder,path=None, *, write_library=True):

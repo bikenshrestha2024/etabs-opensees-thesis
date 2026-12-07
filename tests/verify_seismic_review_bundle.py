@@ -4,12 +4,71 @@ import json
 import tempfile
 import unittest
 import zipfile
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 from components.validation.seismic_review_bundle import bundle_seismic_review
 
 
 class SeismicReviewBundleTests(unittest.TestCase):
+    def test_mrsm_reuses_unchanged_zip_but_keeps_changed_revisions(self):
+        result = self.out / "MRSM_ULS" / "MRSM_Results_V132.json"
+        original = bundle_seismic_review(self.src, self.out, method="MRSM",
+                                         include_comparison_template=False)
+        repeated = bundle_seismic_review(self.src, self.out, method="MRSM",
+                                         include_comparison_template=False)
+        self.assertEqual(original["zip"], repeated["zip"])
+        result.write_text('{"ULS_X_E0":{"base_shear_kN":33}}')
+        changed = bundle_seismic_review(self.src, self.out, method="MRSM",
+                                        include_comparison_template=False)
+        self.assertNotEqual(original["zip"], changed["zip"])
+        self.assertTrue(Path(original["zip"]).is_file())
+
+    def test_canonical_mrsm_collects_only_matching_verified_native_evidence(self):
+        run = self.src / "05_MRSM" / "RUNS" / "ULS" / "state_run"
+        results = run / "02_RESULTS"
+        results.mkdir(parents=True)
+        edb = self.src / "source.EDB"
+        edb.write_bytes(b"native source")
+        (self.src / "OpenSees_Element_Connectivity.json").write_text(
+            json.dumps({"source_edb": str(edb)}))
+        model_sha = hashlib.sha256((self.src / "OpenSees_Complete_Model_Data_V118.json").read_bytes()).hexdigest()
+        sources = run / "00_INPUT_SOURCE"
+        sources.mkdir()
+        (sources / "CASE_MANIFEST.json").write_text(
+            json.dumps({"stage": "05_MRSM", "state": "ULS", "model_sha256": model_sha}))
+        (results / "MRSM_Results_V132.json").write_text('{"X_E0":{"base_shear_kN":22.5}}')
+        native = self.src / "08_ETABS_COMPARISONS" / "ETABS_Comparison_V148"
+        native.mkdir(parents=True)
+        csv = native / "ETABS_API_Normalized.csv"
+        csv.write_text("method,limit_state,case,axis,location,metric,unit,basis,value,etabs_source_case\n"
+                       "MRSM,ULS,X_E0,X,BASE,base_shear,kN,CQC_force_scaled,22.5,RSX\n")
+        mapping = native / "ETABS_API_Mapping_SELECTED.json"
+        mapping.write_text(json.dumps({
+            "source_edb": str(edb), "assumptions_verified": True, "cases": [{
+                "method": "MRSM", "limit_state": "ULS", "case": "X_E0", "axis": "X",
+                "etabs_case": "RSX", "story_map": {"Story1": 1}, "force_basis_verified": True,
+                "force_scale_note": "synthetic case", "sign_convention_note": "fixture",
+            }],
+        }))
+        (native / "ETABS_API_Provenance.json").write_text(json.dumps({
+            "edb_path": str(edb), "edb_sha256": hashlib.sha256(edb.read_bytes()).hexdigest(),
+            "source_model_sha256": model_sha,
+            "mapping_sha256": hashlib.sha256(mapping.read_bytes()).hexdigest(),
+            "native_csv_sha256": hashlib.sha256(csv.read_bytes()).hexdigest(),
+        }))
+        review = bundle_seismic_review(self.src, results, method="MRSM",
+                                       include_comparison_template=False)
+        self.assertTrue(review["manifest"]["independent_ETABS_response_verified"])
+        self.assertTrue(any(row["path"] == "ETABS_Native/ETABS_API_Normalized.csv"
+                            for row in review["manifest"]["collected"]))
+        edb.write_bytes(b"changed native source")
+        stale = bundle_seismic_review(self.src, results, method="MRSM",
+                                      include_comparison_template=False)
+        self.assertFalse(stale["manifest"]["independent_ETABS_response_verified"])
+        self.assertNotEqual(review["zip"], stale["zip"])
+
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -31,8 +90,42 @@ class SeismicReviewBundleTests(unittest.TestCase):
         (self.out/"MRSM_ULS"/"MRSM_Results_V132.json").write_text(
             '{"ULS_X_E0":{"base_shear_kN":22.5}}')
 
+    def test_esm_zip_destination_race_preserves_prior_review_and_competing_archive(self):
+        original = bundle_seismic_review(self.src, self.out, method="ESM",
+                                         include_comparison_template=False)
+        archive = Path(original["zip"])
+        snapshot = Path(original["folder"])
+        prior_archive = archive.read_bytes()
+        locator = snapshot.parent / "LATEST_ESM_REVIEW.txt"
+        prior_locator = locator.read_bytes()
+        (self.out / "NBC105_ESM_Force_Profile_ULS_X+_E0_V111.json").write_text('{"force_kN":26}')
+        opened = zipfile.ZipFile.open
+        contested = []
+
+        def publish_competing_archive(bundle, *args, **kwargs):
+            if bundle.mode == "r" and bundle.filename.endswith("_UPLOAD.zip"):
+                target = archive.parent / Path(bundle.filename).name
+                if target != archive and not contested:
+                    target.write_bytes(b"competing archive")
+                    contested.append(target)
+            return opened(bundle, *args, **kwargs)
+
+        with patch.object(zipfile.ZipFile, "open", publish_competing_archive):
+            with self.assertRaises(FileExistsError):
+                bundle_seismic_review(self.src, self.out, method="ESM",
+                                      include_comparison_template=False)
+
+        target, = contested
+        self.assertEqual(target.read_bytes(), b"competing archive")
+        self.assertEqual(archive.read_bytes(), prior_archive)
+        self.assertEqual(locator.read_bytes(), prior_locator)
+        self.assertEqual(set(snapshot.parent.iterdir()), {snapshot, locator})
+
     def test_esm_exact_bytes_deduplicated_restorable(self):
-        r=bundle_seismic_review(self.src,self.out,method="ESM")
+        log = StringIO()
+        with redirect_stdout(log):
+            r=bundle_seismic_review(self.src,self.out,method="ESM")
+        self.assertIn("[TIMING] Seismic review package export | completed |", log.getvalue())
         assert Path(r["zip"]).is_file()
         with zipfile.ZipFile(r["zip"]) as archive:
             names=archive.namelist()
@@ -97,7 +190,7 @@ class SeismicReviewBundleTests(unittest.TestCase):
         first=bundle_seismic_review(self.src,self.out,method="MRSM")
         sha=hashlib.sha256(Path(first["zip"]).read_bytes()).hexdigest()
         second=bundle_seismic_review(self.src,self.out,method="MRSM")
-        self.assertNotEqual(first["zip"],second["zip"])
+        self.assertEqual(first["zip"],second["zip"])
         self.assertEqual(sha,hashlib.sha256(Path(first["zip"]).read_bytes()).hexdigest())
         with zipfile.ZipFile(second["zip"]) as archive:
             names=archive.namelist()

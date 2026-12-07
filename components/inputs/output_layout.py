@@ -38,6 +38,30 @@ _LEGACY_ROOT = "opensees_analysis_results"
 # Project-level supporting folders are owned by the same export root.
 # Their descendants must never become new nested ETABS exports.
 PROJECT_ROOT_FOLDERS = frozenset({"00_SOURCE_MANIFEST", "REVIEW_MAIN"})
+_STAGE_DIRECTORY_NAMES = frozenset(
+    name.casefold() for name in (*ALL_STAGE_FOLDERS.values(), *LEGACY_STAGE_ALIASES)
+)
+_LAYOUT_DIRECTORY_NAMES = _STAGE_DIRECTORY_NAMES | {
+    _LEGACY_ROOT, *(name.casefold() for name in PROJECT_ROOT_FOLDERS)
+}
+
+
+def _output_boundary(source):
+    """Find the owning layout directory for a resolved selection."""
+    chain = (source, *source.parents)
+    # Inside a stage's RUNS tree, even nested stage-like names belong to
+    # the outer stage. State, case and artifact names can match aliases.
+    for location in reversed(chain):
+        if (location.name.casefold() == "runs"
+                and location.parent.name.casefold() in _STAGE_DIRECTORY_NAMES):
+            stage = location.parent
+            chain = (stage, *stage.parents)
+            break
+    for location in chain:
+        if location.name.casefold() == _LEGACY_ROOT:
+            return location
+    return next((location for location in chain
+                 if location.name.casefold() in _LAYOUT_DIRECTORY_NAMES), None)
 
 
 def export_root_for(source_path):
@@ -48,18 +72,8 @@ def export_root_for(source_path):
     created and no solver/source files are modified.
     """
     source = Path(source_path).expanduser().resolve()
-    chain = (source, *source.parents)
-    for location in chain:
-        if location.name.casefold() == _LEGACY_ROOT:
-            return location.parent
-    for location in chain:
-        if location.name.casefold() in {
-            value.casefold() for value in (
-                *ALL_STAGE_FOLDERS.values(), *LEGACY_STAGE_ALIASES,
-                *PROJECT_ROOT_FOLDERS)
-        }:
-            return location.parent
-    return source
+    boundary = _output_boundary(source)
+    return boundary.parent if boundary is not None else source
 
 
 
@@ -103,12 +117,7 @@ def result_roots(source_path, *, stages=None, include_legacy=True):
     # Legacy shared results are included only when explicitly permitted.
     if source != root and source.is_dir():
         relative=source.relative_to(root)
-        first=relative.parts[0]
-        all_stage_names={
-            *(folder.casefold() for folder in ALL_STAGE_FOLDERS.values()),
-            *(alias.casefold() for alias in LEGACY_STAGE_ALIASES),
-            *(folder.casefold() for folder in PROJECT_ROOT_FOLDERS),
-        }
+        first=relative.parts[0].casefold()
         permitted={canonical_stage_folder(key).casefold() for key in keys}
         permitted.update(
             alias.casefold() for alias, stage in LEGACY_STAGE_ALIASES.items()
@@ -116,7 +125,7 @@ def result_roots(source_path, *, stages=None, include_legacy=True):
         )
         if include_legacy:
             permitted.add(_LEGACY_ROOT)
-        if first.casefold() not in all_stage_names | {_LEGACY_ROOT} or first.casefold() in permitted:
+        if first not in _LAYOUT_DIRECTORY_NAMES or first in permitted:
             candidates.append(source)
     found = []
     seen = set()
@@ -194,6 +203,23 @@ def stage_review_owner(export_dir, selected_output, stage):
     return selected
 
 
+def mrsm_review_selection(selected_output):
+    """Resolve a selected MRSM run or its result folder to the same source.
+
+    [REF docs/source/components/inputs/output_layout.py.md]
+    Return the result directory and optional case manifest. Standalone
+    historical result directories keep their existing scope.
+    """
+    from components.inputs.export_mirror import require_unlinked_export_path
+
+    selected = require_unlinked_export_path(selected_output).resolve()
+    run = selected.parent if selected.name == '02_RESULTS' else selected
+    manifest = require_unlinked_export_path(run / '00_INPUT_SOURCE' / 'CASE_MANIFEST.json')
+    if manifest.is_file():
+        return require_unlinked_export_path(run / '02_RESULTS'), manifest
+    return selected, None
+
+
 def review_snapshots_for(source_path, stage):
     """[REF docs/source/components/inputs/output_layout.py.md]\n    Return the single canonical copy-only review parent for a known stage."""
     key = str(stage).upper()
@@ -211,10 +237,8 @@ def canonical_gravity_run_root(selected_output):
     This does NOT relocate existing results or edit their embedded links.
     """
     selected = Path(selected_output).expanduser().resolve()
-    chain = (selected, *selected.parents)
-    legacy = next((p for p in chain
-                   if p.name.casefold() == _LEGACY_ROOT), None)
-    if legacy is None:
+    legacy = _output_boundary(selected)
+    if legacy is None or legacy.name.casefold() != _LEGACY_ROOT:
         return selected
     relative = selected.relative_to(legacy)
     case_name = relative.parts[0] if relative.parts else "GENERAL"
@@ -227,11 +251,13 @@ def canonical_gravity_run_root(selected_output):
 def write_stage_index(export_dir):
     """[REF docs/source/components/inputs/output_layout.py.md]\n    Atomically publish a navigation index; never infer engineering pass.
 
-    Does not create stage folders, read large solver outputs, or publish the
-    contents of private EDB/XLSX files. Explicitly separates folder presence
-    from executed/validated analysis state.
+    Create the ETABS manifest directory for this index. Inventory existing
+    output directories without reading their payloads or treating folder
+    presence as executed or validated analysis.
     """
-    from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
+    from components.inputs.export_mirror import (
+        MIRROR_CATEGORY_FOLDERS, is_linked_path, require_unlinked_export_path,
+    )
     from components.inputs.output_contract import atomic_json
 
     try:
@@ -241,15 +267,25 @@ def write_stage_index(export_dir):
     root = selected.resolve(strict=True)
     if not root.is_dir():
         raise NotADirectoryError(root)
+    output = root / STAGE_FOLDERS["ETABS_EXPORT"] / "00_MANIFEST" / "analysis_stage_index.json"
+    require_unlinked_export_path(output)
+    # Include the index's own directory in the first published inventory.
+    output.parent.mkdir(parents=True, exist_ok=True)
 
-    def navigation(location):
+    def navigation(location, *, etabs_export=False):
         section_names = ("00_INDEXES", "01_LOGS", "02_RESULTS", "03_EXCEL", "04_FIGURES",
                          "05_COMPARISONS", "06_REVIEW", "07_EXPORT_ZIP", "RUNS", "STATUS",
                          "REVIEW_SNAPSHOTS", "COMPARISONS")
+        if etabs_export:
+            section_names += ("00_MANIFEST", *MIRROR_CATEGORY_FOLDERS.values())
         sections = {} if is_linked_path(location) else {
             name: location / name for name in section_names
-            if (location / name).is_dir() and not is_linked_path(location / name)
+            if not is_linked_path(location / name) and (location / name).is_dir()
         }
+        if "00_MANIFEST" in sections:
+            audits = sections["00_MANIFEST"] / "FOLDER_AUDITS"
+            if not is_linked_path(audits) and audits.is_dir():
+                sections["FOLDER_AUDITS"] = audits
         indicators = sorted(p.relative_to(root).as_posix()
                             for name in ("00_INDEXES", "07_EXPORT_ZIP", "REVIEW_SNAPSHOTS")
                             if name in sections for p in sections[name].glob("LATEST_*.*")
@@ -288,7 +324,7 @@ def write_stage_index(export_dir):
                 else None
             ),
             "engineering_status": "NOT_ASSESSED_BY_FILE_INDEX",
-            **navigation(location),
+            **navigation(location, etabs_export=name == "ETABS_EXPORT"),
         })
     auxiliary_stages = [
         {
@@ -313,9 +349,6 @@ def write_stage_index(export_dir):
         "stages": stages,
         "auxiliary_stages": auxiliary_stages,
     }
-    stage_destination = root / "01_ETABS_EXPORT"
-    destination = stage_destination / "00_MANIFEST"
-    output = destination / "analysis_stage_index.json"
     require_unlinked_export_path(output)
     return atomic_json(output, manifest)
 

@@ -10,7 +10,9 @@ The archive contains `Source_Provenance`, `OpenSees_Direct`, `ETABS_Linked`, `ET
 
 ESM provenance comes from the selected model export's top-level artifacts, with its own organized ETABS export as a fallback. The scanner skips historical reviews and other model builds. The manifest lists individual ESM files above the existing 150 MiB upload limit before any staging.
 
-Automatic and manual ESM review requests reuse the existing snapshot and ZIP when the source files, normalized template rows, and evidence manifest match and the package passes archive integrity checks. The template fingerprint covers the cell data. A new Excel timestamp alone has no effect. A changed source artifact, a new normalized result, or an incomplete archive produces a new revision with its own saved path. MRSM retains case-local review publication.
+Automatic and manual ESM and MRSM reviews reuse an existing snapshot and ZIP when the source files, normalized template rows, and evidence manifest match and the archive passes integrity checks. The template fingerprint covers cell data, so a new Excel timestamp alone has no effect. Changed evidence or a damaged archive produces a new revision with its own saved path. MRSM retains case-local review publication.
+
+The expanded snapshot and ZIP are staged under their destination directories. The exporter reads and verifies each archive member before publishing either artifact. Exclusive ZIP publication preserves a competing archive and rolls back the new snapshot on failure. The locators update after publication succeeds. [Shared output contract](../inputs/output_contract.py.md)
 
 ## Engineering data contract and limitations
 
@@ -43,4 +45,6 @@ Temporary-filesystem coverage for ESM routing is in `tests/test_stage_owned_seis
 
 # Canonical MRSM review folders
 
-An MRSM run's `02_RESULTS` remains the solver source. The expanded review lives under its sibling `06_REVIEW/Seismic_Review_Packages`, with its ZIP and archive pointer under `07_EXPORT_ZIP`. The review includes the selected run's input manifest, logs, results and reports. It excludes timing sidecars, prior packages and unrelated rebuilt model files. The packager checks the original model digest when the case manifest records it and verifies staged archive contents before publication.
+Select the MRSM run or its `02_RESULTS` folder to collect the same evidence and reuse an unchanged archive. The expanded review lives under `06_REVIEW/Seismic_Review_Packages`, with its ZIP and archive pointer under `07_EXPORT_ZIP`. The review includes the selected run's input manifest, logs, results and reports. It excludes timing sidecars, prior packages and unrelated rebuilt model files. The packager checks the original model digest when the case manifest records it and verifies staged archive contents before publication.
+
+A canonical MRSM review also includes the approved native ETABS CSV and its mapping and provenance when the original EDB, assembled model, CSV and mapping hashes agree and a reviewed response row matches a saved MRSM case, axis and state. The archive preserves the verified CSV bytes. In the absence of such evidence, the comparison template remains available for later review.

@@ -115,19 +115,25 @@ def verify_project_opening_manifest_required(config):
             "declared_count": len(source["wall_openings"])}
 
 
-def write_opening_report(model_data, input_manifest, output_path):
+def write_opening_report(model_data, input_manifest, output_path, *, expected_sha256=None):
     """Write the geometry screen and reject blocked opening declarations.
 
     References:
         [REF components/nonlinear_time_history/wall_topology.py validate_openings]
     """
-    with Path(input_manifest).open(encoding="utf-8-sig") as f:
-        manifest=json.load(f)
+    from hashlib import sha256
+
+    raw = Path(input_manifest).read_bytes()
+    digest = sha256(raw).hexdigest()
+    if expected_sha256 is not None and digest != expected_sha256:
+        raise ValueError('Wall opening manifest changed after the source preflight')
+    manifest = json.loads(raw.decode('utf-8-sig'))
     if not isinstance(manifest,dict) or "wall_openings" not in manifest:
         raise ValueError("Opening manifest requires wall_openings key")
     report=validate_openings(model_data,manifest["wall_openings"])
     report["declared_count"]=len(manifest["wall_openings"])
     report["source_manifest"]=str(Path(input_manifest).resolve())
+    report['source_manifest_sha256'] = digest
     if not report["declared_count"]:
         report["status"]="UNVERIFIED_NO_DECLARATIONS"
     target=Path(output_path)

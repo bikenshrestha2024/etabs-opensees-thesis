@@ -5,6 +5,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 from components.gravity.comparison_bundle import export_bundle
 
 class GravityBundleTests(unittest.TestCase):
@@ -90,6 +91,91 @@ class GravityBundleTests(unittest.TestCase):
         self.assertNotEqual(first,second)
         self.assertEqual(first.read_bytes(),b"invalid ZIP")
         self.assertTrue(zipfile.is_zipfile(second))
+
+    def test_reuse_requires_the_manifest_inventory_in_both_outputs(self):
+        for mutation in ("expanded extra", "ZIP extra", "ZIP duplicate"):
+            with self.subTest(mutation=mutation):
+                out = self.root / mutation
+                original, first = export_bundle(self.export, self.gravity, out)
+                folder = Path(original["output_folder"])
+                if mutation == "expanded extra":
+                    (folder / "unlisted.txt").write_bytes(b"outdated evidence")
+                else:
+                    with zipfile.ZipFile(first, "a") as archive:
+                        if mutation == "ZIP extra":
+                            archive.writestr(f"{first.stem}/unlisted.txt", b"outdated evidence")
+                        else:
+                            name = f"{first.stem}/opensees/reactions.csv"
+                            with self.assertWarnsRegex(UserWarning, "Duplicate name"):
+                                archive.writestr(name, archive.read(name))
+                old_bytes = first.read_bytes()
+                report, second = export_bundle(self.export, self.gravity, out)
+                self.assertEqual(second.name, f"{first.stem}_V02.zip")
+                self.assertEqual(first.read_bytes(), old_bytes)
+                if mutation == "expanded extra":
+                    self.assertEqual((folder / "unlisted.txt").read_bytes(), b"outdated evidence")
+
+                metadata = {"EVIDENCE_MANIFEST.json", "EVIDENCE_FILE_PATHS.txt",
+                            "README_UPLOAD_FIRST.txt", "REVIEW_76_NODES_FIRST.txt"}
+                expected = metadata | {item["relative_path"] for item in report["packaged_files"]}
+                new_folder = Path(report["output_folder"])
+                self.assertEqual(
+                    {entry.relative_to(new_folder).as_posix() for entry in new_folder.rglob("*")
+                     if entry.is_file()},
+                    expected,
+                )
+                with zipfile.ZipFile(second) as archive:
+                    self.assertCountEqual(
+                        archive.namelist(), [f"{second.stem}/{name}" for name in expected])
+                reused, third = export_bundle(self.export, self.gravity, out)
+                self.assertEqual(third, second)
+                self.assertTrue(reused["reused_existing_bundle"])
+
+    def test_zip_is_verified_on_its_destination_volume(self):
+        checked = []
+        testzip = zipfile.ZipFile.testzip
+
+        def record_staging_location(archive):
+            checked.append(Path(archive.filename))
+            return testzip(archive)
+
+        with patch.object(zipfile.ZipFile, "testzip", record_staging_location):
+            report, archive = export_bundle(
+                self.export, self.gravity, self.root / "out",
+                zip_output_dir=self.root / "uploads")
+
+        staged, = checked
+        self.assertEqual(staged.parent.parent, archive.parent)
+        self.assertEqual(list(archive.parent.iterdir()), [archive])
+        manifest = Path(report["output_folder"]) / "EVIDENCE_MANIFEST.json"
+        with zipfile.ZipFile(archive) as bundle:
+            self.assertEqual(bundle.read(f"{archive.stem}/{manifest.name}"),
+                             manifest.read_bytes())
+
+    def test_competing_zip_is_preserved_and_failed_folder_is_rolled_back(self):
+        out = self.root / "out"
+        uploads = self.root / "uploads"
+        name = "Gravity_ETABS_OpenSees_Evidence"
+        contested = uploads / "07_EXPORT_ZIP" / f"{name}.zip"
+        testzip = zipfile.ZipFile.testzip
+
+        def publish_competing_zip(archive):
+            invalid = testzip(archive)
+            with zipfile.ZipFile(contested, "x") as other:
+                other.writestr("other.txt", "competing evidence")
+            return invalid
+
+        with patch.object(zipfile.ZipFile, "testzip", publish_competing_zip):
+            with self.assertRaises(FileExistsError):
+                export_bundle(self.export, self.gravity, out, zip_output_dir=uploads)
+
+        self.assertEqual(list(out.iterdir()), [])
+        self.assertEqual(list(contested.parent.iterdir()), [contested])
+        with zipfile.ZipFile(contested) as other:
+            self.assertEqual(other.read("other.txt"), b"competing evidence")
+        report, archive = export_bundle(self.export, self.gravity, out, zip_output_dir=uploads)
+        self.assertEqual(archive.name, f"{name}_V02.zip")
+        self.assertTrue((Path(report["output_folder"]) / "EVIDENCE_MANIFEST.json").is_file())
 
     def test_archive_stores_identical_case_payload_once_and_records_alias(self):
         direct = self.gravity / "Gravity_ETABS_OpenSees_Direct"

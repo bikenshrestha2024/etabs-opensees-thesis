@@ -6,11 +6,17 @@ No native solver/external user data required.
 """
 import json
 import tempfile
+from dataclasses import replace
 from pathlib import Path
+from unittest.mock import Mock
 
+import Define_Section_V109 as sections
 from components.nonlinear_time_history.material_source_sets import (
-    peer_fsam_panel_values, peer_single_source)
+    SINGLE_SOURCE_BASIS, baseline_values, peer_fsam_panel_values, peer_single_source)
 from components.nonlinear_time_history.material_draft import prepare
+from components.nonlinear_time_history.research_building_materials import define_building_materials
+from components.nonlinear_time_history.source_model_handoff import source_sha256
+from components.sections import verified_source_values as register
 
 
 def test_fsam_web_and_boundary_exact_published_parameters():
@@ -49,9 +55,30 @@ def test_research_draft_uses_published_web_not_unverified_bar_spacing():
         assert {p.name:p.read_bytes() for p in src.iterdir()}==original
 
 
-def test_published_rho_is_used_for_research_building_instead_of_wall_bar_layout():
-    import inspect
-    from components.nonlinear_time_history.research_building_materials import define_building_materials
-    source=inspect.getsource(define_building_materials)
-    assert "peer_fsam_panel_values" in source
-    assert "web" in source
+def test_research_building_sends_registered_values_to_opensees(monkeypatch, tmp_path):
+    monkeypatch.setenv("OPENSEES_RESEARCH_MATERIAL_BASIS", SINGLE_SOURCE_BASIS)
+    monkeypatch.setattr(sections, "define_all_fiber_sections", Mock())
+    original_get = register.get
+    values = {"peer_b3.fsam.nu": 0.79, "peer_b3.rho.rouXw": 0.0073,
+              "peer_b3.rho.rouYb": 0.0577, "peer_b3.concrete.fpc": 40.0}
+
+    def get(key):
+        entry = original_get(key)
+        return replace(entry, value=values[key]) if key in values else entry
+
+    monkeypatch.setattr(register, "get", get)
+    data = {"shells": [{"category": "SHEAR WALL", "properties": {"property": "X12", "thickness": 0.6}}]}
+    (tmp_path / "OpenSees_Complete_Model_Data_V118.json").write_text(json.dumps(data), encoding="utf-8")
+    ops = Mock()
+    report = define_building_materials(ops, data, tmp_path, boundary_plan={"mapped_count": 1})["report"]
+
+    web_fsam, boundary_fsam = (call.args for call in ops.nDMaterial.call_args_list)
+    assert web_fsam[-4:] == (0.0073, 0.0074, 0.79, 0.01)
+    assert boundary_fsam[-4:] == (0.0082, 0.0577, 0.79, 0.01)
+    assert report["wall_concrete"]["fpcc"] == -40.0
+    assert ops.uniaxialMaterial.call_args_list[1].args[2] == -40000.0
+    assert report["source_card_sha256"]["verified_source_values.py"] == source_sha256(Path(register.__file__))
+    assert report["approval"] is False
+    displayed = baseline_values(SINGLE_SOURCE_BASIS)
+    assert displayed["wall.fsam_nu"] == web_fsam[-2]
+    assert displayed["wall.rho_x"] == web_fsam[-4]

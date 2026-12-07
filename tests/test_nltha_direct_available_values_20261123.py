@@ -1,5 +1,6 @@
 """Reuse available project/source inputs without granting nonlinear readiness approval."""
 import hashlib
+import csv
 import json
 from pathlib import Path
 
@@ -77,6 +78,92 @@ def test_mismatched_modal_results_not_used_as_model_proof(tmp_path):
     result=collect_available_project_values(model)
     assert result["modal_reference"]["status"]=="MODEL_SHA_MISMATCH_NOT_REUSED"
     assert "modal_mass_screen" not in result["available_values"]
+
+
+def test_compact_modal_run_is_discovered(tmp_path):
+    model, legacy = project(tmp_path)
+    compact = tmp_path / "04_MODAL" / "RUNS" / "ULS" / "run" / "02_RESULTS" / legacy.name
+    compact.parent.mkdir(parents=True)
+    legacy.rename(compact)
+    result = collect_available_project_values(model)
+    assert result["modal_reference"]["status"] == "MATCHED_SERIALIZED_MODEL_REVIEW_REQUIRED"
+    assert result["source_files"]["MATCHED_MODAL_ULS"]["path"] == str(compact)
+
+
+def test_literature_status_is_read_from_project_manifest_as_bibliography(tmp_path):
+    from openpyxl import Workbook
+    from components.model.readiness_available_values import LITERATURE_STATUS_INPUT
+
+    model, _ = project(tmp_path)
+    workbook = tmp_path / LITERATURE_STATUS_INPUT
+    workbook.parent.mkdir()
+    with (ROOT / 'LITERATURE' / 'MASTER_LITERATURE_INDEX.csv').open(encoding='utf-8-sig', newline='') as index:
+        citation = next(csv.DictReader(index))
+    book = Workbook()
+    book.active.title = 'Status'
+    book.active.append(('ID', 'Title', 'DOI', 'Read status'))
+    book.active.append((citation['ID'], citation['Title'], citation['DOI'], 'READ_IN_FULL'))
+    book.save(workbook)
+
+    snapshot = collect_available_project_values(model)
+    status = snapshot['available_values']['literature_reading_status']
+    assert status['reading_status_by_index_id'] == {citation['ID']: 'READ_IN_FULL'}
+    assert status['scope'] == 'BIBLIOGRAPHIC_STATUS_ONLY'
+    assert snapshot['source_files']['LITERATURE_STATUS_WORKBOOK']['sha256'] == hashlib.sha256(workbook.read_bytes()).hexdigest()
+    assert 'nonlinear_materials_file' in snapshot['missing_production_inputs']
+    assert snapshot['approval_status'] == 'UNAPPROVED'
+
+    book.active['C2'] = '10.0000/different-paper'
+    book.save(workbook)
+    values = collect_available_project_values(model)['available_values']
+    assert 'mismatched citation' in values['literature_status_issue']
+    assert 'literature_reading_status' not in values
+
+
+def test_native_etabs_input_audit_requires_selected_source_identity(tmp_path):
+    from components.model.readiness_available_values import NATIVE_SECTION_AUDIT
+
+    model, _ = project(tmp_path)
+    context = tmp_path / '00_SOURCE_MANIFEST' / 'PROJECT_CONTEXT.json'
+    context.parent.mkdir()
+    context.write_text(json.dumps({'source_edb_sha256': '1' * 64}), encoding='utf-8')
+    path = tmp_path / NATIVE_SECTION_AUDIT
+    path.parent.mkdir(parents=True)
+    audit = {'schema': 'ETABS_NATIVE_NLTHA_INPUT_AUDIT_V1', 'source_edb_sha256': '2' * 64,
+             'assembled_model_sha256': hashlib.sha256((tmp_path / 'OpenSees_Complete_Model_Data_V118.json').read_bytes()).hexdigest(),
+             'source_unchanged': True, 'wall_sections': {'Wall 600': {'thickness_mm': 600}}}
+    path.write_text(json.dumps(audit), encoding='utf-8')
+    stale = collect_available_project_values(model)['available_values']
+    assert 'etabs_native_section_inputs' not in stale
+    assert 'does not match' in stale['etabs_native_section_inputs_issue']
+
+    audit['source_edb_sha256'] = '1' * 64
+    path.write_text(json.dumps(audit), encoding='utf-8')
+    snapshot = collect_available_project_values(model)
+    assert snapshot['available_values']['etabs_native_section_inputs']['wall_sections']['Wall 600']['thickness_mm'] == 600
+    assert snapshot['approved_for_nltha'] is False
+
+    audit['assembled_model_sha256'] = '3' * 64
+    path.write_text(json.dumps(audit), encoding='utf-8')
+    assert 'assembled model SHA-256' in collect_available_project_values(model)['available_values']['etabs_native_section_inputs_issue']
+
+
+def test_attach_preserves_review_edited_during_discovery(tmp_path, monkeypatch):
+    from components.model import readiness_available_values as owner
+
+    model, _ = project(tmp_path)
+    draft = bind_readiness_draft(TEMPLATE, model)
+
+    def concurrent_review(*_args, **_kwargs):
+        updated = json.loads(draft.read_text(encoding="utf-8"))
+        updated["approved_for_nltha"] = True
+        draft.write_text(json.dumps(updated), encoding="utf-8")
+        return {}
+
+    monkeypatch.setattr(owner, "collect_available_project_values", concurrent_review)
+    with pytest.raises(RuntimeError, match="changed during value collection"):
+        attach_available_values_to_draft(model, draft)
+    assert json.loads(draft.read_text(encoding="utf-8"))["approved_for_nltha"] is True
 
 
 def test_attach_snapshot_to_bound_unapproved_draft_without_approving(tmp_path):

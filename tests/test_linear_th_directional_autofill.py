@@ -132,6 +132,7 @@ class AutoSelectRefreshRegression(unittest.TestCase):
             app.output.set(str(old/"output"))
             app._output_is_automatic=True
             app.p1.set("2.0")
+            app._history_autofill_values = {"p1": "2.0"}
             app.modal_reference_status={"usage":"VERIFIED ELASTIC REFERENCE"}
             with patch.dict(sys.modules,{"OpenSees_Complete_Export_V118":
                     SimpleNamespace(autoselect_inputs=lambda *_:False)}), patch.object(
@@ -150,6 +151,7 @@ class AutoSelectRefreshRegression(unittest.TestCase):
             app=gui()
             app.modal_reference_status={"usage":"VERIFIED ELASTIC REFERENCE"}
             app.p2.set("0.5")
+            app._history_autofill_values = {"p2": "0.5"}
             with patch("OpenSees_Project_Inputs_V123.import_project_inputs",
                        return_value={"values":{},"notes":[]}),patch(
                        "components.response_spectrum.model_analysis.mrsm_period_defaults",
@@ -157,6 +159,23 @@ class AutoSelectRefreshRegression(unittest.TestCase):
                 result=populate_linear(app,Path(tmp))
             self.assertEqual(app.p2.get(),"")
             self.assertEqual(result["modal_reference_status"]["usage"],"NOT_VERIFIED")
+
+    def test_refresh_preserves_manual_period_and_invalidates_only_automatic_periods(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app = gui()
+            app.t1x.set("2.0")
+            app.p1.set("2.4")
+            app.p2.set("0.15")
+            app._history_autofill_values = {"p1": "2.4", "p2": "0.14"}
+            with patch("OpenSees_Project_Inputs_V123.import_project_inputs",
+                       return_value={"values": {}, "notes": []}), patch(
+                       "components.response_spectrum.model_analysis.mrsm_period_defaults",
+                       return_value=({"T1_X": 2.1, "T1_Y": 1.9}, "Current source")):
+                populate_linear(app, Path(tmp))
+            self.assertEqual(app.t1x.get(), "2.0")
+            self.assertEqual(app.t1y.get(), "1.9")
+            self.assertEqual(app.p1.get(), "")
+            self.assertEqual(app.p2.get(), "0.15")
 
     def test_missing_model_does_not_invent_periods(self):
         from components.inputs import analysis_autofill
@@ -188,6 +207,8 @@ class TimeHistoryGUIRefreshWiringTests(unittest.TestCase):
                 self.assertIn("self.win.after_idle(self._apply_period_refresh)",source)
                 self.assertIn("self.model.trace_add('write',lambda *_:self._queue_period_refresh())",source)
                 self.assertIn("self.ls.trace_add('write',lambda *_:self._queue_period_refresh())",source)
+                for field in ('support_case', 'seismic_mass_policy', 'nmodes'):
+                    self.assertIn(f"self.{field}.trace_add('write',lambda *_:self._queue_period_refresh())",source)
                 self.assertNotIn("self.win.after_idle(lambda:__import__('OpenSees_Linear_Autofill_V124')",source)
 
 

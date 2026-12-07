@@ -22,7 +22,9 @@ Auxiliary destinations remain distinct: `02_MODEL` (MESH_04/08/16 model assembly
 
 Manifest inspection returns the assembled-model SHA from the same validated read as the solver status. The presence of a source-script fingerprint is reported separately.
 
-## One consistent new case run
+## Case run layout
+
+Modal, MRSM and both history modules use `RUNS/<STATE>/<UTC-ID>` for new runs. Their manifests retain the full case identity and record `STATE_RUN`. Readers also accept the earlier `CASE_RUN` layout below. Modal publishes evidence directly under its stage's `07_EXPORT_ZIP`. Other modules retain case-level exports where required by their readers.
 
 ```text
 <export>/<STAGE>/RUNS/<STATE>/<CASE_ID>/<UTC_TIMESTAMP_RANDOM>/
@@ -43,10 +45,17 @@ This layout is **available as a shared API**, not automatically applied to all h
 
 - `create_case_run(export_dir, stage, case_id, state='AS_CONFIGURED', model_sha256=None, source_edb_sha256=None, units='kN-m-s')` creates a **new** unique run only. Validates safe path components and the explicitly supplied kN–m–s or kN–mm–s model basis. The history modules use the model's declared length basis; result output units (e.g., exported metres) must still be verified separately. Hash fields are explicit, not inferred.
 - `prepare_history_run(model_script, stage, state, scope, model_length_unit=...)` creates distinct source-script-fingerprinted LTHA/NLTHA runs in the matching stage and stores the units (`m` or `mm`) explicitly. The script SHA is **not** an assembled model SHA, and a truncated transient never becomes a full-record PASS.
+- `publish_history_workbook(workbook, results, stage=..., filename=...)` resolves either history runner’s `02_RESULTS` against its case manifest, publishes to `03_EXCEL` for a canonical run, and returns the verified file’s SHA-256. A flat export saves to the selected results directory.
+- `copy_history_presentation(run, results, log, complete, exclude_names=())` copies the history log and optional presentation files. The history runners exclude their standard workbook because each publishes it directly to `03_EXCEL`.
 - `inspect_case_manifest(run_dir, expected_stage=...)` reads a case without modification and verifies source/state identity, declared model units, standard subfolders, recorded SHA syntax and status vocabulary. It also requires that the canonical stage recorded inside the manifest matches the physical containing stage directory, even when `expected_stage` is omitted; a missing, unknown, or alias-only recorded stage is not a valid canonical manifest. Any discrepancy is listed as an issue, **not silently repaired**.
+- `iter_stage_case_runs(stage_dir)` yields run paths and linked-path findings for the two contract depths. Both project audits inspect those paths through `inspect_case_manifest`. Direct manifest evidence identifies a compact candidate even when its directory name is invalid. A correctly named compact run with a missing manifest is still reported. A case label that matches the compact run-ID pattern remains readable when it contains historical run evidence.
 - `record_case_status(run_dir, 'RUNNING'|'COMPLETED_SOLVER_ONLY'|'FAILED'|'INTERRUPTED'|'INCOMPLETE')` updates the manifest without making any design-acceptance assertion. `VERIFIED_ETABS_EQUIVALENCE` cannot be set without a separate engineering-review field and is not self-certifying.
 - `style_workbook(workbook)` applies common navy headers, white bold text, alternating row shading, fixed 30-point header height, freeze/filter and bounded column widths to a new generated Excel workbook, without modifying cell values. Applied to V142 review Excel; other module workbooks require individually verified integration.
-- `atomic_json(path, data)` writes UTF-8, sorted keys, indentation 2, no NaN/Inf and an atomic replace. Use only for **new derived outputs** and explicit state updates, never original source datasets.
+- `atomic_json(path, data)` writes UTF-8 with sorted keys and two-space indentation. It rejects nonfinite numbers and replaces the destination atomically. Use `ensure_ascii=True` when a report must escape filesystem names containing undecodable bytes. Use this helper for derived outputs and explicit state updates.
+- `stage_new_report_bundle(destination, filenames, staging_filenames=None)` validates distinct portable report names, rejects existing or linked targets, and yields the absolute output and staging directories. Portable report basenames may be up to 255 ASCII characters. Optional staging filenames preserve the final path budget for long report names. Render the entire bundle into staging and list the index last. On a successful exit, each file publishes without replacement. A rendering error publishes no files. A publication error can leave already published companions, so readers should wait for the index and retries should use a fresh bundle. This helper is intended for derived reports on ordinary local filesystems.
+- `stage_new_review_bundle(snapshot, archive)` provides the single-ZIP interface. `stage_new_review_archives(snapshot, archive_directory, filenames)` stages an expanded folder and related ZIPs near their final directories using short names. It yields the staged folder and a map of final ZIP names to staged paths. The caller writes and verifies all derived artifacts before exiting the context. Exclusive publication follows the supplied order. If publication fails, the helper moves the new snapshot back into staging for cleanup. Update locators after the context exits successfully.
+- `inspect_case_manifest(...)` provides `manifest_sha256` when it can parse the manifest. The digest covers the exact bytes it inspected so publishers can verify the archive contains the same completion record.
+- `modal_run_requires_manifest(run_dir)` recognizes compact Modal runs even if their manifest is missing. It also recognizes manifest-backed runs under the Modal stage so the archive and saved-result readers use the same completion gate.
 - `write_table(path, rows, columns=...)` writes deterministic nonblank string headers, CSV comma-delimited, UTF-8, stable \n line endings, atomic replacement. Real floating scalars (including NumPy float32/float64 when available) and `Decimal` NaN/Infinity values are rejected before publication; a rejected file leaves no partial CSV. Authors remain responsible for units, signs, complete case identification and validating numeric values that arrive as strings or other third-party scalar types.
 - `result_roots(path, stages=(...), include_legacy=True)` returns only existing canonical/historical results roots, deduplicates parent-child paths and never makes analysis files.
 - `create_project_layout()` now obtains canonical stage folders from that same registry. Legacy stage strings passed to `case_folder()` are resolved to canonical destinations. Existing historical folders retain their prior names.
@@ -93,6 +102,8 @@ Regression: `tests/test_unified_output_contract.py`. This is software validation
 ## V28 — status publication requires matching canonical identity (2026-11-15)
 
 `record_case_status()` now obtains a read-only `inspect_case_manifest(run_dir)` result and **refuses every invalid or misfiled manifest** before changing `solver_status`. A valid schema string alone is insufficient: stage/state/case/run path identity, declared units, SHA syntax, enumerated subfolders and status constraints are checked together. The inspector also reports `LINKED_CASE_MANIFEST_PATH` when the run root, `00_INPUT_SOURCE` directory or manifest file is a direct symlink; it does not rewrite old results. Existing valid new-run transitions remain compatible. This gate does **not** independently verify the ETABS EDB, physical load path, native solver completion or engineering certification.
+
+For managed Stage 38 folders, `PREFLIGHT_ONLY_NO_SOLVER_RUN` identifies a published input check and `EXPLORATORY_TRUNCATED_TRIAL_ONLY` identifies a published diagnostic with verified XY and YX histories. Full exploratory records keep `COMPLETED_SOLVER_ONLY`. Inspect the detailed Stage 38 status for the history and source evidence. All three folder states carry `NOT_VERIFIED` structural acceptance.
 
 Regression: `tests/test_unified_output_contract.py` tests mismatched stage/case/run/units, linked source manifest and unchanged original JSON on refusal.
 
@@ -160,6 +171,20 @@ Controlled local benchmark: Python 3.13.5, openpyxl 3.1.5, Linux; a response she
 Regression: `tests/test_unified_output_contract.py` checks fixed constructor counts, in-memory value preservation, formula and numeric round-trip, number formats, sparse/empty sheets and existing freeze/filter settings. No timing thresholds in CI. Source EDB, original workbook and solver outputs are not modified or validated by this presentation change.
 
 
+## 2026-12-07 — Manifest status publication
+
+`record_case_status` compares the bytes it will update with the SHA-256
+returned by `inspect_case_manifest`. It passes that digest to
+`atomic_json(..., expected_sha256=...)`, which checks the destination again
+after the replacement file is staged. A detected change prevents replacement.
+The digest check and the atomic file replacement remain separate filesystem
+operations. All callers continue to use the existing manifest schema and
+status vocabulary.
+
+Shared JSON and CSV writers use the same symbolic-link and junction detection
+as review-bundle publishers. The writer checks each destination and its
+ancestors before staging and before publication. Relative destinations and run paths are anchored to the working directory at call entry and keep their existing return form. [Shared link check](export_mirror.py.md)
+
 ## 2026-12-01 — optional non-durable `atomic_json(..., durable=False)`
 
 `atomic_json(path, data, *, durable=True)` gained a keyword-only `durable` flag. The default (`True`) is unchanged: temp file, flush, `os.fsync`, linked-target rechecks, `os.replace`. With `durable=False` only `os.fsync` is skipped (the stream is still flushed); the temp file, `os.replace`, symlink checks, cleanup and the JSON bytes are identical, so a reader never observes a half-written file. Every existing caller keeps the default except the per-artifact sidecars in `components/shared/timing.py`. `write_table` and other writers are untouched.
@@ -176,3 +201,7 @@ Tests: `tests/test_timing_metadata_structure.py` (`SidecarDurabilityTests`) spie
 ## 2026-12-06 — ambiguous case manifest keys
 
 The existing shared case-manifest reader now rejects duplicate JSON keys at every object level (including equal values, Unicode-escaped aliases and objects in arrays). Inspection returns the existing UNREADABLE_CASE_MANIFEST diagnostic with UNKNOWN solver status. Status publication uses the same decoder and refuses an invalid manifest without rewriting it. UTF-8 with an optional BOM is supported by both readers; ordinary unique-key payloads, field order semantics, output format and schema remain unchanged. This is a syntax/identity check, not native convergence or engineering certification; concurrent file mutation between inspection and status update is not fully prevented. The local CPython 3.13.5 decoder replay on temporary files had 4/10 expected outcomes before and 10/10 after, with three valid payloads equal and input bytes preserved. Full production regression for every existing STAGE_FOLDERS entry is in tests/test_unified_output_contract.py; fresh CI required. No solver timing or physical-model change.
+
+## Modal result bytes
+
+When a modal case manifest contains `modal_result_sha256`, the value must be a valid SHA-256 digest. `read_saved_modal_result` checks the digest against the JSON bytes it returns and rejects a mismatch. Older cases may omit this field and continue through their existing completion and source checks. [Modal publication guide](../modal/gui_and_reports.py.md#completed-result-checksum)

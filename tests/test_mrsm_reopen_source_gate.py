@@ -57,7 +57,7 @@ def numeric_cases(model_sha):
     }
 
 
-def build_synthetic_workspace(tmp):
+def build_synthetic_workspace(tmp, *, compact=False):
     parent = Path(tmp)
     source = parent / "source"
     source.mkdir()
@@ -66,7 +66,9 @@ def build_synthetic_workspace(tmp):
     model_sha = hashlib.sha256(model_file.read_bytes()).hexdigest()
     stage = parent / "analysis" / "05_MRSM"
     stage.mkdir(parents=True)
-    run = stage / "RUNS" / "ULS" / "MRSM_AS_CONFIGURED" / "synthetic_run_001"
+    state_root = stage / "RUNS" / "ULS"
+    run = (state_root / "20261206T134444Z_a0123456" if compact
+           else state_root / "MRSM_AS_CONFIGURED" / "synthetic_run_001")
     for sub in RUN_SUBFOLDERS:
         (run / sub).mkdir(parents=True, exist_ok=True)
     manifest = {
@@ -78,6 +80,8 @@ def build_synthetic_workspace(tmp):
         "structural_acceptance": "NOT_VERIFIED",
         "files": [], "subfolders": list(RUN_SUBFOLDERS),
     }
+    if compact:
+        manifest["run_layout"] = "STATE_RUN"
     (run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json").write_text(
         json.dumps(manifest), encoding="utf-8"
     )
@@ -94,6 +98,18 @@ def build_synthetic_workspace(tmp):
 
 
 class MRSMReopenSourceGateTests(unittest.TestCase):
+    def test_compact_saved_batch_is_validated_at_its_exact_state_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, stage, run, digest = build_synthetic_workspace(tmp, compact=True)
+            fields = selected_fields()
+            ledger = CaseLedger(
+                stage / "MRSM_Batch_Status_V151.json", IDS,
+                provenance={"model_sha256": digest, "state": "ULS",
+                            "input_sha256": mrsm.mrsm_input_signature(fields), "run_dir": str(run)})
+            for case in IDS:
+                ledger.set(case, "COMPLETED", "Synthetic solver-only result")
+            checked = mrsm.review_saved_mrsm_batch(stage, source, fields)
+            self.assertEqual(checked["numerical_cases_verified"], 6, checked)
     def test_mixed_structural_systems_stop_before_solver_output(self):
         fields = dict(selected_fields(), structural_system_rows={"X": 9, "Y": 19})
         with tempfile.TemporaryDirectory() as tmp:

@@ -8,6 +8,10 @@ Use `python tools/run_standalone_benchmark.py` only for the demonstrated small e
 
 [Beginner guide](../engineering/topics/OPENSEES.md) · [future dependency boundary](../engineering/rules/MODULE_BOUNDARIES.md)
 
+## Find an NLTHA run
+
+Use the owning export's `07_NONLINEAR_TIME_HISTORY` directory as the destination for Module 31. Each managed run has a `00_INPUT_SOURCE/CASE_MANIFEST.json` and a `02_RESULTS/DIRECT_EXISTING_NLTHA_STATUS.json`. The manifest identifies an input-only check, a verified short XY/YX pair or a full numerical pair. Read the detailed status for the checked endpoint and history fingerprints. [Direct NLTHA runbook](../docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md#4-running-nltha-immediately-on-the-existing-exported-model)
+
 ## Standalone OpenSeesPy verification (B01–B12)
 
 Use launcher 35 for the standalone Studio and keep generated records with the local verification evidence. The acceptance matrix identifies the native evidence needed to extend each benchmark finding to the thesis model. [Launcher guide](../docs/programs/35_VERIFICATION_STUDIO.md) · [Thesis acceptance matrix](../tools/verification_studio/THESIS_VALIDATION_MATRIX.md)
@@ -18,14 +22,16 @@ The independent Verification Studio v2.1.0 single-file run records **11 native c
 
 The **main model-readiness GUI now includes “OpenSees B01–B12 verification”**, launching the standalone Studio in a separate Python process. This does not change model readiness status or the production solver.
 
-To validate your private local report folder without publishing it:
+### Import a local Studio run
 
 ```powershell
-python tools/verification_studio/import_verified_runs.py --results "<PRIVATE_RUN>/cases" --out "<PRIVATE_CASE>/REVIEW_MAIN/VERIFICATION_STUDIO/B01_B12_SUMMARY.json"
+python tools/verification_studio/import_verified_runs.py --results "<PRIVATE_RUN>" --project "<PRIVATE_CASE>"
 ```
 
-The importer is strict about case/status/metric identity and emits an evidence-consistency report, **not ETABS–OpenSees equivalence**.
+The importer accepts the run or its `cases` subfolder. Use `--project` for the owning export, including when starting from a nested analysis folder. The summary records B01–B12 evidence consistency and keeps thesis equivalence and full-record acceptance at `NOT_VERIFIED`.
 
 ### From the main thesis GUI
 
-Open **NLTHA Readiness / Evidence Dashboard**, then use **OpenSees B01–B12 verification** to start a separate standalone benchmark GUI. After completing the run, choose **Import B01–B12 evidence**, select either the run folder or its `cases` subfolder, and inspect the status written under your **selected private project** at `REVIEW_MAIN/VERIFICATION_STUDIO/B01_B12_COMPONENT_EVIDENCE_SUMMARY.json`. The importer process writes its diagnostic log under the project's `OpenSees_Analysis_Results/Readiness_Diagnostics/`. This never changes source geometry, materials, supports, numerical model status, or native ETABS equivalence.
+Open **NLTHA Readiness / Evidence Dashboard**, then use **OpenSees B01–B12 verification** to start the standalone benchmark GUI. After the run, choose **Import B01–B12 evidence** and select the run or its `cases` folder. Both the dashboard and CLI write the summary to `REVIEW_MAIN/VERIFICATION_STUDIO/B01_B12_COMPONENT_EVIDENCE_SUMMARY.json` in the owning export. The dashboard records the child-process log in `09_SOFTWARE_DIAGNOSTICS/RUNS/READINESS_TOOL_LOGS/`.
+
+[Output review checkpoint](../engineering/agent_edits/2026-12-06/02-opensees-studio-evidence.json)
