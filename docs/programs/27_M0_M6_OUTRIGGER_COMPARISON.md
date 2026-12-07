@@ -34,3 +34,5 @@ Use `33_COMPARE_OUTRIGGERS.py --lots CONVENTIONAL FVD BRB --output Comparison.xl
 
 
 The checked-in third-storey ETABS workbook provides reference envelopes for the paired Kobe FNA cases. Use the source case type, original response units and beam coverage when reviewing those values. The three-device-lot exporter needs the corresponding full Stage 38 accepted histories. [Verified evidence inventory](../validation/20261207_NLTHA_COMPONENTS_AND_THREE_LOTS.md#existing-project-evidence-recheck)
+
+The tracked Kobe pair can be used for Stage 38 after a hash-verified Git checkout. The archived conventional model passed an isolated input preflight with its recovered configuration. The three device lots still need source-reviewed assignments and full-record XY/YX results. [Waveform checkout and checks](../ground_motions/seismomatch_20261104/RUNBOOK.md#tracked-waveform-checkout)

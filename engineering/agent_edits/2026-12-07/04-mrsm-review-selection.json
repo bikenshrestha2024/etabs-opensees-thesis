@@ -3,6 +3,7 @@
   "model": "UNKNOWN",
   "repository": "bikenshrestha2024/etabs-opensees-thesis",
   "baseline": "e20d697aa1995927cf59b543a77be95398b5b227",
+  "integration_base": "4dc316ba36caf6dc277db544a281a121ae32c420",
   "branch": "fix/20261207-mrsm-review-selection",
   "target_folder": "REVIEW_MAIN/04_MRSM",
   "scope": "Resolve a selected MRSM run consistently across saved reports, workbook and figure export, and both review ZIP publishers.",
