@@ -110,6 +110,14 @@ python tools/run_existing_nltha.py --package-results "$resultsDir" --response-pa
 
 This command reads the saved status, verifies the accepted histories with Module 33, and writes the same linked receipt. It selects full-record or short-trial scope from the saved status and rejects an active, incomplete or already linked run. The archive and receipt are prepared before publication. If receipt preparation fails, retry with the same destination and saved histories. Use `--response-lot` for an FVD or BRB run. The same role options and `--include-wall-base-cut` apply to saved runs. For the wall cut, the saved histories must cover all six actions at every base panel on every accepted step. A run with representative component recording can still be published at its saved coverage when the complete cut or study histories are unnecessary.
 
+After copying a published package, keep `DIRECT_EXISTING_NLTHA_STATUS.json` and `NLTHA_Response_Package.json` together in the saved results directory. Give the verifier the current ZIP path if it moved.
+
+```powershell
+python tools/run_existing_nltha.py --verify-package-results "$resultsDir" --response-package "$comparisonZip"
+```
+
+The verifier checks both receipt digests and the archive's model, ground-motion and accepted-history identities against the saved XY/YX endpoints. It reports the saved scope and achieved time in each orientation. The original ZIP path in the receipt is used when `--response-package` is omitted. Verification reads existing files and leaves the run and publication receipt intact.
+
 For a short trial without Kobe, select another registered A/B pair, such as Northridge, and set `--event Northridge --trial-duration-s 0.05 --dt-s 0.005`. The archived configuration and waveform hash preflight can pass even when the native build rejects the saved mass ledger. Reassemble the corresponding source audits in a fresh directory with the current exporter and rerun the same checks. Keep the full gravity benchmark and the seismic preload and mass calculation documented by purpose. Use `Component_Force_Displacement.png` to inspect the accepted response path and its source IDs. Establish RC, brace or BRB yielding from matched material or section evidence. Global base shear versus roof travel alone cannot locate yielding. [Verified non-Kobe building and isolated trials](../validation/20261207_NLTHA_COMPONENTS_AND_THREE_LOTS.md#short-non-kobe-recorded-motion-windows) · [Device benchmark](29_NATIVE_FVD_BRB_RECORDER_VALIDATION.md#short-cyclic-response-review)
 
 Stage 38 uses `NormDispIncr=1e-6` by default. Append `--strict-tolerance` for `1e-7` at every attempt. Run strict and relaxed comparisons in separate output folders and verify the applied value in `RunConfig.json`. `NormDispIncr` measures the displacement-increment norm. Reserve reviewed production execution for a source-approved model.

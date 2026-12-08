@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-08",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "base": "af98fefdd9caab75e6386f02c76aa96a08484896",
+  "scope": "Verify the published ZIP, receipt and saved XY/YX evidence after transferring a Stage 38 package.",
+  "preflight": {
+    "physical_foundations": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight": "NBC 105:2025 §5.2/Table 5-1",
+    "native_windows_source": "UNAVAILABLE"
+  },
+  "verification": {
+    "focused_tests": "110 tests and 200 subtests passed",
+    "saved_native_evidence": "Verified the receipt and a separately copied archive from a 0.050 s paired Kobe diagnostic.",
+    "archived_diagnostic_zip_sha256": "c9ebfebf4e1021f29b13280788520ce30dcfcb8c89de7ca588baa2dc0699c870",
+    "archived_diagnostic_status_sha256": "fe709acc9478bd108ee64f775083fd23837a6a0fc0bd1ea1b14bf1bd68dbfb45",
+    "full_native_building_run": "Endpoints unavailable in this environment"
+  },
+  "literature": {
+    "id": "L044",
+    "publisher_pdf_sha256": "857f818892c40f4833266c65a8345b329741e9119b477e5dc97f5f072f524731",
+    "pages_read": "A-II-111–122",
+    "scope": "Verification and validation planning. The 2006 Ulm paper and the 2009 SMiRT paper have distinct source entries."
+  }
+}

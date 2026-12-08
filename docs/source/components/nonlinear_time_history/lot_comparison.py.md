@@ -107,3 +107,7 @@ Comparison output is staged before exclusive publication. A mismatched or incomp
 The reader checks consistency of saved numerical evidence for the selected pair. It does not provide experimental qualification, ETABS equivalence, code acceptance, or a multi-record design conclusion.
 
 [Stage 38 source guide](direct_existing_model.py.md) · [Source handoff](source_model_handoff.py.md) · [Acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)
+
+## Verify a transferred Stage 38 ZIP
+
+`verify_linked_response_package` reads the Stage 38 status and receipt alongside the published ZIP. It hashes the archive as a single file and checks the internal manifest's scope, case identities and XY/YX endpoints against the recorded histories. The original or relocated ZIP may be supplied without updating the receipt. The command checks published evidence identity. Stage 38 and Module 33 already verify the native histories during publication. Numerical sensitivity and physical validation have their own evidence. [Stage 38 command](../../../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md)
