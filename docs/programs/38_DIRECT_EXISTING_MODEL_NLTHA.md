@@ -86,7 +86,7 @@ The runner independently checks the finite, ordered XY and YX histories through 
 
 ### Publish one run and its response package together
 
-For a source-attributed run, add `--response-package "$comparisonZip"`, where `$comparisonZip` is a new `.zip` in an existing comparison folder. Both the explicit source command and `--matrix-config` accept this option. The default package lot is `conventional`. Select `--response-lot fvd` or `--response-lot brb` when the source has the corresponding active device overrides. To publish all reviewed Storey 3/25 responses, also pass `--study-role-review "$roleReview"`. That option selects all eligible component recorders and requires the source CO, BT and CT assignments to match the review. Use a fresh solver destination and keep the ZIP outside the solver results directory.
+For a source-attributed run, point `--output-dir` at the ETABS transfer root and add `--response-package auto`. Stage 38 creates a fresh managed run. Its `02_RESULTS` holds the solver data and package receipt. The archive goes in the sibling `07_EXPORT_ZIP/NLTHA_Response.zip`. Both the explicit source command and `--matrix-config` accept these options. For custom result locations, use `--response-package "$comparisonZip"` with a new `.zip` in an existing directory outside the solver results. The default package lot is `conventional`. Select `--response-lot fvd` or `--response-lot brb` when the source has the corresponding active device overrides. To publish all reviewed Storey 3/25 responses, also pass `--study-role-review "$roleReview"`. That option selects all eligible component recorders and requires the source CO, BT and CT assignments to match the review.
 
 Stage 38 checks the selected lot and any reviewed roles before starting OpenSees. It gives Module 33 the actual output directory only after both orientations pass accepted-history verification. The ZIP contains the recorder coverage, building, component and device histories, device demands and normalized curves. Full and short runs keep their existing evidence statuses. `NLTHA_Response_Package.json` in the actual results folder links the ZIP and verified solver status by SHA-256. [Response package and accepted channels](../source/components/nonlinear_time_history/lot_comparison.py.md#export-all-checked-response-tables)
 
@@ -95,17 +95,17 @@ For FVD or BRB lots, use the ETABS frame ID for a single unsegmented brace. Revi
 For the transferred conventional model's generic brace categories, append the following options to the run command. `$roleCandidates` points to the source-bound CSV for the transferred model.
 
 ```powershell
---response-package "$comparisonZip" --brace-role-candidates "$roleCandidates" --include-wall-base-cut
+--response-package auto --brace-role-candidates "$roleCandidates" --include-wall-base-cut
 ```
 
 Stage 38 checks the ordered brace IDs and wall-base geometry before solving and selects all eligible component recorders in both orientations. The package labels the 20 outrigger, 36 belt-truss and 56 cap-truss groups as topology candidates. Use `--study-role-review` in place of `--brace-role-candidates` when the reviewed role IDs are available. The wall cut sums signed wall actions about global `(0, 0, base_z_m)` and the building history carries the separate support reactions. [Role and cut definitions](../source/components/nonlinear_time_history/lot_comparison.py.md#export-topology-candidates-and-the-wall-base-cut)
 
 ### Publish a completed run from saved results
 
-If the solve already finished, or if export failed before the receipt was written, point Stage 38 to the actual results directory and choose a fresh ZIP path outside it.
+If the solve already finished, or if export failed before the receipt was written, point Stage 38 to the actual `02_RESULTS` directory. `auto` uses the same managed location after checking the case manifest and matching its model digest to the verified solver status. Supply a fresh `$comparisonZip` path outside the results directory for an older or custom-layout run.
 
 ```powershell
-python tools/run_existing_nltha.py --package-results "$resultsDir" --response-package "$comparisonZip"
+python tools/run_existing_nltha.py --package-results "$resultsDir" --response-package auto
 ```
 
 This command reads the saved status, verifies the accepted histories with Module 33, and writes the same linked receipt. It selects full-record or short-trial scope from the saved status and rejects an active, incomplete or already linked run. The archive and receipt are prepared before publication. If receipt preparation fails, retry with the same destination and saved histories. Use `--response-lot` for an FVD or BRB run. The same role options and `--include-wall-base-cut` apply to saved runs. For the wall cut, the saved histories must cover all six actions at every base panel on every accepted step. A run with representative component recording can still be published at its saved coverage when the complete cut or study histories are unnecessary.
