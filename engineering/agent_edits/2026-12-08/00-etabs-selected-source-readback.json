@@ -1,0 +1,14 @@
+{
+  "editor": "OpenAI Codex",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "589d9474a1ec0708ecf5b296ac159fb9185ea90f",
+  "target_folder": "REVIEW_MAIN/00_INPUT_PROVENANCE",
+  "scope": "Add a repeatable private readback of one original ETABS export and EDB to the existing delivery register.",
+  "finding": "The refreshed local search found no original Windows completion receipt, assembly report, or source-registered project V10.7 workbook. The dated register remains the record of the available source workbook byte checks.",
+  "change": "The optional Selected source sheet rehashes the chosen EDB, checks an original completion receipt against the assembly report and EDB, and separately revalidates the registered model-aligned workbook. Incomplete import markers block receipt approval. The dated index stays intact.",
+  "verification": {
+    "regression": "Synthetic source exports cover successful binding, incomplete import, wrong EDB, altered or missing assembly report, altered workbook and absent evidence. File hashes stayed unchanged by publication.",
+    "local_readback": "The private workbook's EDB digest matched the actual local bytes and incomplete marker. The selected local export showed IMPORT_INCOMPLETE and WORKBOOK_NOT_REGISTERED.",
+    "engineering_acceptance": "NOT_VERIFIED"
+  }
+}
