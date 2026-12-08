@@ -1,6 +1,8 @@
 """Thread-safe analysis case ledger and live GUI view; no inferred completion."""
-import json,time,threading,datetime,re
+import time,threading,datetime,re
 from pathlib import Path
+
+from components.inputs.output_contract import atomic_json
 
 
 _CASE_START=re.compile(r'^\[START\]\s+([^:]+):')
@@ -39,14 +41,15 @@ class CaseLedger:
   self.rows={i:dict(case=i,status='QUEUED',stage='Waiting',elapsed_s=0.) for i in ids}
   self.save()
  def save(self):
-  self.path.parent.mkdir(parents=True,exist_ok=True)
+  with self.lock:
+   self._write_rows(self.rows)
+ def _write_rows(self,rows):
   payload=dict(updated_at=datetime.datetime.now().astimezone().isoformat(),
-               cases=list(self.rows.values()))
+               cases=[{key:value for key,value in row.items() if key!='_start'}
+                      for row in rows.values()])
   # Older history ledgers have no provenance field and remain readable.
   if self.provenance:payload['provenance']=dict(self.provenance)
-  temp=self.path.with_suffix('.tmp')
-  temp.write_text(json.dumps(payload,indent=2),encoding='utf8')
-  temp.replace(self.path)
+  atomic_json(self.path,payload)
  def set_provenance(self,**values):
   """Attach the exact created run to an existing saved batch, atomically."""
   if any(not isinstance(key,str) or not key for key in values):
@@ -65,8 +68,17 @@ class CaseLedger:
   with self.lock:
    return [dict(r,elapsed_s=time.monotonic()-r['_start'] if r['status'] in ('RUNNING','PREPARING') else r['elapsed_s']) if '_start' in r else dict(r) for r in self.rows.values()]
  def finish_pending(self,reason):
-  for key,row in self.rows.items():
-   if row['status'] in ('QUEUED','RUNNING','PREPARING'):self.set(key,'NOT COMPLETED',reason)
+  with self.lock:
+   now=time.monotonic()
+   updates={
+       key:dict(row,status='NOT COMPLETED',stage=reason,
+                elapsed_s=now-row['_start'] if '_start' in row else row['elapsed_s'])
+       for key,row in self.rows.items()
+       if row['status'] in ('QUEUED','RUNNING','PREPARING')
+   }
+   if updates:
+    self._write_rows({**self.rows,**updates})
+    self.rows.update(updates)
 
 
 def update_history_case(ledger,line,current_case=None):

@@ -1,0 +1,16 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T08:57:59Z",
+  "baseline": "8dcbdec00d1e9cbecd9f51de9b7d10d495365891",
+  "branch": "fix/20261208-v151-atomic-case-ledger",
+  "target_folder": "Verification_V151",
+  "findings": [
+    "The archived harness requires its extracted V151 release tree, a legacy work directory and Tk. The tracked harness and archived release notes were preserved.",
+    "The active ledger wrote one intermediate snapshot per pending row. A failed replacement also left the in-memory row updated. Interruption now publishes one snapshot with cleanup and retains the previous visible states when the write fails.",
+    "A 16-row fixture with 15 pending rows required 15 replacements before and one after. Median of 12 local trials was 6.02 ms before and 1.73 ms after. This measures interruption persistence only.",
+    "The active Linux OpenSees Concrete01 route generated 721 response rows using the archived sample inputs. CSV, PNG, workbook conversion formula and chart, and three companion hashes verified."
+  ],
+  "physical_model_preflight": "32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity, separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. No V151 environment or Tk construction replay, project ETABS comparison, or experimental calibration."
+}
