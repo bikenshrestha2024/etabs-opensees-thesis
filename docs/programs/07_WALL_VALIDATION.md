@@ -26,3 +26,9 @@ digest in the run JSON when comparing saved reports across checkouts. A missing
 or changed reference curve suppresses the overlay while retaining the diagnostic
 response. Use the complete source bundle when copying an active runtime.
 [Specimen source and output guide](../../wall_validation_sources/README.md)
+
+## Managed wall diagnostics
+
+New GUI and default CLI runs use `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/WALL_VALIDATION/` under the workbench checkout. To use another existing output owner, pass `--project <folder>` to the CLI. A new case contains `01_LOGS/run.log`, the JSON report, matrix and numerical histories in `02_RESULTS`, and `04_FIGURES/wall_diagnostics.png`. The manifest records failed or interrupted attempts alongside the per-route report. The GUI can still display the historical report before starting a new run. Use `--output <fresh-folder>` when a downstream caller needs the flat layout.
+
+The [archived V147 script](../../Verification_V147/test_wall147.py) checked adapter inputs with a fake solver API, opened the then-current Tk window, and copied a local runtime. The exact V147 runtime and GUI evidence are unavailable here. Current Linux OpenSeesPy replay reproduced the E-SFI history byte for byte. The short Lu route returned `-3` during gravity before and after the output change on this build. [V147 findings](../../engineering/agent_edits/2026-12-08/v147-managed-wall-outputs.json)

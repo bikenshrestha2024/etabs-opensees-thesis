@@ -38,6 +38,7 @@ do not lock the file against other processes. [Publication contract](source/comp
 
 - Workbench startup logs and their advisory pointer live under `09_SOFTWARE_DIAGNOSTICS/STARTUP_LOGS` in the running checkout or runtime. These session diagnostics apply before a project case is selected. [Startup diagnostics](programs/01_MAIN_GUI.md#startup-diagnostics)
 - Saved modal comparison PNGs publish on request under `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/MODAL_COMPARISON/`, with the source digests and missing states recorded beside the figure. [Modal comparison output](programs/11_MODAL_ULS_SLS.md#export-a-saved-comparison)
+- Standalone wall diagnostics publish under `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/WALL_VALIDATION/` with separate logs, results and figures. [Wall validation output](programs/07_WALL_VALIDATION.md#managed-wall-diagnostics)
 - Findings derived from a run: `docs/validation/run_findings/<STAGE>_<RUNID>.md` and `.json` (repository side; the run folder keeps the raw outputs).
 - Agent edit evidence: `engineering/agent_edits/` (model label UNKNOWN when not available).
 

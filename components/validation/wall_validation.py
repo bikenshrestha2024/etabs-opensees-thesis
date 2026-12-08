@@ -5,6 +5,8 @@ from pathlib import Path
 import argparse, ast, csv, hashlib, json, math, sys, time
 from datetime import datetime
 ROOT=Path(__file__).resolve().parents[2]
+WALL_CASE = 'WALL_VALIDATION'
+ROUTES = ('both', 'kolozvari2023', 'lu2015')
 SOURCES={
  'kolozvari2023':{'doi':'https://doi.org/10.1016/j.engstruct.2023.116700','documentation':'https://kkolozvari.github.io/E-SFI-MVLEM-3D/','specimens':['SD-06-00','SD-06-45'],'status':'PENDING_EXPERIMENTAL_REPRODUCTION','note':'Author documentation has response figures, not a complete machine-readable specimen/data package. PEER 2015 material card is NOT these specimens.'},
  'lu2015':{'doi':'https://doi.org/10.1016/j.finel.2015.01.006','documentation':'https://openseespydoc.readthedocs.io/en/latest/src/RCshearwall.html','repository':'https://github.com/zhuminjie/OpenSeesPyDoc/tree/master/pyExamples','note':'Published OpenSeesPy conversion with boundary reinforcement, N-m units. Not the project core.'},
@@ -197,18 +199,18 @@ def _lu_plot_reference():
   raise ValueError('Lu plot reference requires at least two finite displacement/shear pairs')
  return values,hashlib.sha256(raw).hexdigest(),manifest_sha256
 
-def run(out,route='both',full=False):
+def run(out,route='both',full=False,*,figure_dir=None):
  """Run the selected wall validation routes and write the report files. [REF components/validation/wall_validation.py SOURCES and CHECKS (R01/R02 wall benchmarks; numerical verification only)]"""
  from components.inputs.export_mirror import require_unlinked_export_path
- if route not in ('both','kolozvari2023','lu2015'):
+ if route not in ROUTES:
   raise ValueError('Unknown wall validation route: '+str(route))
  out=require_unlinked_export_path(out).resolve()
  out.mkdir(parents=True,exist_ok=True)
+ figure=require_unlinked_export_path((out if figure_dir is None else Path(figure_dir))/'wall_diagnostics.png')
  # A wall result directory belongs to exactly one attempt, including failures.
  artifacts=('wall_validation.json','validation_matrix.csv','wall_diagnostics.png',
             'esfi_numerical_history.csv','lu_numerical_history.csv')
- for name in artifacts:
-  path=out/name
+ for path in (*(out/name for name in artifacts), figure):
   if path.exists() or path.is_symlink():
    raise FileExistsError('Refusing to overwrite wall-validation evidence: '+str(path))
  # Exclusive creation prevents concurrent callers from sharing a fresh directory.
@@ -263,11 +265,111 @@ def run(out,route='both',full=False):
   elif name=='lu' and report.get('lu_plot_reference',{}).get('status')=='UNAVAILABLE':
    ax.text(.03,.97,'Published reference unavailable',transform=ax.transAxes,va='top')
   ax.set(title=title,xlabel='Displacement (mm)',ylabel='Base shear (kN)');ax.grid()
- fig.tight_layout();fig.savefig(out/'wall_diagnostics.png',dpi=140);plt.close(fig)
+ try:
+  fig.tight_layout();fig.savefig(figure,dpi=140)
+ finally:
+  plt.close(fig)
  print(json.dumps(report['routes'],indent=2),flush=True);return report
+
+def create_wall_run(project=None):
+ """Allocate a managed validation case. [REF docs/source/components/validation/wall_validation.py.md]"""
+ from components.inputs.output_contract import create_case_run
+ from components.inputs.output_layout import existing_export_root
+
+ owner = existing_export_root(project if project is not None else ROOT)
+ return create_case_run(owner, 'SOFTWARE_DIAGNOSTICS', WALL_CASE, state='SOURCE_ONLY')
+
+
+def _wall_case(run_dir):
+ from components.inputs.output_contract import inspect_case_manifest
+
+ case = inspect_case_manifest(run_dir, expected_stage='SOFTWARE_DIAGNOSTICS')
+ if not case['valid'] or case['case_id'] != WALL_CASE or case['state'] != 'SOURCE_ONLY':
+  raise ValueError('Select a managed wall-validation run')
+ return case
+
+
+def run_managed(run_dir, route='both', full=False):
+ """Run the worker in a fresh case. [REF docs/source/components/validation/wall_validation.py.md]"""
+ from components.inputs.export_mirror import require_unlinked_export_path
+ from components.inputs.output_contract import record_case_status
+
+ if route not in ROUTES:
+  raise ValueError('Unknown wall validation route: ' + str(route))
+ run_dir = require_unlinked_export_path(run_dir)
+ if _wall_case(run_dir)['solver_status'] != 'CREATED':
+  raise ValueError('Select a fresh wall-validation run')
+ (run_dir / '01_LOGS' / '.worker_started').touch(exist_ok=False)
+ record_case_status(run_dir, 'RUNNING')
+ try:
+  report = run(run_dir / '02_RESULTS', route, full, figure_dir=run_dir / '04_FIGURES')
+ except KeyboardInterrupt:
+  record_case_status(run_dir, 'INTERRUPTED', message='Inspect the native log.')
+  raise
+ except Exception:
+  record_case_status(run_dir, 'FAILED', message='Inspect the native log.')
+  raise
+ status = 'COMPLETED_SOLVER_ONLY' if report['diagnostic_status'] == 'COMPLETED_NUMERICAL_ONLY' else 'FAILED'
+ record_case_status(run_dir, status, message='See the per-route wall_validation.json report.')
+ return report
+
+
+def start_wall_worker(run_dir, route, full):
+ """Start the child and retain native output. [REF docs/source/components/validation/wall_validation.py.md]"""
+ import subprocess
+
+ from components.inputs.export_mirror import require_unlinked_export_path
+ from components.inputs.output_contract import record_case_status
+
+ run_dir = require_unlinked_export_path(run_dir)
+ if _wall_case(run_dir)['solver_status'] != 'CREATED':
+  raise ValueError('Select a fresh wall-validation run')
+ command = [sys.executable, '-u', str(Path(__file__).resolve()), '--run-dir', str(run_dir), '--route', route]
+ if full:
+  command.append('--full-lu-cyclic')
+ log = require_unlinked_export_path(run_dir / '01_LOGS' / 'run.log')
+ with log.open('x', encoding='utf-8') as stream:
+  try:
+   return subprocess.Popen(command, stdout=stream, stderr=subprocess.STDOUT,
+                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+  except OSError as exc:
+   print(str(exc), file=stream)
+   record_case_status(run_dir, 'FAILED', message='Wall worker could not start. Inspect run.log.')
+   raise
+
+
+def finish_wall_worker(run_dir, code):
+ """Mark a premature worker exit. [REF docs/source/components/validation/wall_validation.py.md]"""
+ from components.inputs.output_contract import record_case_status
+
+ status = _wall_case(run_dir)['solver_status']
+ if status in ('CREATED', 'RUNNING'):
+  record_case_status(run_dir, 'FAILED', message=f'Worker exited with code {code} before finalizing the case.')
+ return code if code or status == 'COMPLETED_SOLVER_ONLY' else 1
+
+
+def main(argv=None):
+ """Run selected wall diagnostics. [REF docs/source/components/validation/wall_validation.py.md]"""
+ parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+ output = parser.add_mutually_exclusive_group()
+ output.add_argument('--output', help='Fresh flat output directory for compatibility')
+ output.add_argument('--project', help='Existing owner for a managed wall case (default: this checkout)')
+ output.add_argument('--run-dir', help=argparse.SUPPRESS)
+ parser.add_argument('--route', choices=ROUTES, default='both')
+ parser.add_argument('--full-lu-cyclic', action='store_true')
+ args = parser.parse_args(argv)
+ if args.output:
+  report = run(args.output, args.route, args.full_lu_cyclic)
+ elif args.run_dir:
+  report = run_managed(args.run_dir, args.route, args.full_lu_cyclic)
+ else:
+  run_dir = create_wall_run(args.project)
+  print(f'Wall diagnostics: {run_dir}', flush=True)
+  worker = start_wall_worker(run_dir, args.route, args.full_lu_cyclic)
+  return finish_wall_worker(run_dir, worker.wait())
+ return 0 if report['diagnostic_status'] == 'COMPLETED_NUMERICAL_ONLY' else 1
+
 
 if __name__=='__main__':
  sys.path.insert(0,str(ROOT))
- p=argparse.ArgumentParser();p.add_argument('--output',help='Fresh run directory (default: allocate under Wall_Validation_Results/RUNS)');p.add_argument('--route',choices=['both','kolozvari2023','lu2015'],default='both');p.add_argument('--full-lu-cyclic',action='store_true');a=p.parse_args()
- report=run(a.output or new_run_directory(ROOT/'Wall_Validation_Results'),a.route,a.full_lu_cyclic)
- sys.exit(0 if report['diagnostic_status']=='COMPLETED_NUMERICAL_ONLY' else 1)
+ sys.exit(main())
