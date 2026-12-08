@@ -49,3 +49,7 @@ At baseline `77dc8042921fc813d41401aeb967fe6c281b0d65`, the workbench cleared ea
 
 The production callback regression reproduced three failures against baseline and passed afterward. Windows Python 3.12.14 and OpenSees 3.8.0 ran the Concrete01, Steel02, FVD and BRB numerical diagnostics before and after the change. All seven response CSVs and four plot PNGs matched byte for byte. The canonical workbench reached the Windows Tk event loop and exited on a timer. A multi-file snapshot and recovery from failures during Tk widget construction remain outside this check. These diagnostics establish component-level numerical evidence. Project materials, device qualification and building acceptance require source-matched data.
 [Historical and current output paths](../../../../Material_Validation_Results_V149/README.md)
+
+### Saved V150 diagnostics
+
+For saved runs the wall plot lookup checks `04_FIGURES/Walls/wall_diagnostics.png` alongside `02_RESULTS` and falls back to `Walls/wall_diagnostics.png` within the selected results folder. The V150 audit publishes files in the managed layout. [V150 archive audit](../../tools/audit_material_validation_archive.py.md)
