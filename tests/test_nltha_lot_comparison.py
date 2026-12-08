@@ -590,6 +590,75 @@ def test_stage38_postprocessing_failure_keeps_verified_solver_status(lots, tmp_p
     assert not package.exists()
 
 
+@pytest.mark.parametrize("mode", ["new", "saved", "different_model"])
+def test_stage38_auto_package_uses_managed_run_export_folder(lots, tmp_path, monkeypatch, capsys, mode):
+    import shutil
+
+    from components.inputs.output_contract import create_case_run
+    from components.nonlinear_time_history import direct_existing_model
+
+    saved_results = lots[0]
+    _bound_member_history(saved_results)
+    status = json.loads((saved_results / "DIRECT_EXISTING_NLTHA_STATUS.json").read_text())
+    export = tmp_path / "transfer"
+    export.mkdir()
+    model_sha256 = "0" * 64 if mode == "different_model" else status["model_sha256"]
+    run = create_case_run(export, "NLTHA", "fixture", state="ULS", run_layout="STATE_RUN",
+                          model_sha256=model_sha256)
+    results = run / "02_RESULTS"
+    shutil.copytree(saved_results, results, dirs_exist_ok=True)
+
+    if mode != "new":
+        monkeypatch.setattr(direct_existing_model, "run_existing_model_nltha",
+                            lambda *args, **kwargs: pytest.fail("Saved publication started the solver"))
+        args = ["--package-results", str(results)]
+    else:
+        monkeypatch.setattr(direct_existing_model, "run_existing_model_nltha",
+                            lambda config, **kwargs: {**status, "output_dir": str(results)})
+        args = ["--model-folder", str(export), "--output-dir", str(export),
+                "--x-path", "matched_a.txt", "--y-path", "matched_b.txt", "--event", "Northridge",
+                "--variant-id", VARIANT]
+    args.extend(("--response-package", "auto"))
+    package = run / "07_EXPORT_ZIP" / "NLTHA_Response.zip"
+    if mode == "different_model":
+        with pytest.raises(SystemExit):
+            direct_existing_model.main(args)
+        assert "requires a source-matched managed Stage 38" in capsys.readouterr().err
+        assert not package.exists()
+        assert not (results / "NLTHA_Response_Package.json").exists()
+        return
+
+    outcome = direct_existing_model.main(args)
+    assert Path(outcome["response_package"]["response_package_path"]) == package
+    verified = direct_existing_model.main(["--verify-package-results", str(results)])
+    assert verified["response_package_sha256"] == source_sha256(package)
+
+
+def test_stage38_auto_package_rejects_custom_output_before_solver(lots, tmp_path, monkeypatch, capsys):
+    from components.nonlinear_time_history import direct_existing_model
+
+    monkeypatch.setattr(direct_existing_model, "run_existing_model_nltha",
+                        lambda *args, **kwargs: pytest.fail("Invalid output started the solver"))
+    custom = tmp_path / "external"
+    with pytest.raises(SystemExit):
+        direct_existing_model.main(["--model-folder", str(lots[0]), "--output-dir", str(custom),
+                                    "--x-path", "matched_a.txt", "--y-path", "matched_b.txt",
+                                    "--event", "Northridge", "--variant-id", VARIANT,
+                                    "--response-package", "auto"])
+    assert "requires a new managed Stage 38 run" in capsys.readouterr().err
+    assert not custom.exists()
+
+
+def test_stage38_auto_package_rejects_unmanaged_saved_output(lots, tmp_path, capsys):
+    from components.nonlinear_time_history import direct_existing_model
+
+    results = lots[0]
+    with pytest.raises(SystemExit):
+        direct_existing_model.main(["--package-results", str(results), "--response-package", "auto"])
+    assert "requires a source-matched managed Stage 38" in capsys.readouterr().err
+    assert not (tmp_path / "07_EXPORT_ZIP").exists()
+
+
 @pytest.mark.parametrize("lots,short", [(None, False), ("short", True)], indirect=["lots"])
 def test_stage38_packages_saved_pair_without_starting_solver(lots, short, tmp_path, monkeypatch):
     from zipfile import ZipFile

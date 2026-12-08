@@ -17,7 +17,8 @@ import tempfile
 import traceback
 from pathlib import Path
 from components.inputs.output_contract import (
-    atomic_json, compact_case_id, create_case_run, record_case_status, stage_new_report_bundle,
+    atomic_json, compact_case_id, create_case_run, inspect_case_manifest, record_case_status,
+    stage_new_report_bundle,
 )
 from components.inputs.output_layout import owned_run_destination
 from components.inputs.project_output_layout import has_incomplete_import
@@ -742,8 +743,9 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
 
 
 def _response_package_arguments(parser, *, required=False):
-    parser.add_argument("--response-package", type=Path, metavar="OUTPUT.zip", required=required,
-                        help="Publish a checked Module 33 ZIP after both orientations complete")
+    parser.add_argument("--response-package", type=Path, metavar="OUTPUT.zip|auto", required=required,
+                        help="Publish a checked Module 33 ZIP after both orientations complete. "
+                             "Use auto to place it in the managed run's 07_EXPORT_ZIP folder.")
     parser.add_argument("--response-lot", choices=("conventional", "fvd", "brb"),
                         help="Lot for the response package (default: conventional)")
     roles = parser.add_mutually_exclusive_group()
@@ -756,9 +758,23 @@ def _response_package_arguments(parser, *, required=False):
 
 
 def _response_package_destination(parser, path):
+    if path == Path("auto"):
+        return None
     package = path.expanduser().resolve()
     if package.suffix.lower() != ".zip" or package.exists() or not package.parent.is_dir():
         parser.error("--response-package requires a new .zip in an existing directory")
+    return package
+
+
+def _managed_response_package(results, model_sha256):
+    run = results.parent
+    manifest = inspect_case_manifest(run, expected_stage="NLTHA")
+    if (results.name != "02_RESULTS" or not manifest["valid"]
+            or not model_sha256 or manifest["model_sha256"] != model_sha256):
+        raise ValueError("--response-package auto requires a source-matched managed Stage 38 02_RESULTS folder")
+    package = run.resolve() / "07_EXPORT_ZIP" / "NLTHA_Response.zip"
+    if package.exists() or package.is_symlink():
+        raise FileExistsError("The managed response archive already exists: " + str(package))
     return package
 
 
@@ -777,7 +793,7 @@ def _publish_saved_responses(parser, opts, results, package, *, role_hash=None):
     lot = opts.response_lot or "conventional"
     solver_status = results / lot_comparison.STATUS_FILE
     filename = lot_comparison.RESPONSE_RECEIPT_FILE
-    if package.is_relative_to(results.resolve()):
+    if package is not None and package.is_relative_to(results.resolve()):
         parser.error("Place the response package outside the solver results directory")
     try:
         status_bytes = solver_status.read_bytes()
@@ -785,6 +801,8 @@ def _publish_saved_responses(parser, opts, results, package, *, role_hash=None):
         status = saved.get("status") if isinstance(saved, dict) else None
         if status not in lot_comparison.COMPLETED_PACKAGE_SCOPES:
             raise ValueError(f"Saved run requires completed XY/YX results (current status: {status})")
+        if package is None:
+            package = _managed_response_package(results, saved.get("model_sha256"))
         report_args = ["--lot", lot, str(results)]
         if status == "EXPLORATORY_TRUNCATED_TRIAL_ONLY":
             report_args.append("--short-trial")
@@ -842,10 +860,18 @@ def _run_and_publish(parser, opts, config):
     if opts.check_only:
         parser.error("--response-package requires an actual XY/YX run; omit --check-only")
     package = _response_package_destination(parser, opts.response_package)
-    selected = Path(config["output_dir"])
-    if package.is_relative_to(selected) and owned_run_destination(
-            config["model_folder"], "NLTHA", "response-package", selected=selected) == selected:
-        parser.error("Place the response package outside the solver results directory")
+    selected = Path(config["output_dir"]).expanduser()
+    if package is None or package.is_relative_to(selected.resolve()):
+        try:
+            managed_destination = owned_run_destination(config["model_folder"], "NLTHA",
+                                                        "response-package", selected=selected)
+        except ValueError as exc:
+            parser.error(str(exc))
+        if managed_destination == selected.resolve():
+            if package is None:
+                parser.error("--response-package auto requires a new managed Stage 38 run. "
+                             "Select the transfer root for --output-dir or specify a new OUTPUT.zip.")
+            parser.error("Place the response package outside the solver results directory")
 
     from components.nonlinear_time_history import lot_comparison
 
@@ -927,7 +953,7 @@ def main(argv=None):
     p=argparse.ArgumentParser(
         description="Run the already exported 3D OpenSees model with literature-baseline nonlinear RC walls and XY/YX motions; research-only until calibrated.",
         epilog="Alternatively use --matrix-config PLAN.json [--output-dir DIR] [--check-only], "
-               "--package-results RESULTS --response-package OUTPUT.zip, "
+               "--package-results RESULTS --response-package OUTPUT.zip|auto, "
                "or --verify-package-results RESULTS [--response-package ARCHIVE.zip].")
     p.add_argument("--model-folder",required=True)
     p.add_argument("--x-path",required=True,help="Existing matched horizontal component A, NOT a fabricated motion")
