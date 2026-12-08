@@ -12,8 +12,9 @@ Additional integrity gate: every case summary must contain a matching variant_id
 
 Each variant must have different model export bytes. Renaming or copying an export cannot establish a separate variant. The comparison report also refuses destinations that alias the input manifest or any referenced case summary.
 
-## Output publication follow-up (2026-12-04)
-The launcher uses `components.inputs.output_contract.atomic_json` after the existing source-overwrite checks. Failed serialization retains the previous derived report; canonical JSON has sorted keys and a trailing newline, with unchanged numeric values and schema. This is not verification of source model bytes. Regression: `tests/verify_variant_comparison.py`.
+## Output publication
+
+The default report is `M0_M6_Research_Comparison.json` beside the manifest. Use `--output` with a new path for each repeat run or literature-context export. The launcher protects input files, refuses an existing destination, and publishes the complete canonical JSON through the shared report writer. Regression: `tests/verify_variant_comparison.py`.
 
 ## Published benchmark context (2026-12-05)
 

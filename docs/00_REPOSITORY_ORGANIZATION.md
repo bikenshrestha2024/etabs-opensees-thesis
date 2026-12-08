@@ -12,6 +12,14 @@ contains regression fixtures, `docs/` contains the guides and acceptance
 register, and `archive/launchers/` preserves historical source copies. The
 physical-model and source-data rules are documented under `engineering/rules/`.
 
+## Repository root review
+
+The root has 36 numbered launchers. Use [`00_READ_FIRST_RUN_ORDER.md`](../00_READ_FIRST_RUN_ORDER.md) for the active route and [`START_HERE.md`](../START_HERE.md) for the saved V138 notes. The startup launcher writes local logs to `Startup_Logs`. It creates a child workbench before a project export is selected.
+
+The organizer (`03`) and folder audit (`04`) resolve the same export owner before writing their indexes. The Stage 38 launcher (`31`) uses the selected export for managed runs. The failed-element trace (`25`) and M0–M6 comparison (`33`) publish complete JSON to a new destination while keeping their existing default filenames. The three-lot comparison also requires a new destination. [Trace guide](programs/20_TRACE_FAILED_ELEMENT.md) · [Comparison guide](programs/27_M0_M6_OUTRIGGER_COMPARISON.md) · [Stage 38 output structure](programs/38_DIRECT_EXISTING_MODEL_NLTHA.md#output-structure-per-run)
+
+Root facade imports and historical files retain their paths. A later folder review can trace dependencies before moving any of those files. [Folder and result ownership](OUTPUT_FOLDER_STANDARD.md) · [Root verification record](../engineering/agent_edits/2026-12-08/root-report-publication-audit.json)
+
 ## Stable names required
 Internal `components/` modules must keep importable module names and their data filenames until dependency graph and regression audit. Experimental records, archived reports and binary outputs are not executable programs and should not be mechanically renamed by run sequence, as that could invalidate paths or provenance.
 

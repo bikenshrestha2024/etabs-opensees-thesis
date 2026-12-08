@@ -52,14 +52,32 @@ class CompareTests(unittest.TestCase):
             root=Path(directory)
             target=root/"comparison.json"
             target.write_text("previous report",encoding="utf-8")
+            fresh = root / "new_comparison.json"
             with patch("components.nonlinear_time_history.variant_comparison.load_case_manifest",
                        return_value={"invalid":float("nan")}):
                 main=runpy.run_path(str(launcher))["main"]
                 with self.assertRaises(ValueError):
-                    main([str(root/"manifest.json"),"--output",str(target)])
+                    main([str(root/"manifest.json"),"--output",str(fresh)])
             self.assertEqual(target.read_text(encoding="utf-8"),"previous report")
             self.assertEqual(list(root.iterdir()),[target])
 
+    def test_launcher_refuses_to_replace_existing_valid_comparison(self):
+        import runpy
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        launcher = Path(__file__).resolve().parents[1] / "33_COMPARE_OUTRIGGERS.py"
+        original = compare_completed_cases(manifest(), suite())
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "M0_M6_Research_Comparison.json"
+            path.write_bytes(b'{"status": "earlier comparison"}\n')
+            with patch("components.nonlinear_time_history.variant_comparison.load_case_manifest",
+                       return_value=original):
+                main = runpy.run_path(str(launcher))["main"]
+                with self.assertRaises(FileExistsError):
+                    main([str(path.with_name("manifest.json"))])
+            self.assertEqual(path.read_bytes(), b'{"status": "earlier comparison"}\n')
     def test_reused_baseline_aggregation_exact(self):
         rng = random.Random(8317)
         for n in (3, 6, 7, 8, 16):
@@ -338,8 +356,10 @@ class CompareTests(unittest.TestCase):
                 main = runpy.run_path(str(launcher))["main"]
                 args = [str(Path(tmp) / "manifest.json"), "--output", str(path)]
                 self.assertEqual(main(args), original)
-                result = main(args + ["--literature-context"])
-            stored = json.loads(path.read_text(encoding="utf-8"))
+                contextual = path.with_name("report_with_literature.json")
+                result = main([*args[:-1], str(contextual), "--literature-context"])
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8")), original)
+            stored = json.loads(contextual.read_text(encoding="utf-8"))
             self.assertEqual(stored, result)
             self.assertNotIn("literature_context", original)
             context = result.pop("literature_context")

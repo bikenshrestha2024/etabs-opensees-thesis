@@ -9,7 +9,7 @@ import argparse
 import json
 from pathlib import Path
 from components.nonlinear_time_history.variant_comparison import load_case_manifest
-from components.inputs.output_contract import atomic_json
+from components.inputs.output_contract import atomic_json, stage_new_report_bundle
 
 
 def literature_context():
@@ -88,13 +88,14 @@ def main(argv=None):
     if (opts.manifest is None or opts.table or opts.short_trial or opts.include_histories
             or opts.include_wall_base_cut or opts.study_role_review or opts.brace_role_candidates):
         parser.error("Supply a manifest, --lots for three result directories or --lot for one result directory")
-    target=opts.output or opts.manifest.parent/"M0_M6_Research_Comparison.json"
+    target = (opts.output or opts.manifest.parent / "M0_M6_Research_Comparison.json").expanduser()
     result=load_case_manifest(opts.manifest,output=target)
     if opts.literature_context:
         result={**result,"literature_context":literature_context()}
-    # Publish the validated derived result via the canonical atomic writer.
+    # Preserve existing comparisons and publish only complete new reports.
     # [REF docs/source/components/inputs/output_contract.py.md]
-    atomic_json(target,result)
+    with stage_new_report_bundle(target.parent, (target.name,)) as (_, staged):
+        atomic_json(staged / target.name, result)
     print(json.dumps({"status":result["status"],"cases":result["paired_case_keys"],
                       "output":str(target)},indent=2))
     return result
