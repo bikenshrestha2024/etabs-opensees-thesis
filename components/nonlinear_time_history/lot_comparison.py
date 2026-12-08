@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
+import io
 import json
 import math
 import os
@@ -1096,20 +1098,22 @@ def compare_lots(conventional, fvd, brb, *, table="summary", short_trial=False):
     return list(_report_rows(_comparison(conventional, fvd, brb, short_trial=short_trial), table))
 
 
-def _write_csv(path, rows, *, allow_empty=False):
+def _write_csv_rows(stream, first, rows):
+    writer = csv.DictWriter(stream, fieldnames=list(first), lineterminator="\n")
+    writer.writeheader()
+    writer.writerow(first)
+    count = 1
+    for count, row in enumerate(rows, 2):
+        writer.writerow(row)
+    return count
+
+
+def _write_csv(path, rows):
     first = next(rows, None)
     if first is None:
-        if allow_empty:
-            return 0
         raise ValueError("No bound rows available for the selected comparison table")
     with path.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(first), lineterminator="\n")
-        writer.writeheader()
-        writer.writerow(first)
-        count = 1
-        for count, row in enumerate(rows, 2):
-            writer.writerow(row)
-    return count
+        return _write_csv_rows(stream, first, rows)
 
 
 def _write_response_package(path, report_rows, tables, scope, lots, roles):
@@ -1126,15 +1130,18 @@ def _write_response_package(path, report_rows, tables, scope, lots, roles):
     inventory = {}
     with ZipFile(path, "x", compression=ZIP_DEFLATED, compresslevel=3) as archive:
         for table in tables:
-            csv_path = path.parent / f"{table}.csv"
-            rows = _write_csv(csv_path, _study_report_rows(report_rows, scope, table), allow_empty=True)
-            if rows == 0:
+            rows = _study_report_rows(report_rows, scope, table)
+            first = next(rows, None)
+            if first is None:
                 inventory[table] = dict(status="NO_BOUND_ROWS", rows=0)
                 continue
-            inventory[table] = dict(status="EXPORTED", rows=rows, file=csv_path.name,
-                                    sha256=source_sha256(csv_path))
-            archive.write(csv_path, arcname=csv_path.name)
-            csv_path.unlink()
+            name = f"{table}.csv"
+            with archive.open(name, "w", force_zip64=True) as member:
+                with io.TextIOWrapper(member, encoding="utf-8", newline="") as stream:
+                    count = _write_csv_rows(stream, first, rows)
+            with archive.open(name) as member:
+                digest = hashlib.file_digest(member, "sha256").hexdigest()
+            inventory[table] = dict(status="EXPORTED", rows=count, file=name, sha256=digest)
         archive.writestr("manifest.json", json.dumps(dict(schema="nltha-response-package-v1", **scope,
                           engineering_acceptance="NOT_VERIFIED", cases=cases, tables=inventory), indent=2))
     with ZipFile(path) as archive:

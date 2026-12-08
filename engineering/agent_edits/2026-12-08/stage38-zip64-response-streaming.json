@@ -1,0 +1,15 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T02:10:58Z",
+  "branch": "main",
+  "baseline": "c74aa190c24c58ad136306b17c4a654f5888a8cc",
+  "scope": "Stream Stage 38 normalized response CSVs into ZIP64 members to avoid disk use for an entire uncompressed table.",
+  "physical_basis": "The packaging change preserves the 32 physical foundation supports, 44 additional wall-mesh points, full 1.0D + 1.0L gravity benchmark, and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "verification": {
+    "regression": "The previous exporter attempted a plaintext stage. The new exporter verifies the ZIP64 entry, CSV encoding and checksum, and empty-table status.",
+    "integrated_tests": "68 tests and 134 subtests passed after rebasing onto main, including the Stage 38 linked package tests.",
+    "saved_windows_evidence": "Compared the manifest and all six member SHA-256 digests against the previously published, source-bound 0.100 s Kobe XY/YX package. Both matched exactly.",
+    "full_duration": "The full Kobe XY/YX run was still in progress when the archive implementation was checked."
+  }
+}

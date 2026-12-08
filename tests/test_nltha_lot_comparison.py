@@ -696,6 +696,32 @@ def test_launcher_routes_topology_candidates_and_wall_cut(monkeypatch):
     assert calls[0][-2:] == ["--brace-role-candidates", "roles.csv"]
 
 
+def test_response_package_writes_zip64_csv_without_staging_plaintext(tmp_path, monkeypatch):
+    import hashlib
+    from zipfile import ZipFile
+    from components.nonlinear_time_history import lot_comparison
+
+    def refuse_plaintext(*args, **kwargs):
+        pytest.fail("A full-duration package must not stage an uncompressed table")
+
+    monkeypatch.setattr(lot_comparison, "_write_csv", refuse_plaintext)
+    path = tmp_path / "response.zip"
+    values = {"responses": [{"source": "Wall μ\nline", "value": 3.5}], "empty": []}
+    lot_comparison._write_response_package(path, lambda key: iter(values[key]),
+                                          tuple(values), {}, [], [])
+    with ZipFile(path) as archive:
+        assert archive.testzip() is None
+        data = archive.read("responses.csv")
+        assert list(csv.DictReader(data.decode("utf-8-sig").splitlines(keepends=True))) == [
+            {"source": "Wall μ\nline", "value": "3.5"}
+        ]
+        assert archive.getinfo("responses.csv").extract_version >= 45
+        tables = json.loads(archive.read("manifest.json"))["tables"]
+        assert tables["responses"]["sha256"] == hashlib.sha256(data).hexdigest()
+        assert tables["empty"] == {"status": "NO_BOUND_ROWS", "rows": 0}
+    assert list(tmp_path.iterdir()) == [path]
+
+
 def _study_responses(lot, orientation, kind):
     from components.nonlinear_time_history.component_response import (
         REQUIRED_COMPONENT_CHANNELS, select_components,
