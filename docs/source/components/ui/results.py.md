@@ -16,6 +16,8 @@ Capture source commit SHA, model/ground-motion fingerprint, ULS/SLS, record orie
 
 For compact runs and earlier runs with a case manifest, the modal viewer selects results from `02_RESULTS` only after the same-state manifest records `COMPLETED_SOLVER_ONLY`. When a newer run lacks completion evidence, the viewer can still show the most recent eligible result. Pre-manifest results keep their historical lookup. [Modal output guide](../../../programs/11_MODAL_ULS_SLS.md)
 
+The overlay and side-by-side comparison views display saved results without writing files. **Export comparison PNG** checks that the same source JSON bytes are still available, then creates a fresh `MODAL_COMPARISON` diagnostics run. The `Modal_Comparison.json` report names relative source paths, their hashes, any missing state, and the figure hash. A rendering failure leaves a failed case. [Output guide](../../../programs/11_MODAL_ULS_SLS.md#export-a-saved-comparison)
+
 ## Research and standards
 Relevant register IDs: See module's underlying computational dependencies. Consult [research reference register](../../../00_RESEARCH_REFERENCES.md). These identify potentially applicable publications, not proof of parameter calibration or test reproduction.
 
