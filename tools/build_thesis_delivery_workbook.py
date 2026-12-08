@@ -109,7 +109,11 @@ def _response_package_check(receipt, known_files):
         verdict = verify_linked_response_package(folder, require_unlinked_export_path(package))
     except (OSError, ValueError, TypeError, KeyError, AttributeError, RuntimeError, BadZipFile) as exc:
         return ("VERIFICATION_FAILED", None, None, str(exc)), None
-    return (verdict["status"], verdict["comparison_scope"], "Open verified ZIP", None), package
+    transfer = verdict.get("etabs_import_completion", {})
+    values = (verdict["status"], verdict["comparison_scope"], "Open verified ZIP", None,
+              verdict["lot"], verdict["response_package_sha256"], transfer.get("source_edb_sha256"),
+              transfer.get("assembly_report_sha256"), transfer.get("receipt_sha256"))
+    return values, package
 
 
 def _workbook(evidence, attachments, output, *, verify_packages=False):
@@ -135,13 +139,17 @@ def _workbook(evidence, attachments, output, *, verify_packages=False):
         _append(start, (title, "Open source", scope), {2: ROOT / path})
     _append(start, ("Saved runs", "See tab", "Reported endpoints come from the saved JSON. Start markers give no live process status."))
     if verify_packages:
-        _append(start, ("Response packages", "See Saved runs", "Checks the saved status, archive digest and XY/YX scope."))
+        _append(start, ("Response packages", "See Saved runs",
+                        "Checks lot, archive identity and XY/YX scope. Shows ETABS fingerprints when recorded."))
     _append(start, ("Files", "See tab", "Browse existing artifacts. Original and replayed copies can both be listed."))
 
     runs = book.create_sheet("Saved runs")
     headers = ("Case path", "Saved status", "Reported XY (s)", "Reported YX (s)", "Receipt", "Status file")
     if verify_packages:
-        headers += ("Package check", "Verified scope", "Verified archive", "Package details")
+        headers += ("Package check", "Verified scope", "Verified archive", "Package details", "Verified lot",
+                    "Verified ZIP SHA-256", "Recorded EDB SHA-256", "Recorded assembly report SHA-256",
+                    "Recorded ETABS import receipt SHA-256")
+        runs.freeze_panes = "C2"
     _append(runs, headers)
     known_files = set(evidence_files)
     for path in evidence_files:
