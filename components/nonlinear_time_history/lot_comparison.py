@@ -11,6 +11,7 @@ import io
 import json
 import math
 import os
+import re
 from bisect import bisect_left
 from functools import partial
 from itertools import chain, groupby, zip_longest
@@ -124,6 +125,18 @@ def _same(left, right, description):
         raise ValueError(f"Mismatched {description}")
 
 
+def _etabs_import_completion(value):
+    if value is None:
+        return None
+    fields = ("source_edb_sha256", "assembly_report_sha256", "receipt_sha256")
+    if not isinstance(value, dict) or any(
+        not isinstance(value.get(field), str) or re.fullmatch(r"[0-9a-f]{64}", value[field]) is None
+        for field in fields
+    ):
+        raise ValueError("Invalid Stage 38 ETABS import completion fingerprints")
+    return {field: value[field] for field in fields}
+
+
 def _measure(value, description):
     if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
         raise ValueError(f"Invalid {description}")
@@ -155,6 +168,10 @@ def verify_linked_response_package(results, package=None):
     _same((manifest.get("schema"), manifest.get("report_scope"), manifest.get("lot"),
            manifest.get("comparison_scope")),
           ("nltha-response-package-v1", "SINGLE_LOT", role, scope), "response ZIP schema, lot or scope")
+    completion = _etabs_import_completion(saved.get("etabs_import_completion"))
+    if "etabs_import_completion_by_lot" in manifest:
+        _same(manifest["etabs_import_completion_by_lot"], {role: completion} if completion else {},
+              "response ZIP ETABS import completion")
     checked = saved["independently_checked_case_histories"]
     by_orientation = {case["orientation"]: case for case in manifest["cases"]}
     _same((set(checked), len(manifest["cases"]), set(by_orientation)),
@@ -179,9 +196,12 @@ def verify_linked_response_package(results, package=None):
                 or abs(endpoint - requested) > HISTORY_TIME_TOLERANCE_S or not scope_matches):
             raise ValueError(f"{orientation} response ZIP duration differs from the saved analysis scope")
         endpoints[orientation] = endpoint
-    return dict(status="RESPONSE_PACKAGE_VERIFIED", lot=role, comparison_scope=scope,
+    outcome = dict(status="RESPONSE_PACKAGE_VERIFIED", lot=role, comparison_scope=scope,
                 orientation_endpoints_s=endpoints, response_package_path=str(package),
                 response_package_sha256=digest, solver_status_sha256=receipt["solver_status_sha256"])
+    if completion is not None:
+        outcome["etabs_import_completion"] = completion
+    return outcome
 
 
 def _registered_pair(preflight, config):
@@ -425,6 +445,12 @@ def _read_lot(folder, role, *, short_trial=False, reviewed_roles=None, topology_
     for expected in (source_manifest, config.get("expected_source_fingerprints"),
                      _json(folder / "NLTHA_Isolated_Model_Source_Hashes.json")):
         _same(hashes, expected, f"{role} staged source file set or SHA256")
+    completion = _etabs_import_completion(preflight.get("etabs_import_completion"))
+    _same(_etabs_import_completion(status.get("etabs_import_completion")), completion,
+          f"{role} status and preflight ETABS import completion")
+    if completion is not None:
+        _same(completion["assembly_report_sha256"], hashes[REQUIRED_SOURCE_FILES[2]],
+              f"{role} ETABS import completion assembly report SHA256")
     model_hash = hashes[REQUIRED_SOURCE_FILES[0]]
     _same((status.get("model_sha256"), config.get("expected_model_sha256")),
           (model_hash, model_hash), f"{role} source model SHA256")
@@ -524,7 +550,7 @@ def _read_lot(folder, role, *, short_trial=False, reviewed_roles=None, topology_
     external["reinforcement_register_sha256"] = source_sha256(reinforcement) if reinforcement.is_file() else None
     return dict(folder=folder, config=config, cases=cases, catalog=catalog, nondevice=other,
                 source={key: sha for key, sha in hashes.items() if key != OVERRIDES},
-                external=external, record_hash=record_hash,
+                external=external, record_hash=record_hash, etabs_import_completion=completion,
                 trial_duration_s=config["duration_s"] if short_trial else None)
 
 
@@ -985,6 +1011,10 @@ def _comparison(conventional, fvd, brb, *, short_trial=False, reviewed_roles=Non
     lots = [_read_lot(folder, role, short_trial=short_trial, reviewed_roles=reviewed_roles,
                       topology_source=topology_source)
             for role, folder in zip(ROLES, folders)]
+    source_edbs = {completion["source_edb_sha256"] for lot in lots
+                   if (completion := lot["etabs_import_completion"]) is not None}
+    if len(source_edbs) > 1:
+        raise ValueError("Mismatched source EDB SHA256 across Stage 38 lots")
     base = lots[0]
     for role, lot in zip(ROLES[1:], lots[1:]):
         _same(lot["trial_duration_s"], base["trial_duration_s"], f"{role} diagnostic duration")
@@ -1102,6 +1132,10 @@ def _numeric_rows(comparison, table):
                 row[role] = value
                 row[f"{role}_device_count"] = len(lot_tags)
                 row[f"{role}_device_solver_tags"] = ",".join(map(str, lot_tags))
+                completion = lot["etabs_import_completion"] or {}
+                row[f"{role}_source_edb_sha256"] = completion.get("source_edb_sha256")
+                row[f"{role}_etabs_import_receipt_sha256"] = completion.get("receipt_sha256")
+                row[f"{role}_assembly_report_sha256"] = completion.get("assembly_report_sha256")
                 row[f"{role}_case_summary"] = str(lot["folder"] / orientation / SUMMARY_FILE)
                 row[f"{role}_case_summary_sha256"] = case["verified"]["case_summary_sha256"]
                 row[f"{role}_accepted_history"] = str(lot["folder"] / orientation / HISTORY_FILE)
@@ -1202,6 +1236,8 @@ def _write_response_package(path, report_rows, tables, scope, lots, roles):
                               case_summary_sha256=verified["case_summary_sha256"],
                               analyzed_duration_s=verified["last_time_s"]))
 
+    transfers = {role: lot["etabs_import_completion"] for role, lot in zip(roles, lots)
+                 if lot["etabs_import_completion"] is not None}
     inventory = {}
     with ZipFile(path, "x", compression=ZIP_DEFLATED, compresslevel=3) as archive:
         for table in tables:
@@ -1216,8 +1252,11 @@ def _write_response_package(path, report_rows, tables, scope, lots, roles):
                 with io.TextIOWrapper(encoded, encoding="utf-8", newline="") as stream:
                     count = _write_csv_rows(stream, first, rows)
             inventory[table] = dict(status="EXPORTED", rows=count, file=name, sha256=encoded.digest.hexdigest())
-        archive.writestr("manifest.json", json.dumps(dict(schema="nltha-response-package-v1", **scope,
-                          engineering_acceptance="NOT_VERIFIED", cases=cases, tables=inventory), indent=2))
+        manifest = dict(schema="nltha-response-package-v1", **scope,
+                        engineering_acceptance="NOT_VERIFIED", cases=cases, tables=inventory)
+        if transfers:
+            manifest["etabs_import_completion_by_lot"] = transfers
+        archive.writestr("manifest.json", json.dumps(manifest, indent=2))
     with ZipFile(path) as archive:
         invalid = archive.testzip()
         if invalid is not None:

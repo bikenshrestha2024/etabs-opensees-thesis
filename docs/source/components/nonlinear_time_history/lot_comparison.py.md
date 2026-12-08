@@ -52,6 +52,8 @@ The default three-lot XLSX still uses compact comparison sheets. Study mode chec
 
 The default comparison requires the full-duration Stage 38 numerical-screen status. It reopens both accepted histories and checks their original hashes, case summaries, completion gates, and bidirectional input command evidence. The locked A/B fingerprint comes from the committed waveform register and the staged input evidence. The reader can work after the original waveform paths are unavailable. A legacy solver-generated element map inside `isolated_model` is treated as derived output when it is absent from the source receipts. An input element map declared in those receipts must still match its hash.
 
+If Stage 38 recorded ETABS import completion, the status and preflight must agree and the recorded report SHA-256 must match the isolated assembly report. Every available source EDB SHA-256 must agree across the lots. Independent transfers can have different import receipt hashes. Global peaks in CSV and Excel include those three fingerprints per lot, with blank fields for historical evidence that predates this record. A response ZIP manifest carries the available fingerprints in `etabs_import_completion_by_lot`.
+
 ### Export topology candidates and the wall base cut
 
 Use the existing topology-candidate CSV with the completed Storey 3 comparison. Run both exports from the repository root with fresh destinations outside the solver results.
@@ -111,3 +113,5 @@ The reader checks consistency of saved numerical evidence for the selected pair.
 ## Verify a transferred Stage 38 ZIP
 
 `verify_linked_response_package` reads the Stage 38 status and receipt alongside the published ZIP. It hashes the archive as a single file and checks the internal manifest's scope, case identities and XY/YX endpoints against the recorded histories. The original or relocated ZIP may be supplied without updating the receipt. The command checks published evidence identity. Stage 38 and Module 33 already verify the native histories during publication. Numerical sensitivity and physical validation have their own evidence. [Stage 38 command](../../../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md)
+
+The verifier checks any archived ETABS transfer fingerprints against the receipt-bound solver status. It returns the saved transfer record when available, including for older ZIPs that omitted it from their manifests.

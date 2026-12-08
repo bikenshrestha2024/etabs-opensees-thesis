@@ -14,4 +14,13 @@ An explicitly selected modal run must have a completed solver manifest and match
 
 [Comparison contracts and output paths](../docs/source/components/validation/etabs_comparison.py.md) · [Output review checkpoint](../engineering/agent_edits/2026-12-06/03-integration-comparison-output.json)
 
+## Trace an NLTHA comparison to the model transfer
+
+1. Start with the [ETABS import and handoff](../01_ETABS/README.md). Use ETABS to transfer the source model and keep its existing FNA analysis as reference evidence.
+2. Follow the [OpenSeesPy Stage 38 workflow](../docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md) for the registered A/B record. Check both XY and YX in the run's `02_RESULTS`. An available ETABS import completion record links the source EDB and assembly report to the saved model.
+3. Use [Module 33](../docs/source/components/nonlinear_time_history/lot_comparison.py.md) to publish one completed lot or compare conventional, FVD and BRB lots. Select the same variant, limit state, record pair and run scope. Keep the reviewed ETABS role map and each lot's device placement evidence with the comparison. Use the workbook for envelopes and the response ZIP for accepted histories and synchronized curves.
+4. Use the [thesis delivery register](../docs/00_THESIS_DELIVERY_INDEX.md) to find the run, transfer evidence, reports and literature. Keep a short diagnostic window labeled with its analyzed duration.
+
+The comparison checks recorded EDB fingerprints wherever they are available. Different recorded EDBs stop publication. The summary leaves missing fingerprints blank for older evidence. Source fingerprint agreement establishes file identity. The [source and physics gates](../engineering/topics/INTEGRATION.md) cover engineering validation.
+
 [Source and physics gates](../engineering/topics/INTEGRATION.md) · [exact source acceptance](../engineering/rules/ENGINEERING_GATES.md)

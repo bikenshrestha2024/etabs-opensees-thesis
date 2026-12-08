@@ -34,6 +34,8 @@ The intended base model has 32 physical supports and 44 connected wall-mesh poin
 
 Module 33 compares one conventional lot, one FVD lot and one BRB lot for the same variant, event, state, accepted scope and controls. Keep device placement compatible for a controlled device comparison. Use `coverage` to find missing channels and `response_curves` for synchronized Excel XY plots. Check coincident demands at one accepted time. Use XLSX for summaries and ZIP/CSV for large histories. [Module 33 comparison and export](source/components/nonlinear_time_history/lot_comparison.py.md) · [Recorder axes and units](source/components/nonlinear_time_history/component_response.py.md) · [Output layout](OUTPUT_FOLDER_STANDARD.md)
 
+Follow the transfer and saved-run evidence through [`03_INTEGRATION`](../03_INTEGRATION/README.md#trace-an-nltha-comparison-to-the-model-transfer) when reviewing an NLTHA comparison.
+
 ## Find supporting resources
 
 Use the [local Excel register generator](source/tools/build_thesis_delivery_workbook.py.md) to browse saved run statuses, the matched record register, literature coverage, and local files in one workbook. Use `--verify-response-packages` to include checked archive scope and links when Windows results arrive. [OpenSees evidence navigation](../02_OPENSEES/README.md#review-saved-runs-and-response-packages)

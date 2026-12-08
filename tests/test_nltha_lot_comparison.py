@@ -182,6 +182,55 @@ def test_compare_complete_lots_in_orientation_order(lots, tmp_path):
     assert len(roof[0]["fvd_storey_envelopes_sha256"]) == 64
     assert roof[0]["fvd_component_envelopes"] == ""
     assert roof[0]["brb_storey_envelopes"] == ""
+    assert roof[0]["conventional_source_edb_sha256"] == ""
+
+
+def _record_etabs_completion(lot, *, edb="1" * 64, receipt="2" * 64, report=None):
+    from components.nonlinear_time_history.lot_comparison import PREFLIGHT_FILE, STATUS_FILE
+
+    completion = dict(source_edb_sha256=edb, receipt_sha256=receipt,
+                      assembly_report_sha256=report or source_sha256(lot / "isolated_model" / REQUIRED_SOURCE_FILES[2]))
+    for name in (PREFLIGHT_FILE, STATUS_FILE):
+        _edit(lot / name, etabs_import_completion=completion)
+    return completion
+
+
+def test_comparison_records_available_etabs_transfer_evidence(lots, tmp_path):
+    from zipfile import ZipFile
+    from components.nonlinear_time_history.lot_comparison import compare_lots, main
+
+    conventional = _record_etabs_completion(lots[0])
+    brb = _record_etabs_completion(lots[2], receipt="3" * 64)
+    row = next(iter(compare_lots(*lots)))
+    assert row["conventional_source_edb_sha256"] == conventional["source_edb_sha256"]
+    assert row["fvd_source_edb_sha256"] is None
+    assert row["brb_etabs_import_receipt_sha256"] == brb["receipt_sha256"]
+    output = tmp_path / "Comparison.zip"
+    assert main([*map(str, lots), "--output", str(output)]) == 0
+    with ZipFile(output) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        assert manifest["etabs_import_completion_by_lot"] == {"conventional": conventional, "brb": brb}
+
+
+def test_comparison_rejects_conflicting_edbs_even_if_baseline_is_legacy(lots):
+    from components.nonlinear_time_history.lot_comparison import compare_lots
+
+    _record_etabs_completion(lots[1])
+    _record_etabs_completion(lots[2], edb="4" * 64)
+    with pytest.raises(ValueError, match="source EDB"):
+        list(compare_lots(*lots))
+
+
+def test_comparison_binds_etabs_completion_to_both_stage38_files_and_staged_report(lots):
+    from components.nonlinear_time_history.lot_comparison import STATUS_FILE, compare_lots
+
+    _record_etabs_completion(lots[0], report="5" * 64)
+    with pytest.raises(ValueError, match="assembly report"):
+        list(compare_lots(*lots))
+    _record_etabs_completion(lots[0])
+    _edit(lots[0] / STATUS_FILE, etabs_import_completion=None)
+    with pytest.raises(ValueError, match="ETABS import completion"):
+        list(compare_lots(*lots))
 
 
 @pytest.mark.parametrize("lots", ["short"], indirect=True)
@@ -810,6 +859,37 @@ def test_stage38_verifier_binds_each_orientation_to_saved_status(lots, tmp_path,
     with pytest.raises(SystemExit):
         direct_existing_model.main(["--verify-package-results", str(results)])
     assert "YX response ZIP" in capsys.readouterr().err
+
+
+def test_stage38_verifier_checks_archived_etabs_transfer_against_saved_status(lots, tmp_path):
+    from zipfile import ZipFile
+    from components.nonlinear_time_history import direct_existing_model
+    from components.nonlinear_time_history.lot_comparison import verify_linked_response_package
+
+    results = lots[0]
+    completion = _record_etabs_completion(results)
+    package = tmp_path / "Checked_Responses.zip"
+    direct_existing_model.main(["--package-results", str(results), "--response-package", str(package)])
+    assert verify_linked_response_package(results)["etabs_import_completion"] == completion
+    with ZipFile(package) as archive:
+        members = {name: archive.read(name) for name in archive.namelist()}
+    manifest = json.loads(members["manifest.json"])
+    transfer = manifest.pop("etabs_import_completion_by_lot")
+    assert transfer == {"conventional": completion}
+
+    def rewrite_package():
+        members["manifest.json"] = json.dumps(manifest)
+        with ZipFile(package, "w") as archive:
+            for name, value in members.items():
+                archive.writestr(name, value)
+        _edit(results / "NLTHA_Response_Package.json", response_package_sha256=source_sha256(package))
+
+    rewrite_package()
+    assert verify_linked_response_package(results)["etabs_import_completion"] == completion
+    manifest["etabs_import_completion_by_lot"] = {"conventional": dict(completion, source_edb_sha256="5" * 64)}
+    rewrite_package()
+    with pytest.raises(ValueError, match="response ZIP ETABS import completion"):
+        verify_linked_response_package(results)
 
 
 def test_stage38_receipt_write_failure_allows_same_destination_retry(lots, tmp_path, monkeypatch, capsys):
