@@ -3058,6 +3058,12 @@ class App:
         """
         selected = self.out.get().strip()
         if selected and (selected != self._DEFAULT_EXPORT_FOLDER or Path(selected).is_dir()):
+            from components.inputs.export_mirror import require_unlinked_export_path
+            try:
+                require_unlinked_export_path(selected)
+            except (OSError, ValueError, RuntimeError) as exc:
+                messagebox.showerror('Invalid diagnostics destination', str(exc), parent=self.root)
+                return None
             return self._launch_selected_tool('components.validation.visual_workbench')
         from components.validation.visual_workbench import launch
         return launch(self.root)

@@ -95,6 +95,28 @@ def test_workbench_keeps_standalone_mode_without_a_selected_export(tmp_path):
     app._launch_selected_tool.assert_called_once_with('components.validation.visual_workbench')
 
 
+def test_workbench_rejects_link_before_resolving_selected_export(tmp_path):
+    from types import SimpleNamespace
+    from unittest.mock import Mock, patch
+    import pytest
+    from components.ui.application import App
+
+    real = tmp_path / 'real'
+    real.mkdir()
+    link = tmp_path / 'link'
+    try:
+        link.symlink_to(real, target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(f'Cannot create test symlink: {exc}')
+    app = SimpleNamespace(root=object(), out=Mock(), _DEFAULT_EXPORT_FOLDER='placeholder',
+                          _launch_selected_tool=Mock())
+    app.out.get.return_value = str(link)
+    with patch('components.ui.application.messagebox.showerror') as error:
+        assert App._open_material_device_validation(app) is None
+        assert 'linked' in error.call_args.args[1]
+    app._launch_selected_tool.assert_not_called()
+
+
 class ReferenceMetricsTests(unittest.TestCase):
     def test_empty_histories_have_actionable_error(self):
         with self.assertRaisesRegex(ValueError, 'nonempty'):

@@ -22,8 +22,8 @@
   },
   "verification": {
     "linux_native": "The material/device-only run returned zero. The run with walls preserved all four readable material/device reports and CSVs. E-SFI completed its short numerical check. Lu and original SFI gravity failed with code -3. The wall-inclusive case returned 1 and its manifest recorded FAILED and NOT_VERIFIED.",
-    "software_checks": "119 focused tests and 282 subtests passed. Strict active-repository and integrated static audits passed.",
-    "review_corrections": "Independent review found that a missing default project placeholder could block standalone mode and a wall runner exception could discard the main summary. Regression tests cover standalone routing, exception capture, malformed native worker JSON and retention of the earlier material outcomes.",
+    "software_checks": "119 focused tests and 282 subtests passed. A final 30-test and 25-subtest pass covered the application and workbench after the linked-selection correction. Strict active-repository and integrated static audits passed.",
+    "review_corrections": "Independent review found that a missing default project placeholder could block standalone mode, resolving a linked selection could bypass the lexical guard, and a wall runner exception could discard the main summary. The tests cover standalone routing, linked-path rejection, exception capture, malformed native worker JSON and retention of the earlier material outcomes.",
     "archive": "The original Validation_Report_V149.json reopened through the active reader. Original evidence file blobs were retained."
   },
   "remaining": [
