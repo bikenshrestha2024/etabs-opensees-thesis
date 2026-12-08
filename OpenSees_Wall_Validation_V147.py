@@ -1,6 +1,6 @@
 """Wall validation GUI; native solver runs in a child process."""
 from pathlib import Path
-import subprocess,sys,tkinter as tk
+import tkinter as tk
 from tkinter import ttk,messagebox
 ROOT=Path(__file__).resolve().parent
 
@@ -15,6 +15,8 @@ def _log_tail(path, max_bytes=24000):
 
 def launch(parent=None):
  """Open the wall diagnostics interface. [REF docs/programs/07_WALL_VALIDATION.md]"""
+ from components.validation.wall_validation import create_wall_run, finish_wall_worker, start_wall_worker
+
  win=tk.Toplevel(parent) if parent else tk.Tk();win.title('Wall validation: Kolozvari 2023 / Lu 2015');win.geometry('1000x700')
  route=tk.StringVar(value='both');full=tk.BooleanVar(value=False)
  bar=ttk.Frame(win);bar.pack(fill='x')
@@ -22,9 +24,9 @@ def launch(parent=None):
  ttk.Checkbutton(bar,text='Full Lu cyclic protocol (longer run)',variable=full).pack(side='left')
  ttk.Label(win,text='Numerical verification is not specimen validation or building design approval. Project boundary detailing requires source verification; specimen properties are not project properties.',wraplength=950).pack(fill='x')
  text=tk.Text(win,wrap='word');scroll=ttk.Scrollbar(win,command=text.yview);text.configure(yscrollcommand=scroll.set);scroll.pack(side='right',fill='y');text.pack(fill='both',expand=True)
- historical=ROOT/'Wall_Validation_Results';output=historical;state={'process':None,'stream':None}
+ historical=ROOT/'Wall_Validation_Results';output=historical;state={'process':None}
  def load():
-  f=output/'wall_validation.json'
+  f=(output if output==historical else output/'02_RESULTS')/'wall_validation.json'
   text.delete('1.0','end')
   try:content=f.read_text(encoding='utf-8') if f.is_file() else 'No report for this directory. See WALL_VALIDATION_V147.md.'
   except (OSError,UnicodeError) as exc:content='Cannot read report: '+str(exc)
@@ -33,28 +35,23 @@ def launch(parent=None):
   p=state['process']
   if p.poll() is None:win.after(500,poll);return
   try:
-   state['stream'].close()
    load()
-   text.insert('end','\nProcess exit '+str(p.returncode)+' (inspect per-route status; not engineering approval)\n')
-   try:text.insert('end',_log_tail(output/'run.log'))
+   try:
+    code=finish_wall_worker(output,p.returncode)
+    text.insert('end','\nProcess exit '+str(code)+' (inspect per-route status; not engineering approval)\n')
+   except (OSError,ValueError) as exc:text.insert('end','Cannot finalize run manifest: '+str(exc)+'\n')
+   try:text.insert('end',_log_tail(output/'01_LOGS'/'run.log'))
    except OSError as exc:text.insert('end','Cannot read run log: '+str(exc))
   finally:
-   state.update(process=None,stream=None)
+   state['process']=None
    button.configure(state='normal')
  def run():
   nonlocal output
   if state['process'] is not None:return
-  from components.validation.wall_validation import new_run_directory
-  stream=None
   try:
-   output=new_run_directory(historical)
-   cmd=[sys.executable,'-u',str(ROOT/'components/validation/wall_validation.py'),'--output',str(output),'--route',route.get()]
-   if full.get():cmd.append('--full-lu-cyclic')
-   stream=(output/'run.log').open('x',encoding='utf8')
-   state['process']=subprocess.Popen(cmd,stdout=stream,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
-   state['stream']=stream
+   output=create_wall_run()
+   state['process']=start_wall_worker(output,route.get(),full.get())
   except Exception as exc:
-   if stream is not None:stream.close()
    messagebox.showerror('Wall diagnostics could not start',str(exc),parent=win);return
   button.configure(state='disabled');text.delete('1.0','end');text.insert('end','Running selected diagnostics: '+str(output)+'\n');poll()
  def close():
