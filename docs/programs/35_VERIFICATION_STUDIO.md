@@ -24,3 +24,5 @@ Treat the output as independent component evidence for the exact model and metri
 ## 2026-12-06 — mapped support identity validation
 
 The 32-support comparator checks uniqueness using positive integer OpenSees tags, so different text representations of the same tag cannot count as separate supports. Selected ETABS source IDs must be nonblank and unique after trimming whitespace; case and original reported labels are retained. Both Studio variants reject invalid mappings before creating comparison output. The existing single-file fresh-output requirement remains; legacy two-file valid-output behavior is unchanged. No actual source mapping, physical restraints, loads, force values, tolerance or benchmark equation is changed. This still screens user-supplied mappings rather than proving the true project tag set or six-component native equivalence. Regression: `tests/test_verification_studio_dispatch_contract.py`.
+
+The historical V141 slab mesh sweep has its own portable replay command and diagnostics case. [V141 reproducibility checks](../../Reproducibility_Checks_V141/README.md)
