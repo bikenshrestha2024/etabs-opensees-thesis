@@ -776,14 +776,14 @@ def _publish_saved_responses(parser, opts, results, package, *, role_hash=None):
 
     lot = opts.response_lot or "conventional"
     solver_status = results / lot_comparison.STATUS_FILE
-    filename = "NLTHA_Response_Package.json"
+    filename = lot_comparison.RESPONSE_RECEIPT_FILE
     if package.is_relative_to(results.resolve()):
         parser.error("Place the response package outside the solver results directory")
     try:
         status_bytes = solver_status.read_bytes()
         saved = json.loads(status_bytes.decode("utf-8-sig"))
         status = saved.get("status") if isinstance(saved, dict) else None
-        if status not in ("EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN", "EXPLORATORY_TRUNCATED_TRIAL_ONLY"):
+        if status not in lot_comparison.COMPLETED_PACKAGE_SCOPES:
             raise ValueError(f"Saved run requires completed XY/YX results (current status: {status})")
         report_args = ["--lot", lot, str(results)]
         if status == "EXPLORATORY_TRUNCATED_TRIAL_ONLY":
@@ -879,6 +879,23 @@ def _run_and_publish(parser, opts, config):
 def main(argv=None):
     """[REF docs/source/components/nonlinear_time_history/direct_existing_model.py.md] Execute the one-file local NLTHA CLI."""
     argv = list(sys.argv[1:] if argv is None else argv)
+    if any(arg == "--verify-package-results" or arg.startswith("--verify-package-results=") for arg in argv):
+        from zipfile import BadZipFile
+
+        from components.nonlinear_time_history.lot_comparison import verify_linked_response_package
+
+        verify = argparse.ArgumentParser(description="Verify a published Stage 38 package", allow_abbrev=False)
+        verify.add_argument("--verify-package-results", type=Path, metavar="RESULTS", required=True,
+                            help="Directory with the solver status and publication receipt")
+        verify.add_argument("--response-package", type=Path, metavar="ARCHIVE.zip",
+                            help="Existing archive path if it has moved")
+        opts = verify.parse_args(argv)
+        try:
+            result = verify_linked_response_package(opts.verify_package_results, opts.response_package)
+        except (OSError, ValueError, TypeError, KeyError, BadZipFile) as exc:
+            verify.error(str(exc))
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return result
     if any(arg == "--package-results" or arg.startswith("--package-results=") for arg in argv):
         publish = argparse.ArgumentParser(description="Publish the responses of one saved Stage 38 run",
                                           allow_abbrev=False)
@@ -910,7 +927,8 @@ def main(argv=None):
     p=argparse.ArgumentParser(
         description="Run the already exported 3D OpenSees model with literature-baseline nonlinear RC walls and XY/YX motions; research-only until calibrated.",
         epilog="Alternatively use --matrix-config PLAN.json [--output-dir DIR] [--check-only], "
-               "or --package-results RESULTS --response-package OUTPUT.zip.")
+               "--package-results RESULTS --response-package OUTPUT.zip, "
+               "or --verify-package-results RESULTS [--response-package ARCHIVE.zip].")
     p.add_argument("--model-folder",required=True)
     p.add_argument("--x-path",required=True,help="Existing matched horizontal component A, NOT a fabricated motion")
     p.add_argument("--y-path",required=True,help="Existing matched horizontal component B")
