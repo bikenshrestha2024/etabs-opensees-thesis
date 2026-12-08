@@ -1209,7 +1209,7 @@ def _write_workbook(path, report_rows, selected, scope):
         book.close()
 
 
-def main(argv=None):
+def main(argv=None, *, announce=True):
     """Publish a new comparison outside the evidence folders. [REF docs/source/components/nonlinear_time_history/lot_comparison.py.md]"""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("lots", type=Path, nargs="*", help="Conventional, FVD and BRB results directories in that order")
@@ -1319,7 +1319,8 @@ def main(argv=None):
         parser.error(str(exc))
     description = "single-lot response export" if args.lot else (
         "short-trial comparison" if args.short_trial else "numerical comparison")
-    print(f"Wrote {description} to {destination}")
+    if announce:
+        print(f"Wrote {description} to {destination}")
     return 0
 
 

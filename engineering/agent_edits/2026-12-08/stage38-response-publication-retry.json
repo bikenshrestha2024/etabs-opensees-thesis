@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-08",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "base": "a8954d5b6fbd666a1d71c8617182f20fe2fd9835",
+  "scope": "Prepare the Stage 38 ZIP and receipt before publication and verify the complete L079 secondary concrete design aid.",
+  "project_basis": {
+    "physical_foundations": 32,
+    "wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 §5.2 Table 5-1"
+  },
+  "verification": {
+    "before_fix": "An injected receipt write failure left a ZIP at the destination and prevented retrying that path.",
+    "after_fix": "106 tests and 200 subtests passed, including receipt write failure, same-path retry, late receipt collision and preservation of a concurrent archive.",
+    "native_building_run": "No new native building solve or endpoint evidence."
+  },
+  "literature": {
+    "L079_pdf_sha256": "0aa876e5f1ebfcd88b33e23b3e111532d34c758b268a0a22791ee5a98be72703",
+    "L079_review": "All five page images and their transcription reviewed. The printout table is visible through C50/60. The formulas and their footnotes are on pages 3–5.",
+    "L079_primary_standard": "EN 1992-1-1:2004 primary Table 3.1 and peak strain remain unverified."
+  }
+}

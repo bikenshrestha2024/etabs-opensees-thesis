@@ -632,6 +632,64 @@ def test_stage38_refuses_to_package_active_pair(lots, tmp_path, capsys):
     assert not package.exists()
 
 
+def test_stage38_receipt_write_failure_allows_same_destination_retry(lots, tmp_path, monkeypatch, capsys):
+    from components.nonlinear_time_history import direct_existing_model
+
+    results = lots[0]
+    _bound_member_history(results)
+    solver_status = results / "DIRECT_EXISTING_NLTHA_STATUS.json"
+    expected = solver_status.read_bytes()
+    receipt = results / "NLTHA_Response_Package.json"
+    package = tmp_path / "Kobe full responses.zip"
+    args = ["--package-results", str(results), "--response-package", str(package)]
+
+    def fail_receipt_write(*args, **kwargs):
+        raise OSError("receipt write failed")
+
+    with monkeypatch.context() as failure:
+        failure.setattr(direct_existing_model, "atomic_json", fail_receipt_write)
+        with pytest.raises(SystemExit):
+            direct_existing_model.main(args)
+    assert "receipt write failed" in capsys.readouterr().err
+    assert not package.exists()
+    assert not receipt.exists()
+    assert solver_status.read_bytes() == expected
+    assert direct_existing_model.main(args)["response_package"]["response_package_sha256"] == source_sha256(package)
+
+
+@pytest.mark.parametrize("replace_archive", [False, True])
+def test_stage38_receipt_collision_preserves_concurrent_files(lots, tmp_path, monkeypatch, replace_archive):
+    from contextlib import contextmanager
+
+    from components.nonlinear_time_history import direct_existing_model
+
+    results = lots[0]
+    _bound_member_history(results)
+    receipt = results / "NLTHA_Response_Package.json"
+    package = tmp_path / "Responses.zip"
+    original_stage = direct_existing_model.stage_new_report_bundle
+
+    @contextmanager
+    def collide_at_receipt_commit(*args, **kwargs):
+        with original_stage(*args, **kwargs) as staging:
+            yield staging
+            assert package.is_file()
+            receipt.write_bytes(b"concurrent receipt")
+            if replace_archive:
+                replacement = tmp_path / "Concurrent.zip"
+                replacement.write_bytes(b"concurrent archive")
+                replacement.replace(package)
+
+    monkeypatch.setattr(direct_existing_model, "stage_new_report_bundle", collide_at_receipt_commit)
+    with pytest.raises(SystemExit):
+        direct_existing_model.main(["--package-results", str(results), "--response-package", str(package)])
+    assert receipt.read_bytes() == b"concurrent receipt"
+    if replace_archive:
+        assert package.read_bytes() == b"concurrent archive"
+    else:
+        assert not package.exists()
+
+
 def test_response_package_checks_selected_lot_before_execution(lots):
     from components.nonlinear_time_history.lot_comparison import check_response_package_source
 
