@@ -1,0 +1,34 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T01:16:25Z",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "43e9b81def4e03c267dcc18b43a5b276ca35f15b",
+  "branch": "fix/20261208-tracked-waveform-audit",
+  "target_folder": "Input_Records_V141",
+  "findings_and_changes": [
+    "The matched verifier now accepts the tracked event folders directly with --checkout-layout. Both directory layouts use the registered metadata and exact source SHA-256 checks.",
+    "The JSON report identifies checkout inputs by event-relative path. The Markdown report derives component verification separately from sampling and end-time checks.",
+    "The CLI protects the selected sources and the repository waveform files from either report destination, including when the selected directory is a private copy.",
+    "The repository and ground-motion guides now identify the tracked matched files and document the direct command, expected status, and Git CRLF checkout procedure."
+  ],
+  "preflight": {
+    "read_first_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "project_edb_and_workbook": "UNAVAILABLE_AND_NOT_READ_BY_STATIC_AUDIT"
+  },
+  "verification": {
+    "focused_tests": "126 passed and 280 subtests passed.",
+    "independent_review": "Verifier blob 33ef1c301cede1221900642924c1806b71806c72: confirmed flat and tracked reports agree on source metadata and pair timing, and both modes reject a repository waveform as a destination. Passed 41 tests and 74 subtests.",
+    "static_audits": "Strict active-repository and integrated static checks passed.",
+    "tracked_sources": "All 16 CRLF checkout files matched registered SHA-256 and metadata. A temporary LF-only rewrite of one component returned a SHA-256 mismatch. The tracked waveform blobs were preserved.",
+    "pair_timing": "Seven pairs synchronized. Loma Prieta ended at 39.975 s and 39.980 s and returned exit code 3 with all 16 sources verified."
+  },
+  "remaining": [
+    "Record the full-duration Loma Prieta endpoint policy and retain the mismatch in the audit until the timing decision is documented.",
+    "Verify original SeismoMatch session scaling and the project modal spectral window before using the matched fits for NBC 105:2025 acceptance. Native ETABS/OpenSees analysis was outside this source verification."
+  ]
+}

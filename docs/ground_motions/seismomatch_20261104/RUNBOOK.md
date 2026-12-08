@@ -26,11 +26,19 @@ git checkout-index --prefix="D:/Thesis/Matched_Checkout/" -- `
 
 Keep the trailing slash on the destination and check the exported SHA-256 values against the register. This method recovered exact registered bytes for Gorkha and Kobe in both tracked trees when the Cloud working copies contained LF line endings.
 
-Stage 38 accepts the checked files directly through `--x-path` and `--y-path`. For the registered-name directory used by the standalone verifier and the Soil C suite, copy the files to a private staging folder with the filenames in `matched_component_register.csv`. For Kobe, copy `Input_Records_V141/RSN1120_KOBE_TAK000/X.txt` to `Matched_RSN1120_KOBE_TAK000(1).txt` and `Y.txt` to `Matched_RSN1120_KOBE_TAK090.txt`. The verifier checks the resulting bytes against the same source hashes. The Loma Prieta endpoint policy and original spectrum-matching session review still apply.
+Stage 38 accepts the checked files directly through `--x-path` and `--y-path`. The standalone matched verifier reads the tracked layout with `--checkout-layout`. For a consumer that takes a directory of registered filenames, such as the original-vs-matched lineage verifier, copy the files to a private staging folder with the filenames in `matched_component_register.csv`. For Kobe, copy `Input_Records_V141/RSN1120_KOBE_TAK000/X.txt` to `Matched_RSN1120_KOBE_TAK000(1).txt` and `Y.txt` to `Matched_RSN1120_KOBE_TAK090.txt`. Both layouts use the same source hashes. The Loma Prieta endpoint policy and original spectrum-matching session review still apply.
 
 For Gorkha, preserve the distinction between the full 200 Hz CESMD KATNP source conversion and the older 6,001-sample PEER exports in the original register. The older files contain the exact source samples from 35.000 through 65.000 s, but declare a 0.020 s step. The 322.940 s matched pair has its own registered SHA-256 values and 0.005 s sampling. The lineage findings document the full-file source, remaining SeismoMatch session details and the separately reviewed Loma Prieta short-trial endpoint. [Ground-motion source review](../../validation/20261207_STOREY3_NLTHA_SHORT_EARTHQUAKES.md#gorkha-and-loma-prieta-source-review)
 
 ## 01 — Matched-file verification
+
+Use the tracked event folders directly with `--checkout-layout`. [Tracked waveform checkout](../../../Input_Records_V141/README.md)
+
+```powershell
+python tools/verify_matched_waveforms.py --matched-dir Input_Records_V141 --checkout-layout --output audit/matched-source-integrity.json --markdown audit/matched-source-integrity.md
+```
+
+Use the default mode for a directory of registered filenames.
 
 ```powershell
 python tools/verify_matched_waveforms.py --matched-dir "D:/Thesis/Records/Matched" --output "D:/Thesis/Results/Matched_Source_Integrity.json" --markdown "D:/Thesis/Results/Matched_Source_Integrity.md"
