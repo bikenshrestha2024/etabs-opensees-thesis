@@ -48,8 +48,10 @@ Select an existing export or a directory within one of its analysis stages. The 
 
 | File | Use |
 | --- | --- |
-| `LITERATURE_INVENTORY.json` | Full joined catalogue and input-register hashes, including the dated PDF file inventory when available |
-| `LITERATURE_COVERAGE.csv` | One row per master source ID with reading status, citation status, numerical counts by status and project acceptance, encoded as UTF-8 with a BOM for Excel |
-| `READ_FIRST.md` | Counts, report links by filename and acceptance scope |
+| `LITERATURE_INVENTORY.json` | Full joined catalogue, reading evidence counts and input-register hashes, including the dated PDF file inventory when available |
+| `LITERATURE_COVERAGE.csv` | One row per master source ID with `reading_evidence`, citation status, numerical counts by status and project acceptance, encoded as UTF-8 with a BOM for Excel |
+| `READ_FIRST.md` | Counts by reading evidence category, links to the reports and acceptance scope |
+
+Use `reading_evidence` in both `--inventory-json` and project reports to distinguish `RECORDED_FULL_TEXT`, `RECORDED_LEGACY_MARKER`, `PENDING_SCOPE` and `PENDING_NO_FULL_READ`. The delivery workbook uses the same catalogue classifier. For compatibility, `recorded_read_status` and `recorded_full_text_count` still group explicit full-text notes and inherited markers. The `pending_full_text_count` field includes both pending categories. These are catalogue records of reading scope. [Reading classifier](build_remaining_literature_list.py.md) · [Reading evidence review](../../../engineering/agent_edits/2026-12-08/06-research-reading-evidence.json)
 
 The writer stages the three reports, refuses existing or linked output files, and publishes the JSON index last. A failure during publication can leave companion files without the index. Retain that evidence and rerun into a new project diagnostics run. The manifest in `00_INPUT_SOURCE` records the tool's hash, solver status `INCOMPLETE` on successful publication and engineering acceptance `NOT_VERIFIED`. This mode leaves the repository's generated citation maps and canonical literature registers intact. [Folder review and findings](../../../engineering/agent_edits/2026-12-07/06-research-inventory-output.json)

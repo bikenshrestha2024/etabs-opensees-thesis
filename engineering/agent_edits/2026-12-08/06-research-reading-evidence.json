@@ -1,0 +1,32 @@
+{
+  "editor": "OpenAI Codex",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "d2b90d3313a3fe4592b9e18e05582427e476d2ed",
+  "target_folder": "06_RESEARCH",
+  "scope": "Reviewed the research gateway, the joined catalogue and its project-owned reports against the reading classifier used by the thesis delivery workbook.",
+  "finding": "The reports grouped explicit full-text notes and inherited reading markers under a single full-text label.",
+  "change": "The JSON and Excel-readable CSV now include reading_evidence per source. The JSON and run summary present all four classifier categories with stable zero counts. Historical fields and pending-list membership remain compatible.",
+  "preflight": {
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "gravity_reference": "100% dead plus 100% applicable live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1"
+  },
+  "verification": {
+    "regression_replay": "Two regressions reproduced the missing detail before the change. The published fixture exercises explicit notes, inherited markers, scope-limited reading and missing full-text evidence.",
+    "tests_passed": 79,
+    "subtests_passed": 197,
+    "catalogue_sources": 113,
+    "reading_evidence_counts": {
+      "RECORDED_FULL_TEXT": 39,
+      "RECORDED_LEGACY_MARKER": 40,
+      "PENDING_SCOPE": 0,
+      "PENDING_NO_FULL_READ": 34
+    },
+    "numerical_register_rows": 9269,
+    "project_export": "CSV, JSON and catalogue agreed for every source. The diagnostic manifest validated.",
+    "register_freshness": ["Literature citation map", "Verified source values", "NLTHA citation use"],
+    "engineering_acceptance": "NOT_VERIFIED"
+  },
+  "follow_up": "Prioritize original-document review for the 34 pending entries and check the scope of the 40 inherited markers before using them as full-text evidence. Continue the numbered review at 07_REVIEW_MAIN."
+}

@@ -65,13 +65,16 @@ def make_inventory_fixture(base):
         reader = csv.DictReader(stream)
         fields = list(reader.fieldnames)
         rows = list(reader)
+    rows.extend([dict(rows[1], ID="L003", Title="Explicit full-text note"),
+                 dict(rows[1], ID="L004", Title="Scope-only note")])
+    notes = {"L001": "READ_IN_FULL", "L003": "Full text read", "L004": "PRIMARY_READ_SCOPE"}
     extra = ["PDF_access_and_license", "PDF_inventory", "Thesis_relevance"]
     with catalogue.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fields + extra)
         writer.writeheader()
         for row in rows:
             row.update(PDF_access_and_license="private",
-                       PDF_inventory="READ_IN_FULL" if row["ID"] == "L001" else "",
+                       PDF_inventory=notes.get(row["ID"], ""),
                        Thesis_relevance="benchmark only")
             writer.writerow(row)
     directory = root / "LITERATURE" / "Components"
@@ -79,7 +82,7 @@ def make_inventory_fixture(base):
     (directory / "VERIFIED_SOURCE_VALUES.csv").write_text(
         "Key,Source,Check\na,L001,MATCH\n", encoding="utf-8")
     (root / "LITERATURE" / "REMAINING_VERIFICATION_LIST.csv").write_text(
-        "ID,Read_status\nL002,NOT_READ_IN_FULL\n", encoding="utf-8")
+        "ID,Read_status\nL002,NOT_READ_IN_FULL\nL004,NOT_READ_IN_FULL\n", encoding="utf-8")
     return root
 
 
@@ -424,9 +427,13 @@ class IntegrationCoverageTests(unittest.TestCase):
             root = make_inventory_fixture(tmp)
             pending = root / "LITERATURE" / "REMAINING_VERIFICATION_LIST.csv"
             result = tool.inventory_coverage(root)
-            self.assertEqual(result["source_count"], 2)
-            self.assertEqual(result["recorded_full_text_count"], 1)
-            self.assertEqual(result["pending_source_ids"], ["L002"])
+            self.assertEqual(result["source_count"], 4)
+            self.assertEqual(result["recorded_full_text_count"], 2)
+            self.assertEqual(result["pending_source_ids"], ["L002", "L004"])
+            self.assertEqual(result["reading_evidence_counts"], {
+                "RECORDED_FULL_TEXT": 1, "RECORDED_LEGACY_MARKER": 1,
+                "PENDING_SCOPE": 1, "PENDING_NO_FULL_READ": 1,
+            })
             self.assertEqual(result["sources"][0]["inventory"]["recorded_read_status"],
                              "RECORDED_READ_IN_FULL")
             self.assertTrue(result["sources"][0]["inventory"]["pdf_inventory_note_present"])
@@ -469,9 +476,20 @@ class IntegrationCoverageTests(unittest.TestCase):
                 self.assertTrue(table.read_bytes().startswith(b"\xef\xbb\xbf"))
                 with table.open(encoding="utf-8-sig", newline="") as stream:
                     rows = list(csv.DictReader(stream))
-                self.assertEqual([(row["source_id"], row["recorded_read_status"], row["numerical_rows"])
-                                  for row in rows], [("L001", "RECORDED_READ_IN_FULL", "1"),
-                                                     ("L002", "NOT_READ_IN_FULL", "0")])
+                self.assertEqual([(row["source_id"], row["recorded_read_status"], row["numerical_rows"],
+                                   row["reading_evidence"]) for row in rows], [
+                    ("L001", "RECORDED_READ_IN_FULL", "1", "RECORDED_LEGACY_MARKER"),
+                    ("L002", "NOT_READ_IN_FULL", "0", "PENDING_NO_FULL_READ"),
+                    ("L003", "RECORDED_READ_IN_FULL", "0", "RECORDED_FULL_TEXT"),
+                    ("L004", "NOT_READ_IN_FULL", "0", "PENDING_SCOPE"),
+                ])
+                self.assertEqual([row["reading_evidence"] for row in rows],
+                                 [source["inventory"]["reading_evidence"] for source in expected["sources"]])
+                guide = (output / "READ_FIRST.md").read_text(encoding="utf-8")
+                self.assertIn("Explicit full-text notes (1)", guide)
+                self.assertIn("Inherited reading markers (1)", guide)
+                self.assertIn("Scope-limited reading (1)", guide)
+                self.assertIn("No full-text reading recorded (1)", guide)
             self.assertFalse((root / "docs/validation").exists())
 
     def test_stale_project_inventory_leaves_export_untouched(self):
@@ -555,6 +573,12 @@ class IntegrationCoverageTests(unittest.TestCase):
         self.assertEqual(len(report["pending_source_ids"]), report["pending_full_text_count"])
         self.assertEqual(sum(r["inventory"]["recorded_read_status"] == "NOT_READ_IN_FULL"
                              for r in report["sources"]), report["pending_full_text_count"])
+        counts = report["reading_evidence_counts"]
+        self.assertEqual(sum(counts.values()), report["source_count"])
+        for status, count in counts.items():
+            with self.subTest(status=status):
+                self.assertEqual(count, sum(source["inventory"]["reading_evidence"] == status
+                                            for source in report["sources"]))
 
 
 if __name__ == "__main__":
