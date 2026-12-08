@@ -1,0 +1,33 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T02:29:06Z",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "72a3ca801510fdd30f6cd2132353bd079839a925",
+  "branch": "fix/20261208-literature-private-audit",
+  "target_folder": "LITERATURE",
+  "findings_and_changes": [
+    "The private PDF audit now publishes its existing V1 JSON through the shared atomic writer. It rejects report destinations that alias an inventoried PDF and refuses linked report paths.",
+    "PDF size, SHA-256 and signature use one opened file. The audit skips linked entries, detects a source swap or observed change around the read, and leaves any previous manifest intact if the audit aborts.",
+    "The public citation scanner showed drift in 13 files. Regenerated its existing CSV, JSON and category Markdown outputs from tracked text without changing bibliography classifications, DOI assignments or source values.",
+    "The literature guide distinguishes private PDF manifests, project inventory outputs and public GitHub review artifacts. The GitHub workflow publishes the citation artifacts for review."
+  ],
+  "preflight": {
+    "read_first_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "project_edb_and_workbook": "UNAVAILABLE_AND_NOT_READ_BY_THIS_AUDIT"
+  },
+  "verification": {
+    "independent_review": "Verifier blob d2aaff304cba6ea5f59e17770296714d73f5ee47 cleared all seven synthetic PDF tests. Symlink substitution and Windows path-versus-descriptor timestamp semantics have specific regression coverage.",
+    "software_checks": "152 focused tests and 252 subtests passed. Strict active-repository and integrated static audits passed. Citation, NLTHA source-use and verified-value register checks were current after generation.",
+    "project_inventory": "The exported UTF-8 BOM coverage CSV and project inventory JSON agreed for all 113 master catalogue rows. The run manifest reported engineering acceptance NOT_VERIFIED.",
+    "private_scope": "Verification used synthetic files for the private PDF audit. No private source PDFs or generated private manifests were added."
+  },
+  "remaining": [
+    "Review the 59 unmatched DOI strings against verified publisher metadata before assigning master catalogue IDs.",
+    "Native Windows execution and source-matched ETABS/OpenSees engineering validation were not performed."
+  ]
+}
