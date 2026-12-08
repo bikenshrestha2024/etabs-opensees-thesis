@@ -85,4 +85,8 @@ Before copying a saved orientation history or generating recovery plots and summ
 
 The positional `recover_saved_report(source, output_dir)` call retains the flat output filenames and requires a new directory. Both paths publish the summary after the case results and plots. Recovery verifies saved data and measures the reported trial extent under the `PREFLIGHT_ONLY_NO_SOLVER_RUN` manifest status. The historical V140 archive describes the original reporting interruption and the limits of its evidence. [V140 archive](../../../../Recovered_1s_Trial_V140/README.md)
 
+## 2026-12-08 — final frame-action publication
+
+The exploratory runner packages the final local frame actions, recorder index and case summary in the existing orientation directory. It verifies the native clock against the last accepted history sample and checks each twelve-component force vector for finite values. The CSV retains the native order of N, Vy, Vz, T, My and Mz for ends I and J. The case summary records availability for the requested frame tags, and its response-artifact digests include the CSV when present. The runner stages all three files before publishing them in that order. The run summary is written atomically after the orientation summaries and quality report. [Module 27 outputs](../../../programs/15_BUILDING_NONLINEAR_TRIAL.md#review-a-finished-trial)
+
 The accepted-step callback can stream [source-identified component histories](component_response.py.md) without changing the transient solver settings. The recorder uses the same committed time as the existing floor response. The direct runner enables representative capture and can capture all frame/wall tags by request.

@@ -17,6 +17,10 @@ Review the program's actual run logs, input assumptions, generated files and sol
 
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
 
+## Review a finished trial
+
+Open the orientation's `Case_Summary.json` for its accepted-history gate and `Response_Recorder_Index.json` for the published recorder list. `Concurrent_Final_Frame_Actions.csv` contains the six local force and moment components at each end of every frame that supplies the twelve-component native response at the terminal accepted clock. An unavailable frame tag is listed in `final_frame_actions` in the case summary. The snapshot is included in `response_artifacts_sha256` when published. The case summary follows the snapshot and index during publication. [Archived V140 short trial](../../Regression_Trial_V140/README.md)
+
 ## Recover a saved trial
 
 Select the assembled export, click **Recover report from saved trial**, and choose the original run folder. The run must contain `RunConfig.json`, `ASSUMPTIONS_NOT_DESIGN.json`, `isolated_model/OpenSees_Complete_Model_Data_V118.json`, and at least one configured orientation CSV. Recovery reads the original run and writes a new case beneath the selected export at `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/SAVED_TRIAL_RECOVERY/<run-id>/`.
