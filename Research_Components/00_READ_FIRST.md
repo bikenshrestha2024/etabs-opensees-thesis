@@ -1,17 +1,15 @@
-# OR158: component results GUI
+# Research component baselines and saved results
 
-1. Extract the complete OR158 folder.
-2. Run `00_OPEN_RESULTS_GUI.py` in your OpenSees Python environment to view completed results without rerunning analyses.
-3. Choose Load/Browse and select your existing OR157/results/Components_20261028_061714 folder (the folder containing Run_Summary.json). The included completed results can also be viewed immediately.
-4. Run `01_RUN_COMPONENT_BASELINES.py` for a new baseline run; it opens the GUI automatically when finished. `--no-gui` keeps command-line operation.
+Run `00_OPEN_RESULTS_GUI.py` or Module 14 to browse results. Select a managed run, its `02_RESULTS` directory, or a historical `Components_*` directory with `Run_Summary.json`. The viewer also opens the two bundled archived runs.
 
-The viewer has separate Concrete01, Concrete02, ConcreteCM, Steel02, SteelMPF, FVD, BRB and wall tabs. Each displays response graphs, parameter/source reports and logs, with Excel/CSV/PNG opening and recorded response-path animation/GIF export. Animation illustrates the component protocol, not a building earthquake response.
+In a complete checkout, run `python Research_Components/01_RUN_COMPONENT_BASELINES.py --no-gui --project PATH` with an existing export folder. Omit `--project` to store the new run under the checkout. The workbench uses its selected export when available. Each batch publishes a manifest, copies of the eight cards, per-component logs, results and a run summary in `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/RESEARCH_COMPONENT_BASELINES/<run-id>/`. Failed or missing worker evidence stays visible alongside completed components. [Module 14 guide](../docs/programs/08_COMPONENT_RESULTS.md)
 
-Requires OpenSeesPy, numpy, scipy, matplotlib, openpyxl and Tk; GIF export requires Pillow. Use the same environment as the main program.
+Use `--output` with a fresh directory to request the legacy layout. An extracted standalone bundle uses its own packaged worker and flat output layout. Both checkout launchers use the canonical repository implementation when run from the full checkout.
 
-Read 02_MODELLING_BASIS.md for formulation selection, citations and assumptions. Cards are research baselines, not independently experimentally validated project materials. M30 is nominal cube grade; the 24 MPa cylinder baseline is an assumption. Fe500 yield is nominal; cyclic coefficients are not established for project reinforcement. The wall card runs E_SFI_MVLEM_3D as explicitly recorded in its report.
+The viewer has separate Concrete01, Concrete02, ConcreteCM, Steel02, SteelMPF, FVD, BRB and wall tabs. Each displays response graphs, parameter reports and logs. Excel, CSV, PNG and playback controls use the selected result. OpenSeesPy, NumPy, SciPy, Matplotlib and openpyxl support the component studies. The desktop viewer uses Tk, and GIF export requires Pillow.
 
-This is a research add-on, not a replacement full ETABS GUI. Building assignments and readiness approvals are unchanged. study/Case_Matrix.csv is a plan, not completed building analyses. 03_RANK_COMPLETED_CASES.py excludes incomplete cases.
+The cards retain their research assumptions. M30 denotes nominal cube grade, with an assumed 24 MPa cylinder baseline. Fe500 yield is nominal. The supplied wall card reports its `E_SFI_MVLEM_3D` formulation. Component execution establishes numerical evidence for the specific cards. Experimental calibration, project transfer and engineering acceptance require separate evidence. [Modelling basis](02_MODELLING_BASIS.md)
 
+The historical case matrix has 2,592 planned cases across 81 designs. The legacy ranking command requires a new ranking CSV and reports zero ranked designs from this matrix. Use the source-bound Module 33 workflow for current building comparisons. [Historical plan](study/Case_Matrix.csv) · [Module 33 guide](../docs/programs/27_M0_M6_OUTRIGGER_COMPARISON.md)
 
-When running inside the complete thesis repository, the baseline driver uses the canonical root parameter-study implementation, not the historical bundled copy. A standalone extracted bundle continues to use its own implementation. Optional `--output` chooses a fresh directory; the batch returns 2 if any component process fails. Existing cards and prior results are retained; newer validation rules may reject a card and require review.
+The historical checksum register already differed from the checkout before this review. Of 108 entries, 19 matched byte for byte, 68 matched after CRLF normalization, five differed, and 16 archived workbook files were absent. Existing archived outputs remain in place. New workbooks come from a fresh component run. [Historical checksum register](FILE_HASHES.json)

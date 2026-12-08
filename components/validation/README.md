@@ -1,6 +1,6 @@
 # ETABS/OpenSees independent comparison and engineering review
 
-**Active owner:** `components/validation/` · **Current Python modules:** 51 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/validation/` · **Current Python modules:** 52 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -15,6 +15,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 ## Current Python source files
 
 - [case_review.py](case_review.py)
+- [component_baselines.py](component_baselines.py)
 - [design_checks.py](design_checks.py)
 - [eq_pdelta_case_contract.py](eq_pdelta_case_contract.py)
 - [eq_pdelta_comparison.py](eq_pdelta_comparison.py)
