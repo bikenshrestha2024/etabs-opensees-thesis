@@ -2338,6 +2338,8 @@ def convert_model(edb, outdir, log, include_live=True, *, expected_edb_sha256=No
 # ============================================================================
 class App:
     """Build the main Tk window for the ETABS to OpenSeesPy workflow. [REF docs/source/components/ui/application.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
+    _DEFAULT_EXPORT_FOLDER = r"D:\Thesis Opensees\Etabs Nodes Export"
+
     def __init__(self,root):
         self.root=root; root.title("ETABS → OpenSeesPy | NBC 105:2025 Research Workflow")
         root.geometry("1320x880"); root.minsize(1000,700); root.configure(bg="#eef2f7")
@@ -2345,7 +2347,7 @@ class App:
         if not source_folder.is_dir():source_folder=Path(__file__).resolve().parent/'OpenSees_Runtime_V118/components'
         toolbar=ttk.Frame(root,padding=(10,5)); toolbar.pack(fill="x")
         ttk.Button(toolbar,text="Open implementation files",command=lambda:os.startfile(str(source_folder))).pack(side="left",padx=(0,8))
-        self.edb=tk.StringVar(); self.out=tk.StringVar(value=os.environ.get("OPENSEES_PROJECT_FOLDER",r"D:\Thesis Opensees\Etabs Nodes Export"))
+        self.edb=tk.StringVar(); self.out=tk.StringVar(value=os.environ.get("OPENSEES_PROJECT_FOLDER",self._DEFAULT_EXPORT_FOLDER))
         self.include_live=tk.BooleanVar(value=True)
         self.categorize_export=tk.BooleanVar(value=False)
         ttk.Label(toolbar,text='Active launcher: '+Path(__file__).name).pack(side="right",padx=8)
@@ -2525,7 +2527,7 @@ class App:
         action(group_5_1,text='08 — Experimental Steel02 calibration - run / graphs / Excel',command=lambda:self._launch_selected_tool('components.validation.steel_calibration_gui'))
         action(group_5_1,text='09 — Fit FVD from measured CSV',command=lambda:self._open_numbered_input_tool('calibrate_fvd_from_test'))
         action(group_5_0,text='Material grade / bar sensitivity case planner',command=lambda:__import__('components.validation.material_sensitivity',fromlist=['launch']).launch(self.root,self.out.get()))
-        action(group_5_1,text='Visual validation - Concrete01 / Steel02 / FVD / BRB / walls',command=lambda:__import__('components.validation.visual_workbench',fromlist=['launch']).launch(self.root))
+        action(group_5_1,text='Visual validation - Concrete01 / Steel02 / FVD / BRB / walls',command=self._open_material_device_validation)
         action(group_5_1,text='Wall validation - Kolozvari 2023 / Lu 2015',command=lambda:__import__('OpenSees_Wall_Validation_V147').launch(self.root))
         action(group_1_0,text="OpenSees material + section library — RC, walls, slab, SHS, FVD, BRB",command=self._open_material_values)
         action(group_1_1,text="FVD / BRB ETABS brace replacement guide",command=self._open_fvd_brb_guide)
@@ -3048,6 +3050,17 @@ class App:
         except Exception as exc:
             messagebox.showerror("Could not open selected project tool",
                                  str(exc),parent=self.root)
+
+    def _open_material_device_validation(self):
+        """Use the selected export when set, with standalone operation for a missing placeholder.
+
+        [REF docs/programs/06_MATERIAL_DEVICE_VALIDATION.md]
+        """
+        selected = self.out.get().strip()
+        if selected and (selected != self._DEFAULT_EXPORT_FOLDER or Path(selected).is_dir()):
+            return self._launch_selected_tool('components.validation.visual_workbench')
+        from components.validation.visual_workbench import launch
+        return launch(self.root)
 
 
     def _row(self,parent,label,var,cmd):

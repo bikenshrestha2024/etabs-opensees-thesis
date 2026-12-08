@@ -42,6 +42,8 @@ ETABS_ANALYSIS_ROWS.private.sqlite3*
 # Local source/path audits may contain confidential source names and machine paths.
 # Keep them out of public commits; CI can publish sanitized workflow artifacts.
 /audit/
+/09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/MATERIAL_DEVICE_VALIDATION/
+/09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/MATERIAL_REFERENCE_COMPARISON/
 
 # Project-specific mesh connectivity/viewer exports contain geometry, sections,
 # node incidences and potentially source identifiers. Keep private to export case.

@@ -1,6 +1,6 @@
 """Visual workbench launches native tests in a fresh process, never wipes the building domain."""
 from pathlib import Path
-import csv,json,subprocess,sys,threading,datetime,webbrowser
+import csv,json,subprocess,sys,threading,webbrowser
 ROOT=Path(__file__).resolve().parents[2]
 STEPS='''1. Choose a material/device and read its source and parameter basis. Default coupons are illustrative; the FVD nonlinear example is documented, not your device.
 2. Run native numerical diagnostics in a separate process. CSV histories, graphs, parameter cards and elapsed times are retained in a timestamped folder.
@@ -93,13 +93,39 @@ def _read_saved_report(out):
     return report
 
 
+def _publish_reference_comparison(project, name, report, figure):
+    """Save comparison-only evidence in a fresh run. [REF docs/source/components/validation/visual_workbench.py.md]"""
+    from components.inputs.output_contract import create_case_run, record_case_status, stage_new_report_bundle
+    from components.inputs.output_layout import existing_export_root
+
+    root = existing_export_root(project if project is not None else ROOT)
+    run = create_case_run(root, 'SOFTWARE_DIAGNOSTICS', 'MATERIAL_REFERENCE_COMPARISON', state='SOURCE_ONLY')
+    png, summary = (name + '_Measured_Comparison.png', name + '_Measured_Comparison.json')
+    try:
+        with stage_new_report_bundle(run / '05_COMPARISONS', (png, summary),
+                                     staging_filenames=('p.png', 'r.json')) as (out, staged):
+            figure.savefig(staged / 'p.png', dpi=140)
+            # Staging already provides the isolated write path.
+            (staged / 'r.json').write_text(json.dumps(report, indent=2, allow_nan=False) + '\n', encoding='utf-8')
+    except Exception:
+        record_case_status(run, 'FAILED', message='Material reference comparison publication failed.')
+        raise
+    record_case_status(run, 'INCOMPLETE', message='Reference metrics saved. Engineering review is pending.')
+    return out
+
+
 def playback(parent,file,xlabel,ylabel,title):
  """Open a window that plays back a recorded response curve. [REF docs/source/components/validation/visual_workbench.py.md (software rule; no external source)]"""
+ return _playback_rows(parent,read(file),xlabel,ylabel,title)
+
+
+def _playback_rows(parent,rows,xlabel,ylabel,title):
+ """Display a loaded response without creating a source-side file. [REF docs/source/components/validation/visual_workbench.py.md]"""
  import tkinter as tk
  from tkinter import ttk,filedialog,messagebox
  from matplotlib.figure import Figure
  from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg,NavigationToolbar2Tk
- rows=read(file);x=[r['x'] for r in rows];y=[r['y'] for r in rows];win=tk.Toplevel(parent);win.title('Recorded response playback - '+title);win.geometry('1000x700');bar=ttk.Frame(win);bar.pack(fill='x');status=tk.StringVar();ttk.Label(win,text='Recorded material/device response path. Protocol step is not earthquake time unless the CSV includes time_s. No building deformation is implied.',wraplength=950).pack(fill='x');fig=Figure(figsize=(10,6),layout='constrained');ax=fig.add_subplot();ax.plot(x,y,color='lightgray',label='Full recorded path');line,=ax.plot([],[],color='#bb2457',lw=2,label='Playback');dot,=ax.plot([],[],'o',color='#bb2457');ax.set(xlabel=xlabel,ylabel=ylabel,title=title);ax.legend();ax.grid(alpha=.2);canvas=FigureCanvasTkAgg(fig,master=win);canvas.get_tk_widget().pack(fill='both',expand=True);NavigationToolbar2Tk(canvas,win);ttk.Label(win,textvariable=status).pack(fill='x');active={'play':False,'index':0};slider=tk.DoubleVar()
+ x=[r['x'] for r in rows];y=[r['y'] for r in rows];win=tk.Toplevel(parent);win.title('Recorded response playback - '+title);win.geometry('1000x700');bar=ttk.Frame(win);bar.pack(fill='x');status=tk.StringVar();ttk.Label(win,text='Recorded material/device response path. Protocol step is not earthquake time unless the CSV includes time_s. No building deformation is implied.',wraplength=950).pack(fill='x');fig=Figure(figsize=(10,6),layout='constrained');ax=fig.add_subplot();ax.plot(x,y,color='lightgray',label='Full recorded path');line,=ax.plot([],[],color='#bb2457',lw=2,label='Playback');dot,=ax.plot([],[],'o',color='#bb2457');ax.set(xlabel=xlabel,ylabel=ylabel,title=title);ax.legend();ax.grid(alpha=.2);canvas=FigureCanvasTkAgg(fig,master=win);canvas.get_tk_widget().pack(fill='both',expand=True);NavigationToolbar2Tk(canvas,win);ttk.Label(win,textvariable=status).pack(fill='x');active={'play':False,'index':0};slider=tk.DoubleVar()
  def show(i):
   i=max(0,min(int(i),len(rows)-1));active['index']=i;line.set_data(x[:i+1],y[:i+1]);dot.set_data([x[i]],[y[i]]);status.set('Sample '+str(i)+' | '+xlabel+'='+format(x[i],'.6g')+' | '+ylabel+'='+format(y[i],'.6g'));canvas.draw_idle()
  def tick():
@@ -126,15 +152,20 @@ def playback(parent,file,xlabel,ylabel,title):
   except Exception as e:messagebox.showerror('GIF export',str(e),parent=win)
  ttk.Button(bar,text='Export GIF',command=gif).pack(side='left');show(0);win.protocol('WM_DELETE_WINDOW',lambda:(pause(),win.destroy()));return win
 
-def launch(parent=None):
+def launch(parent=None, folder=None):
  """Open the visual material workbench window. [REF docs/source/components/validation/visual_workbench.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
  import tkinter as tk
  from tkinter import ttk,messagebox,filedialog
- from components.validation.visual_materials import SOURCES,figure,SCOPE
+ from components.inputs.output_contract import inspect_case_manifest, record_case_status
+ from components.validation.visual_materials import SOURCES,figure,SCOPE,create_validation_run
  win=tk.Toplevel(parent) if parent else tk.Tk();win.title('Visual NLTHA materials - Concrete01/02/CM, Steel02/MPF, FVD, BRB, walls');win.geometry('1250x850');output=tk.StringVar(value=str(ROOT/'Material_Validation_Results_V149'));status=tk.StringVar(value=SCOPE);bar=ttk.Frame(win);bar.pack(fill='x');ttk.Entry(bar,textvariable=output,width=85).pack(side='left',fill='x',expand=True)
  def choose():
   f=filedialog.askdirectory(parent=win)
-  if f:output.set(f);load()
+  if f:
+   selected=Path(f)
+   if (selected/'02_RESULTS'/'Validation_Report_V149.json').is_file():
+    selected=selected/'02_RESULTS'
+   output.set(str(selected));load()
  ttk.Button(bar,text='M30-M45 / Fe415-Fe550 cards + sources',command=lambda:__import__('components.validation.grade_cards',fromlist=['launch']).launch(win)).pack(side='left')
  ttk.Button(bar,text='Experimental Steel02 calibration',command=lambda:__import__('components.validation.steel_calibration_gui',fromlist=['launch']).launch(win)).pack(side='left')
  ttk.Button(bar,text='Open saved run folder',command=choose).pack(side='left');ttk.Label(win,textvariable=status,wraplength=1200).pack(fill='x');book=ttk.Notebook(win);book.pack(fill='both',expand=True);frames={}
@@ -173,10 +204,12 @@ def launch(parent=None):
     if not citation:return
     try:
      # Use the same input snapshot for metrics and the plotted histories.
-     sim=read(f);ref=read(csvfile);result=reference_metrics(sim,ref);result.update(citation=citation,reference_file=csvfile,simulation_file=str(f));(out/(n+'_Measured_Comparison.json')).write_text(json.dumps(result,indent=2),encoding='utf8')
+     sim=read(f);ref=read(csvfile);result=reference_metrics(sim,ref);result.update(citation=citation,reference_file=csvfile,simulation_file=str(f))
      from matplotlib.figure import Figure
      from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
-     fig=Figure(figsize=(9,6),layout='constrained');ax=fig.add_subplot();ax.plot([r['x'] for r in sim],[r['y'] for r in sim],label='Native simulation');ax.plot([r['x'] for r in ref],[r['y'] for r in ref],ls='--',label='Supplied measurement');ax.set(xlabel=c['x_label'],ylabel=c['y_label'],title=n+' | protocol/provenance review required');ax.legend();ax.grid(alpha=.2);fig.savefig(out/(n+'_Measured_Comparison.png'),dpi=140);panel=tk.Toplevel(win);panel.title('Measured reference overlay - no automatic acceptance');canvas=FigureCanvasTkAgg(fig,master=panel);canvas.get_tk_widget().pack(fill='both',expand=True);canvas.draw();messagebox.showinfo('Reference metrics',json.dumps(result,indent=2),parent=win)
+     fig=Figure(figsize=(9,6),layout='constrained');ax=fig.add_subplot();ax.plot([r['x'] for r in sim],[r['y'] for r in sim],label='Native simulation');ax.plot([r['x'] for r in ref],[r['y'] for r in ref],ls='--',label='Supplied measurement');ax.set(xlabel=c['x_label'],ylabel=c['y_label'],title=n+' | protocol/provenance review required');ax.legend();ax.grid(alpha=.2)
+     saved=_publish_reference_comparison(folder,n,result,fig)
+     panel=tk.Toplevel(win);panel.title('Measured reference overlay - no automatic acceptance');canvas=FigureCanvasTkAgg(fig,master=panel);canvas.get_tk_widget().pack(fill='both',expand=True);canvas.draw();messagebox.showinfo('Reference metrics',f'Saved to {saved}\n\n'+json.dumps(result,indent=2),parent=win)
     except Exception as e:messagebox.showerror('Reference alignment',str(e),parent=win)
    ttk.Button(controls,text='Compare independent measured CSV',command=reference).pack(side='left');ttk.Label(frame,text=json.dumps(case['parameters'])+' | '+json.dumps(case['checks']),wraplength=1150).pack(fill='x');canvas=FigureCanvasTkAgg(figures[name],master=frame);canvas.get_tk_widget().pack(fill='both',expand=True);NavigationToolbar2Tk(canvas,frame);canvas.draw()
   wallreport=report.get('original_SFI_2021',{})
@@ -194,18 +227,35 @@ def launch(parent=None):
   out=Path(output.get())/'Walls';source=out/'esfi_numerical_history.csv'
   if not source.exists():messagebox.showinfo('Wall diagnostics','Run native wall diagnostics first.',parent=win);return
   with source.open(encoding='utf-8-sig') as f:rr=list(csv.DictReader(f))
-  from components.validation.visual_materials import write
-  path=out/'esfi_playback.csv';write(path,[dict(step=i,x=float(r['displacement_m']),y=float(r['base_shear_kN'])) for i,r in enumerate(rr)]);playback(win,path,'Patch displacement (m)','Base shear (kN)','E-SFI short response - not wall deformation animation')
+  rows=[dict(step=i,x=float(r['displacement_m']),y=float(r['base_shear_kN'])) for i,r in enumerate(rr)]
+  _playback_rows(win,rows,'Patch displacement (m)','Base shear (kN)','E-SFI short response - not wall deformation animation')
  ttk.Button(wallframe,text='Play recorded E-SFI response path',command=wall_play).pack(anchor='w',padx=10)
  def start():
-  stamp=datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f');out=ROOT/('Material_Validation_Results_V149_'+stamp);output.set(str(out));out.mkdir(parents=True);button.configure(state='disabled');book.select(frames['Run log'])
+  try:run_dir=create_validation_run(folder)
+  except (OSError,ValueError,RuntimeError) as exc:status.set('Cannot prepare diagnostics: '+str(exc));return
+  out=run_dir/'02_RESULTS';output.set(str(out));button.configure(state='disabled');book.select(frames['Run log'])
+  def fail_unfinished(message):
+   case=inspect_case_manifest(run_dir)
+   if case['valid'] and case['solver_status'] in ('CREATED','RUNNING'):
+    record_case_status(run_dir,'FAILED',message=message)
   def worker():
    try:
-    proc=subprocess.Popen([sys.executable,'-u',str(ROOT/'components/validation/visual_materials.py'),'--output',str(out),'--walls'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf8',errors='replace',cwd=ROOT)
-    with (out/'Native_Run.log').open('w',encoding='utf8') as stream:
-     for line in proc.stdout:stream.write(line);stream.flush();win.after(0,lambda line=line:append(line))
-    rc=proc.wait();win.after(0,load);win.after(0,lambda:status.set('Native process exit '+str(rc)+'; inspect per-case status. '+SCOPE))
-   except Exception as e:win.after(0,lambda text=str(e):status.set(text))
+    with (run_dir/'01_LOGS'/'Native_Run.log').open('x',encoding='utf8') as stream:
+     with subprocess.Popen([sys.executable,'-u',str(ROOT/'components/validation/visual_materials.py'),'--run-dir',str(run_dir),'--walls'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf8',errors='replace',cwd=ROOT) as proc:
+      for line in proc.stdout:stream.write(line);stream.flush();win.after(0,lambda line=line:append(line))
+      rc=proc.wait()
+    if rc:fail_unfinished('Native diagnostic process exited with status '+str(rc))
+    def done():
+     if output.get()==str(out):
+      load();status.set('Native process exit '+str(rc)+'; inspect per-case status. '+SCOPE)
+    win.after(0,done)
+   except Exception as exc:
+    problem=str(exc)
+    try:fail_unfinished(problem)
+    except Exception as status_error:problem+=' | Status update failed: '+str(status_error)
+    win.after(0,lambda text=problem:status.set(text))
    finally:win.after(0,lambda:button.configure(state='normal'))
-  threading.Thread(target=worker,daemon=True).start()
+  try:threading.Thread(target=worker,daemon=True).start()
+  except RuntimeError as exc:
+   button.configure(state='normal');status.set('Cannot start diagnostics: '+str(exc));fail_unfinished(str(exc))
  button=ttk.Button(bar,text='Run all native diagnostics',command=start);button.pack(side='left');ttk.Button(bar,text='Refresh graphs',command=load).pack(side='left');ttk.Button(frames['Run log'],text='Copy log',command=lambda:(win.clipboard_clear(),win.clipboard_append(log.get('1.0','end-1c')))).pack(anchor='w');load();return win

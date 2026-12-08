@@ -5,6 +5,96 @@ import unittest
 from components.validation.visual_workbench import reference_metrics
 
 
+def test_native_runner_keeps_existing_evidence(tmp_path, monkeypatch):
+    import pytest
+    from components.validation import visual_materials
+
+    saved = tmp_path / 'Validation_Report_V149.json'
+    saved.write_bytes(b'{"historical": true}\n')
+    calls = []
+    for name in ('concrete', 'steel', 'fvd'):
+        monkeypatch.setattr(visual_materials, name, lambda *args: calls.append(args))
+    with pytest.raises(FileExistsError):
+        visual_materials.run(tmp_path)
+    assert not calls
+    assert saved.read_bytes() == b'{"historical": true}\n'
+
+
+def test_manifested_diagnostics_publish_compatible_report_and_failure_status(tmp_path, monkeypatch):
+    import json
+    from components.inputs.output_contract import inspect_case_manifest
+    from components.validation import visual_materials
+
+    def successful(output, *args):
+        return dict(status='NUMERICAL_EXAMPLE', checks={}, files=[])
+
+    def failed(output):
+        raise ValueError('synthetic FVD failure')
+
+    monkeypatch.setattr(visual_materials, 'concrete', successful)
+    monkeypatch.setattr(visual_materials, 'steel', successful)
+    monkeypatch.setattr(visual_materials, 'fvd', failed)
+    monkeypatch.setattr(visual_materials, 'figure', lambda *args: type('Figure', (), {
+        'savefig': lambda self, path, **kwargs: path.write_bytes(b'fixture'),
+    })())
+    run_dir = visual_materials.create_validation_run(tmp_path)
+    report = visual_materials.run_validation_case(run_dir)
+    status = inspect_case_manifest(run_dir, expected_stage='SOFTWARE_DIAGNOSTICS')
+    assert status['valid'] and status['solver_status'] == 'FAILED'
+    assert status['engineering_acceptance'] == 'NOT_VERIFIED'
+    assert report['cases']['FVD']['status'] == 'FAILED'
+    output = run_dir / '02_RESULTS'
+    assert json.loads((output / 'Validation_Report_V149.json').read_bytes()) == report
+    assert json.loads((output / 'Validation_V149.log').read_bytes()) == report
+
+
+def test_wall_output_errors_keep_other_diagnostic_results(tmp_path, monkeypatch):
+    import json
+    import subprocess
+    from pathlib import Path
+    from types import SimpleNamespace
+    from components.validation import visual_materials, wall_validation
+
+    def fail_wall(*args, **kwargs):
+        raise OSError('fixture missing wall figure')
+
+    def crash_after_partial_result(args, **kwargs):
+        (Path(args[-1]) / 'worker_result.json').write_text('{', encoding='utf-8')
+        return SimpleNamespace(returncode=-3, stdout='fixture truncated result')
+
+    for name in ('concrete', 'steel', 'fvd'):
+        monkeypatch.setattr(visual_materials, name,
+                            lambda *args: dict(status='NUMERICAL_EXAMPLE', checks={}))
+    monkeypatch.setattr(visual_materials, 'figure', lambda *args: SimpleNamespace(savefig=lambda *a, **k: None))
+    monkeypatch.setattr(wall_validation, 'run', fail_wall)
+    monkeypatch.setattr(subprocess, 'run', crash_after_partial_result)
+    report = visual_materials.run(tmp_path, wall=True)
+    assert len(report['cases']) == 4
+    assert report['diagnostic_status'] == 'FAILED_OR_PARTIAL'
+    assert report['walls']['error'] == 'fixture missing wall figure'
+    assert report['original_SFI_2021']['status'] == 'FAILED'
+    assert report['original_SFI_2021']['native_exit_code'] == -3
+    assert json.loads((tmp_path / 'Validation_Report_V149.json').read_bytes()) == report
+
+
+def test_workbench_keeps_standalone_mode_without_a_selected_export(tmp_path):
+    from types import SimpleNamespace
+    from unittest.mock import Mock, patch
+    from components.ui.application import App
+
+    placeholder = tmp_path / 'missing-placeholder'
+    app = SimpleNamespace(root=object(), out=Mock(), _DEFAULT_EXPORT_FOLDER=str(placeholder),
+                          _launch_selected_tool=Mock())
+    app.out.get.return_value = str(placeholder)
+    with patch('components.validation.visual_workbench.launch') as launch:
+        App._open_material_device_validation(app)
+        launch.assert_called_once_with(app.root)
+    app._launch_selected_tool.assert_not_called()
+    app.out.get.return_value = str(tmp_path / 'different-explicit-selection')
+    App._open_material_device_validation(app)
+    app._launch_selected_tool.assert_called_once_with('components.validation.visual_workbench')
+
+
 class ReferenceMetricsTests(unittest.TestCase):
     def test_empty_histories_have_actionable_error(self):
         with self.assertRaisesRegex(ValueError, 'nonempty'):
@@ -62,14 +152,15 @@ class ReferenceMetricsTests(unittest.TestCase):
         from pathlib import Path
         from types import ModuleType
         from unittest.mock import Mock, patch
-        from components.validation.visual_workbench import launch
+        from components.validation.visual_workbench import launch, _publish_reference_comparison
 
         tree = ast.parse(textwrap.dedent(inspect.getsource(launch)))
         callbacks = [node for node in ast.walk(tree)
                      if isinstance(node, ast.FunctionDef) and node.name == 'reference']
         self.assertEqual(len(callbacks), 1)
         with tempfile.TemporaryDirectory() as td:
-            out = Path(td)
+            out = Path(td) / 'saved-run'
+            out.mkdir()
             simfile = out / 'sim.csv'
             reffile = str(out / 'ref.csv')
             sim = [dict(step=0, x=0., y=1.), dict(step=1, x=1., y=3.)]
@@ -77,6 +168,7 @@ class ReferenceMetricsTests(unittest.TestCase):
             reader = Mock(side_effect=[sim, ref, RuntimeError('unexpected second read')])
             metric = Mock(wraps=reference_metrics)
             messagebox, fig = Mock(), Mock()
+            fig.savefig.side_effect = lambda path, **kwargs: path.write_bytes(b'fixture PNG')
             modules = {}
             for name, attr, value in (
                 ('tkinter.simpledialog', 'askstring', Mock(return_value='synthetic specimen')),
@@ -89,7 +181,8 @@ class ReferenceMetricsTests(unittest.TestCase):
             scope = dict(file=simfile, case={'x_label':'Strain','y_label':'Stress (MPa)'},
                          name='Steel02', out=out, win=Mock(), json=json, read=reader,
                          filedialog=Mock(askopenfilename=Mock(return_value=reffile)),
-                         reference_metrics=metric, tk=Mock(), messagebox=messagebox)
+                         reference_metrics=metric, tk=Mock(), messagebox=messagebox,
+                         folder=Path(td), _publish_reference_comparison=_publish_reference_comparison)
             with patch.dict(sys.modules, modules):
                 exec(compile(ast.Module(body=callbacks, type_ignores=[]),
                              '<production callback>', 'exec'), scope)
@@ -100,7 +193,11 @@ class ReferenceMetricsTests(unittest.TestCase):
             calls = fig.add_subplot.return_value.plot.call_args_list
             self.assertEqual(calls[0].args, ([0., 1.], [1., 3.]))
             self.assertEqual(calls[1].args, ([0., 1.], [2., 4.]))
-            result = json.loads((out / 'Steel02_Measured_Comparison.json').read_text())
+            self.assertFalse(list(out.iterdir()))
+            [comparison] = Path(td).glob('09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/'
+                                        'MATERIAL_REFERENCE_COMPARISON/*/05_COMPARISONS')
+            self.assertTrue((comparison / 'Steel02_Measured_Comparison.png').is_file())
+            result = json.loads((comparison / 'Steel02_Measured_Comparison.json').read_text())
             self.assertEqual(result['y_RMSE'], 1.)
             self.assertEqual(result['status'], 'METRICS_ONLY_NOT_VALIDATED')
 
