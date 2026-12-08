@@ -9,16 +9,82 @@ from __future__ import annotations
 import csv
 import datetime
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
 import threading
 import webbrowser
 
+from components.inputs.output_contract import atomic_json, create_case_run, inspect_case_manifest, record_case_status
+from components.inputs.output_layout import existing_export_root
+from components.shared.file_hashing import sha256_file
+
 ROOT=Path(__file__).resolve().parents[2]
 ALL_MODELS=("Concrete01","Concrete02","ConcreteCM","Steel02","SteelMPF","FVD","BRB","SFI_MVLEM_3D")
 EXTRA_MODELS=("Concrete02","ConcreteCM","SteelMPF","SFI_MVLEM_3D")
+STUDY_PREFIX = 'MATERIAL_STUDY_'
+
+
+def _create_tab_study(card, project):
+    from components.validation.parameter_studies import check
+
+    check(card)
+    root = existing_export_root(project if project is not None else ROOT)
+    run = create_case_run(root, 'SOFTWARE_DIAGNOSTICS', STUDY_PREFIX + card['model'],
+                          state='SOURCE_ONLY', source_script_sha256=sha256_file(
+                              Path(__file__).with_name('parameter_studies.py')))
+    try:
+        atomic_json(run / '00_INPUT_SOURCE' / 'input.json', card)
+    except (OSError, ValueError, TypeError):
+        record_case_status(run, 'FAILED', message='Could not save the study input card.')
+        raise
+    return run
+
+
+def _tab_study_layout(folder, model):
+    run = folder.parent if folder.name == '02_RESULTS' else folder
+    if not (run / '00_INPUT_SOURCE').exists():
+        return folder, folder / 'run.log', None
+    case = inspect_case_manifest(run, expected_stage='SOFTWARE_DIAGNOSTICS')
+    if not case['valid'] or case['case_id'] != STUDY_PREFIX + model or case['state'] != 'SOURCE_ONLY':
+        raise ValueError('Managed study does not match the selected tab: ' + model)
+    return run / '02_RESULTS', run / '01_LOGS' / 'run.log', case
+
+
+def _run_tab_study(run, model):
+    results, log, case = _tab_study_layout(run, model)
+    if not case or case['solver_status'] != 'CREATED':
+        raise ValueError('Select a fresh managed material study.')
+    with log.open('x', encoding='utf-8') as stream:
+        try:
+            record_case_status(run, 'RUNNING')
+            process = subprocess.run(
+                [sys.executable, '-u', '-m', 'components.validation.parameter_studies',
+                 str(run / '00_INPUT_SOURCE' / 'input.json'), str(results)],
+                cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, check=False,
+                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            if process.returncode:
+                record_case_status(run, 'FAILED', message=f'Worker exited {process.returncode}. See run.log.')
+                return process.returncode
+            report = json.loads((results / 'report.json').read_text(encoding='utf-8-sig'))
+            moves = {'response.png': '04_FIGURES', 'Parameter_Study.xlsx': '03_EXCEL'}
+            if (not isinstance(report, dict)
+                    or report.get('status') not in ('NUMERICAL_PARAMETER_STUDY', 'EXPERIMENTAL_COMPARISON')
+                    or report.get('project_transfer_approved') is not False
+                    or not isinstance(report.get('input'), dict) or report['input'].get('model') != model
+                    or (results / 'failure.json').exists()
+                    or any(not (results / name).is_file() for name in ('response.csv', *moves))):
+                raise ValueError('Worker did not publish a complete matching study bundle.')
+            if (results / 'Native_Command_Trace.txt').is_file():
+                moves['Native_Command_Trace.txt'] = '06_REVIEW'
+            for name, destination in moves.items():
+                (results / name).replace(run / destination / name)
+            record_case_status(run, 'COMPLETED_SOLVER_ONLY')
+        except (OSError, ValueError, RuntimeError) as exc:
+            stream.write(f'\n[WORKBENCH FAILURE] {exc}\n')
+            record_case_status(run, 'FAILED', message=str(exc))
+            raise
+    return process.returncode
 
 def catalog_for(model, entries=None):
     """Return catalog entries whose model matches the given model name. [REF docs/source/components/validation/expanded_workbench_tabs.py.md (software rule; no external source)]"""
@@ -48,13 +114,14 @@ def validate_measured_csv(path):
             raise ValueError("Nonfinite measured entry at row "+str(i))
     return len(rows)
 
-def add_material_tab(book,frames,win,model):
+def add_material_tab(book,frames,win,model,*,project=None):
     """Add a material research tab with card, catalog, run and playback controls to the workbench. [REF docs/source/components/validation/expanded_workbench_tabs.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
     from matplotlib.figure import Figure
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg,NavigationToolbar2Tk
     from components.validation.material_catalog import FORMULAS,commands
+    from components.validation.research_results_gui import _read_component_curve
     from components.validation.visual_workbench import playback
     name="E-SFI / wall materials" if model=="SFI_MVLEM_3D" else model
     frame=ttk.Frame(book)
@@ -82,7 +149,7 @@ def add_material_tab(book,frames,win,model):
     notes.pack(fill="both",expand=True)
     logs=tk.Text(logtab,wrap="none")
     logs.pack(fill="both",expand=True)
-    state={"card":None,"path":None,"busy":False}
+    state={"card":None,"curve":None,"busy":False}
     def setcard(_event=None):
         try:
             idx=labels.index(selected.get())
@@ -101,54 +168,63 @@ def add_material_tab(book,frames,win,model):
             status.set("CARD ERROR: "+str(exc))
     menu.bind("<<ComboboxSelected>>",setcard)
     def display(path):
-        folder=Path(path)
-        state["path"]=folder
+        state["curve"]=None
+        folder,run_log,case=_tab_study_layout(Path(path),model)
         logs.delete("1.0","end")
-        for entry in ("report.json","failure.json","run.log"):
-            p=folder/entry
+        for p in (folder/"report.json",folder/"failure.json",run_log):
             if p.is_file():
-                logs.insert("end","== "+entry+" ==\n"+
+                logs.insert("end","== "+p.name+" ==\n"+
                             p.read_text(encoding="utf-8-sig",errors="replace")[-30000:]+"\n")
+        f=folder/"response.csv"
+        partial=folder/"partial_wall_response.csv"
+        if model=="SFI_MVLEM_3D" and not f.is_file() and partial.is_file():
+            f=partial
+        curve=_read_component_curve(f) if f.is_file() else None
+        label=model
+        if model=="SFI_MVLEM_3D":
+            # A wall tab can contain two distinct native formulations.
+            label="Wall patch"
+            snapshot=(folder.parent/"00_INPUT_SOURCE" if case else folder)/"input.json"
+            report=folder/"report.json"
+            try:
+                if snapshot.is_file():
+                    card=json.loads(snapshot.read_text(encoding="utf-8-sig"))
+                else:
+                    card=json.loads(report.read_text(encoding="utf-8-sig"))["input"]
+                formulation=card["wall_formulation"]
+            except (OSError, ValueError, TypeError, KeyError):
+                formulation=None
+            if formulation in ("SFI_MVLEM_3D", "E_SFI_MVLEM_3D"):
+                label=formulation
         fig.clear()
         a=fig.add_subplot(121);b=fig.add_subplot(122)
-        f=folder/"response.csv"
-        if not f.is_file():
-            a.text(.1,.5,"Missing response.csv — inspect report/log")
+        if curve is None:
+            a.text(.1,.5,"No response history. Inspect report or log.")
             status.set("INCOMPLETE/FAILED: "+str(folder))
         else:
-            with f.open(newline="",encoding="utf-8-sig") as fh:
-                rows=list(csv.DictReader(fh))
-            if not rows:raise ValueError("Empty response.csv")
-            x=[float(r["x"]) for r in rows]
-            y=[float(r["y"]) for r in rows]
-            t=[float(r.get("time_s") or r.get("step",i)) for i,r in enumerate(rows)]
+            x,y,t,measured,axis=curve
             physical=model=="SFI_MVLEM_3D"
             a.plot(x,y,label="Native")
             b.plot(t,y,label="Native")
-            if "measured_y" in rows[0]:
-                a.plot(x,[float(r["measured_y"]) for r in rows],ls="--",
-                       label="Measured — same protocol")
+            if measured:
+                a.plot(x,measured,ls="--",label="Measured — same protocol")
+            unfinished=(f==partial or (folder/"failure.json").exists()
+                        or (case is not None and case['solver_status']!='COMPLETED_SOLVER_ONLY'))
             a.set(xlabel="Wall displacement (m)" if physical else "Strain",
                   ylabel="Force (kN)" if physical else "Stress (MPa)",
-                  title=model+" cyclic response")
-            b.set(xlabel="Time (s) / protocol step",title="Recorded numerical history")
+                  title=label+(" partial or unverified response" if unfinished else " cyclic response"))
+            b.set(xlabel="Time (s)" if axis=="time_s" else "Protocol step",title="Recorded numerical history")
             a.legend()
             for axis in (a,b):axis.grid(alpha=.25)
-            status.set("Numerical study only | "+str(folder))
+            status.set(("Partial or unverified history | " if unfinished else "Numerical study only | ")+str(folder))
+            if not unfinished:
+                state["curve"]=f
         canvas.draw_idle()
         pane.select(graph)
     def run_selected():
         if state["busy"]:return
         try:
-            from components.validation.parameter_studies import check
-            card=json.loads(json.dumps(state["card"]))
-            check(card)
-            stamp=datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-            from components.inputs.output_layout import material_lab_destination
-            folder=material_lab_destination(None,'material_parameter_setup',repository_root=ROOT)/model/("Run_"+stamp)
-            folder.mkdir(parents=True,exist_ok=False)
-            filename=folder/"input.json"
-            filename.write_text(json.dumps(card,indent=2),encoding="utf-8")
+            folder=_create_tab_study(state["card"],project)
         except Exception as exc:
             messagebox.showerror("Native input",str(exc),parent=win)
             return
@@ -156,17 +232,12 @@ def add_material_tab(book,frames,win,model):
         status.set("RUNNING separate native "+model+" process")
         def worker():
             try:
-                with (folder/"run.log").open("w",encoding="utf-8") as log:
-                    process=subprocess.run(
-                        [sys.executable,"-u","-m","components.validation.parameter_studies",
-                         str(filename),str(folder)],cwd=ROOT,stdout=log,
-                        stderr=subprocess.STDOUT,check=False,
-                        creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+                exit_code=_run_tab_study(folder,model)
                 def completed():
                     state["busy"]=False
                     try:display(folder)
                     except Exception as e:status.set("DISPLAY ERROR: "+str(e))
-                    if process.returncode:
+                    if exit_code:
                         status.set("NATIVE FAILURE; inspect saved logs: "+str(folder))
                 win.after(0,completed)
             except Exception as exc:
@@ -175,7 +246,12 @@ def add_material_tab(book,frames,win,model):
                     state["busy"]=False
                     status.set("EXECUTION FAILURE: "+error)
                 win.after(0,fail)
-        threading.Thread(target=worker,daemon=True).start()
+        try:
+            threading.Thread(target=worker,daemon=True).start()
+        except RuntimeError as exc:
+            state["busy"]=False
+            record_case_status(folder,'FAILED',message=str(exc))
+            status.set("EXECUTION FAILURE: "+str(exc))
     def browse():
         folder=filedialog.askdirectory(parent=win,title="Choose "+model+" result directory")
         if folder:
@@ -189,12 +265,12 @@ def add_material_tab(book,frames,win,model):
         from components.validation.parameter_gui import launch
         launch(win,initial_card=state["card"])
     def play():
-        p=state["path"]
-        if not p or not (p/"response.csv").exists():
-            messagebox.showinfo("Playback","Run or open a saved case first",parent=win)
+        p=state["curve"]
+        if not p or not p.is_file():
+            messagebox.showinfo("Playback","Run or open a complete saved case first",parent=win)
             return
         force=model=="SFI_MVLEM_3D"
-        playback(win,p/"response.csv","Displacement (m)" if force else "Strain",
+        playback(win,p,"Displacement (m)" if force else "Strain",
                  "Force (kN)" if force else "Stress (MPa)",model)
     ttk.Button(top,text="Run selected",command=run_selected).pack(side="left")
     actions=ttk.Frame(frame);actions.pack(fill="x")
@@ -205,11 +281,11 @@ def add_material_tab(book,frames,win,model):
     setcard()
     return state
 
-def install_extra_tabs(book,frames,win,output,set_status):
+def install_extra_tabs(book,frames,win,output,set_status,*,project=None):
     """Install the extra material model tabs and the full library tab in the workbench. [REF docs/source/components/validation/expanded_workbench_tabs.py.md (software rule; no external source)]"""
     import tkinter as tk
     from tkinter import ttk,filedialog,messagebox
-    panels={model:add_material_tab(book,frames,win,model) for model in EXTRA_MODELS}
+    panels={model:add_material_tab(book,frames,win,model,project=project) for model in EXTRA_MODELS}
     tools=ttk.Frame(book)
     book.add(tools,text="Full library / calibration")
     frames["Full library / calibration"]=tools
