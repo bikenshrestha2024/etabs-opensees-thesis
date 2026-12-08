@@ -36,7 +36,7 @@ Module 33 compares one conventional lot, one FVD lot and one BRB lot for the sam
 
 ## Find supporting resources
 
-Use the [local Excel register generator](source/tools/build_thesis_delivery_workbook.py.md) to browse saved run statuses, the matched record register, literature coverage, and local files in one workbook. Run it again when new evidence becomes available.
+Use the [local Excel register generator](source/tools/build_thesis_delivery_workbook.py.md) to browse saved run statuses, the matched record register, literature coverage, and local files in one workbook. Use `--verify-response-packages` to include checked archive scope and links when Windows results arrive. [OpenSees evidence navigation](../02_OPENSEES/README.md#review-saved-runs-and-response-packages)
 
 | Resource | Start here |
 |---|---|

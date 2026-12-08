@@ -10,7 +10,13 @@ Use `python tools/run_standalone_benchmark.py` only for the demonstrated small e
 
 ## Find an NLTHA run
 
-Use the owning export's `07_NONLINEAR_TIME_HISTORY` directory as the destination for Module 31. Each managed run has a `00_INPUT_SOURCE/CASE_MANIFEST.json` and a `02_RESULTS/DIRECT_EXISTING_NLTHA_STATUS.json`. The manifest identifies an input-only check, a verified short XY/YX pair or a full numerical pair. Read the detailed status for the checked endpoint and history fingerprints. [Direct NLTHA runbook](../docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md#4-running-nltha-immediately-on-the-existing-exported-model)
+Select the transfer root or its `07_NONLINEAR_TIME_HISTORY` directory as the destination for Module 31. A managed run has a `00_INPUT_SOURCE/CASE_MANIFEST.json` and a `02_RESULTS/DIRECT_EXISTING_NLTHA_STATUS.json`. The manifest identifies an input-only check, a verified short XY/YX pair or a full numerical pair. Read the detailed status for the checked endpoints and history fingerprints. [ETABS handoff](../01_ETABS/README.md#hand-off-a-completed-transfer-to-openseespy) · [Direct NLTHA runbook](../docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md#4-running-nltha-immediately-on-the-existing-exported-model)
+
+### Review saved runs and response packages
+
+- Open the `02_RESULTS` status for the recorded outcome and both orientation endpoints. Use the solver log and first-step evidence for an interrupted or failed run. [Triage guide](../docs/programs/21_NLTHA_TRIAGE.md)
+- For verified paired histories, Module 31 can publish or retry the response ZIP without another solve. Keep the solver status and publication receipt together in `02_RESULTS` and the managed ZIP in the sibling `07_EXPORT_ZIP` folder. [Package publication and verification](../docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md#publish-a-completed-run-from-saved-results)
+- Generate the private Excel register with `--verify-response-packages` after copying results to another machine. The saved-run sheet links verified ZIPs and reports whether each covers a truncated trial or a full record. The comparison, literature and engineering acceptance links remain in the register. [Excel verification guide](../docs/source/tools/build_thesis_delivery_workbook.py.md#verify-local-response-packages) · [Thesis evidence index](../docs/00_THESIS_DELIVERY_INDEX.md)
 
 ## Standalone OpenSeesPy verification (B01–B12)
 

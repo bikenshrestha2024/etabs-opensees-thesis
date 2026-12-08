@@ -737,6 +737,54 @@ def test_stage38_verifies_published_package_after_move(lots, short, tmp_path, ca
     assert "response ZIP SHA256" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("lots,scope", [(None, "FULL_RECORD_NUMERICAL_SCREEN"),
+                                        ("short", "TRUNCATED_DIAGNOSTIC")], indirect=["lots"])
+def test_private_workbook_checks_local_response_package_scope(lots, scope, tmp_path):
+    from openpyxl import load_workbook
+
+    from components.nonlinear_time_history import direct_existing_model
+    from tools.build_thesis_delivery_workbook import main as workbook_main
+
+    root = tmp_path / "selected_evidence"
+    run = root / "transferred"
+    results = run / "02_RESULTS"
+    package = run / "07_EXPORT_ZIP" / "NLTHA_Response.zip"
+    package.parent.mkdir(parents=True)
+    native = lots[0]
+    _bound_member_history(native)
+    direct_existing_model.main(["--package-results", str(native), "--response-package", str(package)])
+    native.rename(results)
+    receipt = results / "NLTHA_Response_Package.json"
+    _edit(receipt, response_package_path=r"D:\WindowsRun\07_EXPORT_ZIP\NLTHA_Response.zip")
+    preserved_receipt = receipt.read_bytes()
+
+    def checked_row(filename):
+        output = tmp_path / filename
+        workbook_main(["--evidence-root", str(root), "--output", str(output), "--verify-response-packages"])
+        book = load_workbook(output)
+        try:
+            row = book["Saved runs"][2]
+            return [cell.value for cell in row[6:]], row[8].hyperlink
+        finally:
+            book.close()
+
+    values, link = checked_row("verified.xlsx")
+    assert values == ["RESPONSE_PACKAGE_VERIFIED", scope, "Open verified ZIP", None]
+    assert link.target == package.as_uri()
+    assert receipt.read_bytes() == preserved_receipt
+
+    package.write_bytes(package.read_bytes() + b"changed")
+    values, link = checked_row("changed.xlsx")
+    assert values == ["VERIFICATION_FAILED", None, None, "Mismatched response ZIP SHA256"]
+    assert link is None
+
+    outside = package.rename(tmp_path / package.name)
+    _edit(receipt, response_package_path=str(outside))
+    values, link = checked_row("outside.xlsx")
+    assert values[:3] == ["ZIP_NOT_FOUND_LOCALLY", None, None]
+    assert link is None
+
+
 @pytest.mark.parametrize("field,new_value", [
     ("accepted_history_sha256", "0" * 64),
     ("analyzed_duration_s", .005),
