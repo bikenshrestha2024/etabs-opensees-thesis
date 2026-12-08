@@ -39,6 +39,8 @@ Open the ULS/SLS comparison tab or side-by-side chart, then select **Export comp
 
 The preserved [V146 harness](../../Verification_V146/test_v146.py) checked import-view placement, the modal comparison tab and directional period autofill on its original Windows runtime. Its [release notes](../../archive/previous_versions/RELEASE_NOTES/RELEASE_NOTES_V146.md) label the saved periods as unverified elastic starting references. The checkout lacks the exact V146 runtime, original saved modal results and any exported V146 comparison figure. The current export tests use saved-result fixtures to validate routing and publication. [V146 folder findings](../../engineering/agent_edits/2026-12-08/v146-modal-comparison-outputs.json)
 
+The V160 archive audit preserves the three sparse modal logs and distinguishes the two frozen gravity checkpoints from the standalone native log. Its published case is historical diagnostic evidence and contains no per-mode result files. [V160 archive audit](../source/tools/audit_sparse_modal_archive.py.md)
+
 
 ## 2026-12-05 — mode-shape evidence integrity
 
