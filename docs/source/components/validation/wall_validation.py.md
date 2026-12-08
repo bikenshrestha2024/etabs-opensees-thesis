@@ -12,6 +12,8 @@ Part of the validation implementation subsystem. Check the exact classes/functio
 Document original ETABS export path/SHA, declared kN-m-s model units, stress conversion, local axes, accepted coordinate/section mapping and any third-party scientific input. Do not substitute nominal reinforcement, material grade or a literature benchmark for tested project data.
 
 ## Outputs and failure conditions
+
+The standalone GUI and CLI share a managed `WALL_VALIDATION` case and a child process that captures native stdout and stderr. The worker claims the case before starting. The parent records a premature exit when the child has left a created or running manifest. A failed route remains in `02_RESULTS/wall_validation.json` alongside successful route results. Figures go to `04_FIGURES`. Direct `run(out, ...)` and CLI `--output` retain the flat layout. [Wall diagnostics output](../../../programs/07_WALL_VALIDATION.md#managed-wall-diagnostics)
 Capture source commit SHA, model/ground-motion fingerprint, ULS/SLS, record orientation, completed physical duration, solver diagnostics, exception traceback and linked reports. Mark failed or truncated runs and do not include them in thesis rankings.
 
 ## Research and standards

@@ -6,6 +6,7 @@ from types import ModuleType
 from unittest.mock import Mock
 
 import pytest
+from components.inputs.output_contract import inspect_case_manifest, record_case_status
 from components.validation import wall_validation as wall
 
 
@@ -71,6 +72,76 @@ def test_default_run_allocator_preserves_historical_directory(tmp_path):
     assert first.parent == second.parent == tmp_path / 'RUNS'
     assert first.is_dir() and second.is_dir()
     assert old.read_text() == 'historical'
+
+
+def test_managed_run_uses_standard_artifact_directories(tmp_path, fake_route):
+    historical = tmp_path / 'Wall_Validation_Results'
+    historical.mkdir()
+    archive = historical / 'wall_validation.json'
+    archive.write_text('original', encoding='utf-8')
+    run = wall.create_wall_run(tmp_path)
+    report = wall.run_managed(run, 'kolozvari2023')
+    assert run.parent == tmp_path.resolve() / '09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/WALL_VALIDATION'
+    assert fake_route == [run / '02_RESULTS']
+    assert report['diagnostic_status'] == 'COMPLETED_NUMERICAL_ONLY'
+    assert (run / '02_RESULTS' / 'validation_matrix.csv').is_file()
+    assert (run / '04_FIGURES' / 'wall_diagnostics.png').is_file()
+    assert not (run / '02_RESULTS' / 'wall_diagnostics.png').exists()
+    case = inspect_case_manifest(run)
+    assert case['valid'] and case['solver_status'] == 'COMPLETED_SOLVER_ONLY'
+    assert case['engineering_acceptance'] == 'NOT_VERIFIED'
+    assert archive.read_text(encoding='utf-8') == 'original'
+    with pytest.raises(ValueError, match='fresh wall-validation run'):
+        wall.run_managed(run, 'kolozvari2023')
+
+
+def test_managed_worker_keeps_log_and_closes_incomplete_case(tmp_path, monkeypatch):
+    run = wall.create_wall_run(tmp_path)
+    process = Mock()
+
+    def spawn(command, *, stdout, **kwargs):
+        assert command[command.index('--run-dir') + 1] == str(run)
+        stdout.write('native output')
+        return process
+
+    monkeypatch.setattr('subprocess.Popen', spawn)
+    assert wall.start_wall_worker(run, 'both', False) is process
+    assert (run / '01_LOGS' / 'run.log').read_text(encoding='utf-8') == 'native output'
+    record_case_status(run, 'RUNNING')
+    wall.finish_wall_worker(run, 7)
+    assert inspect_case_manifest(run)['solver_status'] == 'FAILED'
+
+
+def test_gui_runs_managed_worker_and_reads_managed_report(tmp_path, monkeypatch):
+    import OpenSees_Wall_Validation_V147 as gui
+
+    historical = tmp_path / 'Wall_Validation_Results'
+    historical.mkdir()
+    (historical / 'wall_validation.json').write_text('old report', encoding='utf-8')
+    child = Mock(returncode=0)
+    child.poll.return_value = 0
+
+    def start(run, route, full):
+        (run / '02_RESULTS' / 'wall_validation.json').write_text('new report', encoding='utf-8')
+        (run / '01_LOGS' / 'run.log').write_text('native log', encoding='utf-8')
+        record_case_status(run, 'COMPLETED_SOLVER_ONLY')
+        return child
+
+    monkeypatch.setattr(wall, 'ROOT', tmp_path)
+    monkeypatch.setattr(gui, 'ROOT', tmp_path)
+    monkeypatch.setattr(wall, 'start_wall_worker', Mock(side_effect=start))
+    for name in ('Toplevel', 'StringVar', 'BooleanVar', 'Text'):
+        monkeypatch.setattr(gui.tk, name, Mock())
+    for name in ('Frame', 'Label', 'Combobox', 'Checkbutton', 'Scrollbar', 'Button'):
+        monkeypatch.setattr(gui.ttk, name, Mock())
+    gui.launch(object())
+    execute = next(call.kwargs['command'] for call in gui.ttk.Button.call_args_list
+                   if call.kwargs.get('text') == 'Run diagnostics')
+    execute()
+    messages = [call.args[1] for call in gui.tk.Text.return_value.insert.call_args_list]
+    assert any('Historical report' in text and 'old report' in text for text in messages)
+    assert any('Current run' in text and 'new report' in text for text in messages)
+    assert 'native log' in messages
 
 
 def test_invalid_route_refuses_before_allocating_output(tmp_path):

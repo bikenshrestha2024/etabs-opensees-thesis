@@ -51,6 +51,7 @@ ETABS_ANALYSIS_ROWS.private.sqlite3*
 /09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/MRSM_REFERENCE_ARCHIVE/
 /09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/EXPLORATORY_GRAVITY_ARCHIVE/
 /09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/MODAL_COMPARISON/
+/09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/WALL_VALIDATION/
 
 # Project-specific mesh connectivity/viewer exports contain geometry, sections,
 # node incidences and potentially source identifiers. Keep private to export case.
