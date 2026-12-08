@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "editor": "OpenAI Codex",
+  "base": "8a60318fe88bd3ad6c09b0091a1383bac20477ce",
+  "scope": "Verify literature and recorder documentation for the parent and efficient SFI-MVLEM-3D wall elements.",
+  "sources": {
+    "L093_manual_html_sha256": "b9e0798a42e7bd9b265c3cb39b4f451ce444bec6959923b970fd0c6198b4ad59",
+    "L093_author_html_sha256": "5a31b7179e75cce64d85585464e713860680fa82c9a45728824eda2436a28854",
+    "L007_manual_html_sha256": "01aef799e84a6c87c609d2ef390e3dd39c5d7f84170030807966420c2ee4c2aa",
+    "L047_pdf_sha256": "2360d97f8aae0b8c1ec9db5d1435b34e81c2419ac71f41ade5ccc69dab017d49",
+    "L047_figures": "Figure 9 identifies TUC force–displacement and Figure 13 identifies TUB base strain and stress distributions."
+  },
+  "scope_of_validation": "Review of documentation, recorder source and already reported Windows evidence. No change to native analysis inputs, foundation, gravity or seismic weight. Full Storey 3/25 execution remains with the Windows project."
+}
