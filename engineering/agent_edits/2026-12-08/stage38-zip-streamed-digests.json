@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-08",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "base": "7971bd2d7db553b2f44f8c1a89a04da4e219a5fa",
+  "scope": "Hash the ZIP64 CSV member bytes as they are written and retain the completed archive integrity check.",
+  "verification": {
+    "test_reproduction": "The previous exporter opened the CSV for reading twice. The regression requires one read and checks the exact UTF-8 digest.",
+    "focused_tests": "88 tests and 66 subtests passed.",
+    "saved_native_evidence": "All six uncompressed ZIP members matched byte-for-byte on the archived 0.050 s Kobe XY/YX run.",
+    "benchmark_runtime": "Linux CPython 3.12.14. Three runs per writer, alternating order. ZIP_DEFLATED level 3 and final integrity check.",
+    "benchmark_rows": 180000,
+    "benchmark_csv_bytes": 47295127,
+    "benchmark_compressed_member_bytes": 19470240,
+    "benchmark_csv_sha256": "d13857704fe1409177c5a30028fc96bc7713f39be8754a9504f8ecdefe97ebea",
+    "benchmark_median_s": {"previous": 4.899, "streamed_checksum": 4.75},
+    "full_native_building_endpoints": "No fresh Windows solver status available."
+  },
+  "literature": {
+    "id": "L040",
+    "publisher": "PEER Annual Meeting 2019",
+    "pdf_sha256": "28f04f03e92b8f74424240d850888d9b7e0e5d2ee2814b767b964e5a3fe72e25",
+    "coverage": "Read the complete one-page poster as text and image, including process flow, results and future work."
+  }
+}

@@ -846,16 +846,28 @@ def test_response_package_writes_zip64_csv_without_staging_plaintext(tmp_path, m
     def refuse_plaintext(*args, **kwargs):
         pytest.fail("A full-duration package must not stage an uncompressed table")
 
+    csv_reads = []
+
+    class CountingZipFile(ZipFile):
+        def open(self, name, mode="r", *args, **kwargs):
+            filename = getattr(name, "filename", name)
+            if mode == "r" and filename.endswith(".csv"):
+                csv_reads.append(filename)
+            return super().open(name, mode, *args, **kwargs)
+
     monkeypatch.setattr(lot_comparison, "_write_csv", refuse_plaintext)
+    monkeypatch.setattr(lot_comparison, "ZipFile", CountingZipFile)
     path = tmp_path / "response.zip"
-    values = {"responses": [{"source": "Wall μ\nline", "value": 3.5}], "empty": []}
+    source = "Wall μ\nline" + "x" * 17000
+    values = {"responses": [{"source": source, "value": 3.5}], "empty": []}
     lot_comparison._write_response_package(path, lambda key: iter(values[key]),
                                           tuple(values), {}, [], [])
+    assert csv_reads == ["responses.csv"]
     with ZipFile(path) as archive:
         assert archive.testzip() is None
         data = archive.read("responses.csv")
         assert list(csv.DictReader(data.decode("utf-8-sig").splitlines(keepends=True))) == [
-            {"source": "Wall μ\nline", "value": "3.5"}
+            {"source": source, "value": "3.5"}
         ]
         assert archive.getinfo("responses.csv").extract_version >= 45
         tables = json.loads(archive.read("manifest.json"))["tables"]
