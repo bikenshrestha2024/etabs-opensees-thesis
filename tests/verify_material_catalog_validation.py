@@ -220,6 +220,86 @@ def test_peer_printed_curvature_conversion_and_concrete_source_value():
         catalog.commands(raw)
 
 
+def test_catalog_bundle_publishes_all_artifacts_and_source_only_manifest(tmp_path):
+    import hashlib
+    import csv
+    from components.validation import material_catalog as catalog
+
+    data = catalog.read_profile(next(e for e in catalog.profiles() if e['id'] == 'Official_Concrete01'))
+    data['specimen_id'] += '\nSecond line of specimen notes'
+    folder = tmp_path / 'bundle'
+    assert catalog.export_bundle(data, folder) == folder
+    manifest = json.loads((folder / 'BUNDLE_MANIFEST.json').read_bytes())
+    assert manifest['profile_id'] == data['profile_id']
+    assert manifest['status'] == 'PREFLIGHT_ONLY_NO_SOLVER_RUN'
+    assert manifest['engineering_acceptance'] == 'NOT_VERIFIED'
+    assert manifest['project_transfer_approved'] is False
+    assert set(manifest['artifact_sha256']) == {
+        'Selected_Card.json', 'Parameter_Provenance.csv', 'Native_Materials_kN_m.py', 'Basis.md',
+    }
+    for name, digest in manifest['artifact_sha256'].items():
+        assert hashlib.sha256((folder / name).read_bytes()).hexdigest() == digest
+    assert json.loads((folder / 'Selected_Card.json').read_bytes()) == data
+    with (folder / 'Parameter_Provenance.csv').open(encoding='utf-8-sig', newline='') as stream:
+        assert len(list(csv.DictReader(stream))) == len(catalog.parameter_rows(data))
+    compile((folder / 'Native_Materials_kN_m.py').read_text(encoding='utf-8'), 'bundle', 'exec')
+
+
+def test_catalog_export_does_not_publish_files_when_staging_fails(tmp_path, monkeypatch):
+    import pytest
+    from components.validation import material_catalog as catalog
+
+    data = catalog.read_profile(next(e for e in catalog.profiles() if e['id'] == 'Official_Concrete01'))
+    folder = tmp_path / 'bundle'
+    write_text = Path.write_text
+
+    def fail_on_basis(path, *args, **kwargs):
+        if path.name in ('Basis.md', 'b.md'):
+            raise OSError('fixture disk write failure')
+        return write_text(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, 'write_text', fail_on_basis)
+    with pytest.raises(OSError, match='fixture disk write failure'):
+        catalog.export_bundle(data, folder)
+    assert not list(folder.iterdir())
+
+
+def test_catalog_staging_keeps_long_output_paths_usable(tmp_path, monkeypatch):
+    from components.validation import material_catalog as catalog
+
+    root = tmp_path.resolve()
+    folder = root / ('x' * (232 - len(str(root))))
+    assert len(str(folder)) == 233
+    original_open = Path.open
+
+    def guarded_open(path, *args, **kwargs):
+        if len(str(path)) >= 260:
+            raise OSError('fixture Windows path limit')
+        return original_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, 'open', guarded_open)
+    data = catalog.read_profile(next(e for e in catalog.profiles() if e['id'] == 'Official_Concrete01'))
+    catalog.export_bundle(data, folder)
+    assert (folder / 'BUNDLE_MANIFEST.json').is_file()
+
+
+def test_catalog_export_refuses_a_linked_output_parent(tmp_path):
+    import pytest
+    from components.validation import material_catalog as catalog
+
+    real = tmp_path / 'real'
+    real.mkdir()
+    linked = tmp_path / 'linked'
+    try:
+        linked.symlink_to(real, target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(f'Cannot create a test symlink: {exc}')
+    data = catalog.read_profile(next(e for e in catalog.profiles() if e['id'] == 'Official_Concrete01'))
+    with pytest.raises(ValueError, match='linked'):
+        catalog.export_bundle(data, linked / 'bundle')
+    assert not list(real.iterdir())
+
+
 def test_native_catalog_definitions_and_unit_equivalence(tmp_path):
     """Execute actual exported native definitions in isolated OpenSees domains.
 
