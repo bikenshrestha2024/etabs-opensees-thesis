@@ -33,3 +33,5 @@ Select the assembled export, click **Recover report from saved trial**, and choo
 | `04_FIGURES/<orientation>/` | Recovered roof history and building response plots |
 
 The summary records how far the accepted history reaches. Confirm original solver termination, convergence and full-record eligibility from the original run evidence. The [V140 archive](../../Recovered_1s_Trial_V140/README.md) is an example of postprocessing a saved one-second trial. Selecting a history in the response viewer displays it without exporting files. Use **Save plot…** to write a PNG or PDF to a new filename.
+
+The V144 exploratory run recorded a gravity checkpoint and interrupted modal analysis. Use its read-only audit to inspect the saved totals and the separate SLS checkpoint embedded in its inventory. Recovery of a response history requires the original history files. [V144 gravity audit](../source/tools/audit_exploratory_gravity_archive.py.md)
