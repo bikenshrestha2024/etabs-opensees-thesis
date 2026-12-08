@@ -145,29 +145,29 @@ Current default `dt_s=0.005 s` is only a preliminary selection and is rejected i
 
 ### Output structure (per run)
 
+A managed Stage 38 run uses the following layout. Custom destinations keep the solver files together in the selected folder and use an explicit package path.
+
 ```text
 07_NONLINEAR_TIME_HISTORY/
-  <Event>/<LimitState>/PAPER_BASELINE/
-    DIRECT_EXISTING_NLTHA_SOURCE_AND_SECTION_BASIS.json
-    DIRECT_EXISTING_NLTHA_STATUS.json
-    NLTHA_Literature_Section_Basis.json
-    NLTHA_Isolated_Model_Source_Hashes.json
-    isolated_model/                # exact staged source files, never GitHub
-    NLTHA_Wall_Geometry_Preflight.json
-    NLTHA_Wall_Opening_Preflight.json
-    SeismoMatch_Source_Provenance.json
-    XY/
-      NLTHA_Active_Foundation_Supports.json
-      Nonlinear_Initial_Modal_Audit.json
-      Building_Nonlinear_history.csv
-      Accepted_History_Completion_Gate.json
-      First_Step_Failure_Evidence.json       # if generated
-      Case_Summary.json
-    YX/
-      ...                                    # independent solver model
-    Exploratory_Summary.json
-    INCOMPLETE.json                          # if a failure occurs
+  RUNS/<LimitState>/<RunId>/
+    00_INPUT_SOURCE/CASE_MANIFEST.json
+    02_RESULTS/
+      DIRECT_EXISTING_NLTHA_SOURCE_AND_SECTION_BASIS.json
+      DIRECT_EXISTING_NLTHA_STATUS.json
+      RunConfig.json
+      NLTHA_Isolated_Model_Source_Hashes.json
+      isolated_model/
+      XY/
+        Building_Nonlinear_history.csv
+        Accepted_History_Completion_Gate.json
+        Case_Summary.json
+      YX/                                    # same evidence from an independent model
+      Exploratory_Summary.json
+      NLTHA_Response_Package.json            # after publication
+    07_EXPORT_ZIP/NLTHA_Response.zip        # with automatic placement
 ```
+
+The case summaries link additional recorded channels and their digests. Failed and partial runs can contain `INCOMPLETE.json` or orientation-specific `First_Step_Failure_Evidence.json`. Keep the last accepted time and the original error with those files. [Canonical output standard](../OUTPUT_FOLDER_STANDARD.md)
 
 ### Evidence acceptance table
 
@@ -180,13 +180,13 @@ Current default `dt_s=0.005 s` is only a preliminary selection and is rejected i
 | Spectral and NBC105:2025 compliance | Verified source scale, proper gravity/P-Delta, damping and code-specific response statistic | An exploratory full record |
 | Thesis M0–M6 comparison | All case-matrix results source/solver matched and independently reviewed | A single model/record completed |
 
-## 6. Current execution constraint and explicit next local action
+## 6. Storey 3/25 run status
 
-As of this change, the conversation's uploaded MESH source ZIPs contain the model data and Python entry points, **but none of the original 16 matched horizontal waveform files**. The current isolated execution environment also has **no installed `openseespy` native solver** and no running ETABS. Thus this session can inspect/verify section assignments, implement source/solver handoffs and test the runnable orchestration in CI; it **cannot truthfully deliver your physical Kobe X/Y, 25-storey NLTHA curves or a resolved first-step wall failure**. The full local run is directly invoked by the command above when the real waveform and native solver are present; blocked cases are recorded as `NATIVE_NLTHA_INCOMPLETE`, not fabricated success.
+The Windows model transfer and registered Kobe input preflight have completed. Use that saved transfer and the verified matched files for OpenSeesPy. The [thesis workflow and evidence index](../00_THESIS_DELIVERY_INDEX.md) records the available short runs and the outstanding full-pair endpoints and device evidence. [Matched waveform checkout](../ground_motions/seismomatch_20261104/RUNBOOK.md#tracked-waveform-checkout)
 
 ## Native run completion conditions — evidence gate update (2026-11-22)
 
-For the first full M0/Kobe/ULS case, use a new output directory containing no previous trial/failure. Launch `tools/run_existing_nltha.py` with the **actual** complete six-file OpenSees export and two matched PEER/SeismoMatch horizontal components. A path or model filename alone is never a source-material calibration, SeismoMatch log, site classification or ground-motion acceptance.
+For a new full Kobe ULS run, use a fresh case and the source variant ID bound to the selected transfer. Launch `tools/run_existing_nltha.py` with the complete six-file OpenSees export and the registered horizontal pair. Review source material calibration, the original SeismoMatch factors and site classification separately.
 
 On actual completion, inspect `DIRECT_EXISTING_NLTHA_STATUS.json` and `independently_checked_case_histories`. A completed numerical screen requires both XY/YX cases and for **each** the on-disk:
 - `Case_Summary.json`, `Accepted_History_Completion_Gate.json`, `Building_Nonlinear_history.csv`;
