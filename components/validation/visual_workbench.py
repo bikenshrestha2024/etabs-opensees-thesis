@@ -184,7 +184,7 @@ def launch(parent=None, folder=None):
  log=tk.Text(frames['Run log'],wrap='word');ls=ttk.Scrollbar(frames['Run log'],command=log.yview);log.configure(yscrollcommand=ls.set);ls.pack(side='right',fill='y');log.pack(fill='both',expand=True)
  # Additional catalog-backed material models share this original window.
  from components.validation.expanded_workbench_tabs import install_extra_tabs
- expanded_panels=install_extra_tabs(book,frames,win,output,status.set)
+ expanded_panels=install_extra_tabs(book,frames,win,output,status.set,project=folder)
  def append(text):log.insert('end',text);log.see('end')
  def load():
   from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg,NavigationToolbar2Tk

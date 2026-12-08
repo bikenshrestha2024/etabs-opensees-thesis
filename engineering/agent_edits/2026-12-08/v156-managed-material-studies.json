@@ -1,0 +1,15 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T11:10:21Z",
+  "baseline": "a30cebc788d36ade6788fbbdb9a1bd993465d078",
+  "branch": "fix/20261208-v156-managed-material-studies",
+  "target_folder": "Verification_V156",
+  "findings": [
+    "The only tracked V156 artifact summarizes seven material and device runs, original SFI failure, an E-SFI example, eight-tab GUI construction and a synthetic Steel02 fit. The summary has no raw outputs for those assertions and remains byte-identical.",
+    "The four expanded material tabs now publish fresh shared-layout diagnostic cases and reopen managed and historical flat results. A zero subprocess exit without the full matching bundle produces FAILED.",
+    "Fresh Linux OpenSees illustration runs completed for Concrete02 (331 rows), ConcreteCM (331), SteelMPF (211) and E-SFI (151). Their Excel workbooks and PNGs reopened successfully. Original SFI failed at step 78 with code -3 and retained 78 partial response rows and the native log."
+  ],
+  "physical_model_preflight": "32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity, separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. This change checked current illustrative components and mocked tab callbacks. No historical GUI/optimizer replay, measured wall validation, project transfer or building acceptance."
+}

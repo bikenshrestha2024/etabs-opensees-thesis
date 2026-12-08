@@ -6,7 +6,7 @@
 
 **Inputs:** source cards from Material_Catalog, explicit measured CSV when supplied, active native OpenSeesPy environment (only when executing), and saved run folders. Default material inputs are illustrative. Any selected card is copied into an isolated new timestamped run directory.
 
-**Outputs:** native subprocess report.json, response.csv, response.png, Parameter_Study.xlsx, run.log and optional measured comparison columns, from components.validation.parameter_studies. No application to building material definitions occurs.
+**Outputs:** the tab stores `input.json` in `00_INPUT_SOURCE`, `run.log` in `01_LOGS`, response histories and reports in `02_RESULTS`, `Parameter_Study.xlsx` in `03_EXCEL`, `response.png` in `04_FIGURES`, and the optional native command trace in `06_REVIEW`. The `parameter_studies` worker retains its flat CLI interface for existing callers. The tab confirms worker exit and a matching report and checks required files before marking the manifest `COMPLETED_SOLVER_ONLY`. A failed wall run retains the worker diagnostic and any partial history in `02_RESULTS`. The tab labels partial histories and enables playback only for completed results.
 
 **Research:** PEER Report 2015/12 Appendix B.3, Kolozvari et al. (2023), DOI 10.1016/j.engstruct.2023.116700, and OpenSees official material/element documentation. These references support benchmark formulations only. The actual nonlinear 25-storey building, material calibration and independent experiments are not verified by UI plotting.
 
