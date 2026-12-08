@@ -20,7 +20,7 @@ from components.model.display_ids import member_identity
 from components.model.support_case_contract import PROJECT_PRIMARY_32
 from components.nonlinear_time_history.component_response import (
     NATIVE as COMPONENT_NATIVE, NUMERIC as COMPONENT_NUMERIC,
-    REQUESTED_CATEGORIES, REQUIRED_COMPONENT_CHANNELS, ROLE_NAMES, force_displacement_reversals,
+    REQUESTED_CATEGORIES, REQUIRED_COMPONENT_CHANNELS, ROLE_NAMES, WALL_ACTIONS, force_displacement_reversals,
     select_components,
 )
 from components.nonlinear_time_history.device_recording import active_device_catalog
@@ -42,14 +42,15 @@ from components.nonlinear_time_history.source_model_handoff import (
 )
 from components.nonlinear_time_history.variant_comparison import METRICS
 from components.sections.mapping_audit import DEVICE_INPUTS, OVERRIDES
-from components.shared.response_recorders import REACTION_COMPONENTS
+from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE, REACTION_COMPONENTS
+from components.validation.reaction_common_cut import _resultant, _sum
 
 
 ORIENTATIONS = ("XY", "YX")
 ROLES = ("conventional", "fvd", "brb")
 _HISTORY_TABLES = ("building_history", "component_history", "device_history", "curves")
 _SINGLE_WORKBOOK_TABLES = ("coverage", *_HISTORY_TABLES, "device_demands")
-_SINGLE_TABLES = (*_SINGLE_WORKBOOK_TABLES, "response_curves", "hysteresis")
+_SINGLE_TABLES = (*_SINGLE_WORKBOOK_TABLES, "response_curves", "hysteresis", "wall_base_cut")
 REPORT_TABLES = ("summary", "envelopes", *_SINGLE_TABLES)
 _PACKAGE_TABLES = ("coverage", "building_history", "component_history", "device_history",
                    "device_demands", "response_curves")
@@ -167,8 +168,6 @@ def _active_settings(staged, model, hashes, role):
     expected = set() if role == "conventional" else {role.upper()}
     _same({row["kind"] for row in catalog}, expected,
           "lot device mapping for " + (role.upper() if expected else "conventional"))
-    from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
-
     device_assignments = {key for key, selection in assignments.items()
                           if selection.get("target") in DEVICE_INPUTS}
     mapped = set()
@@ -215,6 +214,57 @@ def read_study_role_review(path):
             or set(roles.values()) != {"CO", "BT", "CT"}):
         raise ValueError("ETABS brace role review requires a workbook SHA256 and CO, BT and CT assignments")
     return roles, dict(etabs_brace_review_sha256=digest, etabs_reference_workbook_sha256=workbook)
+
+
+def _topology_roles(path, digest, model, connectivity, hashes, member_roles):
+    """Bind provisional display roles to every ordered brace in the saved source."""
+    source_braces = [frame for frame in model["frames"] if frame["category"] == "BRACE"]
+    braces = {str(frame["object"]): frame for frame in source_braces}
+    if not braces or len(braces) != len(source_braces):
+        raise ValueError("Topology role CSV requires an unsegmented, nonempty source brace roster")
+    lines = [element for element in connectivity["elements"]
+             if element["dimension"] == "line_2_node" and str(element["etabs_object"]) in braces]
+    by_object = {str(element["etabs_object"]): element for element in lines}
+    if len(lines) != len(by_object) or by_object.keys() != braces.keys():
+        raise ValueError("Topology role CSV requires exactly one connectivity record per source brace")
+    roles = {}
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        columns = reader.fieldnames or []
+        required = {"source_etabs_object", "section", "node_i", "node_j", "source_category",
+                    "proposed_role", "status", "assembled_model_sha256", "connectivity_sha256"}
+        if not required.issubset(columns) or len(set(columns)) != len(columns):
+            raise ValueError("Invalid topology role CSV header")
+        for row in reader:
+            if None in row or None in row.values():
+                raise ValueError("Invalid topology role CSV row width")
+            obj, role = row["source_etabs_object"], row["proposed_role"]
+            if obj not in braces or obj in roles or role not in ("CO", "BT", "CT"):
+                raise ValueError("Topology role CSV has an unknown or duplicate brace or role")
+            _same(row["status"], "TOPOLOGY_CANDIDATE_REVIEW_REQUIRED", "topology role review status")
+            _same((row["assembled_model_sha256"], row["connectivity_sha256"]),
+                  (hashes[REQUIRED_SOURCE_FILES[0]], hashes[REQUIRED_SOURCE_FILES[5]]),
+                  "topology role source hashes")
+            frame, line = braces[obj], by_object[obj]
+            _same((line["node_tags"], line["assigned_section"], line["category"]),
+                  (frame["nodes"], frame["properties"]["section"], "BRACE"),
+                  f"topology role assembled nodes, section and category for {obj}")
+            _same((row["node_i"], row["node_j"], row["section"], row["source_category"]),
+                  (*map(str, line["node_names"]), line["assigned_section"], "BRACE"),
+                  f"topology role ordered nodes, section and category for {obj}")
+            native_role = member_identity("BRACE", member_roles.get(obj))["brace_role"]
+            if native_role not in ("BR", role):
+                raise ValueError(f"Topology candidate conflicts with the staged role for {obj}")
+            roles[obj] = role
+    _same(roles.keys(), braces.keys(), "complete topology brace roster")
+    _same(source_sha256(path), digest, "topology role CSV SHA256")
+    return roles
+
+
+def _report_category(case, obj, category):
+    if category == "BRACE":
+        return ROLE_NAMES[case.get("topology_roles", {}).get(str(obj), "BR")]
+    return category
 
 
 def _study_targets(role, model, member_roles, reviewed_roles, catalog):
@@ -266,7 +316,7 @@ def _check_study_case(role, orientation, case, targets):
     case["study_responses"] = True
 
 
-def _read_lot(folder, role, *, short_trial=False, reviewed_roles=None):
+def _read_lot(folder, role, *, short_trial=False, reviewed_roles=None, topology_source=None):
     status = _json(folder / STATUS_FILE)
     expected_status = ("EXPLORATORY_TRUNCATED_TRIAL_ONLY" if short_trial
                        else "EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN")
@@ -312,9 +362,16 @@ def _read_lot(folder, role, *, short_trial=False, reviewed_roles=None):
     member_roles = _json(staged / REQUIRED_SOURCE_FILES[1]).get("display_member_roles") or {}
     if not isinstance(member_roles, dict):
         raise ValueError(f"{role}: invalid staged display_member_roles")
+    topology = {}
+    if topology_source:
+        connectivity_path = staged / REQUIRED_SOURCE_FILES[5]
+        connectivity = _json(connectivity_path)
+        _same(source_sha256(connectivity_path), hashes[connectivity_path.name], "topology source connectivity SHA256")
+        topology = _topology_roles(*topology_source, model, connectivity, hashes, member_roles)
     targets = None if reviewed_roles is None else _study_targets(role, model, member_roles, reviewed_roles, catalog)
     for device in catalog:
-        device["source_brace_role"] = member_identity("BRACE", member_roles.get(device["source_frame"]))["brace_role"]
+        obj = device["source_frame"]
+        device["source_brace_role"] = topology.get(obj) or member_identity("BRACE", member_roles.get(obj))["brace_role"]
     diaphragms = sorted(model.get("diaphragms", ()), key=lambda group: group["master_xyz"][2])
     storeys = tuple(f"Storey_{group['storey_number']}" for group in diaphragms)
     roof_story = storeys[-1] if storeys else None
@@ -374,6 +431,7 @@ def _read_lot(folder, role, *, short_trial=False, reviewed_roles=None):
         cases[orientation] = dict(summary=summary, verified=actual, method=method,
                                   material=material_settings, artifacts=artifacts,
                                   history=case / HISTORY_FILE, catalog=catalog, roof_story=roof_story, storeys=storeys,
+                                  topology_roles=topology, model=model,
                                   component_mode=config.get("component_history", "off"))
         if targets is not None:
             _check_study_case(role, orientation, cases[orientation], targets)
@@ -459,6 +517,9 @@ def _envelope_rows(orientation, cases, placement):
             else:
                 continue
             for identity, values in extrema:
+                if label == "component_envelopes":
+                    namespace, obj, tag, category, channel = identity
+                    identity = (namespace, obj, tag, _report_category(case, obj, category), channel)
                 group = tables.setdefault((label, identity), {})
                 if role in group:
                     raise ValueError(f"{role} {orientation}: duplicate {label} identity")
@@ -571,9 +632,10 @@ def _curve_rows(orientation, role, case, table):
                     _same((displacement, force), tuple(float(accepted[key]) for key in accepted_keys),
                           f"{role} {orientation} accepted roof displacement and base shear")
                 active.append(curve)
-                yield dict(**common, time_s=float(accepted["time_s"]), category=category, element_tag=tag,
+                report_category = _report_category(case, obj, category)
+                yield dict(**common, time_s=float(accepted["time_s"]), category=report_category, element_tag=tag,
                            source_namespace=namespace, source_object=obj,
-                           source_brace_role=device_roles.get(tag, component_roles.get(category, "")),
+                           source_brace_role=device_roles.get(tag, component_roles.get(report_category, "")),
                            curve=curve, displacement_m=displacement, force_kN=force,
                            displacement_channel=x_key, force_channel=y_key,
                            force_sign=row.get("sign_convention") or
@@ -656,6 +718,7 @@ def _component_history_rows(orientation, role, case):
     component_roles = {category: code for code, category in ROLE_NAMES.items()}
     for accepted, raw, tag, (namespace, obj, category) in _artifact_rows(
             orientation, role, case, artifact):
+        category = _report_category(case, obj, category)
         result = dict(**common, time_s=float(accepted["time_s"]), element_tag=tag, source_namespace=namespace,
                       source_object=obj, category=category, source_brace_role=component_roles.get(category, ""))
         result.update((key, _optional_response(raw, key)) for key in COMPONENT_NUMERIC)
@@ -774,7 +837,10 @@ def _hysteresis_rows(orientation, role, case):
 
 
 def _coverage_rows(orientation, role, case):
-    components = _component_coverage(case)
+    components = [
+        {**item, "category": _report_category(case, item["source_object"], item["category"])}
+        for item in _component_coverage(case)
+    ]
     for category in (*REQUESTED_CATEGORIES, "FVD", "BRB", "GLOBAL"):
         channel_coverage = ""
         complete_count = None
@@ -841,11 +907,12 @@ def _device_demands(orientation, role, case):
     _same(source_sha256(path), digest, f"{role} {orientation} device demand SHA256")
 
 
-def _comparison(conventional, fvd, brb, *, short_trial=False, reviewed_roles=None):
+def _comparison(conventional, fvd, brb, *, short_trial=False, reviewed_roles=None, topology_source=None):
     folders = [Path(path).expanduser().resolve() for path in (conventional, fvd, brb)]
     if len(set(folders)) != len(ROLES):
         raise ValueError("Use three distinct Stage 38 output folders")
-    lots = [_read_lot(folder, role, short_trial=short_trial, reviewed_roles=reviewed_roles)
+    lots = [_read_lot(folder, role, short_trial=short_trial, reviewed_roles=reviewed_roles,
+                      topology_source=topology_source)
             for role, folder in zip(ROLES, folders)]
     base = lots[0]
     for role, lot in zip(ROLES[1:], lots[1:]):
@@ -869,11 +936,56 @@ def _comparison(conventional, fvd, brb, *, short_trial=False, reviewed_roles=Non
     return lots, tags, placement
 
 
+def _wall_cut_row(edges, actions, origin):
+    _same(actions.keys(), edges.keys(), "complete wall-base panel coverage")
+    return _sum(_resultant({"xyz": coords, "reaction": actions[tag]}, origin)
+                for tag, coords in edges.items())
+
+
+def _wall_base_cut_rows(orientation, role, case):
+    """Recover signed wall-only base actions about global (0, 0, base Z)."""
+    artifact = "component_accepted_history"
+    if artifact not in case["artifacts"]:
+        raise ValueError("Wall base cut requires a bound accepted component history")
+    data = case["model"]
+    base = data["base_z_m"]
+    if type(base) not in (float, int) or not math.isfinite(base):
+        raise ValueError("Invalid source wall base elevation")
+    origin = (0., 0., base)
+    edges = {}
+    for tag, panel in enumerate(data["shells"], FRAME_SOLVER_TAG_BASE + len(data["frames"])):
+        if panel["category"] != "SHEAR WALL":
+            continue
+        bottom = [data["nodes"][str(node)] for node in panel["nodes"]
+                  if math.isclose(data["nodes"][str(node)][2], base, rel_tol=0., abs_tol=1e-8)]
+        if bottom:
+            if len(panel["nodes"]) != 4 or len(bottom) != 2:
+                raise ValueError(f"Wall panel {tag} has no unambiguous edge at source base elevation")
+            edges[str(tag)] = tuple((a + b) / 2 for a, b in zip(*bottom, strict=True))
+    if not edges:
+        raise ValueError("Source model has no wall edges at its declared base")
+
+    common = _case_context(orientation, role, case)
+    common.update(recorder_sha256=case["artifacts"][artifact][1],
+                  accepted_history_sha256=case["verified"]["history_sha256"],
+                  origin_x_m=origin[0], origin_y_m=origin[1], origin_z_m=origin[2],
+                  panel_count=len(edges), force_reference="NATIVE_WALL_LOWER_EDGE_TOTAL")
+    channels = tuple(k.replace("wall_bottom_", "wall_cut_", 1) for k in WALL_ACTIONS)
+    groups = groupby(_artifact_rows(orientation, role, case, artifact), key=lambda sample: sample[0]["time_s"])
+    for time, samples in groups:
+        values = {tag: [_optional_response(raw, key) for key in WALL_ACTIONS]
+                  for _, raw, tag, _ in samples if tag in edges}
+        if any(value is None for vector in values.values() for value in vector):
+            raise ValueError("Wall base cut requires all six recorded actions for each base panel")
+        yield dict(**common, time_s=float(time), **dict(zip(channels, _wall_cut_row(edges, values, origin))))
+
+
 def _case_table_rows(orientation, role, case, table):
     readers = {
         "coverage": _coverage_rows, "device_demands": _device_demands, "hysteresis": _hysteresis_rows,
         "building_history": _building_history_rows, "component_history": _component_history_rows,
         "device_history": _device_history_rows, "response_curves": _response_curve_rows,
+        "wall_base_cut": _wall_base_cut_rows,
     }
     if table in readers:
         yield from readers[table](orientation, role, case)
@@ -1027,7 +1139,7 @@ def _write_workbook(path, report_rows, selected, scope):
               "base_curves": "Base curves", "curves": "Force displacement", "device_demands": "Device demand",
               "hysteresis": "Branch comparison", "building_history": "Building history",
               "component_history": "Component history", "device_history": "Device history",
-              "response_curves": "Response curves"}
+              "response_curves": "Response curves", "wall_base_cut": "Wall base cut"}
     book = Workbook(write_only=True)
     header_font = Font(color="FFFFFF", bold=True)
     header_fill = PatternFill("solid", fgColor="203451")
@@ -1091,8 +1203,13 @@ def main(argv=None):
     parser.add_argument("--table", choices=REPORT_TABLES, help="Select one table. XLSX also supports a default bundle.")
     parser.add_argument("--include-histories", action="store_true",
                         help="Include checked time series in the three-lot XLSX bundle")
-    parser.add_argument("--study-role-review", type=Path,
-                        help="Require reviewed ETABS roles and complete response histories")
+    roles = parser.add_mutually_exclusive_group()
+    roles.add_argument("--study-role-review", type=Path,
+                       help="Require reviewed ETABS roles and complete response histories")
+    roles.add_argument("--brace-role-candidates", type=Path,
+                       help="Group recorded generic braces by a source-bound topology candidate CSV")
+    parser.add_argument("--include-wall-base-cut", action="store_true",
+                        help="Add a checked common-origin wall base cut to an XLSX or response ZIP")
     parser.add_argument("--output", required=True, type=Path,
                         help="New .csv, .xlsx or response .zip outside the Stage 38 lot directories")
     args = parser.parse_args(argv)
@@ -1119,14 +1236,24 @@ def main(argv=None):
         parser.error("--include-histories requires the three-lot XLSX bundle without --table")
     if suffix == ".zip" and args.table:
         parser.error("A response ZIP includes all applicable tables; omit --table")
+    if args.include_wall_base_cut and (args.table or suffix == ".csv"):
+        parser.error("Use --table wall_base_cut for a standalone table or --include-wall-base-cut for a bundle")
     if args.study_role_review and suffix == ".csv" and not args.table:
         parser.error("Select --table for a study CSV")
     try:
         reviewed_roles, study_provenance = (None, {})
+        topology_source = None
         if args.study_role_review:
             reviewed_roles, study_provenance = read_study_role_review(args.study_role_review.expanduser())
+        if args.brace_role_candidates:
+            path = args.brace_role_candidates.expanduser().resolve()
+            digest = source_sha256(path)
+            topology_source = (path, digest)
+            study_provenance = dict(brace_role_basis="TOPOLOGY_CANDIDATE_REVIEW_REQUIRED",
+                                    brace_role_candidate_sha256=digest)
         if args.lot:
-            lot = _read_lot(folders[0], role, short_trial=args.short_trial, reviewed_roles=reviewed_roles)
+            lot = _read_lot(folders[0], role, short_trial=args.short_trial, reviewed_roles=reviewed_roles,
+                            topology_source=topology_source)
             window = _scope_fields(lot["trial_duration_s"]) or {
                 "comparison_scope": "FULL_RECORD_NUMERICAL_SCREEN",
                 "analyzed_duration_s": lot["cases"]["XY"]["verified"]["last_time_s"],
@@ -1135,7 +1262,8 @@ def main(argv=None):
             report_rows = partial(_single_report_rows, lot, role, scope=scope)
             default_tables = _SINGLE_WORKBOOK_TABLES
         else:
-            comparison = _comparison(*folders, short_trial=args.short_trial, reviewed_roles=reviewed_roles)
+            comparison = _comparison(*folders, short_trial=args.short_trial, reviewed_roles=reviewed_roles,
+                                     topology_source=topology_source)
             scope = _scope_fields(comparison[0][0]["trial_duration_s"])
             report_rows = partial(_report_rows, comparison)
             default_tables = ("summary", "envelopes", "coverage", "base_curves", "device_demands")
@@ -1150,8 +1278,11 @@ def main(argv=None):
             selected = _PACKAGE_TABLES if args.lot else ("summary", "envelopes", *_PACKAGE_TABLES)
             if args.short_trial:
                 selected += ("hysteresis",)
+        if args.include_wall_base_cut:
+            selected += ("wall_base_cut",)
         if study_provenance:
-            _check_omitted_study_tables(report_rows, selected)
+            if reviewed_roles is not None:
+                _check_omitted_study_tables(report_rows, selected)
             report_rows = partial(_study_report_rows, report_rows, study_provenance)
             scope.update(study_provenance)
         with TemporaryDirectory(prefix=".nltha_comparison_", dir=destination.parent) as staging:

@@ -635,6 +635,53 @@ def _study_review(path, roles):
     return path
 
 
+def test_topology_role_csv_binds_the_complete_ordered_source_roster(tmp_path):
+    from components.nonlinear_time_history.lot_comparison import _topology_roles
+
+    path = tmp_path / "candidates.csv"
+    hashes = {REQUIRED_SOURCE_FILES[0]: "a" * 64, REQUIRED_SOURCE_FILES[5]: "b" * 64}
+    model = {"frames": [{"object": "B1", "nodes": [2, 3], "category": "BRACE",
+                         "properties": {"section": "SHS"}}]}
+    header = ("source_etabs_object,section,node_i,node_j,source_category,proposed_role,status,"
+              "assembled_model_sha256,connectivity_sha256")
+    connectivity = {"elements": [{"dimension": "line_2_node", "etabs_object": "B1",
+                                    "node_tags": [2, 3], "node_names": ["21", "31"],
+                                    "assigned_section": "SHS", "category": "BRACE"}]}
+    row = f"B1,SHS,21,31,BRACE,CO,TOPOLOGY_CANDIDATE_REVIEW_REQUIRED,{'a' * 64},{'b' * 64}"
+    path.write_text(f"{header}\n{row}\n")
+    assert _topology_roles(path, source_sha256(path), model, connectivity, hashes, {}) == {"B1": "CO"}
+    with pytest.raises(ValueError, match="staged role"):
+        _topology_roles(path, source_sha256(path), model, connectivity, hashes, {"B1": "BT"})
+    path.write_text(f"{header}\n{row.replace(',21,31,', ',31,21,')}\n")
+    with pytest.raises(ValueError, match="ordered"):
+        _topology_roles(path, source_sha256(path), model, connectivity, hashes, {})
+
+
+def test_wall_base_cut_translates_to_one_origin_and_rejects_gaps():
+    from components.nonlinear_time_history.lot_comparison import _wall_cut_row
+
+    # A vertical force on each side contributes a moment about global Y.
+    edges = {"1": (2., 0., 0.), "2": (4., 0., 0.)}
+    action = {"1": [4., 0., -8., 0., 3., 0.], "2": [-4., 0., -6., 0., 5., 0.]}
+    result = _wall_cut_row(edges, action, (0., 0., 0.))
+    assert result == [0., 0., -14., 0., 48., 0.]
+    with pytest.raises(ValueError, match="complete"):
+        _wall_cut_row(edges, {"1": action["1"]}, (0., 0., 0.))
+
+
+def test_launcher_routes_topology_candidates_and_wall_cut(monkeypatch):
+    from runpy import run_path
+    from components.nonlinear_time_history import lot_comparison
+
+    calls = []
+    monkeypatch.setattr(lot_comparison, "main", calls.append)
+    launcher = run_path(str(Path(__file__).resolve().parents[1] / "33_COMPARE_OUTRIGGERS.py"))["main"]
+    launcher(["--lot", "conventional", "case", "--short-trial", "--output", "output.zip",
+              "--brace-role-candidates", "roles.csv", "--include-wall-base-cut"])
+    assert "--include-wall-base-cut" in calls[0]
+    assert calls[0][-2:] == ["--brace-role-candidates", "roles.csv"]
+
+
 def _study_responses(lot, orientation, kind):
     from components.nonlinear_time_history.component_response import (
         REQUIRED_COMPONENT_CHANNELS, select_components,
