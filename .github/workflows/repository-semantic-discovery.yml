@@ -30,6 +30,8 @@ jobs:
           python -m unittest discover -s tests -p 'test_repository_semantic_discovery.py' -v
       - name: Inventory ALL tracked files with pinned Git blob and Python AST symbol provenance
         run: python tools/repository_semantic_discovery.py --root . --out AUDIT_RUNS/semantic_discovery
+      - name: Verify the published discovery bundle
+        run: python tools/repository_semantic_discovery.py --verify-bundle AUDIT_RUNS/semantic_discovery
       - name: Print factual discovery status, not semantic completion
         run: |
           python - <<'PY'

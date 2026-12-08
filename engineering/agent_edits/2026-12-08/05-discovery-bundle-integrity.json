@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-08",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "base": "88a81eeb70ca99f6ecc74a8b67718f331f03d6ea",
+  "target_folder": "05_AI_TOKEN_SAVING",
+  "scope": "Bind the existing seven discovery report files to the published summary and provide a read-only verification command.",
+  "findings": [
+    "The saved summary pinned a Git revision, while the companion report files could be changed or mixed between exports without a check.",
+    "Discovery now records each staged report checksum before publishing the summary. The verifier checks the saved files and the recorded revision format. It reports historical summaries without checksums as unverifiable by this command."
+  ],
+  "verification": {
+    "regression_before_fix": "The end-to-end fixture failed on the missing verification command.",
+    "focused_discovery_tests": "Eight passed, including verification from outside the Git checkout, rejection of an edited CSV and handling of an older summary.",
+    "engineering_scope": "Source-only diagnostic. Native and semantic acceptance remain separately recorded.",
+    "physical_model_basis": "32 physical supports, 44 wall-mesh points, full 1D+1L reference gravity and separate NBC 105:2025 Table 5-1 seismic weight."
+  }
+}
