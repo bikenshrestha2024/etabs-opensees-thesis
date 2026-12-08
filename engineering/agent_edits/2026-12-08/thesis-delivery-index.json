@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-08",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "base": "3bffd5e6e961f55abf08b720e0b49d14c0b9e8d0",
+  "scope": "Unify thesis navigation and document the current Storey 3/25 transfer, native analysis, managed output, comparison and literature handoffs.",
+  "verification": {
+    "documentation_links_checked": 45,
+    "focused_tests": "115 tests and 200 subtests passed.",
+    "active_repository_navigation": "973 modules parsed with no missing canonical launchers, missing source guides or syntax errors.",
+    "saved_kobe_response_package": "The verifier confirmed both 0.050 s endpoints and the TRUNCATED_DIAGNOSTIC scope of the archived package.",
+    "matched_waveform_checkout": "The Cloud working copies contained normalized line endings. A fresh export from the Git index matched all 16 recorded digests. The checker retained one pair synchronization review for Loma Prieta.",
+    "literature_register": "113 entries, 79 with full-reading markers and 34 pending. The NLTHA citation map, literature code map and verified values register were checked.",
+    "accessible_stage38_status_inventory": "12 saved JSON statuses in the shared thesis evidence. Seven are truncated, three record a start, one is preflight only and one records failure. These are file counts and include replayed copies.",
+    "windows_full_record": "No fresh Storey 3/25 full Kobe status or accepted XY/YX endpoints were available."
+  }
+}

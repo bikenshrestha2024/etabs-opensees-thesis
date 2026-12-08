@@ -2,6 +2,8 @@
 
 Study: asymmetric high-rise RC frame/core with seven baseline/outrigger variants M0–M6; levels 3,5,7,9,11 are candidate investigation positions, not verified geometry. Reproduce fixed-base source before optional SSI studies.
 
+The [thesis workflow and evidence index](00_THESIS_DELIVERY_INDEX.md) locates the current Storey 3/25 evidence, native run and comparison resources. Apply this acceptance register when interpreting those outputs.
+
 | Gate | Requirement | Block / invalid result |
 |---|---|
 | G00 provenance | ETABS export checksum; code commit; solver package version; source file locations | V156/current runtime mixing or missing model SHA |
@@ -20,7 +22,7 @@ Study: asymmetric high-rise RC frame/core with seven baseline/outrigger variants
 
 COMPLETED_TRUNCATED_TRIAL means short numerical investigation only; COMPLETED_EXPLORATORY_RECORD means the exploratory runtime reports the full duration but is not benchmark validation; COMPLETED_FULL_RECORD is an assessment evidence schema and must not be assigned automatically without matching traceable inputs and quality gates.
 
-## Current critical failure
+## Archived first-step wall investigation
 
 V168 diagnostics indicate a zero-motion first step succeeded but Kobe X-only failed at t=0.005 s. Post-failure nonfinite wall outputs appeared at solver tags 110280 / 112778 (AREA:354 / AREA:482). Because observed after solve failure, treat as localization clues, not known initiation points. Run independent wall cycles and fresh ZERO/X/Y/XY probes with consistent material and solver configuration.
 

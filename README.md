@@ -6,7 +6,7 @@ Run [`01_MAIN_GUI.py`](01_MAIN_GUI.py) from the complete checkout to open the wo
 - For saved commands that use older filenames, use [launcher compatibility](launchers/README.md).
 - For source files and project conventions, use the [engineering navigation](engineering/README_START_HERE.md), [component index](components/README.md), [organization guide](docs/00_REPOSITORY_ORGANIZATION.md), [thesis knowledge base](KNOWLEDGE_BASE/README.md) and [Excel workbook index](excel/README.md).
 
-The full-building nonlinear time-history study still has an open first-step failure and pending model qualification. The [thesis acceptance gates](docs/00_THESIS_ACCEPTANCE_GATES.md) record the engineering status.
+For the Storey 3/25 project, use the [thesis workflow and evidence index](docs/00_THESIS_DELIVERY_INDEX.md) to find the completed source transfer, short-run evidence, full-record milestone, comparison outputs and literature. The [thesis acceptance gates](docs/00_THESIS_ACCEPTANCE_GATES.md) track engineering qualification.
 
 Launcher 26 generates isolated ZERO/X/Y/XY probes, checks accelerogram quality and records full-record evidence gates. See the [NLTHA triage guide](docs/programs/21_NLTHA_TRIAGE.md).
 
