@@ -37,3 +37,7 @@ The unchecked Strict tolerance (1e-7) option selects 1e-6 by default and 1e-7 wh
 ## 2026-12-06 — historical PR #373 platform-aware panel regression
 
 The panel test no longer uses the X11 DISPLAY variable as a universal requirement. It attempts Tk construction, skips only when Tk is absent or on Linux when X11 DISPLAY is absent and Tk raises TclError, and re-raises unexpected display errors. This enables actual Windows test execution where Tk is present; it does not certify Windows behavior from Linux. Local Linux CPython 3.13.5/Tk 8.6 with DISPLAY removed reproduced the expected headless TclError. The configured display in the local container was unavailable; no actual panel rendering or native analysis occurred. Production regression: `tests/verify_exploratory_options.py`.
+
+## 2026-12-08 — saved trial recovery
+
+The recovery button asks for the original run and publishes under the selected assembled export. The worker returns its result through the existing GUI queue. The latest output folder opens the new diagnostics case, and the status names any configured orientation with a missing saved history. The building response viewer renders saved history in memory. **Save plot…** publishes a new PNG or PDF to an explicitly selected filename. [Module 27 guide](../../../programs/15_BUILDING_NONLINEAR_TRIAL.md#recover-a-saved-trial)
