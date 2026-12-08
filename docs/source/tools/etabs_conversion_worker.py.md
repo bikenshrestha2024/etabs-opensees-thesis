@@ -8,7 +8,9 @@ The worker receives `--edb`, `--output`, optional `--include-live` and `--catego
 
 Optional workbook availability is recorded in `01_ETABS_EXPORT/00_MANIFEST/Optional_Workbook_Conversion_Audit.json`. The worker skips optional LFS pointers, leaving workbook recovery to the explicit evidence workflow. [Workbook recovery and audit guide](../components/inputs/lfs_workbook_recovery.py.md)
 
-**Streams:** emits timestamped stage logs to stdout with `flush=True`. GUI redirects stdout and stderr to `<case>/09_SOFTWARE_DIAGNOSTICS/ETABS_Conversion_Worker.log` and polls. A final `[WORKER_RESULT]` JSON record means the worker finished; `EXPORT_COMPLETED_REVIEW_REQUIRED` is NOT a model acceptance status. Failure emits traceback and a nonzero exit code; GUI must reject partially written data.
+The worker emits timestamped stages to stdout and prints a final `[WORKER_RESULT]` when the export has completed its software checks. The workbench captures stdout and stderr in a new `09_SOFTWARE_DIAGNOSTICS/ETABS_Conversion_Worker_<attempt>.log` for each launch. Failure leaves the traceback in that attempt's log. Existing logs remain available for review.
+
+The worker takes an exclusive local lock at `01_ETABS_EXPORT/00_MANIFEST/.etabs-import.lock` before creating the export layout. An overlapping import into the same export exits before modifying model files. The operating system releases the lock when the worker exits or is terminated. The lock file stays in place for subsequent attempts.
 
 Before updating export files, the worker writes `01_ETABS_EXPORT/00_MANIFEST/IMPORT_INCOMPLETE.json` in the selected case. It requires an unlinked fresh assembly report, an empty `assembly_errors` list and `elastic_assembled=true`. It then publishes `IMPORT_COMPLETION.json` atomically in the same manifest directory. The completion record binds the EDB SHA-256 to the exact validated bytes of the root-level `OpenSees_Complete_Export_Report_V118.json` and records the two readiness flags separately. The worker reports the completion path and clears the incomplete marker, including any older `00_SOURCE_MANIFEST/IMPORT_INCOMPLETE.json`, only after publication.
 

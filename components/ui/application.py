@@ -3693,6 +3693,9 @@ class App:
             return
         self._conversion_operation = None
         try:
+            from datetime import datetime, timezone
+            from tempfile import NamedTemporaryFile
+            from components.inputs.export_mirror import require_unlinked_export_path
             from components.inputs.project_output_layout import require_import_root
             from components.shared.timing import OperationTimer
             output=require_import_root(output)
@@ -3718,21 +3721,15 @@ class App:
                     "Copying only a legacy launcher or application.py cannot "
                     "supply its worker."
                 )
-            self._log_path = output / "ETABS_OpenSees_Conversion_Log.txt"
-            self._log_path.write_text(
-                "ETABS-to-OpenSees worker started at " +
-                time.strftime("%Y-%m-%d %H:%M:%S") + "\n",
-                encoding="utf-8"
-            )
-            worker_log = output / "09_SOFTWARE_DIAGNOSTICS" / "ETABS_Conversion_Worker.log"
-            worker_log.parent.mkdir(parents=True, exist_ok=True)
+            self._log_path = require_unlinked_export_path(output / "ETABS_OpenSees_Conversion_Log.txt")
+            diagnostics = require_unlinked_export_path(output / "09_SOFTWARE_DIAGNOSTICS")
+            diagnostics.mkdir(parents=True, exist_ok=True)
             cmd = [sys.executable, "-u", str(worker),
                    "--edb", str(edb.resolve()), "--output", str(output.resolve())]
             if self.include_live.get():
                 cmd.append("--include-live")
             if self.categorize_export.get():
                 cmd.append("--categorize")
-            self._conversion_log_file = worker_log
             self._conversion_log_offset = 0
             self._conversion_result = None
             self._conversion_started_at = time.monotonic()
@@ -3753,8 +3750,11 @@ class App:
                     self.log("[MESH PREFLIGHT REVIEW] Could not parse saved config: " + str(exc))
             else:
                 self.log("[MESH PREFLIGHT] No saved mesh config. Model assembly defaults to 4 subdivisions per source-panel direction.")
-            self._conversion_operation = OperationTimer(worker_log.parent, "ETABS conversion worker")
-            with worker_log.open("w", encoding="utf-8") as stream:
+            self._conversion_operation = OperationTimer(diagnostics, "ETABS conversion worker")
+            timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
+            with NamedTemporaryFile(mode="w", encoding="utf-8", dir=diagnostics, delete=False,
+                                    prefix=f"ETABS_Conversion_Worker_{timestamp}_", suffix=".log") as stream:
+                self._conversion_log_file = Path(stream.name)
                 flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
                 self._conversion_process = subprocess.Popen(
                     cmd, cwd=str(repo_root), stdout=stream,
@@ -3777,15 +3777,22 @@ class App:
 
     def _open_conversion_worker_log(self):
         """[REF docs/source/components/ui/application.py.md] Open only an existing local worker log."""
-        target = Path(self.out.get().strip()).expanduser() / "09_SOFTWARE_DIAGNOSTICS" / "ETABS_Conversion_Worker.log"
-        if not target.is_file():
-            messagebox.showinfo(
-                "Conversion log unavailable",
-                "No worker log is present at:\\n"+str(target)+
-                "\\n\\nStart an export or select the existing export folder.",
-                parent=self.root)
-            return
+        from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
+
         try:
+            diagnostics = require_unlinked_export_path(
+                Path(self.out.get().strip()) / "09_SOFTWARE_DIAGNOSTICS").resolve()
+            current = getattr(self, "_conversion_log_file", None)
+            if current is not None and current.parent == diagnostics and self._conversion_process is not None:
+                target = current
+            else:
+                target = max((path for path in diagnostics.glob("ETABS_Conversion_Worker_*.log")
+                              if path.is_file() and not is_linked_path(path)),
+                             default=diagnostics / "ETABS_Conversion_Worker.log")
+            if not require_unlinked_export_path(target).is_file():
+                messagebox.showinfo("Conversion log unavailable", "No worker log is present in:\n" + str(diagnostics),
+                                    parent=self.root)
+                return
             os.startfile(str(target.resolve()))
         except Exception as exc:
             messagebox.showerror("Cannot open worker log",str(exc),parent=self.root)

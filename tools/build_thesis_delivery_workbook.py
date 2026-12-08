@@ -41,6 +41,7 @@ FILE_TYPES = {".csv", ".docx", ".ebk", ".edb", ".et", ".$et", ".gz", ".json", ".
               ".md", ".pdf", ".png", ".py", ".txt", ".xlsx", ".zip"}
 CASE_MANIFEST = Path("00_INPUT_SOURCE", "CASE_MANIFEST.json")
 INPUT_PROVENANCE = ROOT / "REVIEW_MAIN/00_INPUT_PROVENANCE/SOURCE_FINGERPRINT_REVIEW.csv"
+IMPORT_REVIEW = ROOT / "REVIEW_MAIN/01_ETABS_IMPORT/IMPORT_RETRY_REVIEW.csv"
 ASSEMBLY_REPORT = "OpenSees_Complete_Export_Report_V118.json"
 
 
@@ -237,6 +238,7 @@ def _workbook(evidence, attachments, output, *, verify_packages=False, selected_
                 {2: local_index})
     for title, scope in (
         ("Input provenance", "Dated ETABS and workbook hash checks, with separate Windows transfer binding."),
+        ("Import retry review", "Observed import and retry checks, including the separate native acceptance state."),
         ("Saved runs", "Reported endpoints come from saved JSON. Process status requires a live check."),
         ("Managed runs", "Recorded solver state, engineering state and manifest check. Filter Files by the same run path."),
         ("Matched records", "Registered components, sampling, end time, PGA and source fingerprint."),
@@ -256,6 +258,11 @@ def _workbook(evidence, attachments, output, *, verify_packages=False, selected_
     _append(provenance, provenance_fields)
     for record in _rows(INPUT_PROVENANCE):
         _append(provenance, tuple(record[field] or None for field in provenance_fields))
+    retry = book.create_sheet("Import retry review")
+    retry_fields = ("Check date", "Scenario", "Observed status", "Evidence and limits", "Native engineering acceptance")
+    _append(retry, retry_fields)
+    for record in _rows(IMPORT_REVIEW):
+        _append(retry, tuple(record[field] for field in retry_fields))
     if selected_source is not None:
         selected = book.create_sheet("Selected source")
         _write_selected_source(selected, *selected_source)
@@ -323,7 +330,8 @@ def _workbook(evidence, attachments, output, *, verify_packages=False, selected_
                             run.relative_to(root).as_posix() if run is not None else None), links)
 
     style_workbook(book)
-    for sheet, columns, height in ((start, (3,), 30), (provenance, (7,), 55), (papers, (4, 5, 7), 44)):
+    for sheet, columns, height in ((start, (3,), 30), (provenance, (7,), 55), (retry, (4,), 55),
+                                   (papers, (4, 5, 7), 44)):
         for row in sheet.iter_rows(min_row=2):
             sheet.row_dimensions[row[0].row].height = height
             for index in columns:
