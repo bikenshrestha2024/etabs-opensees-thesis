@@ -1,13 +1,34 @@
 """View portable component result folders, including pre-existing OR157 runs."""
 from pathlib import Path
 import json,csv,os,sys,subprocess,math
-ROOT=Path(__file__).resolve().parents[2]
-MODELS=('Concrete01','Concrete02','ConcreteCM','Steel02','SteelMPF','FVD','BRB','SFI_MVLEM_3D')
-def latest():
- """Return the most recently modified completed component run folder. [REF docs/source/components/validation/research_results_gui.py.md (software rule; no external source)]"""
+from components.validation.component_baselines import (
+ ROOT, MODELS, SUMMARY, create_component_run, inspect_component_run, managed_results,
+)
+
+def latest(project=None):
+ """Find the latest saved run. [REF docs/source/components/validation/research_results_gui.py.md]"""
+ managed=next(managed_results(project),None)
+ if managed is not None:return managed
  roots=[ROOT/'Research_Components/results',ROOT/'results',ROOT.parent/'OR157/results',ROOT.parent/'Outrigger_Research_Basis_V157/results']
- candidates=[f.parent for root in roots if root.exists() for f in root.glob('Components_*/Run_Summary.json')]
+ candidates=[f.parent for root in roots for f in root.glob('Components_*/'+SUMMARY)]
  return max(candidates,key=lambda p:p.stat().st_mtime) if candidates else ROOT/'results'
+
+def _result_layout(folder):
+ """Accept a managed case root or results subfolder, and flat historical runs."""
+ run=folder.parent if folder.name=='02_RESULTS' else folder
+ if inspect_component_run(run):return run/'02_RESULTS',run/'01_LOGS'
+ return folder,folder
+
+def _saved_run_summary(path):
+ """Preserve report browsing when an older run has no readable batch summary."""
+ try:
+  data=json.loads(path.read_text(encoding='utf-8-sig'))
+  if not isinstance(data,dict):raise ValueError('Invalid run summary')
+ except FileNotFoundError:
+  return {},''
+ except (OSError,ValueError) as exc:
+  return {},' | Run summary unavailable: '+str(exc)
+ return data,''
 def _read_component_curve(path):
  """Read finite plotted channels without retaining CSV row dictionaries.
  [REF docs/source/components/validation/research_results_gui.py.md]
@@ -29,14 +50,14 @@ def _read_component_curve(path):
  if not x:raise ValueError('Empty response CSV')
  return x,y,times,measured,axis
 
-def launch(parent,folder=None):
+def launch(parent,folder=None,*,project=None):
  """Open the integrated component results window. [REF docs/source/components/validation/research_results_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
  import tkinter as tk
  from tkinter import ttk,filedialog,messagebox
  from matplotlib.figure import Figure
  from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg,NavigationToolbar2Tk
  win=tk.Toplevel(parent);win.title('Integrated component results - V159');win.geometry('1200x850')
- selected=tk.StringVar(value=str(folder or latest()));bar=ttk.Frame(win);bar.pack(fill='x');ttk.Label(bar,text='Completed run folder').pack(side='left');ttk.Entry(bar,textvariable=selected).pack(side='left',fill='x',expand=True)
+ selected=tk.StringVar(value=str(folder or latest(project)));bar=ttk.Frame(win);bar.pack(fill='x');ttk.Label(bar,text='Saved run folder').pack(side='left');ttk.Entry(bar,textvariable=selected).pack(side='left',fill='x',expand=True)
  status=tk.StringVar();ttk.Label(win,textvariable=status,wraplength=1150).pack(fill='x');ttk.Label(win,text='Native numerical baselines, not experimental or project validation. SFI tab reports the actual formulation: the supplied baseline uses E_SFI_MVLEM_3D.',wraplength=1150).pack(fill='x')
  book=ttk.Notebook(win);book.pack(fill='both',expand=True);panels={}
  for model in MODELS:
@@ -56,25 +77,30 @@ def launch(parent,folder=None):
   ttk.Button(actions,text='Copy report / log',command=lambda p=panel:(win.clipboard_clear(),win.clipboard_append(p['text'].get('1.0','end')))).pack(side='left')
  def load(folder=None):
   if folder:selected.set(str(folder))
-  base=Path(selected.get()).expanduser();count=0;failures=0
+  base,logs=_result_layout(Path(selected.get()).expanduser());count=0;failures=0
+  summary,summary_note=_saved_run_summary(base/SUMMARY)
   for model,p in panels.items():
    # Resolve relative to the selected run, never stale absolute paths in the summary.
    path=base/model;p['path']=path;p['curve_valid']=False;p['fig'].clear();text=p['text'];text.delete('1.0','end')
-   report=path/'report.json';failure=path/'failure.json';data={};failed=False;completed=False
+   report=path/'report.json';failure=path/'failure.json';data={};completed=False
+   outcome=summary.get(model,{})
+   failed=isinstance(outcome,dict) and (outcome.get('status')=='FAILED' or outcome.get('exit_code',0)!=0)
    try:
+    if failed:text.insert('end','FAILED WORKER\n'+json.dumps(outcome,indent=2)+'\n')
     if failure.exists():
      failed=True;text.insert('end','FAILED\n'+failure.read_text(encoding='utf-8-sig'))
     elif report.exists():
      data=json.loads(report.read_text(encoding='utf-8-sig'))
      if not isinstance(data,dict) or not isinstance(data.get('input',{}),dict):raise ValueError('Invalid component report object')
      report_status=data.get('status')
-     failed=report_status=='FAILED'
-     completed=report_status in ('NUMERICAL_PARAMETER_STUDY','EXPERIMENTAL_COMPARISON')
-     if not failed and (not completed or data.get('input',{}).get('model')!=model):
+     failed=failed or report_status=='FAILED'
+     reported_complete=report_status in ('NUMERICAL_PARAMETER_STUDY','EXPERIMENTAL_COMPARISON')
+     if report_status!='FAILED' and (not reported_complete or data.get('input',{}).get('model')!=model):
       raise ValueError('Component report must identify the requested model and a completed study status')
+     completed=reported_complete and not failed
      text.insert('end',json.dumps(data,indent=2))
     else:text.insert('end','No completed report for '+model+' in this folder.\n')
-    log=base/(model+'.log')
+    log=logs/(model+'.log')
     if not log.exists():log=path/'run.log'
     if log.exists():text.insert('end','\n\nRUN LOG\n'+log.read_text(encoding='utf8',errors='replace'))
     curve=path/'response.csv'
@@ -94,26 +120,23 @@ def launch(parent,folder=None):
     text.insert('end','\nINVALID RESULT: '+str(exc));p['fig'].add_subplot().text(.1,.5,'Invalid result. Inspect report/log.')
    count+=int(completed and not failed);failures+=int(failed)
    p['canvas'].draw_idle()
-  status.set(str(count)+' completed component reports; '+str(failures)+' failed or invalid | '+str(base));return count
+  status.set(str(count)+' completed component reports; '+str(failures)+' failed or invalid | '+str(base)+summary_note);return count
  def browse():
-  path=filedialog.askdirectory(parent=win,title='Select Components_YYYYMMDD_HHMMSS containing material folders')
+  path=filedialog.askdirectory(parent=win,title='Select a component run or its 02_RESULTS folder')
   if path:load(path)
  ttk.Button(bar,text='Load existing run...',command=browse).pack(side='left');ttk.Button(bar,text='Refresh',command=load).pack(side='left')
  def run():
-  # The runner owns this exact new directory; the local log never replaces an older run.
-  # [REF docs/source/components/validation/research_results_gui.py.md]
+  from components.inputs.output_contract import record_case_status
+  out=None
   try:
-   from datetime import datetime
-   from uuid import uuid4
-   from components.inputs.export_mirror import require_unlinked_export_path
-   parent_dir=require_unlinked_export_path(ROOT/'Research_Components/results')
-   parent_dir.mkdir(parents=True,exist_ok=True)
-   stamp=datetime.now().strftime('Components_%Y%m%d_%H%M%S_%f')+'_'+uuid4().hex[:8]
-   out=require_unlinked_export_path(parent_dir/stamp)
-   log=require_unlinked_export_path(parent_dir/(stamp+'.log'))
+   out=create_component_run(project)
+   log=out/'01_LOGS'/'Native_Batch.log'
    with log.open('x',encoding='utf8') as stream:
-    proc=subprocess.Popen([sys.executable,'-u',str(ROOT/'Research_Components/01_RUN_COMPONENT_BASELINES.py'),'--no-gui','--output',str(out)],cwd=ROOT,stdout=stream,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+    cmd=[sys.executable,'-u','-m','components.validation.component_baselines','--run-dir',str(out)]
+    proc=subprocess.Popen(cmd,cwd=ROOT,stdout=stream,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
   except Exception as exc:
+   if out is not None:
+    record_case_status(out,'FAILED',message='Component batch process could not start.')
    status.set('FAILED TO START: '+str(exc));return
   runbutton.configure(state='disabled');status.set('Running eight component baselines; local log: '+str(log))
   def poll():
@@ -121,8 +144,12 @@ def launch(parent,folder=None):
    if rc is None:
     win.after(250,poll);return
    try:
-    if (out/'Run_Summary.json').is_file():load(out)
-    else:status.set('No completed run summary; local log: '+str(log))
+    if (out/'02_RESULTS'/SUMMARY).is_file():load(out)
+    else:
+     case=inspect_component_run(out)
+     if case and case['solver_status'] in ('CREATED','RUNNING'):
+      record_case_status(out,'FAILED',message='Component batch exited before publishing a summary.')
+     status.set('No completed run summary; local log: '+str(log))
     if rc:status.set('FAILED COMPONENT RUN (exit '+str(rc)+'); inspect reports and '+str(log))
    except Exception as exc:status.set('RESULT LOAD ERROR: '+str(exc)+' | '+str(log))
    finally:runbutton.configure(state='normal')

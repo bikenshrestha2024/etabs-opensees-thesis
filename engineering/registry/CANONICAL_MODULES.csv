@@ -5,6 +5,7 @@ model_assembly,components/model/assembly.py,EXISTING,neutral model conversion ca
 elastic_etabs_comparison_settings,components/model/elastic_conversion_settings.py,NEW_WITH_JUSTIFICATION,Bind native elastic stiffness modifiers to an opt-in comparison state,OPEN_SEES_REACTION_RERUN_ETABS_EQUIVALENCE_OPEN
 shell_mesh_quality,components/model/shell_mesh_quality.py,NEW_WITH_JUSTIFICATION,Diagnostic shell mesh-quality audit and opt-in wall_max_cell_size_m validator for assembly.py,DIAGNOSTIC_ONLY_NATIVE_RERUN_PENDING
 section_mapping,components/sections/definitions.py,EXISTING,section definitions and mapping,NOT_REVIEWED
+research_component_baselines,components/validation/component_baselines.py,NEW_WITH_JUSTIFICATION,Publish packaged numerical baselines in isolated diagnostics runs,COMPONENT_NATIVE_REPLAY_ONLY
 gravity_solver,components/gravity/solver_stack.py,EXISTING,gravity analysis with separate ETABS comparison,NOT_REVIEWED
 gravity_etabs_comparison,components/gravity/comparison_bundle.py,EXISTING,primary reaction evidence,NOT_REVIEWED
 equivalent_static,components/equivalent_static/calculation_and_gui.py,EXISTING,ESM calculation and GUI adapter separation candidate,NOT_REVIEWED

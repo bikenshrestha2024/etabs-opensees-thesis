@@ -115,3 +115,7 @@ HTML refresh, detailed gravity Excel, assembled mesh view, ID lookup, frame and 
 ## 2026-12-05 — explicit elastic settings shortcut
 
 The main Gravity/NBC action labelled "select JSON + rebuild" passes `custom_elastic_settings=True` to the existing gravity rebuild owner after manifest binding. It therefore opens the state-specific picker, instead of silently selecting the automatic diagnostic JSON. The separate automatic and custom Gravity buttons remain available. Cancelling the picker stops the rebuild before workbook selection or new output creation. The current owner validates the selected ULS/SLS settings and preserves source export ownership. This is a UI intent correction, not native stiffness validation. The historical ULS JSON is a suggested diagnostic reference only on this explicit path. Regression: `tests/test_main_launcher_workflow_layout.py`. Native Windows interaction remains pending.
+
+## 2026-12-08 — research component results destination
+
+The workbench's saved component graphs action validates the selected export and passes it to Module 14 as the owner of new baseline runs. A blank selection or missing default placeholder uses the standalone repository diagnostics location. Current and archived saved results can still be selected in the viewer. [Module 14 guide](../../../programs/08_COMPONENT_RESULTS.md)

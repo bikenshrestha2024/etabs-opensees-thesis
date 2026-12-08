@@ -2522,7 +2522,7 @@ class App:
         action(group_2_1,text='NBC settings audit - values and unresolved inputs',command=lambda:self._open_gravity_nbc_review('components.validation.settings_audit'))
         action(group_6_0,text='ETABS comparison - modal / ESM / MRSM',command=lambda:self._launch_selected_tool('components.validation.etabs_comparison'))
         action(group_5_0,text='07 — Literature profiles - exact values / formulation / run',command=lambda:self._launch_selected_tool('components.validation.material_catalog'))
-        action(group_5_1,text='Saved component graphs - all 8 materials / devices',command=lambda:__import__('components.validation.research_results_gui',fromlist=['launch']).launch(self.root))
+        action(group_5_1,text='Saved component graphs - all 8 materials / devices',command=self._open_component_results)
         action(group_5_0,text='06 — Individual material / device setup and tuning',command=lambda:self._launch_selected_tool('components.validation.parameter_gui'))
         action(group_5_1,text='08 — Experimental Steel02 calibration - run / graphs / Excel',command=lambda:self._launch_selected_tool('components.validation.steel_calibration_gui'))
         action(group_5_1,text='09 — Fit FVD from measured CSV',command=lambda:self._open_numbered_input_tool('calibrate_fvd_from_test'))
@@ -3050,6 +3050,21 @@ class App:
         except Exception as exc:
             messagebox.showerror("Could not open selected project tool",
                                  str(exc),parent=self.root)
+
+    def _open_component_results(self):
+        """Route component results to the selected export. [REF docs/programs/08_COMPONENT_RESULTS.md]"""
+        from components.inputs.output_layout import existing_export_root
+        from components.validation.research_results_gui import launch
+
+        selected = self.out.get().strip()
+        project = None
+        if selected and (selected != self._DEFAULT_EXPORT_FOLDER or Path(selected).is_dir()):
+            try:
+                project = existing_export_root(selected)
+            except (OSError, ValueError, RuntimeError) as exc:
+                messagebox.showerror('Invalid component diagnostics destination', str(exc), parent=self.root)
+                return None
+        return launch(self.root, project=project)
 
     def _open_material_device_validation(self):
         """Use the selected export when set, with standalone operation for a missing placeholder.

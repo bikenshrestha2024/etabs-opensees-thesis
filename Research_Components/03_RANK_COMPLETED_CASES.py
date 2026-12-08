@@ -4,8 +4,15 @@ No missing/failed case can be promoted to a feasible optimum.
 """
 import csv,sys,math,collections
 from pathlib import Path
+OUTPUT_COLUMNS=('configuration','outrigger_storey','device','status','J','ULS_pair_mean_drift',
+ 'SLS_pair_mean_drift','ULS_max_drift','SLS_max_drift','conservative_each_run_drift_screen','note')
 def rank(source,target):
- with Path(source).open(encoding='utf-8-sig') as f:rows=list(csv.DictReader(f))
+ with Path(source).open(encoding='utf-8-sig',newline='') as f:
+  reader=csv.DictReader(f)
+  expected={'configuration','outrigger_storey','device','limit_state','record_pair','orientation','status','peak_edge_drift_ratio'}
+  if not reader.fieldnames or len(set(reader.fieldnames))!=len(reader.fieldnames) or not expected.issubset(reader.fieldnames):
+   raise ValueError('Missing or ambiguous fields in the completed case matrix')
+  rows=list(reader)
  designs=collections.defaultdict(list)
  for r in rows:designs[(r['configuration'],r['outrigger_storey'],r['device'])].append(r)
  results=[]
@@ -33,8 +40,8 @@ def rank(source,target):
    row['J']=max(means['ULS']/.025,means['SLS']/.006);row['conservative_each_run_drift_screen']='PASS' if maxima['ULS']<=.025 and maxima['SLS']<=.006 else 'FAIL'
   results.append(row)
  results.sort(key=lambda r:float(r['J']) if r['J']!='' else float('inf'))
- with Path(target).open('w',newline='',encoding='utf-8-sig') as f:
-  w=csv.DictWriter(f,fieldnames=list(results[0]));w.writeheader();w.writerows(results)
+ with Path(target).open('x',newline='',encoding='utf-8-sig') as f:
+  w=csv.DictWriter(f,fieldnames=OUTPUT_COLUMNS);w.writeheader();w.writerows(results)
  return results
 if __name__=='__main__':
  if len(sys.argv)!=3:raise SystemExit('Usage: 03_RANK_COMPLETED_CASES.py completed_matrix.csv ranking.csv')
