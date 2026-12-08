@@ -1,0 +1,16 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T06:44:23Z",
+  "baseline": "21e881155f38d3f1c4cd66c9a5209034adb02ba5",
+  "base_at_integration": "0f8c3c1357e3c877ce807cc5cd1425d73b8a0635",
+  "branch": "fix/20261208-v143-archive-audit",
+  "target_folder": "Verification_V143",
+  "findings": [
+    "The archived 1440 by 1200 MRSM figure is readable and matches both release manifests. The archived script differs from both, including after CRLF normalization. The two Git blobs are preserved.",
+    "The archived script patches a local runtime, requires private Windows paths, selects both motion files through the same lookup and interrupts before the native solve. The historical claim covers input handoff only.",
+    "The new read-only audit can publish a fresh standard diagnostics case with JSON details and a byte-identical copy of the checked PNG. It publishes no copy when the figure fails the integrity checks. The Module 23 guide points to the audit and the current saved-result route."
+  ],
+  "physical_model_preflight": "32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity, separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. The exact archived runtime and native data are unavailable. No historical script, ETABS analysis or OpenSees solve was run."
+}
