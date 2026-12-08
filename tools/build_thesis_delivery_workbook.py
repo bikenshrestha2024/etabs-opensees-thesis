@@ -8,8 +8,9 @@ import argparse
 import csv
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import sys
+from zipfile import BadZipFile
 
 from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
@@ -24,7 +25,7 @@ if str(ROOT) not in sys.path:
 from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path  # noqa: E402
 from components.inputs.output_contract import stage_new_report_bundle, style_workbook  # noqa: E402
 from components.nonlinear_time_history.lot_comparison import (  # noqa: E402
-    ORIENTATIONS, RESPONSE_RECEIPT_FILE, STATUS_FILE,
+    ORIENTATIONS, RESPONSE_RECEIPT_FILE, STATUS_FILE, verify_linked_response_package,
 )
 from tools.build_remaining_literature_list import INDEX, recorded_reading_evidence  # noqa: E402
 from tools.verify_matched_waveforms import REGISTER  # noqa: E402
@@ -84,7 +85,34 @@ def _saved_status(path):
     return status, endpoints
 
 
-def _workbook(evidence, attachments, output):
+def _response_package_check(receipt, known_files):
+    """Verify a local Stage 38 package through the canonical archive reader.
+
+    [REF docs/source/tools/build_thesis_delivery_workbook.py.md]
+    The candidate must come from the already scanned evidence, including when
+    the saved receipt contains a path from another machine.
+    """
+    if receipt not in known_files:
+        return ("NO_RECEIPT", None, None, None), None
+    try:
+        saved_path = json.loads(receipt.read_text(encoding="utf-8-sig"))["response_package_path"]
+        name = PureWindowsPath(saved_path).name
+        if Path(name).suffix.casefold() != ".zip":
+            raise ValueError("The receipt does not name a ZIP archive")
+        folder = receipt.parent
+        candidates = [folder / name, Path(saved_path)]
+        if folder.name == "02_RESULTS":
+            candidates[:0] = [folder.parent / "07_EXPORT_ZIP" / name, folder.parent / name]
+        package = next((path for path in candidates if path in known_files), None)
+        if package is None:
+            return ("ZIP_NOT_FOUND_LOCALLY", None, None, "Archive is outside the selected evidence or was moved."), None
+        verdict = verify_linked_response_package(folder, require_unlinked_export_path(package))
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, RuntimeError, BadZipFile) as exc:
+        return ("VERIFICATION_FAILED", None, None, str(exc)), None
+    return (verdict["status"], verdict["comparison_scope"], "Open verified ZIP", None), package
+
+
+def _workbook(evidence, attachments, output, *, verify_packages=False):
     root, evidence_files = _catalog(evidence)
     catalogs = [("Evidence", root, evidence_files)]
     if attachments is not None:
@@ -106,10 +134,15 @@ def _workbook(evidence, attachments, output):
     ):
         _append(start, (title, "Open source", scope), {2: ROOT / path})
     _append(start, ("Saved runs", "See tab", "Reported endpoints come from the saved JSON. Start markers give no live process status."))
+    if verify_packages:
+        _append(start, ("Response packages", "See Saved runs", "Checks the saved status, archive digest and XY/YX scope."))
     _append(start, ("Files", "See tab", "Browse existing artifacts. Original and replayed copies can both be listed."))
 
     runs = book.create_sheet("Saved runs")
-    _append(runs, ("Case path", "Saved status", "Reported XY (s)", "Reported YX (s)", "Receipt", "Status file"))
+    headers = ("Case path", "Saved status", "Reported XY (s)", "Reported YX (s)", "Receipt", "Status file")
+    if verify_packages:
+        headers += ("Package check", "Verified scope", "Verified archive", "Package details")
+    _append(runs, headers)
     known_files = set(evidence_files)
     for path in evidence_files:
         if path.name != STATUS_FILE:
@@ -120,8 +153,14 @@ def _workbook(evidence, attachments, output):
         links = {6: path}
         if present:
             links[5] = receipt
-        _append(runs, (path.parent.relative_to(root).as_posix(), status, *endpoints,
-                       "Open receipt" if present else None, "Open JSON"), links)
+        values = (path.parent.relative_to(root).as_posix(), status, *endpoints,
+                  "Open receipt" if present else None, "Open JSON")
+        if verify_packages:
+            checked, package = _response_package_check(receipt, known_files)
+            values += checked
+            if package is not None:
+                links[9] = package
+        _append(runs, values, links)
 
     motions = book.create_sheet("Matched records")
     _append(motions, ("Event", "Component", "Registered filename", "Digitization step (s)",
@@ -163,12 +202,15 @@ def main(argv=None):
     parser.add_argument("--evidence-root", type=Path, required=True, help="Local folder with saved Stage 38 evidence")
     parser.add_argument("--attachments-root", type=Path, help="Optional folder of supplied research files")
     parser.add_argument("--output", type=Path, required=True, help="New private .xlsx filename")
+    parser.add_argument("--verify-response-packages", action="store_true",
+                        help="Check Stage 38 response archives inside the selected local evidence")
     options = parser.parse_args(argv)
     output = require_unlinked_export_path(options.output)
     if output.suffix.lower() != ".xlsx":
         parser.error("--output must be a new .xlsx file")
     with stage_new_report_bundle(output.parent, (output.name,)) as (_, staged):
-        workbook = _workbook(options.evidence_root, options.attachments_root, output.resolve())
+        workbook = _workbook(options.evidence_root, options.attachments_root, output.resolve(),
+                             verify_packages=options.verify_response_packages)
         workbook.save(staged / output.name)
         workbook.close()
     print(output.resolve())

@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "base": "c416ecb2564de317b087ece5767fcf66d9a675f1",
+  "scope": "Link the OpenSees run and archive handoff to optional private Excel verification of local Stage 38 response packages.",
+  "verification": {
+    "regression": "The workbook command initially rejected the flag. Tests now check both archive scopes after a Windows path relocation and reject tampered archives or archives outside the selected evidence.",
+    "focused_tests": "119 tests and 200 subtests passed.",
+    "workspace_workbook": "Reopened the workbook and checked 1,236 local links. Kobe and Kocaeli both verified as 0.050 s truncated diagnostics. Ten other saved runs had no linked receipt in the selected inventory.",
+    "native_scope": "The workbook verified saved response archives only. No completed source-matched Windows full Kobe result was available."
+  }
+}
