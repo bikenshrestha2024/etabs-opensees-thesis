@@ -240,6 +240,9 @@ def _review_figure(result):
                            xlabel="Absolute displacement (mm)", ylabel=position)
     for ax in axes.flat:
         ax.grid(alpha=.25)
+    if not result["drift"] and not result["deflection"]:
+        figure.suptitle("NO SAVED SEISMIC RESPONSE — NOT ZERO DRIFT; CHECK CASE RESULTS AND IDENTITY",
+                        color="#a13c23", fontsize=11)
     return figure
 
 

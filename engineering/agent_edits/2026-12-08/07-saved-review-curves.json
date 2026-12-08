@@ -17,9 +17,9 @@
   },
   "verification": {
     "baseline_regression": "The repeated-filename and floor-edge fixture failed because saved deflection rows did not identify their position basis.",
-    "tests_passed": 62,
+    "tests_passed": 65,
     "subtests_passed": 178,
-    "fixture": "Checked four source-and-edge drift curves, four floor-edge displacement curves and two single-point nodal traces. Reopened the workbook and rendered the PNG.",
+    "fixture": "Checked four source-and-edge drift curves, four floor-edge displacement curves and two single-point nodal traces. Reopened the workbook and rendered the PNG. Replayed the existing empty-figure warning check after restoring the banner.",
     "archived_export_replay": "The diagnostic manifest validated. JSON and XLSX agreed for 2,100 drift rows. A headless PNG contained 56 independent drift curves. The available archive had zero compatible saved deflection rows.",
     "windows_gui_and_native_engineering_acceptance": "NOT_VERIFIED"
   },
