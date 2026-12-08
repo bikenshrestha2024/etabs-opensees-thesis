@@ -32,7 +32,14 @@ def test_private_workbook_keeps_saved_statuses_and_current_registers(tmp_path):
             "--output", str(output)]
     main(args)
     workbook = load_workbook(output)
-    assert workbook.sheetnames == ["Start here", "Saved runs", "Managed runs", "Matched records", "Literature", "Files"]
+    assert workbook.sheetnames == ["Start here", "Input provenance", "Saved runs", "Managed runs", "Matched records", "Literature", "Files"]
+    provenance = list(workbook["Input provenance"].values)
+    headers, *records = provenance
+    by_id = {row[headers.index("Check ID")]: dict(zip(headers, row)) for row in records}
+    assert by_id["RV-PROV-WINDOWS"]["Byte check"] == "RECEIPT_NOT_AVAILABLE"
+    assert by_id["RV-PROV-FULLTABLE"]["Byte check"] == "MATCHED_LFS_OBJECT"
+    assert by_id["RV-PROV-FULLTABLE"]["Windows transfer binding"] == "NOT_VERIFIED"
+    assert by_id["RV-PROV-FULLTABLE"]["Public SHA-256"].startswith("9ca7f5c1")
     runs = workbook["Saved runs"]
     assert [runs.cell(2, col).value for col in range(1, 6)] == [
         "short/02_RESULTS", "EXPLORATORY_TRUNCATED_TRIAL_ONLY", 0.05, 0.05, "Open receipt",

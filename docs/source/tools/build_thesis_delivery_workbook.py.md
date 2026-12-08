@@ -10,6 +10,7 @@ python tools/build_thesis_delivery_workbook.py --evidence-root "$evidenceRoot" `
 | Sheet | Source and meaning |
 |---|---|
 | Start here | Links to the workflow, source provenance, review register, engineering acceptance, workbook tabs and the local evidence index when present. |
+| Input provenance | Dated ETABS source and workbook fingerprint findings copied from the tracked review register. Check **Byte check** and **Windows transfer binding** independently. [Fingerprint register](../../../REVIEW_MAIN/00_INPUT_PROVENANCE/SOURCE_FINGERPRINT_REVIEW.csv) |
 | Saved runs | Stage 38 status JSON under the evidence root. XY and YX values are reported endpoints in seconds. A receipt link indicates that the file is present. Use Stage 38's verifier to check the linked publication. |
 | Managed runs | Case manifests under the evidence root. Shows the shared manifest check, the recorded solver and engineering states, any issues and the manifest SHA-256. |
 | Matched records | Tracked SeismoMatch register. Digitization and record end are in seconds, and matched peak ground acceleration is in units of g. The SHA-256 is the registered source identity. |
