@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "editor": "OpenAI Codex",
+  "base": "dcff374941177fc75c7fa0995b65009e3bfa5a9e",
+  "scope": "Review L098 for interpretation of wall torsion, global rotation, and local strain.",
+  "source": {
+    "id": "L098",
+    "doi": "10.3390/buildings16112141",
+    "publisher_pdf_sha256": "173ee7ff72dc12d0d486760d57607d9eb071f05f2f5156434c8b63502c896edc",
+    "pages": 27,
+    "project_crosswalk": "Sections 5 and 6, Figure 9, and Tables 4 and 5."
+  },
+  "scope_of_validation": "Literature and interpretation only. Existing model transfer, support and wall-mesh assignments, gravity and seismic weight, and native solver settings remain in force."
+}
