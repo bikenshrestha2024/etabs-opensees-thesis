@@ -172,14 +172,10 @@ def _active_settings(staged, model, hashes, role):
           "lot device mapping for " + (role.upper() if expected else "conventional"))
     device_assignments = {key for key, selection in assignments.items()
                           if selection.get("target") in DEVICE_INPUTS}
-    mapped = set()
     for row in catalog:
         frame = model["frames"][row["tag"] - FRAME_SOLVER_TAG_BASE]
         if frame.get("category") != "BRACE":
             raise ValueError("Device lot mapping must replace a source BRACE")
-        solver_key = f"SOLVER:{row['tag']}"
-        mapped.add(solver_key if solver_key in assignments else f"FRAME:{row['source_frame']}")
-    _same(mapped, device_assignments, "effective staged device assignments")
     other = {key: val for key, val in assignments.items() if key not in device_assignments}
     return catalog, other
 

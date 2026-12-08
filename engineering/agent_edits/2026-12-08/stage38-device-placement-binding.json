@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-08",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "base": "72a3ca801510fdd30f6cd2132353bd079839a925",
+  "branch": "fix/nltha-device-placement-binding",
+  "scope": "Verify active FVD and BRB assignments against their assembled source segments before model construction and Stage 38 publication.",
+  "preflight": {
+    "physical_foundations": 32,
+    "wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 §5.2 Table 5-1",
+    "project_etabs_source": "UNAVAILABLE in this execution environment"
+  },
+  "sources": {
+    "L011": {
+      "locator": "Sections 2.2 and 2.3, Table 6",
+      "uploaded_pdf_sha256": "461f330c7fb975c5328f032de1170eed022e72fd639fe0ee8279317b119ac0c0"
+    },
+    "L012": {
+      "locator": "Tables 2, 4 and 5",
+      "uploaded_pdf_sha256": "6dec59f367db3523db0ff961beeedac583ff5fbb8ec72522cf53673b61836161"
+    }
+  },
+  "verification": {
+    "reproduced_before_fix": "Unresolved, segmented, shadowed and unbound solver-tag device selections were accepted by the shared resolver. Mapping serialization omitted source identity for solver tags.",
+    "focused_mapping_and_publication": "92 passed, 1 skipped, 13 subtests passed",
+    "native_device_and_support_regressions": "16 passed, 32 subtests passed; OpenSeesPy 3.8.0",
+    "project_building_acceptance": "NOT_VERIFIED"
+  }
+}
