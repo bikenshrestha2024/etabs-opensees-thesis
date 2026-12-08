@@ -1672,8 +1672,6 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             nodes=e['nodes'], property=p.get('section'))
         selection=overrides.get('SOLVER:'+str(tag),overrides.get('FRAME:'+str(e['object']),{}))
         if mode=='nonlinear' and selection.get('target') in ('FVD_MAXWELL','BRB_STEEL02'):
-            if 'SOLVER:'+str(tag) not in overrides and sum(q['object']==e['object'] for q in data['frames'])!=1:
-                raise ValueError('Segmented brace: assign individual solver segments after reviewing intermediate connections.')
             add_device(ops,tag,e,selection);element_map.setdefault('FRAME:'+e['object'],[]).append(tag);continue
         override=comparison['frame_segments'][index] if comparison is not None else None
         joint_offsets=override['joint_offsets_m'] if override else ()

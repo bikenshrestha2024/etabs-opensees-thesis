@@ -11,6 +11,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
+
 from components.model.id_audit import export_id_audit
 from components.sections.mapping_audit import collect, save_assignment, summarize_assembly_warnings
 from components.sections import mapping_gui
@@ -177,6 +179,38 @@ def test_batch_solver_assignment_preserves_first_match_and_source_namespaces():
                 pass
             else:
                 raise AssertionError("Unresolved solver selection was accepted")
+
+
+def test_saved_solver_device_selection_rejects_changed_export(tmp_path):
+    from components.nonlinear_time_history.device_recording import active_device_catalog
+
+    folder = _fixture(tmp_path)
+    model_path = folder / "OpenSees_Complete_Model_Data_V118.json"
+    topology_path = folder / "OpenSees_Element_Connectivity.json"
+    model = json.loads(model_path.read_text())
+    topology = json.loads(topology_path.read_text())
+    model["frames"][0]["category"] = "BRACE"
+    topology["elements"][0]["category"] = "BRACE"
+    model_path.write_text(json.dumps(model))
+    topology_path.write_text(json.dumps(topology))
+    scenario = save_assignment(folder, ["SOLVER:100001"], "FVD_MAXWELL",
+                               dict(K=1000., Cd=10., alpha=.5, weight_reviewed=True),
+                               citation="synthetic test setup", active=True)
+    selection = scenario["assignments"]["SOLVER:100001"]
+    assert selection["source_frame"] == "1"
+    assert selection["source_nodes"] == [1, 2]
+    assert active_device_catalog(folder, model["frames"], validate=True)[0]["source_frame"] == "1"
+
+    # The same frame still needs review if the assembled export has changed.
+    model_path.write_text(json.dumps(model, indent=2))
+    with pytest.raises(ValueError, match="different assembled export"):
+        active_device_catalog(folder, model["frames"], validate=True)
+
+    # A regenerated model can reuse the same solver tag and brace property.
+    model["frames"][0]["object"] = "2"
+    model_path.write_text(json.dumps(model))
+    with pytest.raises(ValueError, match="source binding"):
+        active_device_catalog(folder, model["frames"], validate=True)
 
 
 def test_warning_digest_keeps_raw_id_specific_diagnostics_in_source():
