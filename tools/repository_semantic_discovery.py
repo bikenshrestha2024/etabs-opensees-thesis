@@ -11,6 +11,7 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 from collections import Counter, defaultdict
@@ -23,13 +24,18 @@ if str(ROOT) not in sys.path:
 from components.inputs.output_contract import (
     atomic_json, create_case_run, record_case_status, stage_new_report_bundle,
 )
+from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_layout import existing_export_root
+from components.shared.file_hashing import sha256_file
 
-REPORT_FILENAMES = (
+DISCOVERY_SCHEMA = "TRACKED_TREE_DISCOVERY_V1"
+SUMMARY_FILE = "DISCOVERY_SUMMARY.json"
+REPORT_FILES = (
     "TRACKED_INVENTORY.csv", "SYMBOL_DISCOVERY_NOT_REVIEWED.csv", "IMPORT_EDGES.csv",
     "RESOLVED_IMPORT_CLASSIFICATION.csv", "OUTPUT_READER_WRITER_REVIEW_QUEUE.csv",
-    "SUSPICIOUS_PATTERN_QUEUE.csv", "READ_ME_FIRST.md", "DISCOVERY_SUMMARY.json",
+    "SUSPICIOUS_PATTERN_QUEUE.csv", "READ_ME_FIRST.md",
 )
+REPORT_FILENAMES = (*REPORT_FILES, SUMMARY_FILE)
 
 PYTHON_ROOTS = ("components/", "src/", "tools/", "ai/", "Research_Components/")
 ARCHIVE_ROOTS = ("archive/", "Saved_Project_", "Worked_Example_", "Verification_",
@@ -261,7 +267,7 @@ def collect(root):
         duplicates_by_category["groups"]+=1
         duplicates_by_category["extra_files"]+=g["count"]-1
     return {
-        "head":head,"schema":"TRACKED_TREE_DISCOVERY_V1",
+        "head":head,"schema":DISCOVERY_SCHEMA,
         "generated_utc":datetime.now(timezone.utc).isoformat(),
         "tracked_files":len(files),
         "categories":dict(sorted(by_category.items())),
@@ -330,8 +336,33 @@ def write_report(result, out):
                  ["source", "line", "call", "kind", "literal_argument", "contract_status"], result["io_candidates"])
         save_csv("SUSPICIOUS_PATTERN_QUEUE.csv", ["path", "line", "pattern", "status"], result["risk_patterns"])
         (staged / "READ_ME_FIRST.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-        atomic_json(staged / "DISCOVERY_SUMMARY.json", summary)
+        summary["report_files_sha256"] = {name: sha256_file(staged / name) for name in REPORT_FILES}
+        atomic_json(staged / SUMMARY_FILE, summary)
     return out
+
+
+def verify_bundle(folder):
+    """Check copies of the published files. [REF docs/source/tools/repository_semantic_discovery.py.md]"""
+    folder = require_unlinked_export_path(folder)
+    summary_path = require_unlinked_export_path(folder / SUMMARY_FILE)
+    if not summary_path.is_file():
+        raise ValueError(f"Missing {SUMMARY_FILE} in discovery bundle")
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    if not isinstance(summary, dict) or summary.get("schema") != DISCOVERY_SCHEMA:
+        raise ValueError("Invalid discovery summary schema")
+    head = summary.get("head")
+    if not isinstance(head, str) or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", head):
+        raise ValueError("Invalid pinned Git revision in discovery summary")
+    checksums = summary.get("report_files_sha256")
+    if not isinstance(checksums, dict) or set(checksums) != set(REPORT_FILES):
+        raise ValueError("Discovery summary is missing the complete set of report fingerprints")
+    for name in REPORT_FILES:
+        path = require_unlinked_export_path(folder / name)
+        if not path.is_file():
+            raise ValueError(f"Missing discovery report {name}")
+        if sha256_file(path) != checksums[name]:
+            raise ValueError(f"Discovery report SHA-256 mismatch for {name}")
+    return {"status": "DISCOVERY_BUNDLE_VERIFIED", "head": head, "verified_report_files": len(REPORT_FILES)}
 
 
 def main(argv=None):
@@ -341,8 +372,12 @@ def main(argv=None):
     destination = parser.add_mutually_exclusive_group()
     destination.add_argument("--out", type=Path, help="Standalone folder with unused report filenames")
     destination.add_argument("--project", type=Path, help="Existing export or folder inside an analysis stage")
+    destination.add_argument("--verify-bundle", type=Path, help="Read and verify an existing discovery output folder")
     args = parser.parse_args(argv)
     try:
+        if args.verify_bundle is not None:
+            print(json.dumps(verify_bundle(args.verify_bundle), indent=2))
+            return 0
         project = existing_export_root(args.project) if args.project is not None else None
         result = collect(args.root)
         if project is None:
