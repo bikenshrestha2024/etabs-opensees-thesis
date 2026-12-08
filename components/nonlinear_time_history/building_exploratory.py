@@ -376,6 +376,66 @@ def _diagnostic_suspect_tags(config):
     return _focus_tags(suspect_tags) if suspect_tags else []
 
 
+def _publish_trial_case_recorders(case, result, recorder_files, ops, frame_count):
+    """Publish a final local-force snapshot, recorder index, and case summary.
+
+    The snapshot uses six native local components per end in kN and kN m.
+    Elements without a twelve-component response remain listed as unavailable.
+    [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md]
+    """
+    from components.inputs.output_contract import atomic_json, stage_new_report_bundle
+    from components.shared.file_hashing import sha256_file
+    from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE, write_recorder_index, write_rows
+
+    final_time = ops.getTime()
+    if not math.isclose(final_time, result['completion_gate']['achieved_time_s'],
+                        rel_tol=0.0, abs_tol=1e-7):
+        raise ValueError('The final frame-action clock differs from the last accepted history time')
+    components = ('N_kN', 'Vy_kN', 'Vz_kN', 'T_kNm', 'My_kNm', 'Mz_kNm')
+    action_rows, unavailable = [], []
+    for tag in range(FRAME_SOLVER_TAG_BASE, FRAME_SOLVER_TAG_BASE + frame_count):
+        force = ops.eleResponse(tag, 'localForce')
+        if force is None or len(force) != 12:
+            unavailable.append(tag)
+            continue
+        if not all(math.isfinite(value) for value in force):
+            raise ValueError(f'Nonfinite final frame actions for element {tag}')
+        for end, values in (('I', force[:6]), ('J', force[6:])):
+            row = dict(element_tag=tag, end=end, time_s=final_time)
+            row.update(zip(components, values))
+            row['scope'] = result['scope']
+            action_rows.append(row)
+
+    snapshot = 'Concurrent_Final_Frame_Actions.csv'
+    index_name, summary_name = 'Response_Recorder_Index.json', 'Case_Summary.json'
+    names = (snapshot, index_name, summary_name) if action_rows else (index_name, summary_name)
+    files = list(recorder_files)
+    artifacts = dict(result.get('response_artifacts_sha256', {}))
+    with stage_new_report_bundle(case, names) as (output, staged):
+        for name, _ in files:
+            if not (output / name).is_file():
+                raise FileNotFoundError(f'Cannot index a missing trial recorder: {name}')
+        if action_rows:
+            path = write_rows(staged / snapshot, action_rows)
+            artifacts[snapshot] = sha256_file(path)
+            files.append((snapshot, ['final-time local frame end axial/shear/torsion/moments']))
+        write_recorder_index(
+            staged, 'nonlinear_time_history', files,
+            notes=[
+                'Support reactions and base shear are incremental relative to the gravity-frozen state.',
+                'The base-shear/roof-displacement file preserves synchronized accepted states and can be plotted as a hysteresis history.',
+                'Selected member channels are controlled by tracked_frame_tag and tracked_element_tags; confirm each selected device local axis aligns with its member axis.',
+                'Final frame actions describe a single saved state. See Case_Summary.json for tags without the required native channels.',
+            ],
+        )
+        published = dict(result, response_artifacts_sha256=artifacts, final_frame_actions=dict(
+            time_s=final_time, recorded_frame_count=len(action_rows) // 2,
+            unavailable_frame_tags=unavailable,
+        ))
+        atomic_json(staged / summary_name, published)
+    return published
+
+
 def _run(config):
     _set_run_stage('configuration_validation',output_dir=str(config.get('output_dir','')))
     wall_probe = config.get("diagnostic_wall_probe") is True
@@ -434,7 +494,7 @@ def _run(config):
     from components.shared.response_recorders import (
     append_base_shear, frame_solver_tag_catalog, prepare_member_sampler,
     support_resultants, write_base_shear_roof_curve,
-        write_recorder_index, write_rows,
+        write_rows,
     )
     full_wall=bool(config.get('nonlinear_walls',False))
     if config.get('wall_boundary_manifest'):
@@ -1177,8 +1237,6 @@ def _run(config):
             (base_curve_path.name,[
                 'time_s','roof_UX_m','roof_UY_m',
                 'base_shear_X_kN','base_shear_Y_kN']),
-            ('Concurrent_Final_Frame_Actions.csv',[
-                'final-time frame end axial/shear/torsion/moments']),
         ]
         if tracked_frame_path:
             recorder_files.append((tracked_frame_path.name,[
@@ -1224,16 +1282,6 @@ def _run(config):
                 ['active FVD/BRB basicForce or axialForce, relative displacement/velocity']))
             recorder_files.append(('Device_Demand_Summary.csv',
                 ['peak device demand and signed work; not qualified energy/fatigue']))
-        write_recorder_index(
-            case,'nonlinear_time_history',
-            recorder_files,
-            notes=[
-                'Support reactions and base shear are incremental relative to the gravity-frozen state.',
-                'The base-shear/roof-displacement file preserves synchronized accepted states and can be plotted as a hysteresis history.',
-                'Selected member channels are controlled by tracked_frame_tag and tracked_element_tags; confirm each selected device local axis aligns with its member axis.',
-                'The final frame-action table is a final-state snapshot, not an all-elements time history.',
-            ],
-        )
         # Every reported criterion retains the staged-model scope.
         for file in list(case.glob('Drift_Check_*.csv'))+list(case.glob('Floor_Edge_Drift_*.csv')):
             with file.open(encoding='utf-8-sig',newline='') as stream:checks=list(csv.DictReader(stream))
@@ -1241,14 +1289,6 @@ def _run(config):
                 for check in checks:check['model_scope']=profile
                 with file.open('w',encoding='utf-8-sig',newline='') as stream:
                     writer=csv.DictWriter(stream,fieldnames=list(checks[0]));writer.writeheader();writer.writerows(checks)
-        action_rows=[]
-        for element in range(100001,100001+len(data['frames'])):
-            force=list(ops.eleResponse(element,'localForce'))
-            if len(force)==12:
-                for end_label,values in [('I',force[:6]),('J',force[6:])]:action_rows.append(dict(element_tag=element,end=end_label,time_s=ops.getTime(),N_kN=values[0],Vy_kN=values[1],Vz_kN=values[2],T_kNm=values[3],My_kNm=values[4],Mz_kNm=values[5],scope=assumptions['scope']))
-        if action_rows:
-            with (case/'Concurrent_Final_Frame_Actions.csv').open('w',newline='',encoding='utf-8-sig') as stream:
-                writer=csv.DictWriter(stream,fieldnames=list(action_rows[0]));writer.writeheader();writer.writerows(action_rows)
         deformation={str(n):list(ops.nodeDisp(int(n))) for n in data['nodes']}
         (case/('Deformation_EXPLORATORY_'+orientation+'_V132.json')).write_text(json.dumps(dict(nodes=data['nodes'],elements=[e['nodes'] for e in data['frames']+data['shells']],displacements=deformation,dof_availability=[True]*6,note='EXPLORATORY assumed literature materials; total final response at t='+str(ops.getTime())+' s. Not design acceptance.')),encoding='utf-8')
         roof=stories[-1]['story_name']
@@ -1303,10 +1343,17 @@ def _run(config):
             diagnostics=diag,scope=assumptions['scope'])
         from OpenSees_Building_Response_V144 import plot_response
         plot_response(history,case,tracked)
-        (case/'Case_Summary.json').write_text(json.dumps(result,indent=2));summary.append(result);_safe_print('[EXPLORATORY COMPLETE]',json.dumps(result),flush=True);ops.wipe()
+        result = _publish_trial_case_recorders(case, result, recorder_files, ops, len(data['frames']))
+        summary.append(result)
+        _safe_print('[EXPLORATORY COMPLETE]', json.dumps(result), flush=True)
+        ops.wipe()
+    from components.inputs.output_contract import atomic_json
     from components.nonlinear_time_history.thesis_quality import write_quality_report
     write_quality_report(out,summary)
-    result=dict(cases=summary,elapsed_s=time.perf_counter()-start,scope=assumptions['scope']);(out/'Exploratory_Summary.json').write_text(json.dumps(result,indent=2));_set_run_stage('completed',output_dir=str(out));return result
+    result = dict(cases=summary, elapsed_s=time.perf_counter()-start, scope=assumptions['scope'])
+    atomic_json(out / 'Exploratory_Summary.json', result)
+    _set_run_stage('completed', output_dir=str(out))
+    return result
 
 def _read_recovery_history(history, roof):
     """Read one finite, rectangular history with the model's roof channels."""

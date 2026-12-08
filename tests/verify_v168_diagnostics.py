@@ -1,4 +1,5 @@
 import importlib.util
+import csv
 import hashlib
 import json
 import shutil
@@ -20,6 +21,7 @@ from components.nonlinear_time_history.building_exploratory import (
     run,
     validate_output_separation,
 )
+from components.nonlinear_time_history import building_exploratory
 
 SPEC = importlib.util.spec_from_file_location(
     "trace_failed_element", ROOT / "25_TRACE_FAILED_ELEMENT.py"
@@ -34,6 +36,89 @@ class V168DiagnosticsTests(unittest.TestCase):
             (np.array([1.0, 2.0]), 0.01, "g"),
             (np.array([3.0, 4.0]), 0.01, "m/s2"),
         ]
+
+    def test_trial_recorder_bundle_preserves_archived_final_frame_actions(self):
+        from components.nonlinear_time_history.full_record_gate import verify_accepted_history
+
+        archive = ROOT / "Regression_Trial_V140"
+        case = json.loads((archive / "XY/Case_Summary.json").read_text())
+        self.assertEqual(json.loads((archive / "Exploratory_Summary.json").read_text())["cases"], [case])
+        filename = "Concurrent_Final_Frame_Actions.csv"
+        with (archive / "XY" / filename).open(encoding="utf-8-sig", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        with (archive / "XY/Building_Nonlinear_history.csv").open(encoding="utf-8-sig", newline="") as stream:
+            history = list(csv.DictReader(stream))
+        case["completion_gate"] = verify_accepted_history(history, case["full_record_duration_s"], case["physical_time_s"])
+        self.assertEqual(case["completion_gate"]["status"], "TRUNCATED_DIAGNOSTIC")
+        self.assertEqual(case["completion_gate"]["accepted_states"], 3)
+        for axis in "XY":
+            self.assertEqual(case[f"peak_roof_U{axis}_m"],
+                             max(abs(float(row[f"Storey_25_U{axis}_m"])) for row in history))
+        components = ("N_kN", "Vy_kN", "Vz_kN", "T_kNm", "My_kNm", "Mz_kNm")
+        by_tag = {}
+        for row in rows:
+            self.assertEqual(float(row["time_s"]), case["physical_time_s"])
+            self.assertEqual(row["scope"], case["scope"])
+            tag = int(row["element_tag"])
+            actions = by_tag.setdefault(tag, {})
+            self.assertNotIn(row["end"], actions)
+            actions[row["end"]] = [float(row[key]) for key in components]
+        self.assertEqual(len(by_tag), 1500)
+        self.assertTrue(all(set(ends) == {"I", "J"} for ends in by_tag.values()))
+        ops = SimpleNamespace(getTime=lambda: case["physical_time_s"],
+                              eleResponse=lambda tag, query: by_tag[tag]["I"] + by_tag[tag]["J"])
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder)
+            building_exploratory._publish_trial_case_recorders(output, case, [], ops, len(by_tag))
+            written = (output / filename).read_bytes()
+            self.assertEqual(written.replace(b"\r\n", b"\n"), (archive / "XY" / filename).read_bytes())
+            index = json.loads((output / "Response_Recorder_Index.json").read_bytes())
+            self.assertEqual([row["name"] for row in index["files"]], [filename])
+            published = json.loads((output / "Case_Summary.json").read_bytes())
+            self.assertEqual(published["response_artifacts_sha256"][filename], hashlib.sha256(written).hexdigest())
+            self.assertEqual(published["final_frame_actions"]["recorded_frame_count"], 1500)
+            with self.assertRaises(FileExistsError):
+                building_exploratory._publish_trial_case_recorders(output, case, [], ops, len(by_tag))
+            self.assertEqual((output / filename).read_bytes(), written)
+
+    def test_trial_recorder_bundle_omits_unavailable_frame_actions(self):
+        case = {"scope": "TEST_ONLY", "completion_gate": {"achieved_time_s": 0.01}}
+        ops = SimpleNamespace(getTime=lambda: 0.01, eleResponse=lambda tag, query: None)
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder)
+            building_exploratory._publish_trial_case_recorders(output, case, [], ops, 1)
+            self.assertFalse((output / "Concurrent_Final_Frame_Actions.csv").exists())
+            index = json.loads((output / "Response_Recorder_Index.json").read_bytes())
+            self.assertEqual(index["files"], [])
+            summary = json.loads((output / "Case_Summary.json").read_bytes())
+            self.assertEqual(summary["final_frame_actions"]["unavailable_frame_tags"], [100001])
+            self.assertEqual(summary["response_artifacts_sha256"], {})
+
+    def test_trial_recorder_bundle_withholds_summary_on_invalid_snapshot(self):
+        case = {"scope": "TEST_ONLY", "completion_gate": {"achieved_time_s": 0.01}}
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder)
+            good = [0.0] * 12
+            bad = [0.0] * 11 + [float("nan")]
+            for time_s, response, expected in ((0.01, bad, "Nonfinite final frame actions.*100002"),
+                                              (0.015, good, "final frame-action clock")):
+                ops = SimpleNamespace(getTime=lambda: time_s,
+                                      eleResponse=lambda tag, query: good if tag == 100001 else response)
+                with self.subTest(time_s=time_s), self.assertRaisesRegex(ValueError, expected):
+                    building_exploratory._publish_trial_case_recorders(output, case, [], ops, 2)
+                self.assertEqual(list(output.iterdir()), [])
+
+    def test_trial_recorder_bundle_withholds_summary_when_publication_fails(self):
+        case = {"scope": "TEST_ONLY", "completion_gate": {"achieved_time_s": 0.01}}
+        ops = SimpleNamespace(getTime=lambda: 0.01, eleResponse=lambda tag, query: [0.0] * 12)
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder)
+            with self.assertRaisesRegex(FileNotFoundError, "missing trial recorder"):
+                building_exploratory._publish_trial_case_recorders(output, case, [("missing.csv", [])], ops, 1)
+            with patch("components.inputs.output_contract.atomic_json", side_effect=OSError("write failed")):
+                with self.assertRaisesRegex(OSError, "write failed"):
+                    building_exploratory._publish_trial_case_recorders(output, case, [], ops, 1)
+            self.assertEqual(list(output.iterdir()), [])
 
     def saved_trial(self, root, orientations=("XY",)):
         source = root / "original"

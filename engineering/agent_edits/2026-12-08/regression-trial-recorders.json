@@ -1,0 +1,28 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T05:19:57Z",
+  "baseline": "5d15e19c3769d1b0dd694450435b44454d4b9bf7",
+  "branch": "fix/20261208-regression-trial-recorders",
+  "target_folder": "Regression_Trial_V140",
+  "findings_and_changes": [
+    "The exploratory recorder index listed final frame actions before the CSV was produced, including cases with no twelve-component native force response. The runner now validates and stages the optional CSV, recorder index and orientation summary, then publishes in that order.",
+    "The orientation summary records the final clock, recorded frame count, unavailable tags and the SHA-256 of the emitted CSV. Missing indexed files, nonfinite complete force vectors and a final clock outside the accepted-history tolerance block publication. The run summary is written atomically.",
+    "The four original V140 files retain their tracked paths and bytes. They match the V140 manifest when the recorded CRLF line endings are restored for the comparison."
+  ],
+  "archived_xy": {
+    "accepted_states_including_time_zero": 3,
+    "last_accepted_time_s": 0.01,
+    "record_duration_s": 40.94,
+    "final_frame_count": 1500,
+    "final_frame_action_rows": 3000,
+    "saved_status": "COMPLETED_TRUNCATED_TRIAL"
+  },
+  "verification": {
+    "focused_tests": "136 passed and 296 subtests passed. One X11-dependent Tk test skipped. Tests cover exact archive replay after line-ending normalization, missing output, stale destination, clock mismatch, nonfinite native responses and write failure before publication.",
+    "isolated_native": "OpenSeesPy 3.8.0 ran separate elastic frame probes. The 3D frame published native I/J axial forces of -1/+1 kN at the checked clock. The 2D frame returned six values and was explicitly listed as unavailable for the 3D CSV schema.",
+    "physical_model_preflight": "32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity, separate NBC 105:2025 Table 5-1 seismic weight.",
+    "native_project_acceptance": "NOT_VERIFIED. No source-matched project run, native ETABS comparison or Windows GUI execution."
+  },
+  "follow_up": "Retain the original model/configuration and motion hashes with future trials before comparing terminal forces or running a matched full-record test."
+}
