@@ -1,5 +1,7 @@
 # Conventional, FVD and BRB NLTHA comparison
 
+For the current run sequence, output paths and resource links, start with the [thesis workflow and evidence index](../00_THESIS_DELIVERY_INDEX.md). The sections below retain the evidence and scope of each investigation.
+
 ## Existing project evidence recheck
 
 The repository has real ETABS results and part of the OpenSees evidence. The checks below used the actual Git LFS workbook, tracked exports and CSV histories, relevant GitHub branch trees and pull requests, the Actions artifact inventory, and accessible workspace and Google Drive files. The exact current native export and complete direct-integration results may be stored outside those locations.

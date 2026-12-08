@@ -23,10 +23,7 @@ it is not a prerequisite analysis whose results must be loaded before NLTHA.
 
 Use [35 — Verification Studio](docs/programs/35_VERIFICATION_STUDIO.md) for independent component benchmarks and [36 — Ground-motion provenance](docs/programs/36_GROUND_MOTION_PROVENANCE.md) for an optional check of private original and matched waveform files.
 
-**Open engineering work:** the documented full-building first-step nonlinear
-failure and project material/reinforcement qualification require native evidence.
-This software/navigation review does not establish a validated optimum outrigger
-position or NBC compliance.
+For the current Storey 3/25 run and its open checks, follow the [thesis workflow and evidence index](docs/00_THESIS_DELIVERY_INDEX.md). The [acceptance register](docs/00_THESIS_ACCEPTANCE_GATES.md) retains the earlier first-step wall investigation and the open project qualification requirements.
 
 [First Windows test](docs/00_TEST_MAIN_AFTER_MERGE.md) ·
 [Historical rename map](docs/00_WORK_ORDER_RENAME_MAP.md) ·
