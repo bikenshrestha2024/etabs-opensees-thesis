@@ -112,7 +112,12 @@ def test_private_workbook_keeps_saved_statuses_and_current_registers(tmp_path):
             "--output", str(output)]
     main(args)
     workbook = load_workbook(output)
-    assert workbook.sheetnames == ["Start here", "Input provenance", "Saved runs", "Managed runs", "Matched records", "Literature", "Files"]
+    assert workbook.sheetnames == ["Start here", "Input provenance", "Import retry review", "Saved runs",
+                                   "Managed runs", "Matched records", "Literature", "Files"]
+    _, *retry_rows = workbook["Import retry review"].values
+    assert "LOCK_RELEASED_AFTER_EXIT" in {row[2] for row in retry_rows}
+    assert "EARLIER_LOGS_PRESERVED" in {row[2] for row in retry_rows}
+    assert {row[4] for row in retry_rows} == {"NOT_VERIFIED"}
     provenance = list(workbook["Input provenance"].values)
     headers, *records = provenance
     by_id = {row[headers.index("Check ID")]: dict(zip(headers, row)) for row in records}

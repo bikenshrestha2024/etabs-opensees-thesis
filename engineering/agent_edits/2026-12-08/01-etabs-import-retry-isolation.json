@@ -1,0 +1,22 @@
+{
+  "editor": "OpenAI Codex",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "0971c8ce936ddccabf5932ef0ff70876f89c6a8c",
+  "target_folder": "REVIEW_MAIN/01_ETABS_IMPORT",
+  "scope": "Review import completion, interruption and retry behavior and preserve the evidence in the workbook.",
+  "findings": [
+    "Two workers could enter assembly on the same export, where clearing the incomplete marker could make an overlapping attempt look complete.",
+    "Each workbench retry reopened the same log path in write mode and could truncate the previous failure trace."
+  ],
+  "changes": [
+    "Use a shared nonblocking OS file lock before writing the export layout. A concurrent writer stops and process termination releases the lock.",
+    "Keep each workbench worker log under the owning diagnostics folder with a distinct timestamped filename.",
+    "Add the five-row Import retry review worksheet to the private delivery register."
+  ],
+  "verification": {
+    "baseline": "The overlapping-worker fixture reached assembly twice, and the GUI retry reused the failed attempt log path.",
+    "focused": "106 tests and 163 subtests passed, including a terminated-process lock replay, receipt and marker checks, and workbench log retention.",
+    "local_evidence": "Three local ETABS import attempts remain incomplete. The original Windows receipt and native COM retry were not tested.",
+    "engineering_acceptance": "NOT_VERIFIED"
+  }
+}

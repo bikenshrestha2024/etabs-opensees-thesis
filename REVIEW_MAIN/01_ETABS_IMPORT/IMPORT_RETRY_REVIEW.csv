@@ -1,0 +1,6 @@
+Check date,Scenario,Observed status,Evidence and limits,Native engineering acceptance
+2026-12-08,Overlapping worker on the same export,SECOND_WRITER_REFUSED,Synthetic re-entry retained the active incomplete marker and prevented the second writer from reaching assembly.,NOT_VERIFIED
+2026-12-08,Worker terminated while holding an import lock,LOCK_RELEASED_AFTER_EXIT,Process-level test checked contention and reacquired the same held-file path after termination.,NOT_VERIFIED
+2026-12-08,Interrupted assembly then successful retry,RECEIPT_MATCHED_AFTER_RETRY,The failed attempt retained its marker. The retry published a matching EDB and report digest and cleared the marker after verification.,NOT_VERIFIED
+2026-12-08,Workbench failure then another attempt,EARLIER_LOGS_PRESERVED,A simulated launch and retry produced two independent worker logs and preserved the legacy log.,NOT_VERIFIED
+2026-12-08,Private local ETABS attempts,IMPORT_INCOMPLETE,Three saved local attempts have incomplete markers and no completion receipt. Original Windows transfer evidence remains open.,NOT_VERIFIED
