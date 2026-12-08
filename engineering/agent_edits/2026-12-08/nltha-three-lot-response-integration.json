@@ -1,0 +1,22 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T00:57:11Z",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "de214bae4cd1859188287e4320705a26c92e7d2f",
+  "branch": "main",
+  "scope": "Integrate conventional component responses and trace FVD/BRB building-lot prerequisites.",
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 §5.2, Table 5-1"
+  },
+  "verification": {
+    "focused_tests": "69 passed, 139 subtests passed",
+    "saved_model": "Paired conventional Kobe 0.100 s trial, 7262 recorded elements per orientation",
+    "native_response_processing": "Checked table SHA-256 and role counts. Independently recovered six wall-base quantities at 42 states from the native 24-entry element force vectors and matched the exported workbook.",
+    "device_preflight": "The transferred source declares zero native link objects and no active FVD/BRB replacements. Both requested device lot mappings were rejected on that source."
+  }
+}

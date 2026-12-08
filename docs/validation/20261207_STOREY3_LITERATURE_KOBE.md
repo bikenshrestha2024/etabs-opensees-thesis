@@ -40,6 +40,30 @@ The analysis archive contains processed strain and elongation readings for C10 a
 
 Use `31_DIRECT_EXISTING_NLTHA.py` in the matching Windows Python environment with the transferred model folder, the registered Kobe A/B components, `--event Kobe --variant-id THIRD_STOREY_STEEL --limit-state ULS --trial-duration-s 0.1 --dt-s 0.005 --component-history all`, and a fresh output folder. Supply the input set through `--material-overrides-json`, `--wall-openings-manifest`, and `--wall-boundary-manifest`. With `--response-package` the launcher packages the completed orientations and records the package digest. The local inputs and raw histories stay with the private project evidence. Each orientation's `Research_Material_Assignment_V161.json` records the actual values, and `Material_Model_Binding.json` binds the assignment by SHA-256. One initial attempt was stopped in gravity after checking local beam axes. The corrected input places the top and bottom fibers at fixed local Z and runs them along local Y.
 
+## December 8 component comparison export
+
+Module 33 republished the existing paired conventional diagnostic with the SHA-bound topology candidate file. Each orientation includes 3,300 beams, 450 columns, 20 conventional outrigger brace candidates, 36 belt-truss candidates, 56 cap-truss candidates and 3,400 wall panels. The response ZIP contains 15,120 building rows, 305,004 component history rows, 762,888 curve points, 21,328 branch checks and 42 wall-base cut rows. The input clocks and CSV digests were verified. [Export commands](../source/components/nonlinear_time_history/lot_comparison.py.md#export-topology-candidates-and-the-wall-base-cut)
+
+| Saved component response | Maximum across Kobe XY and YX |
+| --- | ---: |
+| Beam end shear / bending | 144.27 kN / 515.78 kN·m |
+| Column end shear / bending | 108.51 kN / 214.15 kN·m |
+| Outrigger candidate axial force / extension | 564.98 kN / 0.03629 mm |
+| Belt-truss candidate axial force / extension | 381.07 kN / 0.02099 mm |
+| Cap-truss candidate axial force / extension | 1,037.91 kN / 0.00160 mm |
+| Wall-panel bottom-edge horizontal shear / bending | 336.50 kN / 625.24 kN·m |
+
+Each value is a separate absolute peak. Member actions include the gravity state. Brace extensions are measured from the gravity state. For concurrent force and deformation, read the recorded row at the same element, end or direction and accepted time.
+
+The wall base cut sums all 76 base **panels** about global `(0, 0, base_z_m)`. The corresponding support model still has 32 physical foundations. The exported cut contains total wall actions, and the increments below subtract each orientation's own time-zero action. Independent summation of the native lower-edge nodal force and moment vectors matched all six cut components through the 42 accepted states within 2.33 × 10⁻¹⁰ in their recorded units. The Excel table also matched the archived CSV.
+
+| Orientation | Peak wall cut ΔFx (kN) | Peak wall cut ΔFy (kN) | Peak wall cut ΔMx (kN·m) | Peak wall cut ΔMy (kN·m) |
+| --- | ---: | ---: | ---: | ---: |
+| XY | 613.10 | 193.22 | 2,052.17 | 8,526.57 |
+| YX | 243.31 | 487.07 | 5,177.90 | 3,374.22 |
+
+The conventional source passes the lot mapping check and has zero active devices. Applying the FVD and BRB lot checks to that source gives a mismatched device mapping in each case. The measured and published device references and the exact fields for separate building lots are recorded in the [FVD and BRB literature basis](20261208_DEVICE_LOT_LITERATURE_BASIS.md).
+
 ## Open engineering checks
 
 Column tie spacing and confinement, beam and coupling-beam detailing, wall-jamb and junction reinforcement, and brace gusset stiffness, buckling, fatigue and fracture still need project detail or separately adopted benchmark assumptions. The current brace law models axial yielding. The 0.100 s window checks solver startup and recorder response. The verified FVD and BRB installation IDs and calibrated device assemblies are outside this conventional case.

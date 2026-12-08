@@ -52,6 +52,21 @@ The default three-lot XLSX still uses compact comparison sheets. Study mode chec
 
 The default comparison requires the full-duration Stage 38 numerical-screen status. It reopens both accepted histories and checks their original hashes, case summaries, completion gates, and bidirectional input command evidence. The locked A/B fingerprint comes from the committed waveform register and the staged input evidence. The reader can work after the original waveform paths are unavailable. A legacy solver-generated element map inside `isolated_model` is treated as derived output when it is absent from the source receipts. An input element map declared in those receipts must still match its hash.
 
+### Export topology candidates and the wall base cut
+
+Use the existing topology-candidate CSV with the completed Storey 3 comparison. Run both exports from the repository root with fresh destinations outside the solver results.
+
+```powershell
+python 33_COMPARE_OUTRIGGERS.py --lot conventional $results --short-trial `
+  --brace-role-candidates $candidateCsv --include-wall-base-cut --output $responseZip
+python 33_COMPARE_OUTRIGGERS.py --lot conventional $results --short-trial `
+  --table wall_base_cut --output $wallWorkbook
+```
+
+The candidate CSV must cover every unsegmented source brace. The reader checks the assembled model and connectivity SHA-256, the ordered ETABS I/J names, the corresponding assembled solver nodes, section and category. Conflicting staged roles reject publication. Reports mark these labels as topology candidates and record the CSV digest. The candidate and reviewed-role options are mutually exclusive. The staged data and accepted histories retain their original identities.
+
+The wall cut table selects every shear-wall panel whose lower edge lies on the source base elevation. At each accepted state it translates the native six-component lower-edge action from that edge's midpoint to global `(0, 0, base_z_m)` and sums the signed actions. Initial gravity is included. Missing base panels or missing recorded force/moment components reject this table. Compare the same cut and origin in every lot. Foundation reaction sums and this wall-only cut refer to different sets of actions. [Native wall recorder](component_response.py.md)
+
 ### Export one verified lot
 
 ```powershell
