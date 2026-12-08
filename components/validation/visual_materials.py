@@ -8,6 +8,8 @@ SOURCES={
 'FVD':{'documentation':'https://opensees.berkeley.edu/wiki/index.php?title=ViscousDamper_Material','literature':'Akcelyan, Lignos, Hikino (2018), Adaptive Numerical Method Algorithms for Nonlinear Viscous and Bilinear Oil Damper Models Subjected to Dynamic Loading, Soil Dynamics and Earthquake Engineering113,488-502. Akcelyan et al.(2016), J.Struct.Eng.142(6),04016024. Published command example: K=300kN/mm,Cd=280.3kN(s/mm)^0.3,alpha=.30; sinusoidal amplitudes12/24/36mm,f=.5Hz. Those are example-device parameters, not your damper.'},
 'BRB':{'documentation':'https://openseespydoc.readthedocs.io/en/latest/src/steel02.html','literature':'Black, Makris and Aiken (2002), Component Testing, Stability Analysis and Characterization of Buckling-Restrained Unbonded Braces, PEER2002/08, https://peer.berkeley.edu/publications/2002-08. This simplified symmetric Steel02 core is a mechanism illustration, not reproduction of that report or AISC qualification. Effective yielding length, end zones, compression overstrength, fatigue/fracture and casing stability require test data.'}}
 SCOPE='Numerical verification / literature-informed examples only. No project calibration, experimental validation or NBC design approval is inferred.'
+VALIDATION_CASE = 'MATERIAL_DEVICE_VALIDATION'
+RESULT_REPORT = 'Validation_Report_V149.json'
 
 def write(path,rows):
  """Write rows to a CSV file. [REF docs/source/components/validation/visual_materials.py.md (software rule; no external source)]"""
@@ -208,9 +210,25 @@ def figure(out,name,case):
  import textwrap
  notes.axis('off');notes.text(0,1,'\n'.join(textwrap.wrap(case['parameter_basis']+' '+SCOPE,58)),va='top',fontsize=9);fig.suptitle(name+' | '+case['status'],fontsize=13);return fig
 
-def run(out,wall=False):
- """Run all material validation cases and write the report and files. [REF docs/source/components/validation/visual_materials.py.md (software rule; no external source)]"""
- out=Path(out).resolve();out.mkdir(parents=True,exist_ok=True);start=time.perf_counter();report=dict(scope=SCOPE,sources=SOURCES,cases={},started=__import__('datetime').datetime.now().astimezone().isoformat())
+def _reserve_results(destination):
+    """Reserve one attempt in an unused directory. [REF docs/source/components/validation/visual_materials.py.md]"""
+    from components.inputs.export_mirror import require_unlinked_export_path
+
+    target = require_unlinked_export_path(destination)
+    target.mkdir(parents=True, exist_ok=True)
+    require_unlinked_export_path(target)
+    if any(target.iterdir()):
+        raise FileExistsError(f'Material diagnostics require a fresh output directory: {target}')
+    with (target / '.validation_started').open('x', encoding='utf-8') as marker:
+        marker.write('Reserved for one material diagnostic attempt.\n')
+    return target
+
+
+def _run_results(out, wall):
+ """Generate numerical diagnostics in the reserved folder. [REF docs/source/components/validation/visual_materials.py.md]"""
+ from components.inputs.output_contract import atomic_json
+
+ start=time.perf_counter();report=dict(scope=SCOPE,sources=SOURCES,cases={},started=__import__('datetime').datetime.now().astimezone().isoformat())
  for name,func in [('Concrete01',concrete),('Steel02',steel),('FVD',fvd),('BRB',lambda p:steel(p,True))]:
   t=time.perf_counter();print('[VALIDATION START]',name,flush=True)
   try:
@@ -220,19 +238,101 @@ def run(out,wall=False):
   except Exception as e:report['cases'][name]=dict(status='FAILED',error=str(e),elapsed_s=time.perf_counter()-t)
  if wall:
   from components.validation.wall_validation import run as wall_run
-  report['walls']=wall_run(out/'Walls',route='both')
-  from components.validation.wall_validation import esfi
-  original=out/'Walls/SFI_original';original.mkdir(exist_ok=True)
   import subprocess
-  worker=ROOT/'components/validation/sfi_worker.py'
-  completed=subprocess.run([sys.executable,str(worker),str(original.resolve())],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf8',errors='replace')
-  (original/'native_process.log').write_text(completed.stdout,encoding='utf8')
-  result_file=original/'worker_result.json'
-  report['original_SFI_2021']=json.loads(result_file.read_text(encoding='utf8')) if result_file.is_file() else dict(status='FAILED',error='Native worker terminated without a result',exit_code=completed.returncode)
-  report['original_SFI_2021']['native_exit_code']=completed.returncode
+  try:
+   report['walls'] = wall_run(out/'Walls', route='both')
+  except Exception as exc:
+   report['walls'] = dict(diagnostic_status='FAILED_OR_PARTIAL', error=str(exc))
+  native_exit_code = None
+  try:
+   original = out/'Walls'/'SFI_original'
+   original.mkdir(parents=True, exist_ok=False)
+   worker = ROOT/'components/validation/sfi_worker.py'
+   completed = subprocess.run([sys.executable, str(worker), str(original)], cwd=ROOT,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                              encoding='utf8', errors='replace')
+   native_exit_code = completed.returncode
+   (original/'native_process.log').write_text(completed.stdout, encoding='utf8')
+   result_file = original/'worker_result.json'
+   if not result_file.is_file():
+    raise ValueError('Native worker terminated without a result')
+   original_result = json.loads(result_file.read_text(encoding='utf8'))
+   if not isinstance(original_result, dict) or not isinstance(original_result.get('status'), str):
+    raise ValueError('Native worker result has no status')
+  except Exception as exc:
+   original_result = dict(status='FAILED', error=str(exc))
+  original_result['native_exit_code'] = native_exit_code
+  report['original_SFI_2021'] = original_result
  report['original_SFI_source']='Kolozvari et al.(2021), Journal of Building Engineering44,102946; https://kkolozvari.github.io/SFI-MVLEM-3D/. Native patch attempt is separate from E-SFI2023; failure remains reported.'
  report['elapsed_s']=time.perf_counter()-start;report['finished']=__import__('datetime').datetime.now().astimezone().isoformat();report['project_approved']=False
- (out/'Validation_Report_V149.json').write_text(json.dumps(report,indent=2),encoding='utf8');(out/'Validation_V149.log').write_text(json.dumps(report,indent=2),encoding='utf8');return report
+ failed = any(case['status'] == 'FAILED' for case in report['cases'].values())
+ if wall:
+  failed |= (report['walls']['diagnostic_status'] != 'COMPLETED_NUMERICAL_ONLY'
+             or report['original_SFI_2021']['status'] != 'NUMERICAL_SMOKE_COMPLETED'
+             or report['original_SFI_2021']['native_exit_code'] != 0)
+ report['diagnostic_status'] = 'FAILED_OR_PARTIAL' if failed else 'COMPLETED_NUMERICAL_ONLY'
+ atomic_json(out/'Validation_V149.log', report)
+ atomic_json(out/RESULT_REPORT, report)
+ return report
+
+
+def run(out, wall=False):
+    """Run in an explicitly selected fresh folder. [REF docs/source/components/validation/visual_materials.py.md]"""
+    return _run_results(_reserve_results(out), wall)
+
+
+def create_validation_run(project=None):
+    """Allocate a source-only diagnostics run. [REF docs/source/components/validation/visual_materials.py.md]"""
+    from components.inputs.output_contract import create_case_run
+    from components.inputs.output_layout import existing_export_root
+    from components.shared.file_hashing import sha256_file
+
+    root = existing_export_root(project if project is not None else ROOT)
+    return create_case_run(root, 'SOFTWARE_DIAGNOSTICS', VALIDATION_CASE, state='SOURCE_ONLY',
+                           source_script_sha256=sha256_file(__file__))
+
+
+def run_validation_case(run_dir, wall=False):
+    """Publish diagnostics and record numerical status. [REF docs/source/components/validation/visual_materials.py.md]"""
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_contract import inspect_case_manifest, record_case_status
+
+    run_dir = require_unlinked_export_path(run_dir)
+    case = inspect_case_manifest(run_dir, expected_stage='SOFTWARE_DIAGNOSTICS')
+    if (not case['valid'] or case['case_id'] != VALIDATION_CASE or case['state'] != 'SOURCE_ONLY'
+            or case['solver_status'] != 'CREATED'):
+        raise ValueError('Select a fresh material validation run manifest')
+    out = _reserve_results(run_dir / '02_RESULTS')
+    record_case_status(run_dir, 'RUNNING')
+    try:
+        report = _run_results(out, wall)
+    except Exception:
+        record_case_status(run_dir, 'FAILED', message='Material diagnostic execution or publication failed.')
+        raise
+    completed = report['diagnostic_status'] == 'COMPLETED_NUMERICAL_ONLY'
+    record_case_status(run_dir, 'COMPLETED_SOLVER_ONLY' if completed else 'FAILED',
+                       message='See the per-case material diagnostic report.')
+    return report
+
+
+def main(argv=None):
+    """Run material diagnostics and report the result location. [REF docs/source/components/validation/visual_materials.py.md]"""
+    parser = argparse.ArgumentParser(description=__doc__)
+    destination = parser.add_mutually_exclusive_group()
+    destination.add_argument('--output', type=Path, help='Explicit fresh output folder')
+    destination.add_argument('--project', type=Path, help='Project export folder for a new diagnostics run')
+    destination.add_argument('--run-dir', type=Path, help=argparse.SUPPRESS)
+    parser.add_argument('--walls', action='store_true')
+    args = parser.parse_args(argv)
+    if args.output is not None:
+        out = args.output.expanduser().absolute()
+        report = run(out, args.walls)
+    else:
+        run_dir = args.run_dir or create_validation_run(args.project)
+        out = run_dir / '02_RESULTS'
+        report = run_validation_case(run_dir, args.walls)
+    print(f'VALIDATION_RESULT_DIR={out}')
+    return 0 if report['diagnostic_status'] == 'COMPLETED_NUMERICAL_ONLY' else 1
 
 if __name__=='__main__':
- sys.path.insert(0,str(ROOT));parser=argparse.ArgumentParser();parser.add_argument('--output',default=str(ROOT/'Material_Validation_Results_V149'));parser.add_argument('--walls',action='store_true');a=parser.parse_args();run(a.output,a.walls)
+ sys.path.insert(0,str(ROOT));sys.exit(main())
