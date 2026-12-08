@@ -1,4 +1,4 @@
-"""Read-only native-case output migration audit; optional local JSON export.
+"""Read-only output migration audit with optional local JSON and Excel reports.
 
 Run from the updated checkout on Windows:
   python tools/audit_stage_output_migration.py "D:\\Thesis Opensees\\ETABS 11-14-2026\\3"
@@ -22,9 +22,14 @@ if str(_ROOT) not in sys.path:
 
 from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
 from components.inputs.output_contract import (
-    atomic_json, inspect_case_manifest, iter_stage_case_runs, style_workbook,
+    atomic_json, create_case_run, inspect_case_manifest, iter_stage_case_runs,
+    record_case_status, style_workbook,
 )
-from components.inputs.output_layout import STAGE_FOLDERS, AUXILIARY_FOLDERS, export_root_for
+from components.inputs.output_layout import (
+    STAGE_FOLDERS, AUXILIARY_FOLDERS, export_root_for, saved_project_v156_root,
+)
+
+_HISTORICAL_SCOPE = "HISTORICAL_SAVED_PROJECT_V156"
 
 _LINK_PROBLEMS = {
     "STAGE": "SYMLINKED_STAGE_ROOT_REFUSED",
@@ -42,7 +47,11 @@ def audit_stage_migration(export_dir):
     This reports what is present, not whether the stage's producer was
     migrated, solver converged or the model satisfies NBC 105:2025.
     """
-    root=export_root_for(require_unlinked_export_path(export_dir))
+    selected = require_unlinked_export_path(export_dir)
+    archive = saved_project_v156_root(selected)
+    if archive is not None and not selected.is_dir():
+        raise NotADirectoryError(selected)
+    root = archive if archive is not None else export_root_for(selected)
     if not root.is_dir():
         raise NotADirectoryError(root)
     stages=[]
@@ -88,6 +97,7 @@ def audit_stage_migration(export_dir):
         "schema":"THESIS_LIVE_STAGE_OUTPUT_MIGRATION_AUDIT_V1",
         "created_utc":datetime.now(timezone.utc).isoformat(),
         "export_root":str(root),
+        "source_scope": _HISTORICAL_SCOPE if archive is not None else "SELECTED_EXPORT",
         "assessment":"FILESYSTEM_ONLY_NOT_SOLVER_OR_ETABS_EQUIVALENCE",
         "legacy_analysis_root_exists":legacy.is_dir(),
         "legacy_linear_th_root_exists":(root/"06_LINEAR_TH").is_dir(),
@@ -114,7 +124,7 @@ def audit_stage_migration(export_dir):
         "native_checks_required":[
             "Windows Tkinter GUI opening and close/stop for all stage modules",
             "ETABS source identity and original assignment/Excel SHA unchanged",
-            "32/76/97 foundation-support comparison with six-component reactions",
+            "32 physical foundation supports and 44 wall-mesh points; six-component reactions and separate 76/97-point sensitivity runs",
             "MESH_04/08/16 independent gravity solves and recovered shell-frame forces",
             "ULS/SLS modal and MRSM/ESM cases, drift, mass and force scaling",
             "Nonlinear RC wall/brace/device calibration and NLTHA full readiness",
@@ -171,7 +181,8 @@ def export_uniform_inventory_excel(report, target):
     readme=book.create_sheet("Read first")
     readme.append(("Field","Meaning"))
     readme.append(("Scope","Filesystem output consistency; not a structural analysis"))
-    readme.append(("Source","Selected ETABS export folder; absolute local paths omitted"))
+    readme.append(("Source","Selected folder; absolute local paths omitted"))
+    readme.append(("Source scope", report.get("source_scope", "SELECTED_EXPORT")))
     readme.append(("Engineering acceptance","NOT ESTABLISHED BY FILE AUDIT"))
     readme.append(("Missing results","Not zero response; a separate native run is needed"))
     readme.append(("Solver completion","Does not establish full record duration, force equilibrium or code compliance"))
@@ -187,27 +198,53 @@ def export_uniform_inventory_excel(report, target):
     return dest
 
 
+def _write_managed_audit(report, output_root):
+    owner = require_unlinked_export_path(output_root)
+    run = create_case_run(owner, "SOFTWARE_DIAGNOSTICS", "STAGE_OUTPUT_MIGRATION_AUDIT",
+                          state="SOURCE_ONLY")
+    target = run / "02_RESULTS" / "Stage_Output_Audit.json"
+    workbook = run / "03_EXCEL" / "Stage_Output_Audit.xlsx"
+    try:
+        export_uniform_inventory_excel(report, workbook)
+        atomic_json(target, report)
+    except (OSError, ValueError, ImportError) as exc:
+        record_case_status(run, "FAILED", message=str(exc))
+        raise
+    record_case_status(run, "PREFLIGHT_ONLY_NO_SOLVER_RUN")
+    return target, workbook
+
 
 def main(argv=None):
     """[REF docs/source/components/inputs/output_contract.py.md] Local CLI."""
     parser=argparse.ArgumentParser(description="Audit output folders; no native solver")
-    parser.add_argument("export_root",help="Existing ETABS export case folder")
-    parser.add_argument("--write",action="store_true",help="Save local diagnostics JSON")
+    parser.add_argument("export_root", help="Existing ETABS export or historical V156 folder")
+    parser.add_argument("--write", action="store_true", help="Save local diagnostics JSON and Excel")
+    parser.add_argument("--output-root", help="Existing writable owner for a managed audit run")
     args=parser.parse_args(argv)
+    if args.output_root and not args.write:
+        parser.error("--output-root requires --write")
     report=audit_stage_migration(args.export_root)
+    if report["source_scope"] == _HISTORICAL_SCOPE:
+        if args.write and not args.output_root:
+            parser.error("Saved_Project_V156 is read-only; choose a separate --output-root")
+        print("Source scope: historical V156 snapshot")
     for entry in report["stages"]:
         print(f"{entry['directory']}: present={entry['exists']} "
               f"manifested_runs={entry['run_manifest_count']} "
               f"statuses={entry['solver_status_counts']}")
     print("Audit is FILESYSTEM ONLY; not ETABS/OpenSees or NBC acceptance.")
-    if args.write:
+    if args.output_root:
+        target, workbook = _write_managed_audit(report, args.output_root)
+        print("Local audit JSON:", target)
+        print("Uniform stage and case Excel:", workbook)
+    elif args.write:
         root=export_root_for(args.export_root)
         out=root/"09_SOFTWARE_DIAGNOSTICS"/"MIGRATION_AUDITS"
         # Match the writer-audit publisher: refuse linked destinations
         # rather than writing private project paths outside this export case.
         run_parent=out/"RUNS"
         for directory in (out.parent,out,run_parent):
-            if directory.is_symlink():
+            if is_linked_path(directory):
                 raise ValueError("Refusing linked migration-audit output directory: "+str(directory))
         stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
         run=run_parent/stamp
