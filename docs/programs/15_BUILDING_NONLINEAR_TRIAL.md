@@ -17,6 +17,15 @@ Review the program's actual run logs, input assumptions, generated files and sol
 
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
 
-## 2026-12-05 — recovered history numerical integrity (Module 27)
+## Recover a saved trial
 
-Before copying a saved orientation history or generating recovery plots and summary, reuse `verify_numeric_accepted_row` from the existing full-record gate to reject nonfinite values in every parsed numeric channel (including non-roof channels), not only `time_s`. Empty histories and non-increasing timestamps remain rejected. Valid finite response values, CSV input, postprocessing outputs and diagnostic status are unchanged. The recovery directory may already have been created, and earlier valid orientations may have been recovered before a later invalid one; this is not transactional multi-orientation publication. No solver, time-step, load, material or acceptance policy change. Regression: `tests/verify_v168_diagnostics.py`.
+Select the assembled export, click **Recover report from saved trial**, and choose the original run folder. The run must contain `RunConfig.json`, `ASSUMPTIONS_NOT_DESIGN.json`, `isolated_model/OpenSees_Complete_Model_Data_V118.json`, and at least one configured orientation CSV. Recovery reads the original run and writes a new case beneath the selected export at `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/SAVED_TRIAL_RECOVERY/<run-id>/`.
+
+| Path within the new run | Contents |
+| --- | --- |
+| `00_INPUT_SOURCE/CASE_MANIFEST.json` | Recovery publication status and solver scope |
+| `02_RESULTS/Recovered_Summary.json` | Saved input hashes, recovered orientation summaries and missing orientations |
+| `02_RESULTS/<orientation>/` | Original CSV bytes and the calculated per-orientation summary |
+| `04_FIGURES/<orientation>/` | Recovered roof history and building response plots |
+
+The summary records how far the accepted history reaches. Confirm original solver termination, convergence and full-record eligibility from the original run evidence. The [V140 archive](../../Recovered_1s_Trial_V140/README.md) is an example of postprocessing a saved one-second trial. Selecting a history in the response viewer displays it without exporting files. Use **Save plot…** to write a PNG or PDF to a new filename.

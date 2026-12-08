@@ -1,9 +1,13 @@
 import importlib.util
+import hashlib
 import json
+import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 
@@ -30,6 +34,111 @@ class V168DiagnosticsTests(unittest.TestCase):
             (np.array([1.0, 2.0]), 0.01, "g"),
             (np.array([3.0, 4.0]), 0.01, "m/s2"),
         ]
+
+    def saved_trial(self, root, orientations=("XY",)):
+        source = root / "original"
+        model = source / "isolated_model"
+        model.mkdir(parents=True)
+        (source / "RunConfig.json").write_text(json.dumps({
+            "orientations": orientations, "duration_s": 1.0}), encoding="utf-8")
+        (source / "ASSUMPTIONS_NOT_DESIGN.json").write_text(json.dumps({
+            "scope": "TEST_ONLY"}), encoding="utf-8")
+        (model / "OpenSees_Complete_Model_Data_V118.json").write_text(json.dumps({
+            "diaphragms": [{"master_xyz": [0, 0, 95], "storey_number": 25}]}),
+            encoding="utf-8")
+        return source
+
+    def test_recovery_publishes_archived_xy_history_to_new_diagnostics_case(self):
+        from PIL import Image
+
+        archive = ROOT / "Recovered_1s_Trial_V140"
+        archived_case = json.loads((archive / "XY" / "Case_Summary.json").read_text())
+        filename = "Building_Nonlinear_history.csv"
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = self.saved_trial(root, ("XY", "YX"))
+            (source / "XY").mkdir()
+            history = source / "XY" / filename
+            shutil.copyfile(archive / "XY" / filename, history)
+            original = history.read_bytes()
+            report = recover_saved_report(source, project=root)
+            results = Path(report["result_directory"])
+            self.assertEqual(results.parent.parent, root / (
+                "09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/SAVED_TRIAL_RECOVERY"))
+            self.assertEqual(report["missing_orientations"], ["YX"])
+            case = report["cases"][0]
+            for key in ("accepted_rows", "recorded_time_s", "peak_roof_UX_m", "peak_roof_UY_m"):
+                self.assertEqual(case[key], archived_case[key])
+            self.assertEqual(case["source_history_sha256"], hashlib.sha256(original).hexdigest())
+            self.assertEqual((results / "XY" / filename).read_bytes(), original)
+            self.assertEqual(history.read_bytes(), original)
+            manifest = json.loads((results.parent / "00_INPUT_SOURCE/CASE_MANIFEST.json").read_text())
+            self.assertEqual(manifest["solver_status"], "PREFLIGHT_ONLY_NO_SOLVER_RUN")
+            self.assertEqual(manifest["structural_acceptance"], "NOT_VERIFIED")
+            with Image.open(results.parent / "04_FIGURES/XY/Recovered_Roof_History.png") as image:
+                image.verify()
+
+    def test_recovery_does_not_overwrite_destination_or_publish_a_failed_bundle(self):
+        history_name = "Building_Nonlinear_history.csv"
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = self.saved_trial(root, ("XY", "YX"))
+            for orientation in ("XY", "YX"):
+                (source / orientation).mkdir()
+                (source / orientation / history_name).write_text(
+                    "time_s,Storey_25_UX_m,Storey_25_UY_m\n0,0,0\n1,0.1,0.2\n")
+            reused = root / "reused"
+            reused.mkdir()
+            old = reused / "Recovered_Summary.json"
+            old.write_text("previous bundle")
+            with self.assertRaises(FileExistsError):
+                recover_saved_report(source, reused)
+            self.assertEqual(old.read_text(), "previous bundle")
+            for destination in ({"output_dir": root / "new"}, {"project": root}):
+                with patch("OpenSees_Building_Response_V144.plot_response",
+                           side_effect=[None, RuntimeError("second orientation failed")]):
+                    with self.assertRaisesRegex(RuntimeError, "second orientation failed"):
+                        recover_saved_report(source, **destination)
+            self.assertEqual(list((root / "new").iterdir()), [])
+            diagnostics = root / "09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/SAVED_TRIAL_RECOVERY"
+            case, = diagnostics.iterdir()
+            manifest = json.loads((case / "00_INPUT_SOURCE/CASE_MANIFEST.json").read_text())
+            self.assertEqual(manifest["solver_status"], "FAILED")
+            self.assertEqual(list((case / "02_RESULTS").iterdir()), [])
+            self.assertEqual(list((case / "04_FIGURES").iterdir()), [])
+
+    def test_recovery_rejects_missing_and_ambiguous_csv_before_publishing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = self.saved_trial(root)
+            with self.assertRaisesRegex(ValueError, "No configured orientation"):
+                recover_saved_report(source, root / "missing")
+            (source / "XY").mkdir()
+            history = source / "XY" / "Building_Nonlinear_history.csv"
+            history.write_text("time_s,Storey_25_UX_m,Storey_25_UX_m,Storey_25_UY_m\n0,0,1,0\n")
+            with self.assertRaisesRegex(ValueError, "duplicate.*columns"):
+                recover_saved_report(source, root / "ambiguous")
+            self.assertFalse((root / "ambiguous" / "Recovered_Summary.json").exists())
+
+    def test_saved_response_viewer_opens_without_an_implicit_export(self):
+        from OpenSees_Building_Response_V144 import launch
+
+        root = ROOT / "Recovered_1s_Trial_V140"
+        history = root / "XY" / "Building_Nonlinear_history.csv"
+        widgets = SimpleNamespace(Frame=MagicMock(), Combobox=MagicMock(),
+                                  Button=MagicMock(), Label=MagicMock())
+        tk = SimpleNamespace(Toplevel=MagicMock(), StringVar=MagicMock(), ttk=widgets,
+                             filedialog=MagicMock(), messagebox=MagicMock())
+        tk.StringVar.return_value.get.return_value = str(history)
+        ui = SimpleNamespace(embed_figures=MagicMock())
+        with patch.dict(sys.modules, {"tkinter": tk, "OpenSees_Research_UI_V123": ui}):
+            with patch("OpenSees_Building_Response_V144.figure") as figure:
+                with patch("OpenSees_Building_Response_V144.plot_response") as export:
+                    launch(None, root)
+        figure.assert_called_once_with(str(history))
+        ui.embed_figures.assert_called_once()
+        export.assert_not_called()
+        figure.return_value.savefig.assert_not_called()
 
     def test_probe_axis_and_orientation_preserve_only_selected_motion(self):
         xy = diagnostic_record_inputs(self.records, "XY", "X")
