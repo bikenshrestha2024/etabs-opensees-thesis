@@ -72,6 +72,8 @@ The V159 material profile audit can publish a fresh `09_SOFTWARE_DIAGNOSTICS/RUN
 
 The V160 sparse modal audit can publish a fresh `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/SPARSE_MODAL_ARCHIVE/` case. It retains the native and regression logs, targeted checks and migrated release note in their standard folders. [V160 archive audit](source/tools/audit_sparse_modal_archive.py.md)
 
+The Lu wall archive audit can publish a fresh `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/LU_WALL_ARCHIVE/` case. It preserves the original partial CSV, report, matrix and figure, and records their status in a separate audit report. [Lu wall archive audit](source/tools/audit_lu_wall_archive.py.md)
+
 ## Canonical `07_EXPORT_ZIP` owner (2026-11-22)
 
 New local review ZIPs use the owning `07_EXPORT_ZIP` destination. Compact Modal runs use the stage folder's ZIP destination. Historical Modal runs use their case-local destination. Gravity, mesh diagnostics, ESM, MRSM, LTHA, NLTHA and independent native checks follow their existing stage or run publication contracts. See the [cross-module migration and security contract](architecture/20261122_CANONICAL_REVIEW_ZIP_ROUTING.md).

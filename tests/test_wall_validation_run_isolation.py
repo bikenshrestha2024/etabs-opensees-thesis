@@ -161,6 +161,38 @@ def test_failed_routes_do_not_claim_equilibrium(tmp_path, fake_route, monkeypatc
     assert report['routes']['kolozvari2023']['status']=='FAILED'
 
 
+def test_wall_figure_labels_failed_history_and_unselected_route(tmp_path, fake_route, monkeypatch):
+    import matplotlib.pyplot as plt
+    from matplotlib.figure import Figure
+    from components.validation import wall_validation
+
+    def fail_with_partial(out, full):
+        assert full is True
+        wall_validation.write_csv(out / 'lu_numerical_history.csv', [
+            {'displacement_m': 0., 'base_shear_kN': 0.},
+            {'displacement_m': -.00005, 'base_shear_kN': -69.},
+        ])
+        raise RuntimeError('synthetic Lu cyclic failure')
+
+    monkeypatch.setattr(wall, 'lu', fail_with_partial)
+    closed = []
+    original_close = plt.close
+
+    def capture(figure=None):
+        if isinstance(figure, Figure):
+            closed.append(figure)
+        return original_close(figure)
+
+    monkeypatch.setattr(plt, 'close', capture)
+    report = wall.run(tmp_path / 'partial', route='lu2015', full=True)
+    assert report['routes']['lu2015']['status'] == 'FAILED'
+    esfi, lu = closed[-1].axes
+    assert 'Not run' in esfi.get_title()
+    assert not esfi.axison
+    assert 'Failed' in lu.get_title()
+    assert [line.get_label() for line in lu.lines] == ['Partial numerical response (2 samples)', 'Published test, mm/kN']
+
+
 @pytest.mark.parametrize('displacement,shear',[(float('nan'),1),(1,float('inf'))])
 def test_nonfinite_sample_keeps_only_prior_finite_rows(tmp_path,displacement,shear):
     rows=[dict(displacement_m=0.,base_shear_kN=0.)]

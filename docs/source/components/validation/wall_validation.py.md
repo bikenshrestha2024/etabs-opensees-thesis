@@ -14,6 +14,8 @@ Document original ETABS export path/SHA, declared kN-m-s model units, stress con
 ## Outputs and failure conditions
 
 The standalone GUI and CLI share a managed `WALL_VALIDATION` case and a child process that captures native stdout and stderr. The worker claims the case before starting. The parent records a premature exit when the child has left a created or running manifest. A failed route remains in `02_RESULTS/wall_validation.json` alongside successful route results. Figures go to `04_FIGURES`. Direct `run(out, ...)` and CLI `--output` retain the flat layout. [Wall diagnostics output](../../../programs/07_WALL_VALIDATION.md#managed-wall-diagnostics)
+
+A failed route is identified in the figure title. A saved partial curve shows its sample count in the legend. If the solver produced no numerical history, the panel says so, and the Lu reference remains labelled as the published test when available. A route omitted from the run has its axes hidden and displays `Not run`. [Historical Lu audit](../../tools/audit_lu_wall_archive.py.md)
 Capture source commit SHA, model/ground-motion fingerprint, ULS/SLS, record orientation, completed physical duration, solver diagnostics, exception traceback and linked reports. Mark failed or truncated runs and do not include them in thesis rankings.
 
 ## Research and standards

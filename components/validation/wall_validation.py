@@ -254,16 +254,28 @@ def run(out,route='both',full=False,*,figure_dir=None):
  import matplotlib;matplotlib.use('Agg')
  import matplotlib.pyplot as plt
  fig,axes=plt.subplots(1,2,figsize=(11,4.5))
- for ax,name,title in zip(axes,['esfi','lu'],['E-SFI: PEER material patch, not SD-06','Lu: official boundary specimen']):
+ for ax,name,route_key,title in zip(axes,('esfi','lu'),('kolozvari2023','lu2015'),
+                                   ('E-SFI: PEER material patch','Lu: official boundary specimen'),strict=True):
+  outcome=report['routes'].get(route_key)
+  if outcome is None:
+   ax.set_title(title+'\nNot run')
+   ax.set_axis_off()
+   continue
+  failed=outcome['status']=='FAILED'
   f=out/(name+'_numerical_history.csv')
   if f.exists():
    with f.open(encoding='utf-8-sig') as s:rows=list(csv.DictReader(s))
-   ax.plot([1000*float(r['displacement_m']) for r in rows],[float(r['base_shear_kN']) for r in rows])
+   label=f'Partial numerical response ({len(rows)} samples)' if failed else 'Numerical response'
+   ax.plot([1000*float(r['displacement_m']) for r in rows],[float(r['base_shear_kN']) for r in rows],label=label)
+  elif failed:
+   ax.text(.03,.87,'No saved numerical history',transform=ax.transAxes,va='top')
   if name=='lu' and reference_values:
    x,y=zip(*reference_values)
-   ax.plot(x,y,color='gray',alpha=.6,label='Published test, mm/kN');ax.legend()
+   ax.plot(x,y,color='gray',alpha=.6,label='Published test, mm/kN')
   elif name=='lu' and report.get('lu_plot_reference',{}).get('status')=='UNAVAILABLE':
    ax.text(.03,.97,'Published reference unavailable',transform=ax.transAxes,va='top')
+  if ax.lines:ax.legend()
+  if failed:title+='\nFailed — see route report'
   ax.set(title=title,xlabel='Displacement (mm)',ylabel='Base shear (kN)');ax.grid()
  try:
   fig.tight_layout();fig.savefig(figure,dpi=140)
