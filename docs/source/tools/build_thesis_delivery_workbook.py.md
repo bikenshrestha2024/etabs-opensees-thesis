@@ -19,6 +19,17 @@ python tools/build_thesis_delivery_workbook.py --evidence-root "$evidenceRoot" `
 
 The scanner skips linked files and directories. Invalid manifests retain a link and the check issues, with solver status `UNKNOWN` and engineering state `NOT_VERIFIED`. A valid manifest confirms run structure. Use the original source and response artifacts for engineering decisions. Unreadable Stage 38 status files remain visible and invalid endpoint values are blank. Historical outputs without case manifests are still listed in **Files** and, when they have a Stage 38 status, **Saved runs**. Workbook links use the machine's paths. [Output layout](../../OUTPUT_FOLDER_STANDARD.md) · [Thesis workflow](../../00_THESIS_DELIVERY_INDEX.md)
 
+## Recheck one original ETABS export
+
+Select the original export root and its source EDB together. Keep the receipt and assembly report in their original locations under that export. Generate a new private workbook.
+
+```powershell
+python tools/build_thesis_delivery_workbook.py --evidence-root "$evidenceRoot" `
+  --source-export "$exportRoot" --source-edb "$originalEdb" --output "$newWorkbook"
+```
+
+The **Selected source** sheet hashes the EDB, checks the original import receipt against the assembly report and EDB, and separately reads the model-aligned workbook through its existing registration. An incomplete marker takes precedence over an older receipt. An absent receipt, report or registration gets its own status. Failed checks carry diagnostics, and each row retains engineering acceptance `NOT_VERIFIED`. The dated **Input provenance** sheet stays available for reference. [Input-provenance review](../../../REVIEW_MAIN/00_INPUT_PROVENANCE/REVIEW.md)
+
 ## Verify local response packages
 
 Add `--verify-response-packages` to check the Stage 38 receipts and response ZIPs found under the selected evidence root. This uses the Stage 38 verifier to compare the solver-status and archive SHA-256 digests and the archived XY/YX identities and endpoints. The workbook reports `TRUNCATED_DIAGNOSTIC` or `FULL_RECORD_NUMERICAL_SCREEN` only after verification. Rows with an absent receipt, missing local ZIP or failed check retain their own status and details.

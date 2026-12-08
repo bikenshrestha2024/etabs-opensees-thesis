@@ -16,6 +16,7 @@ from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment
 from openpyxl.utils import get_column_letter
+from openpyxl.utils.exceptions import InvalidFileException
 from openpyxl.worksheet.hyperlink import Hyperlink
 
 
@@ -24,7 +25,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path  # noqa: E402
+from components.inputs.model_aligned_reference import MANIFEST, verified_reference  # noqa: E402
 from components.inputs.output_contract import inspect_case_manifest, stage_new_report_bundle, style_workbook  # noqa: E402
+from components.inputs.project_output_layout import (  # noqa: E402
+    IMPORT_COMPLETION, has_incomplete_import, require_import_root, sha256_file, verify_import_completion,
+)
 from components.nonlinear_time_history.lot_comparison import (  # noqa: E402
     ORIENTATIONS, RESPONSE_RECEIPT_FILE, STATUS_FILE, verify_linked_response_package,
 )
@@ -36,6 +41,7 @@ FILE_TYPES = {".csv", ".docx", ".ebk", ".edb", ".et", ".$et", ".gz", ".json", ".
               ".md", ".pdf", ".png", ".py", ".txt", ".xlsx", ".zip"}
 CASE_MANIFEST = Path("00_INPUT_SOURCE", "CASE_MANIFEST.json")
 INPUT_PROVENANCE = ROOT / "REVIEW_MAIN/00_INPUT_PROVENANCE/SOURCE_FINGERPRINT_REVIEW.csv"
+ASSEMBLY_REPORT = "OpenSees_Complete_Export_Report_V118.json"
 
 
 def _catalog(directory):
@@ -139,7 +145,68 @@ def _managed_runs(sheet, root, paths):
     return manifests
 
 
-def _workbook(evidence, attachments, output, *, verify_packages=False):
+def _selected_transfer(export, edb_sha):
+    """Reconcile a selected EDB digest with the native receipt and report.
+
+    [REF docs/source/tools/build_thesis_delivery_workbook.py.md]
+    """
+    if has_incomplete_import(export):
+        return "IMPORT_INCOMPLETE", None, "An incomplete import marker is present."
+    try:
+        receipt = require_unlinked_export_path(export / IMPORT_COMPLETION)
+        if not receipt.is_file():
+            return "RECEIPT_NOT_AVAILABLE", None, "The source export has no completion receipt."
+        report = require_unlinked_export_path(export / ASSEMBLY_REPORT)
+        if not report.is_file():
+            return "REPORT_NOT_AVAILABLE", None, "The source export has no assembly report."
+        completion = verify_import_completion(export, report_name=report.name, report_sha256=sha256_file(report))
+        if completion is None or has_incomplete_import(export):
+            raise ValueError("The import evidence changed during the readback.")
+        if completion["source_edb_sha256"] != edb_sha:
+            raise ValueError("Selected EDB SHA-256 differs from the completion receipt.")
+    except (OSError, ValueError) as exc:
+        return "CHECK_FAILED", None, str(exc)
+    return "MATCHED_RECEIPT", completion, "Receipt, assembly report and selected EDB hashes agree."
+
+
+def _write_selected_source(sheet, export, edb):
+    """Add the private readback without altering earlier recorded provenance.
+
+    [REF docs/source/tools/build_thesis_delivery_workbook.py.md]
+    """
+    edb_sha = sha256_file(edb)
+    status, completion, detail = _selected_transfer(export, edb_sha)
+    receipt = export / IMPORT_COMPLETION
+    report = export / ASSEMBLY_REPORT
+    registration = export / "00_SOURCE_MANIFEST" / MANIFEST
+    try:
+        reference = verified_reference(export)
+        if reference is None:
+            workbook_result = ("WORKBOOK_NOT_REGISTERED", None, "No model-aligned registration was found.")
+        else:
+            if reference["source_edb_sha256"] != edb_sha:
+                raise ValueError("Selected EDB SHA-256 differs from the workbook registration.")
+            workbook_result = ("MATCHED_REGISTRATION", reference["workbook_sha256"],
+                               f"Registered workbook and source model revalidated for {reference['limit_state']}.")
+            registration = Path(reference["workbook_path"])
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, BadZipFile, InvalidFileException) as exc:
+        workbook_result = ("CHECK_FAILED", None, str(exc))
+    if sha256_file(require_unlinked_export_path(edb)) != edb_sha:
+        raise ValueError("Selected EDB changed while building the register. Retry with a stable source copy.")
+
+    proved_hashes = completion or {}
+    _append(sheet, ("Artifact", "Check", "SHA-256", "Basis", "Engineering acceptance"))
+    for name, path, result in (
+        ("Selected EDB", edb, ("LOCAL_BYTES_HASHED", edb_sha, str(edb))),
+        ("ETABS import receipt", receipt, (status, proved_hashes.get("receipt_sha256"), detail)),
+        ("Elastic assembly report", report, (status, proved_hashes.get("assembly_report_sha256"), detail)),
+        ("Model-aligned workbook", registration, workbook_result),
+    ):
+        unlinked = all(not is_linked_path(part) for part in (path, *path.parents))
+        _append(sheet, (name, *result, "NOT_VERIFIED"), {1: path} if unlinked and path.is_file() else None)
+
+
+def _workbook(evidence, attachments, output, *, verify_packages=False, selected_source=None):
     root, evidence_files = _catalog(evidence)
     catalogs = [("Evidence", root, evidence_files)]
     if attachments is not None:
@@ -189,6 +256,12 @@ def _workbook(evidence, attachments, output, *, verify_packages=False):
     _append(provenance, provenance_fields)
     for record in _rows(INPUT_PROVENANCE):
         _append(provenance, tuple(record[field] or None for field in provenance_fields))
+    if selected_source is not None:
+        selected = book.create_sheet("Selected source")
+        _write_selected_source(selected, *selected_source)
+        _append(start, ("Selected source", "Open sheet", "Fresh local readback of the selected export and EDB."))
+        link = start.cell(start.max_row, 2)
+        link.hyperlink = Hyperlink(ref=link.coordinate, location="'Selected source'!A1")
 
     runs = book.create_sheet("Saved runs")
     headers = ("Case path", "Saved status", "Reported XY (s)", "Reported YX (s)", "Receipt", "Status file")
@@ -269,13 +342,27 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, required=True, help="New private .xlsx filename")
     parser.add_argument("--verify-response-packages", action="store_true",
                         help="Check Stage 38 response archives inside the selected local evidence")
+    parser.add_argument("--source-export", type=Path, help="Check one existing ETABS export against --source-edb")
+    parser.add_argument("--source-edb", type=Path, help="Original ETABS .edb to compare to the selected export")
     options = parser.parse_args(argv)
+    if (options.source_export is None) != (options.source_edb is None):
+        parser.error("--source-export and --source-edb must be supplied together")
+    selected_source = None
+    if options.source_export is not None:
+        try:
+            export = require_import_root(options.source_export)
+            edb = require_unlinked_export_path(options.source_edb).resolve(strict=True)
+            if not export.is_dir() or not edb.is_file() or edb.suffix.casefold() != ".edb":
+                raise ValueError("Select an existing export root and original .edb file.")
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        selected_source = (export, edb)
     output = require_unlinked_export_path(options.output)
     if output.suffix.lower() != ".xlsx":
         parser.error("--output must be a new .xlsx file")
     with stage_new_report_bundle(output.parent, (output.name,)) as (_, staged):
         workbook = _workbook(options.evidence_root, options.attachments_root, output.resolve(),
-                             verify_packages=options.verify_response_packages)
+                             verify_packages=options.verify_response_packages, selected_source=selected_source)
         workbook.save(staged / output.name)
         workbook.close()
     print(output.resolve())

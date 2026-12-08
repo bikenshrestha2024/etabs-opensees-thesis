@@ -1,7 +1,7 @@
 {
   "source": "LITERATURE/tools/audit_source_citations.py",
   "method": "git ls-files",
-  "files_scanned": 2325,
+  "files_scanned": 2326,
   "reference_occurrences_with_category_expansion": 3443,
   "distinct_reference_strings": 628,
   "unmatched_doi_count": 59,
