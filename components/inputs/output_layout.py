@@ -76,6 +76,18 @@ def export_root_for(source_path):
     return boundary.parent if boundary is not None else source
 
 
+def saved_project_v156_root(path):
+    """Find the named historical snapshot containing a resolved path.
+
+    [REF docs/source/components/inputs/output_layout.py.md]
+    The reserved directory name also identifies copied snapshots and the
+    centralized Excel archive. Return the outermost match or None.
+    """
+    resolved = Path(path).expanduser().resolve()
+    return next((folder for folder in (*reversed(resolved.parents), resolved)
+                 if folder.name.casefold() == "saved_project_v156"), None)
+
+
 
 def canonical_stage_folder(stage):
     """[REF docs/source/components/inputs/output_layout.py.md]

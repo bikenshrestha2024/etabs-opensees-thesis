@@ -5,12 +5,66 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from components.inputs.output_contract import create_case_run, record_case_status
-from tools.audit_stage_output_migration import audit_stage_migration
+from components.inputs.output_contract import create_case_run, inspect_case_manifest, record_case_status
+from tools.audit_stage_output_migration import audit_stage_migration, main
 
 
 class NativeStageMigrationAuditTests(unittest.TestCase):
+    def test_saved_project_audit_uses_a_separate_managed_owner(self):
+        from openpyxl import load_workbook
+
+        with tempfile.TemporaryDirectory() as td:
+            workspace = Path(td)
+            archive = workspace / "Saved_Project_V156"
+            results = archive / "OpenSees_Analysis_Results" / "Case_Review_V142"
+            results.mkdir(parents=True)
+            scratch = workspace / "audit_owner"
+            scratch.mkdir()
+            before = set(archive.rglob("*"))
+
+            report = audit_stage_migration(results)
+            self.assertEqual(report["source_scope"], "HISTORICAL_SAVED_PROJECT_V156")
+            self.assertTrue(report["legacy_analysis_root_exists"])
+            with self.assertRaisesRegex(SystemExit, "2"):
+                main([str(results), "--write"])
+            with self.assertRaisesRegex(ValueError, "read-only historical"):
+                main([str(archive), "--write", "--output-root", str(results)])
+            with self.assertRaisesRegex(ValueError, "read-only historical"):
+                create_case_run(results, "GRAVITY", "ARCHIVE")
+
+            main([str(results), "--write", "--output-root", str(scratch)])
+            parent = scratch / "09_SOFTWARE_DIAGNOSTICS" / "RUNS" / "SOURCE_ONLY" / "STAGE_OUTPUT_MIGRATION_AUDIT"
+            run, = parent.iterdir()
+            saved = json.loads((run / "02_RESULTS" / "Stage_Output_Audit.json").read_text(encoding="utf-8"))
+            self.assertEqual(saved["source_scope"], report["source_scope"])
+            case = inspect_case_manifest(run)
+            self.assertTrue(case["valid"], case["issues"])
+            self.assertEqual(case["solver_status"], "PREFLIGHT_ONLY_NO_SOLVER_RUN")
+            self.assertEqual(case["engineering_acceptance"], "NOT_VERIFIED")
+            workbook = load_workbook(run / "03_EXCEL" / "Stage_Output_Audit.xlsx", read_only=True)
+            try:
+                self.assertIn(("Source scope", report["source_scope"]),
+                              list(workbook["Read first"].values))
+            finally:
+                workbook.close()
+            self.assertEqual(set(archive.rglob("*")), before)
+
+    def test_managed_audit_records_workbook_failure_without_report(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            with (patch("tools.audit_stage_output_migration.export_uniform_inventory_excel",
+                        side_effect=OSError("workbook save failed")),
+                  self.assertRaisesRegex(OSError, "workbook save failed")):
+                main([str(root), "--write", "--output-root", str(root)])
+            parent = root / "09_SOFTWARE_DIAGNOSTICS" / "RUNS" / "SOURCE_ONLY" / "STAGE_OUTPUT_MIGRATION_AUDIT"
+            run, = parent.iterdir()
+            case = inspect_case_manifest(run)
+            self.assertTrue(case["valid"], case["issues"])
+            self.assertEqual(case["solver_status"], "FAILED")
+            self.assertFalse((run / "02_RESULTS" / "Stage_Output_Audit.json").exists())
+
     def test_dry_run_and_explicit_write_are_separate(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
@@ -106,7 +160,6 @@ class NativeStageMigrationAuditTests(unittest.TestCase):
             self.assertFalse((root/"09_SOFTWARE_DIAGNOSTICS").exists())
 
     def test_write_refuses_linked_migration_audit_destinations(self):
-        from tools.audit_stage_output_migration import main
         for segment in ("09_SOFTWARE_DIAGNOSTICS",
                         "09_SOFTWARE_DIAGNOSTICS/MIGRATION_AUDITS",
                         "09_SOFTWARE_DIAGNOSTICS/MIGRATION_AUDITS/RUNS"):

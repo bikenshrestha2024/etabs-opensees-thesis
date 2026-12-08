@@ -21,7 +21,9 @@ from numbers import Integral, Real
 from pathlib import Path
 from uuid import uuid4
 
-from components.inputs.output_layout import ALL_STAGE_FOLDERS, canonical_stage_folder, export_root_for
+from components.inputs.output_layout import (
+    ALL_STAGE_FOLDERS, canonical_stage_folder, export_root_for, saved_project_v156_root,
+)
 
 # Same layout for every newly adopted producing stage; existing consumers may
 # continue reading their original paths until complete migration.
@@ -367,6 +369,9 @@ def create_case_run(export_dir, stage, case_id, *,
     """
     from components.inputs.export_mirror import is_linked_path
 
+    archive = saved_project_v156_root(export_dir)
+    if archive is not None:
+        raise ValueError(f"Refusing run output inside the read-only historical archive: {archive}")
     root = export_root_for(export_dir)
     if not root.is_dir():
         raise NotADirectoryError(str(root))
