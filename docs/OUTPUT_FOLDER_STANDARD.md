@@ -68,6 +68,8 @@ The V144 exploratory gravity audit publishes its optional JSON report in a fresh
 
 The V150 material validation audit can publish a fresh `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/MATERIAL_VALIDATION_ARCHIVE/` case. Native logs go to `01_LOGS`, reports and tables to `02_RESULTS`, plots to `04_FIGURES`, and review records to `06_REVIEW`. [V150 archive audit](source/tools/audit_material_validation_archive.py.md)
 
+The V159 material profile audit can publish a fresh `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/MATERIAL_PROFILE_ARCHIVE/` case. It reunites byte copies of centralized workbooks with their case histories and keeps the archived worker status separate from the audit findings. [V159 archive audit](source/tools/audit_material_profile_archive.py.md)
+
 ## Canonical `07_EXPORT_ZIP` owner (2026-11-22)
 
 New local review ZIPs use the owning `07_EXPORT_ZIP` destination. Compact Modal runs use the stage folder's ZIP destination. Historical Modal runs use their case-local destination. Gravity, mesh diagnostics, ESM, MRSM, LTHA, NLTHA and independent native checks follow their existing stage or run publication contracts. See the [cross-module migration and security contract](architecture/20261122_CANONICAL_REVIEW_ZIP_ROUTING.md).
