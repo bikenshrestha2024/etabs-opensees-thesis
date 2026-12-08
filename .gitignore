@@ -47,6 +47,7 @@ ETABS_ANALYSIS_ROWS.private.sqlite3*
 /09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/SAVED_TRIAL_RECOVERY/
 /09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/V141_SLAB_BENCHMARK/
 /09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/RESEARCH_COMPONENT_BASELINES/
+/09_SOFTWARE_DIAGNOSTICS/STARTUP_LOGS/
 
 # Project-specific mesh connectivity/viewer exports contain geometry, sections,
 # node incidences and potentially source identifiers. Keep private to export case.
