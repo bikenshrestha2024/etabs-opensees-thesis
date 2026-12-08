@@ -3052,7 +3052,7 @@ class App:
                                  str(exc),parent=self.root)
 
     def _open_component_results(self):
-        """Route managed component baselines to the selected export when available."""
+        """Route component results to the selected export. [REF docs/programs/08_COMPONENT_RESULTS.md]"""
         from components.inputs.output_layout import existing_export_root
         from components.validation.research_results_gui import launch
 

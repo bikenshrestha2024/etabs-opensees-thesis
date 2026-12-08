@@ -6,7 +6,7 @@ from components.validation.component_baselines import (
 )
 
 def latest(project=None):
- """Find the newest published managed run, with legacy discovery as fallback."""
+ """Find the latest saved run. [REF docs/source/components/validation/research_results_gui.py.md]"""
  managed=next(managed_results(project),None)
  if managed is not None:return managed
  roots=[ROOT/'Research_Components/results',ROOT/'results',ROOT.parent/'OR157/results',ROOT.parent/'Outrigger_Research_Basis_V157/results']

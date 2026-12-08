@@ -25,14 +25,14 @@ SUMMARY = 'Run_Summary.json'
 
 
 def create_component_run(project=None):
-    """Allocate a fresh run under the selected export or standalone checkout."""
+    """Allocate a fresh run. [REF docs/source/components/validation/component_baselines.py.md]"""
     root = existing_export_root(project if project is not None else ROOT)
     return create_case_run(root, STAGE, CASE_ID, state=STATE,
                            source_script_sha256=sha256_file(Path(__file__).with_name('parameter_studies.py')))
 
 
 def inspect_component_run(run):
-    """Read the shared manifest and identify this specific batch type."""
+    """Identify the batch in its manifest. [REF docs/source/components/validation/component_baselines.py.md]"""
     case = inspect_case_manifest(run, expected_stage=STAGE)
     if case['valid'] and case['case_id'] == CASE_ID and case['state'] == STATE:
         return case
@@ -40,7 +40,7 @@ def inspect_component_run(run):
 
 
 def managed_results(project=None):
-    """Yield published, unlinked result directories for component batches."""
+    """Yield published result directories. [REF docs/source/components/validation/component_baselines.py.md]"""
     root = existing_export_root(project if project is not None else ROOT)
     parent = root / canonical_stage_folder(STAGE) / 'RUNS' / STATE / CASE_ID
     for run in sorted(parent.glob('*'), reverse=True):
@@ -85,7 +85,7 @@ def _run_component(model, cards, results, logs):
 
 
 def run_component_baselines(run):
-    """Populate an unused managed case and retain every worker outcome."""
+    """Run a fresh managed batch. [REF docs/source/components/validation/component_baselines.py.md]"""
     run = require_unlinked_export_path(run)
     case = inspect_component_run(run)
     results = require_unlinked_export_path(run / '02_RESULTS')
@@ -115,7 +115,7 @@ def run_component_baselines(run):
 
 
 def main(argv=None):
-    """Run the batch and return a nonzero exit if a component failed."""
+    """Run the batch and report its exit status. [REF docs/source/components/validation/component_baselines.py.md]"""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     dest = parser.add_mutually_exclusive_group()
     dest.add_argument('--project', type=Path)
