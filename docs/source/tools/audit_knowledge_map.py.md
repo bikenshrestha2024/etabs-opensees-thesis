@@ -6,9 +6,9 @@
 
 **Why:** keep documentation pointers discoverable and preserve canonical modules, avoiding untested import/file relocations.
 
-**How:** Python 3.12 standard-library CSV parser verifies every required field, unique IDs, repo-relative safe paths, and source/guide existence; exits 1 when invalid. `python tools/audit_knowledge_map.py` is read-only unless `--json-out path` is explicitly supplied. No network, solver import or project data scan.
+**How** Run `python tools/audit_knowledge_map.py` with Python 3.12. The audit checks that the CSV contains cards, required fields, unique IDs and local source and guide files. Malformed or unreadable registers use the same result fields as successful audits. Exit codes are `0` for `PASS_NAVIGATION_ONLY`, `1` for `INVALID`, and `2` for an argument or report destination error.
 
-**Where:** source `tools/audit_knowledge_map.py`, output stdout or optional local JSON; tests `tests/test_knowledge_map.py`.
+**Where** Add `--json-out audit/knowledge-map.json` to keep a local copy of the stdout JSON. The shared output writer publishes the file atomically and rejects linked output paths. The CLI protects the register and its referenced source and guide files from being overwritten. [Output contract](../components/inputs/output_contract.py.md) · [Regression tests](../../../tests/test_knowledge_map.py)
 
 **Which:** exact source paths, guides and owner roles from workflow CSV, not arbitrary external paths.
 

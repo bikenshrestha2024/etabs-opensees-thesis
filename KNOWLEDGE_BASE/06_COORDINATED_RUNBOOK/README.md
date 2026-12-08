@@ -28,25 +28,11 @@ The explicit case-by-case selection and load-case firewall are in [NBC 105 gover
 
 The numbered **workflows remain the canonical module numbering**. This 01–10 table is a dependency and handoff checklist, not a second launch menu.
 
-## Required run metadata — WHAT / WHEN / WHY / HOW / WHERE / WHICH / WHO
+## Run metadata and evidence
 
-Each execution's private `RUN_MANIFEST.json` should have:
-```json
-{
-  "schema": "THESIS_RUN_MANIFEST_V1",
-  "case_id": "ULS_KOBE_XY_M0_MESH_04",
-  "what": "analysis and physical scope",
-  "when": {"started_at": null, "finished_at": null},
-  "why": "engineering question and gate being tested",
-  "how": {"script": null, "git_sha": null, "python_version": null, "opensees_version": null, "solver": null, "dt_seconds": null, "accepted_steps": null},
-  "where": {"private_evidence_root": null, "review_register": "REVIEW_MAIN"},
-  "which": {"edb_sha256": null, "assembled_model_sha256": null, "load_profile": null, "stiffness_state": null, "mesh_subdivisions": null, "record_sha256": null, "code_references": []},
-  "who": {"operator_role": "RESEARCHER", "independent_reviewer": "NOT_ASSIGNED"},
-  "status": "NOT_STARTED",
-  "review_status": "NOT_VERIFIED"
-}
-```
-These are **schema examples, not actual project case results**. Private roots, user names and identifying personal paths must be excluded/redacted from public Git commits and review ZIPs.
+For stages using the shared output contract, start with the run’s `00_INPUT_SOURCE/CASE_MANIFEST.json` and stage-specific evidence. Resolve the run within its selected export and analysis stage. The output architecture documents the compact and historical run layouts and the shared discovery commands. [Uniform output architecture](../../docs/architecture/UNIFORM_OUTPUT_STRUCTURE_20261122.md)
+
+Record the case and analysis purpose, source digests, launcher and Git revision, solver settings, accepted steps or failure, and operator and review status as applicable. Include the governing code references in the stage’s review evidence. Keep private paths and identifying details out of public commits and shared review ZIPs. [Evidence checklist](../05_PROVENANCE_OWNERSHIP/README.md)
 
 ### Evidence release rules
 
@@ -62,7 +48,7 @@ These are **schema examples, not actual project case results**. Private roots, u
 1. **At source intake:** check code edition and amendments, specimen geometry, exact DOI/date/license, parameters and unit system. Keep full PDFs privately; commit only copyright-safe metadata/links.
 2. **Before each run:** run deterministic preflight tests and enforce source identity, loading, physics and code-eligibility gates. Keep an immutable original ETABS EDB and Excel calculation.
 3. **During a run:** collect actual live status and native solver timing; flush manifests safely. On error, preserve raw state; debug with a new domain, never resume from CSV.
-4. **After a run:** generate per-run `json/`, `excel/`, `csv/`, `figures/`, `logs/`, `review/` and `zip/` subfolders **within the isolated result case**, with exact model/case/mesh IDs in filenames. Preserve pre-existing outputs and compatibility routes; do not bulk-move or delete historical source evidence.
+4. **After a run**, use the producing stage’s documented folders. The shared layout uses `01_LOGS`, `02_RESULTS` for CSV and JSON, `03_EXCEL`, `04_FIGURES`, `05_COMPARISONS`, `06_REVIEW` and `07_EXPORT_ZIP`. Use the stage guide for ZIP locations and preserve historical paths for existing readers. [Output ownership and naming](../../docs/architecture/UNIFORM_OUTPUT_STRUCTURE_20261122.md#ownership-naming-and-consistency-requirements)
 5. **Weekly / before thesis chapter revision:** refresh official code status and paper DOIs, record retrieval date and amendment state, run citation/path scans, reconcile all open `REVIEW_MAIN` tickets and prioritize P0 blocking physics over UI polish. Use a pull request for nontrivial changes; CI passing is code integrity, not seismic acceptance.
 
 ## Highest-priority unresolved gates on 2026-11-13

@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import csv
+import io
+import json
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from tools.audit_knowledge_map import audit_knowledge_cards, MANDATORY, CARD_FILE
+from tools.audit_knowledge_map import audit_knowledge_cards, main, MANDATORY, CARD_FILE
 
 
 class KnowledgeMapTests(unittest.TestCase):
@@ -62,6 +65,68 @@ class KnowledgeMapTests(unittest.TestCase):
             self.assertEqual(result["status"], "INVALID")
             self.assertTrue(any("Duplicate" in x for x in result["errors"]))
             self.assertTrue(any("Unsafe" in x for x in result["errors"]))
+
+    def test_missing_empty_and_malformed_registers_use_the_same_report_fields(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            register = root / CARD_FILE
+            fields = set(audit_knowledge_cards(Path(__file__).resolve().parents[1]))
+            result = audit_knowledge_cards(root)
+            self.assertEqual(set(result), fields)
+            self.assertEqual(result["status"], "INVALID")
+
+            self.write_fixture(root, [])
+            self.assertEqual(audit_knowledge_cards(root)["status"], "INVALID")
+            with register.open("a", encoding="utf-8") as handle:
+                handle.write('"unclosed')
+            result = audit_knowledge_cards(root)
+            self.assertEqual(set(result), fields)
+            self.assertTrue(any("Malformed" in error for error in result["errors"]))
+
+    def test_reject_ambiguous_columns_and_nonportable_source_path(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self.write_fixture(root, [self.row(Guide="C:guide.md")])
+            register = root / CARD_FILE
+            header, row = register.read_text(encoding="utf-8").splitlines()
+            register.write_text(f"{header},ID\n{row},SECOND\n", encoding="utf-8")
+            errors = audit_knowledge_cards(root)["errors"]
+            self.assertTrue(any("Duplicate CSV" in error for error in errors))
+            self.assertTrue(any("Unsafe Guide" in error for error in errors))
+
+    def test_json_report_matches_stdout_and_protects_input_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self.write_fixture(root, [self.row()])
+            source = root / "components/model/example.py"
+            guide = root / "docs/source/example.md"
+            for path in (source, guide):
+                path.parent.mkdir(parents=True)
+                path.write_text("fixture only", encoding="utf-8")
+            report = root / "audit/knowledge-map.json"
+            with redirect_stdout(io.StringIO()) as stdout:
+                self.assertEqual(main(["--root", str(root), "--json-out", str(report)]), 0)
+            self.assertEqual(json.loads(stdout.getvalue()), json.loads(report.read_bytes()))
+            for path in (root / CARD_FILE, source, guide):
+                with self.subTest(path=path):
+                    original = path.read_bytes()
+                    with redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit) as exc:
+                        main(["--root", str(root), "--json-out", str(path)])
+                    self.assertEqual(exc.exception.code, 2)
+                    self.assertIn("overwrite input", stderr.getvalue())
+                    self.assertEqual(path.read_bytes(), original)
+
+            with (root / CARD_FILE).open("a", encoding="utf-8") as handle:
+                handle.write('"unclosed')
+            with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                main(["--root", str(root), "--json-out", str(source)])
+            self.assertEqual(exc.exception.code, 2)
+            self.assertEqual(source.read_text(encoding="utf-8"), "fixture only")
+            with redirect_stdout(io.StringIO()) as stdout:
+                self.assertEqual(main(["--root", str(root), "--json-out", str(report)]), 1)
+            invalid = json.loads(report.read_bytes())
+            self.assertEqual(invalid, json.loads(stdout.getvalue()))
+            self.assertEqual(invalid["status"], "INVALID")
 
 
 if __name__ == "__main__":
