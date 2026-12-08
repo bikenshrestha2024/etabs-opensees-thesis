@@ -69,7 +69,7 @@ def _validated_report(report_file, *, old_signature=None):
 
 def run(edb: Path, output: Path, include_live: bool, categorize: bool) -> dict:
     from components.inputs.project_output_layout import (
-        IMPORT_COMPLETION, IMPORT_INCOMPLETE, LEGACY_IMPORT_INCOMPLETE,
+        IMPORT_COMPLETED_STATUS, IMPORT_COMPLETION, IMPORT_INCOMPLETE, LEGACY_IMPORT_INCOMPLETE,
         create_project_layout, require_import_root,
     )
     from components.inputs.export_mirror import require_unlinked_export_path
@@ -120,7 +120,7 @@ def run(edb: Path, output: Path, include_live: bool, categorize: bool) -> dict:
     with operation_timing(output, "Verify ETABS conversion evidence"):
         report, report_sha256 = _validated_report(report_file, old_signature=previous_signature)
         status = {
-            "status": "EXPORT_COMPLETED_REVIEW_REQUIRED",
+            "status": IMPORT_COMPLETED_STATUS,
             "source_edb_sha256": context["source_edb_sha256"],
             "assembly_report": report_file.name,
             "assembly_report_sha256": report_sha256,

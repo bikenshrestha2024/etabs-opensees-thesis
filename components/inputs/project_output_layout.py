@@ -7,6 +7,7 @@ local directories/indices, never modifies EDB, Excel or solver artifacts.
 from __future__ import annotations
 import hashlib
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -18,6 +19,7 @@ MODULES = tuple(ALL_STAGE_FOLDERS.values())
 _IMPORT_MANIFEST_DIR = Path(canonical_stage_folder("ETABS_EXPORT")) / "00_MANIFEST"
 IMPORT_INCOMPLETE = _IMPORT_MANIFEST_DIR / "IMPORT_INCOMPLETE.json"
 IMPORT_COMPLETION = _IMPORT_MANIFEST_DIR / "IMPORT_COMPLETION.json"
+IMPORT_COMPLETED_STATUS = "EXPORT_COMPLETED_REVIEW_REQUIRED"
 LEGACY_IMPORT_INCOMPLETE = Path("00_SOURCE_MANIFEST") / "IMPORT_INCOMPLETE.json"
 
 
@@ -32,6 +34,36 @@ def has_incomplete_import(selected):
         root = folder
     markers = (root / IMPORT_INCOMPLETE, root / LEGACY_IMPORT_INCOMPLETE)
     return any(path.exists() or is_linked_path(path) for path in markers)
+
+
+def verify_import_completion(source, *, report_name, report_sha256):
+    """Read the receipt colocated with the selected source export, if recorded.
+
+    [REF docs/source/components/inputs/project_output_layout.py.md]
+    A historical or isolated source folder can lack a worker receipt. The
+    selected report still needs the caller's model and engineering checks.
+    """
+    from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
+
+    receipt = Path(source) / IMPORT_COMPLETION
+    if not receipt.exists() and not is_linked_path(receipt):
+        return None
+    receipt = require_unlinked_export_path(receipt)
+    try:
+        raw = receipt.read_bytes()
+        saved = json.loads(raw.decode("utf-8-sig"))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"Unreadable ETABS import completion receipt: {receipt}") from exc
+    if (not isinstance(saved, dict) or saved.get("status") != IMPORT_COMPLETED_STATUS
+            or saved.get("elastic_assembled") is not True):
+        raise ValueError(f"Invalid ETABS import completion receipt: {receipt}")
+    if saved.get("assembly_report") != report_name or saved.get("assembly_report_sha256") != report_sha256:
+        raise ValueError("ETABS import completion receipt does not match the selected assembly report SHA-256")
+    edb_sha = saved.get("source_edb_sha256")
+    if not isinstance(edb_sha, str) or re.fullmatch(r"[0-9a-f]{64}", edb_sha) is None:
+        raise ValueError("ETABS import completion receipt lacks a valid source EDB SHA-256")
+    return {"receipt_sha256": hashlib.sha256(raw).hexdigest(),
+            "source_edb_sha256": edb_sha, "assembly_report_sha256": report_sha256}
 
 
 def sha256_file(path):

@@ -20,8 +20,8 @@ from components.inputs.output_contract import (
     atomic_json, compact_case_id, create_case_run, inspect_case_manifest, record_case_status,
     stage_new_report_bundle,
 )
-from components.inputs.output_layout import owned_run_destination
-from components.inputs.project_output_layout import has_incomplete_import
+from components.inputs.output_layout import export_root_for, owned_run_destination
+from components.inputs.project_output_layout import has_incomplete_import, verify_import_completion
 from components.nonlinear_time_history.source_model_handoff import (
     required_source_files, source_sha256, source_file_fingerprints, literature_section_inventory
 )
@@ -177,8 +177,10 @@ def preflight_existing_model(config):
         raise RuntimeError("ETABS model transfer is incomplete; select a completed OpenSees export")
     source=required_source_files(config["model_folder"])
     output=Path(config["output_dir"]).expanduser().resolve()
-    if source==output or output==source.parent:
-        raise ValueError("Output must be a distinct analysis folder, not source or its parent")
+    # Selecting the transfer root requests a new managed case. Only a
+    # nested source folder or the parent of the source is an invalid target.
+    if output == source.parent or (output == source and export_root_for(source) != source):
+        raise ValueError("Select the transfer root or a distinct analysis folder")
     if config.get("support_case")!="PHYSICAL_32":
         raise ValueError("Direct existing thesis model requires 32 real foundation supports")
     if config.get("analysis_intent")!="RESEARCH_DIAGNOSTIC":
@@ -224,6 +226,8 @@ def preflight_existing_model(config):
     config_path=source/"OpenSees_Complete_Model_Config_V118.json"
     data_path=source/"OpenSees_Complete_Model_Data_V118.json"
     fingerprints=source_file_fingerprints(source)
+    report_name = "OpenSees_Complete_Export_Report_V118.json"
+    completion = verify_import_completion(source, report_name=report_name, report_sha256=fingerprints[report_name])
     data=json.loads(data_path.read_text(encoding="utf-8-sig"))
     cfg=json.loads(config_path.read_text(encoding="utf-8-sig"))
     actual_sha=source_sha256(config_path)
@@ -233,7 +237,7 @@ def preflight_existing_model(config):
     from components.model.support_case_contract import PROJECT_PRIMARY_32
     if not {str(tag) for tag in PROJECT_PRIMARY_32}.issubset(original):
         raise ValueError("Physical 32 foundation tags missing in chosen source export")
-    report=json.loads((source/"OpenSees_Complete_Export_Report_V118.json").read_text(encoding="utf-8-sig"))
+    report=json.loads((source/report_name).read_text(encoding="utf-8-sig"))
     if report.get("assembly_errors"):
         raise ValueError("Selected existing model export contains assembly_errors")
     if package_source := config.get("response_package_source"):
@@ -275,6 +279,7 @@ def preflight_existing_model(config):
         status="LOCAL_SOURCE_CHECK_ONLY_NOT_SOLVER_RUN",
         checked_at=datetime.datetime.now().astimezone().isoformat(),
         model_files_sha256=fingerprints,
+        etabs_import_completion=completion,
         motion_sha256_A=source_sha256(motions[0]),
         motion_sha256_B=source_sha256(motions[1]),
         actual_foundation_case="PHYSICAL_32",
@@ -629,6 +634,7 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
     """
     preflight=preflight_existing_model(config)
     current_sha=preflight["model_files_sha256"]["OpenSees_Complete_Model_Data_V118.json"]
+    completion = preflight.get("etabs_import_completion")
     if config.get("expected_model_sha256") not in (None,current_sha):
         raise ValueError("Selected model differs from the previously bound model SHA256")
     selected=Path(config["output_dir"]).expanduser()
@@ -639,6 +645,7 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
     if output != selected.resolve():
         managed_run=create_case_run(config["model_folder"],"NLTHA",case_id,
                                     state=config["limit_state"],model_sha256=current_sha,
+                                    source_edb_sha256=completion["source_edb_sha256"] if completion else None,
                                     run_layout="STATE_RUN")
         output=managed_run/"02_RESULTS"
     config=dict(config,expected_model_sha256=current_sha,output_dir=str(output),
@@ -661,6 +668,8 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
     plan=output/"DIRECT_EXISTING_NLTHA_SOURCE_AND_SECTION_BASIS.json"
 
     def status_record(phase, **values):
+        if completion is not None:
+            values["etabs_import_completion"] = completion
         return dict(status=phase, analysis_intent=config["analysis_intent"],
                     original_source_untouched=True, output_dir=str(output),
                     recorded_at=datetime.datetime.now().astimezone().isoformat(),

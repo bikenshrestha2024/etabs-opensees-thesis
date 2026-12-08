@@ -83,6 +83,8 @@ The direct runner defaults to one source-identified representative in each avail
 
 ## Response package handoff
 
+Selecting the transfer root for both `--model-folder` and `--output-dir` creates a fresh managed run beneath the NLTHA stage. Stage 38 checks a colocated ETABS import completion receipt against the selected assembly report before creating output or starting the solver. The managed case manifest records the worker's EDB digest when available. The preflight and status JSON carry the verified receipt and report digests. Older isolated exports retain their source-file checks. [Transfer receipt contract](../inputs/project_output_layout.py.md) · [Full Kobe command](../../../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md#publish-one-run-and-its-response-package-together)
+
 `--response-package OUTPUT.zip` checks the destination and selected source lot before the native solver starts. The conventional lot is the default. `--response-lot fvd` and `--response-lot brb` require corresponding active source brace replacements. `--study-role-review` selects all component recorders and checks the complete source role inventory. Input-only preflight is available separately through `--check-only`.
 
 `--response-package auto` with a managed Stage 38 run uses `07_EXPORT_ZIP/NLTHA_Response.zip` beside the run's `02_RESULTS`. On a new run select the ETABS transfer root as `--output-dir`. To package existing managed results, use `--package-results RESULTS --response-package auto`. The publication checks the layout and compares the case manifest's model digest with the saved completed solver status before writing the archive. Use an explicit ZIP path for a custom destination.

@@ -13,6 +13,12 @@
 
 Both launchers refresh `<export>/01_ETABS_EXPORT/00_MANIFEST/analysis_stage_index.json` after publishing their reports. Under `ETABS_EXPORT`, `output_folders` lists the existing source mirror categories, `00_MANIFEST`, and the local `FOLDER_AUDITS` directory. Paths are relative to the selected export. The index records folder presence and the audit reports copy integrity. Native source identity and engineering acceptance require their own evidence.
 
+## Hand off a completed transfer to OpenSeesPy
+
+1. Keep the worker's `01_ETABS_EXPORT/00_MANIFEST/IMPORT_COMPLETION.json` with the six assembled source files at the transfer root. Stage 38 checks the receipt against the selected assembly report. An unfinished import or mismatched report stops the run before solver startup. Historical exports without the receipt retain their existing source checks. [Worker and source handoff](../docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md#transfer-the-reference-model-once)
+2. Select that transfer root as `--model-folder` and `--output-dir` to create a fresh managed Stage 38 run. Run `--check-only` for a separate preflight case, then invoke the full analysis without `--check-only` or a trial duration. Use the registered Kobe A/B pair and the actual source variant. OpenSeesPy performs gravity, modal checks and the separate XY/YX integrations. [Stage 38 commands](../docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md#run-openseespy-on-the-transferred-model)
+3. With `--response-package auto`, both accepted endpoints must verify before the archive appears in `07_EXPORT_ZIP` beside `02_RESULTS`. The managed case manifest carries the source EDB digest recorded by the import worker. Use the thesis index for the current full-run status, the separate FNA envelopes and the conventional/FVD/BRB evidence. [Thesis evidence index](../docs/00_THESIS_DELIVERY_INDEX.md) · [Literature and source scope](../docs/validation/20261207_COMPONENT_LITERATURE_INTEGRATION.md)
+
 [Output review checkpoint](../engineering/agent_edits/2026-12-06/01-etabs-output-index.json)
 
 [Beginner instructions](../engineering/topics/ETABS.md) · [program index](../docs/programs/00_PROGRAM_INDEX.md) · [validation gates](../engineering/rules/ENGINEERING_GATES.md)
