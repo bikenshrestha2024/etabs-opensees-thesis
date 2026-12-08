@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "base": "9bc96cd59f903ca9f331b084e5f3356ac495c613",
+  "scope": "Connect the 01_ETABS import completion receipt to managed Stage 38 preflight and publication. Accept the transfer root as the selector for a fresh managed run.",
+  "verification": {
+    "focused_tests": "142 tests and 189 subtests passed.",
+    "handoff_fixture": "Managed check-only wrote the receipt digest and recorded EDB digest. A report byte change and malformed receipt stopped preflight. A historical source without a receipt still passed its other input checks.",
+    "saved_archive": "Read-only archived Kobe preflight passed with 32 supports and the registered 40.940 s record endpoint. The archived 0.050 s XY/YX response package was reverified separately.",
+    "native_full_duration": "Fresh Windows full-run evidence remains unavailable. No new native transient or physical-model approval was performed.",
+    "literature": "The code map and verified values register are up to date. This handoff changes no adopted literature parameter or calibration claim."
+  }
+}

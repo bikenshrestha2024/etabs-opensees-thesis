@@ -58,7 +58,7 @@ conda run --no-capture-output -p $envPrefix python tools/etabs_conversion_worker
 if ($LASTEXITCODE -ne 0) { throw 'ETABS model transfer failed' }
 ```
 
-Check `01_ETABS_EXPORT/00_MANIFEST/IMPORT_COMPLETION.json` and use `$exportRoot` as `--model-folder`. Stage 38 rejects an export marked incomplete even if all six model files are present. Transfer and review the assigned geometry, restraints, diaphragms, sections and loads once. OpenSeesPy performs the connected model build, gravity preload, modal extraction, XY/YX time integration and response recording using the exported inputs. Those stages can run on any supported OpenSeesPy environment with the reviewed export and ground motions. [Conversion worker guide](../source/tools/etabs_conversion_worker.py.md)
+Keep `01_ETABS_EXPORT/00_MANIFEST/IMPORT_COMPLETION.json` and use `$exportRoot` as `--model-folder`. Stage 38 rejects an export marked incomplete and checks any colocated completion receipt against the SHA-256 of the selected assembly report. Keep the geometry, restraint, diaphragm, section and load evidence with the exported inputs. OpenSeesPy performs the connected model build, gravity preload, modal extraction, XY/YX integration and response recording using the reviewed export and ground motions. [Conversion worker guide](../source/tools/etabs_conversion_worker.py.md)
 
 ### Run OpenSeesPy on the transferred model
 
@@ -87,6 +87,17 @@ The runner independently checks the finite, ordered XY and YX histories through 
 ### Publish one run and its response package together
 
 For a source-attributed run, point `--output-dir` at the ETABS transfer root and add `--response-package auto`. Stage 38 creates a fresh managed run. Its `02_RESULTS` holds the solver data and package receipt. The archive goes in the sibling `07_EXPORT_ZIP/NLTHA_Response.zip`. Both the explicit source command and `--matrix-config` accept these options. For custom result locations, use `--response-package "$comparisonZip"` with a new `.zip` in an existing directory outside the solver results. The default package lot is `conventional`. Select `--response-lot fvd` or `--response-lot brb` when the source has the corresponding active device overrides. To publish all reviewed Storey 3/25 responses, also pass `--study-role-review "$roleReview"`. That option selects all eligible component recorders and requires the source CO, BT and CT assignments to match the review.
+
+For a new full conventional Kobe ULS run, use the actual `$exportRoot` and `$sourceVariant` from the selected transfer. Run from the repository root with the registered Kobe checkout files. Reuse the same source-bound wall opening or boundary options that were checked in preflight. The command requests the full **40.940 s** in each orientation.
+
+```powershell
+conda run --no-capture-output -p $envPrefix python tools/run_existing_nltha.py `
+  --model-folder "$exportRoot" --output-dir "$exportRoot" `
+  --x-path 'Input_Records_V141/RSN1120_KOBE_TAK000/X.txt' `
+  --y-path 'Input_Records_V141/RSN1120_KOBE_TAK000/Y.txt' `
+  --event Kobe --variant-id "$sourceVariant" --limit-state ULS --dt-s 0.005 `
+  --component-history all --response-package auto
+```
 
 Stage 38 checks the selected lot and any reviewed roles before starting OpenSees. It gives Module 33 the actual output directory only after both orientations pass accepted-history verification. The ZIP contains the recorder coverage, building, component and device histories, device demands and normalized curves. Full and short runs keep their existing evidence statuses. `NLTHA_Response_Package.json` in the actual results folder links the ZIP and verified solver status by SHA-256. [Response package and accepted channels](../source/components/nonlinear_time_history/lot_comparison.py.md#export-all-checked-response-tables)
 
@@ -124,7 +135,7 @@ Stage 38 uses `NormDispIncr=1e-6` by default. Append `--strict-tolerance` for `1
 
 For a recovery study, `--recovery-strategy BISECTION_FIRST` subdivides after a rejected Newton step before trying the other algorithms at the subdivision limit. The default `EARLY_ALTERNATIVES` tries alternate algorithms at the original step before subdividing. Use fresh output folders for each strategy and compare the accepted histories through the same record endpoint.
 
-Select the project's `07_NONLINEAR_TIME_HISTORY` directory as `--output-dir` to create a fresh run under `07_NONLINEAR_TIME_HISTORY/RUNS/<state>/<run-id>/02_RESULTS`. The case manifest records the assembled model digest and distinguishes a published input check, a verified paired short trial and a full exploratory pair. Read `02_RESULTS/DIRECT_EXISTING_NLTHA_STATUS.json` for the detailed outcome and history fingerprints. A path below the stage or outside the project remains a custom destination. Use a fresh destination when starting a solver run after `--check-only`.
+Select the transfer root or its `07_NONLINEAR_TIME_HISTORY` directory as `--output-dir` to create a fresh run under `07_NONLINEAR_TIME_HISTORY/RUNS/<state>/<run-id>/02_RESULTS`. The case manifest records the assembled model digest and any EDB digest recorded by the worker, and distinguishes a published input check, a verified paired short trial and a full exploratory pair. Read `02_RESULTS/DIRECT_EXISTING_NLTHA_STATUS.json` for the detailed outcome, history fingerprints and any verified import receipt fingerprint. A path below the stage or outside the project remains a custom destination. Use a fresh destination when starting a solver run after `--check-only`.
 
 Use `--wall-openings-manifest` for ETABS-derived or drawing-derived geometry. Supply an object with `assembled_model_sha256` and a nonempty `wall_openings` list in the geometry schema used by `wall_topology.py`. The preflight checks the declarations against the selected mesh and records the manifest digest. The native runner checks that digest again before the same geometry screen. This evidence covers the declared voids. Coupling beam reinforcement, wall boundary details, and cyclic calibration require their own sources.
 
