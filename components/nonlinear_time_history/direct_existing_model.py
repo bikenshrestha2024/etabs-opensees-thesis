@@ -13,6 +13,7 @@ import json
 import math
 import os
 import sys
+import tempfile
 import traceback
 from pathlib import Path
 from components.inputs.output_contract import (
@@ -761,6 +762,15 @@ def _response_package_destination(parser, path):
     return package
 
 
+def _matches_published_file(path, staged_stat):
+    try:
+        current = path.stat(follow_symlinks=False)
+    except FileNotFoundError:
+        return False
+    return bool(staged_stat.st_ino and os.path.samestat(current, staged_stat)
+                and (current.st_size, current.st_mtime_ns) == (staged_stat.st_size, staged_stat.st_mtime_ns))
+
+
 def _publish_saved_responses(parser, opts, results, package, *, role_hash=None):
     from components.nonlinear_time_history import lot_comparison
 
@@ -775,7 +785,7 @@ def _publish_saved_responses(parser, opts, results, package, *, role_hash=None):
         status = saved.get("status") if isinstance(saved, dict) else None
         if status not in ("EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN", "EXPLORATORY_TRUNCATED_TRIAL_ONLY"):
             raise ValueError(f"Saved run requires completed XY/YX results (current status: {status})")
-        report_args = ["--lot", lot, str(results), "--output", str(package)]
+        report_args = ["--lot", lot, str(results)]
         if status == "EXPLORATORY_TRUNCATED_TRIAL_ONLY":
             report_args.append("--short-trial")
         if role_path := opts.study_role_review or opts.brace_role_candidates:
@@ -787,13 +797,34 @@ def _publish_saved_responses(parser, opts, results, package, *, role_hash=None):
         if opts.include_wall_base_cut:
             report_args.append("--include-wall-base-cut")
         status_hash = hashlib.sha256(status_bytes).hexdigest()
-        with stage_new_report_bundle(results, (filename,)) as (_, staged):
-            lot_comparison.main(report_args)
-            if source_sha256(solver_status) != status_hash:
-                raise ValueError("The saved solver status changed during response export")
-            link = dict(status="RESPONSE_PACKAGE_PUBLISHED", lot=lot, solver_status_sha256=status_hash,
-                        response_package_path=str(package), response_package_sha256=source_sha256(package))
-            atomic_json(staged / filename, link)
+        with tempfile.TemporaryDirectory(prefix=".nltha_response_", dir=package.parent) as directory:
+            staged_zip = Path(directory) / "response.zip"
+            archive_published = False
+            try:
+                with stage_new_report_bundle(results, (filename,)) as (_, staged):
+                    lot_comparison.main([*report_args, "--output", str(staged_zip)], announce=False)
+                    link = dict(status="RESPONSE_PACKAGE_PUBLISHED", lot=lot, solver_status_sha256=status_hash,
+                                response_package_path=str(package), response_package_sha256=source_sha256(staged_zip))
+                    staged_receipt = staged / filename
+                    atomic_json(staged_receipt, link)
+                    archive_stat, receipt_stat = staged_zip.stat(), staged_receipt.stat()
+                    if source_sha256(solver_status) != status_hash:
+                        raise ValueError("The saved solver status changed during response export")
+                    if os.name == "nt":
+                        staged_zip.rename(package)
+                    else:
+                        os.link(staged_zip, package)
+                    archive_published = True
+            except BaseException:
+                if archive_published:
+                    # The receipt is published last. Roll back only the archive this attempt installed.
+                    try:
+                        if (not _matches_published_file(results / filename, receipt_stat)
+                                and _matches_published_file(package, archive_stat)):
+                            package.unlink()
+                    except OSError as rollback_error:
+                        print(f"Could not confirm response ZIP rollback at {package}: {rollback_error}", file=sys.stderr)
+                raise
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     except SystemExit:
