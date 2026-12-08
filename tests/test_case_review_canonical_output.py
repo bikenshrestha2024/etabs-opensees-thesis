@@ -9,11 +9,53 @@ from pathlib import Path
 from openpyxl import load_workbook
 
 from components.inputs.output_contract import inspect_case_manifest
+from components.validation import case_review
 from components.validation.case_review import collect, export
 from OpenSees_Case_Review_V142 import export as compatibility_export
 
 
 class CaseReviewCanonicalOutputTests(unittest.TestCase):
+    def test_plot_keeps_sources_edges_and_position_units_separate(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            for run, values in (("first", (1, 2)), ("second", (3, 4))):
+                result_dir = root / "03_ESM/RUNS/ULS" / run / "02_RESULTS"
+                result_dir.mkdir(parents=True)
+                body = "limit_state,story_number,axis,edge,design_drift_ratio,floor_displacement_m\n"
+                for story, value in enumerate(values, 1):
+                    body += f"ULS,{story},X,1,{value / 1000},{value / 1000}\n"
+                    body += f"ULS,{story},X,2,{value / 1000},{value / 1000}\n"
+                (result_dir / "Floor_Edge_Drift_X.csv").write_text(body, encoding="utf-8")
+            (result_dir / "Deformation_ULS.json").write_text(json.dumps({
+                "limit_state": "ULS", "nodes": {"1": [0, 0, -3]},
+                "displacements": {"1": [0.005, 0]},
+            }), encoding="utf-8")
+
+            report, output = export(root)
+            floor_rows = [row for row in report["deflection"] if row.get("position_basis") == "STOREY"]
+            self.assertEqual(len(floor_rows), 8)
+            self.assertEqual({row["edge"] for row in floor_rows}, {"1", "2"})
+            book = load_workbook(output / case_review.WORKBOOK_NAME, read_only=True)
+            try:
+                headers, *rows = book["Saved deflection"].values
+                self.assertEqual([row[headers.index("position_basis")] for row in rows].count("STOREY"), 8)
+            finally:
+                book.close()
+
+            figure = case_review._review_figure(report)
+            drift, _, floor, _, elevation, _ = figure.axes
+            self.assertEqual(floor.get_ylabel(), "Storey")
+            self.assertEqual(elevation.get_ylabel(), "Elevation (m)")
+            self.assertEqual(sorted(tuple(line.get_xdata()) for line in floor.lines),
+                             [(1.0, 2.0)] * 2 + [(3.0, 4.0)] * 2)
+            drift_lines = [line for line in drift.lines if line.get_label() != "NBC 105 drift limit"]
+            self.assertEqual(sorted(tuple(line.get_xdata()) for line in drift_lines),
+                             [(0.001, 0.002)] * 2 + [(0.003, 0.004)] * 2)
+            self.assertEqual([list(line.get_ydata()) for line in elevation.lines], [[-3.0], [-3.0]])
+            self.assertTrue(all(line.get_marker() == "." for line in elevation.lines))
+            figure.savefig(output.parent / "04_FIGURES" / case_review.FIGURE_NAME)
+            self.assertGreater((output.parent / "04_FIGURES" / case_review.FIGURE_NAME).stat().st_size, 0)
+
     def test_export_and_nested_selection_publish_fresh_matching_reports(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td).resolve()
