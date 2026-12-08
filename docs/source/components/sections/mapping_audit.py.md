@@ -14,6 +14,10 @@ Document original ETABS export path/SHA, declared kN-m-s model units, stress con
 ## Outputs and failure conditions
 Capture source commit SHA, model/ground-motion fingerprint, ULS/SLS, record orientation, completed physical duration, solver diagnostics, exception traceback and linked reports. Mark failed or truncated runs and do not include them in thesis rankings.
 
+### Source binding for active device segments
+
+Saving an FVD or BRB against a `SOLVER:<tag>` records the owning ETABS frame ID, ordered end nodes, assembled section and SHA-256 of the assembled model. The active roster checks the complete binding before using the tag. Review and save the assignment against any regenerated export. For an unsegmented brace, `FRAME:<ETABS ID>` resolves by the stable source ID. [Active roster checks](../nonlinear_time_history/device_recording.py.md#input-contract-and-failure-gate)
+
 ## Research and standards
 Relevant register IDs: R01 R02 R07 R08 R09 R13. Consult [research reference register](../../../00_RESEARCH_REFERENCES.md). These identify potentially applicable publications, not proof of parameter calibration or test reproduction.
 

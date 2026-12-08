@@ -7,6 +7,8 @@ doi:10.3390/buildings16040711. Verify force sign in a device benchmark.
 """
 import json
 import math
+from collections import Counter
+from pathlib import Path
 
 def active_device_catalog(folder,frames,*,scenario=None,validate=False):
     """Read active source-frame device assignments without creating elements.
@@ -27,27 +29,51 @@ def active_device_catalog(folder,frames,*,scenario=None,validate=False):
     Limitations:
         Mapping alone does not qualify device properties or native response.
     """
-    from components.sections.mapping_audit import OVERRIDES, device_source_provenance, read, validate_device
+    from components.inputs.project_output_layout import sha256_file
+    from components.sections.mapping_audit import (
+        ASSEMBLED_MODEL_DATA, DEVICE_INPUTS, OVERRIDES, device_source_provenance, read, validate_device,
+    )
     from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
     config=read(folder,OVERRIDES) if scenario is None else scenario
     if not config.get("active"):return []
-    overrides=config.get("assignments",{})
-    result=[]
-    for i,frame in enumerate(frames):
-        tag=FRAME_SOLVER_TAG_BASE+i
-        obj=str(frame["object"])
-        setting=overrides.get("SOLVER:"+str(tag),overrides.get("FRAME:"+obj,{}))
-        kind={"FVD_MAXWELL":"FVD","BRB_STEEL02":"BRB"}.get(setting.get("target"))
-        if kind:
-            if len(frame.get("nodes",[]))!=2:raise ValueError("Device needs two nodes")
-            if validate and frame.get('category') != 'BRACE':
-                raise ValueError(f'{kind} assignment for {obj} requires a BRACE source member.')
-            provenance = validate_device(setting) if validate else device_source_provenance(setting)
-            result.append(dict(tag=tag,kind=kind,source_frame=obj,
-                               node_i=int(frame["nodes"][0]),
-                               node_j=int(frame["nodes"][1]),
-                               parameters=dict(setting.get("parameters",{})),
-                               source_provenance=provenance))
+    overrides = config.get("assignments", {})
+    pending = {key for key, selection in overrides.items() if selection.get("target") in DEVICE_INPUTS}
+    if not pending:
+        return []
+    segment_counts = Counter(str(frame["object"]) for frame in frames)
+    model_sha256 = None
+    result = []
+    for tag, frame in enumerate(frames, FRAME_SOLVER_TAG_BASE):
+        obj = str(frame["object"])
+        solver_key = f"SOLVER:{tag}"
+        key = solver_key if solver_key in overrides else f"FRAME:{obj}"
+        setting = overrides.get(key, {})
+        kind = {"FVD_MAXWELL": "FVD", "BRB_STEEL02": "BRB"}.get(setting.get("target"))
+        if not kind:
+            continue
+        nodes = frame.get("nodes", [])
+        if len(nodes) != 2:
+            raise ValueError("Device needs two nodes")
+        if validate and frame.get("category") != "BRACE":
+            raise ValueError(f"{kind} assignment for {obj} requires a BRACE source member.")
+        if key == solver_key:
+            section = frame.get("properties", {}).get("section")
+            if (setting.get("source_frame") != obj or setting.get("source_nodes") != list(nodes)
+                    or not section or setting.get("source_property") != section
+                    or not setting.get("source_model_sha256")):
+                raise ValueError(f"{key} device source binding is missing or stale. Review and save the segment again.")
+            if model_sha256 is None:
+                model_sha256 = sha256_file(Path(folder) / ASSEMBLED_MODEL_DATA)
+            if setting["source_model_sha256"] != model_sha256:
+                raise ValueError(f"{key} device source binding refers to a different assembled export.")
+        elif segment_counts[obj] != 1:
+            raise ValueError(f"Segmented brace {obj}: review and assign individual solver segments.")
+        pending.remove(key)
+        provenance = validate_device(setting) if validate else device_source_provenance(setting)
+        result.append(dict(tag=tag, kind=kind, source_frame=obj, node_i=int(nodes[0]), node_j=int(nodes[1]),
+                           parameters=dict(setting.get("parameters", {})), source_provenance=provenance))
+    if pending:
+        raise ValueError("Unresolved or shadowed active device assignments: " + ", ".join(sorted(pending)))
     return result
 
 def _vector(raw):

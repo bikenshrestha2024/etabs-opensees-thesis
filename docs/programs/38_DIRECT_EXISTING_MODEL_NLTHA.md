@@ -90,6 +90,8 @@ For a source-attributed run, add `--response-package "$comparisonZip"`, where `$
 
 Stage 38 checks the selected lot and any reviewed roles before starting OpenSees. It gives Module 33 the actual output directory only after both orientations pass accepted-history verification. The ZIP contains the recorder coverage, building, component and device histories, device demands and normalized curves. Full and short runs keep their existing evidence statuses. `NLTHA_Response_Package.json` in the actual results folder links the ZIP and verified solver status by SHA-256. [Response package and accepted channels](../source/components/nonlinear_time_history/lot_comparison.py.md#export-all-checked-response-tables)
 
+For FVD or BRB lots, use the ETABS frame ID for a single unsegmented brace. Review and save solver-tag selections against the current assembled export to capture their frame, ordered nodes, section and model fingerprint. The package preflight uses the same active roster resolver as the native model builder, so it catches a missing, shadowed or stale replacement before solving. [Device placement checks](../source/components/nonlinear_time_history/device_recording.py.md#input-contract-and-failure-gate)
+
 For the transferred conventional model's generic brace categories, append the following options to the run command. `$roleCandidates` points to the source-bound CSV for the transferred model.
 
 ```powershell

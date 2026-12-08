@@ -9,6 +9,7 @@ import math
 import os
 
 OVERRIDES='OpenSees_Element_Overrides_V125.json'
+ASSEMBLED_MODEL_DATA='OpenSees_Complete_Model_Data_V118.json'
 ENV_REQUIRE_SINGLE_SOURCE = 'OPENSEES_REQUIRE_SINGLE_SOURCE'
 STEEL_REF='https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/Steel02.html'
 FVD_REF='https://opensees.berkeley.edu/wiki/index.php/ViscousDamper_Material'
@@ -224,7 +225,7 @@ def collect(folder):
     # Actual exported keys are area_assignments / assignments, not sections.
     frames={str(r.get('etabs_object',r.get('etabs_frame_object',''))):r for r in sections.get('frame_assignments',sections.get('sections',[]))}
     areas={str(r.get('etabs_area_object','')):r for r in sections.get('area_assignments',area.get('assignments',[]))}
-    payload=read(folder,'OpenSees_Complete_Model_Data_V118.json')
+    payload=read(folder,ASSEMBLED_MODEL_DATA)
     report=read(folder,'OpenSees_Complete_Export_Report_V118.json')
     if report.get('assembly_errors'):payload={}
     element_map={};solver_rows=[]
@@ -327,12 +328,16 @@ def save_assignment(folder, keys, target, parameters=None, citation='', active=F
     # Build the index only for a solver-tag selection, and only for this
     # fresh audit. Direct source-object selections do not need it.
     solver_owners = None
+    solver_segments = {}
+    model_sha256 = None
     for key in keys:
         owner = key
+        solver_tag = None
         if key.startswith('SOLVER:'):
             if solver_owners is None:
                 solver_owners = _solver_owner_index(data['solver_elements'])
-            owner = solver_owners.get(int(key.split(':')[1])) if solver_owners else None
+            solver_tag = int(key.split(':')[1])
+            owner = solver_owners.get(solver_tag)
         if owner not in bykey:raise ValueError('No current element for '+key)
         r=bykey[owner];kind=definitions[target]['kind']
         if (target!='KEEP_SOURCE_ELASTIC'
@@ -345,8 +350,19 @@ def save_assignment(folder, keys, target, parameters=None, citation='', active=F
             raise ValueError(f"{r['category']} cannot map to {target}; device assignments require a BRACE.")
         if target=='KEEP_SOURCE_ELASTIC':assignments.pop(key,None);continue
         if kind=='FRAME' and r['dimension']!='line_2_node':raise ValueError('Frame target requires a frame object')
-        assignments[key]=dict(target=target,parameters=parameters or {},citation=citation,source_property=r['property'],
-            status='candidate; not calibrated' if target in ('FVD_MAXWELL','BRB_STEEL02') else 'reviewed mapping required')
+        assignment=dict(target=target,parameters=parameters or {},citation=citation,source_property=r['property'],
+            status='candidate; not calibrated' if target in DEVICE_INPUTS else 'reviewed mapping required')
+        if solver_tag is not None and target in DEVICE_INPUTS:
+            if model_sha256 is None:
+                from components.inputs.project_output_layout import sha256_file
+
+                model_sha256 = sha256_file(Path(folder) / ASSEMBLED_MODEL_DATA)
+                for row in data['solver_elements']:
+                    solver_segments.setdefault(row['solver_tag'], row)
+            segment = solver_segments[solver_tag]
+            assignment.update(source_frame=r['etabs_object'], source_nodes=segment['node_tags'],
+                              source_property=segment['properties']['section'], source_model_sha256=model_sha256)
+        assignments[key] = assignment
     if active:
         for item in assignments.values():
             if item.get('target') in ('FVD_MAXWELL','BRB_STEEL02'):validate_device(item)

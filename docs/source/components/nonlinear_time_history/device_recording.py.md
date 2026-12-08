@@ -8,6 +8,8 @@
 
 Use the module's exact function docstrings and the corresponding stage guide under docs/programs. All data are kN-m-s model units unless source quantities explicitly say mm, MPa or g. Nonfinite, missing, mismatched or unapproved inputs must block the relevant analysis rather than be interpreted as zero.
 
+Model construction, response recording and Stage 38 package checks use the same active-device resolver. A `FRAME:<ETABS ID>` assignment resolves to one assembled segment. A `SOLVER:<tag>` assignment carries the saved ETABS frame ID, ordered end nodes, section and assembled model SHA-256. The resolver rejects missing, shadowed, ambiguous or stale selections. Review and save an older solver-tag selection again to record this evidence. Inactive candidates can still be kept in the override file. [Saving a mapping](../sections/mapping_audit.py.md#source-binding-for-active-device-segments)
+
 ## Provenance and cited method
 
 NBC 105:2025 is governing seismic basis (DUDBC). Wall model formulation: Kolozvari et al. (2023), https://doi.org/10.1016/j.engstruct.2023.116700. Research device context: Korkmaz & Kircil (2026), https://doi.org/10.3390/buildings16040711. Only cite the relevant physical domain: these papers do not validate this specific building.

@@ -643,6 +643,27 @@ def test_response_package_checks_selected_lot_before_execution(lots):
         check_response_package_source(staged, model, source_hashes, {}, "conventional", None)
 
 
+def test_response_preflight_checks_solver_tag_binding(lots):
+    from components.nonlinear_time_history.lot_comparison import check_response_package_source
+
+    staged = lots[1] / "isolated_model"
+    model_path = staged / REQUIRED_SOURCE_FILES[0]
+    model = json.loads(model_path.read_text())
+    model["frames"][0]["properties"] = {"section": "SHS"}
+    _write(model_path, model)
+    override_path = staged / OVERRIDES
+    selection = json.loads(override_path.read_text())["assignments"]["FRAME:B1"]
+    selection.update(source_frame="B1", source_nodes=[1, 2], source_property="SHS",
+                     source_model_sha256=source_sha256(model_path))
+    _edit(override_path, assignments={"SOLVER:100001": selection})
+    check_response_package_source(staged, model, source_file_fingerprints(staged), {}, "fvd", None)
+
+    selection["source_nodes"] = [2, 1]
+    _edit(override_path, assignments={"SOLVER:100001": selection})
+    with pytest.raises(ValueError, match="source binding"):
+        check_response_package_source(staged, model, source_file_fingerprints(staged), {}, "fvd", None)
+
+
 def _study_review(path, roles):
     _write(path, dict(scope="SOURCE_ROLE_REVIEW_ONLY", etabs_workbook_sha256="c" * 64,
                       display_member_roles=roles))
