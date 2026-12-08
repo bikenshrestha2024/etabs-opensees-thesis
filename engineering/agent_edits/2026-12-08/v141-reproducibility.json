@@ -1,0 +1,21 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T05:30:27Z",
+  "baseline": "05c6a1c96a8a6873cb281488013f9c35b71a71c1",
+  "branch": "fix/20261208-v141-reproducibility",
+  "target_folder": "Reproducibility_Checks_V141",
+  "findings_and_changes": [
+    "The original standalone script computed the slab mesh sweep but failed to publish from a clean directory because it expected work/ to exist. The new runner executes an exact temporary copy and publishes the checked report, native log and manifest in a fresh source-only diagnostics case.",
+    "The tracked scripts remain intact. Their original-encoding CRLF checksums match the migration ledger and differ from the V141 release manifest. The replay records the checksum of the tracked script it actually executes.",
+    "The original workbook and GUI development scripts depend on the V141 rebuild and generated source outputs. The folder guide links to the saved formula evidence and current test coverage."
+  ],
+  "verification": {
+    "focused": "70 tests and 168 subtests passed, including six new portable-runner cases and the existing slab formula, pagination, workbook fallback, viewer and output-contract checks.",
+    "native_replay": "OpenSeesPy package 3.8.0.0 and Python 3.12.14 on Linux reproduced all five archived mesh rows with an absolute numeric difference below 1e-10. All reaction totals balanced 144 kN within the benchmark tolerance. At 16 by 16 the maximum absolute beam-end moment was 23.122248094799122 kN m and the most negative vertical displacement was -0.0008499552054245399 m.",
+    "executed_script_sha256": "21ef72bec818bf13e6d598f0782021e737a1f8941e5a0dfe5aa577ab56f6db28",
+    "physical_model_preflight": "32 physical project supports, 44 wall mesh points, full 1.0D + 1.0L gravity, and separate NBC 105:2025 Table 5-1 seismic weight. The independent archived slab model retains its four corner supports.",
+    "native_project_acceptance": "NOT_VERIFIED. No original V141 rebuild, source-matched project run, desktop GUI replay or Excel recalculation."
+  },
+  "follow_up": "Use the current source-bound workbook and viewer checks for active code. Retain the original V141 rebuild and its generated inputs if the historical workbook and GUI need to be replayed."
+}
