@@ -9,6 +9,6 @@
     "handoff_fixture": "Managed check-only wrote the receipt digest and recorded EDB digest. A report byte change and malformed receipt stopped preflight. A historical source without a receipt still passed its other input checks.",
     "saved_archive": "Read-only archived Kobe preflight passed with 32 supports and the registered 40.940 s record endpoint. The archived 0.050 s XY/YX response package was reverified separately.",
     "native_full_duration": "Fresh Windows full-run evidence remains unavailable. No new native transient or physical-model approval was performed.",
-    "literature": "The code map and verified values register are up to date. This handoff changes no adopted literature parameter or calibration claim."
+    "literature": "The code map and verified values register are up to date. The current classifier reports 39 explicit full-text records, 40 inherited reading markers and 34 pending entries. This handoff changes no adopted literature parameter or calibration claim."
   }
 }
