@@ -30,6 +30,7 @@ _EQUATION_ONLY = re.compile(r"\bread\s+\d{4}-\d{2}-\d{2}\s+for\s+eq\.")
 # DOIs that Crossref does not hold but whose publisher page prints the same DOI (checked 2026-12-02).
 PUBLISHER_CONFIRMED = {"10.2495/FSI050111": "PUBLISHER_PAGE_CONFIRMED (witpress.com/elibrary/wit-transactions-on-engineering-sciences/84/15718; not held by Crossref)"}
 FIELDS = ["ID", "Authors", "Title", "DOI", "DOI_check", "Read_status", "Needed_for"]
+RECORDED_READING_EVIDENCE = frozenset({"RECORDED_FULL_TEXT", "RECORDED_LEGACY_MARKER"})
 
 
 def recorded_reading_evidence(row: dict) -> str:
@@ -67,9 +68,7 @@ def is_read(row: dict) -> bool:
     A recorded marker is not an independently verified full-text read,
     redistribution permission or engineering acceptance.
     """
-    return recorded_reading_evidence(row) in (
-        "RECORDED_FULL_TEXT", "RECORDED_LEGACY_MARKER",
-    )
+    return recorded_reading_evidence(row) in RECORDED_READING_EVIDENCE
 
 def crossref_title(doi: str, cache: dict) -> str:
     if doi in cache:

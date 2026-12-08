@@ -12,4 +12,4 @@ Create a project literature inventory from the repository root.
 python tools/audit_literature_code_map.py --project "D:/Thesis/PrivateExport"
 ```
 
-Every run writes a manifest and an Excel-readable CSV, full JSON inventory and read-first summary under `09_SOFTWARE_DIAGNOSTICS`. The audit reports recorded reading status, citations and numerical coverage. Engineering acceptance is recorded separately. [Audit guide](../docs/source/tools/audit_literature_code_map.py.md) · [Folder review and findings](../engineering/agent_edits/2026-12-07/06-research-inventory-output.json)
+Each run writes a manifest, an Excel-readable CSV, a JSON inventory and a summary under `09_SOFTWARE_DIAGNOSTICS`. Filter the CSV by `reading_evidence` to find explicit full-text notes, inherited reading markers, scope-limited reading or sources with no full-text reading recorded. The JSON and summary give the corresponding counts. The reports also track citation coverage, numerical evidence and project acceptance. [Audit guide](../docs/source/tools/audit_literature_code_map.py.md) · [Folder review and findings](../engineering/agent_edits/2026-12-08/06-research-reading-evidence.json)
