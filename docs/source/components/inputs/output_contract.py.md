@@ -78,6 +78,8 @@ Every future figure/report should share:
 - `Live_Stage_Output_Audit_<UTC>.json` — uniform seven-stage and auxiliary directory inventory, case manifest statuses, source/units evidence, invalid folder contract counts and pending native checks.
 - `Live_Stage_Output_Audit_<UTC>.xlsx` — five consistently styled tabs: Stage summary, Case registry, Missing or inconsistent, Auxiliary folders and Read first. The workbook contains navigation metadata and review flags rather than confidential EDB contents or numerical design approval.
 
+For a managed audit, pass `--write --output-root <existing-output-owner>`. The shared case creator places the JSON in `02_RESULTS` and the workbook in `03_EXCEL`. The manifest records `PREFLIGHT_ONLY_NO_SOLVER_RUN` once both reports exist. `Saved_Project_V156` requires a separate output owner and is protected from new writes through `create_case_run`. [Saved-project audit](../../../validation/20261208_SAVED_PROJECT_V156_OUTPUT_REVIEW.md)
+
 Without `--write`, the audit is read-only and prints summary status. It does not rearrange or delete files. Existing original EDB/Excel outputs remain unchanged, and users should **not commit local audit files** with absolute project paths.
 
 ## Migration acceptance
