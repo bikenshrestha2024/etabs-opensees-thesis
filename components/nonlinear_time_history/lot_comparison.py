@@ -1175,6 +1175,22 @@ def _write_csv(path, rows):
         return _write_csv_rows(stream, first, rows)
 
 
+class _DigestingZipMember(io.BufferedIOBase):
+    """Hash the encoded bytes sent to an open ZIP member."""
+
+    def __init__(self, member):
+        self.member = member
+        self.digest = hashlib.sha256()
+
+    def writable(self):
+        return True
+
+    def write(self, data):
+        written = self.member.write(data)
+        self.digest.update(memoryview(data)[:written])
+        return written
+
+
 def _write_response_package(path, report_rows, tables, scope, lots, roles):
     cases = []
     for role, lot in zip(roles, lots):
@@ -1196,11 +1212,10 @@ def _write_response_package(path, report_rows, tables, scope, lots, roles):
                 continue
             name = f"{table}.csv"
             with archive.open(name, "w", force_zip64=True) as member:
-                with io.TextIOWrapper(member, encoding="utf-8", newline="") as stream:
+                encoded = _DigestingZipMember(member)
+                with io.TextIOWrapper(encoded, encoding="utf-8", newline="") as stream:
                     count = _write_csv_rows(stream, first, rows)
-            with archive.open(name) as member:
-                digest = hashlib.file_digest(member, "sha256").hexdigest()
-            inventory[table] = dict(status="EXPORTED", rows=count, file=name, sha256=digest)
+            inventory[table] = dict(status="EXPORTED", rows=count, file=name, sha256=encoded.digest.hexdigest())
         archive.writestr("manifest.json", json.dumps(dict(schema="nltha-response-package-v1", **scope,
                           engineering_acceptance="NOT_VERIFIED", cases=cases, tables=inventory), indent=2))
     with ZipFile(path) as archive:
