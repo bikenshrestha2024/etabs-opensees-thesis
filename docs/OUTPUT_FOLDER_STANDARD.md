@@ -59,6 +59,8 @@ Old outputs stay where they are; the audit tool reports them as non-conforming r
 
 `Saved_Project_V156` is a named historical snapshot. The shared case creator refuses new runs inside it, and the stage migration audit can publish its JSON and Excel reports under a separately selected owner. [Saved-project evidence and audit instructions](validation/20261208_SAVED_PROJECT_V156_OUTPUT_REVIEW.md)
 
+The V143 MRSM reference audit uses a fresh `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/MRSM_REFERENCE_ARCHIVE/` case for optional publication. Its report records archival checksums and its figure is a verified byte copy. [Historical MRSM audit](source/tools/audit_mrsm_reference_archive.py.md)
+
 ## Canonical `07_EXPORT_ZIP` owner (2026-11-22)
 
 New local review ZIPs use the owning `07_EXPORT_ZIP` destination. Compact Modal runs use the stage folder's ZIP destination. Historical Modal runs use their case-local destination. Gravity, mesh diagnostics, ESM, MRSM, LTHA, NLTHA and independent native checks follow their existing stage or run publication contracts. See the [cross-module migration and security contract](architecture/20261122_CANONICAL_REVIEW_ZIP_ROUTING.md).
