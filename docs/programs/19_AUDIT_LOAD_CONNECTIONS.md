@@ -16,6 +16,20 @@ Pass the folder containing `OpenSees_Complete_Model_Data_V118.json`.
 python 16_AUDIT_LOAD_CONNECTIONS.py "<assembled export folder>"
 ```
 
+To save the report under the owning export, use:
+
+    python 16_AUDIT_LOAD_CONNECTIONS.py "<assembled export folder>" --save
+
+Every save creates a fresh run at
+`09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/LOAD_CONNECTION_AUDIT/<run>/`.
+The source manifest fingerprints the exact serialized model bytes parsed
+by the audit and records the launcher SHA-256. The report is written
+atomically to `02_RESULTS/Load_Connection_Audit.json`. The manifest records
+`PREFLIGHT_ONLY_NO_SOLVER_RUN` on successful publication. Stdout retains
+the audit JSON and stderr identifies the saved copy. Keep saved reports
+local when their `folder` field identifies a private project location.
+[Historical diagnostic evidence](../../Diagnostic_Evidence/README.md)
+
 ## Validation and results
 The audit reports shared node IDs. Review ties, diaphragm constraints and other force-transfer mechanisms separately before drawing load-path conclusions.
 

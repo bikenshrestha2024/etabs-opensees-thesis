@@ -1,0 +1,22 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T06:05:12Z",
+  "baseline": "e0d895d99b205725c80267a977b00211e1984710",
+  "base_at_integration": "838f15fc8d1eb20df6b16598290b30fed5d9a768",
+  "branch": "fix/20261208-saved-v156-audit-outputs",
+  "target_folder": "Saved_Project_V156",
+  "scope": "Archive and its directly related active output path. No physical-model edits.",
+  "findings": [
+    "The archived launchers select the historical project folder and run the bundled V118 tree. The current readiness check flags that runtime as stale.",
+    "The snapshot has 504 tracked files, three legacy analysis result groups, zero current stage manifests and no native ETABS EDB.",
+    "The 26 centralized historical workbooks match their original Git blobs, pass XLSX ZIP integrity, and open in OpenPyXL. Three legacy processing sidecars point to centralized workbooks and 18 point to neighbors.",
+    "The active stage migration audit classifies the snapshot as historical and requires an external output owner for JSON and Excel. The shared case creator refuses the reserved archive destination. A failed workbook export leaves a failed manifest and no JSON completion report."
+  ],
+  "verification": {
+    "focused": "92 tests and 178 subtests passed, including stale-runtime, output layout, legacy compatibility and migration audit checks.",
+    "real_archive": "Managed audit ran against the checked-in snapshot, passed the canonical layout check and reopened as JSON and XLSX. Both archived Git trees remain identical.",
+    "physical_model_preflight": "32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity, separate NBC 105:2025 Table 5-1 seismic weight.",
+    "native_acceptance": "NOT_VERIFIED. The archive contains no source EDB; no Windows ETABS/OpenSees solve, Excel recalculation or structural verification was attempted."
+  }
+}

@@ -77,6 +77,52 @@ def test_previous_suite_evidence_not_replaced(tmp_path,monkeypatch):
     solve.assert_not_called()
 
 
+def _write_case_fixture(folder, elastic):
+    label = 'elastic_initial_tangent' if elastic else 'nonlinear_fiber'
+    (folder / f'{label}_history.csv').write_text('time_s,roof_ux_m\n0,0\n', encoding='utf-8')
+    (folder / f'{label}_summary.json').write_text('{}', encoding='utf-8')
+
+
+def _stub_figure(monkeypatch):
+    fig = Mock()
+    fig.savefig.side_effect = lambda path, **kwargs: Path(path).write_bytes(b'test fixture')
+    monkeypatch.setattr(demo, 'figure', lambda *args: fig)
+
+
+def test_failed_log_write_does_not_publish_demo_completion(tmp_path, monkeypatch):
+    record = tmp_path / 'record.at2'
+    record.write_text('NPTS=2, DT=.02 SEC\n0 1\n')
+    out = tmp_path / 'run'
+    def solve(record, folder, elastic, *args, **kwargs):
+        _write_case_fixture(folder, elastic)
+        return [], {}
+
+    monkeypatch.setattr(demo, 'single', solve)
+    _stub_figure(monkeypatch)
+    original = Path.write_text
+
+    def interrupted(path, *args, **kwargs):
+        if path.name == 'Demo_Run.log':
+            raise OSError('log write failed')
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, 'write_text', interrupted)
+    with pytest.raises(OSError, match='log write failed'):
+        demo.run_suite(record, out)
+    assert (out / '.literature_demo_run').is_file()
+    assert not (out / 'Demo_Comparison.json').exists()
+    assert not (out / 'RC_Linear_Nonlinear_Comparison.png').exists()
+    assert (out / 'nonlinear_fiber_history.csv').is_file()
+    with pytest.raises(ValueError, match='comparison is incomplete'):
+        demo.read_saved_histories(out)
+
+
+def test_saved_history_only_prepublication_exports_remain_viewable(tmp_path):
+    for elastic in (True, False):
+        _write_case_fixture(tmp_path, elastic)
+    assert demo.read_saved_histories(tmp_path) == ([{'time_s': 0., 'roof_ux_m': 0.}],) * 2
+
+
 def test_suite_uses_one_record_snapshot(tmp_path,monkeypatch):
     record=tmp_path/'record.at2';raw=b'NPTS=2, DT=.02 SEC\n0 1\n';record.write_bytes(raw)
     seen=[]
@@ -85,9 +131,10 @@ def test_suite_uses_one_record_snapshot(tmp_path,monkeypatch):
         if data is None:data=(*demo.motion(record),None)
         seen.append((data[0],data[1].copy(),data[2]))
         Path(record).write_text('NPTS=2, DT=.02 SEC\n0 99\n')
+        _write_case_fixture(out, elastic)
         return [],{'source_record_sha256':data[2]}
     monkeypatch.setattr(demo,'single',solve)
-    monkeypatch.setattr(demo,'figure',lambda *args:Mock())
+    _stub_figure(monkeypatch)
     result=demo.run_suite(record,tmp_path/'run')
     assert len(seen)==2
     for dt,values,digest in seen:
@@ -95,6 +142,10 @@ def test_suite_uses_one_record_snapshot(tmp_path,monkeypatch):
         np.testing.assert_array_equal(values,[0.,1.])
         assert digest==hashlib.sha256(raw).hexdigest()
     assert result['linear']['source_record_sha256']==result['nonlinear']['source_record_sha256']
+    assert demo.read_saved_histories(tmp_path / 'run') == ([{'time_s': 0., 'roof_ux_m': 0.}],) * 2
+    (tmp_path / 'run' / 'Demo_Comparison.json').write_text('{}', encoding='utf-8')
+    with pytest.raises(ValueError, match='completion report is invalid'):
+        demo.read_saved_histories(tmp_path / 'run')
 
 
 def test_bundled_at2_record_still_parses():

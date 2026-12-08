@@ -1,12 +1,16 @@
-"""Synthetic tests only; NOT assertions on actual user accelerograms."""
+"""Waveform audit regressions and byte checks on the tracked checkout."""
 import csv
 import hashlib
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from tools.verify_matched_waveforms import parse_matched, check_source, read_checked_matched, audit, main
+
+ROOT = Path(__file__).resolve().parents[1]
 
 class WaveformTests(unittest.TestCase):
     def test_parse_declared_g_and_timing(self):
@@ -110,6 +114,8 @@ class WaveformTests(unittest.TestCase):
             self.assertEqual(result["pair_synchronization_review_count"],1)
             self.assertEqual(result["status"],"SOURCE_INTEGRITY_PASSED_PAIR_REVIEW_REQUIRED")
             self.assertFalse(result["nbc105_common_lower_factor_verified"])
+            self.assertTrue(any("Gorkha" in line and "0.005 s CESMD" in line
+                                for line in result["warnings"]))
 
 
     def test_tiny_dt_does_not_permit_repeated_times(self):
@@ -179,6 +185,60 @@ class WaveformTests(unittest.TestCase):
             reg.write_text(original.replace(names[0].name,"outside"+chr(92)+"file.txt"))
             with self.assertRaisesRegex(ValueError,"Unsafe source filename"):
                 audit(root,reg)
+
+    def test_tracked_checkout_layout_preserves_pair_review_and_source_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            subprocess.run(["git", "checkout-index", f"--prefix={root.as_posix()}/",
+                            "--", *subprocess.check_output(
+                                ["git", "ls-files", "Input_Records_V141"], cwd=ROOT, text=True
+                            ).splitlines()], cwd=ROOT, check=True)
+            checkout = root / "Input_Records_V141"
+            result = root / "audit.json"
+            summary = root / "audit.md"
+            options = ["--matched-dir", str(checkout), "--checkout-layout"]
+            for source in (checkout / "RSN1120_KOBE_TAK000" / "X.txt",
+                           checkout / "RSN1120_KOBE_TAK000" / "Y.txt"):
+                original = source.read_bytes()
+                with self.assertRaisesRegex(ValueError, "overwrite input"):
+                    main(options + ["--output", str(source)])
+                self.assertEqual(source.read_bytes(), original)
+
+            # Protect the repository copy even when the selected checkout is elsewhere.
+            repository = root / "repository"
+            tracked_source = repository / "Input_Records_V141" / "RSN1120_KOBE_TAK000" / "X.txt"
+            tracked_source.parent.mkdir(parents=True)
+            archived = (checkout / tracked_source.relative_to(repository / "Input_Records_V141")).read_bytes()
+            tracked_source.write_bytes(archived)
+            with patch("tools.verify_matched_waveforms.ROOT", repository):
+                with self.assertRaisesRegex(ValueError, "overwrite input"):
+                    main(options + ["--output", str(result), "--markdown", str(tracked_source)])
+            self.assertEqual(tracked_source.read_bytes(), archived)
+            self.assertFalse(result.exists())
+
+            code = main(options + ["--output", str(result), "--markdown", str(summary)])
+            self.assertEqual(code, 3)
+            report = json.loads(result.read_bytes())
+            self.assertEqual(report["record_count"], 16)
+            self.assertEqual(report["source_integrity_status"], "MATCH")
+            self.assertEqual(report["pair_synchronization_review_count"], 1)
+            self.assertEqual([p["event"] for p in report["pairs"] if not p["same_end_time"]],
+                             ["Loma Prieta"])
+            records = {(r["event"], r["component"]): r for r in report["records"]}
+            kobe = records["Kobe", "A"]
+            self.assertEqual(kobe["source"], "RSN1120_KOBE_TAK000/X.txt")
+            self.assertEqual(kobe["sha256"], hashlib.sha256(
+                (checkout / kobe["source"]).read_bytes()).hexdigest())
+            self.assertIn("| Loma Prieta | Yes | Yes | No/unknown |", summary.read_text(encoding="utf-8"))
+            self.assertFalse(report["independent_target_spectrum_pass"])
+
+            # An LF-only copy has the same numerical samples but different bytes.
+            source = checkout / kobe["source"]
+            source.write_bytes(source.read_bytes().replace(b'\r\n', b'\n'))
+            self.assertEqual(main(options + ["--output", str(result)]), 2)
+            report = json.loads(result.read_bytes())
+            kobe = next(r for r in report["records"] if r["event"] == "Kobe" and r["component"] == "A")
+            self.assertEqual(kobe["errors"], ["SHA256_MISMATCH"])
 
 if __name__ == "__main__":
     unittest.main()

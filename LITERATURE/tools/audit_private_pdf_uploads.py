@@ -10,21 +10,66 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 import os
-import tempfile
+import sys
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path  # noqa: E402
+from components.inputs.output_contract import atomic_json, refuse_source_overwrite  # noqa: E402
+from components.shared.file_hashing import sha256_file  # noqa: E402
+
 
 def hash_file(path: Path) -> str:
     """[REF LITERATURE/UPLOAD_INVENTORY_20261114.md] SHA256 full bytes."""
-    hasher = hashlib.sha256()
+    return sha256_file(path)
+
+
+def _pdf_fingerprint(path: Path):
+    """Read the signature, size and digest together. [REF LITERATURE/UPLOAD_INVENTORY_20261114.md]"""
+    require_unlinked_export_path(path)
+    selected = path.lstat()
     with path.open("rb") as stream:
+        before = os.fstat(stream.fileno())
+        if not os.path.samestat(selected, before):
+            raise ValueError(f"PDF changed before being read: {path}")
+        prefix = stream.read(5)
+        hasher = hashlib.sha256(prefix)
+        byte_size = len(prefix)
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             hasher.update(block)
-    return hasher.hexdigest()
+            byte_size += len(block)
+        after = os.fstat(stream.fileno())
+        require_unlinked_export_path(path)
+        current = path.lstat()
+        # Keep ctime comparisons on the descriptor because path stat can
+        # report creation time on Windows.
+        if (not os.path.samestat(before, current) or byte_size != before.st_size
+                or byte_size != after.st_size or byte_size != current.st_size
+                or selected.st_mtime_ns != current.st_mtime_ns or before.st_mtime_ns != after.st_mtime_ns
+                or before.st_ctime_ns != after.st_ctime_ns):
+            raise ValueError(f"PDF changed while being read: {path}")
+    return byte_size, hasher.hexdigest(), prefix == b"%PDF-"
+
+
+def _raise_walk_error(error):
+    """Keep an unreadable directory from appearing complete. [REF LITERATURE/README.md]"""
+    raise error
+
+
+def _pdf_paths(root: Path):
+    """Find regular PDF files without following linked entries. [REF LITERATURE/README.md]"""
+    for folder, subfolders, filenames in root.walk(on_error=_raise_walk_error):
+        subfolders[:] = [name for name in subfolders if not is_linked_path(folder / name)]
+        for name in filenames:
+            candidate = folder / name
+            if candidate.suffix.casefold() == ".pdf" and not is_linked_path(candidate) and candidate.is_file():
+                yield candidate
 
 
 def inventory(source_folder: Path):
@@ -33,15 +78,13 @@ def inventory(source_folder: Path):
     if not root.is_dir():
         raise NotADirectoryError(root)
     records = []
-    for candidate in sorted(root.rglob("*"), key=lambda p: p.as_posix().casefold()):
-        if candidate.is_symlink() or not candidate.is_file() or candidate.suffix.casefold() != ".pdf":
-            continue
-        content_length = candidate.stat().st_size
+    for candidate in sorted(_pdf_paths(root), key=lambda path: (path.as_posix().casefold(), path.as_posix())):
+        byte_size, sha256, is_pdf_signature = _pdf_fingerprint(candidate)
         records.append({
             "relative_filename": candidate.relative_to(root).as_posix(),
-            "byte_size": content_length,
-            "sha256": hash_file(candidate),
-            "is_pdf_signature": candidate.open("rb").read(5) == b"%PDF-",
+            "byte_size": byte_size,
+            "sha256": sha256,
+            "is_pdf_signature": is_pdf_signature,
             "status": "HASHED_NOT_BIBLIOGRAPHICALLY_VALIDATED",
         })
     hashes = defaultdict(list)
@@ -63,32 +106,27 @@ def inventory(source_folder: Path):
 
 def save_private_json(report, target: Path):
     """[REF LITERATURE/UPLOAD_INVENTORY_20261114.md] Atomic local write."""
-    target = target.expanduser().resolve()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        with tempfile.NamedTemporaryFile(
-            "w", encoding="utf-8", dir=target.parent, suffix=".tmp", delete=False
-        ) as stream:
-            temporary = Path(stream.name)
-            json.dump(report, stream, indent=2, ensure_ascii=False)
-            stream.write("\n")
-        os.replace(temporary, target)
-    finally:
-        if "temporary" in locals():
-            temporary.unlink(missing_ok=True)
+    target = target.expanduser()
+    root = Path(report["source_folder"])
+    refuse_source_overwrite(target, (root / row["relative_filename"] for row in report["files"]))
+    atomic_json(target, report)
 
 
-def main():
+def main(argv=None):
+    """Write a local manifest and print its location. [REF LITERATURE/README.md]"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pdf_folder", type=Path, help="Private folder containing original uploaded PDFs")
     parser.add_argument("--output", required=True, type=Path,
                         help="Private output JSON path, outside PUBLIC GitHub")
-    args = parser.parse_args()
-    report = inventory(args.pdf_folder)
-    save_private_json(report, args.output)
+    args = parser.parse_args(argv)
+    try:
+        report = inventory(args.pdf_folder.expanduser())
+        save_private_json(report, args.output)
+    except (OSError, ValueError, RuntimeError) as exc:
+        parser.error(str(exc))
     print("PDF_COUNT=" + str(report["file_count"]))
     print("DUPLICATE_SHA256_GROUPS=" + str(len(report["duplicate_sha256_groups"])))
-    print("PRIVATE_MANIFEST=" + str(args.output.resolve()))
+    print("PRIVATE_MANIFEST=" + str(args.output.expanduser().resolve()))
 
 
 if __name__ == "__main__":

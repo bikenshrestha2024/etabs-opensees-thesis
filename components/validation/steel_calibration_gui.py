@@ -1,6 +1,6 @@
 """Main-program integration for isolated experimental coupon calibration."""
 from pathlib import Path
-import json,csv,sys,subprocess,threading,datetime,os
+import json,sys,subprocess,threading,datetime,os
 ROOT=Path(__file__).resolve().parents[2]
 def launch(parent,folder=None):
  """Open the experimental Steel02 calibration window. [REF docs/source/components/validation/steel_calibration_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
@@ -10,6 +10,7 @@ def launch(parent,folder=None):
  from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg,NavigationToolbar2Tk
  win=tk.Toplevel(parent);win.title('Experimental Steel02 calibration - V155');win.geometry('1150x820')
  from components.inputs.output_layout import material_lab_destination
+ from components.validation.steel_calibration_results import read_calibration_results
  bar=ttk.Frame(win);bar.pack(fill='x');out=tk.StringVar(value=str(material_lab_destination(folder,'steel02_calibration',repository_root=ROOT)));ttk.Label(bar,text='Output folder').pack(side='left');ttk.Entry(bar,textvariable=out).pack(side='left',fill='x',expand=True)
  def browse():
   name=filedialog.askdirectory(parent=win)
@@ -22,21 +23,18 @@ def launch(parent,folder=None):
  fig=Figure(figsize=(11,6),layout='constrained');canvas=FigureCanvasTkAgg(fig,master=plot);canvas.get_tk_widget().pack(fill='both',expand=True);NavigationToolbar2Tk(canvas,plot);current={'path':ROOT/'Calibration_Steel02/results'}
  def load(path=None):
   try:
-   path=Path(path or out.get());r=json.loads((path/'Steel02_Calibrated_Coupon.json').read_text(encoding='utf-8-sig'))
-   with (path/'Steel02_Comparison.csv').open(encoding='utf-8-sig') as f:rows=list(csv.DictReader(f))
-   x=[float(a['strain']) for a in rows];y=[float(a['measured_MPa']) for a in rows];z=[float(a['predicted_MPa']) for a in rows];n=r['training_samples']
-   import math
-   if (len(rows)!=342 or n!=256 or r['withheld_samples']!=86
-       or not r['optimizer']['success']
-       or not all(math.isfinite(v) for v in x+y+z)
-       or any(int(row['step'])!=i or row['subset']!=('training' if i<n else 'withheld_tail') for i,row in enumerate(rows))):
-    raise ValueError('Incomplete, nonfinite or inconsistent calibration results')
+   path=Path(path or out.get())
+   r,x,y,z=read_calibration_results(path)
+   n=r['training_samples']
+   provenance='SHA-256 verified' if 'artifact_sha256' in r else 'Legacy run, no artifact hashes'
+   summary=(f'Loaded {path} | {provenance} | training RMSE {r["training"]["RMSE_MPa"]:.3f} MPa; '
+            f'withheld tail {r["withheld_tail"]["RMSE_MPa"]:.3f} MPa')
    fig.clear();ax=fig.subplots(2,2)
    ax[0,0].plot(x,y,label='Measured',color='black');ax[0,0].plot(x,z,label='Steel02 fit',alpha=.75);ax[0,0].set(xlabel='Strain',ylabel='Stress MPa');ax[0,0].legend()
    ax[0,1].plot(y,label='Measured');ax[0,1].plot(z,label='Predicted');ax[0,1].axvline(n,color='black',ls='--');ax[0,1].set(xlabel='Ordered sample',ylabel='Stress MPa');ax[0,1].legend()
    ax[1,0].plot([b-a for a,b in zip(y,z)]);ax[1,0].axvline(n,color='black',ls='--');ax[1,0].set(xlabel='Ordered sample',ylabel='Residual MPa');ax[1,1].scatter(y,z,s=8);ax[1,1].plot([-750,750],[-750,750],'k--');ax[1,1].set(xlabel='Measured MPa',ylabel='Predicted MPa')
    for a in ax.flat:a.grid(alpha=.2)
-   canvas.draw_idle();text.delete('1.0','end');text.insert('1.0',json.dumps(r,indent=2));current['path']=path;state.set('Loaded '+str(path)+' | training RMSE '+format(r['training']['RMSE_MPa'],'.3f')+' MPa; withheld tail '+format(r['withheld_tail']['RMSE_MPa'],'.3f')+' MPa')
+   canvas.draw_idle();text.delete('1.0','end');text.insert('1.0',json.dumps(r,indent=2));current['path']=path;state.set(summary)
   except Exception as e:messagebox.showerror('Calibration results',str(e),parent=win)
  def run():
   path=Path(out.get()).expanduser().resolve()/datetime.datetime.now().strftime('Run_%Y%m%d_%H%M%S_%f');button.configure(state='disabled');state.set('Running isolated OpenSees material tester and bounded least squares...');book.select(logs)

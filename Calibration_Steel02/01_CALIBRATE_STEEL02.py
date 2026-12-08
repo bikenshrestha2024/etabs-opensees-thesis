@@ -113,12 +113,15 @@ def run(output=None):
   w=csv.writer(f);w.writerow(['strain']);w.writerows([[float(e)] for e in strain])
  cp=card['parameters'];fp=card['fixed_parameters'];application=dict(model='Steel02',grade='SimCenter single coupon - calibrated',status=card['status'],parameters=dict(Fy_MPa=cp['Fy_MPa'],E_MPa=cp['E_MPa'],b=cp['b'],R0=fp['R0'],cR1=cp['cR1'],cR2=cp['cR2'],a1=cp['a1'],a2=fp['a2'],a3=cp['a3'],a4=fp['a4']),protocol_csv=str((out/'protocol.csv').resolve()),project_transfer_approved=False)
  (out/'Steel02_Application_Card.json').write_text(json.dumps(application,indent=2),encoding='utf8');simulate(application,out/'Native_Curve_Export')
- # Publish the completion report only after all requested exports succeed.
- payload=json.dumps(card,indent=2,allow_nan=False)
- temp=out/'.coupon_report.tmp'
- with temp.open('x',encoding='utf8') as stream:stream.write(payload)
- temp.replace(out/'Steel02_Calibrated_Coupon.json')
- print(payload);return card
+ # Publish the completion report only after binding all requested exports.
+ from components.inputs.output_contract import atomic_json
+ from components.validation.steel_calibration_results import (
+  REPORT_NAME, RESULT_SCHEMA, calibration_artifact_hashes,
+ )
+ card['schema']=RESULT_SCHEMA
+ card['artifact_sha256']=calibration_artifact_hashes(out)
+ atomic_json(out/REPORT_NAME,card)
+ print(json.dumps(card,indent=2,allow_nan=False));return card
 if __name__=='__main__':
  import argparse,sys
  sys.path.insert(0,str(ROOT.parent))

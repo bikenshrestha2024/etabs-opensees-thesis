@@ -1,0 +1,33 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T16:06:26+00:00",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "20e453c8c7d09ccf0bd25902f917844fc01cc91a",
+  "branch": "fix/20261207-benchmark-suite-publication",
+  "target_folder": "benchmarks",
+  "scope": "Review the tracked El Centro input and the Module 15 suite publication and graph-reader path.",
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_model_and_workbook_identity": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "The benchmark folder had one tracked AT2 source and no input guide. Document its record metadata, SHA256 and isolated teaching use.",
+    "An interrupted log write could leave a completed-looking Demo_Comparison.json. Stage both figures and the log with the comparison JSON published last.",
+    "The graph reader loaded histories from failed managed runs. Require expected case and suite artifacts and a valid comparison report for managed runs, while allowing legacy history-only folders."
+  ],
+  "verification": {
+    "baseline_replay": "The interrupted log fixture reproduced the published comparison before the fix.",
+    "focused_tests": "88 focused tests and 214 subtests passed, including the public-symbol reference-tag gate after its correction.",
+    "native_rc_portal": "OpenSeesPy 3.8.0 completed both branches of the 31.16 s El Centro teaching run. Both 12465-row CSV files were byte-identical to baseline. Both source hashes, figure formats and graph data were checked.",
+    "literature_and_navigation": "Generated literature map and strict inventory, numbering and navigation passed."
+  },
+  "remaining": [
+    "Live Tk on Windows was not exercised. The teaching run does not establish full-building ETABS equivalence or design acceptance.",
+    "A forced exit during final artifact replacement can leave companion files without a completed comparison. The reader blocks those managed runs."
+  ]
+}

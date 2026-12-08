@@ -12,6 +12,10 @@ Part of the validation implementation subsystem. Check the exact classes/functio
 Document original ETABS export path/SHA, declared kN-m-s model units, stress conversion, local axes, accepted coordinate/section mapping and any third-party scientific input. Do not substitute nominal reinforcement, material grade or a literature benchmark for tested project data.
 
 ## Outputs and failure conditions
+
+The standalone GUI and CLI share a managed `WALL_VALIDATION` case and a child process that captures native stdout and stderr. The worker claims the case before starting. The parent records a premature exit when the child has left a created or running manifest. A failed route remains in `02_RESULTS/wall_validation.json` alongside successful route results. Figures go to `04_FIGURES`. Direct `run(out, ...)` and CLI `--output` retain the flat layout. [Wall diagnostics output](../../../programs/07_WALL_VALIDATION.md#managed-wall-diagnostics)
+
+A failed route is identified in the figure title. A saved partial curve shows its sample count in the legend. If the solver produced no numerical history, the panel says so, and the Lu reference remains labelled as the published test when available. A route omitted from the run has its axes hidden and displays `Not run`. [Historical Lu audit](../../tools/audit_lu_wall_archive.py.md)
 Capture source commit SHA, model/ground-motion fingerprint, ULS/SLS, record orientation, completed physical duration, solver diagnostics, exception traceback and linked reports. Mark failed or truncated runs and do not include them in thesis rankings.
 
 ## Research and standards
@@ -47,3 +51,16 @@ PR #456 merged as `554265ae492a109bc8a885100e1e40c7dae3b365` after six candidate
 The optional plot overlay reads the published displacement (mm) and force (kN) columns. The wall report records the exact SHA-256 when at least two finite pairs can be plotted. Missing, malformed, or nonfinite reference data are reported as `UNAVAILABLE` and identified on the diagnostic plot. The numerical diagnostic history and its status remain available.
 
 Windows OpenSeesPy 3.8.0 reproduced byte-identical short E-SFI (10 rows) and Lu (41 rows) histories against main `77dc8042921fc813d41401aeb967fe6c281b0d65`. The full Lu protocol (SHA-256 `b8b41aeff2a2614f89594685bd3b94af4f6add7d233310ab694109941b04b0ae`) failed on both versions with native return `-3` after the 1,000-iteration limit. Both retained the same 796 finite rows and last recorded displacement of −0.050 mm. Full cyclic convergence, protocol and sign alignment, and independent specimen acceptance remain open.
+
+
+### Lu specimen manifest checks
+
+The workbench validates the model and, for full cyclic runs, the prescribed
+displacement file against the [specimen manifest](../../../../wall_validation_sources/SOURCE_MANIFEST.json)
+before issuing OpenSees commands. It reads both from the same manifest snapshot.
+The visual overlay checks its own input and records an unavailable reference if
+its data fail verification or its manifest differs from the completed route.\nOutput filenames and existing raw-byte
+fingerprints are stable. A completed Lu route and a usable overlay also report
+the SHA-256 of the manifest bytes they checked. The source folder guide explains
+how the pinned upstream and checkout hashes relate to the legacy digest.
+[Source folder guide](../../../../wall_validation_sources/README.md)

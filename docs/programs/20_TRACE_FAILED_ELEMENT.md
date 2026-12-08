@@ -16,7 +16,7 @@ python 25_TRACE_FAILED_ELEMENT.py "<failed run or isolated_model folder>" --tag 
 
 The trace writes `Failed_Element_110280_Trace.json` by default. When the saved element map is present, the tag must appear in it. The trace uses the ordered tags for a source object to select the matching serialized segment. If the two sources disagree on the segment count or order, the report identifies the mapped object and marks its geometry unavailable. If the map is absent, the trace reports when it inferred a candidate from the serialized tag range.
 
-Use `--output` with a new path when repeating a trace. The launcher refuses an existing destination or an alias of a source file.
+Use `--output` with a new path when repeating a trace. The launcher publishes only a complete JSON file. It refuses an existing destination or an alias of a source file, and invalid nonfinite values prevent publication.
 
 ## Validation and results
 Use the map and model data from the same failed run. A trace identifies the recorded solver tag. Establish whether the element initiated the failure using the accepted pre-failure state and independent probe evidence.

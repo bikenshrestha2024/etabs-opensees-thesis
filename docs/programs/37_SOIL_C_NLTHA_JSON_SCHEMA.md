@@ -78,7 +78,7 @@ The `model_folder` and `output_dir` fields are mandatory runtime paths omitted f
 
 The existing matched Loma Prieta A/B files end at 39.975s / 39.980s. If an engineer explicitly elects `loma_end_policy="append_zero_reviewed"` with a nonempty `engineering_reviewer`, the runner extends **only the shorter in-memory acceleration series by one zero sample**. Source text files and SHA values remain unchanged. `Soil_C_Matched_Source_Gate.json.runtime_endpoint` records the extension and reviewer. Engineering acceptability depends on the original source end-time dynamics and cannot be inferred from this program.
 
-For the Gorkha original 120s versus matched 322.94s, `gorkha_processing_reviewed=true` and named reviewer are required to permit execution. The software does not reconstruct the missing SeismoMatch processing chronology.
+For Gorkha, `gorkha_processing_reviewed=true` and a named reviewer are required to permit execution. Record the full 0.005 s CESMD-derived PEER pair and the 322.940 s matched input. The older 0.020 s files represent a cropped export of the same recorded data. Review the SeismoMatch processing chronology and factors separately. [Verified source comparison](../validation/20261207_STOREY3_NLTHA_SHORT_EARTHQUAKES.md#gorkha-and-loma-prieta-source-review)
 
 ## 05. OpenSees equations and recorder fields
 

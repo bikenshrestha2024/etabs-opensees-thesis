@@ -1,0 +1,34 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T17:39:20.969848+00:00",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "fde55f9809c4ee21b6a3347c79387ace4f9de894",
+  "branch": "fix/20261207-calibration-reference-output",
+  "target_folder": "Calibration_References_V152",
+  "scope": "Reference-folder navigation and publication of the grade card's supplied-parameter coupon outputs.",
+  "preflight": {
+    "read_first_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "project_edb_and_workbook": "UNAVAILABLE_AND_NOT_USED_BY_COUPON"
+  },
+  "findings_and_changes": [
+    "A workbook write fault left a visible CSV and plot, and a repeated output path could replace older evidence.",
+    "Stage the CSV, plot, verified workbook and card together. Refuse occupied output names and publish card.json last with companion SHA-256 values.",
+    "Independent review exposed an excessive scratch path. Compact shared staging and report-specific names restored the original path budget.",
+    "The reference folder contains reviewed source cards and notes. The workbench link now names the source cards and the guide separates the analytical parameters, built-in loading, and measured specimen data."
+  ],
+  "verification": {
+    "baseline_failures": "Three red publication regressions, plus the long-path regression on the initial staging implementation.",
+    "focused": "157 passed, 240 subtests passed and one opt-in Maxwell benchmark skipped. The cloud checkout needed its system Tcl/Tk 8.6 libraries preloaded for an existing GUI callback test to import Matplotlib's Tk backend.",
+    "independent_review": "On grade_cards.py blob 0f0f14baf2caa0220a1882e6fe7b3a26e0eb8541, 22 tests and 22 subtests passed. Verified all four reports and three digest values at a 4084-byte Linux workbook path.",
+    "native_linux": "OpenSeesPy 3.8.0.0 yielded 721 Steel02 rows. CSV and plot matched baseline bytes. Workbook ZIP members matched apart from core metadata timestamps. Reopened both sheets, inspected formula and checked all recorded hashes."
+  },
+  "remaining": [
+    "A filesystem error during the final publication can leave earlier companions without card.json. Reuse a fresh destination for retries.",
+    "Windows native Excel and Spyder UI interaction remain unverified. Compare with measured specimen strain histories before experimental acceptance or project material transfer."
+  ]
+}

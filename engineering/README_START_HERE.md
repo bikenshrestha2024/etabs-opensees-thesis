@@ -6,6 +6,8 @@ Thesis: *Time History Analysis of Damped Outrigger System in High Rise Building 
 
 **Thesis discrepancy and independent verification:** [07 — Review backbone](../07_REVIEW_MAIN/README.md) (numbered entry), with all authoritative cases retained in [REVIEW_MAIN](../REVIEW_MAIN/README.md).
 
+**Storey 3/25 delivery:** [Source transfer, native NLTHA, outputs and supporting evidence](../docs/00_THESIS_DELIVERY_INDEX.md).
+
 | Area | Start with | Implementation currently located in |
 | --- | --- | --- |
 | ETABS | [Source and native result extraction](topics/ETABS.md) | Existing root exporters, `components/validation/` |

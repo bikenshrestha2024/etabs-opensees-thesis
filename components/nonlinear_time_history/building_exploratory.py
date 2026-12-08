@@ -18,6 +18,7 @@ from components.nonlinear_time_history.thesis_quality import (
 )
 from contextlib import nullcontext
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import json,math,time,csv,shutil,hashlib,datetime
 import traceback
 import numpy as np
@@ -221,7 +222,7 @@ def _run_material_sensitivity(config):
     source, output = validate_output_separation(
         config['model_folder'], config['output_dir'])
     output.mkdir(parents=True, exist_ok=True)
-    if parameter.startswith(('frame.', 'wall.')) and not config.get('nonlinear_walls'):
+    if parameter.startswith(('frame.', 'beam.', 'column.', 'wall.')) and not config.get('nonlinear_walls'):
         raise ValueError('Frame and wall sensitivity requires the nonlinear E-SFI-MVLEM-3D material profile.')
 
     # [REF R01 PEER 2015/12 B.3; docs/source/components/nonlinear_time_history/material_source_sets.py.md]
@@ -236,7 +237,11 @@ def _run_material_sensitivity(config):
     )
     material_basis=config.get('material_basis','PUBLISHED_REFERENCE')
     material_transition=config.get('steelmpf_transition','OPENSEES_DOCUMENTED')
-    baseline=baseline_values(material_basis,material_transition).get(parameter)
+    frame_parameter = ('frame.' + parameter.split('.', 1)[1]
+                       if parameter.startswith(('beam.', 'column.')) else parameter)
+    baseline=baseline_values(material_basis,material_transition).get(frame_parameter)
+    if frame_parameter != parameter:
+        baseline=base_overrides.get(parameter, base_overrides.get(frame_parameter, baseline))
     parsed=source_table(material_basis)
     if parameter.startswith('wall.'):
         shorthand=parameter.split('.',1)[1]
@@ -245,10 +250,11 @@ def _run_material_sensitivity(config):
         family='Wall concrete (ConcreteCM)' if canonical and canonical[0]=='c' else (
             'Reinforcing steel (SteelMPF)' if canonical and canonical[0]=='s'
             else 'FSAM panel')
-    elif parameter.startswith('frame.'):
-        paper_parameter=FRAME_OVERRIDE_TARGETS.get(parameter)
+    elif frame_parameter.startswith('frame.'):
+        paper_parameter=FRAME_OVERRIDE_TARGETS.get(frame_parameter)
         family='Frame concrete (Concrete01)' if paper_parameter and (
-            'fc' in paper_parameter or 'eps' in paper_parameter) else 'Frame rebar (Steel02)'
+            'fc' in paper_parameter or 'eps' in paper_parameter) else (
+                'Frame rebar (Steel02)' if paper_parameter else 'Frame reinforcement layout')
     else:
         paper_parameter=parameter
         family='Ordinary SHS brace (Steel01)'
@@ -370,6 +376,66 @@ def _diagnostic_suspect_tags(config):
     return _focus_tags(suspect_tags) if suspect_tags else []
 
 
+def _publish_trial_case_recorders(case, result, recorder_files, ops, frame_count):
+    """Publish a final local-force snapshot, recorder index, and case summary.
+
+    The snapshot uses six native local components per end in kN and kN m.
+    Elements without a twelve-component response remain listed as unavailable.
+    [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md]
+    """
+    from components.inputs.output_contract import atomic_json, stage_new_report_bundle
+    from components.shared.file_hashing import sha256_file
+    from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE, write_recorder_index, write_rows
+
+    final_time = ops.getTime()
+    if not math.isclose(final_time, result['completion_gate']['achieved_time_s'],
+                        rel_tol=0.0, abs_tol=1e-7):
+        raise ValueError('The final frame-action clock differs from the last accepted history time')
+    components = ('N_kN', 'Vy_kN', 'Vz_kN', 'T_kNm', 'My_kNm', 'Mz_kNm')
+    action_rows, unavailable = [], []
+    for tag in range(FRAME_SOLVER_TAG_BASE, FRAME_SOLVER_TAG_BASE + frame_count):
+        force = ops.eleResponse(tag, 'localForce')
+        if force is None or len(force) != 12:
+            unavailable.append(tag)
+            continue
+        if not all(math.isfinite(value) for value in force):
+            raise ValueError(f'Nonfinite final frame actions for element {tag}')
+        for end, values in (('I', force[:6]), ('J', force[6:])):
+            row = dict(element_tag=tag, end=end, time_s=final_time)
+            row.update(zip(components, values))
+            row['scope'] = result['scope']
+            action_rows.append(row)
+
+    snapshot = 'Concurrent_Final_Frame_Actions.csv'
+    index_name, summary_name = 'Response_Recorder_Index.json', 'Case_Summary.json'
+    names = (snapshot, index_name, summary_name) if action_rows else (index_name, summary_name)
+    files = list(recorder_files)
+    artifacts = dict(result.get('response_artifacts_sha256', {}))
+    with stage_new_report_bundle(case, names) as (output, staged):
+        for name, _ in files:
+            if not (output / name).is_file():
+                raise FileNotFoundError(f'Cannot index a missing trial recorder: {name}')
+        if action_rows:
+            path = write_rows(staged / snapshot, action_rows)
+            artifacts[snapshot] = sha256_file(path)
+            files.append((snapshot, ['final-time local frame end axial/shear/torsion/moments']))
+        write_recorder_index(
+            staged, 'nonlinear_time_history', files,
+            notes=[
+                'Support reactions and base shear are incremental relative to the gravity-frozen state.',
+                'The base-shear/roof-displacement file preserves synchronized accepted states and can be plotted as a hysteresis history.',
+                'Selected member channels are controlled by tracked_frame_tag and tracked_element_tags; confirm each selected device local axis aligns with its member axis.',
+                'Final frame actions describe a single saved state. See Case_Summary.json for tags without the required native channels.',
+            ],
+        )
+        published = dict(result, response_artifacts_sha256=artifacts, final_frame_actions=dict(
+            time_s=final_time, recorded_frame_count=len(action_rows) // 2,
+            unavailable_frame_tags=unavailable,
+        ))
+        atomic_json(staged / summary_name, published)
+    return published
+
+
 def _run(config):
     _set_run_stage('configuration_validation',output_dir=str(config.get('output_dir','')))
     wall_probe = config.get("diagnostic_wall_probe") is True
@@ -428,7 +494,7 @@ def _run(config):
     from components.shared.response_recorders import (
     append_base_shear, frame_solver_tag_catalog, prepare_member_sampler,
     support_resultants, write_base_shear_roof_curve,
-        write_recorder_index, write_rows,
+        write_rows,
     )
     full_wall=bool(config.get('nonlinear_walls',False))
     if config.get('wall_boundary_manifest'):
@@ -497,7 +563,8 @@ def _run(config):
         brace_steel_parameters, validate_material_overrides,
     )
     material_overrides=validate_material_overrides(config.get('material_overrides',{}))
-    if not full_wall and any(key.startswith(('frame.', 'wall.')) for key in material_overrides):
+    frame_overrides = any(key.startswith(('frame.', 'beam.', 'column.')) for key in material_overrides)
+    if not full_wall and (frame_overrides or any(key.startswith('wall.') for key in material_overrides)):
         raise ValueError('Frame and wall material overrides require nonlinear_walls=true.')
     os.environ['OPENSEES_RESEARCH_MATERIAL_OVERRIDES']=json.dumps(material_overrides)
     source,out=validate_output_separation(config['model_folder'],config['output_dir'])
@@ -691,6 +758,10 @@ def _run(config):
     assumptions=dict(profile=profile,scope='EXPLORATORY_ASSUMED_MATERIALS_NOT_DESIGN_ACCEPTANCE',source_model_sha256=stage_hashes['OpenSees_Complete_Model_Data_V118.json'],frame_materials='Existing illustrative M35 / Fe550 RC templates; not source M45 project calibration',wall_materials='ELASTIC WALLS: source E/thickness; flexural factor ULS0.5 / SLS0.7 through plate modifier. Frame-nonlinear exploratory model; full FSAM wall trial failed and is not substituted silently.',braces=f'112 hinged SHS objects: corotTruss / Steel01, source area, E={brace_e}, Fy={brace_fy:g} MPa, b={brace_b:g}; ordinary axial brace idealization only, no flexural buckling/fatigue/fracture and not a BRB core qualification',material_overrides=material_overrides,floors='Source geometry, IS16700 ULS0.25/SLS0.35 elastic slab bending and gross membrane stiffness',gravity='Assembled source preload and nodal masses retained',limitation='Exploratory response and runtime only. No NBC design acceptance, reinforcement or collapse assessment.',records=[dict(path=str(config[k]),source_units=r[2],unit_conversion=unit_factor[r[2]],motion_scale=scale,total_Path_factor=unit_factor[r[2]]*scale) for k,r in zip(('x_path','y_path'),records)])
     if full_wall:
         assumptions.update(frame_materials=('PEER 2015/12 Appendix B.3 concrete (fpcc, epcc) and same-card steel in Steel02; Concrete01 post-peak terms assumed; bar-layout templates remain assumptions' if config.get('material_basis')=='PEER_2015_12_SINGLE_SOURCE' else 'Literature unconfined Concrete01 + nominal Fe500 Steel02; existing bar-layout templates remain assumptions'),wall_materials='Nonlinear E_SFI_MVLEM_3D + ConcreteCM / SteelMPF / FSAM; exact selected parameters exported per property',material_basis=config.get('material_basis','PUBLISHED_REFERENCE'),steelmpf_transition_profile=config.get('steelmpf_transition','OPENSEES_DOCUMENTED'),limitation='Research material transfer and reinforcement templates, not experimental building calibration or NBC design acceptance')
+        if frame_overrides:
+            assumptions['frame_materials'] = (
+                'Concrete01 and Steel02 with explicit research overrides. '
+                'See Research_Material_Assignment_V161.json for applied frame sections.')
     from Define_Section_V109 import RC_SECTION_CONFIG
     assumptions['RC_template_inputs']=RC_SECTION_CONFIG
     (out/'ASSUMPTIONS_NOT_DESIGN.json').write_text(json.dumps(assumptions,indent=2),encoding='utf-8');(out/'RunConfig.json').write_text(json.dumps(config,indent=2),encoding='utf-8');summary=[]
@@ -1166,8 +1237,6 @@ def _run(config):
             (base_curve_path.name,[
                 'time_s','roof_UX_m','roof_UY_m',
                 'base_shear_X_kN','base_shear_Y_kN']),
-            ('Concurrent_Final_Frame_Actions.csv',[
-                'final-time frame end axial/shear/torsion/moments']),
         ]
         if tracked_frame_path:
             recorder_files.append((tracked_frame_path.name,[
@@ -1213,16 +1282,6 @@ def _run(config):
                 ['active FVD/BRB basicForce or axialForce, relative displacement/velocity']))
             recorder_files.append(('Device_Demand_Summary.csv',
                 ['peak device demand and signed work; not qualified energy/fatigue']))
-        write_recorder_index(
-            case,'nonlinear_time_history',
-            recorder_files,
-            notes=[
-                'Support reactions and base shear are incremental relative to the gravity-frozen state.',
-                'The base-shear/roof-displacement file preserves synchronized accepted states and can be plotted as a hysteresis history.',
-                'Selected member channels are controlled by tracked_frame_tag and tracked_element_tags; confirm each selected device local axis aligns with its member axis.',
-                'The final frame-action table is a final-state snapshot, not an all-elements time history.',
-            ],
-        )
         # Every reported criterion retains the staged-model scope.
         for file in list(case.glob('Drift_Check_*.csv'))+list(case.glob('Floor_Edge_Drift_*.csv')):
             with file.open(encoding='utf-8-sig',newline='') as stream:checks=list(csv.DictReader(stream))
@@ -1230,14 +1289,6 @@ def _run(config):
                 for check in checks:check['model_scope']=profile
                 with file.open('w',encoding='utf-8-sig',newline='') as stream:
                     writer=csv.DictWriter(stream,fieldnames=list(checks[0]));writer.writeheader();writer.writerows(checks)
-        action_rows=[]
-        for element in range(100001,100001+len(data['frames'])):
-            force=list(ops.eleResponse(element,'localForce'))
-            if len(force)==12:
-                for end_label,values in [('I',force[:6]),('J',force[6:])]:action_rows.append(dict(element_tag=element,end=end_label,time_s=ops.getTime(),N_kN=values[0],Vy_kN=values[1],Vz_kN=values[2],T_kNm=values[3],My_kNm=values[4],Mz_kNm=values[5],scope=assumptions['scope']))
-        if action_rows:
-            with (case/'Concurrent_Final_Frame_Actions.csv').open('w',newline='',encoding='utf-8-sig') as stream:
-                writer=csv.DictWriter(stream,fieldnames=list(action_rows[0]));writer.writeheader();writer.writerows(action_rows)
         deformation={str(n):list(ops.nodeDisp(int(n))) for n in data['nodes']}
         (case/('Deformation_EXPLORATORY_'+orientation+'_V132.json')).write_text(json.dumps(dict(nodes=data['nodes'],elements=[e['nodes'] for e in data['frames']+data['shells']],displacements=deformation,dof_availability=[True]*6,note='EXPLORATORY assumed literature materials; total final response at t='+str(ops.getTime())+' s. Not design acceptance.')),encoding='utf-8')
         roof=stories[-1]['story_name']
@@ -1255,7 +1306,9 @@ def _run(config):
             record_sha256=record_pair_sha256,
             model_sha256=assumptions['source_model_sha256'],
             wall_model='E_SFI_MVLEM_3D' if full_wall else 'ELASTIC',
-            frame_model='LITERATURE_CONCRETE01_NOMINAL_FE500' if full_wall else 'NONLINEAR_ILLUSTRATIVE_RC_FIBERS',
+            frame_model=('RESEARCH_CONCRETE01_STEEL02_WITH_OVERRIDES' if frame_overrides
+                         else 'LITERATURE_CONCRETE01_NOMINAL_FE500' if full_wall
+                         else 'NONLINEAR_ILLUSTRATIVE_RC_FIBERS'),
             gravity_system=gravity_system,transient_system=transient_system,
             diagnostic_excitation=excitation,
             diagnostic_zero_damping=bool(config.get('diagnostic_zero_damping')),
@@ -1290,43 +1343,176 @@ def _run(config):
             diagnostics=diag,scope=assumptions['scope'])
         from OpenSees_Building_Response_V144 import plot_response
         plot_response(history,case,tracked)
-        (case/'Case_Summary.json').write_text(json.dumps(result,indent=2));summary.append(result);_safe_print('[EXPLORATORY COMPLETE]',json.dumps(result),flush=True);ops.wipe()
+        result = _publish_trial_case_recorders(case, result, recorder_files, ops, len(data['frames']))
+        summary.append(result)
+        _safe_print('[EXPLORATORY COMPLETE]', json.dumps(result), flush=True)
+        ops.wipe()
+    from components.inputs.output_contract import atomic_json
     from components.nonlinear_time_history.thesis_quality import write_quality_report
     write_quality_report(out,summary)
-    result=dict(cases=summary,elapsed_s=time.perf_counter()-start,scope=assumptions['scope']);(out/'Exploratory_Summary.json').write_text(json.dumps(result,indent=2));_set_run_stage('completed',output_dir=str(out));return result
+    result = dict(cases=summary, elapsed_s=time.perf_counter()-start, scope=assumptions['scope'])
+    atomic_json(out / 'Exploratory_Summary.json', result)
+    _set_run_stage('completed', output_dir=str(out))
+    return result
 
-def recover_saved_report(folder,output_dir):
-    """Recover postprocessing from accepted CSV rows; never rerun/approve a solver. [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
-    source=Path(folder).resolve();out=Path(output_dir).resolve()
-    if out==source or source in out.parents:raise ValueError('Recovery output must be outside the original run folder')
-    out.mkdir(parents=True,exist_ok=True)
-    config=json.loads((source/'RunConfig.json').read_text(encoding='utf-8-sig'))
-    assumptions=json.loads((source/'ASSUMPTIONS_NOT_DESIGN.json').read_text(encoding='utf-8-sig'))
-    data=json.loads((source/'isolated_model/OpenSees_Complete_Model_Data_V118.json').read_text(encoding='utf-8-sig'))
-    groups=sorted(data['diaphragms'],key=lambda g:g['master_xyz'][2])
-    cases=[]
-    for orientation in config.get('orientations',['XY','YX']):
-        history=source/orientation/'Building_Nonlinear_history.csv'
-        if not history.is_file():continue
-        with history.open(encoding='utf-8-sig',newline='') as stream:rows=[{k:float(v) for k,v in r.items()} for r in csv.DictReader(stream)]
-        if not rows:raise ValueError('Invalid saved history')
-        from components.nonlinear_time_history.full_record_gate import verify_numeric_accepted_row
-        for index,row in enumerate(rows):
-            verify_numeric_accepted_row(row,row_index=index)
-        if any(b['time_s']<=a['time_s'] for a,b in zip(rows,rows[1:])):raise ValueError('History times must strictly increase')
-        case=out/orientation;case.mkdir(exist_ok=True);shutil.copy2(history,case/history.name)
-        roof='Storey_'+str(groups[-1]['storey_number']);t=rows[-1]['time_s'];requested=float(config.get('duration_s') or 0)
-        result=dict(orientation=orientation,status='RECOVERED_SAVED_HISTORY_REPORT',recorded_time_s=t,requested_trial_duration_s=requested,requested_trial_reached=bool(requested and t>=requested-1e-8),accepted_rows=len(rows),peak_roof_UX_m=max(abs(r[roof+'_UX_m']) for r in rows),peak_roof_UY_m=max(abs(r[roof+'_UY_m']) for r in rows),scope=assumptions['scope'],note='Postprocessing recovery only. Original run ended with reporting exception. No missing solver diagnostics, full-record completion, calibration or design acceptance inferred.')
-        from OpenSees_Building_Response_V144 import plot_response
-        plot_response(history,case,int(config.get('tracked_frame_tag',100001)))
-        (case/'Case_Summary.json').write_text(json.dumps(result,indent=2),encoding='utf-8');cases.append(result)
-        from matplotlib.figure import Figure
-        fig=Figure(figsize=(11,6),layout='constrained');axes=fig.subplots(2,1)
-        for axis,ax in zip(('X','Y'),axes):ax.plot([r['time_s'] for r in rows],[r[roof+'_U'+axis+'_m']*1000 for r in rows]);ax.set(xlabel='Time (s)',ylabel='Roof U'+axis+' (mm)',title='Recovered '+orientation+' saved trial / nonlinear frames, elastic walls');ax.grid(alpha=.25)
-        fig.savefig(case/'Recovered_Roof_History.png',dpi=150)
-    report=dict(cases=cases,source_run=str(source),scope=assumptions['scope'],recovered_at=datetime.datetime.now().astimezone().isoformat())
-    (out/'Recovered_Summary.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
-    return report
+def _read_recovery_history(history, roof):
+    """Read one finite, rectangular history with the model's roof channels."""
+    from components.nonlinear_time_history.full_record_gate import verify_numeric_accepted_row
+
+    rows = []
+    with history.open(encoding='utf-8-sig', newline='') as stream:
+        reader = csv.reader(stream, strict=True)
+        header = next(reader, [])
+        if not all(header) or len(set(header)) != len(header):
+            raise ValueError('Saved history has blank or duplicate columns')
+        required = {'time_s', roof + '_UX_m', roof + '_UY_m'}
+        if not required.issubset(header):
+            raise ValueError('Saved history is missing time or model roof response columns')
+        for index, values in enumerate(reader, start=1):
+            if len(values) != len(header):
+                raise ValueError(f'Saved history row {index} does not match its header')
+            row = dict(zip(header, values))
+            verify_numeric_accepted_row(row, row_index=index)
+            rows.append({name: float(value) for name, value in row.items()})
+    if not rows:
+        raise ValueError('Saved history has no recorded rows')
+    if rows[0]['time_s'] < 0 or any(b['time_s'] <= a['time_s'] for a, b in zip(rows, rows[1:])):
+        raise ValueError('History times must be nonnegative and strictly increase')
+    return rows
+
+
+def _stage_recovered_case(history, case, figures, *, roof, scope, requested, tracked):
+    """Stage the exact copied history, summaries in SI units, and derived figures."""
+    from matplotlib.figure import Figure
+    from OpenSees_Building_Response_V144 import plot_response
+    from components.inputs.output_contract import atomic_json
+    from components.shared.file_hashing import sha256_file
+
+    orientation = case.name
+    case.mkdir(parents=True)
+    figures.mkdir(parents=True, exist_ok=True)
+    snapshot = case / history.name
+    shutil.copyfile(history, snapshot)
+    history_sha = sha256_file(snapshot)
+    if sha256_file(history) != history_sha:
+        raise ValueError(f'{orientation} saved history changed while being copied')
+    rows = _read_recovery_history(snapshot, roof)
+    time_s = [row['time_s'] for row in rows]
+    result = dict(
+        orientation=orientation, status='RECOVERED_SAVED_HISTORY_REPORT',
+        recorded_time_s=time_s[-1], requested_trial_duration_s=requested,
+        requested_trial_reached=bool(requested and time_s[-1] >= requested - 1e-8),
+        accepted_rows=len(rows), source_history_sha256=history_sha,
+        peak_roof_UX_m=max(abs(row[roof + '_UX_m']) for row in rows),
+        peak_roof_UY_m=max(abs(row[roof + '_UY_m']) for row in rows), scope=scope,
+        note='Postprocessing of saved states only. Original process exit, solver diagnostics, '
+             'full-record completion, calibration and design acceptance remain unverified by recovery.',
+    )
+    plot_response(snapshot, figures, tracked, roof=roof + '_UX_m')
+    fig = Figure(figsize=(11, 6), layout='constrained')
+    for axis, ax in zip(('X', 'Y'), fig.subplots(2, 1)):
+        ax.plot(time_s, [row[f'{roof}_U{axis}_m'] * 1000 for row in rows])
+        ax.set(xlabel='Time (s)', ylabel=f'Roof U{axis} (mm)',
+               title=f'Recovered {orientation} saved trial')
+        ax.grid(alpha=0.25)
+    fig.savefig(figures / 'Recovered_Roof_History.png', dpi=150)
+    atomic_json(case / 'Case_Summary.json', result)
+    return result
+
+
+def recover_saved_report(folder, output_dir=None, *, project=None):
+    """Recover saved CSV evidence without executing the solver.
+
+    [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md]
+    Supply a selected project for a new source-only diagnostics case, or a
+    fresh explicit directory for the historical flat layout.
+    """
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_contract import atomic_json, create_case_run, record_case_status
+    from components.inputs.output_layout import existing_export_root, owned_run_destination
+    from components.shared.file_hashing import sha256_file
+
+    if (output_dir is None) == (project is None):
+        raise ValueError('Choose a project or a fresh explicit recovery directory')
+    source = require_unlinked_export_path(folder).resolve()
+    case_id = 'SAVED_TRIAL_RECOVERY'
+    if project is not None:
+        project = existing_export_root(project)
+        destination = owned_run_destination(project, 'SOFTWARE_DIAGNOSTICS', 'SOURCE_ONLY') / case_id
+    else:
+        destination = require_unlinked_export_path(output_dir).resolve()
+    if destination == source or source in destination.parents:
+        raise ValueError('Recovery output must be outside the original run folder')
+
+    inputs = {}
+    input_hashes = {}
+    for name in ('RunConfig.json', 'ASSUMPTIONS_NOT_DESIGN.json',
+                 'isolated_model/OpenSees_Complete_Model_Data_V118.json'):
+        content = require_unlinked_export_path(source / name).read_bytes()
+        input_hashes[name] = hashlib.sha256(content).hexdigest()
+        inputs[name] = json.loads(content.decode('utf-8-sig'))
+    config = inputs['RunConfig.json']
+    assumptions = inputs['ASSUMPTIONS_NOT_DESIGN.json']
+    model = inputs['isolated_model/OpenSees_Complete_Model_Data_V118.json']
+    orientations = config.get('orientations', ['XY', 'YX'])
+    if (not isinstance(orientations, list) or not orientations
+            or any(value not in ('XY', 'YX') for value in orientations)
+            or len(set(orientations)) != len(orientations)):
+        raise ValueError('Recovery requires distinct XY or YX orientations in RunConfig.json')
+    selected_duration = config.get('duration_s')
+    requested = float(selected_duration or 0)
+    if isinstance(selected_duration, bool) or not math.isfinite(requested) or requested < 0:
+        raise ValueError('Saved requested trial duration must be finite and nonnegative')
+    highest = max(model['diaphragms'], key=lambda group: group['master_xyz'][2])
+    roof = f"Storey_{highest['storey_number']}"
+    histories = [require_unlinked_export_path(source / orientation / 'Building_Nonlinear_history.csv')
+                 for orientation in orientations]
+    available = [history for history in histories if history.is_file()]
+    if not available:
+        raise ValueError('No configured orientation has a saved history')
+
+    run_dir = None
+    if project is not None:
+        run_dir = create_case_run(project, 'SOFTWARE_DIAGNOSTICS', case_id, state='SOURCE_ONLY',
+                                  source_script_sha256=sha256_file(recover_saved_report.__code__.co_filename))
+        results = run_dir / '02_RESULTS'
+        record_case_status(run_dir, 'RUNNING', message='Recovering reports from saved history.')
+    else:
+        results = destination
+        results.mkdir(parents=True, exist_ok=False)
+
+    try:
+        with TemporaryDirectory(prefix='.recovery_', dir=results) as scratch:
+            staged = Path(scratch)
+            staged_figures = staged / 'figures' if run_dir else staged
+            cases = [_stage_recovered_case(
+                history, staged / history.parent.name, staged_figures / history.parent.name,
+                roof=roof, scope=assumptions['scope'], requested=requested,
+                tracked=int(config.get('tracked_frame_tag', 100001)),
+            ) for history in available]
+            missing = [history.parent.name for history in histories if history not in available]
+            report = dict(
+                cases=cases, missing_orientations=missing, source_run=source.name,
+                source_files_sha256=input_hashes, scope=assumptions['scope'],
+                status='PARTIAL_SAVED_HISTORY_RECOVERY' if missing else 'RECOVERED_SAVED_HISTORY_REPORT',
+                recovered_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            )
+            summary = 'Recovered_Summary.json'
+            atomic_json(staged / summary, report)
+            for case in cases:
+                orientation = case['orientation']
+                (staged / orientation).rename(results / orientation)
+                if run_dir:
+                    (staged_figures / orientation).rename(run_dir / '04_FIGURES' / orientation)
+            (staged / summary).rename(results / summary)
+    except Exception:
+        if run_dir:
+            record_case_status(run_dir, 'FAILED', message='Saved trial recovery or publication failed.')
+        raise
+    if run_dir:
+        record_case_status(run_dir, 'PREFLIGHT_ONLY_NO_SOLVER_RUN',
+                           message='Inspect Recovered_Summary.json for recovered and missing orientations.')
+    return dict(report, result_directory=str(results))
 
 
 if __name__=='__main__':

@@ -22,6 +22,7 @@ _REPO=Path(__file__).resolve().parents[1]
 if str(_REPO) not in sys.path:
     sys.path.insert(0,str(_REPO))
 
+from tools.audit_report_publication import stage_audit_refresh
 from tools.audit_live_output_writers import source_files,scan_source
 from tools.audit_module_boundaries import domain_for
 from tools.module_import_edges import import_targets
@@ -259,26 +260,31 @@ def _write_csv(path,fields,rows):
                                else item.get(k,"")) for k in fields})
 
 
-def save(report,directory):
+def _render_reports(report, stage_path):
     """[REF docs/architecture/ACTIVE_MODULE_INTEGRATION_AUDIT_20261122.md]"""
-    target=Path(directory).expanduser()
-    target.mkdir(parents=True,exist_ok=True)
-    (target/"01_ALL_MODULE_CONSISTENCY.json").write_text(
+    stage_path("01_ALL_MODULE_CONSISTENCY.json").write_text(
         json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
-    _write_csv(target/"02_SHADOWED_DEFINITIONS.csv",
+    _write_csv(stage_path("02_SHADOWED_DEFINITIONS.csv"),
                ("source","scope","symbol","lines","finding"),
                report["shadowed_definitions"])
     clone_rows=[dict(fingerprint=group["fingerprint"],**item)
                 for group in report["cross_file_exact_body_clone_candidates"]
                 for item in group["occurrences"]]
-    _write_csv(target/"03_DUPLICATE_FUNCTION_CANDIDATES.csv",
+    _write_csv(stage_path("03_DUPLICATE_FUNCTION_CANDIDATES.csv"),
                ("fingerprint","source","function","line"),clone_rows)
-    _write_csv(target/"04_INTERMODULE_IMPORTS.csv",
+    _write_csv(stage_path("04_INTERMODULE_IMPORTS.csv"),
                ("from_owner","to_owner","source_files_with_import"),
                report["module_owner_import_links"])
-    _write_csv(target/"05_WORKBOOK_VERSION_REFERENCES.csv",
+    _write_csv(stage_path("05_WORKBOOK_VERSION_REFERENCES.csv"),
                ("source","line","version","status"),
                report["versioned_workbook_literal_review"])
+
+
+def save(report, directory):
+    """[REF docs/architecture/ACTIVE_MODULE_INTEGRATION_AUDIT_20261122.md]"""
+    target = Path(directory).expanduser()
+    with stage_audit_refresh(target, overview="01_ALL_MODULE_CONSISTENCY.json") as stage_path:
+        _render_reports(report, stage_path)
     return target
 
 

@@ -8,6 +8,9 @@ The on-demand gravity, mesh-specific slab load path, ESM and MRSM exports use th
 
 **Failure behavior:** Interrupted XLSX serialization, corrupt ZIP or locked destination leaves any prior destination intact. Storey-gravity caller records FORMULA_WORKBOOK_EXPORT_FAILED. Mesh-specific caller does not publish a success manifest on failure. ZIP and checksum checks do NOT evaluate formulas, prove source-model equivalence, verify support reactions, or certify convergence.
 
-**Security:** Refuse symbolic-link destination and ancestors before preparing output and again before committing. OS-level TOCTOU concurrency cannot be fully eliminated without fd-relative APIs. No ETABS, OpenSees or source-model modification.
+The publisher binds relative destinations before serialization and checks
+the destination and its ancestors for symlinks and detected Windows junctions
+before preparing output and again before replacement. The checks cannot
+eliminate concurrent directory substitution. [History workbook regressions](../../../../tests/test_history_run_output_contract.py)
 
 The regression suites cover [deferred storey workbooks](../../../../tests/test_deferred_storey_workbook.py), [mesh workbooks](../../../../tests/test_mesh_workbook_publication.py), and [MRSM reports and archives](../../../../tests/test_canonical_review_zip_routes_20261122.py). Native follow-up includes Windows Excel-open file locks, source-matched EDB/config output, full-gravity vs preload source factors, and separate beam, wall and support reactions.

@@ -33,6 +33,14 @@ The operation-timing workbook records the model build and gravity preload, eigen
 
 An isolated Windows run of the saved 40-mode ULS case reproduced all recorded periods and both horizontal mass participation values. Model build and gravity preload took 87.7 s, the eigensolver 13.9 s, and plot and workbook export 1.1 s. Republishing identical evidence returned the original short-path ZIP. This run verified timing and publication with the saved model settings. Native ETABS modal acceptance remains open.
 
+## Export a saved comparison
+
+Open the ULS/SLS comparison tab or side-by-side chart, then select **Export comparison PNG**. Opening either view reads saved evidence without writing files. Each export creates a fresh `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/MODAL_COMPARISON/` case under the selected project. The PNG is in `04_FIGURES`, and `02_RESULTS/Modal_Comparison.json` records the source JSON paths and SHA-256 hashes plus any missing state. If a saved file changes after viewing, reopen the comparison before exporting. A single saved state remains exportable with the missing state recorded. Both empty states leave the export disabled.
+
+The preserved [V146 harness](../../Verification_V146/test_v146.py) checked import-view placement, the modal comparison tab and directional period autofill on its original Windows runtime. Its [release notes](../../archive/previous_versions/RELEASE_NOTES/RELEASE_NOTES_V146.md) label the saved periods as unverified elastic starting references. The checkout lacks the exact V146 runtime, original saved modal results and any exported V146 comparison figure. The current export tests use saved-result fixtures to validate routing and publication. [V146 folder findings](../../engineering/agent_edits/2026-12-08/v146-modal-comparison-outputs.json)
+
+The V160 archive audit preserves the three sparse modal logs and distinguishes the two frozen gravity checkpoints from the standalone native log. Its published case is historical diagnostic evidence and contains no per-mode result files. [V160 archive audit](../source/tools/audit_sparse_modal_archive.py.md)
+
 
 ## 2026-12-05 — mode-shape evidence integrity
 

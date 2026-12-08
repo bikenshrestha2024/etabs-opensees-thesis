@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-08",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "base": "5d15e19c3769d1b0dd694450435b44454d4b9bf7",
+  "scope": "Publish and retry verified Stage 38 XY/YX response archives in the owning managed run's 07_EXPORT_ZIP folder.",
+  "verification": {
+    "regression": "Before implementation, the CLI treated auto as an invalid ZIP path. The regressions cover new and saved publication, receipt verification, unmanaged output, and mismatched model identity.",
+    "focused_tests": "115 tests and 200 subtests passed.",
+    "saved_native_replay": "In a temporary managed directory, both archived Kobe orientations verified through 0.050 s. All six uncompressed archive members were byte-identical to the previous diagnostic package.",
+    "native_workflow_status": "The Windows result was unavailable for fresh verification. Last observed conventional Kobe XY was 0.225 s of 40.940 s. No saved full XY/YX endpoint was confirmed."
+  },
+  "literature": {
+    "id": "L097",
+    "pdf_sha256": "edaf45b0a15c6b3c94309efc6817c3e2d14125b8c2da896e62ca083c0a5b047c",
+    "coverage": "Read section 4.1, pp. 65–68, of the institutional copy and mapped the benchmark inputs and joint and diaphragm idealizations to the response review. Full reading remains pending."
+  }
+}

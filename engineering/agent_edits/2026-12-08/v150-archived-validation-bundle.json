@@ -1,0 +1,16 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T08:23:11Z",
+  "baseline": "fc115dfdf436b46b64e29bb69240b7affbc62763",
+  "base_at_integration": "3e8769382e63868dda3a2e2cbfb46ef6a7025908",
+  "branch": "fix/20261208-v150-archived-validation-bundle",
+  "target_folder": "Verification_V150",
+  "findings": [
+    "The historical validation log duplicates the aggregate JSON. The separate wall report and SFI worker agree with the aggregate record.",
+    "Short E-SFI and Lu diagnostics saved 10 and 41 numerical rows. Original SFI failed during gravity with code -3 while its worker process exited 0. The historical regression log reports 59 passes.",
+    "The read-only audit checks 23 source files and can publish a managed copy that the materials workbench can reopen. The checked-in historical archive and original review retain their source paths."
+  ],
+  "physical_model_preflight": "32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity, separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. This review used saved evidence and ran no native solver or whole-building benchmark."
+}

@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-08",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "base": "c2c638168a505af7a2274e4b99676cf33d988db5",
+  "scope": "Expose the verified response lot, ZIP identity and recorded ETABS transfer fingerprints in the private thesis workbook.",
+  "verification": {
+    "regression_before_fix": "Both synthetic moved-package cases lacked the verified identity columns.",
+    "focused_tests_passed": 123,
+    "focused_subtests_passed": 200,
+    "private_workbook": {
+      "saved_status_rows": 12,
+      "cataloged_files": 1215,
+      "checked_local_links": 1237,
+      "verified_archives": "Kobe and Kocaeli conventional diagnostic archives, 0.050 s in XY and YX. Both predate the recorded ETABS transfer fingerprints.",
+      "literature_entries": 113
+    },
+    "physical_model_basis": "32 physical foundation supports, 44 additional wall-mesh points, full 1D+1L gravity and separate NBC 105:2025 Table 5-1 seismic weight."
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T11:12:00Z",
+  "baseline": "a30cebc788d36ade6788fbbdb9a1bd993465d078",
+  "scope": "Check the saved Storey 3/25 Kobe history after Windows interrupted the solver, restart the source-matched conventional run, and trace FVD and BRB setup and recorder decisions to their primary sources.",
+  "physical_basis": "32 physical foundations, 44 connected wall-mesh points, full 1.0D + 1.0L gravity benchmark, and separate NBC Table 5-1 seismic weight.",
+  "verification": {
+    "interrupted_xy": {
+      "accepted_states": 375,
+      "saved_endpoint_s": 1.8699999999999821,
+      "target_endpoint_s": 40.94,
+      "building_history_sha256": "69f5ad3efc227506aea609e4f506b34fa83a20fb3259fb25cc1192e8ba231079",
+      "windows_event_ids": [1074, 42],
+      "yx": "NOT_STARTED"
+    },
+    "independent_startup_readback": "Compared 21 building states and 152502 component rows against the 0.100 s diagnostic using matching headers, clock, source identities and numeric channels.",
+    "restart": "New Windows Stage 38 preflight passed on the same source files, motions and brace-group map. Both full endpoints and publication were pending when recorded.",
+    "focused_tests": "89 passed and 134 subtests passed, covering Stage 38, component responses, lot comparison and the thesis workbook.",
+    "literature": "Rechecked L011 Table 6 and section 3.2, the Taylor metric catalogue and assembly guide, and L012 Figure 2, Tables 2, 4 and 5 and sections 3.2 to 3.5."
+  }
+}

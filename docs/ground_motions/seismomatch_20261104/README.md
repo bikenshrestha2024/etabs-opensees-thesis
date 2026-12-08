@@ -32,9 +32,9 @@ This report supersedes the earlier [six-X-file preliminary audit](../../00_SEISM
 
 ## Explicit anomalies and next actions
 
-1. **Gorkha matched export duration:** original 6001 × 0.020s samples (120s); matched 64589 × 0.005s samples (322.94s). This is NOT ordinary trivial resampling. Require the saved SeismoMatch project, export history and processing explanation before design use.
+1. **Gorkha matched export duration.** The full CESMD-derived PEER pair has 64,590 samples at 0.005 s and ends at 322.945 s. The matched files have 64,589 samples and end at 322.940 s. The 120-second entries in the older original register are cropped data with a different time-step declaration. Review the matching session for exact endpoint handling and scaling before design use. [Verified source comparison](../../validation/20261207_STOREY3_NLTHA_SHORT_EARTHQUAKES.md#gorkha-and-loma-prieta-source-review)
 2. **Loma Prieta paired end times:** matched A has **7996** points and B **7997**, a difference of 0.005s. Use an explicit end-of-record common domain policy, retaining hashes (zero-extension after a measured end is an option for engineering review; do not silently truncate/pad).
-3. **Other sample counts:** 14 of 16 matched files end exactly one original time step earlier; inspect exporting conventions and do not fabricate a final acceleration sample. Gorkha is the duration exception.
+3. **Matched sample counts.** The 14 other matched components end one registered source step earlier. Both Gorkha components also end one sample earlier when compared with their full 0.005 s PEER sources. Retain the original samples and verify the export convention in the matching-session record.
 4. **Initial SeismoMatch scale factors NOT AVAILABLE:** Do not interpret `matched_PGA / original_PGA` as the initial SeismoMatch scaling factor; spectral wavelets change waveform shape. NBC 105:2025 §9.3.2.2(c) individual 0.33–3 and §9.3.2.2(d) lower-of-two pair factor must be independently checked from SeismoMatch session/log.
 5. **Fitting period 0.05–6s:** the actual `[Tn90, sqrt(R_mu) * T1]` interval must be recomputed for BOTH axes from the current model. For `R_mu=3.5` the upper bound reaches 6 seconds at `T1≈3.207s`. A working `T1=3.622s` implies `≈6.776s`, exceeding fitted 6 seconds. Preserve the NBC Figure 4-2/§9.3.2.2 issue for reviewed interpretation.
 6. **Target normalization:** confirm actual `Z`, `I`, `Omega_u`, full `C_h(T)` and spectral ordinates before certifying design-level matching.
@@ -43,7 +43,7 @@ This report supersedes the earlier [six-X-file preliminary audit](../../00_SEISM
 
 ## Code traceability and usage
 
-- See [`tools/verify_matched_waveforms.py`](../../../tools/verify_matched_waveforms.py) to verify all 16 matched source hashes, PGA, dt, duration and pair consistency locally. It runs with only Python standard library, does not change inputs, and can emit a JSON result.
-- Source register: [`matched_component_register.csv`](matched_component_register.csv); no accelerogram samples are included in this public repository.
-- Existing `components/nonlinear_time_history/seismomatch_audit.py` screens matched imports and period-window coverage; `nbc105_horizontal_input.py` documents the two Path patterns and scale one. Waveforms and SeismoMatch session files should remain local/private.
+- The offline verifier checks all 16 matched source hashes, PGA, sample interval, duration and pair timing. It writes JSON and optional Markdown using the Python standard library. [Tracked waveform verification](../../../Input_Records_V141/README.md)
+- The register identifies the 16 matched waveforms bundled in `Input_Records_V141/`. Keep original PEER/KATNP waveforms and SeismoMatch session files in private storage. [Matched component register](matched_component_register.csv)
+- The matched-import audit checks period-window coverage. The horizontal-input module documents the two Path patterns and scale one. [Matched-import audit](../../../components/nonlinear_time_history/seismomatch_audit.py) · [Horizontal inputs](../../../components/nonlinear_time_history/nbc105_horizontal_input.py)
 - NBC source: https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf, clauses 4.1 and 9.3.2.

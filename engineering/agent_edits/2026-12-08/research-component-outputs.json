@@ -1,0 +1,21 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T05:47:17Z",
+  "baseline": "3bffd5e6e961f55abf08b720e0b49d14c0b9e8d0",
+  "branch": "fix/20261208-research-component-outputs",
+  "target_folder": "Research_Components",
+  "findings_and_changes": [
+    "The complete-repository CLI and Module 14 now publish to fresh source-only diagnostics cases with a shared manifest, exact card copies, component logs, a relative-path summary and eight component result folders. A failed or incomplete worker is recorded without hiding successful neighbors.",
+    "The archive's local regular components package could take precedence over the canonical namespace package. The two scoped folder launchers bind the repository implementation inside a full checkout and retain the bundled fallback for an extracted standalone directory.",
+    "The legacy ranking report now has an explicit column order and requires a fresh CSV. The 2,592 planned cases across 81 designs produced zero ranked designs.",
+    "Before these changes the historical checksum register had 19 exact matches, 68 CRLF-normalized matches, five other differences and 16 absent workbooks. The archived cards, summaries, results, study inputs and portable implementation were preserved."
+  ],
+  "verification": {
+    "focused": "84 tests and 160 subtests passed. Tests included canonical versus bundled imports, failed and incomplete batch outputs, managed and flat viewer paths, selected-export routing and the legacy ranker's fresh-output requirement.",
+    "native_replay": "OpenSeesPy 3.8.0 on Linux completed all eight components in the legacy layout before editing and in the managed layout after editing. All eight response CSVs matched byte for byte. Eight managed workbooks and figures and the sixteen archived response CSVs reopened.",
+    "physical_model_preflight": "32 physical project supports, 44 wall mesh points, full 1.0D + 1.0L gravity, separate NBC 105:2025 Table 5-1 seismic weight.",
+    "native_project_acceptance": "NOT_VERIFIED. The runs are component numerical baselines. No native ETABS, Windows GUI, experimental calibration or full-building verification was performed."
+  },
+  "follow_up": "Use the managed diagnostics case for current component evidence. Use the source-bound Module 33 comparison for current full-building data."
+}

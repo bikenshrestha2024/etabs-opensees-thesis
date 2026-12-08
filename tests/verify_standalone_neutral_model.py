@@ -1,8 +1,11 @@
 """Solver-free boundary tests; no ETABS or OpenSeesPy dependency."""
 from __future__ import annotations
 import ast
+import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 from src.thesis_core.neutral_model import cantilever_example,model_sha256,validate_model
 from src.opensees_engine.standalone import run_standalone,axial_cantilever_check
 
@@ -33,6 +36,51 @@ class StandaloneBoundaryTests(unittest.TestCase):
         self.assertTrue(check["pass"])
         self.assertAlmostEqual(check["expected_uz_m"],-4e-5)
         self.assertAlmostEqual(check["actual_uz_m"],-4e-5)
+
+    def test_axial_analytic_comparison_requires_matching_model_identity(self):
+        data = cantilever_example()
+        result = run_standalone(data, ops=FakeOps())
+        data["source"]["description"] = "A different benchmark input"
+        with self.assertRaisesRegex(ValueError, "model SHA256"):
+            axial_cantilever_check(data, result)
+
+    def test_benchmark_refresh_retains_bound_pair_when_solver_stops(self):
+        from tools import run_standalone_benchmark as benchmark
+
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            input_path = folder / "standalone_input.json"
+            result_path = folder / "standalone_results.json"
+            with patch.object(benchmark, "run_standalone", side_effect=lambda data: run_standalone(data, ops=FakeOps())):
+                benchmark.main(folder)
+            prior = (input_path.read_bytes(), result_path.read_bytes())
+            new_model = cantilever_example()
+            new_model["source"]["description"] = "This attempted refresh failed"
+            with patch.object(benchmark, "cantilever_example", return_value=new_model):
+                with patch.object(benchmark, "run_standalone", side_effect=RuntimeError("solver stopped")):
+                    with self.assertRaisesRegex(RuntimeError, "solver stopped"):
+                        benchmark.main(folder)
+            self.assertEqual((input_path.read_bytes(), result_path.read_bytes()), prior)
+            self.assertEqual(model_sha256(json.loads(prior[0])), json.loads(prior[1])["model_sha256"])
+
+    def test_benchmark_publishes_complete_diagnostics_when_analytic_check_fails(self):
+        from tools import run_standalone_benchmark as benchmark
+
+        def mismatched_displacement(data):
+            result = run_standalone(data, ops=FakeOps())
+            result["displacement_m_and_rad"]["2"][2] = -8e-5
+            return result
+
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            with patch.object(benchmark, "run_standalone", side_effect=mismatched_displacement):
+                with self.assertRaisesRegex(RuntimeError, "Analytical cantilever check failed"):
+                    benchmark.main(folder)
+            data = json.loads((folder / "standalone_input.json").read_text(encoding="utf-8"))
+            result = json.loads((folder / "standalone_results.json").read_text(encoding="utf-8"))
+            self.assertEqual(result["model_sha256"], model_sha256(data))
+            self.assertEqual(result["overall"], "BENCHMARK_FAIL")
+            self.assertFalse(result["independent_analytic_check"]["pass"])
 
     def test_reject_disconnected_extra_node_before_solver_setup(self):
         data=cantilever_example()

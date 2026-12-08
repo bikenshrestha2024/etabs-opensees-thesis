@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from components.inputs.project_output_layout import IMPORT_INCOMPLETE, LEGACY_IMPORT_INCOMPLETE
+from components.inputs.project_output_layout import IMPORT_COMPLETION, IMPORT_INCOMPLETE, LEGACY_IMPORT_INCOMPLETE
 from components.nonlinear_time_history.source_model_handoff import (
     stage_existing_model_sources, solver_reaction_support_tags, literature_section_inventory
 )
@@ -68,6 +68,57 @@ class ExistingModelNLTHATests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "model transfer is incomplete"):
                     preflight_existing_model(config)
                 self.assertFalse((root / "results").exists())
+
+    def test_worker_completion_binds_stage38_preflight_and_managed_case(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            source = self._source(root / "export")
+            source_config = source / REQUIRED[1]
+            source_config.write_text("{}", encoding="utf-8")
+            (source / REQUIRED[0]).write_text(json.dumps({
+                "config_sha256": hashlib.sha256(source_config.read_bytes()).hexdigest(),
+                "supports": {tag: True for tag in PROJECT_PRIMARY_32},
+            }), encoding="utf-8")
+            report = source / REQUIRED[2]
+            report.write_text('{"assembly_errors": [], "elastic_assembled": true}', encoding="utf-8")
+            marker = source / IMPORT_COMPLETION
+            marker.parent.mkdir(parents=True)
+            receipt = {
+                "status": "EXPORT_COMPLETED_REVIEW_REQUIRED",
+                "source_edb_sha256": "a" * 64,
+                "assembly_report": report.name,
+                "assembly_report_sha256": hashlib.sha256(report.read_bytes()).hexdigest(),
+                "elastic_assembled": True,
+            }
+            marker.write_text(json.dumps(receipt), encoding="utf-8")
+            a, b = root / "A.txt", root / "B.txt"
+            a.write_bytes(b"A")
+            b.write_bytes(b"B")
+            config = make_research_nltha_config(model_folder=source, output_dir=source,
+                                               x_path=a, y_path=b, event="Kobe", variant_id="STOREY3_CAP25")
+            with patch("components.nonlinear_time_history.soil_c_nltha_suite.verify_runner_pair",
+                       return_value={"runtime_dt_s": 0.010, "runtime_duration_s": 40.940}):
+                status = run_existing_model_nltha(config, check_only=True)
+                results = Path(status["output_dir"])
+                manifest = json.loads((results.parent / "00_INPUT_SOURCE" / "CASE_MANIFEST.json").read_bytes())
+                self.assertEqual(manifest["source_edb_sha256"], receipt["source_edb_sha256"])
+                handoff = status["etabs_import_completion"]
+                self.assertEqual(handoff["receipt_sha256"], hashlib.sha256(marker.read_bytes()).hexdigest())
+                self.assertEqual(handoff["assembly_report_sha256"], receipt["assembly_report_sha256"])
+                plan = json.loads((results / "DIRECT_EXISTING_NLTHA_SOURCE_AND_SECTION_BASIS.json").read_bytes())
+                self.assertEqual(plan["etabs_import_completion"], handoff)
+                self.assertEqual(status["status"], "PREFLIGHT_ONLY_NO_SOLVER_RUN")
+
+                report.write_bytes(report.read_bytes() + b"\n")
+                with self.assertRaisesRegex(ValueError, "assembly report SHA-256"):
+                    run_existing_model_nltha(dict(config, output_dir=root / "new_run"),
+                                             executor=lambda _: self.fail("Stale transfer started the solver"))
+                self.assertFalse((root / "new_run").exists())
+                marker.write_text("malformed JSON", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "Unreadable ETABS import completion receipt"):
+                    preflight_existing_model(config)
+                marker.unlink()
+                self.assertIsNone(preflight_existing_model(config)["etabs_import_completion"])
 
     def test_real_reaction_set_is_from_live_solver_not_76_source_rows(self):
         primary=sorted(PROJECT_PRIMARY_32)

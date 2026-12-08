@@ -24,6 +24,7 @@ ROOT=Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0,str(ROOT))
 from tools.audit_live_output_writers import scan_source, source_files
+from tools.audit_report_publication import stage_audit_refresh
 from components.inputs.output_layout import canonical_stage_folder
 
 SOURCE_OWNERS={
@@ -249,24 +250,24 @@ def main(argv=None):
     args=parser.parse_args(argv)
     report=audit(args.repo)
     if args.report_dir is not None:
-        target=args.report_dir
-        target.mkdir(parents=True,exist_ok=True)
-        (target/"all_active_output_ownership.json").write_text(
-            json.dumps(report,indent=2)+"\n",encoding="utf-8")
-        with (target/"legacy_reference_review_queue.csv").open(
-                "w",newline="",encoding="utf-8") as stream:
-            writer=csv.DictWriter(stream,fieldnames=(
-                "path","owner","possible_write_calls",
-                "legacy_references","lines","status"))
-            writer.writeheader()
-            for item in report["review_queue"]:
-                writer.writerow({**item,"lines":",".join(map(str,item["lines"]))})
-        with (target/"declared_run_stage_calls.csv").open(
-                "w",newline="",encoding="utf-8") as stream:
-            fields=("path","source_owner","line","api","stage","status","assessment")
-            writer=csv.DictWriter(stream,fieldnames=fields)
-            writer.writeheader()
-            writer.writerows(report["declared_run_stage_calls"])
+        overview = "all_active_output_ownership.json"
+        with stage_audit_refresh(args.report_dir, overview=overview) as stage_path:
+            stage_path(overview).write_text(
+                json.dumps(report,indent=2)+"\n",encoding="utf-8")
+            with stage_path("legacy_reference_review_queue.csv").open(
+                    "w",newline="",encoding="utf-8") as stream:
+                writer=csv.DictWriter(stream,fieldnames=(
+                    "path","owner","possible_write_calls",
+                    "legacy_references","lines","status"))
+                writer.writeheader()
+                for item in report["review_queue"]:
+                    writer.writerow({**item,"lines":",".join(map(str,item["lines"]))})
+            with stage_path("declared_run_stage_calls.csv").open(
+                    "w",newline="",encoding="utf-8") as stream:
+                fields=("path","source_owner","line","api","stage","status","assessment")
+                writer=csv.DictWriter(stream,fieldnames=fields)
+                writer.writeheader()
+                writer.writerows(report["declared_run_stage_calls"])
     summary={key:report[key] for key in (
         "assessment","active_python_scanned","possible_write_calls",
         "source_owner_write_counts","legacy_writer_reference_candidates",

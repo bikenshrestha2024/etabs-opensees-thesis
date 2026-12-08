@@ -23,3 +23,7 @@ The existing scanner now inventories direct calls to `create_case_run`, `owned_r
 The JSON also includes `cross_owner_run_stage_review` and `dynamic_run_stage_review`, and `--report-dir` writes `declared_run_stage_calls.csv` beside the existing JSON and legacy review CSV. No file moves, numeric case changes, GUI launch or native solver execution occur. The prior `--strict` semantics are preserved: known mandatory path guards and syntax errors are enforcement failures; cross-owner or dynamic declarations are **not** because the Gravity module can legitimately create an ETABS-export run and shared code can route to several modules.
 
 **Limits:** This is not full dataflow. Calls via aliases, attribute dispatch, runtime indirection, callbacks or argument wrappers may evade direct AST classification; a literal stage match is not a verified writer or proof that readers use the same path. Further source-level caller/reader tracing and Windows tests remain required. CI includes the synthetic `test_static_run_stage_call_inventory_covers_all_modules_and_dynamic_stages` regression in `tests/test_crossmodule_output_stage_ownership.py`. Run the report to a local output directory; generated reports can include project-specific paths in later extensions and should not be committed.
+
+## Report refresh
+
+When `--report-dir` is supplied, the JSON overview and both companion CSVs use the shared staged refresh. A strict gate failure still publishes its complete diagnostics before exit code 2. [Publication guide](audit_report_publication.py.md)

@@ -1,6 +1,6 @@
 # ETABS/OpenSees independent comparison and engineering review
 
-**Active owner:** `components/validation/` · **Current Python modules:** 46 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/validation/` · **Current Python modules:** 52 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -15,6 +15,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 ## Current Python source files
 
 - [case_review.py](case_review.py)
+- [component_baselines.py](component_baselines.py)
 - [design_checks.py](design_checks.py)
 - [eq_pdelta_case_contract.py](eq_pdelta_case_contract.py)
 - [eq_pdelta_comparison.py](eq_pdelta_comparison.py)
@@ -40,6 +41,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [gravity_node_comparison.py](gravity_node_comparison.py)
 - [gravity_reactions_3d.py](gravity_reactions_3d.py)
 - [irregularity_review.py](irregularity_review.py)
+- [literature_component_mapping.py](literature_component_mapping.py)
 - [material_benchmarks.py](material_benchmarks.py)
 - [material_catalog.py](material_catalog.py)
 - [material_sensitivity.py](material_sensitivity.py)
@@ -58,6 +60,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [settings_audit.py](settings_audit.py)
 - [sfi_worker.py](sfi_worker.py)
 - [steel_calibration_gui.py](steel_calibration_gui.py)
+- [steel_calibration_results.py](steel_calibration_results.py)
 - [thesis_evidence_dashboard.py](thesis_evidence_dashboard.py)
 - [torsion_check.py](torsion_check.py)
 - [visual_materials.py](visual_materials.py)

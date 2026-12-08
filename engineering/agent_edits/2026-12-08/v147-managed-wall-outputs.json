@@ -1,0 +1,16 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T07:53:54Z",
+  "baseline": "40d8d87efacae16e5f31d6c542a6e14de07d084d",
+  "base_at_integration": "88a81eeb70ca99f6ecc74a8b67718f331f03d6ea",
+  "branch": "fix/20261208-v147-managed-wall-outputs",
+  "target_folder": "Verification_V147",
+  "findings": [
+    "The sole archived harness checks adapter guards using a fake solver API, constructs Tk, and patches, renames and copies files in a local historical release. The archived blob and its release note were kept. The original V147 runtime is unavailable.",
+    "Current standalone wall diagnostics publish to a shared fresh case. Logs, reports and figures have standard locations. The explicit flat layout remains usable by the materials workbench and CLI.",
+    "Linux OpenSeesPy replay produced byte-identical 10-row E-SFI histories before and after migration. The Lu short case returned -3 during gravity on both runs. The managed combined run retained the E-SFI output and recorded failure; E-SFI alone produced COMPLETED_SOLVER_ONLY."
+  ],
+  "physical_model_preflight": "32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity, separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. This change verified Linux specimen diagnostic output behavior. No display-backed Windows Tk check, ETABS comparison or full wall specimen qualification was performed."
+}

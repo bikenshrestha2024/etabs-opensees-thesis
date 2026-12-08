@@ -101,9 +101,15 @@ def preflight_export(folder) -> dict:
     Returns {'ok', 'seismic_basis', 'config_hash', 'remedy'}. 'seismic_basis' is PASS or the gate's
     message; 'config_hash' is PASS or a message. Both are checked independently.
     """
+    return _preflight_snapshot(folder)[0]
+
+
+def _preflight_snapshot(folder):
+    """Return the public preflight result and hash the exact data checked."""
     from components.model.load_case_purpose import require_nbc_seismic_basis
     folder = Path(folder)
-    data = json.loads((folder / DATA_NAME).read_text(encoding="utf-8"))
+    data_bytes = (folder / DATA_NAME).read_bytes()
+    data = json.loads(data_bytes.decode("utf-8"))
     cfg_bytes = (folder / CONFIG_NAME).read_bytes()
     cfg = json.loads(cfg_bytes.decode("utf-8"))
     try:
@@ -119,7 +125,8 @@ def preflight_export(folder) -> dict:
     remedy = None if ok else (
         "Rebuild from the saved export with the project's own assembler: "
         "python tools/run_nltha_headless.py rebuild SOURCE_FOLDER NEW_FOLDER")
-    return {"ok": ok, "seismic_basis": seismic, "config_hash": config_hash, "remedy": remedy}
+    check = {"ok": ok, "seismic_basis": seismic, "config_hash": config_hash, "remedy": remedy}
+    return check, hashlib.sha256(data_bytes).hexdigest()
 
 
 def rebuild(source, dest) -> dict:
@@ -225,16 +232,30 @@ def _openseespy_version() -> str:
 
 
 def run(config_path, *, seconds_per_step=None, max_hours=DEFAULT_MAX_HOURS, allow_long=False) -> dict:
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_contract import atomic_json
+
     config_path = Path(config_path)
-    config = json.loads(config_path.read_text(encoding="utf-8"))
-    check = preflight_export(config["model_folder"])
+    config_bytes = config_path.read_bytes()
+    config = json.loads(config_bytes.decode("utf-8"))
+    check, model_hash = _preflight_snapshot(config["model_folder"])
     if not check["ok"]:
         raise SystemExit("Preflight failed: " + json.dumps(check, indent=2))
+    if config.get("expected_model_sha256") and config["expected_model_sha256"] != model_hash:
+        raise SystemExit("Preflight failed: selected model does not match expected_model_sha256")
+    config["expected_model_sha256"] = model_hash
     info = plan(config, seconds_per_step=seconds_per_step if seconds_per_step is not None else recorded_seconds_per_step())
     check_budget(info, max_hours=max_hours, allow_long=allow_long)
     stubbed = install_tk_stub_if_missing()
     from components.nonlinear_time_history import building_exploratory as be
-    out_dir = Path(config["output_dir"])
+    out_dir = require_unlinked_export_path(config["output_dir"])
+    _, out_dir = be.validate_output_separation(config["model_folder"], out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if any(out_dir.iterdir()):
+        raise FileExistsError(f"Use a fresh output directory for the headless NLTHA run: {out_dir}")
+    marker = require_unlinked_export_path(out_dir / ".headless-nltha-run")
+    with marker.open("x", encoding="utf-8") as stream:
+        stream.write("Reserved headless NLTHA run\n")
     started = time.time()
     status, error = "COMPLETED_CALL", None
     result = None
@@ -248,14 +269,13 @@ def run(config_path, *, seconds_per_step=None, max_hours=DEFAULT_MAX_HOURS, allo
         "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "git_commit": _git_commit(), "python": sys.version.split()[0], "openseespy": _openseespy_version(),
         "tkinter_stub_installed": stubbed,
-        "config_path": str(config_path), "config_sha256": _sha256(config_path),
-        "model_folder": config["model_folder"], "model_data_sha256": _sha256(Path(config["model_folder"]) / DATA_NAME),
+        "config_path": str(config_path), "config_sha256": hashlib.sha256(config_bytes).hexdigest(),
+        "model_folder": config["model_folder"], "model_data_sha256": model_hash,
         "preflight": check, "plan": info, "wall_seconds": round(time.time() - started, 1),
         "call_status": status, "error": error,
         "completion_status_per_case": [c.get("completion_gate", {}).get("status") for c in cases if isinstance(c, dict)],
     }
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / MANIFEST_NAME).write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    atomic_json(out_dir / MANIFEST_NAME, manifest)
     if status == "RAISED":
         raise SystemExit("Run raised; see " + str(out_dir / MANIFEST_NAME) + " and INCOMPLETE.json. " + str(error))
     return manifest
@@ -286,8 +306,8 @@ def main(argv=None) -> int:
     if args.cmd == "rebuild":
         print(json.dumps(rebuild(args.source, args.dest), indent=2, sort_keys=True))
         return 0
-    config = json.loads(Path(args.config).read_text(encoding="utf-8"))
     if args.cmd == "plan":
+        config = json.loads(Path(args.config).read_text(encoding="utf-8"))
         sps = args.seconds_per_step if args.seconds_per_step is not None else recorded_seconds_per_step()
         print(json.dumps(plan(config, seconds_per_step=sps, gravity_seconds=args.gravity_seconds), indent=2))
         return 0

@@ -1,0 +1,429 @@
+{
+  "date": "2026-12-08",
+  "editor": "OpenAI ChatGPT",
+  "model": "GPT-6.2",
+  "classification": "EXISTING_OWNER_PROFILE_REJECTED_CANDIDATE_EVIDENCE_ONLY",
+  "base_sha": "577cc1cb961d29485c322d95eee28143b9fd8eb2",
+  "prior_checkpoint": "engineering/agent_edits/2026-12-07/sqlite-row-cursor-probe.json",
+  "prior_checkpoint_git_blob": "ab93dc748ec62232a4d45e285499868c00490ed5",
+  "prior_pr": 523,
+  "prior_tested_head": "87c779c1225cba212bf24e034e5addb109d88267",
+  "changed_paths": [
+    "engineering/agent_edits/2026-12-06/workbook-same-open-profile.json",
+    "engineering/agent_edits/2026-12-07/sqlite-row-cursor-probe.json",
+    "engineering/agent_edits/2026-12-08/workbook-publication-handle-probe.json"
+  ],
+  "production_changes": false,
+  "preflight": {
+    "root": "AGENTS.md",
+    "physical_contract": "engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md",
+    "skill": ".agents/skills/etabs-opensees-read-first/SKILL.md",
+    "policies": [
+      "engineering/rules/CORE_RULES.md",
+      "engineering/rules/ENGINEERING_GATES.md",
+      "engineering/rules/MODULE_BOUNDARIES.md",
+      "engineering/rules/PROVENANCE.md",
+      "engineering/rules/AI_ATTRIBUTION.md",
+      "engineering/migration/README.md",
+      "KNOWLEDGE_BASE/03_UI_PERFORMANCE/README.md",
+      "LITERATURE/CITATION_AND_PDF_POLICY.md",
+      "docs/REF_TAG_CONVENTION.md"
+    ],
+    "source_owner": "components/gravity/workbook_publishing.py",
+    "source_blob": "b81334fa890087eb9709ed2bd3da119ae38dae59",
+    "source_guide": "docs/source/components/gravity/workbook_publishing.py.md",
+    "callers": "Gravity, mesh, ESM, MRSM and history workbook publication per source guide; not a comprehensive import graph review.",
+    "test_sources_inspected": [
+      "tests/test_deferred_storey_workbook.py (partial)",
+      "tests/test_mesh_workbook_publication.py"
+    ],
+    "native_source_identity": "UNAVAILABLE",
+    "skills": "No installed skills returned; Superpowers/Impeccable not used."
+  },
+  "reconciliation": {
+    "current_main_push_ci": "7/7 successful",
+    "previous_head_ci": "3/3 successful",
+    "main_advanced": 65,
+    "previous_files": [
+      {
+        "path": "engineering/agent_edits/2026-12-06/workbook-same-open-profile.json",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "24c18d2c92e7f1dc6fd15d9943df09c3d2a5a654"
+      },
+      {
+        "path": "engineering/agent_edits/2026-12-07/sqlite-row-cursor-probe.json",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "ab93dc748ec62232a4d45e285499868c00490ed5"
+      }
+    ],
+    "open_legacy_prs": [
+      {
+        "number": 373,
+        "draft": true,
+        "behind": 703,
+        "ci": "none returned"
+      },
+      {
+        "number": 310,
+        "draft": true,
+        "behind": 1016,
+        "ci": "8/9 success, integrated audit failed"
+      },
+      {
+        "number": 14,
+        "draft": false,
+        "behind": 2988,
+        "ci": "none returned"
+      },
+      {
+        "number": 3,
+        "draft": false,
+        "behind": 3831,
+        "ci": "none returned"
+      }
+    ],
+    "legacy_selected_paths_overlap": false,
+    "semantic_attestation_rows": 10,
+    "matching_current_blobs": 10,
+    "ref_tag_exceptions": 0,
+    "scientific_placeholders_listed": 17,
+    "concrete_register_blob": "ea110bdb3b5f3a210a61bfe735970cb4c34346be",
+    "concrete_generator_blob": "608a32a3a558a0f572e560d9c7d54be0735882d7",
+    "note": "Prior evidence blobs absent from untruncated current tree; preserve exact blobs using merge parents and current main tree. No stale attestation refresh. No claim full scientific source audit."
+  },
+  "benchmark": {
+    "scope": "Actual synthetic XLSX publication on local temporary filesystem, transcribed current publish_workbook staging/save/read-only sheetname check/hash/replace/finally; trusted temporary path replaces repository unlinked-path check; no production module import or GUI. Candidate seeks validation stream to 0 after checked.close and hashes on same handle (inside validation try); exception classification of hash failure may differ, not tested and no production change.",
+    "environment": "Linux 6.18.64 x86_64 glibc 2.41, CPython 3.13.5 GCC 14.2.0, openpyxl 3.1.5, os.cpu_count()=5",
+    "fixture": {
+      "seed": 81208,
+      "sheets": 3,
+      "rows_per_sheet_including_header": 3001,
+      "columns": 8,
+      "construction": "Workbook normal mode; remove default sheet. For k=0..2, sheet 'Result '+str(k+1), header ID,case,Fx,Fy,Fz,check,note,blank. i=1..3000 append [i,'SYNTHETIC',r.uniform(-1000,1000),r.uniform(-1000,1000),r.uniform(-1000,1000),f'=SUM(C{i+1}:E{i+1})','Δ' if i%11==0 else 'ok',None] using random.Random(81208) shared across sheets. Reuse workbook for all saves. 615421–615422 byte output."
+    },
+    "method": "Warm once each, 7 alternating pairs (before first on even index), perf_counter total including mkstemp/save/read-only verification/hash/replace/cleanup; phase timers separately; exact output checks outside timing. Separate traced runs once per implementation with prebuilt workbook, not RSS. No forced cold filesystem cache.",
+    "predeclared_acceptance": "At least 10% median full-publication runtime reduction, no traced peak increase, exact ordered logical output digest and correct file SHA256; interrupted/corrupt write must preserve old file and leave no staging.",
+    "before_seconds": [
+      0.3578569400000049,
+      0.3247686530000067,
+      0.3008220979999976,
+      0.31153139900000326,
+      0.29677558900000633,
+      0.2974143819999995,
+      0.2909342100000032
+    ],
+    "after_seconds": [
+      0.30055932300000165,
+      0.3299324270000028,
+      0.30693307800000014,
+      0.31391333999999915,
+      0.2999628599999937,
+      0.31597129399999346,
+      0.2964878730000038
+    ],
+    "phase_columns": [
+      "save",
+      "validate",
+      "hash",
+      "replace"
+    ],
+    "phase_samples_before_s": [
+      [
+        0.35162482300000875,
+        0.0054314629999936415,
+        0.0004295609999900307,
+        0.00005400000000577165
+      ],
+      [
+        0.31798385099999393,
+        0.005826094999989095,
+        0.0004887999999994008,
+        0.00007055199999683737
+      ],
+      [
+        0.2941194099999933,
+        0.005889086999999904,
+        0.0004864870000034216,
+        0.00006134999999957413
+      ],
+      [
+        0.3042997820000011,
+        0.006493594999994912,
+        0.0005456329999873333,
+        0.00007997599999498561
+      ],
+      [
+        0.2898517290000058,
+        0.005992848000005324,
+        0.00045302799999547005,
+        0.00008145900000045003
+      ],
+      [
+        0.29148674399999663,
+        0.005330385999997134,
+        0.0004214090000118631,
+        0.0000678210017913
+      ],
+      [
+        0.28466908900000476,
+        0.005455223000012666,
+        0.0004663160000006883,
+        0.0000585880000016914
+      ]
+    ],
+    "phase_samples_after_s": [
+      [
+        0.2939445559999996,
+        0.0057072639999944386,
+        0.0004631909999943673,
+        0.00006222300000047198
+      ],
+      [
+        0.32222102299999733,
+        0.006625162999995382,
+        0.0006335559999968154,
+        0.00006432600000039035
+      ],
+      [
+        0.2994755220000087,
+        0.006627629999996998,
+        0.000432537999998317,
+        0.00006922000000031403
+      ],
+      [
+        0.3078514520000084,
+        0.005320770999986735,
+        0.0004036069999955316,
+        0.00007005199999809975
+      ],
+      [
+        0.29383001899999783,
+        0.005246574000011606,
+        0.000426720000007208,
+        0.0000654450000041665
+      ],
+      [
+        0.30985186200000214,
+        0.005328172000005793,
+        0.00040596600000242233,
+        0.00006301399999831263
+      ],
+      [
+        0.2903117729999991,
+        0.005397316999989243,
+        0.00042813299999977517,
+        0.00006703700000798563
+      ]
+    ],
+    "median_before_s": 0.3008220979999976,
+    "median_after_s": 0.30693307800000014,
+    "min_max_before_s": [
+      0.2909342100000032,
+      0.3578569400000049
+    ],
+    "min_max_after_s": [
+      0.2964878730000038,
+      0.3299324270000028
+    ],
+    "runtime_change_percent": 2.0314265609578275,
+    "peak_traced_bytes": {
+      "before": 2488575,
+      "after": 2491155
+    },
+    "exact_logical_and_actual_sha_checks": 18,
+    "logical_sha256": "990b4107c00f69497b0bda58462f525d13cbaee006988f09fa4e57b3c1b5c5",
+    "logical_encoding": "Read-only data_only=False keep_links=False, list of (sheet.title,list(sheet.values)), UTF-8 json.dumps(ensure_ascii=False,separators=(',',':')); verify each returned digest independently against actual file bytes. Exact logical cell equality, not exact XLSX bytes across different save times.",
+    "guard_checks": [
+      [
+        "interrupted save",
+        "before",
+        "OSError"
+      ],
+      [
+        "interrupted save",
+        "after",
+        "OSError"
+      ],
+      [
+        "corrupt ZIP",
+        "before",
+        "ValueError"
+      ],
+      [
+        "corrupt ZIP",
+        "after",
+        "ValueError"
+      ]
+    ],
+    "guard_preserves_existing": true,
+    "decision": "REJECT_CANDIDATE; current production owner unchanged",
+    "limitations": [
+      "Path/link checks excluded; no native Windows Excel file locks tested.",
+      "No full report calculation or source workbook import measured.",
+      "Serialization dominates; no scientific values modified or native physical validation.",
+      "Candidate changes hash-error classification; not a proposed production patch.",
+      "Timing noise and increased memory; no speedup demonstrated."
+    ]
+  },
+  "coverage": {
+    "status": "Additive checkpoint; selected canonical owners and current program index consulted; no full semantic or native acceptance claim.",
+    "areas": [
+      {
+        "area": "NLTHA",
+        "owner": "components/nonlinear_time_history/runner_and_gui.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-05/modules01-26-duration-reconciliation.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "CURRENT_MAIN_PUSH_7_OF_7_SUCCESS_REPOSITORY_SCOPE_NOT_INDIVIDUAL_NATIVE_TEST",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "new December 7 short trial and source intake reports inspected; full source-bound three-lot histories still missing; Windows COM unavailable"
+      },
+      {
+        "area": "Concrete materials",
+        "owner": "components/sections/concrete_grade.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-03/concrete-grade-interval.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "CURRENT_MAIN_PUSH_7_OF_7_SUCCESS_REPOSITORY_SCOPE_NOT_INDIVIDUAL_NATIVE_TEST",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "register and generator located, no parameter changes"
+      },
+      {
+        "area": "Shear walls",
+        "owner": "components/nonlinear_time_history/wall_boundary_mapping.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-02/wall-boundary-ordered-sweep.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "CURRENT_MAIN_PUSH_7_OF_7_SUCCESS_REPOSITORY_SCOPE_NOT_INDIVIDUAL_NATIVE_TEST",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "native FSAM confinement pending"
+      },
+      {
+        "area": "ETABS API/import/export",
+        "owner": "src/etabs_adapter/bridge.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-02/etabs-native-table-stream-hash.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "CURRENT_MAIN_PUSH_7_OF_7_SUCCESS_REPOSITORY_SCOPE_NOT_INDIVIDUAL_NATIVE_TEST",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "native COM timing pending"
+      },
+      {
+        "area": "Assembly/modal",
+        "owner": "components/model/assembly.py; components/modal/analysis.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-04/original-object-mass-coordinate-reuse.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "CURRENT_MAIN_PUSH_7_OF_7_SUCCESS_REPOSITORY_SCOPE_NOT_INDIVIDUAL_NATIVE_TEST",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "PR 409 merged, historic isolated coordinate measurement 3.986x"
+      },
+      {
+        "area": "Gravity",
+        "owner": "components/gravity/solver_stack.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-05/modules01-26-six-dof-reconciliation.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "CURRENT_MAIN_PUSH_7_OF_7_SUCCESS_REPOSITORY_SCOPE_NOT_INDIVIDUAL_NATIVE_TEST",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "prior synthetic median 0.149182 -> 0.118888 ms; same-source six-DOF native pending; newer saved evidence MESH_04 199.862445 kN, MESH_08 200.461753 kN, MESH_16 200.611460 kN max vertical residual reported by separate author; not replayed or matched"
+      },
+      {
+        "area": "ESM/MRSM",
+        "owner": "components/equivalent_static/calculation_and_gui.py; components/response_spectrum/model_analysis.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-02/mrsm-floor-shear-masses.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "CURRENT_MAIN_PUSH_7_OF_7_SUCCESS_REPOSITORY_SCOPE_NOT_INDIVIDUAL_NATIVE_TEST",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "prior operation benchmark only"
+      },
+      {
+        "area": "LTHA",
+        "owner": "24_LINEAR_TIME_HISTORY.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-03/streamed-history-isolation.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "CURRENT_MAIN_PUSH_7_OF_7_SUCCESS_REPOSITORY_SCOPE_NOT_INDIVIDUAL_NATIVE_TEST",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "full native histories pending"
+      },
+      {
+        "area": "FVD/BRB",
+        "owner": "11_NATIVE_DEVICE_BENCHMARK.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-04/maxwell-integrate-exact.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "CURRENT_MAIN_PUSH_7_OF_7_SUCCESS_REPOSITORY_SCOPE_NOT_INDIVIDUAL_NATIVE_TEST",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "prior comparison-only Maxwell benchmark; prepared device sampler exists"
+      },
+      {
+        "area": "Excel",
+        "owner": "components/inputs/etabs_excel_selection.py; components/inputs/etabs_table_bundle.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-03/mrsm-gravity-input-fingerprints.json",
+        "implementation": "CURRENT_OWNER_BLOB_UNCHANGED; CURSOR_CANDIDATE_REJECTED",
+        "exact_head_ci": "CURRENT_MAIN_PUSH_7_OF_7_SUCCESS_REPOSITORY_SCOPE_NOT_INDIVIDUAL_NATIVE_TEST",
+        "measured_operation": "PRIOR_SAME_OPEN_AND_SQLITE_PROBES_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "same-open prior checkpoint preserved; cursor reuse rejected; full schema/import not profiled"
+      },
+      {
+        "area": "GUI",
+        "owner": "01_MAIN_GUI.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-03/grouped-history-isolation.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "CURRENT_MAIN_PUSH_7_OF_7_SUCCESS_REPOSITORY_SCOPE_NOT_INDIVIDUAL_NATIVE_TEST",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "PR 365 merged; real Windows responsiveness pending"
+      },
+      {
+        "area": "Results/reporting",
+        "owner": "components/gravity/workbook_publishing.py; 14_COMPONENT_RESULTS.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-05/module14-package-followup.json",
+        "implementation": "CURRENT_PUBLISHER_RETAINED; NO_PRODUCTION_EDIT",
+        "exact_head_ci": "CURRENT_MAIN_PUSH_7_OF_7_SUCCESS_REPOSITORY_SCOPE_NOT_INDIVIDUAL_NATIVE_TEST",
+        "measured_operation": "ACTUAL_SYNTHETIC_XLSX_PUBLICATION_TRANSCRIBED_PROBE; 18 exact logical and digest checks; REJECTED",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "300.822 -> 306.933 ms; peak +2580 B; candidate rejected. Stage38 streamed digests already implemented separately."
+      },
+      {
+        "area": "Validation",
+        "owner": "components/validation/etabs_beam_force_shards.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-03/beam-audit-isolation.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "CURRENT_MAIN_PUSH_7_OF_7_SUCCESS_REPOSITORY_SCOPE_NOT_INDIVIDUAL_NATIVE_TEST",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "native force parity pending"
+      },
+      {
+        "area": "Shared services",
+        "owner": "components/shared/response_recorders.py",
+        "prior_evidence": "engineering/agent_edits/2026-12-02/recorder-field-union.json",
+        "implementation": "HISTORICAL_EVIDENCE_RETAINED_NOT_REVIEWED_IN_FULL",
+        "exact_head_ci": "CURRENT_MAIN_PUSH_7_OF_7_SUCCESS_REPOSITORY_SCOPE_NOT_INDIVIDUAL_NATIVE_TEST",
+        "measured_operation": "HISTORICAL_NOT_RERUN",
+        "native_end_to_end": "NOT_VERIFIED",
+        "status": "this rejected recorder closure probe; keep current source"
+      }
+    ]
+  },
+  "new_native_evidence": {
+    "sources": [
+      "engineering/agent_edits/2026-12-08/storey3-kobe-restart-and-device-literature.json",
+      "engineering/agent_edits/2026-12-08/stage38-published-package-verification.json",
+      "engineering/agent_edits/2026-12-08/thesis-delivery-index.json",
+      "engineering/agent_edits/2026-12-08/stage38-zip-streamed-digests.json",
+      "engineering/agent_edits/2026-12-08/stage38-zip64-response-streaming.json"
+    ],
+    "reported_not_rerun": "Storey3/25 interrupted XY 375 states ending 1.87s of 40.94s; YX not started at interruption; source-bound Windows restart reported, full endpoints unavailable. 0.050s archived diagnostic separately verified by other agent. ZIP64 streamed member digests already implemented; other-agent 180000-row benchmark 4.899 to 4.750s, no fresh timing here."
+  },
+  "next": "Rotate to model assembly/concrete material preparation under fixed material-source and grade/confinement basis; use existing operation timings and first check latest open PRs. Native full-duration Kobe XY/YX remains primary engineering gate.",
+  "invariants": "No code edits; full gravity including roof live, separate NBC Table 5-1 seismic mass, 32 physical supports+44 mesh nodes, 12m X-wall interpretation, double precision, steps, tolerance, laws and prior evidence unchanged.",
+  "native": "NOT_VERIFIED; Windows ETABS/COM/private source and verified native run unavailable.",
+  "candidate_ci": "PENDING_RECONCILED_HEAD"
+}

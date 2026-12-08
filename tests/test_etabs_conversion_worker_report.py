@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import time
@@ -15,6 +16,74 @@ from components.validation.gravity_etabs_direct import make_edb_working_copy
 
 
 class TestWorkerReport(unittest.TestCase):
+    def test_terminated_writer_releases_the_lock_file_for_retry(self):
+        from components.inputs.output_contract import exclusive_output_lock
+
+        # Exercise process exit rather than Python exception unwinding.
+        holder = (
+            "import sys\n"
+            "from components.inputs.output_contract import exclusive_output_lock\n"
+            "with exclusive_output_lock(sys.argv[1], purpose='ETABS import'):\n"
+            "    print('LOCKED', flush=True)\n"
+            "    sys.stdin.read()\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            lock = Path(td) / ".etabs-import.lock"
+            with subprocess.Popen([sys.executable, "-c", holder, str(lock)],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+                                  cwd=Path(__file__).resolve().parents[1]) as child:
+                try:
+                    self.assertEqual(child.stdout.readline().strip(), "LOCKED")
+                    with self.assertRaisesRegex(OSError, "ETABS import lock"):
+                        with exclusive_output_lock(lock, purpose="ETABS import"):
+                            self.fail("A second process acquired the active import lock")
+                finally:
+                    child.terminate()
+                    child.wait(timeout=10)
+            self.assertTrue(lock.is_file())
+            with exclusive_output_lock(lock, purpose="ETABS import"):
+                self.assertTrue(lock.is_file())
+
+    def test_same_export_refuses_overlapping_worker_and_can_retry(self):
+        from components.inputs.project_output_layout import IMPORT_COMPLETION, IMPORT_INCOMPLETE
+
+        application = ModuleType("components.ui.application")
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            edb = root / "source.EDB"
+            edb.write_bytes(b"synthetic retry source")
+            export = root / "export"
+            marker = export / IMPORT_INCOMPLETE
+            report = export / "OpenSees_Complete_Export_Report_V118.json"
+
+            def interrupted_conversion(*args, **kwargs):
+                before = marker.read_bytes()
+                application.convert_model = mock.Mock(side_effect=AssertionError("Second writer entered assembly"))
+                with self.assertRaisesRegex(OSError, "ETABS import lock"):
+                    run(edb, export, False, False)
+                application.convert_model.assert_not_called()
+                self.assertEqual(marker.read_bytes(), before)
+                raise RuntimeError("simulated interruption")
+
+            application.convert_model = interrupted_conversion
+            with (
+                mock.patch.dict(sys.modules, {application.__name__: application}),
+                mock.patch("components.inputs.lfs_workbook_recovery.audit_optional_gui_workbooks", return_value={}),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "simulated interruption"):
+                    run(edb, export, False, False)
+                self.assertTrue(marker.is_file())
+                self.assertFalse((export / IMPORT_COMPLETION).exists())
+
+                def successful_conversion(*args, **kwargs):
+                    report.write_text('{"elastic_assembled":true,"assembly_errors":[]}', encoding="utf-8")
+
+                application.convert_model = successful_conversion
+                run(edb, export, False, False)
+                self.assertFalse(marker.exists())
+                receipt = json.loads((export / IMPORT_COMPLETION).read_text(encoding="utf-8"))
+                self.assertEqual(receipt["assembly_report_sha256"], hashlib.sha256(report.read_bytes()).hexdigest())
+
     def test_edb_replacement_after_source_binding_is_rejected_at_copy(self):
         application = ModuleType("components.ui.application")
         with tempfile.TemporaryDirectory() as tmp:

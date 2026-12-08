@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-08",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "base": "43f397f5b0f8b12ac9e315b1e90edb6494104253",
+  "scope": "Connect ETABS import fingerprints to Stage 38 lot comparison and response publication.",
+  "verification": {
+    "regression_before_fix": "Five selected checks failed on the previous implementation, including acceptance of differing EDB fingerprints and omission of available transfer fingerprints.",
+    "focused_tests_passed": 123,
+    "focused_subtests_passed": 200,
+    "archived_kobe_and_kocaeli": "Both saved single-lot response packages verified at 0.050 s in XY and YX.",
+    "physical_model_basis": "32 physical foundation supports, 44 additional wall-mesh points, full 1D+1L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+    "analysis_scope": "The changes validate reporting identity for completed evidence. Full-duration Storey 3/25 and three-lot numerical results require their own verified native runs."
+  }
+}

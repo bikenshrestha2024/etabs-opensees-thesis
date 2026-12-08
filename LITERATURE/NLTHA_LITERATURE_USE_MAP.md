@@ -54,29 +54,29 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | Module | Lines | Tags | Module-level tag | Sources cited | Internal cross-references |
 |---|---|---|---|---|---|
 | `batch_execution` | 166 | 5 | none: process scheduling and input-hash binding; no literature basis | - | 4 |
-| `building_exploratory` | 1342 | 22 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 8 |
+| `building_exploratory` | 1528 | 23 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 9 |
 | `component_response` | 416 | 7 | yes | L007 | 6 |
 | `damping_regions` | 172 | 14 | yes | Charney 2008, Chopra textbook, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
-| `device_recording` | 264 | 10 | yes | L010, L012, L053, L054, OpenSees documentation | 6 |
-| `direct_existing_model` | 950 | 10 | yes | NBC105-2025 | 10 |
+| `device_recording` | 290 | 10 | yes | L010, L012, L053, L054, OpenSees documentation | 6 |
+| `direct_existing_model` | 1052 | 10 | yes | NBC105-2025 | 10 |
 | `energy_balance` | 250 | 8 | yes | Charney 2008, Christopoulos & Filiatrault 2006, Uang & Bertero 1990 | 0 |
 | `failure_evidence` | 245 | 3 | none: bounded diagnostic capture of solver state; no literature basis | OpenSees documentation | 1 |
 | `first_step_transition` | 221 | 5 | yes | - | 5 |
 | `full_record_gate` | 347 | 6 | none: numerical completeness checks of accepted states; NBC105-2025 §9.3 and PEER 2015/12 are separate acceptance gates not implemented here | - | 5 |
 | `ground_acceleration` | 86 | 3 | yes | OpenSees documentation | 0 |
-| `literature_demo` | 207 | 8 | yes | OpenSees documentation | 1 |
+| `literature_demo` | 246 | 9 | yes | OpenSees documentation | 2 |
 | `literature_materials` | 41 | 3 | yes | OpenSees documentation, PEER 2015/12, R01 | 1 |
-| `lot_comparison` | 1180 | 5 | yes | - | 5 |
+| `lot_comparison` | 1446 | 6 | yes | - | 6 |
 | `material_draft` | 167 | 5 | yes | PEER 2015/12, R01 | 4 |
 | `material_source_sets` | 218 | 8 | yes | OpenSees documentation, PEER 2015/12, R01 | 4 |
 | `nbc105_2025_audit` | 127 | 10 | yes | L105, NBC105-2025 | 2 |
 | `nbc105_horizontal_input` | 178 | 7 | yes | NBC105-2025, OpenSees documentation | 0 |
 | `one_storey_wall_probe` | 202 | 6 | yes | Kolozvari Lopez Massone 2023, OpenSees documentation, PEER 2015/12, R01 | 2 |
 | `paper_specimen_sources` | 90 | 4 | yes | PEER 2015/12, R01 | 0 |
-| `research_building_materials` | 481 | 11 | yes | Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 7 |
+| `research_building_materials` | 534 | 11 | yes | Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 7 |
 | `runner_and_gui` | 1576 | 15 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 7 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
-| `soil_c_nltha_suite` | 348 | 6 | yes | NBC105-2025 | 4 |
+| `soil_c_nltha_suite` | 351 | 6 | yes | NBC105-2025 | 4 |
 | `soil_c_physics_preflight` | 218 | 7 | yes | LATBSDC 2020, NBC105-2025, PEER TBI 2017, R10 | 2 |
 | `soil_c_run_matrix` | 312 | 6 | none: run-configuration generator; the NBC105-2025 pairing checks are in soil_c_nltha_suite | - | 5 |
 | `source_model_handoff` | 193 | 6 | yes | - | 6 |

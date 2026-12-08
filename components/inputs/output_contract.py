@@ -21,7 +21,9 @@ from numbers import Integral, Real
 from pathlib import Path
 from uuid import uuid4
 
-from components.inputs.output_layout import ALL_STAGE_FOLDERS, canonical_stage_folder, export_root_for
+from components.inputs.output_layout import (
+    ALL_STAGE_FOLDERS, canonical_stage_folder, export_root_for, saved_project_v156_root,
+)
 
 # Same layout for every newly adopted producing stage; existing consumers may
 # continue reading their original paths until complete migration.
@@ -97,6 +99,32 @@ def _refuse_linked_output_target(target):
     for component in (target, *target.parents):
         if is_linked_path(component):
             raise ValueError("Refusing linked derived-output destination: " + str(component))
+
+
+@contextmanager
+def exclusive_output_lock(path, *, purpose):
+    """Hold a nonblocking local writer lock until the descriptor closes.
+
+    [REF docs/source/components/inputs/output_contract.py.md]
+    The empty file stays at the same path for future writers. A process exit
+    releases the OS lock. All participating writers must use this path.
+    """
+    path = Path(path).absolute()
+    _refuse_linked_output_target(path)
+    with path.open("a+b") as stream:
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                stream.seek(0)
+                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise OSError(f"Could not acquire {purpose} lock for {path.parent}: {exc}") from exc
+        yield
 
 
 def refuse_source_overwrite(destination, sources):
@@ -186,7 +214,7 @@ def stage_new_report_bundle(destination, filenames, *, staging_filenames=None):
             raise FileExistsError(f"Audit output already exists: {target}")
     output.mkdir(parents=True, exist_ok=True)
     require_unlinked_export_path(output)
-    with tempfile.TemporaryDirectory(prefix=".report_", dir=output) as directory:
+    with tempfile.TemporaryDirectory(prefix=".r", dir=output) as directory:
         staged = Path(directory)
         yield output, staged
 
@@ -367,6 +395,9 @@ def create_case_run(export_dir, stage, case_id, *,
     """
     from components.inputs.export_mirror import is_linked_path
 
+    archive = saved_project_v156_root(export_dir)
+    if archive is not None:
+        raise ValueError(f"Refusing run output inside the read-only historical archive: {archive}")
     root = export_root_for(export_dir)
     if not root.is_dir():
         raise NotADirectoryError(str(root))

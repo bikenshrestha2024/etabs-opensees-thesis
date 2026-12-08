@@ -11,7 +11,7 @@
 **Functions:**
 - `register_rows`: strict CSV quoting, exactly sixteen manifest rows, unique A/B keys, and validation of paths and digests.
 - `audit_suite`: requires each source to resolve directly within the selected matched directory before checking its hash and metadata. Audits eight pair identities and timing, with an optional modal dt/period screen. Missing modal inputs remain **UNKNOWN**.
-- `verify_runner_pair`: maps exact SHA-256 values to the selected A/B pair. Gorkha requires the Boolean `True` and a nonblank reviewer name.
+- `verify_runner_pair`: maps exact SHA-256 values to the selected A/B pair. Gorkha requires the Boolean `True` and a nonblank reviewer name. The shared review message points to the full 0.005 s CESMD-derived records and the 322.940 s matched pair. [Source review](../../../validation/20261207_STOREY3_NLTHA_SHORT_EARTHQUAKES.md#gorkha-and-loma-prieta-source-review)
 - `reconcile_loma_runtime_pair`: strictly one zero sample **only in the shorter runtime array** when opted-in with reviewer; does not alter original waveform file.
 - `write_suite_report` exports the JSON evidence and rejects destinations that identify the canonical register, a supplied custom register, or a registered waveform, including aliases.
 

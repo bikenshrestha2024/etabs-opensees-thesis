@@ -2338,6 +2338,8 @@ def convert_model(edb, outdir, log, include_live=True, *, expected_edb_sha256=No
 # ============================================================================
 class App:
     """Build the main Tk window for the ETABS to OpenSeesPy workflow. [REF docs/source/components/ui/application.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
+    _DEFAULT_EXPORT_FOLDER = r"D:\Thesis Opensees\Etabs Nodes Export"
+
     def __init__(self,root):
         self.root=root; root.title("ETABS → OpenSeesPy | NBC 105:2025 Research Workflow")
         root.geometry("1320x880"); root.minsize(1000,700); root.configure(bg="#eef2f7")
@@ -2345,7 +2347,7 @@ class App:
         if not source_folder.is_dir():source_folder=Path(__file__).resolve().parent/'OpenSees_Runtime_V118/components'
         toolbar=ttk.Frame(root,padding=(10,5)); toolbar.pack(fill="x")
         ttk.Button(toolbar,text="Open implementation files",command=lambda:os.startfile(str(source_folder))).pack(side="left",padx=(0,8))
-        self.edb=tk.StringVar(); self.out=tk.StringVar(value=os.environ.get("OPENSEES_PROJECT_FOLDER",r"D:\Thesis Opensees\Etabs Nodes Export"))
+        self.edb=tk.StringVar(); self.out=tk.StringVar(value=os.environ.get("OPENSEES_PROJECT_FOLDER",self._DEFAULT_EXPORT_FOLDER))
         self.include_live=tk.BooleanVar(value=True)
         self.categorize_export=tk.BooleanVar(value=False)
         ttk.Label(toolbar,text='Active launcher: '+Path(__file__).name).pack(side="right",padx=8)
@@ -2520,12 +2522,12 @@ class App:
         action(group_2_1,text='NBC settings audit - values and unresolved inputs',command=lambda:self._open_gravity_nbc_review('components.validation.settings_audit'))
         action(group_6_0,text='ETABS comparison - modal / ESM / MRSM',command=lambda:self._launch_selected_tool('components.validation.etabs_comparison'))
         action(group_5_0,text='07 — Literature profiles - exact values / formulation / run',command=lambda:self._launch_selected_tool('components.validation.material_catalog'))
-        action(group_5_1,text='Saved component graphs - all 8 materials / devices',command=lambda:__import__('components.validation.research_results_gui',fromlist=['launch']).launch(self.root))
+        action(group_5_1,text='Saved component graphs - all 8 materials / devices',command=self._open_component_results)
         action(group_5_0,text='06 — Individual material / device setup and tuning',command=lambda:self._launch_selected_tool('components.validation.parameter_gui'))
         action(group_5_1,text='08 — Experimental Steel02 calibration - run / graphs / Excel',command=lambda:self._launch_selected_tool('components.validation.steel_calibration_gui'))
         action(group_5_1,text='09 — Fit FVD from measured CSV',command=lambda:self._open_numbered_input_tool('calibrate_fvd_from_test'))
         action(group_5_0,text='Material grade / bar sensitivity case planner',command=lambda:__import__('components.validation.material_sensitivity',fromlist=['launch']).launch(self.root,self.out.get()))
-        action(group_5_1,text='Visual validation - Concrete01 / Steel02 / FVD / BRB / walls',command=lambda:__import__('components.validation.visual_workbench',fromlist=['launch']).launch(self.root))
+        action(group_5_1,text='Visual validation - Concrete01 / Steel02 / FVD / BRB / walls',command=self._open_material_device_validation)
         action(group_5_1,text='Wall validation - Kolozvari 2023 / Lu 2015',command=lambda:__import__('OpenSees_Wall_Validation_V147').launch(self.root))
         action(group_1_0,text="OpenSees material + section library — RC, walls, slab, SHS, FVD, BRB",command=self._open_material_values)
         action(group_1_1,text="FVD / BRB ETABS brace replacement guide",command=self._open_fvd_brb_guide)
@@ -3048,6 +3050,38 @@ class App:
         except Exception as exc:
             messagebox.showerror("Could not open selected project tool",
                                  str(exc),parent=self.root)
+
+    def _open_component_results(self):
+        """Route component results to the selected export. [REF docs/programs/08_COMPONENT_RESULTS.md]"""
+        from components.inputs.output_layout import existing_export_root
+        from components.validation.research_results_gui import launch
+
+        selected = self.out.get().strip()
+        project = None
+        if selected and (selected != self._DEFAULT_EXPORT_FOLDER or Path(selected).is_dir()):
+            try:
+                project = existing_export_root(selected)
+            except (OSError, ValueError, RuntimeError) as exc:
+                messagebox.showerror('Invalid component diagnostics destination', str(exc), parent=self.root)
+                return None
+        return launch(self.root, project=project)
+
+    def _open_material_device_validation(self):
+        """Use the selected export when set, with standalone operation for a missing placeholder.
+
+        [REF docs/programs/06_MATERIAL_DEVICE_VALIDATION.md]
+        """
+        selected = self.out.get().strip()
+        if selected and (selected != self._DEFAULT_EXPORT_FOLDER or Path(selected).is_dir()):
+            from components.inputs.export_mirror import require_unlinked_export_path
+            try:
+                require_unlinked_export_path(selected)
+            except (OSError, ValueError, RuntimeError) as exc:
+                messagebox.showerror('Invalid diagnostics destination', str(exc), parent=self.root)
+                return None
+            return self._launch_selected_tool('components.validation.visual_workbench')
+        from components.validation.visual_workbench import launch
+        return launch(self.root)
 
 
     def _row(self,parent,label,var,cmd):
@@ -3659,6 +3693,9 @@ class App:
             return
         self._conversion_operation = None
         try:
+            from datetime import datetime, timezone
+            from tempfile import NamedTemporaryFile
+            from components.inputs.export_mirror import require_unlinked_export_path
             from components.inputs.project_output_layout import require_import_root
             from components.shared.timing import OperationTimer
             output=require_import_root(output)
@@ -3684,21 +3721,15 @@ class App:
                     "Copying only a legacy launcher or application.py cannot "
                     "supply its worker."
                 )
-            self._log_path = output / "ETABS_OpenSees_Conversion_Log.txt"
-            self._log_path.write_text(
-                "ETABS-to-OpenSees worker started at " +
-                time.strftime("%Y-%m-%d %H:%M:%S") + "\n",
-                encoding="utf-8"
-            )
-            worker_log = output / "09_SOFTWARE_DIAGNOSTICS" / "ETABS_Conversion_Worker.log"
-            worker_log.parent.mkdir(parents=True, exist_ok=True)
+            self._log_path = require_unlinked_export_path(output / "ETABS_OpenSees_Conversion_Log.txt")
+            diagnostics = require_unlinked_export_path(output / "09_SOFTWARE_DIAGNOSTICS")
+            diagnostics.mkdir(parents=True, exist_ok=True)
             cmd = [sys.executable, "-u", str(worker),
                    "--edb", str(edb.resolve()), "--output", str(output.resolve())]
             if self.include_live.get():
                 cmd.append("--include-live")
             if self.categorize_export.get():
                 cmd.append("--categorize")
-            self._conversion_log_file = worker_log
             self._conversion_log_offset = 0
             self._conversion_result = None
             self._conversion_started_at = time.monotonic()
@@ -3719,8 +3750,11 @@ class App:
                     self.log("[MESH PREFLIGHT REVIEW] Could not parse saved config: " + str(exc))
             else:
                 self.log("[MESH PREFLIGHT] No saved mesh config. Model assembly defaults to 4 subdivisions per source-panel direction.")
-            self._conversion_operation = OperationTimer(worker_log.parent, "ETABS conversion worker")
-            with worker_log.open("w", encoding="utf-8") as stream:
+            self._conversion_operation = OperationTimer(diagnostics, "ETABS conversion worker")
+            timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
+            with NamedTemporaryFile(mode="w", encoding="utf-8", dir=diagnostics, delete=False,
+                                    prefix=f"ETABS_Conversion_Worker_{timestamp}_", suffix=".log") as stream:
+                self._conversion_log_file = Path(stream.name)
                 flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
                 self._conversion_process = subprocess.Popen(
                     cmd, cwd=str(repo_root), stdout=stream,
@@ -3743,15 +3777,22 @@ class App:
 
     def _open_conversion_worker_log(self):
         """[REF docs/source/components/ui/application.py.md] Open only an existing local worker log."""
-        target = Path(self.out.get().strip()).expanduser() / "09_SOFTWARE_DIAGNOSTICS" / "ETABS_Conversion_Worker.log"
-        if not target.is_file():
-            messagebox.showinfo(
-                "Conversion log unavailable",
-                "No worker log is present at:\\n"+str(target)+
-                "\\n\\nStart an export or select the existing export folder.",
-                parent=self.root)
-            return
+        from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
+
         try:
+            diagnostics = require_unlinked_export_path(
+                Path(self.out.get().strip()) / "09_SOFTWARE_DIAGNOSTICS").resolve()
+            current = getattr(self, "_conversion_log_file", None)
+            if current is not None and current.parent == diagnostics and self._conversion_process is not None:
+                target = current
+            else:
+                target = max((path for path in diagnostics.glob("ETABS_Conversion_Worker_*.log")
+                              if path.is_file() and not is_linked_path(path)),
+                             default=diagnostics / "ETABS_Conversion_Worker.log")
+            if not require_unlinked_export_path(target).is_file():
+                messagebox.showinfo("Conversion log unavailable", "No worker log is present in:\n" + str(diagnostics),
+                                    parent=self.root)
+                return
             os.startfile(str(target.resolve()))
         except Exception as exc:
             messagebox.showerror("Cannot open worker log",str(exc),parent=self.root)
@@ -3982,23 +4023,28 @@ class App:
 
 def _report_gui_error(root, error_type, error, traceback_frames):
     """Keep the original Tk callback exception in the current startup log."""
-    from components.shared.repository_paths import runtime_repo_root
-
     log = os.environ.get("OPENSEES_STARTUP_LOG")
     if log:
         # The fresh-process launcher redirects this stream to its open log.
         traceback.print_exception(error_type, error, traceback_frames, file=sys.stderr)
         messagebox.showerror("Interface error", f"{error}\nLog {log}", parent=root)
         return
+
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_layout import canonical_stage_folder
+    from components.shared.repository_paths import runtime_repo_root
+
     runtime = runtime_repo_root(__file__, globals().get("_component_source"))
-    path = runtime / "Startup_Logs" / "callback_errors.log"
+    path = runtime / canonical_stage_folder("SOFTWARE_DIAGNOSTICS") / "STARTUP_LOGS" / "callback_errors.log"
     details = str(error)
     try:
+        require_unlinked_export_path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
+        require_unlinked_export_path(path)
         with path.open("a", encoding="utf-8") as stream:
             traceback.print_exception(error_type, error, traceback_frames, file=stream)
         details += f"\nLog {path}"
-    except OSError:
+    except (OSError, ValueError):
         traceback.print_exception(error_type, error, traceback_frames, file=sys.stderr)
     messagebox.showerror("Interface error", details, parent=root)
 

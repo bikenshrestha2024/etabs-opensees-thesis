@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -144,6 +145,87 @@ class SafetyTests(unittest.TestCase):
         self.assertIsInstance(first, bool)
         # Second call: tkinter is now importable (real or stub), so nothing more is installed.
         self.assertFalse(hl.install_tk_stub_if_missing())
+
+
+class ManifestTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        self.model = root / "model"
+        self.out = root / "output"
+        self.config_path = root / "RunConfig.json"
+        make_export_folder(self.model, GRAVITY_M_S2)
+        write_record(root / "X.txt", 0.05, 0.01)
+        write_record(root / "Y.txt", 0.05, 0.01)
+        self.config = dict(model_folder=str(self.model), output_dir=str(self.out),
+                           x_path=str(root / "X.txt"), y_path=str(root / "Y.txt"), dt_s=0.005)
+        self.config_path.write_text(json.dumps(self.config), encoding="utf-8")
+
+    def test_manifest_binds_original_config_and_preflight_model(self):
+        from components.nonlinear_time_history import building_exploratory
+
+        data_path = self.model / hl.DATA_NAME
+        config_hash = hashlib.sha256(self.config_path.read_bytes()).hexdigest()
+        model_hash = hashlib.sha256(data_path.read_bytes()).hexdigest()
+
+        def solver(config):
+            self.config_path.write_text("{}", encoding="utf-8")
+            data_path.write_text("{}", encoding="utf-8")
+            return {"cases": [{"completion_gate": {"status": "TRUNCATED_DIAGNOSTIC"}}]}
+
+        with patch.object(building_exploratory, "run", side_effect=solver) as run:
+            manifest = hl.run(self.config_path, seconds_per_step=1)
+        self.assertEqual(manifest["config_sha256"], config_hash)
+        self.assertEqual(manifest["model_data_sha256"], model_hash)
+        self.assertEqual(run.call_args.args[0]["expected_model_sha256"], model_hash)
+        self.assertEqual(manifest["completion_status_per_case"], ["TRUNCATED_DIAGNOSTIC"])
+        self.assertEqual(json.loads((self.out / hl.MANIFEST_NAME).read_text(encoding="utf-8")), manifest)
+
+    def test_rejected_source_output_receives_no_manifest(self):
+        from components.nonlinear_time_history import building_exploratory
+
+        config = {**self.config, "output_dir": str(self.model)}
+        self.config_path.write_text(json.dumps(config), encoding="utf-8")
+        with patch.object(building_exploratory, "run", side_effect=ValueError("Choose a separate output folder")) as run:
+            with self.assertRaisesRegex(ValueError, "separate output folder"):
+                hl.run(self.config_path, seconds_per_step=1)
+        run.assert_not_called()
+        self.assertFalse((self.model / hl.MANIFEST_NAME).exists())
+
+    def test_previous_output_is_refused_before_starting_solver(self):
+        from components.nonlinear_time_history import building_exploratory
+
+        self.out.mkdir()
+        old_manifest = self.out / hl.MANIFEST_NAME
+        old_manifest.write_text("prior run evidence", encoding="utf-8")
+        with patch.object(building_exploratory, "run") as run:
+            with self.assertRaisesRegex(FileExistsError, "fresh output"):
+                hl.run(self.config_path, seconds_per_step=1)
+        run.assert_not_called()
+        self.assertEqual(old_manifest.read_text(encoding="utf-8"), "prior run evidence")
+
+    def test_configured_model_hash_is_preserved_as_a_preflight_requirement(self):
+        from components.nonlinear_time_history import building_exploratory
+
+        config = {**self.config, "expected_model_sha256": "0" * 64}
+        self.config_path.write_text(json.dumps(config), encoding="utf-8")
+        with patch.object(building_exploratory, "run") as run:
+            with self.assertRaisesRegex(SystemExit, "expected_model_sha256"):
+                hl.run(self.config_path, seconds_per_step=1)
+        run.assert_not_called()
+        self.assertFalse(self.out.exists())
+
+    def test_failed_solver_leaves_manifest_in_reserved_output(self):
+        from components.nonlinear_time_history import building_exploratory
+
+        with patch.object(building_exploratory, "run", side_effect=RuntimeError("native failure")):
+            with self.assertRaisesRegex(SystemExit, "native failure"):
+                hl.run(self.config_path, seconds_per_step=1)
+        result = json.loads((self.out / hl.MANIFEST_NAME).read_text(encoding="utf-8"))
+        self.assertEqual(result["call_status"], "RAISED")
+        self.assertEqual(result["error"], "RuntimeError: native failure")
+        self.assertEqual(result["completion_status_per_case"], [])
 
 
 if __name__ == "__main__":

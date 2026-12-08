@@ -503,16 +503,23 @@ def launch(parent,model_folder,output_folder=None):
     ttk.Button(secondary,text='Stop owned process',command=stop).pack(side='left')
     ttk.Button(secondary,text='Building roof / force / section response plots',command=response_plots).pack(side='left')
     def recover():
-        from tkinter import filedialog
-        target=filedialog.askdirectory(parent=win,title='Select run folder with saved history and reporting failure')
-        if not target:return
-        dest=filedialog.askdirectory(parent=win,title='Select separate recovery output folder')
-        if not dest:return
-        try:
-            from OpenSees_Building_Exploratory_V138 import recover_saved_report
-            result=recover_saved_report(target,dest)
-            messagebox.showinfo('Saved history report recovered',str(len(result['cases']))+' orientation reports recovered. Original data unchanged.',parent=win)
-        except Exception as exc:messagebox.showerror('Report recovery',str(exc),parent=win)
+        if state['running']:
+            return
+        target = filedialog.askdirectory(parent=win, title='Select the original run folder with saved history')
+        if not target:
+            return
+        project = folder.get()
+        state['running'] = True
+        status.set('Recovering reports from saved history…')
+
+        def task():
+            try:
+                from OpenSees_Building_Exploratory_V138 import recover_saved_report
+                messages.put(('recovery_done', recover_saved_report(target, project=project)))
+            except Exception as exc:
+                messages.put(('recovery_error', str(exc)))
+
+        threading.Thread(target=task, daemon=True).start()
     ttk.Button(secondary,text='Recover report from saved trial',command=recover).pack(side='left')
     def track_exploratory_line(line):
         ledger=case_board.get('ledger')
@@ -593,6 +600,20 @@ def launch(parent,model_folder,output_folder=None):
                 if kind=='line':
                     track_exploratory_line(value)
                     log.insert('end',value);log.see('end')
+                elif kind == 'recovery_done':
+                    state['running'] = False
+                    state['last'] = Path(value['result_directory']).parent
+                    missing = ', '.join(value['missing_orientations'])
+                    label = f"Recovered {len(value['cases'])} orientation report(s)"
+                    if missing:
+                        label += f' | missing saved history for {missing}'
+                    status.set(label + ' | ' + str(state['last']))
+                    log.insert('end', status.get() + '\n')
+                    log.see('end')
+                elif kind == 'recovery_error':
+                    state['running'] = False
+                    status.set('Saved trial recovery failed')
+                    messagebox.showerror('Report recovery', value, parent=win)
                 elif kind=='error':case_board['ledger'].finish_pending('Runner/logging failure: '+str(value));state['running']=False;button.configure(state='normal');sensitivity_button.configure(state='normal');status.set('Runner/logging failure: '+str(value)+'; inspect Process_Exit.json.')
                 else:state['running']=False;button.configure(state='normal');sensitivity_button.configure(state='normal');status.set('Exploratory trial finished; inspect assumptions and truncated/full-record status.' if kind=='done' and value==0 else 'Trial incomplete: '+str(value)+'; inspect Run.log and Process_Exit.json. No completion claimed.')
         except queue.Empty:pass

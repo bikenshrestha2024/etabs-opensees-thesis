@@ -10,6 +10,15 @@ import os
 import tempfile
 from pathlib import Path
 
+from components.inputs.export_mirror import require_unlinked_export_path
+
+
+def _unlinked_xlsx_target(path):
+    try:
+        return require_unlinked_export_path(path)
+    except ValueError as exc:
+        raise ValueError("Refusing linked XLSX output destination") from exc
+
 
 def publish_workbook(
     workbook, destination, *, temp_prefix=".gravity_", temp_suffix=".xlsx"
@@ -30,13 +39,9 @@ def publish_workbook(
     target=Path(destination)
     if target.suffix.casefold()!=".xlsx":
         raise ValueError("XLSX destination requires .xlsx suffix")
-    for part in (target,*target.parents):
-        if part.is_symlink():
-            raise ValueError("Refusing linked XLSX output destination")
+    target = _unlinked_xlsx_target(target)
     target.parent.mkdir(parents=True,exist_ok=True)
-    for part in (target,*target.parents):
-        if part.is_symlink():
-            raise ValueError("Refusing linked XLSX output destination")
+    _unlinked_xlsx_target(target)
     fd,name=tempfile.mkstemp(prefix=temp_prefix,suffix=temp_suffix,dir=target.parent)
     os.close(fd)
     staged=Path(name)
@@ -57,9 +62,7 @@ def publish_workbook(
         with staged.open("rb") as stream:
             for chunk in iter(lambda: stream.read(1024*1024),b""):
                 sha.update(chunk)
-        for part in (target,*target.parents):
-            if part.is_symlink():
-                raise ValueError("Refusing linked XLSX output destination")
+        _unlinked_xlsx_target(target)
         os.replace(staged,target)
         return sha.hexdigest()
     finally:

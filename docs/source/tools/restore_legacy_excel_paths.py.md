@@ -2,7 +2,18 @@
 
 Read-only planning by default: `python tools/restore_legacy_excel_paths.py`.
 Add `--restore` only when reproducing an old saved snapshot that expects
-workbooks at their former paths. It verifies the catalogued SHA256, refuses
-paths outside the checkout, and never overwrites a different existing file.
-The resulting optional copies are local compatibility artifacts; committed
-workbooks have their authoritative location under excel/.
+workbooks at their former paths. It checks every legacy destination and the
+catalogued source SHA256 before creating any files. Catalog sources live
+under `excel/`. Legacy destinations are relative to the checkout and use
+distinct, unlinked paths outside `excel/`.
+
+Each new copy is staged beside its destination, checked against the catalog,
+and published with exclusive creation. An existing independent copy with
+the same SHA256 returns `ALREADY_IDENTICAL`. A different copy or an alias to
+the source raises an error. The result remains a JSON list with
+`legacy_path` and `status` per entry.
+
+If an I/O error interrupts publication, rerunning the command rechecks any
+completed copies and attempts the remaining ones. A file system must
+support the exclusive publication operation. Compatibility copies are local
+artifacts and the authoritative workbooks live in `excel/`.

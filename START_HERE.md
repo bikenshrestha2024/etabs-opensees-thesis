@@ -1,4 +1,6 @@
-> **Task-separated navigation (Phase 2):** [ETABS](01_ETABS/README.md) · [OpenSees](02_OPENSEES/README.md) · [Integration](03_INTEGRATION/README.md) · [Python](04_PYTHON/README.md) · [AI/Token saving](05_AI_TOKEN_SAVING/README.md) · [Research](06_RESEARCH/README.md). [Python ownership and duplicate baseline](engineering/registry/INVENTORY_INTERPRETATION.md) · [Standalone benchmark scope](02_OPENSEES/README.md). The existing numerical launchers are **unchanged**; do not interpret a static inspection as ETABS/OpenSees solver validation.
+For current commands, use the [workflow start page](00_READ_FIRST_RUN_ORDER.md). For Storey 3/25 status, verified output packages and open work, use the [thesis workflow and evidence index](docs/00_THESIS_DELIVERY_INDEX.md). The V138 notes below record the saved startup study.
+
+> [ETABS](01_ETABS/README.md) · [OpenSees](02_OPENSEES/README.md) · [Integration](03_INTEGRATION/README.md) · [Python](04_PYTHON/README.md) · [AI/Token saving](05_AI_TOKEN_SAVING/README.md) · [Research](06_RESEARCH/README.md) · [Python ownership and duplicate baseline](engineering/registry/INVENTORY_INTERPRETATION.md)
 
 # V138 - compact gravity view, ULS/SLS comparison and staged building trial
 

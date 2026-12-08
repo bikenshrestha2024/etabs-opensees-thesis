@@ -10,4 +10,10 @@ python tools/repository_semantic_discovery.py --root . --project "D:/Thesis/Priv
 
 Each invocation creates a new manifested run under `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/REPOSITORY_SEMANTIC_DISCOVERY/`. For temporary standalone or CI reports, use `--out` with a fresh directory. The inventory identifies committed paths and symbols to review and records semantic and engineering acceptance separately. [Source discovery guide](../docs/source/tools/repository_semantic_discovery.py.md)
 
+Keep `DISCOVERY_SUMMARY.json` with the six CSVs and `READ_ME_FIRST.md` when sharing a review bundle. Verify the copied files before using their path and symbol lists.
+
+```powershell
+python tools/repository_semantic_discovery.py --verify-bundle "$resultsFolder"
+```
+
 Record the actual editor, observed model if available, tested revision, inspected scope, remaining checks and next action in `engineering/agent_edits/`. [Attribution rules](../engineering/rules/AI_ATTRIBUTION.md) · [Folder review and findings](../engineering/agent_edits/2026-12-07/05-source-discovery-output.json)

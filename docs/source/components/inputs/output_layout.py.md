@@ -8,6 +8,8 @@
 
 **Side effects:** none. No ETABS OAPI, Git LFS, internet/network access, solver or shell load. Does not inspect files or claim model identity. Resolve paths only from selected case root; do not mix case state/configuration or historical results based on a matching folder name.
 
+`saved_project_v156_root(path)` returns the outermost `Saved_Project_V156` ancestor of the resolved selection, matching case insensitively. It reserves that name for the historical snapshot and its centralized Excel archive. The shared case creator uses it to refuse new runs, while the stage migration audit uses it to identify historical evidence.
+
 **Failure modes:** unknown stage raises `ValueError`. The caller remains responsible for matching source SHA, project EDB and all relevant analysis provenance; as with existing legacy exporter, a free-form folder outside a known layout is treated as export root and must be explicitly confirmed by the calling application.
 
 **Validation:** `python -m unittest tests.test_output_layout tests.test_esm_organized_export_gui tests.test_organized_results -v`. CI is software evidence only. On Windows verify an existing live `OpenSees_Analysis_Results/ULS_Model` maps to the correct parent for ESM and gravity, that old result readers keep working, and no private EDB/XLSX moves into a public Git repository.

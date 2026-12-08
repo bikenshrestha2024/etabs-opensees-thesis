@@ -33,6 +33,8 @@ The immutable clear-beam rebuild is not an import. The rebuild tool reserves a n
 
 `has_incomplete_import(selected)` resolves the owning export for nested stage selections and checks both `01_ETABS_EXPORT/00_MANIFEST/IMPORT_INCOMPLETE.json` and the older `00_SOURCE_MANIFEST/IMPORT_INCOMPLETE.json`. An independently selected rebuild keeps its own marker scope. The import worker writes `IMPORT_COMPLETION.json` in the canonical manifest directory before clearing any incomplete marker. Import reuses the existing unlinked export validation, including detectable Windows junctions. [Worker output contract](../../tools/etabs_conversion_worker.py.md)
 
+`verify_import_completion(source, report_name=..., report_sha256=...)` checks the completion receipt colocated with the selected source. It verifies the recorded assembly report name and digest and returns the receipt, EDB and assembly report digests. Historical or isolated folders without a colocated receipt return `None`. Stage 38 uses this evidence alongside its independent source-file fingerprint checks. [Stage 38 preflight](../nonlinear_time_history/direct_existing_model.py.md)
+
 
 ## Shared file fingerprint implementation
 

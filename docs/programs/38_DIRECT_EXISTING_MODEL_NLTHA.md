@@ -58,7 +58,7 @@ conda run --no-capture-output -p $envPrefix python tools/etabs_conversion_worker
 if ($LASTEXITCODE -ne 0) { throw 'ETABS model transfer failed' }
 ```
 
-Check `01_ETABS_EXPORT/00_MANIFEST/IMPORT_COMPLETION.json` and use `$exportRoot` as `--model-folder`. Stage 38 rejects an export marked incomplete even if all six model files are present. Transfer and review the assigned geometry, restraints, diaphragms, sections and loads once. OpenSeesPy performs the connected model build, gravity preload, modal extraction, XY/YX time integration and response recording using the exported inputs. Those stages can run on any supported OpenSeesPy environment with the reviewed export and ground motions. [Conversion worker guide](../source/tools/etabs_conversion_worker.py.md)
+Keep `01_ETABS_EXPORT/00_MANIFEST/IMPORT_COMPLETION.json` and use `$exportRoot` as `--model-folder`. Stage 38 rejects an export marked incomplete and checks any colocated completion receipt against the SHA-256 of the selected assembly report. Keep the geometry, restraint, diaphragm, section and load evidence with the exported inputs. OpenSeesPy performs the connected model build, gravity preload, modal extraction, XY/YX integration and response recording using the reviewed export and ground motions. [Conversion worker guide](../source/tools/etabs_conversion_worker.py.md)
 
 ### Run OpenSeesPy on the transferred model
 
@@ -86,19 +86,48 @@ The runner independently checks the finite, ordered XY and YX histories through 
 
 ### Publish one run and its response package together
 
-For a source-attributed run, add `--response-package "$comparisonZip"`, where `$comparisonZip` is a new `.zip` in an existing comparison folder. Both the explicit source command and `--matrix-config` accept this option. The default package lot is `conventional`. Select `--response-lot fvd` or `--response-lot brb` when the source has the corresponding active device overrides. To publish all reviewed Storey 3/25 responses, also pass `--study-role-review "$roleReview"`. That option selects all eligible component recorders and requires the source CO, BT and CT assignments to match the review. Use a fresh solver destination and keep the ZIP outside the solver results directory.
+For a source-attributed run, point `--output-dir` at the ETABS transfer root and add `--response-package auto`. Stage 38 creates a fresh managed run. Its `02_RESULTS` holds the solver data and package receipt. The archive goes in the sibling `07_EXPORT_ZIP/NLTHA_Response.zip`. Both the explicit source command and `--matrix-config` accept these options. For custom result locations, use `--response-package "$comparisonZip"` with a new `.zip` in an existing directory outside the solver results. The default package lot is `conventional`. Select `--response-lot fvd` or `--response-lot brb` when the source has the corresponding active device overrides. To publish all reviewed Storey 3/25 responses, also pass `--study-role-review "$roleReview"`. That option selects all eligible component recorders and requires the source CO, BT and CT assignments to match the review.
+
+For a new full conventional Kobe ULS run, use the actual `$exportRoot` and `$sourceVariant` from the selected transfer. Run from the repository root with the registered Kobe checkout files. Reuse the same source-bound wall opening or boundary options that were checked in preflight. The command requests the full **40.940 s** in each orientation.
+
+```powershell
+conda run --no-capture-output -p $envPrefix python tools/run_existing_nltha.py `
+  --model-folder "$exportRoot" --output-dir "$exportRoot" `
+  --x-path 'Input_Records_V141/RSN1120_KOBE_TAK000/X.txt' `
+  --y-path 'Input_Records_V141/RSN1120_KOBE_TAK000/Y.txt' `
+  --event Kobe --variant-id "$sourceVariant" --limit-state ULS --dt-s 0.005 `
+  --component-history all --response-package auto
+```
 
 Stage 38 checks the selected lot and any reviewed roles before starting OpenSees. It gives Module 33 the actual output directory only after both orientations pass accepted-history verification. The ZIP contains the recorder coverage, building, component and device histories, device demands and normalized curves. Full and short runs keep their existing evidence statuses. `NLTHA_Response_Package.json` in the actual results folder links the ZIP and verified solver status by SHA-256. [Response package and accepted channels](../source/components/nonlinear_time_history/lot_comparison.py.md#export-all-checked-response-tables)
 
-### Publish a completed run from saved results
+For FVD or BRB lots, use the ETABS frame ID for a single unsegmented brace. Review and save solver-tag selections against the current assembled export to capture their frame, ordered nodes, section and model fingerprint. The package preflight uses the same active roster resolver as the native model builder, so it catches a missing, shadowed or stale replacement before solving. [Device placement checks](../source/components/nonlinear_time_history/device_recording.py.md#input-contract-and-failure-gate)
 
-If the solve already finished, or if export failed before the receipt was written, point Stage 38 to the actual results directory and choose a fresh ZIP path outside it.
+For the transferred conventional model's generic brace categories, append the following options to the run command. `$roleCandidates` points to the source-bound CSV for the transferred model.
 
 ```powershell
-python tools/run_existing_nltha.py --package-results "$resultsDir" --response-package "$comparisonZip"
+--response-package auto --brace-role-candidates "$roleCandidates" --include-wall-base-cut
 ```
 
-This command reads the saved status, verifies the accepted histories with Module 33, and writes the same linked receipt. It selects full-record or short-trial scope from the saved status and rejects an active, incomplete or already linked run. Use `--response-lot` for an FVD or BRB run. Supply `--study-role-review` when the saved run has complete study component histories and you want role-verified output. If a saved run limits recording to representative components, publish at that coverage or run with full recorders for the role-verified package.
+Stage 38 checks the ordered brace IDs and wall-base geometry before solving and selects all eligible component recorders in both orientations. The package labels the 20 outrigger, 36 belt-truss and 56 cap-truss groups as topology candidates. Use `--study-role-review` in place of `--brace-role-candidates` when the reviewed role IDs are available. The wall cut sums signed wall actions about global `(0, 0, base_z_m)` and the building history carries the separate support reactions. [Role and cut definitions](../source/components/nonlinear_time_history/lot_comparison.py.md#export-topology-candidates-and-the-wall-base-cut)
+
+### Publish a completed run from saved results
+
+If the solve already finished, or if export failed before the receipt was written, point Stage 38 to the actual `02_RESULTS` directory. `auto` uses the same managed location after checking the case manifest and matching its model digest to the verified solver status. Supply a fresh `$comparisonZip` path outside the results directory for an older or custom-layout run.
+
+```powershell
+python tools/run_existing_nltha.py --package-results "$resultsDir" --response-package auto
+```
+
+This command reads the saved status, verifies the accepted histories with Module 33, and writes the same linked receipt. It selects full-record or short-trial scope from the saved status and rejects an active, incomplete or already linked run. The archive and receipt are prepared before publication. If receipt preparation fails, retry with the same destination and saved histories. Use `--response-lot` for an FVD or BRB run. The same role options and `--include-wall-base-cut` apply to saved runs. For the wall cut, the saved histories must cover all six actions at every base panel on every accepted step. A run with representative component recording can still be published at its saved coverage when the complete cut or study histories are unnecessary.
+
+After copying a published package, keep `DIRECT_EXISTING_NLTHA_STATUS.json` and `NLTHA_Response_Package.json` together in the saved results directory. Give the verifier the current ZIP path if it moved.
+
+```powershell
+python tools/run_existing_nltha.py --verify-package-results "$resultsDir" --response-package "$comparisonZip"
+```
+
+The verifier checks both receipt digests and the archive's model, ground-motion and accepted-history identities against the saved XY/YX endpoints. It reports the saved scope and achieved time in each orientation. The original ZIP path in the receipt is used when `--response-package` is omitted. Verification reads existing files and leaves the run and publication receipt intact.
 
 For a short trial without Kobe, select another registered A/B pair, such as Northridge, and set `--event Northridge --trial-duration-s 0.05 --dt-s 0.005`. The archived configuration and waveform hash preflight can pass even when the native build rejects the saved mass ledger. Reassemble the corresponding source audits in a fresh directory with the current exporter and rerun the same checks. Keep the full gravity benchmark and the seismic preload and mass calculation documented by purpose. Use `Component_Force_Displacement.png` to inspect the accepted response path and its source IDs. Establish RC, brace or BRB yielding from matched material or section evidence. Global base shear versus roof travel alone cannot locate yielding. [Verified non-Kobe building and isolated trials](../validation/20261207_NLTHA_COMPONENTS_AND_THREE_LOTS.md#short-non-kobe-recorded-motion-windows) · [Device benchmark](29_NATIVE_FVD_BRB_RECORDER_VALIDATION.md#short-cyclic-response-review)
 
@@ -106,7 +135,7 @@ Stage 38 uses `NormDispIncr=1e-6` by default. Append `--strict-tolerance` for `1
 
 For a recovery study, `--recovery-strategy BISECTION_FIRST` subdivides after a rejected Newton step before trying the other algorithms at the subdivision limit. The default `EARLY_ALTERNATIVES` tries alternate algorithms at the original step before subdividing. Use fresh output folders for each strategy and compare the accepted histories through the same record endpoint.
 
-Select the project's `07_NONLINEAR_TIME_HISTORY` directory as `--output-dir` to create a fresh run under `07_NONLINEAR_TIME_HISTORY/RUNS/<state>/<run-id>/02_RESULTS`. The case manifest records the assembled model digest and distinguishes a published input check, a verified paired short trial and a full exploratory pair. Read `02_RESULTS/DIRECT_EXISTING_NLTHA_STATUS.json` for the detailed outcome and history fingerprints. A path below the stage or outside the project remains a custom destination. Use a fresh destination when starting a solver run after `--check-only`.
+Select the transfer root or its `07_NONLINEAR_TIME_HISTORY` directory as `--output-dir` to create a fresh run under `07_NONLINEAR_TIME_HISTORY/RUNS/<state>/<run-id>/02_RESULTS`. The case manifest records the assembled model digest and any EDB digest recorded by the worker, and distinguishes a published input check, a verified paired short trial and a full exploratory pair. Read `02_RESULTS/DIRECT_EXISTING_NLTHA_STATUS.json` for the detailed outcome, history fingerprints and any verified import receipt fingerprint. A path below the stage or outside the project remains a custom destination. Use a fresh destination when starting a solver run after `--check-only`.
 
 Use `--wall-openings-manifest` for ETABS-derived or drawing-derived geometry. Supply an object with `assembled_model_sha256` and a nonempty `wall_openings` list in the geometry schema used by `wall_topology.py`. The preflight checks the declarations against the selected mesh and records the manifest digest. The native runner checks that digest again before the same geometry screen. This evidence covers the declared voids. Coupling beam reinforcement, wall boundary details, and cyclic calibration require their own sources.
 
@@ -127,29 +156,29 @@ Current default `dt_s=0.005 s` is only a preliminary selection and is rejected i
 
 ### Output structure (per run)
 
+A managed Stage 38 run uses the following layout. Custom destinations keep the solver files together in the selected folder and use an explicit package path.
+
 ```text
 07_NONLINEAR_TIME_HISTORY/
-  <Event>/<LimitState>/PAPER_BASELINE/
-    DIRECT_EXISTING_NLTHA_SOURCE_AND_SECTION_BASIS.json
-    DIRECT_EXISTING_NLTHA_STATUS.json
-    NLTHA_Literature_Section_Basis.json
-    NLTHA_Isolated_Model_Source_Hashes.json
-    isolated_model/                # exact staged source files, never GitHub
-    NLTHA_Wall_Geometry_Preflight.json
-    NLTHA_Wall_Opening_Preflight.json
-    SeismoMatch_Source_Provenance.json
-    XY/
-      NLTHA_Active_Foundation_Supports.json
-      Nonlinear_Initial_Modal_Audit.json
-      Building_Nonlinear_history.csv
-      Accepted_History_Completion_Gate.json
-      First_Step_Failure_Evidence.json       # if generated
-      Case_Summary.json
-    YX/
-      ...                                    # independent solver model
-    Exploratory_Summary.json
-    INCOMPLETE.json                          # if a failure occurs
+  RUNS/<LimitState>/<RunId>/
+    00_INPUT_SOURCE/CASE_MANIFEST.json
+    02_RESULTS/
+      DIRECT_EXISTING_NLTHA_SOURCE_AND_SECTION_BASIS.json
+      DIRECT_EXISTING_NLTHA_STATUS.json
+      RunConfig.json
+      NLTHA_Isolated_Model_Source_Hashes.json
+      isolated_model/
+      XY/
+        Building_Nonlinear_history.csv
+        Accepted_History_Completion_Gate.json
+        Case_Summary.json
+      YX/                                    # same evidence from an independent model
+      Exploratory_Summary.json
+      NLTHA_Response_Package.json            # after publication
+    07_EXPORT_ZIP/NLTHA_Response.zip        # with automatic placement
 ```
+
+The case summaries link additional recorded channels and their digests. Failed and partial runs can contain `INCOMPLETE.json` or orientation-specific `First_Step_Failure_Evidence.json`. Keep the last accepted time and the original error with those files. [Canonical output standard](../OUTPUT_FOLDER_STANDARD.md)
 
 ### Evidence acceptance table
 
@@ -162,13 +191,13 @@ Current default `dt_s=0.005 s` is only a preliminary selection and is rejected i
 | Spectral and NBC105:2025 compliance | Verified source scale, proper gravity/P-Delta, damping and code-specific response statistic | An exploratory full record |
 | Thesis M0–M6 comparison | All case-matrix results source/solver matched and independently reviewed | A single model/record completed |
 
-## 6. Current execution constraint and explicit next local action
+## 6. Storey 3/25 run status
 
-As of this change, the conversation's uploaded MESH source ZIPs contain the model data and Python entry points, **but none of the original 16 matched horizontal waveform files**. The current isolated execution environment also has **no installed `openseespy` native solver** and no running ETABS. Thus this session can inspect/verify section assignments, implement source/solver handoffs and test the runnable orchestration in CI; it **cannot truthfully deliver your physical Kobe X/Y, 25-storey NLTHA curves or a resolved first-step wall failure**. The full local run is directly invoked by the command above when the real waveform and native solver are present; blocked cases are recorded as `NATIVE_NLTHA_INCOMPLETE`, not fabricated success.
+The Windows model transfer and registered Kobe input preflight have completed. Use that saved transfer and the verified matched files for OpenSeesPy. The [thesis workflow and evidence index](../00_THESIS_DELIVERY_INDEX.md) records the available short runs and the outstanding full-pair endpoints and device evidence. [Matched waveform checkout](../ground_motions/seismomatch_20261104/RUNBOOK.md#tracked-waveform-checkout)
 
 ## Native run completion conditions — evidence gate update (2026-11-22)
 
-For the first full M0/Kobe/ULS case, use a new output directory containing no previous trial/failure. Launch `tools/run_existing_nltha.py` with the **actual** complete six-file OpenSees export and two matched PEER/SeismoMatch horizontal components. A path or model filename alone is never a source-material calibration, SeismoMatch log, site classification or ground-motion acceptance.
+For a new full Kobe ULS run, use a fresh case and the source variant ID bound to the selected transfer. Launch `tools/run_existing_nltha.py` with the complete six-file OpenSees export and the registered horizontal pair. Review source material calibration, the original SeismoMatch factors and site classification separately.
 
 On actual completion, inspect `DIRECT_EXISTING_NLTHA_STATUS.json` and `independently_checked_case_histories`. A completed numerical screen requires both XY/YX cases and for **each** the on-disk:
 - `Case_Summary.json`, `Accepted_History_Completion_Gate.json`, `Building_Nonlinear_history.csv`;

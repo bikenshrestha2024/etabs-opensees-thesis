@@ -1,0 +1,33 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T04:29:47Z",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "af98fefdd9caab75e6386f02c76aa96a08484896",
+  "branch": "fix/20261208-material-validation-results",
+  "target_folder": "Material_Validation_Results_V149",
+  "findings_and_changes": [
+    "The old CLI default wrote into the tracked V149 folder. Module 10 GUI and CLI now create fresh source-only diagnostics runs, and explicitly selected legacy-layout destinations must be fresh and unlinked.",
+    "New runs keep the V149 filenames in 02_RESULTS. The runner publishes the legacy summary atomically after its JSON log, records per-case failures and returns nonzero for a failed or partial run. The GUI saves process output in 01_LOGS.",
+    "The saved report and evidence remain readable. Wall playback reads history without creating a CSV beside it. Each measured comparison saves its PNG and metrics to a separate manifested 05_COMPARISONS directory.",
+    "The folder and Module 10 guides describe result locations, recorded failures and the engineering status boundary. Original archive files were preserved."
+  ],
+  "preflight": {
+    "read_first_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "project_edb_and_workbook": "UNAVAILABLE_AND_NOT_READ_BY_COMPONENT_DIAGNOSTICS"
+  },
+  "verification": {
+    "linux_native": "The material/device-only run returned zero. The run with walls preserved all four readable material/device reports and CSVs. E-SFI completed its short numerical check. Lu and original SFI gravity failed with code -3. The wall-inclusive case returned 1 and its manifest recorded FAILED and NOT_VERIFIED.",
+    "software_checks": "119 focused tests and 282 subtests passed. A final 30-test and 25-subtest pass covered the application and workbench after the linked-selection correction. Strict active-repository and integrated static audits passed.",
+    "review_corrections": "Independent review found that a missing default project placeholder could block standalone mode, resolving a linked selection could bypass the lexical guard, and a wall runner exception could discard the main summary. The tests cover standalone routing, linked-path rejection, exception capture, malformed native worker JSON and retention of the earlier material outcomes.",
+    "archive": "The original Validation_Report_V149.json reopened through the active reader. Original evidence file blobs were retained."
+  },
+  "remaining": [
+    "Investigate the Lu and original SFI gravity failures using the original specimen and intended native OpenSees builds before claiming successful wall reproduction.",
+    "Windows GUI execution, project calibration and native ETABS/OpenSees equivalence remain unverified."
+  ]
+}

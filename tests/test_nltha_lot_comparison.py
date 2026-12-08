@@ -34,7 +34,8 @@ def lots(tmp_path, monkeypatch, request):
 
     motion_a, motion_b = "a" * 64, "b" * 64
     trial = getattr(request, "param", None) == "short"
-    study = getattr(request, "param", None) == "study"
+    topology = getattr(request, "param", None) == "topology"
+    study = getattr(request, "param", None) == "study" or topology
     event, endpoint, step = "Northridge", 0.01, 0.005
     duration = 0.02 if trial else endpoint
     pair = dict(event=event, target_soil="C", source_sha256_A=motion_a,
@@ -54,6 +55,8 @@ def lots(tmp_path, monkeypatch, request):
         for name in REQUIRED_SOURCE_FILES:
             _write(staged / name, {})
         member_roles = {"B1": "CO", "B2": "BT", "B3": "CT"} if study else {"B1": "CO"}
+        if topology:
+            member_roles = {}
         _write(staged / REQUIRED_SOURCE_FILES[1], dict(display_member_roles=member_roles))
         model_path = staged / REQUIRED_SOURCE_FILES[0]
         frames = [dict(object="B1", nodes=[1, 2], category="BRACE"),
@@ -61,10 +64,21 @@ def lots(tmp_path, monkeypatch, request):
         if study:
             frames += [dict(object=obj, nodes=[1, 2], category=category)
                        for obj, category in (("B3", "BRACE"), ("M1", "BEAM"), ("C1", "COLUMN"))]
-        _write(model_path, dict(frames=frames, shells=[dict(object="W1", nodes=[1, 2, 3, 4], category="SHEAR WALL")],
-                                diaphragms=[dict(storey_number=1, master_xyz=[0, 0, 3])],
-                                supports={str(tag): True for tag in PROJECT_PRIMARY_32},
-                                config_sha256=source_sha256(staged / REQUIRED_SOURCE_FILES[1])))
+        model = dict(frames=frames, shells=[dict(object="W1", nodes=[1, 2, 3, 4], category="SHEAR WALL")],
+                     diaphragms=[dict(storey_number=1, master_xyz=[0, 0, 3])],
+                     supports={str(tag): True for tag in PROJECT_PRIMARY_32},
+                     config_sha256=source_sha256(staged / REQUIRED_SOURCE_FILES[1]))
+        if topology:
+            model.update(base_z_m=0, nodes={"1": [0, 0, 0], "2": [2, 0, 0], "3": [2, 0, 3], "4": [0, 0, 3]})
+            lines = []
+            for frame in frames:
+                if frame["category"] == "BRACE":
+                    frame["properties"] = {"section": "SHS"}
+                    lines.append(dict(dimension="line_2_node", etabs_object=frame["object"],
+                                      node_tags=frame["nodes"], node_names=list(map(str, frame["nodes"])),
+                                      assigned_section="SHS", category="BRACE"))
+            _write(staged / REQUIRED_SOURCE_FILES[5], {"elements": lines})
+        _write(model_path, model)
         assignments = {}
         if lot != "conventional":
             p = (dict(K=1, Cd=1, alpha=1) if lot == "fvd" else
@@ -168,6 +182,55 @@ def test_compare_complete_lots_in_orientation_order(lots, tmp_path):
     assert len(roof[0]["fvd_storey_envelopes_sha256"]) == 64
     assert roof[0]["fvd_component_envelopes"] == ""
     assert roof[0]["brb_storey_envelopes"] == ""
+    assert roof[0]["conventional_source_edb_sha256"] == ""
+
+
+def _record_etabs_completion(lot, *, edb="1" * 64, receipt="2" * 64, report=None):
+    from components.nonlinear_time_history.lot_comparison import PREFLIGHT_FILE, STATUS_FILE
+
+    completion = dict(source_edb_sha256=edb, receipt_sha256=receipt,
+                      assembly_report_sha256=report or source_sha256(lot / "isolated_model" / REQUIRED_SOURCE_FILES[2]))
+    for name in (PREFLIGHT_FILE, STATUS_FILE):
+        _edit(lot / name, etabs_import_completion=completion)
+    return completion
+
+
+def test_comparison_records_available_etabs_transfer_evidence(lots, tmp_path):
+    from zipfile import ZipFile
+    from components.nonlinear_time_history.lot_comparison import compare_lots, main
+
+    conventional = _record_etabs_completion(lots[0])
+    brb = _record_etabs_completion(lots[2], receipt="3" * 64)
+    row = next(iter(compare_lots(*lots)))
+    assert row["conventional_source_edb_sha256"] == conventional["source_edb_sha256"]
+    assert row["fvd_source_edb_sha256"] is None
+    assert row["brb_etabs_import_receipt_sha256"] == brb["receipt_sha256"]
+    output = tmp_path / "Comparison.zip"
+    assert main([*map(str, lots), "--output", str(output)]) == 0
+    with ZipFile(output) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        assert manifest["etabs_import_completion_by_lot"] == {"conventional": conventional, "brb": brb}
+
+
+def test_comparison_rejects_conflicting_edbs_even_if_baseline_is_legacy(lots):
+    from components.nonlinear_time_history.lot_comparison import compare_lots
+
+    _record_etabs_completion(lots[1])
+    _record_etabs_completion(lots[2], edb="4" * 64)
+    with pytest.raises(ValueError, match="source EDB"):
+        list(compare_lots(*lots))
+
+
+def test_comparison_binds_etabs_completion_to_both_stage38_files_and_staged_report(lots):
+    from components.nonlinear_time_history.lot_comparison import STATUS_FILE, compare_lots
+
+    _record_etabs_completion(lots[0], report="5" * 64)
+    with pytest.raises(ValueError, match="assembly report"):
+        list(compare_lots(*lots))
+    _record_etabs_completion(lots[0])
+    _edit(lots[0] / STATUS_FILE, etabs_import_completion=None)
+    with pytest.raises(ValueError, match="ETABS import completion"):
+        list(compare_lots(*lots))
 
 
 @pytest.mark.parametrize("lots", ["short"], indirect=True)
@@ -576,6 +639,75 @@ def test_stage38_postprocessing_failure_keeps_verified_solver_status(lots, tmp_p
     assert not package.exists()
 
 
+@pytest.mark.parametrize("mode", ["new", "saved", "different_model"])
+def test_stage38_auto_package_uses_managed_run_export_folder(lots, tmp_path, monkeypatch, capsys, mode):
+    import shutil
+
+    from components.inputs.output_contract import create_case_run
+    from components.nonlinear_time_history import direct_existing_model
+
+    saved_results = lots[0]
+    _bound_member_history(saved_results)
+    status = json.loads((saved_results / "DIRECT_EXISTING_NLTHA_STATUS.json").read_text())
+    export = tmp_path / "transfer"
+    export.mkdir()
+    model_sha256 = "0" * 64 if mode == "different_model" else status["model_sha256"]
+    run = create_case_run(export, "NLTHA", "fixture", state="ULS", run_layout="STATE_RUN",
+                          model_sha256=model_sha256)
+    results = run / "02_RESULTS"
+    shutil.copytree(saved_results, results, dirs_exist_ok=True)
+
+    if mode != "new":
+        monkeypatch.setattr(direct_existing_model, "run_existing_model_nltha",
+                            lambda *args, **kwargs: pytest.fail("Saved publication started the solver"))
+        args = ["--package-results", str(results)]
+    else:
+        monkeypatch.setattr(direct_existing_model, "run_existing_model_nltha",
+                            lambda config, **kwargs: {**status, "output_dir": str(results)})
+        args = ["--model-folder", str(export), "--output-dir", str(export),
+                "--x-path", "matched_a.txt", "--y-path", "matched_b.txt", "--event", "Northridge",
+                "--variant-id", VARIANT]
+    args.extend(("--response-package", "auto"))
+    package = run / "07_EXPORT_ZIP" / "NLTHA_Response.zip"
+    if mode == "different_model":
+        with pytest.raises(SystemExit):
+            direct_existing_model.main(args)
+        assert "requires a source-matched managed Stage 38" in capsys.readouterr().err
+        assert not package.exists()
+        assert not (results / "NLTHA_Response_Package.json").exists()
+        return
+
+    outcome = direct_existing_model.main(args)
+    assert Path(outcome["response_package"]["response_package_path"]) == package
+    verified = direct_existing_model.main(["--verify-package-results", str(results)])
+    assert verified["response_package_sha256"] == source_sha256(package)
+
+
+def test_stage38_auto_package_rejects_custom_output_before_solver(lots, tmp_path, monkeypatch, capsys):
+    from components.nonlinear_time_history import direct_existing_model
+
+    monkeypatch.setattr(direct_existing_model, "run_existing_model_nltha",
+                        lambda *args, **kwargs: pytest.fail("Invalid output started the solver"))
+    custom = tmp_path / "external"
+    with pytest.raises(SystemExit):
+        direct_existing_model.main(["--model-folder", str(lots[0]), "--output-dir", str(custom),
+                                    "--x-path", "matched_a.txt", "--y-path", "matched_b.txt",
+                                    "--event", "Northridge", "--variant-id", VARIANT,
+                                    "--response-package", "auto"])
+    assert "requires a new managed Stage 38 run" in capsys.readouterr().err
+    assert not custom.exists()
+
+
+def test_stage38_auto_package_rejects_unmanaged_saved_output(lots, tmp_path, capsys):
+    from components.nonlinear_time_history import direct_existing_model
+
+    results = lots[0]
+    with pytest.raises(SystemExit):
+        direct_existing_model.main(["--package-results", str(results), "--response-package", "auto"])
+    assert "requires a source-matched managed Stage 38" in capsys.readouterr().err
+    assert not (tmp_path / "07_EXPORT_ZIP").exists()
+
+
 @pytest.mark.parametrize("lots,short", [(None, False), ("short", True)], indirect=["lots"])
 def test_stage38_packages_saved_pair_without_starting_solver(lots, short, tmp_path, monkeypatch):
     from zipfile import ZipFile
@@ -618,6 +750,209 @@ def test_stage38_refuses_to_package_active_pair(lots, tmp_path, capsys):
     assert not package.exists()
 
 
+@pytest.mark.parametrize("lots,short", [(None, False), ("short", True)], indirect=["lots"])
+def test_stage38_verifies_published_package_after_move(lots, short, tmp_path, capsys):
+    from components.nonlinear_time_history import direct_existing_model
+
+    results = lots[0]
+    _bound_member_history(results)
+    package = tmp_path / "Checked_Responses.zip"
+    direct_existing_model.main(["--package-results", str(results), "--response-package", str(package)])
+    receipt_path = results / "NLTHA_Response_Package.json"
+    saved_receipt = receipt_path.read_bytes()
+    args = ["--verify-package-results", str(results)]
+    verdict = direct_existing_model.main(args)
+    assert verdict["status"] == "RESPONSE_PACKAGE_VERIFIED"
+    assert verdict["comparison_scope"] == ("TRUNCATED_DIAGNOSTIC" if short else "FULL_RECORD_NUMERICAL_SCREEN")
+    assert verdict["orientation_endpoints_s"] == {"XY": .01, "YX": .01}
+
+    moved = package.rename(tmp_path / "Transferred ZIP.zip")
+    args.extend(("--response-package", str(moved)))
+    assert direct_existing_model.main(args)["response_package_sha256"] == source_sha256(moved)
+    assert receipt_path.read_bytes() == saved_receipt
+
+    solver_status = results / "DIRECT_EXISTING_NLTHA_STATUS.json"
+    original = solver_status.read_bytes()
+    _edit(solver_status, note="changed after publication")
+    with pytest.raises(SystemExit):
+        direct_existing_model.main(args)
+    assert "solver-status SHA256" in capsys.readouterr().err
+    solver_status.write_bytes(original)
+
+    with moved.open("ab") as stream:
+        stream.write(b"trailing bytes")
+    with pytest.raises(SystemExit):
+        direct_existing_model.main(args)
+    assert "response ZIP SHA256" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("lots,scope", [(None, "FULL_RECORD_NUMERICAL_SCREEN"),
+                                        ("short", "TRUNCATED_DIAGNOSTIC")], indirect=["lots"])
+def test_private_workbook_checks_local_response_package_scope(lots, scope, tmp_path):
+    from openpyxl import load_workbook
+
+    from components.nonlinear_time_history import direct_existing_model
+    from tools.build_thesis_delivery_workbook import main as workbook_main
+
+    root = tmp_path / "selected_evidence"
+    run = root / "transferred"
+    results = run / "02_RESULTS"
+    package = run / "07_EXPORT_ZIP" / "NLTHA_Response.zip"
+    package.parent.mkdir(parents=True)
+    native = lots[0]
+    _bound_member_history(native)
+    completion = (_record_etabs_completion(native) if scope == "FULL_RECORD_NUMERICAL_SCREEN" else {})
+    direct_existing_model.main(["--package-results", str(native), "--response-package", str(package)])
+    native.rename(results)
+    receipt = results / "NLTHA_Response_Package.json"
+    _edit(receipt, response_package_path=r"D:\WindowsRun\07_EXPORT_ZIP\NLTHA_Response.zip")
+    preserved_receipt = receipt.read_bytes()
+
+    def checked_row(filename):
+        output = tmp_path / filename
+        workbook_main(["--evidence-root", str(root), "--output", str(output), "--verify-response-packages"])
+        book = load_workbook(output)
+        try:
+            row = book["Saved runs"][2]
+            return [cell.value for cell in row[6:]], row[8].hyperlink
+        finally:
+            book.close()
+
+    values, link = checked_row("verified.xlsx")
+    assert values == ["RESPONSE_PACKAGE_VERIFIED", scope, "Open verified ZIP", None,
+                      "conventional", source_sha256(package), completion.get("source_edb_sha256"),
+                      completion.get("assembly_report_sha256"), completion.get("receipt_sha256")]
+    assert link.target == package.as_uri()
+    assert receipt.read_bytes() == preserved_receipt
+
+    package.write_bytes(package.read_bytes() + b"changed")
+    values, link = checked_row("changed.xlsx")
+    assert values == ["VERIFICATION_FAILED", None, None, "Mismatched response ZIP SHA256", *([None] * 5)]
+    assert link is None
+
+    outside = package.rename(tmp_path / package.name)
+    _edit(receipt, response_package_path=str(outside))
+    values, link = checked_row("outside.xlsx")
+    assert values[:3] == ["ZIP_NOT_FOUND_LOCALLY", None, None]
+    assert link is None
+
+
+@pytest.mark.parametrize("field,new_value", [
+    ("accepted_history_sha256", "0" * 64),
+    ("analyzed_duration_s", .005),
+])
+def test_stage38_verifier_binds_each_orientation_to_saved_status(lots, tmp_path, capsys, field, new_value):
+    from zipfile import ZipFile
+
+    from components.nonlinear_time_history import direct_existing_model
+
+    results = lots[0]
+    _bound_member_history(results)
+    package = tmp_path / "Checked_Responses.zip"
+    direct_existing_model.main(["--package-results", str(results), "--response-package", str(package)])
+    with ZipFile(package) as archive:
+        members = {name: archive.read(name) for name in archive.namelist()}
+    manifest = json.loads(members["manifest.json"])
+    next(case for case in manifest["cases"] if case["orientation"] == "YX")[field] = new_value
+    members["manifest.json"] = json.dumps(manifest)
+    with ZipFile(package, "w") as archive:
+        for name, value in members.items():
+            archive.writestr(name, value)
+    _edit(results / "NLTHA_Response_Package.json", response_package_sha256=source_sha256(package))
+    with pytest.raises(SystemExit):
+        direct_existing_model.main(["--verify-package-results", str(results)])
+    assert "YX response ZIP" in capsys.readouterr().err
+
+
+def test_stage38_verifier_checks_archived_etabs_transfer_against_saved_status(lots, tmp_path):
+    from zipfile import ZipFile
+    from components.nonlinear_time_history import direct_existing_model
+    from components.nonlinear_time_history.lot_comparison import verify_linked_response_package
+
+    results = lots[0]
+    completion = _record_etabs_completion(results)
+    package = tmp_path / "Checked_Responses.zip"
+    direct_existing_model.main(["--package-results", str(results), "--response-package", str(package)])
+    assert verify_linked_response_package(results)["etabs_import_completion"] == completion
+    with ZipFile(package) as archive:
+        members = {name: archive.read(name) for name in archive.namelist()}
+    manifest = json.loads(members["manifest.json"])
+    transfer = manifest.pop("etabs_import_completion_by_lot")
+    assert transfer == {"conventional": completion}
+
+    def rewrite_package():
+        members["manifest.json"] = json.dumps(manifest)
+        with ZipFile(package, "w") as archive:
+            for name, value in members.items():
+                archive.writestr(name, value)
+        _edit(results / "NLTHA_Response_Package.json", response_package_sha256=source_sha256(package))
+
+    rewrite_package()
+    assert verify_linked_response_package(results)["etabs_import_completion"] == completion
+    manifest["etabs_import_completion_by_lot"] = {"conventional": dict(completion, source_edb_sha256="5" * 64)}
+    rewrite_package()
+    with pytest.raises(ValueError, match="response ZIP ETABS import completion"):
+        verify_linked_response_package(results)
+
+
+def test_stage38_receipt_write_failure_allows_same_destination_retry(lots, tmp_path, monkeypatch, capsys):
+    from components.nonlinear_time_history import direct_existing_model
+
+    results = lots[0]
+    _bound_member_history(results)
+    solver_status = results / "DIRECT_EXISTING_NLTHA_STATUS.json"
+    expected = solver_status.read_bytes()
+    receipt = results / "NLTHA_Response_Package.json"
+    package = tmp_path / "Kobe full responses.zip"
+    args = ["--package-results", str(results), "--response-package", str(package)]
+
+    def fail_receipt_write(*args, **kwargs):
+        raise OSError("receipt write failed")
+
+    with monkeypatch.context() as failure:
+        failure.setattr(direct_existing_model, "atomic_json", fail_receipt_write)
+        with pytest.raises(SystemExit):
+            direct_existing_model.main(args)
+    assert "receipt write failed" in capsys.readouterr().err
+    assert not package.exists()
+    assert not receipt.exists()
+    assert solver_status.read_bytes() == expected
+    assert direct_existing_model.main(args)["response_package"]["response_package_sha256"] == source_sha256(package)
+
+
+@pytest.mark.parametrize("replace_archive", [False, True])
+def test_stage38_receipt_collision_preserves_concurrent_files(lots, tmp_path, monkeypatch, replace_archive):
+    from contextlib import contextmanager
+
+    from components.nonlinear_time_history import direct_existing_model
+
+    results = lots[0]
+    _bound_member_history(results)
+    receipt = results / "NLTHA_Response_Package.json"
+    package = tmp_path / "Responses.zip"
+    original_stage = direct_existing_model.stage_new_report_bundle
+
+    @contextmanager
+    def collide_at_receipt_commit(*args, **kwargs):
+        with original_stage(*args, **kwargs) as staging:
+            yield staging
+            assert package.is_file()
+            receipt.write_bytes(b"concurrent receipt")
+            if replace_archive:
+                replacement = tmp_path / "Concurrent.zip"
+                replacement.write_bytes(b"concurrent archive")
+                replacement.replace(package)
+
+    monkeypatch.setattr(direct_existing_model, "stage_new_report_bundle", collide_at_receipt_commit)
+    with pytest.raises(SystemExit):
+        direct_existing_model.main(["--package-results", str(results), "--response-package", str(package)])
+    assert receipt.read_bytes() == b"concurrent receipt"
+    if replace_archive:
+        assert package.read_bytes() == b"concurrent archive"
+    else:
+        assert not package.exists()
+
+
 def test_response_package_checks_selected_lot_before_execution(lots):
     from components.nonlinear_time_history.lot_comparison import check_response_package_source
 
@@ -629,10 +964,116 @@ def test_response_package_checks_selected_lot_before_execution(lots):
         check_response_package_source(staged, model, source_hashes, {}, "conventional", None)
 
 
+def test_response_preflight_checks_solver_tag_binding(lots):
+    from components.nonlinear_time_history.lot_comparison import check_response_package_source
+
+    staged = lots[1] / "isolated_model"
+    model_path = staged / REQUIRED_SOURCE_FILES[0]
+    model = json.loads(model_path.read_text())
+    model["frames"][0]["properties"] = {"section": "SHS"}
+    _write(model_path, model)
+    override_path = staged / OVERRIDES
+    selection = json.loads(override_path.read_text())["assignments"]["FRAME:B1"]
+    selection.update(source_frame="B1", source_nodes=[1, 2], source_property="SHS",
+                     source_model_sha256=source_sha256(model_path))
+    _edit(override_path, assignments={"SOLVER:100001": selection})
+    check_response_package_source(staged, model, source_file_fingerprints(staged), {}, "fvd", None)
+
+    selection["source_nodes"] = [2, 1]
+    _edit(override_path, assignments={"SOLVER:100001": selection})
+    with pytest.raises(ValueError, match="source binding"):
+        check_response_package_source(staged, model, source_file_fingerprints(staged), {}, "fvd", None)
+
+
 def _study_review(path, roles):
     _write(path, dict(scope="SOURCE_ROLE_REVIEW_ONLY", etabs_workbook_sha256="c" * 64,
                       display_member_roles=roles))
     return path
+
+
+def test_topology_role_csv_binds_the_complete_ordered_source_roster(tmp_path):
+    from components.nonlinear_time_history.lot_comparison import _topology_roles
+
+    path = tmp_path / "candidates.csv"
+    hashes = {REQUIRED_SOURCE_FILES[0]: "a" * 64, REQUIRED_SOURCE_FILES[5]: "b" * 64}
+    model = {"frames": [{"object": "B1", "nodes": [2, 3], "category": "BRACE",
+                         "properties": {"section": "SHS"}}]}
+    header = ("source_etabs_object,section,node_i,node_j,source_category,proposed_role,status,"
+              "assembled_model_sha256,connectivity_sha256")
+    connectivity = {"elements": [{"dimension": "line_2_node", "etabs_object": "B1",
+                                    "node_tags": [2, 3], "node_names": ["21", "31"],
+                                    "assigned_section": "SHS", "category": "BRACE"}]}
+    row = f"B1,SHS,21,31,BRACE,CO,TOPOLOGY_CANDIDATE_REVIEW_REQUIRED,{'a' * 64},{'b' * 64}"
+    path.write_text(f"{header}\n{row}\n")
+    assert _topology_roles(path, source_sha256(path), model, connectivity, hashes, {}) == {"B1": "CO"}
+    with pytest.raises(ValueError, match="staged role"):
+        _topology_roles(path, source_sha256(path), model, connectivity, hashes, {"B1": "BT"})
+    path.write_text(f"{header}\n{row.replace(',21,31,', ',31,21,')}\n")
+    with pytest.raises(ValueError, match="ordered"):
+        _topology_roles(path, source_sha256(path), model, connectivity, hashes, {})
+
+
+def test_wall_base_cut_translates_to_one_origin_and_rejects_gaps():
+    from components.nonlinear_time_history.lot_comparison import _wall_cut_row
+
+    # A vertical force on each side contributes a moment about global Y.
+    edges = {"1": (2., 0., 0.), "2": (4., 0., 0.)}
+    action = {"1": [4., 0., -8., 0., 3., 0.], "2": [-4., 0., -6., 0., 5., 0.]}
+    result = _wall_cut_row(edges, action, (0., 0., 0.))
+    assert result == [0., 0., -14., 0., 48., 0.]
+    with pytest.raises(ValueError, match="complete"):
+        _wall_cut_row(edges, {"1": action["1"]}, (0., 0., 0.))
+
+
+def test_launcher_routes_topology_candidates_and_wall_cut(monkeypatch):
+    from runpy import run_path
+    from components.nonlinear_time_history import lot_comparison
+
+    calls = []
+    monkeypatch.setattr(lot_comparison, "main", calls.append)
+    launcher = run_path(str(Path(__file__).resolve().parents[1] / "33_COMPARE_OUTRIGGERS.py"))["main"]
+    launcher(["--lot", "conventional", "case", "--short-trial", "--output", "output.zip",
+              "--brace-role-candidates", "roles.csv", "--include-wall-base-cut"])
+    assert "--include-wall-base-cut" in calls[0]
+    assert calls[0][-2:] == ["--brace-role-candidates", "roles.csv"]
+
+
+def test_response_package_writes_zip64_csv_without_staging_plaintext(tmp_path, monkeypatch):
+    import hashlib
+    from zipfile import ZipFile
+    from components.nonlinear_time_history import lot_comparison
+
+    def refuse_plaintext(*args, **kwargs):
+        pytest.fail("A full-duration package must not stage an uncompressed table")
+
+    csv_reads = []
+
+    class CountingZipFile(ZipFile):
+        def open(self, name, mode="r", *args, **kwargs):
+            filename = getattr(name, "filename", name)
+            if mode == "r" and filename.endswith(".csv"):
+                csv_reads.append(filename)
+            return super().open(name, mode, *args, **kwargs)
+
+    monkeypatch.setattr(lot_comparison, "_write_csv", refuse_plaintext)
+    monkeypatch.setattr(lot_comparison, "ZipFile", CountingZipFile)
+    path = tmp_path / "response.zip"
+    source = "Wall μ\nline" + "x" * 17000
+    values = {"responses": [{"source": source, "value": 3.5}], "empty": []}
+    lot_comparison._write_response_package(path, lambda key: iter(values[key]),
+                                          tuple(values), {}, [], [])
+    assert csv_reads == ["responses.csv"]
+    with ZipFile(path) as archive:
+        assert archive.testzip() is None
+        data = archive.read("responses.csv")
+        assert list(csv.DictReader(data.decode("utf-8-sig").splitlines(keepends=True))) == [
+            {"source": source, "value": "3.5"}
+        ]
+        assert archive.getinfo("responses.csv").extract_version >= 45
+        tables = json.loads(archive.read("manifest.json"))["tables"]
+        assert tables["responses"]["sha256"] == hashlib.sha256(data).hexdigest()
+        assert tables["empty"] == {"status": "NO_BOUND_ROWS", "rows": 0}
+    assert list(tmp_path.iterdir()) == [path]
 
 
 def _study_responses(lot, orientation, kind):
@@ -688,6 +1129,60 @@ def _study_responses(lot, orientation, kind):
                            [dict(**identity, samples=len(times))])]
     _bind(lot, orientation, *artifacts, history_changed=True)
     return artifacts
+
+
+@pytest.mark.parametrize("lots", ["topology"], indirect=True)
+@pytest.mark.parametrize("saved_only", [False, True])
+def test_stage38_packages_topology_and_wall_cut(lots, saved_only, tmp_path, monkeypatch):
+    from zipfile import ZipFile
+    from components.nonlinear_time_history import direct_existing_model, lot_comparison
+
+    results = lots[0]
+    source = results / "isolated_model"
+    for orientation in ("XY", "YX"):
+        _study_responses(results, orientation, "")
+    candidate = tmp_path / "roles.csv"
+    status = results / "DIRECT_EXISTING_NLTHA_STATUS.json"
+    hashes = source_file_fingerprints(source)
+    connectivity = json.loads((source / REQUIRED_SOURCE_FILES[5]).read_text())
+    with candidate.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(("source_etabs_object", "section", "node_i", "node_j", "source_category",
+                         "proposed_role", "status", "assembled_model_sha256", "connectivity_sha256"))
+        for line, role in zip(connectivity["elements"], ("CO", "BT", "CT"), strict=True):
+            writer.writerow((line["etabs_object"], "SHS", *line["node_names"], "BRACE", role,
+                             "TOPOLOGY_CANDIDATE_REVIEW_REQUIRED", hashes[REQUIRED_SOURCE_FILES[0]],
+                             hashes[REQUIRED_SOURCE_FILES[5]]))
+
+    def solve(config, *, check_only):
+        assert not saved_only and not check_only
+        assert config["component_history"] == "all"
+        requested = config["response_package_source"]
+        assert requested["topology_source"] == (str(candidate), source_sha256(candidate))
+        assert requested["include_wall_base_cut"] is True
+        model = json.loads((source / REQUIRED_SOURCE_FILES[0]).read_text())
+        lot_comparison.check_response_package_source(source, model, hashes, {}, "conventional", None,
+                    topology_source=requested["topology_source"], include_wall_base_cut=True)
+        return {**json.loads(status.read_text()), "output_dir": str(results)}
+
+    monkeypatch.setattr(direct_existing_model, "run_existing_model_nltha", solve)
+    args = (["--package-results", str(results)] if saved_only else
+            ["--model-folder", str(source), "--output-dir", str(tmp_path / "new_run"),
+             "--x-path", "A.txt", "--y-path", "B.txt", "--event", "Northridge", "--variant-id", VARIANT])
+    package = tmp_path / "Complete.zip"
+    outcome = direct_existing_model.main([*args, "--response-package", str(package),
+                                         "--brace-role-candidates", str(candidate), "--include-wall-base-cut"])
+    assert outcome["response_package"]["response_package_sha256"] == source_sha256(package)
+    with ZipFile(package) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        assert manifest["brace_role_candidate_sha256"] == source_sha256(candidate)
+        rows = list(csv.DictReader(archive.read("wall_base_cut.csv").decode("utf-8-sig").splitlines()))
+        assert len(rows) == 6
+        assert {row["orientation"] for row in rows} == {"XY", "YX"}
+        assert {row["panel_count"] for row in rows} == {"1"}
+        members = csv.DictReader(archive.read("component_history.csv").decode("utf-8-sig").splitlines())
+        assert {row["category"] for row in members} == {
+            "BEAM", "COLUMN", "SHEAR WALL", "CONVENTIONAL OUTRIGGER", "BELT TRUSS", "CAP TRUSS"}
 
 
 @pytest.mark.parametrize("lots", ["study"], indirect=True)

@@ -143,6 +143,38 @@ class EndToEndMaterialAssignmentTests(unittest.TestCase):
         self._run("LITERATURE_CODE_MINIMUM")
         self.assertEqual(json.dumps(sections.RC_SECTION_CONFIG, sort_keys=True, default=str), before)
 
+    def test_role_overrides_emit_distinct_native_reinforcement_layouts(self):
+        from collections import Counter
+        from math import pi
+
+        values = {
+            "frame.rebar_fy_mpa": 400,
+            "beam.rebar_fy_mpa": 301,
+            "beam.bars_along_y": 4,
+            "beam.bars_along_z": 2,
+            "beam.bar_diameter_mm": 20,
+            "beam.reference_section_area_mm2": 230400,
+            "column.bars_along_z": 5,
+            "column.bars_along_y": 4,
+            "column.bar_diameter_mm": 12,
+            "column.reference_section_area_mm2": 150000,
+        }
+        with mock.patch.object(ops, "fiber", wraps=ops.fiber) as command:
+            sections = self._run("UNCONFINED", overrides=values)["frame_sections"]
+        counts = Counter(call.args[-1] for call in command.call_args_list)
+        self.assertEqual(sections[BEAM]["fy_rebar_mpa"], 301)
+        self.assertEqual(sections[COL]["fy_rebar_mpa"], 400)
+        self.assertEqual([counts[tag] for tag in (614, 624, 634)], [8, 14, 14])
+        beam_fibers = [call.args for call in command.call_args_list if call.args[-1] == 614]
+        self.assertEqual(len({fiber[0] for fiber in beam_fibers}), 4)
+        self.assertEqual(len({fiber[1] for fiber in beam_fibers}), 2)
+        beam_bar_area = beam_fibers[0][2]
+        self.assertAlmostEqual(8 * beam_bar_area / (0.6 * 0.8), 8 * pi * 20**2 / (4 * 230400))
+        with self.assertRaisesRegex(ValueError, "whole number"):
+            self._run("UNCONFINED", overrides={"beam.bars_along_z": 4.5})
+        with self.assertRaisesRegex(ValueError, "requires the reference bar diameter"):
+            self._run("UNCONFINED", overrides={"beam.reference_section_area_mm2": 230400})
+
 
 class RegisterConsistencyTests(unittest.TestCase):
     def test_register_values_equal_module_values(self):

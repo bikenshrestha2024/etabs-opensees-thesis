@@ -5896,6 +5896,234 @@
   "mander1988b.wall.width": [
     "components/sections/mander1988_observed_behavior.py"
   ],
+  "marder2016.cyc.bars_bottom": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2016.cyc.bars_top": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2016.cyc.clear_cover": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2016.cyc.depth": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2016.cyc.hinge_detail_length": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2016.cyc.hinge_stirrup_legs": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2016.cyc.hinge_stirrup_spacing": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2016.cyc.longitudinal_diameter": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2016.cyc.outer_stirrup_legs": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2016.cyc.outer_stirrup_spacing": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2016.cyc.projecting_length": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2016.cyc.stirrup_diameter": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2016.cyc.width": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.actuator_height": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.bars_bottom": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.bars_top": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.clear_cover": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.concrete_peak_strain_magnitude": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.concrete_secant_at_0p4fc": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.depth": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.fc": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.hinge_detail_length": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.hinge_stirrup_legs": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.hinge_stirrup_spacing": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.longitudinal_diameter": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.longitudinal_fu": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.longitudinal_fy": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.longitudinal_strain_at_hardening": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.longitudinal_strain_at_ultimate": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.outer_stirrup_legs": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.outer_stirrup_spacing": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.projecting_length": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.protocol_cycles_at_each_level": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.protocol_reference_yield_displacement": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.stirrup_diameter": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.stirrup_fu": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.stirrup_strain_at_ultimate": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "marder2018.cyc.width": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.above_opening_vertical_web_bars": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.actuator_height": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.clear_height": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.end_bar_diameter": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.end_bars_each": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.end_fu": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.end_fy": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.end_stirrup_diameter": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.fc": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.jamb_bar_diameter": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.jamb_bars_each": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.jamb_fu": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.jamb_fy": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.lower_end_stirrup_spacing": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.measured_maximum_drift": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.nominal_axial_ratio": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.opening_height": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.opening_width": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.safe_above_opening_web_rho_horizontal": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.safe_above_opening_web_rho_vertical": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.safe_jamb_rho_horizontal": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.safe_jamb_rho_vertical": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.safe_lower_end_rho_horizontal": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.safe_lower_end_rho_vertical": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.safe_opening_web_rho_horizontal": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.safe_opening_web_rho_vertical": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.safe_top_web_rho_horizontal": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.safe_top_web_rho_vertical": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.safe_upper_end_rho_horizontal": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.safe_upper_end_rho_vertical": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.standard_web_horizontal_spacing": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.stirrup_fu": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.stirrup_fy": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.thickness": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.web_bar_diameter": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.web_fu": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.web_fy": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "massone2019.mr2.width": [
+    "components/validation/literature_component_mapping.py"
+  ],
   "murugesan2009.Ec.coeff": [
     "components/sections/concrete_murugesan2009.py"
   ],
@@ -6365,122 +6593,151 @@
   ],
   "peer_b3.concrete.Ec": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.concrete.Ecc": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.concrete.ec0": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.concrete.ec0c": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.concrete.et": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.concrete.fpc": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.concrete.fpcc": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.concrete.ft": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.concrete.rc": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.concrete.rt": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.concrete.ru": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.concrete.xcrnc": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.concrete.xcrnu": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.concrete.xcrp": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.element.c": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.fsam.alfadow": [
     "components/nonlinear_time_history/material_source_sets.py",
     "components/nonlinear_time_history/source_purity.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.fsam.nu": [
     "components/nonlinear_time_history/material_source_sets.py",
     "components/nonlinear_time_history/source_purity.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.rho.rouXb": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.rho.rouXw": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.rho.rouYb": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.rho.rouYw": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.steel.A1": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.steel.A2": [
     "components/nonlinear_time_history/material_source_sets.py",
     "components/nonlinear_time_history/source_purity.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.steel.Es": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.steel.R0": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.steel.byb": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.steel.byw": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.steel.fyX": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "peer_b3.steel.fyYb": [
     "components/nonlinear_time_history/material_source_sets.py",
-    "components/nonlinear_time_history/wall_boundary_mapping.py"
+    "components/nonlinear_time_history/wall_boundary_mapping.py",
+    "components/validation/literature_component_mapping.py"
   ],
   "popovics1973.E_over_Eo_numerator_psi": [
     "components/sections/mander_confinement.py"
@@ -6551,6 +6808,66 @@
   "rezapour2026.table6.SSW3.f5": [
     "components/sections/literature_parameter_sets.py"
   ],
+  "rodrigues2016.pc01_n19.Es": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.actuator_height": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.axial_half_range": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.axial_mean": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.depth": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.fcm": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.fu": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.fy": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.hoop_diameter": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.long_face_bars_including_corners": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.longitudinal_count": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.longitudinal_diameter": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.lower_detail_height": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.lower_hoop_spacing": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.peak_force_negative": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.peak_force_positive": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.short_face_bars_including_corners": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.ultimate_steel_strain": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.upper_hoop_spacing": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "rodrigues2016.pc01_n19.width": [
+    "components/validation/literature_component_mapping.py"
+  ],
   "saatcioglu1992.eps085_slow": [
     "components/sections/mander_confinement.py"
   ],
@@ -6568,6 +6885,51 @@
   ],
   "saatcioglu1992.residual_over_fcc": [
     "components/sections/mander_confinement.py"
+  ],
+  "salawdeh2013.g2.camber_over_length": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "salawdeh2013.g2.depth": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "salawdeh2013.g2.fatigue_E0": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "salawdeh2013.g2.fatigue_m": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "salawdeh2013.g2.fibers_through_wall": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "salawdeh2013.g2.fy": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "salawdeh2013.g2.length": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "salawdeh2013.g2.lobatto_points_each_unstiffened_element": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "salawdeh2013.g2.min_section_fibers": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "salawdeh2013.g2.model_cycles_to_fracture": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "salawdeh2013.g2.normalized_slenderness": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "salawdeh2013.g2.test_cycles_to_fracture": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "salawdeh2013.g2.thickness": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "salawdeh2013.g2.unstiffened_elements": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "salawdeh2013.g2.width": [
+    "components/validation/literature_component_mapping.py"
   ],
   "saxena2022.cost.base_model_total_usd": [
     "components/sections/literature_parameter_sets.py"
@@ -6626,6 +6988,93 @@
   ],
   "scott1982.residual_over_Kfc": [
     "components/sections/column_confinement_option.py"
+  ],
+  "shegay2018.c10.boundary_hoop_diameter": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.boundary_hoop_spacing": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.clear_height": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.concrete_peak_strain": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.curtains": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.drift_at_twenty_percent_strength_loss": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.end_bar_center_offset": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.end_bar_diameter": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.end_bar_spacing": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.end_bars_per_curtain_each_end": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.end_fu": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.end_fy": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.fc": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.hoop_fu": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.hoop_fy": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.mean_peak_base_moment": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.measured_axial_ratio": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.rho_long_end": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.rho_long_web": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.target_axial_ratio": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.thickness": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.top_to_base_moment_ratio": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.web_bar_diameter": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.web_fu": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.web_fy": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.web_horizontal_spacing": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.web_vertical_bars_per_curtain": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.web_vertical_spacing": [
+    "components/validation/literature_component_mapping.py"
+  ],
+  "shegay2018.c10.width": [
+    "components/validation/literature_component_mapping.py"
   ],
   "shegay2019.Kd_max.ductile_sdb_ge5": [
     "components/sections/wall_deformation_capacity.py"

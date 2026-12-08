@@ -6,7 +6,7 @@ Run [`01_MAIN_GUI.py`](01_MAIN_GUI.py) from the complete checkout to open the wo
 - For saved commands that use older filenames, use [launcher compatibility](launchers/README.md).
 - For source files and project conventions, use the [engineering navigation](engineering/README_START_HERE.md), [component index](components/README.md), [organization guide](docs/00_REPOSITORY_ORGANIZATION.md), [thesis knowledge base](KNOWLEDGE_BASE/README.md) and [Excel workbook index](excel/README.md).
 
-The full-building nonlinear time-history study still has an open first-step failure and pending model qualification. The [thesis acceptance gates](docs/00_THESIS_ACCEPTANCE_GATES.md) record the engineering status.
+For the Storey 3/25 project, use the [thesis workflow and evidence index](docs/00_THESIS_DELIVERY_INDEX.md) to find the completed source transfer, short-run evidence, full-record milestone, comparison outputs and literature. The [thesis acceptance gates](docs/00_THESIS_ACCEPTANCE_GATES.md) track engineering qualification.
 
 Launcher 26 generates isolated ZERO/X/Y/XY probes, checks accelerogram quality and records full-record evidence gates. See the [NLTHA triage guide](docs/programs/21_NLTHA_TRIAGE.md).
 
@@ -66,7 +66,7 @@ Launcher 20 screens paired records, computes separate X/Y spectral candidate fac
 
 The latest [16-component, eight-pair SeismoMatch record audit](docs/ground_motions/seismomatch_20261104/README.md) supersedes the preliminary six-X-component document. It includes matched sample intervals, PGAs, source SHA256 fingerprints, conditional 5%-damped response-spectrum discrepancy statistics, source processing anomalies, and NBC 105:2025 clause checks. See the [16-file register](docs/ground_motions/seismomatch_20261104/matched_component_register.csv) and [offline reproducible source verifier](tools/verify_matched_waveforms.py).
 
-**No original or matched earthquake waveforms are committed.** The original SeismoMatch initial component scaling-factor logs remain unavailable. Matched files already in `Acc(g)` are imported with `scale=1.0` and a unit-conversion Path factor of `9.81`, not a second spectral scale.
+The repository includes the 16 matched exports in `Input_Records_V141/`. Keep the original PEER/KATNP inputs and SeismoMatch sessions in private storage. The original component scaling-factor logs remain unavailable. Import matched `Acc(g)` files with `scale=1.0` and a Path unit conversion factor of `9.81`. [Tracked waveform verification](Input_Records_V141/README.md)
 
 
 [Complete eight-pair SeismoMatch source verification runbook](docs/ground_motions/seismomatch_20261104/RUNBOOK.md) now covers both original PEER AT2 and matched SeismoMatch source fingerprints, safe parsing, explicit pair synchronization, output schema, OpenSees scaling and NBC 105 evidence gates.
@@ -83,7 +83,7 @@ Launcher 19 generates separate Soil C and D spectra from Eq. 4.1(2) and the RC d
 
 Use [launcher 29 for Soil C preflight](29_SOIL_C_NLTHA_PREFLIGHT.py) to audit all 16 source hashes and modal input limits. Use [launcher 30 to generate the run matrix](30_SOIL_C_NLTHA_RUN_MATRIX.py) of 112 planned configurations (M0–M6 × ULS/SLS × eight earthquakes) and 224 intended XY/YX analyses. The [matrix instructions](docs/programs/36_SOIL_C_M0_M6_RUN_MATRIX.md) and [acceleration recorder documentation](docs/source/components/nonlinear_time_history/ground_acceleration.py.md) describe the code and output schemas.
 
-**Blocked/needs explicit review:** Gorkha export 322.94s versus 120s original; Loma Prieta one-sample A/B end difference; 0.05–6s matching interval versus verified current modal `sqrt(R_mu)*T1`; missing SeismoMatch original scaling factors (0.33..3 and paired lower rule), missing site Vs30, nonlinear RC core/opening/steel/device validation and unresolved X-direction first-step core-wall failure. All raw earthquake waveforms are intentionally kept out of this public repository.
+**Open reviews** include Gorkha's SeismoMatch processing history, Loma Prieta's one-sample endpoint effect on full-record response, the 0.05–6 s matching interval versus the verified modal `sqrt(R_mu)*T1`, original SeismoMatch factors (0.33–3.0 and the lower-of-two pair rule), site Vs30 and nonlinear core, opening, reinforcement and device validation. The archived X-only first-step wall failure remains a separate native check. The reviewed Gorkha and Loma Prieta source decisions apply to the short diagnostic. [Ground-motion source review](docs/validation/20261207_STOREY3_NLTHA_SHORT_EARTHQUAKES.md#gorkha-and-loma-prieta-source-review)
 
 
 **NLTHA JSON evidence schema (reference document, not launcher 37):** [All Soil C motion, OpenSees recorder, source review and M0–M6 aggregation JSON fields](docs/programs/37_SOIL_C_NLTHA_JSON_SCHEMA.md). This documents actual units, code clauses, reviewer/source-hash evidence and the difference between source preflight, numerical screen and design acceptance.

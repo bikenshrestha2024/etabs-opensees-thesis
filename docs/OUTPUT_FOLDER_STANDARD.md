@@ -36,6 +36,10 @@ do not lock the file against other processes. [Publication contract](source/comp
 
 ## Where else things go
 
+- Workbench startup logs and their advisory pointer live under `09_SOFTWARE_DIAGNOSTICS/STARTUP_LOGS` in the running checkout or runtime. These session diagnostics apply before a project case is selected. [Startup diagnostics](programs/01_MAIN_GUI.md#startup-diagnostics)
+- Saved modal comparison PNGs publish on request under `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/MODAL_COMPARISON/`, with the source digests and missing states recorded beside the figure. [Modal comparison output](programs/11_MODAL_ULS_SLS.md#export-a-saved-comparison)
+- Standalone wall diagnostics publish under `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/WALL_VALIDATION/` with separate logs, results and figures. [Wall validation output](programs/07_WALL_VALIDATION.md#managed-wall-diagnostics)
+- Selected studies from the expanded material tabs publish under `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/MATERIAL_STUDY_<model>/`, with the input card, worker log, reports, workbook and figure in their standard folders. [Material study output](programs/06_MATERIAL_DEVICE_VALIDATION_EXPANDED.md)
 - Findings derived from a run: `docs/validation/run_findings/<STAGE>_<RUNID>.md` and `.json` (repository side; the run folder keeps the raw outputs).
 - Agent edit evidence: `engineering/agent_edits/` (model label UNKNOWN when not available).
 
@@ -55,6 +59,20 @@ Only the four modules below were identified as writing ad hoc folders (they call
 Two further LTHA runner behaviours the audit cannot detect (verified in `components/linear_time_history/runner_and_gui.py`): outside contract mode it writes an ad hoc `LTH_<limit state>_<scope>_<stamp>` folder under the chosen output directory; in contract mode it writes its `.xlsx` and `.png` files into `02_RESULTS`, and only for a run whose completion gate passes does it copy `.xlsx`, `.png` and `.pdf` files of 25 MB or less into `03_EXCEL` / `04_FIGURES`.
 
 Old outputs stay where they are; the audit tool reports them as non-conforming rather than moving them.
+
+`Saved_Project_V156` is a named historical snapshot. The shared case creator refuses new runs inside it, and the stage migration audit can publish its JSON and Excel reports under a separately selected owner. [Saved-project evidence and audit instructions](validation/20261208_SAVED_PROJECT_V156_OUTPUT_REVIEW.md)
+
+The V143 MRSM reference audit uses a fresh `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/MRSM_REFERENCE_ARCHIVE/` case for optional publication. Its report records archival checksums and its figure is a verified byte copy. [Historical MRSM audit](source/tools/audit_mrsm_reference_archive.py.md)
+
+The V144 exploratory gravity audit publishes its optional JSON report in a fresh `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/EXPLORATORY_GRAVITY_ARCHIVE/` case. It identifies the archived ULS and SLS checkpoints separately. [Historical gravity audit](source/tools/audit_exploratory_gravity_archive.py.md)
+
+The V150 material validation audit can publish a fresh `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/MATERIAL_VALIDATION_ARCHIVE/` case. Native logs go to `01_LOGS`, reports and tables to `02_RESULTS`, plots to `04_FIGURES`, and review records to `06_REVIEW`. [V150 archive audit](source/tools/audit_material_validation_archive.py.md)
+
+The V159 material profile audit can publish a fresh `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/MATERIAL_PROFILE_ARCHIVE/` case. It reunites byte copies of centralized workbooks with their case histories and keeps the archived worker status separate from the audit findings. [V159 archive audit](source/tools/audit_material_profile_archive.py.md)
+
+The V160 sparse modal audit can publish a fresh `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/SPARSE_MODAL_ARCHIVE/` case. It retains the native and regression logs, targeted checks and migrated release note in their standard folders. [V160 archive audit](source/tools/audit_sparse_modal_archive.py.md)
+
+The Lu wall archive audit can publish a fresh `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/LU_WALL_ARCHIVE/` case. It preserves the original partial CSV, report, matrix and figure, and records their status in a separate audit report. [Lu wall archive audit](source/tools/audit_lu_wall_archive.py.md)
 
 ## Canonical `07_EXPORT_ZIP` owner (2026-11-22)
 

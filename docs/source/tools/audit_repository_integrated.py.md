@@ -35,3 +35,7 @@ Before carrying an indexed source attestation into a working-tree AST review, in
 ## 2026-12-05 — reconcile legacy V4 candidate inventory (#16)
 
 The existing dependency graph now includes static GUI action candidates, reflective-call candidates and normalized AST duplicate groups for active parsed sources. It reuses the already parsed syntax tree and never imports project modules. Only source-relative locations, identifier names, callback AST kinds and digests are emitted; raw label/argument expressions are not copied. An identical normalized AST is a review candidate, not equivalent behavior or deletion approval. The original all-tracked Git-index blob register remains authoritative for indexed file identity, not raw dirty-worktree SHA-256. Historical source stays metadata-only. Local synthetic replay of the helper passed three tests (name normalization, redaction and AST immutability); full production CI pending. Existing attested apply_source_review_attestations function is byte-for-byte unchanged; the containing-file blob is repinned with a new evidence entry. No numerical or native engineering claim.
+
+## Report refresh
+
+The integrated report, its companion CSV and JSON files and its README use the same staged refresh. Other items under `audit/integrated`, such as the launcher migration inventory, keep their locations. [Publication guide](audit_report_publication.py.md)

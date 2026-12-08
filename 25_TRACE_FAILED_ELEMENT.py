@@ -14,7 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from components.inputs.output_contract import refuse_source_overwrite
+from components.inputs.output_contract import atomic_json, refuse_source_overwrite, stage_new_report_bundle
 
 
 MAP_FILE = "OpenSees_Complete_Element_Map_V118.json"
@@ -127,16 +127,15 @@ def main():
     candidates = find_candidates(args.folder)
     if not candidates:
         parser.error(f"{MAP_FILE} not found under {args.folder}")
-    output = args.output or (args.folder / f"Failed_Element_{args.tag}_Trace.json")
+    output = (args.output or (args.folder / f"Failed_Element_{args.tag}_Trace.json")).expanduser()
     sources = [folder / name for folder in candidates for name in (MAP_FILE, DATA_FILE)
                if (folder / name).is_file()]
     refuse_source_overwrite(output, sources)
     reports = [trace(folder, args.tag) for folder in candidates]
     report = {"status": "FOUND" if any(r["matches"] for r in reports) else "NOT_FOUND",
               "searched_models": len(reports), "results": reports}
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with output.open("x", encoding="utf-8") as stream:
-        json.dump(report, stream, indent=2, ensure_ascii=False)
+    with stage_new_report_bundle(output.parent, (output.name,)) as (_, staged):
+        atomic_json(staged / output.name, report)
     print(json.dumps({"status": report["status"], "searched_models": len(reports),
                       "matches": sum(len(r["matches"]) for r in reports),
                       "report": str(output)}, indent=2))

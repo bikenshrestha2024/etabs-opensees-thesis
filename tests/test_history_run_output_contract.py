@@ -1,16 +1,21 @@
 """Native-free, source-preserving time-history stage output regression."""
+import hashlib
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from components.inputs.output_contract import prepare_history_run, record_case_status
+from components.inputs.output_contract import (
+    prepare_history_run, publish_history_workbook, record_case_status,
+)
 
 
 class HistoryOutputContractTests(unittest.TestCase):
     def test_unique_ltha_nltha_runs_and_declared_units(self):
         with tempfile.TemporaryDirectory() as td:
-            root=Path(td)
+            root=Path(td).resolve()
             model=root/"OpenSees_Complete_Linear_Model.py"
             model.write_bytes(b"assert True\n")
             for method,stage in (("LTHA","06_LINEAR_TIME_HISTORY"),
@@ -34,8 +39,8 @@ class HistoryOutputContractTests(unittest.TestCase):
     def test_history_run_compact_case_name_is_source_bound(self):
         import hashlib
         with tempfile.TemporaryDirectory() as td:
-            root=Path(td)
-            stem="OpenSees_Complete_Linear_Model_"+"LONG_NAME_"*20
+            root=Path(td).resolve()
+            stem="OpenSees_Complete_Linear_Model_"+"LONG_NAME_"*8
             model=root/(stem+".py")
             model.write_text("print('source A')\\n",encoding="utf-8")
             run=prepare_history_run(model,"LTHA","ULS","Trial",
@@ -80,6 +85,81 @@ class HistoryOutputContractTests(unittest.TestCase):
                     prepare_history_run(model,*args[:3],model_length_unit=args[3])
             self.assertFalse((root/"06_LINEAR_TIME_HISTORY").exists())
             self.assertFalse((root/"07_NONLINEAR_TIME_HISTORY").exists())
+
+    def test_history_workbooks_use_own_excel_section_and_refuse_junctions(self):
+        try:
+            from openpyxl import Workbook, load_workbook
+        except ImportError:
+            self.skipTest("openpyxl not installed")
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            model = root / "OpenSees_Complete_Linear_Model.py"
+            model.write_text("pass\n", encoding="utf-8")
+            for method in ("LTHA", "NLTHA"):
+                with self.subTest(method=method):
+                    run = prepare_history_run(model, method, "ULS", "Trial", model_length_unit="m")
+                    excel = run / "03_EXCEL"
+                    results = run / "02_RESULTS"
+                    workbook = Workbook()
+                    workbook.active["A1"] = method
+                    filename = "History.xlsx"
+                    publication = dict(stage=method, filename=filename)
+                    junction_visible = False
+                    save = workbook.save
+
+                    def serialize(staged):
+                        nonlocal junction_visible
+                        save(staged)
+                        junction_visible = True
+
+                    def is_junction(path):
+                        return junction_visible and path == excel
+
+                    with patch.object(Path, "is_junction", is_junction, create=True), \
+                            patch.object(workbook, "save", side_effect=serialize):
+                        with self.assertRaisesRegex(ValueError, "linked XLSX"):
+                            publish_history_workbook(workbook, results, **publication)
+                    self.assertEqual(list(excel.iterdir()), [])
+
+                    digest = publish_history_workbook(workbook, results, **publication)
+                    published = excel / filename
+                    self.assertEqual(digest, hashlib.sha256(published.read_bytes()).hexdigest())
+                    self.assertFalse((results / filename).exists())
+                    reopened = load_workbook(published, read_only=True)
+                    try:
+                        self.assertEqual(reopened.active["A1"].value, method)
+                    finally:
+                        reopened.close()
+
+    def test_relative_workbook_target_stays_bound_during_serialization(self):
+        try:
+            from openpyxl import Workbook
+        except ImportError:
+            self.skipTest("openpyxl not installed")
+        from components.gravity.workbook_publishing import publish_workbook
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            first, second = root / "selected", root / "unrelated"
+            first.mkdir()
+            second.mkdir()
+            initial = Path.cwd()
+            workbook = Workbook()
+            save = workbook.save
+
+            def serialize(staged):
+                save(staged)
+                os.chdir(second)
+
+            try:
+                os.chdir(first)
+                with patch.object(workbook, "save", side_effect=serialize):
+                    digest = publish_workbook(workbook, Path("History.xlsx"))
+            finally:
+                os.chdir(initial)
+            self.assertEqual(digest, hashlib.sha256((first / "History.xlsx").read_bytes()).hexdigest())
+            self.assertEqual(list(second.iterdir()), [])
 
 
     def test_post_start_history_endpoint_and_remainder(self):

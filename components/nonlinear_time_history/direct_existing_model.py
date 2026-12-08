@@ -13,13 +13,15 @@ import json
 import math
 import os
 import sys
+import tempfile
 import traceback
 from pathlib import Path
 from components.inputs.output_contract import (
-    atomic_json, compact_case_id, create_case_run, record_case_status, stage_new_report_bundle,
+    atomic_json, compact_case_id, create_case_run, inspect_case_manifest, record_case_status,
+    stage_new_report_bundle,
 )
-from components.inputs.output_layout import owned_run_destination
-from components.inputs.project_output_layout import has_incomplete_import
+from components.inputs.output_layout import export_root_for, owned_run_destination
+from components.inputs.project_output_layout import has_incomplete_import, verify_import_completion
 from components.nonlinear_time_history.source_model_handoff import (
     required_source_files, source_sha256, source_file_fingerprints, literature_section_inventory
 )
@@ -175,8 +177,10 @@ def preflight_existing_model(config):
         raise RuntimeError("ETABS model transfer is incomplete; select a completed OpenSees export")
     source=required_source_files(config["model_folder"])
     output=Path(config["output_dir"]).expanduser().resolve()
-    if source==output or output==source.parent:
-        raise ValueError("Output must be a distinct analysis folder, not source or its parent")
+    # Selecting the transfer root requests a new managed case. Only a
+    # nested source folder or the parent of the source is an invalid target.
+    if output == source.parent or (output == source and export_root_for(source) != source):
+        raise ValueError("Select the transfer root or a distinct analysis folder")
     if config.get("support_case")!="PHYSICAL_32":
         raise ValueError("Direct existing thesis model requires 32 real foundation supports")
     if config.get("analysis_intent")!="RESEARCH_DIAGNOSTIC":
@@ -222,6 +226,8 @@ def preflight_existing_model(config):
     config_path=source/"OpenSees_Complete_Model_Config_V118.json"
     data_path=source/"OpenSees_Complete_Model_Data_V118.json"
     fingerprints=source_file_fingerprints(source)
+    report_name = "OpenSees_Complete_Export_Report_V118.json"
+    completion = verify_import_completion(source, report_name=report_name, report_sha256=fingerprints[report_name])
     data=json.loads(data_path.read_text(encoding="utf-8-sig"))
     cfg=json.loads(config_path.read_text(encoding="utf-8-sig"))
     actual_sha=source_sha256(config_path)
@@ -231,14 +237,16 @@ def preflight_existing_model(config):
     from components.model.support_case_contract import PROJECT_PRIMARY_32
     if not {str(tag) for tag in PROJECT_PRIMARY_32}.issubset(original):
         raise ValueError("Physical 32 foundation tags missing in chosen source export")
-    report=json.loads((source/"OpenSees_Complete_Export_Report_V118.json").read_text(encoding="utf-8-sig"))
+    report=json.loads((source/report_name).read_text(encoding="utf-8-sig"))
     if report.get("assembly_errors"):
         raise ValueError("Selected existing model export contains assembly_errors")
     if package_source := config.get("response_package_source"):
         from components.nonlinear_time_history.lot_comparison import check_response_package_source
 
         check_response_package_source(source, data, fingerprints, cfg.get("display_member_roles") or {},
-                                      package_source["lot"], package_source["reviewed_roles"])
+                                      package_source["lot"], package_source["reviewed_roles"],
+                                      topology_source=package_source.get("topology_source"),
+                                      include_wall_base_cut=package_source.get("include_wall_base_cut", False))
     from components.nonlinear_time_history.wall_boundary_mapping import load_boundary_plan
     boundary_plan=load_boundary_plan(data,fingerprints["OpenSees_Complete_Model_Data_V118.json"],
         config.get("wall_boundary_manifest"),int(cfg.get("wall_macro_fibers",5)),
@@ -271,6 +279,7 @@ def preflight_existing_model(config):
         status="LOCAL_SOURCE_CHECK_ONLY_NOT_SOLVER_RUN",
         checked_at=datetime.datetime.now().astimezone().isoformat(),
         model_files_sha256=fingerprints,
+        etabs_import_completion=completion,
         motion_sha256_A=source_sha256(motions[0]),
         motion_sha256_B=source_sha256(motions[1]),
         actual_foundation_case="PHYSICAL_32",
@@ -625,6 +634,7 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
     """
     preflight=preflight_existing_model(config)
     current_sha=preflight["model_files_sha256"]["OpenSees_Complete_Model_Data_V118.json"]
+    completion = preflight.get("etabs_import_completion")
     if config.get("expected_model_sha256") not in (None,current_sha):
         raise ValueError("Selected model differs from the previously bound model SHA256")
     selected=Path(config["output_dir"]).expanduser()
@@ -635,6 +645,7 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
     if output != selected.resolve():
         managed_run=create_case_run(config["model_folder"],"NLTHA",case_id,
                                     state=config["limit_state"],model_sha256=current_sha,
+                                    source_edb_sha256=completion["source_edb_sha256"] if completion else None,
                                     run_layout="STATE_RUN")
         output=managed_run/"02_RESULTS"
     config=dict(config,expected_model_sha256=current_sha,output_dir=str(output),
@@ -657,6 +668,8 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
     plan=output/"DIRECT_EXISTING_NLTHA_SOURCE_AND_SECTION_BASIS.json"
 
     def status_record(phase, **values):
+        if completion is not None:
+            values["etabs_import_completion"] = completion
         return dict(status=phase, analysis_intent=config["analysis_intent"],
                     original_source_untouched=True, output_dir=str(output),
                     recorded_at=datetime.datetime.now().astimezone().isoformat(),
@@ -739,51 +752,106 @@ def run_existing_model_nltha(config, *, check_only=False, executor=None):
 
 
 def _response_package_arguments(parser, *, required=False):
-    parser.add_argument("--response-package", type=Path, metavar="OUTPUT.zip", required=required,
-                        help="Publish a checked Module 33 ZIP after both orientations complete")
+    parser.add_argument("--response-package", type=Path, metavar="OUTPUT.zip|auto", required=required,
+                        help="Publish a checked Module 33 ZIP after both orientations complete. "
+                             "Use auto to place it in the managed run's 07_EXPORT_ZIP folder.")
     parser.add_argument("--response-lot", choices=("conventional", "fvd", "brb"),
                         help="Lot for the response package (default: conventional)")
-    parser.add_argument("--study-role-review", type=Path,
-                        help="Require reviewed ETABS IDs and complete study component histories")
+    roles = parser.add_mutually_exclusive_group()
+    roles.add_argument("--study-role-review", type=Path,
+                       help="Require reviewed ETABS IDs and complete study component histories")
+    roles.add_argument("--brace-role-candidates", type=Path,
+                       help="Group generic braces using a source-bound topology candidate CSV")
+    parser.add_argument("--include-wall-base-cut", action="store_true",
+                        help="Include signed common-origin wall-base forces and moments")
 
 
 def _response_package_destination(parser, path):
+    if path == Path("auto"):
+        return None
     package = path.expanduser().resolve()
     if package.suffix.lower() != ".zip" or package.exists() or not package.parent.is_dir():
         parser.error("--response-package requires a new .zip in an existing directory")
     return package
 
 
-def _publish_saved_responses(parser, opts, results, package, *, review_hash=None):
+def _managed_response_package(results, model_sha256):
+    run = results.parent
+    manifest = inspect_case_manifest(run, expected_stage="NLTHA")
+    if (results.name != "02_RESULTS" or not manifest["valid"]
+            or not model_sha256 or manifest["model_sha256"] != model_sha256):
+        raise ValueError("--response-package auto requires a source-matched managed Stage 38 02_RESULTS folder")
+    package = run.resolve() / "07_EXPORT_ZIP" / "NLTHA_Response.zip"
+    if package.exists() or package.is_symlink():
+        raise FileExistsError("The managed response archive already exists: " + str(package))
+    return package
+
+
+def _matches_published_file(path, staged_stat):
+    try:
+        current = path.stat(follow_symlinks=False)
+    except FileNotFoundError:
+        return False
+    return bool(staged_stat.st_ino and os.path.samestat(current, staged_stat)
+                and (current.st_size, current.st_mtime_ns) == (staged_stat.st_size, staged_stat.st_mtime_ns))
+
+
+def _publish_saved_responses(parser, opts, results, package, *, role_hash=None):
     from components.nonlinear_time_history import lot_comparison
 
     lot = opts.response_lot or "conventional"
     solver_status = results / lot_comparison.STATUS_FILE
-    filename = "NLTHA_Response_Package.json"
-    if package.is_relative_to(results.resolve()):
+    filename = lot_comparison.RESPONSE_RECEIPT_FILE
+    if package is not None and package.is_relative_to(results.resolve()):
         parser.error("Place the response package outside the solver results directory")
     try:
         status_bytes = solver_status.read_bytes()
         saved = json.loads(status_bytes.decode("utf-8-sig"))
         status = saved.get("status") if isinstance(saved, dict) else None
-        if status not in ("EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN", "EXPLORATORY_TRUNCATED_TRIAL_ONLY"):
+        if status not in lot_comparison.COMPLETED_PACKAGE_SCOPES:
             raise ValueError(f"Saved run requires completed XY/YX results (current status: {status})")
-        report_args = ["--lot", lot, str(results), "--output", str(package)]
+        if package is None:
+            package = _managed_response_package(results, saved.get("model_sha256"))
+        report_args = ["--lot", lot, str(results)]
         if status == "EXPLORATORY_TRUNCATED_TRIAL_ONLY":
             report_args.append("--short-trial")
-        if opts.study_role_review:
-            review = opts.study_role_review.expanduser().resolve()
-            if review_hash is not None and source_sha256(review) != review_hash:
-                raise ValueError("The study role review changed during the run; recheck it before exporting")
-            report_args.extend(("--study-role-review", str(review)))
+        if role_path := opts.study_role_review or opts.brace_role_candidates:
+            role_path = role_path.expanduser().resolve()
+            if role_hash is not None and source_sha256(role_path) != role_hash:
+                raise ValueError("The brace role input changed during the run; recheck it before exporting")
+            role_flag = "--study-role-review" if opts.study_role_review else "--brace-role-candidates"
+            report_args.extend((role_flag, str(role_path)))
+        if opts.include_wall_base_cut:
+            report_args.append("--include-wall-base-cut")
         status_hash = hashlib.sha256(status_bytes).hexdigest()
-        with stage_new_report_bundle(results, (filename,)) as (_, staged):
-            lot_comparison.main(report_args)
-            if source_sha256(solver_status) != status_hash:
-                raise ValueError("The saved solver status changed during response export")
-            link = dict(status="RESPONSE_PACKAGE_PUBLISHED", lot=lot, solver_status_sha256=status_hash,
-                        response_package_path=str(package), response_package_sha256=source_sha256(package))
-            atomic_json(staged / filename, link)
+        with tempfile.TemporaryDirectory(prefix=".nltha_response_", dir=package.parent) as directory:
+            staged_zip = Path(directory) / "response.zip"
+            archive_published = False
+            try:
+                with stage_new_report_bundle(results, (filename,)) as (_, staged):
+                    lot_comparison.main([*report_args, "--output", str(staged_zip)], announce=False)
+                    link = dict(status="RESPONSE_PACKAGE_PUBLISHED", lot=lot, solver_status_sha256=status_hash,
+                                response_package_path=str(package), response_package_sha256=source_sha256(staged_zip))
+                    staged_receipt = staged / filename
+                    atomic_json(staged_receipt, link)
+                    archive_stat, receipt_stat = staged_zip.stat(), staged_receipt.stat()
+                    if source_sha256(solver_status) != status_hash:
+                        raise ValueError("The saved solver status changed during response export")
+                    if os.name == "nt":
+                        staged_zip.rename(package)
+                    else:
+                        os.link(staged_zip, package)
+                    archive_published = True
+            except BaseException:
+                if archive_published:
+                    # The receipt is published last. Roll back only the archive this attempt installed.
+                    try:
+                        if (not _matches_published_file(results / filename, receipt_stat)
+                                and _matches_published_file(package, archive_stat)):
+                            package.unlink()
+                    except OSError as rollback_error:
+                        print(f"Could not confirm response ZIP rollback at {package}: {rollback_error}", file=sys.stderr)
+                raise
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     except SystemExit:
@@ -793,43 +861,76 @@ def _publish_saved_responses(parser, opts, results, package, *, review_hash=None
 
 
 def _run_and_publish(parser, opts, config):
+    needs_components = opts.study_role_review or opts.brace_role_candidates or opts.include_wall_base_cut
     if opts.response_package is None:
-        if opts.response_lot or opts.study_role_review:
-            parser.error("--response-lot and --study-role-review require --response-package")
+        if opts.response_lot or needs_components:
+            parser.error("Response lot, brace role and wall base cut options require --response-package")
         return run_existing_model_nltha(config, check_only=opts.check_only)
     if opts.check_only:
         parser.error("--response-package requires an actual XY/YX run; omit --check-only")
     package = _response_package_destination(parser, opts.response_package)
-    selected = Path(config["output_dir"])
-    if package.is_relative_to(selected) and owned_run_destination(
-            config["model_folder"], "NLTHA", "response-package", selected=selected) == selected:
-        parser.error("Place the response package outside the solver results directory")
+    selected = Path(config["output_dir"]).expanduser()
+    if package is None or package.is_relative_to(selected.resolve()):
+        try:
+            managed_destination = owned_run_destination(config["model_folder"], "NLTHA",
+                                                        "response-package", selected=selected)
+        except ValueError as exc:
+            parser.error(str(exc))
+        if managed_destination == selected.resolve():
+            if package is None:
+                parser.error("--response-package auto requires a new managed Stage 38 run. "
+                             "Select the transfer root for --output-dir or specify a new OUTPUT.zip.")
+            parser.error("Place the response package outside the solver results directory")
 
     from components.nonlinear_time_history import lot_comparison
 
     lot = opts.response_lot or "conventional"
-    reviewed_roles, review_hash = None, None
-    if opts.study_role_review:
+    if needs_components:
         if config.get("component_history") == "off":
-            parser.error("--study-role-review requires component recording")
-        review = opts.study_role_review.expanduser().resolve()
-        try:
-            reviewed_roles, provenance = lot_comparison.read_study_role_review(review)
-            review_hash = provenance["etabs_brace_review_sha256"]
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            parser.error(str(exc))
+            parser.error("Brace role and wall base cut options require component recording")
         config = {**config, "component_history": "all"}
 
-    config = {**config, "response_package_source": {"lot": lot, "reviewed_roles": reviewed_roles}}
+    package_source = {"lot": lot, "reviewed_roles": None, "include_wall_base_cut": opts.include_wall_base_cut}
+    role_hash = None
+    try:
+        if opts.study_role_review:
+            package_source["reviewed_roles"], provenance = lot_comparison.read_study_role_review(
+                opts.study_role_review.expanduser().resolve())
+            role_hash = provenance["etabs_brace_review_sha256"]
+        if opts.brace_role_candidates:
+            candidate = opts.brace_role_candidates.expanduser().resolve()
+            role_hash = source_sha256(candidate)
+            package_source["topology_source"] = (str(candidate), role_hash)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        parser.error(str(exc))
+
+    config = {**config, "response_package_source": package_source}
     outcome = run_existing_model_nltha(config, check_only=False)
     results = Path(outcome["output_dir"])
-    publication = _publish_saved_responses(parser, opts, results, package, review_hash=review_hash)
+    publication = _publish_saved_responses(parser, opts, results, package, role_hash=role_hash)
     return {**outcome, "response_package": publication["response_package"]}
 
 
 def main(argv=None):
     """[REF docs/source/components/nonlinear_time_history/direct_existing_model.py.md] Execute the one-file local NLTHA CLI."""
     argv = list(sys.argv[1:] if argv is None else argv)
+    if any(arg == "--verify-package-results" or arg.startswith("--verify-package-results=") for arg in argv):
+        from zipfile import BadZipFile
+
+        from components.nonlinear_time_history.lot_comparison import verify_linked_response_package
+
+        verify = argparse.ArgumentParser(description="Verify a published Stage 38 package", allow_abbrev=False)
+        verify.add_argument("--verify-package-results", type=Path, metavar="RESULTS", required=True,
+                            help="Directory with the solver status and publication receipt")
+        verify.add_argument("--response-package", type=Path, metavar="ARCHIVE.zip",
+                            help="Existing archive path if it has moved")
+        opts = verify.parse_args(argv)
+        try:
+            result = verify_linked_response_package(opts.verify_package_results, opts.response_package)
+        except (OSError, ValueError, TypeError, KeyError, BadZipFile) as exc:
+            verify.error(str(exc))
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return result
     if any(arg == "--package-results" or arg.startswith("--package-results=") for arg in argv):
         publish = argparse.ArgumentParser(description="Publish the responses of one saved Stage 38 run",
                                           allow_abbrev=False)
@@ -861,7 +962,8 @@ def main(argv=None):
     p=argparse.ArgumentParser(
         description="Run the already exported 3D OpenSees model with literature-baseline nonlinear RC walls and XY/YX motions; research-only until calibrated.",
         epilog="Alternatively use --matrix-config PLAN.json [--output-dir DIR] [--check-only], "
-               "or --package-results RESULTS --response-package OUTPUT.zip.")
+               "--package-results RESULTS --response-package OUTPUT.zip|auto, "
+               "or --verify-package-results RESULTS [--response-package ARCHIVE.zip].")
     p.add_argument("--model-folder",required=True)
     p.add_argument("--x-path",required=True,help="Existing matched horizontal component A, NOT a fabricated motion")
     p.add_argument("--y-path",required=True,help="Existing matched horizontal component B")

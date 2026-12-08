@@ -1,0 +1,15 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T11:51:49Z",
+  "baseline": "4e2bbecfb2116349269006f58244adba6d9d2621",
+  "branch": "fix/20261208-lu-partial-wall-evidence",
+  "target_folder": "Wall_Validation_Lu_Full",
+  "findings": [
+    "The original PNG matches the V167 digest exactly and three text artifacts match after CRLF normalization. The audit copies the unchanged checkout bytes.",
+    "The historical Lu attempt stopped during cyclic loading. The response file has 796 finite rows and the final displacement of -0.050 mm matches the archived error. Final shear is -69.432 kN. The matrix matches the JSON and records MEASURED_NOT_ACCEPTED for axial equilibrium, but the failed route reports no numeric gravity result.",
+    "New diagnostic figures label failed runs, the sample count of partial responses, and routes that were not run. A plot replay drew the archived rows without altering them. A separate fresh Linux OpenSees worker failed earlier in gravity at -3 with no saved history, exited 1, and published a FAILED case with report, plot and log."
+  ],
+  "physical_model_preflight": "32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity, separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. No historical native replay, completed Lu cyclic history, experimental acceptance or building transfer."
+}

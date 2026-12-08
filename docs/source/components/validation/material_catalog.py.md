@@ -58,6 +58,10 @@ Accessed 2026-12-05 (specific sections only, not a full-paper reread):
 
 No new original paper read-in-full status, parameter values or source purity approvals are recorded. All remaining full-publication and project-native acceptance gates stay open.
 
+## Catalog bundle publication
+
+`export_bundle` reserves a fresh, unlinked output directory and stages the four established artifacts under short temporary filenames for long Windows export paths. The shared writer publishes `BUNDLE_MANIFEST.json` last with the profile, formulation and exact SHA-256 of all four files. A staging failure leaves no published files. A publication failure can retain individual files for diagnosis without a completion manifest. The manifest records export status only. The native component study and existing saved result readers keep their established paths. [Catalog guide](../../../../Material_Catalog/README.md)
+
 
 ### Native failure and source-convention correction
 

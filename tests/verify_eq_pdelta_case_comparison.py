@@ -1,13 +1,79 @@
 """Synthetic, independent earthquake response and source-case semantics tests."""
 import csv
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from components.validation.eq_pdelta_case_contract import (
     check_etabs_case_contract,initial_pattern_factors)
 from components.validation.eq_pdelta_comparison import compare_saved_case
+from tools.verify_eq_pdelta_4case_matrix import execute_matrix
+
+
+TEMPLATE = Path(__file__).resolve().parents[1] / "examples/EQ_PDelta_4Case_Input_TEMPLATE.json"
 
 class EQTests(unittest.TestCase):
+    def test_matrix_refuses_prior_case_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            old_case = out / "X_plain"
+            old_case.mkdir()
+            old_report = old_case / "EQ_Comparison_X.json"
+            old_report.write_text("prior case evidence", encoding="utf-8")
+            with self.assertRaisesRegex(FileExistsError, "fresh output"):
+                execute_matrix(TEMPLATE, out)
+            self.assertEqual(old_report.read_text(encoding="utf-8"), "prior case evidence")
+            self.assertFalse((out / "EQ_PDelta_4Case_Matrix.json").exists())
+
+    def test_matrix_workbook_failure_does_not_publish_completion_json(self):
+        try:
+            from openpyxl import Workbook
+        except ImportError:
+            self.skipTest("openpyxl is required to inject a workbook write error")
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            with patch.object(Workbook, "save", side_effect=OSError("workbook write failed")):
+                with self.assertRaisesRegex(OSError, "workbook write failed"):
+                    execute_matrix(TEMPLATE, out)
+            self.assertFalse((out / "EQ_PDelta_4Case_Matrix.json").exists())
+            self.assertFalse((out / "EQ_PDelta_4Case_Matrix.xlsx").exists())
+            with self.assertRaisesRegex(FileExistsError, "fresh output"):
+                execute_matrix(TEMPLATE, out)
+
+    def test_matrix_without_excel_dependency_publishes_json_only(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict("sys.modules", {"openpyxl": None}):
+            out = Path(tmp)
+            result = execute_matrix(TEMPLATE, out)
+            self.assertEqual(len(result["matrix"]), 4)
+            self.assertEqual(json.loads((out / "EQ_PDelta_4Case_Matrix.json").read_text(
+                encoding="utf-8")), result)
+            self.assertFalse((out / "EQ_PDelta_4Case_Matrix.xlsx").exists())
+
+    def test_shipped_template_publishes_four_blocked_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            result = execute_matrix(TEMPLATE, out)
+            json_path = out / "EQ_PDelta_4Case_Matrix.json"
+            rows = result["matrix"]
+            self.assertEqual(len(rows), 4)
+            self.assertEqual(result["missing_required_cases"], [])
+            self.assertEqual({row["status"] for row in rows}, {"BLOCKED_MISSING_SAVED_RESPONSE"})
+            self.assertEqual(json.loads(json_path.read_text(encoding="utf-8")), result)
+            workbook_path = out / "EQ_PDelta_4Case_Matrix.xlsx"
+            try:
+                from openpyxl import load_workbook
+            except ImportError:
+                self.assertFalse(workbook_path.exists())
+                return
+            workbook = load_workbook(workbook_path, read_only=True)
+            try:
+                saved = list(workbook["Case matrix"].values)[1:5]
+                self.assertEqual([(row[0], row[1], row[4]) for row in saved],
+                                 [(row["axis"], row["role"], row["status"]) for row in rows])
+            finally:
+                workbook.close()
+
     def test_initial_factor_and_dependent_reference(self):
         factor=initial_pattern_factors("X")
         self.assertEqual(factor["Self Weight"],1.2)

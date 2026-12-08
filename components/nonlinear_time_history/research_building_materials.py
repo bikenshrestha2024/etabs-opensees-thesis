@@ -126,6 +126,24 @@ FRAME_OVERRIDE_TARGETS = {
     'frame.steel_cR2': 'steel_cR2',
 }
 
+FRAME_LAYOUT_BOUNDS = {
+    'cover_mm': (1., 150.),
+    'tie_diameter_mm': (1., 50.),
+    'bar_diameter_mm': (1., 100.),
+    'bars_along_y': (2., 50.),
+    'bars_along_z': (2., 50.),
+    'reference_section_area_mm2': (100., 10000000.),
+}
+
+for _role in ('beam', 'column'):
+    MATERIAL_OVERRIDE_BOUNDS.update({
+        _role + key[len('frame'):]: MATERIAL_OVERRIDE_BOUNDS[key]
+        for key in FRAME_OVERRIDE_TARGETS
+    })
+    MATERIAL_OVERRIDE_BOUNDS.update({
+        f'{_role}.{key}': bounds for key, bounds in FRAME_LAYOUT_BOUNDS.items()
+    })
+
 
 def validate_frame_section_parameters(section):
     """Reject incompatible concrete curves and unphysical steel transitions.
@@ -171,8 +189,29 @@ def validate_material_overrides(values):
             raise ValueError(f'{key} must be finite and between {low:g} and {high:g}')
         if key in _FSAM_OPEN_BOUNDS and not low < value < high:
             raise ValueError(f'{key} must be strictly between {low:g} and {high:g} (FSAM command range)')
+        if key.split('.')[-1] in ('bars_along_y', 'bars_along_z') and not value.is_integer():
+            raise ValueError(f'{key} must be a whole number including the corner bars')
         result[key] = value
     return result
+
+
+def _frame_section_overrides(overrides, role):
+    """Resolve a section role's values, with explicit role values taking precedence."""
+    return {
+        target: overrides.get(role + key[len('frame'):], overrides.get(key))
+        for key, target in FRAME_OVERRIDE_TARGETS.items()
+        if key in overrides or role + key[len('frame'):] in overrides
+    }
+
+
+def _apply_frame_layout(section, layout):
+    """Map the specimen bar area ratio to the existing section geometry."""
+    if 'reference_section_area_mm2' in layout and 'bar_diameter_mm' not in layout:
+        raise ValueError('Reference section area requires the reference bar diameter')
+    section.update({key: value for key, value in layout.items() if key != 'reference_section_area_mm2'})
+    if 'reference_section_area_mm2' in layout:
+        project_area = section['width_mm'] * section['depth_mm']
+        section['bar_diameter_mm'] *= math.sqrt(project_area / layout['reference_section_area_mm2'])
 
 
 def brace_steel_parameters(material_overrides=None):
@@ -270,6 +309,17 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
             sections.RC_SECTION_CONFIG.clear()
             sections.RC_SECTION_CONFIG.update(adopted)
         for section_key,q in sections.RC_SECTION_CONFIG.items():
+            role = 'column' if is_column_key(section_key) else 'beam'
+            section_overrides = _frame_section_overrides(material_overrides, role)
+            layout = {key: material_overrides[f'{role}.{key}'] for key in FRAME_LAYOUT_BOUNDS
+                      if f'{role}.{key}' in material_overrides}
+            if layout:
+                if reinforcement_evidence or (
+                    role == 'column' and confinement_mode in (
+                        MODE_LITERATURE, MODE_CONSISTENT, MODE_UNCONFINED_CONSISTENT)
+                ):
+                    raise ValueError('Research layout overrides require an assumption-only register and unconfined columns')
+                _apply_frame_layout(q, layout)
             # Retain the existing explicit bar-layout TEMPLATE; do not invent
             # measured project reinforcement or infer it from section dimensions.
             fc=abs(cover['fpc_MPa']) if basis=='PUBLISHED_REFERENCE' else 24.0
@@ -304,31 +354,29 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
             # In the consistent mode, apply cover and steel overrides before
             # deriving the core, then preserve the explicit core override priority.
             if confinement_mode in (MODE_CONSISTENT,MODE_UNCONFINED_CONSISTENT) and is_column_key(section_key):
-                for key,value in material_overrides.items():
-                    if key in FRAME_OVERRIDE_TARGETS and not FRAME_OVERRIDE_TARGETS[key].startswith('core_'):
-                        q[FRAME_OVERRIDE_TARGETS[key]]=value
+                q.update({key: value for key, value in section_overrides.items()
+                          if not key.startswith('core_')})
                 if confinement_mode==MODE_UNCONFINED_CONSISTENT:
-                    if any(k.startswith('frame.core_') for k in material_overrides):
+                    if any(k.startswith('core_') for k in section_overrides):
                         raise ValueError('Matched unconfined reference disallows independent core overrides')
                     lit=consistent_unconfined_core_values(q)
                 else:
                     lit=consistent_core_values(q,ecu_coefficient=confinement_ecu)
                     if confinement_core_model=='Concrete04':
-                        if 'frame.core_fpcu_mpa' in material_overrides:
+                        if 'core_fpcu_mpa' in section_overrides:
                             raise ValueError('Concrete04 has no residual branch; use Concrete01 for residual strength sensitivity')
                         q.update(core_model='Concrete04',core_Ec_mpa=lit['core_Ec_mpa'])
                         lit.update(concrete_law='Concrete04',residual_strength_basis='NOT_USED_CONCRETE04',
                                    core_model='Concrete04')
                 q.update({k:lit[k] for k in ('core_fcc_mpa','core_epsc0','core_fpcu_mpa','core_epsU','core_patch_boundary')})
                 confinement_sections[section_key]=lit
-            for key, value in material_overrides.items():
-                if key in FRAME_OVERRIDE_TARGETS:
-                    q[FRAME_OVERRIDE_TARGETS[key]] = value
+            q.update(section_overrides)
             if confinement_mode in (MODE_CONSISTENT,MODE_UNCONFINED_CONSISTENT) and is_column_key(section_key):
                 confinement_sections[section_key]['final_core_inputs']={
                     k:q[k] for k in ('core_fcc_mpa','core_epsc0','core_fpcu_mpa','core_epsU')}
                 confinement_sections[section_key]['explicit_core_overrides']={
-                    k:v for k,v in material_overrides.items() if k.startswith('frame.core_')}
+                    key: value for key, value in material_overrides.items()
+                    if key.startswith(('frame.core_', 'column.core_'))}
             validate_frame_section_parameters(q)
             # Steel02 R0/cR1/cR2 follow recommended command defaults:
             # https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/Steel02.html
@@ -439,7 +487,9 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
                          E_mpa_override=brace['E_mpa'],
                          hardening_ratio=brace['hardening_ratio'],
                          parameter_references=MATERIAL_PARAMETER_REFERENCES,
-                         basis='User-specified 345 MPa structural-steel baseline; confirm the SHS product standard, grade, thickness, and certificate. Does not represent BRB core qualification.'),
+                         basis=('Explicit research overrides in material_overrides.'
+                                if any(k.startswith('brace.') for k in material_overrides)
+                                else 'User-specified 345 MPa structural-steel baseline.')),
         steelmpf_transition_profile=transition_profile,
         steelmpf_transition_basis=transition['basis'],
         frame_sections=frame,
@@ -464,7 +514,10 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
                            'Nominal Fe500 plus documented Steel02 defaults; b=0.01 assumed, not an experimental Fe500 fit'),
         material_source_table=(single['rows'] if single else None),
         frame_reinforcement_basis=('APPROVED_REGISTER_GEOMETRY_ONLY: no independently measured confined concrete law'
-                                   if reinforcement_evidence else 'Existing section-layout templates; not verified project bar schedules'),
+                                   if reinforcement_evidence else
+                                   'Research layout overrides recorded in material_overrides'
+                                   if any(k.split('.')[-1] in FRAME_LAYOUT_BOUNDS for k in material_overrides)
+                                   else 'Existing section-layout templates; not verified project bar schedules'),
         frame_reinforcement_evidence=reinforcement_evidence,
         element_source='https://doi.org/10.1016/j.engstruct.2023.116700',
         stress_units='kN/m2 = MPa*1000 exactly once',approval=False)

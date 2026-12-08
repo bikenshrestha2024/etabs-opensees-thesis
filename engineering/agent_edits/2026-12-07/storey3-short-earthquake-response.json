@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-07",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "replay_baseline": "5f1030b00ba455ea299bd299c91d5cf19d1a6891",
+  "scope": "Source review, short paired conventional building diagnostics, and independent isolated Steel01, FVD, and BRB response checks.",
+  "prior_evidence": "Checked the earlier Storey 23/25 recorder probes, the Storey 3/25 transfer, the existing Stage 38 runner and Module 33, and the L006, L007, L011, L012, L039 and L053 component references.",
+  "model_contract": {
+    "physical_foundation_supports": 32,
+    "wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2 and Table 5-1"
+  },
+  "files": [
+    "components/nonlinear_time_history/soil_c_nltha_suite.py",
+    "tools/verify_matched_waveforms.py",
+    "tests/verify_soil_c_nltha_suite.py",
+    "tests/verify_matched_waveform_register.py",
+    "docs/validation/20261207_STOREY3_NLTHA_SHORT_EARTHQUAKES.md",
+    "docs/validation/20261207_NLTHA_COMPONENTS_AND_THREE_LOTS.md",
+    "docs/programs/37_SOIL_C_NLTHA_JSON_SCHEMA.md",
+    "docs/source/components/nonlinear_time_history/soil_c_nltha_suite.py.md",
+    "docs/ground_motions/seismomatch_20261104/README.md",
+    "docs/ground_motions/seismomatch_20261104/RUNBOOK.md",
+    "README.md",
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+    "engineering/agent_edits/2026-12-07/storey3-short-earthquake-response.json"
+  ],
+  "verification": {
+    "gorkha_lineage": "The two 6,001-sample legacy PEER files reproduce the exact 35–65 s window of the verified full 0.005 s CESMD-derived PEER files. The runtime matched file identities and original review gate are preserved.",
+    "loma_prieta_lineage": "The original and matched pairs differ by one sample on A versus B. The owner confirmed the short-window disposition, and the existing review path appends one zero in memory after the short interval.",
+    "building_native": "Eight registered pairs completed both OpenSeesPy orientations with all 7,262 eligible component tags per orientation and zero rejected transient attempts. The eight response ZIPs passed verification of hashes, accepted state clocks and CSV row counts. Checked the early acceleration histories against the registered A/B samples, including the reviewed Gorkha and Loma Prieta input paths.",
+    "isolated_native": "96 OpenSeesPy cases across eight records, three laws, two orientations and two windows. Maximum force-balance residual 1.986e-8 kN.",
+    "continuous_native_prefix": "501 Kobe XY states from the independent full-run prefix through 2.500 s. Measured roof reversals and screened beam, column, brace and one monitored wall channel against nominal thresholds.",
+    "targeted_regressions": "134 tests passed, one skipped and 246 subtests passed. The stricter Gorkha message assertions reproduced the former stale duration wording before the patch.",
+    "literature_map": "The existing map generator updated the changed module line count. No parameter-card values changed."
+  },
+  "open": [
+    "Full-history seismic acceptance, project reinforcement and wall constitutive-state evidence.",
+    "Source-bound FVD and BRB replacement assignments and project-qualified device inputs.",
+    "Original SeismoMatch factor and export chronology."
+  ]
+}

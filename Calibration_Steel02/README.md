@@ -25,3 +25,15 @@ The original 342-point source, 256/86 split, seven fitted variables, four fixed 
 ### Modules 01–09 integrated output ownership
 
 The new default for standalone calibration is `09_SOFTWARE_DIAGNOSTICS/RUNS/MATERIAL_LAB/steel02_calibration/Run_*` at the repository root. The integrated GUI uses the selected export owner instead. Earlier `results` and `results_runs` remain historical/readable. Explicit fresh output directories remain supported. Shared reservation is in components/inputs/output_contract.py.
+
+### Verified completion reports
+
+New runs publish the completion JSON after hashing the measured/predicted
+comparison, plot, ordered strain protocol, application card and four native
+curve exports. The workbench checks those eight SHA-256 values before it
+replaces the displayed comparison. It rejects missing or changed registered
+files and labels older reports without hashes as legacy. The existing
+filenames and numerical acceptance gates still apply. The absolute protocol
+path in the application card needs updating if a run is moved and the card
+is reused as input.
+[Saved result contract](../docs/source/components/validation/steel_calibration_results.py.md)

@@ -4,7 +4,7 @@ Open [`01_MAIN_GUI.py`](../../01_MAIN_GUI.py) in Spyder, or execute `python 01_M
 
 The canonical launcher starts a fresh process using the current Python interpreter, preserves exit status, and dispatches the internal V116 facade to `components/ui/application.py`. Importing the canonical entry leaves the workbench closed. Original startup implementations are retained in the [archive](../../archive/launchers/README.md).
 
-The latest startup log is normally recorded in the local `Startup_Logs/LATEST.txt` pointer. If the advisory pointer cannot be written or replaced, the launcher reports the filesystem error and unique log path on stderr, still waits for its child, and preserves the actual child exit status. A process-start failure or a Tk callback exception records its original traceback in the log. Opening the workbench is separate from running ETABS import or verifying a structural model.
+The latest startup log is recorded by the local `09_SOFTWARE_DIAGNOSTICS/STARTUP_LOGS/LATEST.txt` pointer under the running checkout or copied runtime. If the pointer cannot be written, the launcher reports the error and unique log path on stderr and preserves the actual child exit status. A process-start failure or a Tk callback exception records its original traceback in the log. Opening the workbench is separate from running ETABS import or verifying a structural model.
 
 **Inputs:** Existing ETABS EDB, source workbook registration and output folder; no inputs are baked into this launcher. Do not mix old exported runtime modules with current repository code.
 
@@ -17,3 +17,9 @@ Run `python -m pytest -q tests/test_main_launcher_short_alias.py` to check start
 ## 2026-12-04 — startup evidence and failure diagnostics
 
 The launcher reserves an exclusive unique local startup log (timestamp, process ID and random suffix), rejects a linked or unusable log directory before spawning, and enables unbuffered Python child output for timely diagnostics. The advisory `LATEST.txt` is published from a unique temporary file, cleaned on failure; a blocked pointer does not change the child exit status. Error dialogs read at most 12,000 bytes and show the last 3,000 decoded characters; unavailable logs preserve the original exit code in the diagnostic. Existing runtime copies remain standard-library-only. No model parameters, analysis gates, callback routing or archive launchers change. This is bounded I/O, not a measured startup speedup or a complete filesystem concurrency guarantee. Tests: `tests/test_main_launcher_short_alias.py`.
+
+## Startup diagnostics
+
+New launches write a distinct UTC-stamped log and publish `LATEST.txt` in `09_SOFTWARE_DIAGNOSTICS/STARTUP_LOGS`. The pointer contains the absolute path of the last published launch log. When the GUI is launched directly, callback errors append to `callback_errors.log` in the same directory. Both writers reject linked diagnostic paths and report logging failures on stderr. This checkout ignores new startup diagnostics in Git.
+
+The two V155 logs in [`Startup_Logs/`](../../Startup_Logs/) preserve the older workbench behavior. One records GUI startup and the other records `FileNotFoundError` and `NameError` traces after startup. These logs contain no current native solver evidence. The old folder and legacy launchers retain their archived paths.

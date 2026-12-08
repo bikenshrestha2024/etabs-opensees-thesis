@@ -79,7 +79,9 @@ def run_standalone(data,ops=None):
             "moment_residual_kNm":moment_residual}
 
 def axial_cantilever_check(data,results,relative_tolerance=0.002):
-    """Independent analytical axial solution, only for synthetic cantilever."""
+    """Compare the synthetic axial solution against results from this model."""
+    if results.get("model_sha256") != model_sha256(data):
+        raise ValueError("Standalone result model SHA256 does not match the benchmark input")
     if len(data["nodes"])!=2 or len(data["elements"])!=1 or len(data["loads"])!=1:
         raise ValueError("Only two-node axial cantilever benchmark supported")
     member=data["elements"][0];ends=member["nodes"]

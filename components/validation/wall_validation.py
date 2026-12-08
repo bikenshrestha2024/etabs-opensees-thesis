@@ -5,6 +5,8 @@ from pathlib import Path
 import argparse, ast, csv, hashlib, json, math, sys, time
 from datetime import datetime
 ROOT=Path(__file__).resolve().parents[2]
+WALL_CASE = 'WALL_VALIDATION'
+ROUTES = ('both', 'kolozvari2023', 'lu2015')
 SOURCES={
  'kolozvari2023':{'doi':'https://doi.org/10.1016/j.engstruct.2023.116700','documentation':'https://kkolozvari.github.io/E-SFI-MVLEM-3D/','specimens':['SD-06-00','SD-06-45'],'status':'PENDING_EXPERIMENTAL_REPRODUCTION','note':'Author documentation has response figures, not a complete machine-readable specimen/data package. PEER 2015 material card is NOT these specimens.'},
  'lu2015':{'doi':'https://doi.org/10.1016/j.finel.2015.01.006','documentation':'https://openseespydoc.readthedocs.io/en/latest/src/RCshearwall.html','repository':'https://github.com/zhuminjie/OpenSeesPyDoc/tree/master/pyExamples','note':'Published OpenSeesPy conversion with boundary reinforcement, N-m units. Not the project core.'},
@@ -84,12 +86,49 @@ def esfi(out,element='E_SFI_MVLEM_3D'):
  o.wipe()
  return {'status':'NUMERICAL_SMOKE_COMPLETED','gravity_relative_error':abs(reaction-600)/600,'history_rows':len(rows),'material_scope':'PEER 2015 RW-A15-P10-S78 web card; not Kolozvari 2023 SD-06 or project calibration','boundary_scope':'Single restrained patch; not a core corner/biaxial benchmark','loading':'0.05 s low-amplitude synthetic acceleration in m/s2; not earthquake validation'}
 
+def _read_lu_sources(*names):
+ """Read the registered specimen bytes before use.
+
+ CRLF checkouts are matched against the LF digest. Callers receive the
+ original bytes for parsing and exact run fingerprints.
+ [REF docs/source/components/validation/wall_validation.py.md]
+ """
+ source_dir=ROOT/'wall_validation_sources'
+ manifest_bytes=(source_dir/'SOURCE_MANIFEST.json').read_bytes()
+ records=json.loads(manifest_bytes.decode('utf-8-sig'))
+ if not isinstance(records,list) or not all(isinstance(row,dict) for row in records):
+  raise ValueError('Lu source manifest requires an array of records')
+ sources={}
+ for name in names:
+  matches=[row for row in records if row.get('file')==name]
+  if len(matches)!=1:
+   raise ValueError('Lu source manifest requires exactly one record for '+name)
+  raw=(source_dir/name).read_bytes()
+  digest=hashlib.sha256(raw.replace(b'\r\n',b'\n')).hexdigest()
+  if digest!=matches[0].get('checkout_lf_sha256'):
+   raise ValueError('Lu specimen checkout SHA-256 mismatch: '+name)
+  sources[name]=raw
+ return sources,hashlib.sha256(manifest_bytes).hexdigest()
+
+
 def lu(out,full=False):
  """Run checked official model construction; replace unchecked original solver loop. [REF components/validation/wall_validation.py SOURCES lu2015 (Lu 2015 doi:10.1016/j.finel.2015.01.006; OpenSeesPyDoc RCshearwall)]"""
- import openseespy.opensees as o
- source=ROOT/'wall_validation_sources/RCshearwall.py'
- source_bytes=source.read_bytes()
+ model_name='RCshearwall.py'
+ protocol_name='RCshearwall_Load_input.txt'
+ names=(model_name,protocol_name) if full else (model_name,)
+ sources,manifest_sha256=_read_lu_sources(*names)
+ source=ROOT/'wall_validation_sources'/model_name
+ source_bytes=sources[model_name]
  tree=ast.parse(source_bytes.decode('utf-8-sig'))
+ targets=[.0001,-.0001,0.]
+ protocol_sha256=None
+ if full:
+  protocol_bytes=sources[protocol_name]
+  targets=[float(x) for x in protocol_bytes.decode('utf-8-sig').split()]
+  protocol_sha256=hashlib.sha256(protocol_bytes).hexdigest()
+ if not targets or not all(math.isfinite(target) for target in targets):
+  raise ValueError('Lu protocol requires nonempty finite displacement targets')
+ import openseespy.opensees as o
  allowed={'wipe','model','nDMaterial','uniaxialMaterial','section','node','element','fixY'}
  # Only execute literal model-definition calls; no imports, file writes, plotting or original unchecked analyses.
  env={name:getattr(o,name) for name in allowed};env['ShellType']='ShellNLDKGQ'
@@ -102,14 +141,6 @@ def lu(out,full=False):
  _finite_response(reaction,'gravity reaction')
  o.loadConst('-time',0);o.wipeAnalysis();o.timeSeries('Linear',2);o.pattern('Plain',2,2);o.load(53,1,0,0,0,0,0)
  o.constraints('Penalty',1e20,1e20);o.numberer('RCM');o.system('BandGeneral');o.test('NormDispIncr',1e-5,1000);o.algorithm('KrylovNewton');o.integrator('DisplacementControl',53,1,1e-5);o.analysis('Static')
- targets=[.0001,-.0001,0.]
- protocol_sha256=None
- if full:
-  protocol_bytes=(ROOT/'wall_validation_sources/RCshearwall_Load_input.txt').read_bytes()
-  targets=[float(x) for x in protocol_bytes.decode('utf-8-sig').split()]
-  protocol_sha256=hashlib.sha256(protocol_bytes).hexdigest()
- if not targets or not all(math.isfinite(target) for target in targets):
-  raise ValueError('Lu protocol requires nonempty finite displacement targets')
  rows=[dict(displacement_m=_finite_response(o.nodeDisp(53,1),'initial displacement_m'),base_shear_kN=0.)]
  for target in targets:
   for _ in range(10000):
@@ -127,7 +158,7 @@ def lu(out,full=False):
     write_csv(out/'lu_numerical_history.csv',rows)
     raise RuntimeError('Target step bound exceeded; partial finite rows retained')
  write_csv(out/'lu_numerical_history.csv',rows);o.wipe()
- return {'status':'CYCLIC_RUN_COMPLETED' if full else 'NUMERICAL_SMOKE_COMPLETED','gravity_relative_error':abs(reaction-246000)/246000,'history_rows':len(rows),'experimental_validation':'NOT_ACCEPTED: needs protocol alignment, metric review and independent validation','native_units':'N,m,s; outputs converted to kN,m','source_sha256':hashlib.sha256(source_bytes).hexdigest(),'protocol_sha256':protocol_sha256,'boundary_scope':'Official specimen includes special boundary reinforcement. Do not copy into unconfined core.'}
+ return {'status':'CYCLIC_RUN_COMPLETED' if full else 'NUMERICAL_SMOKE_COMPLETED','gravity_relative_error':abs(reaction-246000)/246000,'history_rows':len(rows),'experimental_validation':'NOT_ACCEPTED: needs protocol alignment, metric review and independent validation','native_units':'N,m,s; outputs converted to kN,m','source_sha256':hashlib.sha256(source_bytes).hexdigest(),'protocol_sha256':protocol_sha256,'source_manifest_sha256':manifest_sha256,'boundary_scope':'Official specimen includes special boundary reinforcement. Do not copy into unconfined core.'}
 
 def compare(reference,simulation,out):
  """Compare signed peaks/whole-path work without unsafe cyclic displacement interpolation. [REF components/validation/wall_validation.py CHECKS cyclic_experiment (signed peaks and work; no external source)]"""
@@ -160,25 +191,26 @@ def new_run_directory(root):
 
 def _lu_plot_reference():
  """Read the published two-column mm/kN curve for the optional visual overlay."""
- source=ROOT/'wall_validation_sources/RCshearwall_TestOutput.txt'
- raw=source.read_bytes()
+ name='RCshearwall_TestOutput.txt'
+ sources,manifest_sha256=_read_lu_sources(name)
+ raw=sources[name]
  values=[tuple(map(float,line.split())) for line in raw.decode('utf-8-sig').splitlines() if line.strip()]
  if len(values)<2 or any(len(row)!=2 or not all(map(math.isfinite,row)) for row in values):
   raise ValueError('Lu plot reference requires at least two finite displacement/shear pairs')
- return values,hashlib.sha256(raw).hexdigest()
+ return values,hashlib.sha256(raw).hexdigest(),manifest_sha256
 
-def run(out,route='both',full=False):
+def run(out,route='both',full=False,*,figure_dir=None):
  """Run the selected wall validation routes and write the report files. [REF components/validation/wall_validation.py SOURCES and CHECKS (R01/R02 wall benchmarks; numerical verification only)]"""
  from components.inputs.export_mirror import require_unlinked_export_path
- if route not in ('both','kolozvari2023','lu2015'):
+ if route not in ROUTES:
   raise ValueError('Unknown wall validation route: '+str(route))
  out=require_unlinked_export_path(out).resolve()
  out.mkdir(parents=True,exist_ok=True)
+ figure=require_unlinked_export_path((out if figure_dir is None else Path(figure_dir))/'wall_diagnostics.png')
  # A wall result directory belongs to exactly one attempt, including failures.
  artifacts=('wall_validation.json','validation_matrix.csv','wall_diagnostics.png',
             'esfi_numerical_history.csv','lu_numerical_history.csv')
- for name in artifacts:
-  path=out/name
+ for path in (*(out/name for name in artifacts), figure):
   if path.exists() or path.is_symlink():
    raise FileExistsError('Refusing to overwrite wall-validation evidence: '+str(path))
  # Exclusive creation prevents concurrent callers from sharing a fresh directory.
@@ -206,33 +238,150 @@ def run(out,route='both',full=False):
  reference_values=[]
  if route in ('both','lu2015'):
   try:
-   reference_values,reference_sha=_lu_plot_reference()
+   values,reference_sha,manifest_sha=_lu_plot_reference()
+   route_manifest_sha=report['routes']['lu2015'].get('source_manifest_sha256')
+   if route_manifest_sha is not None and route_manifest_sha!=manifest_sha:
+    raise ValueError('Lu source manifest changed before reading the visual overlay')
   except (OSError,ValueError) as exc:
    report['lu_plot_reference']={'status':'UNAVAILABLE','reason':str(exc)}
   else:
-   report['lu_plot_reference']={'status':'AVAILABLE_FOR_VISUAL_OVERLAY','sha256':reference_sha}
+   reference_values=values
+   report['lu_plot_reference']={'status':'AVAILABLE_FOR_VISUAL_OVERLAY','sha256':reference_sha,
+                                'source_manifest_sha256':manifest_sha}
  from components.inputs.output_contract import atomic_json
  atomic_json(out/'wall_validation.json',report)
  write_csv(out/'validation_matrix.csv',[dict(check=k,**v) for k,v in report['checks'].items()])
  import matplotlib;matplotlib.use('Agg')
  import matplotlib.pyplot as plt
  fig,axes=plt.subplots(1,2,figsize=(11,4.5))
- for ax,name,title in zip(axes,['esfi','lu'],['E-SFI: PEER material patch, not SD-06','Lu: official boundary specimen']):
+ for ax,name,route_key,title in zip(axes,('esfi','lu'),('kolozvari2023','lu2015'),
+                                   ('E-SFI: PEER material patch','Lu: official boundary specimen'),strict=True):
+  outcome=report['routes'].get(route_key)
+  if outcome is None:
+   ax.set_title(title+'\nNot run')
+   ax.set_axis_off()
+   continue
+  failed=outcome['status']=='FAILED'
   f=out/(name+'_numerical_history.csv')
   if f.exists():
    with f.open(encoding='utf-8-sig') as s:rows=list(csv.DictReader(s))
-   ax.plot([1000*float(r['displacement_m']) for r in rows],[float(r['base_shear_kN']) for r in rows])
+   label=f'Partial numerical response ({len(rows)} samples)' if failed else 'Numerical response'
+   ax.plot([1000*float(r['displacement_m']) for r in rows],[float(r['base_shear_kN']) for r in rows],label=label)
+  elif failed:
+   ax.text(.03,.87,'No saved numerical history',transform=ax.transAxes,va='top')
   if name=='lu' and reference_values:
    x,y=zip(*reference_values)
-   ax.plot(x,y,color='gray',alpha=.6,label='Published test, mm/kN');ax.legend()
+   ax.plot(x,y,color='gray',alpha=.6,label='Published test, mm/kN')
   elif name=='lu' and report.get('lu_plot_reference',{}).get('status')=='UNAVAILABLE':
    ax.text(.03,.97,'Published reference unavailable',transform=ax.transAxes,va='top')
+  if ax.lines:ax.legend()
+  if failed:title+='\nFailed — see route report'
   ax.set(title=title,xlabel='Displacement (mm)',ylabel='Base shear (kN)');ax.grid()
- fig.tight_layout();fig.savefig(out/'wall_diagnostics.png',dpi=140);plt.close(fig)
+ try:
+  fig.tight_layout();fig.savefig(figure,dpi=140)
+ finally:
+  plt.close(fig)
  print(json.dumps(report['routes'],indent=2),flush=True);return report
+
+def create_wall_run(project=None):
+ """Allocate a managed validation case. [REF docs/source/components/validation/wall_validation.py.md]"""
+ from components.inputs.output_contract import create_case_run
+ from components.inputs.output_layout import existing_export_root
+
+ owner = existing_export_root(project if project is not None else ROOT)
+ return create_case_run(owner, 'SOFTWARE_DIAGNOSTICS', WALL_CASE, state='SOURCE_ONLY')
+
+
+def _wall_case(run_dir):
+ from components.inputs.output_contract import inspect_case_manifest
+
+ case = inspect_case_manifest(run_dir, expected_stage='SOFTWARE_DIAGNOSTICS')
+ if not case['valid'] or case['case_id'] != WALL_CASE or case['state'] != 'SOURCE_ONLY':
+  raise ValueError('Select a managed wall-validation run')
+ return case
+
+
+def run_managed(run_dir, route='both', full=False):
+ """Run the worker in a fresh case. [REF docs/source/components/validation/wall_validation.py.md]"""
+ from components.inputs.export_mirror import require_unlinked_export_path
+ from components.inputs.output_contract import record_case_status
+
+ if route not in ROUTES:
+  raise ValueError('Unknown wall validation route: ' + str(route))
+ run_dir = require_unlinked_export_path(run_dir)
+ if _wall_case(run_dir)['solver_status'] != 'CREATED':
+  raise ValueError('Select a fresh wall-validation run')
+ (run_dir / '01_LOGS' / '.worker_started').touch(exist_ok=False)
+ record_case_status(run_dir, 'RUNNING')
+ try:
+  report = run(run_dir / '02_RESULTS', route, full, figure_dir=run_dir / '04_FIGURES')
+ except KeyboardInterrupt:
+  record_case_status(run_dir, 'INTERRUPTED', message='Inspect the native log.')
+  raise
+ except Exception:
+  record_case_status(run_dir, 'FAILED', message='Inspect the native log.')
+  raise
+ status = 'COMPLETED_SOLVER_ONLY' if report['diagnostic_status'] == 'COMPLETED_NUMERICAL_ONLY' else 'FAILED'
+ record_case_status(run_dir, status, message='See the per-route wall_validation.json report.')
+ return report
+
+
+def start_wall_worker(run_dir, route, full):
+ """Start the child and retain native output. [REF docs/source/components/validation/wall_validation.py.md]"""
+ import subprocess
+
+ from components.inputs.export_mirror import require_unlinked_export_path
+ from components.inputs.output_contract import record_case_status
+
+ run_dir = require_unlinked_export_path(run_dir)
+ if _wall_case(run_dir)['solver_status'] != 'CREATED':
+  raise ValueError('Select a fresh wall-validation run')
+ command = [sys.executable, '-u', str(Path(__file__).resolve()), '--run-dir', str(run_dir), '--route', route]
+ if full:
+  command.append('--full-lu-cyclic')
+ log = require_unlinked_export_path(run_dir / '01_LOGS' / 'run.log')
+ with log.open('x', encoding='utf-8') as stream:
+  try:
+   return subprocess.Popen(command, stdout=stream, stderr=subprocess.STDOUT,
+                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+  except OSError as exc:
+   print(str(exc), file=stream)
+   record_case_status(run_dir, 'FAILED', message='Wall worker could not start. Inspect run.log.')
+   raise
+
+
+def finish_wall_worker(run_dir, code):
+ """Mark a premature worker exit. [REF docs/source/components/validation/wall_validation.py.md]"""
+ from components.inputs.output_contract import record_case_status
+
+ status = _wall_case(run_dir)['solver_status']
+ if status in ('CREATED', 'RUNNING'):
+  record_case_status(run_dir, 'FAILED', message=f'Worker exited with code {code} before finalizing the case.')
+ return code if code or status == 'COMPLETED_SOLVER_ONLY' else 1
+
+
+def main(argv=None):
+ """Run selected wall diagnostics. [REF docs/source/components/validation/wall_validation.py.md]"""
+ parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+ output = parser.add_mutually_exclusive_group()
+ output.add_argument('--output', help='Fresh flat output directory for compatibility')
+ output.add_argument('--project', help='Existing owner for a managed wall case (default: this checkout)')
+ output.add_argument('--run-dir', help=argparse.SUPPRESS)
+ parser.add_argument('--route', choices=ROUTES, default='both')
+ parser.add_argument('--full-lu-cyclic', action='store_true')
+ args = parser.parse_args(argv)
+ if args.output:
+  report = run(args.output, args.route, args.full_lu_cyclic)
+ elif args.run_dir:
+  report = run_managed(args.run_dir, args.route, args.full_lu_cyclic)
+ else:
+  run_dir = create_wall_run(args.project)
+  print(f'Wall diagnostics: {run_dir}', flush=True)
+  worker = start_wall_worker(run_dir, args.route, args.full_lu_cyclic)
+  return finish_wall_worker(run_dir, worker.wait())
+ return 0 if report['diagnostic_status'] == 'COMPLETED_NUMERICAL_ONLY' else 1
+
 
 if __name__=='__main__':
  sys.path.insert(0,str(ROOT))
- p=argparse.ArgumentParser();p.add_argument('--output',help='Fresh run directory (default: allocate under Wall_Validation_Results/RUNS)');p.add_argument('--route',choices=['both','kolozvari2023','lu2015'],default='both');p.add_argument('--full-lu-cyclic',action='store_true');a=p.parse_args()
- report=run(a.output or new_run_directory(ROOT/'Wall_Validation_Results'),a.route,a.full_lu_cyclic)
- sys.exit(0 if report['diagnostic_status']=='COMPLETED_NUMERICAL_ONLY' else 1)
+ sys.exit(main())

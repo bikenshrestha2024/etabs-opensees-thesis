@@ -33,7 +33,7 @@ python 33_COMPARE_OUTRIGGERS.py --lots "conventional/02_RESULTS" "fvd/02_RESULTS
 
 The ZIP contains checked CSVs for global peaks, signed envelopes, coverage, building and member histories, device histories and demands, and the normalized response curves. The same output extension works with `--lot` for a single lot's histories, coverage, device demands and curves. `--short-trial` adds the branch-comparison table. The lot and the accepted XY/YX clock travel with each history, and the manifest identifies the analysis scope and duration, checked case fingerprints, row counts and CSV hashes. `NO_BOUND_ROWS` identifies tables for which the selected evidence has no rows. Per-element gaps appear in the coverage table. With `--study-role-review`, missing required recorder evidence still stops publication.
 
-Use a new destination outside all Stage 38 result directories. The package uses the same accepted-history readers as the CSV and workbook commands. It stages one CSV at a time and checks the completed archive before publishing it. Use Excel's **Data → From Text/CSV** to load extracted tables. Keep ETABS source IDs as text and use the CSV files directly for tables larger than an Excel worksheet. The comparison summary contains local evidence paths.
+Use a new destination outside all Stage 38 result directories. The package uses the same accepted-history readers as the CSV and workbook commands. It hashes each CSV's UTF-8 bytes as they enter the ZIP64 member and runs the ZIP CRC check on the completed archive before publishing it. The manifest records the SHA-256 of the uncompressed CSV, including row endings and quoted fields. Allow disk space for the accepted solver histories and the compressed archive. Extracted tables can also be much larger than the archive. Use Excel's **Data → From Text/CSV** for tables within its row limit and preserve ETABS source IDs as text. The comparison summary contains local evidence paths.
 
 Stage 38 can call this publisher directly after one verified XY/YX run. Its `--response-package` option checks the source lot before solving and creates a receipt linking the saved outcome to the ZIP. [Stage 38 integrated command](../../../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md#publish-one-run-and-its-response-package-together)
 
@@ -51,6 +51,25 @@ Use `--component-history all` in Stage 38. Study mode compares the complete reco
 The default three-lot XLSX still uses compact comparison sheets. Study mode checks all required time histories even if a compact report omits them. Use `--include-histories` to include those histories in Excel or `--table component_history --output Component_History.csv` for a streamed table. The same study check works with `--lot` and with the explicit `--short-trial` scope.
 
 The default comparison requires the full-duration Stage 38 numerical-screen status. It reopens both accepted histories and checks their original hashes, case summaries, completion gates, and bidirectional input command evidence. The locked A/B fingerprint comes from the committed waveform register and the staged input evidence. The reader can work after the original waveform paths are unavailable. A legacy solver-generated element map inside `isolated_model` is treated as derived output when it is absent from the source receipts. An input element map declared in those receipts must still match its hash.
+
+If Stage 38 recorded ETABS import completion, the status and preflight must agree and the recorded report SHA-256 must match the isolated assembly report. Every available source EDB SHA-256 must agree across the lots. Independent transfers can have different import receipt hashes. Global peaks in CSV and Excel include those three fingerprints per lot, with blank fields for historical evidence that predates this record. A response ZIP manifest carries the available fingerprints in `etabs_import_completion_by_lot`.
+
+### Export topology candidates and the wall base cut
+
+Use the existing topology-candidate CSV with the completed Storey 3 comparison. Run both exports from the repository root with fresh destinations outside the solver results.
+
+```powershell
+python 33_COMPARE_OUTRIGGERS.py --lot conventional $results --short-trial `
+  --brace-role-candidates $candidateCsv --include-wall-base-cut --output $responseZip
+python 33_COMPARE_OUTRIGGERS.py --lot conventional $results --short-trial `
+  --table wall_base_cut --output $wallWorkbook
+```
+
+The candidate CSV must cover every unsegmented source brace. The reader checks the assembled model and connectivity SHA-256, the ordered ETABS I/J names, the corresponding assembled solver nodes, section and category. Conflicting staged roles reject publication. Reports mark these labels as topology candidates and record the CSV digest. The candidate and reviewed-role options are mutually exclusive. The staged data and accepted histories retain their original identities.
+
+The same candidate and wall-cut options work in Stage 38 with `--response-package` for a new solve or `--package-results` for a completed pair. New solves check the requested source mappings and wall-base geometry in preflight and enable full component recording. [Integrated run and response ZIP](../../../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md#publish-one-run-and-its-response-package-together)
+
+The wall cut table selects every shear-wall panel whose lower edge lies on the source base elevation. At each accepted state it translates the native six-component lower-edge action from that edge's midpoint to global `(0, 0, base_z_m)` and sums the signed actions. Initial gravity is included. Missing base panels or missing recorded force/moment components reject this table. Compare the same cut and origin in every lot. Foundation reaction sums and this wall-only cut refer to different sets of actions. [Native wall recorder](component_response.py.md)
 
 ### Export one verified lot
 
@@ -90,3 +109,9 @@ Comparison output is staged before exclusive publication. A mismatched or incomp
 The reader checks consistency of saved numerical evidence for the selected pair. It does not provide experimental qualification, ETABS equivalence, code acceptance, or a multi-record design conclusion.
 
 [Stage 38 source guide](direct_existing_model.py.md) · [Source handoff](source_model_handoff.py.md) · [Acceptance gates](../../../00_THESIS_ACCEPTANCE_GATES.md)
+
+## Verify a transferred Stage 38 ZIP
+
+`verify_linked_response_package` reads the Stage 38 status and receipt alongside the published ZIP. It hashes the archive as a single file and checks the internal manifest's scope, case identities and XY/YX endpoints against the recorded histories. The original or relocated ZIP may be supplied without updating the receipt. The command checks published evidence identity. Stage 38 and Module 33 already verify the native histories during publication. Numerical sensitivity and physical validation have their own evidence. [Stage 38 command](../../../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md)
+
+The verifier checks any archived ETABS transfer fingerprints against the receipt-bound solver status. It returns the saved transfer record when available, including for older ZIPs that omitted it from their manifests.

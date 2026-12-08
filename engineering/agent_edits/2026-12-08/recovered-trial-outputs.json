@@ -1,0 +1,26 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T04:57:57Z",
+  "baseline": "7971bd2d7db553b2f44f8c1a89a04da4e219a5fa",
+  "branch": "fix/20261208-recovered-trial-outputs",
+  "target_folder": "Recovered_1s_Trial_V140",
+  "findings_and_changes": [
+    "The original recovery writer could overwrite a selected destination, report success with zero histories, and leave one orientation published after another failed. Recovery stages all available orientations, rejects reused explicit destinations, reports missing orientations, and publishes the summary last.",
+    "Module 27 writes a fresh source-only diagnostics case in the selected export. It preserves the original CSV bytes, hashes the saved inputs, records recovery progress through the GUI queue, and keeps the reader's implicit plot export disabled.",
+    "The four archived evidence files retain their tracked paths and bytes. The PNG matches the V140 checksum directly. The other three files match after restoring CRLF line endings for checksum comparison."
+  ],
+  "archived_xy": {
+    "accepted_rows_including_time_zero": 201,
+    "last_time_s": 1.0,
+    "peak_roof_UX_m": 0.00412636846982956,
+    "peak_roof_UY_m": 0.0022252063442668025,
+    "tracked_history_sha256": "1779ce4c3c5411456e503f55f8ddecee4df6656364e0affaca347a134aa91334"
+  },
+  "verification": {
+    "regression": "Three recovery tests reproduced the old routing, overwrite and empty-report failures. After correction 85 tests and 294 subtests passed, with one X11 Tk display test skipped. The viewer callback was verified with mocked Tk. The archived CSV was independently recovered using test-only metadata to check paths, metrics and PNG readability.",
+    "physical_model_preflight": "32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity, separate NBC 105:2025 Table 5-1 seismic weight.",
+    "native_acceptance": "NOT_VERIFIED. Original V140 model and configuration unavailable. No Windows GUI, ETABS or solver run executed for this recovery pass."
+  },
+  "follow_up": "Keep the original run configuration, isolated model and solver logs with future recovery evidence. Require the original source and both completed orientations before full-record interpretation."
+}

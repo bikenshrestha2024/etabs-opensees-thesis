@@ -12,8 +12,9 @@ Additional integrity gate: every case summary must contain a matching variant_id
 
 Each variant must have different model export bytes. Renaming or copying an export cannot establish a separate variant. The comparison report also refuses destinations that alias the input manifest or any referenced case summary.
 
-## Output publication follow-up (2026-12-04)
-The launcher uses `components.inputs.output_contract.atomic_json` after the existing source-overwrite checks. Failed serialization retains the previous derived report; canonical JSON has sorted keys and a trailing newline, with unchanged numeric values and schema. This is not verification of source model bytes. Regression: `tests/verify_variant_comparison.py`.
+## Output publication
+
+The default report is `M0_M6_Research_Comparison.json` beside the manifest. Use `--output` with a new path for each repeat run or literature-context export. The launcher protects input files, refuses an existing destination, and publishes the complete canonical JSON through the shared report writer. Regression: `tests/verify_variant_comparison.py`.
 
 ## Published benchmark context (2026-12-05)
 
@@ -31,6 +32,8 @@ Require the existing exploratory writer's outer `status=COMPLETED_EXPLORATORY_RE
 ## Conventional, FVD and BRB runs
 
 Use `33_COMPARE_OUTRIGGERS.py --lots CONVENTIONAL FVD BRB --output Comparison.xlsx` for one registered record pair, structural variant and limit state. Supply the three completed Stage 38 `02_RESULTS` directories in that order. Select `--table curves` for all bound synchronized force–displacement pairs. The workbook includes signed storey, support and component extrema, device demands, coverage and base curves by default. [Three-lot evidence requirements and export commands](../source/components/nonlinear_time_history/lot_comparison.py.md)
+
+For a model with generic source brace categories, `--brace-role-candidates` adds source-bound provisional CO, BT and CT labels to the component report. Use `--include-wall-base-cut` to add signed wall-base force and moment histories about a shared origin, or `--table wall_base_cut` to export the cut by itself. [Source binding and cut convention](../source/components/nonlinear_time_history/lot_comparison.py.md#export-topology-candidates-and-the-wall-base-cut)
 
 
 The checked-in third-storey ETABS workbook provides reference envelopes for the paired Kobe FNA cases. Use the source case type, original response units and beam coverage when reviewing those values. The three-device-lot exporter needs the corresponding full Stage 38 accepted histories. [Verified evidence inventory](../validation/20261207_NLTHA_COMPONENTS_AND_THREE_LOTS.md#existing-project-evidence-recheck)

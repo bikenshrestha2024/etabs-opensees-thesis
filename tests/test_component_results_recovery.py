@@ -3,7 +3,7 @@ import ast
 import inspect
 import json
 import textwrap
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -56,6 +56,38 @@ def test_failure_file_takes_precedence_over_report(tmp_path):
     load,panels,status=panel_load(tmp_path)
     assert load()==1
     assert '1 failed' in status.set.call_args.args[0]
+
+
+def test_viewer_loads_canonical_run_and_honors_failed_child_status(tmp_path):
+    from components.validation.component_baselines import create_component_run
+
+    run = create_component_run(tmp_path)
+    base = run / '02_RESULTS'
+    save(base, 'Concrete01');save(base, 'FVD')
+    (base / 'Run_Summary.json').write_text(json.dumps({
+        'FVD': {'exit_code': 7, 'status': 'FAILED', 'output': '/old/path'},
+        'Concrete01': {'exit_code': 0, 'status': 'COMPLETED', 'output': '/old/path'},
+    }))
+    (run / '01_LOGS/FVD.log').write_text('managed log here')
+    for selected in (run, base):
+        load, panels, status = panel_load(selected)
+        assert load() == 1
+        assert panels['FVD']['path'] == base / 'FVD'
+        assert 'managed log here' in str(panels['FVD']['text'].insert.call_args_list)
+        assert '1 failed' in status.set.call_args.args[0]
+
+
+def test_workbench_routes_component_results_to_selected_project(tmp_path):
+    from components.ui.application import App
+
+    app = Mock(out=Mock(get=Mock(return_value=str(tmp_path))), _DEFAULT_EXPORT_FOLDER='missing-placeholder')
+    with patch.object(viewer, 'launch') as launch:
+        App._open_component_results(app)
+        launch.assert_called_once_with(app.root, project=tmp_path)
+        launch.reset_mock()
+        app.out.get.return_value = ''
+        App._open_component_results(app)
+        launch.assert_called_once_with(app.root, project=None)
 
 
 @pytest.mark.parametrize('report', ['{}', '{"status":"RUNNING"}', '{"status":"NUMERICAL_PARAMETER_STUDY","input":{"model":"BRB"}}'])

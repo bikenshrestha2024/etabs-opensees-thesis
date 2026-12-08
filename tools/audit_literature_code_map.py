@@ -59,6 +59,11 @@ import tokenize
 from collections import deque
 from pathlib import Path
 
+if __package__:
+    from .build_remaining_literature_list import RECORDED_READING_EVIDENCE, recorded_reading_evidence
+else:
+    from build_remaining_literature_list import RECORDED_READING_EVIDENCE, recorded_reading_evidence
+
 ROOT = Path(__file__).resolve().parents[1]
 REGISTER = "docs/00_RESEARCH_REFERENCES.md"
 MASTER = "LITERATURE/MASTER_LITERATURE_INDEX.csv"
@@ -70,6 +75,12 @@ CSV_NAME = "LITERATURE_CODE_MAP.csv"
 # The tool's own test names every R-ID on purpose; it is not a citation.
 SELF_EXCLUDE = frozenset({"tests/test_literature_code_map.py"})
 MAX_BYTES = 2_000_000
+READING_EVIDENCE_LABELS = {
+    "RECORDED_FULL_TEXT": "Explicit full-text notes",
+    "RECORDED_LEGACY_MARKER": "Inherited reading markers",
+    "PENDING_SCOPE": "Scope-limited reading",
+    "PENDING_NO_FULL_READ": "No full-text reading recorded",
+}
 
 ID_RE = re.compile(r"\b(?:R(?:0[1-9]|1[0-3])|L\d{3})\b")
 TAG_RE = re.compile(r"\[REF [^\]]+\]")
@@ -686,10 +697,6 @@ def inventory_coverage(root):
     Reuse the existing reading classifier. No original PDFs, access rights or
     model qualification are established by this metadata-only audit.
     """
-    if __package__:
-        from .build_remaining_literature_list import is_read
-    else:
-        from build_remaining_literature_list import is_read
     root = Path(root).resolve()
     report = integration_coverage(root)
     index = root / MASTER
@@ -710,7 +717,8 @@ def inventory_coverage(root):
     expected = {s["source"] for s in report["sources"]}
     if set(catalogue) != expected:
         raise ValueError("Master inventory and citation coverage disagree")
-    unread = {sid for sid, row in catalogue.items() if not is_read(row)}
+    evidence_by_source = {sid: recorded_reading_evidence(row) for sid, row in catalogue.items()}
+    unread = {sid for sid, evidence in evidence_by_source.items() if evidence not in RECORDED_READING_EVIDENCE}
     with pending.open(encoding="utf-8", newline="") as stream:
         reader = csv.DictReader(stream)
         if not {"ID", "Read_status"} <= set(reader.fieldnames or ()):
@@ -720,14 +728,18 @@ def inventory_coverage(root):
     if (set(pending_ids) != unread or len(pending_ids) != len(unread)
             or any(row["Read_status"] != "NOT_READ_IN_FULL" for row in pending_rows)):
         raise ValueError("Remaining-verification register is stale; regenerate it offline")
+    reading_counts = dict.fromkeys(READING_EVIDENCE_LABELS, 0)
     for entry in report["sources"]:
         sid = entry["source"]
         row = catalogue[sid]
+        evidence = evidence_by_source[sid]
+        reading_counts[evidence] += 1
         entry["inventory"] = {
             "category": row["Category"], "authors": row["Authors"],
             "publication": row["Journal_or_report"],
             "publication_date_or_status": row["Publication_date_or_status"],
             "recorded_read_status": "NOT_READ_IN_FULL" if sid in unread else "RECORDED_READ_IN_FULL",
+            "reading_evidence": evidence,
             "access_and_license_note_present": bool(row["PDF_access_and_license"].strip()),
             "pdf_inventory_note_present": bool(row["PDF_inventory"].strip()),
             "thesis_relevance": row["Thesis_relevance"], "record_location": MASTER,
@@ -735,6 +747,7 @@ def inventory_coverage(root):
     report["scope"] = "CATALOGUE_READING_CITATION_AND_NUMERICAL_COVERAGE_ONLY"
     report["recorded_full_text_count"] = len(expected) - len(unread)
     report["pending_full_text_count"] = len(unread)
+    report["reading_evidence_counts"] = reading_counts
     report["pending_source_ids"] = sorted(unread)
     report["input_sha256"] = {path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
                               for path in (index, pending, root / report["value_register"])}
@@ -776,7 +789,7 @@ def publish_project_inventory(root, project):
             with (staged / csv_name).open("w", encoding="utf-8-sig", newline="") as stream:
                 writer = csv.writer(stream)
                 writer.writerow(("source_id", "recorded_read_status", "citation_status", "numerical_rows",
-                                 *status_columns, "project_acceptance"))
+                                 *status_columns, "project_acceptance", "reading_evidence"))
                 for source in report["sources"]:
                     source_id = source["source"]
                     if source_id.lstrip().startswith(("=", "+", "-", "@")):
@@ -784,13 +797,15 @@ def publish_project_inventory(root, project):
                     writer.writerow((source_id, source["inventory"]["recorded_read_status"],
                                      source["citation_status"], source["numerical_rows"],
                                      *(source["numerical_status_counts"][status] for status in status_columns),
-                                     source["project_acceptance"]))
+                                     source["project_acceptance"], source["inventory"]["reading_evidence"]))
+            reading_counts = report["reading_evidence_counts"]
             readme = ["# Literature inventory", "",
-                      f"- Catalogue sources: {report['source_count']:,}",
-                      f"- Recorded full-text status: {report['recorded_full_text_count']:,}",
-                      f"- Pending full-text verification: {report['pending_full_text_count']:,}",
-                      f"- Numerical evidence rows: {report['numerical_row_count']:,}", "",
-                      f"Open the [coverage table]({csv_name}) to filter by source ID or the [inventory]({json_name}) for details.",
+                      f"- Catalogue sources ({report['source_count']:,})",
+                      *(f"- {label} ({reading_counts[status]:,})"
+                        for status, label in READING_EVIDENCE_LABELS.items()),
+                      f"- Numerical evidence rows ({report['numerical_row_count']:,})", "",
+                      f"Filter the [coverage table]({csv_name}) by source ID or `reading_evidence`. "
+                      f"The [JSON inventory]({json_name}) includes source details and input hashes.",
                       "Reading status comes from the catalogue. Project engineering acceptance remains unverified.", ""]
             (staged / readme_name).write_text("\n".join(readme), encoding="utf-8")
             atomic_json(staged / json_name, report)

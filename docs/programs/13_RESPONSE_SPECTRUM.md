@@ -17,6 +17,8 @@ Review the program's actual run logs, input assumptions, generated files and sol
 
 For a run in `05_MRSM/RUNS`, either the run folder or its `02_RESULTS` folder selects the same saved responses. Workbook and plot export writes to `02_RESULTS`. Full and organized review snapshots go under `06_REVIEW`, and their upload ZIPs go under `07_EXPORT_ZIP`. If the selected run has no response JSON, the report remains empty. A stage-level selection still browses saved runs. [Saved MRSM report guide](../source/components/response_spectrum/reports.py.md)
 
+The historical V143 comparison figure has a read-only integrity audit and a managed copy route. Use Module 23's saved results action for new plots from a current, source-matched MRSM run. [Historical figure audit](../source/tools/audit_mrsm_reference_archive.py.md)
+
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
 
 

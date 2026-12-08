@@ -16,6 +16,7 @@ from components.shared.workflow_registry import OPERATIONS, resolve_launcher
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--list", action="store_true", help="List stable IDs and current paths")
     parser.add_argument("module", nargs="?", help="Stable ID or exact historical filename")
@@ -33,7 +34,11 @@ def main(argv=None):
         parser.error(f"Unknown workflow ID or historical filename: {args.module}")
     if path.is_symlink() or not path.is_file():
         parser.error(f"Registered launcher is not a regular file: {path}")
-    return subprocess.run([sys.executable, str(path), *args.arguments], check=False).returncode
+    # argparse can consume an initial "--" in the remainder. Only an
+    # option separator before the module belongs to this dispatcher.
+    module_position = 1 if argv[0] == "--" else 0
+    child_arguments = argv[module_position + 1:]
+    return subprocess.run([sys.executable, str(path), *child_arguments], check=False).returncode
 
 
 if __name__ == "__main__":

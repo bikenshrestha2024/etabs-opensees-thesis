@@ -1,0 +1,16 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T07:09:01Z",
+  "baseline": "c416ecb2564de317b087ece5767fcf66d9a675f1",
+  "base_at_integration": "43f397f5b0f8b12ac9e315b1e90edb6494104253",
+  "branch": "fix/20261208-v144-archive-audit",
+  "target_folder": "Verification_V144",
+  "findings": [
+    "The standalone ULS checkpoint and the inventory's SLS checkpoint report the same total load, with different displacement and elapsed-time values. Their configured preload is distinct from the full-gravity benchmark.",
+    "The gravity JSON matched the release manifest byte for byte. The inventory and status note matched after CRLF normalization. The three scripts differed under both line-ending conventions. All six archived blobs were preserved.",
+    "V144 recorded an interruption during modal analysis and no completed transient. The historical plot fixture is synthetic. The managed audit publishes only selected scalars and artifact checksums and never runs the historical scripts."
+  ],
+  "physical_model_preflight": "32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity, separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. The exact V144 runtime and source model are unavailable here. No ETABS or OpenSees solver was run."
+}

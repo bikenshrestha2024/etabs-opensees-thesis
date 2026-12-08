@@ -24,12 +24,24 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from components.nbc105.constants import GRAVITY_M_S2  # noqa: E402
+from components.nonlinear_time_history.soil_c_nltha_suite import EXPLICIT_REVIEW  # noqa: E402
 from components.inputs.output_contract import (  # noqa: E402
     atomic_json, refuse_source_overwrite, _refuse_linked_output_target,
 )
 
 REGISTER = (ROOT / "docs" / "ground_motions" / "seismomatch_20261104"
             / "matched_component_register.csv")
+CHECKOUT_EVENT_FOLDERS = {
+    "Gorkha": "KATNP.HNE.NQ.01_a_EW_PEER_Gorkha",
+    "Landers": "RSN879_LANDERS_LCN260",
+    "Northridge": "RSN1086_NORTHR_SYL090",
+    "Kobe": "RSN1120_KOBE_TAK000",
+    "Kocaeli": "RSN1165_KOCAELI_IZT090",
+    "Chi-Chi": "RSN1505_CHICHI_TCU068-E",
+    "Hector Mine": "RSN1787_HECTOR",
+    "Loma Prieta": "RSN767_LOMAP",
+}
+CHECKOUT_COMPONENT_FILENAMES = {"A": "X.txt", "B": "Y.txt"}
 
 
 def _parse_matched_snapshot(path):
@@ -171,34 +183,40 @@ def audit(matched_dir, register=REGISTER):
     return _audit_rows(directory, _read_audit_register(register))
 
 
-def _audit_rows(directory, rows):
+def _source_paths(directory, rows, *, checkout_layout=False):
+    """Locate the registered components. [REF docs/ground_motions/seismomatch_20261104/RUNBOOK.md]"""
+    if not checkout_layout:
+        return [directory / row["source_filename"] for row in rows]
+    if {row["event"] for row in rows} != CHECKOUT_EVENT_FOLDERS.keys():
+        raise ValueError("Checkout layout requires the eight tracked events in the register")
+    return [directory / CHECKOUT_EVENT_FOLDERS[row["event"]]
+            / CHECKOUT_COMPONENT_FILENAMES[row["component"]] for row in rows]
+
+
+def _audit_rows(directory, rows, *, source_paths=None):
     """Evaluate the already validated register rows without reopening the CSV."""
     by_event = defaultdict(list)
     records = []
-    for row in rows:
+    if source_paths is None:
+        source_paths = _source_paths(directory, rows)
+    for row, filepath in zip(rows, source_paths, strict=True):
         if row["component"] not in ("A", "B"):
             raise ValueError("Only A and B horizontal components allowed")
-        filepath = directory / row["source_filename"]
-        if filepath.resolve().parent != directory:
-            records.append({"event": row["event"], "component": row["component"],
-                            "source": str(filepath), "status": "PARSE_FAILURE",
-                            "errors": ["Source resolves outside selected matched directory"]})
-            continue
-        if not filepath.is_file():
-            records.append({
-                "event": row["event"], "component": row["component"],
-                "source": str(filepath), "status": "SOURCE_NOT_FOUND",
-                "errors": ["SOURCE_NOT_FOUND"]})
-            continue
+        nested = filepath.parent != directory
+        source_label = filepath.relative_to(directory).as_posix() if nested else str(filepath)
+        identity = {"event": row["event"], "component": row["component"], "source": source_label}
         try:
+            if filepath.resolve().parent != filepath.parent:
+                raise ValueError("Source resolves outside its expected matched directory")
             rec = check_source(filepath, row)
+            if nested:
+                rec["source"] = source_label
             records.append(rec)
             by_event[row["event"]].append(rec)
-        except (ValueError, OSError) as exc:
-            records.append({
-                "event": row["event"], "component": row["component"],
-                "source": str(filepath), "status": "PARSE_FAILURE",
-                "errors": [str(exc)]})
+        except FileNotFoundError:
+            records.append({**identity, "status": "SOURCE_NOT_FOUND", "errors": ["SOURCE_NOT_FOUND"]})
+        except (ValueError, OSError, RuntimeError) as exc:
+            records.append({**identity, "status": "PARSE_FAILURE", "errors": [str(exc)]})
     pairs = []
     for event in sorted(set(r["event"] for r in rows)):
         components = by_event[event]
@@ -246,7 +264,7 @@ def _audit_rows(directory, rows):
             "g_to_m_per_s2": GRAVITY_M_S2},
         "warnings": [
             "Matched PGA ratio is not original SeismoMatch scaling factor.",
-            "Inspect Gorkha matching source: 322.94 s vs original 120 s.",
+            EXPLICIT_REVIEW["Gorkha"],
             "Loma Prieta 0.005 s end mismatch requires explicit policy.",
             "Waveform provenance alone cannot approve NBC105 code compliance.",
         ]}
@@ -255,6 +273,8 @@ def _audit_rows(directory, rows):
 
 def markdown_report(report):
     """Human-readable review sheet; never labels a waveform check NBC PASS."""
+    verified = {(row["event"], row["component"]) for row in report["records"]
+                if row["status"] == "SOURCE_REGISTER_MATCH"}
     lines = [
         "# Matched earthquake input audit — source integrity",
         "",
@@ -267,14 +287,13 @@ def markdown_report(report):
         "All matching quality values remain conditional. No original SeismoMatch "
         "scale-factor or modal interval approval is implied.",
         "",
-        "| Earthquake pair | Both component hashes | Same dt | Same end time | Review |",
+        "| Earthquake pair | Both components verified | Same dt | Same end time | Review |",
         "|---|---|---|---|---|",
     ]
     for pair in report["pairs"]:
+        both_verified = all((pair["event"], component) in verified for component in ("A", "B"))
         lines.append("| " + pair["event"] + " | " +
-          ("Yes" if pair["status"] not in
-           ("INCOMPLETE", "PAIR_DT_MISMATCH_OR_MISSING",
-            "PAIR_END_TIME_MISMATCH_OR_MISSING") else "Check component rows") +
+          ("Yes" if both_verified else "Check component rows") +
           " | " + ("Yes" if pair["same_sampling_interval"] else "No/unknown") +
           " | " + ("Yes" if pair["same_end_time"] else "No/unknown") +
           " | " + pair["status"] + " |")
@@ -293,7 +312,7 @@ def markdown_report(report):
         "", "## Mandatory outstanding review", "",
         "- NBC 105:2025 §9.3.2.2 original SeismoMatch X/Y factors and lower-of-two rule not verified.",
         "- Verify the actual C(T)/Omega_u target normalization and Tn90 to sqrt(R_mu)*T1 interval.",
-        "- Gorkha matched 322.94s vs 120s original requires processing-trail review.",
+        "- " + EXPLICIT_REVIEW["Gorkha"],
         "- Loma Prieta A/B 0.005s mismatch requires documented synchronization/end-time policy.",
         "- Source waveform provenance is separate from gravity, wall, FVD, BRB and full-duration NLTHA approval.",
         "", "## Import rules", "",
@@ -331,6 +350,8 @@ def _write_markdown_report(path, report):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--matched-dir", type=Path, required=True)
+    p.add_argument("--checkout-layout", action="store_true",
+                   help="Read event-folder X.txt and Y.txt files from Input_Records_V141")
     p.add_argument("--register", type=Path, default=REGISTER)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--markdown", type=Path,
@@ -340,14 +361,18 @@ def main(argv=None):
     if not directory.is_dir():
         raise NotADirectoryError(str(directory))
     rows = _read_audit_register(opts.register)
-    sources = [opts.register, REGISTER, *(directory / row["source_filename"] for row in rows)]
+    source_paths = _source_paths(directory, rows, checkout_layout=opts.checkout_layout)
+    tracked_sources = [ROOT / "Input_Records_V141" / folder / name
+                       for folder in CHECKOUT_EVENT_FOLDERS.values()
+                       for name in CHECKOUT_COMPONENT_FILENAMES.values()]
+    sources = [opts.register, REGISTER, *source_paths, *tracked_sources]
     outputs = [opts.output, *([opts.markdown] if opts.markdown is not None else [])]
     def check_outputs():
         for output in outputs:
             refuse_source_overwrite(output, sources + [p for p in outputs if p is not output])
             _refuse_linked_output_target(output)
     check_outputs()
-    report = _audit_rows(directory, rows)
+    report = _audit_rows(directory, rows, source_paths=source_paths)
     check_outputs()
     atomic_json(opts.output, report)
     if opts.markdown:

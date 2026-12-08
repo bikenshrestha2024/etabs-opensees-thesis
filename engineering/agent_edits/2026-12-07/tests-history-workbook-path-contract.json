@@ -1,0 +1,32 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T17:07:06+00:00",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "9313b82d5f798d576032e3071e545084462ee867",
+  "branch": "fix/20261207-tests-workbook-path-contract",
+  "target_folder": "tests",
+  "scope": "Review time-history output tests and align shared workbook destination checks with the JSON and CSV path contract.",
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "native_project_and_workbook_identity": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "A relative workbook destination could change after serialization moved the process working directory. Bind the original absolute path before staging.",
+    "The workbook publisher checked only symlinks. Reuse the common unlinked path guard at preparation and replacement so a detected Windows junction also blocks publication.",
+    "Run the history output suite in Windows CI and verify both LTHA and NLTHA publish a reopenable workbook with the correct digest in their own Excel section."
+  ],
+  "verification": {
+    "baseline_replay": "Both history stages published despite an injected late junction classification. The relative destination moved with the process working directory.",
+    "focused_tests": "102 focused tests and 216 subtests passed.",
+    "independent_source_review": "Reviewed all 69 publisher lines at blob b81334fa890087eb9709ed2bd3da119ae38dae59. Independent checks passed 40 tests and 32 subtests. Resolved temporary paths and shortened the long-name fixture for Windows CI.",
+    "static_navigation": "Strict inventory, numbering, and navigation passed."
+  },
+  "remaining": [
+    "A junction was simulated at the path-check boundary. Live Excel file sharing, actual Windows junction replacement during a running save, and native engineering acceptance were not exercised locally."
+  ]
+}

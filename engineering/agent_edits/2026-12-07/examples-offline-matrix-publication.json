@@ -1,0 +1,34 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-07T16:18:53+00:00",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "6a17f566a2517b3ba29a73b60f9147f5406a891a",
+  "branch": "fix/20261207-example-matrix-publication",
+  "target_folder": "examples",
+  "scope": "Review the shipped EQX/EQY P-Delta template and its offline response matrix output.",
+  "preflight": {
+    "physical_model_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "native_project_workbook_and_saved_response_identity": "UNAVAILABLE"
+  },
+  "findings_and_changes": [
+    "A nonempty output directory could mix old detailed case outputs with a new matrix. Require a fresh directory and keep a run reservation after failure.",
+    "The matrix JSON was written before the optional workbook. Stage both files and publish JSON last, with the workbook styled through the common formatter.",
+    "Document the example commands, stable paths and blocked evidence. The original template is preserved byte-for-byte."
+  ],
+  "verification": {
+    "baseline_replay": "Reproduced reuse of old case outputs and publication of JSON after an injected workbook failure.",
+    "focused_tests": "76 focused tests and 194 subtests passed.",
+    "shipped_template": "Four BLOCKED_MISSING_SAVED_RESPONSE rows in JSON and reopened Excel. The optional-dependency fixture verified JSON-only mode.",
+    "synthetic_response": "An X case with supplied synthetic CSVs produced CSV, JSON, XLSX and PNG artifacts with three diagnostic rows and retained provenance blockers.",
+    "static_navigation": "Strict inventory, numbering and navigation passed."
+  },
+  "remaining": [
+    "Native ETABS and OpenSees tangent-state equivalence remain unverified.",
+    "An interrupted run can leave case diagnostics in the reserved folder. A fresh directory is required for a new attempt."
+  ]
+}

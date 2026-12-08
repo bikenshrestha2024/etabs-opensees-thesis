@@ -62,6 +62,50 @@ class TestConversionGuiIsolation(unittest.TestCase):
         self.assertIn("model_equivalence", self.worker_source)
         self.assertIn("NOT_VERIFIED", self.worker_source)
 
+    def test_workbench_retry_keeps_the_failed_attempt_log(self):
+        from components.ui import application
+
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            edb = root / "source.edb"
+            edb.touch()
+            export = root / "export"
+            legacy = export / "09_SOFTWARE_DIAGNOSTICS/ETABS_Conversion_Worker.log"
+            legacy.parent.mkdir(parents=True)
+            legacy.write_text("legacy evidence\n", encoding="utf-8")
+            app = object.__new__(application.App)
+            app._conversion_process = None
+            app.root = Mock()
+            app.edb = Mock()
+            app.edb.get.return_value = str(edb)
+            app.out = Mock()
+            app.out.get.return_value = str(export)
+            app.include_live = Mock()
+            app.categorize_export = Mock()
+            app.runbtn = Mock()
+            app.cancel_conversion_btn = Mock()
+            app.conversion_progress = Mock()
+            app.log = Mock()
+
+            def child(_cmd, *, stdout, **kwargs):
+                stdout.write(next(messages))
+                return Mock(pid=123)
+
+            messages = iter(("first attempt failed\n", "second attempt completed\n"))
+            with patch.object(application.subprocess, "Popen", side_effect=child):
+                app._run()
+                first = app._conversion_log_file
+                app._conversion_process = None
+                app._run()
+                second = app._conversion_log_file
+            self.assertNotEqual(first, second)
+            self.assertEqual(first.read_text(encoding="utf-8"), "first attempt failed\n")
+            self.assertEqual(second.read_text(encoding="utf-8"), "second attempt completed\n")
+            self.assertEqual(legacy.read_text(encoding="utf-8"), "legacy evidence\n")
+            with patch.object(application.os, "startfile", create=True) as open_log:
+                app._open_conversion_worker_log()
+                open_log.assert_called_once_with(str(second.resolve()))
+
     def test_worker_resolves_from_compiled_module_not_legacy_launcher(self):
         run = method(self.gui_cls, "_run")
         # The facade may execute compiled implementation with a different
@@ -95,7 +139,7 @@ class TestConversionGuiIsolation(unittest.TestCase):
     def test_import_root_guard_precedes_first_output_write(self):
         snippet=ast.get_source_segment(self.app_source,method(self.gui_cls,"_run"))
         self.assertLess(snippet.index("require_import_root(output)"),snippet.index("output.mkdir"))
-        self.assertLess(self.worker_source.index("require_import_root(output)"),self.worker_source.index("output.mkdir"))
+        self.assertLess(self.worker_source.index("require_import_root(output)"),self.worker_source.index("lock.parent.mkdir"))
 
     def test_selected_project_tools_use_shared_boundary(self):
         from components.ui import application

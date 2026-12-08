@@ -1,0 +1,33 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T02:46:28Z",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "a8954d5b6fbd666a1d71c8617182f20fe2fd9835",
+  "branch": "fix/20261208-material-catalog-bundles",
+  "target_folder": "Material_Catalog",
+  "findings_and_changes": [
+    "The index maps all 17 cards to eight formulations. There were no orphan JSON cards, index-to-card source mismatches or transfer approvals. Catalog JSON files and native material definitions retain their existing numerical inputs.",
+    "Module 07 used the material-lab diagnostics root but wrote the fresh bundle directly. The shared staging helper now writes all four compatible artifacts first and publishes a checksum manifest last. A linked destination is refused.",
+    "The module reports an export error before starting a component run. A previous successful report location remains available. Multiline source metadata is emitted as comments in the native setup script.",
+    "The catalog and Module 07 guides document the actual output path, export-only status, artifact roles and incomplete-bundle retry procedure."
+  ],
+  "preflight": {
+    "read_first_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "project_edb_and_workbook": "UNAVAILABLE_AND_NOT_READ_BY_COMPONENT_CHECKS"
+  },
+  "verification": {
+    "output_replay": "Compared all 17 checked-in cards against the pinned baseline exporter. Selected card JSON, provenance CSV, native Python and basis Markdown matched byte-for-byte for every card; each new manifest digest matched its file.",
+    "registers": "Literature code map, NLTHA source map, verified values, component register and concrete parameter register passed their read-only freshness checks. The public scan scope gained two tracked text files and its citation counts stayed the same.",
+    "software_checks": "134 tests and 247 subtests passed with the opt-in catalog command benchmark enabled. Strict active-repository and integrated static audits passed.",
+    "independent_review": "Cleared source blob 7db30111bf822211718a550b8f057c956c1cb9e0. A 233-character output path passed the simulated Windows path limit after short staging names were adopted. A simulated final publication failure left the companions without a completion manifest.",
+    "native_component_scope": "Linux OpenSeesPy tests loaded all 17 exported definitions. FVD and wall FSAM cases exercised definitions only; other profiles exercised short coupon response parity."
+  },
+  "remaining": [
+    "The completion manifest records an export. Keep native study results and their evidence status separate. Windows GUI execution, project material calibration and native ETABS/OpenSees equivalence remain unverified."
+  ]
+}

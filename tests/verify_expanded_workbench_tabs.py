@@ -1,7 +1,12 @@
 """Solver-free expansion checks; no native/OpenSees/Tk display required."""
 import tempfile
 import unittest
+import json
+from subprocess import CompletedProcess
 from pathlib import Path
+from unittest.mock import Mock, patch
+from components.inputs.output_contract import inspect_case_manifest
+from components.validation import expanded_workbench_tabs as workbench
 from components.validation.expanded_workbench_tabs import (
     ALL_MODELS,EXTRA_MODELS,catalog_for,source_card,validate_measured_csv
 )
@@ -28,12 +33,91 @@ class WorkbenchTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Nonfinite"):
                 validate_measured_csv(p)
 
+    def test_selected_study_publishes_into_managed_folders(self):
+        with tempfile.TemporaryDirectory() as directory:
+            model = 'Concrete02'
+            card = source_card(model)
+            run = workbench._create_tab_study(card, directory)
+
+            def worker(command, **kwargs):
+                snapshot, results = map(Path, command[-2:])
+                self.assertEqual(snapshot, run / '00_INPUT_SOURCE/input.json')
+                self.assertEqual(json.loads(snapshot.read_text(encoding='utf8')), card)
+                self.assertEqual(results, run / '02_RESULTS')
+                self.assertEqual(inspect_case_manifest(run)['solver_status'], 'RUNNING')
+                kwargs['stdout'].write('worker evidence\n')
+                (results / 'report.json').write_text(json.dumps({'input': {'model': model},
+                    'status': 'NUMERICAL_PARAMETER_STUDY', 'project_transfer_approved': False}))
+                for name in ('response.csv', 'response.png', 'Parameter_Study.xlsx', 'Native_Command_Trace.txt'):
+                    (results / name).write_text(name)
+                return CompletedProcess(command, 0)
+
+            with patch.object(workbench.subprocess, 'run', side_effect=worker):
+                self.assertEqual(workbench._run_tab_study(run, model), 0)
+            self.assertEqual(inspect_case_manifest(run)['solver_status'], 'COMPLETED_SOLVER_ONLY')
+            self.assertTrue((run / '03_EXCEL/Parameter_Study.xlsx').is_file())
+            self.assertTrue((run / '04_FIGURES/response.png').is_file())
+            self.assertTrue((run / '06_REVIEW/Native_Command_Trace.txt').is_file())
+            self.assertFalse((run / '02_RESULTS/Parameter_Study.xlsx').exists())
+            for selection in (run, run / '02_RESULTS'):
+                results, log, case = workbench._tab_study_layout(selection, model)
+                self.assertEqual(results, run / '02_RESULTS')
+                self.assertEqual(log.read_text(encoding='utf8'), 'worker evidence\n')
+                self.assertEqual(case['solver_status'], 'COMPLETED_SOLVER_ONLY')
+            with self.assertRaisesRegex(ValueError, 'does not match'):
+                workbench._tab_study_layout(run, 'SteelMPF')
+            legacy = Path(directory) / 'legacy'
+            self.assertEqual(workbench._tab_study_layout(legacy, model), (legacy, legacy / 'run.log', None))
+
+    def test_exit_zero_without_complete_files_is_failed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            model = 'SFI_MVLEM_3D'
+            run = workbench._create_tab_study(source_card(model), directory)
+            results = run / '02_RESULTS'
+            partial = results / 'partial_wall_response.csv'
+            partial.write_text('step,x,y\n0,0,0\n')
+            with patch.object(workbench.subprocess, 'run', return_value=CompletedProcess([], 0)):
+                with self.assertRaises(FileNotFoundError):
+                    workbench._run_tab_study(run, model)
+            self.assertEqual(inspect_case_manifest(run)['solver_status'], 'FAILED')
+            self.assertTrue(partial.is_file())
+            self.assertFalse((results / 'response.csv').exists())
+
+    def test_wall_tab_reopens_partial_history_without_enabling_playback(self):
+        import tkinter as tk
+        from tkinter import filedialog, messagebox, ttk
+        from matplotlib.axes import Axes
+        from matplotlib.backends import backend_tkagg
+        from components.inputs.output_contract import record_case_status
+        from components.validation import visual_workbench
+
+        with tempfile.TemporaryDirectory() as directory:
+            model = 'SFI_MVLEM_3D'
+            run = workbench._create_tab_study(source_card(model), directory)
+            (run / '02_RESULTS/partial_wall_response.csv').write_text('step,x,y\n0,0,0\n1,.001,1\n')
+            record_case_status(run, 'FAILED')
+            with patch.multiple(tk, StringVar=Mock(side_effect=lambda value: Mock(get=lambda: value)), Text=Mock()), \
+                    patch.multiple(ttk, Frame=Mock(), Label=Mock(), Combobox=Mock(), Notebook=Mock(), Button=Mock()), \
+                    patch.multiple(backend_tkagg, FigureCanvasTkAgg=Mock(), NavigationToolbar2Tk=Mock()), \
+                    patch.object(filedialog, 'askdirectory', return_value=str(run / '02_RESULTS')), \
+                    patch.object(messagebox, 'showerror') as error, \
+                    patch.object(messagebox, 'showinfo') as notice, \
+                    patch.object(visual_workbench, 'playback') as playback, \
+                    patch.object(Axes, 'set', autospec=True, side_effect=Axes.set) as set_axes:
+                state = workbench.add_material_tab(Mock(), {}, Mock(), model)
+                actions = {call.kwargs['text']: call.kwargs['command'] for call in ttk.Button.call_args_list}
+                actions['Open saved result']()
+                error.assert_not_called()
+                self.assertTrue(any(call.kwargs.get('title') == 'SFI_MVLEM_3D partial or unverified response'
+                                    for call in set_axes.call_args_list))
+                self.assertIsNone(state['curve'])
+                actions['Playback / GIF']()
+                notice.assert_called_once()
+                playback.assert_not_called()
+
     def test_fvd_tool_leaves_fit_directory_for_cli_reservation(self):
-        from subprocess import CompletedProcess
         from tkinter import filedialog, ttk
-        from unittest.mock import Mock, patch
         from components.inputs.output_contract import reserve_fresh_calibration_directory
-        from components.validation import expanded_workbench_tabs as workbench
 
         with tempfile.TemporaryDirectory() as directory:
             parent = Path(directory)

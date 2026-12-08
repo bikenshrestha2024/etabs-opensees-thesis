@@ -59,6 +59,8 @@ The Import tab's ID lookup button now checks for an actual nonempty HTML before 
 
 The conversion status parses the worker's [STEP START]/[STEP OK] records and displays the current stage, elapsed time, and time since a log line. It logs the selected saved floor_subdivisions at worker start, explicitly distinguishing FE mesh refinement from visualization resolution. The value is never changed by this UI improvement.
 
+Each launch now tails its own timestamped diagnostic log. The **Open worker log** action resolves the selected export and opens its active attempt, its most recent timestamped log, or its legacy log. [Worker completion and retry guide](../../tools/etabs_conversion_worker.py.md)
+
 The new Import action "3D actual assembled 4×4 mesh (on demand; no ETABS rerun)" creates the view in a background thread from fingerprint-matched, already-assembled OpenSees V118 model files. It neither invokes ETABS nor changes real ShellMITC4 or gravity elements; see docs/source/components/ui/assembled_mesh_view.py.md.
 
 Four ETABS source 3D/load HTML views are still generated during conversion and remain available by their existing buttons, but the converter no longer automatically opens four browser tabs at completion. They share a single local plotly.min.js via Plotly's include_plotlyjs='directory' output; this avoids repeating the library payload in each HTML. Browser output is local/offline; keep plotly.min.js alongside the source views if moving them. Actual runtime reduction is not established until the user's ETABS_Conversion_Worker.log stages are profiled.
@@ -109,9 +111,15 @@ HTML refresh, detailed gravity Excel, assembled mesh view, ID lookup, frame and 
 
 2026-11-26: the main import callback validates the original export-root boundary before writing conversion logs. Case-dependent specialist actions in Import, Linear/Results and Nonlinear use `_launch_selected_tool` and the existing `_model_review_folder` guard, rather than reading an unvalidated entry. Saved source-view actions prefer the selected export, not a previously completed worker from another case. Native solver behavior and model acceptance are unchanged.
 
+Direct Tk callback errors append to `09_SOFTWARE_DIAGNOSTICS/STARTUP_LOGS/callback_errors.log` under the running workbench. The callback checks the output path and its parents for links and falls back to stderr when it cannot write. With the launcher active, callbacks retain the original traceback in the launcher stream. [Startup diagnostics](../../../programs/01_MAIN_GUI.md#startup-diagnostics)
+
 
 2026-11-26: the main Gravity launcher requires successful binding of the selected export manifest by default, avoiding its standalone idle fallback to an unrelated default project. Independent standalone Gravity remains available for explicit manual model selection.
 
 ## 2026-12-05 — explicit elastic settings shortcut
 
 The main Gravity/NBC action labelled "select JSON + rebuild" passes `custom_elastic_settings=True` to the existing gravity rebuild owner after manifest binding. It therefore opens the state-specific picker, instead of silently selecting the automatic diagnostic JSON. The separate automatic and custom Gravity buttons remain available. Cancelling the picker stops the rebuild before workbook selection or new output creation. The current owner validates the selected ULS/SLS settings and preserves source export ownership. This is a UI intent correction, not native stiffness validation. The historical ULS JSON is a suggested diagnostic reference only on this explicit path. Regression: `tests/test_main_launcher_workflow_layout.py`. Native Windows interaction remains pending.
+
+## 2026-12-08 — research component results destination
+
+The workbench's saved component graphs action validates the selected export and passes it to Module 14 as the owner of new baseline runs. A blank selection or missing default placeholder uses the standalone repository diagnostics location. Current and archived saved results can still be selected in the viewer. [Module 14 guide](../../../programs/08_COMPONENT_RESULTS.md)

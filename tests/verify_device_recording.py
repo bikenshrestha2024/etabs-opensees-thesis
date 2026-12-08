@@ -52,6 +52,20 @@ class Tests(unittest.TestCase):
                 dict(active=True,assignments={"FRAME:B1":{"target":"FVD_MAXWELL"}})))
             out=active_device_catalog(d,[dict(object="B1",nodes=[1,2])])
             self.assertEqual(out[0]["tag"],100001)
+
+    def test_active_device_must_resolve_exactly_once(self):
+        device = {"target": "FVD_MAXWELL"}
+        brace = dict(object="B1", nodes=[1, 2], category="BRACE")
+        for assignments, frames, error in (
+            ({"FRAME:missing": device}, [brace], "Unresolved or shadowed"),
+            ({"FRAME:B1": device}, [brace, dict(brace, nodes=[2, 3])], "Segmented brace"),
+            ({"SOLVER:100001": device}, [brace], "source binding"),
+            ({"FRAME:B1": device, "SOLVER:100001": {"target": "KEEP_SOURCE_ELASTIC"}},
+             [brace], "Unresolved or shadowed"),
+        ):
+            with self.subTest(assignments=assignments):
+                with self.assertRaisesRegex(ValueError, error):
+                    active_device_catalog(".", frames, scenario=dict(active=True, assignments=assignments))
     def test_sampler(self):
         d=dict(tag=100001,node_i=1,node_j=2,source_frame="B1",kind="FVD")
         nodes={"1":[0,0,0],"2":[1,0,0]}
