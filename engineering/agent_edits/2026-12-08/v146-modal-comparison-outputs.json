@@ -1,0 +1,16 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T07:30:38Z",
+  "baseline": "b443bfe7b7663ad1b41d2c86c4a81cd8159be978",
+  "base_at_integration": "c2c638168a505af7a2274e4b99676cf33d988db5",
+  "branch": "fix/20261208-v146-modal-comparison-outputs",
+  "target_folder": "Verification_V146",
+  "findings": [
+    "The sole archived file parses as Python and retains Git blob 038c027350dced503d91d7d0a36ee3aed8426d02. It depends on the original Windows export and the unavailable V146 runtime. No result artifact accompanies it. The release notes document unverified elastic autofill references.",
+    "Current side-by-side view construction previously overwrote a fixed-name PNG. The overlay export wrote another fixed-name PNG. Both now publish only on request using the same fresh diagnostics case and record the plotted source hashes and missing states.",
+    "Export rejects changed source bytes. A render failure records FAILED. The archived harness, its release note and the active solver and autofill paths were preserved."
+  ],
+  "physical_model_preflight": "32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity, separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. The archived runtime and native source files are unavailable. No display-backed Windows Tk, ETABS or OpenSees execution was performed."
+}
