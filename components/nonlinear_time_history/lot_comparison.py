@@ -286,11 +286,24 @@ def _study_targets(role, model, member_roles, reviewed_roles, catalog):
             for t in all_targets if t["element_tag"] not in replacements}
 
 
-def check_response_package_source(source, model, hashes, member_roles, lot, reviewed_roles):
+def _source_topology_roles(source, topology_source, model, hashes, member_roles):
+    candidate, digest = topology_source
+    path = source / REQUIRED_SOURCE_FILES[5]
+    connectivity = _json(path)
+    _same(source_sha256(path), hashes[path.name], "topology source connectivity SHA256")
+    return _topology_roles(Path(candidate), digest, model, connectivity, hashes, member_roles)
+
+
+def check_response_package_source(source, model, hashes, member_roles, lot, reviewed_roles, *,
+                                  topology_source=None, include_wall_base_cut=False):
     """Check source lot and roles. [REF docs/source/components/nonlinear_time_history/lot_comparison.py.md]"""
     catalog, _ = _active_settings(source, model, hashes, lot)
     if reviewed_roles is not None:
         _study_targets(lot, model, member_roles, reviewed_roles, catalog)
+    if topology_source is not None:
+        _source_topology_roles(source, topology_source, model, hashes, member_roles)
+    if include_wall_base_cut:
+        _wall_base_edges(model)
 
 
 def _check_study_case(role, orientation, case, targets):
@@ -364,10 +377,7 @@ def _read_lot(folder, role, *, short_trial=False, reviewed_roles=None, topology_
         raise ValueError(f"{role}: invalid staged display_member_roles")
     topology = {}
     if topology_source:
-        connectivity_path = staged / REQUIRED_SOURCE_FILES[5]
-        connectivity = _json(connectivity_path)
-        _same(source_sha256(connectivity_path), hashes[connectivity_path.name], "topology source connectivity SHA256")
-        topology = _topology_roles(*topology_source, model, connectivity, hashes, member_roles)
+        topology = _source_topology_roles(staged, topology_source, model, hashes, member_roles)
     targets = None if reviewed_roles is None else _study_targets(role, model, member_roles, reviewed_roles, catalog)
     for device in catalog:
         obj = device["source_frame"]
@@ -942,12 +952,7 @@ def _wall_cut_row(edges, actions, origin):
                 for tag, coords in edges.items())
 
 
-def _wall_base_cut_rows(orientation, role, case):
-    """Recover signed wall-only base actions about global (0, 0, base Z)."""
-    artifact = "component_accepted_history"
-    if artifact not in case["artifacts"]:
-        raise ValueError("Wall base cut requires a bound accepted component history")
-    data = case["model"]
+def _wall_base_edges(data):
     base = data["base_z_m"]
     if type(base) not in (float, int) or not math.isfinite(base):
         raise ValueError("Invalid source wall base elevation")
@@ -964,6 +969,15 @@ def _wall_base_cut_rows(orientation, role, case):
             edges[str(tag)] = tuple((a + b) / 2 for a, b in zip(*bottom, strict=True))
     if not edges:
         raise ValueError("Source model has no wall edges at its declared base")
+    return origin, edges
+
+
+def _wall_base_cut_rows(orientation, role, case):
+    """Recover signed wall-only base actions about global (0, 0, base Z)."""
+    artifact = "component_accepted_history"
+    if artifact not in case["artifacts"]:
+        raise ValueError("Wall base cut requires a bound accepted component history")
+    origin, edges = _wall_base_edges(case["model"])
 
     common = _case_context(orientation, role, case)
     common.update(recorder_sha256=case["artifacts"][artifact][1],
