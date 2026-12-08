@@ -16,6 +16,7 @@ from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.hyperlink import Hyperlink
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +24,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path  # noqa: E402
-from components.inputs.output_contract import stage_new_report_bundle, style_workbook  # noqa: E402
+from components.inputs.output_contract import inspect_case_manifest, stage_new_report_bundle, style_workbook  # noqa: E402
 from components.nonlinear_time_history.lot_comparison import (  # noqa: E402
     ORIENTATIONS, RESPONSE_RECEIPT_FILE, STATUS_FILE, verify_linked_response_package,
 )
@@ -31,8 +32,9 @@ from tools.build_remaining_literature_list import INDEX, recorded_reading_eviden
 from tools.verify_matched_waveforms import REGISTER  # noqa: E402
 
 
-FILE_TYPES = {".csv", ".docx", ".ebk", ".edb", ".et", ".$et", ".json", ".log", ".md",
-              ".pdf", ".png", ".txt", ".xlsx", ".zip"}
+FILE_TYPES = {".csv", ".docx", ".ebk", ".edb", ".et", ".$et", ".gz", ".json", ".jsonl", ".log",
+              ".md", ".pdf", ".png", ".py", ".txt", ".xlsx", ".zip"}
+CASE_MANIFEST = Path("00_INPUT_SOURCE", "CASE_MANIFEST.json")
 
 
 def _catalog(directory):
@@ -116,6 +118,26 @@ def _response_package_check(receipt, known_files):
     return values, package
 
 
+def _managed_runs(sheet, root, paths):
+    """Index saved manifests with the shared case checker and return artifact owners.
+
+    [REF docs/source/tools/build_thesis_delivery_workbook.py.md]
+    """
+    _append(sheet, ("Run path", "Manifest check", "Output stage", "State", "Case ID", "Solver status",
+                    "Engineering state", "Issues", "Manifest SHA-256", "Manifest"))
+    manifests = {path.parent.parent: path for path in paths if path.parts[-2:] == CASE_MANIFEST.parts}
+    for run, manifest in manifests.items():
+        checked = inspect_case_manifest(run)
+        verified = checked if checked["valid"] else {}
+        _append(sheet, (run.relative_to(root).as_posix(), "VALID" if verified else "CHECK_FAILED",
+                        verified.get("stage"), verified.get("state"), verified.get("case_id"),
+                        verified.get("solver_status", "UNKNOWN"),
+                        verified.get("engineering_acceptance", "NOT_VERIFIED"),
+                        ", ".join(checked["issues"]) or None, checked.get("manifest_sha256"), "Open manifest"),
+                {10: manifest})
+    return manifests
+
+
 def _workbook(evidence, attachments, output, *, verify_packages=False):
     root, evidence_files = _catalog(evidence)
     catalogs = [("Evidence", root, evidence_files)]
@@ -129,19 +151,35 @@ def _workbook(evidence, attachments, output, *, verify_packages=False):
     _append(start, ("Resource", "Where to start", "Scope"))
     for title, path, scope in (
         ("Thesis workflow", "docs/00_THESIS_DELIVERY_INDEX.md", "Transfer, native runs, outputs and open work."),
+        ("Source provenance", "REVIEW_MAIN/00_INPUT_PROVENANCE/REVIEW.md", "EDB and workbook identity, original source and conversion checks."),
+        ("Review register", "07_REVIEW_MAIN/README.md", "Discrepancies, archived evidence and review workflow."),
+        ("Output layout", "docs/OUTPUT_FOLDER_STANDARD.md", "Managed run folders, report locations and compatibility."),
         ("Engineering acceptance", "docs/00_THESIS_ACCEPTANCE_GATES.md", "Independent structural approval criteria."),
         ("Stage 38", "docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md", "Run, publish and verify an accepted XY/YX pair."),
         ("Conventional, FVD and BRB", "docs/source/components/nonlinear_time_history/lot_comparison.py.md",
          "Member and device output definitions and comparison options."),
-        ("Matched records", str(REGISTER.relative_to(ROOT)), "Registered file identity. Use the waveform audit to recheck files."),
-        ("Literature", str(INDEX.relative_to(ROOT)), "Recorded review markers and the use of each source."),
+        ("Matched-record source", str(REGISTER.relative_to(ROOT)), "Registered file identity. Use the waveform audit to recheck files."),
+        ("Master literature index", str(INDEX.relative_to(ROOT)), "Recorded review markers and the use of each source."),
     ):
         _append(start, (title, "Open source", scope), {2: ROOT / path})
-    _append(start, ("Saved runs", "See tab", "Reported endpoints come from the saved JSON. Start markers give no live process status."))
+    known_files = set(evidence_files)
+    local_index = root / "THESIS_EVIDENCE_INDEX.md"
+    if local_index in known_files:
+        _append(start, ("Local evidence index", "Open index", "Saved project workbooks, figures and response packages."),
+                {2: local_index})
+    for title, scope in (
+        ("Saved runs", "Reported endpoints come from saved JSON. Process status requires a live check."),
+        ("Managed runs", "Recorded solver state, engineering state and manifest check. Filter Files by the same run path."),
+        ("Matched records", "Registered components, sampling, end time, PGA and source fingerprint."),
+        ("Literature", "Catalogue reading evidence, citations and relevance."),
+        ("Files", "Browse local project and supplied artifacts, including original and replayed copies."),
+    ):
+        _append(start, (title, "Open sheet", scope))
+        target = start.cell(start.max_row, 2)
+        target.hyperlink = Hyperlink(ref=target.coordinate, location=f"'{title}'!A1")
     if verify_packages:
         _append(start, ("Response packages", "See Saved runs",
                         "Checks lot, archive identity and XY/YX scope. Shows ETABS fingerprints when recorded."))
-    _append(start, ("Files", "See tab", "Browse existing artifacts. Original and replayed copies can both be listed."))
 
     runs = book.create_sheet("Saved runs")
     headers = ("Case path", "Saved status", "Reported XY (s)", "Reported YX (s)", "Receipt", "Status file")
@@ -151,7 +189,6 @@ def _workbook(evidence, attachments, output, *, verify_packages=False):
                     "Recorded ETABS import receipt SHA-256")
         runs.freeze_panes = "C2"
     _append(runs, headers)
-    known_files = set(evidence_files)
     for path in evidence_files:
         if path.name != STATUS_FILE:
             continue
@@ -170,6 +207,9 @@ def _workbook(evidence, attachments, output, *, verify_packages=False):
                 links[9] = package
         _append(runs, values, links)
 
+    managed = book.create_sheet("Managed runs")
+    manifests = _managed_runs(managed, root, evidence_files)
+
     motions = book.create_sheet("Matched records")
     _append(motions, ("Event", "Component", "Registered filename", "Digitization step (s)",
                       "Recorded end (s)", "Matched PGA (g)", "Registered SHA-256"))
@@ -184,13 +224,21 @@ def _workbook(evidence, attachments, output, *, verify_packages=False):
                          row["Authors"], row["DOI"], row["Thesis_relevance"]))
 
     files = book.create_sheet("Files")
-    _append(files, ("Collection", "Type", "File", "Parent folder", "Open"))
+    _append(files, ("Collection", "Type", "File", "Parent folder", "Open", "Run path"))
     for collection, catalog_root, paths in catalogs:
         for path in paths:
             if path == output:
                 continue
-            _append(files, (collection, path.suffix.lower().lstrip("."), path.name,
-                            path.parent.relative_to(catalog_root).as_posix(), "Open file"), {5: path})
+            run = next((parent for parent in path.parents if parent in manifests), None)
+            file_suffix = path.suffix.lower()
+            # Python source artifacts are locatable without launching them through Excel.
+            link_file = file_suffix != ".py"
+            links = {5: path} if link_file else {}
+            if run is not None:
+                links[6] = manifests[run]
+            _append(files, (collection, file_suffix.lstrip("."), path.name,
+                            path.parent.relative_to(catalog_root).as_posix(), "Open file" if link_file else "Path only",
+                            run.relative_to(root).as_posix() if run is not None else None), links)
 
     style_workbook(book)
     for sheet, columns in ((start, (3,)), (papers, (4, 5, 7))):
