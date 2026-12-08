@@ -13,6 +13,8 @@ import tempfile
 import traceback
 
 ROOT = Path(__file__).resolve().parent
+# The launcher also runs in a copied runtime before workbench imports succeed.
+STARTUP_LOGS = Path("09_SOFTWARE_DIAGNOSTICS") / "STARTUP_LOGS"
 
 
 def _log_tail(log):
@@ -64,14 +66,14 @@ def _publish_latest(logs, log):
     pointer = None
     try:
         latest = logs / "LATEST.txt"
-        if _linked(logs) or _linked(latest):
+        if any(_linked(path) for path in (logs.parent, logs, latest)):
             raise OSError("Linked startup log directory or pointer refused")
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
                                          dir=logs, suffix=".latest.tmp",
                                          delete=False) as stream:
             pointer = Path(stream.name)
             stream.write(str(log))
-        if _linked(logs) or _linked(latest):
+        if any(_linked(path) for path in (logs.parent, logs, latest)):
             raise OSError("Linked startup log directory or pointer refused")
         pointer.replace(latest)
     finally:
@@ -99,12 +101,12 @@ def main():
             traceback.print_exc()
             return 1
 
-    logs = ROOT / "Startup_Logs"
+    logs = ROOT / STARTUP_LOGS
     try:
-        if _linked(logs):
-            raise OSError("Linked Startup_Logs directory refused")
-        logs.mkdir(exist_ok=True)
-        stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+        if _linked(logs.parent) or _linked(logs):
+            raise OSError("Linked startup diagnostics directory refused")
+        logs.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d_%H%M%S_%fZ")
         fd, name = tempfile.mkstemp(prefix=f"startup_{stamp}_{os.getpid()}_",
                                     suffix=".log", dir=logs)
     except OSError as exc:

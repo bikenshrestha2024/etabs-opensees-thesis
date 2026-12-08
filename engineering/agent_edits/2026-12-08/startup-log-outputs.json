@@ -1,0 +1,19 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T06:33:22Z",
+  "baseline": "9bc96cd59f903ca9f331b084e5f3356ac495c613",
+  "branch": "fix/20261208-startup-log-outputs",
+  "target_folder": "Startup_Logs",
+  "findings": [
+    "The two tracked V155 logs include an event-loop startup record and a log with FileNotFoundError and NameError tracebacks. Both blobs are preserved.",
+    "The active launcher and direct Tk callback fallback now write under the running runtime's 09_SOFTWARE_DIAGNOSTICS/STARTUP_LOGS. Startup logs have unique UTC-stamped names. The existing advisory pointer format and child statuses are retained.",
+    "The launcher rejects a linked diagnostics parent before spawning. The direct callback rejects a linked output path and falls back to stderr. New diagnostics are ignored in this checkout."
+  ],
+  "verification": {
+    "focused": "45 tests and 37 subtests passed. Covered fresh child processes, copied runtime and historical aliases, path isolation and non-destructive link refusal.",
+    "linux_headless": "The real launcher preserved the Tcl/Tk no-display traceback and exit code 1. LATEST.txt pointed at the new log and was ignored by Git.",
+    "physical_model_preflight": "32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity, separate NBC 105:2025 Table 5-1 seismic weight.",
+    "native_acceptance": "NOT_VERIFIED. No display-backed Windows GUI, native ETABS connection or structural solver run was performed."
+  }
+}

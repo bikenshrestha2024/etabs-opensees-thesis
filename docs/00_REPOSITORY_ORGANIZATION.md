@@ -14,7 +14,7 @@ physical-model and source-data rules are documented under `engineering/rules/`.
 
 ## Repository root review
 
-The root has 36 numbered launchers. Use [`00_READ_FIRST_RUN_ORDER.md`](../00_READ_FIRST_RUN_ORDER.md) for the active route and [`START_HERE.md`](../START_HERE.md) for the saved V138 notes. The startup launcher writes local logs to `Startup_Logs`. It creates a child workbench before a project export is selected.
+The root has 36 numbered launchers. Use [`00_READ_FIRST_RUN_ORDER.md`](../00_READ_FIRST_RUN_ORDER.md) for the active route and [`START_HERE.md`](../START_HERE.md) for the saved V138 notes. The startup launcher writes local logs to `09_SOFTWARE_DIAGNOSTICS/STARTUP_LOGS` under its runtime before a project export is selected. The two historical logs remain under `Startup_Logs/`. [Main GUI guide](programs/01_MAIN_GUI.md)
 
 The organizer (`03`) and folder audit (`04`) resolve the same export owner before writing their indexes. The Stage 38 launcher (`31`) uses the selected export for managed runs. The failed-element trace (`25`) and M0–M6 comparison (`33`) publish complete JSON to a new destination while keeping their existing default filenames. The three-lot comparison also requires a new destination. [Trace guide](programs/20_TRACE_FAILED_ELEMENT.md) · [Comparison guide](programs/27_M0_M6_OUTRIGGER_COMPARISON.md) · [Stage 38 output structure](programs/38_DIRECT_EXISTING_MODEL_NLTHA.md#output-structure-per-run)
 

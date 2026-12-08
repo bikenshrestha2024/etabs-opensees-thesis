@@ -4016,23 +4016,28 @@ class App:
 
 def _report_gui_error(root, error_type, error, traceback_frames):
     """Keep the original Tk callback exception in the current startup log."""
-    from components.shared.repository_paths import runtime_repo_root
-
     log = os.environ.get("OPENSEES_STARTUP_LOG")
     if log:
         # The fresh-process launcher redirects this stream to its open log.
         traceback.print_exception(error_type, error, traceback_frames, file=sys.stderr)
         messagebox.showerror("Interface error", f"{error}\nLog {log}", parent=root)
         return
+
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_layout import canonical_stage_folder
+    from components.shared.repository_paths import runtime_repo_root
+
     runtime = runtime_repo_root(__file__, globals().get("_component_source"))
-    path = runtime / "Startup_Logs" / "callback_errors.log"
+    path = runtime / canonical_stage_folder("SOFTWARE_DIAGNOSTICS") / "STARTUP_LOGS" / "callback_errors.log"
     details = str(error)
     try:
+        require_unlinked_export_path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
+        require_unlinked_export_path(path)
         with path.open("a", encoding="utf-8") as stream:
             traceback.print_exception(error_type, error, traceback_frames, file=stream)
         details += f"\nLog {path}"
-    except OSError:
+    except (OSError, ValueError):
         traceback.print_exception(error_type, error, traceback_frames, file=sys.stderr)
     messagebox.showerror("Interface error", details, parent=root)
 

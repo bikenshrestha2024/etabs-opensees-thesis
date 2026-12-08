@@ -109,6 +109,8 @@ HTML refresh, detailed gravity Excel, assembled mesh view, ID lookup, frame and 
 
 2026-11-26: the main import callback validates the original export-root boundary before writing conversion logs. Case-dependent specialist actions in Import, Linear/Results and Nonlinear use `_launch_selected_tool` and the existing `_model_review_folder` guard, rather than reading an unvalidated entry. Saved source-view actions prefer the selected export, not a previously completed worker from another case. Native solver behavior and model acceptance are unchanged.
 
+Direct Tk callback errors append to `09_SOFTWARE_DIAGNOSTICS/STARTUP_LOGS/callback_errors.log` under the running workbench. The callback checks the output path and its parents for links and falls back to stderr when it cannot write. With the launcher active, callbacks retain the original traceback in the launcher stream. [Startup diagnostics](../../../programs/01_MAIN_GUI.md#startup-diagnostics)
+
 
 2026-11-26: the main Gravity launcher requires successful binding of the selected export manifest by default, avoiding its standalone idle fallback to an unrelated default project. Independent standalone Gravity remains available for explicit manual model selection.
 
