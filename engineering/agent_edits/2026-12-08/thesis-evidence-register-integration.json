@@ -1,0 +1,21 @@
+{
+  "editor": "OpenAI Codex",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "a30cebc788d36ade6788fbbdb9a1bd993465d078",
+  "scope": "Connect the numbered workflow, source-provenance review, tracked registers, saved Stage 38 statuses and local managed diagnostic artifacts through the existing thesis delivery index and private Excel workbook.",
+  "findings": [
+    "Managed diagnostics appeared in the local file listing without a checked manifest index or a common filter for their artifacts.",
+    "The main delivery index focused on the Storey 3/25 reference model. A common navigation table now links each numbered gateway and records the evidence it carries forward."
+  ],
+  "changes": [
+    "The Managed runs sheet uses the shared case manifest inspector. It retains check issues and recorded states and links each artifact through a stable relative run path.",
+    "The workbook links the workflow, source-provenance register, output layout, engineering acceptance, and existing private index. It inventories compressed histories, model scripts and JSON Lines logs and keeps the existing Stage 38 verifier, matched-record register and literature classifier."
+  ],
+  "verification": {
+    "focused_tests": "91 tests and 140 subtests passed. The new fixture checks managed-run and artifact links, reports invalid manifests and prevents an invalid manifest from supplying engineering acceptance.",
+    "private_workbook": "Reopened the workbook and checked 1,538 workbook hyperlinks. It contains 1,498 file rows, 5 structurally valid managed manifests, 30 linked managed artifacts, 12 saved Stage 38 statuses, 16 matched waveform components and 113 literature records.",
+    "verified_response_scope": "Two saved references verified as TRUNCATED_DIAGNOSTIC. These include archived copies, so the number of references does not count distinct native analyses.",
+    "native_engineering_acceptance": "NOT_VERIFIED"
+  },
+  "open_evidence": "Verify the full 40.940 s Kobe XY and YX records and the source-bound FVD and BRB replacement assignments before comparing the three lots. Retain the independent EDB and workbook acceptance requirements in the source-provenance review."
+}

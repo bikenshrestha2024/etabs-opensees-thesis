@@ -1,6 +1,18 @@
 # Thesis workflow and evidence index
 
-Use this page to take the Storey 3/25 reference model from its saved ETABS transfer to a checked OpenSeesPy response package and a conventional/FVD/BRB comparison. The [launcher index](programs/00_PROGRAM_INDEX.md) covers the rest of the workbench, and the [acceptance register](00_THESIS_ACCEPTANCE_GATES.md) governs engineering claims across all M0–M6 variants.
+Use this page to trace the Storey 3/25 reference model from its saved ETABS transfer to an OpenSeesPy response package and a conventional/FVD/BRB comparison. For other models or analysis stages, use the numbered workflow below. The acceptance register governs engineering claims across all M0–M6 variants. [Program index](programs/00_PROGRAM_INDEX.md) · [Engineering acceptance](00_THESIS_ACCEPTANCE_GATES.md)
+
+## Repository workflow
+
+| Folder | Start here | Evidence to carry forward |
+|---|---|---|
+| 01 ETABS | [Source and export](../01_ETABS/README.md) | EDB and workbook identities, load and mass basis, and the export completion record. |
+| 02 OpenSees | [Run and saved output](../02_OPENSEES/README.md) | Selected model, motion pair, solver state, accepted histories and response package. |
+| 03 Integration | [Transfer and comparison](../03_INTEGRATION/README.md) | Bind each comparison to its source and document compatible state, units and scope. |
+| 04 Python | [Active code and verification](../04_PYTHON/README.md) | Active launcher, implementation guide and executed reproducibility checks. |
+| 05 Repository discovery | [Find source and dependencies](../05_AI_TOKEN_SAVING/README.md) | Use the tracked inventory and verified report bundle to locate the active owner. |
+| 06 Research | [Literature and modelling basis](../06_RESEARCH/README.md) | Reading evidence, citation coverage, verified parameters and their limits of application. |
+| 07 Review | [Discrepancies and review outputs](../07_REVIEW_MAIN/README.md) | Manifested saved-case review, issue history and engineering decisions. |
 
 ## Current evidence and next milestone
 
@@ -38,7 +50,7 @@ Follow the transfer and saved-run evidence through [`03_INTEGRATION`](../03_INTE
 
 ## Find supporting resources
 
-Use the [local Excel register generator](source/tools/build_thesis_delivery_workbook.py.md) to browse saved run statuses, the matched record register, literature coverage, and local files in one workbook. Use `--verify-response-packages` to include checked archive scope and links when Windows results arrive. [OpenSees evidence navigation](../02_OPENSEES/README.md#review-saved-runs-and-response-packages)
+Build the private Excel delivery register from the evidence root and any supplied research folder. Use **Saved runs** for Stage 38 statuses, **Managed runs** for checked case manifests, and the matching **Files → Run path** filter for the workbook, figure, log, or report from one run. The same workbook includes the matched-record and literature registers. Pass `--verify-response-packages` to recheck the local archives and show their verified scope. [Excel register generator](source/tools/build_thesis_delivery_workbook.py.md) · [OpenSees evidence navigation](../02_OPENSEES/README.md#review-saved-runs-and-response-packages)
 
 | Resource | Start here |
 |---|---|
