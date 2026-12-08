@@ -1,5 +1,6 @@
 """Exercise real display callbacks with actual PNG I/O and a controlled Tk boundary."""
 import ast
+import datetime
 import inspect
 import sys
 import tempfile
@@ -24,6 +25,26 @@ def callback(launcher, name, scope):
 
 
 class MaterialResultDisplayTests(unittest.TestCase):
+    def test_catalog_export_failure_preserves_last_output_and_skips_native_run(self):
+        from components.inputs.output_contract import safe_component
+
+        previous = Path('prior-bundle')
+        state = {'card': {'profile_id': 'Official_Concrete01'}, 'out': previous, 'busy': False}
+        status, button = Mock(), Mock()
+        export_bundle = Mock(side_effect=OSError('fixture disk failure'))
+        scope = dict(state=state, status=status, runbutton=button, base=Path('material-lab'),
+                     datetime=datetime, export_bundle=export_bundle,
+                     safe_component=safe_component, threading=Mock())
+        callback(material_catalog.launch, 'export', scope)
+        run = callback(material_catalog.launch, 'run', scope)
+        run()
+        export_bundle.assert_called_once()
+        self.assertEqual(state['out'], previous)
+        self.assertFalse(state['busy'])
+        button.configure.assert_not_called()
+        scope['threading'].Thread.assert_not_called()
+        self.assertIn('EXPORT FAILED: fixture disk failure', status.set.call_args.args[0])
+
     def test_missing_or_corrupt_png_retains_previous_result(self):
         for scenario in ("missing", "corrupt", "valid"):
             with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as td:

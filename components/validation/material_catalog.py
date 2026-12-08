@@ -84,27 +84,75 @@ def commands(d,tag=960001):
   lines.extend([uni('SteelMPF',tag,list(MPF),steel,{'fyp','fyn','E0'}),uni('ConcreteCM',tag+1,list(CM),c,{'fpcc','Ec','ft'}),"ops.nDMaterial('FSAM', "+str(tag+2)+", 0.0, "+str(tag)+", "+str(tag)+", "+str(tag+1)+", "+', '.join(repr(v) for v in [p['rho_x'],p['rho_y'],float(fsam['nu']),float(fsam['alpha'])])+")",'# Wall FSAM tag = '+str(tag+2)+'; actual element '+d['wall_formulation']+' requires reviewed geometry, connectivity and macro-fiber layout.'])
  return '\n'.join(lines)
 def export_bundle(d,folder):
- """Write the selected card, parameter provenance CSV and setup script to a folder. [REF docs/source/components/validation/material_catalog.py.md (software rule; no external source)]"""
- # Validate and render all content before creating a fresh output directory.
- # [REF docs/source/components/validation/material_catalog.py.md]
- native_commands=commands(d);rows=parameter_rows(d)
- card_json=json.dumps(d,indent=2,allow_nan=False)
- out=Path(folder);out.mkdir(parents=True,exist_ok=False)
- (out/'Selected_Card.json').write_text(card_json,encoding='utf8')
- with (out/'Parameter_Provenance.csv').open('w',newline='',encoding='utf-8-sig') as f:
-  w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
- text='# Units kN, m, s. Stress MPa converted once to kN/m2.\n# Reference material definitions; no building assignment or approval.\n# '+d['specimen_id']+'\n# Source: '+d['source']+'\ndef define_materials(ops, base_tag=960001):\n'
- text+='    if base_tag != 960001: raise ValueError("Use the exported tag map or regenerate with a different tag")\n'
- text+='\n'.join('    '+line for line in native_commands.splitlines())+'\n'
- (out/'Native_Materials_kN_m.py').write_text(text,encoding='utf8')
- (out/'Basis.md').write_text('# '+d['specimen_id']+'\n\n'+d['parameter_basis']+'\n\n'+FORMULAS[d['model']]+'\n\nSource: '+d['source']+'\nLocator: '+d['citation']+'\n\nNo experimental equivalence or project approval is inferred. This export does not set nonlinear_parameters_reviewed or change the building configuration.\n',encoding='utf8')
- return out
+    """Stage the reference bundle and publish its manifest last. [REF docs/source/components/validation/material_catalog.py.md]"""
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_contract import stage_new_report_bundle
+    from components.shared.file_hashing import sha256_file
+
+    native_commands = commands(d)
+    rows = parameter_rows(d)
+    card_json = json.dumps(d, indent=2, allow_nan=False)
+    script = "\n".join([
+        '# Units kN, m, s. Stress MPa converted once to kN/m2.',
+        '# Reference material definitions; no building assignment or approval.',
+        *('# ' + line for line in f"{d['specimen_id']}\nSource: {d['source']}".splitlines()),
+        'def define_materials(ops, base_tag=960001):',
+        '    if base_tag != 960001: raise ValueError("Use the exported tag map or regenerate with a different tag")',
+        *('    ' + line for line in native_commands.splitlines()),
+        '',
+    ])
+    basis = "\n".join([
+        '# ' + d['specimen_id'], '', d['parameter_basis'], '', FORMULAS[d['model']], '',
+        'Source: ' + d['source'], 'Locator: ' + d['citation'], '',
+        'No experimental equivalence or project approval is inferred. This export does not set '
+        'nonlinear_parameters_reviewed or change the building configuration.', '',
+    ])
+
+    out = Path(folder)
+    target = require_unlinked_export_path(out)
+    target.mkdir(parents=True, exist_ok=False)
+    artifacts = (
+        'Selected_Card.json', 'Parameter_Provenance.csv', 'Native_Materials_kN_m.py', 'Basis.md',
+    )
+    manifest_name = 'BUNDLE_MANIFEST.json'
+    # Keep staged paths short inside long Windows project export paths.
+    staging_names = ('c.json', 'p.csv', 'm.py', 'b.md', 'i.json')
+    with stage_new_report_bundle(target, (*artifacts, manifest_name),
+                                 staging_filenames=staging_names) as (_, staged):
+        card_path, provenance_path, script_path, basis_path, manifest_path = (
+            staged / name for name in staging_names
+        )
+        card_path.write_text(card_json, encoding='utf-8', newline='\n')
+        with provenance_path.open('w', newline='', encoding='utf-8-sig') as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+        script_path.write_text(script, encoding='utf-8', newline='\n')
+        basis_path.write_text(basis, encoding='utf-8', newline='\n')
+        manifest = {
+            'schema': 'MATERIAL_PROFILE_BUNDLE_V1',
+            'profile_id': d.get('profile_id'),
+            'model': d['model'],
+            'status': 'PREFLIGHT_ONLY_NO_SOLVER_RUN',
+            'engineering_acceptance': 'NOT_VERIFIED',
+            'project_transfer_approved': False,
+            'artifact_sha256': {
+                name: sha256_file(path) for name, path in zip(
+                    artifacts, (card_path, provenance_path, script_path, basis_path), strict=True,
+                )
+            },
+        }
+        with manifest_path.open('x', encoding='utf-8', newline='\n') as stream:
+            json.dump(manifest, stream, indent=2, sort_keys=True, allow_nan=False)
+            stream.write('\n')
+    return out
 
 def launch(parent,folder=None):
  """Open the literature materials and parameter setup window. [REF docs/source/components/validation/material_catalog.py.md (software rule; no external source)]"""
  import tkinter as tk
  from tkinter import ttk,filedialog,messagebox
  import os,subprocess,sys,threading
+ from components.inputs.output_contract import safe_component
  from components.inputs.output_layout import material_lab_destination
  win=tk.Toplevel(parent);win.title('Literature materials / exact parameters / research setup - V159');win.geometry('1250x850');base=material_lab_destination(folder,'literature_material_profiles',repository_root=ROOT);entries=profiles();model=tk.StringVar(value='Concrete01');choice=tk.StringVar();status=tk.StringVar();bar=ttk.Frame(win);bar.pack(fill='x')
  ttk.Label(bar,text='Formulation').pack(side='left');models=ttk.Combobox(bar,textvariable=model,values=list(FORMULAS),state='readonly',width=20);models.pack(side='left');select=ttk.Combobox(bar,textvariable=choice,state='readonly',width=75);select.pack(side='left',fill='x',expand=True)
@@ -120,13 +168,22 @@ def launch(parent,folder=None):
   valid=[e['id'] for e in entries if e['model']==model.get()];select.configure(values=valid);choice.set(next((v for v in valid if not v.startswith('M30_')),valid[0]));load()
  models.bind('<<ComboboxSelected>>',change);select.bind('<<ComboboxSelected>>',load)
  def export():
-  out=export_bundle(state['card'],base/state['card']['profile_id']/datetime.datetime.now().strftime('Export_%Y%m%d_%H%M%S_%f'));state['out']=out;status.set('Exported exact inputs and native definitions: '+str(out));return out
+  try:
+   profile_id=safe_component(state['card']['profile_id'])
+   destination=base/profile_id/datetime.datetime.now().strftime('Export_%Y%m%d_%H%M%S_%f')
+   out=export_bundle(state['card'],destination)
+  except (OSError,ValueError,RuntimeError) as exc:
+   status.set('EXPORT FAILED: '+str(exc))
+   return None
+  state['out']=out;status.set('Exported exact inputs and native definitions: '+str(out));return out
  def tune():
   from components.validation.parameter_gui import launch as setup
   setup(win,folder,initial_card=state['card'])
  def run():
   if state['busy']:return
-  out=export();used_card=json.loads(json.dumps(state['card']));state['busy']=True;runbutton.configure(state='disabled');status.set('Running isolated native '+state['card']['model']+'; source values retained in Selected_Card.json')
+  out=export()
+  if out is None:return
+  used_card=json.loads(json.dumps(state['card']));state['busy']=True;runbutton.configure(state='disabled');status.set('Running isolated native '+state['card']['model']+'; source values retained in Selected_Card.json')
   def worker():
    try:
     proc=subprocess.run([sys.executable,'-u','-m','components.validation.parameter_studies',str(out/'Selected_Card.json'),str(out)],cwd=ROOT,capture_output=True,text=True,encoding='utf8',errors='replace',creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
