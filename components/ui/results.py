@@ -1,6 +1,7 @@
 """Distinct library, device guidance and persisted analysis viewers."""
 
 __release__ = '134'
+from hashlib import sha256
 from pathlib import Path
 import json,csv,tkinter as tk
 from tkinter import ttk,messagebox,filedialog
@@ -129,7 +130,7 @@ def _saved_modal_result_data(folder, state):
                 inferred = default_state or next((x[-3:].upper() for x in p.parts if x.upper() in
                                                   ("MODAL_ULS", "MODAL_SLS")), "")
                 try:
-                    data, _ = read_saved_modal_result(p, case_manifest=run)
+                    data, content = read_saved_modal_result(p, case_manifest=run)
                     mtime = p.stat().st_mtime_ns
                 except (ValueError, OSError):
                     continue
@@ -138,8 +139,62 @@ def _saved_modal_result_data(folder, state):
                     continue
                 rank = (mtime, str(p))
                 if best is None or rank > best[0]:
-                    best = (rank, p, data)
-    return (None, None) if best is None else (best[1], best[2])
+                    best = (rank, p, data, sha256(content).hexdigest())
+    return (None, None, None) if best is None else best[1:]
+
+
+def _export_modal_comparison(folder, figure, saved, filename):
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_contract import (
+        atomic_json, create_case_run, read_saved_modal_result, record_case_status,
+    )
+    from components.inputs.output_layout import export_root_for
+    from components.shared.file_hashing import sha256_file
+
+    owner = export_root_for(require_unlinked_export_path(folder))
+    sources = {}
+    for state, (path, result, digest) in saved.items():
+        if path is None or not result['rows']:
+            continue
+        _, content = read_saved_modal_result(path)
+        if sha256(content).hexdigest() != digest:
+            raise ValueError(f'Reopen the comparison before exporting. The {state} result has changed.')
+        sources[state] = {'path': path.relative_to(owner).as_posix(), 'sha256': digest}
+    if not sources:
+        raise ValueError('No saved modal rows to export')
+
+    run = create_case_run(owner, 'SOFTWARE_DIAGNOSTICS', 'MODAL_COMPARISON', state='SOURCE_ONLY')
+    output = run / '04_FIGURES' / filename
+    try:
+        figure.savefig(output, dpi=180)
+        atomic_json(run / '02_RESULTS' / 'Modal_Comparison.json', {
+            'schema': 'SAVED_MODAL_COMPARISON_V1',
+            'assessment': 'SAVED_RESULT_REPORT_ONLY',
+            'engineering_acceptance': 'NOT_VERIFIED',
+            'sources': sources,
+            'missing_states': [state for state in ('ULS', 'SLS') if state not in sources],
+            'figure': output.relative_to(run).as_posix(),
+            'figure_sha256': sha256_file(output),
+        })
+    except (OSError, ValueError, RuntimeError):
+        record_case_status(run, 'FAILED', message='Modal comparison export failed.')
+        raise
+    record_case_status(run, 'PREFLIGHT_ONLY_NO_SOLVER_RUN', message='Saved modal comparison only.')
+    return output
+
+
+def _modal_export_button(frame, window, folder, figure, saved, filename):
+    def export():
+        try:
+            output = _export_modal_comparison(folder, figure, saved, filename)
+        except (OSError, ValueError, RuntimeError) as exc:
+            messagebox.showerror('Modal comparison export', str(exc), parent=window)
+        else:
+            messagebox.showinfo('Modal comparison export', str(output), parent=window)
+
+    available = any(path is not None and result['rows'] for path, result, _ in saved.values())
+    ttk.Button(frame, text='Export comparison PNG', command=export,
+               state='normal' if available else 'disabled').pack(anchor='w')
 
 
 def modal_results(parent,folder):
@@ -147,38 +202,35 @@ def modal_results(parent,folder):
     from matplotlib.figure import Figure
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg,NavigationToolbar2Tk
     folder=Path(folder)
-    from components.inputs.project_workbooks import analysis_output_folder
     export_folder=next((path for path in (folder,*folder.parents)
                         if (path/'OpenSees_Element_Connectivity.json').is_file()),None)
-    saved = {state: _saved_modal_result_data(export_folder or folder, state)
+    source = export_folder or folder
+    saved = {state: _saved_modal_result_data(source, state)
              for state in ("ULS", "SLS")}
     win=tk.Toplevel(parent);win.title('Modal audit results — ULS / SLS');win.geometry('1160x760')
-    ttk.Button(win,text='Open ULS / SLS comparison chart',command=lambda:modal_comparison(win,folder)).pack(anchor='w')
+    ttk.Button(win,text='Open ULS / SLS comparison chart',command=lambda:modal_comparison(win,source)).pack(anchor='w')
     tabs=ttk.Notebook(win);tabs.pack(fill='both',expand=True)
     compare_frame=ttk.Frame(tabs);tabs.add(compare_frame,text='ULS / SLS comparison')
     compare_fig=Figure(figsize=(11,5),layout='constrained');compare_axes=compare_fig.subplots(1,2)
     for state,style in [('ULS','-'),('SLS','--')]:
-        reference, result = saved[state]
-        if reference is not None:
+        reference, result, _ = saved[state]
+        if reference is not None and result['rows']:
             records=result['rows'];modes=[r['mode'] for r in records]
             compare_axes[0].plot(modes,[r['period_s'] for r in records],ls=style,label=state)
             for key,label,color in [('UX_cumulative_percent','X','tab:blue'),('UY_cumulative_percent','Y','tab:orange'),('RZ_cumulative_percent','Rz','tab:green')]:compare_axes[1].plot(modes,[r.get(key,0) or 0 for r in records],ls=style,color=color,label=state+' '+label)
+    missing = [state for state, (path, result, _) in saved.items() if path is None or not result['rows']]
+    if missing:
+        compare_fig.suptitle('Missing saved modal results: ' + ', '.join(missing))
     compare_axes[0].set(title='ULS / SLS eigenperiod comparison',xlabel='Mode',ylabel='Period (s)');compare_axes[1].set(title='ULS / SLS cumulative participation',xlabel='Mode',ylabel='Participation (%)',ylim=(0,105));compare_axes[1].axhline(90,color='black',ls=':')
     for ax in compare_axes:
         ax.grid(alpha=.25)
         if ax.lines:ax.legend()
     compare_chart=FigureCanvasTkAgg(compare_fig,master=compare_frame);compare_chart.get_tk_widget().pack(fill='both',expand=True);NavigationToolbar2Tk(compare_chart,compare_frame)
-    def export_comparison():
-        from components.inputs.output_layout import export_root_for
-        out=export_root_for(folder)/"04_MODAL"/"REVIEW_SNAPSHOTS"
-        out.mkdir(parents=True,exist_ok=True)
-        compare_fig.savefig(out/"Modal_Comparison_V146.png",dpi=180)
-        messagebox.showinfo("Modal comparison export",str(out/"Modal_Comparison_V146.png"),parent=win)
-    ttk.Button(compare_frame,text='Export comparison PNG',command=export_comparison).pack(anchor='w')
+    _modal_export_button(compare_frame,win,source,compare_fig,saved,'Modal_Comparison_V146.png')
     for state in ('ULS','SLS'):
         frame=ttk.Frame(tabs);tabs.add(frame,text=state+' modal audit')
-        path, result = saved[state]
-        if path is None:
+        path, result, _ = saved[state]
+        if path is None or not result['rows']:
             ttk.Label(frame,text=f'No saved {state} modal result — missing is NOT zero response. Run this stiffness case to populate the tab.').pack()
             continue
         rows=result['rows']
@@ -305,12 +357,12 @@ def modal_comparison(parent,folder):
     """Plot ULS and SLS modal periods from saved modal results. [REF docs/source/components/ui/results.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     from matplotlib.figure import Figure
     from OpenSees_Research_UI_V123 import embed_figures
-    import tkinter as tk
     win=tk.Toplevel(parent);win.title('ULS then SLS modal comparison');win.geometry('1200x750')
     fig=Figure(figsize=(12,7),layout='constrained');axes=fig.subplots(2,2,sharex='row')
+    saved = {state: _saved_modal_result_data(folder, state) for state in ('ULS', 'SLS')}
     for col,state in enumerate(('ULS','SLS')):
-        path, result = _saved_modal_result_data(folder,state)
-        if path is None:
+        path, result, _ = saved[state]
+        if path is None or not result['rows']:
             axes[0,col].text(.1,.5,'No saved '+state+' modal result — NOT ZERO RESPONSE',
                              transform=axes[0,col].transAxes)
             continue
@@ -320,9 +372,6 @@ def modal_comparison(parent,folder):
         axes[1,col].set(xlabel='Mode',ylabel='Cumulative participation (%)',ylim=(0,105));axes[1,col].axhline(90,color='black',ls='--');axes[1,col].legend()
     for row in axes:
         for ax in row:ax.grid(alpha=.25)
+    _modal_export_button(win,win,folder,fig,saved,'Modal_ULS_SLS_Comparison_V143.png')
     embed_figures(win,[('ULS left / SLS right',fig)])
-    from components.inputs.output_layout import export_root_for
-    output=export_root_for(folder)/'04_MODAL'/'REVIEW_SNAPSHOTS'
-    output.mkdir(parents=True,exist_ok=True)
-    fig.savefig(output/'Modal_ULS_SLS_Comparison_V143.png',dpi=180)
     return win
