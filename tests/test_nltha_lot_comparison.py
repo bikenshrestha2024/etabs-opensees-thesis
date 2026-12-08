@@ -632,6 +632,69 @@ def test_stage38_refuses_to_package_active_pair(lots, tmp_path, capsys):
     assert not package.exists()
 
 
+@pytest.mark.parametrize("lots,short", [(None, False), ("short", True)], indirect=["lots"])
+def test_stage38_verifies_published_package_after_move(lots, short, tmp_path, capsys):
+    from components.nonlinear_time_history import direct_existing_model
+
+    results = lots[0]
+    _bound_member_history(results)
+    package = tmp_path / "Checked_Responses.zip"
+    direct_existing_model.main(["--package-results", str(results), "--response-package", str(package)])
+    receipt_path = results / "NLTHA_Response_Package.json"
+    saved_receipt = receipt_path.read_bytes()
+    args = ["--verify-package-results", str(results)]
+    verdict = direct_existing_model.main(args)
+    assert verdict["status"] == "RESPONSE_PACKAGE_VERIFIED"
+    assert verdict["comparison_scope"] == ("TRUNCATED_DIAGNOSTIC" if short else "FULL_RECORD_NUMERICAL_SCREEN")
+    assert verdict["orientation_endpoints_s"] == {"XY": .01, "YX": .01}
+
+    moved = package.rename(tmp_path / "Transferred ZIP.zip")
+    args.extend(("--response-package", str(moved)))
+    assert direct_existing_model.main(args)["response_package_sha256"] == source_sha256(moved)
+    assert receipt_path.read_bytes() == saved_receipt
+
+    solver_status = results / "DIRECT_EXISTING_NLTHA_STATUS.json"
+    original = solver_status.read_bytes()
+    _edit(solver_status, note="changed after publication")
+    with pytest.raises(SystemExit):
+        direct_existing_model.main(args)
+    assert "solver-status SHA256" in capsys.readouterr().err
+    solver_status.write_bytes(original)
+
+    with moved.open("ab") as stream:
+        stream.write(b"trailing bytes")
+    with pytest.raises(SystemExit):
+        direct_existing_model.main(args)
+    assert "response ZIP SHA256" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("field,new_value", [
+    ("accepted_history_sha256", "0" * 64),
+    ("analyzed_duration_s", .005),
+])
+def test_stage38_verifier_binds_each_orientation_to_saved_status(lots, tmp_path, capsys, field, new_value):
+    from zipfile import ZipFile
+
+    from components.nonlinear_time_history import direct_existing_model
+
+    results = lots[0]
+    _bound_member_history(results)
+    package = tmp_path / "Checked_Responses.zip"
+    direct_existing_model.main(["--package-results", str(results), "--response-package", str(package)])
+    with ZipFile(package) as archive:
+        members = {name: archive.read(name) for name in archive.namelist()}
+    manifest = json.loads(members["manifest.json"])
+    next(case for case in manifest["cases"] if case["orientation"] == "YX")[field] = new_value
+    members["manifest.json"] = json.dumps(manifest)
+    with ZipFile(package, "w") as archive:
+        for name, value in members.items():
+            archive.writestr(name, value)
+    _edit(results / "NLTHA_Response_Package.json", response_package_sha256=source_sha256(package))
+    with pytest.raises(SystemExit):
+        direct_existing_model.main(["--verify-package-results", str(results)])
+    assert "YX response ZIP" in capsys.readouterr().err
+
+
 def test_stage38_receipt_write_failure_allows_same_destination_retry(lots, tmp_path, monkeypatch, capsys):
     from components.nonlinear_time_history import direct_existing_model
 

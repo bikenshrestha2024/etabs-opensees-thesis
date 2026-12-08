@@ -58,6 +58,11 @@ _PACKAGE_TABLES = ("coverage", "building_history", "component_history", "device_
                    "device_demands", "response_curves")
 MISSING_VARIANT_IDS = {"", "NONE", "N/A", "UNASSIGNED", "UNKNOWN", "UNSPECIFIED", "UNVERIFIED"}
 STATUS_FILE = "DIRECT_EXISTING_NLTHA_STATUS.json"
+RESPONSE_RECEIPT_FILE = "NLTHA_Response_Package.json"
+COMPLETED_PACKAGE_SCOPES = {
+    "EXPLORATORY_FULL_DURATION_NUMERICAL_SCREEN": "FULL_RECORD_NUMERICAL_SCREEN",
+    "EXPLORATORY_TRUNCATED_TRIAL_ONLY": "TRUNCATED_DIAGNOSTIC",
+}
 PREFLIGHT_FILE = "DIRECT_EXISTING_NLTHA_SOURCE_AND_SECTION_BASIS.json"
 HISTORY_FILE = "Building_Nonlinear_history.csv"
 SUMMARY_FILE = "Case_Summary.json"
@@ -97,16 +102,20 @@ def _unique_fields(pairs):
 
 
 def _json(path):
+    return _json_evidence(path.read_bytes(), path.name)
+
+
+def _json_evidence(payload, name):
     def reject_constant(value):
         raise ValueError(f"Nonfinite JSON constant {value}")
 
     try:
-        result = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=_unique_fields,
+        result = json.loads(payload.decode("utf-8-sig"), object_pairs_hook=_unique_fields,
                             parse_constant=reject_constant)
     except (UnicodeError, ValueError) as exc:
-        raise ValueError(f"Invalid JSON evidence in {path.name}: {exc}") from exc
+        raise ValueError(f"Invalid JSON evidence in {name}: {exc}") from exc
     if not isinstance(result, dict):
-        raise ValueError(f"Expected a JSON object in {path.name}")
+        raise ValueError(f"Expected a JSON object in {name}")
     return result
 
 
@@ -119,6 +128,60 @@ def _measure(value, description):
     if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
         raise ValueError(f"Invalid {description}")
     return value
+
+
+def verify_linked_response_package(results, package=None):
+    """Verify a published Stage 38 receipt and ZIP. [REF docs/source/components/nonlinear_time_history/lot_comparison.py.md]"""
+    folder = Path(results).expanduser().resolve()
+    receipt = _json(folder / RESPONSE_RECEIPT_FILE)
+    role = receipt.get("lot")
+    if receipt.get("status") != "RESPONSE_PACKAGE_PUBLISHED" or role not in ROLES:
+        raise ValueError("Expected a published single-lot Stage 38 receipt")
+    saved_bytes = (folder / STATUS_FILE).read_bytes()
+    _same(hashlib.sha256(saved_bytes).hexdigest(), receipt.get("solver_status_sha256"), "solver-status SHA256")
+    saved = _json_evidence(saved_bytes, STATUS_FILE)
+    scope = COMPLETED_PACKAGE_SCOPES.get(saved.get("status"))
+    if scope is None or saved.get("native_solver_executed") is not True:
+        raise ValueError("The linked solver status requires completed Stage 38 XY/YX results")
+    package = Path(package if package is not None else receipt["response_package_path"]).expanduser().resolve()
+    with package.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        _same(digest, receipt.get("response_package_sha256"), "response ZIP SHA256")
+        with ZipFile(stream) as archive:
+            name = "manifest.json"
+            _same(archive.namelist().count(name), 1, "response ZIP manifest count")
+            manifest = _json_evidence(archive.read(name), name)
+
+    _same((manifest.get("schema"), manifest.get("report_scope"), manifest.get("lot"),
+           manifest.get("comparison_scope")),
+          ("nltha-response-package-v1", "SINGLE_LOT", role, scope), "response ZIP schema, lot or scope")
+    checked = saved["independently_checked_case_histories"]
+    by_orientation = {case["orientation"]: case for case in manifest["cases"]}
+    _same((set(checked), len(manifest["cases"]), set(by_orientation)),
+          (set(ORIENTATIONS), len(ORIENTATIONS), set(ORIENTATIONS)), "response ZIP XY/YX evidence")
+    identity_fields = ("source_model_sha256", "record_pair_sha256", "case_summary_sha256")
+    duration = _measure(manifest["analyzed_duration_s"], "response ZIP duration")
+    short_trial = scope == "TRUNCATED_DIAGNOSTIC"
+    endpoints = {}
+    for orientation in ORIENTATIONS:
+        recorded, case = checked[orientation], by_orientation[orientation]
+        endpoint = _measure(recorded["last_time_s"], f"{orientation} saved endpoint")
+        requested = _measure(recorded["requested_duration_s"], f"{orientation} requested duration")
+        full_duration = _measure(recorded["full_record_duration_s"], f"{orientation} full-record duration")
+        archived_endpoint = _measure(case["analyzed_duration_s"], f"{orientation} response ZIP endpoint")
+        _same((case["lot"], case["accepted_history_sha256"], archived_endpoint,
+               *(case[key] for key in identity_fields)),
+              (role, recorded["history_sha256"], endpoint, *(recorded[key] for key in identity_fields)),
+              f"{orientation} response ZIP identity or endpoint")
+        scope_matches = (endpoint < full_duration - HISTORY_TIME_TOLERANCE_S if short_trial else
+                         abs(endpoint - full_duration) <= HISTORY_TIME_TOLERANCE_S)
+        if (endpoint <= 0 or abs(endpoint - duration) > HISTORY_TIME_TOLERANCE_S
+                or abs(endpoint - requested) > HISTORY_TIME_TOLERANCE_S or not scope_matches):
+            raise ValueError(f"{orientation} response ZIP duration differs from the saved analysis scope")
+        endpoints[orientation] = endpoint
+    return dict(status="RESPONSE_PACKAGE_VERIFIED", lot=role, comparison_scope=scope,
+                orientation_endpoints_s=endpoints, response_package_path=str(package),
+                response_package_sha256=digest, solver_status_sha256=receipt["solver_status_sha256"])
 
 
 def _registered_pair(preflight, config):
