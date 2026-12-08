@@ -69,7 +69,7 @@ The curated master catalog includes **103 indexed records** (L001-L103) as of 20
 - [Uncatalogued DOIs](UNCATALOGUED_DOIS.csv) — source-discovered DOIs not yet matched to an individually verified master record; these require bibliographic review
 - [Scan coverage](CODE_CITATION_SCAN_SCOPE.json) — actual counts, scope and exclusions
 - [Offline scanner](tools/audit_source_citations.py) — run from Python 3.12 with no third-party dependencies
-- [Automated workflow](../.github/workflows/literature-citation-audit.yml) — scans active tracked code/research text on relevant main-branch pushes; commits **only generated text indexes**, not PDFs
+- [Automated workflow](../.github/workflows/literature-citation-audit.yml) — scans active tracked code and research text on relevant `main` pushes and publishes generated text indexes as a review artifact. A reviewed pull request can integrate any changes.
 
 Each classification folder contains both the curated human-facing README and an automatically generated CODE_REFERENCES.md with code locations. This automated scan catches DOI/URL literal citations; full author-year references, incomplete/malformed DOI strings, inaccessible content and paper citations embedded only in figures still require manual review.
 
@@ -96,10 +96,12 @@ The GitHub Actions scanner completed an active-text scan of **844 tracked source
 **Private local audit command** (run from the repository root after copying original PDFs into a private directory):
 
 ```powershell
-python LITERATURE/tools/audit_private_pdf_uploads.py "D:\\Thesis\\PRIVATE_LITERATURE_PDFS" --output "D:\\Thesis\\PRIVATE_LITERATURE_AUDIT\\pdf_sha256_manifest.json"
+python LITERATURE/tools/audit_private_pdf_uploads.py "D:/Thesis/PRIVATE_LITERATURE_PDFS" --output "D:/Thesis/PRIVATE_LITERATURE_AUDIT/pdf_sha256_manifest.json"
 ```
 
-The private hash JSON must not be committed to public GitHub. File equality is established by identical SHA256 values; publication identity by title/DOI, potentially with different editions or bytes. The current intake's repeated titles are duplicate **candidates**, not proven byte-for-byte duplicates. For each public reference record, DOI and landing page can be committed; a PDF download or user-upload alone never implies public redistribution rights.
+The audit writes `pdf_sha256_manifest.json` atomically at the selected destination. Its existing `THESIS_PRIVATE_PDF_SHA256_AUDIT_V1` schema includes the local source folder, file names, byte sizes, SHA-256 digests, PDF signature checks and groups of identical files. The audit skips linked entries and refuses report paths that alias an inventoried PDF. If a selected file changes during its read, the audit exits without publishing a new manifest.
+
+Keep the manifest and source PDFs in private storage. Use the digest for byte identity and review the title, DOI and edition for publication identity. A PDF signature check only covers the opening bytes. [Citation and PDF policy](CITATION_AND_PDF_POLICY.md)
 
 - [NLTHA readiness reference map (2026-11-28)](../docs/NLTHA_READINESS_REFERENCE_MAP_20261128.md): 16 readiness checks mapped to NBC 105:2025 clauses and the indexed uploads.
 
