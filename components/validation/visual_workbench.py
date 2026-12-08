@@ -152,6 +152,15 @@ def _playback_rows(parent,rows,xlabel,ylabel,title):
   except Exception as e:messagebox.showerror('GIF export',str(e),parent=win)
  ttk.Button(bar,text='Export GIF',command=gif).pack(side='left');show(0);win.protocol('WM_DELETE_WINDOW',lambda:(pause(),win.destroy()));return win
 
+def _wall_plot_path(results):
+    results = Path(results)
+    if results.name == '02_RESULTS':
+        managed = results.parent / '04_FIGURES' / 'Walls' / 'wall_diagnostics.png'
+        if managed.is_file():
+            return managed
+    return results / 'Walls' / 'wall_diagnostics.png'
+
+
 def launch(parent=None, folder=None):
  """Open the visual material workbench window. [REF docs/source/components/validation/visual_workbench.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
  import tkinter as tk
@@ -218,7 +227,7 @@ def launch(parent=None, folder=None):
  wallframe=frames['Walls'];ttk.Label(wallframe,text='SFI-MVLEM-3D (2021) / E-SFI-MVLEM-3D (2023) and Lu layered-shell route. E-SFI and original SFI patch attempts are reported separately; original SFI may fail convergence and must not be labelled validated. Short diagnostics and full experimental reproduction have different status.',wraplength=1100).pack(fill='x',padx=10,pady=12)
  ttk.Button(wallframe,text='Open wall validation workbench / graphs / specimen sources',command=lambda:__import__('OpenSees_Wall_Validation_V147').launch(win)).pack(anchor='w',padx=10)
  def wall_plot():
-  f=Path(output.get())/'Walls/wall_diagnostics.png'
+  f=_wall_plot_path(output.get())
   if not f.exists():messagebox.showinfo('Wall diagnostics','Run all native diagnostics first.',parent=win);return
   from PIL import Image,ImageTk
   panel=tk.Toplevel(win);panel.title('Wall diagnostics - short numerical runs, not validation PASS');im=Image.open(f);im.thumbnail((1150,700));photo=ImageTk.PhotoImage(im);label=ttk.Label(panel,image=photo);label.image=photo;label.pack()

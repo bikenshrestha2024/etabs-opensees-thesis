@@ -28,3 +28,5 @@ python -m components.validation.visual_materials --project /path/to/export --wal
 Omit `--project` for a standalone run. `--output` still accepts an explicit fresh directory and writes the existing V149 filenames there. The runner refuses reused or linked output directories. A failed or partial numerical run exits `1`; when a report could be written, it retains the individual case outcomes. The case manifest tracks execution separately from engineering acceptance.
 
 The GUI captures native process output under `01_LOGS/`. New measured overlays and metrics are saved under a separate `MATERIAL_REFERENCE_COMPARISON` run in `05_COMPARISONS/`. Wall playback reads the saved CSV in memory. The saved validation files remain available at their original paths.
+
+The `Verification_V150` audit checks the saved material and wall diagnostics and can publish a managed copy that this GUI can open. Its report retains the short E-SFI and Lu results and the original SFI gravity failure. [V150 archive audit](../source/tools/audit_material_validation_archive.py.md)
