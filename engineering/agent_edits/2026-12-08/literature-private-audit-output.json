@@ -23,6 +23,7 @@
   "verification": {
     "independent_review": "Verifier blob d2aaff304cba6ea5f59e17770296714d73f5ee47 cleared all seven synthetic PDF tests. Symlink substitution and Windows path-versus-descriptor timestamp semantics have specific regression coverage.",
     "software_checks": "152 focused tests and 252 subtests passed. Strict active-repository and integrated static audits passed. Citation, NLTHA source-use and verified-value register checks were current after generation.",
+    "combined_revision": "Regenerated the public indexes after incorporating b6f7a1a5. The final scanner found 3,420 occurrence rows and 59 unmatched DOI strings. All three register checks and nine focused PDF/citation tests passed on the combined tree.",
     "project_inventory": "The exported UTF-8 BOM coverage CSV and project inventory JSON agreed for all 113 master catalogue rows. The run manifest reported engineering acceptance NOT_VERIFIED.",
     "private_scope": "Verification used synthetic files for the private PDF audit. No private source PDFs or generated private manifests were added."
   },
