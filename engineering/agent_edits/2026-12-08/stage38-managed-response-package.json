@@ -7,6 +7,7 @@
   "verification": {
     "regression": "Before implementation, the CLI treated auto as an invalid ZIP path. The regressions cover new and saved publication, receipt verification, unmanaged output, and mismatched model identity.",
     "focused_tests": "115 tests and 200 subtests passed.",
+    "saved_native_replay": "In a temporary managed directory, both archived Kobe orientations verified through 0.050 s. All six uncompressed archive members were byte-identical to the previous diagnostic package.",
     "native_workflow_status": "The Windows result was unavailable for fresh verification. Last observed conventional Kobe XY was 0.225 s of 40.940 s. No saved full XY/YX endpoint was confirmed."
   },
   "literature": {
