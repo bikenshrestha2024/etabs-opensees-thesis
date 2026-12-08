@@ -2,6 +2,7 @@
 import pathlib
 import ast
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -109,6 +110,31 @@ class DiscoveryTests(unittest.TestCase):
                 self.assertEqual(summary["tracked_files"], 1)
                 self.assertEqual(summary["acceptance"]["S2_COMPLETE_SEMANTIC_REVIEW"], "NOT_VERIFIED")
                 self.assertEqual(len(list(output.iterdir())), 8)
+
+            copied = workspace / "copied-discovery"
+            shutil.copytree(output, copied)
+            verify = [sys.executable, str(script), "--verify-bundle", str(copied)]
+            checked = subprocess.run(verify, cwd=workspace, capture_output=True, text=True, timeout=10)
+            self.assertEqual(checked.returncode, 0, checked.stderr)
+            verdict = json.loads(checked.stdout)
+            self.assertEqual(verdict["head"], head)
+            self.assertEqual(verdict["verified_report_files"], 7)
+
+            inventory = copied / "TRACKED_INVENTORY.csv"
+            with inventory.open("ab") as stream:
+                stream.write(b"changed")
+            checked = subprocess.run(verify, cwd=workspace, capture_output=True, text=True, timeout=10)
+            self.assertNotEqual(checked.returncode, 0)
+            self.assertIn("TRACKED_INVENTORY.csv", checked.stderr)
+            self.assertIn("SHA-256", checked.stderr)
+
+            legacy_summary = copied / "DISCOVERY_SUMMARY.json"
+            payload = json.loads(legacy_summary.read_text(encoding="utf-8"))
+            payload.pop("report_files_sha256")
+            legacy_summary.write_text(json.dumps(payload), encoding="utf-8")
+            checked = subprocess.run(verify, cwd=workspace, capture_output=True, text=True, timeout=10)
+            self.assertNotEqual(checked.returncode, 0)
+            self.assertIn("report fingerprints", checked.stderr)
 
     def test_static_dependency_edges_are_classified_not_claimed_executed(self):
         files=[
