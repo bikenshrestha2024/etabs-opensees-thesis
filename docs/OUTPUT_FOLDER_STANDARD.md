@@ -36,6 +36,7 @@ do not lock the file against other processes. [Publication contract](source/comp
 
 ## Where else things go
 
+- Workbench startup logs and their advisory pointer live under `09_SOFTWARE_DIAGNOSTICS/STARTUP_LOGS` in the running checkout or runtime. These session diagnostics apply before a project case is selected. [Startup diagnostics](programs/01_MAIN_GUI.md#startup-diagnostics)
 - Findings derived from a run: `docs/validation/run_findings/<STAGE>_<RUNID>.md` and `.json` (repository side; the run folder keeps the raw outputs).
 - Agent edit evidence: `engineering/agent_edits/` (model label UNKNOWN when not available).
 

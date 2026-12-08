@@ -22,8 +22,7 @@ it is not a prerequisite analysis whose results must be loaded before NLTHA.
    accepted response before assessing performance (`32`) or comparing cases
    (`33`). Use the evidence dashboard (`34`) to inspect saved evidence status.
 
-Startup logs are kept in `Startup_Logs`. Analysis runs are owned by the selected
-export case. Set explicit destinations for standalone derived reports and see
+New startup logs are kept in `09_SOFTWARE_DIAGNOSTICS/STARTUP_LOGS` under the running checkout or copied runtime. Analysis runs are owned by the selected export case. Set explicit destinations for standalone derived reports and see
 the [output folder standard](docs/OUTPUT_FOLDER_STANDARD.md) for their owners.
 Use a fresh filename when repeating a failure trace (`25`) or comparison (`33`).
 

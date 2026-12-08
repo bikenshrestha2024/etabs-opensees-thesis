@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
+STARTUP_LOGS = Path("09_SOFTWARE_DIAGNOSTICS") / "STARTUP_LOGS"
 
 
 class ShortLauncherTests(unittest.TestCase):
@@ -30,7 +31,7 @@ class ShortLauncherTests(unittest.TestCase):
                  patch.object(launcher.subprocess, "Popen", side_effect=OSError("worker unavailable")), \
                  patch("tkinter.Tk", side_effect=RuntimeError("display unavailable")):
                 self.assertEqual(launcher.main(), 1)
-            pointer = root / "Startup_Logs" / "LATEST.txt"
+            pointer = root / STARTUP_LOGS / "LATEST.txt"
             self.assertIn("worker unavailable", Path(pointer.read_text()).read_text())
 
     def test_blocked_latest_pointer_preserves_child_exit_and_log(self):
@@ -45,7 +46,7 @@ class ShortLauncherTests(unittest.TestCase):
                 script.write_bytes((ROOT / script.name).read_bytes())
                 target = root / "ETABS_to_OpenSeesPy_Section_Review_V116_NBC105_Area_NLTHA.py"
                 target.write_text(f'print("CHILD_MARKER", flush=True)\nraise SystemExit({status})\n', encoding="utf-8")
-                logs = root / "Startup_Logs"
+                logs = root / STARTUP_LOGS
                 (logs / "LATEST.txt").mkdir(parents=True)
                 stderr = StringIO()
                 with patch.object(launcher, "ROOT", root), \
@@ -107,7 +108,7 @@ class ShortLauncherTests(unittest.TestCase):
                  patch.object(launcher.subprocess, "Popen", return_value=child) as spawn:
                 clock.now.return_value = datetime(2026, 12, 4)
                 self.assertEqual(launcher.main(), 0)
-                logs = root / "Startup_Logs"
+                logs = root / STARTUP_LOGS
                 first, = logs.glob("startup_*.log")
                 previous = first.read_bytes()
                 self.assertEqual(launcher.main(), 0)
@@ -124,7 +125,8 @@ class ShortLauncherTests(unittest.TestCase):
         launcher = importlib.import_module("01_MAIN_GUI")
         with TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "Startup_Logs").write_text("retain", encoding="utf-8")
+            (root / STARTUP_LOGS).parent.mkdir()
+            (root / STARTUP_LOGS).write_text("retain", encoding="utf-8")
             with patch.object(launcher, "ROOT", root), \
                  patch.object(launcher.sys, "argv", ["01_MAIN_GUI.py"]), \
                  patch.object(launcher.subprocess, "Popen") as spawn, \
@@ -132,7 +134,7 @@ class ShortLauncherTests(unittest.TestCase):
                 self.assertEqual(launcher.main(), 1)
             spawn.assert_not_called()
             self.assertIn("Cannot create startup log", err.getvalue())
-            self.assertEqual((root / "Startup_Logs").read_text(), "retain")
+            self.assertEqual((root / STARTUP_LOGS).read_text(), "retain")
 
     def test_linked_log_directory_refused_before_spawn(self):
         import importlib
@@ -144,7 +146,7 @@ class ShortLauncherTests(unittest.TestCase):
             outside = root / "outside"
             outside.mkdir()
             try:
-                (root / "Startup_Logs").symlink_to(outside, target_is_directory=True)
+                (root / STARTUP_LOGS).parent.symlink_to(outside, target_is_directory=True)
             except (OSError, NotImplementedError):
                 self.skipTest("Directory links unavailable")
             with patch.object(launcher, "ROOT", root), \
@@ -198,6 +200,31 @@ class ShortLauncherTests(unittest.TestCase):
             self.assertIn("ValueError: invalid model selection", log.read_text())
             self.assertIn(str(log), dialog.call_args.args[1])
 
+    def test_direct_callback_writes_to_diagnostics_and_refuses_linked_log(self):
+        from components.ui import application
+
+        with TemporaryDirectory() as directory:
+            runtime = Path(directory)
+            log = runtime / STARTUP_LOGS / "callback_errors.log"
+            error = ValueError("invalid model selection")
+            with patch.dict(application.os.environ, {"OPENSEES_STARTUP_LOG": ""}), \
+                 patch("components.shared.repository_paths.runtime_repo_root", return_value=runtime), \
+                 patch.object(application.messagebox, "showerror", create=True) as dialog:
+                application._report_gui_error(object(), type(error), error, None)
+                self.assertIn("ValueError: invalid model selection", log.read_text(encoding="utf-8"))
+                self.assertIn(str(log), dialog.call_args.args[1])
+                self.assertFalse((runtime / "Startup_Logs").exists())
+                archive_log = runtime / "archived.log"
+                archive_log.write_text("retained", encoding="utf-8")
+                log.unlink()
+                try:
+                    log.symlink_to(archive_log)
+                except (OSError, NotImplementedError):
+                    return
+                application._report_gui_error(object(), type(error), error, None)
+                self.assertEqual(archive_log.read_text(encoding="utf-8"), "retained")
+                self.assertNotIn(str(log), dialog.call_args.args[1])
+
     def test_canonical_launcher_and_archived_original_blobs(self):
         from tools.audit_active_repository import CANONICAL
         self.assertEqual(CANONICAL[1], "01_MAIN_GUI.py")
@@ -226,7 +253,7 @@ class ShortLauncherTests(unittest.TestCase):
                 target.write_text('print("WORKBENCH_ENTRY")\n', encoding="utf-8")
                 with patch.object(run_workflow, "ROOT", root):
                     self.assertEqual(run_workflow.main([alias]), 0)
-                logs = root / "Startup_Logs"
+                logs = root / STARTUP_LOGS
                 log, = logs.glob("startup_*.log")
                 self.assertIn("WORKBENCH_ENTRY", log.read_text(encoding="utf-8"))
                 self.assertEqual(Path((logs / "LATEST.txt").read_text()), log)
@@ -243,8 +270,9 @@ class ShortLauncherTests(unittest.TestCase):
                 text=True, timeout=15,
             )
             self.assertEqual(completed.returncode, 0, completed.stderr)
-            pointer = root / "Startup_Logs" / "LATEST.txt"
+            pointer = root / STARTUP_LOGS / "LATEST.txt"
             self.assertIn("WORKBENCH_ENTRY", Path(pointer.read_text()).read_text())
+            self.assertFalse((root / "Startup_Logs").exists())
 
     def test_runtime_repair_uses_canonical_launcher(self):
         import OpenSees_Release_Health_V142 as health
