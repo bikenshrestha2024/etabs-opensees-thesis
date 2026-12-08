@@ -90,6 +90,14 @@ For a source-attributed run, add `--response-package "$comparisonZip"`, where `$
 
 Stage 38 checks the selected lot and any reviewed roles before starting OpenSees. It gives Module 33 the actual output directory only after both orientations pass accepted-history verification. The ZIP contains the recorder coverage, building, component and device histories, device demands and normalized curves. Full and short runs keep their existing evidence statuses. `NLTHA_Response_Package.json` in the actual results folder links the ZIP and verified solver status by SHA-256. [Response package and accepted channels](../source/components/nonlinear_time_history/lot_comparison.py.md#export-all-checked-response-tables)
 
+For the transferred conventional model's generic brace categories, append the following options to the run command. `$roleCandidates` points to the source-bound CSV for the transferred model.
+
+```powershell
+--response-package "$comparisonZip" --brace-role-candidates "$roleCandidates" --include-wall-base-cut
+```
+
+Stage 38 checks the ordered brace IDs and wall-base geometry before solving and selects all eligible component recorders in both orientations. The package labels the 20 outrigger, 36 belt-truss and 56 cap-truss groups as topology candidates. Use `--study-role-review` in place of `--brace-role-candidates` when the reviewed role IDs are available. The wall cut sums signed wall actions about global `(0, 0, base_z_m)` and the building history carries the separate support reactions. [Role and cut definitions](../source/components/nonlinear_time_history/lot_comparison.py.md#export-topology-candidates-and-the-wall-base-cut)
+
 ### Publish a completed run from saved results
 
 If the solve already finished, or if export failed before the receipt was written, point Stage 38 to the actual results directory and choose a fresh ZIP path outside it.
@@ -98,7 +106,7 @@ If the solve already finished, or if export failed before the receipt was writte
 python tools/run_existing_nltha.py --package-results "$resultsDir" --response-package "$comparisonZip"
 ```
 
-This command reads the saved status, verifies the accepted histories with Module 33, and writes the same linked receipt. It selects full-record or short-trial scope from the saved status and rejects an active, incomplete or already linked run. Use `--response-lot` for an FVD or BRB run. Supply `--study-role-review` when the saved run has complete study component histories and you want role-verified output. If a saved run limits recording to representative components, publish at that coverage or run with full recorders for the role-verified package.
+This command reads the saved status, verifies the accepted histories with Module 33, and writes the same linked receipt. It selects full-record or short-trial scope from the saved status and rejects an active, incomplete or already linked run. Use `--response-lot` for an FVD or BRB run. The same role options and `--include-wall-base-cut` apply to saved runs. For the wall cut, the saved histories must cover all six actions at every base panel on every accepted step. A run with representative component recording can still be published at its saved coverage when the complete cut or study histories are unnecessary.
 
 For a short trial without Kobe, select another registered A/B pair, such as Northridge, and set `--event Northridge --trial-duration-s 0.05 --dt-s 0.005`. The archived configuration and waveform hash preflight can pass even when the native build rejects the saved mass ledger. Reassemble the corresponding source audits in a fresh directory with the current exporter and rerun the same checks. Keep the full gravity benchmark and the seismic preload and mass calculation documented by purpose. Use `Component_Force_Displacement.png` to inspect the accepted response path and its source IDs. Establish RC, brace or BRB yielding from matched material or section evidence. Global base shear versus roof travel alone cannot locate yielding. [Verified non-Kobe building and isolated trials](../validation/20261207_NLTHA_COMPONENTS_AND_THREE_LOTS.md#short-non-kobe-recorded-motion-windows) · [Device benchmark](29_NATIVE_FVD_BRB_RECORDER_VALIDATION.md#short-cyclic-response-review)
 

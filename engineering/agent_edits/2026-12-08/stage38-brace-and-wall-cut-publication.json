@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-08",
+  "editor": "OpenAI Codex",
+  "base": "43e9b81def4e03c267dcc18b43a5b276ca35f15b",
+  "scope": "Share the Module 33 candidate-brace and wall-base-cut checks with Stage 38 preflight and linked publication.",
+  "physical_basis": "The reporting change preserves the 32 physical supports, 44 wall-mesh points, full 1.0D + 1.0L benchmark, and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "verification": {
+    "before": "Both new synthetic linked-package tests failed on the missing CLI options.",
+    "after": "101 focused tests and 200 subtests passed. Both Stage 38 paths exported six component groups, a source-bound topology digest and one wall-base row per accepted time in each orientation.",
+    "prior_windows_evidence": "Commit c74aa190 verifies the model-specific Module 33 tables on the 0.100 s Kobe XY/YX trial. The latest verified full-record prefix covers 2.500 s in XY. Native Windows validation of this new Stage 38 handoff remains open."
+  },
+  "literature": {
+    "id": "L109",
+    "doi": "10.1016/j.engstruct.2012.07.036",
+    "pdf_sha256": "24877ae8e7a72becfa8ecb3774029ad493089c8dbb9b3d67b7e1374c7485ce9d",
+    "scope": "Read pp. 332–349 and checked the setup and G2 comparison figures. Record the member benchmark limits for local buckling, connection fracture and fatigue. No project material inputs were changed."
+  }
+}

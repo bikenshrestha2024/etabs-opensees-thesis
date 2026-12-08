@@ -238,7 +238,9 @@ def preflight_existing_model(config):
         from components.nonlinear_time_history.lot_comparison import check_response_package_source
 
         check_response_package_source(source, data, fingerprints, cfg.get("display_member_roles") or {},
-                                      package_source["lot"], package_source["reviewed_roles"])
+                                      package_source["lot"], package_source["reviewed_roles"],
+                                      topology_source=package_source.get("topology_source"),
+                                      include_wall_base_cut=package_source.get("include_wall_base_cut", False))
     from components.nonlinear_time_history.wall_boundary_mapping import load_boundary_plan
     boundary_plan=load_boundary_plan(data,fingerprints["OpenSees_Complete_Model_Data_V118.json"],
         config.get("wall_boundary_manifest"),int(cfg.get("wall_macro_fibers",5)),
@@ -743,8 +745,13 @@ def _response_package_arguments(parser, *, required=False):
                         help="Publish a checked Module 33 ZIP after both orientations complete")
     parser.add_argument("--response-lot", choices=("conventional", "fvd", "brb"),
                         help="Lot for the response package (default: conventional)")
-    parser.add_argument("--study-role-review", type=Path,
-                        help="Require reviewed ETABS IDs and complete study component histories")
+    roles = parser.add_mutually_exclusive_group()
+    roles.add_argument("--study-role-review", type=Path,
+                       help="Require reviewed ETABS IDs and complete study component histories")
+    roles.add_argument("--brace-role-candidates", type=Path,
+                       help="Group generic braces using a source-bound topology candidate CSV")
+    parser.add_argument("--include-wall-base-cut", action="store_true",
+                        help="Include signed common-origin wall-base forces and moments")
 
 
 def _response_package_destination(parser, path):
@@ -754,7 +761,7 @@ def _response_package_destination(parser, path):
     return package
 
 
-def _publish_saved_responses(parser, opts, results, package, *, review_hash=None):
+def _publish_saved_responses(parser, opts, results, package, *, role_hash=None):
     from components.nonlinear_time_history import lot_comparison
 
     lot = opts.response_lot or "conventional"
@@ -771,11 +778,14 @@ def _publish_saved_responses(parser, opts, results, package, *, review_hash=None
         report_args = ["--lot", lot, str(results), "--output", str(package)]
         if status == "EXPLORATORY_TRUNCATED_TRIAL_ONLY":
             report_args.append("--short-trial")
-        if opts.study_role_review:
-            review = opts.study_role_review.expanduser().resolve()
-            if review_hash is not None and source_sha256(review) != review_hash:
-                raise ValueError("The study role review changed during the run; recheck it before exporting")
-            report_args.extend(("--study-role-review", str(review)))
+        if role_path := opts.study_role_review or opts.brace_role_candidates:
+            role_path = role_path.expanduser().resolve()
+            if role_hash is not None and source_sha256(role_path) != role_hash:
+                raise ValueError("The brace role input changed during the run; recheck it before exporting")
+            role_flag = "--study-role-review" if opts.study_role_review else "--brace-role-candidates"
+            report_args.extend((role_flag, str(role_path)))
+        if opts.include_wall_base_cut:
+            report_args.append("--include-wall-base-cut")
         status_hash = hashlib.sha256(status_bytes).hexdigest()
         with stage_new_report_bundle(results, (filename,)) as (_, staged):
             lot_comparison.main(report_args)
@@ -793,9 +803,10 @@ def _publish_saved_responses(parser, opts, results, package, *, review_hash=None
 
 
 def _run_and_publish(parser, opts, config):
+    needs_components = opts.study_role_review or opts.brace_role_candidates or opts.include_wall_base_cut
     if opts.response_package is None:
-        if opts.response_lot or opts.study_role_review:
-            parser.error("--response-lot and --study-role-review require --response-package")
+        if opts.response_lot or needs_components:
+            parser.error("Response lot, brace role and wall base cut options require --response-package")
         return run_existing_model_nltha(config, check_only=opts.check_only)
     if opts.check_only:
         parser.error("--response-package requires an actual XY/YX run; omit --check-only")
@@ -808,22 +819,29 @@ def _run_and_publish(parser, opts, config):
     from components.nonlinear_time_history import lot_comparison
 
     lot = opts.response_lot or "conventional"
-    reviewed_roles, review_hash = None, None
-    if opts.study_role_review:
+    if needs_components:
         if config.get("component_history") == "off":
-            parser.error("--study-role-review requires component recording")
-        review = opts.study_role_review.expanduser().resolve()
-        try:
-            reviewed_roles, provenance = lot_comparison.read_study_role_review(review)
-            review_hash = provenance["etabs_brace_review_sha256"]
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            parser.error(str(exc))
+            parser.error("Brace role and wall base cut options require component recording")
         config = {**config, "component_history": "all"}
 
-    config = {**config, "response_package_source": {"lot": lot, "reviewed_roles": reviewed_roles}}
+    package_source = {"lot": lot, "reviewed_roles": None, "include_wall_base_cut": opts.include_wall_base_cut}
+    role_hash = None
+    try:
+        if opts.study_role_review:
+            package_source["reviewed_roles"], provenance = lot_comparison.read_study_role_review(
+                opts.study_role_review.expanduser().resolve())
+            role_hash = provenance["etabs_brace_review_sha256"]
+        if opts.brace_role_candidates:
+            candidate = opts.brace_role_candidates.expanduser().resolve()
+            role_hash = source_sha256(candidate)
+            package_source["topology_source"] = (str(candidate), role_hash)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        parser.error(str(exc))
+
+    config = {**config, "response_package_source": package_source}
     outcome = run_existing_model_nltha(config, check_only=False)
     results = Path(outcome["output_dir"])
-    publication = _publish_saved_responses(parser, opts, results, package, review_hash=review_hash)
+    publication = _publish_saved_responses(parser, opts, results, package, role_hash=role_hash)
     return {**outcome, "response_package": publication["response_package"]}
 
 

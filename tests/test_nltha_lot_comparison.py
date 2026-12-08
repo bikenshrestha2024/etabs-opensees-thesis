@@ -34,7 +34,8 @@ def lots(tmp_path, monkeypatch, request):
 
     motion_a, motion_b = "a" * 64, "b" * 64
     trial = getattr(request, "param", None) == "short"
-    study = getattr(request, "param", None) == "study"
+    topology = getattr(request, "param", None) == "topology"
+    study = getattr(request, "param", None) == "study" or topology
     event, endpoint, step = "Northridge", 0.01, 0.005
     duration = 0.02 if trial else endpoint
     pair = dict(event=event, target_soil="C", source_sha256_A=motion_a,
@@ -54,6 +55,8 @@ def lots(tmp_path, monkeypatch, request):
         for name in REQUIRED_SOURCE_FILES:
             _write(staged / name, {})
         member_roles = {"B1": "CO", "B2": "BT", "B3": "CT"} if study else {"B1": "CO"}
+        if topology:
+            member_roles = {}
         _write(staged / REQUIRED_SOURCE_FILES[1], dict(display_member_roles=member_roles))
         model_path = staged / REQUIRED_SOURCE_FILES[0]
         frames = [dict(object="B1", nodes=[1, 2], category="BRACE"),
@@ -61,10 +64,21 @@ def lots(tmp_path, monkeypatch, request):
         if study:
             frames += [dict(object=obj, nodes=[1, 2], category=category)
                        for obj, category in (("B3", "BRACE"), ("M1", "BEAM"), ("C1", "COLUMN"))]
-        _write(model_path, dict(frames=frames, shells=[dict(object="W1", nodes=[1, 2, 3, 4], category="SHEAR WALL")],
-                                diaphragms=[dict(storey_number=1, master_xyz=[0, 0, 3])],
-                                supports={str(tag): True for tag in PROJECT_PRIMARY_32},
-                                config_sha256=source_sha256(staged / REQUIRED_SOURCE_FILES[1])))
+        model = dict(frames=frames, shells=[dict(object="W1", nodes=[1, 2, 3, 4], category="SHEAR WALL")],
+                     diaphragms=[dict(storey_number=1, master_xyz=[0, 0, 3])],
+                     supports={str(tag): True for tag in PROJECT_PRIMARY_32},
+                     config_sha256=source_sha256(staged / REQUIRED_SOURCE_FILES[1]))
+        if topology:
+            model.update(base_z_m=0, nodes={"1": [0, 0, 0], "2": [2, 0, 0], "3": [2, 0, 3], "4": [0, 0, 3]})
+            lines = []
+            for frame in frames:
+                if frame["category"] == "BRACE":
+                    frame["properties"] = {"section": "SHS"}
+                    lines.append(dict(dimension="line_2_node", etabs_object=frame["object"],
+                                      node_tags=frame["nodes"], node_names=list(map(str, frame["nodes"])),
+                                      assigned_section="SHS", category="BRACE"))
+            _write(staged / REQUIRED_SOURCE_FILES[5], {"elements": lines})
+        _write(model_path, model)
         assignments = {}
         if lot != "conventional":
             p = (dict(K=1, Cd=1, alpha=1) if lot == "fvd" else
@@ -735,6 +749,60 @@ def _study_responses(lot, orientation, kind):
                            [dict(**identity, samples=len(times))])]
     _bind(lot, orientation, *artifacts, history_changed=True)
     return artifacts
+
+
+@pytest.mark.parametrize("lots", ["topology"], indirect=True)
+@pytest.mark.parametrize("saved_only", [False, True])
+def test_stage38_packages_topology_and_wall_cut(lots, saved_only, tmp_path, monkeypatch):
+    from zipfile import ZipFile
+    from components.nonlinear_time_history import direct_existing_model, lot_comparison
+
+    results = lots[0]
+    source = results / "isolated_model"
+    for orientation in ("XY", "YX"):
+        _study_responses(results, orientation, "")
+    candidate = tmp_path / "roles.csv"
+    status = results / "DIRECT_EXISTING_NLTHA_STATUS.json"
+    hashes = source_file_fingerprints(source)
+    connectivity = json.loads((source / REQUIRED_SOURCE_FILES[5]).read_text())
+    with candidate.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(("source_etabs_object", "section", "node_i", "node_j", "source_category",
+                         "proposed_role", "status", "assembled_model_sha256", "connectivity_sha256"))
+        for line, role in zip(connectivity["elements"], ("CO", "BT", "CT"), strict=True):
+            writer.writerow((line["etabs_object"], "SHS", *line["node_names"], "BRACE", role,
+                             "TOPOLOGY_CANDIDATE_REVIEW_REQUIRED", hashes[REQUIRED_SOURCE_FILES[0]],
+                             hashes[REQUIRED_SOURCE_FILES[5]]))
+
+    def solve(config, *, check_only):
+        assert not saved_only and not check_only
+        assert config["component_history"] == "all"
+        requested = config["response_package_source"]
+        assert requested["topology_source"] == (str(candidate), source_sha256(candidate))
+        assert requested["include_wall_base_cut"] is True
+        model = json.loads((source / REQUIRED_SOURCE_FILES[0]).read_text())
+        lot_comparison.check_response_package_source(source, model, hashes, {}, "conventional", None,
+                    topology_source=requested["topology_source"], include_wall_base_cut=True)
+        return {**json.loads(status.read_text()), "output_dir": str(results)}
+
+    monkeypatch.setattr(direct_existing_model, "run_existing_model_nltha", solve)
+    args = (["--package-results", str(results)] if saved_only else
+            ["--model-folder", str(source), "--output-dir", str(tmp_path / "new_run"),
+             "--x-path", "A.txt", "--y-path", "B.txt", "--event", "Northridge", "--variant-id", VARIANT])
+    package = tmp_path / "Complete.zip"
+    outcome = direct_existing_model.main([*args, "--response-package", str(package),
+                                         "--brace-role-candidates", str(candidate), "--include-wall-base-cut"])
+    assert outcome["response_package"]["response_package_sha256"] == source_sha256(package)
+    with ZipFile(package) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        assert manifest["brace_role_candidate_sha256"] == source_sha256(candidate)
+        rows = list(csv.DictReader(archive.read("wall_base_cut.csv").decode("utf-8-sig").splitlines()))
+        assert len(rows) == 6
+        assert {row["orientation"] for row in rows} == {"XY", "YX"}
+        assert {row["panel_count"] for row in rows} == {"1"}
+        members = csv.DictReader(archive.read("component_history.csv").decode("utf-8-sig").splitlines())
+        assert {row["category"] for row in members} == {
+            "BEAM", "COLUMN", "SHEAR WALL", "CONVENTIONAL OUTRIGGER", "BELT TRUSS", "CAP TRUSS"}
 
 
 @pytest.mark.parametrize("lots", ["study"], indirect=True)
