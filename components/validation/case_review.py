@@ -66,7 +66,8 @@ def collect(folder):
                         raise ValueError('Nonfinite floor-edge displacement')
                     deflections.append(dict(file=str(path),case=path.stem,
                         limit_state=row.get('limit_state',''),
-                        storey=row.get('story_number'),axis=row.get('axis',''),
+                        storey=row.get('story_number'),position_basis='STOREY',axis=row.get('axis',''),
+                        edge=row.get('edge',''),
                         displacement_m=number,
                         scope='Saved floor-edge response; verify source model and combination before comparison'))
         except (OSError,ValueError,TypeError,OverflowError,csv.Error) as exc:
@@ -100,7 +101,7 @@ def collect(folder):
                     levels[z,axis]=max(levels.get((z,axis),0.),abs(components[idx]))
             for (z,axis),value in levels.items():
                 deflections.append(dict(file=str(path),case=path.stem,
-                    limit_state=state,storey=z,axis=axis,displacement_m=value,
+                    limit_state=state,storey=z,position_basis='ELEVATION_M',axis=axis,displacement_m=value,
                     scope='Maximum absolute saved nodal component at elevation (m); CQC envelopes are non-concurrent; no force-only scale applied'))
         except (OSError,ValueError,KeyError,TypeError,IndexError,OverflowError) as exc:
             issues.append(dict(status='INVALID_DEFORMATION_RESULT',file=str(path),error=str(exc)))
@@ -110,8 +111,8 @@ def collect(folder):
             coverage.append(dict(case=case['case'],limit_state=case['limit_state'],method=method,factors=json.dumps(case['factors']),status='REQUIRES CASE-SPECIFIC RESULT / IDENTITY REVIEW',note='Existing similar state/direction files do not prove this full combination was solved; CQC envelopes cannot be treated as concurrent signed actions.'))
     distinct_deflections={}
     for item in deflections:
-        key=(item.get('file'),item.get('case'),item.get('storey'),
-             item.get('axis'),item.get('displacement_m'))
+        key=(item['file'],item['case'],item['limit_state'],item['position_basis'],item['storey'],
+             item['axis'],item.get('edge'),item['displacement_m'])
         distinct_deflections.setdefault(key,item)
     deflections=list(distinct_deflections.values())
     from components.validation.saved_case_identity import (
@@ -160,6 +161,7 @@ def _review_workbook(result):
     note=wb.create_sheet('Read first');note.append(['Missing combination results are not PASS. Profiles select gravity preloads for future fresh model runs, with original seismic mass retained.'])
     note.append(['AS_CONFIGURED = source configured preload; GRAVITY_1.0D_1.0L = 100% dead + 100% live comparison; GRAVITY_1.2D_1.5L; UPLIFT_0.9D. Snow/liquid/earth/wind/vertical earthquake applicability still requires project action data.'])
     note.append(['Linear time history is a linear transient model about a selected preloaded state. It is not a full nonlinear PDelta time-history solution. Positive CQC component envelopes are not concurrent deformed shapes.'])
+    note.append(["In Saved deflection, position_basis tells whether storey holds a storey number or an elevation in metres. Use file, case, axis and edge to identify each saved series."])
     return style_workbook(wb)
 
 
@@ -188,11 +190,63 @@ def export(folder):
     return result, output
 
 
+def _plot_saved_series(ax, rows, value_key, scale):
+    """Draw finite points independently for each saved source, case, axis and edge.
+
+    [REF docs/source/components/validation/case_review.py.md]
+    """
+    series = {}
+    for row in rows:
+        try:
+            position = float(row["storey"])
+        except (TypeError, ValueError, OverflowError):
+            continue
+        value = abs(row[value_key]) * scale
+        if math.isfinite(position) and math.isfinite(value):
+            key = (row["file"], row["case"], row["axis"], row.get("edge"))
+            series.setdefault(key, []).append((position, value))
+    for points in series.values():
+        points.sort(key=lambda point: point[0])
+        positions, values = zip(*points)
+        ax.plot(values, positions, marker=".")
+    if not series:
+        ax.text(0.5, 0.5, "No saved points to plot", transform=ax.transAxes, ha="center", va="center")
+
+
+def _review_figure(result):
+    """Plot saved drift ratios and deflection in millimetres for the GUI and PNG.
+
+    [REF docs/source/components/validation/case_review.py.md]
+    """
+    from matplotlib.figure import Figure
+
+    figure = Figure(figsize=(11, 9), layout="constrained")
+    axes = figure.subplots(3, 2)
+    for col, state in enumerate(("ULS", "SLS")):
+        drift = axes[0, col]
+        _plot_saved_series(drift, (row for row in result["drift"] if row["limit_state"] == state),
+                           "demand", 1)
+        drift.axvline(drift_limit_ratio(state), color="red", ls="--", label="NBC 105 drift limit")
+        drift.set(title=f"{state} saved drift", xlabel="Design drift ratio", ylabel="Storey")
+        for panel, basis, position, title in (
+            (1, "STOREY", "Storey", "floor-edge deflection"),
+            (2, "ELEVATION_M", "Elevation (m)", "nodal deflection"),
+        ):
+            deflection = axes[panel, col]
+            rows = (row for row in result["deflection"]
+                    if row["limit_state"] == state and row["position_basis"] == basis)
+            _plot_saved_series(deflection, rows, "displacement_m", 1000)
+            deflection.set(title=f"{state} saved {title}",
+                           xlabel="Absolute displacement (mm)", ylabel=position)
+    for ax in axes.flat:
+        ax.grid(alpha=.25)
+    return figure
+
+
 def launch(parent,folder):
     """Open the saved drift and combination coverage review window. [REF docs/source/components/validation/case_review.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
     import tkinter as tk
     from tkinter import ttk,messagebox
-    from matplotlib.figure import Figure
     from components.inputs.output_contract import stage_new_report_bundle
     from OpenSees_Research_UI_V123 import embed_figures
     win=tk.Toplevel(parent);win.title('V142 saved drift / deflection and combination coverage');win.geometry('1200x800');controls=ttk.Frame(win);controls.pack(fill='x')
@@ -200,28 +254,9 @@ def launch(parent,folder):
     text=tk.StringVar();ttk.Label(win,textvariable=text,wraplength=1150).pack(fill='x');body=ttk.Frame(win);body.pack(fill='both',expand=True)
     def refresh():
         try:
-            result,out=export(folder);fig=Figure(figsize=(11,7),layout='constrained');axes=fig.subplots(2,2)
-            for col,state in enumerate(('ULS','SLS')):
-                grouped={}
-                for row in result['drift']:
-                    if row['limit_state']==state:grouped.setdefault(row['case']+' '+row.get('axis',''),[]).append(row)
-                for case,items in grouped.items():
-                    valid=[r for r in items if str(r['storey']).replace('.','',1).isdigit()]
-                    valid.sort(key=lambda r:float(r['storey']))
-                    if valid:axes[0,col].plot([r['demand'] for r in valid],[float(r['storey']) for r in valid],label=case)
-                axes[0,col].axvline(drift_limit_ratio(state),color='red',ls='--');axes[0,col].set(title=state+' saved drift',xlabel='Design drift ratio',ylabel='Storey')
-                grouped={}
-                for row in result['deflection']:
-                    if row['limit_state']==state:grouped.setdefault(row['case']+' '+row.get('axis',''),[]).append(row)
-                for case,items in grouped.items():
-                    valid=[r for r in items if str(r['storey']).replace('.','',1).isdigit()];valid.sort(key=lambda r:float(r['storey']))
-                    if valid:axes[1,col].plot([abs(r['displacement_m'])*1000 for r in valid],[float(r['storey']) for r in valid],label=case)
-                axes[1,col].set(title=state+' saved deflection (case envelope)',xlabel='Absolute displacement (mm)',ylabel='Storey / elevation (see source workbook)')
-            for ax in axes.flat:ax.grid(alpha=.25)
+            result, out = export(folder)
+            fig = _review_figure(result)
             embed_figures(body,[('ULS / SLS saved responses',fig)])
-            if not result['drift'] and not result['deflection']:
-                fig.suptitle('NO SAVED SEISMIC RESPONSE — NOT ZERO DRIFT; CHECK CASE RESULTS AND IDENTITY',
-                             color='#a13c23',fontsize=11)
             with stage_new_report_bundle(out.parent / "04_FIGURES", (FIGURE_NAME,)) as (_, staged):
                 fig.savefig(staged / FIGURE_NAME, dpi=150)
             text.set(str(len(result['drift']))+' saved drift rows; '+str(len(result['deflection']))+
