@@ -64,6 +64,20 @@ The wall base cut sums all 76 base **panels** about global `(0, 0, base_z_m)`. T
 
 The conventional source passes the lot mapping check and has zero active devices. Applying the FVD and BRB lot checks to that source gives a mismatched device mapping in each case. The measured and published device references and the exact fields for separate building lots are recorded in the [FVD and BRB literature basis](20261208_DEVICE_LOT_LITERATURE_BASIS.md).
 
+## Full-record Kobe interruption and restart
+
+The first full attempt with these literature overrides wrote 375 XY building states, including gravity at time zero, through **1.870 s** on the requested **40.940 s** clock. It logged 374 accepted increments, zero failed attempts and zero subdivisions. The last solver log entry was at 08:27:11 Nepal time on December 8. Windows logged a power-off request and subsequent power transition at 08:27:12 and 08:27:15. YX had yet to start. Treat this XY prefix as interrupted numerical evidence. [Verification record](../../engineering/agent_edits/2026-12-08/storey3-kobe-restart-and-device-literature.json)
+
+An independent readback compared its first 21 building states and 152,502 component rows through 0.100 s with the saved XY diagnostic. The clocks, source IDs, recorder columns and nonempty-channel coverage agreed. The largest building differences were 7.83 × 10⁻⁷ kN in vertical support reaction and 4.57 × 10⁻⁷ kN·m in support moment. The largest scalar panel differences were 1.28 × 10⁻⁵ kN in bottom-edge vertical force and 4.54 × 10⁻⁶ kN·m in bottom-edge moment. Readback used the saved values and kept the two runs' original bytes.
+
+| Peak within the interrupted XY prefix | Value | Accepted time |
+| --- | ---: | ---: |
+| Roof Y displacement magnitude | 22.214 mm | 1.700 s |
+| Storey 13 interstorey Y drift magnitude | 0.02986% | 1.725 s |
+| X base shear magnitude | 11,613.1 kN | 1.870 s |
+
+The fresh managed run starts from gravity and uses the same checked material overrides, source-bound matched Kobe pair, 0.005 s nominal step and full component recording. Publication checks both final accepted clocks, uses the bound 20/36/56 topology groups and includes the 76-panel common-origin wall-base cut. The accepted histories and receipt remain with the private Stage 38 run. The two full endpoints and the three-lot comparison are open.
+
 ## Open engineering checks
 
 Column tie spacing and confinement, beam and coupling-beam detailing, wall-jamb and junction reinforcement, and brace gusset stiffness, buckling, fatigue and fracture still need project detail or separately adopted benchmark assumptions. The current brace law models axial yielding. The 0.100 s window checks solver startup and recorder response. The verified FVD and BRB installation IDs and calibrated device assemblies are outside this conventional case.
