@@ -1,0 +1,16 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T11:40:39Z",
+  "baseline": "89b04a6922fce8eba4923c9b6da0ed80370a13b8",
+  "branch": "fix/20261208-v160-sparse-modal-archive",
+  "target_folder": "Verification_V160",
+  "findings": [
+    "All five V160 archive files and the referenced START_HERE_V160 note match the original V167 digest after CRLF normalization. Managed publication retains exact checkout bytes.",
+    "Three saved PythonSparse logs report 40 modes and 37,650 equations. The ULS and SLS labels follow the release note. Both preloaded logs record AS_CONFIGURED gravity, 20 steps, frozen gravity and a reported 286447.788933 kN total. The native log has no saved gravity checkpoint or explicit state.",
+    "The audit records logged modal mass participation, residuals, targeted checks and nine historical regression passes. Source hashes for the underlying analysis model and modal result tables are absent.",
+    "A separate current OpenSees 3.8.0 two-mode synthetic spring-mass check found a 1.9259740830697807e-16 maximum relative eigenvalue difference between PythonSparse and fullGenLapack."
+  ],
+  "physical_model_preflight": "32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity, separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. No original building rerun, ETABS equivalence, full MRSM or earthquake-history replay."
+}
