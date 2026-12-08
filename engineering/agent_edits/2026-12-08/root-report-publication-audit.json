@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-08",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "base": "838f15fc8d1eb20df6b16598290b30fed5d9a768",
+  "scope": "Repository-root launcher and report-publication pass. Follow child module owners only where needed to verify root behavior.",
+  "root_inventory": {"tracked_files": 155, "numbered_launchers": 36},
+  "findings": [
+    "The M0–M6 JSON launcher previously replaced a saved derived report. It now uses the same exclusive publication order as the three-lot reader.",
+    "The failed-element trace wrote directly to its final path and could publish invalid nonfinite JSON. It now stages the complete canonical JSON before publication.",
+    "The root run order and saved V138 entry page identify their current and historical workflows. Existing launcher names and default output paths are preserved."
+  ],
+  "verification": {
+    "root_and_nltha_tests": "127 tests and 54 subtests passed.",
+    "output_contract_tests": "90 tests and 146 subtests passed, with one skipped.",
+    "archived_trace": "Read a V138 saved area tag through the root command and confirmed coordinates and the unchanged source map.",
+    "synthetic_variant_manifest": "Compared 84 saved case summaries through the root command. The 12 common case keys were reported. Retrying left the original comparison byte-identical.",
+    "native_model_scope": "No new full building solve or physical acceptance check was performed."
+  }
+}
