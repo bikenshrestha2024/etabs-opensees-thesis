@@ -14,6 +14,12 @@ Document original ETABS export path/SHA, declared kN-m-s model units, stress con
 ## Outputs and failure conditions
 Capture source commit SHA, model/ground-motion fingerprint, ULS/SLS, record orientation, completed physical duration, solver diagnostics, exception traceback and linked reports. Mark failed or truncated runs and do not include them in thesis rankings.
 
+### V151 interruption review
+
+`finish_pending()` stages the interrupted rows while holding the ledger lock and publishes a single JSON snapshot through the shared output writer. It updates the in-memory rows after publication succeeds. A failed replacement leaves the previous file and in-memory states available for retry. A second interruption notification has no pending work to publish. The published rows retain the case, status, stage and elapsed seconds. The monotonic start value is local process state and stays in memory. Existing Modal, MRSM and time-history status filenames remain usable.
+
+The archived V151 harness targets `outputs/OpenSees_NBC105_V151` and `work/tmp151` and includes three Tk construction checks. That release runtime was unavailable. The current ledger regression covers interrupted and completed rows and a failed replacement. The analogous current Concrete01 coupon generated 721 rows with the historical harness inputs and the workbook reopened with its conversion formula and chart. This is a component smoke check. [Archived harness](../../../../Verification_V151/test_v151.py) · [Historical V151 notes](../../../../archive/previous_versions/HISTORICAL_NOTES/RESEARCH_DIAGNOSTICS/REVIEW_V151.md)
+
 ## Research and standards
 Relevant register IDs: See subject-specific source citations. Consult [research reference register](../../../00_RESEARCH_REFERENCES.md). These identify potentially applicable publications, not proof of parameter calibration or test reproduction.
 

@@ -1,5 +1,6 @@
 """Regression tests for recorded LTHA/NLTHA completion, no native solver."""
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,6 +13,40 @@ from components.shared.case_status import (
 
 
 class HistoryBatchGateTests(unittest.TestCase):
+    def test_interruption_publishes_all_pending_rows_in_one_snapshot(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'case-status.json'
+            ledger = CaseLedger(path, ['done', 'running', 'queued'], provenance={'run': 'test'})
+            ledger.set('done', 'COMPLETED', 'Result saved')
+            ledger.set('running', 'RUNNING', 'Analysis started')
+            with patch('components.inputs.output_contract.os.replace', wraps=os.replace) as replace:
+                ledger.finish_pending('Interrupted')
+                ledger.finish_pending('Repeated notification')
+                replace.assert_called_once()
+            report = json.loads(path.read_text(encoding='utf-8'))
+            self.assertEqual(report['provenance'], {'run': 'test'})
+            self.assertEqual([row['status'] for row in report['cases']],
+                             ['COMPLETED', 'NOT COMPLETED', 'NOT COMPLETED'])
+            self.assertEqual([row['stage'] for row in report['cases']],
+                             ['Result saved', 'Interrupted', 'Interrupted'])
+            self.assertGreaterEqual(report['cases'][1]['elapsed_s'], 0)
+            self.assertEqual(set(report['cases'][1]), {'case', 'status', 'stage', 'elapsed_s'})
+
+    def test_interruption_can_retry_after_replacement_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'case-status.json'
+            ledger = CaseLedger(path, ['ULS', 'SLS'])
+            ledger.set('ULS', 'RUNNING', 'Eigenanalysis')
+            original = path.read_bytes()
+            with patch('components.inputs.output_contract.os.replace', side_effect=OSError('Busy')):
+                with self.assertRaisesRegex(OSError, 'Busy'):
+                    ledger.finish_pending('Interrupted')
+            self.assertEqual(path.read_bytes(), original)
+            self.assertEqual([row['status'] for row in ledger.snapshot()], ['RUNNING', 'QUEUED'])
+            self.assertEqual(list(Path(folder).iterdir()), [path])
+            ledger.finish_pending('Interrupted')
+            self.assertEqual([row['status'] for row in ledger.snapshot()], ['NOT COMPLETED'] * 2)
+
     def test_ordinary_stdout_skips_status_regexes(self):
         from components.shared import case_status
 
