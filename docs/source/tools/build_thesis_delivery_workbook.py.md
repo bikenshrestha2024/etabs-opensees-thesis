@@ -9,13 +9,14 @@ python tools/build_thesis_delivery_workbook.py --evidence-root "$evidenceRoot" `
 
 | Sheet | Source and meaning |
 |---|---|
-| Start here | Links to the current workflow, Stage 38, comparison guide and engineering acceptance register. |
+| Start here | Links to the workflow, source provenance, review register, engineering acceptance, workbook tabs and the local evidence index when present. |
 | Saved runs | Stage 38 status JSON under the evidence root. XY and YX values are reported endpoints in seconds. A receipt link indicates that the file is present. Use Stage 38's verifier to check the linked publication. |
+| Managed runs | Case manifests under the evidence root. Shows the shared manifest check, the recorded solver and engineering states, any issues and the manifest SHA-256. |
 | Matched records | Tracked SeismoMatch register. Digitization and record end are in seconds, and matched peak ground acceleration is in units of g. The SHA-256 is the registered source identity. |
 | Literature | Master literature index and the existing full-text reading-evidence classifier. Each row retains the original research relevance and any recorded limitations. |
-| Files | Local paths for supported document, model, image and report types. Links are specific to the machine that produced the workbook. Replayed files appear where they were found. |
+| Files | Local paths for supported documents, models, images, reports, compressed histories and JSON Lines logs. Filter `Run path` to find inventoried artifacts under a managed run. That cell links to the manifest. Python source entries show their paths for opening in an editor. |
 
-The scanner skips linked files and directories. By default it reads the saved status JSONs and lists other local files by path. Unreadable status files remain visible and invalid endpoint values are blank. Store the workbook with the private evidence. For engineering review, consult the actual saved histories, matching model and motion fingerprints, and applicable acceptance criteria. [Stage 38 package verification](../../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md#publish-a-completed-run-from-saved-results) · [Thesis workflow](../../00_THESIS_DELIVERY_INDEX.md)
+The scanner skips linked files and directories. Invalid manifests retain a link and the check issues, with solver status `UNKNOWN` and engineering state `NOT_VERIFIED`. A valid manifest confirms run structure. Use the original source and response artifacts for engineering decisions. Unreadable Stage 38 status files remain visible and invalid endpoint values are blank. Historical outputs without case manifests are still listed in **Files** and, when they have a Stage 38 status, **Saved runs**. Workbook links use the machine's paths. [Output layout](../../OUTPUT_FOLDER_STANDARD.md) · [Thesis workflow](../../00_THESIS_DELIVERY_INDEX.md)
 
 ## Verify local response packages
 
