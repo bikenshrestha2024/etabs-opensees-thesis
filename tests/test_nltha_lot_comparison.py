@@ -801,6 +801,7 @@ def test_private_workbook_checks_local_response_package_scope(lots, scope, tmp_p
     package.parent.mkdir(parents=True)
     native = lots[0]
     _bound_member_history(native)
+    completion = (_record_etabs_completion(native) if scope == "FULL_RECORD_NUMERICAL_SCREEN" else {})
     direct_existing_model.main(["--package-results", str(native), "--response-package", str(package)])
     native.rename(results)
     receipt = results / "NLTHA_Response_Package.json"
@@ -818,13 +819,15 @@ def test_private_workbook_checks_local_response_package_scope(lots, scope, tmp_p
             book.close()
 
     values, link = checked_row("verified.xlsx")
-    assert values == ["RESPONSE_PACKAGE_VERIFIED", scope, "Open verified ZIP", None]
+    assert values == ["RESPONSE_PACKAGE_VERIFIED", scope, "Open verified ZIP", None,
+                      "conventional", source_sha256(package), completion.get("source_edb_sha256"),
+                      completion.get("assembly_report_sha256"), completion.get("receipt_sha256")]
     assert link.target == package.as_uri()
     assert receipt.read_bytes() == preserved_receipt
 
     package.write_bytes(package.read_bytes() + b"changed")
     values, link = checked_row("changed.xlsx")
-    assert values == ["VERIFICATION_FAILED", None, None, "Mismatched response ZIP SHA256"]
+    assert values == ["VERIFICATION_FAILED", None, None, "Mismatched response ZIP SHA256", *([None] * 5)]
     assert link is None
 
     outside = package.rename(tmp_path / package.name)
