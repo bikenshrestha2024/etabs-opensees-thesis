@@ -1,0 +1,16 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T11:26:38Z",
+  "baseline": "0497146dbe0bf32daeabc3c83eb44a6a9fbfdb60",
+  "branch": "fix/20261208-v159-material-profile-archive",
+  "target_folder": "Verification_V159",
+  "findings": [
+    "The fixed V159 source allowlist has 85 archive artifacts and eight original workbooks centralized under excel/historical/Verification_V159. The report records SHA-256 for all 93 inputs. Workbook digests match the recorded workbook catalog, response sheets match the corresponding CSVs within stored floating-point precision, and coupon stress formulas are retained.",
+    "The historical PEER SteelMPF worker reported COMPLETED with 12 nonfinite response samples and 24 blank workbook cells. Original saved values and worker status are preserved and classified as NONFINITE_HISTORY. A fresh active Linux OpenSees PEER SteelMPF example yielded 211 finite rows with recorded cR1 18.5 and effective cR1 0.925. Its workbook reopened.",
+    "The separate PEER E-SFI job failed at cyclic step 31 with code -3 and retained 31 partial samples. Fit_Steel02 records a numerical response using fitted inputs and no optimizer record. Export_Check is source-only.",
+    "Optional publication uses the standard shared case layout and copies archived inputs, diagnostics, results, workbooks and figures by role. The audit fingerprint and result statuses do not change the historical archive."
+  ],
+  "physical_model_preflight": "32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity, separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. No historical Windows GUI or optimizer replay and no experimental calibration, project ETABS acceptance, or building analysis."
+}

@@ -25,3 +25,5 @@ Module 07 uses the shared material catalog owner and the Module 06 native compon
 ## Export location and completion
 
 Module 07 uses the selected export's material-lab diagnostics folder. It stages the four reference files and publishes the checksum manifest last. A failed export reports the error in the window before any native run starts. A successful export records `PREFLIGHT_ONLY_NO_SOLVER_RUN`. Later study results carry their own status. [Material catalog and bundle files](../../Material_Catalog/README.md)
+
+The V159 archive audit reconnects the saved profile studies to their centralized Excel workbooks. It records the PEER SteelMPF nonfinite history and the PEER E-SFI partial failure separately from the status reported by each saved worker. [V159 archive audit](../source/tools/audit_material_profile_archive.py.md)
