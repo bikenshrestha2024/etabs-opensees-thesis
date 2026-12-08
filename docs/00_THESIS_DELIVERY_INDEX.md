@@ -36,6 +36,8 @@ Module 33 compares one conventional lot, one FVD lot and one BRB lot for the sam
 
 ## Find supporting resources
 
+Use the [local Excel register generator](source/tools/build_thesis_delivery_workbook.py.md) to browse saved run statuses, the matched record register, literature coverage, and local files in one workbook. Run it again when new evidence becomes available.
+
 | Resource | Start here |
 |---|---|
 | Supplied research material | [PDF, workbook and supplement inventory](validation/20261207_SUPPLIED_LITERATURE_FILE_INVENTORY.md), [canonical bibliography](../LITERATURE/MASTER_LITERATURE_INDEX.csv) and [remaining reviews](../LITERATURE/REMAINING_VERIFICATION_LIST.md). The supplied-file inventory is a dated intake snapshot. |

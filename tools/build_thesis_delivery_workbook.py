@@ -1,0 +1,178 @@
+"""Index the local thesis evidence and tracked registers in Excel.
+
+[REF docs/source/tools/build_thesis_delivery_workbook.py.md]
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+from pathlib import Path
+import sys
+
+from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+from openpyxl.styles import Alignment
+from openpyxl.utils import get_column_letter
+
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path  # noqa: E402
+from components.inputs.output_contract import stage_new_report_bundle, style_workbook  # noqa: E402
+from components.nonlinear_time_history.lot_comparison import (  # noqa: E402
+    ORIENTATIONS, RESPONSE_RECEIPT_FILE, STATUS_FILE,
+)
+from tools.build_remaining_literature_list import INDEX, recorded_reading_evidence  # noqa: E402
+from tools.verify_matched_waveforms import REGISTER  # noqa: E402
+
+
+FILE_TYPES = {".csv", ".docx", ".ebk", ".edb", ".et", ".$et", ".json", ".log", ".md",
+              ".pdf", ".png", ".txt", ".xlsx", ".zip"}
+
+
+def _catalog(directory):
+    root = require_unlinked_export_path(directory).resolve(strict=True)
+    if not root.is_dir():
+        raise NotADirectoryError(root)
+    files = []
+    for folder, children, names in os.walk(root):
+        parent = Path(folder)
+        children[:] = [name for name in children
+                       if not name.startswith(".") and not is_linked_path(parent / name)]
+        files.extend(parent / name for name in names
+                     if not name.startswith(".") and Path(name).suffix.casefold() in FILE_TYPES
+                     and not is_linked_path(parent / name) and (parent / name).is_file())
+    return root, sorted(files)
+
+
+def _append(sheet, values, links=None):
+    sheet.append([ILLEGAL_CHARACTERS_RE.sub("", value) if isinstance(value, str) else value
+                  for value in values])
+    row = sheet[sheet.max_row]
+    for cell in row:
+        if cell.data_type == "f":
+            cell.data_type = "s"
+    for column, path in (links or {}).items():
+        row[column - 1].hyperlink = path.as_uri()
+
+
+def _rows(path):
+    with path.open(encoding="utf-8-sig", newline="") as source:
+        return list(csv.DictReader(source))
+
+
+def _saved_status(path):
+    try:
+        content = json.loads(path.read_text(encoding="utf-8-sig"))
+        status = content["status"]
+        if not isinstance(status, str) or not status.strip():
+            raise ValueError("Invalid status")
+    except (OSError, ValueError, TypeError, KeyError):
+        return "UNREADABLE_STATUS", [None] * len(ORIENTATIONS)
+
+    histories = content.get("independently_checked_case_histories")
+    histories = histories if isinstance(histories, dict) else {}
+    endpoints = []
+    for direction in ORIENTATIONS:
+        history = histories.get(direction)
+        value = history.get("last_time_s") if isinstance(history, dict) else None
+        endpoints.append(value if type(value) in (int, float) and 0 <= value <= sys.float_info.max else None)
+    return status, endpoints
+
+
+def _workbook(evidence, attachments, output):
+    root, evidence_files = _catalog(evidence)
+    catalogs = [("Evidence", root, evidence_files)]
+    if attachments is not None:
+        upload_root, uploads = _catalog(attachments)
+        catalogs.append(("Uploads", upload_root, uploads))
+
+    book = Workbook()
+    start = book.active
+    start.title = "Start here"
+    _append(start, ("Resource", "Where to start", "Scope"))
+    for title, path, scope in (
+        ("Thesis workflow", "docs/00_THESIS_DELIVERY_INDEX.md", "Transfer, native runs, outputs and open work."),
+        ("Engineering acceptance", "docs/00_THESIS_ACCEPTANCE_GATES.md", "Independent structural approval criteria."),
+        ("Stage 38", "docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md", "Run, publish and verify an accepted XY/YX pair."),
+        ("Conventional, FVD and BRB", "docs/source/components/nonlinear_time_history/lot_comparison.py.md",
+         "Member and device output definitions and comparison options."),
+        ("Matched records", str(REGISTER.relative_to(ROOT)), "Registered file identity. Use the waveform audit to recheck files."),
+        ("Literature", str(INDEX.relative_to(ROOT)), "Recorded review markers and the use of each source."),
+    ):
+        _append(start, (title, "Open source", scope), {2: ROOT / path})
+    _append(start, ("Saved runs", "See tab", "Reported endpoints come from the saved JSON. Start markers give no live process status."))
+    _append(start, ("Files", "See tab", "Browse existing artifacts. Original and replayed copies can both be listed."))
+
+    runs = book.create_sheet("Saved runs")
+    _append(runs, ("Case path", "Saved status", "Reported XY (s)", "Reported YX (s)", "Receipt", "Status file"))
+    known_files = set(evidence_files)
+    for path in evidence_files:
+        if path.name != STATUS_FILE:
+            continue
+        status, endpoints = _saved_status(path)
+        receipt = path.with_name(RESPONSE_RECEIPT_FILE)
+        present = receipt in known_files
+        links = {6: path}
+        if present:
+            links[5] = receipt
+        _append(runs, (path.parent.relative_to(root).as_posix(), status, *endpoints,
+                       "Open receipt" if present else None, "Open JSON"), links)
+
+    motions = book.create_sheet("Matched records")
+    _append(motions, ("Event", "Component", "Registered filename", "Digitization step (s)",
+                      "Recorded end (s)", "Matched PGA (g)", "Registered SHA-256"))
+    for row in _rows(REGISTER):
+        _append(motions, (row["event"], row["component"], row["source_filename"], float(row["matched_dt_s"]),
+                          float(row["matched_end_time_s"]), float(row["matched_pga_g"]), row["matched_sha256"]))
+
+    papers = book.create_sheet("Literature")
+    _append(papers, ("ID", "Topic", "Reading evidence", "Title", "Authors", "DOI", "Recorded relevance"))
+    for row in _rows(INDEX):
+        _append(papers, (row["ID"], row["Category"], recorded_reading_evidence(row), row["Title"],
+                         row["Authors"], row["DOI"], row["Thesis_relevance"]))
+
+    files = book.create_sheet("Files")
+    _append(files, ("Collection", "Type", "File", "Parent folder", "Open"))
+    for collection, catalog_root, paths in catalogs:
+        for path in paths:
+            if path == output:
+                continue
+            _append(files, (collection, path.suffix.lower().lstrip("."), path.name,
+                            path.parent.relative_to(catalog_root).as_posix(), "Open file"), {5: path})
+
+    style_workbook(book)
+    for sheet, columns in ((start, (3,)), (papers, (4, 5, 7))):
+        for row in sheet.iter_rows(min_row=2):
+            sheet.row_dimensions[row[0].row].height = 44 if sheet == papers else 30
+            for index in columns:
+                row[index - 1].alignment = Alignment(wrap_text=True, vertical="top")
+    for sheet, columns in ((runs, (3, 4)), (motions, (4, 5, 6))):
+        for column in columns:
+            for cell in sheet[get_column_letter(column)][1:]:
+                cell.number_format = "0.00000" if sheet == motions and column == 6 else "0.000"
+    return book
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--evidence-root", type=Path, required=True, help="Local folder with saved Stage 38 evidence")
+    parser.add_argument("--attachments-root", type=Path, help="Optional folder of supplied research files")
+    parser.add_argument("--output", type=Path, required=True, help="New private .xlsx filename")
+    options = parser.parse_args(argv)
+    output = require_unlinked_export_path(options.output)
+    if output.suffix.lower() != ".xlsx":
+        parser.error("--output must be a new .xlsx file")
+    with stage_new_report_bundle(output.parent, (output.name,)) as (_, staged):
+        workbook = _workbook(options.evidence_root, options.attachments_root, output.resolve())
+        workbook.save(staged / output.name)
+        workbook.close()
+    print(output.resolve())
+
+
+if __name__ == "__main__":
+    main()

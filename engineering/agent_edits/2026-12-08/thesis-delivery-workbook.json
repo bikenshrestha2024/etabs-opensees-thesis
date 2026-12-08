@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-08",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "base": "e0d895d99b205725c80267a977b00211e1984710",
+  "scope": "Generate a private Excel index linking Stage 38 evidence, the matched record register, literature review markers and local files.",
+  "verification": {
+    "regression": "The test failed before the workbook command existed. It checks reported durations, an unreadable status, link behavior, literal filename text and exclusive publication.",
+    "private_workbook_reopened": true,
+    "saved_status_files": 12,
+    "matched_components": 16,
+    "literature_entries": 113,
+    "cataloged_files": 1213,
+    "checked_local_links": 1233,
+    "full_native_run": "The accessible Stage 38 files contained no completed full-duration status. The workbook reports saved evidence and leaves project engineering acceptance open."
+  }
+}

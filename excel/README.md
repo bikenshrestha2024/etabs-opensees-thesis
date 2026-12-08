@@ -1,5 +1,7 @@
 # Excel workbooks
 
+For a private inventory of the evidence currently on your machine, use the [thesis delivery workbook](../docs/source/tools/build_thesis_delivery_workbook.py.md). It links saved run statuses, record and literature registers, and local files.
+
 All 68 distributed Excel workbooks are organized here. [Browse every workbook](INDEX.md). No source workbook was
 recalculated, redacted, recompressed or edited during publication.
 
