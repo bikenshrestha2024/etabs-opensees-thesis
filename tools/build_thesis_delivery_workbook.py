@@ -35,6 +35,7 @@ from tools.verify_matched_waveforms import REGISTER  # noqa: E402
 FILE_TYPES = {".csv", ".docx", ".ebk", ".edb", ".et", ".$et", ".gz", ".json", ".jsonl", ".log",
               ".md", ".pdf", ".png", ".py", ".txt", ".xlsx", ".zip"}
 CASE_MANIFEST = Path("00_INPUT_SOURCE", "CASE_MANIFEST.json")
+INPUT_PROVENANCE = ROOT / "REVIEW_MAIN/00_INPUT_PROVENANCE/SOURCE_FINGERPRINT_REVIEW.csv"
 
 
 def _catalog(directory):
@@ -151,7 +152,7 @@ def _workbook(evidence, attachments, output, *, verify_packages=False):
     _append(start, ("Resource", "Where to start", "Scope"))
     for title, path, scope in (
         ("Thesis workflow", "docs/00_THESIS_DELIVERY_INDEX.md", "Transfer, native runs, outputs and open work."),
-        ("Source provenance", "REVIEW_MAIN/00_INPUT_PROVENANCE/REVIEW.md", "EDB and workbook identity, original source and conversion checks."),
+        ("Input provenance review", "REVIEW_MAIN/00_INPUT_PROVENANCE/REVIEW.md", "EDB and workbook identity, original source and conversion checks."),
         ("Review register", "07_REVIEW_MAIN/README.md", "Discrepancies, archived evidence and review workflow."),
         ("Output layout", "docs/OUTPUT_FOLDER_STANDARD.md", "Managed run folders, report locations and compatibility."),
         ("Engineering acceptance", "docs/00_THESIS_ACCEPTANCE_GATES.md", "Independent structural approval criteria."),
@@ -168,6 +169,7 @@ def _workbook(evidence, attachments, output, *, verify_packages=False):
         _append(start, ("Local evidence index", "Open index", "Saved project workbooks, figures and response packages."),
                 {2: local_index})
     for title, scope in (
+        ("Input provenance", "Dated ETABS and workbook hash checks, with separate Windows transfer binding."),
         ("Saved runs", "Reported endpoints come from saved JSON. Process status requires a live check."),
         ("Managed runs", "Recorded solver state, engineering state and manifest check. Filter Files by the same run path."),
         ("Matched records", "Registered components, sampling, end time, PGA and source fingerprint."),
@@ -180,6 +182,13 @@ def _workbook(evidence, attachments, output, *, verify_packages=False):
     if verify_packages:
         _append(start, ("Response packages", "See Saved runs",
                         "Checks lot, archive identity and XY/YX scope. Shows ETABS fingerprints when recorded."))
+
+    provenance = book.create_sheet("Input provenance")
+    provenance_fields = ("Check date", "Check ID", "Artifact", "Byte check", "Public SHA-256",
+                         "Windows transfer binding", "Evidence and limits")
+    _append(provenance, provenance_fields)
+    for record in _rows(INPUT_PROVENANCE):
+        _append(provenance, tuple(record[field] or None for field in provenance_fields))
 
     runs = book.create_sheet("Saved runs")
     headers = ("Case path", "Saved status", "Reported XY (s)", "Reported YX (s)", "Receipt", "Status file")
@@ -241,9 +250,9 @@ def _workbook(evidence, attachments, output, *, verify_packages=False):
                             run.relative_to(root).as_posix() if run is not None else None), links)
 
     style_workbook(book)
-    for sheet, columns in ((start, (3,)), (papers, (4, 5, 7))):
+    for sheet, columns, height in ((start, (3,), 30), (provenance, (7,), 55), (papers, (4, 5, 7), 44)):
         for row in sheet.iter_rows(min_row=2):
-            sheet.row_dimensions[row[0].row].height = 44 if sheet == papers else 30
+            sheet.row_dimensions[row[0].row].height = height
             for index in columns:
                 row[index - 1].alignment = Alignment(wrap_text=True, vertical="top")
     for sheet, columns in ((runs, (3, 4)), (motions, (4, 5, 6))):

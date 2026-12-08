@@ -1,0 +1,19 @@
+{
+  "editor": "OpenAI Codex",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "9ff60b6bb70eb554ba25d5441caa72b33e324df5",
+  "target_folder": "REVIEW_MAIN/00_INPUT_PROVENANCE",
+  "scope": "Reviewed both input-provenance records and integrated a dated fingerprint register into the existing private evidence workbook.",
+  "observations": {
+    "local_model": "Three EDB copies and the EBK have the same SHA-256. Three incomplete import markers and their workbook conversion audits carry that EDB digest. Each audit reports conversion unblocked and four optional workbook roles without registered sources.",
+    "full_table_workbook": "Rehashed the recovered 530969448-byte Git LFS object, checked its registered digest and size, and listed 164 worksheets in read-only inspection.",
+    "tracked_workbooks": "Five more source workbook files match their tracked Git blobs. The ULS and SLS scaling references point to different model states while storing the same Aw values.",
+    "unavailable_native_receipt": "The original Windows receipt, associated assembly report and project-specific V10.7 workbook were unavailable in the inspected local and Google Drive evidence. Independent transfer binding remains open."
+  },
+  "verification": {
+    "focused_tests": "91 tests and 140 subtests passed, including review-register readback, case manifests and Stage 38 package verification.",
+    "private_readback_rows": 19,
+    "public_workbook_review_rows": 10,
+    "engineering_acceptance": "NOT_VERIFIED"
+  }
+}

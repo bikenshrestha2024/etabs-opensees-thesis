@@ -6,7 +6,7 @@ Use this page to trace the Storey 3/25 reference model from its saved ETABS tran
 
 | Folder | Start here | Evidence to carry forward |
 |---|---|---|
-| 01 ETABS | [Source and export](../01_ETABS/README.md) | EDB and workbook identities, load and mass basis, and the export completion record. |
+| 01 ETABS | [Source and export](../01_ETABS/README.md) · [ETABS input provenance](../REVIEW_MAIN/00_INPUT_PROVENANCE/REVIEW.md) | EDB and workbook identities, load and mass basis, and the export completion record. |
 | 02 OpenSees | [Run and saved output](../02_OPENSEES/README.md) | Selected model, motion pair, solver state, accepted histories and response package. |
 | 03 Integration | [Transfer and comparison](../03_INTEGRATION/README.md) | Bind each comparison to its source and document compatible state, units and scope. |
 | 04 Python | [Active code and verification](../04_PYTHON/README.md) | Active launcher, implementation guide and executed reproducibility checks. |
