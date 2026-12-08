@@ -6,9 +6,16 @@ load distribution, stiffness, or agreement with ETABS. No input is modified.
 Workflow ID: audit_load_connections
 [REF docs/programs/19_AUDIT_LOAD_CONNECTIONS.md] Launcher usage and engineering scope.
 """
-import json, sys
+import argparse
+import hashlib
+import json
+import sys
 from pathlib import Path
 from collections import Counter, defaultdict
+
+
+MODEL_NAME = 'OpenSees_Complete_Model_Data_V118.json'
+REPORT_NAME = 'Load_Connection_Audit.json'
 
 def _node_tag(value):
     """Accept integer tags and integer strings, never truncate numeric values."""
@@ -45,9 +52,13 @@ def audit(folder):
 
     Support counts reflect the supplied export, not independently verified foundations.
     """
-    folder=Path(folder)
-    source = folder / 'OpenSees_Complete_Model_Data_V118.json'
-    data = json.loads(source.read_text(encoding='utf-8-sig'), object_pairs_hook=_unique_json_object)
+    folder = Path(folder)
+    return _audit_snapshot(folder, (folder / MODEL_NAME).read_bytes())
+
+
+def _audit_snapshot(folder, raw):
+    """Audit the supplied model bytes. [REF docs/programs/19_AUDIT_LOAD_CONNECTIONS.md]"""
+    data = json.loads(raw.decode('utf-8-sig'), object_pairs_hook=_unique_json_object)
     known_nodes = _catalog_tags(data["nodes"], "nodes")
     supports = _catalog_tags(data["supports"], "supports") & known_nodes
     groups=defaultdict(set); counts=defaultdict(int)
@@ -90,11 +101,47 @@ def audit(folder):
     result['summary']={'slab_objects':len(result['slabs']),'slabs_without_direct_beam_or_wall_node':sum(not (x['shared_beam_nodes'] or x['shared_wall_nodes']) for x in result['slabs']),'wall_objects':len(result['walls']),'wall_objects_without_direct_shared_wall_nodes':sum(not x['shared_other_wall_object_nodes'] for x in result['walls']),'missing_node_reference_count':sum(len(x['nodes']) for x in missing_node_references),'gravity_total_kN':data.get('total_downward_load_kN'),'gravity_by_pattern_kN':data.get('gravity_by_pattern_kN')}
     return result
 
+
+def save_audit(folder):
+    """Publish a fresh, source-bound static audit. [REF docs/programs/19_AUDIT_LOAD_CONNECTIONS.md]"""
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_contract import atomic_json, create_case_run, record_case_status
+    from components.shared.file_hashing import sha256_file
+
+    # Check the selected model path before resolving ownership of the report.
+    folder = Path(folder)
+    model = require_unlinked_export_path(folder / MODEL_NAME)
+    if not model.is_file():
+        raise FileNotFoundError(model)
+    raw = model.read_bytes()
+    report = _audit_snapshot(folder, raw)
+    run = create_case_run(
+        model.parent, "SOFTWARE_DIAGNOSTICS", "LOAD_CONNECTION_AUDIT",
+        state="SOURCE_ONLY", model_sha256=hashlib.sha256(raw).hexdigest(),
+        source_script_sha256=sha256_file(Path(__file__)), units="kN-m-s",
+    )
+    path = run / '02_RESULTS' / REPORT_NAME
+    try:
+        atomic_json(path, report, ensure_ascii=True)
+    except (OSError, TypeError, ValueError):
+        record_case_status(run, "FAILED", message="Connectivity report publication failed")
+        raise
+    record_case_status(run, "PREFLIGHT_ONLY_NO_SOLVER_RUN",
+                       message="Static connectivity evidence only")
+    return report, path
+
+
 def main():
-    if len(sys.argv) != 2:
-        launcher = Path(sys.argv[0]).name
-        raise SystemExit(f'Usage: python {launcher} <export folder>')
-    print(json.dumps(audit(sys.argv[1]), indent=2))
+    parser = argparse.ArgumentParser(description="Audit direct node sharing without a solver run.")
+    parser.add_argument("folder", help=f"Assembled export folder containing {MODEL_NAME}")
+    parser.add_argument("--save", action="store_true", help="Save a new source-only diagnostic run")
+    args = parser.parse_args()
+    if args.save:
+        report, path = save_audit(args.folder)
+        print(f"Saved connectivity audit: {path}", file=sys.stderr)
+    else:
+        report = audit(args.folder)
+    print(json.dumps(report, indent=2))
 
 
 if __name__ == '__main__':

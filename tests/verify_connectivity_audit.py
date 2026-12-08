@@ -1,6 +1,9 @@
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -118,6 +121,85 @@ class ConnectivityAuditChecks(unittest.TestCase):
                     source, encoding="utf-8")
                 with self.assertRaisesRegex(ValueError, "Duplicate JSON object key '1'"):
                     AUDIT.audit(folder)
+
+
+class ConnectivityAuditPublicationChecks(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.model = self.root / '02_MODEL' / 'variant'
+        self.model.mkdir(parents=True)
+        self.source = self.model / 'OpenSees_Complete_Model_Data_V118.json'
+        self.raw = b'\xef\xbb\xbf{"nodes":{"1":[]},"supports":{"1":[]},"frames":[],"shells":[]}\r\n'
+        self.source.write_bytes(self.raw)
+        self.stage = self.root / '09_SOFTWARE_DIAGNOSTICS'
+
+    def invoke(self, *options, historical=False):
+        prefix = (['tools/run_workflow.py', '20_AUDIT_LOAD_CONNECTIONS.py'] if historical
+                  else ['16_AUDIT_LOAD_CONNECTIONS.py'])
+        return subprocess.run([sys.executable, *prefix, str(self.model), *options],
+                              cwd=ROOT, capture_output=True, text=True)
+
+    def test_optional_save_keeps_stdout_and_uses_fresh_source_bound_runs(self):
+        legacy = self.invoke()
+        self.assertEqual(legacy.returncode, 0, legacy.stderr)
+        self.assertFalse(self.stage.exists())
+        report = json.loads(legacy.stdout)
+        for historical in (False, True):
+            with self.subTest(historical=historical):
+                result = self.invoke('--save', historical=historical)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout), report)
+                self.assertIn('Load_Connection_Audit.json', result.stderr)
+        run_root = self.stage / 'RUNS' / 'SOURCE_ONLY' / 'LOAD_CONNECTION_AUDIT'
+        runs = list(run_root.iterdir())
+        self.assertEqual(len(runs), 2)
+        for run in runs:
+            saved = run / '02_RESULTS' / 'Load_Connection_Audit.json'
+            self.assertEqual(json.loads(saved.read_bytes()), report)
+            manifest = json.loads((run / '00_INPUT_SOURCE/CASE_MANIFEST.json').read_bytes())
+            self.assertEqual(manifest['model_sha256'], hashlib.sha256(self.raw).hexdigest())
+            self.assertEqual(manifest['solver_status'], 'PREFLIGHT_ONLY_NO_SOLVER_RUN')
+            self.assertEqual(manifest['structural_acceptance'], 'NOT_VERIFIED')
+            self.assertIsNone(manifest['source_edb_sha256'])
+        self.assertFalse((self.model / self.stage.name).exists())
+        self.assertEqual(self.source.read_bytes(), self.raw)
+
+    def test_relative_input_keeps_the_same_stdout_folder_label(self):
+        command = [sys.executable, str(ROOT / '16_AUDIT_LOAD_CONNECTIONS.py'), '.']
+        printed = subprocess.run(command, cwd=self.model, capture_output=True, text=True, check=True)
+        saved = subprocess.run([*command, '--save'], cwd=self.model, capture_output=True,
+                               text=True, check=True)
+        self.assertEqual(json.loads(printed.stdout)['folder'], '.')
+        self.assertEqual(json.loads(saved.stdout), json.loads(printed.stdout))
+
+    def test_malformed_source_is_not_published(self):
+        self.source.write_text('{"nodes":{"1":[],"1":[]}}', encoding='utf-8')
+        result = self.invoke('--save')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Duplicate JSON object key', result.stderr)
+        self.assertFalse(self.stage.exists())
+
+
+    def test_report_io_failure_leaves_failed_run_without_report(self):
+        from unittest.mock import patch
+        from components.inputs.output_contract import atomic_json
+
+        def write(path, payload, **kwargs):
+            if Path(path).name == 'Load_Connection_Audit.json':
+                raise OSError('simulated report write failure')
+            return atomic_json(path, payload, **kwargs)
+
+        with patch('components.inputs.output_contract.atomic_json', side_effect=write):
+            with self.assertRaisesRegex(OSError, 'simulated report write failure'):
+                AUDIT.save_audit(self.model)
+        manifest_path, = self.stage.rglob('CASE_MANIFEST.json')
+        manifest = json.loads(manifest_path.read_bytes())
+        self.assertEqual(manifest['solver_status'], 'FAILED')
+        self.assertEqual(manifest['structural_acceptance'], 'NOT_VERIFIED')
+        self.assertFalse(list(self.stage.rglob('Load_Connection_Audit.json')))
+        self.assertEqual(self.source.read_bytes(), self.raw)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,30 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T00:51:59.634854+00:00",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "de214bae4cd1859188287e4320705a26c92e7d2f",
+  "branch": "fix/20261208-diagnostic-evidence-output",
+  "target_folder": "Diagnostic_Evidence",
+  "findings_and_changes": [
+    "The historical scripts need archived runtime, model and motion paths. A folder guide indexes the five recorded outcomes and directs new probes to the current triage workflow.",
+    "The V164 connectivity artifact had no current canonical save route. Module 16 now offers an explicit save flag and an atomic JSON result in the owning export's source-only diagnostics tree.",
+    "The run manifest fingerprints the exact model bytes parsed and records the launcher digest. A report write error records failure, and the current and historical launch aliases keep the same stdout JSON including relative folder labels."
+  ],
+  "preflight": {
+    "read_first_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "project_edb_and_workbook": "UNAVAILABLE_AND_NOT_READ_BY_STATIC_AUDIT"
+  },
+  "verification": {
+    "focused_tests": "78 passed and 202 subtests passed.",
+    "independent_review": "Reviewed final launcher blob dec359828944db43491b30f35a428ef680b73ce1. The initial relative-path mismatch was reproduced and fixed. The final focused run passed 10 tests and eight subtests.",
+    "historical_evidence": "Original files retained their Git blobs. Verified five stored native return/time pairs, local guide links and the V164 JSON SHA-256 1693a30d7175da85c01bb80f2b6c2791be75dcc4b8b775a79a677fc71fbe18e8."
+  },
+  "remaining": [
+    "Native ETABS/OpenSees force transfer, first-step failure cause, and full-record acceptance remain unverified by this static audit."
+  ]
+}
