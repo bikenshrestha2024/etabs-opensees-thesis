@@ -24,6 +24,6 @@ A missing person or approval is `NOT_ASSIGNED` or `NOT_VERIFIED`, never an impli
 
 ## Limitations and update discipline
 
-The fifteen curated workflow cards do not cover every symbol in thousands of tracked files. The path-audit tool checks discoverability, not structural accuracy or completeness of publication metadata. New evidence must be linked to its source, project model hash and owner role. Keep all sensitive models, matched records, original PDF copies and API secrets outside public GitHub.
+The fifteen workflow cards cover the principal workflows. The path audit checks navigation and required fields. Link new evidence to its source, project model hash and owner role. Keep private project inputs, original motion files, SeismoMatch sessions, unlicensed PDFs and API secrets out of public GitHub. [Tracked matched waveform verification](../../Input_Records_V141/README.md)
 
 Canonical rules: [AGENTS.md](../../AGENTS.md), [provenance](../../engineering/rules/PROVENANCE.md), [AI attribution](../../engineering/rules/AI_ATTRIBUTION.md), [review ledger](../../docs/review/ledger/README.md).

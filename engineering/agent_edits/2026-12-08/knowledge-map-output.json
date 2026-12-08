@@ -1,0 +1,32 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-08T01:59:19Z",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "8a60318fe88bd3ad6c09b0091a1383bac20477ce",
+  "branch": "fix/20261208-knowledge-map-output",
+  "target_folder": "KNOWLEDGE_BASE",
+  "findings_and_changes": [
+    "Empty registers previously passed and missing files returned fewer report fields. The audit now reports the same fields for pass, missing, empty, invalid and malformed input.",
+    "CSV/header errors and paths outside the selected checkout are reported as navigation errors. Optional JSON uses the shared atomic writer and guards the selected register and referenced files.",
+    "The ETABS import card now points to the active conversion worker. The coordinated runbook uses the shared CASE_MANIFEST.json and run folder names, with links to the stage-specific output guides.",
+    "The knowledge base documents the local audit destination, statuses, exit codes and privacy boundary for original project inputs and tracked matched waveforms."
+  ],
+  "preflight": {
+    "read_first_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "additional_wall_mesh_points": 44,
+    "full_gravity_benchmark": "1.0D + 1.0L",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "project_edb_and_workbook": "UNAVAILABLE_AND_NOT_READ_BY_NAVIGATION_AUDIT"
+  },
+  "verification": {
+    "checkout": "All 15 workflow cards passed navigation checks and 50 local Markdown link targets resolved across eight pages. The actual CLI produced equivalent JSON on stdout and disk when invoked outside the checkout.",
+    "regression_tests": "88 tests and 213 subtests passed in the targeted knowledge, startup, engineering contract, output layout and reference checks.",
+    "review_correction": "Retained already parsed cards as protection sources when a later malformed record interrupts parsing. The regression reproduced the source overwrite and then verified the guard and publication of the INVALID report.",
+    "static_audits": "Strict active-repository and integrated static checks passed."
+  },
+  "remaining": [
+    "Windows saved-case reopening and native ETABS/OpenSees stages still require source-matched verification. Repository navigation checks provide no new engineering acceptance evidence."
+  ]
+}
