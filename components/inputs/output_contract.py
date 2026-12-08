@@ -101,6 +101,32 @@ def _refuse_linked_output_target(target):
             raise ValueError("Refusing linked derived-output destination: " + str(component))
 
 
+@contextmanager
+def exclusive_output_lock(path, *, purpose):
+    """Hold a nonblocking local writer lock until the descriptor closes.
+
+    [REF docs/source/components/inputs/output_contract.py.md]
+    The empty file stays at the same path for future writers. A process exit
+    releases the OS lock. All participating writers must use this path.
+    """
+    path = Path(path).absolute()
+    _refuse_linked_output_target(path)
+    with path.open("a+b") as stream:
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                stream.seek(0)
+                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise OSError(f"Could not acquire {purpose} lock for {path.parent}: {exc}") from exc
+        yield
+
+
 def refuse_source_overwrite(destination, sources):
     """Refuse a derived output that names an input, including file aliases.
 

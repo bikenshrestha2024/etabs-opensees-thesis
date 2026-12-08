@@ -12,6 +12,12 @@ If the warning appears, inspect the worker log and retry Import for the owning e
 - [Worker completion and retry contract](../../docs/source/tools/etabs_conversion_worker.py.md)
 - [Verification and findings](../../engineering/agent_edits/2026-12-07/01-etabs-import-action-guards.json)
 
+## 2026-12-08 — Retry isolation and log retention
+
+The worker now holds an exclusive lock for the chosen export from layout setup through receipt publication and optional mirroring. A second worker using the same export exits before assembly. A terminated process releases the lock, and the incomplete marker continues to govern review until a successful retry publishes the new receipt.
+
+Each workbench launch stores its own timestamped worker log. Retrying preserves the failed attempt's log and any legacy log. **Open worker log** opens the active attempt for the selected export or the latest saved one. The Excel register's **Import retry review** tab records the non-native replay and the three incomplete local attempts. [Retry review register](IMPORT_RETRY_REVIEW.csv) · [Excel delivery register instructions](../../docs/source/tools/build_thesis_delivery_workbook.py.md)
+
 ## Earlier evidence
 
 - [Export 01 source findings](20261113_EXPORT_01/01_IMPORT_FINDINGS.md)

@@ -5,37 +5,17 @@
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
 from components.inputs.export_mirror import require_unlinked_export_path
+from components.inputs.output_contract import exclusive_output_lock
 
 
 class _AuditRecoveryRequired(OSError):
     """An incomplete rollback needs the retained staging directory."""
-
-
-@contextmanager
-def _publication_lock(output):
-    """Keep the lock file so every publisher locks the same file on disk."""
-    lock = require_unlinked_export_path(output / ".audit-refresh.lock")
-    with lock.open("a+b") as stream:
-        try:
-            if os.name == "nt":
-                import msvcrt
-
-                stream.seek(0)
-                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-
-                fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError as exc:
-            raise OSError(f"Could not acquire the audit refresh lock for {output}: {exc}") from exc
-        yield
 
 
 def _publish(staging, output, overview, rendered):
@@ -110,7 +90,7 @@ def stage_audit_refresh(directory, *, overview):
     keep_recovery = False
     try:
         yield stage_path
-        with _publication_lock(output):
+        with exclusive_output_lock(output / ".audit-refresh.lock", purpose="audit refresh"):
             _publish(staging, output, Path(overview), rendered)
     except _AuditRecoveryRequired:
         keep_recovery = True

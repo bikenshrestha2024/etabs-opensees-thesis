@@ -68,9 +68,29 @@ def _validated_report(report_file, *, old_signature=None):
 
 
 def run(edb: Path, output: Path, include_live: bool, categorize: bool) -> dict:
+    """Run one import writer in the selected export through completion or interruption.
+
+    [REF docs/source/tools/etabs_conversion_worker.py.md]
+    """
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_contract import exclusive_output_lock
+    from components.inputs.project_output_layout import IMPORT_INCOMPLETE, require_import_root
+
+    output = require_import_root(output)
+    lock = require_unlinked_export_path((output / IMPORT_INCOMPLETE).with_name(".etabs-import.lock"))
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with exclusive_output_lock(lock, purpose="ETABS import"):
+        return _run_import(edb, output, include_live, categorize)
+
+
+def _run_import(edb: Path, output: Path, include_live: bool, categorize: bool) -> dict:
+    """Publish this writer's completion receipt after its assembly report verifies.
+
+    [REF docs/source/tools/etabs_conversion_worker.py.md]
+    """
     from components.inputs.project_output_layout import (
         IMPORT_COMPLETED_STATUS, IMPORT_COMPLETION, IMPORT_INCOMPLETE, LEGACY_IMPORT_INCOMPLETE,
-        create_project_layout, require_import_root,
+        create_project_layout,
     )
     from components.inputs.export_mirror import require_unlinked_export_path
     from components.inputs.output_contract import atomic_json
@@ -78,7 +98,6 @@ def run(edb: Path, output: Path, include_live: bool, categorize: bool) -> dict:
     from components.shared.timing import operation_timing
     from components.ui.application import convert_model
 
-    output = require_import_root(output)
     report_file = require_unlinked_export_path(output / "OpenSees_Complete_Export_Report_V118.json")
     completion_manifest = require_unlinked_export_path(output / IMPORT_COMPLETION)
     incomplete_marker = require_unlinked_export_path(output / IMPORT_INCOMPLETE)
@@ -87,7 +106,6 @@ def run(edb: Path, output: Path, include_live: bool, categorize: bool) -> dict:
     def log(line):
         print(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {line}", flush=True)
 
-    output.mkdir(parents=True, exist_ok=True)
     stage_clock = time.perf_counter()
     log("[WORKER STAGE START] Source EDB digest and project layout")
     with operation_timing(output, "ETABS source fingerprint and project layout"):
