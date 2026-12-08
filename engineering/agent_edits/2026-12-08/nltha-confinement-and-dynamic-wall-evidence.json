@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-08",
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "base": "73aac5c5de60c83d1e1beef883445e5ff2229a22",
+  "scope": "Review column confinement and dynamic wall benchmarks against Stage 38 recorder evidence.",
+  "sources": {
+    "L096": {
+      "doi": "10.1186/s40069-026-00963-9",
+      "pdf_sha256": "ea190888dffbac2866ee5fea20eacbef94a4101b450d78d20ead408cf4a8fff3",
+      "coverage": "Read all 24 pages. Inspected Figures 13 and 14 and checked Table 4 and Sections 6, 7.2 and 7.3."
+    },
+    "L097": {
+      "doi": "10.1007/s10518-025-02148-3",
+      "pdf_sha256": "edaf45b0a15c6b3c94309efc6817c3e2d14125b8c2da896e62ca083c0a5b047c",
+      "coverage": "Targeted review of the Section 2 formulation overview, E-Defense test sequence on p. 76 and Sections 5–6."
+    }
+  },
+  "verification": {
+    "focused_tests": "88 tests and 66 subtests passed",
+    "saved_native_evidence": "Stage 38 reverified the archived Kobe XY/YX publication at 0.050 s.",
+    "full_building_endpoints": "A fresh Windows solver status was unavailable."
+  }
+}
