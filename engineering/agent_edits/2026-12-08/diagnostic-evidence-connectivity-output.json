@@ -9,7 +9,8 @@
   "findings_and_changes": [
     "The historical scripts need archived runtime, model and motion paths. A folder guide indexes the five recorded outcomes and directs new probes to the current triage workflow.",
     "The V164 connectivity artifact had no current canonical save route. Module 16 now offers an explicit save flag and an atomic JSON result in the owning export's source-only diagnostics tree.",
-    "The run manifest fingerprints the exact model bytes parsed and records the launcher digest. A report write error records failure, and the current and historical launch aliases keep the same stdout JSON including relative folder labels."
+    "The run manifest fingerprints the exact model bytes parsed and records the launcher digest. A report write error records failure, and the current and historical launch aliases keep the same stdout JSON including relative folder labels.",
+    "CI exposed an existing no-argument usage contract. The parser now retains the invoked launcher name and export-folder syntax and advertises the new save flag."
   ],
   "preflight": {
     "read_first_contract": "CHECKED",
@@ -20,8 +21,8 @@
     "project_edb_and_workbook": "UNAVAILABLE_AND_NOT_READ_BY_STATIC_AUDIT"
   },
   "verification": {
-    "focused_tests": "78 passed and 202 subtests passed.",
-    "independent_review": "Reviewed final launcher blob dec359828944db43491b30f35a428ef680b73ce1. The initial relative-path mismatch was reproduced and fixed. The final focused run passed 10 tests and eight subtests.",
+    "focused_tests": "94 passed and 218 subtests passed after the usage compatibility fix.",
+    "independent_review": "Confirmed relative stdout parity and failed-write behavior on the initial corrected launcher. Reviewed final launcher blob a7f17d930cc04ef9bbf735e7a0b6ebcebdf3fe55 with the no-argument usage regression; 11 tests and nine subtests passed.",
     "historical_evidence": "Original files retained their Git blobs. Verified five stored native return/time pairs, local guide links and the V164 JSON SHA-256 1693a30d7175da85c01bb80f2b6c2791be75dcc4b8b775a79a677fc71fbe18e8."
   },
   "remaining": [

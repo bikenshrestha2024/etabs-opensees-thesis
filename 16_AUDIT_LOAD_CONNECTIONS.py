@@ -132,7 +132,11 @@ def save_audit(folder):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Audit direct node sharing without a solver run.")
+    launcher = Path(sys.argv[0]).name
+    parser = argparse.ArgumentParser(
+        usage=f"python {launcher} <export folder> [--save]",
+        description="Audit direct node sharing without a solver run.",
+    )
     parser.add_argument("folder", help=f"Assembled export folder containing {MODEL_NAME}")
     parser.add_argument("--save", action="store_true", help="Save a new source-only diagnostic run")
     args = parser.parse_args()
