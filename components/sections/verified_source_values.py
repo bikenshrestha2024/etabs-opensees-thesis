@@ -6147,6 +6147,34 @@ for _p, _c, _z in ((0, 0.47, 0.93), (0.5, 0.23, 0.27), (1, 0.16, 0.17), (2, 0.10
     _add(f"tan2014.table2.p{_k}.c_opt", _c, "1", "L116", "Tan et al. 2014 Table 2", _DP + f"optimal non-dimensional damping coefficient of the first mode, core-to-column stiffness ratio p = {_p}, position 0.51")
     _add(f"tan2014.table2.p{_k}.zeta_max", _z, "1", "L116", "Tan et al. 2014 Table 2", _DP + f"maximum first-mode modal damping ratio, p = {_p}, position 0.51")
 
+
+# ------------------------------------------------------------------ Task 17 (2026-12-09): Baker 2007 pulse classification (L164, read in full)
+# REFERENCE ONLY (SOURCE_CHECKED). The wavelet extraction is not coded; these are the printed coefficients, thresholds and counts.
+_B7 = (
+    ("logit.c0", -23.3, "1", "Eq. 3", "constant of the logistic pulse indicator"),
+    ("logit.c_pgv", 14.6, "1", "Eq. 3", "coefficient of the PGV ratio (residual over original record) in the pulse indicator"),
+    ("logit.c_energy", 20.5, "1", "Eq. 3", "coefficient of the energy ratio in the pulse indicator"),
+    ("pulse_threshold", 0.85, "1", "Classification section", "records with a pulse indicator above this are classified as pulses"),
+    ("nonpulse_threshold", 0.15, "1", "Classification section", "records with a pulse indicator below this are classified as non-pulses"),
+    ("pgv_min", 300.0, "mm/s", "Exclusion of Ground Motions with PGV < 30 cm/sec", "peak ground velocity floor, printed as 30 cm/s and held as 300 mm/s"),
+    ("early.t_orig_pct", 0.20, "1", "Exclusion of Late-Arriving Pulses", "share of the original record's cumulative squared velocity used for the early-pulse test"),
+    ("early.t_pulse_pct", 0.10, "1", "Exclusion of Late-Arriving Pulses", "share of the extracted pulse's cumulative squared velocity used for the early-pulse test"),
+    ("pulse_coefficients", 10.0, "1", "Extraction of the Velocity Pulse", "wavelet coefficients kept in the extracted pulse (Daubechies order 4 mother wavelet)"),
+    ("training.records", 398.0, "1", "Determination of the Significance", "fault-normal NGA records (Mw above 5.5, within 30 km) classified manually"),
+    ("training.pulse", 124.0, "1", "Determination of the Significance", "manual classification: potentially pulse-like"),
+    ("training.nonpulse", 190.0, "1", "Determination of the Significance", "manual classification: non-pulse-like"),
+    ("training.ambiguous", 84.0, "1", "Determination of the Significance", "manual classification: ambiguous"),
+    ("agreement", 0.88, "1", "Determination of the Significance", "share of manually classified pulse or non-pulse records that the automatic rule classified the same way"),
+    ("ambiguous_share", 0.11, "1", "Determination of the Significance", "share of those records the rule called ambiguous"),
+    ("misclassified", 0.01, "1", "Determination of the Significance", "share the rule misclassified (two missed pulses)"),
+    ("nga.pulses_found", 91.0, "1", "Exclusion of Ground Motions with PGV < 30 cm/sec; Table 1", "fault-normal NGA components meeting all three criteria out of about 3500 recordings"),
+    ("tp.c0", -5.78, "1", "Eq. 5", "intercept of E[ln Tp] = c0 + c_mw Mw"),
+    ("tp.c_mw", 1.02, "1", "Eq. 5", "magnitude coefficient of E[ln Tp]"),
+    ("tp.sigma_ln", 0.55, "1", "Observed Pulses as a Function of Seismological Parameters", "standard deviation of ln Tp about Eq. 5 (0.70 when Tp is taken from the velocity-spectrum peak)"),
+)
+for _k, _val, _u, _loc, _m in _B7:
+    _add("baker2007." + _k, _val, _u, "L164", "Baker 2007 " + _loc, _DP + _m)
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.

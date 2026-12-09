@@ -27,3 +27,10 @@ No paper read in full. The repo default damping was only compared with the paper
 - Tests: `tests/test_tan2014_cd_tuning_20261209.py` (written first, 9 failed then pass); `NbcEditionInCode` guard in `tests/test_user_recommendations_20261209.py`.
 - DOIs (Crossref): Saxena = L058, 10.1007/s42107-022-00507-y, print 2023; Baker 2007 = 10.1785/0120060255.
 - Not done: thesis Cd value (needs native model inputs).
+
+## Addendum 3: Baker 2007 (L164)
+- Uploaded PDF read in full (16 pages); Crossref confirmed (10.1785/0120060255, 1159 citations on 2026-12-09). Index row L164 added.
+- `verified_source_values.py`: Task 17, 20 `baker2007.*` keys (Eq. 3 and Eq. 5 coefficients, thresholds, counts). A test caught my first PGV-floor entry (30 mm/s instead of 300 mm/s) before commit.
+- `modelling_validation_literature.py`: `baker2007_pulse_indicator`, `_pulse_class`, `_directivity_pulse`, `_expected_pulse_period_s`.
+- `tests/test_baker2007_pulse_20261209.py` (written first; 9 failed, then pass).
+- Not done: wavelet extraction (no pywt, no records to validate). Table 1 (91 records) not transcribed.

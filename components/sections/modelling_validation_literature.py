@@ -5,6 +5,8 @@ Verdict gate: SOURCE_CHECKED only.
 """
 from __future__ import annotations
 
+import math
+
 from . import verified_source_values as _v
 
 
@@ -132,3 +134,36 @@ def record_plan_status(n_pairs: int, n_pulse_like: int, n_basin_long_period: int
         "has_pulse_subset": int(n_pulse_like) >= 1,
         "has_basin_record": int(n_basin_long_period) >= 1,
     }
+
+
+def baker2007_pulse_indicator(pgv_ratio: float, energy_ratio: float) -> float:
+    """[REF L164] Baker 2007 Eq. 3 pulse indicator from the residual-to-original PGV ratio and energy ratio, both in 0..1.
+
+    The ratios come from the wavelet pulse extraction, which is not implemented here.
+    """
+    for r in (pgv_ratio, energy_ratio):
+        if not (isinstance(r, (int, float)) and math.isfinite(r) and 0.0 <= r <= 1.0):
+            raise ValueError("PGV ratio and energy ratio must be finite numbers between 0 and 1")
+    z = _v.value("baker2007.logit.c0") + _v.value("baker2007.logit.c_pgv") * pgv_ratio + _v.value("baker2007.logit.c_energy") * energy_ratio
+    return 1.0 / (1.0 + math.exp(z))
+
+
+def baker2007_pulse_class(indicator: float) -> str:
+    """[REF L164] 'pulse-like' above 0.85, 'non-pulse-like' below 0.15, otherwise 'ambiguous' (Baker 2007)."""
+    if indicator > _v.value("baker2007.pulse_threshold"):
+        return "pulse-like"
+    if indicator < _v.value("baker2007.nonpulse_threshold"):
+        return "non-pulse-like"
+    return "ambiguous"
+
+
+def baker2007_directivity_pulse(*, indicator: float, t20_orig_s: float, t10_pulse_s: float, pgv_m_s: float) -> bool:
+    """[REF L164] All three Baker 2007 criteria: indicator above 0.85, early pulse (t20 of the original record later than t10 of the pulse), PGV above 30 cm/s."""
+    return (baker2007_pulse_class(indicator) == "pulse-like"
+            and t20_orig_s > t10_pulse_s
+            and pgv_m_s > _v.value("baker2007.pgv_min"))
+
+
+def baker2007_expected_pulse_period_s(mw: float, n_sigma: float = 0.0) -> float:
+    """[REF L164] Baker 2007 Eq. 5: Tp = exp(-5.78 + 1.02 Mw + n_sigma 0.55) seconds, to compare with the fundamental period of the structure."""
+    return math.exp(_v.value("baker2007.tp.c0") + _v.value("baker2007.tp.c_mw") * mw + n_sigma * _v.value("baker2007.tp.sigma_ln"))
