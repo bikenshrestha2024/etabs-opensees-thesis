@@ -54,6 +54,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [shear_cist_chang_mander_1994.py](shear_cist_chang_mander_1994.py)
 - [mander1988_observed_behavior.py](mander1988_observed_behavior.py)
 - [damped_outrigger_literature.py](damped_outrigger_literature.py)
+- [nepal_site_and_ssi_literature.py](nepal_site_and_ssi_literature.py)
 - [verified_source_values.py](verified_source_values.py)
 - [mapping_audit.py](mapping_audit.py)
 - [mapping_gui.py](mapping_gui.py)

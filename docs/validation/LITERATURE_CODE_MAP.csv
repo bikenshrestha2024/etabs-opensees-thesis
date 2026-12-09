@@ -129,3 +129,7 @@ L114,MASTER,10.1007/s10518-019-00570-y,,UNKNOWN,UNIMPLEMENTED,,,,Nonlinear dynam
 L115,MASTER,10.1007/s10518-017-0233-4,,UNKNOWN,UNIMPLEMENTED,,,,Reliability-based optimal design of nonlinear viscous dampers for the seismic protection of structural systems
 L116,MASTER,10.1007/s11803-014-0231-3,,UNKNOWN,UNIMPLEMENTED,,,,Dynamic characteristics of a novel damped outrigger system
 L117,MASTER,10.1007/s10518-026-02595-6,,UNKNOWN,UNIMPLEMENTED,,,,Optimal design and performance evaluation of outrigger systems augmented with tuned viscous mass dampers
+L118,MASTER,10.1007/s12665-021-09754-9,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py,,DOI;ID,Ambient noise measurements of tall buildings and ground in the Kathmandu Valley: building-ground resonance after the 2015 Gorkha earthquake
+L119,MASTER,10.1186/s40677-025-00320-0,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py,,DOI;ID,A comprehensive review of seismic hazard analysis studies of Nepal
+L120,MASTER,10.1007/s11069-015-1734-6,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py,,DOI;ID,Seismic hazard and risk assessment for Nepal: OpenQuake-based hazard and fragility of RC buildings
+L121,MASTER,10.1007/s41062-026-02940-3,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py,,DOI;ID,Soil-structure interaction effects on tall RC buildings with core shear walls under far-fault records
