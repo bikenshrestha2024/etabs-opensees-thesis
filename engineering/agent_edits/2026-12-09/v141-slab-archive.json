@@ -1,0 +1,16 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T07:36:00Z",
+  "baseline": "94beef0ae5de7135100356a0d1bdee76cd3f1d75",
+  "branch": "fix/20261209-v141-slab-archive",
+  "target_folder": "Worked_Example_V141",
+  "findings": [
+    "All five V141 release artifacts verify, including the workbook at its catalogued location. The formula note lists three absent sheets and the workbook contains one additional sheet. The formula counts agree for the four shared sheets.",
+    "The workbook has 28,000 surface rows, 112,000 nodal shares and a 50,400 kN applied pressure subtotal excluding slab self-weight. Live is stored with 0.30 gravity and mass factors. Excel recalculation was not verified.",
+    "The archived gravity summary balances around 286,447.789 kN globally. Individual reactions and physical support identities remain unverified.",
+    "The isolated OpenSeesPy replay completed all five meshes. Maximum absolute differences from the archive were 3.410605131648481e-12 kN in reaction, 1.3749001936957939e-12 kN*m in beam bending and 6.938893903907228e-18 m in downward displacement."
+  ],
+  "physical_model_preflight": "Read-first contract checked. 32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. Native replay was limited to the isolated slab mesh benchmark. Current building behavior and workbook recalculation remain unverified."
+}

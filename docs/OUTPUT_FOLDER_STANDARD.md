@@ -88,6 +88,8 @@ The V137 literature audit publishes a verified index or copies under `09_SOFTWAR
 
 The V138 audit publishes a verified index or copies under `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/WORKED_EXAMPLE_V138_ARCHIVE/`. It keeps the startup snapshots and their relative model links together in `02_RESULTS` and preserves the building wall and isolated probe outcomes in the audit. [V138 archive audit](source/tools/audit_v138_worked_example_archive.py.md)
 
+The V141 slab load-path audit publishes a verified index or copies under `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/WORKED_EXAMPLE_V141_ARCHIVE/`. It reunites the catalogued workbook with its benchmark, gravity summary, mesh figure and validation note. The index records the sheet differences and stored live-load factors. [V141 archive audit](source/tools/audit_v141_worked_example_archive.py.md)
+
 ## Canonical `07_EXPORT_ZIP` owner (2026-11-22)
 
 New local review ZIPs use the owning `07_EXPORT_ZIP` destination. Compact Modal runs use the stage folder's ZIP destination. Historical Modal runs use their case-local destination. Gravity, mesh diagnostics, ESM, MRSM, LTHA, NLTHA and independent native checks follow their existing stage or run publication contracts. See the [cross-module migration and security contract](architecture/20261122_CANONICAL_REVIEW_ZIP_ROUTING.md).
