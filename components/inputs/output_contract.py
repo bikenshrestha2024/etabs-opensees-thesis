@@ -25,6 +25,8 @@ from components.inputs.output_layout import (
     ALL_STAGE_FOLDERS, canonical_stage_folder, export_root_for, saved_project_v156_root,
 )
 
+_REPOSITORY_ARCHIVE = Path(__file__).resolve().parents[2] / "archive"
+
 # Same layout for every newly adopted producing stage; existing consumers may
 # continue reading their original paths until complete migration.
 RUN_SUBFOLDERS = (
@@ -395,10 +397,12 @@ def create_case_run(export_dir, stage, case_id, *,
     """
     from components.inputs.export_mirror import is_linked_path
 
+    root = export_root_for(export_dir)
     archive = saved_project_v156_root(export_dir)
+    if root.is_relative_to(_REPOSITORY_ARCHIVE):
+        archive = _REPOSITORY_ARCHIVE
     if archive is not None:
         raise ValueError(f"Refusing run output inside the read-only historical archive: {archive}")
-    root = export_root_for(export_dir)
     if not root.is_dir():
         raise NotADirectoryError(str(root))
     stage_folder = canonical_stage_folder(stage)

@@ -60,6 +60,8 @@ Two further LTHA runner behaviours the audit cannot detect (verified in `compone
 
 Old outputs stay where they are; the audit tool reports them as non-conforming rather than moving them.
 
+The repository's `archive/` stores preserved launchers and release records. The shared case creator refuses new run output inside it. Use a separate export or diagnostics owner when generating a new report from archived evidence. [Repository archive index](../archive/README.md)
+
 `Saved_Project_V156` is a named historical snapshot. The shared case creator refuses new runs inside it, and the stage migration audit can publish its JSON and Excel reports under a separately selected owner. [Saved-project evidence and audit instructions](validation/20261208_SAVED_PROJECT_V156_OUTPUT_REVIEW.md)
 
 The V143 MRSM reference audit uses a fresh `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/MRSM_REFERENCE_ARCHIVE/` case for optional publication. Its report records archival checksums and its figure is a verified byte copy. [Historical MRSM audit](source/tools/audit_mrsm_reference_archive.py.md)

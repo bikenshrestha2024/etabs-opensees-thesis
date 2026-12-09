@@ -2,6 +2,8 @@
 
 These are byte-exact historical source copies. Start the workbench from the repository root with [01_MAIN_GUI.py](../../01_MAIN_GUI.py). To use any original startup name listed below, run `python tools/run_workflow.py OLD_FILENAME.py` from the complete checkout.
 
+For the later numbering migration, use the [filename map and archived snapshots](20261204_numbering_baseline/README.md). [Repository archive index](../README.md)
+
 Baseline: `78b98668e97ad240b9588927e097a13099ec5d56`.
 
 | Original root path | Archived path | Git blob SHA |

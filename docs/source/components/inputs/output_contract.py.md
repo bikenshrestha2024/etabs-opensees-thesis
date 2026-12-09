@@ -83,6 +83,8 @@ For a managed audit, pass `--write --output-root <existing-output-owner>`. The s
 
 Without `--write`, the audit is read-only and prints summary status. It does not rearrange or delete files. Existing original EDB/Excel outputs remain unchanged, and users should **not commit local audit files** with absolute project paths.
 
+The case creator also refuses resolved output owners inside the repository's `archive/`. A project directory named `archive` elsewhere can still own a standard managed run. [Repository archive index](../../../../archive/README.md)
+
 ## Migration acceptance
 
 1. Locate each writer, GUI field, auto-open, PDF/Excel exporter, ZIP publisher and reader, then change them together in one stage-specific PR.

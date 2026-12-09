@@ -29,7 +29,7 @@ The exploratory runner now includes physical wall geometry preflight (stage 01),
 
 ## Historical version organization
 
-Superseded root versioned reports, manifests and logs are stored under [archive/previous_versions](archive/previous_versions/README.md), grouped by filename family. Only the latest version in each family stays at root, except two older Python compatibility facades still consumed by the GUI. The archive manifest documents those exceptions and exact original hashes.
+Use the repository archive index to find historical launchers, release records and research notes. The move register records the original Git blobs and the two compatibility facades still consumed from the root. [Repository archive index](archive/README.md) · [Historical version move register](archive/previous_versions/README.md)
 
 - For the November 15 baseline, see the [integrated audit](REVIEW_MAIN/08_SOFTWARE_SECURITY/20261115_V31_INTEGRATED_REPOSITORY_AUDIT.md), [findings CSV](docs/review/ledger/20261115_V31_INTEGRATED_FINDINGS.csv) and [root layout review](docs/review/20261115_ROOT_LAYOUT_AND_COMPATIBILITY_AUDIT.md).
 - For the November 22 baseline, see the [CI findings](REVIEW_MAIN/08_SOFTWARE_SECURITY/20261122_VERIFIED_CI_AUDIT_READOUT.md), [migration and engineering audit](REVIEW_MAIN/08_SOFTWARE_SECURITY/20261122_INTEGRATED_ENGINEERING_AND_MIGRATION_AUDIT.md), [module integration audit](docs/architecture/ACTIVE_MODULE_INTEGRATION_AUDIT_20261122.md) and [output ownership review](docs/architecture/UNIFORM_OUTPUT_STRUCTURE_20261122.md).

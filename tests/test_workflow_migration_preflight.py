@@ -83,11 +83,15 @@ class MigrationPreflightTests(unittest.TestCase):
 
     def test_published_numbering_map_matches_registry(self):
         root = Path(__file__).resolve().parents[1]
-        lines = (root / 'archive/launchers/20261204_numbering_baseline/README.md').read_text(
-            encoding='utf-8').splitlines()
+        archive = root / 'archive/launchers/20261204_numbering_baseline'
+        lines = (archive / 'README.md').read_text(encoding='utf-8').splitlines()
         rows = [tuple(line.split('`')[1::2]) for line in lines if line.startswith('| `')]
         self.assertEqual(len(rows), len(registry.proposed_migration()))
         self.assertEqual(dict(rows), registry.proposed_migration())
+        unchanged_paths = {old for old, new in rows if old == new}
+        self.assertEqual(unchanged_paths, {'01_MAIN_GUI.py', '02_INPUT_READINESS.py'})
+        snapshots = {entry.name for entry in archive.glob('*.py') if entry.is_file() and not entry.is_symlink()}
+        self.assertEqual(snapshots, dict(rows).keys() - unchanged_paths)
 
 
 if __name__ == '__main__':
