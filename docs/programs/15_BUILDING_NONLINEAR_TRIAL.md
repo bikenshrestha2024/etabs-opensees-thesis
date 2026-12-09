@@ -36,4 +36,6 @@ Select the assembled export, click **Recover report from saved trial**, and choo
 
 The summary records how far the accepted history reaches. Confirm original solver termination, convergence and full-record eligibility from the original run evidence. The [V140 archive](../../Recovered_1s_Trial_V140/README.md) is an example of postprocessing a saved one-second trial. Selecting a history in the response viewer displays it without exporting files. Use **Save plot…** to write a PNG or PDF to a new filename.
 
+The V138 archive audit verifies both saved 0.05 s startup trials and the separate wall diagnostic logs. Its managed copies keep the original recovery inputs together. For recovery select `02_RESULTS/XY_StartUp` or `02_RESULTS/YX_StartUp`. [V138 archive audit](../source/tools/audit_v138_worked_example_archive.py.md)
+
 The V144 exploratory run recorded a gravity checkpoint and interrupted modal analysis. Use its read-only audit to inspect the saved totals and the separate SLS checkpoint embedded in its inventory. Recovery of a response history requires the original history files. [V144 gravity audit](../source/tools/audit_exploratory_gravity_archive.py.md)
