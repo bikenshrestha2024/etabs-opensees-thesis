@@ -15,21 +15,15 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 def test_all_distributed_workbooks_are_catalogued_under_excel():
+    from tools.audit_excel_catalog import audit_catalog
+
     entries=json.loads((ROOT/'excel/WORKBOOK_CATALOG.json').read_text())['workbooks']
     assert len(entries)==68
     actual=set(subprocess.check_output(['git','ls-files','*.xlsx','*.xlsm','*.xls','*.xlsb'],cwd=ROOT,text=True).splitlines())
     assert actual=={e['path'] for e in entries}
-    for entry in entries:
-        path=ROOT/entry['path']
-        with path.open('rb') as stream:
-            prefix=stream.read(256)
-            if prefix.startswith(b'version https://git-lfs.github.com/spec/v1'):
-                assert ('oid sha256:'+entry['sha256']).encode() in prefix
-                assert ('size '+str(entry['bytes'])).encode() in prefix
-            else:
-                stream.seek(0)
-                assert hashlib.file_digest(stream,'sha256').hexdigest()==entry['sha256']
-                assert path.stat().st_size==entry['bytes']
+    report = audit_catalog(ROOT)
+    assert report['issues'] == []
+    assert report['summary']['verified_payloads'] + report['summary']['lfs_pointer_only'] == len(entries)
 
 
 def test_excel_index_and_approved_sources_agree_with_catalog():
@@ -54,6 +48,91 @@ def test_excel_index_and_approved_sources_agree_with_catalog():
         entry = catalog[source['path']]
         assert source['path'].startswith('source/')
         assert entry['sha256'] == source['sha256']
+
+
+def catalog_audit_fixture(root):
+    from openpyxl import Workbook
+
+    source = root / 'excel/source'
+    source.mkdir(parents=True)
+    actual = source / 'actual.xlsx'
+    payload = Workbook()
+    payload.active['A1'] = '=1+1'
+    payload.save(actual)
+    actual_hash = hashlib.sha256(actual.read_bytes()).hexdigest()
+    pointer_hash = 'a' * 64
+    pointer = source / 'large.xlsx'
+    pointer.write_text(f'version https://git-lfs.github.com/spec/v1\noid sha256:{pointer_hash}\nsize 530000000\n')
+    rows = [dict(path='excel/source/actual.xlsx', kind='USER_SUPPLIED_SOURCE',
+                 sha256=actual_hash, bytes=actual.stat().st_size),
+            dict(path='excel/source/large.xlsx', kind='USER_SUPPLIED_SOURCE',
+                 sha256=pointer_hash, bytes=530000000)]
+    (source.parent / 'WORKBOOK_CATALOG.json').write_text(json.dumps({
+        'schema': 'workbook-catalog-v1', 'workbooks': rows,
+    }))
+    registry = dict(schema='project-sources-v1', source_edb_sha256='b' * 64, sources={
+        'etabs_assignment': dict(path='source/actual.xlsx', sha256=actual_hash),
+        'etabs_full_table': dict(path='source/large.xlsx', sha256=pointer_hash),
+    })
+    (source.parent / 'SOURCE_REGISTRY.json').write_text(json.dumps(registry))
+    return actual, pointer, registry
+
+
+def test_catalog_audit_separates_bytes_and_lfs_pointer_and_publishes(tmp_path, capsys):
+    from openpyxl import load_workbook
+    from tools.audit_excel_catalog import main
+    from tools.audit_output_layout import audit_run_layout
+
+    actual, pointer, _ = catalog_audit_fixture(tmp_path)
+    before = [path.read_bytes() for path in (actual, pointer)]
+    owner = tmp_path / 'workspace'
+    owner.mkdir()
+    args = ['--repo', str(tmp_path), '--output-root', str(owner), '--validate-files']
+    assert main(args) == 2
+    report = json.loads(capsys.readouterr().out)
+    run = Path(report['managed_run'])
+    assert run.parent == owner / '09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/EXCEL_CATALOG_AUDIT'
+    assert audit_run_layout(run)['ok']
+    assert report['issues'] == []
+    assert [row['status'] for row in report['workbooks']] == ['SHA256_VERIFIED', 'LFS_POINTER_ONLY']
+    assert report['workbooks'][0]['excel_formula_inventory']['missing_cached_formula_values'] == 1
+    assert 'excel_formula_inventory' not in report['workbooks'][1]
+    assert report == json.loads((run / '02_RESULTS/Workbook_Catalog_Audit.json').read_bytes())
+    workbook = load_workbook(run / '03_EXCEL/Workbook_Catalog_Audit.xlsx', read_only=True)
+    try:
+        assert [(row[0], row[2]) for row in list(workbook['Workbooks'].values)[1:]] == [
+            (row['path'], row['status']) for row in report['workbooks']]
+    finally:
+        workbook.close()
+    assert [path.read_bytes() for path in (actual, pointer)] == before
+
+
+def test_catalog_audit_flags_corrupt_payloads_unlisted_files_and_registry_drift(tmp_path, capsys):
+    from tools.audit_excel_catalog import main
+
+    actual, pointer, registry = catalog_audit_fixture(tmp_path)
+    actual.write_bytes(b'changed workbook')
+    pointer.write_text(pointer.read_text().replace('530000000', '530000001'))
+    (actual.parent / 'unexpected.xlsx').write_bytes(b'file absent from the catalog')
+    registry['sources']['etabs_assignment']['sha256'] = 'c' * 64
+    (actual.parent.parent / 'SOURCE_REGISTRY.json').write_text(json.dumps(registry))
+    assert main(['--repo', str(tmp_path)]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert {issue['code'] for issue in report['issues']} == {
+        'PAYLOAD_SIZE_MISMATCH', 'LFS_POINTER_MISMATCH', 'UNCATALOGUED_WORKBOOK', 'REGISTRY_CATALOG_MISMATCH',
+    }
+    assert report['summary']['verified_payloads'] == 0
+
+
+def test_catalog_audit_refuses_publication_inside_its_source_tree(tmp_path, capsys):
+    from tools.audit_excel_catalog import main
+
+    actual, _, _ = catalog_audit_fixture(tmp_path)
+    with pytest.raises(SystemExit) as exc:
+        main(['--repo', str(tmp_path), '--output-root', str(actual.parent)])
+    assert exc.value.code == 1
+    assert 'outside the audited excel directory' in capsys.readouterr().err
+    assert not (actual.parent / '09_SOFTWARE_DIAGNOSTICS').exists()
 
 
 def test_main_launcher_publication_has_single_entry_and_archive():

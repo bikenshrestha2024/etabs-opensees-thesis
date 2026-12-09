@@ -72,7 +72,8 @@ def test_history_report_save_failure_preserves_workbook_and_accepted_history(tmp
     monkeypatch.setattr(load_case_purpose, "require_seismic_build_report", lambda report: None)
     monkeypatch.setattr(support_case_contract, "solver_reaction_support_tags", lambda report, case: [1])
     monkeypatch.setattr(eigen_solver, "solve_eigen", lambda ops, modes: ops.eigen("-fullGenLapack", modes))
-    monkeypatch.setattr(Figure, "savefig", lambda *args, **kwargs: None)
+    if method == "nonlinear":
+        monkeypatch.setattr(Figure, "savefig", lambda *args, **kwargs: None)
     monkeypatch.setattr(runner.sys, "path", runner.sys.path.copy())
     for name in ("OPENSEES_GRAVITY_PROFILE", "OPENSEES_SUPPORT_CASE",
                  "OPENSEES_SEISMIC_MASS_POLICY", "OPENSEES_LIMIT_STATE"):
@@ -141,6 +142,19 @@ def test_history_report_save_failure_preserves_workbook_and_accepted_history(tmp
     assert entry["sha256"] == published["workbook_publication"]["sha256"]
     with ZipFile(archive_path) as archive:
         assert archive.read(entry["archive_path"]) == workbook.read_bytes()
+        if method == "linear":
+            figures = run / "04_FIGURES" if canonical else output
+            figure_names = (f"{stem}_{version}.png", f"{stem}_Roof_UX_Histories_{version}.png")
+            for name in figure_names:
+                figure = figures / name
+                raw = figure.read_bytes()
+                assert raw.startswith(b"\x89PNG\r\n\x1a\n")
+                if canonical:
+                    assert not (output / name).exists()
+                figure_entry, = (row for row in manifest["files"] if row["path"].endswith("/" + name)
+                                 or row["path"] == name)
+                assert figure_entry["path"] == figure.relative_to(run).as_posix()
+                assert archive.read(figure_entry["archive_path"]) == raw
     assert not list(run.rglob("*.xlsx.tmp"))
     workbook.write_bytes(prior_bytes)
     with pytest.raises(ValueError, match="does not match the workbook published for this summary"):

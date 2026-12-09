@@ -1,0 +1,18 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T13:52:57Z",
+  "baseline": "9eac9645f73ca07d74264c20ff0211414a9d79fa",
+  "branch": "fix/20261209-examples-managed-output",
+  "target_folder": "examples",
+  "review_scope": "Both tracked files in examples, the offline four-case matrix command, the saved-response comparator, and the output and runbook documentation that links to them.",
+  "findings": [
+    "The shipped template correctly produces four BLOCKED_MISSING_SAVED_RESPONSE rows without fabricating numerical results. Its bytes are preserved.",
+    "The offline example only published to a standalone directory. The new --output-root option creates a standard ETABS comparison case, copies the exact index into 00_INPUT_SOURCE, and writes the matrix JSON to 02_RESULTS and the workbook to 03_EXCEL. The related per-case files remain together under 05_COMPARISONS. The flat --out format remains usable.",
+    "The managed report publishes its workbook before the completion JSON, preserves diagnostic files on failure, and records PREFLIGHT_ONLY_NO_SOLVER_RUN after successful reporting. Publication keeps structural acceptance separate and each retry receives a fresh run ID.",
+    "The saved-response comparator previously reopened CSVs after parsing to calculate SHA-256. A test reproduced a digest for replacement bytes while the report contained values from the original CSV. Each reported digest now comes from the exact bytes parsed."
+  ],
+  "verification": "Managed-output regressions failed before adding the option, and the replacement-CSV regression failed before binding the digest to the parsed bytes. The final focused suite passed 75 tests and 58 subtests. Both documented CLI routes ran on the shipped template, managed run and export audits passed, all four JSON rows matched Excel readback, and the CLI refused simultaneous output modes. Strict repository navigation and numbering passed.",
+  "physical_model_preflight": "Read-first contract checked. The change preserves 32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. The comparison used synthetic or deliberately blank saved-response fixtures. The original project EDB and workbook identities, native case definitions and native response exports were unavailable."
+}

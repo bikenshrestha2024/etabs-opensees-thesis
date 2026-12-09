@@ -17,3 +17,6 @@ If an I/O error interrupts publication, rerunning the command rechecks any
 completed copies and attempts the remaining ones. A file system must
 support the exclusive publication operation. Compatibility copies are local
 artifacts and the authoritative workbooks live in `excel/`.
+
+To check the catalog and available workbook bytes without testing the historical
+destinations, use the [Excel catalog audit](audit_excel_catalog.py.md).

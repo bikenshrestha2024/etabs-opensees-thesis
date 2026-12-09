@@ -22,7 +22,8 @@ Usage:
   python tools/run_nltha_headless.py preflight EXPORT_FOLDER
   python tools/run_nltha_headless.py rebuild SOURCE_FOLDER NEW_FOLDER
   python tools/run_nltha_headless.py plan RunConfig.json [--seconds-per-step S] [--gravity-seconds G]
-  python tools/run_nltha_headless.py run  RunConfig.json [--seconds-per-step S] [--max-hours H] [--allow-long]
+  python tools/run_nltha_headless.py run  RunConfig.json [--output-root EXPORT_FOLDER]
+      [--seconds-per-step S] [--max-hours H] [--allow-long]
 """
 from __future__ import annotations
 
@@ -231,9 +232,16 @@ def _openseespy_version() -> str:
         return "not importable"
 
 
-def run(config_path, *, seconds_per_step=None, max_hours=DEFAULT_MAX_HOURS, allow_long=False) -> dict:
+def run(config_path, *, seconds_per_step=None, max_hours=DEFAULT_MAX_HOURS,
+        allow_long=False, output_root=None) -> dict:
+    """Run preflight and publish headless output under the selected owner.
+
+    [REF docs/source/tools/run_nltha_headless.py.md]
+    An explicit output root selects a fresh managed diagnostics case. Other
+    callers keep the standalone output directory specified in their config.
+    """
     from components.inputs.export_mirror import require_unlinked_export_path
-    from components.inputs.output_contract import atomic_json
+    from components.inputs.output_contract import atomic_json, create_case_run, record_case_status
 
     config_path = Path(config_path)
     config_bytes = config_path.read_bytes()
@@ -248,22 +256,39 @@ def run(config_path, *, seconds_per_step=None, max_hours=DEFAULT_MAX_HOURS, allo
     check_budget(info, max_hours=max_hours, allow_long=allow_long)
     stubbed = install_tk_stub_if_missing()
     from components.nonlinear_time_history import building_exploratory as be
-    out_dir = require_unlinked_export_path(config["output_dir"])
-    _, out_dir = be.validate_output_separation(config["model_folder"], out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    if any(out_dir.iterdir()):
-        raise FileExistsError(f"Use a fresh output directory for the headless NLTHA run: {out_dir}")
-    marker = require_unlinked_export_path(out_dir / ".headless-nltha-run")
-    with marker.open("x", encoding="utf-8") as stream:
-        stream.write("Reserved headless NLTHA run\n")
+    managed_run = None
+    if output_root is not None:
+        owner = require_unlinked_export_path(output_root)
+        if not owner.is_dir():
+            raise NotADirectoryError(f"Select an existing export root: {owner}")
+        managed_run = create_case_run(owner, "SOFTWARE_DIAGNOSTICS", "HEADLESS_NLTHA",
+                                      state=config.get("limit_state", "ULS"), model_sha256=model_hash)
+        out_dir = managed_run / "02_RESULTS"
+        config["output_dir"] = str(out_dir)
+        record_case_status(managed_run, "RUNNING")
+        print(f"Managed headless NLTHA run: {managed_run}", file=sys.stderr, flush=True)
+    else:
+        if config["output_dir"] == "EDIT_ME_OUTPUT_FOLDER":
+            raise ValueError("Set output_dir in your copied config or supply --output-root")
+        out_dir = require_unlinked_export_path(config["output_dir"])
+        _, out_dir = be.validate_output_separation(config["model_folder"], out_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        if any(out_dir.iterdir()):
+            raise FileExistsError(f"Use a fresh output directory for the headless NLTHA run: {out_dir}")
+        marker = require_unlinked_export_path(out_dir / ".headless-nltha-run")
+        with marker.open("x", encoding="utf-8") as stream:
+            stream.write("Reserved headless NLTHA run\n")
     started = time.time()
     status, error = "COMPLETED_CALL", None
+    case_status = "INCOMPLETE"
     result = None
     try:
         result = be.run(config)
     except BaseException as exc:  # recorded, then re-raised after the manifest is written
         status, error = "RAISED", f"{type(exc).__name__}: {exc}"[:800]
+        case_status = "INTERRUPTED" if isinstance(exc, KeyboardInterrupt) else "FAILED"
     cases = (result or {}).get("cases", []) if isinstance(result, dict) else []
+    completion = [case.get("completion_gate", {}).get("status") for case in cases if isinstance(case, dict)]
     manifest = {
         "statement": "Exploratory run record. Not an accepted result; no gate promoted.",
         "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -273,11 +298,27 @@ def run(config_path, *, seconds_per_step=None, max_hours=DEFAULT_MAX_HOURS, allo
         "model_folder": config["model_folder"], "model_data_sha256": model_hash,
         "preflight": check, "plan": info, "wall_seconds": round(time.time() - started, 1),
         "call_status": status, "error": error,
-        "completion_status_per_case": [c.get("completion_gate", {}).get("status") for c in cases if isinstance(c, dict)],
+        "completion_status_per_case": completion,
     }
-    atomic_json(out_dir / MANIFEST_NAME, manifest)
+    if managed_run is not None:
+        manifest["managed_run"] = str(managed_run)
+        orientations = [case.get("orientation") for case in cases if isinstance(case, dict)]
+        if completion and orientations == info["orientations"]:
+            if set(completion) == {"TRUNCATED_DIAGNOSTIC"}:
+                case_status = "EXPLORATORY_TRUNCATED_TRIAL_ONLY"
+            elif set(completion) == {"FULL_DURATION_NUMERIC_SCREEN"}:
+                case_status = "COMPLETED_SOLVER_ONLY"
+    target = out_dir / MANIFEST_NAME
+    try:
+        atomic_json(target, manifest)
+    except (OSError, ValueError) as exc:
+        if managed_run is not None:
+            record_case_status(managed_run, "INCOMPLETE", message=f"Run receipt publication failed: {exc}")
+        raise
+    if managed_run is not None:
+        record_case_status(managed_run, case_status, message=error)
     if status == "RAISED":
-        raise SystemExit("Run raised; see " + str(out_dir / MANIFEST_NAME) + " and INCOMPLETE.json. " + str(error))
+        raise SystemExit(f"Run raised; see {target}. {error}")
     return manifest
 
 
@@ -298,6 +339,7 @@ def main(argv=None) -> int:
         else:
             p.add_argument("--max-hours", type=float, default=DEFAULT_MAX_HOURS)
             p.add_argument("--allow-long", action="store_true")
+            p.add_argument("--output-root", type=Path, help="Publish a fresh managed case under this export root")
     args = ap.parse_args(argv)
     if args.cmd == "preflight":
         result = preflight_export(args.folder)
@@ -312,7 +354,7 @@ def main(argv=None) -> int:
         print(json.dumps(plan(config, seconds_per_step=sps, gravity_seconds=args.gravity_seconds), indent=2))
         return 0
     print(json.dumps(run(args.config, seconds_per_step=args.seconds_per_step, max_hours=args.max_hours,
-                         allow_long=args.allow_long), indent=2, sort_keys=True))
+                         allow_long=args.allow_long, output_root=args.output_root), indent=2, sort_keys=True))
     return 0
 
 

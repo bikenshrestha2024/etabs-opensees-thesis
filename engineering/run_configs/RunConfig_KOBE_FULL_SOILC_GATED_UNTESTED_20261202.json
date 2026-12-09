@@ -1,8 +1,8 @@
 {
  "model_folder": "EDIT_ME_REBUILT_EXPORT_FOLDER",
  "output_dir": "EDIT_ME_OUTPUT_FOLDER",
- "x_path": "D:\\Thesis\\Target Spectra\\Soil Type C Matching 0.05-6\\Near Field\\X Direction\\Matched_RSN1120_KOBE_TAK000.txt",
- "y_path": "D:\\Thesis\\Target Spectra\\Soil Type C Matching 0.05-6\\Near Field\\Y Direction\\Matched_RSN1120_KOBE_TAK090.txt",
+ "x_path": "EDIT_ME_REGISTERED_SOIL_C_KOBE_X_PATH",
+ "y_path": "EDIT_ME_REGISTERED_SOIL_C_KOBE_Y_PATH",
  "dt_s": 0.005,
  "scale": 1.0,
  "orientations": [

@@ -556,14 +556,7 @@ def iter_stage_case_runs(stage_dir):
 
 
 
-def publish_history_workbook(workbook, results, *, stage, filename):
-    """Publish a history XLSX in its run's Excel section or in a flat export.
-
-    [REF docs/source/components/inputs/output_contract.py.md]
-    Return the SHA-256 of the verified workbook. A present manifest must match
-    the expected stage before selecting an adjacent output section.
-    """
-    from components.gravity.workbook_publishing import publish_workbook
+def _history_presentation_directory(results, stage, section, artifact):
     from components.inputs.export_mirror import require_unlinked_export_path
 
     directory = require_unlinked_export_path(results).resolve()
@@ -571,10 +564,46 @@ def publish_history_workbook(workbook, results, *, stage, filename):
         owner = inspect_case_manifest(directory.parent, expected_stage=stage)
         if owner.get("manifest_problem") != "MISSING_CASE_MANIFEST":
             if not owner["valid"]:
-                raise ValueError(f"Invalid {stage} run for Excel export: " + ", ".join(owner["issues"]))
-            directory = directory.parent / "03_EXCEL"
+                raise ValueError(f"Invalid {stage} run for {artifact} export: " + ", ".join(owner["issues"]))
+            directory = directory.parent / section
+    return directory
+
+
+def publish_history_workbook(workbook, results, *, stage, filename):
+    """Publish a verified history workbook and return its SHA-256.
+
+    [REF docs/source/components/inputs/output_contract.py.md]
+    """
+    from components.gravity.workbook_publishing import publish_workbook
+
+    directory = _history_presentation_directory(results, stage, "03_EXCEL", "Excel")
     return publish_workbook(workbook, directory / filename,
                             temp_prefix=".history_", temp_suffix=".xlsx.tmp")
+
+
+@contextmanager
+def stage_history_figures(results, *, stage, filenames):
+    """Render all figures before replacing any saved image.
+
+    [REF docs/source/components/inputs/output_contract.py.md]
+    """
+    from components.inputs.export_mirror import require_unlinked_export_path
+
+    names = tuple(filenames)
+    if (not names or any(safe_component(name, max_length=255) != name for name in names)
+            or len({name.casefold() for name in names}) != len(names)):
+        raise ValueError("History figure filenames must be distinct portable basenames")
+    directory = _history_presentation_directory(results, stage, "04_FIGURES", "figure")
+    targets = [require_unlinked_export_path(directory / name) for name in names]
+    with tempfile.TemporaryDirectory(prefix=".figures_", dir=directory) as scratch:
+        staged = Path(scratch)
+        yield staged
+        sources = [require_unlinked_export_path(staged / name) for name in names]
+        for source in sources:
+            if not source.is_file() or not source.stat().st_size:
+                raise ValueError(f"History figure was not rendered: {source.name}")
+        for source, target in zip(sources, targets, strict=True):
+            source.replace(require_unlinked_export_path(target))
 
 
 def copy_history_presentation(run, results, log, complete, *, exclude_names=()):

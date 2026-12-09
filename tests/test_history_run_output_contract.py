@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from components.inputs.output_contract import (
-    prepare_history_run, publish_history_workbook, record_case_status,
+    prepare_history_run, publish_history_workbook, record_case_status, stage_history_figures,
 )
 
 
@@ -131,6 +131,28 @@ class HistoryOutputContractTests(unittest.TestCase):
                         self.assertEqual(reopened.active["A1"].value, method)
                     finally:
                         reopened.close()
+
+    def test_history_figure_render_failure_preserves_both_prior_figures(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            model = root / "Source.py"
+            model.write_text("pass\n")
+            run = prepare_history_run(model, "LTHA", "ULS", "Trial", model_length_unit="m")
+            figures = run / "04_FIGURES"
+            names = ("overview.png", "history.png")
+            for name in names:
+                (figures / name).write_bytes(b"prior figure")
+
+            with self.assertRaisesRegex(ValueError, "history.png"):
+                with stage_history_figures(run / "02_RESULTS", stage="LTHA", filenames=names) as staged:
+                    (staged / names[0]).write_bytes(b"new overview")
+                    (staged / names[1]).touch()
+            self.assertEqual({path.name: path.read_bytes() for path in figures.iterdir()},
+                             {name: b"prior figure" for name in names})
+
+            with self.assertRaisesRegex(ValueError, "WRONG_STAGE"):
+                with stage_history_figures(run / "02_RESULTS", stage="NLTHA", filenames=names):
+                    self.fail("Invalid stage reached figure rendering")
 
     def test_relative_workbook_target_stays_bound_during_serialization(self):
         try:
