@@ -31,6 +31,8 @@ import math
 from bisect import bisect_left
 from dataclasses import dataclass
 
+from ..nbc105.constants import GRAVITY_M_S2
+
 KSI_TO_MPA = 6.894757293168361
 PSI_TO_MPA = KSI_TO_MPA / 1000.0
 VERIFIED_DATE = "2026-12-02"
@@ -57,10 +59,14 @@ _UNITS = {
     "ft": ("length", 0.3048), "min": ("time", 60.0),
     # 2026-12-06 (task 10: IS 1786 / IS 13920 elongations and EC2 table ratios printed in percent)
     "percent": ("ratio", 0.01),
+    # 2026-12-09 (task 12: L122-L129 damper, outrigger and MR-damper papers)
+    "Pa*s": ("viscosity", 1.0), "kN*s/mm": ("damping_linear", 1000.0), "MN*s/m": ("damping_linear", 1000.0), "kg*m2": ("mass_moment_inertia", 1.0),
+    "degC": ("temperature_change", 1.0), "m/s2": ("acceleration", 1.0 / GRAVITY_M_S2),
 }
 CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "damping_si": "kN/(m/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g", "velocity": "m/s",
              "damping_linear": "kN*s/m", "moment": "kN*m", "linear_mass": "kg/m", "density": "kg/m3", "area": "m2", "inertia": "m4", "frequency_hz": "Hz",
-             "line_load": "kN/m_line", "cost": "USD", "cost_per_volume": "USD/m3", "cost_per_mass": "USD/kg", "cost_per_area": "USD/m2", "curvature": "1/m", "unit_weight": "kN/m3", "mass_kg": "kg"}
+             "line_load": "kN/m_line", "cost": "USD", "cost_per_volume": "USD/m3", "cost_per_mass": "USD/kg", "cost_per_area": "USD/m2", "curvature": "1/m", "unit_weight": "kN/m3", "mass_kg": "kg",
+             "viscosity": "Pa*s", "mass_moment_inertia": "kg*m2", "temperature_change": "degC"}
 
 
 @dataclass(frozen=True)
@@ -5524,6 +5530,263 @@ _A_REC = (("Imperial Valley-01 1938 El Centro Array 9", 5.0, 213.44), ("Imperial
 for _i, (_name, _mw, _vs) in enumerate(_A_REC, 1):
     _add(f"amini2026.table1.r{_i:02d}.Mw", _mw, "1", _A, f"{_AP}Table 1, p. 7 (page image checked), {_name}", _DP + "moment magnitude of the far-fault record used in the linear time history")
     _add(f"amini2026.table1.r{_i:02d}.Vs30", _vs, "m/s", _A, f"{_AP}Table 1, p. 7, {_name}", _DP + "Vs30 of the recording station; the foundation model itself uses Vs 750 m/s")
+
+
+# ------------------------------------------------------------------ Task 12 (2026-12-09): L122 Lak 2023, L123 Kim and Kang 2017, L124 Kavyashree 2022, L125 Xue 2023, L126 Kamgar and Rahgozar 2017, L127 Shayanfar 2020
+# REFERENCE ONLY (SOURCE_CHECKED). No value here is a model default and no default changed; each paper stays its own source. Provenance classes are as in Task 11.
+# L128 (Kamgar and Rahgozar 2019) and L129 (Kasliwal 2026 review) are indexed and read but contribute only the Table values below / no register keys (review summaries are SECONDARY and not copied).
+# Edit ledger: engineering/agent_edits/20261209_literature_L122_L129_outrigger_damper_upload.md.
+
+# ---- L122 Lak, Zahrai, Mirhosseini and Zeighami 2023, Earthq Eng Eng Vib 22(4):1065-1080, doi:10.1007/s11803-023-2209-5 (16 pages)
+_LK = "L122"
+_LP = "Lak et al. 2023 "
+for _k, _v, _u, _loc, _m in (
+        ("linear.Dc", 125.0, "mm", "Sect. 3 (damper geometry)", "cylinder diameter of the tested viscous damper"),
+        ("linear.Ds", 50.0, "mm", "Sect. 3", "piston-rod diameter"),
+        ("linear.n", 2.0, "1", "Sect. 3", "number of straight orifices in the linear damper"),
+        ("linear.d", 2.7, "mm", "Sect. 3", "orifice diameter of the linear damper"),
+        ("linear.L", 100.0, "mm", "Sect. 3", "orifice length"),
+        ("linear.KL", 1.0, "1", "Sect. 2 (Bernoulli), chamfered entrance", "entrance loss coefficient used in the closed-form damping coefficient"),
+        ("linear.KL_sharp", 1.5, "1", "Sect. 2", "entrance loss coefficient for a sharp-edged orifice"),
+        ("linear.mu", 0.35, "Pa*s", "Sect. 3", "dynamic viscosity of the damper fluid, linear damper"),
+        ("nonlinear.mu", 2.0, "Pa*s", "Sect. 3", "dynamic viscosity of the damper fluid, nonlinear damper (one-way pressure-responsive valve)"),
+        ("fluid.rho", 1000.0, "kg/m3", "Sect. 3", "fluid density used in the closed-form and CFD models"),
+        ("eq10.c0", 1.42, "kN*s/mm", "Eq. 10", "constant term of C = 1.42 + 0.004 udot, linear damper, udot in mm/s"),
+        ("eq10.c1", 0.004, "1", "Eq. 10", "slope of C = 1.42 + 0.004 udot, units kN s^2/mm^2 (velocity-dependent part of the closed-form coefficient)"),
+        ("table2.cfd_linear.C", 1.85, "kN/(mm/s)^a", "Table 2", "CFD damping coefficient, linear damper, units kN s^a/mm^a"),
+        ("table2.cfd_linear.alpha", 1.0, "1", "Table 2", "CFD exponent, linear damper"),
+        ("table2.test_linear.C", 1.56, "kN/(mm/s)^a", "Table 2", "test damping coefficient, linear damper"),
+        ("table2.test_linear.alpha", 1.0, "1", "Table 2", "test exponent, linear damper"),
+        ("table2.cfd_nonlinear.C", 1.22, "kN/(mm/s)^a", "Table 2", "CFD damping coefficient, nonlinear damper"),
+        ("table2.cfd_nonlinear.alpha", 0.41, "1", "Table 2", "CFD exponent, nonlinear damper"),
+        ("table2.test_nonlinear.C", 1.30, "kN/(mm/s)^a", "Table 2", "test damping coefficient, nonlinear damper"),
+        ("table2.test_nonlinear.alpha", 0.35, "1", "Table 2", "test exponent, nonlinear damper"),
+        ("test.harmonic_protocols", 24.0, "1", "Table 1", "harmonic protocols (0.25-1.0 Hz, 10-90 mm, 2-10 cycles)"),
+        ("test.seismic_waveforms", 3.0, "1", "Table 1", "seismic waveforms (Cape Mendocino, Manjil, Erzincan)"),
+        ("test.wind.cycles", 1300.0, "1", "Sect. 3 (wind protocol)", "cycles of the wind-type heating test"),
+        ("test.wind.amplitude", 8.0, "mm", "Sect. 3", "amplitude of the wind-type test"),
+        ("test.wind.frequency", 0.83, "Hz", "Sect. 3", "frequency of the wind-type test"),
+        ("test.wind.temp_rise_min", 50.0, "degC", "Sect. 3", "external temperature rise exceeded in the wind test (printed as above 50 deg C)"),
+        ("test.seismic.temp_rise", 3.0, "degC", "Sect. 3", "approximate temperature rise in the seismic protocols, nonlinear damper"),
+        ("cfd.orifice_velocity_max", 170.0, "m/s", "Sect. 4", "fluid velocity in the orifices, up to about"),
+):
+    _add("lak2023." + _k, _v, _u, _LK, _LP + _loc, _DP + _m)
+_add("lak2023.test_over_cfd.linear", 1.56 / 1.85, "1", _LK, _LP + "Table 2 (arithmetic)", _DF + "test C / CFD C, linear damper = 1.56/1.85 (about 16 % below CFD)")
+_add("lak2023.test_over_cfd.nonlinear", 1.30 / 1.22, "1", _LK, _LP + "Table 2 (arithmetic)", _DF + "test C / CFD C, nonlinear damper = 1.30/1.22 (about 7 % above CFD)")
+
+# ---- L123 Kim and Kang 2017, Int J Steel Struct 17(4):1263-1272, doi:10.1007/s13296-017-1201-1 (10 pages)
+_KM = "L123"
+_KP = "Kim and Kang 2017 "
+for _k, _v, _u, _loc, _m in (
+        ("model.storeys", 50.0, "1", "Sect. 2", "storeys of the simplified outrigger model"),
+        ("model.E", 2.8e11, "Pa", "Sect. 2", "elastic modulus printed as 2.8e11 N/m2"),
+        ("model.storey_height", 4.0, "m", "Sect. 2", "storey height"),
+        ("model.width", 40.0, "m", "Sect. 2", "plan width"),
+        ("model.core", 12.0, "m", "Sect. 2", "core width"),
+        ("model.storey_mass", 400000.0, "kg", "Sect. 2", "mass per storey"),
+        ("model.total_mass", 2.0e7, "kg", "Sect. 2", "total mass as printed (equals 50 x 400000)"),
+        ("model.T1_no_outrigger", 4.17, "s", "Sect. 2", "first period without outrigger"),
+        ("model.T1_conventional_outrigger", 2.18, "s", "Sect. 2", "first period with a conventional outrigger"),
+        ("mr.base_capacity", 2000.0, "kN", "Sect. 3", "base capacity of the Bouc-Wen MR damper model before scaling"),
+        ("mr.voltage_max", 5.0, "1", "Sect. 3", "maximum command voltage in volts"),
+        ("load.eq.pga", 0.144, "g", "Sect. 4", "artificial earthquake PGA (KBC2009, zone factor 0.22, site class SB)"),
+        ("load.eq.zone_factor", 0.22, "1", "Sect. 4", "KBC2009 zone factor"),
+        ("load.eq.duration", 30.0, "s", "Sect. 4", "earthquake duration"),
+        ("load.eq.dt", 0.01, "s", "Sect. 4", "earthquake time step"),
+        ("load.wind.speed", 30.0, "m/s", "Sect. 4", "Kaimal wind speed"),
+        ("load.wind.duration", 600.0, "s", "Sect. 4", "wind record length"),
+        ("load.wind.dt", 0.1, "s", "Sect. 4", "wind time step"),
+        ("damper1.capacity", 15000.0, "kN", "Sect. 5", "MR damper 1 capacity (wind-optimal)"),
+        ("damper2.capacity", 3500.0, "kN", "Sect. 5", "MR damper 2 capacity (earthquake-optimal)"),
+        ("table2.wind.J1", 0.5626, "1", "Table 2", "damper 1, wind, performance index J1"),
+        ("table2.wind.J2", 0.2038, "1", "Table 2", "damper 1, wind, J2"),
+        ("table2.eq.J1", 0.6660, "1", "Table 2", "damper 1, earthquake, J1"),
+        ("table2.eq.J2", 0.7125, "1", "Table 2", "damper 1, earthquake, J2"),
+        ("table3.wind.J1", 1.1071, "1", "Table 3", "damper 2, wind, J1 (the text prints 1.1072)"),
+        ("table3.wind.J2", 0.2670, "1", "Table 3", "damper 2, wind, J2"),
+        ("table3.eq.J1", 0.5547, "1", "Table 3", "damper 2, earthquake, J1"),
+        ("table3.eq.J2", 0.2789, "1", "Table 3", "damper 2, earthquake, J2"),
+        ("table4.eq.J1", 0.3084, "1", "Table 4", "fuzzy logic controller, earthquake, J1"),
+        ("table4.eq.J2", 0.2427, "1", "Table 4", "fuzzy logic controller, earthquake, J2"),
+        ("table4.wind.J1", 0.3110, "1", "Table 4", "fuzzy logic controller, wind, J1"),
+        ("table4.wind.J2", 0.1952, "1", "Table 4", "fuzzy logic controller, wind, J2"),
+        ("table4.avg.J1", 0.3097, "1", "Table 4", "fuzzy logic controller, average of wind and earthquake, J1"),
+        ("table4.avg.J2", 0.2190, "1", "Table 4", "fuzzy logic controller, average, J2"),
+        ("nsga2.population", 100.0, "1", "Sect. 5", "NSGA-II population"),
+        ("nsga2.generations_max", 1000.0, "1", "Sect. 5", "NSGA-II generations, up to"),
+):
+    _add("kim2017." + _k, _v, _u, _KM, _KP + _loc, _DP + _m)
+_add("kim2017.table3.wind.J1_text", 1.1072, "1", _KM, _KP + "Sect. 5 text", _DD + "the text prints 1.1072 for damper 2 wind J1 while Table 3 prints 1.1071; both stored, Table 3 is used")
+
+# ---- L124 Kavyashree, Patil and Rao 2022, Innov Infrastruct Solut 7:68, doi:10.1007/s41062-021-00645-3 (15 pages)
+_KV = "L124"
+_VP = "Kavyashree et al. 2022 "
+for _k, _v, _u, _loc, _m in (
+        ("model.height", 210.0, "m", "Sect. 3 (St. Francis Shangri-La replica)", "building height"),
+        ("model.storey_height", 3.5, "m", "Sect. 3", "storey height; 210/3.5 gives 60 storeys"),
+        ("model.plan", 20.0, "m", "Sect. 3", "square plan side"),
+        ("model.core", 12.0, "m", "Sect. 3", "core outer width"),
+        ("model.core_wall", 0.5, "m", "Sect. 3", "core wall thickness"),
+        ("model.slab", 0.15, "m", "Sect. 3", "slab thickness"),
+        ("model.Ec", 3.6e10, "Pa", "Sect. 3", "concrete elastic modulus"),
+        ("model.rho", 2400.0, "kg/m3", "Sect. 3", "concrete density"),
+        ("model.outrigger_floor", 42.0, "1", "Sect. 3", "outrigger at the 42nd floor"),
+        ("model.dampers", 16.0, "1", "Sect. 3", "viscous dampers, 8 per direction"),
+        ("model.e", 12.0, "m", "Sect. 3", "damper lever arm e in Eq. 13"),
+        ("model.rayleigh", 2.0, "percent", "Sect. 3", "Rayleigh damping ratio"),
+        ("model.Cvis", 90.0, "MN*s/m", "Sect. 3", "viscous damper coefficient used; literature range 5-800 MN s/m"),
+        ("model.Cvis_range_min", 5.0, "MN*s/m", "Sect. 3", "lower end of the quoted literature range"),
+        ("model.Cvis_range_max", 800.0, "MN*s/m", "Sect. 3", "upper end of the quoted literature range"),
+        ("eq13.coeff", 8.0, "1", "Eq. 13", "Cpdamp = 8 Cvis e^2 (rotational damping of the 8 dampers of one direction acting through lever arm e)"),
+        ("model.core_area", 23.0, "m2", "Sect. 3", "core area as printed (equals 12^2 - 11^2)"),
+        ("model.core_I", 507.91, "m4", "Sect. 3", "core second moment of area as printed (equals (12^4 - 11^4)/12)"),
+        ("model.J", 4463725.0, "kg*m2", "Sect. 3", "mass moment of inertia as printed"),
+        ("table1.elcentro.uncontrolled.disp", 0.5046, "m", "Table 1", "peak top displacement, El Centro 1940, uncontrolled"),
+        ("table1.elcentro.uncontrolled.acc", 7.807, "m/s2", "Table 1", "peak top acceleration, El Centro, uncontrolled"),
+        ("table1.elcentro.viscous.disp", 0.3495, "m", "Table 1", "peak displacement, El Centro, viscous dampers"),
+        ("table1.elcentro.viscous.acc", 3.566, "m/s2", "Table 1", "peak acceleration, El Centro, viscous dampers"),
+        ("table1.elcentro.mr_on.disp", 0.028, "m", "Table 1", "peak displacement, El Centro, MR passive-on"),
+        ("table1.elcentro.mr_on.acc", 4.182, "m/s2", "Table 1", "peak acceleration, El Centro, MR passive-on"),
+        ("table1.elcentro.mr_pid.disp", 7.527e-4, "m", "Table 1", "peak displacement, El Centro, MR with PID (99.9 % reduction not independently checked)"),
+        ("table1.elcentro.mr_pid.acc", 2.9224, "m/s2", "Table 1", "peak acceleration, El Centro, MR with PID"),
+        ("table1.kobe.uncontrolled.disp", 0.66, "m", "Table 1", "peak displacement, Kobe 1995, uncontrolled"),
+        ("table1.kobe.uncontrolled.acc", 14.47, "m/s2", "Table 1", "peak acceleration, Kobe, uncontrolled"),
+        ("table1.kobe.viscous.disp", 0.388, "m", "Table 1", "peak displacement, Kobe, viscous dampers"),
+        ("table1.kobe.viscous.acc", 6.59, "m/s2", "Table 1", "peak acceleration, Kobe, viscous dampers"),
+        ("table1.kobe.mr_on.disp", 0.022, "m", "Table 1", "peak displacement, Kobe, MR passive-on"),
+        ("table1.kobe.mr_on.acc", 2.081, "m/s2", "Table 1", "peak acceleration, Kobe, MR passive-on"),
+        ("table1.kobe.mr_pid.disp", 0.001, "m", "Table 1", "peak displacement, Kobe, MR with PID"),
+        ("table1.kobe.mr_pid.acc", 2.176, "m/s2", "Table 1", "peak acceleration, Kobe, MR with PID"),
+):
+    _add("kavyashree2022." + _k, _v, _u, _KV, _VP + _loc, _DP + _m)
+_add("kavyashree2022.model.mass_per_m", 90308.6, "kg/m", _KV, _VP + "Sect. 3", _DD + "printed mass per metre; three readings of the printed geometry and density give 96343, 81531 and 83897 kg/m, none equals 90308.6")
+_add("kavyashree2022.text.viscous_disp_reduction", 50.0, "percent", _KV, _VP + "Sect. 5 text", _DD + "text says viscous dampers reduce displacement by up to 50 %, while Table 1 peaks give 31 % (El Centro) and 41 % (Kobe)")
+
+# ---- L125 Xue, Zhang, Luo, Qi and Yan 2023, Arch Civ Mech Eng 23:37, doi:10.1007/s43452-022-00574-7 (19 pages)
+_XU = "L125"
+_XP = "Xue et al. 2023 "
+for _k, _v, _u, _loc, _m in (
+        ("avdo.lever_ratio", 2.0, "1", "Sect. 2 and test", "lever amplification f = lv/lh of the tested amplified VDO"),
+        ("avdo.alpha", 0.3, "1", "Sect. 2 and test", "damper velocity exponent"),
+        ("test.C", 150.0, "kN/(m/s)^a", "Sect. 3", "test damper coefficient, kN/(m/s)^0.3 at 1/4 scale"),
+        ("test.scale", 0.25, "1", "Sect. 3", "length scale of the test damper (force 1/16, time 1/2, frequency 2 under the stated similitude)"),
+        ("test.frequency", 0.4, "Hz", "Sect. 3", "loading frequency"),
+        ("test.amp_min", 5.0, "mm", "Sect. 3", "smallest amplitude"),
+        ("test.amp_max", 30.0, "mm", "Sect. 3", "largest amplitude (2.5 mm steps, 11 cases)"),
+        ("test.amplification_at_5mm", 0.65, "1", "Sect. 4", "measured amplification at 5 mm as a fraction of the nominal ratio 2"),
+        ("beta.vdo.theory_min", 0.89, "1", "Table 6", "working efficiency of the plain VDO, theoretical, lowest"),
+        ("beta.vdo.theory_max", 0.98, "1", "Table 6", "working efficiency of the plain VDO, theoretical, highest"),
+        ("beta.vdo.test_min", 0.80, "1", "Table 6", "plain VDO, test, lowest"),
+        ("beta.vdo.test_max", 0.92, "1", "Table 6", "plain VDO, test, highest"),
+        ("beta.avdo.theory_min", 0.73, "1", "Table 6", "AVDO, theoretical, lowest"),
+        ("beta.avdo.theory_max", 0.93, "1", "Table 6", "AVDO, theoretical, highest"),
+        ("beta.avdo.test_min", 0.66, "1", "Table 6", "AVDO, test, lowest"),
+        ("beta.avdo.test_max", 0.89, "1", "Table 6", "AVDO, test, highest"),
+        ("beta.target", 0.90, "1", "Eq. 33", "working-efficiency target for the minimum stiffness ratio"),
+        ("beta.ke_linear_min", 3.0, "1", "Eq. 30", "minimum ke = Ko/Kde for a linear damper"),
+        ("jgj297.Ko_coeff", 6.0, "1", "Eq. 28 (JGJ 297)", "Ko >= 6 pi C / T for a linear damper; the factor is 6 pi"),
+        ("bldg.height", 258.0, "m", "Sect. 5", "prototype height"),
+        ("bldg.floors", 59.0, "1", "Sect. 5", "storeys of the prototype"),
+        ("bldg.h_standard", 4.2, "m", "Sect. 5", "standard storey height"),
+        ("bldg.h_refuge", 5.0, "m", "Sect. 5", "refuge storey height"),
+        ("bldg.vdo_floor_1", 28.0, "1", "Sect. 5", "first VDO floor"),
+        ("bldg.vdo_floor_2", 37.0, "1", "Sect. 5", "second VDO floor"),
+        ("bldg.vdo_floor_3", 48.0, "1", "Sect. 5", "third VDO floor"),
+        ("bldg.vds", 48.0, "1", "Sect. 5", "viscous dampers in total (24 VDOs x 2 in parallel)"),
+        ("bldg.C_each", 2000.0, "kN/(m/s)^a", "Sect. 5", "each damper, kN/(m/s)^0.3; two in parallel give 4000"),
+        ("bldg.T_x", 5.42, "s", "Sect. 5", "first period, X"),
+        ("bldg.T_y", 5.41, "s", "Sect. 5", "first period, Y"),
+        ("bldg.T_torsion", 3.74, "s", "Sect. 5", "first torsion period"),
+        ("bldg.site_period", 0.4, "s", "Sect. 5", "site characteristic period"),
+        ("bldg.inherent_damping", 4.0, "percent", "Sect. 5", "inherent damping ratio"),
+        ("bldg.pga_frequent", 0.07, "g", "Sect. 5 (GB 50011)", "PGA, frequent level"),
+        ("bldg.pga_design", 0.20, "g", "Sect. 5", "PGA, design level"),
+        ("bldg.pga_rare", 0.40, "g", "Sect. 5", "PGA, rare level"),
+        ("result.idr_reduction_A1_vs_V1", 24.8, "percent", "Sect. 6", "maximum inter-storey drift of A-1 below V-1"),
+        ("result.idr_reduction_A2_vs_V2", 25.4, "percent", "Sect. 6", "maximum inter-storey drift of A-2 below V-2"),
+        ("result.base_shear_mitigation_vp_level1", 15.0, "percent", "Sect. 6", "base-shear mitigation of V-p, first level"),
+        ("result.base_shear_mitigation_vp_level3", 5.0, "percent", "Sect. 6", "base-shear mitigation of V-p, third level"),
+        ("table5.Ae.C", 1624.5, "kN/(m/s)^a", "Table 5", "equivalent coefficient of case A-e (reproduces as 4000/2^1.3)"),
+):
+    _add("xue2023." + _k, _v, _u, _XU, _XP + _loc, _DP + _m)
+
+# ---- L126 Kamgar and Rahgozar 2017, Int J Steel Struct 17(1):1-8, doi:10.1007/s13296-014-0172-8 (8 pages)
+_KR = "L126"
+_RP = "Kamgar and Rahgozar 2017 "
+for _k, _v, _u, _loc, _m in (
+        ("limit.uniform", 0.441, "1", "Sect. 4", "rigid-outrigger optimum location x/L for uniform load (root of 5 a^2 - 9 a + 3 = 0 is 0.4417)"),
+        ("limit.triangular", 0.49, "1", "Sect. 4", "rigid-outrigger optimum x/L, triangular load (root of 7 a^3 - 18 a + 8 = 0 is 0.4903)"),
+        ("limit.top_load", 0.667, "1", "Conclusion and Fig. 5", "rigid-outrigger optimum x/L, load at the top (2/3)"),
+        ("range.uniform_min", 0.26, "1", "Sect. 4", "optimum x/L, uniform load, lower end of the studied range"),
+        ("range.uniform_max", 0.63, "1", "Sect. 4", "optimum x/L, uniform load, upper end"),
+        ("range.triangular_min", 0.30, "1", "Sect. 4", "optimum x/L, triangular load, lower end"),
+        ("range.triangular_max", 0.67, "1", "Sect. 4", "optimum x/L, triangular load, upper end"),
+        ("range.top_min", 0.45, "1", "Sect. 4", "optimum x/L, top load, lower end"),
+        ("range.top_max", 0.83, "1", "Sect. 4", "optimum x/L, top load, upper end"),
+        ("table1.r1.mu", 2.5, "1", "Table 1", "mu of the first check row (as read from the text layer)"),
+        ("table1.r1.eta", 0.1, "1", "Table 1", "eta of the first check row"),
+        ("table1.r1.alpha", 0.5058, "1", "Table 1", "proposed optimum x/L, first row (reproduced by Eq. 12)"),
+        ("table1.r1.alpha_smith_coull", 0.62, "1", "Table 1", "Stafford Smith and Coull value, first row"),
+        ("table1.r2.mu", 10.0, "1", "Table 1", "mu, second row"),
+        ("table1.r2.eta", 1.4, "1", "Table 1", "eta, second row"),
+        ("table1.r2.alpha", 0.5215, "1", "Table 1", "proposed optimum x/L, second row (reproduced by Eq. 12)"),
+        ("table1.r2.alpha_smith_coull", 0.675, "1", "Table 1", "Stafford Smith and Coull value, second row"),
+        ("table1.r3.mu", 15.0, "1", "Table 1", "mu, third row"),
+        ("table1.r3.eta", 5.0, "1", "Table 1", "eta, third row"),
+        ("table1.r3.alpha", 0.4382, "1", "Table 1", "proposed optimum x/L, third row (reproduced by Eq. 12)"),
+        ("table1.r3.alpha_smith_coull", 0.545, "1", "Table 1", "Stafford Smith and Coull value, third row"),
+):
+    _add("kamgar2017." + _k, _v, _u, _KR, _RP + _loc, _DP + _m)
+_add("kamgar2017.limit.top_load_sect43", 0.677, "1", _KR, _RP + "Sect. 4.3", _DD + "Sect. 4.3 prints 0.677 for the top-load rigid limit while the conclusion and Fig. 5 text print 0.667; 2/3 is exact, so 0.677 is a typo")
+
+# ---- L127 Shayanfar, Broujerdian and Ghamari 2020, Iran J Sci Technol Trans Civ Eng 44:151-163, doi:10.1007/s40996-019-00246-2 (13 pages); steel-plate coupled shear wall, low relevance to the RC thesis
+_SH = "L127"
+_SP = "Shayanfar et al. 2020 "
+for _k, _v, _u, _loc, _m in (
+        ("verify.height", 67.0, "m", "Sect. 5", "verification structure height"),
+        ("verify.fe_roof", 10.790, "mm", "Sect. 5", "finite-element roof displacement of the verification structure"),
+        ("verify.eq_roof", 10.839, "mm", "Sect. 5", "roof displacement from the proposed equations"),
+        ("study.models", 30.0, "1", "Sect. 6", "parametric models"),
+        ("study.storeys", 31.0, "1", "Sect. 6", "storeys of the parametric models"),
+        ("study.storey_height", 3.0, "m", "Sect. 6", "storey height"),
+        ("study.span", 5.0, "m", "Sect. 6", "bay span"),
+):
+    _add("shayanfar2020." + _k, _v, _u, _SH, _SP + _loc, _DP + _m)
+_add("shayanfar2020.verify.difference", abs(10.839 - 10.790) / 10.790, "1", _SH, _SP + "Sect. 5 (arithmetic)", _DF + "(10.839 - 10.790)/10.790 = 0.45 %, equations against finite elements")
+
+# ---- L128 Kamgar and Rahgozar 2019, Asian J Civ Eng 20(6):759-768, doi:10.1007/s42107-019-00142-0 (10 pages); multi-belt-truss energy method, 50-storey SAP2000 check
+_K9 = "L128"
+_9P = "Kamgar and Rahgozar 2019 "
+for _k, _v, _u, _loc, _m in (
+        ("table1.one.smith", 0.55, "1", "Table 1", "one belt truss, Stafford Smith x1/L"),
+        ("table1.one.uniform", 0.44, "1", "Table 1", "one belt truss, proposed, uniform load"),
+        ("table1.one.triangular", 0.49, "1", "Table 1", "one belt truss, proposed, triangular load"),
+        ("table1.one.top", 0.67, "1", "Table 1", "one belt truss, proposed, top load"),
+        ("table1.two.uniform_x1", 0.25, "1", "Table 1", "two belt trusses, proposed, uniform load, x1/L"),
+        ("table1.two.uniform_x2", 0.58, "1", "Table 1", "two belt trusses, proposed, uniform load, x2/L"),
+        ("table1.three.uniform_x1", 0.18, "1", "Table 1", "three belt trusses, proposed, uniform load, x1/L"),
+        ("table1.three.uniform_x2", 0.43, "1", "Table 1", "three belt trusses, proposed, uniform load, x2/L"),
+        ("table1.three.uniform_x3", 0.72, "1", "Table 1", "three belt trusses, proposed, uniform load, x3/L"),
+        ("model.storeys", 50.0, "1", "Sect. 5", "storeys of the SAP2000 check building"),
+        ("model.storey_height", 3.0, "m", "Sect. 5", "storey height"),
+        ("model.load", 360.0, "kN/m_line", "Sect. 5", "uniform lateral load"),
+        ("model.E", 20.4e8, "Pa", "Sect. 5", "elastic modulus printed as 20.4e8 N/m2 (a low value for a concrete building)"),
+        ("model.core", 5.0, "m", "Sect. 5", "core width"),
+        ("roof.none", 22.15, "cm", "Sect. 5", "roof displacement without belt truss"),
+        ("roof.one.smith", 20.60, "cm", "Table 2", "one belt truss, Stafford Smith location"),
+        ("roof.one.proposed", 20.28, "cm", "Table 2", "one belt truss, proposed location"),
+        ("roof.two.smith", 18.91, "cm", "Table 2", "two belt trusses, Stafford Smith"),
+        ("roof.two.proposed", 18.48, "cm", "Table 2", "two belt trusses, proposed"),
+        ("roof.three.smith", 17.46, "cm", "Table 2", "three belt trusses, Stafford Smith"),
+        ("roof.three.proposed", 17.23, "cm", "Table 2", "three belt trusses, proposed"),
+        ("axial.one.smith", 4484.04, "kN", "Table 3", "first-storey column axial force, one belt truss, Stafford Smith"),
+        ("axial.one.proposed", 4421.04, "kN", "Table 3", "one belt truss, proposed"),
+        ("axial.two.smith", 4271.64, "kN", "Table 3", "two belt trusses, Stafford Smith"),
+        ("axial.two.proposed", 4099.22, "kN", "Table 3", "two belt trusses, proposed"),
+        ("axial.three.smith", 4016.06, "kN", "Table 3", "three belt trusses, Stafford Smith"),
+        ("axial.three.proposed", 3880.55, "kN", "Table 3", "three belt trusses, proposed"),
+):
+    _add("kamgar2019." + _k, _v, _u, _K9, _9P + _loc, _DP + _m)
 
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
