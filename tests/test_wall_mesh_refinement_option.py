@@ -12,8 +12,9 @@ import math
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from components.model.assembly import _mesh_areas, prepare_complete_export
+from components.model.assembly import MANIFEST, _mesh_areas, build_complete_model, prepare_complete_export
 from components.model.shell_mesh_quality import (
     audit_shell_mesh_quality, validate_wall_max_cell_size)
 
@@ -266,6 +267,49 @@ class SyntheticExportTests(unittest.TestCase):
         self.assertEqual(audit['categories']['FLOOR']['cell_count'], 16)
         self.assertEqual(audit['hanging_node_count'], 1)
         self.assertNotIn('shell_mesh_quality_audit', data)
+
+    def test_failed_storey_ledger_blocks_rebuild_and_keeps_previous_artifacts(self):
+        from components.response_spectrum.model_analysis import run_model_spectrum
+
+        with tempfile.TemporaryDirectory(dir=ROOT/'tests', prefix='wall_mesh_fixture_') as directory:
+            folder = Path(directory)
+            _write_export(folder, {})
+            prior_manifest, prior_report = prepare_complete_export(folder, runtime_dir=ROOT)
+            self.assertTrue(prior_manifest['elastic_assembled'], prior_report.get('assembly_traceback'))
+            model = folder/'OpenSees_Complete_Model_Data_V118.json'
+            paths = (model, folder/prior_manifest['story_master_csv'], folder/prior_manifest['esm_story_weight_csv'])
+            prior_files = {path: path.read_bytes() for path in paths}
+
+            _write_export(folder, {'floor_subdivisions': 5,
+                                   'storey_mass_allocation_convention': 'ETABS_BASE_ROW_LINEAR_SPLIT'})
+            with patch('components.modal.storey_mass_convention.storey_share_lookup',
+                       return_value=lambda elevation: ((0, 0.5),)):
+                manifest, report = prepare_complete_export(folder, runtime_dir=ROOT)
+
+            message = 'Story ledger does not reconcile with the assembled active nodal mass.'
+            self.assertIn(f'ValueError: {message}', report['assembly_errors'])
+            self.assertIn(message, report['assembly_traceback'])
+            self.assertGreater(report['story_ledger_mass_error_percent'], 0.)
+            self.assertFalse(report['elastic_assembled'])
+            self.assertFalse(manifest['elastic_assembled'])
+            self.assertIsNone(manifest['story_master_csv'])
+            self.assertIsNone(manifest['esm_story_weight_csv'])
+            self.assertEqual(json.loads((folder/MANIFEST).read_bytes()), manifest)
+            self.assertEqual(json.loads((folder/manifest['report']).read_bytes()), report)
+            self.assertEqual({path: path.read_bytes() for path in paths}, prior_files)
+            with self.assertRaisesRegex(ValueError, 'Complete export blocked: .*Story ledger'):
+                build_complete_model(folder)
+            mrsm_output = folder/'mrsm_results'
+            with self.assertRaisesRegex(ValueError, 'Complete export is blocked'):
+                run_model_spectrum(folder, {'limit_state': 'ULS'}, mrsm_output)
+            self.assertFalse(mrsm_output.exists())
+
+            manifest, report = prepare_complete_export(folder, runtime_dir=ROOT)
+            self.assertTrue(manifest['elastic_assembled'], report.get('assembly_traceback'))
+            self.assertEqual(report['assembly_errors'], [])
+            self.assertEqual(manifest['story_master_csv'], prior_manifest['story_master_csv'])
+            self.assertEqual(manifest['esm_story_weight_csv'], prior_manifest['esm_story_weight_csv'])
+            self.assertNotEqual(model.read_bytes(), prior_files[model])
 
     def test_refined_export_preserves_totals_cuts_column_and_records_setting(self):
         base, base_data, _ = self._run({})

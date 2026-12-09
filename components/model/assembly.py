@@ -631,6 +631,8 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
                 elastic_scope='Connected elastic conversion model; ETABS response comparison required',
                 nonlinear_ready=False)
     manifest=dict(version=118,report='OpenSees_Complete_Export_Report_V118.json')
+    story_file=folder/'OpenSees_Complete_Story_Masters_V118.csv'
+    story_weights_file=folder/'NBC105_ESM_Story_Weights_Assembled_V118.csv'
     try:
         topology=_read(folder/'OpenSees_Element_Connectivity.json')
         sections=_read(folder/'OpenSees_Section_Assignment_Audit.json')
@@ -1232,13 +1234,12 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         report['load_path_audit']=audit(folder,payload,topology,loads)
         emit(f"[ASSEMBLY PHASE OK] Independent load-path audit | "
               f"seconds={time.perf_counter()-_phase_clock:.3f}")
-        _write(folder/'OpenSees_Complete_Model_Data_V118.json',payload)
         report.update(frame_objects=len(segments),frame_segments=len(frame_elements),area_objects=len(area_children),
                       shell_mesh_cells=len(shells),source_nodes=len(source_nodes),mesh_nodes=len(nodes),
                       excluded_none_section_frame_objects=null_frames,total_downward_load_kN=total,
                       total_seismic_weight_including_fixed_nodes_kN=sum(nodal_mass.values())*GRAVITY_M_S2,
                       active_horizontal_seismic_weight_kN=sum(m for n,m in nodal_mass.items() if not all(supports.get(str(n),[0]*6)[:2]))*GRAVITY_M_S2,gravity_by_pattern_kN=ledger,
-                      elastic_assembled=True)
+                      elastic_assembled=False)
         for member in hinged_release_review:
             member['elastic_status']='ASSEMBLED_SOURCE_END_RELEASES'
             report['warnings'].append(
@@ -1263,50 +1264,7 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
             'Standard floor bending uses the project IS 16700 slab factor. Physical thickness controls weight, including in elastic comparison states.',
             'Joint-volume policy is recorded separately from geometric stiffness end offsets. AUDIT_ONLY preserves gross weight, VERIFIED_SINGLE_OWNER requires verified centroidal RCC solids and must be reconciled with ETABS.',
             'Only extracted distributed frame/area loads are assembled; point loads, temperature, prestress and link actions require explicit additional transfer if assigned.']
-    except Exception as exc:
-        import traceback
-        report['assembly_errors'].append(f'{type(exc).__name__}: {exc}'); report['assembly_traceback']=traceback.format_exc(); payload=None
-    from OpenSees_ID_Audit_V120 import export_id_audit
-    export_id_audit(folder, payload, report)
-    # Always emit stable entries. A blocked entry reports the precise defect;
-    # analysis windows do not fall back to a stale skeleton or load-only model.
-    emit('[ASSEMBLY PHASE START] Export runtime packaging')
-    runtime=folder/'OpenSees_Runtime_V118'; runtime.mkdir(exist_ok=True)
-    if (runtime_dir/'components').is_dir() and (runtime_dir/'components').resolve()!=(runtime/'components').resolve():
-        shutil.copytree(runtime_dir/'components',runtime/'components',dirs_exist_ok=True)
-    wall_sources=runtime_dir/'wall_validation_sources'
-    if wall_sources.is_dir() and wall_sources.resolve()!=(runtime/'wall_validation_sources').resolve():
-        shutil.copytree(wall_sources,runtime/'wall_validation_sources',dirs_exist_ok=True)
-    from components.inputs.project_workbooks import copy_project_workbooks
-    copy_project_workbooks(runtime_dir,folder)
-    for bundle_name in ('Material_Catalog','Research_Components'):
-        bundle=runtime_dir/bundle_name
-        if bundle.is_dir() and bundle.resolve()!=(runtime/bundle_name).resolve():
-            shutil.copytree(bundle,runtime/bundle_name,dirs_exist_ok=True,ignore=shutil.ignore_patterns('__pycache__'))
-    for path in runtime_dir.iterdir():
-        if path.is_file() and path.suffix in ('.py','.md','.json') and path.parent.resolve()!=runtime.resolve():
-            shutil.copy2(path,runtime/path.name)
-    specs={'gravity_model_script':('OpenSees_Complete_Gravity_Model.py','elastic',False),
-           'modal_model_script':('OpenSees_Complete_Linear_Model.py','elastic',True),
-           'linear_model_script':('OpenSees_Complete_Linear_Model.py','elastic',True),
-           'nonlinear_model_script':('OpenSees_Complete_Nonlinear_Model.py','nonlinear',True)}
-    for role,(filename,mode,preload) in specs.items():
-        manifest[role]=filename
-        meta_inputs=dict(support_node_tags=[int(n) for n,v in (payload or {}).get('supports',{}).items() if v[2]],
-                         total_downward_load_kN=(payload or {}).get('total_downward_load_kN'),load_steps=10,
-                         coverage_note='Assembled frame/area distributed loads and self-weight; see V118 report for unsupported source actions and validation limits.')
-        # A standalone gravity entry must not default to a reduced seismic preload.
-        default_profile='GRAVITY_1.0D_1.0L' if role=='gravity_model_script' else 'SEISMIC_SOURCE'
-        _write(folder/filename,"# Generated complete-model entry; units kN, m, s.\nfrom pathlib import Path\nimport sys, json, os\nos.environ.setdefault('OPENSEES_GRAVITY_PROFILE',"+repr(default_profile)+")\nHERE=Path(__file__).resolve().parent\nsys.path.insert(0,str(HERE/'OpenSees_Runtime_V118'))\nGRAVITY_GUI_INPUTS = "+repr(meta_inputs)+"\nfrom OpenSees_Complete_Export_V118 import build_complete_model\nMODEL_REPORT = build_complete_model(HERE, mode="+repr(mode)+", preload="+repr(preload)+", limit_state=os.environ.get('OPENSEES_LIMIT_STATE','ULS'))\nPD_FILE=HERE/'OpenSees_IS16700_Initial_PDelta_Results.json'\nIS16700_INITIAL_PDELTA_RESULTS=json.loads(PD_FILE.read_text(encoding='utf-8-sig')) if PD_FILE.is_file() else {}\n")
-    story_file=folder/'OpenSees_Complete_Story_Masters_V118.csv'
-    if payload:
-        with story_file.open('w',encoding='utf-8',newline='') as f:
-            w=csv.DictWriter(f,fieldnames=['story_number','story_name','master_node_tag','height_m','elevation_m']); w.writeheader()
-            for g in sorted(payload['diaphragms'],key=lambda g:g['master_xyz'][2]):
-                w.writerow(dict(story_number=g['storey_number'],story_name=f"Storey_{g['storey_number']}",master_node_tag=g['master_tag'],height_m=g['master_xyz'][2]-payload['base_z_m'],elevation_m=g['master_xyz'][2]-payload['base_z_m']))
-    manifest['story_master_csv']=story_file.name
-    manifest['esm_story_weight_csv']='NBC105_ESM_Story_Weights_Assembled_V118.csv'
-    if payload:
+
         # Include wall/column mesh masses between floors. The old ledger only
         # summed diaphragm slaves and silently omitted these source weights.
         # Tributary convention [REF NBC105-2025 §5.2, printed p. 30]: Wi is
@@ -1348,10 +1306,61 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
             report['story_ledger_base_row_excluded_weight_kN']=excluded
             represented+=excluded  # single mass ledger: floors + base row = active nodal weight
         report['story_ledger_mass_error_percent']=100*abs(represented-report['active_horizontal_seismic_weight_kN'])/max(1.,report['active_horizontal_seismic_weight_kN'])
-        if report['story_ledger_mass_error_percent']>1e-7:raise ValueError('Story ledger does not reconcile with the assembled active nodal mass.')
+        if report['story_ledger_mass_error_percent']>1e-7:
+            raise ValueError('Story ledger does not reconcile with the assembled active nodal mass.')
+
+        # Keep the last complete model and story files until the new ledger reconciles.
+        with story_file.open('w',encoding='utf-8',newline='') as f:
+            w=csv.DictWriter(f,fieldnames=['story_number','story_name','master_node_tag','height_m','elevation_m']); w.writeheader()
+            for g in groups:
+                w.writerow(dict(story_number=g['storey_number'],story_name=f"Storey_{g['storey_number']}",master_node_tag=g['master_tag'],height_m=g['master_xyz'][2]-payload['base_z_m'],elevation_m=g['master_xyz'][2]-payload['base_z_m']))
         fields=['story_number','story_name','height_m','master_node_tag','dead_load_kN','storage_live_load_kN','other_live_load_kN','roof_live_load_kN_ignored','input_note']
-        with (folder/manifest['esm_story_weight_csv']).open('w',encoding='utf-8',newline='') as f:
+        with story_weights_file.open('w',encoding='utf-8',newline='') as f:
             writer=csv.DictWriter(f,fieldnames=fields);writer.writeheader();writer.writerows(story_rows)
+        _write(folder/'OpenSees_Complete_Model_Data_V118.json',payload)
+        report['elastic_assembled']=True
+    except Exception as exc:
+        import traceback
+        report['assembly_errors'].append(f'{type(exc).__name__}: {exc}')
+        report['assembly_traceback']=traceback.format_exc()
+        report['elastic_assembled']=False
+        payload=None
+        # Block model readers even if later diagnostic packaging also fails.
+        _write(folder/manifest['report'],report)
+    from OpenSees_ID_Audit_V120 import export_id_audit
+    export_id_audit(folder, payload, report)
+    # Always emit stable entries. A blocked entry reports the precise defect;
+    # analysis windows do not fall back to a stale skeleton or load-only model.
+    emit('[ASSEMBLY PHASE START] Export runtime packaging')
+    runtime=folder/'OpenSees_Runtime_V118'; runtime.mkdir(exist_ok=True)
+    if (runtime_dir/'components').is_dir() and (runtime_dir/'components').resolve()!=(runtime/'components').resolve():
+        shutil.copytree(runtime_dir/'components',runtime/'components',dirs_exist_ok=True)
+    wall_sources=runtime_dir/'wall_validation_sources'
+    if wall_sources.is_dir() and wall_sources.resolve()!=(runtime/'wall_validation_sources').resolve():
+        shutil.copytree(wall_sources,runtime/'wall_validation_sources',dirs_exist_ok=True)
+    from components.inputs.project_workbooks import copy_project_workbooks
+    copy_project_workbooks(runtime_dir,folder)
+    for bundle_name in ('Material_Catalog','Research_Components'):
+        bundle=runtime_dir/bundle_name
+        if bundle.is_dir() and bundle.resolve()!=(runtime/bundle_name).resolve():
+            shutil.copytree(bundle,runtime/bundle_name,dirs_exist_ok=True,ignore=shutil.ignore_patterns('__pycache__'))
+    for path in runtime_dir.iterdir():
+        if path.is_file() and path.suffix in ('.py','.md','.json') and path.parent.resolve()!=runtime.resolve():
+            shutil.copy2(path,runtime/path.name)
+    specs={'gravity_model_script':('OpenSees_Complete_Gravity_Model.py','elastic',False),
+           'modal_model_script':('OpenSees_Complete_Linear_Model.py','elastic',True),
+           'linear_model_script':('OpenSees_Complete_Linear_Model.py','elastic',True),
+           'nonlinear_model_script':('OpenSees_Complete_Nonlinear_Model.py','nonlinear',True)}
+    for role,(filename,mode,preload) in specs.items():
+        manifest[role]=filename
+        meta_inputs=dict(support_node_tags=[int(n) for n,v in (payload or {}).get('supports',{}).items() if v[2]],
+                         total_downward_load_kN=(payload or {}).get('total_downward_load_kN'),load_steps=10,
+                         coverage_note='Assembled frame/area distributed loads and self-weight; see V118 report for unsupported source actions and validation limits.')
+        # A standalone gravity entry must not default to a reduced seismic preload.
+        default_profile='GRAVITY_1.0D_1.0L' if role=='gravity_model_script' else 'SEISMIC_SOURCE'
+        _write(folder/filename,"# Generated complete-model entry; units kN, m, s.\nfrom pathlib import Path\nimport sys, json, os\nos.environ.setdefault('OPENSEES_GRAVITY_PROFILE',"+repr(default_profile)+")\nHERE=Path(__file__).resolve().parent\nsys.path.insert(0,str(HERE/'OpenSees_Runtime_V118'))\nGRAVITY_GUI_INPUTS = "+repr(meta_inputs)+"\nfrom OpenSees_Complete_Export_V118 import build_complete_model\nMODEL_REPORT = build_complete_model(HERE, mode="+repr(mode)+", preload="+repr(preload)+", limit_state=os.environ.get('OPENSEES_LIMIT_STATE','ULS'))\nPD_FILE=HERE/'OpenSees_IS16700_Initial_PDelta_Results.json'\nIS16700_INITIAL_PDELTA_RESULTS=json.loads(PD_FILE.read_text(encoding='utf-8-sig')) if PD_FILE.is_file() else {}\n")
+    manifest['story_master_csv']=story_file.name if payload else None
+    manifest['esm_story_weight_csv']=story_weights_file.name if payload else None
     manifest['readiness_manifest']='OpenSees_Model_Readiness_Template_V116.json'
     template=runtime_dir/manifest['readiness_manifest']
     if template.exists() and not (folder/template.name).exists(): shutil.copy2(template,folder/template.name)
@@ -1361,7 +1370,9 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
     manifest['elastic_assembled']=bool(payload); manifest['nonlinear_ready']=False
     _write(folder/'RUN_EXPORTED_PROJECT_GUI.py',
         "from pathlib import Path\nimport sys\nimport tkinter as tk\nHERE=Path(__file__).resolve().parent\nsys.path.insert(0,str(HERE/'OpenSees_Runtime_V118'))\nfrom ETABS_to_OpenSeesPy_Section_Review_V116_NBC105_Area_NLTHA import App\nif __name__=='__main__':\n    root=tk.Tk()\n    from OpenSees_Window_Manager_V129 import install_windows_menu\n    install_windows_menu(root)\n    app=App(root)\n    app.out.set(str(HERE))\n    root.mainloop()\n")
-    _write(folder/MANIFEST,manifest); _write(folder/manifest['report'],report)
+    if payload is not None:
+        _write(folder/manifest['report'],report)
+    _write(folder/MANIFEST,manifest)
     from OpenSees_Mapping_Audit_V125 import export_excel
     emit('[ASSEMBLY PHASE START] Mapping and load audit workbook')
     export_excel(folder)
