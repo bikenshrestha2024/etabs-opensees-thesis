@@ -63,6 +63,7 @@ do not lock the file against other processes. [Publication contract](source/comp
 ## Where else things go
 
 - Workbench startup logs and their advisory pointer live under `09_SOFTWARE_DIAGNOSTICS/STARTUP_LOGS` in the running checkout or runtime. These session diagnostics apply before a project case is selected. [Startup diagnostics](programs/01_MAIN_GUI.md#startup-diagnostics)
+- A compatibility launcher invoked with `--output-root` records its process in `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/LAUNCHER_DISPATCH/`. The operator can find the console log in `01_LOGS` and the process receipt in `02_RESULTS`. Module reports stay with their selected owner. [Launcher diagnostics](../launchers/README.md#save-a-launcher-log-and-receipt)
 - Saved modal comparison PNGs publish on request under `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/MODAL_COMPARISON/`, with the source digests and missing states recorded beside the figure. [Modal comparison output](programs/11_MODAL_ULS_SLS.md#export-a-saved-comparison)
 - Standalone wall diagnostics publish under `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/WALL_VALIDATION/` with separate logs, results and figures. [Wall validation output](programs/07_WALL_VALIDATION.md#managed-wall-diagnostics)
 - Headless exploratory NLTHA with `--output-root` publishes a managed run under `09_SOFTWARE_DIAGNOSTICS/RUNS/<state>/HEADLESS_NLTHA/`. The wrapper receipt and the exploratory orientation output trees are in `02_RESULTS`. [Headless run configurations](../engineering/run_configs/README.md#output-and-run-identity)
