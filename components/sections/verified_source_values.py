@@ -6193,6 +6193,26 @@ for _k, _v, _u, _loc, _m in (
 _add("odabasi2021.mass.live_share", 0.25, "1", "L140", "Odabasi et al. 2021 Sect. 3 (modelling)", _DD + "L140 takes seismic mass and static load as dead plus 25 percent of the code live load; the thesis full gravity benchmark is 1.0 D + 1.0 L and its seismic weight follows NBC 105:2025 Table 5-1, so this share is not adopted")
 _add("donaire2026.stiffness.cracked_ratio", (1.25 / 1.53) ** 2, "1", "L145", "Donaire-Avila et al. 2026 Sect. 3 (T1 1.25 s to 1.53 s after gravity)", _DF + "(1.25/1.53)^2 = 0.667, reproduces the printed 66 percent loss of the initial lateral stiffness")
 
+# ------------------------------------------------------------------ Task 19 (2026-12-09): L158 NVD frames and L155 MVLEM mesh (second upload batch)
+# REFERENCE ONLY (SOURCE_CHECKED). L158: modelling passage and damper-brace Sect. 2 read as text. L155: Sect. 4 mesh passages read as text.
+for _k, _v, _u, _src, _loc, _m in (
+        ("l158.frame.gauss_lobatto_points", 5.0, "1", "L158", "Sect. 2 (frames)", "Gauss-Lobatto integration points of each force-based nonlinearBeamColumn element"),
+        ("l158.frame.fibres_beam", 40.0, "1", "L158", "Sect. 2 (frames)", "fibres of a wide-flange beam section"),
+        ("l158.frame.fibres_column", 52.0, "1", "L158", "Sect. 2 (frames)", "fibres of a square hollow column section"),
+        ("l158.steel.fy", 275.0, "MPa", "L158", "Sect. 2 (frames)", "S275 nominal yield strength of beams and columns"),
+        ("l158.steel.hardening_ratio", 0.01, "1", "L158", "Sect. 2 (frames)", "strain-hardening ratio of the frame steel"),
+        ("l158.damping.rayleigh", 0.05, "1", "L158", "Sect. 2 (frames)", "Rayleigh damping ratio at the first mode and the mode reaching cumulative mass participation above 95 percent"),
+        ("l158.damping.mass_participation_mode", 0.95, "1", "L158", "Sect. 2 (frames)", "cumulative mass participation that sets the second Rayleigh anchor mode"),
+        ("l158.newmark.beta", 0.25, "1", "L158", "Sect. 2 (frames)", "Newmark constant average acceleration scheme, beta"),
+        ("l158.newmark.gamma", 0.5, "1", "L158", "Sect. 2 (frames)", "Newmark constant average acceleration scheme, gamma"),
+        ("l155.fibres.boundary", 36.0, "1", "L155", "Sect. 4.2.6", "baseline fibres of each boundary element in the validation models"),
+        ("l155.fibres.web", 30.0, "1", "L155", "Sect. 4.2.6", "baseline fibres of the unconfined portion of the wall section"),
+        ("l155.fibres.pugh_converged", 32.0, "1", "L155", "Sect. 4.2.6 (citing Pugh 2012)", "fibres along a force-based section that Pugh found enough to converge"),
+        ("l155.base_element_size", 203.2, "mm", "L155", "Sect. 4.2.6 (8 in, ASTM A370 gauge length)", "element length at the wall base, tied to the bar-test gauge length"),
+):
+    _add(_k, _v, _u, _src, _src + " " + _loc, _DP + _m)
+_add("l158.damper.k_rule", 1.0, "1", "L158", "L158 Sect. 2 (Eq. 12 to 15 and OpenSees paragraph)", _DP + "ViscousDamper K is set to rho times cd, with rho from Eq. 15 combining the damper spring and the brace axial stiffness kb = Es Ab / Lb in series; the value 1.0 is a placeholder for the rule itself, rho depends on alpha and cd and was not transcribed")
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.
