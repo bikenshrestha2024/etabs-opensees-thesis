@@ -93,6 +93,15 @@ def _workbook_formula_inventory(archive, names):
                 worksheets=sheets)
 
 
+def inspect_excel_container(source):
+    """Check an XLSX/XLSM file or binary stream and inventory its saved formula caches.
+
+    [REF docs/source/tools/audit_output_storage.py.md]
+    """
+    with ZipFile(source) as archive:
+        return _workbook_formula_inventory(archive, _check_archive(archive))
+
+
 def _embedded_evidence(archive, names):
     """Inspect supported members directly, without extracting or executing them."""
     records=[]
@@ -112,8 +121,7 @@ def _embedded_evidence(archive, names):
                         with archive.open(name) as source:
                             shutil.copyfileobj(source,buffer)
                         buffer.seek(0)
-                        with ZipFile(buffer) as workbook:
-                            item["excel_formula_inventory"]=_workbook_formula_inventory(workbook,_check_archive(workbook))
+                        item["excel_formula_inventory"]=inspect_excel_container(buffer)
                     item["status"]="EXCEL_XML_CHECKED"
             elif ext==".zip":
                 item["status"]="REVIEW_REQUIRED_NESTED_ZIP_NOT_INSPECTED"
@@ -218,12 +226,13 @@ def _validate_container(path, details):
         with path.open("r",encoding="utf-8-sig") as stream:
             json.load(stream)
         return "JSON_PARSED"
-    if ext in {".zip",".xlsx",".xlsm",".docx",".pptx"}:
+    if ext in {".xlsx", ".xlsm"}:
+        details["excel_formula_inventory"] = inspect_excel_container(path)
+        return "ZIP_CRC_CHECKED"
+    if ext in {".zip",".docx",".pptx"}:
         with ZipFile(path) as archive:
             names=_check_archive(archive)
-            if ext in {".xlsx",".xlsm"}:
-                details["excel_formula_inventory"]=_workbook_formula_inventory(archive,names)
-            elif ext==".zip":
+            if ext==".zip":
                 details["embedded_evidence"]=_embedded_evidence(archive,names)
                 details["archive_manifest_checks"]=_archive_manifest_checks(archive,names)
         return "ZIP_CRC_CHECKED"
