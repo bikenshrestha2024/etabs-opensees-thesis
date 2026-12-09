@@ -22,6 +22,8 @@ For a new canonical run, **Open saved Excel** checks the workbook against the se
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
 
 
+The V133 archive audit checks the saved XY and YX full-model linear synthetic setup and reconciles its comparison with the V132 summary. Open the managed copy’s `02_RESULTS` directory to choose the synthetic linear scope. [V133 archive audit](../source/tools/audit_synthetic_worked_example_archive.py.md)
+
 ## 2026-12-05 — Module 24 history-channel input integrity
 
 The shared LTHA/NLTHA input reader rejects duplicate normalized storey names or storey numbers, nonfinite elevations and model-base elevation, and nonfinite computed storey heights. Unique master-node and increasing-height rules remain in force. Valid story ordering, height calculation, waveform bytes, time steps, scales, native recorder query order and solver settings are unchanged. Names are used as history dictionary keys; duplicate labels would otherwise overwrite another floor's channels. Regression uses synthetic AT2 and story CSV files. No physical geometry equivalence or native analysis approval is inferred.

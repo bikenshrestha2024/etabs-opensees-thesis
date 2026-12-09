@@ -6,12 +6,10 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-from hashlib import sha256
 from io import BytesIO
 import json
 import math
 from pathlib import Path, PurePosixPath, PureWindowsPath
-import shutil
 import sys
 
 from openpyxl import load_workbook
@@ -20,13 +18,13 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from components.inputs.export_mirror import require_unlinked_export_path
-from components.inputs.output_contract import atomic_json, create_case_run, record_case_status
-from components.inputs.output_layout import export_root_for
-from components.inputs.project_output_layout import sha256_file
+from tools.worked_example_archive_io import (
+    MANIFEST, archive_inventory, processing_records as _processing_records,
+    publish_archive, read_json as _read_json, release_entries, release_hash as _release_hash,
+    sha256_file, verified_bytes as _verified_bytes,
+)
 
 ARCHIVE = 'Worked_Example_V132'
-MANIFEST = 'MANIFEST_V167.json'
 CATALOG = 'excel/WORKBOOK_CATALOG.json'
 WORKBOOK_ROOT = f'excel/historical/{ARCHIVE}'
 REPORT = 'Worked_Example_Archive_Audit.json'
@@ -39,55 +37,6 @@ CATEGORIES = {
     '.json': '02_RESULTS', '.csv': '02_RESULTS', '.xlsx': '03_EXCEL', '.png': '04_FIGURES',
 }
 ECCENTRICITY = {'E0': 0, 'Eplus': 1, 'Eminus': -1}
-
-
-def _source(relative):
-    path = require_unlinked_export_path(ROOT / relative)
-    if not path.is_file():
-        raise FileNotFoundError(f'Expected archived file: {relative}')
-    return path
-
-
-def _read_json(relative):
-    return json.loads(_source(relative).read_bytes())
-
-
-def _verified_bytes(artifact):
-    data = _source(artifact['source']).read_bytes()
-    if (len(data), sha256(data).hexdigest()) != (artifact['bytes'], artifact['sha256']):
-        raise ValueError(f'{artifact["source"]} changed during the audit')
-    return data
-
-
-def _release_hash(path, entry):
-    size, digest = path.stat().st_size, sha256_file(path)
-    if (size, digest) == (entry['bytes'], entry['sha256']):
-        return size, digest, 'EXACT'
-    if path.suffix in {'.xlsx', '.png'}:
-        raise ValueError(f'{entry["path"]} does not match {MANIFEST}')
-
-    # Git can check out release text with LF. Compare the release representation
-    # without changing the checkout bytes used by the publisher.
-    raw_hash, lf_hash, crlf_hash = sha256(), sha256(), sha256()
-    raw_size = lf_size = crlf_size = 0
-    with path.open('rb') as stream:
-        for line in stream:
-            lf = line.removesuffix(b'\r\n') + b'\n' if line.endswith(b'\r\n') else line
-            crlf = lf.removesuffix(b'\n') + b'\r\n' if lf.endswith(b'\n') else lf
-            raw_hash.update(line)
-            lf_hash.update(lf)
-            crlf_hash.update(crlf)
-            raw_size += len(line)
-            lf_size += len(lf)
-            crlf_size += len(crlf)
-    checkout_digest = raw_hash.hexdigest()
-    for match, candidate_size, candidate_digest in (
-        ('EXACT', raw_size, checkout_digest), ('LF_NORMALIZED', lf_size, lf_hash.hexdigest()),
-        ('CRLF_NORMALIZED', crlf_size, crlf_hash.hexdigest()),
-    ):
-        if (candidate_size, candidate_digest) == (entry['bytes'], entry['sha256']):
-            return raw_size, checkout_digest, match
-    raise ValueError(f'{entry["path"]} does not match {MANIFEST} after line-ending normalization')
 
 
 def _layout_path(relative):
@@ -104,67 +53,27 @@ def _layout_path(relative):
 
 
 def _inventory():
-    release = _read_json(MANIFEST)
-    if release['release'] != 'V167':
-        raise ValueError('Expected the V167 release manifest')
-    entries = [entry for entry in release['entries'] if entry['path'].startswith(f'{ARCHIVE}/')]
+    entries = release_entries(ARCHIVE)
     catalog = [entry for entry in _read_json(CATALOG)['workbooks']
                if (entry['legacy_path'] or '').startswith(f'{ARCHIVE}/')]
     workbooks = {entry['legacy_path']: entry for entry in catalog}
     paths = {entry['path'] for entry in entries}
-    if not entries or len(paths) != len(entries):
-        raise ValueError('Missing or duplicate V132 entries in the release manifest')
     if len(catalog) != len(workbooks) or set(workbooks) != {path for path in paths if path.endswith('.xlsx')}:
         raise ValueError('V132 workbook catalog and release paths disagree')
 
-    artifacts, layouts = {}, set()
-    for entry in sorted(entries, key=lambda value: value['path']):
-        release_path = entry['path']
-        relative = PurePosixPath(release_path).relative_to(ARCHIVE)
-        if not relative.parts or '..' in relative.parts or '\\' in release_path or ':' in release_path:
-            raise ValueError(f'Invalid archived path: {release_path}')
-        layout = _layout_path(relative)
-        if layout.casefold() in layouts:
-            raise ValueError(f'Conflicting case layout path: {layout}')
-        layouts.add(layout.casefold())
-        source = release_path
-        if release_path in workbooks:
-            source = f'{WORKBOOK_ROOT}/{relative.as_posix()}'
-            if workbooks[release_path]['path'] != source:
-                raise ValueError(f'Unexpected workbook catalog location: {release_path}')
-        size, digest, match = _release_hash(_source(source), entry)
-        if release_path in workbooks and (size, digest) != (
-            workbooks[release_path]['bytes'], workbooks[release_path]['sha256'],
-        ):
-            raise ValueError(f'Workbook does not match {CATALOG}: {source}')
-        artifacts[release_path] = dict(
-            source=source, release_path=release_path, layout_path=layout, bytes=size, sha256=digest,
-            release_match=match, release_bytes=entry['bytes'], release_sha256=entry['sha256'],
-        )
+    workbook_sources = {}
+    for path, entry in workbooks.items():
+        relative = PurePosixPath(path).relative_to(ARCHIVE)
+        source = f'{WORKBOOK_ROOT}/{relative.as_posix()}'
+        if entry['path'] != source:
+            raise ValueError(f'Unexpected workbook catalog location: {path}')
+        workbook_sources[path] = source
+    artifacts = archive_inventory(ARCHIVE, entries, _layout_path, workbook_sources)
+    for path, entry in workbooks.items():
+        artifact = artifacts[path]
+        if (artifact['bytes'], artifact['sha256']) != (entry['bytes'], entry['sha256']):
+            raise ValueError(f'Workbook does not match {CATALOG}: {artifact["source"]}')
     return artifacts, workbooks
-
-
-def _processing_records(artifacts):
-    records = []
-    for path, sidecar in artifacts.items():
-        if not path.endswith('.processing.json'):
-            continue
-        target = path.removesuffix('.processing.json')
-        saved = json.loads(_verified_bytes(sidecar))
-        if target not in artifacts or saved['artifact'] != PurePosixPath(target).name:
-            raise ValueError(f'Invalid processing record target: {path}')
-        artifact = artifacts[target]
-        sizes = {'reported_bytes': saved['size_bytes'], 'release_bytes': artifact['release_bytes'],
-                 'checkout_bytes': artifact['bytes']}
-        if sizes['reported_bytes'] == sizes['checkout_bytes']:
-            match = 'CHECKOUT'
-        elif sizes['reported_bytes'] == sizes['release_bytes']:
-            match = 'RELEASE_LINE_ENDINGS'
-        else:
-            match = 'MISMATCH'
-        records.append(dict(sidecar=sidecar['layout_path'], artifact=artifact['layout_path'],
-                            archived_status=saved['status'], size_match=match, **sizes))
-    return records
 
 
 def _workbook_sheets(workbooks, artifacts):
@@ -273,34 +182,8 @@ def _audit():
 
 
 def _publish(output_root, report, *, copy_artifacts):
-    owner = require_unlinked_export_path(output_root)
-    actual_owner = export_root_for(owner)
-    if not owner.is_dir():
-        raise NotADirectoryError(str(owner))
-    for archive in (ROOT / ARCHIVE, ROOT / WORKBOOK_ROOT):
-        if owner.is_relative_to(archive) or actual_owner.is_relative_to(archive):
-            raise ValueError(f'Choose an output owner outside {archive.name}')
-    run = create_case_run(owner, 'SOFTWARE_DIAGNOSTICS', CASE, state='SOURCE_ONLY')
-    try:
-        if copy_artifacts:
-            published = []
-            for artifact in report['artifacts']:
-                source = _source(artifact['source'])
-                target = require_unlinked_export_path(run / artifact['layout_path'])
-                target.parent.mkdir(parents=True, exist_ok=True)
-                with source.open('rb') as original, target.open('xb') as output:
-                    shutil.copyfileobj(original, output, length=1024 * 1024)
-                if (target.stat().st_size, sha256_file(target)) != (artifact['bytes'], artifact['sha256']):
-                    target.unlink()
-                    raise ValueError(f'{artifact["source"]} changed during publication')
-                published.append(dict(artifact, published_path=artifact['layout_path']))
-            report = dict(report, publication='FULL_COPY', artifacts=published)
-        atomic_json(run / '02_RESULTS' / REPORT, report)
-    except (OSError, ValueError):
-        record_case_status(run, 'FAILED', message='Could not publish the V132 archive audit.')
-        raise
-    record_case_status(run, 'PREFLIGHT_ONLY_NO_SOLVER_RUN', message=f'Historical evidence. See 02_RESULTS/{REPORT}.')
-    return run
+    return publish_archive(output_root, report, case=CASE, report_name=REPORT,
+                           archive_roots=(ARCHIVE, WORKBOOK_ROOT), copy_artifacts=copy_artifacts)
 
 
 def main(argv=None):

@@ -1,0 +1,16 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T01:12:06Z",
+  "baseline": "72f56a485c86cc9f9623ac265c0c2a3ed273512f",
+  "branch": "fix/20261209-v133-synthetic-archive",
+  "target_folder": "Worked_Example_V133",
+  "findings": [
+    "All 40 V167 entries match. All nine processing sidecars reconcile to the release.",
+    "Six saved synthetic histories reconcile with their recorded endpoint, time-step bound, peak values, performance and log. Eight V132/V133 synthetic linear comparison quantities reconcile to the saved summaries.",
+    "The two committed-stiffness metadata files omit status. The nonlinear summaries reference absent readiness manifests and retain their recorded drift review flags.",
+    "A managed case keeps each of the three configurations and its recorder metadata together. The shared I/O preserves the established V132 diagnostics layout."
+  ],
+  "physical_model_preflight": "AGENTS.md, engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md and .agents/skills/etabs-opensees-read-first/SKILL.md checked. 32 physical supports and 44 wall mesh points. Full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. Static archive audit with no native replay. Historical model sources and readiness manifests unavailable."
+}
