@@ -1,0 +1,16 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T07:23:44Z",
+  "baseline": "c7a27a0e1ce5be044dab505afc5187dbc3c09104",
+  "branch": "fix/20261209-v138-startup-archive",
+  "target_folder": "Worked_Example_V138",
+  "findings": [
+    "All 48 V138 release files verify. Both startup histories have 11 finite samples and reach 0.05 s of the stated 40.94 s record.",
+    "The two startup copies carry the same isolated model payload with 77 fully restrained nodes and an archived 0.30 gravity live factor. These do not establish current physical support or gravity equivalence.",
+    "The full-building five-fiber run stopped in gravity preload with return code -3. The five-fiber E-SFI isolated cell completed a separate small probe.",
+    "Managed copies preserve the reader paths. Both saved startup reports can be recovered without executing a solver."
+  ],
+  "physical_model_preflight": "Read-first contract checked. 32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. Historical archive and software-only recovery. Full-record project behavior and wall calibration remain unverified."
+}
