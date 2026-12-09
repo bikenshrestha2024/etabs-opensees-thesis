@@ -43,6 +43,8 @@ from OpenSees_Step13_Analysis_Basis_V115 import rayleigh_coefficients, NBC105_MA
 # ---------------------------------------------------------------------------
 RUN_LINEAR_TIME_HISTORY = False
 _WORKBOOK_NAME = "NBC105_Linear_Time_History_V115.xlsx"
+_OVERVIEW_FIGURE = "NBC105_Linear_Time_History_V115.png"
+_ROOF_HISTORY_FIGURE = "NBC105_Linear_Time_History_Roof_UX_Histories_V115.png"
 from OpenSees_Input_Records_V130 import (
     LTH_DEFAULT_MODE,LTH_X_ONLY_MODE,LTH_MATCHING_METADATA,
     LTH_DEFAULT_X_RECORDS,LTH_DEFAULT_Y_RECORDS,LTH_DEFAULT_PEER_PAIRS,
@@ -688,8 +690,12 @@ def _run_analysis(config):
     (out / "NBC105_Linear_Time_History_Summary_V115.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     # Optional overview plot and workbook; raw histories remain in CSV regardless.
     warnings = []
+    x_only = config.get("motion_mode") == "X_ONLY_SCREENING"
+    figure_names = (_OVERVIEW_FIGURE, _ROOF_HISTORY_FIGURE) if x_only else (_OVERVIEW_FIGURE,)
     try:
-        with operation_timing(out, "Linear time-history overview plots"):
+        from components.inputs.output_contract import stage_history_figures
+        with (operation_timing(out, "Linear time-history overview plots"),
+              stage_history_figures(out, stage="LTHA", filenames=figure_names) as figures):
             import matplotlib
             matplotlib.use("Agg")
             import matplotlib.pyplot as plt
@@ -703,10 +709,13 @@ def _run_analysis(config):
                 for ax in axes[i]:ax.tick_params(axis='x',rotation=25,labelsize=7);ax.grid(axis='y',alpha=.25)
             scope = ("TRUNCATED DIAGNOSTIC" if truncated_batch else
                      "PRELIMINARY" if config.get('preliminary_selection') else "Selected suite")
-            directions = "X-only screening" if config.get("motion_mode") == "X_ONLY_SCREENING" else "XY / YX"
+            directions = "X-only screening" if x_only else "XY / YX"
             fig.suptitle(f"{config['limit_state']} | Linear time history | {scope} | {directions}")
-            fig.savefig(out / "NBC105_Linear_Time_History_V115.png", dpi=170); plt.close(fig)
-            if config.get("motion_mode") == "X_ONLY_SCREENING":
+            try:
+                fig.savefig(figures / _OVERVIEW_FIGURE, dpi=170)
+            finally:
+                plt.close(fig)
+            if x_only:
                 fig, ax = plt.subplots(figsize=(10, 5), constrained_layout=True)
                 for record in records:
                     hist = _read_csv(record["history_csv"])
@@ -714,7 +723,10 @@ def _run_analysis(config):
                     ax.plot([float(r["time_s"]) for r in hist], [1000 * float(r[roof_key]) for r in hist], linewidth=.7, label=record["pair_id"])
                 ax.set(title=scope+" | X-direction screening: relative roof displacement histories", xlabel="Time (s)", ylabel="Relative roof Ux (mm)")
                 ax.grid(True, alpha=.25); ax.legend(fontsize=7, ncol=2)
-                fig.savefig(out / "NBC105_Linear_Time_History_Roof_UX_Histories_V115.png", dpi=160); plt.close(fig)
+                try:
+                    fig.savefig(figures / _ROOF_HISTORY_FIGURE, dpi=160)
+                finally:
+                    plt.close(fig)
     except Exception as exc:
         warnings.append(f"Matplotlib overview unavailable: {exc}")
     try:
@@ -1126,7 +1138,7 @@ class LinearTimeHistoryGUI:
                 with operation_timing(contract_root, "Linear time-history presentation copy") as operation:
                     for error in copy_history_presentation(
                         contract_root, result_folder, log_path, gate["complete"],
-                        exclude_names=(_WORKBOOK_NAME,),
+                        exclude_names=(_WORKBOOK_NAME, _OVERVIEW_FIGURE, _ROOF_HISTORY_FIGURE),
                     ):
                         operation.finish("partial", error=error)
                         warning = log_history_presentation_warning(log_path, error)

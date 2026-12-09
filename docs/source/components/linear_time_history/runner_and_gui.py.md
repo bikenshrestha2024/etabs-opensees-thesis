@@ -20,6 +20,15 @@ Capture source commit SHA, model/ground-motion fingerprint, ULS/SLS, record orie
 
 When the output directory is `02_RESULTS` in a valid LTHA run, the worker saves `NBC105_Linear_Time_History_V115.xlsx` directly to the sibling `03_EXCEL`. Flat outputs use their selected results directory. The publisher checks the full sheet list in read-only mode before replacing the prior file. The summary records `PENDING`, `PUBLISHED` with the new workbook SHA-256, or `FAILED` with an output warning. A failed export preserves the previous workbook and the current accepted CSV histories. The saved-results viewer requires a matching digest for a new summary and explains when publication failed. The GUI skips this workbook during presentation copying. Historical summaries still use the exact-name workbook lookup. [Shared workbook publisher](../gravity/workbook_publishing.py.md) · [Saved-results viewer](../ui/history_results.py.md) · [Folder review](../../../../REVIEW_MAIN/05_LINEAR_TH/REVIEW.md)
 
+### Saved figure publication
+
+The overview PNG and the roof displacement history PNG for X-only runs go
+directly to `04_FIGURES` for managed LTHA. Flat outputs use the results
+directory. The worker renders the complete set in a temporary directory before
+replacing any saved image. Rendering errors preserve earlier figures and are
+included in the output warnings. The review ZIP uses the selected run and can
+still collect older plots stored in `02_RESULTS`. [Shared output contract](../inputs/output_contract.py.md)
+
 ## Research and standards
 Relevant register IDs: R10. Consult [research reference register](../../../00_RESEARCH_REFERENCES.md). These identify potentially applicable publications, not proof of parameter calibration or test reproduction.
 

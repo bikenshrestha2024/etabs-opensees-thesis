@@ -17,6 +17,8 @@ Review the program's actual run logs, input assumptions, generated files and sol
 
 **Export review evidence ZIP** collects the selected canonical run's input records, logs, saved responses and reports. Selecting `02_RESULTS` opens the same run in the exporter. The ZIP is checked against its manifest before publication under the run's `07_EXPORT_ZIP`. Historical standalone folders keep their local ZIP destination. [History review ZIP guide](../source/components/ui/history_review_tools.py.md)
 
+The overview PNG and the additional X-only roof history PNG publish directly to `04_FIGURES` in managed runs. Standalone runs keep their figures beside the histories. If rendering fails, the summary and log report the warning and the accepted CSV histories remain available. [Output publication guide](../source/components/linear_time_history/runner_and_gui.py.md#saved-figure-publication)
+
 For a new canonical run, **Open saved Excel** checks the workbook against the selected summary and opens `03_EXCEL/NBC105_Linear_Time_History_V115.xlsx` in that run. The existing lookup also finds the workbook beside the summary for older and standalone exports. If workbook publication fails, the summary records the warning and the accepted CSV histories stay available. [Workbook publication guide](../source/components/linear_time_history/runner_and_gui.py.md#saved-workbook-publication)
 
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
