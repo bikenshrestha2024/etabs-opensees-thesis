@@ -1,0 +1,2 @@
+# 2026-12-09 Saved_Project_V156 decision note (model label: Claude Sonnet 5.5, as stated by the session)
+Docs only, committed to main. Added docs/review/20261209_SAVED_PROJECT_V156_DECISION.md. Decision: Keep and enforce read-only; Trim withdrawn. Companion code is PR #655 (frozen-tree test) and PR #654 (characterization of prepare_complete_export). No file under Saved_Project_V156 was touched. The V167-manifest comparison and the 97 versus 76 comparison were run on the tracked tree in a temporary copy. Native: not run.
