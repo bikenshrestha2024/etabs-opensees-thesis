@@ -17,7 +17,7 @@ An explicitly selected modal run must have a completed solver manifest and match
 ## Trace an NLTHA comparison to the model transfer
 
 1. Start with the [ETABS import and handoff](../01_ETABS/README.md). Use ETABS to transfer the source model and keep its existing FNA analysis as reference evidence.
-2. Follow the [OpenSeesPy Stage 38 workflow](../docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md) for the registered A/B record. Check both XY and YX in the run's `02_RESULTS`. An available ETABS import completion record links the source EDB and assembly report to the saved model.
+2. Follow the [OpenSeesPy Stage 38 workflow](../docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md) for the registered A/B record. ("Stage 38" is the historical guide label; the current launcher is `31_DIRECT_EXISTING_NLTHA.py`, see the [ETABS note](../01_ETABS/README.md#hand-off-a-completed-transfer-to-openseespy).) Check both XY and YX in the run's `02_RESULTS`. An available ETABS import completion record links the source EDB and assembly report to the saved model.
 3. Use [Module 33](../docs/source/components/nonlinear_time_history/lot_comparison.py.md) to publish one completed lot or compare conventional, FVD and BRB lots. Select the same variant, limit state, record pair and run scope. Keep the reviewed ETABS role map and each lot's device placement evidence with the comparison. Use the workbook for envelopes and the response ZIP for accepted histories and synchronized curves.
 4. Use the [thesis delivery register](../docs/00_THESIS_DELIVERY_INDEX.md) to find the run, transfer evidence, reports and literature. Keep a short diagnostic window labeled with its analyzed duration.
 
