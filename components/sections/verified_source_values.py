@@ -31,6 +31,8 @@ import math
 from bisect import bisect_left
 from dataclasses import dataclass
 
+from ..nbc105.constants import GRAVITY_M_S2
+
 KSI_TO_MPA = 6.894757293168361
 PSI_TO_MPA = KSI_TO_MPA / 1000.0
 VERIFIED_DATE = "2026-12-02"
@@ -45,7 +47,7 @@ _UNITS = {
     "kN": ("force", 1.0), "MN": ("force", 1000.0), "m": ("length", 1.0), "mm": ("length", 1e-3), "cm": ("length", 1e-2),
     "kN*s2/mm": ("mass", 1.0), "s": ("time", 1.0), "rad/s": ("frequency", 1.0), "g": ("acceleration", 1.0),
     "m/s": ("velocity", 1.0), "mm/s": ("velocity", 1e-3),
-    "N": ("force", 1e-3), "kN*m": ("moment", 1.0), "N/m": ("stiffness", 1e-3), "N*s/m": ("damping_linear", 1e-3), "kN*s/m": ("damping_linear", 1.0),
+    "N": ("force", 1e-3), "kN*m": ("moment", 1.0), "N*m": ("moment", 1e-3), "N/m": ("stiffness", 1e-3), "N*s/m": ("damping_linear", 1e-3), "kN*s/m": ("damping_linear", 1.0),
     "in": ("length", 0.0254), "in2": ("area", 0.0254 ** 2), "kip": ("force", 4.4482216152605),
     "kg/m": ("linear_mass", 1.0), "kg/m3": ("density", 1.0), "m2": ("area", 1.0), "m4": ("inertia", 1.0), "Hz": ("frequency_hz", 1.0),
     # 2026-12-05 (L052, L071): areas printed in cm2/mm2, moments in kN.mm, distributed line loads, and unit costs in US dollars
@@ -57,10 +59,14 @@ _UNITS = {
     "ft": ("length", 0.3048), "min": ("time", 60.0),
     # 2026-12-06 (task 10: IS 1786 / IS 13920 elongations and EC2 table ratios printed in percent)
     "percent": ("ratio", 0.01),
+    # 2026-12-09 (task 12: L122-L129 damper, outrigger and MR-damper papers)
+    "Pa*s": ("viscosity", 1.0), "kN*s/mm": ("damping_linear", 1000.0), "MN*s/m": ("damping_linear", 1000.0), "kg*m2": ("mass_moment_inertia", 1.0),
+    "degC": ("temperature_change", 1.0), "m/s2": ("acceleration", 1.0 / GRAVITY_M_S2),
 }
 CANONICAL = {"stress": "MPa", "stiffness": "kN/m", "ratio": "1", "damping": "kN/(mm/s)^a", "damping_si": "kN/(m/s)^a", "energy_density": "MJ/m3", "force": "kN", "length": "m", "mass": "kN*s2/mm", "time": "s", "frequency": "rad/s", "acceleration": "g", "velocity": "m/s",
              "damping_linear": "kN*s/m", "moment": "kN*m", "linear_mass": "kg/m", "density": "kg/m3", "area": "m2", "inertia": "m4", "frequency_hz": "Hz",
-             "line_load": "kN/m_line", "cost": "USD", "cost_per_volume": "USD/m3", "cost_per_mass": "USD/kg", "cost_per_area": "USD/m2", "curvature": "1/m", "unit_weight": "kN/m3", "mass_kg": "kg"}
+             "line_load": "kN/m_line", "cost": "USD", "cost_per_volume": "USD/m3", "cost_per_mass": "USD/kg", "cost_per_area": "USD/m2", "curvature": "1/m", "unit_weight": "kN/m3", "mass_kg": "kg",
+             "viscosity": "Pa*s", "mass_moment_inertia": "kg*m2", "temperature_change": "degC"}
 
 
 @dataclass(frozen=True)
@@ -5303,6 +5309,871 @@ _add("ec2_applied.identity.not_primary_table", 1.0, "1", _E79, "L079 PDF title/p
      _E79S + "DOCUMENTED_DISCREPANCY: the index row describes EN 1992-1-1 Table 3.1 (with eps_c1 = 0.7 fcm^0.31); the supplied PDF is a browser printout of "
      "eurocodeapplied.com, which prints no eps_c1 or eps_cu rows. The primary EN 1992-1-1:2004 Table 3.1 was not supplied (NEEDS_CONTEXT); "
      "concrete_grade.EN1992_EPS_C1_COEFFICIENTS stays unverified by this source")
+
+# ------------------------------------------------------------------ Task 11 (2026-12-09): L118 Bhandary 2021, L119 Lamichhane 2025, L120 Chaulagain 2015, L121 Amini and Rezaee 2026
+# REFERENCE ONLY. None of these values is a model default and no default changed. NBC 105:2025 governs every seismic load, mass, analysis and acceptance check of the thesis.
+# Provenance class = first token of each meaning before ':'. DIRECT_PUBLISHED = number printed by the authors (table, text or equation); SECONDARY_CITED = number the paper
+# quotes from another work (not re-read there); DERIVED_FROM_PUBLISHED = arithmetic on printed numbers (the arithmetic is in the meaning); DOCUMENTED_DISCREPANCY = a printed number
+# that does not reproduce from the paper's own inputs or disagrees with another printed number of the same paper; NBC2020_AS_QUOTED = value of NBC 105 (2020) as quoted by L119,
+# NOT an NBC 105:2025 value. All four PDFs were read 2026-12-09; uploads hashed in LITERATURE/MASTER_LITERATURE_INDEX.csv. Edit ledger: engineering/agent_edits/20261209_literature_L118_L121_site_ssi_hazard.md.
+_DP = "DIRECT_PUBLISHED: "
+_SC = "SECONDARY_CITED: "
+_DF = "DERIVED_FROM_PUBLISHED: "
+_DD = "DOCUMENTED_DISCREPANCY: "
+
+# ---- L118 Bhandary, Paudyal and Okamura 2021, Environmental Earth Sciences 80:459, doi:10.1007/s12665-021-09754-9 (16 pages; two byte-identical uploads)
+_B = "L118"
+_BP = "Bhandary et al. 2021 "
+for _n, _v, _u, _loc, _m in (
+        ("kramer.coeff", 0.1, "s", "Eq. 1, p. 8", _SC + "T = 0.1 N seconds for an N-storey RC frame; the paper attributes the rule to Kramer (1996), which was not read here"),
+        ("method.sampling", 100.0, "Hz", "Materials and methods, p. 6", _DP + "sampling rate of the NewPIC three-axis velocity sensor"),
+        ("method.sensor_natural_frequency", 4.5, "Hz", "Fig. 6, p. 6", _DP + "sensor natural frequency printed in the figure"),
+        ("method.record_length", 300.0, "s", "p. 7", _DP + "length of each noise record (30,000 samples)"),
+        ("method.window_samples", 2048.0, "1", "p. 7", _DP + "samples per Fourier window (20.48 s)"),
+        ("method.windows_per_record", 15.0, "1", "p. 7", _DP + "windows per component and record"),
+        ("method.windows_used_min", 7.0, "1", "p. 8", _DP + "fewest windows kept per point after removing noisy windows"),
+        ("method.windows_used_max", 12.0, "1", "p. 8", _DP + "most windows kept per point"),
+        ("method.parzen_bandwidth", 0.5, "Hz", "p. 8", _DP + "Parzen smoothing window bandwidth"),
+        ("survey.buildings", 33.0, "1", "Abstract and Table 1, p. 11", _DP + "tall buildings measured"),
+        ("survey.storeys_min", 7.0, "1", "Abstract, p. 1", _DP + "fewest storeys of a surveyed building"),
+        ("survey.storeys_max", 19.0, "1", "Abstract, p. 1", _DP + "most storeys of a surveyed building"),
+        ("survey.storey_height", 3.0, "m", "p. 2", _DP + "storey height, printed as one storey about 3 m"),
+        ("result.building_period_min", 0.33, "s", "Results, p. 8 and Concluding remarks, p. 13", _DP + "shortest predominant period of a surveyed building"),
+        ("result.building_period_max", 1.92, "s", "Results, p. 8 and Concluding remarks, p. 13", _DP + "longest predominant period of a surveyed building"),
+        ("result.fraction_close", 25.0, "%", "Abstract and p. 13", _DP + "share of buildings whose period is close to the ground period (stated as about 25 percent)"),
+        ("result.fraction_almost_equal", 35.0, "%", "Abstract and p. 13", _DP + "share of buildings whose period is almost equal to the ground period (stated as about 35 percent)"),
+        ("band.almost_equal_max", 0.16, "s", "p. 8", _DP + "building-ground period difference up to 0.16 s counts as almost equal"),
+        ("band.close_max", 0.32, "s", "p. 8", _DP + "difference from 0.16 s up to 0.32 s counts as close; above 0.32 s is far"),
+        ("geology.sediment_thickness_max_intro", 600.0, "m", "Introduction, p. 2", _DP + "deepest lacustrine deposit, printed as 350 m to 600 m"),
+        ("geology.sediment_thickness_max_geology", 650.0, "m", "Geological setting, p. 3", _DP + "basin-fill thickness, printed as 350 m to 650 m"),
+        ("discrepancy.sediment_thickness_difference", 50.0, "m", "p. 2 against p. 3", _DD + "the same paper prints a 600 m and a 650 m upper bound for the basin sediment; the value is the difference"),
+        ("gorkha.shaking_duration", 60.0, "s", "Abstract and p. 2", _SC + "duration of strong shaking in the valley, printed as more than 60 s (records of other studies)"),
+        ("gorkha.ground_period", 4.0, "s", "Abstract, p. 1", _SC + "dominant ground period during the 2015 shaking, printed as about 4 s; the authors cite Takai et al. 2016, not read here"),
+        ("gorkha.tall_building_damage_period_min", 3.0, "s", "p. 2", _SC + "Takai et al. 2016 as quoted: natural period range 3 s to 5 s that long-period basin oscillations could damage"),
+        ("gorkha.tall_building_damage_period_max", 5.0, "s", "p. 2", _SC + "upper end of the same quoted range"),
+        ("basin.resonance_frequency_min", 0.3, "Hz", "p. 2", _SC + "resonant frequency of the central basin, 0.3 Hz to 0.488 Hz (Yamada et al. 2016, Paudyal et al. 2012a as quoted)"),
+        ("basin.resonance_frequency_max", 0.488, "Hz", "p. 2", _SC + "upper end of the same quoted range"),
+        ("dudbc.inspected", 50.0, "1", "p. 6", _DP + "tall buildings rapidly inspected by DUDBC after the earthquake"),
+        ("dudbc.red", 2.0, "1", "p. 6", _DP + "red-tagged buildings among those inspected"),
+        ("dudbc.yellow", 42.0, "1", "p. 6", _DP + "yellow-tagged buildings, as printed"),
+        ("dudbc.green", 6.0, "1", "p. 6", _DP + "green-tagged buildings, as printed"),
+        ("discrepancy.table1_green_count", 24.0, "1", "Table 1, p. 11 against p. 6", _DD + "Table 1 shows 24 of the 33 surveyed buildings with a green label, more than the 6 green tags printed for all 50 inspected buildings; the printed tag counts cannot contain Table 1")):
+    _add("bhandary2021." + _n, _v, _u, _B, f"{_BP}{_loc}", _m)
+
+# Table 1 (p. 11), transcribed from the page image: building number, storeys, DUDBC label (0 green, 1 yellow, 2 red), TBX, TBY, TGAvg (s), the printed delta T (s).
+# The printed 0.1N column is not stored: it equals 0.1 N for every row (tests check it) and kramer.coeff holds the coefficient.
+_B_TABLE1 = (
+    (1, 10, 0, 1.25, 1.47, 0.89, 0.58), (2, 14, 1, 0.91, 0.89, 0.85, 0.05), (3, 18, 0, 0.95, 0.89, 0.79, 0.16), (4, 18, 1, 1.72, 1.59, 1.02, 0.70),
+    (5, 16, 0, 1.25, 1.11, 0.80, 0.45), (6, 12, 0, 0.90, 0.85, 1.15, 0.25), (7, 15, 0, 0.91, 1.00, 0.56, 0.44), (8, 10, 1, 0.62, 0.60, 0.85, 0.23),
+    (9, 10, 0, 0.70, 0.74, 0.79, 0.05), (10, 12, 0, 0.61, 0.69, 1.28, 0.59), (11, 13, 0, 0.87, 0.89, 1.11, 0.22), (12, 14, 1, 0.89, 0.91, 1.14, 0.23),
+    (13, 17, 2, 1.82, 1.92, 1.85, 0.07), (14, 19, 0, 1.54, 1.43, 0.89, 0.65), (15, 10, 0, 0.64, 0.62, 2.08, 1.44), (16, 8, 0, 0.79, 0.82, 0.67, 0.15),
+    (17, 8, 0, 0.50, 0.51, 1.00, 0.49), (18, 15, 1, 0.95, 0.98, 1.37, 0.39), (19, 14, 0, 0.89, 0.89, 1.00, 0.11), (20, 13, 0, 0.71, 0.82, 1.47, 0.65),
+    (21, 10, 0, 0.82, 0.76, 1.00, 0.18), (22, 15, 0, 0.79, 0.82, 0.93, 0.11), (23, 13, 0, 0.71, 0.71, 1.11, 0.40), (24, 11, 0, 0.64, 0.79, 1.00, 0.21),
+    (25, 13, 1, 0.79, 0.74, 1.10, 0.31), (26, 10, 0, 0.60, 0.57, 0.89, 0.29), (27, 10, 0, 0.71, 0.66, 1.15, 0.44), (28, 7, 2, 0.42, 0.42, 0.51, 0.09),
+    (29, 7, 1, 0.56, 0.62, 0.76, 0.14), (30, 9, 0, 0.64, 0.64, 0.79, 0.15), (31, 12, 0, 0.56, 0.68, 0.53, 0.16), (32, 10, 0, 0.54, 0.50, 0.69, 0.15),
+    (33, 7, 0, 0.34, 0.33, 0.85, 0.51))
+for _no, _N, _dm, _x, _y, _g, _dt in _B_TABLE1:
+    _k = f"bhandary2021.table1.b{_no:02d}."
+    _loc = f"{_BP}Table 1, p. 11 (page image checked), building {_no}"
+    _add(_k + "N", _N, "1", _B, _loc, _DP + "number of storeys")
+    _add(_k + "damage_code", _dm, "1", _B, _loc, _DP + "DUDBC label after the 2015 earthquake: 0 green, 1 yellow, 2 red")
+    _add(_k + "TBX", _x, "s", _B, _loc, _DP + "predominant period of the building, longitudinal direction (FSR peak)")
+    _add(_k + "TBY", _y, "s", _B, _loc, _DP + "predominant period of the building, transverse direction (FSR peak)")
+    _add(_k + "TGAvg", _g, "s", _B, _loc, _DP + "average predominant period of the nearby free-field ground (HVSR peak)")
+    _add(_k + "dT", _dt, "s", _B, _loc, _DP + "printed delta T between ground and building; the header defines it as |TGAvg - TBY| but only 21 of the 33 rows fit that definition (tests list the others)")
+
+# ---- L119 Lamichhane, Bhattarai, Rajan, Sharma and Pokhrel 2025, Geoenvironmental Disasters 12:15, doi:10.1186/s40677-025-00320-0 (23 pages, open access CC BY 4.0)
+_L = "L119"
+_LP = "Lamichhane et al. 2025 "
+_L_T4 = {"biratnagar": (0.30, 0.06, 0.20, 0.38), "dhangadhi": (0.32, 0.07, 0.25, 0.49), "bharatpur": (0.39, 0.07, 0.25, 0.50), "tulsipur": (0.33, 0.09, 0.15, 0.45),
+         "kathmandu": (0.47, 0.10, 0.33, 0.61), "pokhara": (0.39, 0.09, 0.19, 0.49), "chautara": (0.42, 0.10, 0.23, 0.61), "gamgadhi": (0.41, 0.11, 0.29, 0.61)}
+_L_T5 = {"biratnagar": (0.54, 0.11, 0.41, 0.70), "dhangadhi": (0.62, 0.16, 0.50, 0.99), "bharatpur": (0.77, 0.34, 0.35, 1.55), "tulsipur": (0.64, 0.24, 0.40, 1.00),
+         "kathmandu": (0.82, 0.27, 0.35, 1.13), "pokhara": (0.73, 0.21, 0.35, 0.99), "chautara": (0.77, 0.23, 0.44, 1.13), "gamgadhi": (0.71, 0.24, 0.45, 1.13)}
+for _tab, _T, _rp in (("table4", _L_T4, 475), ("table5", _L_T5, 2475)):
+    for _city, _vals in _T.items():
+        for _stat, _val in zip(("mean", "std", "min", "max"), _vals):
+            _add(f"lamichhane2025.{_tab}.{_city}.{_stat}", _val, "g", _L, f"{_LP}Table {_tab[-1]}, p. 16 (page image checked)",
+                 _DP + f"{_stat} of the PGA estimates of the reviewed PSHA studies, {_rp}-year return period, {_city.capitalize()}; studies mix bedrock and soil results, so this is a spread of estimates, not a hazard value")
+for _n, _v, _u, _loc, _m in (
+        ("nbc2020.pga475.kathmandu", 0.35, "g", "p. 13", _DP.replace("DIRECT_PUBLISHED", "NBC2020_AS_QUOTED") + "NBC 105 (2020) PGA for a 475-year return period, Kathmandu, as quoted by the review; NOT an NBC 105:2025 value"),
+        ("nbc2020.pga475.pokhara", 0.30, "g", "p. 13", "NBC2020_AS_QUOTED: NBC 105 (2020) PGA475 Pokhara as quoted; NOT an NBC 105:2025 value"),
+        ("nbc2020.pga475.dhangadhi", 0.40, "g", "p. 13", "NBC2020_AS_QUOTED: NBC 105 (2020) PGA475 Dhangadhi as quoted; NOT an NBC 105:2025 value"),
+        ("nbc2020.pga475.biratnagar", 0.35, "g", "p. 13", "NBC2020_AS_QUOTED: NBC 105 (2020) PGA475 Biratnagar as quoted; NOT an NBC 105:2025 value"),
+        ("nbc2020.pga475.bharatpur_tulsipur", 0.40, "g", "p. 13", "NBC2020_AS_QUOTED: NBC 105 (2020) PGA475 for both Siwalik cities as quoted; NOT an NBC 105:2025 value"),
+        ("nbc2020.pga475.chautara", 0.30, "g", "p. 13", "NBC2020_AS_QUOTED: NBC 105 (2020) PGA475 Chautara as quoted; NOT an NBC 105:2025 value"),
+        ("nbc2020.pga475.gamgadhi", 0.25, "g", "p. 13", "NBC2020_AS_QUOTED: NBC 105 (2020) PGA475 Gamgadhi as quoted; NOT an NBC 105:2025 value"),
+        ("nbc1994.pga", 0.33, "g", "p. 2", "NBC2020_AS_QUOTED: PGA of the first Nepal code NBC 105 (1994) as quoted; historical, NOT an NBC 105:2025 value"),
+        ("nbc2020.spectrum_plateau_text", 0.75, "g", "p. 15", _DD + "text gives 0.75 g for 0.1 s to 0.5 s as the NBC 105 (2020) spectral acceleration, while the NBC curve drawn in Fig. 10 plateaus visibly higher; not resolved here and not an NBC 105:2025 value"),
+        ("review.gmpe_unique", 36.0, "1", "p. 8", _DP + "unique ground motion prediction equations used across the reviewed studies"),
+        ("review.gmpe_subduction", 19.0, "1", "p. 8", _DP + "unique equations used for the subduction zone"),
+        ("review.gmpe_shallow_crustal", 17.0, "1", "p. 8", _DP + "unique equations used for the active shallow crustal zone"),
+        ("kathmandu.pga475_rout2015", 0.33, "g", "Introduction, p. 2", _DP + "PGA475 for Kathmandu from Rout et al. 2015, as compared by the review"),
+        ("kathmandu.pga475_chaulagain2015", 0.77, "g", "Introduction, p. 2", _DP + "PGA475 for Kathmandu from Chaulagain et al. 2015 (soil conditions included), as compared by the review"),
+        ("kathmandu.pga475_parajuli2010", 0.51, "g", "p. 8", _DP + "highest PGA475 near Kathmandu from Parajuli et al. 2010 (soft-soil condition, 5 percent damping)"),
+        ("kathmandu.pga200_rajaure2021", 0.23, "g", "p. 12", _DP + "PGA for a 200-year return period, Kathmandu Valley, Rajaure 2021"),
+        ("kathmandu.pga500_rajaure2021", 0.40, "g", "p. 12", _DP + "PGA for a 500-year return period, Kathmandu Valley, Rajaure 2021"),
+        ("pokhara.pga475_baruwal2020_bedrock", 0.387, "g", "Table 3, p. 14", _DP + "PGA475 Pokhara valley, bedrock, Baruwal et al. 2020"),
+        ("pokhara.pga475_baruwal2020_soil", 0.525, "g", "Table 3, p. 14", _DP + "PGA475 Pokhara valley, soil, Baruwal et al. 2020")):
+    _add("lamichhane2025." + _n, _v, _u, _L, f"{_LP}{_loc}", _m)
+
+# ---- L120 Chaulagain, Rodrigues, Silva, Spacone and Varum 2015, Natural Hazards 78:583-602, doi:10.1007/s11069-015-1734-6 (20 pages; printed page = PDF page + 582)
+_C = "L120"
+_CP = "Chaulagain et al. 2015 "
+for _pe, _lo, _hi in ((10, 0.22, 0.50), (5, 0.30, 0.64), (2, 0.42, 0.85), (1, 0.51, 1.07)):
+    _add(f"chaulagain2015.pga_range.p{_pe:02d}_lo", _lo, "g", _C, f"{_CP}Section 3.1, p. 595", _DP + f"lowest mapped PGA in Nepal for {_pe} percent probability of exceedance in 50 years (soil: USGS Vs30 map)")
+    _add(f"chaulagain2015.pga_range.p{_pe:02d}_hi", _hi, "g", _C, f"{_CP}Section 3.1, p. 595", _DP + f"highest mapped PGA in Nepal for {_pe} percent probability of exceedance in 50 years")
+for _n, _v, _u, _loc, _m in (
+        ("uhs.kathmandu_475", 0.67, "g", "Section 3.2, p. 597", _DP + "maximum spectral acceleration of the 5 percent damped uniform hazard spectrum, Kathmandu, 475-year return period"),
+        ("uhs.biratnagar_475", 0.70, "g", "Section 3.2, p. 597", _DP + "same, Biratnagar"),
+        ("uhs.pokhara_475", 0.66, "g", "Section 3.2, p. 597", _DP + "same, Pokhara"),
+        ("uhs.lamjung_475", 0.97, "g", "Section 3.2, p. 597", _DP + "same, Lamjung district"),
+        ("uhs.kathmandu_2475", 1.38, "g", "Section 3.2, p. 597", _DP + "maximum spectral acceleration, Kathmandu, 2475-year return period"),
+        ("hazard.b_value", 0.85, "1", "Section 2.1.2, p. 588", _SC + "Gutenberg-Richter b value, taken from Thapa and Guoxin 2013"),
+        ("hazard.source_zones", 23.0, "1", "Section 2.1.2, p. 588", _SC + "area source zones, taken from Thapa and Guoxin 2013"),
+        ("hazard.gmpe_logic_tree_members", 5.0, "1", "Section 2.1.1, p. 587", _DP + "ground motion prediction equations in the logic tree (Boore-Atkinson 2008, Chiou-Youngs 2008, Campbell-Bozorgnia 2008, Atkinson-Boore 2003, Youngs et al. 1997)"),
+        ("hazard.vs30_min", 268.0, "m/s", "Fig. 4, p. 594", _DP + "lowest Vs30 class of the USGS map legend used for site effects"),
+        ("hazard.vs30_max", 760.0, "m/s", "Fig. 4, p. 594", _DP + "highest Vs30 class of the map legend"),
+        ("site.amplification_short", 1.5, "1", "Section 3.3, p. 597", _SC + "soft-soil spectral amplification for short periods, Steward et al. 2015 as quoted"),
+        ("site.amplification_long", 2.0, "1", "Section 3.3, p. 597", _SC + "soft-soil spectral amplification for longer periods, Steward et al. 2015 as quoted"),
+        ("consequence.moderate", 0.30, "1", "Table 7, p. 594", _DP + "damage ratio for moderate damage"),
+        ("consequence.extensive", 0.60, "1", "Table 7, p. 594", _DP + "damage ratio for extensive damage"),
+        ("consequence.collapse", 1.00, "1", "Table 7, p. 594", _DP + "damage ratio for collapse"),
+        ("stock.rc_ccp_share", 7.54, "%", "Table 3, p. 591", _DP + "current construction practice RC buildings, share of all Nepal buildings (2011 census)"),
+        ("stock.rc_nbc_share", 0.80, "%", "Table 3, p. 591", _DP + "RC buildings designed to the Nepal building code, share of all buildings"),
+        ("stock.rc_nbc_plus_share", 0.80, "%", "Table 3, p. 591", _DP + "RC buildings to the modified code (NBC+), share of all buildings"),
+        ("stock.rc_wds_share", 0.80, "%", "Table 3, p. 591", _DP + "well-designed RC structures, share of all buildings")):
+    _add("chaulagain2015." + _n, _v, _u, _C, f"{_CP}{_loc}", _m)
+_C_Z = (6.5, 6.5, 6.5, 6.5, 6.5, 6.5, 7.0, 6.5, 8.0, 8.5, 8.5, 8.0, 7.5, 8.5, 8.5, 8.5, 8.5, 8.0, 6.5, 6.5, 6.5, 6.5, 6.5)
+for _i, _mw in enumerate(_C_Z, 1):
+    _add(f"chaulagain2015.table2.z{_i:02d}.Mmax", _mw, "1", _C, f"{_CP}Table 2, p. 589 (table credited to Thapa and Guoxin 2013)", _DP + f"maximum magnitude Mw of area source zone Z{_i}")
+_C_T5 = {"ccp": (0.38, (0.25, 0.13), (0.71, 0.17), (1.22, 0.27)), "nbc": (0.32, (0.35, 0.17), (0.85, 0.20), (1.35, 0.32)),
+         "nbc_plus": (0.25, (0.45, 0.17), (1.00, 0.35), (1.57, 0.32)), "wds": (0.21, (0.57, 0.20), (1.33, 0.30), (1.73, 0.38))}
+for _typ, (_ty, *_states) in _C_T5.items():
+    _add(f"chaulagain2015.table5.{_typ}.Ty", _ty, "s", _C, f"{_CP}Table 5, p. 592 (page image checked)", _DP + f"yield period of the low-rise RC typology {_typ}")
+    for _st, (_mu, _sg) in zip(("moderate", "extensive", "collapse"), _states):
+        _add(f"chaulagain2015.table5.{_typ}.{_st}.mu", _mu, "g", _C, f"{_CP}Table 5, p. 592",
+             _DP + f"mean spectral acceleration at the yield period for {_st} damage, typology {_typ}; the table prints no unit, g is read from the text 'spectral acceleration' and is NOT_PRINTED")
+        _add(f"chaulagain2015.table5.{_typ}.{_st}.sigma", _sg, "g", _C, f"{_CP}Table 5, p. 592",
+             _DP + f"standard deviation for {_st} damage, typology {_typ}; unit not printed, same reading as mu")
+
+# ---- L121 Amini and Rezaee 2026, Innovative Infrastructure Solutions 11:549, doi:10.1007/s41062-026-02940-3 (18 pages)
+_A = "L121"
+_AP = "Amini and Rezaee 2026 "
+for _n, _v, _u, _loc, _m in (
+        ("model.plan_side", 40.0, "m", "Methodology, p. 7", _DP + "square plan, 20 bays of 2 m in each direction"),
+        ("model.storey_height", 4.0, "m", "p. 7", _DP + "storey height of all three structures"),
+        ("model.height_50", 200.0, "m", "p. 7", _DP + "height of the 50-storey structure"),
+        ("model.height_60", 240.0, "m", "p. 7", _DP + "height of the 60-storey structure"),
+        ("model.height_70", 280.0, "m", "p. 7", _DP + "height of the 70-storey structure"),
+        ("model.slab_thickness", 0.1, "m", "p. 8", _DP + "slab thickness, modelled as a membrane"),
+        ("model.wall_reinforcement_ratio", 1.5, "%", "p. 8", _DP + "longitudinal and transverse reinforcement of the core shear walls as a percentage of the wall concrete section"),
+        ("ssi.soil_density", 1600.0, "kg/m3", "p. 9", _DP + "soil unit weight printed as 1600 kg/m3; used as a mass density in G = 0.78 rho Vs^2"),
+        ("ssi.vs", 750.0, "m/s", "p. 9 calculation", _DP + "shear wave velocity of the foundation soil (site class C in the paper)"),
+        ("ssi.g0_reduction", 0.78, "1", "p. 9 calculation", _DP + "G = 0.78 G0, strain-compatible shear modulus reduction"),
+        ("ssi.springs", 128.0, "1", "p. 9", _DP + "equivalent soil springs under the 40 m x 40 m foundation"),
+        ("ssi.spring_area_side", 3.5, "m", "p. 9", _DP + "side of the effective square area assigned to each spring (printed as 3.5 m; 40 x 40 / 128 gives 3.54 m)"),
+        ("ssi.poisson", 0.3, "1", "p. 9 calculation", _DF + "2 - nu = 1.7 in the printed spring formulas gives nu = 0.3; the paper prints the symbol gamma and also uses gamma for the soil unit weight"),
+        ("ssi.effective_height_ratio", 0.7, "1", "p. 9", _DP + "effective structural height is 70 percent of the total height"),
+        ("ssi.alpha", 1.0, "1", "p. 9 calculation", _DP + "effective weight ratio alpha used in the effective period formula"),
+        ("ssi.alpha_theta", 1.0, "1", "p. 9 calculation", _DP + "dynamic stiffness modification factor of the foundation"),
+        ("ssi.ra", 22.57, "m", "p. 9 calculation", _DP + "characteristic foundation radius sqrt(A/pi) for 40 m x 40 m"),
+        ("ssi.rm", 22.83, "m", "p. 9 calculation", _DP + "characteristic foundation radius (4 Io / pi)^(1/4) with Io = 40^4/12"),
+        ("ssi.G", 702.0, "MPa", "p. 9 calculation", _DD + "G printed as 702e6 N/m2 (702 MPa); the number equals 0.78 x 1600 x 750^2, while the printed formula divides by 9.81, which would give 71.6 MPa"),
+        ("ssi.base_damping", 0.05, "1", "p. 10", _DP + "5 percent term in beta_e = beta_0 + 0.05 / (Te/T)^3"),
+        ("ssi.foundation_damping", 0.0, "1", "p. 10", _DP + "foundation damping ratio beta_0 used"),
+        ("ssi.weight_50", 5.2769e8, "N", "Table 2, p. 8", _DP + "structural weight of the 50-storey structure from the finite element model"),
+        ("ssi.weight_60", 6.1992e8, "N", "Table 2, p. 8", _DP + "structural weight, 60-storey"),
+        ("ssi.weight_70", 6.9326e8, "N", "Table 2, p. 8", _DP + "structural weight, 70-storey"),
+        ("table2.k_long", 5.80e8, "N/m", "Table 2, p. 8", _DP + "longitudinal stiffness of each equivalent spring, identical for 50, 60 and 70 storeys"),
+        ("table2.k_rot", 2.48e11, "N*m", "Table 2, p. 8", _DP + "rotational stiffness of each equivalent spring; the table prints the unit N/m, physically moment per radian"),
+        ("table2.damping_50", 0.0312, "1", "Table 2, p. 8", _DP + "effective damping ratio, 50-storey"),
+        ("table2.damping_60", 0.036, "1", "Table 2, p. 8", _DD + "effective damping ratio, 60-storey, as printed; 0.05/(6.04/5.12)^3 gives 0.0305, so the printed value does not reproduce"),
+        ("table2.damping_70", 0.032, "1", "Table 2, p. 8", _DP + "effective damping ratio, 70-storey"),
+        ("table2.Te_50", 4.71, "s", "Table 2, p. 8", _DP + "effective period with soil-structure interaction from the closed formula, 50-storey"),
+        ("table2.Te_60", 6.04, "s", "Table 2, p. 8", _DP + "effective period, 60-storey"),
+        ("table2.Te_70", 7.93, "s", "Table 2, p. 8", _DP + "effective period, 70-storey"),
+        ("table2.T_fe_ssi_50", 4.74, "s", "Table 2, p. 8", _DP + "first-mode period from the finite element model with springs, 50-storey"),
+        ("table2.T_fe_ssi_60", 5.96, "s", "Table 2, p. 8", _DP + "same, 60-storey"),
+        ("table2.T_fe_ssi_70", 7.77, "s", "Table 2, p. 8", _DP + "same, 70-storey"),
+        ("table2.T_fixed_50", 4.026, "s", "Table 2, p. 8", _DP + "first-mode period without soil-structure interaction, 50-storey"),
+        ("table2.T_fixed_60", 5.12, "s", "Table 2, p. 8", _DP + "same, 60-storey"),
+        ("table2.T_fixed_70", 6.83, "s", "Table 2, p. 8", _DP + "same, 70-storey"),
+        ("table3.validation_present", 0.924, "rad/s", "Table 3, p. 9", _DP + "first-mode frequency of the present 70-storey model (the fixed-base period 6.83 s equals 0.920 rad/s)"),
+        ("table3.validation_reference", 0.989, "rad/s", "Table 3, p. 9", _DP + "first-mode frequency of the reference 70-storey tubular frame with a shear wall core (Maleknezhad and Rahgozar, as cited)"),
+        ("table3.validation_difference", 6.57, "%", "Table 3, p. 9", _DP + "printed difference; (0.989 - 0.924)/0.989 gives 6.57 percent"),
+        ("table4.period_increase_50", 14.5, "%", "Table 4 and Conclusion, pp. 9, 17", _DD + "printed SSI period increase, 50-storey; 14.5 percent equals (Te - T)/Te, not the increase over the fixed-base period (17.7 percent)"),
+        ("table4.period_increase_60", 14.1, "%", "Table 4 and Conclusion, pp. 9, 17", _DD + "printed SSI period increase, 60-storey; equals (T_fe_ssi - T_fixed)/T_fe_ssi, the increase over the fixed-base period is 16.4 percent"),
+        ("table4.period_increase_70", 12.1, "%", "Table 4 and Conclusion, pp. 9, 17", _DD + "printed SSI period increase, 70-storey; same basis as the 60-storey row, increase over the fixed-base period is 13.8 percent"),
+        ("conclusion.accel_reduction_50", 32.7, "%", "Abstract and Conclusion, pp. 1, 17", _DP + "reduction of storey accelerations by SSI, up to, 50-storey (average of 11 records)"),
+        ("conclusion.accel_reduction_60", 49.0, "%", "Abstract and Conclusion, pp. 1, 17", _DP + "same, 60-storey"),
+        ("conclusion.accel_reduction_70", 49.3, "%", "Abstract and Conclusion, pp. 1, 17", _DP + "same, 70-storey"),
+        ("conclusion.drift_increase_50", 29.5, "%", "Abstract and Conclusion, pp. 1, 17", _DP + "increase of storey drifts by SSI, up to, 50-storey"),
+        ("conclusion.drift_increase_60", 38.6, "%", "Abstract and Conclusion, pp. 1, 17", _DP + "same, 60-storey"),
+        ("conclusion.drift_increase_70", 40.1, "%", "Abstract and Conclusion, pp. 1, 17", _DP + "same, 70-storey"),
+        ("conclusion.base_shear_reduction_50", 26.1, "%", "Abstract and Conclusion, pp. 1, 17", _DP + "reduction of base shear by SSI, 50-storey"),
+        ("conclusion.base_shear_reduction_60", 29.1, "%", "Abstract and Conclusion, pp. 1, 17", _DP + "same, 60-storey"),
+        ("conclusion.base_shear_reduction_70", 31.2, "%", "Abstract and Conclusion, pp. 1, 17", _DP + "same, 70-storey"),
+        ("conclusion.energy_reduction_50", 18.6, "%", "Abstract and Conclusion, pp. 1, 17", _DP + "reduction of absorbed energy by SSI, 50-storey"),
+        ("conclusion.energy_reduction_60", 19.7, "%", "Abstract and Conclusion, pp. 1, 17", _DP + "same, 60-storey"),
+        ("conclusion.energy_reduction_70", 20.35, "%", "Abstract and Conclusion, pp. 1, 17", _DP + "same, 70-storey"),
+        ("discrepancy.I_theta_printed_over_recomputed", 9.8104, "1", "p. 9 calculation", _DD + "printed I_theta 80118.27 against m (a^2 + b^2)/12 with the printed m = 4000 and a = b = 3.5, which gives 8166.67; the ratio is about g and the unit is printed as N.m2"),
+        ("discrepancy.k_bar_weight_as_mass", 8.98e8, "N/m", "p. 9 calculation", _DD + "structural stiffness printed as 4 pi^2 (0.7 W)/T^2 with W the weight in N used as a mass; dividing W by g gives 9.17e7 N/m. The value is not used by the effective period formula"),
+        ("discrepancy.Te_over_T_printed_as_T_over_Te", 1.17, "1", "p. 10", _DD + "the paper prints T/Te = 1.17 but the ratio is Te/T = 4.71/4.026"),
+        ("table5.accel_reduction_hu", 22.0, "%", "Table 5, p. 9", _SC + "acceleration reduction of a conventional hybrid system, Hu et al. as quoted"),
+        ("table5.accel_reduction_fathi", 28.5, "%", "Table 5, p. 9", _SC + "acceleration reduction of a base isolation system, Fathi et al. as quoted"),
+        ("table5.accel_reduction_present", 32.7, "%", "Table 5, p. 9", _DP + "acceleration reduction of the present system, as printed in the comparison")):
+    _add("amini2026." + _n, _v, _u, _A, f"{_AP}{_loc}", _m)
+_A_REC = (("Imperial Valley-01 1938 El Centro Array 9", 5.0, 213.44), ("Imperial Valley-03 1951 El Centro Array 9", 5.6, 215.24), ("Imperial Valley-04 1953 El Centro Array 9", 5.5, 210.49),
+          ("Northern California-03 1954 Ferndale City Hall", 5.6, 211.23), ("Hollister-01 1961 Hollister City Hall", 5.6, 219.31), ("Hollister-02 1961 Hollister City Hall", 5.5, 198.77),
+          ("Northern California-05 1967 Ferndale City Hall", 5.6, 229.61), ("Northern California-06 1967 Hollister City Hall", 5.2, 199.72), ("Lytle Creek 1970 Colton-So Cal Edison", 5.33, 301.95),
+          ("San Fernando 1971 Whittier Narrows Dam", 6.61, 298.7), ("San Fernando 1971 LA-Hollywood Storage FF", 6.61, 316.46))
+for _i, (_name, _mw, _vs) in enumerate(_A_REC, 1):
+    _add(f"amini2026.table1.r{_i:02d}.Mw", _mw, "1", _A, f"{_AP}Table 1, p. 7 (page image checked), {_name}", _DP + "moment magnitude of the far-fault record used in the linear time history")
+    _add(f"amini2026.table1.r{_i:02d}.Vs30", _vs, "m/s", _A, f"{_AP}Table 1, p. 7, {_name}", _DP + "Vs30 of the recording station; the foundation model itself uses Vs 750 m/s")
+
+
+# ------------------------------------------------------------------ Task 12 (2026-12-09): L122 Lak 2023, L123 Kim and Kang 2017, L124 Kavyashree 2022, L125 Xue 2023, L126 Kamgar and Rahgozar 2017, L127 Shayanfar 2020
+# REFERENCE ONLY (SOURCE_CHECKED). No value here is a model default and no default changed; each paper stays its own source. Provenance classes are as in Task 11.
+# L128 (Kamgar and Rahgozar 2019) and L129 (Kasliwal 2026 review) are indexed and read but contribute only the Table values below / no register keys (review summaries are SECONDARY and not copied).
+# Edit ledger: engineering/agent_edits/20261209_literature_L122_L129_outrigger_damper_upload.md.
+
+# ---- L122 Lak, Zahrai, Mirhosseini and Zeighami 2023, Earthq Eng Eng Vib 22(4):1065-1080, doi:10.1007/s11803-023-2209-5 (16 pages)
+_LK = "L122"
+_LP = "Lak et al. 2023 "
+for _k, _v, _u, _loc, _m in (
+        ("linear.Dc", 125.0, "mm", "Sect. 3 (damper geometry)", "cylinder diameter of the tested viscous damper"),
+        ("linear.Ds", 50.0, "mm", "Sect. 3", "piston-rod diameter"),
+        ("linear.n", 2.0, "1", "Sect. 3", "number of straight orifices in the linear damper"),
+        ("linear.d", 2.7, "mm", "Sect. 3", "orifice diameter of the linear damper"),
+        ("linear.L", 100.0, "mm", "Sect. 3", "orifice length"),
+        ("linear.KL", 1.0, "1", "Sect. 2 (Bernoulli), chamfered entrance", "entrance loss coefficient used in the closed-form damping coefficient"),
+        ("linear.KL_sharp", 1.5, "1", "Sect. 2", "entrance loss coefficient for a sharp-edged orifice"),
+        ("linear.mu", 0.35, "Pa*s", "Sect. 3", "dynamic viscosity of the damper fluid, linear damper"),
+        ("nonlinear.mu", 2.0, "Pa*s", "Sect. 3", "dynamic viscosity of the damper fluid, nonlinear damper (one-way pressure-responsive valve)"),
+        ("fluid.rho", 1000.0, "kg/m3", "Sect. 3", "fluid density used in the closed-form and CFD models"),
+        ("eq10.c0", 1.42, "kN*s/mm", "Eq. 10", "constant term of C = 1.42 + 0.004 udot, linear damper, udot in mm/s"),
+        ("eq10.c1", 0.004, "1", "Eq. 10", "slope of C = 1.42 + 0.004 udot, units kN s^2/mm^2 (velocity-dependent part of the closed-form coefficient)"),
+        ("table2.cfd_linear.C", 1.85, "kN/(mm/s)^a", "Table 2", "CFD damping coefficient, linear damper, units kN s^a/mm^a"),
+        ("table2.cfd_linear.alpha", 1.0, "1", "Table 2", "CFD exponent, linear damper"),
+        ("table2.test_linear.C", 1.56, "kN/(mm/s)^a", "Table 2", "test damping coefficient, linear damper"),
+        ("table2.test_linear.alpha", 1.0, "1", "Table 2", "test exponent, linear damper"),
+        ("table2.cfd_nonlinear.C", 1.22, "kN/(mm/s)^a", "Table 2", "CFD damping coefficient, nonlinear damper"),
+        ("table2.cfd_nonlinear.alpha", 0.41, "1", "Table 2", "CFD exponent, nonlinear damper"),
+        ("table2.test_nonlinear.C", 1.30, "kN/(mm/s)^a", "Table 2", "test damping coefficient, nonlinear damper"),
+        ("table2.test_nonlinear.alpha", 0.35, "1", "Table 2", "test exponent, nonlinear damper"),
+        ("test.harmonic_protocols", 24.0, "1", "Table 1", "harmonic protocols (0.25-1.0 Hz, 10-90 mm, 2-10 cycles)"),
+        ("test.seismic_waveforms", 3.0, "1", "Table 1", "seismic waveforms (Cape Mendocino, Manjil, Erzincan)"),
+        ("test.wind.cycles", 1300.0, "1", "Sect. 3 (wind protocol)", "cycles of the wind-type heating test"),
+        ("test.wind.amplitude", 8.0, "mm", "Sect. 3", "amplitude of the wind-type test"),
+        ("test.wind.frequency", 0.83, "Hz", "Sect. 3", "frequency of the wind-type test"),
+        ("test.wind.temp_rise_min", 50.0, "degC", "Sect. 3", "external temperature rise exceeded in the wind test (printed as above 50 deg C)"),
+        ("test.seismic.temp_rise", 3.0, "degC", "Sect. 3", "approximate temperature rise in the seismic protocols, nonlinear damper"),
+        ("cfd.orifice_velocity_max", 170.0, "m/s", "Sect. 4", "fluid velocity in the orifices, up to about"),
+):
+    _add("lak2023." + _k, _v, _u, _LK, _LP + _loc, _DP + _m)
+_add("lak2023.test_over_cfd.linear", 1.56 / 1.85, "1", _LK, _LP + "Table 2 (arithmetic)", _DF + "test C / CFD C, linear damper = 1.56/1.85 (about 16 % below CFD)")
+_add("lak2023.test_over_cfd.nonlinear", 1.30 / 1.22, "1", _LK, _LP + "Table 2 (arithmetic)", _DF + "test C / CFD C, nonlinear damper = 1.30/1.22 (about 7 % above CFD)")
+
+# ---- L123 Kim and Kang 2017, Int J Steel Struct 17(4):1263-1272, doi:10.1007/s13296-017-1201-1 (10 pages)
+_KM = "L123"
+_KP = "Kim and Kang 2017 "
+for _k, _v, _u, _loc, _m in (
+        ("model.storeys", 50.0, "1", "Sect. 2", "storeys of the simplified outrigger model"),
+        ("model.E", 2.8e11, "Pa", "Sect. 2", "elastic modulus printed as 2.8e11 N/m2"),
+        ("model.storey_height", 4.0, "m", "Sect. 2", "storey height"),
+        ("model.width", 40.0, "m", "Sect. 2", "plan width"),
+        ("model.core", 12.0, "m", "Sect. 2", "core width"),
+        ("model.storey_mass", 400000.0, "kg", "Sect. 2", "mass per storey"),
+        ("model.total_mass", 2.0e7, "kg", "Sect. 2", "total mass as printed (equals 50 x 400000)"),
+        ("model.T1_no_outrigger", 4.17, "s", "Sect. 2", "first period without outrigger"),
+        ("model.T1_conventional_outrigger", 2.18, "s", "Sect. 2", "first period with a conventional outrigger"),
+        ("mr.base_capacity", 2000.0, "kN", "Sect. 3", "base capacity of the Bouc-Wen MR damper model before scaling"),
+        ("mr.voltage_max", 5.0, "1", "Sect. 3", "maximum command voltage in volts"),
+        ("load.eq.pga", 0.144, "g", "Sect. 4", "artificial earthquake PGA (KBC2009, zone factor 0.22, site class SB)"),
+        ("load.eq.zone_factor", 0.22, "1", "Sect. 4", "KBC2009 zone factor"),
+        ("load.eq.duration", 30.0, "s", "Sect. 4", "earthquake duration"),
+        ("load.eq.dt", 0.01, "s", "Sect. 4", "earthquake time step"),
+        ("load.wind.speed", 30.0, "m/s", "Sect. 4", "Kaimal wind speed"),
+        ("load.wind.duration", 600.0, "s", "Sect. 4", "wind record length"),
+        ("load.wind.dt", 0.1, "s", "Sect. 4", "wind time step"),
+        ("damper1.capacity", 15000.0, "kN", "Sect. 5", "MR damper 1 capacity (wind-optimal)"),
+        ("damper2.capacity", 3500.0, "kN", "Sect. 5", "MR damper 2 capacity (earthquake-optimal)"),
+        ("table2.wind.J1", 0.5626, "1", "Table 2", "damper 1, wind, performance index J1"),
+        ("table2.wind.J2", 0.2038, "1", "Table 2", "damper 1, wind, J2"),
+        ("table2.eq.J1", 0.6660, "1", "Table 2", "damper 1, earthquake, J1"),
+        ("table2.eq.J2", 0.7125, "1", "Table 2", "damper 1, earthquake, J2"),
+        ("table3.wind.J1", 1.1071, "1", "Table 3", "damper 2, wind, J1 (the text prints 1.1072)"),
+        ("table3.wind.J2", 0.2670, "1", "Table 3", "damper 2, wind, J2"),
+        ("table3.eq.J1", 0.5547, "1", "Table 3", "damper 2, earthquake, J1"),
+        ("table3.eq.J2", 0.2789, "1", "Table 3", "damper 2, earthquake, J2"),
+        ("table4.eq.J1", 0.3084, "1", "Table 4", "fuzzy logic controller, earthquake, J1"),
+        ("table4.eq.J2", 0.2427, "1", "Table 4", "fuzzy logic controller, earthquake, J2"),
+        ("table4.wind.J1", 0.3110, "1", "Table 4", "fuzzy logic controller, wind, J1"),
+        ("table4.wind.J2", 0.1952, "1", "Table 4", "fuzzy logic controller, wind, J2"),
+        ("table4.avg.J1", 0.3097, "1", "Table 4", "fuzzy logic controller, average of wind and earthquake, J1"),
+        ("table4.avg.J2", 0.2190, "1", "Table 4", "fuzzy logic controller, average, J2"),
+        ("nsga2.population", 100.0, "1", "Sect. 5", "NSGA-II population"),
+        ("nsga2.generations_max", 1000.0, "1", "Sect. 5", "NSGA-II generations, up to"),
+):
+    _add("kim2017." + _k, _v, _u, _KM, _KP + _loc, _DP + _m)
+_add("kim2017.table3.wind.J1_text", 1.1072, "1", _KM, _KP + "Sect. 5 text", _DD + "the text prints 1.1072 for damper 2 wind J1 while Table 3 prints 1.1071; both stored, Table 3 is used")
+
+# ---- L124 Kavyashree, Patil and Rao 2022, Innov Infrastruct Solut 7:68, doi:10.1007/s41062-021-00645-3 (15 pages)
+_KV = "L124"
+_VP = "Kavyashree et al. 2022 "
+for _k, _v, _u, _loc, _m in (
+        ("model.height", 210.0, "m", "Sect. 3 (St. Francis Shangri-La replica)", "building height"),
+        ("model.storey_height", 3.5, "m", "Sect. 3", "storey height; 210/3.5 gives 60 storeys"),
+        ("model.plan", 20.0, "m", "Sect. 3", "square plan side"),
+        ("model.core", 12.0, "m", "Sect. 3", "core outer width"),
+        ("model.core_wall", 0.5, "m", "Sect. 3", "core wall thickness"),
+        ("model.slab", 0.15, "m", "Sect. 3", "slab thickness"),
+        ("model.Ec", 3.6e10, "Pa", "Sect. 3", "concrete elastic modulus"),
+        ("model.rho", 2400.0, "kg/m3", "Sect. 3", "concrete density"),
+        ("model.outrigger_floor", 42.0, "1", "Sect. 3", "outrigger at the 42nd floor"),
+        ("model.dampers", 16.0, "1", "Sect. 3", "viscous dampers, 8 per direction"),
+        ("model.e", 12.0, "m", "Sect. 3", "damper lever arm e in Eq. 13"),
+        ("model.rayleigh", 2.0, "percent", "Sect. 3", "Rayleigh damping ratio"),
+        ("model.Cvis", 90.0, "MN*s/m", "Sect. 3", "viscous damper coefficient used; literature range 5-800 MN s/m"),
+        ("model.Cvis_range_min", 5.0, "MN*s/m", "Sect. 3", "lower end of the quoted literature range"),
+        ("model.Cvis_range_max", 800.0, "MN*s/m", "Sect. 3", "upper end of the quoted literature range"),
+        ("eq13.coeff", 8.0, "1", "Eq. 13", "Cpdamp = 8 Cvis e^2 (rotational damping of the 8 dampers of one direction acting through lever arm e)"),
+        ("model.core_area", 23.0, "m2", "Sect. 3", "core area as printed (equals 12^2 - 11^2)"),
+        ("model.core_I", 507.91, "m4", "Sect. 3", "core second moment of area as printed (equals (12^4 - 11^4)/12)"),
+        ("model.J", 4463725.0, "kg*m2", "Sect. 3", "mass moment of inertia as printed"),
+        ("table1.elcentro.uncontrolled.disp", 0.5046, "m", "Table 1", "peak top displacement, El Centro 1940, uncontrolled"),
+        ("table1.elcentro.uncontrolled.acc", 7.807, "m/s2", "Table 1", "peak top acceleration, El Centro, uncontrolled"),
+        ("table1.elcentro.viscous.disp", 0.3495, "m", "Table 1", "peak displacement, El Centro, viscous dampers"),
+        ("table1.elcentro.viscous.acc", 3.566, "m/s2", "Table 1", "peak acceleration, El Centro, viscous dampers"),
+        ("table1.elcentro.mr_on.disp", 0.028, "m", "Table 1", "peak displacement, El Centro, MR passive-on"),
+        ("table1.elcentro.mr_on.acc", 4.182, "m/s2", "Table 1", "peak acceleration, El Centro, MR passive-on"),
+        ("table1.elcentro.mr_pid.disp", 7.527e-4, "m", "Table 1", "peak displacement, El Centro, MR with PID (99.9 % reduction not independently checked)"),
+        ("table1.elcentro.mr_pid.acc", 2.9224, "m/s2", "Table 1", "peak acceleration, El Centro, MR with PID"),
+        ("table1.kobe.uncontrolled.disp", 0.66, "m", "Table 1", "peak displacement, Kobe 1995, uncontrolled"),
+        ("table1.kobe.uncontrolled.acc", 14.47, "m/s2", "Table 1", "peak acceleration, Kobe, uncontrolled"),
+        ("table1.kobe.viscous.disp", 0.388, "m", "Table 1", "peak displacement, Kobe, viscous dampers"),
+        ("table1.kobe.viscous.acc", 6.59, "m/s2", "Table 1", "peak acceleration, Kobe, viscous dampers"),
+        ("table1.kobe.mr_on.disp", 0.022, "m", "Table 1", "peak displacement, Kobe, MR passive-on"),
+        ("table1.kobe.mr_on.acc", 2.081, "m/s2", "Table 1", "peak acceleration, Kobe, MR passive-on"),
+        ("table1.kobe.mr_pid.disp", 0.001, "m", "Table 1", "peak displacement, Kobe, MR with PID"),
+        ("table1.kobe.mr_pid.acc", 2.176, "m/s2", "Table 1", "peak acceleration, Kobe, MR with PID"),
+):
+    _add("kavyashree2022." + _k, _v, _u, _KV, _VP + _loc, _DP + _m)
+_add("kavyashree2022.model.mass_per_m", 90308.6, "kg/m", _KV, _VP + "Sect. 3", _DD + "printed mass per metre; three readings of the printed geometry and density give 96343, 81531 and 83897 kg/m, none equals 90308.6")
+_add("kavyashree2022.text.viscous_disp_reduction", 50.0, "percent", _KV, _VP + "Sect. 5 text", _DD + "text says viscous dampers reduce displacement by up to 50 %, while Table 1 peaks give 31 % (El Centro) and 41 % (Kobe)")
+
+# ---- L125 Xue, Zhang, Luo, Qi and Yan 2023, Arch Civ Mech Eng 23:37, doi:10.1007/s43452-022-00574-7 (19 pages)
+_XU = "L125"
+_XP = "Xue et al. 2023 "
+for _k, _v, _u, _loc, _m in (
+        ("avdo.lever_ratio", 2.0, "1", "Sect. 2 and test", "lever amplification f = lv/lh of the tested amplified VDO"),
+        ("avdo.alpha", 0.3, "1", "Sect. 2 and test", "damper velocity exponent"),
+        ("test.C", 150.0, "kN/(m/s)^a", "Sect. 3", "test damper coefficient, kN/(m/s)^0.3 at 1/4 scale"),
+        ("test.scale", 0.25, "1", "Sect. 3", "length scale of the test damper (force 1/16, time 1/2, frequency 2 under the stated similitude)"),
+        ("test.frequency", 0.4, "Hz", "Sect. 3", "loading frequency"),
+        ("test.amp_min", 5.0, "mm", "Sect. 3", "smallest amplitude"),
+        ("test.amp_max", 30.0, "mm", "Sect. 3", "largest amplitude (2.5 mm steps, 11 cases)"),
+        ("test.amplification_at_5mm", 0.65, "1", "Sect. 4", "measured amplification at 5 mm as a fraction of the nominal ratio 2"),
+        ("beta.vdo.theory_min", 0.89, "1", "Table 6", "working efficiency of the plain VDO, theoretical, lowest"),
+        ("beta.vdo.theory_max", 0.98, "1", "Table 6", "working efficiency of the plain VDO, theoretical, highest"),
+        ("beta.vdo.test_min", 0.80, "1", "Table 6", "plain VDO, test, lowest"),
+        ("beta.vdo.test_max", 0.92, "1", "Table 6", "plain VDO, test, highest"),
+        ("beta.avdo.theory_min", 0.73, "1", "Table 6", "AVDO, theoretical, lowest"),
+        ("beta.avdo.theory_max", 0.93, "1", "Table 6", "AVDO, theoretical, highest"),
+        ("beta.avdo.test_min", 0.66, "1", "Table 6", "AVDO, test, lowest"),
+        ("beta.avdo.test_max", 0.89, "1", "Table 6", "AVDO, test, highest"),
+        ("beta.target", 0.90, "1", "Eq. 33", "working-efficiency target for the minimum stiffness ratio"),
+        ("beta.ke_linear_min", 3.0, "1", "Eq. 30", "minimum ke = Ko/Kde for a linear damper"),
+        ("jgj297.Ko_coeff", 6.0, "1", "Eq. 28 (JGJ 297)", "Ko >= 6 pi C / T for a linear damper; the factor is 6 pi"),
+        ("bldg.height", 258.0, "m", "Sect. 5", "prototype height"),
+        ("bldg.floors", 59.0, "1", "Sect. 5", "storeys of the prototype"),
+        ("bldg.h_standard", 4.2, "m", "Sect. 5", "standard storey height"),
+        ("bldg.h_refuge", 5.0, "m", "Sect. 5", "refuge storey height"),
+        ("bldg.vdo_floor_1", 28.0, "1", "Sect. 5", "first VDO floor"),
+        ("bldg.vdo_floor_2", 37.0, "1", "Sect. 5", "second VDO floor"),
+        ("bldg.vdo_floor_3", 48.0, "1", "Sect. 5", "third VDO floor"),
+        ("bldg.vds", 48.0, "1", "Sect. 5", "viscous dampers in total (24 VDOs x 2 in parallel)"),
+        ("bldg.C_each", 2000.0, "kN/(m/s)^a", "Sect. 5", "each damper, kN/(m/s)^0.3; two in parallel give 4000"),
+        ("bldg.T_x", 5.42, "s", "Sect. 5", "first period, X"),
+        ("bldg.T_y", 5.41, "s", "Sect. 5", "first period, Y"),
+        ("bldg.T_torsion", 3.74, "s", "Sect. 5", "first torsion period"),
+        ("bldg.site_period", 0.4, "s", "Sect. 5", "site characteristic period"),
+        ("bldg.inherent_damping", 4.0, "percent", "Sect. 5", "inherent damping ratio"),
+        ("bldg.pga_frequent", 0.07, "g", "Sect. 5 (GB 50011)", "PGA, frequent level"),
+        ("bldg.pga_design", 0.20, "g", "Sect. 5", "PGA, design level"),
+        ("bldg.pga_rare", 0.40, "g", "Sect. 5", "PGA, rare level"),
+        ("result.idr_reduction_A1_vs_V1", 24.8, "percent", "Sect. 6", "maximum inter-storey drift of A-1 below V-1"),
+        ("result.idr_reduction_A2_vs_V2", 25.4, "percent", "Sect. 6", "maximum inter-storey drift of A-2 below V-2"),
+        ("result.base_shear_mitigation_vp_level1", 15.0, "percent", "Sect. 6", "base-shear mitigation of V-p, first level"),
+        ("result.base_shear_mitigation_vp_level3", 5.0, "percent", "Sect. 6", "base-shear mitigation of V-p, third level"),
+        ("table5.Ae.C", 1624.5, "kN/(m/s)^a", "Table 5", "equivalent coefficient of case A-e (reproduces as 4000/2^1.3)"),
+):
+    _add("xue2023." + _k, _v, _u, _XU, _XP + _loc, _DP + _m)
+
+# ---- L126 Kamgar and Rahgozar 2017, Int J Steel Struct 17(1):1-8, doi:10.1007/s13296-014-0172-8 (8 pages)
+_KR = "L126"
+_RP = "Kamgar and Rahgozar 2017 "
+for _k, _v, _u, _loc, _m in (
+        ("limit.uniform", 0.441, "1", "Sect. 4", "rigid-outrigger optimum location x/L for uniform load (root of 5 a^2 - 9 a + 3 = 0 is 0.4417)"),
+        ("limit.triangular", 0.49, "1", "Sect. 4", "rigid-outrigger optimum x/L, triangular load (root of 7 a^3 - 18 a + 8 = 0 is 0.4903)"),
+        ("limit.top_load", 0.667, "1", "Conclusion and Fig. 5", "rigid-outrigger optimum x/L, load at the top (2/3)"),
+        ("range.uniform_min", 0.26, "1", "Sect. 4", "optimum x/L, uniform load, lower end of the studied range"),
+        ("range.uniform_max", 0.63, "1", "Sect. 4", "optimum x/L, uniform load, upper end"),
+        ("range.triangular_min", 0.30, "1", "Sect. 4", "optimum x/L, triangular load, lower end"),
+        ("range.triangular_max", 0.67, "1", "Sect. 4", "optimum x/L, triangular load, upper end"),
+        ("range.top_min", 0.45, "1", "Sect. 4", "optimum x/L, top load, lower end"),
+        ("range.top_max", 0.83, "1", "Sect. 4", "optimum x/L, top load, upper end"),
+        ("table1.r1.mu", 2.5, "1", "Table 1", "mu of the first check row (as read from the text layer)"),
+        ("table1.r1.eta", 0.1, "1", "Table 1", "eta of the first check row"),
+        ("table1.r1.alpha", 0.5058, "1", "Table 1", "proposed optimum x/L, first row (reproduced by Eq. 12)"),
+        ("table1.r1.alpha_smith_coull", 0.62, "1", "Table 1", "Stafford Smith and Coull value, first row"),
+        ("table1.r2.mu", 10.0, "1", "Table 1", "mu, second row"),
+        ("table1.r2.eta", 1.4, "1", "Table 1", "eta, second row"),
+        ("table1.r2.alpha", 0.5215, "1", "Table 1", "proposed optimum x/L, second row (reproduced by Eq. 12)"),
+        ("table1.r2.alpha_smith_coull", 0.675, "1", "Table 1", "Stafford Smith and Coull value, second row"),
+        ("table1.r3.mu", 15.0, "1", "Table 1", "mu, third row"),
+        ("table1.r3.eta", 5.0, "1", "Table 1", "eta, third row"),
+        ("table1.r3.alpha", 0.4382, "1", "Table 1", "proposed optimum x/L, third row (reproduced by Eq. 12)"),
+        ("table1.r3.alpha_smith_coull", 0.545, "1", "Table 1", "Stafford Smith and Coull value, third row"),
+):
+    _add("kamgar2017." + _k, _v, _u, _KR, _RP + _loc, _DP + _m)
+_add("kamgar2017.limit.top_load_sect43", 0.677, "1", _KR, _RP + "Sect. 4.3", _DD + "Sect. 4.3 prints 0.677 for the top-load rigid limit while the conclusion and Fig. 5 text print 0.667; 2/3 is exact, so 0.677 is a typo")
+
+# ---- L127 Shayanfar, Broujerdian and Ghamari 2020, Iran J Sci Technol Trans Civ Eng 44:151-163, doi:10.1007/s40996-019-00246-2 (13 pages); steel-plate coupled shear wall, low relevance to the RC thesis
+_SH = "L127"
+_SP = "Shayanfar et al. 2020 "
+for _k, _v, _u, _loc, _m in (
+        ("verify.height", 67.0, "m", "Sect. 5", "verification structure height"),
+        ("verify.fe_roof", 10.790, "mm", "Sect. 5", "finite-element roof displacement of the verification structure"),
+        ("verify.eq_roof", 10.839, "mm", "Sect. 5", "roof displacement from the proposed equations"),
+        ("study.models", 30.0, "1", "Sect. 6", "parametric models"),
+        ("study.storeys", 31.0, "1", "Sect. 6", "storeys of the parametric models"),
+        ("study.storey_height", 3.0, "m", "Sect. 6", "storey height"),
+        ("study.span", 5.0, "m", "Sect. 6", "bay span"),
+):
+    _add("shayanfar2020." + _k, _v, _u, _SH, _SP + _loc, _DP + _m)
+_add("shayanfar2020.verify.difference", abs(10.839 - 10.790) / 10.790, "1", _SH, _SP + "Sect. 5 (arithmetic)", _DF + "(10.839 - 10.790)/10.790 = 0.45 %, equations against finite elements")
+
+# ---- L128 Kamgar and Rahgozar 2019, Asian J Civ Eng 20(6):759-768, doi:10.1007/s42107-019-00142-0 (10 pages); multi-belt-truss energy method, 50-storey SAP2000 check
+_K9 = "L128"
+_9P = "Kamgar and Rahgozar 2019 "
+for _k, _v, _u, _loc, _m in (
+        ("table1.one.smith", 0.55, "1", "Table 1", "one belt truss, Stafford Smith x1/L"),
+        ("table1.one.uniform", 0.44, "1", "Table 1", "one belt truss, proposed, uniform load"),
+        ("table1.one.triangular", 0.49, "1", "Table 1", "one belt truss, proposed, triangular load"),
+        ("table1.one.top", 0.67, "1", "Table 1", "one belt truss, proposed, top load"),
+        ("table1.two.uniform_x1", 0.25, "1", "Table 1", "two belt trusses, proposed, uniform load, x1/L"),
+        ("table1.two.uniform_x2", 0.58, "1", "Table 1", "two belt trusses, proposed, uniform load, x2/L"),
+        ("table1.three.uniform_x1", 0.18, "1", "Table 1", "three belt trusses, proposed, uniform load, x1/L"),
+        ("table1.three.uniform_x2", 0.43, "1", "Table 1", "three belt trusses, proposed, uniform load, x2/L"),
+        ("table1.three.uniform_x3", 0.72, "1", "Table 1", "three belt trusses, proposed, uniform load, x3/L"),
+        ("model.storeys", 50.0, "1", "Sect. 5", "storeys of the SAP2000 check building"),
+        ("model.storey_height", 3.0, "m", "Sect. 5", "storey height"),
+        ("model.load", 360.0, "kN/m_line", "Sect. 5", "uniform lateral load"),
+        ("model.E", 20.4e8, "Pa", "Sect. 5", "elastic modulus printed as 20.4e8 N/m2 (a low value for a concrete building)"),
+        ("model.core", 5.0, "m", "Sect. 5", "core width"),
+        ("roof.none", 22.15, "cm", "Sect. 5", "roof displacement without belt truss"),
+        ("roof.one.smith", 20.60, "cm", "Table 2", "one belt truss, Stafford Smith location"),
+        ("roof.one.proposed", 20.28, "cm", "Table 2", "one belt truss, proposed location"),
+        ("roof.two.smith", 18.91, "cm", "Table 2", "two belt trusses, Stafford Smith"),
+        ("roof.two.proposed", 18.48, "cm", "Table 2", "two belt trusses, proposed"),
+        ("roof.three.smith", 17.46, "cm", "Table 2", "three belt trusses, Stafford Smith"),
+        ("roof.three.proposed", 17.23, "cm", "Table 2", "three belt trusses, proposed"),
+        ("axial.one.smith", 4484.04, "kN", "Table 3", "first-storey column axial force, one belt truss, Stafford Smith"),
+        ("axial.one.proposed", 4421.04, "kN", "Table 3", "one belt truss, proposed"),
+        ("axial.two.smith", 4271.64, "kN", "Table 3", "two belt trusses, Stafford Smith"),
+        ("axial.two.proposed", 4099.22, "kN", "Table 3", "two belt trusses, proposed"),
+        ("axial.three.smith", 4016.06, "kN", "Table 3", "three belt trusses, Stafford Smith"),
+        ("axial.three.proposed", 3880.55, "kN", "Table 3", "three belt trusses, proposed"),
+):
+    _add("kamgar2019." + _k, _v, _u, _K9, _9P + _loc, _DP + _m)
+
+
+# ------------------------------------------------------------------ Task 13 (2026-12-09): L130-L148, nineteen papers on Nepal hazard and Gorkha ground motion, tall-building SSI, outrigger-soil interaction, collapse risk and PBEE methods
+# REFERENCE ONLY (SOURCE_CHECKED). No value is a model default and no default changed; each paper stays its own source. None of these is an NBC 105:2025 value.
+# Reading depth is PARTLY READ for every paper (abstract, introduction, selected methods/results and conclusions as text; tables and figures mostly not read), so only numbers printed in the
+# parts actually read are stored. Provenance classes are as in Task 11. Edit ledger: engineering/agent_edits/20261209_literature_L130_L148_hazard_ssi_risk_upload.md.
+
+# ---- L131 Parajuli, Bhusal and Paudel 2021, Arab J Geosci 14:2090, doi:10.1007/s12517-021-08475-4 (abstract and introduction read)
+_P1 = "L131"
+_P1P = "Parajuli et al. 2021 "
+for _k, _v, _u, _loc, _m in (
+        ("pga.hard_min", 0.12, "g", "Abstract", "PGA range over Nepal, hard soil, lowest (475-year level is not stated in the abstract)"),
+        ("pga.hard_max", 0.52, "g", "Abstract", "PGA range, hard soil, highest"),
+        ("pga.medium_min", 0.22, "g", "Abstract", "PGA range, medium soil, lowest"),
+        ("pga.medium_max", 0.55, "g", "Abstract", "PGA range, medium soil, highest"),
+        ("pga.soft_min", 0.25, "g", "Abstract", "PGA range, soft soil, lowest"),
+        ("pga.soft_max", 0.59, "g", "Abstract", "PGA range, soft soil, highest"),
+        ("sa.max_soft", 1.24, "g", "Abstract", "maximum spectral acceleration, soft soil, for natural periods of 0.15-0.25 s"),
+        ("sa.max_medium", 1.21, "g", "Abstract", "maximum spectral acceleration, medium soil"),
+        ("sa.max_hard", 1.07, "g", "Abstract", "maximum spectral acceleration, hard soil"),
+        ("sa.plateau_t_min", 0.15, "s", "Abstract", "start of the natural-period band of the maximum spectral acceleration"),
+        ("sa.plateau_t_max", 0.25, "s", "Abstract", "end of the natural-period band of the maximum spectral acceleration"),
+        ("zones.count", 5.0, "1", "Abstract", "seismic zones into which Nepal is divided"),
+):
+    _add("parajuli2021." + _k, _v, _u, _P1, _P1P + _loc, _DP + _m)
+
+# ---- L133 Ram and Wang 2013, Earthq Eng Eng Vib 12:577-586, doi:10.1007/s11803-013-0191-z (abstract and introduction read)
+_R3 = "L133"
+_R3P = "Ram and Wang 2013 "
+for _k, _v, _u, _loc, _m in (
+        ("zones.count", 23.0, "1", "Abstract", "seismic source zones delineated for Nepal and surroundings"),
+        ("catalogue.start", 1255.0, "1", "Abstract", "first year of the earthquake catalogue"),
+        ("catalogue.end", 2011.0, "1", "Abstract", "last year of the earthquake catalogue"),
+        ("pga63.min", 0.07, "g", "Abstract", "bedrock PGA, 63 % in 50 years, lowest"),
+        ("pga63.max", 0.16, "g", "Abstract", "bedrock PGA, 63 % in 50 years, highest"),
+        ("pga10.min", 0.21, "g", "Abstract", "bedrock PGA, 10 % in 50 years, lowest"),
+        ("pga10.max", 0.62, "g", "Abstract", "bedrock PGA, 10 % in 50 years, highest"),
+        ("pga2.min", 0.38, "g", "Abstract", "bedrock PGA, 2 % in 50 years, lowest"),
+        ("pga2.max", 1.1, "g", "Abstract", "bedrock PGA, 2 % in 50 years, highest"),
+):
+    _add("ram2013." + _k, _v, _u, _R3, _R3P + _loc, _DP + _m)
+
+# ---- L130 Shen, Yang, Xu and Yang 2022, Nat Hazards 112:2853-2871, doi:10.1007/s11069-022-05291-1 (abstract and introduction read)
+_S0 = "L130"
+_S0P = "Shen et al. 2022 "
+for _k, _v, _u, _loc, _m in (
+        ("sim.period_min", 2.0, "s", "Abstract", "shortest simulated period of the spectral-element ground motion"),
+        ("sim.period_max", 20.0, "s", "Abstract", "longest simulated period"),
+        ("basin.amp_f_min", 0.2, "Hz", "Abstract", "lower end of the horizontal amplification band in the Kathmandu valley (absent in the vertical component)"),
+        ("basin.amp_f_max", 0.4, "Hz", "Abstract", "upper end of the horizontal amplification band"),
+        ("event.mw", 7.8, "1", "Abstract", "moment magnitude of the 2015 Gorkha earthquake as printed by this paper (L148 gives 7.9)"),
+):
+    _add("shen2022." + _k, _v, _u, _S0, _S0P + _loc, _DP + _m)
+
+# ---- L132 Basu, Podili, Raghukanth and Srinagesh 2022, Nat Hazards 116:2091-2134, doi:10.1007/s11069-022-05755-4 (abstract and introduction read)
+_B2 = "L132"
+_B2P = "Basu et al. 2022 "
+for _k, _v, _u, _loc, _m in (
+        ("params.count", 21.0, "1", "Abstract", "ground motion parameters analysed for the mainshock and five major aftershocks"),
+        ("aftershocks.major", 5.0, "1", "Abstract", "major aftershocks analysed with the mainshock"),
+        ("aftershocks.mw_gt5", 30.0, "1", "Introduction", "aftershocks of Mw above 5 in the three weeks around the mainshock"),
+        ("aftershocks.mw_gt6", 5.0, "1", "Introduction", "aftershocks of Mw above 6"),
+        ("event.mw", 7.9, "1", "Introduction", "mainshock moment magnitude as printed by this paper"),
+):
+    _add("basu2022." + _k, _v, _u, _B2, _B2P + _loc, _DP + _m)
+
+# ---- L148 Kubo, Dhakal, Suzuki and Kunugi 2016, Earth Planets Space 68:16, doi:10.1186/s40623-016-0393-5 (abstract and introduction read)
+_KB = "L148"
+_KBP = "Kubo et al. 2016 "
+for _k, _v, _u, _loc, _m in (
+        ("m0", 7.5e20, "N*m", "Abstract", "estimated seismic moment of the 2015 Gorkha earthquake"),
+        ("mw", 7.9, "1", "Abstract", "moment magnitude"),
+        ("slip_max", 7.3, "m", "Abstract", "maximum slip"),
+        ("duration", 50.0, "s", "Abstract", "total source duration, approximately"),
+        ("longperiod_limit", 4.0, "s", "Abstract", "ground motions simulated for periods longer than this"),
+        ("observed_period_min", 4.0, "s", "Abstract", "predominant period of the strong motions observed in the Kathmandu basin, lower end"),
+        ("observed_period_max", 5.0, "s", "Abstract", "predominant period of the observed motions, upper end"),
+):
+    _add("kubo2016." + _k, _v, _u, _KB, _KBP + _loc, _DP + _m)
+
+# ---- L143 Varum, Dumaru, Furtado, Barbosa, Gautam and Rodrigues 2018, book chapter 3, doi:10.1016/B978-0-12-812808-4.00003-1 (introduction read)
+_VR = "L143"
+_VRP = "Varum et al. 2018 "
+for _k, _v, _u, _loc, _m in (
+        ("event.mw", 7.8, "1", "Sect. 3.1", "mainshock moment magnitude, 25 April 2015"),
+        ("event.aftershock_mw_min", 6.5, "1", "Sect. 3.1", "several aftershocks above this magnitude"),
+        ("event.may12_mw", 7.3, "1", "Sect. 3.1", "strongest aftershock, 12 May 2015"),
+        ("loss.casualties", 8790.0, "1", "Sect. 3.1", "casualties"),
+        ("loss.injured", 22000.0, "1", "Sect. 3.1", "injured"),
+        ("loss.collapsed", 498852.0, "1", "Sect. 3.1", "residential buildings collapsed (government of Nepal figure)"),
+        ("loss.partly_damaged", 256697.0, "1", "Sect. 3.1", "residential buildings partly damaged"),
+):
+    _add("varum2018." + _k, _v, _u, _VR, _VRP + _loc, _DP + _m)
+_add("varum2018.loss.collapsed_share", 498852.0 / (498852.0 + 256697.0), "1", _VR, _VRP + "Sect. 3.1 (arithmetic)", _DF + "collapsed / (collapsed + partly damaged) residential buildings = 66 %")
+
+# ---- L139 Budak, Sucuoglu and Celik 2023, Bull Earthq Eng 21:375-395, doi:10.1007/s10518-022-01527-4 (abstract, conclusions and the hazard-curve passage read; design tables not read)
+_BU = "L139"
+_BUP = "Budak et al. 2023 "
+for _k, _v, _u, _loc, _m in (
+        ("bldg.height", 253.0, "m", "Title and abstract", "height of the RC core-wall building in Istanbul"),
+        ("rp.wind", 50.0, "1", "Abstract", "wind return period of the serviceability check, years"),
+        ("rp.sle", 43.0, "1", "Abstract", "earthquake return period of the serviceability check, years"),
+        ("rp.mce", 2475.0, "1", "Abstract", "earthquake return period of the safety check, years"),
+        ("overstrength.x", 5.8, "1", "Sect. 10", "ratio of MCE to SLE base shear demand, X direction"),
+        ("overstrength.y", 4.6, "1", "Sect. 10", "ratio of MCE to SLE base shear demand, Y direction"),
+        ("collapse.partial_rp", 12000.0, "1", "Sect. 9", "return period of the mean partial-collapse motion, years"),
+        ("collapse.near_rp", 27000.0, "1", "Sect. 9", "return period of the mean near-collapse motion, years"),
+        ("collapse.partial_rate", 8e-5, "1", "Sect. 10", "annual frequency of the mean partial-collapse motion (1/12000)"),
+        ("collapse.near_rate", 4e-5, "1", "Sect. 10", "annual frequency of the mean near-collapse motion (1/27000)"),
+        ("collapse.mce_rate", 4e-4, "1", "Sect. 10", "annual frequency of the MCE target (1/2475)"),
+):
+    _add("budak2022." + _k, _v, _u, _BU, _BUP + _loc, _DP + _m)
+_add("budak2022.abstract.collapse_rate", 8e-5, "1", _BU, _BUP + "Abstract", _DD + "the abstract calls 8e-5 the annual frequency of incipient collapse while Sect. 10 assigns 8e-5 to partial collapse and 4e-5 to near collapse")
+
+# ---- L140 Odabasi, Kohrangi and Bazzurro 2021, Bull Earthq Eng 19:6545-6571, doi:10.1007/s10518-021-01188-9 (abstract and introduction read)
+_OD = "L140"
+_ODP = "Odabasi et al. 2021 "
+for _k, _v, _u, _loc, _m in (
+        ("cases", 25.0, "1", "Abstract", "building-and-site cases (5 archetypes x 5 sites)"),
+        ("p_collapse_2475", 0.10, "1", "Abstract", "average collapse probability at the 2 % in 50 years intensity"),
+        ("mafc_min", 0.1e-4, "1", "Abstract", "lowest mean annual rate of collapse"),
+        ("mafc_max", 6.1e-4, "1", "Abstract", "highest mean annual rate of collapse"),
+        ("mafc_mean", 1.7e-4, "1", "Abstract", "average mean annual rate of collapse"),
+        ("mafc_tolerable", 2.0e-4, "1", "Abstract", "tolerable collapse rate attributed to the FEMA Building Seismic Safety Council"),
+        ("share_above_tolerable", 0.36, "1", "Abstract", "share of the cases above the tolerable rate"),
+):
+    _add("odabasi2021." + _k, _v, _u, _OD, _ODP + _loc, _DP + _m)
+
+# ---- L142 Azzam, Eltaly, Elsobky and El-shenrawy 2026, Water Science 40:36, doi:10.1007/s44533-026-00035-7 (abstract, model description, results passage and conclusions read; open access CC BY-NC-ND)
+_AZ = "L142"
+_AZP = "Azzam et al. 2026 "
+for _k, _v, _u, _loc, _m in (
+        ("bldg.storeys", 20.0, "1", "Sect. numerical model", "storeys of the RC building with core shear walls and outrigger belt"),
+        ("concrete.fc", 50.0, "MPa", "Table 1", "concrete compressive strength"),
+        ("concrete.ft", 5.0, "MPa", "Table 1", "concrete tensile strength"),
+        ("concrete.E", 30.0, "GPa", "Table 1", "concrete elastic modulus"),
+        ("concrete.nu", 0.2, "1", "Table 1", "concrete Poisson ratio"),
+        ("steel.fy", 500.0, "MPa", "Table 1", "reinforcement yield strength"),
+        ("steel.E", 200.0, "GPa", "Table 1", "steel elastic modulus"),
+        ("soil.E50_over_cu_min", 250.0, "1", "Sect. soil parameters", "Es = 250 to 400 cu used to choose the secant modulus"),
+        ("soil.E50_over_cu_max", 400.0, "1", "Sect. soil parameters", "upper end of Es/cu"),
+        ("soil.nu_clay", 0.49, "1", "Sect. soil parameters", "undrained Poisson ratio of the clay"),
+        ("soil.r_interface", 0.7, "1", "Sect. soil parameters", "interface reduction factor, clay-concrete"),
+        ("soil.gwl", -20.0, "m", "Sect. soil parameters", "ground-water level"),
+        ("soil.gamma_medium1", 16.0, "kN/m3", "Sect. soil parameters", "clay unit weight, medium 1 (printed as kN/m2)"),
+        ("soil.gamma_medium2", 17.0, "kN/m3", "Sect. soil parameters", "clay unit weight, medium 2 (printed as kN/m2)"),
+        ("soil.gamma_stiff", 18.5, "kN/m3", "Sect. soil parameters", "clay unit weight, stiff clay (printed as kN/m2)"),
+        ("load.base_shear_coeff", 0.0985, "1", "Table 6 and text", "equivalent static base shear coefficient Fb = 0.0985 W; the analysis is static, not time history"),
+        ("drift.top_no_outrigger", 0.23, "m", "Results, Cu 40", "top drift without outrigger"),
+        ("drift.top_1_level", 0.166, "m", "Results, Cu 40", "top drift with one outrigger level"),
+        ("drift.top_2_levels", 0.119, "m", "Results, Cu 40", "top drift with two outrigger levels"),
+        ("drift.top_3_levels", 0.109, "m", "Results, Cu 40", "top drift with three outrigger levels"),
+        ("drift.red_1_level", 0.28, "1", "Results, Cu 40", "printed reduction with one level"),
+        ("drift.red_2_levels", 0.48, "1", "Results, Cu 40", "printed reduction with two levels"),
+        ("drift.red_3_levels", 0.53, "1", "Results and abstract", "printed reduction with three levels (abstract: up to 53 % on stiff clay, cu 40 kN/m2)"),
+        ("drift.red_single_third", 0.28, "1", "Conclusion 1, cu 80", "single-level outrigger at 1/3 H, drift reduction"),
+        ("drift.red_single_twothirds", 0.21, "1", "Conclusion 1, cu 80", "single-level outrigger at 2/3 H, drift reduction"),
+        ("drift.red_single_top", 0.039, "1", "Conclusion 1, cu 80", "single-level outrigger at the top (1 H), drift reduction"),
+        ("found.settlement_increase", 0.10, "1", "Conclusion 3, cu 40", "increase in total settlement with the outrigger"),
+        ("found.horizontal_increase", 0.30, "1", "Conclusion 8, cu 40", "increase in horizontal displacement at foundation level"),
+        ("found.pile_normal_increase", 0.35, "1", "Conclusion 7, cu 40", "increase in pile normal load"),
+        ("found.pile_shear_increase", 0.79, "1", "Conclusion 7, cu 40", "increase in pile horizontal shear"),
+):
+    _add("azzam2026." + _k, _v, _u, _AZ, _AZP + _loc, _DP + _m)
+_add("azzam2026.drift.check_1_level", (0.23 - 0.166) / 0.23, "1", _AZ, _AZP + "Results (arithmetic)", _DF + "(0.23 - 0.166)/0.23 = 27.8 %, reproduces the printed 28 %")
+_add("azzam2026.drift.check_2_levels", (0.23 - 0.119) / 0.23, "1", _AZ, _AZP + "Results (arithmetic)", _DF + "(0.23 - 0.119)/0.23 = 48.3 %, reproduces the printed 48 %")
+_add("azzam2026.drift.check_3_levels", (0.23 - 0.109) / 0.23, "1", _AZ, _AZP + "Results (arithmetic)", _DF + "(0.23 - 0.109)/0.23 = 52.6 %, reproduces the printed 53 %")
+
+# ---- L141 Hasan, Hore, Al Alim and Hore 2024, Arab J Geosci 18:10, doi:10.1007/s12517-024-12155-4 (abstract read)
+_HS = "L141"
+_HSP = "Hasan et al. 2024 "
+for _k, _v, _u, _loc, _m in (
+        ("bldg.storeys", 42.0, "1", "Abstract", "storeys of the Dhaka tall building on a pile-mat foundation"),
+        ("bldg.basements", 4.0, "1", "Abstract", "basement levels"),
+):
+    _add("hasan2024." + _k, _v, _u, _HS, _HSP + _loc, _DP + _m)
+
+# ---- L144 Dorrinia, Pahlavan, Shamekhi Amiri and Sirjani 2025, Iran J Sci Technol Trans Civ Eng 50:647-666, doi:10.1007/s40996-025-01837-y (abstract and introduction read)
+_DO = "L144"
+_DOP = "Dorrinia et al. 2025 "
+for _k, _v, _u, _loc, _m in (
+        ("bldg.storeys", 33.0, "1", "Abstract", "storeys of the RC frame-core building with pile-raft foundation (Babolsar)"),
+        ("records.per_level", 8.0, "1", "Sect. ground motions", "records per hazard level"),
+        ("rp.low", 72.0, "1", "Sect. ground motions", "lower hazard-level return period, years"),
+        ("rp.design", 475.0, "1", "Sect. ground motions", "design hazard-level return period, years"),
+):
+    _add("dorrinia2025." + _k, _v, _u, _DO, _DOP + _loc, _DP + _m)
+
+# ---- methods papers: counts printed in the abstracts only
+_add("lyu2023.bldg.storeys", 24.0, "1", "L134", "Lyu et al. 2023 Abstract", _DP + "storeys of the RC shear-wall application structure")
+_add("lyu2023.bldg.dofs", 280000.0, "1", "L134", "Lyu et al. 2023 Abstract", _DP + "degrees of freedom of the application structure, nearly")
+_add("li2020.params.count", 22.0, "1", "L135", "Li et al. 2020 Abstract", _DP + "modelling uncertainty parameters screened with the tornado diagram")
+_add("li2020.params.critical", 10.0, "1", "L135", "Li et al. 2020 Abstract", _DP + "critical parameters kept after the sensitivity screening")
+_add("cantagallo2024.im.count", 8.0, "1", "L146", "Cantagallo et al. 2024 Abstract", _DP + "scalar intensity measures compared for sufficiency")
+_add("cantagallo2024.records.sets", 2.0, "1", "L146", "Cantagallo et al. 2024 Abstract", _DP + "sets of ground motion records")
+_add("cantagallo2024.records.pairs", 20.0, "1", "L146", "Cantagallo et al. 2024 Abstract", _DP + "record pairs in each set")
+_add("donaire2026.frame.storeys", 6.0, "1", "L145", "Donaire-Avila et al. 2026 Abstract", _DP + "storeys of the RC bare frame under earthquake sequences")
+
+
+# ---- L149 Koketsu, Miyake, Okumura and Suzuki 2024, Earth Planets Space 76:75, doi:10.1186/s40623-024-02018-3 (abstract, source-model construction and conclusions read; open access CC BY)
+# Lengths printed in km, areas in km2, velocities in km/s and density in g/cm3 are stored in the registry's canonical m, m2 (via m), m/s and kg/m3.
+_KK = "L149"
+_KKP = "Koketsu et al. 2024 "
+for _k, _v, _u, _loc, _m in (
+        ("scenario.m0", 15.9e20, "N*m", "Sect. source model, Eq. 1", "scenario-earthquake seismic moment from the crustal area-moment scaling"),
+        ("scenario.mw", 8.1, "1", "Sect. source model", "moment magnitude of the scenario earthquake"),
+        ("scenario.length", 220000.0, "m", "Sect. source model", "rupture length (printed 220 km)"),
+        ("scenario.width", 64000.0, "m", "Sect. source model", "rupture width (printed 64 km)"),
+        ("scenario.area", 14080.0e6, "m2", "Sect. source model", "rupture area (printed 14,080 km2)"),
+        ("scenario.rake", 90.0, "1", "Sect. source model", "rake in degrees, pure reverse faulting"),
+        ("scenario.mu", 33000.0, "MPa", "Table 2", "rigidity (printed 33 GPa)"),
+        ("scenario.stress_drop", 2.3, "MPa", "Table 2", "average stress drop"),
+        ("scenario.slip_avg", 3.4, "m", "Table 2", "average slip"),
+        ("scenario.beta", 3500.0, "m/s", "Table 2", "S-wave velocity of the source medium (printed 3.5 km/s)"),
+        ("scenario.rho", 2700.0, "kg/m3", "Table 2", "density (printed 2.7 g/cm3)"),
+        ("scenario.fmax", 6.0, "Hz", "Table 2", "high-frequency limit of the simulation"),
+        ("bedrock.vs_eng", 440.0, "m/s", "Sect. velocity model", "S-wave velocity of the engineering bedrock layer (printed 0.44 km/s)"),
+        ("bedrock.vs_basement", 2900.0, "m/s", "Sect. velocity model", "S-wave velocity of the basement layer (printed 2.9 km/s)"),
+        ("gorkha.m0", 7.4e20, "N*m", "Sect. source model", "seismic moment this paper assumes for the 2015 Gorkha earthquake (after Kobayashi et al. 2016)"),
+        ("gorkha.mw", 7.8, "1", "Sect. source model", "moment magnitude this paper assumes for the 2015 Gorkha earthquake"),
+        ("gorkha.area", 9600.0e6, "m2", "Sect. source model", "Gorkha rupture area taken as 120 km x 80 km"),
+        ("scaling.coefficient", 1.035e-10, "1", "Eq. 1", "S[km2] = 1.035e-10 * M0[N*m]^(2/3), crustal-earthquake scaling in SI-based units"),
+):
+    _add("koketsu2024." + _k, _v, _u, _KK, _KKP + _loc, _DP + _m)
+_add("koketsu2024.gorkha.m0_vs_kubo", 7.4e20, "N*m", _KK, _KKP + "Sect. source model vs L148", _DD + "this paper adopts Gorkha M0 7.4e20 N*m (Mw 7.8) while Kubo et al. 2016 (L148) estimate 7.5e20 N*m (Mw 7.9); both stay as printed")
+
+
+# ------------------------------------------------------------------ Task 14 (2026-12-09): L150-L163, fourteen papers on wall and frame modelling validation, Rayleigh damping, viscous dampers and record selection
+# REFERENCE ONLY (SOURCE_CHECKED). No value is a model default; each paper stays its own source. Reading depth: L150, L157, L158, L159 PARTLY READ (abstract plus the passages named in the index row); the rest abstract-level.
+# Edit ledger: engineering/agent_edits/20261209_literature_L150_L163_wall_damping_damper_upload.md.
+_X = (
+    # prefix, source, (key, printed value, unit, locator, meaning)
+    ("sun2023.", "L150", "Sun et al. 2023 ", (
+        ("bldg.storeys", 10.0, "1", "Abstract", "storeys of the E-Defense 2015 full-scale RC test building"),
+        ("damping.target", 0.025, "1", "Sect. 3.3", "damping ratio set at the two anchor modes of the Rayleigh model"),
+        ("damping.asce7_cap", 0.025, "1", "Sect. 3.3", "ASCE 7-16 limit on inherent damping in the significant modes, as quoted by the paper"),
+        ("damping.measured_wall", 0.025, "1", "Sect. 3.3", "identified average damping ratio of the first three modes, wall direction"),
+        ("damping.measured_frame", 0.016, "1", "Sect. 3.3", "identified average damping ratio of the first three modes, frame direction"),
+        ("damping.mode_a", 1.0, "1", "Sect. 3.3", "first Rayleigh anchor mode (1st translational, frame direction)"),
+        ("damping.mode_b", 9.0, "1", "Sect. 3.3", "second Rayleigh anchor mode (3rd translational, wall direction)"),
+        ("drift.max_frame", 0.029, "1", "Abstract", "maximum inter-storey drift of the test under JMA-Kobe 100 percent, frame direction"),
+        ("drift.wall_error", 0.148, "1", "Conclusion 1", "average error of the peak inter-storey drift in the wall direction, JMA-Kobe 100 percent"),
+    )),
+    ("janevski2023.", "L151", "Janevski et al. 2023 ", (
+        ("bldg.storeys", 10.0, "1", "Abstract", "storeys of the same E-Defense test building"),
+        ("drift.wall_calc", 0.019, "1", "Abstract", "calculated maximum drift, wall direction, strongest test"),
+        ("drift.wall_meas", 0.015, "1", "Abstract", "measured maximum drift, wall direction"),
+        ("drift.frame_calc", 0.029, "1", "Abstract", "calculated maximum drift, frame direction"),
+        ("drift.frame_meas", 0.031, "1", "Abstract", "measured maximum drift, frame direction"),
+        ("acc.wall_calc", 13.8, "m/s2", "Abstract", "calculated maximum acceleration, wall direction"),
+        ("acc.wall_meas", 13.5, "m/s2", "Abstract", "measured maximum acceleration, wall direction"),
+        ("acc.frame_calc", 15.8, "m/s2", "Abstract", "calculated maximum acceleration, frame direction"),
+        ("acc.frame_meas", 19.0, "m/s2", "Abstract", "measured maximum acceleration, frame direction"),
+        ("joint.yield_rot_factor", 0.55, "1", "Abstract", "average reduction of the scissors-model yield rotation for substandard joints, as a share of the standard value"),
+        ("joint.strength_factor", 0.30, "1", "Abstract", "average reduction of the near-collapse joint strength, as a share of the standard value"),
+    )),
+    ("tsai2025.", "L152", "Tsai et al. 2025 ", (
+        ("eq.mw", 6.3, "1", "Abstract", "moment magnitude of the 29 May 2008 Olfus earthquake used in the challenge step"),
+        ("bldg.storeys", 4.0, "1", "Abstract", "storeys of the Icelandic RC wall building assessed"),
+        ("shake.levels", 9.0, "1", "Abstract", "intensity levels of the U-shaped wall shaking-table test"),
+    )),
+    ("zapata2025.", "L153", "Zapata et al. 2025 ", (
+        ("slab.factor_min", 1.1, "1", "Abstract", "lowest factor by which models without slabs misjudge deformation capacity and shear capacity"),
+        ("slab.factor_max", 2.0, "1", "Abstract", "highest such factor"),
+        ("wall.thickness_min", 80.0, "mm", "Abstract", "lowest wall thickness of thin RC wall buildings"),
+        ("wall.thickness_max", 150.0, "mm", "Abstract", "highest wall thickness"),
+        ("bldg.low_storeys", 5.0, "1", "Abstract", "storeys of the low-rise Colombian building"),
+        ("bldg.mid_storeys", 15.0, "1", "Abstract", "storeys of the mid-rise Colombian building"),
+    )),
+    ("navarro2024.", "L155", "Navarro Carranza et al. 2024 ", (
+        ("tests.count", 23.0, "1", "Abstract", "RC wall cyclic tests used to validate the bar-fracture model"),
+    )),
+    ("gremer2022.", "L157", "Gremer et al. 2022 ", (
+        ("modal_mass.threshold", 0.95, "1", "Conclusions", "cumulative effective modal mass share used to choose the second Rayleigh anchor mode"),
+    )),
+    ("dedomenico2021.", "L158", "De Domenico and Hajirasouliha 2021 ", (
+        ("alpha.comm_min", 0.1, "1", "Sect. 2", "lowest velocity exponent of commercially available nonlinear viscous dampers"),
+        ("alpha.comm_max", 0.5, "1", "Sect. 2", "highest velocity exponent of commercially available devices"),
+        ("alpha.linear", 1.0, "1", "Sect. 2", "exponent of an ideal linear viscous damper"),
+        ("frames.low", 3.0, "1", "Abstract", "storeys of the smallest steel frame"),
+        ("frames.mid", 7.0, "1", "Abstract", "storeys of the middle steel frame"),
+        ("frames.high", 12.0, "1", "Abstract", "storeys of the tallest steel frame"),
+    )),
+    ("kiral2024.", "L159", "Kiral et al. 2024 ", (
+        ("alpha.min", 0.3, "1", "Sect. 2", "lowest velocity exponent the paper quotes (its Ref. 34)"),
+        ("alpha.max", 2.0, "1", "Sect. 2", "highest velocity exponent the paper quotes"),
+        ("period.fixed", 0.84, "s", "Sect. 4", "fundamental period of the fixed bridge system"),
+        ("period.isolated", 1.06, "s", "Sect. 4", "fundamental period of the isolated bridge system"),
+    )),
+    ("pant2016.", "L160", "Pant and Maharjan 2016 ", (
+        ("records.min", 7.0, "1", "Abstract", "number of time histories found sufficient for isolation displacement demand"),
+        ("records.subset_min", 7.0, "1", "Abstract", "smallest record subset studied"),
+        ("records.subset_max", 14.0, "1", "Abstract", "largest record subset studied"),
+    )),
+    ("mehmood2020.", "L162", "Mehmood et al. 2020 ", (
+        ("bldg.storeys", 44.0, "1", "Abstract", "storeys of the RC core-wall building used to verify the modal decomposition method"),
+    )),
+)
+for _pre, _src, _auth, _rows in _X:
+    for _k, _v, _u, _loc, _m in _rows:
+        _add(_pre + _k, _v, _u, _src, _auth + _loc, _DP + _m)
+_add("dedomenico2021.alpha.vs_kiral", 0.5, "1", "L158", "De Domenico and Hajirasouliha 2021 Sect. 2 vs L159", _DD + "L158 gives 0.1 to 0.5 for commercial devices while L159 quotes 0.3 to 2; both stay as printed and the thesis damper card keeps its own single source")
+
+
+# ------------------------------------------------------------------ Task 15 (2026-12-09): NLTHA minimum-data survey from the deeper read of L139, L150, L152-L155
+# REFERENCE ONLY (SOURCE_CHECKED). Damping, anchor modes, record count, slab stiffness and integration values printed in the passages read; no model default changed.
+# Ledger: engineering/agent_edits/20261209_nltha_minimum_data_priority.md. Gravity and damping-basis differences are kept as DOCUMENTED_DISCREPANCY.
+_N = (
+    ("budak2022.", "L139", "Budak et al. 2023 ", (
+        ("damping.target", 0.025, "1", "Sect. 4 (NTHA)", "Rayleigh damping ratio set at the first and fifth modes of the 253 m core-wall building"),
+        ("damping.mode_a", 1.0, "1", "Sect. 4 (NTHA)", "first Rayleigh anchor mode"),
+        ("damping.mode_b", 5.0, "1", "Sect. 4 (NTHA)", "second Rayleigh anchor mode"),
+        ("damping.sle_spectrum", 0.025, "1", "Sect. 3 (SLE spectrum)", "viscous damping ratio of the serviceability spectrum, because little cracking is expected"),
+        ("records.pairs", 18.0, "1", "Sect. 4 (NTHA)", "ground-motion pairs scaled to the MCE spectrum (ASCE 7-16 scaling on the geometric mean)"),
+    )),
+    ("deng2026.", "L154", "Deng and Henry 2026 ", (
+        ("damping.target", 0.03, "1", "Sect. 2.1", "tangent-stiffness Rayleigh damping ratio for tall RC walls, citing CTBUH 2008 and Gilles and McClure 2012"),
+    )),
+    ("zapata2025.", "L153", "Zapata et al. 2025 ", (
+        ("damping.target", 0.025, "1", "Sect. 3.1", "Rayleigh damping ratio at the first and third modes, proportional to the initial stiffness"),
+        ("damping.mode_a", 1.0, "1", "Sect. 3.1", "first Rayleigh anchor mode"),
+        ("damping.mode_b", 3.0, "1", "Sect. 3.1", "second Rayleigh anchor mode"),
+        ("newmark.beta", 0.25, "1", "Sect. 3.1", "Newmark beta of the integration scheme"),
+        ("newmark.gamma", 0.5, "1", "Sect. 3.1", "Newmark gamma of the integration scheme"),
+        ("gravity.live_factor", 0.25, "1", "Sect. 3.1", "live-load factor in the gravity combination 1.0 D + 0.25 L"),
+        ("slab.ig_ls10", 0.10, "1", "Sect. 3.3", "slab inertia as a share of gross inertia, validation case (label printed LS10)"),
+        ("slab.ig_ls25", 0.24, "1", "Sect. 3.3", "slab inertia share printed as 24 percent in the text while the case is labelled LS25"),
+        ("slab.ig_ls40", 0.40, "1", "Sect. 3.3", "slab inertia share, validation case LS40"),
+        ("slab.ig_ls50", 0.50, "1", "Table 3", "linear slab with 50 percent of gross inertia"),
+        ("slab.ig_ls100", 1.0, "1", "Table 3", "linear slab with the full gross inertia"),
+    )),
+    ("tsai2025.", "L152", "Tsai et al. 2025 ", (
+        ("damping.pre_sim", 0.05, "1", "Sect. shaking-table test", "Rayleigh damping ratio of the blind prediction model"),
+        ("damping.post_sim", 0.02, "1", "Sect. shaking-table test", "ratio after the post-simulation, which improved the fit"),
+    )),
+    ("navarro2024.", "L155", "Navarro Carranza et al. 2024 ", (
+        ("psi.min", 0.17, "1", "Table 2", "lowest calibrated equivalent slenderness factor over the 23 walls"),
+        ("psi.max", 1.79, "1", "Table 2", "highest calibrated equivalent slenderness factor"),
+        ("gauge_length", 203.2, "mm", "Sect. 4.2.4", "reference gauge length of the monotonic bar tests (8 inches) used by the fracture model"),
+    )),
+)
+for _pre, _src, _auth, _rows in _N:
+    for _k, _v, _u, _loc, _m in _rows:
+        _add(_pre + _k, _v, _u, _src, _auth + _loc, _DP + _m)
+_add("zapata2025.damping.basis_vs_sun", 0.025, "1", "L153", "Zapata et al. 2025 Sect. 3.1 vs L150 Sect. 3.3", _DD + "L153 builds Rayleigh damping on the initial stiffness while L150 and L154 use the tangent stiffness; the ratio 0.025 agrees, the stiffness basis does not")
+_add("zapata2025.gravity.vs_thesis", 0.25, "1", "L153", "Zapata et al. 2025 Sect. 3.1", _DD + "L153 uses 1.0 D + 0.25 L; the thesis full gravity benchmark is 1.0 D + 1.0 L and its seismic weight follows NBC 105:2025 Table 5-1, so this factor is not transferred")
+
+
+# ------------------------------------------------------------------ Task 16 (2026-12-09): FVD exponent bracket and example exponent (full read of L115 and L116)
+# REFERENCE ONLY (SOURCE_CHECKED). The bracket 0.3 to 1.0 is the user's thesis bracket; L115 printed the two end cases it compares.
+_add("altieri2018.alpha.low", 0.3, "1", "L115", "Altieri et al. 2018 conclusions", _DP + "lower velocity exponent compared in the reliability-based design")
+_add("altieri2018.alpha.high", 1.0, "1", "L115", "Altieri et al. 2018 conclusions", _DP + "linear damper, the upper case compared")
+_add("altieri2018.force_reduction.alpha03_vs_1", 0.30, "1", "L115", "Altieri et al. 2018 conclusions", _DP + "reduction of the sum of damper forces for alpha 0.3 against alpha 1")
+_add("altieri2018.target_pf", 0.10, "1", "L115", "Altieri et al. 2018 conclusions", _DP + "target failure probability in 50 years for that reduction")
+_add("tan2014.position.example", 0.51, "1", "L116", "Tan et al. 2014 Sect. 5.3, Table 2", _DP + "outrigger position ratio (alpha, height of the damped outrigger over the building height) of the worked example; NOT a damper velocity exponent")
+for _p, _c, _z in ((0, 0.47, 0.93), (0.5, 0.23, 0.27), (1, 0.16, 0.17), (2, 0.10, 0.09), (4, 0.06, 0.05)):
+    _k = str(_p).replace(".", "_")
+    _add(f"tan2014.table2.p{_k}.c_opt", _c, "1", "L116", "Tan et al. 2014 Table 2", _DP + f"optimal non-dimensional damping coefficient of the first mode, core-to-column stiffness ratio p = {_p}, position 0.51")
+    _add(f"tan2014.table2.p{_k}.zeta_max", _z, "1", "L116", "Tan et al. 2014 Table 2", _DP + f"maximum first-mode modal damping ratio, p = {_p}, position 0.51")
+
+
+# ------------------------------------------------------------------ Task 17 (2026-12-09): Baker 2007 pulse classification (L164, read in full)
+# REFERENCE ONLY (SOURCE_CHECKED). The wavelet extraction is not coded; these are the printed coefficients, thresholds and counts.
+_B7 = (
+    ("logit.c0", -23.3, "1", "Eq. 3", "constant of the logistic pulse indicator"),
+    ("logit.c_pgv", 14.6, "1", "Eq. 3", "coefficient of the PGV ratio (residual over original record) in the pulse indicator"),
+    ("logit.c_energy", 20.5, "1", "Eq. 3", "coefficient of the energy ratio in the pulse indicator"),
+    ("pulse_threshold", 0.85, "1", "Classification section", "records with a pulse indicator above this are classified as pulses"),
+    ("nonpulse_threshold", 0.15, "1", "Classification section", "records with a pulse indicator below this are classified as non-pulses"),
+    ("pgv_min", 300.0, "mm/s", "Exclusion of Ground Motions with PGV < 30 cm/sec", "peak ground velocity floor, printed as 30 cm/s and held as 300 mm/s"),
+    ("early.t_orig_pct", 0.20, "1", "Exclusion of Late-Arriving Pulses", "share of the original record's cumulative squared velocity used for the early-pulse test"),
+    ("early.t_pulse_pct", 0.10, "1", "Exclusion of Late-Arriving Pulses", "share of the extracted pulse's cumulative squared velocity used for the early-pulse test"),
+    ("pulse_coefficients", 10.0, "1", "Extraction of the Velocity Pulse", "wavelet coefficients kept in the extracted pulse (Daubechies order 4 mother wavelet)"),
+    ("training.records", 398.0, "1", "Determination of the Significance", "fault-normal NGA records (Mw above 5.5, within 30 km) classified manually"),
+    ("training.pulse", 124.0, "1", "Determination of the Significance", "manual classification: potentially pulse-like"),
+    ("training.nonpulse", 190.0, "1", "Determination of the Significance", "manual classification: non-pulse-like"),
+    ("training.ambiguous", 84.0, "1", "Determination of the Significance", "manual classification: ambiguous"),
+    ("agreement", 0.88, "1", "Determination of the Significance", "share of manually classified pulse or non-pulse records that the automatic rule classified the same way"),
+    ("ambiguous_share", 0.11, "1", "Determination of the Significance", "share of those records the rule called ambiguous"),
+    ("misclassified", 0.01, "1", "Determination of the Significance", "share the rule misclassified (two missed pulses)"),
+    ("nga.pulses_found", 91.0, "1", "Exclusion of Ground Motions with PGV < 30 cm/sec; Table 1", "fault-normal NGA components meeting all three criteria out of about 3500 recordings"),
+    ("tp.c0", -5.78, "1", "Eq. 5", "intercept of E[ln Tp] = c0 + c_mw Mw"),
+    ("tp.c_mw", 1.02, "1", "Eq. 5", "magnitude coefficient of E[ln Tp]"),
+    ("tp.sigma_ln", 0.55, "1", "Observed Pulses as a Function of Seismological Parameters", "standard deviation of ln Tp about Eq. 5 (0.70 when Tp is taken from the velocity-spectrum peak)"),
+)
+for _k, _val, _u, _loc, _m in _B7:
+    _add("baker2007." + _k, _val, _u, "L164", "Baker 2007 " + _loc, _DP + _m)
 
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:

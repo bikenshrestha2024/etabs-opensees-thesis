@@ -1,0 +1,169 @@
+"""Reference-only helpers for the L150-L163 upload set (2026-12-09): wall and frame modelling validation, Rayleigh damping, viscous dampers, record selection.
+
+Every number comes from ``verified_source_values``; nothing here is an NBC 105:2025 value, a model default or an engineering acceptance.
+Verdict gate: SOURCE_CHECKED only.
+"""
+from __future__ import annotations
+
+import math
+
+from . import verified_source_values as _v
+
+
+def rayleigh_coefficients(zeta: float, omega_1: float, omega_2: float) -> tuple[float, float]:
+    """[REF L150] Rayleigh mass and stiffness coefficients (a0, a1) giving damping ratio ``zeta`` at circular frequencies omega_1 and omega_2 (rad/s)."""
+    if zeta < 0:
+        raise ValueError("damping ratio must not be negative")
+    if omega_1 <= 0 or omega_2 <= 0 or omega_1 == omega_2:
+        raise ValueError("anchor frequencies must be positive and different")
+    s = omega_1 + omega_2
+    return 2.0 * zeta * omega_1 * omega_2 / s, 2.0 * zeta / s
+
+
+def rayleigh_ratio(a0: float, a1: float, omega: float) -> float:
+    """[REF L150] Damping ratio a0/(2 omega) + a1 omega/2 produced by Rayleigh coefficients at circular frequency omega."""
+    if omega <= 0:
+        raise ValueError("omega must be positive")
+    return a0 / (2.0 * omega) + a1 * omega / 2.0
+
+
+def sun2023_target_within_asce_cap() -> bool:
+    """[REF L150] True when the paper's Rayleigh target ratio does not exceed the ASCE 7-16 cap it quotes."""
+    return _v.value("sun2023.damping.target") <= _v.value("sun2023.damping.asce7_cap")
+
+
+def relative_error(calculated: float, measured: float) -> float:
+    """[REF L151] (calculated - measured) / measured; positive means over-prediction."""
+    if measured == 0:
+        raise ValueError("measured reference must be non-zero")
+    return (calculated - measured) / measured
+
+
+def _j(key_calc: str, key_meas: str) -> float:
+    return relative_error(_v.value("janevski2023." + key_calc), _v.value("janevski2023." + key_meas))
+
+
+def janevski2023_wall_drift_error() -> float:
+    """[REF L151] Relative error of the maximum wall-direction drift, strongest test."""
+    return _j("drift.wall_calc", "drift.wall_meas")
+
+
+def janevski2023_frame_drift_error() -> float:
+    """[REF L151] Relative error of the maximum frame-direction drift."""
+    return _j("drift.frame_calc", "drift.frame_meas")
+
+
+def janevski2023_wall_acc_error() -> float:
+    """[REF L151] Relative error of the maximum wall-direction acceleration."""
+    return _j("acc.wall_calc", "acc.wall_meas")
+
+
+def janevski2023_frame_acc_error() -> float:
+    """[REF L151] Relative error of the maximum frame-direction acceleration."""
+    return _j("acc.frame_calc", "acc.frame_meas")
+
+
+def alpha_in_range(alpha: float, source: str) -> bool:
+    """[REF L158] Whether a damper velocity exponent lies in the range quoted by ``dedomenico2021`` (L158) or ``kiral2024`` (L159)."""
+    if source == "dedomenico2021":
+        return _v.value("dedomenico2021.alpha.comm_min") <= alpha <= _v.value("dedomenico2021.alpha.comm_max")
+    if source == "kiral2024":
+        return _v.value("kiral2024.alpha.min") <= alpha <= _v.value("kiral2024.alpha.max")
+    raise ValueError("source must be 'dedomenico2021' or 'kiral2024'")
+
+
+def pant2016_count_meets_minimum(n_records: int) -> bool:
+    """[REF L160] Whether a record count reaches the seven time histories found sufficient for isolation displacement demand (isolated structures only)."""
+    return n_records >= _v.value("pant2016.records.min")
+
+
+def damping_survey() -> list[dict]:
+    """[REF L150] Rayleigh damping set-ups in the tall-building and wall NLTHA papers read: ratio, anchor modes and stiffness basis (as stated by each paper)."""
+    v = _v.value
+    return [
+        {"source": "L150", "ratio": v("sun2023.damping.target"), "modes": (int(v("sun2023.damping.mode_a")), int(v("sun2023.damping.mode_b"))), "stiffness_basis": "tangent"},
+        {"source": "L139", "ratio": v("budak2022.damping.target"), "modes": (int(v("budak2022.damping.mode_a")), int(v("budak2022.damping.mode_b"))), "stiffness_basis": "not stated"},
+        {"source": "L153", "ratio": v("zapata2025.damping.target"), "modes": (int(v("zapata2025.damping.mode_a")), int(v("zapata2025.damping.mode_b"))), "stiffness_basis": "initial"},
+        {"source": "L154", "ratio": v("deng2026.damping.target"), "modes": (), "stiffness_basis": "tangent"},
+        {"source": "L152", "ratio": v("tsai2025.damping.post_sim"), "modes": (1, 2), "stiffness_basis": "not stated"},
+    ]
+
+
+def damping_basis_conflict() -> bool:
+    """[REF L153] True when the surveyed papers use more than one stiffness basis (initial and tangent) for Rayleigh damping."""
+    return {"initial", "tangent"} <= {r["stiffness_basis"] for r in damping_survey()}
+
+
+def zapata2025_slab_inertia_fractions() -> list[float]:
+    """[REF L153] Slab inertia fractions of gross inertia used by the linear-slab cases, sorted ascending."""
+    keys = ("ig_ls10", "ig_ls25", "ig_ls40", "ig_ls50", "ig_ls100")
+    return sorted(_v.value("zapata2025.slab." + k) for k in keys)
+
+
+def fvd_alpha_bracket() -> tuple[float, float]:
+    """[REF L115] Thesis FVD velocity-exponent bracket (0.3 to 1.0); the end cases are the ones Altieri et al. 2018 compare."""
+    return (_v.value("altieri2018.alpha.low"), _v.value("altieri2018.alpha.high"))
+
+
+def alpha_in_fvd_bracket(alpha: float) -> bool:
+    """[REF L115] True when alpha lies inside the thesis FVD bracket (inclusive)."""
+    lo, hi = fvd_alpha_bracket()
+    return lo <= float(alpha) <= hi
+
+
+def rayleigh_modal_difference(zeta_target: float, a0: float, a1: float, omegas) -> dict:
+    """[REF L035] Rayleigh damping ratio per circular frequency against the modal target ratio.
+
+    Output: rows of omega, rayleigh, target, difference (rayleigh minus target) and max_abs_difference.
+    """
+    rows = []
+    for w in omegas:
+        z = rayleigh_ratio(a0, a1, w)
+        rows.append({"omega": float(w), "rayleigh": z, "target": float(zeta_target), "difference": z - float(zeta_target)})
+    return {"rows": rows, "max_abs_difference": max((abs(r["difference"]) for r in rows), default=0.0)}
+
+
+def record_plan_status(n_pairs: int, n_pulse_like: int, n_basin_long_period: int) -> dict:
+    """[REF L114] Check a ground-motion plan: three-pair NBC minimum, 7 to 11 pairs recommended, pulse-like and basin subsets present.
+
+    The 7 to 11 range and the two subsets are thesis recommendations, not code clauses.
+    """
+    return {
+        "meets_nbc_minimum": int(n_pairs) >= 3,
+        "in_recommended_range": 7 <= int(n_pairs) <= 11,
+        "has_pulse_subset": int(n_pulse_like) >= 1,
+        "has_basin_record": int(n_basin_long_period) >= 1,
+    }
+
+
+def baker2007_pulse_indicator(pgv_ratio: float, energy_ratio: float) -> float:
+    """[REF L164] Baker 2007 Eq. 3 pulse indicator from the residual-to-original PGV ratio and energy ratio, both in 0..1.
+
+    The ratios come from the wavelet pulse extraction, which is not implemented here.
+    """
+    for r in (pgv_ratio, energy_ratio):
+        if not (isinstance(r, (int, float)) and math.isfinite(r) and 0.0 <= r <= 1.0):
+            raise ValueError("PGV ratio and energy ratio must be finite numbers between 0 and 1")
+    z = _v.value("baker2007.logit.c0") + _v.value("baker2007.logit.c_pgv") * pgv_ratio + _v.value("baker2007.logit.c_energy") * energy_ratio
+    return 1.0 / (1.0 + math.exp(z))
+
+
+def baker2007_pulse_class(indicator: float) -> str:
+    """[REF L164] 'pulse-like' above 0.85, 'non-pulse-like' below 0.15, otherwise 'ambiguous' (Baker 2007)."""
+    if indicator > _v.value("baker2007.pulse_threshold"):
+        return "pulse-like"
+    if indicator < _v.value("baker2007.nonpulse_threshold"):
+        return "non-pulse-like"
+    return "ambiguous"
+
+
+def baker2007_directivity_pulse(*, indicator: float, t20_orig_s: float, t10_pulse_s: float, pgv_m_s: float) -> bool:
+    """[REF L164] All three Baker 2007 criteria: indicator above 0.85, early pulse (t20 of the original record later than t10 of the pulse), PGV above 30 cm/s."""
+    return (baker2007_pulse_class(indicator) == "pulse-like"
+            and t20_orig_s > t10_pulse_s
+            and pgv_m_s > _v.value("baker2007.pgv_min"))
+
+
+def baker2007_expected_pulse_period_s(mw: float, n_sigma: float = 0.0) -> float:
+    """[REF L164] Baker 2007 Eq. 5: Tp = exp(-5.78 + 1.02 Mw + n_sigma 0.55) seconds, to compare with the fundamental period of the structure."""
+    return math.exp(_v.value("baker2007.tp.c0") + _v.value("baker2007.tp.c_mw") * mw + n_sigma * _v.value("baker2007.tp.sigma_ln"))
