@@ -33,4 +33,6 @@ New GUI and default CLI runs use `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/WALL_
 
 Diagnostic figures label failed routes, their saved partial response and its sample count, and any route omitted from the run. The full-protocol Lu archive contains 796 finite samples from a failed cyclic attempt. Its audit can publish the archived files and a separate status report under the standard diagnostics layout. [Lu wall archive audit](../source/tools/audit_lu_wall_archive.py.md)
 
+Use **Open saved report** to select a flat historical folder, a managed run, or its `02_RESULTS` folder. The audit for `Wall_Validation_Results` verifies the saved 10-sample E-SFI and 41-sample Lu smoke histories and can copy them into a standard diagnostics case. [Wall results archive audit](../source/tools/audit_wall_results_archive.py.md)
+
 The [archived V147 script](../../Verification_V147/test_wall147.py) checked adapter inputs with a fake solver API, opened the then-current Tk window, and copied a local runtime. The exact V147 runtime and GUI evidence are unavailable here. Current Linux OpenSeesPy replay reproduced the E-SFI history byte for byte. The short Lu route returned `-3` during gravity before and after the output change on this build. [V147 findings](../../engineering/agent_edits/2026-12-08/v147-managed-wall-outputs.json)

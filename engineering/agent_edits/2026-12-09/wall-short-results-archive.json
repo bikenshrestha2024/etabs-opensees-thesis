@@ -1,0 +1,16 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "recorded_at_utc": "2026-12-09T00:40:40Z",
+  "baseline": "706b5af4230ff38d344a5f13afeb3dec5d288eeb",
+  "branch": "fix/20261209-wall-short-results-archive",
+  "target_folder": "Wall_Validation_Results",
+  "findings": [
+    "The five original files agree with V167 after permitted text line-ending normalization. Both history files contain finite samples and match the archived counts of 10 E-SFI and 41 Lu. The matrix agrees with the archived JSON.",
+    "The two curves, matrix and PNG match the corresponding V150 wall files byte for byte. The archived JSONs differ in timestamp and elapsed-time fields. The saved Lu source digest is listed as the legacy digest in the specimen manifest.",
+    "New managed publication uses the same verified archive infrastructure as the full Lu audit. The standalone wall viewer can choose a flat result folder, a managed run root or 02_RESULTS.",
+    "A fresh current Linux OpenSees run reproduced the E-SFI history after CRLF normalization, while short Lu gravity failed with -3. The managed run preserved both outcomes and passed the layout check."
+  ],
+  "physical_model_preflight": "32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity, separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. Short component diagnostics and mocked viewer interaction only. No historical Windows replay, experimental acceptance or building transfer."
+}

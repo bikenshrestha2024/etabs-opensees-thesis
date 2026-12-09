@@ -143,6 +143,16 @@ def test_gui_runs_managed_worker_and_reads_managed_report(tmp_path, monkeypatch)
     assert any('Current run' in text and 'new report' in text for text in messages)
     assert 'native log' in messages
 
+    saved = tmp_path / 'saved'
+    (saved / '02_RESULTS').mkdir(parents=True)
+    (saved / '02_RESULTS' / 'wall_validation.json').write_text('saved report', encoding='utf-8')
+    monkeypatch.setattr(gui.filedialog, 'askdirectory', Mock(return_value=str(saved)))
+    browse = next(call.kwargs['command'] for call in gui.ttk.Button.call_args_list
+                  if call.kwargs.get('text') == 'Open saved report')
+    browse()
+    assert gui.tk.Text.return_value.insert.call_args.args[1].endswith('\n\nsaved report')
+    assert gui.tk.Text.return_value.insert.call_args.args[1].startswith('Saved report: ')
+
 
 def test_invalid_route_refuses_before_allocating_output(tmp_path):
     out=tmp_path/'invalid'

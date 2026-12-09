@@ -1,7 +1,7 @@
 """Wall validation GUI; native solver runs in a child process."""
 from pathlib import Path
 import tkinter as tk
-from tkinter import ttk,messagebox
+from tkinter import ttk,messagebox,filedialog
 ROOT=Path(__file__).resolve().parent
 
 
@@ -11,6 +11,17 @@ def _log_tail(path, max_bytes=24000):
   size=stream.seek(0,2)
   stream.seek(max(0,size-max_bytes))
   return ('[Earlier log omitted; see run.log]\n' if size>max_bytes else '')+stream.read(max_bytes).decode('utf-8',errors='replace')
+
+
+def _saved_report(folder):
+ """Find a flat or managed wall report without following linked paths."""
+ from components.inputs.export_mirror import require_unlinked_export_path
+
+ folder=require_unlinked_export_path(folder)
+ for path in (folder/'02_RESULTS'/'wall_validation.json', folder/'wall_validation.json'):
+  path=require_unlinked_export_path(path)
+  if path.is_file():return path
+ raise FileNotFoundError('No wall_validation.json found in '+str(folder))
 
 
 def launch(parent=None):
@@ -24,13 +35,21 @@ def launch(parent=None):
  ttk.Checkbutton(bar,text='Full Lu cyclic protocol (longer run)',variable=full).pack(side='left')
  ttk.Label(win,text='Numerical verification is not specimen validation or building design approval. Project boundary detailing requires source verification; specimen properties are not project properties.',wraplength=950).pack(fill='x')
  text=tk.Text(win,wrap='word');scroll=ttk.Scrollbar(win,command=text.yview);text.configure(yscrollcommand=scroll.set);scroll.pack(side='right',fill='y');text.pack(fill='both',expand=True)
- historical=ROOT/'Wall_Validation_Results';output=historical;state={'process':None}
+ historical=ROOT/'Wall_Validation_Results';output=historical;label='Historical report';state={'process':None}
  def load():
-  f=(output if output==historical else output/'02_RESULTS')/'wall_validation.json'
   text.delete('1.0','end')
-  try:content=f.read_text(encoding='utf-8') if f.is_file() else 'No report for this directory. See WALL_VALIDATION_V147.md.'
-  except (OSError,UnicodeError) as exc:content='Cannot read report: '+str(exc)
-  text.insert('end',('Historical report: ' if output==historical else 'Current run: ')+str(output)+'\n\n'+content)
+  try:content=_saved_report(output).read_text(encoding='utf-8-sig')
+  except (OSError,ValueError) as exc:content='Cannot read report: '+str(exc)
+  text.insert('end',label+': '+str(output)+'\n\n'+content)
+ def browse():
+  nonlocal output,label
+  if state['process'] is not None:return
+  selected=filedialog.askdirectory(parent=win,title='Select a wall results folder')
+  if not selected:return
+  try:_saved_report(selected)
+  except (OSError,ValueError) as exc:
+   messagebox.showerror('Wall report',str(exc),parent=win);return
+  output=Path(selected);label='Saved report';load()
  def poll():
   p=state['process']
   if p.poll() is None:win.after(500,poll);return
@@ -46,14 +65,14 @@ def launch(parent=None):
    state['process']=None
    button.configure(state='normal')
  def run():
-  nonlocal output
+  nonlocal output,label
   if state['process'] is not None:return
   try:
    output=create_wall_run()
    state['process']=start_wall_worker(output,route.get(),full.get())
   except Exception as exc:
    messagebox.showerror('Wall diagnostics could not start',str(exc),parent=win);return
-  button.configure(state='disabled');text.delete('1.0','end');text.insert('end','Running selected diagnostics: '+str(output)+'\n');poll()
+  label='Current run';button.configure(state='disabled');text.delete('1.0','end');text.insert('end','Running selected diagnostics: '+str(output)+'\n');poll()
  def close():
   if state['process'] is not None:
    messagebox.showwarning('Wall diagnostics running','Keep this window open until the isolated run finishes. Its log remains local.',parent=win)
@@ -62,6 +81,7 @@ def launch(parent=None):
  win.protocol('WM_DELETE_WINDOW',close)
  button=ttk.Button(bar,text='Run diagnostics',command=run);button.pack(side='left')
  ttk.Button(bar,text='Load report',command=load).pack(side='left')
+ ttk.Button(bar,text='Open saved report',command=browse).pack(side='left')
  ttk.Button(bar,text='Open output folder',command=lambda:__import__('os').startfile(output)).pack(side='left')
  load()
  if not parent:win.mainloop()
