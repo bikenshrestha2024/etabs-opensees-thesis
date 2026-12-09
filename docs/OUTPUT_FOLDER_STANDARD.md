@@ -2,7 +2,7 @@
 
 [REF docs/source/components/inputs/output_contract.py.md]
 
-Every new analysis run writes to one identified directory. The layout is created by `components.inputs.output_contract.create_case_run`; this page documents it. Check a run with `python tools/audit_output_layout.py RUN_DIR [--json]` (read-only, exit 0 when the layout conforms, 1 otherwise).
+Managed analysis and diagnostics runs write to a unique directory created by `components.inputs.output_contract.create_case_run`. Use this guide to find results and choose an audit for a run, export or historical snapshot.
 
 ## Run tree
 
@@ -20,7 +20,33 @@ Every new analysis run writes to one identified directory. The layout is created
 
 `CASE_RUN` uses the tree above and a run ID of `YYYYmmddTHHMMSS_ffffffZ_<8 hex>`. `STATE_RUN` uses `RUNS/<state>/<run-id>` with a run ID of `YYYYmmddTHHMMSSZ_<8 hex>` and keeps the case identity in `00_INPUT_SOURCE/CASE_MANIFEST.json`. Modal, MRSM, LTHA and NLTHA use `STATE_RUN` for new contract-aware runs. Modal puts `07_EXPORT_ZIP` at the stage root. The timestamp is UTC and the suffix is random. Each call creates a unique directory. Stage, state and case names use Windows-portable path segments. Run entries are the declared subfolders and must be real directories.
 
-Both layouts can coexist. The [project-wide audits](architecture/UNIFORM_OUTPUT_STRUCTURE_20261122.md#metadata-only-audit) inspect each run once at its contract depth and report missing manifests at the run's expected input path.
+Both layouts can coexist. Export audits inspect each run once at its contract depth and report missing manifests at the run's expected input path.
+
+## Find saved artifacts
+
+| Looking for | Where to look |
+|---|---|
+| Run identity, source hashes and solver status | `00_INPUT_SOURCE/CASE_MANIFEST.json` in the selected run |
+| Machine-readable summaries and time histories | `02_RESULTS` in the selected run |
+| Workbooks and plots | `03_EXCEL` and `04_FIGURES` in the selected run |
+| A locally published review ZIP | `07_EXPORT_ZIP` under its source owner. Compact Modal runs share `04_MODAL/07_EXPORT_ZIP` |
+
+Use the [program index](programs/00_PROGRAM_INDEX.md) for each module's saved-result viewer and the [review ZIP routing table](architecture/20261122_CANONICAL_REVIEW_ZIP_ROUTING.md#writer-contract) for stage-specific ZIP locations.
+
+## Choose an audit
+
+Run these commands from the repository root. Use the directory containing `00_INPUT_SOURCE` for `<run-dir>`, the project export root for `<export>` and an existing writable directory for `<owner>`.
+
+| Scope | Command | Result |
+|---|---|---|
+| One managed run | `python tools/audit_output_layout.py "<run-dir>" --json` | JSON on stdout. Exit `0` for a conforming layout or `1` when the layout or manifest has findings. |
+| One project export | `python tools/audit_uniform_output_structure.py --export-root "<export>"` | JSON on stdout covering stage paths, manifests and loose artifacts. Exit `1` when `issues` contains findings. |
+| Stage and case inventory | `python tools/audit_stage_output_migration.py "<export>"` | Prints stage presence, run counts and recorded solver statuses. Add `--write --output-root "<owner>"` for a managed JSON in `02_RESULTS` and Excel workbook in `03_EXCEL`. |
+| All-module inventory | `python tools/RUN_FULL_OUTPUT_MIGRATION_AUDIT.py --export-root "<export>"` | Publishes a source-only diagnostics run. Open `02_RESULTS/00_SUMMARY.json` in the reported `audit_run`. Exit `2` flags outstanding review or inventory findings. |
+
+The stage and case inventory also accepts `Saved_Project_V156`. For that snapshot, publishing requires a separate writable owner. The project export audit supports an optional `--output` JSON path. For the all-module audit's optional SHA-256 duplicate and file-format checks, see the [output ownership and migration policy](architecture/UNIFORM_OUTPUT_STRUCTURE_20261122.md#2026-11-26--complete-local-inventory-and-optional-deep-format-audit).
+
+These audits report filesystem and manifest evidence. Solver and engineering status are recorded separately in the run manifest.
 
 ## Status vocabulary
 
@@ -46,7 +72,7 @@ do not lock the file against other processes. [Publication contract](source/comp
 
 ## Producer status
 
-The subfolder roles in the run tree are the target convention, and the audit checks only the top-level layout and the manifest, not which files sit in which subfolder.
+The one-run audit checks the top-level folders and manifest. Artifact routing and saved-result reopening are verified by the corresponding producer and reader tests.
 
 The following call sites can write through a caller-supplied directory. The calling workflow determines whether that directory already belongs to a managed run. Review the caller and saved-output readers before changing where these files land. [Current static writer and reader inventory](review/20261209_ROOT_FOLDER_REVIEW.md#current-main-recheck)
 
@@ -59,7 +85,7 @@ The following call sites can write through a caller-supplied directory. The call
 
 Managed LTHA publishes its standard workbook in `03_EXCEL` and its overview and X-only roof histories in `04_FIGURES`. CSV histories and summaries are in `02_RESULTS`. With a manually selected output directory, Module 24 still writes a standalone `LTH_<limit state>_<scope>_<stamp>` folder. The review ZIP reads both formats. [Module 24 guide](programs/14_LINEAR_TIME_HISTORY.md)
 
-Old outputs stay where they are; the audit tool reports them as non-conforming rather than moving them.
+The export audits report legacy tree presence and loose artifacts. Historical files remain at their recorded paths so existing readers can still find them.
 
 The repository's `archive/` stores preserved launchers and release records. The shared case creator refuses new run output inside it. Use a separate export or diagnostics owner when generating a new report from archived evidence. [Repository archive index](../archive/README.md)
 

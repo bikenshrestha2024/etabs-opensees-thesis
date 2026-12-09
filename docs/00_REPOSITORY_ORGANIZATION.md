@@ -62,7 +62,7 @@ implementations only after comparing callers, input/output contracts and tests.
 
 ## Output-folder standard
 
-- [OUTPUT_FOLDER_STANDARD.md](OUTPUT_FOLDER_STANDARD.md): the run tree, status vocabulary and findings locations. `python tools/audit_output_layout.py RUN_DIR [--json]` checks one run read-only ([guide](source/tools/audit_output_layout.py.md)). A layout pass is not engineering acceptance; four ad hoc producers are listed there and not migrated.
+- Use the [output-folder standard](OUTPUT_FOLDER_STANDARD.md) to find artifacts, check run status and identify producers that use caller-owned paths. Its [audit commands](OUTPUT_FOLDER_STANDARD.md#choose-an-audit) cover single runs, project exports, stage inventories and all-module inventories.
 
 ## Literature-to-code map and damped-outrigger gap register
 

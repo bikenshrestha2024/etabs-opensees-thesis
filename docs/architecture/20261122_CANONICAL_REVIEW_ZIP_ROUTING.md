@@ -17,7 +17,7 @@
 | LTHA/NLTHA manual evidence review | `02_RESULTS/Review_ZIPs` | Source-run `07_EXPORT_ZIP/<Linear or Nonlinear>_Time_History_*.zip` |
 | Native ETABS EQX/EQY/P-Delta extractor | ZIP alongside new native result folder | Selected native-result `07_EXPORT_ZIP/<audit-name>_UPLOAD.zip` |
 
-**Modal:** A solved modal report is not automatically compressed. If no export action was invoked, `04_MODAL/.../<run>/07_EXPORT_ZIP` may remain empty **without indicating solver failure**. Its saved eigen CSV/JSON/XLSX should be in `02_RESULTS/03_EXCEL/04_FIGURES`. The shared manual organized exporter may create a Modal ZIP when the user explicitly selects that evidence.
+**Modal:** A manual export from a compact `04_MODAL/RUNS/<state>/<run-id>` run writes the ZIP to the stage's `04_MODAL/07_EXPORT_ZIP`. A case-nested Modal run uses its case-local `07_EXPORT_ZIP`. Saved eigen results and figures remain in the selected run's `02_RESULTS`, `03_EXCEL` and `04_FIGURES`. Check the run manifest for solver status regardless of whether a ZIP was requested. [Run layout and artifacts](../OUTPUT_FOLDER_STANDARD.md#find-saved-artifacts)
 
 **Legacy outside-case or imported output:** if no `00_INPUT_SOURCE/CASE_MANIFEST.json` exists, the selected folder keeps an isolated `07_EXPORT_ZIP` child. An explicitly selected named subsection *already inside* `07_EXPORT_ZIP` is preserved. A symlinked destination is refused. No archive is written to an unrelated run via filename/model-label guessing.
 

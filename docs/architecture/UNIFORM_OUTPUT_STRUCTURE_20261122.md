@@ -59,21 +59,18 @@ structural equivalence. Stage-specific auxiliary directories remain distinct.
 | Logs | Time-stamped workflow/solver logs in `01_LOGS` |
 | Navigation | Canonical indices and registries; do not duplicate or silently overwrite historical sources |
 
-**Current implementation scope:** the ETABS beam-force GUI producer has
-been redirected to the shared contract. Other active producers already
-using `create_case_run` retain their behavior. Remaining historical or
-bespoke writers are **not** restructured automatically: native result
-consumers may rely on their existing paths. Any migration must update
-writers, readers, saved references and regression tests together.
+The ETABS beam-force GUI uses the shared contract. The [output-folder standard](../OUTPUT_FOLDER_STANDARD.md#producer-status) tracks managed and caller-owned producers. Any migration must update writers, readers, saved references and regression tests together. Historical files stay at their recorded paths for native consumers.
 
 ## Metadata-only audit
 
 ```powershell
-python tools/audit_uniform_output_structure.py --export-root "D:\Thesis Opensees\ETABS 11-22-2026" --output "D:\Thesis Opensees\ETABS 11-22-2026\09_SOFTWARE_DIAGNOSTICS\output_structure_audit.json"
+python tools/audit_uniform_output_structure.py --export-root "<export>"
 ```
 
+The command prints JSON and exits `1` when the report contains issues. Use `--output` with a path inside the export to save the JSON. The [audit command guide](../OUTPUT_FOLDER_STANDARD.md#choose-an-audit) explains the available scopes and publication paths.
+
 Reports stage presence, case-manifest validity, historical path presence,
-noncanonical or incomplete run directories, loose root-level **and stage-level** CSV/JSON/Excel/ZIP/plot artifacts requiring ownership review, and recorded engineering
+manifest findings in discovered runs, loose root-level **and stage-level** CSV/JSON/Excel/ZIP/plot artifacts requiring ownership review, and recorded engineering
 status. It **never** relocates files, interprets solver equations, reads
 source XLSX/EDB contents, or changes analysis files. Private names/paths
 are not published to GitHub automatically. An explicit local execution
@@ -83,8 +80,10 @@ The uniform output audit and the stage migration audit share the same run
 discovery. Both read current compact and historical case-nested runs from a
 mixed export, flag missing manifests at the expected run path and reject linked
 run paths. Manifest copies inside results and snapshots remain artifacts.
-Selecting a descendant of a stage's `RUNS` tree preserves that stage's export
-owner even when a case or artifact name matches another stage or a legacy folder.
+Pass the original export root to the project export audit. When the stage
+migration audit resolves a nested selection, a descendant of a stage's `RUNS`
+tree retains that stage's export owner even when a case or artifact name
+matches another stage or a legacy folder.
 
 ## Unresolved production-wide migration gates
 
@@ -135,20 +134,17 @@ The complete owner matrix can be generated with:
 python tools/audit_output_writer_reader_pairs.py --repo . --report-dir "audit/output_pairs" --fail-on-parse
 ```
 
-The canonical read-only all-module Windows audit is:
+The all-module audit reads the source export and publishes a local report.
 
 ```powershell
-python tools/RUN_FULL_OUTPUT_MIGRATION_AUDIT.py --export-root "D:\\Thesis Opensees\\ETABS 11-22-2026"
+python tools/RUN_FULL_OUTPUT_MIGRATION_AUDIT.py --export-root "<export>"
 ```
 
 That command inventories all active code, all nested real output-file
 metadata, canonical/legacy run manifests and stage ownership; it publishes a
 new source-only report under
 `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/ALL_MODULE_OUTPUT_MIGRATION_AUDIT/<run-id>/02_RESULTS`.
-The tool does **not** silently copy, delete, migrate or rewrite existing
-artifacts and does **not** run ETABS/OpenSees. The return code is 2 while
-producer-consumer evidence or layout acceptance remains open; this is
-intentional, not a completed migration flag.
+Existing artifacts stay at their recorded paths. The command exits `2` when producer or consumer review is required or when the inventory finds layout, ownership, file evidence or scan issues. The report records `engineering_acceptance` separately.
 
 `components/validation/etabs_comparison.py` now discovers native
 GRAVITY/ESM/MODAL/MRSM/LTHA/NLTHA stage roots as well as the historical
