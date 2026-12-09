@@ -6175,6 +6175,24 @@ _B7 = (
 for _k, _val, _u, _loc, _m in _B7:
     _add("baker2007." + _k, _val, _u, "L164", "Baker 2007 " + _loc, _DP + _m)
 
+# ------------------------------------------------------------------ Task 18 (2026-12-09): modelling values read from L140 and L145 (uploaded 20-paper batch)
+# REFERENCE ONLY (SOURCE_CHECKED). No model default changed. L140 modelling passage (Sect. 3) and L145 Sect. 2-3 read as text; other sections not read.
+for _k, _v, _u, _loc, _m in (
+        ("odabasi2021.damping.modal", 0.025, "1", "Odabasi et al. 2021 Sect. 3 (modelling)", "modal damping ratio applied to all computed modes of the OpenSees archetypes"),
+        ("odabasi2021.damping.rayleigh", 0.0025, "1", "Odabasi et al. 2021 Sect. 3 (modelling)", "additional Rayleigh damping ratio at the first and second translational modes"),
+        ("odabasi2021.ip.count", 5.0, "1", "Odabasi et al. 2021 Sect. 3 (modelling)", "integration points of each force-based beam-column element"),
+        ("odabasi2021.ip.beam_nonlinear", 2.0, "1", "Odabasi et al. 2021 Sect. 3 (modelling)", "end integration points of a beam that carry nonlinear fiber sections (inner three stay elastic)"),
+        ("donaire2026.damping.total", 0.05, "1", "Donaire-Avila et al. 2026 Sect. 2", "Rayleigh equivalent viscous damping ratio of the 6-storey RC frame (prEN 1998-1-2:2025, buildings up to 30 m)"),
+        ("donaire2026.damping.inherent", 0.02, "1", "Donaire-Avila et al. 2026 Sect. 2", "inherent part of the 5 percent; the rest stands for soil-structure interaction not modelled"),
+        ("donaire2026.solver.tol", 1e-5, "1", "Donaire-Avila et al. 2026 Sect. 2", "convergence tolerance of the energy-increment test used with HHT integration"),
+        ("donaire2026.fck", 25.0, "MPa", "Donaire-Avila et al. 2026 Sect. 2", "characteristic concrete cylinder strength of the frame"),
+        ("donaire2026.fyk", 500.0, "MPa", "Donaire-Avila et al. 2026 Sect. 2", "characteristic reinforcement yield strength"),
+        ("donaire2026.fym_factor", 1.15, "1", "Donaire-Avila et al. 2026 Sect. 2", "mean yield strength fym = 1.15 fyk"),
+):
+    _add(_k, _v, _u, "L140" if _k.startswith("odabasi") else "L145", _loc, _DP + _m)
+_add("odabasi2021.mass.live_share", 0.25, "1", "L140", "Odabasi et al. 2021 Sect. 3 (modelling)", _DD + "L140 takes seismic mass and static load as dead plus 25 percent of the code live load; the thesis full gravity benchmark is 1.0 D + 1.0 L and its seismic weight follows NBC 105:2025 Table 5-1, so this share is not adopted")
+_add("donaire2026.stiffness.cracked_ratio", (1.25 / 1.53) ** 2, "1", "L145", "Donaire-Avila et al. 2026 Sect. 3 (T1 1.25 s to 1.53 s after gravity)", _DF + "(1.25/1.53)^2 = 0.667, reproduces the printed 66 percent loss of the initial lateral stiffness")
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.
