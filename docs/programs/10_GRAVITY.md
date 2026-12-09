@@ -43,6 +43,7 @@ The command defaults to one gravity increment and accepts `--steps` for an incre
 - `02_GRAVITY/RUNS/<model>` owns the solved results, comparisons and uploads for that builder. `02_GRAVITY/RUNS/VERIFIED_NATIVE_WALL_EDGE` owns the verified mesh reruns and their batch comparison.
 - `00_INDEXES/LATEST_GRAVITY_UPLOAD.txt` in each gravity workspace points to the current evidence ZIP. Repeated exports reuse a checked package unless the material evidence changes. The pointer is updated after the folder and ZIP publish successfully. Processing sidecars remain with the original cases. [Gravity evidence output contract](../source/components/gravity/comparison_bundle.py.md)
 - For existing outputs, the storage audit counts hard-linked paths separately from stored copies. The Windows maintenance command can compact eligible independent duplicates in place and records the allocation saved. [Gravity storage maintenance](../source/tools/compact_gravity_storage.py.md)
+- The V141 worked example contains an earlier slab load-path workbook with a 0.30 live-load gravity factor and a global balance summary. Its archive audit records the formula checks and which sheets are missing from the validation note or workbook. [V141 archive audit](../source/tools/audit_v141_worked_example_archive.py.md)
 
 ### Add ETABS analysis Excel lots
 
