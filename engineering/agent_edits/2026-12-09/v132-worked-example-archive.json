@@ -1,0 +1,16 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T00:53:42Z",
+  "baseline": "7958cf9c7efb775afa6327f1b4cc7fb61be0b973",
+  "branch": "fix/20261209-v132-worked-example-archive",
+  "target_folder": "Worked_Example_V132",
+  "findings": [
+    "All 165 release artifacts verify, including three centralized Excel workbooks. The ULS ESM log sidecar reports 3036 bytes versus 3905 release bytes.",
+    "Both archived modal caches contain 40 modes and both MRSM result bundles contain six cases with 25 stories each. The archived ESM applicability remark limits use to reference comparison.",
+    "The applied gravity ledger reconciles by level. The archived synthetic XY and YX motions represent a preliminary setup check and the two referenced histories are absent.",
+    "The optional standard diagnostics case publishes an index or checked copies. Original archive files and release/case model data remain byte-identical in Git."
+  ],
+  "physical_model_preflight": "AGENTS.md, engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md and .agents/skills/etabs-opensees-read-first/SKILL.md checked. 32 physical supports and 44 wall mesh points, full 1.0D + 1.0L gravity, and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. Source-only archive checks. The historical EDB and identical runtime are unavailable for native replay."
+}

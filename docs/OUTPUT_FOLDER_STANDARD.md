@@ -76,6 +76,8 @@ The Lu wall archive audit can publish a fresh `09_SOFTWARE_DIAGNOSTICS/RUNS/SOUR
 
 The short wall results audit can publish a fresh `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/WALL_RESULTS_ARCHIVE/` case. The viewer can reopen the original report from the managed case root or `02_RESULTS`. [Wall results archive audit](source/tools/audit_wall_results_archive.py.md)
 
+The V132 worked example audit publishes a fresh `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/WORKED_EXAMPLE_V132_ARCHIVE/` case. Choose a verified index or copies of the release evidence. The index records workbook locations, processing warnings and the scope of the synthetic time-history summary. [V132 archive audit](source/tools/audit_worked_example_archive.py.md)
+
 ## Canonical `07_EXPORT_ZIP` owner (2026-11-22)
 
 New local review ZIPs use the owning `07_EXPORT_ZIP` destination. Compact Modal runs use the stage folder's ZIP destination. Historical Modal runs use their case-local destination. Gravity, mesh diagnostics, ESM, MRSM, LTHA, NLTHA and independent native checks follow their existing stage or run publication contracts. See the [cross-module migration and security contract](architecture/20261122_CANONICAL_REVIEW_ZIP_ROUTING.md).
