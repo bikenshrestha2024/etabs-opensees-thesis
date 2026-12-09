@@ -1,0 +1,23 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "baseline": "085af45eb2fb9a3eb562762a5df2310db3fa85c7",
+  "scope": "Discover the newest applicable canonical or selected historical ESM batch receipt when the ETABS-linked calculation completes after the direct run. Keep exact case and limit-state bindings for shared receipts.",
+  "source_owner": "components/equivalent_static/etabs_linked_excel.py::publish_route_comparison",
+  "batch_status_owner": "components/equivalent_static/organized_exports.py::esm_batch_status_root",
+  "changed_paths": [
+    "components/equivalent_static/etabs_linked_excel.py",
+    "docs/source/components/equivalent_static/etabs_linked_excel.py.md",
+    "engineering/agent_edits/2026-12-09/esm-route-batch-readback.json",
+    "tests/test_esm_single_output_owner_20261123.py"
+  ],
+  "physical_model_contract": "CHECKED",
+  "verification": {
+    "red": "Route regressions against baseline implementation: two failures confirmed canonical batch was missed and a newer failed canonical batch could be bypassed by an older successful historical receipt. A first receipt-discovery patch also failed focused cases for an unrelated newer SLS receipt masking ULS and an unbound shared receipt falling through.",
+    "green": "32 tests and 13 subtests passed across output ownership, legacy/canonical split, runner identity, review routing and ESM adapter suites.",
+    "native_windows_etabs_excel": "NOT_RUN",
+    "engineering_acceptance": "NOT_VERIFIED"
+  },
+  "recorded_utc": "2026-12-09T02:01:50.465654+00:00"
+}
