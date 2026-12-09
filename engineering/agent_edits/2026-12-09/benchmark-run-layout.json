@@ -1,0 +1,24 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T11:17:00Z",
+  "baseline": "1040f1b2c1c01a0bc7b25b4b4ae8fefd310fcbc2",
+  "branch": "fix/20261209-benchmark-run-layout",
+  "target_folder": "benchmarks",
+  "source": {
+    "path": "benchmarks/elCentro.at2",
+    "sha256": "297190a4c6058a547638928889d67b11748b8e87f89d9aea8d991338807eca04",
+    "samples": 1559,
+    "record_dt_s": 0.02,
+    "first_sample_g": 0.0063
+  },
+  "findings": [
+    "Module 15 allocated ad hoc flat Demo folders. The GUI and CLI output-root route now share a managed SOURCE_ONLY diagnostics run with status, a live log and a comparison published after the figures.",
+    "The saved-history reader accepts the managed root or 02_RESULTS and retains flat and archived readback. New writes from the suite refuse the bundled input folder.",
+    "OpenSeesPy 3.8.0.0 replayed the bundled record in both the original flat and new managed layouts. Each of the two response CSVs was byte-identical, with 12465 rows through 31.16 s. The non-timing summary fields matched.",
+    "The bundled source begins at 0.00630 g and is used for the isolated teaching demonstration."
+  ],
+  "verification": "88 focused tests and 174 subtests passed. The strict active repository audit and a real managed run layout audit passed. Archived V137 readback, failed-run retention and absent-manifest gating were checked.",
+  "physical_model_preflight": "Read-first contract checked. 32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. Native solver execution covered the isolated teaching portal. Windows GUI and thesis building engineering acceptance remain unverified."
+}

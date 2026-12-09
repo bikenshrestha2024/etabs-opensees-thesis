@@ -1,5 +1,6 @@
 """Software-only literature demo evidence and exact interpolation regression."""
 import hashlib
+import json
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -7,6 +8,7 @@ import numpy as np
 import pytest
 
 from components.nonlinear_time_history import literature_demo as demo
+from tools.audit_output_layout import audit_run_layout
 
 
 @pytest.mark.parametrize('header,body',[
@@ -121,6 +123,71 @@ def test_saved_history_only_prepublication_exports_remain_viewable(tmp_path):
     for elastic in (True, False):
         _write_case_fixture(tmp_path, elastic)
     assert demo.read_saved_histories(tmp_path) == ([{'time_s': 0., 'roof_ux_m': 0.}],) * 2
+
+
+def test_managed_demo_routes_artifacts_and_reopens_either_selection(tmp_path, monkeypatch):
+    record = tmp_path / 'record.at2'
+    record.write_text('NPTS=2, DT=.02 SEC\n0 1\n')
+
+    def solve(record, folder, elastic, dt, factor, log, *, record_data):
+        _write_case_fixture(folder, elastic)
+        log('test case completed')
+        return [], {'source_record_sha256': record_data[2]}
+
+    monkeypatch.setattr(demo, 'single', solve)
+    _stub_figure(monkeypatch)
+    run = demo.run_managed_suite(record, tmp_path)
+    assert run.parent.name == 'LITERATURE_PORTAL'
+    assert audit_run_layout(run)['ok']
+    manifest = json.loads((run / '00_INPUT_SOURCE/CASE_MANIFEST.json').read_bytes())
+    assert manifest['solver_status'] == 'COMPLETED_SOLVER_ONLY'
+    assert manifest['structural_acceptance'] == 'NOT_VERIFIED'
+    assert (run / '00_INPUT_SOURCE/Literature_RC_Profile.json').is_file()
+    assert (run / '04_FIGURES/RC_Linear_Nonlinear_Comparison.pdf').is_file()
+    assert 'test case completed' in (run / '01_LOGS/Demo_Run.log').read_text()
+    report = json.loads((run / '05_COMPARISONS/Demo_Comparison.json').read_bytes())
+    assert report['linear']['source_record_sha256'] == hashlib.sha256(record.read_bytes()).hexdigest()
+    expected = ([{'time_s': 0., 'roof_ux_m': 0.}],) * 2
+    assert demo.read_saved_histories(run) == demo.read_saved_histories(run / '02_RESULTS') == expected
+    with pytest.raises(FileExistsError, match='flat output inside a managed'):
+        demo.run_suite(record, run / '03_EXCEL')
+    (run / '00_INPUT_SOURCE/CASE_MANIFEST.json').unlink()
+    with pytest.raises(ValueError, match='comparison is incomplete'):
+        demo.read_saved_histories(run / '02_RESULTS')
+
+
+def test_managed_demo_failure_keeps_log_and_refuses_partial_results(tmp_path, monkeypatch):
+    record = tmp_path / 'record.at2'
+    record.write_text('NPTS=2, DT=.02 SEC\n0 1\n')
+
+    def solve(record, folder, elastic, *args, **kwargs):
+        if not elastic:
+            raise RuntimeError('failed demo increment')
+        _write_case_fixture(folder, elastic)
+        return [], {}
+
+    monkeypatch.setattr(demo, 'single', solve)
+    with pytest.raises(RuntimeError, match='failed demo increment'):
+        demo.run_managed_suite(record, tmp_path)
+    manifest_path, = tmp_path.rglob('CASE_MANIFEST.json')
+    run = manifest_path.parents[1]
+    assert json.loads(manifest_path.read_bytes())['solver_status'] == 'FAILED'
+    assert 'RuntimeError: failed demo increment' in (run / '01_LOGS/Demo_Run.log').read_text()
+    assert (run / '02_RESULTS/elastic_initial_tangent_history.csv').is_file()
+    assert not (run / '05_COMPARISONS/Demo_Comparison.json').exists()
+    with pytest.raises(ValueError, match='comparison is incomplete'):
+        demo.read_saved_histories(run)
+
+
+def test_benchmarks_remains_an_input_directory(monkeypatch):
+    owner = Path(__file__).resolve().parents[1] / 'benchmarks'
+    mkdir = Mock(side_effect=AssertionError('input directory must stay read-only'))
+    monkeypatch.setattr(Path, 'mkdir', mkdir)
+    with pytest.raises(ValueError, match='benchmark input'):
+        demo.run_suite(owner / 'elCentro.at2', owner / 'flat-demo')
+    with pytest.raises(ValueError, match='benchmark input'):
+        demo.run_managed_suite(owner / 'elCentro.at2', owner)
+    mkdir.assert_not_called()
 
 
 def test_suite_uses_one_record_snapshot(tmp_path,monkeypatch):

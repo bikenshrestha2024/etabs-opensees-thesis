@@ -30,6 +30,14 @@ for diagnosis if final publication fails. The saved-history loader requires all
 suite artifacts for folders carrying the run marker. It also supports older
 history-only exports. [Bundled benchmark](../../../../benchmarks/README.md)
 
+Module 15 and CLI `--output-root` use the managed diagnostics case. The
+manifest records the source script digest and `COMPLETED_SOLVER_ONLY` after the
+case histories and summaries, figures, log and final comparison publish.
+Failure and interruption retain the log with the exception traceback. The
+viewer gates managed cases on the manifest and expected artifacts. The legacy
+`--out` option keeps the flat format in a separate fresh folder. Both routes
+protect the bundled benchmark input directory. [Output standard](../../../OUTPUT_FOLDER_STANDARD.md)
+
 
 ## 2026-12-05 — exact motion snapshot, record preflight and response grid reuse
 
