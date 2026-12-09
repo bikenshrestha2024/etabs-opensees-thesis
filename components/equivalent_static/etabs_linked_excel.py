@@ -357,14 +357,49 @@ def publish_route_comparison(output, export_dir, verify_result, *, scripts=None)
 
     output=Path(output)
     if scripts is None:
-        batches=list((output/"ESM_Runner_Status").glob("*/CASE_STATUS.json"))
-        if not batches:
+        from components.equivalent_static.organized_exports import (
+            _exact_calculation_roots, esm_batch_status_root,
+        )
+        from components.inputs.export_mirror import is_linked_path, require_unlinked_export_path
+        from components.inputs.output_layout import export_root_for
+
+        selected = require_unlinked_export_path(output).resolve()
+        export = export_root_for(require_unlinked_export_path(export_dir))
+        canonical = esm_batch_status_root(export, selected)
+        historical = selected / "ESM_Runner_Status"
+        case_roots = _exact_calculation_roots(selected)
+        batches = [
+            receipt
+            for directory in dict.fromkeys((canonical, historical))
+            if not is_linked_path(directory.parent) and not is_linked_path(directory)
+            for receipt in directory.glob("*/CASE_STATUS.json")
+            if not is_linked_path(receipt.parent) and not is_linked_path(receipt) and receipt.is_file()
+        ]
+        for batch in sorted(batches, key=lambda path: (path.stat().st_mtime_ns, str(path)), reverse=True):
+            records = json.loads(batch.read_text(encoding="utf-8-sig"))
+            if not isinstance(records, list) or not records or any(not isinstance(row, dict) for row in records):
+                raise ValueError("latest OpenSees Direct batch is incomplete")
+            shared = batch.parent.parent != historical
+            if shared:
+                # A project-wide receipt needs a case binding. Keep an entire
+                # mixed-state batch together when one of its runners matches.
+                paths = [row.get("runner_path") for row in records]
+                if any(not isinstance(path, str) or not Path(path).is_absolute() for path in paths):
+                    raise ValueError("latest OpenSees Direct batch is incomplete or lacks a bound runner path")
+                runners = [Path(path) for path in paths]
+                if not any(runner.parent in case_roots for runner in runners):
+                    continue
+                runners = [require_unlinked_export_path(runner).resolve() for runner in runners]
+                if any(not runner.is_relative_to(export) for runner in runners):
+                    raise ValueError("OpenSees Direct batch contains a runner outside the source export")
+            if any(row["status"] != "SUCCESS" or row["return_code"] != 0 for row in records):
+                raise ValueError("latest OpenSees Direct batch is incomplete")
+            scripts = runners if shared else [
+                Path(row.get("runner_path") or output / row["case"]) for row in records
+            ]
+            break
+        else:
             raise ValueError("waiting for completed OpenSees Direct cases")
-        batch=max(batches,key=lambda p:p.stat().st_mtime_ns)
-        records=json.loads(batch.read_text(encoding="utf-8-sig"))
-        if not records or any(row["status"]!="SUCCESS" or row["return_code"]!=0 for row in records):
-            raise ValueError("latest OpenSees Direct batch is incomplete")
-        scripts=[Path(row.get("runner_path") or output/row["case"]) for row in records]
     audited=[]
     for runner in map(Path,scripts):
         evidence=verify_result(runner,export_dir)
