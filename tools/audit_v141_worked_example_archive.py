@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from components.nbc105.constants import SUPERSEDED_GRAVITY_M_S2
 from tools.run_v141_slab_benchmark import REPORT_NAME as BENCHMARK
 from tools.run_v141_slab_benchmark import _validate_report
 from tools.worked_example_archive_io import (
@@ -75,8 +76,10 @@ def _surface_formula_checks(workbook):
     pressure_loads = []
     for row_number, row in enumerate(surface, start=2):
         area_id, component, pattern, _, area, pressure, gravity_factor, mass_factor = row[:8]
+        # Compare the archived formula text using the historical constant.
+        expected_mass = f'=I{row_number}*H{row_number}/{SUPERSEDED_GRAVITY_M_S2}'
         expected = (f'=E{row_number}*F{row_number}', f'=I{row_number}*G{row_number}',
-                    f'=I{row_number}*H{row_number}/9.80665', f'=J{row_number}/4')
+                    expected_mass, f'=J{row_number}/4')
         if row[8:12] != expected:
             raise ValueError(f'Unexpected archived surface formula at row {row_number}')
         if component == 'self_weight_floor':
