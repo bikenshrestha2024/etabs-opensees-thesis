@@ -33,3 +33,10 @@ Scope of tests: synthetic direct-module import, exec-root facade, exported-runti
 ## 2026-12-05 — fresh isolated demo runs
 
 Each GUI launch validates finite positive controls, allocates a unique child directory in the selected output root, and captures the exact directory and selection in the worker completion message. Completion cannot accidentally open a different folder typed while running. Saved graph action uses the most recent successful run for the unchanged selection, or the explicitly selected folder otherwise. Existing files and historical material cards preserved by the run path; the separately invoked card-export action, saved graph validation, close/cancel lifecycle and full Tk verification remain open. GUI change source-reviewed, not exercised in local mock callback regression. Native model/EDB/workbook unavailable. [Numerical owner](../nonlinear_time_history/literature_demo.py.md).
+
+## Managed portal output
+
+The subprocess receives the selected owner and returns the exact run path
+after publication. The open and saved-graph actions use that path while the
+owner selection is unchanged. For older exports, select the saved folder.
+The PEER wall card export has its own folder picker. [Module 15 guide](../../../programs/09_LITERATURE_COMPONENT_DEMO.md)

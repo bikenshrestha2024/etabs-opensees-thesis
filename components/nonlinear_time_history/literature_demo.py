@@ -4,8 +4,10 @@ Not the selected ETABS building and not an NBC design acceptance analysis.
 [REF OpenSees documentation: primer Example 3.1 and OpenSeesPy RCFrameEarthquake (published RC portal parameters)]
 """
 from components.nbc105.constants import GRAVITY_M_S2
+from contextlib import ExitStack
 from pathlib import Path
 import json,csv,math,time,re,datetime,hashlib
+import traceback
 import numpy as np
 KIP=4.4482216152605;INCH=.0254;KSI=KIP/INCH**2;G=GRAVITY_M_S2
 SOURCES=[
@@ -21,12 +23,27 @@ PROFILE=dict(status='LITERATURE_TEACHING_EXAMPLE_NOT_PROJECT_CALIBRATION',units=
  notes='Source numerical teaching parameters, not material-code defaults. Standard g used consistently for mass and motion; all source inch/kip quantities converted once. Elastic beam retained as in source. No strain limit is interpreted as NBC acceptance.')
 
 _RUN_MARKER = '.literature_demo_run'
+_MANAGED_CASE = 'LITERATURE_PORTAL'
+_PROFILE_FILE = 'Literature_RC_Profile.json'
 _HISTORY_FILES = ('elastic_initial_tangent_history.csv', 'nonlinear_fiber_history.csv')
-_CASE_FILES = ('Literature_RC_Profile.json', *_HISTORY_FILES,
-               'elastic_initial_tangent_summary.json', 'nonlinear_fiber_summary.json')
+_CASE_FILES = (*_HISTORY_FILES, 'elastic_initial_tangent_summary.json', 'nonlinear_fiber_summary.json')
 _COMPARISON_FILE = 'Demo_Comparison.json'
-_SUITE_FILES = ('RC_Linear_Nonlinear_Comparison.png', 'RC_Linear_Nonlinear_Comparison.pdf',
-                'Demo_Run.log', _COMPARISON_FILE)
+_FIGURE_FILES = ('RC_Linear_Nonlinear_Comparison.png', 'RC_Linear_Nonlinear_Comparison.pdf')
+_LOG_FILE = 'Demo_Run.log'
+_SUITE_FILES = (*_FIGURE_FILES, _LOG_FILE, _COMPARISON_FILE)
+
+
+def _source_script():
+    return Path(globals().get('_component_source', __file__)).resolve()
+
+
+def _demo_output_folder(path):
+    from components.inputs.export_mirror import require_unlinked_export_path
+
+    folder = require_unlinked_export_path(path).resolve()
+    if folder.is_relative_to(_source_script().parents[2] / 'benchmarks'):
+        raise ValueError('Choose an output folder outside the read-only benchmark input directory.')
+    return folder
 
 def _parse_motion(text):
     """Parse a finite AT2 record without dropping invalid body tokens."""
@@ -188,17 +205,34 @@ def read_saved_histories(folder):
 
     [REF docs/source/components/nonlinear_time_history/literature_demo.py.md]
     """
-    folder = Path(folder)
-    if (folder / _RUN_MARKER).exists():
-        for name in (*_CASE_FILES, *_SUITE_FILES):
-            if not (folder / name).is_file():
-                raise ValueError(f'Demo comparison is incomplete. Missing {name}.')
-        comparison = json.loads((folder / _COMPARISON_FILE).read_text(encoding='utf-8'))
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_contract import inspect_case_manifest
+
+    folder = require_unlinked_export_path(folder).resolve()
+    run = folder.parent if folder.name == '02_RESULTS' else folder
+    manifest_path = run / '00_INPUT_SOURCE' / 'CASE_MANIFEST.json'
+    evidence = []
+    if run.parent.name == _MANAGED_CASE or manifest_path.exists() or manifest_path.is_symlink():
+        status = inspect_case_manifest(run, expected_stage='SOFTWARE_DIAGNOSTICS')
+        if not status['valid'] or status['case_id'] != _MANAGED_CASE or status['solver_status'] != 'COMPLETED_SOLVER_ONLY':
+            raise ValueError('Demo comparison is incomplete. Select a completed literature portal run.')
+        folder = run / '02_RESULTS'
+        report_path = run / '05_COMPARISONS' / _COMPARISON_FILE
+        evidence = [run / '00_INPUT_SOURCE' / _PROFILE_FILE, run / '01_LOGS' / _LOG_FILE,
+                    *(run / '04_FIGURES' / name for name in _FIGURE_FILES)]
+    elif (folder / _RUN_MARKER).exists():
+        report_path = folder / _COMPARISON_FILE
+        evidence = [folder / name for name in (_PROFILE_FILE, *_SUITE_FILES[:-1])]
+    if evidence:
+        for path in (*evidence, report_path, *(folder / name for name in _CASE_FILES)):
+            if not require_unlinked_export_path(path).is_file():
+                raise ValueError(f'Demo comparison is incomplete. Missing {path.name}.')
+        comparison = json.loads(report_path.read_text(encoding='utf-8'))
         if not isinstance(comparison, dict) or comparison.get('scope') != PROFILE['status']:
             raise ValueError('Demo comparison completion report is invalid.')
     histories = []
     for name in _HISTORY_FILES:
-        with (folder / name).open(encoding='utf-8-sig', newline='') as stream:
+        with require_unlinked_export_path(folder / name).open(encoding='utf-8-sig', newline='') as stream:
             rows = [{key: float(value) for key, value in row.items()} for row in csv.DictReader(stream)]
         if not rows:
             raise ValueError(f'Demo history has no rows: {name}')
@@ -208,38 +242,113 @@ def read_saved_histories(folder):
 
 def run_suite(record,out,dt=.0025,factor=1.,log=print):
     """[REF OpenSees documentation: primer Example 3.1; OpenSeesPy RCFrameEarthquake]"""
-    from components.inputs.export_mirror import require_unlinked_export_path
-    from components.inputs.output_contract import atomic_json, stage_new_report_bundle
-
-    out=require_unlinked_export_path(out);out.mkdir(parents=True,exist_ok=True)
-    for name in (*_CASE_FILES, *_SUITE_FILES):
+    out = _demo_output_folder(out)
+    for folder in (out, *out.parents):
+        manifest = folder / '00_INPUT_SOURCE' / 'CASE_MANIFEST.json'
+        if manifest.exists() or manifest.is_symlink():
+            raise FileExistsError('Refusing flat output inside a managed demo run: ' + str(folder))
+    out.mkdir(parents=True, exist_ok=True)
+    for name in (_PROFILE_FILE, *_CASE_FILES, *_SUITE_FILES):
         if (out/name).exists() or (out/name).is_symlink():
             raise FileExistsError('Refusing to overwrite demo evidence: '+str(out/name))
     # Cooperative writers must reserve a fresh suite directory, even after failure.
     with (out/_RUN_MARKER).open('x',encoding='utf-8') as stream:
         stream.write('Isolated teaching run; not design acceptance\n')
-    record_data=_motion_snapshot(record)
-    start=time.perf_counter();started=datetime.datetime.now().astimezone().isoformat();messages=[]
-    def notify(s):messages.append(s);log(s)
-    atomic_json(out/'Literature_RC_Profile.json', PROFILE)
-    linear,ls=single(record,out,True,dt,factor,notify,record_data=record_data);nonlinear,ns=single(record,out,False,dt,factor,notify,record_data=record_data)
-    for name in _CASE_FILES:
-        if not require_unlinked_export_path(out / name).is_file():
-            raise FileNotFoundError(f'Missing demo case output: {name}')
-    with stage_new_report_bundle(out, _SUITE_FILES) as (_, staged):
+    return _execute_suite(record, out, dt, factor, log)
+
+
+def _execute_suite(record, out, dt, factor, log, *, live_log=None):
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_contract import atomic_json, stage_new_report_bundle
+
+    managed = live_log is not None
+    inputs = out / '00_INPUT_SOURCE' if managed else out
+    results = out / '02_RESULTS' if managed else out
+    record_data = _motion_snapshot(record)
+    start = time.perf_counter()
+    started = datetime.datetime.now().astimezone().isoformat()
+    messages = []
+
+    def notify(message):
+        if managed:
+            print(message, file=live_log, flush=True)
+        else:
+            messages.append(message)
+        log(message)
+
+    atomic_json(inputs / _PROFILE_FILE, PROFILE)
+    linear, ls = single(record, results, True, dt, factor, notify, record_data=record_data)
+    nonlinear, ns = single(record, results, False, dt, factor, notify, record_data=record_data)
+    for path in (inputs / _PROFILE_FILE, *(results / name for name in _CASE_FILES)):
+        if not require_unlinked_export_path(path).is_file():
+            raise FileNotFoundError(f'Missing demo case output: {path.name}')
+    with ExitStack() as stack:
+        if managed:
+            _, comparison = stack.enter_context(stage_new_report_bundle(out / '05_COMPARISONS', (_COMPARISON_FILE,)))
+            _, figures = stack.enter_context(stage_new_report_bundle(out / '04_FIGURES', _FIGURE_FILES))
+        else:
+            _, comparison = stack.enter_context(stage_new_report_bundle(out, _SUITE_FILES))
+            figures = comparison
         fig = figure(linear, nonlinear)
-        fig.savefig(staged / _SUITE_FILES[0], dpi=160)
-        fig.savefig(staged / _SUITE_FILES[1])
+        fig.savefig(figures / _FIGURE_FILES[0], dpi=160)
+        fig.savefig(figures / _FIGURE_FILES[1])
         result = dict(scope=PROFILE['status'], started=started,
                       finished=datetime.datetime.now().astimezone().isoformat(),
                       elapsed_s=time.perf_counter()-start, linear=ls, nonlinear=ns)
-        (staged / 'Demo_Run.log').write_text(
-            '\n'.join(messages)+f'\nElapsed: {result["elapsed_s"]:.3f} s\n', encoding='utf-8')
-        atomic_json(staged / _COMPARISON_FILE, result)
+        elapsed = f'Elapsed: {result["elapsed_s"]:.3f} s'
+        if managed:
+            print(elapsed, file=live_log, flush=True)
+        else:
+            (comparison / _LOG_FILE).write_text('\n'.join(messages) + f'\n{elapsed}\n', encoding='utf-8')
+        atomic_json(comparison / _COMPARISON_FILE, result)
     return result
+
+
+def run_managed_suite(record, output_root, dt=.0025, factor=1., log=print):
+    """Publish a portal comparison using the shared diagnostics layout.
+
+    [REF docs/source/components/nonlinear_time_history/literature_demo.py.md]
+    """
+    from components.inputs.output_contract import create_case_run, record_case_status
+    from components.inputs.output_layout import existing_export_root
+    from components.shared.file_hashing import sha256_file
+
+    owner = existing_export_root(_demo_output_folder(output_root))
+    run = create_case_run(owner, 'SOFTWARE_DIAGNOSTICS', _MANAGED_CASE, state='SOURCE_ONLY',
+                          source_script_sha256=sha256_file(_source_script()))
+    record_case_status(run, 'RUNNING', message='Running the isolated literature portal benchmark.')
+    log_path = run / '01_LOGS' / _LOG_FILE
+    try:
+        with log_path.open('x', encoding='utf-8') as stream:
+            try:
+                log(f'Portal diagnostics run: {run}')
+                _execute_suite(record, run, dt, factor, log, live_log=stream)
+            except (Exception, KeyboardInterrupt):
+                traceback.print_exc(file=stream)
+                raise
+    except KeyboardInterrupt:
+        record_case_status(run, 'INTERRUPTED', message=f'Portal interrupted. See {_LOG_FILE}.')
+        raise
+    except Exception:
+        record_case_status(run, 'FAILED', message=f'Portal failed. See {_LOG_FILE}.')
+        raise
+    record_case_status(run, 'COMPLETED_SOLVER_ONLY', message='Both teaching histories and the comparison were saved.')
+    return run
+
 
 if __name__=='__main__':
     import argparse
-    parser=argparse.ArgumentParser();parser.add_argument('--record',required=True);parser.add_argument('--out',required=True);parser.add_argument('--dt',type=float,default=.0025);parser.add_argument('--factor',type=float,default=1.)
-    args=parser.parse_args();print(json.dumps(run_suite(args.record,args.out,args.dt,args.factor),indent=2))
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--record', required=True)
+    output = parser.add_mutually_exclusive_group(required=True)
+    output.add_argument('--output-root', type=Path, help='Existing owner for a standard diagnostics run')
+    output.add_argument('--out', help='Fresh directory for the legacy flat output')
+    parser.add_argument('--dt', type=float, default=.0025)
+    parser.add_argument('--factor', type=float, default=1.)
+    args = parser.parse_args()
+    if args.output_root is not None:
+        run = run_managed_suite(args.record, args.output_root, args.dt, args.factor)
+        print(json.dumps({'run_dir': str(run)}))
+    else:
+        print(json.dumps(run_suite(args.record, args.out, args.dt, args.factor), indent=2))
 
