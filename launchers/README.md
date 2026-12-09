@@ -2,6 +2,8 @@
 
 Start the workbench with [01_MAIN_GUI.py](../01_MAIN_GUI.py). The [program index](../docs/programs/00_PROGRAM_INDEX.md) lists every numbered launcher and its guide.
 
+The workbench writes its startup log to `09_SOFTWARE_DIAGNOSTICS/STARTUP_LOGS` inside the running checkout or copied runtime. If writing the log fails, the launcher reports the path and error on stderr and preserves an already-started child's nonzero status. [Workbench startup diagnostics](../docs/programs/01_MAIN_GUI.md#startup-diagnostics)
+
 From the repository root, run `python tools/run_workflow.py --list` to list stable workflow IDs and current paths. Use `python tools/run_workflow.py MODULE` with a stable ID, a current filename, or a supported filename from the [historical rename map](../docs/00_WORK_ORDER_RENAME_MAP.md).
 
 Options after `MODULE` belong to the selected launcher. Use `python tools/run_workflow.py audit_export_folders -- "-project with spaces"` when a relative export-folder name starts with a hyphen. The selected launcher keeps its usual output and exit status. [Dispatcher guide](../docs/source/tools/run_workflow.py.md)

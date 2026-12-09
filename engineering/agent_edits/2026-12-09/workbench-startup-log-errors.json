@@ -1,0 +1,17 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T16:36:24Z",
+  "baseline": "f1ae81ea5c135f94d4ffb7ff35aa273b7ba3809c",
+  "branch": "fix/20261209-workbench-startup-log-errors",
+  "target_folder": "launchers",
+  "review_scope": "Startup log I/O in the canonical workbench launcher linked from launchers/README.md, including copied runtimes.",
+  "findings": [
+    "The initial workbench log header could fail to flush after a local path had been reserved. The exception escaped the launcher and the failure did not identify the log path. On Linux, a descriptor backed by /dev/full reproduced the problem.",
+    "The launcher now reports the log path and filesystem error. If it cannot initialize the log, it preserves the previous latest pointer and exits before spawning. If closing the parent log fails after spawning, it attempts to publish the available log, waits for the child, and preserves a nonzero child status.",
+    "Both launcher guides explain the startup log location and failure handling. Startup logs continue to use the local diagnostics tree and the copied launcher continues to use standard-library imports."
+  ],
+  "verification": "The new regression failed on baseline for a flush error and for close errors after child codes 0 and 7. The repaired launcher passed the Linux ENOSPC smoke test. The focused suite passed 102 tests and 179 subtests. Strict repository navigation and numbering passed.",
+  "physical_model_preflight": "Read-first contract checked. The software change preserves 32 physical foundation supports, 44 wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. Startup tests used temporary directories and synthetic processes without native ETABS or OpenSees model execution."
+}
