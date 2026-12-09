@@ -57,6 +57,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [nepal_site_and_ssi_literature.py](nepal_site_and_ssi_literature.py)
 - [outrigger_damper_literature.py](outrigger_damper_literature.py)
 - [hazard_risk_ssi_literature.py](hazard_risk_ssi_literature.py)
+- [modelling_validation_literature.py](modelling_validation_literature.py)
 - [verified_source_values.py](verified_source_values.py)
 - [mapping_audit.py](mapping_audit.py)
 - [mapping_gui.py](mapping_gui.py)
