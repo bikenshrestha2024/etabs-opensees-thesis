@@ -6,7 +6,7 @@
 
 **Why:** producers differ (see the standard's producer table); a quick check shows which run folders are non-conforming without touching them.
 
-**How:** Python standard library plus `components.inputs.output_contract` (`RUN_SUBFOLDERS`, `inspect_case_manifest`, reused unchanged; its `issues` are passed through as `manifest_issues`). It lists the run directory with `os.scandir`, never follows symlinks (a linked run dir or entry is reported in `symlinks`), uses `pathlib` so Windows paths work, and never creates, moves or deletes anything. `ok` requires all eight subfolders as real directories, no other entry, no symlink and no manifest issue. Status is always `LAYOUT_ONLY_NOT_ENGINEERING_ACCEPTANCE`.
+The tool passes problems from `inspect_case_manifest` through as `manifest_issues`. It lists the immediate run entries with `os.scandir` and reports symlinks separately. A pass requires the directories declared for the run's layout, with no unexpected entries, linked entries or manifest issues. A compact Modal run has seven run-local directories because `07_EXPORT_ZIP` belongs to the Modal stage. Status is always `LAYOUT_ONLY_NOT_ENGINEERING_ACCEPTANCE`.
 
 **Where:** source `tools/audit_output_layout.py`; tests `tests/test_audit_output_layout.py`. CLI: `python tools/audit_output_layout.py RUN_DIR [--json]`, exit 0 if ok else 1.
 

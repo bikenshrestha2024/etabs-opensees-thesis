@@ -1,0 +1,18 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T11:47:09Z",
+  "baseline": "b83655d432d5ba9749743d76fae6d93b83ddf2de",
+  "branch": "docs/20261209-output-navigation",
+  "target_folder": "docs",
+  "review_scope": "Active output-layout, export audit and ZIP routing guides, plus an inline local-link scan of 1,238 tracked Markdown files. Semantic source checks covered the four audit commands, shared run creation, and ZIP owner resolution.",
+  "findings": [
+    "The organization guide had an outdated producer migration count. It now points to the shared output guide for current managed and caller-owned paths.",
+    "The output guide now groups artifact locations and all four audit scopes with exact CLI selections, report destinations and exit meanings. The ownership policy distinguishes export inspection from local audit publication.",
+    "The ZIP and single-run audit guides now agree on the stage-level location for compact Modal runs and the case-level location for case-nested Modal runs. The run manifest supplies the solver status independently of optional ZIP export.",
+    "Two live ledger links pointed one directory too shallow. The ledger index now links to the correct source headings and provides the current Stage 38 guide for the preserved December 1 Kobe snapshot. The original snapshot still contains its historical link."
+  ],
+  "verification": "71 focused tests and 33 subtests passed. Strict repository navigation and numbering passed. An isolated export verified both run layouts, both Modal ZIP routes, missing-manifest detection, optional export JSON, the five-sheet managed stage audit workbook and all six JSON reports from the all-module audit with review-required exit 2.",
+  "physical_model_preflight": "Read-first contract checked. 32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. This documentation review used synthetic filesystem fixtures. Private EDB and workbook hashes, project-specific ETABS/OpenSees execution, and the saved Windows exports were unavailable."
+}
