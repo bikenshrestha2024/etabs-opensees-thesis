@@ -1,0 +1,3 @@
+# 2026-12-09 Rayleigh stage decision and stage-literal classification (model label: Claude Sonnet 5.5, as stated by the session)
+
+Scope: documentation only. Base SHA 085af45 (main; direct commit, no conflict, user-approved for docs). Edited paths: docs/review/20261209_RAYLEIGH_STAGE_DECISION_AND_LITERAL_CLASSIFICATION.md, docs/review/20261209_STAGE_LITERAL_CLASSIFICATION.csv, docs/review/20261209_OUTPUT_WRITER_STAGE_PATH_REVIEW.md (erratum appended), this file. Sources: NBC 105:2025 official PDF (partial read), repo clause module. Tests: 8 Rayleigh test files (30 passed, 3 skipped); strict audit. Native ETABS/OpenSees: not run. Scientific gates: unchanged.
