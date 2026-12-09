@@ -1,0 +1,17 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T16:47:03Z",
+  "baseline": "bec9e2b1c81a2bb08bcfc728fdacc4cd36470331",
+  "integration_base": "e118660394a156ac1de979cf4acf537e470f55e4",
+  "branch": "fix/20261209-assembly-ledger-publication",
+  "target": "components/model/assembly.py and the MRSM manifest consumer",
+  "findings": [
+    "The active storey-weight reconciliation ran after writing a new model JSON and the storey masters CSV, outside the blocked-export handler. A failing rebuild could leave the previous success report and manifest beside the new files.",
+    "Assembly now reconciles the existing ledger before replacing the model JSON or either storey CSV. A mismatch records the error and traceback in the blocked report, clears the current manifest's storey references and keeps the previous files on disk. A new MRSM run rejects the blocked manifest before loading its inputs or creating an output directory.",
+    "A valid retry republishes the same filenames. Two successful synthetic comparisons using the default and opt-in linear-split conventions matched the baseline byte for byte across eight artifacts per export."
+  ],
+  "verification": "The synthetic rebuild regression failed on baseline when the ledger ValueError escaped without publishing a blocked report. The candidate passed the failed rebuild, consumer gating and successful retry regression. The focused suite passed 170 tests and 105 subtests. Strict repository numbering and navigation passed.",
+  "physical_model_preflight": "Read-first contract and wall geometry review checked. Publication order and reader gating preserve 32 physical foundations, 44 shear-wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. No project EDB, workbook, native wall or full building solve was used."
+}

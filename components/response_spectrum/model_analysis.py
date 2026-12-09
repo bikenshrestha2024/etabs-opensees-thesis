@@ -302,18 +302,20 @@ def run_model_spectrum(folder,config,output_dir):
         need independent verification. Solver completion is not code acceptance.
     """
     structural_system_rows = _validate_structural_system_rows(config)
+    folder=Path(folder).resolve();out=Path(output_dir)
+    from components.inputs.project_workbooks import require_source_state
+    require_source_state(folder,config['limit_state'])
+    manifest=json.loads((folder/'OpenSees_Export_Manifest_V118.json').read_text(encoding='utf-8-sig'))
+    if manifest.get('elastic_assembled') is False:
+        raise ValueError('Complete export is blocked. See OpenSees_Complete_Export_Report_V118.json.')
     import openseespy.opensees as ops
     from OpenSees_Complete_Export_V118 import build_complete_model
     from components.model.support_case_contract import (normalize_support_case, require_runtime_support_case, solver_reaction_support_tags)
     from NBC105_Analysis_Settings_V109 import calculate_esm
     from OpenSees_Earthquake_Analysis_NBC105_V111 import read_story_csv
     from OpenSees_Modal_Analysis_NBC105_V111 import run_nbc105_modal_audit
-    folder=Path(folder).resolve();out=Path(output_dir)
-    from components.inputs.project_workbooks import require_source_state
-    require_source_state(folder,config['limit_state'])
     out.mkdir(parents=True,exist_ok=True)
     data=json.loads((folder/'OpenSees_Complete_Model_Data_V118.json').read_text(encoding='utf-8-sig'))
-    manifest=json.loads((folder/'OpenSees_Export_Manifest_V118.json').read_text(encoding='utf-8-sig'))
     stories=read_story_csv(folder/manifest['esm_story_weight_csv']);groups=sorted(data['diaphragms'],key=lambda g:g['master_xyz'][2]);state=config['limit_state']
     overrides=folder/'OpenSees_Element_Overrides_V125.json'
     if overrides.is_file() and json.loads(overrides.read_text(encoding='utf-8-sig')).get('active'):raise ValueError('MRSM requires the elastic baseline; nonlinear replacements are unsupported.')
