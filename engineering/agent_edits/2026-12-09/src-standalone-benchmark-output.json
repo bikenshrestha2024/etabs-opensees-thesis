@@ -1,0 +1,18 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T17:05:48Z",
+  "baseline": "4b79f8252ff0881e4eca010a4849fdc903fa1ee2",
+  "integration_base": "d201c7c9f3318c30be99d7a6d1f22d308bd9a642",
+  "branch": "fix/20261209-standalone-benchmark-output",
+  "target_folder": "src",
+  "review_scope": "Standalone neutral model validation and benchmark evidence publication through its CLI. The ETABS adapter was checked for routing and import boundaries.",
+  "findings": [
+    "The old neutral model accepted unsupported fields inside node, element and load records. Native OpenSeesPy returned identical displacements and reactions for a test element with an ignored end offset while reporting a new model fingerprint.",
+    "The standalone runner now validates and fingerprints the exact supported input before creating a solver domain. Unsupported nested fields and non-finite JSON provenance fail before solver setup.",
+    "The standalone command keeps its existing flat output mode and offers --output-root for a managed diagnostics case. The model and case manifest are saved in 00_INPUT_SOURCE and completed results in 02_RESULTS. Each run retains its own inputs and outcome on success, analytical failure, solver failure or interruption."
+  ],
+  "verification": "The focused suite passed 72 tests and 156 subtests. A real OpenSeesPy two-node run passed in both output modes with byte-identical model and result files, matching hashes and a conforming managed layout. Strict repository numbering and navigation passed.",
+  "physical_model_preflight": "Read-first contract checked. This isolated change preserves 32 physical foundations, 44 shear-wall mesh points, full 1.0D plus 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight in the thesis model.",
+  "native_acceptance": "Native OpenSeesPy was exercised only for the synthetic two-node benchmark. Native ETABS conversion and full-building equivalence remain NOT_VERIFIED."
+}

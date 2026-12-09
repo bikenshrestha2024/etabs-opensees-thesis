@@ -28,6 +28,12 @@ def _numeric_vector(value,n,context):
         raise ValueError(context+" must be a finite numerical vector")
     return [float(v) for v in value]
 
+def _reject_unrecognized_fields(record, expected, context):
+    unknown = record.keys() - expected
+    if unknown:
+        fields = ", ".join(sorted(map(repr, unknown)))
+        raise ValueError(f"Unsupported {context} fields: {fields}")
+
 def validate_model(data):
     """Validate a minimal benchmark contract; unsupported capabilities fail closed."""
     if not isinstance(data,dict):raise ValueError("Neutral model must be a mapping")
@@ -49,6 +55,7 @@ def validate_model(data):
     ids=set();coords={};fixed=0
     for i,node in enumerate(nodes):
         if not isinstance(node,dict):raise ValueError("Invalid node record")
+        _reject_unrecognized_fields(node, {"tag", "xyz", "fixity"}, "node")
         tag=node.get("tag")
         if not isinstance(tag,int) or isinstance(tag,bool) or tag<=0 or tag in ids:
             raise ValueError("Duplicate or invalid node tag")
@@ -62,6 +69,7 @@ def validate_model(data):
     element=elements[0]
     if not isinstance(element,dict):
         raise ValueError("Element must be a mapping")
+    _reject_unrecognized_fields(element, {"tag", "nodes", "type", "section", "vecxz"}, "element")
     if element.get("type")!="elasticBeamColumn3D":
         raise ValueError("Unsupported element type; no shell/wall/device substitution")
     ends=element.get("nodes")
@@ -89,6 +97,7 @@ def validate_model(data):
     for load in loads:
         if not isinstance(load,dict):
             raise ValueError("Nodal load must be a mapping")
+        _reject_unrecognized_fields(load, {"node", "force"}, "nodal load")
         load_tag=load.get("node")
         if type(load_tag) is not int or load_tag not in ids:
             raise ValueError("Nodal load references unknown integer node tag")
@@ -102,8 +111,11 @@ def validate_model(data):
 
 def model_sha256(data):
     validate_model(data)
-    return hashlib.sha256(json.dumps(data,sort_keys=True,separators=(",",":"),
-                                     allow_nan=False).encode("utf-8")).hexdigest()
+    try:
+        payload = json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Neutral model must be representable as finite JSON") from exc
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 def cantilever_example():
     """One axial-gravity elastic column: analytical Uz = -P*L/(A*E)."""

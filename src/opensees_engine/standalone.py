@@ -5,10 +5,10 @@ The currently working full-building analyses remain in components/.
 """
 from __future__ import annotations
 import math
-from src.thesis_core.neutral_model import validate_model,model_sha256
+from src.thesis_core.neutral_model import model_sha256
 
 def run_standalone(data,ops=None):
-    validate_model(data)
+    digest = model_sha256(data)
     if ops is None:
         import openseespy.opensees as ops
     # An independent domain; no ETABS project, saved EDB, or source arrays.
@@ -70,7 +70,7 @@ def run_standalone(data,ops=None):
                              for part in contributions))
     if max(abs(value) for value in moment_residual)>1e-6*moment_scale:
         raise RuntimeError("Global moment equilibrium FAILED")
-    return {"schema":"standalone-ops-benchmark-v1","model_sha256":model_sha256(data),
+    return {"schema":"standalone-ops-benchmark-v1","model_sha256":digest,
             "status":"NUMERICALLY_CONVERGED_ONLY",
             "etabs_equivalence":"NOT_APPLICABLE",
             "full_building_validation":"NOT_PERFORMED",
