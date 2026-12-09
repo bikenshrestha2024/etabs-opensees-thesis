@@ -2,7 +2,10 @@
 import unittest,tempfile,json,sys,math
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-import openseespy.opensees as ops
+try:
+    import openseespy.opensees as ops
+except ModuleNotFoundError:  # software-only machines (no OpenSeesPy): skip, do not fail collection
+    raise unittest.SkipTest("openseespy is not installed")
 from OpenSees_Timing_V130 import timed_outputs
 from OpenSees_Model_Audit_V130 import check_kinematics
 

@@ -12,7 +12,10 @@ from OpenSees_Complete_Export_V118 import (
     prepare_complete_export,build_complete_model,autoselect_inputs,
     _area_property,_consistent_segment_load,_basis,_validate_insertion_point,
 )
-import openseespy.opensees as ops
+try:
+    import openseespy.opensees as ops
+except ModuleNotFoundError:  # software-only machines (no OpenSeesPy): skip, do not fail collection
+    raise unittest.SkipTest("openseespy is not installed")
 
 
 class CompleteExportTests(unittest.TestCase):
