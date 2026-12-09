@@ -1,0 +1,46 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "base_commit": "085af45eb2fb9a3eb562762a5df2310db3fa85c7",
+  "branch": "review/nltha-delivery-archive-readback",
+  "session_mode": "SOFTWARE_ONLY",
+  "scope": "Follow up the output writer and reader review with bounded result-discovery corrections and a pinned legacy-reference ledger.",
+  "preflight": {
+    "read_first_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_comparison": "GRAVITY_1.0D_1.0L including assigned roof live load",
+    "seismic_weight": "NBC 105:2025 section 5.2, Table 5-1",
+    "private_source_edb_and_workbook": "UNAVAILABLE"
+  },
+  "review_scope": {
+    "ownership_audit": "485 files, 1375 possible writes, 33 legacy-reference file candidates, 0 contract violations, 0 parse errors",
+    "legacy_marker_coverage": "33 of 33 candidates and 95 marker occurrences, cited ranges only",
+    "roles": {
+      "reader_or_discovery": 19,
+      "writer_or_destination_routing": 7,
+      "label_or_metadata": 12,
+      "audit": 8
+    },
+    "ledger": "docs/review/ledger/20261209_OUTPUT_LEGACY_REFERENCES.csv",
+    "prior_evidence": "docs/review/20261209_OUTPUT_WRITER_STAGE_PATH_REVIEW.md"
+  },
+  "workbook_readback": {
+    "owner": "tools/build_thesis_delivery_workbook.py",
+    "base_blob": "9252e537ba1840c50566ce7affba82b9f53ccc9c",
+    "writer": "components/nonlinear_time_history/direct_existing_model.py",
+    "archive_verifier": "components/nonlinear_time_history/lot_comparison.py",
+    "observed_failure": "A stale same-name sibling 07_EXPORT_ZIP copy hid a digest-matching archive in the run root.",
+    "red": "test_private_workbook_finds_receipt_matching_zip_after_stale_copy failed with VERIFICATION_FAILED in the generated XLSX.",
+    "green": "131 passed and 172 subtests passed for the lot comparison, workbook, full-duration verification, direct NLTHA and Stage 38 navigation test files.",
+    "independent_diff_review": "Approved candidate ordering, evidence-root restriction, reuse of source and XY/YX verification, and no mutation of fixture evidence. Three focused workbook tests passed."
+  },
+  "local_full_suite_after_workbook_fix": {
+    "result": "4655 passed, 16 skipped, 5 deselected and 3025 subtests passed. Two TkAgg imports failed before assertions on Cloud CPython 3.12.14 with Tcl 9.",
+    "compatible_tcl_replay": "Both tests passed on system CPython 3.13.5 and Tcl/Tk 8.6, with 4 subtests passed."
+  },
+  "native_windows": "NOT_RUN",
+  "engineering_acceptance": "NOT_VERIFIED",
+  "open_evidence": "The private source-matched Kobe transfer, paired full Windows results and new paper inputs were unavailable. The gravity preload output migration still needs its native and isolated-runtime consumers traced and tested."
+}
