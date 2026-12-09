@@ -17,8 +17,9 @@ class FvdAlphaBracket(unittest.TestCase):
         self.assertAlmostEqual(v.value("altieri2018.force_reduction.alpha03_vs_1"), 0.30)
         self.assertAlmostEqual(v.value("altieri2018.target_pf"), 0.10)
 
-    def test_tan_example_exponent_inside_bracket(self):
-        self.assertTrue(ml.alpha_in_fvd_bracket(v.value("tan2014.alpha.example")))
+    def test_bracket_membership(self):
+        self.assertTrue(ml.alpha_in_fvd_bracket(0.5))
+        self.assertTrue(ml.alpha_in_fvd_bracket(0.3) and ml.alpha_in_fvd_bracket(1.0))
         self.assertFalse(ml.alpha_in_fvd_bracket(1.2))
         self.assertFalse(ml.alpha_in_fvd_bracket(0.2))
 
@@ -67,3 +68,16 @@ class GravitySeismicSeparation(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NbcEditionInCode(unittest.TestCase):
+    """The repo uses NBC 105:2025 only. 2020-edition text may remain solely as labelled provenance of values a paper quoted."""
+    ALLOWED = {"verified_source_values.py", "nepal_site_and_ssi_literature.py"}
+
+    def test_no_active_code_cites_the_2020_edition(self):
+        import re
+        root = pathlib.Path(__file__).resolve().parents[1] / "components"
+        pat = re.compile(r"NBC\s*105\s*[:(\- ]\s*2020|NBC105-2020|NBC_105_2020")
+        offenders = [str(p.relative_to(root)) for p in root.rglob("*.py")
+                     if p.name not in self.ALLOWED and pat.search(p.read_text(encoding="utf-8", errors="ignore"))]
+        self.assertEqual(offenders, [])

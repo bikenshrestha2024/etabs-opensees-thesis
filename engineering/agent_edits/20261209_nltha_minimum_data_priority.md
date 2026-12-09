@@ -20,3 +20,10 @@ No paper read in full. The repo default damping was only compared with the paper
 - `components/sections/modelling_validation_literature.py`: `fvd_alpha_bracket`, `alpha_in_fvd_bracket`, `rayleigh_modal_difference`, `record_plan_status`.
 - `tests/test_user_recommendations_20261209.py` (written first, 6 failed then pass).
 - Unverified items kept out of the values: Saxena 2023, Baker 2007, NBC 2020 section 9.3.2 via a secondary copy, the Springer-wide novelty claim.
+
+## Addendum 2: Tan optimum, DOIs, edition
+- Correction: `tan2014.alpha.example` was wrong (0.51 is the outrigger position in Tan 2014). Replaced by `tan2014.position.example`; Table 2 values added (10 keys).
+- `damped_outrigger_analysis.py`: `tan2014_f/mode/optimum/p/cd_from_c/c_from_cd/tune_cd`, `equivalent_linear_cd`. Eq. 29 transcribed from the rendered PDF page and validated against Table 2.
+- Tests: `tests/test_tan2014_cd_tuning_20261209.py` (written first, 9 failed then pass); `NbcEditionInCode` guard in `tests/test_user_recommendations_20261209.py`.
+- DOIs (Crossref): Saxena = L058, 10.1007/s42107-022-00507-y, print 2023; Baker 2007 = 10.1785/0120060255.
+- Not done: thesis Cd value (needs native model inputs).

@@ -6141,7 +6141,11 @@ _add("altieri2018.alpha.low", 0.3, "1", "L115", "Altieri et al. 2018 conclusions
 _add("altieri2018.alpha.high", 1.0, "1", "L115", "Altieri et al. 2018 conclusions", _DP + "linear damper, the upper case compared")
 _add("altieri2018.force_reduction.alpha03_vs_1", 0.30, "1", "L115", "Altieri et al. 2018 conclusions", _DP + "reduction of the sum of damper forces for alpha 0.3 against alpha 1")
 _add("altieri2018.target_pf", 0.10, "1", "L115", "Altieri et al. 2018 conclusions", _DP + "target failure probability in 50 years for that reduction")
-_add("tan2014.alpha.example", 0.51, "1", "L116", "Tan et al. 2014 Sects. 5.2-5.3, Table 2", _DP + "velocity exponent of the worked damped-outrigger example")
+_add("tan2014.position.example", 0.51, "1", "L116", "Tan et al. 2014 Sect. 5.3, Table 2", _DP + "outrigger position ratio (alpha, height of the damped outrigger over the building height) of the worked example; NOT a damper velocity exponent")
+for _p, _c, _z in ((0, 0.47, 0.93), (0.5, 0.23, 0.27), (1, 0.16, 0.17), (2, 0.10, 0.09), (4, 0.06, 0.05)):
+    _k = str(_p).replace(".", "_")
+    _add(f"tan2014.table2.p{_k}.c_opt", _c, "1", "L116", "Tan et al. 2014 Table 2", _DP + f"optimal non-dimensional damping coefficient of the first mode, core-to-column stiffness ratio p = {_p}, position 0.51")
+    _add(f"tan2014.table2.p{_k}.zeta_max", _z, "1", "L116", "Tan et al. 2014 Table 2", _DP + f"maximum first-mode modal damping ratio, p = {_p}, position 0.51")
 
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
