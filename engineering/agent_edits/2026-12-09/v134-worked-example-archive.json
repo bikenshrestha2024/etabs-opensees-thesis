@@ -1,0 +1,17 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T01:58:02Z",
+  "baseline": "085af45eb2fb9a3eb562762a5df2310db3fa85c7",
+  "branch": "fix/20261209-v134-worked-example-archive",
+  "target_folder": "Worked_Example_V134",
+  "findings": [
+    "All 35 releases verify, including two catalogued Excel workbooks. The archive files remain byte-identical in Git.",
+    "All 12 stored base shears agree with V132. The two Excel case summaries agree with V134 MRSM JSON.",
+    "The archived gravity report reconciles globally across 77 rows containing translational forces. It does not establish current physical support identity or reaction moments.",
+    "The irregularity CSVs match the saved report: 456 PASS, 50 IRREGULAR and three NOT EVALUATED.",
+    "The preliminary Loma Prieta summary has no linked history CSVs in the archive. The two input counts differ by one sample. The saved acceleration factor is retained as archival evidence."
+  ],
+  "physical_model_preflight": "Read-first contract checked. 32 physical support joints, 44 wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. Static archive review. Native model replay and complete XY/YX histories unavailable."
+}

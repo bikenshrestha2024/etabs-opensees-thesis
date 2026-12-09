@@ -16,6 +16,7 @@ from components.shared.file_hashing import sha256_file
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = 'MANIFEST_V167.json'
+CATALOG = 'excel/WORKBOOK_CATALOG.json'
 
 
 def source_file(relative):
@@ -105,6 +106,31 @@ def archive_inventory(archive, entries, layout_path, source_overrides=None):
         source = source_overrides.get(path, path) if source_overrides else path
         artifacts[path] = verified_artifact(entry, source, layout)
     return artifacts
+
+
+def archive_inventory_with_workbooks(archive, layout_path):
+    """Verify release and centralized workbook identities. [REF docs/source/tools/worked_example_archive_io.py.md]"""
+    entries = release_entries(archive)
+    catalog = [entry for entry in read_json(CATALOG)['workbooks']
+               if (entry['legacy_path'] or '').startswith(f'{archive}/')]
+    workbooks = {entry['legacy_path']: entry for entry in catalog}
+    paths = {entry['path'] for entry in entries}
+    if len(catalog) != len(workbooks) or set(workbooks) != {path for path in paths if path.endswith('.xlsx')}:
+        raise ValueError(f'{archive} workbook catalog and release paths disagree')
+
+    workbook_sources = {}
+    for path, entry in workbooks.items():
+        relative = PurePosixPath(path).relative_to(archive)
+        source = f'excel/historical/{archive}/{relative.as_posix()}'
+        if entry['path'] != source:
+            raise ValueError(f'Unexpected workbook catalog location: {path}')
+        workbook_sources[path] = source
+    artifacts = archive_inventory(archive, entries, layout_path, workbook_sources)
+    for path, entry in workbooks.items():
+        artifact = artifacts[path]
+        if (artifact['bytes'], artifact['sha256']) != (entry['bytes'], entry['sha256']):
+            raise ValueError(f'Workbook does not match {CATALOG}: {artifact["source"]}')
+    return artifacts, workbooks
 
 
 def processing_records(artifacts):

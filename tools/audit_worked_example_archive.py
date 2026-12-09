@@ -19,13 +19,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from tools.worked_example_archive_io import (
-    MANIFEST, archive_inventory, processing_records as _processing_records,
-    publish_archive, read_json as _read_json, release_entries, release_hash as _release_hash,
+    MANIFEST, archive_inventory_with_workbooks, processing_records as _processing_records,
+    publish_archive, release_hash as _release_hash,
     sha256_file, verified_bytes as _verified_bytes,
 )
 
 ARCHIVE = 'Worked_Example_V132'
-CATALOG = 'excel/WORKBOOK_CATALOG.json'
 WORKBOOK_ROOT = f'excel/historical/{ARCHIVE}'
 REPORT = 'Worked_Example_Archive_Audit.json'
 CASE = 'WORKED_EXAMPLE_V132_ARCHIVE'
@@ -50,30 +49,6 @@ def _layout_path(relative):
     else:
         category = CATEGORIES[relative.suffix]
     return f'{category}/{relative.as_posix()}'
-
-
-def _inventory():
-    entries = release_entries(ARCHIVE)
-    catalog = [entry for entry in _read_json(CATALOG)['workbooks']
-               if (entry['legacy_path'] or '').startswith(f'{ARCHIVE}/')]
-    workbooks = {entry['legacy_path']: entry for entry in catalog}
-    paths = {entry['path'] for entry in entries}
-    if len(catalog) != len(workbooks) or set(workbooks) != {path for path in paths if path.endswith('.xlsx')}:
-        raise ValueError('V132 workbook catalog and release paths disagree')
-
-    workbook_sources = {}
-    for path, entry in workbooks.items():
-        relative = PurePosixPath(path).relative_to(ARCHIVE)
-        source = f'{WORKBOOK_ROOT}/{relative.as_posix()}'
-        if entry['path'] != source:
-            raise ValueError(f'Unexpected workbook catalog location: {path}')
-        workbook_sources[path] = source
-    artifacts = archive_inventory(ARCHIVE, entries, _layout_path, workbook_sources)
-    for path, entry in workbooks.items():
-        artifact = artifacts[path]
-        if (artifact['bytes'], artifact['sha256']) != (entry['bytes'], entry['sha256']):
-            raise ValueError(f'Workbook does not match {CATALOG}: {artifact["source"]}')
-    return artifacts, workbooks
 
 
 def _workbook_sheets(workbooks, artifacts):
@@ -165,7 +140,7 @@ def _ancillary_evidence(artifacts):
 
 
 def _audit():
-    artifacts, workbooks = _inventory()
+    artifacts, workbooks = archive_inventory_with_workbooks(ARCHIVE, _layout_path)
     records = _processing_records(artifacts)
     modal, mrsm = _saved_analyses(artifacts)
     gravity, esm, synthetic = _ancillary_evidence(artifacts)

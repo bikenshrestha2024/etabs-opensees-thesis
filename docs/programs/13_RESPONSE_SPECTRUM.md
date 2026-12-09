@@ -21,6 +21,8 @@ The historical V143 comparison figure has a read-only integrity audit and a mana
 
 The V132 worked example audit indexes the saved ULS and SLS modal caches and six MRSM cases per state. It can copy the historical artifacts into the standard diagnostics layout, including the ESM reference comparison and its applicability warning. [V132 worked example audit](../source/tools/audit_worked_example_archive.py.md)
 
+The V134 archive audit reconciles both saved MRSM workbooks and the comparison of 12 saved base shears with V132. Its optional managed copies remain source-only diagnostic evidence. [V134 archive audit](../source/tools/audit_v134_worked_example_archive.py.md)
+
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
 
 
