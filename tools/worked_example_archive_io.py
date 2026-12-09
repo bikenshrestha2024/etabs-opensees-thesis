@@ -4,7 +4,9 @@
 """
 from __future__ import annotations
 
+import csv
 from hashlib import sha256
+from io import StringIO
 import json
 from pathlib import Path, PurePosixPath
 import shutil
@@ -131,6 +133,27 @@ def archive_inventory_with_workbooks(archive, layout_path):
         if (artifact['bytes'], artifact['sha256']) != (entry['bytes'], entry['sha256']):
             raise ValueError(f'Workbook does not match {CATALOG}: {artifact["source"]}')
     return artifacts, workbooks
+
+
+def read_csv_rows(data, *, allow_empty=False):
+    """Read checked CSV records, with explicit opt-in for empty templates. [REF docs/source/tools/worked_example_archive_io.py.md]"""
+    reader = csv.DictReader(StringIO(data.decode('utf-8-sig'), newline=''))
+    headers = reader.fieldnames or []
+    rows = list(reader)
+    if (not headers or any(not name.strip() for name in headers)
+            or len(headers) != len(set(headers)) or (not rows and not allow_empty)
+            or any(None in row or None in row.values() for row in rows)):
+        raise ValueError('Missing or inconsistent CSV fields')
+    return rows
+
+
+def verify_csv_rows(data, expected):
+    """Check saved CSV fields against JSON rows. [REF docs/source/tools/worked_example_archive_io.py.md]"""
+    rows = read_csv_rows(data)
+    expected_rows = [{key: '' if value is None else str(value) for key, value in row.items()} for row in expected]
+    if rows != expected_rows:
+        raise ValueError('Archived CSV and JSON disagree')
+    return len(rows)
 
 
 def processing_records(artifacts):
