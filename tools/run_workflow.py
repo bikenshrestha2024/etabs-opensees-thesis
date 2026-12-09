@@ -32,9 +32,12 @@ def _run_recorded(command, requested_workflow, output_root):
     process_status = "EXITED"
     child_exit_code = None
     error = None
+    recorded_command = [command[0], "-u", *command[1:]]
     try:
         with log.open("xb") as stream:
-            child_exit_code = subprocess.run(command, check=False, stdout=stream, stderr=subprocess.STDOUT).returncode
+            child_exit_code = subprocess.run(
+                recorded_command, check=False, stdout=stream, stderr=subprocess.STDOUT,
+            ).returncode
     except KeyboardInterrupt:
         process_status = "INTERRUPTED"
     except OSError as exc:

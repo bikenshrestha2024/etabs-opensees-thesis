@@ -1,9 +1,11 @@
 """Solver-free migration-map, tracked-reference and compatibility dispatch tests."""
 import contextlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import zipfile
 from pathlib import Path
@@ -125,6 +127,45 @@ class MigrationPreflightTests(unittest.TestCase):
             self.assertIsNone(receipt['child_exit_code'])
             self.assertEqual(receipt['process_status'], 'START_FAILED')
             self.assertIn('could not spawn', receipt['error'])
+
+    def test_recorded_progress_is_visible_before_the_child_exits(self):
+        from tools import run_workflow
+
+        snippet = (
+            'import sys\nfrom pathlib import Path\nfrom tools import run_workflow\n'
+            'run_workflow.ROOT = Path(sys.argv[1])\n'
+            'raise SystemExit(run_workflow.main(sys.argv[2:]))\n'
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            ready, release = root / 'ready', root / 'release'
+            (root / '04_AUDIT_EXPORT_FOLDERS.py').write_text(
+                'import sys, time\nfrom pathlib import Path\n'
+                'print("first progress update")\nPath(sys.argv[1]).touch()\n'
+                'while not Path(sys.argv[2]).exists():\n    time.sleep(0.01)\n', encoding='utf-8')
+            env = {**os.environ, 'PYTHONIOENCODING': 'utf-8'}
+            env.pop('PYTHONUNBUFFERED', None)
+            process = subprocess.Popen(
+                [sys.executable, '-c', snippet, str(root), '--output-root', str(root),
+                 'audit_export_folders', str(ready), str(release)],
+                cwd=Path(run_workflow.__file__).resolve().parents[1], env=env, stderr=subprocess.DEVNULL,
+            )
+            try:
+                deadline = time.monotonic() + 10
+                while not ready.exists() and process.poll() is None and time.monotonic() < deadline:
+                    time.sleep(0.02)
+                self.assertTrue(ready.exists(), 'Child never reached its wait for release')
+                self.assertIsNone(process.poll())
+                log, = root.glob('09_SOFTWARE_DIAGNOSTICS/RUNS/*/*/*/01_LOGS/Launcher.log')
+                self.assertEqual(log.read_text(encoding='utf-8').strip(), 'first progress update')
+            finally:
+                release.touch()
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+            self.assertEqual(process.returncode, 0)
 
     def test_recorded_success_leaves_solver_status_unassessed(self):
         from tools import run_workflow
