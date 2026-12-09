@@ -73,3 +73,26 @@ def alpha_in_range(alpha: float, source: str) -> bool:
 def pant2016_count_meets_minimum(n_records: int) -> bool:
     """[REF L160] Whether a record count reaches the seven time histories found sufficient for isolation displacement demand (isolated structures only)."""
     return n_records >= _v.value("pant2016.records.min")
+
+
+def damping_survey() -> list[dict]:
+    """[REF L150] Rayleigh damping set-ups in the tall-building and wall NLTHA papers read: ratio, anchor modes and stiffness basis (as stated by each paper)."""
+    v = _v.value
+    return [
+        {"source": "L150", "ratio": v("sun2023.damping.target"), "modes": (int(v("sun2023.damping.mode_a")), int(v("sun2023.damping.mode_b"))), "stiffness_basis": "tangent"},
+        {"source": "L139", "ratio": v("budak2022.damping.target"), "modes": (int(v("budak2022.damping.mode_a")), int(v("budak2022.damping.mode_b"))), "stiffness_basis": "not stated"},
+        {"source": "L153", "ratio": v("zapata2025.damping.target"), "modes": (int(v("zapata2025.damping.mode_a")), int(v("zapata2025.damping.mode_b"))), "stiffness_basis": "initial"},
+        {"source": "L154", "ratio": v("deng2026.damping.target"), "modes": (), "stiffness_basis": "tangent"},
+        {"source": "L152", "ratio": v("tsai2025.damping.post_sim"), "modes": (1, 2), "stiffness_basis": "not stated"},
+    ]
+
+
+def damping_basis_conflict() -> bool:
+    """[REF L153] True when the surveyed papers use more than one stiffness basis (initial and tangent) for Rayleigh damping."""
+    return {"initial", "tangent"} <= {r["stiffness_basis"] for r in damping_survey()}
+
+
+def zapata2025_slab_inertia_fractions() -> list[float]:
+    """[REF L153] Slab inertia fractions of gross inertia used by the linear-slab cases, sorted ascending."""
+    keys = ("ig_ls10", "ig_ls25", "ig_ls40", "ig_ls50", "ig_ls100")
+    return sorted(_v.value("zapata2025.slab." + k) for k in keys)

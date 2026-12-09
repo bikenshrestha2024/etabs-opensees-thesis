@@ -6090,6 +6090,50 @@ for _pre, _src, _auth, _rows in _X:
         _add(_pre + _k, _v, _u, _src, _auth + _loc, _DP + _m)
 _add("dedomenico2021.alpha.vs_kiral", 0.5, "1", "L158", "De Domenico and Hajirasouliha 2021 Sect. 2 vs L159", _DD + "L158 gives 0.1 to 0.5 for commercial devices while L159 quotes 0.3 to 2; both stay as printed and the thesis damper card keeps its own single source")
 
+
+# ------------------------------------------------------------------ Task 15 (2026-12-09): NLTHA minimum-data survey from the deeper read of L139, L150, L152-L155
+# REFERENCE ONLY (SOURCE_CHECKED). Damping, anchor modes, record count, slab stiffness and integration values printed in the passages read; no model default changed.
+# Ledger: engineering/agent_edits/20261209_nltha_minimum_data_priority.md. Gravity and damping-basis differences are kept as DOCUMENTED_DISCREPANCY.
+_N = (
+    ("budak2022.", "L139", "Budak et al. 2023 ", (
+        ("damping.target", 0.025, "1", "Sect. 4 (NTHA)", "Rayleigh damping ratio set at the first and fifth modes of the 253 m core-wall building"),
+        ("damping.mode_a", 1.0, "1", "Sect. 4 (NTHA)", "first Rayleigh anchor mode"),
+        ("damping.mode_b", 5.0, "1", "Sect. 4 (NTHA)", "second Rayleigh anchor mode"),
+        ("damping.sle_spectrum", 0.025, "1", "Sect. 3 (SLE spectrum)", "viscous damping ratio of the serviceability spectrum, because little cracking is expected"),
+        ("records.pairs", 18.0, "1", "Sect. 4 (NTHA)", "ground-motion pairs scaled to the MCE spectrum (ASCE 7-16 scaling on the geometric mean)"),
+    )),
+    ("deng2026.", "L154", "Deng and Henry 2026 ", (
+        ("damping.target", 0.03, "1", "Sect. 2.1", "tangent-stiffness Rayleigh damping ratio for tall RC walls, citing CTBUH 2008 and Gilles and McClure 2012"),
+    )),
+    ("zapata2025.", "L153", "Zapata et al. 2025 ", (
+        ("damping.target", 0.025, "1", "Sect. 3.1", "Rayleigh damping ratio at the first and third modes, proportional to the initial stiffness"),
+        ("damping.mode_a", 1.0, "1", "Sect. 3.1", "first Rayleigh anchor mode"),
+        ("damping.mode_b", 3.0, "1", "Sect. 3.1", "second Rayleigh anchor mode"),
+        ("newmark.beta", 0.25, "1", "Sect. 3.1", "Newmark beta of the integration scheme"),
+        ("newmark.gamma", 0.5, "1", "Sect. 3.1", "Newmark gamma of the integration scheme"),
+        ("gravity.live_factor", 0.25, "1", "Sect. 3.1", "live-load factor in the gravity combination 1.0 D + 0.25 L"),
+        ("slab.ig_ls10", 0.10, "1", "Sect. 3.3", "slab inertia as a share of gross inertia, validation case (label printed LS10)"),
+        ("slab.ig_ls25", 0.24, "1", "Sect. 3.3", "slab inertia share printed as 24 percent in the text while the case is labelled LS25"),
+        ("slab.ig_ls40", 0.40, "1", "Sect. 3.3", "slab inertia share, validation case LS40"),
+        ("slab.ig_ls50", 0.50, "1", "Table 3", "linear slab with 50 percent of gross inertia"),
+        ("slab.ig_ls100", 1.0, "1", "Table 3", "linear slab with the full gross inertia"),
+    )),
+    ("tsai2025.", "L152", "Tsai et al. 2025 ", (
+        ("damping.pre_sim", 0.05, "1", "Sect. shaking-table test", "Rayleigh damping ratio of the blind prediction model"),
+        ("damping.post_sim", 0.02, "1", "Sect. shaking-table test", "ratio after the post-simulation, which improved the fit"),
+    )),
+    ("navarro2024.", "L155", "Navarro Carranza et al. 2024 ", (
+        ("psi.min", 0.17, "1", "Table 2", "lowest calibrated equivalent slenderness factor over the 23 walls"),
+        ("psi.max", 1.79, "1", "Table 2", "highest calibrated equivalent slenderness factor"),
+        ("gauge_length", 203.2, "mm", "Sect. 4.2.4", "reference gauge length of the monotonic bar tests (8 inches) used by the fracture model"),
+    )),
+)
+for _pre, _src, _auth, _rows in _N:
+    for _k, _v, _u, _loc, _m in _rows:
+        _add(_pre + _k, _v, _u, _src, _auth + _loc, _DP + _m)
+_add("zapata2025.damping.basis_vs_sun", 0.025, "1", "L153", "Zapata et al. 2025 Sect. 3.1 vs L150 Sect. 3.3", _DD + "L153 builds Rayleigh damping on the initial stiffness while L150 and L154 use the tangent stiffness; the ratio 0.025 agrees, the stiffness basis does not")
+_add("zapata2025.gravity.vs_thesis", 0.25, "1", "L153", "Zapata et al. 2025 Sect. 3.1", _DD + "L153 uses 1.0 D + 0.25 L; the thesis full gravity benchmark is 1.0 D + 1.0 L and its seismic weight follows NBC 105:2025 Table 5-1, so this factor is not transferred")
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.
