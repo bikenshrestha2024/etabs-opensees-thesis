@@ -9,6 +9,7 @@ check_etabs_case_contract BEFORE any comparison is labelled comparable.
 from __future__ import annotations
 import csv
 import hashlib
+import io
 import json
 import math
 from pathlib import Path
@@ -17,20 +18,16 @@ FIELDS=("story_shear_kN","displacement_m","drift_ratio")
 ABS_SCREEN={"story_shear_kN":1.0,"displacement_m":1e-5,"drift_ratio":1e-6}
 REL_SCREEN_PERCENT=5.0
 
-def _hash(path):
-    digest=hashlib.sha256()
-    with Path(path).open("rb") as f:
-        for block in iter(lambda:f.read(1048576),b""):digest.update(block)
-    return digest.hexdigest()
-
 def _read_rows(path):
-    p=Path(path).resolve()
-    if not p.is_file():raise FileNotFoundError(p)
+    source = Path(path).resolve()
+    if not source.is_file():
+        raise FileNotFoundError(source)
+    content = source.read_bytes()
     rows={}
-    with p.open(encoding="utf-8-sig",newline="") as f:
+    with io.StringIO(content.decode("utf-8-sig"), newline="") as f:
         reader=csv.DictReader(f)
         missing={"story_name","elevation_m",*FIELDS}-set(reader.fieldnames or ())
-        if missing:raise ValueError(f"{p.name}: missing {sorted(missing)}")
+        if missing:raise ValueError(f"{source.name}: missing {sorted(missing)}")
         for r in reader:
             name=str(r["story_name"]).strip()
             if not name or name in rows:raise ValueError("Empty/duplicate story ID: "+name)
@@ -41,7 +38,7 @@ def _read_rows(path):
                 row[k]=value
             rows[name]=row
     if not rows:raise ValueError("Empty story response table")
-    return rows
+    return rows, {"path": str(source), "sha256": hashlib.sha256(content).hexdigest()}
 
 def compare_saved_case(*,etabs_csv,opensees_csv,output_dir,axis,
                         etabs_case,opensees_case,contract_issues=(),
@@ -96,8 +93,8 @@ def compare_saved_case(*,etabs_csv,opensees_csv,output_dir,axis,
             details.get("etabs_drift_basis") in ("DESIGN_AMPLIFIED","ENVELOPE")
             or details.get("opensees_drift_basis") in ("DESIGN_AMPLIFIED","ENVELOPE")):
         blockers.append("DRIFT_ENVELOPE_OR_AMPLIFICATION_NOT_A_RAW_COMPARISON")
-    a=_read_rows(etabs_csv)
-    b=_read_rows(opensees_csv)
+    a, etabs_source = _read_rows(etabs_csv)
+    b, opensees_source = _read_rows(opensees_csv)
     if set(a)!=set(b):
         blockers.append("STORY_ID_SET_MISMATCH")
     common=sorted(set(a)&set(b),key=lambda n:a[n]["elevation_m"])
@@ -157,8 +154,7 @@ def compare_saved_case(*,etabs_csv,opensees_csv,output_dir,axis,
         w=csv.DictWriter(f,fieldnames=columns);w.writeheader();w.writerows(results)
     report=dict(schema="etabs-opensees-static-earthquake-comparison-v1",
         axis=axis,etabs_case=etabs_case,opensees_case=opensees_case,
-        etabs_source=dict(path=str(Path(etabs_csv).resolve()),sha256=_hash(etabs_csv)),
-        opensees_source=dict(path=str(Path(opensees_csv).resolve()),sha256=_hash(opensees_csv)),
+        etabs_source=etabs_source, opensees_source=opensees_source,
         metadata=details,blockers=sorted(set(blockers)),
         checked_rows=len(results),scanned_failures=sum(
             not row["screen_within_5_percent"] for row in results),

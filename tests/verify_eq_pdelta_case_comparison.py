@@ -1,5 +1,6 @@
 """Synthetic, independent earthquake response and source-case semantics tests."""
 import csv
+import hashlib
 import json
 import tempfile
 import unittest
@@ -9,11 +10,80 @@ from components.validation.eq_pdelta_case_contract import (
     check_etabs_case_contract,initial_pattern_factors)
 from components.validation.eq_pdelta_comparison import compare_saved_case
 from tools.verify_eq_pdelta_4case_matrix import execute_matrix
+from tools.audit_output_layout import audit_run_layout
 
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "examples/EQ_PDelta_4Case_Input_TEMPLATE.json"
 
 class EQTests(unittest.TestCase):
+    def test_managed_template_keeps_blocked_rows_and_allocates_fresh_runs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            export = Path(tmp)
+            first = execute_matrix(TEMPLATE, output_root=export)
+            run = Path(first["managed_run"])
+            self.assertEqual(run.parent, export / "08_ETABS_COMPARISONS/RUNS/AS_CONFIGURED/EQ_PDELTA_MATRIX")
+            self.assertTrue(audit_run_layout(run)["ok"])
+            case = json.loads((run / "00_INPUT_SOURCE/CASE_MANIFEST.json").read_bytes())
+            self.assertEqual(case["solver_status"], "PREFLIGHT_ONLY_NO_SOLVER_RUN")
+            self.assertEqual(case["structural_acceptance"], "NOT_VERIFIED")
+            raw = (run / "00_INPUT_SOURCE/Matrix_Input.json").read_bytes()
+            self.assertEqual(raw, TEMPLATE.read_bytes())
+            self.assertEqual(first["index_sha256"], hashlib.sha256(raw).hexdigest())
+            report = run / "02_RESULTS/EQ_PDelta_4Case_Matrix.json"
+            before = report.read_bytes()
+            self.assertEqual(json.loads(before), first)
+            self.assertEqual([row["status"] for row in first["matrix"]],
+                             ["BLOCKED_MISSING_SAVED_RESPONSE"] * 4)
+            self.assertEqual(first["missing_required_cases"], [])
+            self.assertEqual(list((run / "05_COMPARISONS").iterdir()), [])
+            second = execute_matrix(TEMPLATE, output_root=export)
+            self.assertNotEqual(second["managed_run"], first["managed_run"])
+            self.assertEqual(report.read_bytes(), before)
+
+    def test_managed_matrix_reopens_workbook_and_keeps_case_evidence_together(self):
+        try:
+            from openpyxl import load_workbook
+        except ImportError:
+            self.skipTest("openpyxl is required for workbook readback")
+        with tempfile.TemporaryDirectory() as tmp:
+            export = Path(tmp)
+            story = export / "story.csv"
+            self._write(story, [["Story1", 4, 200, 0.003, 0.00075]])
+            source = json.loads(TEMPLATE.read_bytes())
+            source["cases"][0].update(etabs_story_csv=str(story), opensees_story_csv=str(story))
+            index_path = export / "index.json"
+            index_path.write_text(json.dumps(source), encoding="utf-8")
+
+            result = execute_matrix(index_path, output_root=export)
+            run = Path(result["managed_run"])
+            workbook = load_workbook(run / "03_EXCEL/EQ_PDelta_4Case_Matrix.xlsx", read_only=True)
+            try:
+                saved = [(row[0], row[1], row[4]) for row in list(workbook["Case matrix"].values)[1:5]]
+                self.assertEqual(saved, [(row["axis"], row["role"], row["status"]) for row in result["matrix"]])
+            finally:
+                workbook.close()
+            case = run / "05_COMPARISONS/X_plain"
+            self.assertTrue((case / "EQ_Comparison_X.csv").is_file())
+            self.assertTrue((case / "EQ_Comparison_X.xlsx").is_file())
+            details = json.loads((case / "EQ_Comparison_X.json").read_bytes())
+            self.assertEqual(details["status"], "BLOCKED_NOT_COMPARABLE")
+
+    def test_managed_workbook_error_keeps_failed_run_without_completion_json(self):
+        try:
+            from openpyxl import Workbook
+        except ImportError:
+            self.skipTest("openpyxl is required to inject a workbook write error")
+        with tempfile.TemporaryDirectory() as tmp:
+            export = Path(tmp)
+            with patch.object(Workbook, "save", side_effect=OSError("workbook write failed")):
+                with self.assertRaisesRegex(OSError, "workbook write failed"):
+                    execute_matrix(TEMPLATE, output_root=export)
+            case_path, = export.glob("08_ETABS_COMPARISONS/RUNS/*/*/*/00_INPUT_SOURCE/CASE_MANIFEST.json")
+            run = case_path.parent.parent
+            self.assertEqual(json.loads(case_path.read_bytes())["solver_status"], "FAILED")
+            self.assertFalse((run / "02_RESULTS/EQ_PDelta_4Case_Matrix.json").exists())
+            self.assertFalse((run / "03_EXCEL/EQ_PDelta_4Case_Matrix.xlsx").exists())
+
     def test_matrix_refuses_prior_case_outputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
@@ -99,6 +169,33 @@ class EQTests(unittest.TestCase):
                       check_etabs_case_contract(
                         dependent,axis="X",role="dependent_positive",
                         initial_case="EQX+ P Delta Initial"))
+
+    def test_comparison_hash_identifies_rows_even_if_the_source_is_replaced(self):
+        from components.validation import eq_pdelta_comparison as comparator
+
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            native, rebuilt = folder / "etabs.csv", folder / "opensees.csv"
+            for path in (native, rebuilt):
+                self._write(path, [["Story1", 4, 200, 0.003, 0.00075]])
+            native_snapshot = native.read_bytes()
+            read_rows = comparator._read_rows
+
+            def replace_after_read(path):
+                answer = read_rows(path)
+                if path == native:
+                    self._write(native, [["Story1", 4, 900, 0.003, 0.00075]])
+                return answer
+
+            output = folder / "comparison"
+            with patch.object(comparator, "_read_rows", side_effect=replace_after_read):
+                report = compare_saved_case(etabs_csv=native, opensees_csv=rebuilt, output_dir=output,
+                                            axis="X", etabs_case="EQX", opensees_case="EQX")
+            self.assertNotEqual(native.read_bytes(), native_snapshot)
+            self.assertEqual(report["etabs_source"]["sha256"], hashlib.sha256(native_snapshot).hexdigest())
+            with (output / "EQ_Comparison_X.csv").open(encoding="utf-8-sig", newline="") as handle:
+                self.assertEqual(float(next(csv.DictReader(handle))["etabs_value"]), 200)
+
     def _write(self,path,values):
         with path.open("w",newline="",encoding="utf-8") as f:
             w=csv.writer(f)
