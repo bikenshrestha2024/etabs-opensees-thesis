@@ -8,3 +8,5 @@
 ## Prototype contract robustness (2026-11-15)
 
 Exactly **two** node records are supported because the opt-in solver builds exactly one two-node elastic member. Disconnected extras are rejected even if the records happen to be fully fixed. Six fixity entries require **integer** zeros/ones; Python booleans are intentionally refused. Element tags and endpoint/load node tags require valid actual integers, and nonmapping element/load records are rejected with explicit `ValueError`. Source `description` must be a nonempty string. None of this is a migration of the production `components/` model schema or an assertion that nonlinear shells, mass, walls, offsets or full M0–M6 support is available.
+
+Node, element, and nodal-load records accept only the fields consumed by the benchmark. Unsupported fields are rejected before solver setup. The `source` record can carry additional provenance, and the whole model must be serializable as finite JSON before its fingerprint can be used.
