@@ -16,6 +16,11 @@ if str(ROOT) not in sys.path:
 from components.shared.workflow_registry import OPERATIONS, resolve_launcher
 
 
+def _shell_exit_status(returncode):
+    """Convert Python's negative POSIX signal status for shell callers."""
+    return 128 - returncode if returncode < 0 else returncode
+
+
 def _run_recorded(command, requested_workflow, output_root):
     from components.inputs.export_mirror import require_unlinked_export_path
     from components.inputs.output_contract import atomic_json, create_case_run, record_case_status
@@ -45,12 +50,18 @@ def _run_recorded(command, requested_workflow, output_root):
         error = f"{type(exc).__name__}: {exc}"
         print(f"Launcher process could not start: {error}", file=sys.stderr)
 
+    if process_status == "EXITED" and child_exit_code < 0:
+        process_status = "SIGNALED"
+
     receipt = dict(schema="THESIS_LAUNCHER_RECEIPT_V1", requested_workflow=requested_workflow,
                    launcher=Path(command[1]).name, process_status=process_status, child_exit_code=child_exit_code,
                    console_log="01_LOGS/Launcher.log" if log.is_file() else None, error=error,
                    solver_assessment="NOT_ASSESSED_BY_DISPATCHER", engineering_acceptance="NOT_VERIFIED")
     if process_status == "INTERRUPTED":
         exit_code, status, message = 130, "INTERRUPTED", "Launcher dispatch interrupted"
+    elif process_status == "SIGNALED":
+        exit_code, status = _shell_exit_status(child_exit_code), "FAILED"
+        message = f"Launcher process terminated by signal {-child_exit_code}"
     elif child_exit_code == 0:
         exit_code, status = 0, "INCOMPLETE"
         message = "Launcher process exited with code 0. Solver status is unassessed"
@@ -105,7 +116,7 @@ def main(argv=None):
         offset -= 1
     command = [sys.executable, str(path), *argv[offset:]]
     if args.output_root is None:
-        return subprocess.run(command, check=False).returncode
+        return _shell_exit_status(subprocess.run(command, check=False).returncode)
     try:
         return _run_recorded(command, args.module, args.output_root)
     except (OSError, ValueError) as exc:

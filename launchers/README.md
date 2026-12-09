@@ -16,7 +16,7 @@ python tools/run_workflow.py --output-root "<export-root>" audit_export_folders 
 
 The dispatcher prints the path to `01_LOGS/Launcher.log` before it starts the launcher. Python console output reaches that log as the launcher writes it, so you can follow progress during the run. `02_RESULTS/Launcher_Receipt.json` records the selected launcher, process outcome, and child exit code when one is available. Both files live under `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/LAUNCHER_DISPATCH/<run-id>/`.
 
-If the launcher returns a nonzero code and writing diagnostics also fails, the dispatcher returns the launcher’s code and prints the write error on stderr. Supply a nonempty export path when recording is requested.
+If the launcher returns a nonzero code and writing diagnostics also fails, the dispatcher returns the launcher’s code and prints the write error on stderr. When a POSIX signal terminates the child, the dispatcher returns `128 + signal number`. The managed receipt records `SIGNALED` and the negative subprocess status in `child_exit_code`. Supply a nonempty export path when recording is requested.
 
 The second export path in the example is the child’s input. Each module still chooses where it writes its own reports and analysis results. The dispatcher records process outcomes, and solver status comes from the module’s evidence. Keep console logs local when they contain project paths or other private data. [Output folders and audits](../docs/OUTPUT_FOLDER_STANDARD.md)
 

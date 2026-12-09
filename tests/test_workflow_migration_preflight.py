@@ -2,6 +2,7 @@
 import contextlib
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -127,6 +128,41 @@ class MigrationPreflightTests(unittest.TestCase):
             self.assertIsNone(receipt['child_exit_code'])
             self.assertEqual(receipt['process_status'], 'START_FAILED')
             self.assertIn('could not spawn', receipt['error'])
+
+    @unittest.skipUnless(os.name == 'posix', 'Requires POSIX subprocess signal status')
+    def test_dispatch_reports_signal_termination_to_shell_and_managed_receipt(self):
+        from tools import run_workflow
+        from tools.audit_output_layout import audit_run_layout
+
+        snippet = (
+            'import sys\nfrom pathlib import Path\nfrom tools import run_workflow\n'
+            'run_workflow.ROOT = Path(sys.argv[1])\n'
+            'raise SystemExit(run_workflow.main(sys.argv[2:]))\n'
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / '04_AUDIT_EXPORT_FOLDERS.py').write_text(
+                'import os, signal\nprint("before termination", flush=True)\n'
+                'os.kill(os.getpid(), signal.SIGTERM)\n', encoding='utf-8')
+            for prefix in ([], ['--output-root', str(root)]):
+                with self.subTest(managed=bool(prefix)):
+                    result = subprocess.run(
+                        [sys.executable, '-c', snippet, str(root), *prefix, '22_AUDIT_EXPORT_FOLDERS.py'],
+                        cwd=Path(run_workflow.__file__).resolve().parents[1], capture_output=True, timeout=10,
+                    )
+                    self.assertEqual(result.returncode, 128 + signal.SIGTERM)
+
+            receipt_path, = root.glob('09_SOFTWARE_DIAGNOSTICS/RUNS/*/*/*/02_RESULTS/Launcher_Receipt.json')
+            run = receipt_path.parent.parent
+            receipt = json.loads(receipt_path.read_bytes())
+            self.assertEqual(receipt['process_status'], 'SIGNALED')
+            self.assertEqual(receipt['child_exit_code'], -signal.SIGTERM)
+            self.assertEqual(receipt['engineering_acceptance'], 'NOT_VERIFIED')
+            self.assertEqual((run / receipt['console_log']).read_text(encoding='utf-8').strip(), 'before termination')
+            case = json.loads((run / '00_INPUT_SOURCE/CASE_MANIFEST.json').read_bytes())
+            self.assertEqual(case['solver_status'], 'FAILED')
+            self.assertIn(f'terminated by signal {signal.SIGTERM}', case['message'])
+            self.assertTrue(audit_run_layout(run)['ok'])
 
     def test_recorded_progress_is_visible_before_the_child_exits(self):
         from tools import run_workflow
