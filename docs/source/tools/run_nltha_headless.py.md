@@ -1,7 +1,7 @@
 # run_nltha_headless.py — guarded headless NLTHA workflow
 
 **Python source:** [tools/run_nltha_headless.py](../../../tools/run_nltha_headless.py)
-**Current Git blob SHA:** e202699db49332d16c825c12ddfbd112c9dfb573 (recompute with `git hash-object` after edits)
+**Current Git blob SHA:** ab06ea0cebcf56dd457d3b46b358c70291fade17 (recompute with `git hash-object` after edits)
 **Review status:** Covered by `tests/test_run_nltha_headless.py`. Native full-record and ETABS-equivalence checks are outside these software tests.
 
 ## What it implements
@@ -18,8 +18,16 @@ model-data hash during its normal handoff to the isolated model. A
 user-provided expected hash must match. The manifest is written atomically
 after the solver call, including when the call raises.
 
+`run CONFIG --output-root EXPORT` creates a unique managed diagnostics run
+after preflight and the cost guard pass. The wrapper sends the exploratory
+runner to `02_RESULTS` and saves `Run_Manifest.json` there. It records solver
+status in `00_INPUT_SOURCE/CASE_MANIFEST.json`. The matching returned orientation
+gates distinguish truncated trials and full-record solver-only completion.
+Missing orientation evidence stays `INCOMPLETE`. With no `--output-root`, the
+explicit standalone `output_dir` and its receipt path remain supported.
+
 ## Rules and limits
 It does not change runner statuses, promote any gate or run THESIS_NLTHA intent. A passing preflight means only that the two source gates pass. The tkinter stub exists because the runner module imports tkinter at load; it is recorded in the manifest. Time estimates come from a lower-bound container measurement and differ on other machines.
 
 ## How to use
-See `docs/validation/20261202_FULL_NLTHA_RUN_RUNBOOK_AND_EVIDENCE.md`.
+Use the [headless run templates and output instructions](../../../engineering/run_configs/README.md). See the [Kobe runbook](../../validation/20261202_FULL_NLTHA_RUN_RUNBOOK_AND_EVIDENCE.md) for the exploratory pipeline and earlier diagnostic evidence.

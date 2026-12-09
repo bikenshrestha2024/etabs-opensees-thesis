@@ -24,12 +24,14 @@ Native initial modal: T1 = 2.5299 s, Tn90 = 0.1706 s (X) and 0.2492 s (Y), 90 % 
 
 ## Run it on your machine
 
+The current [headless run configurations](../../engineering/run_configs/README.md) include a portable exploratory record selection and the optional managed `--output-root` destination.
+
 Use the current `main` checkout. Steps 1 to 4 take minutes; step 5 takes hours.
 
 1. **Preflight your model folder** (both source gates, before any solve):
    `python tools/run_nltha_headless.py preflight "<your VERIFIED_CLEAR_BEAM rebuild folder>"`
    Exit code 0 means the mass gate and the config-hash gate pass. If it fails, the message names the gate; the fix is a rebuild from the saved export (the GUI action, or `python tools/run_nltha_headless.py rebuild SOURCE NEW`, which keeps policies already present in the folder's config).
-2. **Edit the config.** Copy `engineering/run_configs/RunConfig_KOBE_FULL_EXPLORATORY_NLWALLS_20261202.json`, replace the two `EDIT_ME_` paths, and check `x_path` and `y_path`. For the Soil C gated variant use `RunConfig_KOBE_FULL_SOILC_GATED_UNTESTED_20261202.json` (not exercised here).
+2. **Edit the config.** Copy the exploratory template, select the model folder and check the X/Y record paths. For the Soil C gated template, supply both registered record paths. For managed output, pass `--output-root` at execution. For a standalone run, fill `output_dir` in the copy.
 3. **Measure your speed with a short trial.** Set `duration_s` to 0.05, run step 5, and read `Run_Manifest.json` and the progress lines.
 4. **Plan the full run.** `python tools/run_nltha_headless.py plan <config> --seconds-per-step <measured> --gravity-seconds <measured>`. It prints steps and hours and refuses to start jobs over 6 h unless you pass `--allow-long`.
 5. **Run.** `python tools/run_nltha_headless.py run <config>` (add `--allow-long` after you have read the plan). It repeats the preflight, writes `Run_Manifest.json` (commit, versions, hashes, plan, status), and keeps the runner's own completion status. Run one process at a time; the model is large.

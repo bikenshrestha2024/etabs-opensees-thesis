@@ -8,6 +8,8 @@ Thesis: *Time History Analysis of Damped Outrigger System in High Rise Building 
 
 **Storey 3/25 delivery:** [Source transfer, native NLTHA, outputs and supporting evidence](../docs/00_THESIS_DELIVERY_INDEX.md).
 
+**Run outputs:** Find saved artifacts and choose an audit in the [output-folder standard](../docs/OUTPUT_FOLDER_STANDARD.md). For headless exploratory studies, use the [run templates and managed output instructions](run_configs/README.md).
+
 | Area | Start with | Implementation currently located in |
 | --- | --- | --- |
 | ETABS | [Source and native result extraction](topics/ETABS.md) | Existing root exporters, `components/validation/` |
