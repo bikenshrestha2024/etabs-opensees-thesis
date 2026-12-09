@@ -18,4 +18,4 @@ No paper is read in full.
 - None of them overrides an existing single-source card.
 
 ## Discrepancies recorded
-Damper alpha range (L158 vs L159). L150 recommends tangent-stiffness Rayleigh damping; whether the thesis uses initial stiffness must be checked in the native model setup (NOT RUN here).
+Damper alpha range (L158 vs L159). L150 recommends tangent-stiffness (transient) Rayleigh damping. Checked in code: `apply_structural_rayleigh` in `components/nonlinear_time_history/damping_regions.py` applies the committed-stiffness form (4th `rayleigh` argument, betaKcomm) to structural elements only, so the repo setting is already of the recommended kind. Not run natively here; the ratios the native model actually produces remain to be confirmed.

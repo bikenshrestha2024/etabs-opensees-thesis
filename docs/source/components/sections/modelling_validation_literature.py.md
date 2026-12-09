@@ -15,7 +15,7 @@ Reference-only helpers for L150-L163 (14 papers, 2026-12-09). L150, L157, L158 a
 | `pant2016_count_meets_minimum` | L160 Pant 2016 |
 
 ## Rules and caveats
-- Sun et al. recommend a transient (tangent-stiffness) Rayleigh model with 0.025 at modes 1 and 9 for a RC wall-frame test building. This is evidence for the thesis Rayleigh review; it does not change the thesis damping setting.
+- Sun et al. recommend a transient (tangent-stiffness) Rayleigh model with 0.025 at modes 1 and 9 for a RC wall-frame test building. This is evidence for the thesis Rayleigh review; it does not change the thesis damping setting. The repo's `apply_structural_rayleigh` already uses the committed-stiffness (betaKcomm) form, consistent with this recommendation (not run natively).
 - Gremer et al. (steel frames) show that the second Rayleigh anchor mode choice changes vertical acceleration; not a value source.
 - Damper exponent ranges differ between L158 (0.1 to 0.5, commercial) and L159 (0.3 to 2); recorded as DOCUMENTED_DISCREPANCY. The thesis FVD card keeps its own single source.
 - Pant's seven-record result applies to isolated structures and is not an NBC 105:2025 record-count rule.
