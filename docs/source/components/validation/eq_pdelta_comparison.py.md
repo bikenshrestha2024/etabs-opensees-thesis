@@ -6,6 +6,8 @@
 
 Preserves case-qualified response comparisons, scale and sign conventions, supported units and missing-data gates. Avoid treating cumulative input force as recovered story shear. Native results and model identity are required.
 
+The comparator reads each story CSV once. It parses and hashes the same bytes so the report identifies the values used even if a source file is replaced after the read.
+
 ## Engineering acceptance
 
 Source-file syntax and synthetic Python unit tests are separate from project-level ETABS↔OpenSees equivalence. Verification of the original EDB/Excel SHA, native 32-node support reactions, EQX/EQY/PDelta results, OpenSees solver convergence, and NBC 105:2025 acceptance remains **NOT VERIFIED** until original project evidence is generated and reviewed. Keep current filename schema and source code intact unless a complete tested migration is approved.

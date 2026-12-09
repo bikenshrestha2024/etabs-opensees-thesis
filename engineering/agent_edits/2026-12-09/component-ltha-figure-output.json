@@ -1,0 +1,18 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T11:30:45Z",
+  "baseline": "18707c2ddd90598d35d8b6a0936d317c7a9bb4fe",
+  "branch": "fix/20261209-ltha-figure-output",
+  "target_folder": "components",
+  "review_scope": "Module 24 figure writer, common history presentation routing and saved review ZIP readback.",
+  "findings": [
+    "Managed LTHA already published the workbook directly to 03_EXCEL. It rendered the overview and X-only roof history PNGs in 02_RESULTS and relied on a parent-process copy after completion.",
+    "Module 24 now stages both PNGs together and publishes them directly to 04_FIGURES through the same manifest-validated routing. The parent excludes those filenames from its fallback copy. Standalone folders retain the flat results layout.",
+    "An OpenSees elastic fixture verified both PNG paths and their exact ZIP payload bytes. Existing workbook, accepted-history, flat-output and warning checks continued to pass. A staging test verified that an empty second image preserves both previous figures.",
+    "The output standard was corrected for the existing managed literature portal and the new LTHA routing. Existing historical files stay at their recorded paths."
+  ],
+  "verification": "96 focused tests and 175 subtests passed, including native OpenSees fixture runs and XLSX readback. Strict active repository navigation and numbering checks passed.",
+  "physical_model_preflight": "Read-first contract checked. 32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. The native fixture exercises software output with a synthetic elastic model. Project-specific ETABS and Windows GUI verification remain unverified."
+}

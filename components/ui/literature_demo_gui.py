@@ -9,7 +9,7 @@ def _runtime_repo_root():
     naming the facade. Their _component_source points to the real module.
     """
     return Path(globals().get("_component_source", __file__)).resolve().parents[2]
-import sys,subprocess,threading,queue,math
+import json,sys,subprocess,threading,queue,math
 
 def launch(parent):
     """Open the literature RC portal demo window with record and output controls. [REF docs/source/components/ui/literature_demo_gui.py.md (orchestration or I/O; engineering rules are cited where they are implemented)]"""
@@ -18,9 +18,9 @@ def launch(parent):
     root=_runtime_repo_root();win=tk.Toplevel(parent);win.title('Literature nonlinear direct integration - isolated RC portal');win.geometry('1120x780')
     ttk.Label(win,text='PUBLISHED TEACHING MODEL - separate from your ETABS building',font=('Segoe UI',13,'bold')).pack(anchor='w',padx=10,pady=8)
     ttk.Label(win,text='Concrete01 core/cover + Steel01 bars, forceBeamColumn columns, P-Delta, elastic beam, gravity preload, Newmark 0.5/0.25 and Newton iterations. Motion g is converted once by g = 9.81 m/s2 (NBC 105:2025 p. 7). No building-readiness approval or design PASS is created.',wraplength=1050).pack(anchor='w',padx=10)
-    record=tk.StringVar(value=str(root/'benchmarks/elCentro.at2'));out=tk.StringVar(value=str(root/'Literature_Demo_Results'));dt=tk.StringVar(value='.0025');factor=tk.StringVar(value='1.0')
+    record=tk.StringVar(value=str(root/'benchmarks/elCentro.at2'));out=tk.StringVar(value=str(root));dt=tk.StringVar(value='.0025');factor=tk.StringVar(value='1.0')
     inputs=ttk.Frame(win,padding=10);inputs.pack(fill='x');inputs.columnconfigure(1,weight=1)
-    for i,(label,var,mode) in enumerate([('Recorded AT2 motion',record,'file'),('Demo output folder',out,'dir')]):
+    for i,(label,var,mode) in enumerate([('Recorded AT2 motion',record,'file'),('Demo output owner',out,'dir')]):
         ttk.Label(inputs,text=label).grid(row=i,column=0,sticky='w');ttk.Entry(inputs,textvariable=var).grid(row=i,column=1,sticky='ew')
         def choose(var=var,mode=mode):
             p=filedialog.askdirectory(parent=win) if mode=='dir' else filedialog.askopenfilename(parent=win,filetypes=[('AT2 records','*.at2 *.AT2')])
@@ -32,25 +32,25 @@ def launch(parent):
     def run():
         if state['running']:return
         try:
-            from datetime import datetime
-            from uuid import uuid4
-            from components.inputs.export_mirror import require_unlinked_export_path
             step=float(dt.get());scale=float(factor.get())
             if not math.isfinite(step) or step<=0 or not math.isfinite(scale) or scale<=0:
                 raise ValueError('Finite positive integration step and motion scale required')
             if not out.get().strip():raise ValueError('Select a demo output folder')
             selected=out.get()
-            parent_dir=require_unlinked_export_path(selected)
-            run_folder=parent_dir/('Demo_'+datetime.now().strftime('%Y%m%d_%H%M%S_%f')+'_'+uuid4().hex[:8])
-            run_folder.mkdir(parents=True,exist_ok=False)
         except Exception as e:messagebox.showerror('Demo input',str(e),parent=win);return
-        state['running']=True;button.configure(state='disabled');status.set('Running separate benchmark process: '+str(run_folder)+' | building model and readiness unchanged.')
-        args=[sys.executable,'-u',str(root/'OpenSees_Literature_Demo_V137.py'),'--record',record.get(),'--out',str(run_folder),'--dt',str(step),'--factor',str(scale)]
+        state['running']=True;button.configure(state='disabled');status.set('Running isolated benchmark in a separate process.')
+        args=[sys.executable,'-u',str(root/'OpenSees_Literature_Demo_V137.py'),'--record',record.get(),
+              '--output-root',selected,'--dt',str(step),'--factor',str(scale)]
         def worker():
             try:
-                proc=subprocess.Popen(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace')
-                for line in proc.stdout:messages.put(('line',line))
-                messages.put(('done',(proc.wait(),str(run_folder),selected)))
+                folder = None
+                with subprocess.Popen(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace') as proc:
+                    for line in proc.stdout:
+                        if line.startswith('{"run_dir": '):
+                            folder = json.loads(line)['run_dir']
+                        else:
+                            messages.put(('line',line))
+                messages.put(('done',(proc.returncode,folder,selected)))
             except Exception as e:messages.put(('error',str(e)))
         threading.Thread(target=worker,daemon=True).start()
     def poll():
@@ -62,25 +62,37 @@ def launch(parent):
                     state['running']=False;button.configure(state='normal')
                     if kind=='done':
                         rc,folder,selection=value
-                        if rc==0:
+                        if rc==0 and folder:
                             state.update(last_run=folder,selection=selection)
                             status.set('Demo completed: '+folder+' | no design acceptance implied.')
                             show_results(win,folder)
-                        else:status.set('Demo failed (exit '+str(rc)+'): '+folder)
+                        elif rc==0:
+                            status.set('Demo process finished without a run path. Check the activity log.')
+                        else:
+                            status.set(f'Demo failed (exit {rc}). Check the activity log for the diagnostics path.')
                     else:status.set('Demo failed: '+str(value))
         except queue.Empty:pass
         if win.winfo_exists():win.after(150,poll)
     button=ttk.Button(bar,text='Run elastic + nonlinear comparison',command=run);button.pack(side='left',padx=8)
     # [REF components/ui/output_folder.py] shared output-folder action.
     from components.ui.output_folder import add_open_output_button
-    add_open_output_button(bar,out,window=win)
-    def view():
-        folder=state['last_run'] if state['selection']==out.get() and state['last_run'] else out.get()
-        show_results(win,folder)
-    ttk.Button(bar,text='View saved graphs / animation',command=view).pack(side='left')
+    def selected_result_folder():
+        return state['last_run'] if state['selection'] == out.get() and state['last_run'] else out.get()
+    add_open_output_button(bar,selected_result_folder,window=win)
+    ttk.Button(bar,text='View saved graphs / animation',
+               command=lambda: show_results(win,selected_result_folder())).pack(side='left')
     def cards():
         from OpenSees_Literature_Materials_V137 import export_cards
-        export_cards(out.get());messagebox.showinfo('Literature material cards','PEER material cards written to '+out.get()+'. No project maps or approval changed.',parent=win)
+        from components.nonlinear_time_history.literature_demo import _demo_output_folder
+        selected = filedialog.askdirectory(parent=win, title='Choose a folder for the PEER wall material cards')
+        if selected:
+            try:
+                folder = _demo_output_folder(selected)
+                export_cards(folder)
+            except (OSError, ValueError) as exc:
+                messagebox.showerror('Literature material cards', str(exc), parent=win)
+            else:
+                messagebox.showinfo('Literature material cards', f'PEER material cards written to {folder}.', parent=win)
     ttk.Button(win,text='Export cited PEER wall material cards',command=cards).pack(anchor='w',padx=10,pady=8)
     win.after(150,poll);return win
 

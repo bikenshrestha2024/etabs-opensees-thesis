@@ -125,3 +125,7 @@ L110,MASTER,10.1016/j.engstruct.2018.10.038,,UNKNOWN,CITED_IN_CODE,components/se
 L111,MASTER,10.1061/(asce)st.1943-541x.0002122,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py;components/validation/literature_component_mapping.py,,ID;REF-tag,Impact of Axial Load on the Seismic Response of Rectangular Walls
 L112,MASTER,10.14359/51686161,,UNKNOWN,CITED_IN_CODE,components/validation/literature_component_mapping.py,,ID;REF-tag,Reinforced Concrete Coupling Beams—Part II: Modeling
 L113,MASTER,10.1193/101717eqs215dp,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py;components/validation/literature_component_mapping.py,,ID;REF-tag,Testing of 17 Identical Ductile Reinforced Concrete Beams with Various Loading Protocols and Boundary Conditions
+L114,MASTER,10.1007/s10518-019-00570-y,,UNKNOWN,UNIMPLEMENTED,,,,Nonlinear dynamic response of a tall building to near-fault pulse-like ground motions
+L115,MASTER,10.1007/s10518-017-0233-4,,UNKNOWN,UNIMPLEMENTED,,,,Reliability-based optimal design of nonlinear viscous dampers for the seismic protection of structural systems
+L116,MASTER,10.1007/s11803-014-0231-3,,UNKNOWN,UNIMPLEMENTED,,,,Dynamic characteristics of a novel damped outrigger system
+L117,MASTER,10.1007/s10518-026-02595-6,,UNKNOWN,UNIMPLEMENTED,,,,Optimal design and performance evaluation of outrigger systems augmented with tuned viscous mass dampers

@@ -1,0 +1,18 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T14:06:21Z",
+  "baseline": "2bd0659f312e02d68c4dd86c80075b3cd979f48e",
+  "branch": "fix/20261209-excel-catalog-audit",
+  "target_folder": "excel",
+  "review_scope": "All 68 catalog entries, the index and source registry, Git LFS identity and payload, saved formula-cache metadata, and navigation from the historical restore tool and uniform output guide.",
+  "findings": [
+    "The catalog covers 60 historical, six source and two verification workbooks. All 68 payload sizes and SHA-256 digests matched, including the 530,969,448-byte full ETABS workbook fetched into a temporary LFS cache. The active checkout's LFS pointer remained unchanged.",
+    "The catalog contains 21 pairs with identical digests. Their source and historical locations support saved-workflow compatibility, so the audit reports the pairs and preserves every path and workbook byte.",
+    "The ordinary checkout scan checked 67 materialized workbook containers and reported one matching LFS pointer. Forty workbooks in that scan contain 1,454,006 formula cells without saved values. The three NBC calculator or scaling source workbooks account for 122 such cells each, and the source slab-load workbook accounts for 357,777. Read-only data-only checks confirmed samples. Recalculate a separately identified copy if downstream analysis requires refreshed values.",
+    "The new audit distinguishes matching payloads, pointer-only records, and current catalog, registry or file issues. Its optional managed publication keeps the JSON and workbook in 02_RESULTS and 03_EXCEL and refuses to write reports inside the audited Excel tree. The shared workbook inspector retains the existing disk-audit behavior."
+  ],
+  "verification": "100 focused tests and 54 subtests passed, with one environment-dependent test skipped. The publication regressions failed before implementation. Strict repository navigation and numbering passed. Audited both the pointer-only checkout and the temporary materialized workbook copy, checked the managed layout, and confirmed all 68 report workbook rows matched the JSON. Catalog and source registry bytes and all tracked workbook files stayed unchanged.",
+  "physical_model_preflight": "Read-first contract checked. The audit preserves 32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. File digests and saved cell-cache metadata were inspected. Source formulas were never recalculated, and EDB identity and engineering acceptance require independent project checks."
+}

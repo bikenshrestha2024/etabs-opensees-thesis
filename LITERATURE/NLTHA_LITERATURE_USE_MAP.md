@@ -13,6 +13,7 @@ Resolution rules and the full citation of every source that is not in the master
 | Chopra textbook | CITED_NOT_INDEXED | Chopra A.K., Dynamics of Structures: Theory and Applications to Earthquake Engineering, Pearson (edition not recorded in the code; chapter on damping as cited in the tag) | `damping_regions` (1) |
 | Christopoulos & Filiatrault 2006 | CITED_NOT_INDEXED | Christopoulos C., Filiatrault A. (2006) Principles of Passive Supplemental Damping and Seismic Isolation, IUSS Press, Pavia | `building_exploratory` (2), `energy_balance` (3) |
 | EN 1992-1-1:2023 | INDEXED | EN 1992-1-1:2023 Eurocode 2 Part 1-1 | `source_purity` (1) |
+| IS 456:2000 | INDEXED | IS 456:2000 Plain and reinforced concrete, code of practice | `research_building_materials` (1) |
 | Kolozvari Lopez Massone 2023 | INDEXED | Kolozvari K., Lopez C.N., Massone L.M. (2023) Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls, Eng. Struct., doi:10.1016/j.engstruct.2023.116700 | `one_storey_wall_probe` (1), `wall_diagnostics` (1) |
 | L006 | INDEXED | Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading | `source_purity` (2) |
 | L007 | INDEXED | Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls | `component_response` (1), `wall_diagnostics` (1) |
@@ -64,7 +65,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `first_step_transition` | 221 | 5 | yes | - | 5 |
 | `full_record_gate` | 347 | 6 | none: numerical completeness checks of accepted states; NBC105-2025 §9.3 and PEER 2015/12 are separate acceptance gates not implemented here | - | 5 |
 | `ground_acceleration` | 86 | 3 | yes | OpenSees documentation | 0 |
-| `literature_demo` | 246 | 9 | yes | OpenSees documentation | 2 |
+| `literature_demo` | 355 | 10 | yes | OpenSees documentation | 3 |
 | `literature_materials` | 41 | 3 | yes | OpenSees documentation, PEER 2015/12, R01 | 1 |
 | `lot_comparison` | 1446 | 6 | yes | - | 6 |
 | `material_draft` | 167 | 5 | yes | PEER 2015/12, R01 | 4 |
@@ -73,7 +74,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `nbc105_horizontal_input` | 178 | 7 | yes | NBC105-2025, OpenSees documentation | 0 |
 | `one_storey_wall_probe` | 202 | 6 | yes | Kolozvari Lopez Massone 2023, OpenSees documentation, PEER 2015/12, R01 | 2 |
 | `paper_specimen_sources` | 90 | 4 | yes | PEER 2015/12, R01 | 0 |
-| `research_building_materials` | 534 | 11 | yes | Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 7 |
+| `research_building_materials` | 538 | 12 | yes | IS 456:2000, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 8 |
 | `runner_and_gui` | 1576 | 15 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 7 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
 | `soil_c_nltha_suite` | 351 | 6 | yes | NBC105-2025 | 4 |

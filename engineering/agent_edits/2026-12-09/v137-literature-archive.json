@@ -1,0 +1,16 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T07:10:38Z",
+  "baseline": "fd83dc7fda8a0986807dbf86ea8a2defcc16a056",
+  "branch": "fix/20261209-v137-literature-archive",
+  "target_folder": "Worked_Example_V137",
+  "findings": [
+    "All 12 archived artifacts match V167. Both CSV histories have 12465 finite samples and reconcile with their summaries.",
+    "The saved acceleration channels match the bundled El Centro values after interpolation at the archived 9.80665 m/s2 per g. The bundled file matches V167 with its final CRLF reconstructed, while the original run omits a source hash.",
+    "The sensitivity report preserves the saved comparison of 0.0025 s and 0.00125 s. Refined traces are absent.",
+    "The 24 wall force and six displacement components are finite. Tags and stress conversion fields reconcile with the specimen card."
+  ],
+  "physical_model_preflight": "Read-first contract checked. 32 physical support joints, 44 wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "Project acceptance NOT_VERIFIED. A separate current Linux OpenSeesPy 3.8.0 run completed both portal traces (12465 rows each, 31.16 s, factor 9.81 m/s2 per g) and the small-load wall capability probe. Experimental calibration remains unverified."
+}

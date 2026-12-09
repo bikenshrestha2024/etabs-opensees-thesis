@@ -1,0 +1,16 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T02:08:01Z",
+  "baseline": "104665cf32e10cb373147648f097c2a29c635381",
+  "branch": "fix/20261209-v135-worked-example-archive",
+  "target_folder": "Worked_Example_V135",
+  "findings": [
+    "All 12 release artifacts verify, including the model-labelled workbook in the central Excel catalog.",
+    "The four derived CSVs and workbook agree with the archived report. All four input templates and five report tables have zero data rows.",
+    "All 300 drift demands match the archived V134 MRSM values. The 56 combination rows and 2037 members are NOT EVALUATED, and the overall report remains INCOMPLETE.",
+    "A shared source-only case keeps archived criteria templates, logs, checked outputs and the synthetic verification note in their standard locations."
+  ],
+  "physical_model_preflight": "Read-first contract checked. 32 physical support joints, 44 wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. Historical archive audit. Numerical agreement does not establish native source identity, whole-section capacity or design acceptance."
+}

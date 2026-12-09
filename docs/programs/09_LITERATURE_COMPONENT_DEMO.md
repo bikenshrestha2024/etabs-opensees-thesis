@@ -20,12 +20,11 @@ Review the program's actual run logs, input assumptions, generated files and sol
 
 ## Run ownership and source evidence
 
-Choose the parent output folder in Module 15; new comparisons receive unique Demo_* child directories. Direct CLI usage: `python OpenSees_Literature_Demo_V137.py --record benchmarks/elCentro.at2 --out <fresh-run-directory> --dt .0025 --factor 1.0`. The original AT2 bytes are read once, with both case summaries carrying the same SHA-256. Reused suite output is rejected, including prior failed attempts. Existing saved folders remain viewable. This isolated RC portal is not the project M0–M6 model or a spectrum-matched Nepal assessment. [Technical review](../source/components/nonlinear_time_history/literature_demo.py.md).
+Choose an existing output owner in Module 15. The shared writer creates a fresh case under `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/LITERATURE_PORTAL/`. The command-line interface uses `--output-root "<existing-owner>"` for the same structure. The original AT2 bytes are read once, and both case summaries carry the same SHA-256. [CLI and bundled record](../../benchmarks/README.md)
 
-The final `Demo_Comparison.json` is published after both figures and the run log.
-The viewer checks the expected files before opening a managed run. Older
-exports containing just the response histories can still be opened.
-[Bundled input and outputs](../../benchmarks/README.md)
+The viewer opens a completed managed case from its root or `02_RESULTS`, and it can still open saved flat and history-only exports. Failed managed runs retain the log and any partial histories. Use the separate folder picker to export PEER wall material cards. This isolated portal demonstrates the teaching model. Project-specific calibration and engineering acceptance have separate checks. [Technical review](../source/components/nonlinear_time_history/literature_demo.py.md)
+
+The V137 archive audit verifies the saved portal histories and the single-cell wall capability result. Open a managed copy’s `02_RESULTS/RC_Portal_Direct_Integration` in **View saved graphs / animation**. The audit identifies the refined histories as absent and keeps the outputs in their historical teaching scope. [V137 archive audit](../source/tools/audit_v137_worked_example_archive.py.md)
 
 ## Published component parameter mappings
 

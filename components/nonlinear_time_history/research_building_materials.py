@@ -297,6 +297,10 @@ def define_building_materials(ops,data,folder,material_overrides=None,*,boundary
         literature_core_values, consistent_core_values, consistent_unconfined_core_values, resolve_core_model, resolve_ecu_coefficient, resolve_mode)
     from components.sections.concrete_grade import selected_grade_properties,apply_to_wall_concrete
     grade_props=selected_grade_properties()
+    if grade_props is None and basis=='M30_FE500_SENSITIVITY':
+        # [REF IS 456:2000 Table 2 via concrete_grade.py] The M30 basis derives Ec and ft from the grade, never from the nominal card (24000 / 2.0), so the result no longer depends on whether OPENSEES_CONCRETE_GRADE was exported.
+        from components.sections.concrete_grade import grade_properties,resolve_cylinder_factor
+        grade_props=grade_properties('M30',resolve_cylinder_factor())
     confinement_mode=resolve_mode()
     confinement_ecu=resolve_ecu_coefficient()
     confinement_core_model=resolve_core_model(mode=confinement_mode)

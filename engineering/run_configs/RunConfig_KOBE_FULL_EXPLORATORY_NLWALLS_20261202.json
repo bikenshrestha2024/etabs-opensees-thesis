@@ -1,8 +1,8 @@
 {
  "model_folder": "EDIT_ME_REBUILT_EXPORT_FOLDER",
  "output_dir": "EDIT_ME_OUTPUT_FOLDER",
- "x_path": "C:\\Users\\User\\Downloads\\etabs-opensees-thesis-main\\Input_Records_V141\\RSN1120_KOBE_TAK000\\X.txt",
- "y_path": "C:\\Users\\User\\Downloads\\etabs-opensees-thesis-main\\Input_Records_V141\\RSN1120_KOBE_TAK000\\Y.txt",
+ "x_path": "Input_Records_V141/RSN1120_KOBE_TAK000/X.txt",
+ "y_path": "Input_Records_V141/RSN1120_KOBE_TAK000/Y.txt",
  "dt_s": 0.005,
  "scale": 1.0,
  "orientations": [

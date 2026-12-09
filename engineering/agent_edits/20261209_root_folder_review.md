@@ -1,0 +1,3 @@
+# 2026-12-09 root folder review (model label: Claude Sonnet 5.5, as stated by the session)
+
+Scope: documentation only. Base SHA e124ea7b9022b4e4f6a2dfd12c5492f9cf8f4b47, branch main. Edited paths: docs/review/20261209_ROOT_FOLDER_REVIEW.md, engineering/agent_edits/20261209_root_folder_review.md. Existing-code search: tools/audit_active_repository.py reused, no new tool. Tests: `python tools/audit_active_repository.py --strict-numbering --strict-navigation --fail-on-missing-canonical` run, reported 0 missing canonical, 0 syntax errors; pytest not run (docs-only). Native ETABS/OpenSees: not run. Scientific gates: unchanged.

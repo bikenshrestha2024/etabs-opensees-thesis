@@ -48,6 +48,29 @@ Module 33 compares one conventional lot, one FVD lot and one BRB lot for the sam
 
 Follow the transfer and saved-run evidence through [`03_INTEGRATION`](../03_INTEGRATION/README.md#trace-an-nltha-comparison-to-the-model-transfer) when reviewing an NLTHA comparison.
 
+## 2026-12-09 execution checkpoint
+
+Review of the supplied S0–S15 sequence at `72f56a485c86cc9f9623ac265c0c2a3ed273512f`. These labels describe the supplied execution sequence. Use the existing V&V register, managed case manifests and private workbook to track actual run evidence. Planned scope is **112 configurations and 224 orientations**. This Linux session completed and qualified **0/224** native matrix orientations. All 224 remain blocked for execution in this environment. The saved Storey 3/25 interruption and diagnostic pairs retain their historical scopes. [V&V register](validation/20261202_NLTHA_VV_REGISTER.md) · [Ordered prompt review](review/20261209_ROOT_FOLDER_REVIEW.md#current-main-recheck)
+
+| Supplied stage | Verified evidence and next condition |
+|---|---|
+| S0 Environment | In the separate Linux OpenSeesPy test environment, Studio B01 passed all four reaction and moment checks. B03 matched the analytical axial displacement (0.00036 m) and anchor reaction (−120 kN). Windows ETABS v23 COM, the thesis Conda prefix, XARA and model-specific native capabilities remain unverified. [Native run sheet](validation/20261204_WINDOWS_NATIVE_RUN_SHEET.md#0-do-once-before-any-gate) · [Verification Studio](programs/35_VERIFICATION_STUDIO.md) |
+| S1 Inventory | Rechecked the 36-launcher registry, ETABS gateway and direct NLTHA path at the pinned revision. The 994-file static inventory identifies the work queue. Continue the semantic review folder by folder. |
+| S2 Source transfer | A saved Windows transfer already exists. Reuse it only after matching the private EDB and workbook, the six-file transfer and the receipt. Keep ETABS FNA Max/Min as reference envelopes. |
+| S3 Materials, devices and walls | Existing library values and experiments support their recorded research or benchmark scope. No new primary paper or workbook was supplied. Match the project reinforcement, wall-boundary mapping and FVD/BRB installation sources before production qualification. |
+| S4 Gravity and reactions | Match full gravity including assigned roof live, the 32 physical supports, the 44 transfer points and six resultants about a common origin. Reconcile the saved 768.045 kN rebuilt residual with the same EDB and load case. Keep the separate 3,041.266 kN gross-shell case identifiable. |
+| S5 Modal | Source-matched ULS/SLS periods, MAC, translational and rotational participation and Rayleigh validity require native mass and stiffness evidence. |
+| S6 NBC analyses | Use the governing code-purpose matrix and clause register to reconcile ESM, MRSM, drift, irregularity, scaling and the signed initial P-Delta cases with the same model and limit state. |
+| S7 Ground motions | All 16 tracked matched components passed file integrity for eight pairs. Loma Prieta has the documented one-sample endpoint mismatch. The Gorkha extension, original matching/session factors and model-specific period band require their own reviewed evidence. [Source and pair verification](ground_motions/seismomatch_20261104/RUNBOOK.md#01--matched-file-verification) |
+| S8 LTHA | An optional comparison with compatible damping, load state, clocks and response channels. The verified paired NLTHA dependency is governed by the existing runbook. |
+| S9 Readiness | Keep G00–G10 open until the corresponding model and source evidence passes. Reproduce the first-step wall problem in fresh same-source probes, using the live mapping to identify tags 110280 and 112778. |
+| S10 Full Kobe pair | Inspect the latest saved Windows attempt. The indexed interrupted XY reached 1.870 s. On a fresh attempt run preflight, the separate 1 s diagnostic, then both full 40.940 s orientations. Verify finite accepted histories, source identities and the linked package. [Reference commands](validation/20261204_WINDOWS_NATIVE_RUN_SHEET.md#command-trios-for-the-gates-that-run-the-nltha) |
+| S11 Matrix | Module 30 writes the 112 plans. Module 31 consumes one at a time. Start native production after the representative full-pair gate and the M0–M6 source mappings clear. |
+| S12 Comparison and statistics | Existing readers and workbook publication were exercised with fixtures. Use source-compatible, qualified XY/YX results for coincident demands, energy and paired statistics. Keep missing and failed cases visible in the denominator. |
+| S13 Parameter and location studies | Proceed after the primary matrix qualifies. Validate the objective functions and the studied ranges before drawing engineering conclusions. |
+| S14 Figures and Excel | The existing private workbook exporter and readback passed synthetic checks. Regenerate through the current exporter when verified evidence is available. Keep large histories in linked archives. |
+| S15 Thesis chapters | Retain scope and limitations until verified results support the comparison, discussion and conclusions. |
+
 ## Find supporting resources
 
 Build the private Excel delivery register from the evidence root and any supplied research folder. Use **Saved runs** for Stage 38 statuses, **Managed runs** for checked case manifests, and the matching **Files → Run path** filter for the workbook, figure, log, or report from one run. The same workbook includes the matched-record and literature registers. Pass `--verify-response-packages` to recheck the local archives and show their verified scope. [Excel register generator](source/tools/build_thesis_delivery_workbook.py.md) · [OpenSees evidence navigation](../02_OPENSEES/README.md#review-saved-runs-and-response-packages)

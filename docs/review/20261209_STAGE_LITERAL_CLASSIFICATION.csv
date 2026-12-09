@@ -1,0 +1,56 @@
+path,class,verification,in_legacy_review_queue,has_stage_literal,note
+03_ORGANIZE_ETABS_EXPORT.py,CONSTANT_OR_FILTER,heuristic,N,Y,AST heuristic: constant_or_filter; stage literal in write-capable function: 0
+04_AUDIT_EXPORT_FOLDERS.py,AUDIT_TOOL,heuristic,N,Y,AST heuristic: label_or_doc; stage literal in write-capable function: 0
+Gravity_Safe_Engineering_Review_V1.py,READER,heuristic,Y,N,AST heuristic: reader_path; stage literal in write-capable function: 0
+OpenSees_Workflow_V144.py,STAGE_ROOT_HANDBUILT_WRITER,manual,Y,Y,line 356 builds 01_ETABS_EXPORT/00_MANIFEST/INPUT_READINESS by hand and writes the readiness report
+Regression_Test_V148.py,READER,heuristic,Y,N,AST heuristic: reader_path; stage literal in write-capable function: 0
+components/equivalent_static/calculation_and_gui.py,READER,heuristic,Y,Y,AST heuristic: reader_path; stage literal in write-capable function: 0
+components/equivalent_static/etabs_linked_excel.py,LEGACY_NAME_ONLY,heuristic,Y,N,AST heuristic: no_stage_literal_found; stage literal in write-capable function: 0
+components/equivalent_static/organized_exports.py,READER_LEGACY_FALLBACK,manual,Y,Y,"lines 59-66, 103 resolve legacy and canonical ESM runs; globs existing files"
+components/gravity/comparison_bundle.py,LEGACY_NAME_ONLY,heuristic,Y,N,AST heuristic: no_stage_literal_found; stage literal in write-capable function: 0
+components/gravity/evidence_workflow.py,LEGACY_NAME_ONLY,heuristic,Y,N,AST heuristic: no_stage_literal_found; stage literal in write-capable function: 0
+components/gravity/gui_and_reports.py,CONSTANT_OR_FILTER,heuristic,Y,Y,AST heuristic: constant_or_filter; stage literal in write-capable function: 0
+components/gravity/native_edges.py,READER,heuristic,N,Y,AST heuristic: reader_path; stage literal in write-capable function: 0
+components/gravity/output_ownership.py,LABEL_OR_DOC,heuristic,Y,Y,AST heuristic: label_or_doc; stage literal in write-capable function: 0
+components/gravity/reaction_case_registry.py,STAGE_ROOT_HANDBUILT_WRITER,manual,N,Y,line 153 export_root_for(root)/02_GRAVITY; writes 00_INDEXES/CASES (owner stage matches)
+components/inputs/analysis_autofill.py,READER,heuristic,N,Y,AST heuristic: reader_path; stage literal in write-capable function: 0
+components/inputs/aw_sources.py,LABEL_OR_DOC,heuristic,N,Y,AST heuristic: label_or_doc; stage literal in write-capable function: 0
+components/inputs/etabs_table_bundle.py,STAGE_ROOT_HANDBUILT_WRITER,manual,N,Y,line 250 writes PROJECT_SOURCES.private.json under 01_ETABS_EXPORT/00_MANIFEST
+components/inputs/export_mirror.py,STAGE_ROOT_HANDBUILT_WRITER,manual,N,Y,line 101 target = root/01_ETABS_EXPORT; mirror copies are written there (owner stage matches)
+components/inputs/folder_audit.py,CONSTANT_OR_FILTER,manual,Y,Y,lines 23-29 stage-name constants; writes only its audit report
+components/inputs/gravity_evidence_stage.py,READER,heuristic,N,Y,AST heuristic: reader_path; stage literal in write-capable function: 0
+components/inputs/opensees_nbc_sync.py,NAME_COLLISION_REVIEW_MAIN,manual,N,Y,"lines 546, 836 write REVIEW_MAIN/02_ESM; REVIEW_MAIN has its own numbering (02_ESM there, 03_ESM in the export stages)"
+components/inputs/output_layout.py,LAYOUT_OWNER,manual,Y,N,the shared stage-path helper itself; write_stage_index publishes analysis_stage_index.json
+components/inputs/project_output_layout.py,LAYOUT_OWNER,manual,Y,N,line 214 records the legacy output path as a string in the project layout record
+components/inputs/project_workbooks.py,READER,heuristic,Y,Y,AST heuristic: reader_path; stage literal in write-capable function: 0
+components/inputs/review_zip_paths.py,CONSTANT_OR_FILTER,heuristic,N,Y,AST heuristic: constant_or_filter; stage literal in write-capable function: 0
+components/linear_time_history/runner_and_gui.py,READER,heuristic,N,Y,AST heuristic: reader_path; stage literal in write-capable function: 0
+components/modal/gui_and_reports.py,STAGE_ROOT_HANDBUILT_WRITER,manual,N,Y,"lines 629, 723 default output 04_MODAL and 04_MODAL/00_BATCH_STATUS; runs below it use the run contract"
+components/model/load_case_purpose.py,LABEL_OR_DOC,heuristic,N,Y,AST heuristic: label_or_doc; stage literal in write-capable function: 0
+components/model/readiness_available_values.py,READER,heuristic,N,Y,AST heuristic: reader_path; stage literal in write-capable function: 0
+components/model/readiness_dashboard.py,READER,heuristic,Y,N,AST heuristic: reader_path; stage literal in write-capable function: 0
+components/model/readiness_dashboard_gui.py,READER,heuristic,N,Y,AST heuristic: reader_path; stage literal in write-capable function: 0
+components/model/readiness_gui.py,READER,heuristic,Y,Y,AST heuristic: reader_path; stage literal in write-capable function: 0
+components/nonlinear_time_history/runner_and_gui.py,READER,heuristic,N,Y,AST heuristic: reader_path; stage literal in write-capable function: 0
+components/response_spectrum/model_analysis.py,STAGE_ROOT_HANDBUILT_WRITER,manual,Y,Y,line 943 output = export_root_for(folder)/05_MRSM then mkdir; runs below it use create_case_run
+components/response_spectrum/reports.py,LEGACY_NAME_ONLY,heuristic,Y,N,AST heuristic: no_stage_literal_found; stage literal in write-capable function: 0
+components/shared/workflow_registry.py,CONSTANT_OR_FILTER,heuristic,N,Y,AST heuristic: constant_or_filter; stage literal in write-capable function: 0
+components/ui/application.py,STAGE_ROOT_HANDBUILT_WRITER,manual,Y,Y,"lines 2846, 2868 GUI default output 04_MODAL and 06_LINEAR_TIME_HISTORY; line 3967 is a message label"
+components/ui/building_exploratory_gui.py,CONSTANT_OR_FILTER,heuristic,Y,N,AST heuristic: constant_or_filter; stage literal in write-capable function: 0
+components/ui/history_review_tools.py,LEGACY_NAME_ONLY,heuristic,Y,N,AST heuristic: no_stage_literal_found; stage literal in write-capable function: 0
+components/ui/nbc105_settings_panel.py,LEGACY_NAME_ONLY,heuristic,Y,N,AST heuristic: no_stage_literal_found; stage literal in write-capable function: 0
+components/ui/organized_results.py,CONSTANT_OR_FILTER,heuristic,Y,Y,AST heuristic: constant_or_filter; stage literal in write-capable function: 0
+components/ui/results.py,CONSTANT_OR_FILTER,heuristic,Y,N,AST heuristic: constant_or_filter; stage literal in write-capable function: 0
+components/validation/design_checks.py,READER,heuristic,Y,N,AST heuristic: reader_path; stage literal in write-capable function: 0
+components/validation/etabs_comparison.py,READER_LEGACY_FALLBACK,manual,Y,Y,"lines 222, 245, 255 candidate roots including OpenSees_Analysis_Results; stage filter"
+components/validation/seismic_review_bundle.py,READER_LEGACY_FALLBACK,manual,Y,Y,"lines 70, 93, 94 mirror and legacy/canonical parents; review bundle owner 03_ESM"
+tools/audit_gravity_workspace.py,AUDIT_TOOL,manual,Y,Y,reads 02_GRAVITY and legacy folder; optional report save
+tools/audit_live_output_writers.py,AUDIT_TOOL,heuristic,Y,N,AST heuristic: no_stage_literal_found; stage literal in write-capable function: 0
+tools/audit_output_stage_ownership.py,AUDIT_TOOL,heuristic,Y,N,AST heuristic: no_stage_literal_found; stage literal in write-capable function: 0
+tools/audit_stage_output_migration.py,AUDIT_TOOL,heuristic,Y,N,AST heuristic: reader_path; stage literal in write-capable function: 0
+tools/audit_uniform_output_structure.py,AUDIT_TOOL,heuristic,N,Y,AST heuristic: constant_or_filter; stage literal in write-capable function: 0
+tools/compact_gravity_storage.py,CONSTANT_OR_FILTER,heuristic,N,Y,AST heuristic: constant_or_filter; stage literal in write-capable function: 0
+tools/gravity_reaction_attribution.py,LABEL_OR_DOC,heuristic,N,Y,AST heuristic: label_or_doc; stage literal in write-capable function: 0
+tools/repair_project_output_layout.py,MIGRATION_TOOL_WRITER,manual,Y,Y,moves historical ESM runs into 03_ESM/REVIEW_SNAPSHOTS by design
+tools/run_nltha_headless.py,READER_LEGACY_FALLBACK,manual,Y,N,line 145 only ignores the legacy folder name in a copytree
+tools/verification_studio/test_import_verified_runs.py,TEST_FIXTURE,manual,N,Y,test builds a temporary export tree; not a production writer

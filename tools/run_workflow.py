@@ -2,6 +2,7 @@
 
 This compatibility command does not select a model, relax a gate, or approve
 an analysis. The canonical launcher owns its arguments and output behavior.
+[REF docs/source/tools/run_workflow.py.md]
 """
 from pathlib import Path
 import argparse
@@ -15,14 +16,61 @@ if str(ROOT) not in sys.path:
 from components.shared.workflow_registry import OPERATIONS, resolve_launcher
 
 
+def _run_recorded(command, requested_workflow, output_root):
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.inputs.output_contract import atomic_json, create_case_run, record_case_status
+
+    owner = require_unlinked_export_path(output_root)
+    if not owner.is_dir():
+        raise NotADirectoryError(f"Select an existing export root: {owner}")
+    run = create_case_run(owner, "SOFTWARE_DIAGNOSTICS", "LAUNCHER_DISPATCH", state="SOURCE_ONLY")
+    log = run / "01_LOGS/Launcher.log"
+    receipt_path = run / "02_RESULTS/Launcher_Receipt.json"
+    record_case_status(run, "RUNNING", message="Recording the launcher process. Solver status belongs to the module run.")
+    print(f"Launcher console log: {log}", file=sys.stderr, flush=True)
+
+    process_status = "EXITED"
+    child_exit_code = None
+    error = None
+    try:
+        with log.open("xb") as stream:
+            child_exit_code = subprocess.run(command, check=False, stdout=stream, stderr=subprocess.STDOUT).returncode
+    except KeyboardInterrupt:
+        process_status = "INTERRUPTED"
+    except OSError as exc:
+        process_status = "START_FAILED"
+        error = f"{type(exc).__name__}: {exc}"
+        print(f"Launcher process could not start: {error}", file=sys.stderr)
+
+    receipt = dict(schema="THESIS_LAUNCHER_RECEIPT_V1", requested_workflow=requested_workflow,
+                   launcher=Path(command[1]).name, process_status=process_status, child_exit_code=child_exit_code,
+                   console_log="01_LOGS/Launcher.log" if log.is_file() else None, error=error,
+                   solver_assessment="NOT_ASSESSED_BY_DISPATCHER", engineering_acceptance="NOT_VERIFIED")
+    try:
+        atomic_json(receipt_path, receipt)
+    except (OSError, ValueError) as exc:
+        record_case_status(run, "FAILED", message=f"Launcher receipt publication failed: {exc}")
+        raise
+
+    if process_status == "INTERRUPTED":
+        record_case_status(run, "INTERRUPTED", message="Launcher dispatch interrupted")
+        return 130
+    if child_exit_code != 0:
+        record_case_status(run, "FAILED", message=error or f"Launcher process exited with code {child_exit_code}")
+        return child_exit_code if child_exit_code is not None else 1
+    record_case_status(run, "INCOMPLETE", message="Launcher process exited with code 0. Solver status is unassessed.")
+    return child_exit_code
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--list", action="store_true", help="List stable IDs and current paths")
+    parser.add_argument("--output-root", type=Path, help="Record a launcher session under an existing export root")
     parser.add_argument("module", nargs="?", help="Stable ID or exact historical filename")
     parser.add_argument("arguments", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
-    if args.list and args.module is None:
+    if args.list and args.module is None and args.output_root is None:
         for op in OPERATIONS:
             print(f"{op.display_number:02d} {op.module_id}: {op.launcher}")
         return 0
@@ -34,11 +82,18 @@ def main(argv=None):
         parser.error(f"Unknown workflow ID or historical filename: {args.module}")
     if path.is_symlink() or not path.is_file():
         parser.error(f"Registered launcher is not a regular file: {path}")
-    # argparse can consume an initial "--" in the remainder. Only an
-    # option separator before the module belongs to this dispatcher.
-    module_position = 1 if argv[0] == "--" else 0
-    child_arguments = argv[module_position + 1:]
-    return subprocess.run([sys.executable, str(path), *child_arguments], check=False).returncode
+    # argparse may consume a separator immediately after the module. Recover
+    # it from argv while keeping any dispatcher separator before the module.
+    offset = len(argv) - len(args.arguments)
+    if argv[offset - 2:offset] == [args.module, "--"]:
+        offset -= 1
+    command = [sys.executable, str(path), *argv[offset:]]
+    if args.output_root is None:
+        return subprocess.run(command, check=False).returncode
+    try:
+        return _run_recorded(command, args.module, args.output_root)
+    except (OSError, ValueError) as exc:
+        parser.exit(1, f"Launcher diagnostics: {exc}\n")
 
 
 if __name__ == "__main__":
