@@ -53,11 +53,11 @@ The following call sites can write through a caller-supplied directory. The call
 | Module | Output layout |
 |---|---|
 | `components/nonlinear_time_history/building_exploratory.py` | The native runner writes XY/YX under the directory passed by its caller. Module 31 supplies its managed `02_RESULTS` by default when the transfer root is selected. The exploration module also has a separate managed diagnostic path. |
-| `components/nonlinear_time_history/literature_demo.py` | The demo and suite create the requested output path directly. |
+| `components/nonlinear_time_history/literature_demo.py` | Module 15 and CLI `--output-root` use the managed portal case. The standalone `--out` option writes the flat format. |
 | `components/nonlinear_time_history/full_record_gate.py` | The helper writes one gate JSON in the orientation folder it receives from the runner. |
 | `components/nonlinear_time_history/energy_balance.py` | The recorder writes its CSV and summary under the directory its caller supplies. |
 
-Two further LTHA runner behaviours the audit cannot detect (verified in `components/linear_time_history/runner_and_gui.py`): outside contract mode it writes an ad hoc `LTH_<limit state>_<scope>_<stamp>` folder under the chosen output directory; in contract mode it writes its `.xlsx` and `.png` files into `02_RESULTS`, and only for a run whose completion gate passes does it copy `.xlsx`, `.png` and `.pdf` files of 25 MB or less into `03_EXCEL` / `04_FIGURES`.
+Managed LTHA publishes its standard workbook in `03_EXCEL` and its overview and X-only roof histories in `04_FIGURES`. CSV histories and summaries are in `02_RESULTS`. With a manually selected output directory, Module 24 still writes a standalone `LTH_<limit state>_<scope>_<stamp>` folder. The review ZIP reads both formats. [Module 24 guide](programs/14_LINEAR_TIME_HISTORY.md)
 
 Old outputs stay where they are; the audit tool reports them as non-conforming rather than moving them.
 
