@@ -1,0 +1,25 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T08:14:15Z",
+  "baseline": "b09e841372c88f547a48f3394aedbca26bf1e584",
+  "branch": "docs/20261209-ai-folder-handoff",
+  "target_folder": "ai",
+  "reviewed_paths": [
+    "ai/chatgpt/PROJECT_CONTEXT.md",
+    "ai/deepseek/PROJECT_RULES.md",
+    "ai/deepseek/TASK_TEMPLATE.md"
+  ],
+  "findings": [
+    "The three tracked files were manual task guidance. Both entry points lacked direct preflight links.",
+    "The ChatGPT adapter asserted that repository tests could never be run. The updated guide asks the editor to report observed outcomes and mark unavailable checks.",
+    "The DeepSeek template used a flat list with no shared output routing. Both adapters now link to one handoff guide that points to the established RTFC format, managed run layout and edit provenance."
+  ],
+  "verification": [
+    "The entry-point regression reproduced the missing links and shared guide before the edit.",
+    "python -m pytest -q tests/test_read_first_engineering_contract.py tests/verify_ref_tags.py tests/verify_active_repository_audit.py passed with 28 tests and 39 subtests.",
+    "40 local Markdown link targets resolved across the manual briefs and their engineering navigation page."
+  ],
+  "physical_model_preflight": "Read-first contract checked. 32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. The change covers static repository guidance and its tests."
+}
