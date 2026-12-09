@@ -19,7 +19,7 @@ Scope: what the deeper read of L150, L153 and L155 (then L139, L152, L154) adds 
 | Time integration | Not changed | L153 Newmark beta 0.25, gamma 0.5 | Reference only; confirm the native runner uses the same average-acceleration pair |
 | Record count | One registered A/B pair | L139 uses 18 MCE pairs; L160 finds 7 enough for isolated structures only | The pair gate stays; a larger suite is a thesis decision, not an NBC 105:2025 rule |
 | Slabs and diaphragm | Rigid diaphragm groups from ETABS | L153: elastic slab shells with 50 to 100 percent of gross inertia match nonlinear slabs for global response; omitting slabs mis-states shear. L150: rigid diaphragms can over-constrain beam axial deformation and an axial buffer element was used | Native check needed: confirm how the exported model treats slab stiffness and diaphragm axial restraint (`rigid_diaphragm`, `floor_slab_and_openings`) |
-| Gravity | 1.0 D + 1.0 L full gravity; NBC 105:2025 Table 5-1 seismic weight | L153 uses 1.0 D + 0.25 L | Not transferred (`DOCUMENTED_DISCREPANCY`) |
+| Gravity and seismic weight | Full gravity is 1.0 D + 1.0 L only, with no seismic factor. Seismic weight follows NBC 105:2025 clause 5.2 (Table 5-1) | L153 uses 1.0 D + 0.25 L | Not transferred (`DOCUMENTED_DISCREPANCY`); a test checks no repo code reads that key |
 
 ## P3: optional or deferred
 - Bar fracture (L155): Psi calibrated per wall from 0.17 to 1.79 over 23 walls; the fracture coefficients come from Zhong 2020, which is not in the inventory. No default is possible; deferred.
@@ -29,3 +29,19 @@ Scope: what the deeper read of L150, L153 and L155 (then L139, L152, L154) adds 
 
 ## What stays PENDING
 Gravity, mass and modal checks against ETABS, the ETABS-OpenSees match, the first-step wall check, the 1 s trial and the full record are all NOT RUN. Solver convergence, ETABS equivalence and code acceptance are reported separately when they are run.
+
+## User recommendations of 2026-12-09 (disposition)
+Code and tests: `tests/test_user_recommendations_20261209.py`; helpers in `components/sections/modelling_validation_literature.py`.
+
+| Recommendation | Disposition | Evidence |
+|---|---|---|
+| Rayleigh damping on RC elements only, never on FVD, BRB or rigid links | Already implemented: `damping_regions.EXCLUDED_ELEMENT_TYPES`, rigid masters get mass-only damping | Chopra and McKenna 2016 (L035) and Charney 2008 (L045) are in the inventory |
+| Report Rayleigh and modal damping and their difference | New helper `rayleigh_modal_difference` (needs a native run for real modes) | Pure formula, tested |
+| Tangent-stiffness Rayleigh as a sensitivity case (E-Defense, BEE 2023) | Kept as a sensitivity case; the committed-stiffness default stays | L150 tangent basis, read in part |
+| FVD alpha 0.3 to 1.0 | Thesis bracket helper `fvd_alpha_bracket`. Altieri 2018 (L115, read in full) compares alpha 0.3 and 1 (30 percent lower summed damper force at 10 percent failure probability in 50 years). Tan 2014 (L116) uses alpha 0.51 in its example | Values Task 16 |
+| Saxena 2023 for the range | Not verified: the inventory holds Saxena 2022 (L058). No claim stored | Open |
+| Tune C against Tan 2014 optimum before NLTHA | Pending as a native pre-run step | Not run |
+| 7 to 11 record pairs, pulse-like subset (Baker 2007; Gunes and Ulucan 2019), one Kathmandu-basin record | Helper `record_plan_status`. Gunes and Ulucan is L114 (read in full); Baker 2007 is not in the inventory. The soil-C matrix uses 8 pairs, inside the range | Thesis recommendation, not a code clause |
+| NBC 105:2020 section 9.3.2 from a SlideShare copy | Not adopted: secondary copy of the 2020 edition. The repo audit cites NBC 105:2025 9.3.2.1 (three orthogonal pairs) | `nbc105_2025_audit.response_aggregation_rule` |
+| Edition: no published NBC 105:2025 found | The thesis and repo cite NBC 105:2025; confirm the edition and clause numbers against your copy before submission | Open for the author |
+| Novelty gaps (torsion, SSI, sensitivity or UQ) | Keyword screen of the 163-row index finds no outrigger paper with torsion, damped-outrigger NLTHA, or sensitivity or UQ in its title and keywords, and one outrigger-with-soil paper (L142). That supports a scoped statement only, "not found in the reviewed set". A claim about all Springer journals needs a proper search | Screen only |

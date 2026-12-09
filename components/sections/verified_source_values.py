@@ -6134,6 +6134,15 @@ for _pre, _src, _auth, _rows in _N:
 _add("zapata2025.damping.basis_vs_sun", 0.025, "1", "L153", "Zapata et al. 2025 Sect. 3.1 vs L150 Sect. 3.3", _DD + "L153 builds Rayleigh damping on the initial stiffness while L150 and L154 use the tangent stiffness; the ratio 0.025 agrees, the stiffness basis does not")
 _add("zapata2025.gravity.vs_thesis", 0.25, "1", "L153", "Zapata et al. 2025 Sect. 3.1", _DD + "L153 uses 1.0 D + 0.25 L; the thesis full gravity benchmark is 1.0 D + 1.0 L and its seismic weight follows NBC 105:2025 Table 5-1, so this factor is not transferred")
 
+
+# ------------------------------------------------------------------ Task 16 (2026-12-09): FVD exponent bracket and example exponent (full read of L115 and L116)
+# REFERENCE ONLY (SOURCE_CHECKED). The bracket 0.3 to 1.0 is the user's thesis bracket; L115 printed the two end cases it compares.
+_add("altieri2018.alpha.low", 0.3, "1", "L115", "Altieri et al. 2018 conclusions", _DP + "lower velocity exponent compared in the reliability-based design")
+_add("altieri2018.alpha.high", 1.0, "1", "L115", "Altieri et al. 2018 conclusions", _DP + "linear damper, the upper case compared")
+_add("altieri2018.force_reduction.alpha03_vs_1", 0.30, "1", "L115", "Altieri et al. 2018 conclusions", _DP + "reduction of the sum of damper forces for alpha 0.3 against alpha 1")
+_add("altieri2018.target_pf", 0.10, "1", "L115", "Altieri et al. 2018 conclusions", _DP + "target failure probability in 50 years for that reduction")
+_add("tan2014.alpha.example", 0.51, "1", "L116", "Tan et al. 2014 Sects. 5.2-5.3, Table 2", _DP + "velocity exponent of the worked damped-outrigger example")
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.

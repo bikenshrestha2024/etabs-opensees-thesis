@@ -96,3 +96,39 @@ def zapata2025_slab_inertia_fractions() -> list[float]:
     """[REF L153] Slab inertia fractions of gross inertia used by the linear-slab cases, sorted ascending."""
     keys = ("ig_ls10", "ig_ls25", "ig_ls40", "ig_ls50", "ig_ls100")
     return sorted(_v.value("zapata2025.slab." + k) for k in keys)
+
+
+def fvd_alpha_bracket() -> tuple[float, float]:
+    """[REF L115] Thesis FVD velocity-exponent bracket (0.3 to 1.0); the end cases are the ones Altieri et al. 2018 compare."""
+    return (_v.value("altieri2018.alpha.low"), _v.value("altieri2018.alpha.high"))
+
+
+def alpha_in_fvd_bracket(alpha: float) -> bool:
+    """[REF L115] True when alpha lies inside the thesis FVD bracket (inclusive)."""
+    lo, hi = fvd_alpha_bracket()
+    return lo <= float(alpha) <= hi
+
+
+def rayleigh_modal_difference(zeta_target: float, a0: float, a1: float, omegas) -> dict:
+    """[REF L035] Rayleigh damping ratio per circular frequency against the modal target ratio.
+
+    Output: rows of omega, rayleigh, target, difference (rayleigh minus target) and max_abs_difference.
+    """
+    rows = []
+    for w in omegas:
+        z = rayleigh_ratio(a0, a1, w)
+        rows.append({"omega": float(w), "rayleigh": z, "target": float(zeta_target), "difference": z - float(zeta_target)})
+    return {"rows": rows, "max_abs_difference": max((abs(r["difference"]) for r in rows), default=0.0)}
+
+
+def record_plan_status(n_pairs: int, n_pulse_like: int, n_basin_long_period: int) -> dict:
+    """[REF L114] Check a ground-motion plan: three-pair NBC minimum, 7 to 11 pairs recommended, pulse-like and basin subsets present.
+
+    The 7 to 11 range and the two subsets are thesis recommendations, not code clauses.
+    """
+    return {
+        "meets_nbc_minimum": int(n_pairs) >= 3,
+        "in_recommended_range": 7 <= int(n_pairs) <= 11,
+        "has_pulse_subset": int(n_pulse_like) >= 1,
+        "has_basin_record": int(n_basin_long_period) >= 1,
+    }

@@ -13,3 +13,10 @@
 
 ## Limits
 No paper read in full. The repo default damping was only compared with the papers; nothing was run natively.
+
+## Addendum: user recommendations (same day)
+- Gravity stays 1.0 D + 1.0 L with no seismic factor; seismic weight follows NBC 105:2025 clause 5.2. Added a test that no code reads the L153 gravity key.
+- `components/sections/verified_source_values.py`: Task 16 (Altieri 2018 alpha ends, force reduction, target probability; Tan 2014 alpha 0.51).
+- `components/sections/modelling_validation_literature.py`: `fvd_alpha_bracket`, `alpha_in_fvd_bracket`, `rayleigh_modal_difference`, `record_plan_status`.
+- `tests/test_user_recommendations_20261209.py` (written first, 6 failed then pass).
+- Unverified items kept out of the values: Saxena 2023, Baker 2007, NBC 2020 section 9.3.2 via a secondary copy, the Springer-wide novelty claim.
