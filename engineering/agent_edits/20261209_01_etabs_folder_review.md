@@ -1,0 +1,3 @@
+# 2026-12-09 01_ETABS folder review (model label: Claude Sonnet 5.5, as stated by the session)
+
+Scope: documentation only. Base SHA 7958cf9c7efb775afa6327f1b4cc7fb61be0b973, branch main (direct commit; the user asked for findings to be committed to main). Edited paths: 01_ETABS/README.md (numbering note), docs/review/20261209_01_ETABS_FOLDER_REVIEW.md, engineering/agent_edits/20261209_01_etabs_folder_review.md. Existing-code search: tools/audit_active_repository.py and tools/run_workflow.py reused. Tests: tests/test_nltha_stage38_navigation.py and tests/test_engineering_qa_navigation.py passed (8 passed, 32 subtests); strict audit exit 0. Native ETABS/OpenSees: not run (SOFTWARE_ONLY). Scientific gates: unchanged.
