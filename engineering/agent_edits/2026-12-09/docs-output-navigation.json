@@ -9,7 +9,7 @@
   "findings": [
     "The organization guide had an outdated producer migration count. It now points to the shared output guide for current managed and caller-owned paths.",
     "The output guide now groups artifact locations and all four audit scopes with exact CLI selections, report destinations and exit meanings. The ownership policy distinguishes export inspection from local audit publication.",
-    "The ZIP guide now gives the stage-level location for compact Modal runs and the case-level location for case-nested Modal runs. The run manifest supplies the solver status independently of optional ZIP export.",
+    "The ZIP and single-run audit guides now agree on the stage-level location for compact Modal runs and the case-level location for case-nested Modal runs. The run manifest supplies the solver status independently of optional ZIP export.",
     "Two live ledger links pointed one directory too shallow. The ledger index now links to the correct source headings and provides the current Stage 38 guide for the preserved December 1 Kobe snapshot. The original snapshot still contains its historical link."
   ],
   "verification": "71 focused tests and 33 subtests passed. Strict repository navigation and numbering passed. An isolated export verified both run layouts, both Modal ZIP routes, missing-manifest detection, optional export JSON, the five-sheet managed stage audit workbook and all six JSON reports from the all-module audit with review-required exit 2.",
