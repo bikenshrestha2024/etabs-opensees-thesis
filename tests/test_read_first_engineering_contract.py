@@ -84,6 +84,8 @@ class ReadFirstEngineeringContractTests(unittest.TestCase):
             ".agents/skills/literature-values-nltha/SKILL.md",
             ".claude/skills/literature-values-nltha/SKILL.md",
             "engineering/rules/LITERATURE_VALUES_AND_NLTHA.md",
+            "ai/chatgpt/PROJECT_CONTEXT.md",
+            "ai/deepseek/PROJECT_RULES.md",
         )
         for path in roots:
             with self.subTest(path=path):
@@ -102,6 +104,18 @@ class ReadFirstEngineeringContractTests(unittest.TestCase):
                 self.assertIn("LITERATURE_VALUES_AND_NLTHA.md", contents(path))
         self.assertEqual(contents(".agents/skills/literature-values-nltha/SKILL.md"),
                          contents(".claude/skills/literature-values-nltha/SKILL.md"))
+
+    def test_manual_agent_briefs_share_output_and_handoff_guidance(self) -> None:
+        for adapter in ("ai/chatgpt/PROJECT_CONTEXT.md", "ai/deepseek/PROJECT_RULES.md"):
+            with self.subTest(path=adapter):
+                self.assertIn("(../README.md)", contents(adapter))
+        guide = contents("ai/README.md")
+        self.assertIn("(../docs/OUTPUT_FOLDER_STANDARD.md)", guide)
+        self.assertIn("(../engineering/rules/AI_ATTRIBUTION.md)", guide)
+        template = contents("ai/deepseek/TASK_TEMPLATE.md")
+        self.assertEqual(re.findall(r"^## (.+)$", template, re.M),
+                         ["ROLE", "TASK", "FORMAT", "CONSTRAINTS"])
+        self.assertIn("(../README.md)", template)
 
     def test_new_agent_frontmatter(self) -> None:
         data = contents(".github/agents/etabs-opensees-engineer.agent.md")
