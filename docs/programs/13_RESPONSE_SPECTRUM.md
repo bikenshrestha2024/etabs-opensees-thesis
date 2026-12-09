@@ -19,6 +19,8 @@ For a run in `05_MRSM/RUNS`, either the run folder or its `02_RESULTS` folder se
 
 The historical V143 comparison figure has a read-only integrity audit and a managed copy route. Use Module 23's saved results action for new plots from a current, source-matched MRSM run. [Historical figure audit](../source/tools/audit_mrsm_reference_archive.py.md)
 
+The V132 worked example audit indexes the saved ULS and SLS modal caches and six MRSM cases per state. It can copy the historical artifacts into the standard diagnostics layout, including the ESM reference comparison and its applicability warning. [V132 worked example audit](../source/tools/audit_worked_example_archive.py.md)
+
 [Complete run order](00_PROGRAM_INDEX.md) · [Modeling basis](../../Research_Components/02_MODELLING_BASIS.md)
 
 
