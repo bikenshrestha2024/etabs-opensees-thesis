@@ -243,3 +243,34 @@ def l154_shear_spring_k(*, g: float, ag: float, l_trib: float) -> float:
     """[REF L154] Elastic zero-length shear spring stiffness k = G * 0.8 Ag / tributary length (80 percent of the gross area)."""
     _pos(g=g, ag=ag, l_trib=l_trib)
     return g * _v.value("l154.shear_spring.area_factor") * ag / l_trib
+
+
+def brb_core_strain(*, drift: float, phi_deg: float, lw: float, lc: float) -> float:
+    """[REF L166] Eq. 1 of Catalan et al. 2025: maximum average BRB core strain eps_c = drift * sin(2 phi) * Lw / (2 Lc).
+
+    drift is the inter-storey drift ratio, phi the brace angle to the horizontal in degrees, Lw the working length
+    node to node and Lc the yielding-core length (same unit as Lw). The relation assumes the elastic deformation of the
+    brace and gusset is negligible, so it is an upper bound.
+    """
+    _pos(drift=drift, phi_deg=phi_deg, lw=lw, lc=lc)
+    if phi_deg >= 90.0:
+        raise ValueError("phi_deg must be below 90")
+    return drift * math.sin(math.radians(2.0 * phi_deg)) * lw / (2.0 * lc)
+
+
+def brb_min_yield_length_ratio(*, drift: float, phi_deg: float, eps_max: float) -> float:
+    """[REF L166] Smallest Lc/Lw that keeps the core strain of Eq. 1 at or below eps_max: drift * sin(2 phi) / (2 eps_max).
+
+    L166 treats a maximum average strain of 2 to 3 percent as satisfactory (keys catalan2025.brb.core_strain_*).
+    The drift must come from the thesis native run; no thesis ratio is stated here.
+    """
+    _pos(drift=drift, phi_deg=phi_deg, eps_max=eps_max)
+    if phi_deg >= 90.0:
+        raise ValueError("phi_deg must be below 90")
+    return drift * math.sin(math.radians(2.0 * phi_deg)) / (2.0 * eps_max)
+
+
+def brb_series_stiffness(*, kc: float, ke: float) -> float:
+    """[REF L166] Equivalent BRB axial stiffness of the yielding core (Kc = E Ac / Lc) in series with the elastic parts (Ke = E Ae / 2 Le)."""
+    _pos(kc=kc, ke=ke)
+    return kc * ke / (kc + ke)

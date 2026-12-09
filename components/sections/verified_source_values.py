@@ -6229,6 +6229,28 @@ for _k, _v, _u, _src, _loc, _m in (
 ):
     _add(_k, _v, _u, _src, _src + " " + _loc, _DP + _m)
 
+# ------------------------------------------------------------------ Task 21 (2026-12-09): BRB values, fourth upload batch (L165 Ghowsi and Sahoo, L166 Catalan et al., L167 Lin and Takeuchi)
+# REFERENCE ONLY (SOURCE_CHECKED). Modelling passages read as text. L166 used IDARC (Bouc-Wen), L165 ABAQUS, L167 OpenSees with a bilinear BRB truss.
+for _k, _v, _u, _src, _loc, _m in (
+        ("lin2019.brb.post_yield_ratio", 0.01, "1", "L167", "Sect. 2-3", "post-yield stiffness ratio of the bilinear BRB truss element in the OpenSees outrigger model"),
+        ("lin2019.brb.yield_deformation_over_length", 0.001, "1", "L167", "Sect. 3", "required BRB yield deformation, approximately 1/1000 of the BRB length"),
+        ("lin2019.damping.rayleigh", 0.02, "1", "L167", "Sect. 4", "Rayleigh damping ratio at the first and second modes in all nonlinear response history analyses"),
+        ("lin2019.records.count", 8.0, "1", "L167", "Sect. 4", "ground motions scaled to the design spectrum between 0.2 T1 and 1.5 T1"),
+        ("lin2019.scale.t_lower", 0.2, "1", "L167", "Sect. 4", "lower period factor of the scaling range, times T1"),
+        ("lin2019.scale.t_upper", 1.5, "1", "L167", "Sect. 4", "upper period factor of the scaling range, times T1"),
+        ("catalan2025.brb.core_strain_min", 0.02, "1", "L166", "Sect. 3 (design)", "lower end of the maximum average core strain taken as satisfactory"),
+        ("catalan2025.brb.core_strain_max", 0.03, "1", "L166", "Sect. 3 (design)", "upper end of the maximum average core strain taken as satisfactory"),
+        ("catalan2025.brb.force_ratio_cp", 1.4, "1", "L166", "Sect. 3, Step V", "maximum BRB force at collapse prevention over yield force, from laboratory tests"),
+        ("catalan2025.brb.force_ratio_ls", 1.25, "1", "L166", "Sect. 3, Step V", "maximum force over yield force at life safety"),
+        ("catalan2025.brb.force_ratio_io", 1.20, "1", "L166", "Sect. 3, Step V", "maximum force over yield force at immediate occupancy"),
+        ("catalan2025.brb.kcp_over_kop_min", 0.05, "1", "L166", "Sect. 3, Step V", "minimum ratio of the stiffness at collapse prevention to the stiffness at operational level"),
+        ("ghowsi2019.friction.optimum", 0.15, "1", "L165", "Sect. 5.1", "friction coefficient between core and restrainer giving the best cyclic behaviour in the ABAQUS study"),
+        ("ghowsi2019.friction.range_max", 0.5, "1", "L165", "Abstract", "upper end of the friction coefficient range studied (0 to 0.5)"),
+        ("ghowsi2019.gap.range_max", 5.0, "mm", "L165", "Abstract", "upper end of the core-restrainer gap range studied (0 to 5 mm)"),
+):
+    _add(_k, _v, _u, _src, _src + " " + _loc, _DP + _m)
+_add("lin2019.damping.vs_repo", 0.02, "1", "L167", "L167 Sect. 4 vs repo DEFAULT_INHERENT_DAMPING_RATIO", _DD + "L167 uses 2 percent Rayleigh at modes 1 and 2 for a BRB outrigger study, while the repo default and L139, L140 and L153 use 2.5 percent; a documented difference, no default changed")
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.
