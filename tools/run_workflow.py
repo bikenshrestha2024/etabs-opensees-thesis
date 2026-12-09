@@ -31,31 +31,38 @@ def _run_recorded(command, requested_workflow, output_root):
     run = create_case_run(owner, "SOFTWARE_DIAGNOSTICS", "LAUNCHER_DISPATCH", state="SOURCE_ONLY")
     log = run / "01_LOGS/Launcher.log"
     receipt_path = run / "02_RESULTS/Launcher_Receipt.json"
-    record_case_status(run, "RUNNING", message="Recording the launcher process. Solver status belongs to the module run.")
-    print(f"Launcher console log: {log}", file=sys.stderr, flush=True)
 
     process_status = "EXITED"
     child_exit_code = None
+    log_created = False
     error = None
     recorded_command = [command[0], "-u", *command[1:]]
+    operation = "write the running case manifest"
     try:
+        record_case_status(run, "RUNNING", message="Recording the launcher process. Solver status belongs to the module run.")
+        operation = "open the launcher log"
         with log.open("xb") as stream:
+            log_created = True
+            print(f"Launcher console log: {log}", file=sys.stderr, flush=True)
+            operation = "start the launcher process"
             child_exit_code = subprocess.run(
                 recorded_command, check=False, stdout=stream, stderr=subprocess.STDOUT,
             ).returncode
+            operation = "close the launcher log"
     except KeyboardInterrupt:
         process_status = "INTERRUPTED"
-    except OSError as exc:
-        process_status = "START_FAILED"
-        error = f"{type(exc).__name__}: {exc}"
-        print(f"Launcher process could not start: {error}", file=sys.stderr)
+    except (OSError, ValueError) as exc:
+        if child_exit_code is None:
+            process_status = "START_FAILED"
+        error = f"Cannot {operation}: {type(exc).__name__}: {exc}"
+        print(f"Launcher diagnostics in {run}: {error}", file=sys.stderr)
 
     if process_status == "EXITED" and child_exit_code < 0:
         process_status = "SIGNALED"
 
     receipt = dict(schema="THESIS_LAUNCHER_RECEIPT_V1", requested_workflow=requested_workflow,
                    launcher=Path(command[1]).name, process_status=process_status, child_exit_code=child_exit_code,
-                   console_log="01_LOGS/Launcher.log" if log.is_file() else None, error=error,
+                   console_log="01_LOGS/Launcher.log" if log_created else None, error=error,
                    solver_assessment="NOT_ASSESSED_BY_DISPATCHER", engineering_acceptance="NOT_VERIFIED")
     if process_status == "INTERRUPTED":
         exit_code, status, message = 130, "INTERRUPTED", "Launcher dispatch interrupted"
@@ -69,6 +76,11 @@ def _run_recorded(command, requested_workflow, output_root):
         exit_code = child_exit_code if child_exit_code is not None else 1
         status = "FAILED"
         message = error or f"Launcher process exited with code {child_exit_code}"
+
+    if error is not None and child_exit_code is not None:
+        status = "FAILED"
+        message += f". {error}"
+        exit_code = exit_code or 1
 
     try:
         atomic_json(receipt_path, receipt)

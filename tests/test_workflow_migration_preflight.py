@@ -129,6 +129,71 @@ class MigrationPreflightTests(unittest.TestCase):
             self.assertEqual(receipt['process_status'], 'START_FAILED')
             self.assertIn('could not spawn', receipt['error'])
 
+    def test_recorded_dispatch_finalizes_setup_and_log_close_failures(self):
+        from io import StringIO
+
+        from components.inputs import output_contract
+        from tools import run_workflow
+        from tools.audit_output_layout import audit_run_layout
+
+        original_write = output_contract.atomic_json
+        original_open = Path.open
+        for failure, child_code in (('manifest', None), ('log open', None), ('log close', 0), ('log close', 7)):
+            with self.subTest(failure=failure, child_code=child_code), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                (root / '04_AUDIT_EXPORT_FOLDERS.py').write_text(
+                    f'print("child output")\nraise SystemExit({child_code or 0})\n', encoding='utf-8')
+                error = f'injected {failure} failure'
+
+                def write(path, data, **options):
+                    if failure == 'manifest' and data.get('solver_status') == 'RUNNING':
+                        raise OSError(error)
+                    return original_write(path, data, **options)
+
+                @contextlib.contextmanager
+                def fail_on_close(path, mode, *args, **kwargs):
+                    with original_open(path, mode, *args, **kwargs) as stream:
+                        yield stream
+                    raise OSError(error)
+
+                def open_log(path, mode='r', *args, **kwargs):
+                    if path.name == 'Launcher.log' and mode == 'xb':
+                        if failure == 'log open':
+                            raise OSError(error)
+                        if failure == 'log close':
+                            return fail_on_close(path, mode, *args, **kwargs)
+                    return original_open(path, mode, *args, **kwargs)
+
+                with (patch.object(run_workflow, 'ROOT', root),
+                      patch.object(output_contract, 'atomic_json', side_effect=write),
+                      patch.object(Path, 'open', new=open_log),
+                      patch.object(run_workflow.subprocess, 'run', wraps=subprocess.run) as spawn,
+                      contextlib.redirect_stderr(StringIO()) as stderr):
+                    self.assertEqual(run_workflow.main(['--output-root', str(root), 'audit_export_folders']),
+                                     child_code or 1)
+
+                receipt_path, = root.glob('09_SOFTWARE_DIAGNOSTICS/RUNS/*/*/*/02_RESULTS/Launcher_Receipt.json')
+                run = receipt_path.parent.parent
+                receipt = json.loads(receipt_path.read_bytes())
+                case = json.loads((run / '00_INPUT_SOURCE/CASE_MANIFEST.json').read_bytes())
+                self.assertEqual(case['solver_status'], 'FAILED')
+                self.assertEqual(receipt['child_exit_code'], child_code)
+                self.assertIn(error, receipt['error'])
+                self.assertIn(error, case['message'])
+                self.assertIn(error, stderr.getvalue())
+                self.assertIn(str(run), stderr.getvalue())
+                self.assertTrue(audit_run_layout(run)['ok'])
+                if child_code is None:
+                    spawn.assert_not_called()
+                    self.assertEqual(receipt['process_status'], 'START_FAILED')
+                    self.assertIsNone(receipt['console_log'])
+                    self.assertFalse((run / '01_LOGS/Launcher.log').exists())
+                else:
+                    spawn.assert_called_once()
+                    self.assertEqual(receipt['process_status'], 'EXITED')
+                    self.assertEqual((run / receipt['console_log']).read_text(encoding='utf-8').strip(),
+                                     'child output')
+
     @unittest.skipUnless(os.name == 'posix', 'Requires POSIX subprocess signal status')
     def test_dispatch_reports_signal_termination_to_shell_and_managed_receipt(self):
         from tools import run_workflow

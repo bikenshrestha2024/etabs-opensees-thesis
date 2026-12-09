@@ -1,0 +1,17 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T16:55:27Z",
+  "baseline": "aa8cede10ed35b0f1ad06f439dda43559198229a",
+  "branch": "fix/20261209-launcher-setup-receipts",
+  "target_folder": "launchers",
+  "review_scope": "Managed compatibility launcher setup and log-close failure handling in the existing output tree.",
+  "findings": [
+    "A failure writing the RUNNING manifest exited from the top-level parser, leaving the already-reserved run at CREATED without a process receipt. A log-close error after the subprocess returned could incorrectly label the child START_FAILED and allow an exit code of zero.",
+    "The reserved run now follows the same receipt and manifest finalization for a setup failure. The receipt identifies a console log only after the dispatcher created it. A close failure keeps the child's recorded outcome, marks the diagnostics run FAILED and preserves a nonzero child exit code.",
+    "The launcher guides document where to find the receipt and what it records when startup or recording fails. Existing launcher paths, output owners and receipt schema remain compatible."
+  ],
+  "verification": "The new regression reproduced the missing setup receipt and wrong close-error outcomes on baseline. The repaired focused suite passed 103 tests and 183 subtests, including real child processes for both close-error exit paths. Strict repository numbering and navigation passed.",
+  "physical_model_preflight": "Read-first contract checked. The software change preserves 32 physical foundations, 44 shear-wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. Synthetic launcher subprocesses exercised diagnostics without native ETABS or OpenSees model execution."
+}
