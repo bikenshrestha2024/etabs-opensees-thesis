@@ -7,7 +7,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import csv
-from io import BytesIO, StringIO
+from io import BytesIO
 import json
 import math
 from pathlib import Path, PureWindowsPath
@@ -21,7 +21,7 @@ if str(ROOT) not in sys.path:
 
 from tools.worked_example_archive_io import (
     CATALOG, MANIFEST, archive_inventory_with_workbooks, publish_archive, release_entries,
-    verified_artifact, verified_bytes,
+    read_csv_rows as _csv_rows, verified_artifact, verified_bytes, verify_csv_rows,
 )
 
 ARCHIVE = 'Worked_Example_V134'
@@ -54,25 +54,6 @@ def _layout_path(relative):
 
 def _json(artifacts, relative):
     return json.loads(verified_bytes(artifacts[f'{ARCHIVE}/{relative}']))
-
-
-def _csv_rows(data):
-    reader = csv.DictReader(StringIO(data.decode('utf-8-sig'), newline=''))
-    headers = reader.fieldnames or []
-    rows = list(reader)
-    if (not headers or len(headers) != len(set(headers)) or not rows
-            or any(None in row or None in row.values() for row in rows)):
-        raise ValueError('Missing or inconsistent CSV fields')
-    return rows
-
-
-def verify_csv_rows(data, expected):
-    """Check saved CSV fields against JSON rows. [REF docs/source/tools/audit_v134_worked_example_archive.py.md]"""
-    rows = _csv_rows(data)
-    expected_rows = [{key: '' if value is None else str(value) for key, value in row.items()} for row in expected]
-    if rows != expected_rows:
-        raise ValueError('Archived CSV and JSON disagree')
-    return len(rows)
 
 
 def _gravity(artifacts):

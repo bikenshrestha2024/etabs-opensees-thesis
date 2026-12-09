@@ -82,6 +82,8 @@ The V133 worked example audit publishes a verified index or copies under `09_SOF
 
 The V134 worked example audit uses `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/WORKED_EXAMPLE_V134_ARCHIVE/` for the verified index or copies. It collects both MRSM workbooks, preserves the irregularity tables, and groups the Loma Prieta summary and input audit under `Preliminary_Linear_Summary`. [V134 archive audit](source/tools/audit_v134_worked_example_archive.py.md)
 
+The V135 design-check archive audit uses `09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/WORKED_EXAMPLE_V135_ARCHIVE/`. The index preserves the archived incomplete status. A full copy places header-only criteria templates in `00_INPUT_SOURCE` and keeps the derived reports in `02_RESULTS` and `03_EXCEL`. [V135 archive audit](source/tools/audit_v135_worked_example_archive.py.md)
+
 ## Canonical `07_EXPORT_ZIP` owner (2026-11-22)
 
 New local review ZIPs use the owning `07_EXPORT_ZIP` destination. Compact Modal runs use the stage folder's ZIP destination. Historical Modal runs use their case-local destination. Gravity, mesh diagnostics, ESM, MRSM, LTHA, NLTHA and independent native checks follow their existing stage or run publication contracts. See the [cross-module migration and security contract](architecture/20261122_CANONICAL_REVIEW_ZIP_ROUTING.md).
