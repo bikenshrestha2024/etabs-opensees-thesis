@@ -20,6 +20,8 @@ The dispatcher prints the path to `01_LOGS/Launcher.log` before it starts the la
 
 If the launcher returns a nonzero code and writing diagnostics also fails, the dispatcher returns the launcher’s code and prints the write error on stderr. When a POSIX signal terminates the child, the dispatcher returns `128 + signal number`. The managed receipt records `SIGNALED` and the negative subprocess status in `child_exit_code`. Supply a nonempty export path when recording is requested.
 
+If recording fails before the child starts, the dispatcher reports the run path and error on stderr and saves a `START_FAILED` receipt in the reserved run when it can. A log-close error after the child exits keeps the child’s recorded outcome and marks the diagnostics run `FAILED`.
+
 The second export path in the example is the child’s input. Each module still chooses where it writes its own reports and analysis results. The dispatcher records process outcomes, and solver status comes from the module’s evidence. Keep console logs local when they contain project paths or other private data. [Output folders and audits](../docs/OUTPUT_FOLDER_STANDARD.md)
 
 For analysis prerequisites, see the [engineering dependency map](../docs/review/00_CANONICAL_RUN_ORDER_AND_NAMING.md).
