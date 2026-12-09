@@ -6212,6 +6212,23 @@ for _k, _v, _u, _src, _loc, _m in (
 ):
     _add(_k, _v, _u, _src, _src + " " + _loc, _DP + _m)
 
+# ------------------------------------------------------------------ Task 20 (2026-12-09): L154 fibre-wall, L152 MVLEM-3D wall and L157 damping values (re-uploaded batch)
+# REFERENCE ONLY (SOURCE_CHECKED). L154 Sect. 2.1-2.2, L152 Sect. 2.2.1-2.2.3 and L157 Sect. 4 and 9 read as text.
+for _k, _v, _u, _src, _loc, _m in (
+        ("l154.integration.gauss_legendre_points", 5.0, "1", "L154", "Sect. 2.1", "Gauss-Legendre points of each displacement-based wall element (citing Calabrese et al. 2010)"),
+        ("l154.shear_spring.area_factor", 0.8, "1", "L154", "Sect. 2.1", "share of the gross area used for the elastic shear spring, k = G * 0.8 Ag / tributary length"),
+        ("l154.shear_share_of_drift", 0.10, "1", "L154", "Sect. 2.1", "shear deformation share of total lateral deformation in tall flexure-controlled walls, about 10 percent"),
+        ("l154.concrete.ft_coeff", 0.3, "1", "L154", "Sect. 2.2", "tensile strength 0.3 fck^(2/3) from the fib Model Code 2010"),
+        ("l152.rebar.fracture_strain", 0.05, "1", "L152", "Sect. 2.2.3", "tensile strain limit that defines rebar fracture in the post-simulation (Panagiotou and Restrepo 2011)"),
+        ("l152.concrete.crush_strain_unconfined", 0.004, "1", "L152", "Sect. 2.2.3", "compression strain limit of unconfined concrete (Humar et al. 2011)"),
+        ("l152.concrete.crush_strain_confined", 0.015, "1", "L152", "Sect. 2.2.3", "compression strain limit of confined concrete (Humar et al. 2011)"),
+        ("l152.concrete.Ec_coeff", 5000.0, "1", "L152", "Sect. 2.2.1", "Ec = 5000 sqrt(fc') in MPa, used for the Concrete04 wall model"),
+        ("l152.steel.E_default", 200000.0, "MPa", "L152", "Sect. 2.2.1", "steel modulus used where no test value existed (200 GPa)"),
+        ("l157.damping.ratio", 0.05, "1", "L157", "Sect. 4", "damping ratio of the first mode and of the second anchor mode in all Rayleigh variants"),
+        ("l157.overdamp.eight_storey_mode7", 0.125, "1", "L157", "Sect. 4", "damping of the seventh (first vertical) mode of the eight-storey frame when Rayleigh uses mode 1 and the 95 percent horizontal-mass mode"),
+):
+    _add(_k, _v, _u, _src, _src + " " + _loc, _DP + _m)
+
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:
     """Return sorted register keys matching the supplied prefix.

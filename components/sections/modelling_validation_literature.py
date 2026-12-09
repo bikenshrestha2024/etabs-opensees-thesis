@@ -204,3 +204,42 @@ def l158_rho(*, cd: float, alpha: float, kb: float, omega: float, delta_d0: floa
         else:
             hi = mid
     return 0.5 * (lo + hi)
+
+
+def _pos(**kw):
+    for k, x in kw.items():
+        if not (isinstance(x, (int, float)) and x > 0 and x == x and x != float("inf")):
+            raise ValueError(f"{k} must be a positive finite number")
+
+
+def l154_tensile_softening_stiffness(*, fcr: float, l_ele: float, gf: float) -> float:
+    """[REF L154] Eq. 1: regularised concrete tensile softening stiffness Ets = fcr^2 * Lele / (2 Gf).
+
+    Consistent units, for example MPa, mm and N/mm. Ets grows with the element length so the dissipated energy stays Gf.
+    """
+    _pos(fcr=fcr, l_ele=l_ele, gf=gf)
+    return fcr ** 2 * l_ele / (2.0 * gf)
+
+
+def l154_eps20(*, gcf: float, fc: float, ec: float, eps0: float, l_ele: float) -> float:
+    """[REF L154] Eq. 2 (Coleman and Spacone 2001): strain at 20 percent of peak compressive strength, eps20 = Gcf/(0.6 fc Lele) - 0.6 fc/E + eps0."""
+    _pos(gcf=gcf, fc=fc, ec=ec, eps0=eps0, l_ele=l_ele)
+    return gcf / (0.6 * fc * l_ele) - 0.6 * fc / ec + eps0
+
+
+def l154_eps_u_regularized(*, eps_y: float, eps_u_exp: float, l_gauge: float, l_ele: float) -> float:
+    """[REF L154] Eq. 3 (Pugh et al. 2015): regularised ultimate steel strain eps_u,r = eps_y + (eps_u,exp - eps_y) Lgauge / Lele."""
+    _pos(eps_y=eps_y, eps_u_exp=eps_u_exp, l_gauge=l_gauge, l_ele=l_ele)
+    return eps_y + (eps_u_exp - eps_y) * l_gauge / l_ele
+
+
+def l154_b_geometric(*, b_exp: float, eps_u: float, eps_y: float, eps_u_exp: float) -> float:
+    """[REF L154] Eq. 4 (Pozo et al. 2021): regularised hardening ratio b = b_exp (eps_u - eps_y) / (eps_u,exp - eps_y)."""
+    _pos(b_exp=b_exp, eps_u=eps_u, eps_y=eps_y, eps_u_exp=eps_u_exp)
+    return b_exp * (eps_u - eps_y) / (eps_u_exp - eps_y)
+
+
+def l154_shear_spring_k(*, g: float, ag: float, l_trib: float) -> float:
+    """[REF L154] Elastic zero-length shear spring stiffness k = G * 0.8 Ag / tributary length (80 percent of the gross area)."""
+    _pos(g=g, ag=ag, l_trib=l_trib)
+    return g * _v.value("l154.shear_spring.area_factor") * ag / l_trib
