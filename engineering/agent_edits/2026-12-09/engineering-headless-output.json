@@ -1,0 +1,18 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T12:01:10Z",
+  "baseline": "c8f9489878402c9d90172e6af9a7a57be56b39b3",
+  "branch": "fix/20261209-engineering-headless-output",
+  "target_folder": "engineering",
+  "review_scope": "Engineering start page, run configurations and their headless runner, output/audit contract and launch instructions. Also scanned inline local links across the tracked engineering Markdown pages.",
+  "findings": [
+    "The full-record templates relied on specific Windows paths. The exploratory template now refers to the same bundled X/Y files from the repository root. The gated template requires the registered local Soil C pair explicitly. The historical CLEARBEAM config is preserved byte for byte.",
+    "The headless runner only reserved a caller-named standalone output folder. The opt-in --output-root CLI path creates a fresh standard software-diagnostics case after preflight and the cost guard, binds the model SHA to its case manifest and routes the existing orientation tree and wrapper receipt under 02_RESULTS. Standalone placement stays compatible, and the template's literal output placeholder is rejected before reservation.",
+    "The managed manifest records RUNNING before the call and records the outcome from the matching orientation gates or the caught error. A failed receipt publication leaves the case incomplete. Retries use a different run ID, and partial trials, incomplete evidence and solver-only completion never carry structural acceptance.",
+    "The engineering start page, runner guide, shared output standard and Kobe runbook link to the managed and standalone workflows. Use the existing stage or single-run audit for the new case."
+  ],
+  "verification": "Two new tests initially failed on the missing managed CLI and API; after implementation all 107 focused tests and 192 subtests passed. Cases included standalone preservation, placeholder refusal, managed retry isolation, layout audit, source/config hashes, status classification and injected receipt-write failure. Strict repository navigation and numbering passed. Inline local paths resolved in 244 engineering and related Markdown files. The portable exploratory plan read both bundled inputs and reported 8,188 steps per orientation. A baseline comparison verified non-path template values and the original historical config bytes.",
+  "physical_model_preflight": "Read-first contract checked. The change preserves 32 physical supports, 44 wall mesh points, the full 1.0D + 1.0L gravity benchmark and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. Managed output regression tests stubbed the solver. The private EDB, source workbook, verified rebuild and registered Soil C record pair were unavailable for a native full-record run."
+}
