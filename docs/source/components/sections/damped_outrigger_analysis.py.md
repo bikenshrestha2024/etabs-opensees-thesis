@@ -32,3 +32,5 @@ Solvers for the parts of the read papers that need iteration or a modal solve. [
 
 ## Limits
 Chen's model is an ideal cantilever with one damper; Lin's is a uniform-mass core with a bilinear BRB outrigger. Neither is this asymmetric RC building. Nothing here changes a model or a default.
+
+fvd_setup_from_literature chains the published FVD procedure for a damped outrigger: exponent in the 0.3-1.0 bracket (L115), Tan 2014 optimum linear Cd (L116), the energy-equivalent Cd at that exponent, and K = rho*Cd from the L158 damper-brace series rule. Its outputs go into the FVD_MAXWELL mapping fields K, Cd and alpha (kN, m, s). The core EI, mass, column EA, outrigger arm, frequency, device amplitude and brace stiffness must come from the native run; capacity, stroke and temperature checks are not included and the status stays a procedure result.

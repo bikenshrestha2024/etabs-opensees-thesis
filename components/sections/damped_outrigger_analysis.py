@@ -356,3 +356,44 @@ def equivalent_linear_cd(Cd: float, alpha: float, omega: float, u0: float) -> fl
         raise ValueError("need 0 < alpha <= 1, omega > 0, u0 > 0")
     lam = 2.0 ** (2 + alpha) * math.gamma(1 + alpha / 2) ** 2 / math.gamma(2 + alpha)
     return lam / math.pi * Cd * (omega * u0) ** (alpha - 1)
+
+
+def fvd_setup_from_literature(*, alpha: float, L: float, m: float, EI: float, Ec: float, Ac: float, r: float,
+                              alpha_pos: float, omega: float, device_amplitude: float, brace_stiffness: float,
+                              mode: int = 1) -> dict:
+    """Assemble the FVD parameters of a damped outrigger from published procedures, in consistent kN, m, s units.
+
+    Chain (no new source values; every input comes from the exported or native model):
+      1. exponent alpha must lie in the thesis bracket 0.3 to 1.0 [REF L115];
+      2. linear Cd that maximises first-mode damping for the core, columns and outrigger position [REF L116 Tan et al. 2014, Eq. 11, 12, 29];
+      3. nonlinear Cd of exponent alpha that dissipates the same energy per harmonic cycle at device amplitude u0 and frequency omega
+         (equivalent_linear_cd, a mathematical identity);
+      4. ViscousDamper K = rho * Cd, with rho from the series damper-brace rule of [REF L158 Eq. 12-15] and the brace axial stiffness kb = Es Ab / Lb.
+    L158 sets the total elongation u_tot of Eq. 15 from an assumption of Pollini et al. that is not reproduced here; this function takes
+    u_tot equal to the damper-brace amplitude u0 (ruling: keq = force / total deformation at the design amplitude).
+    Returns the ``material_kwargs`` for devices.define_fvd_material, the peak force and stroke implied by the harmonic amplitude, and a
+    comparison with the Yang et al. 2021 limit (alpha 0.3 only). Status stays a procedure result: the amplitude, frequency and brace
+    stiffness must come from the native modal and nonlinear runs, and capacity, stroke and temperature limits are not checked here.
+    """
+    from components.sections import devices as _dev
+    from components.sections import modelling_validation_literature as _ml
+    if not _ml.alpha_in_fvd_bracket(alpha):
+        raise ValueError("alpha must lie in the thesis FVD bracket 0.3 to 1.0")
+    for name, val in (("omega", omega), ("device_amplitude", device_amplitude), ("brace_stiffness", brace_stiffness)):
+        if not (isinstance(val, (int, float)) and math.isfinite(val) and val > 0):
+            raise ValueError(f"{name} must be a positive finite number")
+    tan = tan2014_tune_cd(L=L, m=m, EI=EI, Ec=Ec, Ac=Ac, r=r, alpha_pos=alpha_pos, mode=mode)
+    cd_lin = tan["Cd_opt"]
+    cd = cd_lin / equivalent_linear_cd(1.0, alpha, omega, device_amplitude)
+    rho = _ml.l158_rho(cd=cd, alpha=alpha, kb=brace_stiffness, omega=omega, delta_d0=device_amplitude, u_tot=device_amplitude)
+    k = rho * cd
+    v_peak = omega * device_amplitude
+    return {
+        "alpha": alpha, "Cd": cd, "K": k, "Cd_linear_kN_s_m": cd_lin, "rho": rho,
+        "tan2014": tan,
+        "peak_force_kN": cd * v_peak ** alpha, "stroke_peak_m": device_amplitude,
+        "material_kwargs": {"K": k, "Cd": cd, "alpha": alpha},
+        "yang2021_comparison": _dev.fvd_coefficient_vs_yang2021(cd / 1000.0 ** alpha, alpha),
+        "sources": ["L115", "L116", "L158"],
+        "status": "LITERATURE_PROCEDURE_RESULT; needs native modal and nonlinear inputs, capacity and stroke check pending",
+    }
