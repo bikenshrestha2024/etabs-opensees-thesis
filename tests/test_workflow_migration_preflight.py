@@ -155,9 +155,7 @@ class MigrationPreflightTests(unittest.TestCase):
 
             with (patch.object(run_workflow, 'ROOT', root),
                   patch.object(output_contract, 'atomic_json', side_effect=fail_receipt)):
-                with self.assertRaises(SystemExit) as error:
-                    run_workflow.main(['--output-root', str(root), 'audit_export_folders'])
-            self.assertEqual(error.exception.code, 1)
+                self.assertEqual(run_workflow.main(['--output-root', str(root), 'audit_export_folders']), 1)
             log, = root.glob('09_SOFTWARE_DIAGNOSTICS/RUNS/*/*/*/01_LOGS/Launcher.log')
             self.assertEqual(log.read_text(encoding='utf-8').strip(), 'done')
             run = log.parent.parent
@@ -165,6 +163,50 @@ class MigrationPreflightTests(unittest.TestCase):
             case = json.loads((run / '00_INPUT_SOURCE/CASE_MANIFEST.json').read_bytes())
             self.assertEqual(case['solver_status'], 'FAILED')
             self.assertIn('receipt write failed', case['message'])
+
+    def test_recorded_child_failure_survives_diagnostics_write_errors(self):
+        from components.inputs import output_contract
+        from tools import run_workflow
+
+        original_write = output_contract.atomic_json
+        for failed_file in ('Launcher_Receipt.json', 'CASE_MANIFEST.json'):
+            with self.subTest(failed_file=failed_file), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                (root / '04_AUDIT_EXPORT_FOLDERS.py').write_text(
+                    'print("child failed")\nraise SystemExit(7)\n', encoding='utf-8')
+
+                def fail_terminal_write(path, data, **options):
+                    if path.name == failed_file and data.get('solver_status') not in {'CREATED', 'RUNNING'}:
+                        raise OSError('diagnostics write failed')
+                    return original_write(path, data, **options)
+
+                with (patch.object(run_workflow, 'ROOT', root),
+                      patch.object(output_contract, 'atomic_json', side_effect=fail_terminal_write)):
+                    self.assertEqual(run_workflow.main(['--output-root', str(root), 'audit_export_folders']), 7)
+                log, = root.glob('09_SOFTWARE_DIAGNOSTICS/RUNS/*/*/*/01_LOGS/Launcher.log')
+                self.assertEqual(log.read_text(encoding='utf-8').strip(), 'child failed')
+                run = log.parent.parent
+                if failed_file == 'Launcher_Receipt.json':
+                    case = json.loads((run / '00_INPUT_SOURCE/CASE_MANIFEST.json').read_bytes())
+                    self.assertIn('exited with code 7', case['message'])
+                    self.assertIn('diagnostics write failed', case['message'])
+                else:
+                    receipt = json.loads((run / '02_RESULTS/Launcher_Receipt.json').read_bytes())
+                    self.assertEqual(receipt['child_exit_code'], 7)
+
+    def test_empty_recording_owner_is_rejected_before_launch(self):
+        from tools import run_workflow
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / '04_AUDIT_EXPORT_FOLDERS.py').touch()
+            with (contextlib.chdir(root), patch.object(run_workflow, 'ROOT', root),
+                  patch.object(run_workflow.subprocess, 'run') as run):
+                with self.assertRaises(SystemExit) as error:
+                    run_workflow.main(['--output-root=', 'audit_export_folders'])
+            self.assertEqual(error.exception.code, 2)
+            run.assert_not_called()
+            self.assertFalse((root / '09_SOFTWARE_DIAGNOSTICS').exists())
 
     def test_pre_numbering_startup_names_resolve_without_rewriting_the_baseline_map(self):
         mapping = registry.proposed_migration()

@@ -46,30 +46,43 @@ def _run_recorded(command, requested_workflow, output_root):
                    launcher=Path(command[1]).name, process_status=process_status, child_exit_code=child_exit_code,
                    console_log="01_LOGS/Launcher.log" if log.is_file() else None, error=error,
                    solver_assessment="NOT_ASSESSED_BY_DISPATCHER", engineering_acceptance="NOT_VERIFIED")
+    if process_status == "INTERRUPTED":
+        exit_code, status, message = 130, "INTERRUPTED", "Launcher dispatch interrupted"
+    elif child_exit_code == 0:
+        exit_code, status = 0, "INCOMPLETE"
+        message = "Launcher process exited with code 0. Solver status is unassessed"
+    else:
+        exit_code = child_exit_code if child_exit_code is not None else 1
+        status = "FAILED"
+        message = error or f"Launcher process exited with code {child_exit_code}"
+
     try:
         atomic_json(receipt_path, receipt)
     except (OSError, ValueError) as exc:
-        record_case_status(run, "FAILED", message=f"Launcher receipt publication failed: {exc}")
-        raise
+        print(f"Cannot write launcher receipt {receipt_path}: {exc}", file=sys.stderr)
+        if status != "INTERRUPTED":
+            status = "FAILED"
+        message += f". Launcher receipt publication failed: {exc}"
+        exit_code = exit_code or 1
 
-    if process_status == "INTERRUPTED":
-        record_case_status(run, "INTERRUPTED", message="Launcher dispatch interrupted")
-        return 130
-    if child_exit_code != 0:
-        record_case_status(run, "FAILED", message=error or f"Launcher process exited with code {child_exit_code}")
-        return child_exit_code if child_exit_code is not None else 1
-    record_case_status(run, "INCOMPLETE", message="Launcher process exited with code 0. Solver status is unassessed.")
-    return child_exit_code
+    try:
+        record_case_status(run, status, message=message)
+    except (OSError, ValueError) as exc:
+        print(f"Cannot finalize launcher case manifest in {run}: {exc}", file=sys.stderr)
+        exit_code = exit_code or 1
+    return exit_code
 
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--list", action="store_true", help="List stable IDs and current paths")
-    parser.add_argument("--output-root", type=Path, help="Record a launcher session under an existing export root")
+    parser.add_argument("--output-root", metavar="EXPORT", help="Record a launcher session under an existing export root")
     parser.add_argument("module", nargs="?", help="Stable ID or exact historical filename")
     parser.add_argument("arguments", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
+    if args.output_root == "":
+        parser.error("--output-root requires a nonempty export path")
     if args.list and args.module is None and args.output_root is None:
         for op in OPERATIONS:
             print(f"{op.display_number:02d} {op.module_id}: {op.launcher}")
