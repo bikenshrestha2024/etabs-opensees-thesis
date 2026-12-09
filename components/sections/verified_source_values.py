@@ -6211,7 +6211,6 @@ for _k, _v, _u, _src, _loc, _m in (
         ("l155.base_element_size", 203.2, "mm", "L155", "Sect. 4.2.6 (8 in, ASTM A370 gauge length)", "element length at the wall base, tied to the bar-test gauge length"),
 ):
     _add(_k, _v, _u, _src, _src + " " + _loc, _DP + _m)
-_add("l158.damper.k_rule", 1.0, "1", "L158", "L158 Sect. 2 (Eq. 12 to 15 and OpenSees paragraph)", _DP + "ViscousDamper K is set to rho times cd, with rho from Eq. 15 combining the damper spring and the brace axial stiffness kb = Es Ab / Lb in series; the value 1.0 is a placeholder for the rule itself, rho depends on alpha and cd and was not transcribed")
 
 # ------------------------------------------------------------------ access
 def keys(prefix: str = "") -> list:

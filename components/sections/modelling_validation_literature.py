@@ -167,3 +167,40 @@ def baker2007_directivity_pulse(*, indicator: float, t20_orig_s: float, t10_puls
 def baker2007_expected_pulse_period_s(mw: float, n_sigma: float = 0.0) -> float:
     """[REF L164] Baker 2007 Eq. 5: Tp = exp(-5.78 + 1.02 Mw + n_sigma 0.55) seconds, to compare with the fundamental period of the structure."""
     return math.exp(_v.value("baker2007.tp.c0") + _v.value("baker2007.tp.c_mw") * mw + n_sigma * _v.value("baker2007.tp.sigma_ln"))
+
+
+def l158_brace_stiffness(es: float, ab: float, lb: float) -> float:
+    """[REF L158] Axial stiffness kb = Es Ab / Lb of the damper support brace (L158 Eq. 12)."""
+    if es <= 0 or ab <= 0 or lb <= 0:
+        raise ValueError("es, ab and lb must be positive")
+    return es * ab / lb
+
+
+def l158_rho(*, cd: float, alpha: float, kb: float, omega: float, delta_d0: float, u_tot: float) -> float:
+    """[REF L158] Solve L158 Eq. 15 for rho = keq / cd, so the ViscousDamper K is rho * cd.
+
+    rho = (1/u_tot) * (omega*delta_d0 / (1 + cd*rho/(kb - cd*rho)))**alpha, which equals
+    (omega*delta_d0*(kb - cd*rho)/kb)**alpha / u_tot. The right side falls as rho rises on
+    (0, kb/cd), so bisection finds the single root. Units must be consistent (for example
+    kN, m, s). omega is the first natural circular frequency, delta_d0 the damper-axis
+    amplitude (inter-storey drift times cos theta), u_tot the printed total elongation
+    (10.8 mm in L158 for its S275 brace; frame specific, not a thesis value).
+
+    Reference only: L158 is a steel frame with an EC8 spectrum. The thesis K still
+    needs its own native modal run.
+    """
+    if min(cd, alpha, kb, omega, delta_d0, u_tot) <= 0:
+        raise ValueError("all arguments must be positive")
+    hi = kb / cd
+    lo = 0.0
+
+    def f(r):
+        return (omega * delta_d0 * (kb - cd * r) / kb) ** alpha / u_tot - r
+
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        if f(mid) > 0:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)

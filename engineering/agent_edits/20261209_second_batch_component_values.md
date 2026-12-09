@@ -8,7 +8,7 @@
 - Only L158 (OpenSees NVD frames) carries damper-brace modelling relevant to the FVD K rule; L155 gives wall mesh settings. The rest are wall, hazard or bridge papers with no thesis component values read.
 
 ## Changes
-- `verified_source_values.py` Task 19: 13 direct keys (`l158.*`, `l155.*`) and `l158.damper.k_rule` (a marker for the rule K = rho*cd; its 1.0 is a placeholder, rho not transcribed).
+- `verified_source_values.py` Task 19: 13 direct keys (`l158.*`, `l155.*`). The earlier placeholder key `l158.damper.k_rule` was removed (a fake 1.0 value); Eq. 15 is now `l158_rho` in `modelling_validation_literature.py`, tested by residual, rigid-brace limit and monotonicity.
 - `tests/test_batch2_component_values_20261209.py` (written first; 4 failed, then pass).
 - Index depth notes on L158 and L155; registers, code map and remaining-literature list regenerated.
 
@@ -16,4 +16,4 @@
 4538 pass; failures only tkinter-import tests (3) plus test_linear_th_directional_autofill (pre-existing).
 
 ## Not done
-Eq. 15 (rho) not transcribed; L152, L154, L156, L157, L159-L161 not read for values this pass; workbook not regenerated.
+Workbook not regenerated; L152, L154, L156, L157, L159-L161 not read for values this pass; workbook not regenerated.
