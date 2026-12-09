@@ -34,3 +34,6 @@ Software: static audit exit 0, 27 layout tests passed. Numerical: not applicable
 
 ## Next single action
 Classify the 33 legacy-reference candidates (reader / label / audit / writer) starting with `components/ui/organized_results.py`, and decide W3 with you.
+
+## Erratum (added 2026-12-09, later session)
+The "34 files mention a literal stage folder name" count above used a pattern that also matched file names such as `NBC105_ESM_...` (`05_ESM` inside `NBC105_ESM`). With a lookbehind that rejects letters and digits before the stage number, 37 files contain a literal stage folder name or `OpenSees_Analysis_Results`. They are classified in `20261209_STAGE_LITERAL_CLASSIFICATION.csv` (see `20261209_RAYLEIGH_STAGE_DECISION_AND_LITERAL_CLASSIFICATION.md`).
