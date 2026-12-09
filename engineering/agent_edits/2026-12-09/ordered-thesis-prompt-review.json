@@ -1,0 +1,73 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "UNKNOWN",
+  "repository": "bikenshrestha2024/etabs-opensees-thesis",
+  "branch": "main",
+  "inspection_base": "72f56a485c86cc9f9623ac265c0c2a3ed273512f",
+  "integration_base": "551b1fdfc60e2d62d17d9b8074fde54c8939af89",
+  "scope": "Ordered review of the six numbered prompts and their changelog, with documentation corrections and a baseline migration inventory.",
+  "changed_paths": [
+    "01_ETABS/README.md",
+    "docs/00_THESIS_DELIVERY_INDEX.md",
+    "docs/OUTPUT_FOLDER_STANDARD.md",
+    "docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md",
+    "docs/review/20261209_ROOT_FOLDER_REVIEW.md",
+    "docs/review/ledger/20261209_ROOT_VERSIONED_MODULE_REFERENCES.csv",
+    "docs/source/components/nonlinear_time_history/direct_existing_model.py.md",
+    "docs/validation/20261204_WINDOWS_NATIVE_RUN_SHEET.md",
+    "engineering/agent_edits/2026-12-09/ordered-thesis-prompt-review.json"
+  ],
+  "preflight": {
+    "read_first_contract": "CHECKED",
+    "physical_foundation_supports": 32,
+    "wall_mesh_points": 44,
+    "gravity_benchmark": "GRAVITY_1.0D_1.0L including assigned roof live load",
+    "seismic_weight_basis": "NBC 105:2025 section 5.2, Table 5-1",
+    "source_edb_and_workbook": "UNAVAILABLE",
+    "session_mode": "SOFTWARE_ONLY"
+  },
+  "prior_file_search": "Reused the existing root review, canonical launcher audit, writer and reader audit, Stage 38 guides, delivery index, source values registry, V&V register and delivery workbook. Integrated the concurrent folder, versioned-pair and gravity review records.",
+  "coverage": {
+    "module_01": "36/36 launchers audited, 56/56 registered aliases resolved, and 65 root versioned module names inventoried. Runtime migration and full dynamic dependency review remain open.",
+    "module_02": "One tracked file in 01_ETABS, all 26 baseline lines and 11 baseline links opened. Linked production paths were independently sampled.",
+    "prompt_03": "No PDF or source workbook supplied. Zero papers and parameters processed.",
+    "module_31": "14/14 launcher lines and 1051/1051 runner lines read. Selected direct dependencies, regression tests and their guides were reviewed. Full transitive line coverage remains open.",
+    "thesis_execution": "Existing evidence reviewed by stage. Zero new native building orientations executed or qualified out of 224 planned."
+  },
+  "verification_at_inspection_base": {
+    "strict_audit": "python3 tools/audit_active_repository.py --strict-numbering --strict-navigation --fail-on-missing-canonical --tracked-launcher-references --output <local-json>, exit 0, 994 active files and no reported syntax, numbering, documentation or registry violations.",
+    "output_ownership": "python3 tools/audit_output_writer_reader_pairs.py --repo . --report-dir <local-dir> --fail-on-parse, exit 0, 483 parsed files and 351 needing producer/consumer review.",
+    "etabs_navigation": "74 passed, 1 skipped, 141 subtests passed against folder audit, output layout, conversion receipt, direct run and navigation tests.",
+    "focused_regression": "136 passed and 185 subtests passed across launcher numbering, GUI dispatch, root facades, Stage 38, Module 30, saved history verification and the delivery workbook.",
+    "headless_regression": "python -m pytest tests -q -p no:cacheprovider --deselect tests/test_material_result_display_recovery.py on isolated Cloud CPython 3.12.14 and requirements-ci.txt. 4648 passed, 16 skipped, 5 deselected, 3025 subtests passed, 2 TkAgg imports failed at missing Tcl_SetVar. Those two tests passed when rerun on the same source using system CPython 3.13.5 with Tcl/Tk 8.6.",
+    "waveform_verification": "verify_matched_waveforms.py --matched-dir Input_Records_V141 --checkout-layout, 16 matches and 8 pairs, exit 3 for Loma Prieta timing review. The direct runner Kobe input gate passed at 0.010 s sampling and 40.940 s per orientation.",
+    "independent_review": "Two read-only checks covered the ETABS linkage and the NLTHA document diff. Source variant attribution and the package verification command were corrected in the Windows run sheet."
+  },
+  "verification_at_integration_base": {
+    "strict_audit": "Exit 0, 997 active Python files, zero missing canonical paths, audited source guides or syntax errors.",
+    "output_ownership": "Exit 0, 485 files parsed, 1375 possible writes and 954 possible reads, with 352 files requiring producer/consumer review.",
+    "focused_regression": "221 passed, 1 skipped and 314 subtests passed in the combined launcher, ETABS, NLTHA, synthetic archives and workbook suite.",
+    "headless_regression": "4654 passed, 16 skipped, 5 deselected and 3025 subtests passed. The same two TkAgg imports failed on CPython 3.12.14 with Tcl 9 before any test assertion.",
+    "tcl_8_6_replay": "The two original TkAgg failures passed on system CPython 3.13.5 and Tcl/Tk 8.6, with 4 subtests passed.",
+    "literature_maps": "Both canonical --check commands reported UP_TO_DATE.",
+    "component_benchmarks": "Module 35 B01 and B03 passed 6/6 comparisons in the isolated Linux OpenSeesPy environment. B03 axial displacement 0.00036 m and anchor reaction -120 kN matched their analytical references.",
+    "documentation": "Added or edited local links, 65 module blobs, all 16 supplied execution stages, the actual manifest status set and all 56 alias mappings checked."
+  },
+  "tools": {
+    "used": [
+      "GitHub connector and Git",
+      "Superpowers",
+      "Context7 OpenSeesPy release documentation",
+      "Python, OpenSeesPy CI dependencies and pytest",
+      "openpyxl in synthetic delivery workbook tests"
+    ],
+    "unavailable_or_out_of_scope": "Matt Pocock skills and Microsoft Excel connector were unavailable. Impeccable's scope is graphical interfaces and no graphical change was required. No private assistant conversation export was accessible."
+  },
+  "engineering_verdicts": {
+    "software": "Strict audit and focused checks pass. The Cloud Python 3.12/Tcl 9 binding fails two TkAgg imports, with separate Tcl 8.6 replays passing.",
+    "numerical": "B01 and B03 component benchmarks passed. Full-building numerical verification remains NOT_VERIFIED.",
+    "native_windows": "NOT_RUN",
+    "engineering_acceptance": "NOT_VERIFIED"
+  },
+  "next_action": "On the thesis Windows environment, inspect the newest conventional Kobe attempt against the source and waveform digests. If no qualified complete pair exists, use the Windows run sheet with the source-matched transfer and review the one-second diagnostic before the full paired run."
+}

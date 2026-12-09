@@ -40,7 +40,46 @@ Gates 2, 3 and 9 are the only gates with a short and a full-record variant. Gate
 | 1 s trial | `python 31_DIRECT_EXISTING_NLTHA.py --model-folder "<model folder>" --x-path "<registered A>" --y-path "<registered B>" --output-dir "<fresh trial folder>" --event Kobe --variant-id M0 --limit-state ULS --dt-s 0.005 --trial-duration-s 1` | Native diagnostic only; preserve failed steps. |
 | Full record | `python 31_DIRECT_EXISTING_NLTHA.py --matrix-config "<matrix>/configs/M0/ULS/Kobe.json"` | Only after reviewed source preflight and the short trial; uses the planned fresh output directory. A full paired numerical screen is not NBC 105:2025 acceptance. |
 
-The matrix commands require the Stage 38 review candidate containing the new adapter; the original explicit CLI also works for full execution by using a fresh output directory and replacing the trial duration with zero. The M0 label is valid only if independently established from the original model; otherwise use the explicit CLI with `--variant-id UNVERIFIED` and do not use the output for M0–M6 comparisons. Retain the actual reviewed material and solver options consistently across the trial and full run. For advanced flags, follow [Stage 38 guide](../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md).
+Module 31 on `main` includes the matrix adapter. The M0 commands in the table are examples for an independently identified M0 case. For the Storey 3/25 conventional reference, determine the variant from the reviewed original model identity. The worker receipt binds the EDB and assembly report. Retain the reviewed material, solver and motion options across the preflight, trial and full run. [Stage 38 guide](../programs/38_DIRECT_EXISTING_MODEL_NLTHA.md)
+
+For the reference case, reuse the completed Windows transfer or inspect the latest saved attempt first. In the repository root, set `$exportRoot` to the private transfer root and `$sourceVariant` to its verified variant ID. Confirm that the Kobe checkout files match the register before running the following commands. Add any reviewed, source-bound wall manifests to `$sourceArgs` for all three calls. [Matched waveform runbook](../ground_motions/seismomatch_20261104/RUNBOOK.md#tracked-waveform-checkout)
+
+```powershell
+$py = 'D:\condaenvs\etabs_env312\python.exe'
+if (!(Test-Path -LiteralPath $py)) { throw 'Thesis Python is unavailable' }
+& $py -c "import sys, openseespy.opensees as ops; print(sys.executable, sys.version); print(ops.version())"
+if ($LASTEXITCODE -ne 0) { throw 'OpenSeesPy import failed' }
+& $py -m pip check
+if ($LASTEXITCODE -ne 0) { throw 'The thesis Python environment has dependency errors' }
+$sourceArgs = @(
+    '--model-folder', $exportRoot,
+    '--x-path', 'Input_Records_V141/RSN1120_KOBE_TAK000/X.txt',
+    '--y-path', 'Input_Records_V141/RSN1120_KOBE_TAK000/Y.txt',
+    '--output-dir', $exportRoot,
+    '--event', 'Kobe', '--variant-id', $sourceVariant,
+    '--limit-state', 'ULS', '--dt-s', '0.005',
+    '--require-single-source', '--component-history', 'all'
+)
+& $py 31_DIRECT_EXISTING_NLTHA.py @sourceArgs --check-only
+```
+
+After reviewing the preflight report, run the 1 s diagnostic. The transfer-root destination creates a separate managed case for each invocation. Keep the failure log and last accepted step if the diagnostic stops.
+
+```powershell
+& $py 31_DIRECT_EXISTING_NLTHA.py @sourceArgs --trial-duration-s 1
+```
+
+After reviewing the diagnostic, start a fresh full record.
+
+```powershell
+& $py 31_DIRECT_EXISTING_NLTHA.py @sourceArgs --response-package auto
+```
+
+Once both 40.940 s endpoints verify, set `$resultsDir` to the successful run's reported `output_dir` and verify its archive and receipt.
+
+```powershell
+& $py 31_DIRECT_EXISTING_NLTHA.py --verify-package-results "$resultsDir"
+```
 
 Send back the files the runbook names for each stage; the results are read from those files, not from the console.
 

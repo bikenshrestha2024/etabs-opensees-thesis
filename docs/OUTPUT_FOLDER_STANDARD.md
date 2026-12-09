@@ -25,7 +25,7 @@ Both layouts can coexist. The [project-wide audits](architecture/UNIFORM_OUTPUT_
 ## Status vocabulary
 
 `CASE_MANIFEST.json` (schema `ETABS_OPENSEES_OUTPUT_CASE_V1`) records `solver_status`, one of `output_contract.STATUSES`:
-`CREATED`, `RUNNING`, `COMPLETED_SOLVER_ONLY`, `FAILED`, `INTERRUPTED`, `INCOMPLETE`, `VERIFIED_ETABS_EQUIVALENCE`.
+`CREATED`, `RUNNING`, `COMPLETED_SOLVER_ONLY`, `FAILED`, `INTERRUPTED`, `INCOMPLETE`, `VERIFIED_ETABS_EQUIVALENCE`, `PREFLIGHT_ONLY_NO_SOLVER_RUN`, and `EXPLORATORY_TRUNCATED_TRIAL_ONLY`. Module 31 uses the last two states for a source preflight and a verified short XY/YX trial, respectively. [Managed NLTHA status](source/components/nonlinear_time_history/direct_existing_model.py.md)
 `structural_acceptance` is `NOT_VERIFIED` until a human engineering review sets `VERIFIED_BY_ENGINEERING_REVIEW`. A solver status, and a layout audit PASS (`LAYOUT_ONLY_NOT_ENGINEERING_ACCEPTANCE`), are never engineering acceptance. `VERIFIED_ETABS_EQUIVALENCE` in a manifest is itself reported as `MANUAL_ENGINEERING_CERTIFICATION_REQUIRED`.
 
 Shared status updates check that the manifest still has the inspected SHA-256
@@ -47,14 +47,14 @@ do not lock the file against other processes. [Publication contract](source/comp
 
 The subfolder roles in the run tree are the target convention, and the audit checks only the top-level layout and the manifest, not which files sit in which subfolder.
 
-Only the four modules below were identified as writing ad hoc folders (they call `mkdir` on a caller-supplied output path and do not use `create_case_run`). They are listed here and are **not migrated** by this change. This is not an exhaustive audit of all producers: other modules import `output_contract` and are not listed.
+The following call sites can write through a caller-supplied directory. The calling workflow determines whether that directory already belongs to a managed run. Review the caller and saved-output readers before changing where these files land. [Current static writer and reader inventory](review/20261209_ROOT_FOLDER_REVIEW.md#current-main-recheck)
 
 | Module | Output layout |
 |---|---|
-| `components/nonlinear_time_history/building_exploratory.py` | ad hoc (`output_dir`, per-orientation folders) |
-| `components/nonlinear_time_history/literature_demo.py` | ad hoc |
-| `components/nonlinear_time_history/full_record_gate.py` | ad hoc |
-| `components/nonlinear_time_history/energy_balance.py` | ad hoc |
+| `components/nonlinear_time_history/building_exploratory.py` | The native runner writes XY/YX under the directory passed by its caller. Module 31 supplies its managed `02_RESULTS` by default when the transfer root is selected. The exploration module also has a separate managed diagnostic path. |
+| `components/nonlinear_time_history/literature_demo.py` | The demo and suite create the requested output path directly. |
+| `components/nonlinear_time_history/full_record_gate.py` | The helper writes one gate JSON in the orientation folder it receives from the runner. |
+| `components/nonlinear_time_history/energy_balance.py` | The recorder writes its CSV and summary under the directory its caller supplies. |
 
 Two further LTHA runner behaviours the audit cannot detect (verified in `components/linear_time_history/runner_and_gui.py`): outside contract mode it writes an ad hoc `LTH_<limit state>_<scope>_<stamp>` folder under the chosen output directory; in contract mode it writes its `.xlsx` and `.png` files into `02_RESULTS`, and only for a run whose completion gate passes does it copy `.xlsx`, `.png` and `.pdf` files of 25 MB or less into `03_EXCEL` / `04_FIGURES`.
 
