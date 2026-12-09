@@ -1,0 +1,21 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T08:36:40Z",
+  "baseline": "157ac4f0fd9d9a048d83405ec93f3f23b1852a09",
+  "branch": "fix/20261209-archive-readback",
+  "target_folder": "archive",
+  "findings": [
+    "All 154 historical payloads matched their recorded Git blobs: four retired startup scripts, 54 numbering snapshots, 83 version relocations and 13 research notes.",
+    "The 56 numbering-map rows include two paths retained at root. The new archive index points to the historical commit and current compatibility launcher.",
+    "The shared case creator could select the repository archive as an output owner. It now refuses that path before creating folders. An unrelated export directory named archive remains valid.",
+    "The Design Checks V135 note was listed under materials and visualization. The archive index now lists it with the diagnostic and modeling reviews."
+  ],
+  "verification": [
+    "A regression reproduced attempted writes before the fix without creating files in the archive.",
+    "73 focused tests and 177 subtests passed across archive provenance, launcher migration, the output contract, stage audit readback and source references.",
+    "Strict active repository audit passed, the registry listed 36 launchers and all 133 link targets checked across five archive navigation pages resolved."
+  ],
+  "physical_model_preflight": "Read-first contract checked. 32 physical supports, 44 wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. Verification covered the archive, compatibility dispatch and software output routing."
+}

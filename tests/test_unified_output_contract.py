@@ -116,6 +116,28 @@ class UnifiedOutputContractTests(unittest.TestCase):
                 self.assertEqual(export_root_for(nested),root.resolve())
             self.assertFalse(root.exists())
 
+    def test_repository_archive_is_read_only_to_the_run_creator(self):
+        archive = Path(__file__).resolve().parents[1] / "archive"
+        with (
+            patch.object(Path, "mkdir") as mkdir,
+            patch("components.inputs.output_contract.atomic_json") as write,
+        ):
+            for selected in (archive, archive / "previous_versions",
+                             archive / "launchers" / "09_SOFTWARE_DIAGNOSTICS"):
+                with self.subTest(selected=selected):
+                    with self.assertRaisesRegex(ValueError, "read-only historical archive"):
+                        create_case_run(selected, "SOFTWARE_DIAGNOSTICS", "ARCHIVE_TEST")
+            mkdir.assert_not_called()
+            write.assert_not_called()
+
+    def test_export_named_archive_outside_the_repository_remains_supported(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve() / "archive"
+            root.mkdir()
+            run = create_case_run(root, "SOFTWARE_DIAGNOSTICS", "ARCHIVE_TEST")
+            self.assertTrue(run.is_relative_to(root))
+            self.assertTrue((run / "00_INPUT_SOURCE" / "CASE_MANIFEST.json").is_file())
+
     def test_uniform_case_folders_and_manifest_is_not_approval(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)

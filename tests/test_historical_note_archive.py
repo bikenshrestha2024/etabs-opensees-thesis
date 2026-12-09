@@ -1,8 +1,9 @@
-"""Confirm all historical-note relocations are byte-identical Git objects.
+"""Verify the historical archive move registers against Git blob identities.
 
 This is a navigation/provenance test, NOT an engineering solver validation.
 """
 from pathlib import Path
+import re
 import subprocess
 import unittest
 
@@ -64,6 +65,30 @@ MOVED = {
 
 
 class HistoricalNoteArchiveTests(unittest.TestCase):
+    def test_previous_version_move_register_matches_preserved_blobs(self):
+        archive = ROOT / "archive" / "previous_versions"
+        register = archive / "README.md"
+        rows = re.findall(
+            r"^\| `[^`\n]+` \| \[[^\]\n]+\]\(([^)\s]+)\) \| `([0-9a-f]{40})` \|$",
+            register.read_text(encoding="utf-8"),
+            re.MULTILINE,
+        )
+        expected_by_path = {}
+        for link, expected_sha in rows:
+            target = register.parent / link
+            self.assertTrue(target.is_file() and not target.is_symlink(), link)
+            target = target.resolve()
+            self.assertTrue(target.is_relative_to(archive), link)
+            path = target.relative_to(ROOT).as_posix()
+            self.assertNotIn(path, expected_by_path)
+            expected_by_path[path] = expected_sha
+        self.assertEqual(len(expected_by_path), 83 + 13)
+        hashes = subprocess.run(
+            ["git", "hash-object", "--", *expected_by_path],
+            cwd=ROOT, capture_output=True, text=True, check=True,
+        ).stdout.splitlines()
+        self.assertEqual(dict(zip(expected_by_path, hashes, strict=True)), expected_by_path)
+
     def test_preserved_git_blob_identity_and_root_reduction(self):
         for old_path, (new_path, expected_sha) in MOVED.items():
             with self.subTest(old_path=old_path):

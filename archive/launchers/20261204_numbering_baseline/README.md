@@ -1,6 +1,6 @@
 # Numbering migration baseline — 2026-12-04
 
-Exact source snapshots of the 54 relocated root launcher files at main bb6d72cfd72388b776fc77622bd538b9e3c151d5. These files are historical evidence, not executable from this folder: their original relative paths refer to the repository root. Use the live workflow registry and `tools/run_workflow.py` for execution. Do not edit historical snapshots.
+The numbering migration retained 54 source snapshots from `bb6d72cfd72388b776fc77622bd538b9e3c151d5`. The map also shows two paths that remained at the root, `01_MAIN_GUI.py` and `02_INPUT_READINESS.py`. Read those original versions at the pinned commit. Use `python tools/run_workflow.py OLD_FILENAME.py` from the current repository root when running a mapped command. [Archive index](../../README.md) · [Compatibility command](../../../docs/source/tools/run_workflow.py.md)
 
 | Old filename | New root launcher |
 |---|---|
