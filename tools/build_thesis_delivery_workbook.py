@@ -113,12 +113,25 @@ def _response_package_check(receipt, known_files):
         candidates = [folder / name, Path(saved_path)]
         if folder.name == "02_RESULTS":
             candidates[:0] = [folder.parent / "07_EXPORT_ZIP" / name, folder.parent / name]
-        package = next((path for path in candidates if path in known_files), None)
-        if package is None:
-            return ("ZIP_NOT_FOUND_LOCALLY", None, None, "Archive is outside the selected evidence or was moved."), None
-        verdict = verify_linked_response_package(folder, require_unlinked_export_path(package))
-    except (OSError, ValueError, TypeError, KeyError, AttributeError, RuntimeError, BadZipFile) as exc:
+    except (OSError, ValueError, TypeError, KeyError) as exc:
         return ("VERIFICATION_FAILED", None, None, str(exc)), None
+
+    packages = [path for path in dict.fromkeys(candidates) if path in known_files]
+    if not packages:
+        return ("ZIP_NOT_FOUND_LOCALLY", None, None, "Archive is outside the selected evidence or was moved."), None
+
+    first_failure = None
+    for package in packages:
+        try:
+            verdict = verify_linked_response_package(folder, require_unlinked_export_path(package))
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, RuntimeError, BadZipFile) as exc:
+            if first_failure is None:
+                first_failure = str(exc)
+        else:
+            break
+    else:
+        return ("VERIFICATION_FAILED", None, None, first_failure), None
+
     transfer = verdict.get("etabs_import_completion", {})
     values = (verdict["status"], verdict["comparison_scope"], "Open verified ZIP", None,
               verdict["lot"], verdict["response_package_sha256"], transfer.get("source_edb_sha256"),

@@ -837,6 +837,41 @@ def test_private_workbook_checks_local_response_package_scope(lots, scope, tmp_p
     assert link is None
 
 
+def test_private_workbook_finds_receipt_matching_zip_after_stale_copy(lots, tmp_path):
+    from openpyxl import load_workbook
+
+    from components.nonlinear_time_history import direct_existing_model
+    from tools.build_thesis_delivery_workbook import main as workbook_main
+
+    root = tmp_path / "selected_evidence"
+    run = root / "transferred"
+    results = run / "02_RESULTS"
+    package = run / "NLTHA_Response.zip"
+    stale = run / "07_EXPORT_ZIP" / package.name
+    stale.parent.mkdir(parents=True)
+    native = lots[0]
+    _bound_member_history(native)
+    direct_existing_model.main(["--package-results", str(native), "--response-package", str(package)])
+    native.rename(results)
+    receipt = results / "NLTHA_Response_Package.json"
+    _edit(receipt, response_package_path=r"D:\WindowsRun\07_EXPORT_ZIP\NLTHA_Response.zip")
+    stale.write_bytes(package.read_bytes() + b"stale copy")
+    published_bytes = {path: path.read_bytes() for path in (receipt, package, stale)}
+
+    output = tmp_path / "delivery.xlsx"
+    workbook_main(["--evidence-root", str(root), "--output", str(output), "--verify-response-packages"])
+    book = load_workbook(output)
+    try:
+        row = book["Saved runs"][2]
+        assert row[6].value == "RESPONSE_PACKAGE_VERIFIED"
+        assert row[7].value == "FULL_RECORD_NUMERICAL_SCREEN"
+        assert row[8].hyperlink.target == package.as_uri()
+        assert row[11].value == source_sha256(package)
+    finally:
+        book.close()
+    assert {path: path.read_bytes() for path in published_bytes} == published_bytes
+
+
 @pytest.mark.parametrize("field,new_value", [
     ("accepted_history_sha256", "0" * 64),
     ("analyzed_duration_s", .005),
