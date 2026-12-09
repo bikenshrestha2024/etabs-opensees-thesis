@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
+import os
+import tempfile
 from datetime import datetime
 import json
 import math
@@ -11,7 +14,7 @@ import re
 import shutil
 import subprocess
 import sys
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import numpy as np
 
@@ -101,6 +104,112 @@ def discover_project_inputs(project):
     if validate_project_inputs(project, archives, reference) != MESH_SIZES:
         raise ValueError("Verified mesh archive names do not match their subdivision metadata")
     return archives, reference
+
+
+def missing_project_inputs(project):
+    """List missing canonical inputs without reading or creating project data.
+
+    [REF docs/source/components/gravity/native_edges.py.md]
+    """
+    folder = Path(project) / PROJECT_INPUTS
+    names = [f"MESH_{size:02}_Verified_Edge_Input.zip" for size in MESH_SIZES]
+    return tuple(folder / name for name in (*names, REFERENCE_NAME)
+                 if not (folder / name).is_file())
+
+
+def _check_archive_bytes(path):
+    """Check the existing manifest against every archived byte; no new approval."""
+    with ZipFile(path) as archive:
+        manifest = _manifest(archive)
+        for name, expected in manifest["files"].items():
+            digest = hashlib.sha256()
+            with archive.open(name) as stream:
+                for block in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(block)
+            if digest.hexdigest() != expected:
+                raise ValueError(f"Native edge input SHA differs: {name}")
+    return manifest
+
+
+def _copy_reviewed_input(source, target):
+    """Copy a sealed archive or repack an intact reviewed staged input directory."""
+    if source.is_dir():
+        manifest = _read(source / MANIFEST)
+        names = manifest["files"]
+        if (not REQUIRED_FILES <= set(names) or MANIFEST in names
+                or any(not re.fullmatch(r"[A-Za-z0-9_.-]+\.(json|csv)", name)
+                       for name in names)):
+            raise ValueError("Reviewed staged input has invalid manifest members")
+        with ZipFile(target, "x", compression=ZIP_DEFLATED) as archive:
+            for name in sorted(names):
+                member = source / name
+                if not member.is_file() or member.is_symlink():
+                    raise ValueError(f"Missing or linked reviewed staged input: {name}")
+                archive.write(member, name)
+            archive.write(source / MANIFEST, MANIFEST)
+    else:
+        shutil.copyfile(source, target)
+    return _check_archive_bytes(target)
+
+
+def recover_project_inputs(project, sources, reference_path):
+    """Install previously reviewed inputs without modifying physics or manifests.
+
+    Accept sealed archives (including historical VERIFIED_STATIC_MODEL_INPUTS.zip)
+    or extracted directories with their original INPUT_MANIFEST.json. Require the
+    complete 4/8/16 set, all byte hashes and one native reference belonging to
+    the selected export. Never generate missing equations, overwrite differing
+    inputs, or imply engineering equivalence. Publish only after all checks.
+    [REF docs/source/components/gravity/native_edges.py.md]
+    """
+    project = Path(project).resolve()
+    sources = tuple(Path(path) for path in sources)
+    if len(sources) != len(MESH_SIZES):
+        raise ValueError("Recovery requires exactly one reviewed input per MESH_04/08/16")
+    folder = project / PROJECT_INPUTS
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".edge-recovery-", dir=folder.parent) as temporary:
+        temporary = Path(temporary)
+        candidates = {}
+        for index, source in enumerate(sources):
+            staged = temporary / f"candidate_{index}.zip"
+            manifest = _copy_reviewed_input(source, staged)
+            size = manifest["mesh_subdivisions"]
+            if size in candidates:
+                raise ValueError(f"Duplicate MESH_{size:02} reviewed input")
+            candidates[size] = staged
+        if set(candidates) != set(MESH_SIZES):
+            raise ValueError("Recovery requires the complete MESH_04/08/16 set")
+        reference = temporary / REFERENCE_NAME
+        shutil.copyfile(reference_path, reference)
+        ordered = tuple(candidates[size] for size in MESH_SIZES)
+        if validate_project_inputs(project, ordered, reference) != MESH_SIZES:
+            raise ValueError("Recovered input mesh identities do not match")
+        destinations = tuple(folder / f"MESH_{size:02}_Verified_Edge_Input.zip"
+                             for size in MESH_SIZES)
+        pairs = tuple(zip((*ordered, reference), (*destinations, folder / REFERENCE_NAME)))
+        # Existing files are immutable: only identical bytes may be reused.
+        for staged, destination in pairs:
+            if destination.exists() and (not destination.is_file()
+                    or destination.is_symlink()
+                    or sha256_file(destination) != sha256_file(staged)):
+                raise ValueError(f"Refusing to overwrite different input: {destination}")
+        folder.mkdir(exist_ok=True)
+        created = []
+        try:
+            for staged, destination in pairs:
+                if not destination.exists():
+                    # Same filesystem, exclusive publication; no overwrite.
+                    os.link(staged, destination)
+                    created.append(destination)
+                elif (destination.is_symlink()
+                      or sha256_file(destination) != sha256_file(staged)):
+                    raise ValueError(f"Input changed during recovery: {destination}")
+            return discover_project_inputs(project)
+        except BaseException:
+            for path in reversed(created):
+                path.unlink()
+            raise
 
 
 def project_saved_model(project, workspace, size):
@@ -395,12 +504,26 @@ def launch(argv=None):
     parser = argparse.ArgumentParser(description=launch.__doc__.splitlines()[0])
     parser.add_argument("--verified-edge-input", type=Path, action="append", required=True)
     parser.add_argument("--etabs-reference", type=Path, required=True)
-    parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--output-root", type=Path)
+    parser.add_argument("--recover-inputs", action="store_true",
+                        help="Install existing reviewed inputs before solving")
+    parser.add_argument("--recover-inputs-only", action="store_true",
+                        help="Install existing reviewed inputs without a solver run")
     parser.add_argument("--project-root", type=Path)
     parser.add_argument("--steps", type=int, default=1)
     args = parser.parse_args(argv)
     if args.steps < 1:
         parser.error("--steps must be positive")
+    if not args.recover_inputs_only and args.output_root is None:
+        parser.error("--output-root is required for a solver run")
+    if args.recover_inputs or args.recover_inputs_only:
+        if args.project_root is None:
+            parser.error("--project-root is required for recovery")
+        args.verified_edge_input, args.etabs_reference = recover_project_inputs(
+            args.project_root, args.verified_edge_input, args.etabs_reference)
+        if args.recover_inputs_only:
+            print(Path(args.project_root) / PROJECT_INPUTS, flush=True)
+            return 0
     if args.project_root is not None:
         validate_project_inputs(args.project_root, args.verified_edge_input, args.etabs_reference)
     ref_digest = sha256_file(args.etabs_reference)
