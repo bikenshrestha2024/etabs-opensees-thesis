@@ -2154,7 +2154,8 @@ class GravityAnalysisGUI:
             return
         from zipfile import BadZipFile
         from components.gravity.native_edges import (
-            PROJECT_INPUTS, REFERENCE_NAME, discover_project_inputs, validate_project_inputs,
+            PROJECT_INPUTS, REFERENCE_NAME, MESH_SIZES, discover_project_inputs,
+            missing_project_inputs, validate_project_inputs,
         )
         from components.gravity.output_ownership import section
         from components.inputs.output_layout import export_root_for
@@ -2166,10 +2167,22 @@ class GravityAnalysisGUI:
             project = export_root_for(Path(selected_model).parent)
             inputs = project / PROJECT_INPUTS
             bound = None if browse else discover_project_inputs(project)
+            recover = False
             if bound is not None:
                 packages, reference = bound
             else:
-                initial = {"initialdir": str(inputs)} if inputs.is_dir() else {}
+                missing = missing_project_inputs(project)
+                if missing:
+                    messagebox.showwarning(
+                        "Missing verified wall-edge inputs",
+                        "Expected directory:\n" + str(inputs) + "\n\nMissing:\n"
+                        + "\n".join(path.name for path in missing)
+                        + "\n\nSelect existing reviewed archives (historical names are allowed) "
+                        "and their matching ETABS reference. A complete three-mesh selection "
+                        "will be recovered to this project without overwriting differing files. "
+                        "Ordinary gravity evidence ZIPs and unreviewed meshes cannot replace these inputs.",
+                        parent=self.win)
+                initial = {"initialdir": str(inputs if inputs.is_dir() else project)}
                 packages = filedialog.askopenfilenames(
                     parent=self.win, title="Select the verified wall-edge input archives",
                     filetypes=[("Verified gravity input archives", "*.zip")], **initial)
@@ -2182,7 +2195,8 @@ class GravityAnalysisGUI:
                     filetypes=[("ETABS gravity reference", "*.json")], **initial)
                 if not reference:
                     return
-                validate_project_inputs(project, packages, reference)
+                sizes = validate_project_inputs(project, packages, reference)
+                recover = bool(missing) and set(sizes) == set(MESH_SIZES)
             destination = self._edge_workspace(project)
             if destination is None:
                 raise ValueError("Set the gravity output folder before launching wall-edge meshes")
@@ -2195,6 +2209,8 @@ class GravityAnalysisGUI:
         command = [self.python_var.get(), str(root / "17_GRAVITY.py"),
                    "--etabs-reference", str(reference), "--output-root", str(destination),
                    "--project-root", str(project)]
+        if recover:
+            command.append("--recover-inputs")
         for path in packages:
             command.extend(("--verified-edge-input", str(path)))
         self._gravity_busy = True

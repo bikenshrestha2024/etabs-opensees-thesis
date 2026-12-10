@@ -1,0 +1,22 @@
+{
+  "provider": "OpenAI ChatGPT",
+  "model": "GPT-6.2",
+  "base_sha": "6cacd35ba8f9381978feb9c384ed9df5aa1fec2b",
+  "branch": "fix/gravity-edge-input-recovery-20261209",
+  "scope": "Reviewed archive recovery and missing input diagnostics; no structural model changes",
+  "changed_paths": [
+    "components/gravity/native_edges.py",
+    "components/gravity/gui_and_reports.py",
+    "tests/test_gravity_native_edges.py",
+    "docs/programs/10_GRAVITY.md",
+    "docs/source/components/gravity/native_edges.py.md",
+    "engineering/agent_edits/2026-12-09/gravity-edge-input-recovery.json"
+  ],
+  "tests_actually_executed": [],
+  "native_validation": "NOT_VERIFIED",
+  "physical_supports": 32,
+  "wall_mesh_points": 44,
+  "gravity_profile": "GRAVITY_1.0D_1.0L",
+  "prior_search": "Current tree, native_edges consumer, existing tests and historical static replay documentation. No open PR returned by wall edge gravity search.",
+  "source_identity": "Private original EDB/workbook bytes unavailable; runtime checks preserved."
+}
