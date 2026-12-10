@@ -172,3 +172,71 @@ def apply_screening_to_lot2(lot2: dict, model: dict, screening: dict) -> dict:
     out["note"] = (str(out.get("note", "")) + " Screened linear candidates added 2026-12-10 from exported Storey 3 geometry (fvd_screening_from_model); "
                    "still inactive.").strip()
     return out
+
+
+def series_optimum_cd(*, kb: float, omega: float) -> float:
+    """Cd that maximises the energy a linear dashpot dissipates per cycle when it sits in series with a spring kb at circular frequency omega.
+
+    [REF derivation: W = pi omega Cd u^2 / (1 + (omega Cd / kb)^2) peaks at Cd = kb / omega; mathematical identity, no source value]
+    """
+    if not (math.isfinite(kb) and math.isfinite(omega) and kb > 0 and omega > 0):
+        raise ValueError("kb and omega must be positive finite numbers")
+    return kb / omega
+
+
+def screen_bt_periphery(model: dict, *, period_s: float) -> dict:
+    """Linear (alpha = 1) FVD candidate Cd and K for every BT belt-truss periphery brace, from the brace's own axial stiffness.
+
+    [REF L158 Eq. 15 series damper-brace K = rho Cd; series_optimum_cd identity; L172 Morales-Beltran 2018 placement caution]
+
+    No registered paper sizes a belt-truss damper (Tan 2014 needs the core-outrigger arm), so this is a local screen: each brace is
+    treated as dashpot in series with its own axial stiffness against rigid supports. That makes Cd an upper bound on the useful
+    value, because the real belt truss and columns are flexible; the native modal and nonlinear runs must set the final value.
+    """
+    if not (math.isfinite(period_s) and period_s > 0):
+        raise ValueError("period_s must be positive")
+    omega = 2 * math.pi / period_s
+    roles = classify_model_brace_roles(model)
+    out = {"period_s": period_s, "omega_rad_s": omega, "braces": {}}
+    for f in model["frames"]:
+        r = roles.get(f["object"])
+        if f["category"] != "BRACE" or not r or r["role"] != "BT":
+            continue
+        kb = f["properties"]["E"] * f["properties"]["A"] / f["length"]
+        cd = series_optimum_cd(kb=kb, omega=omega)
+        rho = l158_rho(cd=cd, alpha=1.0, kb=kb, omega=omega, delta_d0=0.01, u_tot=0.01)   # amplitude drops out for alpha = 1
+        out["braces"][f["object"]] = {"kb_kN_m": kb, "Cd_kN_s_m": cd, "rho": rho, "K_kN_m": rho * cd, "alpha": 1.0, "z_mid_m": r["z_mid_m"]}
+    out["status"] = ("LOCAL_SERIES_SCREEN; linear case only; rigid supports assumed, so Cd is an upper bound on the useful value; no registered "
+                     "belt-truss damper procedure; exploratory V138 period; native modal and nonlinear confirmation and weight review pending")
+    return out
+
+
+def apply_screening_to_periphery_lot(lot4: dict, model: dict, co_screening: dict, bt_screening: dict) -> dict:
+    """Copy of the periphery lot with CO values from the lot 2 screen and BT values from the local screen. Stays inactive and unreviewed.
+
+    [REF L116 Tan 2014 (CO); L158 Eq. 15 (K); series_optimum_cd (BT)]
+    """
+    import copy
+    out = copy.deepcopy(lot4)
+    if out.get("active"):
+        raise ValueError("lot scenario must be inactive")
+    direction = {x["object"]: x["direction"] for x in co_diagonal_geometry(model)}
+    for key, a in out["assignments"].items():
+        obj = key.split(":", 1)[1]
+        if a["study_role"] == "CO":
+            d = co_screening["directions"].get(direction.get(obj))
+            if d is None:
+                raise ValueError(f"no screened direction for {key}")
+            vals = {"K": d["K_kN_m"], "Cd": d["Cd_per_diagonal_kN_s_m"], "alpha": 1.0}
+            a["screen_direction"] = direction[obj]
+            basis = "L116 Tan 2014 screen"
+        else:
+            b = bt_screening["braces"].get(obj)
+            if b is None:
+                raise ValueError(f"no screened BT brace for {key}")
+            vals = {"K": b["K_kN_m"], "Cd": b["Cd_kN_s_m"], "alpha": 1.0}
+            basis = "local series screen, rigid supports (upper bound)"
+        a["parameters"].update(vals, weight_reviewed=False)
+        a["status"] = f"CANDIDATE; {basis}, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending"
+    out["note"] = (str(out.get("note", "")) + " Screened candidates added 2026-12-10 (apply_screening_to_periphery_lot); still inactive.").strip()
+    return out
