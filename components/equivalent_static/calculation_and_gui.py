@@ -2249,7 +2249,9 @@ class ESMGui:
                     result["wall_aw_source_classification"]={
                         axis: getattr(self,'_aw_sync_evidence',{}).get(axis,{}).get(
                             'status','USER_OR_IMPORTED_UNVERIFIED') for axis in ('X','Y')}
-                    result["wall_aw_code_accepted"]=False
+                    from components.equivalent_static.aw_review import evaluate as _aw_review
+                    result["wall_aw_code_accepted"],result["wall_aw_review"]=_aw_review(
+                        float(self.awx.get()),float(self.awy.get()),H,getattr(self,"export_dir",None))
                     if self.excel_direct_reference:
                         result['excel_method_direct_reference']=self.excel_direct_reference
                         result['diagnostic_only']=True
