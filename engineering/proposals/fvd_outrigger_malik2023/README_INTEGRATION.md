@@ -1,6 +1,6 @@
 # FVD integration proposal (Malik and Kolay 2023 sizing, diagonal X-brace outrigger)
 
-Status: SOFTWARE_ONLY. Nothing here was run in ETABS or OpenSees. No repo file and no existing export file was changed.
+Status: SOFTWARE_ONLY. Nothing here was run in ETABS or OpenSees. No existing repo file and no existing export file was changed.
 Verdicts: software = module + 4 unit tests pass in the sandbox; numerical = NOT RUN; native = NOT RUN; engineering acceptance = NOT GRANTED.
 
 ## What is proposed
@@ -16,7 +16,8 @@ Verdicts: software = module + 4 unit tests pass in the sandbox; numerical = NOT 
 4. Rigid-outrigger assumption of the paper; a flexible truss bay needs the native device benchmark.
 5. Core I = 387.524 m4 is gross, uncracked, from the shell mesh.
 
-## To adopt (repo not git here, so no branch/PR was made)
-Copy fvd_outrigger_integration.py to components/sections/, the test to tests/, add a docs/source guide and a CANONICAL_MODULES.csv row, then run
-`python3 -m pytest tests -q -p no:cacheprovider --deselect tests/test_material_result_display_recovery.py`.
-Native: after a linear alpha=1 run gives omega*u0, rerun the module with --damper-velocity-m-s, review, then use the proposed override and brace-role CSV with direct_existing_model.py --check-only before any Kobe run. (Exact CLI flags unverified.)
+## Adoption status (updated 2026-12-10)
+Done: module in `components/sections/fvd_outrigger_integration.py`, test in `tests/test_fvd_outrigger_integration.py` (4 tests pass), doc stub `docs/source/components/sections/fvd_outrigger_integration.py.md`, edit record in `engineering/agent_edits/20261210_fvd_outrigger_integration_upload.md`, proposal outputs in this folder. The earlier web upload had placed them at the repo root (d686d5b); they were moved with `git mv`.
+Not done: `CANONICAL_MODULES.csv` row, `verified_source_values` keys, full-suite run, any native run.
+Native next step: a linear alpha=1 run gives omega*u0; rerun the module with --damper-velocity-m-s, review, then use the proposed override and brace-role CSV with direct_existing_model.py --check-only before any Kobe run. (Exact CLI flags unverified.)
+Full suite: `python3 -m pytest tests -q -p no:cacheprovider --deselect tests/test_material_result_display_recovery.py`
