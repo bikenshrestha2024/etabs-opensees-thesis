@@ -151,6 +151,10 @@ def add_material_tab(book,frames,win,model,*,project=None):
     logs.pack(fill="both",expand=True)
     state={"card":None,"curve":None,"busy":False}
     def setcard(_event=None):
+        """Load the selected parameter card and show its source, citation and native commands.
+
+        Sets the status line to a not-validated notice, or to the error text on failure.
+        """
         try:
             idx=labels.index(selected.get())
             data=source_card(model,items[idx-1] if idx else None)
@@ -222,6 +226,10 @@ def add_material_tab(book,frames,win,model,*,project=None):
         canvas.draw_idle()
         pane.select(graph)
     def run_selected():
+        """Write the selected card to a new run folder and start the native study in the background.
+
+        Does nothing while another run is active; input errors are shown in a message box.
+        """
         if state["busy"]:return
         try:
             folder=_create_tab_study(state["card"],project)
@@ -231,9 +239,11 @@ def add_material_tab(book,frames,win,model,*,project=None):
         state["busy"]=True
         status.set("RUNNING separate native "+model+" process")
         def worker():
+            """Run ``parameter_studies`` for the saved card in a subprocess and update the UI."""
             try:
                 exit_code=_run_tab_study(folder,model)
                 def completed():
+                    """Clear the busy flag, display the run folder and flag a non-zero exit code."""
                     state["busy"]=False
                     try:display(folder)
                     except Exception as e:status.set("DISPLAY ERROR: "+str(e))
@@ -243,6 +253,7 @@ def add_material_tab(book,frames,win,model,*,project=None):
             except Exception as exc:
                 error=str(exc)
                 def fail():
+                    """Clear the busy flag and show the execution failure text."""
                     state["busy"]=False
                     status.set("EXECUTION FAILURE: "+error)
                 win.after(0,fail)
@@ -253,15 +264,18 @@ def add_material_tab(book,frames,win,model,*,project=None):
             record_case_status(folder,'FAILED',message=str(exc))
             status.set("EXECUTION FAILURE: "+str(exc))
     def browse():
+        """Ask for a result directory and display it."""
         folder=filedialog.askdirectory(parent=win,title="Choose "+model+" result directory")
         if folder:
             try:display(folder)
             except Exception as exc:messagebox.showerror("Result",str(exc),parent=win)
     def source():
+        """Open the card source URL in the browser when it is an https address."""
         url=(state["card"] or {}).get("source")
         if isinstance(url,str) and url.startswith("https://"):webbrowser.open(url)
         else:messagebox.showinfo("Paper","Source URL unavailable",parent=win)
     def setup():
+        """Open the parameter editor with the current card."""
         from components.validation.parameter_gui import launch
         launch(win,initial_card=state["card"])
     def play():
@@ -291,12 +305,15 @@ def install_extra_tabs(book,frames,win,output,set_status,*,project=None):
     frames["Full library / calibration"]=tools
     ttk.Label(tools,text="Eight-component research suite: Concrete01 / Concrete02 / ConcreteCM / Steel02 / SteelMPF / FVD / BRB / SFI-MVLEM-3D.\nPaper inputs, numerical examples and project-verified parameters are NOT equivalent.",wraplength=1100).pack(fill="x",pady=15,padx=10)
     def open_catalog():
+        """Open the material catalog window."""
         from components.validation.material_catalog import launch
         launch(win)
     def open_setup():
+        """Open the parameter setup window."""
         from components.validation.parameter_gui import launch
         launch(win)
     def open_results():
+        """Open the saved-results window for the eight-component suite."""
         from components.validation.research_results_gui import launch
         launch(win)
     def tool_process(cmd,where,title,*,log_file=None):
@@ -305,6 +322,7 @@ def install_extra_tabs(book,frames,win,output,set_status,*,project=None):
         log_mode="x" if log_file is not None else "w"
         set_status(title+" — native process running")
         def work():
+            """Run the command, write its output to the log file and post the result status."""
             try:
                 log.parent.mkdir(parents=True,exist_ok=True)
                 with log.open(log_mode,encoding="utf-8") as logfile:
@@ -318,11 +336,13 @@ def install_extra_tabs(book,frames,win,output,set_status,*,project=None):
                 win.after(0,lambda:set_status("FAILED "+title+" "+msg))
         threading.Thread(target=work,daemon=True).start()
     def native_devices():
+        """Ask for an output folder and run the native FVD/BRB device recorder benchmark script."""
         folder=filedialog.askdirectory(parent=win,title="Select FVD/BRB native output folder")
         if folder:
             tool_process([sys.executable,str(ROOT/"11_NATIVE_DEVICE_BENCHMARK.py"),
                           "--output",folder],folder,"Native device recorder benchmark")
     def fit_fvd():
+        """Ask for a measured FVD CSV and a results folder, then run the FVD calibration script."""
         src=filedialog.askopenfilename(parent=win,title="Measured FVD time-displacement-force CSV",filetypes=[("CSV","*.csv")])
         if not src:return
         folder=filedialog.askdirectory(parent=win,title="Parent folder for a new calibration run")

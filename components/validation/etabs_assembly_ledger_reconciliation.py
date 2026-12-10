@@ -23,6 +23,15 @@ AUDIT_SHEETS = ("Scope", "Nodes", "Solver elements", "Elements and mappings", "P
 
 
 def _sheet_rows(workbook, name):
+    """Yield the non-empty rows of a worksheet as dicts keyed by the header row.
+
+    Args:
+        workbook: Open openpyxl workbook (read-only mode is supported).
+        name: Worksheet name.
+    Returns:
+        Generator of dicts; rows whose cells are all None are skipped and an empty sheet yields
+        nothing.
+    """
     worksheet = workbook[name]
     worksheet.reset_dimensions()
     iterator = worksheet.iter_rows(values_only=True)
@@ -36,6 +45,13 @@ def _sheet_rows(workbook, name):
 
 
 def _json(value):
+    """Decode a JSON text cell; return other cell values unchanged.
+
+    Args:
+        value: Cell value, a JSON string or an already decoded object.
+    Returns:
+        The decoded object, or ``value`` itself when it is not a string.
+    """
     return json.loads(value) if isinstance(value, str) else value
 
 
@@ -69,6 +85,13 @@ def read_audit_tables(path):
 
 
 def _key(xyz):
+    """Return a coordinate triple rounded to ``COORD_DECIMALS`` as a hashable key.
+
+    Args:
+        xyz: Three coordinates (m).
+    Returns:
+        Tuple of three floats (m), with negative zero normalised to zero.
+    """
     return tuple(round(float(c), COORD_DECIMALS) + 0.0 for c in xyz)
 
 

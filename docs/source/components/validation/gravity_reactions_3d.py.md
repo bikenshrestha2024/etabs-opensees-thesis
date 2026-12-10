@@ -36,3 +36,9 @@ python Run_Offline_Gravity_3D.py
 ```
 
 No native ETABS installation is required. The optional restraint CSV is accepted only as user-provided native evidence; this module does not extract or independently prove its provenance.
+
+## 2026-12-01 — docstring and citation pass
+
+Added docstrings to 2 previously undocumented definitions.
+Documentation only; behaviour unchanged (AST identical with docstrings stripped).
+Limitation: Private helpers only; reaction tables are diagnostic evidence.

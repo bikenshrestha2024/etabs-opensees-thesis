@@ -30,3 +30,9 @@ Irregularity response checker original workbook import and subprocess launch pro
 Scope of tests: synthetic direct-module import, exec-root facade, exported-runtime facade path consistency in `tests/test_facade_runtime_context.py`. No native ETABS/OpenSees, source workbook or full engineering model was executed in these path-only regressions.
 
 2026-11-30: Centered irregularity response explicitly selects SEISMIC_SOURCE, checks the assembled load report, and sums reactions at verified actual solver supports. Existing diagnostic force profile and thresholds are unchanged; native parity remains pending.
+
+## 2026-12-01 — docstring and citation pass
+
+Added docstrings to 12 previously undocumented definitions and verified [REF] tags to 5 public symbols (`launch`, `plan_checks`, `plan_figure`, `run_model_review`, `show_plans`).
+Documentation only; behaviour unchanged (AST identical with docstrings stripped).
+Limitation: The review is a numerical screen needing OpenSeesPy; clause labels are those recorded in the check rows and were not re-checked against the official NBC text.

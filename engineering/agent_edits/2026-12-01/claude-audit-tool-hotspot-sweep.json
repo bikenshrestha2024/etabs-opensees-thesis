@@ -64,7 +64,7 @@
     "scan_consistency byte-identical, old versus new on the same tree; function fingerprint classes identical over 2698 real functions plus an odd set",
     "audit_literature_code_map.py --check prints UP_TO_DATE; committed map not regenerated"
   ],
-  "tests": "Python 3.12 full suite: 5 failed, 2319 passed, 89 skipped, 1180 subtests passed. The 5 failures are identical to the baseline on the unmodified base (shallow-clone ledger test, verify_v134 L-plan, 3 GUI-image subtests). 14 tests and 17 subtests added. After rebase onto 146c742 the full suite gives 5 failed (identical to baseline), 2327 passed, 89 skipped, 1180 subtests passed; audit_literature_code_map --check prints UP_TO_DATE.",
+  "tests": "Python 3.12 full suite: 5 failed, 2319 passed, 89 skipped, 1180 subtests passed. The 5 failures are identical to the baseline on the unmodified base (shallow-clone ledger test, verify_v134 L-plan, 3 GUI-image subtests). 14 tests and 17 subtests added. After rebase onto 146c742 (before landing; origin/main had since advanced to 41fdc1a, suite not re-run there) the full suite gives 5 failed (identical to baseline), 2327 passed, 89 skipped, 1180 subtests passed; audit_literature_code_map --check prints UP_TO_DATE.",
   "preserved": [
     "32 physical supports + 44 shear-wall mesh points",
     "full gravity 1.0D+1.0L including roof live",

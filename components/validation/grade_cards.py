@@ -86,22 +86,29 @@ def launch(parent):
  ttk.Label(win,text='Select grade, enter specimen-specific parameters and provenance. No verified experimental card for these exact grades is bundled. Published UCSD Grade60 calibration data is linked below. MPa coupon units; structural stress conversion is x1000 to kN/m2.',wraplength=1050).pack(fill='x')
  edit=tk.Text(win,wrap='word',height=18);edit.pack(fill='both',expand=True);latest={}
  def reset(*args):
+  """Refill the grade choices and the editor with a blank card for the selected model."""
   options=['M30','M35','M40','M45'] if model.get()=='Concrete01' else ['Fe415','Fe500','Fe550'];choice.configure(values=options)
   if grade.get() not in options:grade.set(options[0])
   edit.delete('1.0','end');edit.insert('1.0',json.dumps(card(model.get(),grade.get()),indent=2))
  model.trace_add('write',reset);grade.trace_add('write',lambda *a:None)
  def published():
+  """Load the published Steel02 specimen card (analytical, not a project calibration)."""
   model.set('Steel02');data=card('Steel02','Terzic-Stojadinovic circular-column specimen')
   data.update(status='PUBLISHED ANALYTICAL CARD - NOT PROJECT CALIBRATION',experimental_source='10.1061/(ASCE)BE.1943-5592.0000702, Table 3 and Fig 4',specimen_id='Analytical model 1, circular bridge-column series')
   data['parameters']=dict(Fy_MPa=490.,E_MPa=200000.,b=.025,R0=15.,cR1=.925,cR2=.15,a1=0.,a2=1.,a3=0.,a4=1.)
   data['notes']='Six Table 3 parameters transcribed. a1/a3=0,a2/a4=1 are explicit implementation defaults, not additional fitted paper values. Table 2 measured steel487MPa differs from Table3 analytical490MPa. Not Fe500 or wall calibration; generated default strain history is illustrative, not the experimental protocol. Supply matching measured strain CSV for reproduction.'
   edit.delete('1.0','end');edit.insert('1.0',json.dumps(data,indent=2))
  def references():
+  """Open the folder of supplied calibration papers with ``os.startfile``."""
   import os
   os.startfile(str(Path(__file__).resolve().parents[2]/'Calibration_References_V152'))
  ttk.Button(bar,text='Published Steel02 specimen card',command=published).pack(side='left')
  ttk.Button(win,text='Open calibration source cards',command=references).pack(anchor='w')
  def run():
+  """Save the edited card to a new output folder, run ``simulate`` in a subprocess and play back.
+
+  Errors are shown in a message box.
+  """
   try:
    data=json.loads(edit.get('1.0','end'));out=filedialog.askdirectory(parent=win,title='New material curve output folder')
    if not out:return

@@ -287,6 +287,23 @@ def collect(folder, issues=None, *, results_root=None, expected_support_case='PH
         artifacts.add(identity)
         return False
     def add(method,state,case,axis,loc,metric,unit,basis,value,file,execution_status=None):
+        """Append one normalised OpenSees response row when ``value`` is finite.
+
+        Args:
+            method: MODAL, MRSM or ESM.
+            state: Limit state (ULS or SLS).
+            case: Result case name.
+            axis: X, Y or empty.
+            loc: Mode, story or point identifier.
+            metric: Quantity name (for example base_shear or displacement).
+            unit: Unit of ``value`` (s, kN, m, percent or ratio).
+            basis: Response-basis label that must match the ETABS row.
+            value: Numeric value or None; None and non-finite values add no row.
+            file: Source file recorded in ``source_file``.
+            execution_status: Optional MRSM execution identity; any value other than
+                SOURCE_IDENTIFIED_NOT_NATIVE_ETABS_APPROVED marks the row as
+                SOURCE_EXECUTION_NOT_VERIFIED.
+        """
         if value is not None and math.isfinite(float(value)):
             row=dict(method=method,limit_state=state,case=case,axis=axis,
                 location=str(loc),metric=metric,unit=unit,basis=basis,
@@ -305,6 +322,18 @@ def collect(folder, issues=None, *, results_root=None, expected_support_case='PH
             else:
                 rows[key]=row
     def accepted(document,path,state):
+        """Return True when a result document matches the selected limit state and model SHA-256.
+
+        Rejections are appended to ``issues`` and the document is then not imported.
+
+        Args:
+            document: Decoded JSON document (expected dict).
+            path: Source path used in the issue text.
+            state: Limit state recorded in the document.
+        Returns:
+            True only when ``state`` equals the selected state and ``model_sha256`` equals the
+            hash of the current assembled model.
+        """
         if state!=selected_state:
             issues.append(str(path)+': rejected opposite-state '+str(state))
             return False
@@ -960,6 +989,11 @@ def launch(parent,folder,results_root=None):
    status.set(str(exc))
    return
   def worker():
+   """Read raw native ETABS base reactions in a COM-initialised background thread.
+
+   Writes a timestamped ``Native_Observed`` snapshot (JSON and CSV) and schedules the display
+   panel. The EDB is not modified; the rows are not case or basis matched.
+   """
    try:
     import comtypes
     comtypes.CoInitialize()
@@ -983,6 +1017,11 @@ def launch(parent,folder,results_root=None):
     finally:
      comtypes.CoUninitialize()
     def done():
+     """Show the raw native ETABS reaction rows in a panel on the UI thread.
+
+     Also offers an explicitly unverified preview link between one raw ETABS row and one MRSM BASE
+     base_shear row; the linked row is marked RAW_ETABS_PREVIEW_NOT_COMPARABLE.
+     """
      latest['native_observations']=evidence
      latest['reading_etabs']=False
      status.set('ETABS SOURCE OBSERVED: '+str(len(evidence['rows']))+
@@ -1063,6 +1102,11 @@ def launch(parent,folder,results_root=None):
  frame=ttk.Frame(win);frame.pack(fill='both',expand=True);cols=FIELDS+['value','etabs_value','percent_difference','status','source_execution_status'];tree=ttk.Treeview(frame,columns=cols,show='headings');sy=ttk.Scrollbar(frame,command=tree.yview);sx=ttk.Scrollbar(frame,orient='horizontal',command=tree.xview);tree.configure(yscrollcommand=sy.set,xscrollcommand=sx.set);tree.grid(row=0,column=0,sticky='nsew');sy.grid(row=0,column=1,sticky='ns');sx.grid(row=1,column=0,sticky='ew');frame.rowconfigure(0,weight=1);frame.columnconfigure(0,weight=1)
  for c in cols:tree.heading(c,text=c);tree.column(c,width=150,stretch=False)
  def show_rows(rows):
+  """Replace the comparison table contents, listing rows that have an ETABS value last.
+
+  Args:
+      rows: Row dictionaries keyed by the table columns.
+  """
   tree.delete(*tree.get_children())
   for row in sorted(rows,key=lambda r:r.get('etabs_value') is None):
    tree.insert('','end',values=['' if row.get(c) is None else row[c] for c in cols])
@@ -1110,6 +1154,10 @@ def launch(parent,folder,results_root=None):
    messagebox.showerror('Comparison inputs',str(e),parent=win)
    return False
  def plot():
+  """Plot the ETABS series for the selected table row in a new window.
+
+  Warns when no source-matched series exists; no zero values are invented.
+  """
   selected=tree.selection()
   if not selected:messagebox.showinfo('Select quantity','Select a comparison row first.',parent=win);return
   key=tree.item(selected[0],'values')

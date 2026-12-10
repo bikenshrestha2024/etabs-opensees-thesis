@@ -82,6 +82,79 @@ class StandaloneBoundaryTests(unittest.TestCase):
             self.assertEqual(result["overall"], "BENCHMARK_FAIL")
             self.assertFalse(result["independent_analytic_check"]["pass"])
 
+    def test_managed_benchmark_keeps_input_and_outcome_for_each_attempt(self):
+        from tools import run_standalone_benchmark as benchmark
+        from tools.audit_output_layout import audit_run_layout
+
+        def solve(data):
+            if outcome == "solver error":
+                raise RuntimeError("solver stopped")
+            if outcome == "interrupted":
+                raise KeyboardInterrupt
+            result = run_standalone(data, ops=FakeOps())
+            if outcome == "check failure":
+                result["displacement_m_and_rad"]["2"][2] = -8e-5
+            return result
+
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            runs = folder / "09_SOFTWARE_DIAGNOSTICS/RUNS/SOURCE_ONLY/STANDALONE_ELASTIC_BENCHMARK"
+            previous = set()
+            for outcome in ("pass", "solver error", "check failure", "interrupted"):
+                with self.subTest(outcome=outcome), patch.object(benchmark, "run_standalone", side_effect=solve):
+                    if outcome == "pass":
+                        self.assertEqual(benchmark.main(output_root=folder)["overall"], "BENCHMARK_PASS_ONLY")
+                    elif outcome == "interrupted":
+                        with self.assertRaises(KeyboardInterrupt):
+                            benchmark.main(output_root=folder)
+                    else:
+                        error = "solver stopped" if outcome == "solver error" else "Analytical cantilever check failed"
+                        with self.assertRaisesRegex(RuntimeError, error):
+                            benchmark.main(output_root=folder)
+                    current = set(runs.iterdir())
+                    self.assertTrue(previous.issubset(current))
+                    run, = current - previous
+                    previous = current
+                    self.assertTrue(audit_run_layout(run)["ok"])
+                    source = json.loads((run / "00_INPUT_SOURCE/standalone_input.json").read_bytes())
+                    manifest = json.loads((run / "00_INPUT_SOURCE/CASE_MANIFEST.json").read_bytes())
+                    digest = model_sha256(source)
+                    self.assertEqual(manifest["model_sha256"], digest)
+                    self.assertEqual(manifest["structural_acceptance"], "NOT_VERIFIED")
+                    result_file = run / "02_RESULTS/standalone_results.json"
+                    expected_status = {"pass": "COMPLETED_SOLVER_ONLY", "interrupted": "INTERRUPTED"}.get(outcome, "FAILED")
+                    self.assertEqual(manifest["solver_status"], expected_status)
+                    if outcome in {"solver error", "interrupted"}:
+                        self.assertFalse(result_file.exists())
+                        self.assertIn("solver stopped" if outcome == "solver error" else "KeyboardInterrupt",
+                                      manifest["message"])
+                    else:
+                        result = json.loads(result_file.read_bytes())
+                        self.assertEqual(result["model_sha256"], digest)
+                        self.assertEqual(result["independent_analytic_check"]["pass"], outcome == "pass")
+            self.assertFalse((folder / "standalone_results.json").exists())
+
+    def test_unsupported_nested_fields_cannot_identify_a_solver_result(self):
+        for collection, key, value in (
+                ("nodes", "mass", [0, 0, 0, 0, 0, 0]),
+                ("elements", "end_offsets_m", [0.25, 0.25]),
+                ("loads", "factor", 2)):
+            with self.subTest(collection=collection, field=key):
+                data = cantilever_example()
+                data[collection][0][key] = value
+                ops = FakeOps()
+                with self.assertRaisesRegex(ValueError, key):
+                    run_standalone(data, ops=ops)
+                self.assertEqual(ops.calls, [])
+
+    def test_model_fingerprint_is_checked_before_solver_setup(self):
+        data = cantilever_example()
+        data["source"]["measurement"] = float("nan")
+        ops = FakeOps()
+        with self.assertRaisesRegex(ValueError, "finite JSON"):
+            run_standalone(data, ops=ops)
+        self.assertEqual(ops.calls, [])
+
     def test_reject_disconnected_extra_node_before_solver_setup(self):
         data=cantilever_example()
         data["nodes"].append({"tag":3,"xyz":[1,0,1],"fixity":[0]*6})

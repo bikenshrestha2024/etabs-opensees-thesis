@@ -116,17 +116,24 @@ def main():
     env = {**os.environ, "PYTHONPATH": str(ROOT), "PYTHONUTF8": "1",
            "PYTHONUNBUFFERED": "1", "OPENSEES_STARTUP_LOG": str(log)}
     child = None
-    with os.fdopen(fd, "w", encoding="utf-8") as stream:
-        stream.write(f"OpenSees workbench startup | {sys.executable}\nRoot {ROOT}\n")
-        stream.flush()
-        try:
-            child = subprocess.Popen(
-                [sys.executable, str(Path(__file__).resolve()), "--fresh-child"],
-                cwd=str(ROOT), env=env, stdout=stream, stderr=subprocess.STDOUT,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            )
-        except OSError:
-            traceback.print_exc(file=stream)
+    log_failed = False
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write(f"OpenSees workbench startup | {sys.executable}\nRoot {ROOT}\n")
+            stream.flush()
+            try:
+                child = subprocess.Popen(
+                    [sys.executable, str(Path(__file__).resolve()), "--fresh-child"],
+                    cwd=str(ROOT), env=env, stdout=stream, stderr=subprocess.STDOUT,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+            except OSError:
+                traceback.print_exc(file=stream)
+    except OSError as exc:
+        print(f"Startup log I/O failed for {log}: {exc}", file=sys.stderr)
+        if child is None:
+            return 1
+        log_failed = True
     try:
         _publish_latest(logs, log)
     except OSError as exc:
@@ -135,7 +142,7 @@ def main():
     code = child.wait() if child is not None else 1
     if code:
         _show_startup_error(code, log)
-    return code
+    return code or int(log_failed)
 
 
 if __name__ == "__main__":

@@ -38,6 +38,15 @@ def read_csv(path,required):
 
 
 def _bool(raw,name):
+    """Parse an explicit true/false flag.
+
+    Args:
+        raw: Cell value; accepted true values are true, 1, yes and false values are false, 0, no
+            (case-insensitive).
+        name: Field name used in the error text.
+    Raises:
+        ValueError: for any other value; a flag is never inferred.
+    """
     text=str(raw).strip().lower()
     if text in TRUE:return True
     if text in FALSE:return False
@@ -45,6 +54,16 @@ def _bool(raw,name):
 
 
 def _finite(value,label):
+    """Convert a value to float and reject non-finite values.
+
+    Args:
+        value: Numeric value or string.
+        label: Quantity name used in the error text.
+    Returns:
+        The value as float (unit unchanged).
+    Raises:
+        ValueError: when the value is not finite.
+    """
     n=float(value)
     if not math.isfinite(n):
         raise ValueError(f"Non-finite {label}")
@@ -205,6 +224,7 @@ def map_floor_ends(geometry_rows,result_rows,*,limit_state,source,
                 reason="No reviewed opposite-perimeter ends with matched longitudinal coordinates and responses"))
         else:
             def priority(r):
+                """Return the sort key of a pair row: infinity when UNBOUNDED, else its ratio."""
                 return math.inf if r["status"]=="UNBOUNDED" else (
                     float(r["ratio"]) if r["ratio"] is not None else -1)
             governing.append(dict(max(details,key=priority)))
@@ -261,6 +281,14 @@ def write_outputs(folder,geometry_file,displacement_file,*,limit_state,source,
     summary.column_dimensions["A"].width=35
     summary.column_dimensions["B"].width=88
     def table(name,rows):
+        """Add a styled worksheet listing rows, or a NOT EVALUATED note when there are none.
+
+        Args:
+            name: Sheet name.
+            rows: List of row dictionaries.
+        Returns:
+            The new worksheet.
+        """
         sheet=book.create_sheet(name)
         headers=list(dict.fromkeys(k for r in rows for k in r))
         if headers:

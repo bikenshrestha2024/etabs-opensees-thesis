@@ -31,7 +31,8 @@ RAYLEIGH_PREFIX = 'NBC105_Rayleigh_Preliminary_V127'
 def rayleigh_result_prefix(state):
     """Build the ULS/SLS period output prefix.
 
-    [REF docs/validation/20261118_RAYLEIGH_RETAINED_DOF_CORRECTION.md]
+    References:
+        [REF docs/validation/20261118_RAYLEIGH_RETAINED_DOF_CORRECTION.md]
     """
     return RAYLEIGH_PREFIX + ('' if state == 'ULS' else '_' + state)
 
@@ -39,7 +40,8 @@ def rayleigh_result_prefix(state):
 def empirical_esm_reference(rows, *, height_m, aw_m2, state, settings):
     """Build the centered floor-load vector at the amplified empirical period.
 
-    [REF NBC105-2025 §§5.1.2–5.1.3 and 6.3]
+    References:
+        [REF NBC105-2025 §§5.1.2–5.1.3 and 6.3]
     """
     from components.equivalent_static.code_basis import calculate_esm
 
@@ -59,7 +61,8 @@ def empirical_esm_reference(rows, *, height_m, aw_m2, state, settings):
 def verify_empirical_esm_reference(result, axis, *, source_rows=None):
     """Rebuild the saved empirical ESM seed and match every applied floor force.
 
-    [REF docs/source/components/modal/rayleigh.py.md]
+    References:
+        [REF docs/source/components/modal/rayleigh.py.md]
     """
     record = result[axis]
     if source_rows is None:
@@ -155,13 +158,14 @@ def run(folder, awx, awy, reference_fraction=.01, limit_state='ULS',
     factor. The run sets OPENSEES_GRAVITY_PROFILE and OPENSEES_SUPPORT_CASE
     (default PHYSICAL_32) in the process environment.
 
+    References:
+        [REF NBC105-2025 §5.1.1, printed p. 28 (repo citation)] Rayleigh quotient.
+        [REF NBC105-2025 §5.1.2, printed p. 29;
+             §5.1.3, printed p. 30 (repo citation)] empirical and amplified period.
+        [REF docs/source/components/modal/rayleigh.py.md]
+
     Limitations: diagnostic only. Independent ETABS verification, stiffness and
     P-Delta equivalence remain open, so the periods are not code acceptance.
-
-    [REF NBC105-2025 §5.1.1, printed p. 28 (repo citation)] Rayleigh quotient.
-    [REF NBC105-2025 §5.1.2, printed p. 29;
-         §5.1.3, printed p. 30 (repo citation)] empirical and amplified period.
-    [REF docs/source/components/modal/rayleigh.py.md]
     """
     from components.model.load_case_purpose import require_seismic_profile, require_seismic_build_report
     from components.model.support_case_contract import normalize_support_case, solver_reaction_support_tags

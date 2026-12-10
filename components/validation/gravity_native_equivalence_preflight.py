@@ -19,6 +19,13 @@ REQUIRED = ("OpenSees_Complete_Model_Data_V118.json",
 
 
 def _load_json(path):
+    """Load a UTF-8 JSON file (optional BOM).
+
+    Args:
+        path: JSON file (path-like).
+    Returns:
+        The decoded value.
+    """
     p = Path(path)
     return json.loads(p.read_text(encoding="utf-8-sig"))
 

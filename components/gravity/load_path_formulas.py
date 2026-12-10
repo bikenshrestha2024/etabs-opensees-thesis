@@ -764,8 +764,10 @@ def launch(parent,folder):
         threading.Thread(target=work,name='slab_mesh_'+str(size),daemon=True).start()
 
     def _workbook_job(work,on_success,label):
-        """[REF docs/source/components/gravity/load_path_formulas.py.md]
-        Run heavy workbook work off Tk; deliver every GUI update by main-loop polling.
+        """Run heavy workbook work off Tk; deliver every GUI update by main-loop polling.
+
+        References:
+            [REF docs/source/components/gravity/load_path_formulas.py.md]
         """
         if any(b.cget('state')=='disabled' for b in buttons):
             return  # independent build/recovery/export already owns these controls

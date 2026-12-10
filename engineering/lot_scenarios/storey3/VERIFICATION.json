@@ -1,0 +1,59 @@
+{
+  "source_model": "Worked_Example_V138/XY_StartUp/isolated_model/OpenSees_Complete_Model_Data_V118.json",
+  "source_workbook": "excel/source/Assignment ETABS Storey 3 Outrigger Belt Truss Cap Truss ULS Case.xlsx",
+  "verification": {
+    "matches": true,
+    "missing_in_model": [],
+    "extra_in_model": [],
+    "model_level_counts": [
+      56,
+      56
+    ],
+    "workbook_stories": {
+      "Story25": 56,
+      "Story3": 56
+    }
+  },
+  "roles": {
+    "CO": 20,
+    "BT": 36,
+    "CT": 56
+  },
+  "placement": {
+    "eta": 0.10000000000000002,
+    "damped_range": [
+      0.6,
+      0.9
+    ],
+    "conventional_range": [
+      0.65,
+      1.0
+    ],
+    "inside_damped_range": false,
+    "inside_conventional_range": false
+  },
+  "readiness": {
+    "CONVENTIONAL": {
+      "ready": true,
+      "missing": [],
+      "weight_reviewed": true
+    },
+    "FVD": {
+      "ready": false,
+      "missing": [
+        "Cd",
+        "K",
+        "alpha"
+      ],
+      "weight_reviewed": false
+    },
+    "BRB": {
+      "ready": false,
+      "missing": [
+        "core_area"
+      ],
+      "weight_reviewed": false
+    }
+  },
+  "status": "SOURCE_VARIANT_VERIFIED; devices inactive; native inputs and weight review pending"
+}

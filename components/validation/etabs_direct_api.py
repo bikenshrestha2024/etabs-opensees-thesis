@@ -25,6 +25,12 @@ FIELD_NAMES = ("method","limit_state","case","axis","location","metric","unit","
 
 
 def _ok(result, label):
+    """Raise ``RuntimeError`` when an ETABS API return code is not 0 (or None).
+
+    Args:
+        result: Return code from an ETABS API call.
+        label: Call description used in the error text.
+    """
     if result not in (0, None):
         raise RuntimeError(f"ETABS {label} returned {result!r}")
 
@@ -44,6 +50,16 @@ def _arrays(raw, expected, label):
 
 
 def _names(api, label):
+    """Return the name list of an ETABS collection API object after checking the COM result.
+
+    Args:
+        api: Object exposing ``GetNameList`` (for example ``LoadCases`` or ``RespCombo``).
+        label: Collection name used in error messages.
+    Returns:
+        List of names.
+    Raises:
+        RuntimeError: on an unexpected signature, a non-zero return code or a count mismatch.
+    """
     raw=api.GetNameList()
     if not isinstance(raw,(tuple,list)) or len(raw)<3:
         raise RuntimeError(f"ETABS {label}.GetNameList signature unexpected.")
@@ -55,6 +71,16 @@ def _names(api, label):
 
 
 def _selection_flag(value, label):
+    """Decode a ``(selected, return_code)`` pair from ``Get*SelectedForOutput``.
+
+    Args:
+        value: Tuple or list of exactly two items.
+        label: Case or combination name used in error messages.
+    Returns:
+        The selection state as bool.
+    Raises:
+        RuntimeError: when the signature is unknown or the return code is non-zero.
+    """
     # comtypes GetCaseSelectedForOutput normally returns (bool, returncode).
     if not isinstance(value,(tuple,list)) or len(value)!=2:
         raise RuntimeError(f"ETABS {label} selection status signature unknown.")
@@ -63,6 +89,13 @@ def _selection_flag(value, label):
 
 
 def _snapshot_setup(sap):
+    """Record the output-selection state of every load case and response combination.
+
+    Args:
+        sap: ETABS ``SapModel`` object.
+    Returns:
+        tuple ``(cases, combos)`` of ``(name, selected)`` lists, used by ``_restore_setup``.
+    """
     # The entire selection state, not only cases used by this extractor.
     cases=_names(sap.LoadCases,"LoadCases")
     combos=_names(sap.RespCombo,"RespCombo")
@@ -72,6 +105,14 @@ def _snapshot_setup(sap):
 
 
 def _restore_setup(sap, snapshot):
+    """Restore the output selection recorded by ``_snapshot_setup``.
+
+    Args:
+        sap: ETABS ``SapModel`` object.
+        snapshot: Value returned by ``_snapshot_setup``.
+    Raises:
+        RuntimeError: when an ETABS call returns a non-zero code.
+    """
     cases,combos=snapshot
     setup=sap.Results.Setup
     _ok(setup.DeselectAllCasesAndCombosForOutput(),"clear result selection on restore")
@@ -82,12 +123,28 @@ def _restore_setup(sap, snapshot):
 
 
 def _select(sap,case):
+    """Select exactly one load case or combination for ETABS results output.
+
+    Args:
+        sap: ETABS ``SapModel`` object.
+        case: ETABS case or combination name.
+    """
     setup=sap.Results.Setup
     _ok(setup.DeselectAllCasesAndCombosForOutput(),"clear output selection")
     _ok(setup.SetCaseSelectedForOutput(str(case)),"select "+str(case))
 
 
 def _finite(value,label):
+    """Convert a value to float and reject non-finite values.
+
+    Args:
+        value: Numeric value.
+        label: Quantity name used in the error text.
+    Returns:
+        The value as float (unit unchanged).
+    Raises:
+        ValueError: when the value is not finite.
+    """
     v=float(value)
     if not math.isfinite(v):
         raise ValueError(label+" is nonfinite")
@@ -239,6 +296,21 @@ def extract_from_sap(sap, mapping, *, loaded_edb=None):
     snapshot=_snapshot_setup(sap)
     rows=[]
     def add(m,location,metric,unit,basis,value,source_case,extra=None,axis_override=None):
+        """Append one extracted row for a mapped case with its ETABS provenance columns.
+
+        Args:
+            m: Mapping case dictionary supplying method, limit state, case and axis.
+            location: Mode, story or point identifier.
+            metric: Quantity name.
+            unit: Unit of ``value``.
+            basis: Response-basis label.
+            value: Finite number, or None to skip the row.
+            source_case: ETABS case name read.
+            extra: Optional dict with ``step_type`` and ``step_number``.
+            axis_override: Optional axis replacing the mapped axis.
+        Raises:
+            ValueError: when ``value`` is not finite.
+        """
         if value is None:return
         rows.append({**{k:str(m.get(k,"")) for k in ("method","limit_state","case","axis")},
             "location":str(location),"metric":metric,"unit":unit,"basis":basis,

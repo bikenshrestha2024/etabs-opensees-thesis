@@ -26,3 +26,9 @@ The existing native quantity audit now independently recovers original wall bott
 ETABS v23 can emit the same directed parent segment once per intermediate point. The audit accepts a single parent row or the same parent row repeated to match the independently paired intermediate points. Duplicate intermediate rows, conflicting parent endpoints and unexpected repeat counts still fail. The output reports raw generated rows and repeated parent rows separately. The matching project assignment workbook and native ETABS tables passed with 1,632 generated rows, 133 repeated parent rows and all 44 base edge mesh points matched. See the [gravity discrepancy investigation](../../../review/ledger/20261130_GRAVITY_COLUMN_628_EDGE_INVESTIGATION.md).
 
 `thin_shell_edge_operators(parent_start_m, parent_end_m, weight_j)` returns two global displacement maps in `Ux, Uy, Uz, Rx, Ry, Rz` order. ETABS 23.2 patch tests reproduced linear axial and twist interpolation and cubic Hermite transverse interpolation, including displacement–rotation coupling. The transposes map `Fx, Fy, Fz, Mx, My, Mz` at the edge point back to the endpoints by virtual work. The audit exports parent coordinates and labels the rule patch-verified. Whole-model MPC equivalence and actual constraint forces retain their own unverified statuses. [CSI edge constraints](https://docs.csiamerica.com/help-files/etabs/Menus/Assign/Shell/Auto_Edge_Constraints.htm) · [OpenSees equation constraint](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/mp_constraint/equationConstraint.html) · [Conservative load transfer, Farhat et al.](https://doi.org/10.1016/S0045-7825(97)00216-8)
+
+## 2026-12-01 — docstring and citation pass
+
+Added docstrings to 4 previously undocumented definitions.
+Documentation only; behaviour unchanged (AST identical with docstrings stripped).
+Limitation: Private helpers only; source geometry audit is not native MPC or equivalence evidence.

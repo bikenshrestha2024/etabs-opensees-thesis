@@ -14,6 +14,8 @@ Document original ETABS export path/SHA, declared kN-m-s model units, stress con
 ## Outputs and failure conditions
 Capture source commit SHA, model/ground-motion fingerprint, ULS/SLS, record orientation, completed physical duration, solver diagnostics, exception traceback and linked reports. Mark failed or truncated runs and do not include them in thesis rankings.
 
+When the current assembly manifest marks the export blocked, a new MRSM run stops before loading OpenSees, opening the storey CSV, or creating its result directory. Review the assembly failure in `OpenSees_Complete_Export_Report_V118.json`. [Assembly publication and retry](../model/assembly.py.md#publishing-model-data-and-storey-files)
+
 ## Research and standards
 Relevant register IDs: R10. Consult [research reference register](../../../00_RESEARCH_REFERENCES.md). These identify potentially applicable publications, not proof of parameter calibration or test reproduction.
 

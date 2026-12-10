@@ -29,15 +29,24 @@ OPTIONAL_SOURCE_FILES = (
 )
 
 
+def missing_source_files(source):
+    """[REF docs/source/components/nonlinear_time_history/source_model_handoff.py.md]
+    Names of the required source files absent from ``source``, in the order of REQUIRED_SOURCE_FILES."""
+    source = Path(source).expanduser().resolve()
+    return [name for name in REQUIRED_SOURCE_FILES if not (source / name).is_file()]
+
+
 def required_source_files(source):
     """[REF docs/source/components/nonlinear_time_history/source_model_handoff.py.md]
     Ensure all primary 32-support topology inputs exist before writing outputs."""
     source=Path(source).expanduser().resolve()
     if not source.is_dir():
         raise FileNotFoundError("Existing OpenSees model folder missing: " + str(source))
-    for filename in REQUIRED_SOURCE_FILES:
-        if not (source / filename).is_file():
-            raise FileNotFoundError("Required NLTHA source file missing: " + str(source / filename))
+    missing = missing_source_files(source)
+    if missing:
+        raise FileNotFoundError(
+            f"{len(missing)} required NLTHA source file(s) missing in {source}: " + ", ".join(missing)
+            + ". They come from a fresh Windows ETABS conversion of the model; they are never recreated or edited by hand.")
     return source
 
 

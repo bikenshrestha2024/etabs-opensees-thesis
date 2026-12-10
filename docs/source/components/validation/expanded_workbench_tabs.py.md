@@ -15,3 +15,9 @@
 The measured FVD button asks for a parent folder. It passes a new timestamped child to the Module 09 CLI for exclusive reservation and writes the process log beside that child. This avoids creating a log inside an output directory that the CLI requires to start empty. The regression invokes the actual button callback with a controlled process boundary and the real directory reservation. Existing result folders and the measured input stay intact. Fit and qualification requirements are described in the [calibration guide](../../../programs/30_FVD_EXPERIMENTAL_CALIBRATION.md).
 
 [Source index](../../00_SOURCE_GUIDE_INDEX.md) · [Engineering gates](../../../00_THESIS_ACCEPTANCE_GATES.md)
+
+## 2026-12-01 — docstring and citation pass
+
+Added docstrings to 22 previously undocumented definitions and verified [REF] tags to 5 public symbols (`add_material_tab`, `catalog_for`, `install_extra_tabs`, `source_card`, `validate_measured_csv`).
+Documentation only; behaviour unchanged (AST identical with docstrings stripped).
+Limitation: GUI documentation only; numerical material studies are not experimentally or project validated.

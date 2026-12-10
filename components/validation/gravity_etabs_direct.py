@@ -25,17 +25,48 @@ JOINT_FIELDS=('Obj','Elm','LoadCase','StepType','StepNum','F1','F2','F3','M1','M
 DISP_FIELDS=('Obj','Elm','LoadCase','StepType','StepNum','U1','U2','U3','R1','R2','R3')
 
 def _out(raw,count,label):
+    """Return the OUT values of a CSI API call after checking the return code.
+
+    Args:
+        raw: Tuple or list returned by the COM call (OUT values then the return code).
+        count: Expected number of OUT values.
+        label: Call description used in error text.
+    Returns:
+        The OUT values without the return code.
+    Raises:
+        RuntimeError: when the length differs from ``count + 1`` or the return code is not 0 or
+            None.
+    """
     if not isinstance(raw,(tuple,list)) or len(raw)!=count+1:
         raise RuntimeError(f'{label}: API contract differs from expected {count} OUT values')
     if raw[-1] not in (0,None):raise RuntimeError(f'{label}: API returned {raw[-1]}')
     return raw[:-1]
 
 def _names(api,label):
+    """Return the name list of an ETABS collection after checking count and return code.
+
+    Args:
+        api: Object exposing ``GetNameList``.
+        label: Collection name used in error text.
+    Returns:
+        List of names as strings.
+    Raises:
+        ValueError: when the reported count differs from the number of names.
+        RuntimeError: propagated from ``_out`` for a contract or return-code failure.
+    """
     n,names=_out(api.GetNameList(),2,label+'.GetNameList')
     if int(n)!=len(names):raise ValueError(label+': name count mismatch')
     return [str(x) for x in names]
 
 def _snapshot(sap):
+    """Capture the present units and the output-selection state of all cases and combinations.
+
+    Args:
+        sap: ETABS ``SapModel`` object.
+    Returns:
+        Dict with ``units`` (ETABS enumeration value), ``cases`` and ``combos`` lists of
+        ``(name, selected)`` for ``_restore``.
+    """
     setup=sap.Results.Setup
     cases=_names(sap.LoadCases,'LoadCases')
     combos=_names(sap.RespCombo,'RespCombo')
@@ -44,6 +75,16 @@ def _snapshot(sap):
         combos=[(x,bool(_out(setup.GetComboSelectedForOutput(x),1,x)[0])) for x in combos])
 
 def _restore(sap,state):
+    """Restore units and output selections captured by ``_snapshot``.
+
+    The present units are restored even when restoring the selections fails.
+
+    Args:
+        sap: ETABS ``SapModel`` object.
+        state: Dict returned by ``_snapshot``.
+    Raises:
+        RuntimeError: when an ETABS call returns a non-zero code.
+    """
     setup=sap.Results.Setup
     try:
         _out((setup.DeselectAllCasesAndCombosForOutput(),),0,'restore deselection')
@@ -55,6 +96,13 @@ def _restore(sap,state):
         _out((sap.SetPresentUnits(state['units']),),0,'restore units')
 
 def _select(sap,case,combo=False):
+    """Select exactly one load case or response combination for results output.
+
+    Args:
+        sap: ETABS ``SapModel`` object.
+        case: Case or combination name.
+        combo: True when ``case`` is a response combination.
+    """
     setup=sap.Results.Setup
     _out((setup.DeselectAllCasesAndCombosForOutput(),),0,'deselect all')
     if combo:
@@ -63,11 +111,33 @@ def _select(sap,case,combo=False):
         _out((setup.SetCaseSelectedForOutput(case),),0,'select case '+case)
 
 def _finite(x,label):
+    """Convert a value to float and reject non-finite values.
+
+    Args:
+        x: Numeric value.
+        label: Quantity name used in the error text.
+    Returns:
+        The value as float (unit unchanged).
+    Raises:
+        ValueError: when the value is not finite.
+    """
     value=float(x)
     if not math.isfinite(value):raise ValueError('Nonfinite '+label)
     return value
 
 def _rows(raw,fields,label):
+    """Convert an ETABS results call into a list of row dictionaries.
+
+    Args:
+        raw: COM return (count, one array per field, return code).
+        fields: Field names, one per returned array.
+        label: Call description used in error text.
+    Returns:
+        List of dicts keyed by ``fields``, one per returned record.
+    Raises:
+        ValueError: on a negative count or an array shorter than the count.
+        RuntimeError: propagated from ``_out`` for a contract or return-code failure.
+    """
     result=_out(raw,len(fields)+1,label)
     n=int(result[0])
     if n<0:raise ValueError(label+': negative row count')
@@ -76,6 +146,17 @@ def _rows(raw,fields,label):
     return [dict(zip(fields,[arr[i] for arr in result[1:]])) for i in range(n)]
 
 def _base(sap,case):
+    """Return the BaseReact rows of one load case together with the global reaction origin.
+
+    Args:
+        sap: ETABS ``SapModel`` object with the case already selected.
+        case: Load case or combination name to keep.
+    Returns:
+        List of dicts with the ``BASE_FIELDS`` values (forces in kN, moments in kN-m for kN-m-C
+        units) and ``GX``, ``GY``, ``GZ`` (m).
+    Raises:
+        ValueError: when the returned arrays are shorter than the record count.
+    """
     raw=_out(sap.Results.BaseReact(),13,'Results.BaseReact')
     n=int(raw[0])
     if n<0 or any(len(a)<n for a in raw[1:10]):
@@ -85,6 +166,16 @@ def _base(sap,case):
             for i in range(n) if str(raw[1][i])==case]
 
 def _exact_one(rows,case,step=None,label='results'):
+    """Return the single result row that matches a case (and optionally a step).
+
+    Args:
+        rows: Result rows with ``LoadCase``, ``StepType`` and ``StepNum``.
+        case: Required load case name.
+        step: Optional ``(StepType, StepNum)`` pair.
+        label: Result description used in error text.
+    Raises:
+        ValueError: when the number of matching rows is not exactly one.
+    """
     candidates=[r for r in rows if str(r.get('LoadCase'))==case]
     if step is not None:
         candidates=[r for r in candidates if
@@ -95,6 +186,17 @@ def _exact_one(rows,case,step=None,label='results'):
     return candidates[0]
 
 def _combo(sap,case):
+    """Return the two components of the Dead + Live linear-add combination.
+
+    Args:
+        sap: ETABS ``SapModel`` object.
+        case: Response combination name.
+    Returns:
+        List of dicts with ``name``, ``factor`` and ``type`` of the two load-case components.
+    Raises:
+        ValueError: when the combination is not linear add, does not have exactly two components,
+            a component is not a load case with factor 1.0, or the names are not Dead and Live.
+    """
     (kind,)=_out(sap.RespCombo.GetTypeCombo(case),1,'RespCombo.GetTypeCombo')
     if int(kind)!=0:raise ValueError('Requires a LINEAR ADD combination (type 0)')
     n,types,names,factors=_out(sap.RespCombo.GetCaseList(case),4,'RespCombo.GetCaseList')
@@ -107,6 +209,15 @@ def _combo(sap,case):
     return items
 
 def _get_case_status(sap):
+    """Return the ETABS analysis status code of every load case.
+
+    Args:
+        sap: ETABS ``SapModel`` object.
+    Returns:
+        Dict of case name to integer status code as reported by ``Analyze.GetCaseStatus``.
+    Raises:
+        ValueError: when the name and status arrays differ in length.
+    """
     raw=sap.Analyze.GetCaseStatus()
     n,names,states=_out(raw,3,'Analyze.GetCaseStatus')
     if int(n)!=len(names) or int(n)!=len(states):raise ValueError('Analysis status lengths differ')
@@ -152,9 +263,28 @@ def _enable_gravity_cases_on_copy(sap,log):
 
 
 def _point_rows(sap,method,point,fields):
+    """Read a per-point result table (for example ``JointReact``) as row dictionaries.
+
+    Args:
+        sap: ETABS ``SapModel`` object.
+        method: Name of the ``Results`` method to call.
+        point: ETABS point name.
+        fields: Field names of the returned arrays.
+    """
     return _rows(getattr(sap.Results,method)(point,0),fields,method+' '+point)
 
 def _point_position(sap,point):
+    """Return the global coordinates and restraint flags of an ETABS point object.
+
+    Args:
+        sap: ETABS ``SapModel`` object.
+        point: ETABS point name.
+    Returns:
+        tuple ``([x, y, z], [six restraint flags])``; coordinates are in the present units
+        (metres when kN-m-C is active).
+    Raises:
+        ValueError: when the restraint does not have six flags.
+    """
     x,y,z=_out(sap.PointObj.GetCoordCartesian(point),3,'GetCoordCartesian '+point)
     (restraint,)=_out(sap.PointObj.GetRestraint(point),1,'GetRestraint '+point)
     if len(restraint)!=6:raise ValueError('Incomplete restraint for '+point)
@@ -343,6 +473,13 @@ def compare_existing(etabs,open_sees_result):
     r=open_sees_result['report']
     # Different legacy report key aliases are accepted only if actually recorded.
     def get(keys):
+        """Return the first recorded OpenSees report value among alias keys as a finite float.
+
+        Args:
+            keys: Report key names tried in order.
+        Raises:
+            ValueError: when none of the keys is recorded or the value is not finite.
+        """
         for key in keys:
             if key in r:return _finite(r[key],key)
         raise ValueError('OpenSees report missing '+str(keys))
@@ -901,6 +1038,12 @@ class DroppedPointsError(RuntimeError):
     [REF docs/NLTHA_READINESS_WORKFLOW.md section 6 (ETABS ingestion guards)]
     """
     def __init__(self,label,names):
+        """Store the label and point names and build the error message.
+
+        Args:
+            label: Context of the failed read.
+            names: Names of the dropped points; the message lists at most 25.
+        """
         self.label=label; self.names=[str(n) for n in names]
         shown=", ".join(self.names[:25])+(" ..." if len(self.names)>25 else "")
         super().__init__(f"{label}: {len(self.names)} point(s) dropped after COM failure: {shown}")

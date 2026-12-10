@@ -1,0 +1,7 @@
+# 2026-12-10 Linear FVD screening of the Storey 3 CO diagonals
+- Model label: UNKNOWN (not observed in session).
+- Read-first contract checked: YES. 32 physical + 44 mesh points: PRESERVED (not touched). Gravity 1D+1L: PRESERVED. NBC Table 5-1 seismic weight: used for the mass (dead x1.0 + Live x0.3), kept separate from the gravity total.
+- Changed: new components/sections/fvd_screening_from_model.py; tan2014_tune_cd gained c_max (default unchanged) after the default bound was seen clipping c_opt at 1.0 (true optimum 1.08 and 1.23); engineering/lot_scenarios/storey3/lot2_fvd.json now carries screened K, Cd, alpha (still active False, weight_reviewed False); new FVD_SCREENING.json; guide, README catalog, tests.
+- Verified: 9 new tests pass; Tan/FVD literature tests pass. The cap bug was observed in a run before the fix, the cap test was written after it.
+- Not verified: no native modal or nonlinear run. Period is the exploratory V138 value. Alpha below 1 not sized (needs device stroke). BRB core area not sized (needs design force). Engineering-Validation: SOURCE_CHECKED / LITERATURE_PROCEDURE_SCREEN.
+- Gate findings fixed before commit: a literal 9.80665 (superseded by the repo constant, caught by test_nbc105_constants) now uses GRAVITY_M_S2 = 9.81, and missing [REF] tags (verify_ref_tags) were added; screened values regenerated. Remaining suite failures are the 4 known tkinter GUI tests, unrelated.

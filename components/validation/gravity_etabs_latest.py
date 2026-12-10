@@ -26,6 +26,13 @@ CONTINUOUS = "CONTINUOUS_WALL_BASE_FIXED"
 
 
 def _hash(path):
+    """Return the SHA-256 hex digest of a file, read in 1 MiB blocks.
+
+    Args:
+        path: File to hash (path-like).
+    Returns:
+        Lower-case hexadecimal digest string.
+    """
     h = hashlib.sha256()
     with Path(path).open("rb") as handle:
         for data in iter(lambda: handle.read(1024 * 1024), b""):
@@ -34,6 +41,22 @@ def _hash(path):
 
 
 def _indexed_result(index, strategy, expected_nodes):
+    """Return the native OpenSees result path registered for one support strategy, after checks.
+
+    Args:
+        index: Decoded ``Gravity_Case_Reaction_Index.json`` mapping keyed ``strategy|profile``.
+        strategy: Wall-support strategy name.
+        expected_nodes: Required number of unique support tags for that strategy.
+    Returns:
+        Resolved ``Path`` of the result JSON.
+    Raises:
+        ValueError: when the entry is missing, has the wrong identity, profile or status, has the
+            wrong number of unique support tags, or disagrees with the solved result.
+        FileNotFoundError: when the registered result file does not exist.
+    Assumptions:
+        The only accepted profile is GRAVITY_1.0D_1.0L and the only accepted status is
+        SOLVED_REACTIONS_NOT_ETABS_VALIDATED.
+    """
     key = strategy + "|" + PROFILE
     entry = index.get(key)
     if not isinstance(entry, dict):
@@ -181,6 +204,7 @@ def main():
         ttk.Entry(frame, textvariable=v, width=80).grid(
             row=i, column=1, sticky="ew", padx=7)
         def choose(var=v, is_dir=(i == 3)):
+            """Ask for a file (a directory for the output field) and store it in the entry."""
             path = filedialog.askdirectory() if is_dir else filedialog.askopenfilename()
             if path:
                 var.set(path)
@@ -190,6 +214,10 @@ def main():
     ttk.Label(frame, textvariable=status).grid(
         row=5, column=0, columnspan=3, sticky="w", pady=12)
     def execute():
+        """Run the offline comparison for the four entries and report the result.
+
+        All four entries must be filled; the result is shown in the status line and a message box.
+        """
         try:
             if not all(x.get().strip() for x in variables):
                 raise ValueError("Select all three evidence inputs and an output directory")

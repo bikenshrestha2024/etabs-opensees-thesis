@@ -41,3 +41,9 @@ Follow-up on PR #277 head `1387a47a059cb971f842af9924a35444fcd92c3d`. Selected r
 ## 2026-11-29 — shared streaming digest owner
 
 `source_sha256` remains import-compatible as an alias of `components.inputs.project_output_layout.sha256_file`. Both previously read identical 1 MiB chunks; file bytes, missing-file exceptions and all source-set/copy/link checks remain unchanged. Tests exercise binary data, a chunk-boundary input, all selected staged source bytes and alias identity. Local function-excerpt replay passed; full CI and native validation remain separate.
+
+## Missing-file report (2026-12-10)
+
+`missing_source_files(source)` lists every absent required file; `required_source_files` raises one `FileNotFoundError` that names
+all of them with the count and says they come from a fresh Windows ETABS conversion. Before this, the first missing file stopped the
+check and the next one appeared only after a rerun. Nothing is created or edited. [REF source_model_handoff]

@@ -29,10 +29,22 @@ NEEDED = ("story", "unique name", "output case", "station")
 
 
 def _normalized(value):
+    """Return text lower-cased with whitespace collapsed; None becomes an empty string.
+
+    Args:
+        value: Any cell value.
+    """
     return " ".join(str(value if value is not None else "").strip().lower().split())
 
 
 def _digest(path):
+    """Return the SHA-256 hex digest of a file, read in 1 MiB blocks.
+
+    Args:
+        path: File to hash (path-like).
+    Returns:
+        Lower-case hexadecimal digest string.
+    """
     h = hashlib.sha256()
     with Path(path).open("rb") as fp:
         for block in iter(lambda: fp.read(1048576), b""):
@@ -88,6 +100,14 @@ _NATIVE_UNITS = {'Station': 'm', 'Elem Station': 'm', 'P': 'kN', 'V2': 'kN', 'V3
 
 
 def _native_units_row(row):
+    """Return True when a row is exactly the native ETABS unit row of a beam-force table.
+
+    Args:
+        row: Dict of column name to cell value for the first row below the headers.
+    Returns:
+        True when Station, Elem Station, P, V2, V3, T, M2 and M3 carry the expected m, kN and
+        kN-m labels and every other column is blank.
+    """
     return (set(_NATIVE_UNITS).issubset(row)
             and all(row.get(name) == value for name, value in _NATIVE_UNITS.items())
             and all(value in (None, '') for name, value in row.items() if name not in _NATIVE_UNITS))
@@ -121,6 +141,17 @@ def _stream_tables(path, *, require_native_units=False):
 
 
 def _same_value(lhs, rhs, *, atol, rtol):
+    """Compare two cell values, numerically with tolerance when both are numbers.
+
+    Args:
+        lhs: First value.
+        rhs: Second value.
+        atol: Absolute tolerance for numeric values.
+        rtol: Relative tolerance for numeric values.
+    Returns:
+        True when both are None, both finite numbers within tolerance, or equal after
+        ``_normalized`` text comparison.
+    """
     if lhs is None and rhs is None:
         return True
     if isinstance(lhs, (int, float)) and isinstance(rhs, (int, float)):
