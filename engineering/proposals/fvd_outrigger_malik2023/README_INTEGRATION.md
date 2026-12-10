@@ -5,7 +5,7 @@ Verdicts: software = module + 4 unit tests pass in the sandbox; numerical = NOT 
 
 ## What is proposed
 * 16 braces become FVD_MAXWELL candidates: storey 3 and storey 25, X-brace bays touching the perimeter columns (x -6..0 and 24..30, planes y=6 and y=12). Belt and inner-bay braces stay braces.
-* alpha = 0.5 (my pick inside the paper's 0.4-0.6 seismic range), chi1 = 0.35 (middle of 0.2-0.5), Kd = 10 Kc, all per Malik and Kolay 2023.
+* alpha = 0.5 (middle of the paper's 0.4-0.6 seismic range; range not yet in the value register), chi1 = 0.2 (inside both the seismic-only 0.1-0.3 and combined 0.2-0.5 ranges; changed from 0.35 on 2026-12-10 because the NLTHA is seismic), Kd = 10 Kc, all per Malik and Kolay 2023. Cd sensitivity in the report is rescaled by 0.2/0.35; K is unchanged.
 * K per diagonal is filled. Cd per diagonal is null on purpose: it needs omega*u0 (damper velocity amplitude) from a linear alpha=1 run (paper Eq. 5). The report holds a Cd sensitivity table for 0.02-0.2 m/s.
 * The override file is active=false and weight_reviewed=false, so mapping_audit refuses it until you review it.
 

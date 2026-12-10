@@ -236,7 +236,7 @@ def main(argv=None):
     ap.add_argument("--out-dir", required=True, type=Path, help="new folder; must not exist")
     ap.add_argument("--levels", nargs="+", type=int, default=[3, 25])
     ap.add_argument("--alpha", type=float, default=0.5)
-    ap.add_argument("--chi1", type=float, default=0.35)
+    ap.add_argument("--chi1", type=float, default=0.2)
     ap.add_argument("--damper-velocity-m-s", type=float, default=None)
     o = ap.parse_args(argv)
     report, proposal = build(o.export_folder, o.levels, o.alpha, o.chi1, None, o.damper_velocity_m_s, o.repo_root)

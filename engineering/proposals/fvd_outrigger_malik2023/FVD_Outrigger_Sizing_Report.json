@@ -5,7 +5,7 @@
     25
   ],
   "alpha": 0.5,
-  "chi1": 0.35,
+  "chi1": 0.2,
   "H_m": 94.99999999999999,
   "Ec_kN_m2": 33541019.999999993,
   "wall_thickness_m": 0.6,
@@ -43,7 +43,7 @@
       "side": "east",
       "eta": 0.12000000000000001,
       "p": 0.2471201918171615,
-      "chi1": 0.35,
+      "chi1": 0.2,
       "within_paper_ranges": {
         "p": true,
         "eta": false,
@@ -52,7 +52,7 @@
       },
       "Ac_m2": 2.4200000000000004,
       "r_m": 18.0,
-      "C1_side_kN_s_per_m": 204526.3307633417,
+      "C1_side_kN_s_per_m": 116872.18900762385,
       "Kc_side_kN_per_m": 7120111.263157895,
       "Kd_side_kN_per_m": 71201112.63157895,
       "n_diagonals": 4,
@@ -61,10 +61,10 @@
       "K_per_diagonal_kN_per_m": 62177702.928269446,
       "Cd_per_diagonal": null,
       "Cd_sensitivity_by_velocity": {
-        "0.02 m/s": 16602.713089586876,
-        "0.05 m/s": 26251.194350692855,
-        "0.1 m/s": 37124.79507924181,
-        "0.2 m/s": 52502.38870138571
+        "0.02 m/s": 9487.264622621073,
+        "0.05 m/s": 15000.682486110205,
+        "0.1 m/s": 21214.16861670961,
+        "0.2 m/s": 30001.36497222041
       },
       "etabs_objects": [
         "1374",
@@ -84,7 +84,7 @@
       "side": "west",
       "eta": 0.12000000000000001,
       "p": 0.2471201918171615,
-      "chi1": 0.35,
+      "chi1": 0.2,
       "within_paper_ranges": {
         "p": true,
         "eta": false,
@@ -93,7 +93,7 @@
       },
       "Ac_m2": 2.4200000000000004,
       "r_m": 18.0,
-      "C1_side_kN_s_per_m": 204526.3307633417,
+      "C1_side_kN_s_per_m": 116872.18900762385,
       "Kc_side_kN_per_m": 7120111.263157895,
       "Kd_side_kN_per_m": 71201112.63157895,
       "n_diagonals": 4,
@@ -102,10 +102,10 @@
       "K_per_diagonal_kN_per_m": 62177702.928269446,
       "Cd_per_diagonal": null,
       "Cd_sensitivity_by_velocity": {
-        "0.02 m/s": 16602.713089586876,
-        "0.05 m/s": 26251.194350692855,
-        "0.1 m/s": 37124.79507924181,
-        "0.2 m/s": 52502.38870138571
+        "0.02 m/s": 9487.264622621073,
+        "0.05 m/s": 15000.682486110205,
+        "0.1 m/s": 21214.16861670961,
+        "0.2 m/s": 30001.36497222041
       },
       "etabs_objects": [
         "1368",
@@ -125,7 +125,7 @@
       "side": "east",
       "eta": 1.0,
       "p": 0.2471201918171615,
-      "chi1": 0.35,
+      "chi1": 0.2,
       "within_paper_ranges": {
         "p": true,
         "eta": false,
@@ -134,7 +134,7 @@
       },
       "Ac_m2": 2.4200000000000004,
       "r_m": 18.0,
-      "C1_side_kN_s_per_m": 204526.3307633417,
+      "C1_side_kN_s_per_m": 116872.18900762385,
       "Kc_side_kN_per_m": 854413.3515789474,
       "Kd_side_kN_per_m": 8544133.515789473,
       "n_diagonals": 4,
@@ -143,10 +143,10 @@
       "K_per_diagonal_kN_per_m": 7461324.351392337,
       "Cd_per_diagonal": null,
       "Cd_sensitivity_by_velocity": {
-        "0.02 m/s": 16602.713089586883,
-        "0.05 m/s": 26251.194350692862,
-        "0.1 m/s": 37124.79507924183,
-        "0.2 m/s": 52502.388701385724
+        "0.02 m/s": 9487.264622621078,
+        "0.05 m/s": 15000.682486110209,
+        "0.1 m/s": 21214.16861670962,
+        "0.2 m/s": 30001.364972220417
       },
       "etabs_objects": [
         "1314",
@@ -166,7 +166,7 @@
       "side": "west",
       "eta": 1.0,
       "p": 0.2471201918171615,
-      "chi1": 0.35,
+      "chi1": 0.2,
       "within_paper_ranges": {
         "p": true,
         "eta": false,
@@ -175,7 +175,7 @@
       },
       "Ac_m2": 2.4200000000000004,
       "r_m": 18.0,
-      "C1_side_kN_s_per_m": 204526.3307633417,
+      "C1_side_kN_s_per_m": 116872.18900762385,
       "Kc_side_kN_per_m": 854413.3515789474,
       "Kd_side_kN_per_m": 8544133.515789473,
       "n_diagonals": 4,
@@ -184,10 +184,10 @@
       "K_per_diagonal_kN_per_m": 7461324.351392337,
       "Cd_per_diagonal": null,
       "Cd_sensitivity_by_velocity": {
-        "0.02 m/s": 16602.713089586883,
-        "0.05 m/s": 26251.194350692862,
-        "0.1 m/s": 37124.79507924183,
-        "0.2 m/s": 52502.388701385724
+        "0.02 m/s": 9487.264622621078,
+        "0.05 m/s": 15000.682486110209,
+        "0.1 m/s": 21214.16861670962,
+        "0.2 m/s": 30001.364972220417
       },
       "etabs_objects": [
         "1308",
@@ -218,5 +218,6 @@
     "OpenSees_Area_Section_Assignment_Audit.csv": "73f13d7ad42aa03e2ed3012500822f1fe7924ad839ff9d24c5d80d1efac49ed8",
     "OpenSees_Complete_Story_Masters_V118.csv": "95c20c17adc68bf3fbb595c3ad8ff5136dd03852d614c01d59f7b35a2df13266",
     "NBC105_ESM_Story_Weights_Assembled_V118.csv": "da89db0861422d0c77d8962706b6e1fc7b1fa841ed0579f94133aa0fed57cf47"
-  }
+  },
+  "selection_note": "chi1 = 0.2 and alpha = 0.5 selected 2026-12-10 per Malik and Kolay 2023 (L017): chi1 0.2 lies in both the seismic-only (0.1-0.3) and combined (0.2-0.5) optimum ranges; alpha 0.5 is the middle of the 0.4-0.6 seismic range (range NOT yet in verified_source_values; unverified). C1 and Cd sensitivity rescaled by 0.2/0.35 from the 0.35 run (C1 is linear in chi1; K, Kd, Kc unchanged). Regenerate with the module against the full export folder (not in the repo) to refresh input hashes."
 }
