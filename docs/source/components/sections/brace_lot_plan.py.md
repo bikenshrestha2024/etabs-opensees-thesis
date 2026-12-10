@@ -50,3 +50,50 @@ roles = classify_brace_roles(json.load(open("OpenSees_Element_Connectivity.json"
 lots = build_lot_scenarios(roles, fvd_inputs=..., brb_inputs=dict(core_area=...))
 write_lot_scenarios(lots, "lot_scenarios")   # copy one file to the run folder's OpenSees_Element_Overrides_V125.json
 ```
+
+
+## P0 Storey 3 FVD reference (2026-12-10)
+
+For the existing 20 diagonal CO candidates only, call
+`build_lot_scenarios(roles, fvd_reference="ozkaya2026")`. The inactive
+`engineering/lot_scenarios/storey3/lot2_fvd.json` is the corresponding generated
+candidate. The named reference and analytical sizing inputs are mutually exclusive.
+The accessor supplies the complete L011 Table 6 Maxwell tuple and its original
+source-provenance declaration. Do not hardcode the values in the solver or remove
+the reference-only flag. `readiness` now invokes the existing device validator and
+reports errors per source object; it does not certify physical or solver readiness.
+
+The original user-uploaded L011 PDF (31 pages, SHA-256
+`461f330c7fb975c5328f032de1170eed022e72fd639fe0ee8279317b119ac0c0`) confirms
+Table 6, printed p. 4388: K=525378 kN/m, Cd=2639 kN/(m/s)^0.4, alpha=0.4,
+nominal force capacity approximately 2000 kN (440 kip). Use the aggregate stiffness
+once. Reference rating is not a constitutive force cap. L011's FNA model keeps
+primary members elastic; its direct-integration check spans only 6.29 s seismic
+after 5 s gravity. Neither validates the Storey 3/25 RC model.
+
+L001 Smith and Willford Figs. 3–6 shows a vertical structural discontinuity;
+the existing diagonal replacement is a different research topology.
+L125 Xue Eq. 33 provides a VDO/AVDO support-stiffness screening criterion;
+do not apply the lever amplification to unmodified diagonal devices.
+L058 Saxena Fig. 10 and L172 Morales-Beltran Fig. 1/energy Eq. 5 support
+separate placement and energy diagnostics; neither supplies this device's constants.
+
+Use the exact fresh Storey 3 handoff (not Saved_Project_V156), verify the six
+source JSONs and transfer receipt, actual model and connectivity hashes,
+20 CO IDs, both endpoints, actual one-to-one segment mapping, 32 supports,
+44 connected wall mesh points, unchanged gravity/mass purposes, and Kobe pair.
+Retain the same actual ordinary-brace material law for the 92 BT/CT members;
+the older elastic wording in this guide describes a candidate, not a solver
+requirement. All 20 replacements remain inactive, weight unreviewed and
+reference-only. The actual gravity/tangent stability, independent static load
+path, device geometry/weight/stroke/force/velocity capacity, qualified source
+provenance and native cycle check are prerequisites for activation. No artificial
+parallel stiffness, added restraints or bypass of source-purity gates.
+
+Execute existing Module 31 with strict source checks and the selected nonlinear
+wall model, first preflight and isolated native device verification, then gravity
+and a short paired diagnostic, then full Kobe XY/YX to 40.940 s each with 0.005 s
+nominal step and response package. Verify the active catalog contains exactly
+20 expected FVDs and no BRBs, no Rayleigh double counting, and separate total
+end work, recoverable spring energy and dashpot dissipation. Do not claim full
+duration or code acceptance from a short run. BRB work is deferred.

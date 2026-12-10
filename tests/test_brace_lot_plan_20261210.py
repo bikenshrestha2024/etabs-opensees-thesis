@@ -137,3 +137,47 @@ def test_v138_model_roles_are_20_36_56_with_storey3_heights():
         counts[r["role"]] = counts.get(r["role"], 0) + 1
     assert counts == {"CO": 20, "BT": 36, "CT": 56}
     assert {round(r["z_mid_m"], 1) for r in roles.values() if r["role"] != "CT"} == {9.5}
+
+
+def test_published_fvd_reference_preserves_activation_gate(monkeypatch):
+    from components.sections.devices import fvd_card_from_literature
+    monkeypatch.setenv("OPENSEES_REQUIRE_SINGLE_SOURCE", "1")
+    lots = plan.build_lot_scenarios(plan.classify_brace_roles(_toy()), fvd_reference="ozkaya2026")
+    sel = lots["FVD"]["assignments"]["FRAME:B1"]
+    card = fvd_card_from_literature("ozkaya2026")
+    assert sel["parameters"] == dict(card, weight_reviewed=False)
+    assert lots["FVD"]["active"] is False
+    assert sel["parameters"]["reference_only"] is True
+    sel["parameters"]["weight_reviewed"] = True
+    with pytest.raises(ValueError, match="reference-only"):
+        validate_device(sel)
+    result = plan.readiness(lots)["FVD"]
+    assert result["ready"] is False
+    assert "reference-only" in result["validation_errors"]["FRAME:B1"]
+
+
+def test_reference_and_analytical_fvd_inputs_are_mutually_exclusive():
+    with pytest.raises(ValueError, match="not both"):
+        plan.build_lot_scenarios(plan.classify_brace_roles(_toy()),
+                                 fvd_inputs={}, fvd_reference="ozkaya2026")
+
+
+def test_storey3_fvd_candidate_matches_canonical_reference():
+    path = Path(__file__).resolve().parents[1] / "engineering/lot_scenarios/storey3/lot2_fvd.json"
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    expected = {str(i) for a, b in ((1370, 1373), (1378, 1381), (1384, 1391), (1420, 1423))
+                for i in range(a, b + 1)}
+    assert set(saved["assignments"]) == {"FRAME:" + i for i in expected}
+    generated = plan.build_lot_scenarios({i: {"role": "CO"} for i in expected},
+                                         fvd_reference="ozkaya2026")["FVD"]
+    assert saved == generated
+    assert plan.readiness({"FVD": saved})["FVD"]["ready"] is False
+
+
+def test_readiness_rejects_nonfinite_device_inputs():
+    lots = plan.build_lot_scenarios(plan.classify_brace_roles(_toy()), fvd_reference="ozkaya2026")
+    p = lots["FVD"]["assignments"]["FRAME:B1"]["parameters"]
+    p.update(reference_only=False, weight_reviewed=True, K=float("nan"))
+    result = plan.readiness(lots)["FVD"]
+    assert result["ready"] is False
+    assert "K" in result["validation_errors"]["FRAME:B1"]
