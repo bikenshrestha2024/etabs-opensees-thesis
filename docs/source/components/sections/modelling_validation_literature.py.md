@@ -25,3 +25,11 @@ Reference-only helpers for L150-L163 (14 papers, 2026-12-09). L150, L157, L158 a
 - Pant's seven-record result applies to isolated structures and is not an NBC 105:2025 record-count rule.
 - Accelerations printed in m/s2 are stored in g.
 - Baker 2007 helpers take the PGV ratio, energy ratio, t20/t10 times and PGV that the wavelet extraction would produce. The extraction (Daubechies order 4, ten coefficients) is not implemented here, because no wavelet library is installed and no record is available to validate it against. The method applies to fault-normal records of Mw above 5.5 within 30 km; it says nothing about Kathmandu-basin long-period content.
+
+## l158_cd_update and l158_drift_cov (L158 De Domenico and Hajirasouliha 2021)
+
+[REF L158 Eq. 16, doi:10.1007/s10518-021-01152-7]
+
+`l158_cd_update(cd, drift_max, drift_target, gamma=None)` applies the paper's sequential rule `c_(n+1) = c_n (drift_max / drift_target)^gamma` to each damper level; `gamma` defaults to the registered 2.0, and values above 4.0 are flagged as not recommended. `l158_drift_cov(drifts)` is the convergence measure (population standard deviation over mean of the maximum drift ratios across levels; the paper does not state the divisor). Registered design values: alpha 0.3 (also inside the Altieri bracket used in this repository), drift targets 1.5 % (DBE) and 2.0 % (MCE), gamma 1.0 to 2.0 reasonable, 10 to 15 analyses to converge, u_tot 10.8 mm, market stroke up to 900 mm, added damping about 15 %.
+
+Limits: 3-, 7- and 12-storey steel frames with an EC8 spectrum, interstorey dampers and no outrigger. Using the rule on the CO diagonals of the damped-outrigger building is a thesis choice that needs its own native NLTHA loop; nothing here sets a model default. `K = rho Cd` of the screening is the series damper-brace stiffness of this paper, with `u_tot` taken equal to the damper-axis amplitude (ratio 1, so the amplitude drops out for alpha = 1). Test: `tests/test_l158_fvd_design_procedure_20261210.py`.

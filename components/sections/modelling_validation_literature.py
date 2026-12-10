@@ -206,6 +206,44 @@ def l158_rho(*, cd: float, alpha: float, kb: float, omega: float, delta_d0: floa
     return 0.5 * (lo + hi)
 
 
+def l158_drift_cov(drifts) -> float:
+    """[REF L158] Coefficient of variation of the maximum interstorey drift ratio across storeys (convergence measure of the Eq. 16 loop).
+
+    Population standard deviation divided by the mean. The paper says only "standard deviation divided by average"; the divisor is not stated.
+    """
+    d = [float(x) for x in drifts]
+    if not d or sum(d) <= 0:
+        raise ValueError("drifts must be non-empty with a positive mean")
+    mean = sum(d) / len(d)
+    return math.sqrt(sum((x - mean) ** 2 for x in d) / len(d)) / mean
+
+
+def l158_cd_update(cd, drift_max, drift_target: float, gamma: float | None = None) -> dict:
+    """[REF L158 Eq. 16] One sequential update c_(n+1) = c_n * (drift_max / drift_target) ** gamma for each damper level.
+
+    Output: new coefficients, the convergence factor used, the drift CoV before the update and notes. gamma defaults to the registered 2.0
+    of the paper; values above 4.0 are flagged as not recommended, not blocked. A level with zero drift returns zero damping, which is the
+    paper's finding that some storeys need no damper. Reference only: the paper's frames have interstorey dampers and no outrigger, so
+    applying this to outrigger diagonals is a thesis choice that needs its own native NLTHA loop.
+    """
+    cds = [float(x) for x in cd]
+    drifts = [float(x) for x in drift_max]
+    if len(cds) != len(drifts) or not cds:
+        raise ValueError("cd and drift_max need the same non-zero length")
+    if min(cds) < 0 or min(drifts) < 0:
+        raise ValueError("cd and drift_max must not be negative")
+    if not float(drift_target) > 0:
+        raise ValueError("drift_target must be positive")
+    g = _v.value("l158.update.gamma") if gamma is None else float(gamma)
+    if not g > 0:
+        raise ValueError("gamma must be positive")
+    notes = []
+    if g > _v.value("l158.update.gamma_not_above"):
+        notes.append("gamma %.3g exceeds %.3g: not recommended by L158 (fluctuation, may not converge)" % (g, _v.value("l158.update.gamma_not_above")))
+    cov = l158_drift_cov(drifts) if sum(drifts) > 0 else float("nan")
+    return {"cd": [c * (d / float(drift_target)) ** g for c, d in zip(cds, drifts)], "gamma": g, "cov_before": cov, "notes": notes}
+
+
 def _pos(**kw):
     for k, x in kw.items():
         if not (isinstance(x, (int, float)) and x > 0 and x == x and x != float("inf")):

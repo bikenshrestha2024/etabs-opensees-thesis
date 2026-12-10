@@ -6265,6 +6265,23 @@ for _k, _v, _u, _src, _loc, _m in (
 ):
     _add(_k, _v, _u, _src, _src + " " + _loc, _DP + _m)
 
+# ---- L158 De Domenico and Hajirasouliha 2021 (2026-12-10 third pass): FVD design procedure, Sects. 2.2, 3.2, 3.4 and 7 read as text.
+# REFERENCE ONLY (SOURCE_CHECKED). 3-, 7- and 12-storey steel frames with an EC8 spectrum and NO outrigger; interstorey dampers. Not thesis defaults.
+for _k, _v, _u, _loc, _m in (
+        ("l158.design.alpha", 0.3, "1", "p. 5026 Sect. 3.2", "velocity exponent fixed at every storey in the design runs (citing Altieri et al. 2018)"),
+        ("l158.design.drift_target.DBE", 1.5, "percent", "p. 5026 Sect. 3.2", "target interstorey drift ratio at DBE (life safety, FEMA-356 braced steel frames)"),
+        ("l158.design.drift_target.MCE", 2.0, "percent", "p. 5026 Sect. 3.2", "target interstorey drift ratio at MCE (collapse prevention)"),
+        ("l158.update.gamma", 2.0, "1", "pp. 5028-5030 Sect. 3.4", "convergence factor of Eq. 16 used in all later analyses"),
+        ("l158.update.gamma_range_min", 1.0, "1", "p. 5030 Sect. 3.4", "lower end of the convergence-factor range found reasonable (1.0 to 2.0)"),
+        ("l158.update.gamma_not_above", 4.0, "1", "p. 5029 Sect. 3.4", "values above this are not recommended (fluctuation, no convergence)"),
+        ("l158.update.iterations_min", 10.0, "1", "p. 5030 Sect. 3.4", "lower end of the nonlinear analyses generally needed to converge (10 to 15)"),
+        ("l158.update.iterations_max", 15.0, "1", "p. 5030 Sect. 3.4", "upper end of the nonlinear analyses generally needed to converge"),
+        ("l158.brace.u_tot", 10.8, "mm", "p. 5022 Sect. 2.2", "total damper-brace elongation used in Eq. 15 for the 5.94 m S275 brace of the study frames"),
+        ("l158.market.stroke_max", 900.0, "mm", "p. 5023 Sect. 2.2", "extended stroke (plus or minus) quoted for market dampers (Taylor Devices 2020); damper limit states are not modelled"),
+        ("l158.result.added_damping_ratio", 15.0, "percent", "p. 5045 Sect. 7", "added damping ratio of the optimum uniform-damage-distribution solution"),
+):
+    _add(_k, _v, _u, "L158", "L158 " + _loc, _DP + _m)
+
 # ------------------------------------------------------------------ Task 20 (2026-12-09): L154 fibre-wall, L152 MVLEM-3D wall and L157 damping values (re-uploaded batch)
 # REFERENCE ONLY (SOURCE_CHECKED). L154 Sect. 2.1-2.2, L152 Sect. 2.2.1-2.2.3 and L157 Sect. 4 and 9 read as text.
 for _k, _v, _u, _src, _loc, _m in (
