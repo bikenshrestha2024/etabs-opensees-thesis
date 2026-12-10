@@ -19,7 +19,13 @@ Template: `engineering/run_configs/RunConfig_KOBE_FULL_EXPLORATORY_NLWALLS_20261
 4. `python tools/run_nltha_headless.py plan "<config>" --seconds-per-step <measured> --gravity-seconds <measured>`
 5. `python tools/run_nltha_headless.py run "<config>" --output-root "<export root>" --seconds-per-step <measured> --allow-long`
 
-Open items this run does not close: X-only first-step wall failure (not reproduced in the container, not resolved), no real wall boundary reinforcement mapping, FVD/BRB recorder qualification, registered SeismoMatch pair (the bundled Kobe files fail the approved-register hash gate; fine for exploratory only).
+Open items this run does not close: X-only first-step wall failure (not reproduced in the container, not resolved), no real wall boundary reinforcement mapping, FVD/BRB recorder qualification, SeismoMatch scale-log evidence and a named reviewer (see correction below).
 
 ## How to word the result
 "Exploratory NLTHA, PEER 2015/12 literature values, solver status X, engineering acceptance NOT_VERIFIED." Do not describe it as the thesis NLTHA until G00 to G10 are met.
+
+## Correction 2026-12-10: registered Kobe pair
+An earlier note (2026-12-02 runbook, finding 5) said the shipped Kobe files fail the approved-register hash gate. Checked today with `soil_c_nltha_suite.verify_runner_pair`: `Input_Records_V141/RSN1120_KOBE_TAK000/X.txt` (SHA-256 `a27d71b1...3a48d`) and `Y.txt` (`19e92567...89d2`) match the Kobe A and B register entries; the call returns event Kobe, Soil C, dt 0.01 s, 40.94 s. What stays open for the gated (production) template: `seismomatch_source_scaling_logs_verified` is False and no named reviewer is recorded. The hash gate itself is not the blocker.
+
+## Run tab
+The nonlinear time-history window has a tab "Exploratory full run (headless)" (`components/nonlinear_time_history/headless_run_tab.py`) with the four steps as buttons. It could not be opened in the container (no tkinter); the command builder and config checks are unit-tested.

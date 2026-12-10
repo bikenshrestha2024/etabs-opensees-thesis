@@ -1,6 +1,6 @@
 # Nonlinear time-history analysis and M0–M6 investigations
 
-**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 34 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 35 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -24,6 +24,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [failure_evidence.py](failure_evidence.py)
 - [first_step_transition.py](first_step_transition.py)
 - [full_record_gate.py](full_record_gate.py)
+- [headless_run_tab.py](headless_run_tab.py)
 - [ground_acceleration.py](ground_acceleration.py)
 - [literature_demo.py](literature_demo.py)
 - [literature_materials.py](literature_materials.py)
