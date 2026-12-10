@@ -1,0 +1,222 @@
+{
+  "paper": "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003",
+  "levels": [
+    3,
+    25
+  ],
+  "alpha": 0.5,
+  "chi1": 0.35,
+  "H_m": 94.99999999999999,
+  "Ec_kN_m2": 33541019.999999993,
+  "wall_thickness_m": 0.6,
+  "core_I_m4": {
+    "mean": 387.524,
+    "min": 387.524,
+    "max": 387.524
+  },
+  "core_area_m2": 20.4,
+  "core_centroid_x_m": 12.0,
+  "rho_t_per_m": 305.58378477905643,
+  "nbc105_seismic_weight_kN": 284691.5561853357,
+  "outrigger_columns_xy": [
+    [
+      -6.0,
+      6.0
+    ],
+    [
+      -6.0,
+      12.0
+    ],
+    [
+      30.0,
+      6.0
+    ],
+    [
+      30.0,
+      12.0
+    ]
+  ],
+  "selected_brace_count": 16,
+  "rows": [
+    {
+      "storey": 3,
+      "side": "east",
+      "eta": 0.12000000000000001,
+      "p": 0.2471201918171615,
+      "chi1": 0.35,
+      "within_paper_ranges": {
+        "p": true,
+        "eta": false,
+        "chi1": true,
+        "all_within": false
+      },
+      "Ac_m2": 2.4200000000000004,
+      "r_m": 18.0,
+      "C1_side_kN_s_per_m": 204526.3307633417,
+      "Kc_side_kN_per_m": 7120111.263157895,
+      "Kd_side_kN_per_m": 71201112.63157895,
+      "n_diagonals": 4,
+      "planes": 2,
+      "cos_phi_to_vertical": 0.5350520811843447,
+      "K_per_diagonal_kN_per_m": 62177702.928269446,
+      "Cd_per_diagonal": null,
+      "Cd_sensitivity_by_velocity": {
+        "0.02 m/s": 16602.713089586876,
+        "0.05 m/s": 26251.194350692855,
+        "0.1 m/s": 37124.79507924181,
+        "0.2 m/s": 52502.38870138571
+      },
+      "etabs_objects": [
+        "1374",
+        "1375",
+        "1382",
+        "1383"
+      ],
+      "solver_elements": [
+        "3055",
+        "3056",
+        "3063",
+        "3064"
+      ]
+    },
+    {
+      "storey": 3,
+      "side": "west",
+      "eta": 0.12000000000000001,
+      "p": 0.2471201918171615,
+      "chi1": 0.35,
+      "within_paper_ranges": {
+        "p": true,
+        "eta": false,
+        "chi1": true,
+        "all_within": false
+      },
+      "Ac_m2": 2.4200000000000004,
+      "r_m": 18.0,
+      "C1_side_kN_s_per_m": 204526.3307633417,
+      "Kc_side_kN_per_m": 7120111.263157895,
+      "Kd_side_kN_per_m": 71201112.63157895,
+      "n_diagonals": 4,
+      "planes": 2,
+      "cos_phi_to_vertical": 0.5350520811843447,
+      "K_per_diagonal_kN_per_m": 62177702.928269446,
+      "Cd_per_diagonal": null,
+      "Cd_sensitivity_by_velocity": {
+        "0.02 m/s": 16602.713089586876,
+        "0.05 m/s": 26251.194350692855,
+        "0.1 m/s": 37124.79507924181,
+        "0.2 m/s": 52502.38870138571
+      },
+      "etabs_objects": [
+        "1368",
+        "1369",
+        "1376",
+        "1377"
+      ],
+      "solver_elements": [
+        "3049",
+        "3050",
+        "3057",
+        "3058"
+      ]
+    },
+    {
+      "storey": 25,
+      "side": "east",
+      "eta": 1.0,
+      "p": 0.2471201918171615,
+      "chi1": 0.35,
+      "within_paper_ranges": {
+        "p": true,
+        "eta": false,
+        "chi1": true,
+        "all_within": false
+      },
+      "Ac_m2": 2.4200000000000004,
+      "r_m": 18.0,
+      "C1_side_kN_s_per_m": 204526.3307633417,
+      "Kc_side_kN_per_m": 854413.3515789474,
+      "Kd_side_kN_per_m": 8544133.515789473,
+      "n_diagonals": 4,
+      "planes": 2,
+      "cos_phi_to_vertical": 0.5350520811843446,
+      "K_per_diagonal_kN_per_m": 7461324.351392337,
+      "Cd_per_diagonal": null,
+      "Cd_sensitivity_by_velocity": {
+        "0.02 m/s": 16602.713089586883,
+        "0.05 m/s": 26251.194350692862,
+        "0.1 m/s": 37124.79507924183,
+        "0.2 m/s": 52502.388701385724
+      },
+      "etabs_objects": [
+        "1314",
+        "1315",
+        "1322",
+        "1323"
+      ],
+      "solver_elements": [
+        "25055",
+        "25056",
+        "25063",
+        "25064"
+      ]
+    },
+    {
+      "storey": 25,
+      "side": "west",
+      "eta": 1.0,
+      "p": 0.2471201918171615,
+      "chi1": 0.35,
+      "within_paper_ranges": {
+        "p": true,
+        "eta": false,
+        "chi1": true,
+        "all_within": false
+      },
+      "Ac_m2": 2.4200000000000004,
+      "r_m": 18.0,
+      "C1_side_kN_s_per_m": 204526.3307633417,
+      "Kc_side_kN_per_m": 854413.3515789474,
+      "Kd_side_kN_per_m": 8544133.515789473,
+      "n_diagonals": 4,
+      "planes": 2,
+      "cos_phi_to_vertical": 0.5350520811843446,
+      "K_per_diagonal_kN_per_m": 7461324.351392337,
+      "Cd_per_diagonal": null,
+      "Cd_sensitivity_by_velocity": {
+        "0.02 m/s": 16602.713089586883,
+        "0.05 m/s": 26251.194350692862,
+        "0.1 m/s": 37124.79507924183,
+        "0.2 m/s": 52502.388701385724
+      },
+      "etabs_objects": [
+        "1308",
+        "1309",
+        "1316",
+        "1317"
+      ],
+      "solver_elements": [
+        "25049",
+        "25050",
+        "25057",
+        "25058"
+      ]
+    }
+  ],
+  "limitations": [
+    "Rigid-outrigger kinematics: the diagonal deformation is taken from relative vertical motion only; a flexible truss bay needs the native device benchmark.",
+    "Core I is gross (uncracked, no ETABS modifier); the paper's I is also gross.",
+    "rho_c is the total NBC 105 Table 5-1 mass per unit height; the paper's wording is 'mass per unit length of core' and its whole-building mass was 30,000 t. UNVERIFIED reading.",
+    "C1 and Kd are treated as totals for the lumped outrigger column pair of one side (paper Sec. 2.1); shared equally by planes and diagonals.",
+    "Cd requires omega*u0 from a linear run (paper Eq. 5, iterated); it is left None until supplied.",
+    "Levels at eta far from 0.6-0.9 are outside the paper's validated range; see within_paper_ranges."
+  ],
+  "input_sha256": {
+    "ETABS_to_OpenSees_Node_Mapping.csv": "e279ea8306871e63c527ca64c4cfc28d726813341677d05c3f78799206967a00",
+    "OpenSees_Element_Connectivity.csv": "fa16b2e318846753e7c658bd22ca45840e7d8772501d5e19351da9ef498f39df",
+    "OpenSees_Section_Assignment_Audit.csv": "53c3f48bb474eeca2152290969a2a2cb95ecfbd6a3644f590a626f2a388204e9",
+    "OpenSees_Area_Section_Assignment_Audit.csv": "73f13d7ad42aa03e2ed3012500822f1fe7924ad839ff9d24c5d80d1efac49ed8",
+    "OpenSees_Complete_Story_Masters_V118.csv": "95c20c17adc68bf3fbb595c3ad8ff5136dd03852d614c01d59f7b35a2df13266",
+    "NBC105_ESM_Story_Weights_Assembled_V118.csv": "da89db0861422d0c77d8962706b6e1fc7b1fa841ed0579f94133aa0fed57cf47"
+  }
+}
