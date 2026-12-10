@@ -30,3 +30,9 @@ Controlled local replay: Python 3.13.5 Linux; exact copied original sampling bod
 ## Literature links (indexed)
 The code in this module cites these indexed papers. A citation records provenance, not validation of this building.
 - L054: Mario Aguaguiña et al., *Loading protocols for qualification testing of BRBs considering global performance requirements*, doi:10.1016/j.engstruct.2019.03.094. Read; see `LITERATURE/MASTER_LITERATURE_INDEX.csv` and `docs/validation/LITERATURE_CODE_MAP.csv`.
+
+## FVD stroke reference (2026-12-10)
+
+`summarize_device_demands` adds `l158_stroke_ratio` (peak stroke over the registered L158 market stroke, `l158.market.stroke_max`,
+900 mm) and `l158_stroke_status` for FVD devices; other kinds read NOT APPLICABLE. It is a screening comparison taken from one
+steel-frame paper, not a device rating or acceptance check. [REF L158 Sect. 2.2]
