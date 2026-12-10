@@ -1,0 +1,512 @@
+{
+  "schema_version": 125,
+  "active": false,
+  "assignments": {
+    "FRAME:1368": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1369": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1370": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1371": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1372": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1373": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1374": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1375": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1376": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1377": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1378": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1379": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1380": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1381": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1382": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1383": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1384": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1385": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1386": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1387": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1388": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1389": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1390": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1391": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1392": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1393": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1394": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1395": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1396": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1397": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1398": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1399": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1400": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1401": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1402": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1403": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1404": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1405": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1406": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1407": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1408": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1409": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1410": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1411": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1412": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1413": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1414": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1415": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1416": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1417": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1418": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1419": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "BT"
+    },
+    "FRAME:1420": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1421": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1422": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1423": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    }
+  },
+  "lot": "FVD_PERIPHERY",
+  "note": "FVD replaces 20 CO diagonals and 36 BT periphery braces; cap truss stays elastic. BT sizing pending its own screening; owner-requested variant of lot 2."
+}

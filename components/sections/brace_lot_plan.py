@@ -21,6 +21,8 @@ from .mapping_audit import DEVICE_INPUTS
 
 LOT_FILES = (("CONVENTIONAL", "lot1_conventional.json"), ("FVD", "lot2_fvd.json"), ("BRB", "lot3_brb.json"))
 DEVICE_ROLES = ("CO",)
+PERIPHERY_LOT = ("FVD_PERIPHERY", "lot4_fvd_periphery.json")  # optional fourth lot: FVD on the CO diagonals and the BT periphery braces
+PERIPHERY_ROLES = ("CO", "BT")
 _TARGETS = {"FVD": "FVD_MAXWELL", "BRB": "BRB_STEEL02"}
 STATUS = "CANDIDATE; not calibrated; physical-weight review and native inputs pending"
 
@@ -137,6 +139,27 @@ def build_lot_scenarios(roles: dict, *, fvd_inputs: dict | None = None, brb_inpu
     return lots
 
 
+def build_periphery_fvd_lot(roles: dict, *, fvd_inputs: dict | None = None) -> dict:
+    """Optional lot 4: FVD on the CO diagonals and on the BT periphery braces; the cap truss CT stays elastic. Inactive.
+
+    The owner asked for the periphery-connecting braces of the conventional outrigger to become FVD. This is a study variant beside
+    lot 2, not a replacement: L172 (Morales-Beltran 2018) warns that a fixed outrigger below a damped one lowers the damping, so the
+    comparison against lot 2 is the evidence. Only ``fvd_inputs`` the caller supplies are written; the Tan 2014 sizing covers the
+    core-outrigger diagonals, so BT braces carry no K, Cd or alpha until they are screened. [REF L172; L116 Tan 2014; L158]
+    """
+    chosen = sorted(o for o, r in roles.items() if r["role"] in PERIPHERY_ROLES)
+    if not any(roles[o]["role"] == "BT" for o in chosen):
+        raise ValueError("No belt-truss periphery brace was classified, so the periphery lot has nothing to add to lot 2.")
+    params = _fvd_parameters(fvd_inputs)
+    cite = "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K; L172 placement caution"
+    assignments = {f"FRAME:{o}": dict(target=_TARGETS["FVD"], parameters=dict(params, weight_reviewed=False), citation=cite,
+                                      status=STATUS, study_role=roles[o]["role"]) for o in chosen}
+    n_bt = sum(1 for o in chosen if roles[o]["role"] == "BT")
+    return dict(schema_version=125, active=False, assignments=assignments, lot=PERIPHERY_LOT[0],
+                note=f"FVD replaces {len(chosen) - n_bt} CO diagonals and {n_bt} BT periphery braces; cap truss stays elastic. "
+                     "BT sizing pending its own screening; owner-requested variant of lot 2.")
+
+
 def readiness(lots: dict) -> dict:
     """Per lot: ready flag and the device inputs still missing, using the same keys the activation gate requires. [REF docs/source/components/sections/brace_lot_plan.py.md]"""
     out = {}
@@ -155,7 +178,7 @@ def write_lot_scenarios(lots: dict, folder) -> list:
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     paths = []
-    for name, filename in LOT_FILES:
+    for name, filename in LOT_FILES + (PERIPHERY_LOT,) * (PERIPHERY_LOT[0] in lots):
         path = folder / filename
         path.write_text(json.dumps(lots[name], indent=2), encoding="utf-8")
         paths.append(path)

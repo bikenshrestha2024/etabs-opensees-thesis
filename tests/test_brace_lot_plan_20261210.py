@@ -137,3 +137,29 @@ def test_v138_model_roles_are_20_36_56_with_storey3_heights():
         counts[r["role"]] = counts.get(r["role"], 0) + 1
     assert counts == {"CO": 20, "BT": 36, "CT": 56}
     assert {round(r["z_mid_m"], 1) for r in roles.values() if r["role"] != "CT"} == {9.5}
+
+
+def test_periphery_fvd_lot_covers_co_and_bt_only_and_stays_inactive(tmp_path):
+    roles = plan.classify_brace_roles(_toy())
+    lot = plan.build_periphery_fvd_lot(roles)
+    assert lot["lot"] == "FVD_PERIPHERY" and lot["active"] is False
+    assert sorted(k.split(":", 1)[1] for k in lot["assignments"]) == ["B1", "B2"]  # CO and BT, never the cap truss B3
+    assert {a["study_role"] for a in lot["assignments"].values()} == {"CO", "BT"}
+    assert all(a["target"] == "FVD_MAXWELL" and a["parameters"]["weight_reviewed"] is False for a in lot["assignments"].values())
+
+
+def test_periphery_fvd_lot_does_not_invent_belt_truss_sizing():
+    roles = plan.classify_brace_roles(_toy())
+    lot = plan.build_periphery_fvd_lot(roles)
+    bt = lot["assignments"]["FRAME:B2"]["parameters"]
+    assert not {"K", "Cd", "alpha"} & set(bt)  # Tan 2014 sizing covers core-outrigger diagonals only; BT awaits re-screening
+    assert plan.readiness({"FVD_PERIPHERY": lot})["FVD_PERIPHERY"]["ready"] is False
+
+
+def test_periphery_lot_written_beside_the_three_lots(tmp_path):
+    roles = plan.classify_brace_roles(_toy())
+    lots = plan.build_lot_scenarios(roles)
+    lots["FVD_PERIPHERY"] = plan.build_periphery_fvd_lot(roles)
+    paths = plan.write_lot_scenarios(lots, tmp_path)
+    assert [p.name for p in paths][-1] == "lot4_fvd_periphery.json"
+    assert len(paths) == 4

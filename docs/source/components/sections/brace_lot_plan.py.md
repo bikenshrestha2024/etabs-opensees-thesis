@@ -50,3 +50,10 @@ roles = classify_brace_roles(json.load(open("OpenSees_Element_Connectivity.json"
 lots = build_lot_scenarios(roles, fvd_inputs=..., brb_inputs=dict(core_area=...))
 write_lot_scenarios(lots, "lot_scenarios")   # copy one file to the run folder's OpenSees_Element_Overrides_V125.json
 ```
+
+## Periphery FVD lot (lot 4, 2026-12-10)
+
+`build_periphery_fvd_lot(roles)` returns an optional inactive lot that places FVD on the CO diagonals and the BT belt-truss
+periphery braces, leaving the cap truss CT elastic. `write_lot_scenarios` writes it as `lot4_fvd_periphery.json` when the key
+`FVD_PERIPHERY` is in the lots. It is a study variant beside lot 2 (L172 caution about fixed-below-damped outriggers). BT braces
+carry no K, Cd or alpha until screened; `readiness` reports them missing. [REF L172; L116; L158]
