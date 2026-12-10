@@ -1,0 +1,93 @@
+"""Three-lot brace placement plan: roles from topology, literature placement, override binding. [REF L042 L116 L158 L012]"""
+import json
+from pathlib import Path
+
+import pytest
+
+from components.sections import brace_lot_plan as plan
+from components.sections.mapping_audit import validate_device
+
+REAL = Path(__file__).resolve().parents[1] / "Saved_Project_V156" / "OpenSees_Element_Connectivity.json"
+
+
+def _node(tag, x, y, z):
+    return {"opensees_node_tag": tag, "coordinates_m": [x, y, z]}
+
+
+def _toy():
+    nodes = [_node(1, 0, 0, 0), _node(2, 6, 0, 0), _node(3, 6, 6, 0), _node(4, 0, 0, 10), _node(5, 6, 0, 10),
+             _node(6, 6, 6, 10), _node(7, 0, 0, 20), _node(8, 6, 0, 20)]
+    el = [
+        dict(etabs_object="W1", category="SHEAR WALL", storey_number=1, node_tags=[3, 6], dimension="shell"),
+        dict(etabs_object="C1", category="COLUMN", storey_number=1, node_tags=[1, 4], dimension="line_2_node"),
+        dict(etabs_object="C2", category="COLUMN", storey_number=1, node_tags=[2, 5], dimension="line_2_node"),
+        dict(etabs_object="B1", category="BRACE", storey_number=1, node_tags=[4, 6], dimension="line_2_node"),
+        dict(etabs_object="B2", category="BRACE", storey_number=1, node_tags=[4, 5], dimension="line_2_node"),
+        dict(etabs_object="B3", category="BRACE", storey_number=2, node_tags=[7, 8], dimension="line_2_node"),
+    ]
+    return {"elements": el, "node_map": nodes}
+
+
+def test_roles_from_topology_and_roof_cap_truss():
+    roles = plan.classify_brace_roles(_toy())
+    assert roles["B1"]["role"] == "CO" and roles["B2"]["role"] == "BT" and roles["B3"]["role"] == "CT"
+
+
+def test_only_outrigger_diagonals_receive_devices():
+    roles = plan.classify_brace_roles(_toy())
+    lots = plan.build_lot_scenarios(roles)
+    assert lots["CONVENTIONAL"]["assignments"] == {}
+    for name, target in (("FVD", "FVD_MAXWELL"), ("BRB", "BRB_STEEL02")):
+        assert list(lots[name]["assignments"]) == ["FRAME:B1"]
+        assert lots[name]["assignments"]["FRAME:B1"]["target"] == target
+        assert lots[name]["active"] is False
+
+
+def test_fvd_values_come_from_literature_chain():
+    roles = plan.classify_brace_roles(_toy())
+    fvd = dict(alpha=0.5, L=95.0, m=1.0e6, EI=5.0e10, Ec=3.0e7, Ac=4.0, r=6.0, alpha_pos=0.7,
+               omega=2.0, device_amplitude=0.02, brace_stiffness=1.0e6)
+    lots = plan.build_lot_scenarios(roles, fvd_inputs=fvd)
+    p = lots["FVD"]["assignments"]["FRAME:B1"]["parameters"]
+    assert p["alpha"] == 0.5 and p["K"] > 0 and p["Cd"] > 0 and p["weight_reviewed"] is False
+
+
+def test_pending_native_inputs_are_named_not_invented():
+    lots = plan.build_lot_scenarios(plan.classify_brace_roles(_toy()))
+    assert lots["FVD"]["assignments"]["FRAME:B1"]["parameters"] == {"weight_reviewed": False}
+    brb = lots["BRB"]["assignments"]["FRAME:B1"]["parameters"]
+    assert "core_area" not in brb and brb["R0"] == 25.0 and brb["weight_reviewed"] is False
+    report = plan.readiness(lots)
+    assert report["FVD"]["ready"] is False and "K" in report["FVD"]["missing"]
+    assert "core_area" in report["BRB"]["missing"]
+
+
+def test_activation_blocked_until_weight_review():
+    roles = plan.classify_brace_roles(_toy())
+    lots = plan.build_lot_scenarios(roles, brb_inputs=dict(core_area=0.005))
+    sel = lots["BRB"]["assignments"]["FRAME:B1"]
+    with pytest.raises(ValueError):
+        validate_device(sel)
+
+
+def test_placement_height_flags_low_storey():
+    low = plan.placement_check(z_mid_m=9.5, height_m=95.0)
+    high = plan.placement_check(z_mid_m=85.0, height_m=95.0)
+    assert low["inside_damped_range"] is False and high["inside_damped_range"] is True
+    assert low["eta"] == pytest.approx(0.1)
+
+
+def test_write_three_override_files(tmp_path):
+    lots = plan.build_lot_scenarios(plan.classify_brace_roles(_toy()))
+    paths = plan.write_lot_scenarios(lots, tmp_path)
+    assert {p.name for p in paths} == {"lot1_conventional.json", "lot2_fvd.json", "lot3_brb.json"}
+    assert json.loads(paths[1].read_text())["assignments"]["FRAME:B1"]["target"] == "FVD_MAXWELL"
+
+
+@pytest.mark.skipif(not REAL.exists(), reason="saved connectivity absent")
+def test_real_export_gives_20_36_56():
+    roles = plan.classify_brace_roles(json.loads(REAL.read_text()))
+    counts = {}
+    for r in roles.values():
+        counts[r["role"]] = counts.get(r["role"], 0) + 1
+    assert counts == {"CO": 20, "BT": 36, "CT": 56}

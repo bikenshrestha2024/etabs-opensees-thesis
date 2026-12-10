@@ -23,6 +23,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [concrete_grade.py](concrete_grade.py)
 - [steel_brace_models.py](steel_brace_models.py)
 - [damped_outrigger_analysis.py](damped_outrigger_analysis.py)
+- [brace_lot_plan.py](brace_lot_plan.py)
 - [brb_literature.py](brb_literature.py)
 - [aguaguina2020_results.py](aguaguina2020_results.py)
 - [literature_parameter_sets.py](literature_parameter_sets.py)
