@@ -59,6 +59,17 @@ def evaluate(open_rows, ref_rows, fields, policy=None):
     idx={}
     related={}
     def semantic_key(row, label):
+        """Return the normalised identity tuple of a row from the eight semantic fields.
+
+        Args:
+            row: Row mapping.
+            label: ``ETABS`` or ``OpenSees``, used in error messages.
+        Returns:
+            Tuple of stripped strings; only ``axis`` may be empty.
+        Raises:
+            ValueError: when the row is not a mapping or a field is missing, empty or not a str,
+                int or float.
+        """
         if not isinstance(row,dict):
             raise ValueError(label+" comparison entry must be a mapping")
         key=[]
@@ -76,6 +87,17 @@ def evaluate(open_rows, ref_rows, fields, policy=None):
             key.append(label_value)
         return tuple(key)
     def numeric_value(row, label, key):
+        """Return the row ``value`` as a finite float.
+
+        Args:
+            row: Row mapping.
+            label: ``ETABS`` or ``OpenSees``, used in error messages.
+            key: Semantic key shown in error messages.
+        Returns:
+            The value in the unit of the row.
+        Raises:
+            ValueError: when the value is boolean, not numeric, or not finite.
+        """
         raw=row.get("value")
         if isinstance(raw,bool):
             raise ValueError("Boolean "+label+" result "+repr(key))
@@ -162,6 +184,15 @@ def export_excel(outdir, rows, etabs_rows, compared, policy):
     wb=Workbook();overview=wb.active;overview.title="Summary"
     navy="17324A";green="DDF2E7";red="FCE8E6"
     def sheet(name, data, headers):
+        """Add a styled worksheet with the given header and data rows.
+
+        Args:
+            name: Sheet name.
+            data: Iterable of row mappings.
+            headers: Column keys written as the header row and read from each record.
+        Returns:
+            The new worksheet.
+        """
         ws=wb.create_sheet(name);ws.append(headers)
         for record in data:ws.append([record.get(k) for k in headers])
         ws.freeze_panes="A2";ws.auto_filter.ref=ws.dimensions

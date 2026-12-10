@@ -256,6 +256,10 @@ def launch(parent,folder):
     ttk.Label(controls,text='Full gravity: 100% D + all L. Seismic runs: NBC 105:2025 Table 5-1. Select other gravity combinations only in the Gravity window.').pack(side='left')
     text=tk.StringVar();ttk.Label(win,textvariable=text,wraplength=1150).pack(fill='x');body=ttk.Frame(win);body.pack(fill='both',expand=True)
     def refresh():
+        """Re-run ``export`` and redraw the ULS/SLS drift and deflection charts and status text.
+
+        Failures are shown in a message box. The comparison PNG is saved beside the workbook.
+        """
         try:
             result, out = export(folder)
             fig = _review_figure(result)

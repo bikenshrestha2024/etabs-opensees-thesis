@@ -13,3 +13,9 @@ Source-file syntax and synthetic Python unit tests are separate from project-lev
 ## Developer discipline
 
 Read [canonical engineering rules](../../../../engineering/rules/CORE_RULES.md), current entry points and related tests before editing. Do not duplicate existing implementation, silently change physical loads or modify the original EDB. Record detailed run logs, source table names, units and files in one evidence folder. This guide documents current intended responsibility; it does **not** certify every branch or native case has been inspected.
+
+## 2026-12-01 — docstring and citation pass
+
+Added docstrings to 3 previously undocumented definitions.
+Documentation only; behaviour unchanged (AST identical with docstrings stripped).
+Limitation: Private helpers only; the evidence register does not claim physical acceptance.

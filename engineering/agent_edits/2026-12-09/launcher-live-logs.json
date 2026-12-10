@@ -1,0 +1,17 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T16:13:04Z",
+  "baseline": "03c40c20333fec542383ce87aea3c44d575a15fc",
+  "branch": "fix/20261209-launcher-live-logs",
+  "target_folder": "launchers",
+  "review_scope": "Follow-up verification of managed launcher output visibility while a child is still running.",
+  "findings": [
+    "A recorded Python child could leave Launcher.log empty after printing progress because redirection to a file buffered its output until exit. An interruption before a flush could lose that progress.",
+    "Managed dispatch starts Python with -u so stdout and stderr reach the existing 01_LOGS/Launcher.log as the child writes. Plain dispatch, arguments, canonical output owners and receipt locations retain their existing handling.",
+    "Both launcher guides explain where live output appears. The progress-before-exit regression verifies the existing log path without depending on child shutdown."
+  ],
+  "verification": "The new regression reproduced an empty log while the child was blocked before exit. After the change, 99 focused tests and 88 subtests passed. A POSIX interrupt smoke run through a historical alias retained its progress, finalized the INTERRUPTED receipt and case manifest, and returned 130. Strict repository navigation and numbering passed.",
+  "physical_model_preflight": "Read-first contract checked. The launcher change preserves 32 physical foundation supports, 44 wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. Verification exercised software logs and synthetic subprocesses."
+}

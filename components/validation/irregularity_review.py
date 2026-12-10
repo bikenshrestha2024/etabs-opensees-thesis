@@ -132,6 +132,7 @@ def launch(parent,folder):
     folder=Path(folder);out=owned_run_destination(folder,"SOFTWARE_DIAGNOSTICS","IRREGULARITY_REVIEW_V134");win=tk.Toplevel(parent);win.title('NBC 5.4 — calculated geometry, soft-storey and torsion review');win.geometry('1250x850');from components.inputs.project_workbooks import source_limit_state; model_state,_=source_limit_state(folder); states=tk.StringVar(value=model_state or 'ULS');review=tk.StringVar();status=tk.StringVar(value='Run model review to calculate soft-storey and torsion; exterior geometry supplies re-entrant checks.')
     controls=ttk.Frame(win);controls.pack(fill='x');ttk.Combobox(controls,textvariable=states,values=['ULS','SLS'],state='readonly',width=12).pack(side='left');ttk.Entry(controls,textvariable=review,width=58).pack(side='left')
     def browse():
+        """Choose the reviewed strengths or continuity evidence file."""
         path=filedialog.askopenfilename(parent=win,title='Reviewed strengths or continuity evidence',filetypes=[('Reviewed CSV / JSON','*.csv *.json')])
         if path:review.set(path)
     ttk.Button(controls,text='Capacity / review file',command=browse).pack(side='left')
@@ -144,10 +145,16 @@ def launch(parent,folder):
     from OpenSees_Research_UI_V123 import copyable_log
     log=copyable_log(win,tk.StringVar(),height=5)
     def show(*unused):
+        """Show the selected table row in the detail box."""
         selected=tree.selection()
         if selected:detail.delete('1.0','end');detail.insert('end','\n'.join(str(k)+': '+str(v) for k,v in zip(columns,tree.item(selected[0],'values'))))
     tree.bind('<<TreeviewSelect>>',show)
     def load():
+        """Load the saved irregularity review (or a geometry-only preview) into the table.
+
+        Merges saved stiffness results and reports the overall status and the number of pending
+        checks. Unreadable files or a missing model are reported in the status line.
+        """
         path=out/'NBC105_Irregularity_Review_V134.json'
         if not path.exists():
             source=folder/'OpenSees_Complete_Model_Data_V118.json'
@@ -168,9 +175,16 @@ def launch(parent,folder):
         pending=[r for r in result['checks'] if r.get('status')=='NOT EVALUATED']
         status.set('Overall: '+result['overall']+' | '+str(len(pending))+' checks pending. Soft-storey/torsion: Calculate selected state(s). Weak storey: provide strength capacities. Discontinuities: provide reviewed load-path evidence. | '+result['scope']);win._irregularity_result=result
     def run():
+        """Start the stiffness and torsion calculation for the selected state in a subprocess.
+
+        The log is shown live and saved as ``NBC105_Irregularity_Run_V134.log``; the table reloads
+        after a successful run.
+        """
         button.configure(state='disabled');out.mkdir(parents=True,exist_ok=True);selected=[states.get()];root=_runtime_repo_root()
         script='import sys;sys.path.insert(0,'+repr(str(root))+');from OpenSees_Irregularity_Review_V134 import run_model_review;run_model_review('+repr(str(folder.resolve()))+','+repr(str(out.resolve()))+','+repr(selected)+','+repr(review.get().strip() or None)+')'
         def worker():
+            """Run the review subprocess, stream its output to the log and reload or report failure.
+            """
             try:
                 proc=subprocess.Popen([sys.executable,'-u','-c',script],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace',env={**dict(__import__('os').environ),'PYTHONIOENCODING':'utf-8','PYTHONUTF8':'1'})
                 with (out/'NBC105_Irregularity_Run_V134.log').open('w',encoding='utf-8') as stream:
@@ -184,6 +198,10 @@ def launch(parent,folder):
         threading.Thread(target=worker,daemon=True).start()
     button=ttk.Button(controls,text='Calculate stiffness + torsion (selected states)',command=run);button.pack(side='left');ttk.Button(controls,text='Load saved results',command=load).pack(side='left');ttk.Button(controls,text='Inspect plan corners',command=lambda:show_plans(win,out,getattr(win,'_irregularity_result',None))).pack(side='left')
     def template():
+        """Write an empty storey-strength CSV template (axis, storey_number, strength, evidence).
+
+        Empty strengths stay unevaluated.
+        """
         path=filedialog.asksaveasfilename(parent=win,title='Strength input template; empty strengths remain unevaluated',defaultextension='.csv')
         if path:
             data=json.loads((folder/'OpenSees_Complete_Model_Data_V118.json').read_text(encoding='utf-8-sig'))
@@ -220,5 +238,6 @@ def show_plans(parent,folder,result=None):
         messagebox.showinfo('Plan review','No floor outlines available; inspect the geometry review notes.',parent=parent);return
     win=tk.Toplevel(parent);win.title('Source floor boundaries — re-entrant corner inspection');win.geometry('1100x800');levels=sorted({r['storey'] for r in result['plan_outlines']});choice=tk.StringVar(value=str(levels[0]) if levels else '');box=ttk.Combobox(win,textvariable=choice,values=[str(v) for v in levels],state='readonly');box.pack(anchor='w');body=ttk.Frame(win);body.pack(fill='both',expand=True)
     def draw(*unused):
+        """Draw the plan figure of the storey selected in the combo box."""
         if choice.get():embed_figures(body,[('Floor plan '+choice.get(),plan_figure(result,choice.get()))])
     box.bind('<<ComboboxSelected>>',draw);draw();return win

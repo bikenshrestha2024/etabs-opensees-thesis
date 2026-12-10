@@ -137,11 +137,12 @@ def save_gravity_diagnostics(ops, output_path, *, last_committed_factor,
 
     Units: displacements in model units (kN-m model: metres).
 
+    References:
+        [REF OpenSees 'nodeDisp' command; OpenSees 'eleResponse' command]
+
     Limitations: solver-failure evidence only; not a stiffness or connectivity
     diagnosis. After a failed analysis the sampled responses may be a trial
     state rather than a valid equilibrium state.
-
-    [REF OpenSees 'nodeDisp' command; OpenSees 'eleResponse' command]
     """
     report = {
         "status": "FAILED_GRAVITY_SOLVE_DIAGNOSTIC_SNAPSHOT",
@@ -242,11 +243,12 @@ def configure_nonlinear_static(ops, *, tolerance=1.0e-8, max_iterations=50,
 
     Raises: ValueError when nsteps is not a positive exact integer.
 
+    References:
+        [REF OpenSees 'test' command; OpenSees 'algorithm' command;
+             OpenSees 'integrator LoadControl' command; OpenSees 'analysis Static' command]
+
     Limitations: configures solver objects only; it creates no loads, runs no
     analysis and freezes nothing.
-
-    [REF OpenSees 'test' command; OpenSees 'algorithm' command;
-         OpenSees 'integrator LoadControl' command; OpenSees 'analysis Static' command]
     """
     nsteps = _positive_exact_steps(nsteps)
     _configure_common(ops, system=system, system_options=system_options, numberer=numberer,
@@ -288,8 +290,9 @@ def run_static_analysis(ops, nsteps, *, tolerance=1.0e-8,
     Raises: ValueError when nsteps is not a positive exact integer;
     RuntimeError when OpenSees reports a nonzero status.
 
-    [REF OpenSees 'analyze' command; OpenSees 'integrator LoadControl' command;
-         OpenSees 'analysis Static' command]
+    References:
+        [REF OpenSees 'analyze' command; OpenSees 'integrator LoadControl' command;
+             OpenSees 'analysis Static' command]
     """
     nsteps = _positive_exact_steps(nsteps)
     _configure_common(ops, system=system, system_options=system_options, numberer=numberer,
@@ -339,7 +342,8 @@ def freeze_gravity_loads(ops, *, pseudo_time=0.0):
     loadConst fixes the currently defined load patterns at their converged values
     and resets domain time. It does not release the pattern tags.
 
-    [REF OpenSees 'loadConst' command]
+    References:
+        [REF OpenSees 'loadConst' command]
     """
     ops.loadConst("-time", float(pseudo_time))
 
@@ -421,14 +425,15 @@ def run_gravity_stage(ops, support_nodes, total_applied_vertical_load_kN, *,
     never as GRAVITY_1.0D_1.0L, and never apply the 1.0 D + 1.0 L benchmark or
     the seismic weight fractions interchangeably.
 
+    References:
+        [REF OpenSees 'analyze' command; OpenSees 'loadConst' command]
+        [REF engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md]
+        [REF docs/source/components/gravity/solver_stack.py.md]
+
     Limitations: the "[GRAVITY] PASS" line means only that the summed support Fz
     matches the applied total within the tolerance. It is not engineering
     acceptance, per-support equivalence with ETABS or validation of native
     mesh load transfer.
-
-    [REF OpenSees 'analyze' command; OpenSees 'loadConst' command]
-    [REF engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md]
-    [REF docs/source/components/gravity/solver_stack.py.md]
     """
     nsteps = _positive_exact_steps(nsteps)
     supports = _validated_support_tags(support_nodes)
@@ -653,11 +658,12 @@ def configure_nonlinear_transient(ops, *, tolerance=1.0e-7,
         numberer: DOF numberer.
         constraints: Constraint handler.
 
+    References:
+        [REF OpenSees 'integrator Newmark' command; OpenSees 'analysis Transient' command;
+             OpenSees 'test' command]
+
     Limitations: configures solver objects only; it creates no loads, damping or
     ground motion and runs no analysis.
-
-    [REF OpenSees 'integrator Newmark' command; OpenSees 'analysis Transient' command;
-         OpenSees 'test' command]
     """
     _configure_common(ops, system=system, numberer=numberer,
                      constraints=constraints)
@@ -694,7 +700,8 @@ def run_transient_analysis(ops, nsteps, dt, *, tolerance=1.0e-7,
 
     Units: dt in seconds.
 
-    [REF OpenSees 'analyze' command; OpenSees 'integrator Newmark' command]
+    References:
+        [REF OpenSees 'analyze' command; OpenSees 'integrator Newmark' command]
     """
     nsteps = _positive_exact_steps(nsteps)
     dt = _finite_load_quantity(dt, "dt", positive=True)
@@ -727,12 +734,13 @@ def configure_linear_static(ops, *, tolerance=1.0e-10, max_iterations=20,
         numberer: DOF numberer.
         constraints: Constraint handler.
 
+    References:
+        [REF OpenSees 'algorithm Linear' command; OpenSees 'integrator LoadControl' command;
+             OpenSees 'analysis Static' command]
+
     Limitations: setting algorithm Linear does not make a fiber or nonlinear
     model elastic; the assembled model itself must use linear elastic
     elements and materials.
-
-    [REF OpenSees 'algorithm Linear' command; OpenSees 'integrator LoadControl' command;
-         OpenSees 'analysis Static' command]
     """
     _configure_common(ops, system=system, numberer=numberer,
                      constraints=constraints)
@@ -783,8 +791,10 @@ def configure_analysis_mode(ops, mode=PRIMARY_ANALYSIS_MODE, *, stage="transient
     match. LINEAR_ELASTIC_CHECK accepts both stages; NONLINEAR_STATIC needs
     'static' and NONLINEAR_NLTHA needs 'transient'.
 
-    [REF components/gravity/solver_stack.py ANALYSIS_MODE_CHOICES]
-    [REF OpenSees 'algorithm' command; OpenSees 'integrator' command; OpenSees 'analysis' command]
+    References:
+        [REF components/gravity/solver_stack.py ANALYSIS_MODE_CHOICES]
+        [REF OpenSees 'algorithm' command; OpenSees 'integrator' command;
+             OpenSees 'analysis' command]
     """
     mode = str(mode).upper()
     if mode not in ANALYSIS_MODE_CHOICES:

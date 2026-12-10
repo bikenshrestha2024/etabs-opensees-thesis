@@ -36,6 +36,14 @@ def _sha(path):
     return sha256_file(path)
 
 def _find_actual(names):
+    """Return the native case names that look like EQX/EQY cases, without substituting any.
+
+    Args:
+        names: Iterable of ETABS case names.
+    Returns:
+        List of names matching a stand-alone EQX or EQY token or starting with EQX or EQY
+        followed by ``+`` or ``-``. Similar spellings are candidates only, never equivalents.
+    """
     # EXACT native case names are retained. Similar spelling is reported
     # as a candidate, not substituted or assumed equivalent.
     return [name for name in names if (
@@ -43,6 +51,17 @@ def _find_actual(names):
         or re.search(r"(?i)^EQ[XY][+\-]",name))]
 
 def _db_selection_names(raw, kind):
+    """Validate and decode a ``DatabaseTables`` selected-for-display name list.
+
+    Args:
+        raw: COM return of ``Get*SelectedForDisplay`` (count, names, return code).
+        kind: ``case`` or ``combo``, used in the error text.
+    Returns:
+        List of selected names.
+    Raises:
+        RuntimeError: on an unexpected signature, a non-zero return code, a count mismatch,
+            blank or duplicate names, or non-null padding after the counted names.
+    """
     label = f"CSI DatabaseTables {kind} selector mismatch"
     if not isinstance(raw, (list, tuple)) or len(raw) < 3 or raw[-1] not in (0, None):
         raise RuntimeError(f"{label}: {repr(raw)[:250]}")
@@ -69,6 +88,14 @@ def _db_display_snapshot(sap):
 
 
 def _db_select_case(sap,case):
+    """Select a single load case for table display and clear the combination selection.
+
+    Args:
+        sap: ETABS ``SapModel`` object.
+        case: Exact native case name.
+    Raises:
+        RuntimeError: when ETABS reports a failure setting the case or clearing the combinations.
+    """
     db=sap.DatabaseTables
     result=db.SetLoadCasesSelectedForDisplay([case])
     if isinstance(result,(list,tuple)):result=result[-1]
@@ -80,6 +107,14 @@ def _db_select_case(sap,case):
 
 
 def _db_restore(sap,snapshot):
+    """Restore the table-display selection recorded by ``_db_display_snapshot``.
+
+    Args:
+        sap: ETABS ``SapModel`` object.
+        snapshot: Snapshot dictionary, or None for nothing to restore.
+    Raises:
+        RuntimeError: when ETABS reports a failure restoring cases or combinations.
+    """
     if snapshot is None:return
     db=sap.DatabaseTables
     result=db.SetLoadCasesSelectedForDisplay(snapshot["cases"])

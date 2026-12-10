@@ -126,3 +126,8 @@ For F06–F09 analytical element/station matching, use `python -m components.val
 For exact native duplicates, skip decoding the prior JSON payload after serialized equality; legacy tolerance comparisons still decode and check every column. This removes redundant work by inspection, but no elapsed-time speedup is claimed without a benchmark. Regression compares the projected rows exactly against the filtered all-case output and checks conflicts, units, no selected rows, and mode exclusivity. Native EDB identity, local-axis/sign conversion, end offsets and section force matching are still required; no native solve or physical acceptance is implied.
 
 [REF docs/validation/20261128_ETABS_BEAM_FORCE_SHARDS_AUDIT.md] for original archived ETABS station coverage and shard overlap; no additional literature-based constitutive equation is introduced.
+## 2026-12-01 — docstring and citation pass
+
+Added docstrings to 4 previously undocumented definitions.
+Documentation only; behaviour unchanged (AST identical with docstrings stripped).
+Limitation: Private helpers only; imports are source ETABS data, not ETABS/OpenSees reaction equivalence.

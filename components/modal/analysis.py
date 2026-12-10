@@ -30,13 +30,15 @@ NBC105_MODAL_COMBINATION_MAX_FREQUENCY_HZ = 33.0
 def modal_model_basis_report(model_data, config, limit_state, period_inputs=None):
     """Read-only source and period-provenance gate for modal reports.
 
-    [REF engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md]
-    [REF NBC105-2025 §7.3 printed p.40; §5.1 printed p.28]
     The selected project has 32 user-confirmed physical foundation supports.
     Other mapped source IDs may be shear-wall mesh/constraint-transfer points;
     their number varies with the diagnostic source and must be computed, not
     hard-coded as 44. They are NEVER extra physical foundations.
     This does not modify, remove or create a solver support or MPC relation.
+
+    References:
+        [REF engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md]
+        [REF NBC105-2025 §7.3 printed p.40; §5.1 printed p.28]
     """
     from components.gravity.etabs_reaction_support_filter import PROJECT_PRIMARY_32
     state=str(limit_state).strip().upper()
@@ -138,8 +140,8 @@ def nbc105_period_estimate(*, height_m, system_type, wall_aw_x_m2=None,
         wall_aw_y_m2: Direction-specific Aw in m2 (Y).
         rayleigh_x_s: Separately calculated Rayleigh period in seconds (X).
         rayleigh_y_s: Separately calculated Rayleigh period in seconds (Y).
-        The optional values may be None or an empty string; when supplied they
-        must be finite and positive.
+            The optional values may be None or an empty string; when supplied
+            they must be finite and positive.
 
     Returns: a dict with the echoed inputs, empirical_X_s / empirical_Y_s,
     amplified_empirical_X_s / amplified_empirical_Y_s,
@@ -153,8 +155,9 @@ def nbc105_period_estimate(*, height_m, system_type, wall_aw_x_m2=None,
 
     Units: metres, square metres, seconds.
 
-    [REF NBC105-2025 §5.1, printed p. 28; §5.1.2, printed p. 29;
-         §5.1.3, printed p. 30 (repo citation)]
+    References:
+        [REF NBC105-2025 §5.1, printed p. 28; §5.1.2, printed p. 29;
+             §5.1.3, printed p. 30 (repo citation)]
     """
     h = float(height_m)
     if not math.isfinite(h) or h <= 0:
@@ -398,14 +401,15 @@ def run_nbc105_modal_audit(ops, *, nmodes=30, output_dir=".",
     (OpenSees modalProperties reports percent), eigenvalues as omega squared,
     (rad/s)^2 for the consistent kN-m-s model.
 
+    References:
+        [REF NBC105-2025 §7.3 (repo citation)] 90 percent directional participation and 33 Hz limit.
+        [REF NBC105-2025 §5.1 (repo citation)] optional period check.
+        [REF OpenSees 'eigen' command; OpenSees 'modalProperties' command]
+
     Limitations: this is mass-coverage evidence only. Reaching the target is not
     engineering acceptance; the result records native_etabs_opensees_equivalence
     as NOT_VERIFIED. Modal combination (NBC 105:2025 §7.4), base-shear scaling
     (§7.5) and the missing-mass correction are not performed here.
-
-    [REF NBC105-2025 §7.3 (repo citation)] 90 percent directional participation and 33 Hz limit.
-    [REF NBC105-2025 §5.1 (repo citation)] optional period check.
-    [REF OpenSees 'eigen' command; OpenSees 'modalProperties' command]
     """
     from components.shared.eigen_solver import validated_mode_count
     nmodes = validated_mode_count(nmodes, name="nmodes")
@@ -607,11 +611,13 @@ def run_nbc105_modal_audit(ops, *, nmodes=30, output_dir=".",
 def compare_reference_mode_shapes(reference_shapes, reference_periods, centers, native_shapes, *, case):
     """Mass-weighted horizontal diaphragm MAC; diagnostic, not model acceptance.
 
-    [REF docs/source/components/modal/analysis.py.md]
     Use exact source case, story/diaphragm and common master coordinates.
     Mass weights are the ETABS reference metric, NOT the native mass matrix.
     Ritz vectors need not be independent eigenvectors. Report ambiguous,
     missing and zero-norm shapes; never assign unique modes by ordinal alone.
+
+    References:
+        [REF docs/source/components/modal/analysis.py.md]
     """
     import numpy as np
     from collections import Counter

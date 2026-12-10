@@ -154,3 +154,7 @@ Validate each contributing pattern using the canonical source-category classifie
 ## 2026-12-01 — exact storey allocation reuse
 
 The export story ledger captures elevations once and uses bounded operation-local [lookup factories](../modal/storey_mass_convention.py.md). Preserve default direct subtraction, alternative fractional multiplication, source order, per-pattern classification, support exclusions and 1e-7 percent total reconciliation. Only repeated classification is avoided. Refresh stale exports after scoped source fingerprint changes. No native benchmark or EDB equivalence is established.
+
+## Publishing model data and storey files
+
+`prepare_complete_export` reconciles the storey-weight ledger before writing the model JSON and the two storey CSVs. If reconciliation fails, the complete-export report captures the error and traceback with `elastic_assembled` set to `false`. The failed manifest omits the previous storey files from selection by setting their references to `null`. The preceding model JSON and storey CSVs stay available on disk, and generated analysis entries stop at the blocked report. Correct the source export or mass allocation and rerun assembly to publish a new set at the existing paths.

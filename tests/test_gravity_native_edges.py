@@ -166,3 +166,100 @@ def test_project_discovery_binds_all_three_meshes_to_the_selected_export(tmp_pat
     topology.write_bytes(b"different topology")
     with pytest.raises(ValueError, match="selected project"):
         discover_project_inputs(tmp_path)
+
+
+def _recovery_fixture(tmp_path):
+    from components.gravity.native_edges import TOPOLOGY, REFERENCE_NAME
+
+    project = tmp_path / "project"
+    project.mkdir()
+    source = tmp_path / "original.edb"
+    source.write_bytes(b"native source")
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    context = project / "00_SOURCE_MANIFEST"
+    context.mkdir()
+    (context / "PROJECT_CONTEXT.json").write_text(json.dumps(
+        {"source_edb_sha256": digest, "source_edb": str(source)}))
+    topology = project / TOPOLOGY
+    topology.write_bytes(b"model topology")
+    reference = tmp_path / REFERENCE_NAME
+    reference.write_text(json.dumps({
+        "case": "1. DL + LL",
+        "case_definition": [{"name": "Dead", "factor": 1.0}, {"name": "Live", "factor": 1.0}],
+        "matched_edb_identity": True, "solved_in_separate_verified_copy": True,
+        "original_source_edb": str(source), "original_source_edb_sha256": digest,
+        "summary": {"data_complete": True, "additive_check": True},
+    }))
+    archives = []
+    for size in (4, 8, 16):
+        directory = tmp_path / f"historical_{size}"
+        directory.mkdir()
+        archive_path = directory / "VERIFIED_STATIC_MODEL_INPUTS.zip"
+        archives.append(archive_path)
+        members = {name: b"{}" for name in REQUIRED_FILES}
+        members[TOPOLOGY] = topology.read_bytes()
+        files = {name: hashlib.sha256(data).hexdigest() for name, data in members.items()}
+        with ZipFile(archive_path, "w") as archive:
+            for name, data in members.items():
+                archive.writestr(name, data)
+            archive.writestr(MANIFEST, json.dumps(dict(
+                source_edb_sha256=digest, mesh_subdivisions=size, gravity_profile=PROFILE,
+                derived_model_sha256=files[MODEL], files=files)))
+    return project, archives, reference
+
+
+def test_recover_existing_archives_and_staged_directory(tmp_path):
+    from components.gravity.native_edges import (
+        recover_project_inputs, missing_project_inputs, discover_project_inputs,
+    )
+
+    project, archives, reference = _recovery_fixture(tmp_path)
+    assert len(missing_project_inputs(project)) == 4
+    staged = tmp_path / "staged"
+    with ZipFile(archives[1]) as archive:
+        archive.extractall(staged)
+    bound = recover_project_inputs(project, [archives[2], staged, archives[0]], reference)
+    assert bound == discover_project_inputs(project)
+    assert not missing_project_inputs(project)
+    assert bound[0][0].read_bytes() == archives[0].read_bytes()
+    assert bound[1].read_bytes() == reference.read_bytes()
+    with ZipFile(bound[0][1]) as archive:
+        assert archive.read(MANIFEST) == (staged / MANIFEST).read_bytes()
+    assert recover_project_inputs(project, bound[0], bound[1]) == bound
+
+
+@pytest.mark.parametrize("failure", ["missing", "duplicate", "tampered", "topology", "reference", "conflict"])
+def test_recovery_rejects_invalid_inputs_without_publishing(tmp_path, failure):
+    from components.gravity.native_edges import (
+        PROJECT_INPUTS, TOPOLOGY, recover_project_inputs, missing_project_inputs,
+    )
+
+    project, archives, reference = _recovery_fixture(tmp_path)
+    existing = None
+    if failure == "missing":
+        archives.pop()
+    elif failure == "duplicate":
+        archives[1] = archives[0]
+    elif failure == "tampered":
+        with ZipFile(archives[1]) as archive:
+            members = {name: archive.read(name) for name in archive.namelist()}
+        members[MODEL] = b'{"changed":true}'
+        with ZipFile(archives[1], "w") as archive:
+            for name, data in members.items():
+                archive.writestr(name, data)
+    elif failure == "topology":
+        (project / TOPOLOGY).write_bytes(b"different topology")
+    elif failure == "reference":
+        payload = json.loads(reference.read_bytes())
+        payload["summary"]["data_complete"] = False
+        reference.write_text(json.dumps(payload))
+    else:
+        folder = project / PROJECT_INPUTS
+        folder.mkdir(parents=True)
+        existing = folder / "MESH_08_Verified_Edge_Input.zip"
+        existing.write_bytes(b"do not overwrite")
+    with pytest.raises(ValueError):
+        recover_project_inputs(project, archives, reference)
+    assert len(missing_project_inputs(project)) == (3 if existing else 4)
+    if existing:
+        assert existing.read_bytes() == b"do not overwrite"

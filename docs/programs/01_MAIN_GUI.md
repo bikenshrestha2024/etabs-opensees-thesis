@@ -22,4 +22,6 @@ The launcher reserves an exclusive unique local startup log (timestamp, process 
 
 New launches write a distinct UTC-stamped log and publish `LATEST.txt` in `09_SOFTWARE_DIAGNOSTICS/STARTUP_LOGS`. The pointer contains the absolute path of the last published launch log. When the GUI is launched directly, callback errors append to `callback_errors.log` in the same directory. Both writers reject linked diagnostic paths and report logging failures on stderr. This checkout ignores new startup diagnostics in Git.
 
+If writing or flushing the startup header fails, the launcher reports the path and filesystem error on stderr, exits with `1`, and leaves the previous `LATEST.txt` pointer in place. If closing the parent log fails after the child starts, the launcher reports the error, attempts to publish the available log, and waits for the child. It returns the child's nonzero status when available, or `1` if only logging failed.
+
 The two V155 logs in [`Startup_Logs/`](../../Startup_Logs/) preserve the older workbench behavior. One records GUI startup and the other records `FileNotFoundError` and `NameError` traces after startup. These logs contain no current native solver evidence. The old folder and legacy launchers retain their archived paths.

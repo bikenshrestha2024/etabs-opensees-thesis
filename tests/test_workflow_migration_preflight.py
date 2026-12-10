@@ -1,9 +1,12 @@
 """Solver-free migration-map, tracked-reference and compatibility dispatch tests."""
 import contextlib
 import json
+import os
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import zipfile
 from pathlib import Path
@@ -126,6 +129,145 @@ class MigrationPreflightTests(unittest.TestCase):
             self.assertEqual(receipt['process_status'], 'START_FAILED')
             self.assertIn('could not spawn', receipt['error'])
 
+    def test_recorded_dispatch_finalizes_setup_and_log_close_failures(self):
+        from io import StringIO
+
+        from components.inputs import output_contract
+        from tools import run_workflow
+        from tools.audit_output_layout import audit_run_layout
+
+        original_write = output_contract.atomic_json
+        original_open = Path.open
+        for failure, child_code in (('manifest', None), ('log open', None), ('log close', 0), ('log close', 7)):
+            with self.subTest(failure=failure, child_code=child_code), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                (root / '04_AUDIT_EXPORT_FOLDERS.py').write_text(
+                    f'print("child output")\nraise SystemExit({child_code or 0})\n', encoding='utf-8')
+                error = f'injected {failure} failure'
+
+                def write(path, data, **options):
+                    if failure == 'manifest' and data.get('solver_status') == 'RUNNING':
+                        raise OSError(error)
+                    return original_write(path, data, **options)
+
+                @contextlib.contextmanager
+                def fail_on_close(path, mode, *args, **kwargs):
+                    with original_open(path, mode, *args, **kwargs) as stream:
+                        yield stream
+                    raise OSError(error)
+
+                def open_log(path, mode='r', *args, **kwargs):
+                    if path.name == 'Launcher.log' and mode == 'xb':
+                        if failure == 'log open':
+                            raise OSError(error)
+                        if failure == 'log close':
+                            return fail_on_close(path, mode, *args, **kwargs)
+                    return original_open(path, mode, *args, **kwargs)
+
+                with (patch.object(run_workflow, 'ROOT', root),
+                      patch.object(output_contract, 'atomic_json', side_effect=write),
+                      patch.object(Path, 'open', new=open_log),
+                      patch.object(run_workflow.subprocess, 'run', wraps=subprocess.run) as spawn,
+                      contextlib.redirect_stderr(StringIO()) as stderr):
+                    self.assertEqual(run_workflow.main(['--output-root', str(root), 'audit_export_folders']),
+                                     child_code or 1)
+
+                receipt_path, = root.glob('09_SOFTWARE_DIAGNOSTICS/RUNS/*/*/*/02_RESULTS/Launcher_Receipt.json')
+                run = receipt_path.parent.parent
+                receipt = json.loads(receipt_path.read_bytes())
+                case = json.loads((run / '00_INPUT_SOURCE/CASE_MANIFEST.json').read_bytes())
+                self.assertEqual(case['solver_status'], 'FAILED')
+                self.assertEqual(receipt['child_exit_code'], child_code)
+                self.assertIn(error, receipt['error'])
+                self.assertIn(error, case['message'])
+                self.assertIn(error, stderr.getvalue())
+                self.assertIn(str(run), stderr.getvalue())
+                self.assertTrue(audit_run_layout(run)['ok'])
+                if child_code is None:
+                    spawn.assert_not_called()
+                    self.assertEqual(receipt['process_status'], 'START_FAILED')
+                    self.assertIsNone(receipt['console_log'])
+                    self.assertFalse((run / '01_LOGS/Launcher.log').exists())
+                else:
+                    spawn.assert_called_once()
+                    self.assertEqual(receipt['process_status'], 'EXITED')
+                    self.assertEqual((run / receipt['console_log']).read_text(encoding='utf-8').strip(),
+                                     'child output')
+
+    @unittest.skipUnless(os.name == 'posix', 'Requires POSIX subprocess signal status')
+    def test_dispatch_reports_signal_termination_to_shell_and_managed_receipt(self):
+        from tools import run_workflow
+        from tools.audit_output_layout import audit_run_layout
+
+        snippet = (
+            'import sys\nfrom pathlib import Path\nfrom tools import run_workflow\n'
+            'run_workflow.ROOT = Path(sys.argv[1])\n'
+            'raise SystemExit(run_workflow.main(sys.argv[2:]))\n'
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / '04_AUDIT_EXPORT_FOLDERS.py').write_text(
+                'import os, signal\nprint("before termination", flush=True)\n'
+                'os.kill(os.getpid(), signal.SIGTERM)\n', encoding='utf-8')
+            for prefix in ([], ['--output-root', str(root)]):
+                with self.subTest(managed=bool(prefix)):
+                    result = subprocess.run(
+                        [sys.executable, '-c', snippet, str(root), *prefix, '22_AUDIT_EXPORT_FOLDERS.py'],
+                        cwd=Path(run_workflow.__file__).resolve().parents[1], capture_output=True, timeout=10,
+                    )
+                    self.assertEqual(result.returncode, 128 + signal.SIGTERM)
+
+            receipt_path, = root.glob('09_SOFTWARE_DIAGNOSTICS/RUNS/*/*/*/02_RESULTS/Launcher_Receipt.json')
+            run = receipt_path.parent.parent
+            receipt = json.loads(receipt_path.read_bytes())
+            self.assertEqual(receipt['process_status'], 'SIGNALED')
+            self.assertEqual(receipt['child_exit_code'], -signal.SIGTERM)
+            self.assertEqual(receipt['engineering_acceptance'], 'NOT_VERIFIED')
+            self.assertEqual((run / receipt['console_log']).read_text(encoding='utf-8').strip(), 'before termination')
+            case = json.loads((run / '00_INPUT_SOURCE/CASE_MANIFEST.json').read_bytes())
+            self.assertEqual(case['solver_status'], 'FAILED')
+            self.assertIn(f'terminated by signal {signal.SIGTERM}', case['message'])
+            self.assertTrue(audit_run_layout(run)['ok'])
+
+    def test_recorded_progress_is_visible_before_the_child_exits(self):
+        from tools import run_workflow
+
+        snippet = (
+            'import sys\nfrom pathlib import Path\nfrom tools import run_workflow\n'
+            'run_workflow.ROOT = Path(sys.argv[1])\n'
+            'raise SystemExit(run_workflow.main(sys.argv[2:]))\n'
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            ready, release = root / 'ready', root / 'release'
+            (root / '04_AUDIT_EXPORT_FOLDERS.py').write_text(
+                'import sys, time\nfrom pathlib import Path\n'
+                'print("first progress update")\nPath(sys.argv[1]).touch()\n'
+                'while not Path(sys.argv[2]).exists():\n    time.sleep(0.01)\n', encoding='utf-8')
+            env = {**os.environ, 'PYTHONIOENCODING': 'utf-8'}
+            env.pop('PYTHONUNBUFFERED', None)
+            process = subprocess.Popen(
+                [sys.executable, '-c', snippet, str(root), '--output-root', str(root),
+                 'audit_export_folders', str(ready), str(release)],
+                cwd=Path(run_workflow.__file__).resolve().parents[1], env=env, stderr=subprocess.DEVNULL,
+            )
+            try:
+                deadline = time.monotonic() + 10
+                while not ready.exists() and process.poll() is None and time.monotonic() < deadline:
+                    time.sleep(0.02)
+                self.assertTrue(ready.exists(), 'Child never reached its wait for release')
+                self.assertIsNone(process.poll())
+                log, = root.glob('09_SOFTWARE_DIAGNOSTICS/RUNS/*/*/*/01_LOGS/Launcher.log')
+                self.assertEqual(log.read_text(encoding='utf-8').strip(), 'first progress update')
+            finally:
+                release.touch()
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+            self.assertEqual(process.returncode, 0)
+
     def test_recorded_success_leaves_solver_status_unassessed(self):
         from tools import run_workflow
 
@@ -155,9 +297,7 @@ class MigrationPreflightTests(unittest.TestCase):
 
             with (patch.object(run_workflow, 'ROOT', root),
                   patch.object(output_contract, 'atomic_json', side_effect=fail_receipt)):
-                with self.assertRaises(SystemExit) as error:
-                    run_workflow.main(['--output-root', str(root), 'audit_export_folders'])
-            self.assertEqual(error.exception.code, 1)
+                self.assertEqual(run_workflow.main(['--output-root', str(root), 'audit_export_folders']), 1)
             log, = root.glob('09_SOFTWARE_DIAGNOSTICS/RUNS/*/*/*/01_LOGS/Launcher.log')
             self.assertEqual(log.read_text(encoding='utf-8').strip(), 'done')
             run = log.parent.parent
@@ -165,6 +305,50 @@ class MigrationPreflightTests(unittest.TestCase):
             case = json.loads((run / '00_INPUT_SOURCE/CASE_MANIFEST.json').read_bytes())
             self.assertEqual(case['solver_status'], 'FAILED')
             self.assertIn('receipt write failed', case['message'])
+
+    def test_recorded_child_failure_survives_diagnostics_write_errors(self):
+        from components.inputs import output_contract
+        from tools import run_workflow
+
+        original_write = output_contract.atomic_json
+        for failed_file in ('Launcher_Receipt.json', 'CASE_MANIFEST.json'):
+            with self.subTest(failed_file=failed_file), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                (root / '04_AUDIT_EXPORT_FOLDERS.py').write_text(
+                    'print("child failed")\nraise SystemExit(7)\n', encoding='utf-8')
+
+                def fail_terminal_write(path, data, **options):
+                    if path.name == failed_file and data.get('solver_status') not in {'CREATED', 'RUNNING'}:
+                        raise OSError('diagnostics write failed')
+                    return original_write(path, data, **options)
+
+                with (patch.object(run_workflow, 'ROOT', root),
+                      patch.object(output_contract, 'atomic_json', side_effect=fail_terminal_write)):
+                    self.assertEqual(run_workflow.main(['--output-root', str(root), 'audit_export_folders']), 7)
+                log, = root.glob('09_SOFTWARE_DIAGNOSTICS/RUNS/*/*/*/01_LOGS/Launcher.log')
+                self.assertEqual(log.read_text(encoding='utf-8').strip(), 'child failed')
+                run = log.parent.parent
+                if failed_file == 'Launcher_Receipt.json':
+                    case = json.loads((run / '00_INPUT_SOURCE/CASE_MANIFEST.json').read_bytes())
+                    self.assertIn('exited with code 7', case['message'])
+                    self.assertIn('diagnostics write failed', case['message'])
+                else:
+                    receipt = json.loads((run / '02_RESULTS/Launcher_Receipt.json').read_bytes())
+                    self.assertEqual(receipt['child_exit_code'], 7)
+
+    def test_empty_recording_owner_is_rejected_before_launch(self):
+        from tools import run_workflow
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / '04_AUDIT_EXPORT_FOLDERS.py').touch()
+            with (contextlib.chdir(root), patch.object(run_workflow, 'ROOT', root),
+                  patch.object(run_workflow.subprocess, 'run') as run):
+                with self.assertRaises(SystemExit) as error:
+                    run_workflow.main(['--output-root=', 'audit_export_folders'])
+            self.assertEqual(error.exception.code, 2)
+            run.assert_not_called()
+            self.assertFalse((root / '09_SOFTWARE_DIAGNOSTICS').exists())
 
     def test_pre_numbering_startup_names_resolve_without_rewriting_the_baseline_map(self):
         mapping = registry.proposed_migration()

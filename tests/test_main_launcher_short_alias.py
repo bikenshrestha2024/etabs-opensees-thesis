@@ -1,6 +1,6 @@
 """Verify numbered short main launcher preserves existing startup chain."""
 import hashlib
-from contextlib import redirect_stderr
+from contextlib import contextmanager, redirect_stderr
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import subprocess
@@ -135,6 +135,52 @@ class ShortLauncherTests(unittest.TestCase):
             spawn.assert_not_called()
             self.assertIn("Cannot create startup log", err.getvalue())
             self.assertEqual((root / STARTUP_LOGS).read_text(), "retain")
+
+    def test_startup_log_io_errors_preserve_child_lifecycle(self):
+        import importlib
+        from io import StringIO
+
+        launcher = importlib.import_module("01_MAIN_GUI")
+        open_fd = launcher.os.fdopen
+        for phase, child_code in (("flush", None), ("close", 0), ("close", 7)):
+            with self.subTest(phase=phase, child_code=child_code), TemporaryDirectory() as directory:
+                root = Path(directory)
+                logs = root / STARTUP_LOGS
+                logs.mkdir(parents=True)
+                pointer = logs / "LATEST.txt"
+                pointer.write_text("previous launch", encoding="utf-8")
+                detail = f"startup log {phase} failed"
+
+                @contextmanager
+                def faulty_log(fd, *args, **kwargs):
+                    with open_fd(fd, *args, **kwargs) as stream:
+                        if phase == "flush":
+                            with patch.object(stream, "flush", side_effect=OSError(detail)):
+                                yield stream
+                        else:
+                            yield stream
+                    if phase == "close":
+                        raise OSError(detail)
+
+                with (patch.object(launcher, "ROOT", root),
+                      patch.object(launcher.sys, "argv", ["01_MAIN_GUI.py"]),
+                      patch.object(launcher.os, "fdopen", side_effect=faulty_log),
+                      patch.object(launcher.subprocess, "Popen") as spawn,
+                      patch.object(launcher, "_show_startup_error"),
+                      redirect_stderr(StringIO()) as err):
+                    spawn.return_value.wait.return_value = child_code
+                    self.assertEqual(launcher.main(), child_code or 1)
+
+                log, = logs.glob("startup_*.log")
+                self.assertIn(detail, err.getvalue())
+                self.assertIn(str(log), err.getvalue())
+                if child_code is None:
+                    spawn.assert_not_called()
+                    self.assertEqual(pointer.read_text(encoding="utf-8"), "previous launch")
+                else:
+                    spawn.assert_called_once()
+                    spawn.return_value.wait.assert_called_once_with()
+                    self.assertEqual(Path(pointer.read_text(encoding="utf-8")), log)
 
     def test_linked_log_directory_refused_before_spawn(self):
         import importlib

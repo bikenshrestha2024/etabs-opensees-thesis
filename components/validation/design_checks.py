@@ -143,6 +143,14 @@ def combinations(storage=False,nonparallel=False):
     lam=.6 if storage else .3;out=[]
     for state in ('ULS','SLS'):
         def add(name,factors,clause='3.6.1',note=''):
+            """Append one combination definition (state, factors, clause, note) to the result list.
+
+            Args:
+                name: Case suffix; the limit-state prefix is added.
+                factors: Mapping of action name to signed factor.
+                clause: NBC 105:2025 clause label stored as written in the existing definitions.
+                note: Free-text scope note.
+            """
             out.append(dict(case=state+'_'+name,limit_state=state,factors=factors,clause='NBC 105:2025 '+clause,note=note))
         add('GRAVITY',{'DL':1.2,'LL':1.5})
         for action,factor in [('SNOW',1.2),('LIQUID',1.2),('EARTH',1.5)]:
@@ -524,6 +532,18 @@ def run(folder,storage=False,nonparallel=False):
                                    " Numeric drift-limit PASS withheld.")))
     input_sources={}
     def input_rows(filename):
+        """Return editable criteria rows for ``filename``, preferring the canonical output folder.
+
+        Falls back to the non-empty legacy file and never edits or discards either. The chosen path
+        (or None) is recorded in ``input_sources``.
+
+        Args:
+            filename: Criteria CSV file name looked up in both folders.
+        Returns:
+            List of row dictionaries read from the first non-empty file.
+        Raises:
+            ValueError: when either candidate path is a symbolic link.
+        """
         # Prefer actual edited canonical input; fall back to nonempty legacy
         # input, never discard/edit it or treat a header-only file as evidence.
         fresh=output/filename
@@ -682,6 +702,10 @@ def launch(parent,folder):
     ttk.Label(win,textvariable=active_path,wraplength=1150,foreground='#82501c').pack(fill='x',padx=8)
     book=ttk.Notebook(win);book.pack(fill='both',expand=True);state={'output':None}
     def refresh():
+        """Run the checks for the selected folder and rebuild one result table per report section.
+
+        Updates the path label and the summary line; errors are shown in a message box.
+        """
         try:
             report,output=run(path.get(),storage.get(),np.get());state['output']=output
             for tab in book.tabs():book.forget(tab)
@@ -700,6 +724,10 @@ def launch(parent,folder):
             summary.set(f"{report['overall']} | {len(report['tables']['Seismic drift'])} saved drift checks | {len(report['tables']['Section checks'])} section/action review rows | elapsed {report['elapsed_s']:.2f} s | Model SHA: {report['model_sha256'][:16]}. New reports are in 09_SOFTWARE_DIAGNOSTICS, NOT the legacy results folder.")
         except Exception as e:messagebox.showerror('Check inputs',str(e),parent=win)
     def open_output():
+        """Open the current report folder in the file browser, or warn when no report exists yet.
+
+        Uses ``os.startfile``; an ``OSError`` or ``AttributeError`` is shown in a message box.
+        """
         from components.inputs.output_layout import export_root_for
         target=state['output'] or design_check_locations(export_root_for(path.get()))[0]
         if not Path(target).is_dir():

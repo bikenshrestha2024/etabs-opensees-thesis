@@ -1,0 +1,17 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T16:00:15Z",
+  "baseline": "51180368146fd704f6fd956b9e8d0de7ecdaf25d",
+  "branch": "fix/20261209-launcher-recording-failures",
+  "target_folder": "launchers",
+  "review_scope": "Follow-up check of the managed launcher recording option, failure reporting and empty destination handling.",
+  "findings": [
+    "The previous managed dispatcher returned a generic publication failure code when a receipt or case manifest write failed after a child returned a distinct nonzero code. It now preserves the nonzero exit or interrupt code and prints the recording error separately. If the child succeeded and finalization fails, the dispatcher returns 1.",
+    "An empty --output-root was converted to the working directory before validation. The dispatcher now rejects it before reserving a run or starting a child. A directly specified working directory remains a valid explicit selection.",
+    "Synthetic failure tests verify that the log remains readable and that the surviving receipt or case manifest preserves the process outcome. Update both launcher guides so callers can interpret exits and locate the run files."
+  ],
+  "verification": "Three regression cases failed before the fixes. After implementation, 98 focused tests and 88 subtests passed. A CLI smoke check rejected an empty destination without writing and produced a layout-conforming diagnostics case for an explicit owner. Strict navigation and numbering passed.",
+  "physical_model_preflight": "Read-first contract checked. Dispatcher changes preserve 32 physical foundation supports, 44 wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. The checks used synthetic child processes and a solver-free folder audit."
+}

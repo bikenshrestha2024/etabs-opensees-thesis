@@ -1,0 +1,268 @@
+{
+  "schema_version": 125,
+  "active": false,
+  "assignments": {
+    "FRAME:1370": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 505925.9464010729,
+        "Cd": 734925.9360669894,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "X"
+    },
+    "FRAME:1371": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 505925.9464010729,
+        "Cd": 734925.9360669894,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "X"
+    },
+    "FRAME:1372": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 505925.9464010729,
+        "Cd": 734925.9360669894,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "X"
+    },
+    "FRAME:1373": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 505925.9464010729,
+        "Cd": 734925.9360669894,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "X"
+    },
+    "FRAME:1378": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 505925.9464010729,
+        "Cd": 734925.9360669894,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "X"
+    },
+    "FRAME:1379": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 505925.9464010729,
+        "Cd": 734925.9360669894,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "X"
+    },
+    "FRAME:1380": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 505925.9464010729,
+        "Cd": 734925.9360669894,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "X"
+    },
+    "FRAME:1381": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 505925.9464010729,
+        "Cd": 734925.9360669894,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "X"
+    },
+    "FRAME:1384": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 494539.35687986756,
+        "Cd": 658903.6202798332,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1385": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 494539.35687986756,
+        "Cd": 658903.6202798332,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1386": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 494539.35687986756,
+        "Cd": 658903.6202798332,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1387": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 494539.35687986756,
+        "Cd": 658903.6202798332,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1388": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 494539.35687986756,
+        "Cd": 658903.6202798332,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1389": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 494539.35687986756,
+        "Cd": 658903.6202798332,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1390": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 494539.35687986756,
+        "Cd": 658903.6202798332,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1391": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 494539.35687986756,
+        "Cd": 658903.6202798332,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1420": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 494539.35687986756,
+        "Cd": 658903.6202798332,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1421": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 494539.35687986756,
+        "Cd": 658903.6202798332,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1422": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 494539.35687986756,
+        "Cd": 658903.6202798332,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    },
+    "FRAME:1423": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "weight_reviewed": false,
+        "K": 494539.35687986756,
+        "Cd": 658903.6202798332,
+        "alpha": 1.0
+      },
+      "citation": "L116 Tan 2014 Cd; L115 alpha bracket; L158 series damper-brace K",
+      "status": "CANDIDATE; LITERATURE_PROCEDURE_SCREEN, linear alpha 1; not calibrated; weight review, native modal check and nonlinear confirmation pending",
+      "study_role": "CO",
+      "screen_direction": "Y"
+    }
+  },
+  "lot": "FVD",
+  "note": "FVD replaces the 20 conventional-outrigger diagonals; belt and cap trusses stay elastic. Screened linear candidates added 2026-12-10 from exported Storey 3 geometry (fvd_screening_from_model); still inactive."
+}

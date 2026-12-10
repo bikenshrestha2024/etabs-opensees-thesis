@@ -1,0 +1,455 @@
+{
+  "schema_version": 125,
+  "active": false,
+  "assignments": {
+    "FRAME:1374": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 62177702.928269446,
+        "Cd": null,
+        "alpha": 0.5,
+        "weight_reviewed": false,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L017",
+              "setup": "Malik and Kolay 2023 single damped outrigger; project-geometry sizing (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 1, 4, 5, 7; conclusion 3; diagonal projection per Korkmaz 2026 (L010)",
+              "use": "Diagonal X-brace FVD at outrigger perimeter-column bay",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-10"
+        }
+      },
+      "citation": "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003",
+      "source_property": "350*350*16 SHS",
+      "status": "PROPOSED_NOT_CALIBRATED; Cd withheld: needs damper velocity amplitude omega*u0 from a linear (alpha=1) run"
+    },
+    "FRAME:1375": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 62177702.928269446,
+        "Cd": null,
+        "alpha": 0.5,
+        "weight_reviewed": false,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L017",
+              "setup": "Malik and Kolay 2023 single damped outrigger; project-geometry sizing (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 1, 4, 5, 7; conclusion 3; diagonal projection per Korkmaz 2026 (L010)",
+              "use": "Diagonal X-brace FVD at outrigger perimeter-column bay",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-10"
+        }
+      },
+      "citation": "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003",
+      "source_property": "350*350*16 SHS",
+      "status": "PROPOSED_NOT_CALIBRATED; Cd withheld: needs damper velocity amplitude omega*u0 from a linear (alpha=1) run"
+    },
+    "FRAME:1382": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 62177702.928269446,
+        "Cd": null,
+        "alpha": 0.5,
+        "weight_reviewed": false,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L017",
+              "setup": "Malik and Kolay 2023 single damped outrigger; project-geometry sizing (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 1, 4, 5, 7; conclusion 3; diagonal projection per Korkmaz 2026 (L010)",
+              "use": "Diagonal X-brace FVD at outrigger perimeter-column bay",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-10"
+        }
+      },
+      "citation": "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003",
+      "source_property": "350*350*16 SHS",
+      "status": "PROPOSED_NOT_CALIBRATED; Cd withheld: needs damper velocity amplitude omega*u0 from a linear (alpha=1) run"
+    },
+    "FRAME:1383": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 62177702.928269446,
+        "Cd": null,
+        "alpha": 0.5,
+        "weight_reviewed": false,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L017",
+              "setup": "Malik and Kolay 2023 single damped outrigger; project-geometry sizing (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 1, 4, 5, 7; conclusion 3; diagonal projection per Korkmaz 2026 (L010)",
+              "use": "Diagonal X-brace FVD at outrigger perimeter-column bay",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-10"
+        }
+      },
+      "citation": "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003",
+      "source_property": "350*350*16 SHS",
+      "status": "PROPOSED_NOT_CALIBRATED; Cd withheld: needs damper velocity amplitude omega*u0 from a linear (alpha=1) run"
+    },
+    "FRAME:1368": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 62177702.928269446,
+        "Cd": null,
+        "alpha": 0.5,
+        "weight_reviewed": false,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L017",
+              "setup": "Malik and Kolay 2023 single damped outrigger; project-geometry sizing (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 1, 4, 5, 7; conclusion 3; diagonal projection per Korkmaz 2026 (L010)",
+              "use": "Diagonal X-brace FVD at outrigger perimeter-column bay",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-10"
+        }
+      },
+      "citation": "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003",
+      "source_property": "350*350*16 SHS",
+      "status": "PROPOSED_NOT_CALIBRATED; Cd withheld: needs damper velocity amplitude omega*u0 from a linear (alpha=1) run"
+    },
+    "FRAME:1369": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 62177702.928269446,
+        "Cd": null,
+        "alpha": 0.5,
+        "weight_reviewed": false,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L017",
+              "setup": "Malik and Kolay 2023 single damped outrigger; project-geometry sizing (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 1, 4, 5, 7; conclusion 3; diagonal projection per Korkmaz 2026 (L010)",
+              "use": "Diagonal X-brace FVD at outrigger perimeter-column bay",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-10"
+        }
+      },
+      "citation": "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003",
+      "source_property": "350*350*16 SHS",
+      "status": "PROPOSED_NOT_CALIBRATED; Cd withheld: needs damper velocity amplitude omega*u0 from a linear (alpha=1) run"
+    },
+    "FRAME:1376": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 62177702.928269446,
+        "Cd": null,
+        "alpha": 0.5,
+        "weight_reviewed": false,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L017",
+              "setup": "Malik and Kolay 2023 single damped outrigger; project-geometry sizing (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 1, 4, 5, 7; conclusion 3; diagonal projection per Korkmaz 2026 (L010)",
+              "use": "Diagonal X-brace FVD at outrigger perimeter-column bay",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-10"
+        }
+      },
+      "citation": "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003",
+      "source_property": "350*350*16 SHS",
+      "status": "PROPOSED_NOT_CALIBRATED; Cd withheld: needs damper velocity amplitude omega*u0 from a linear (alpha=1) run"
+    },
+    "FRAME:1377": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 62177702.928269446,
+        "Cd": null,
+        "alpha": 0.5,
+        "weight_reviewed": false,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L017",
+              "setup": "Malik and Kolay 2023 single damped outrigger; project-geometry sizing (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 1, 4, 5, 7; conclusion 3; diagonal projection per Korkmaz 2026 (L010)",
+              "use": "Diagonal X-brace FVD at outrigger perimeter-column bay",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-10"
+        }
+      },
+      "citation": "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003",
+      "source_property": "350*350*16 SHS",
+      "status": "PROPOSED_NOT_CALIBRATED; Cd withheld: needs damper velocity amplitude omega*u0 from a linear (alpha=1) run"
+    },
+    "FRAME:1314": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 7461324.351392337,
+        "Cd": null,
+        "alpha": 0.5,
+        "weight_reviewed": false,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L017",
+              "setup": "Malik and Kolay 2023 single damped outrigger; project-geometry sizing (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 1, 4, 5, 7; conclusion 3; diagonal projection per Korkmaz 2026 (L010)",
+              "use": "Diagonal X-brace FVD at outrigger perimeter-column bay",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-10"
+        }
+      },
+      "citation": "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003",
+      "source_property": "350*350*16 SHS",
+      "status": "PROPOSED_NOT_CALIBRATED; Cd withheld: needs damper velocity amplitude omega*u0 from a linear (alpha=1) run"
+    },
+    "FRAME:1315": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 7461324.351392337,
+        "Cd": null,
+        "alpha": 0.5,
+        "weight_reviewed": false,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L017",
+              "setup": "Malik and Kolay 2023 single damped outrigger; project-geometry sizing (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 1, 4, 5, 7; conclusion 3; diagonal projection per Korkmaz 2026 (L010)",
+              "use": "Diagonal X-brace FVD at outrigger perimeter-column bay",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-10"
+        }
+      },
+      "citation": "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003",
+      "source_property": "350*350*16 SHS",
+      "status": "PROPOSED_NOT_CALIBRATED; Cd withheld: needs damper velocity amplitude omega*u0 from a linear (alpha=1) run"
+    },
+    "FRAME:1322": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 7461324.351392337,
+        "Cd": null,
+        "alpha": 0.5,
+        "weight_reviewed": false,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L017",
+              "setup": "Malik and Kolay 2023 single damped outrigger; project-geometry sizing (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 1, 4, 5, 7; conclusion 3; diagonal projection per Korkmaz 2026 (L010)",
+              "use": "Diagonal X-brace FVD at outrigger perimeter-column bay",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-10"
+        }
+      },
+      "citation": "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003",
+      "source_property": "350*350*16 SHS",
+      "status": "PROPOSED_NOT_CALIBRATED; Cd withheld: needs damper velocity amplitude omega*u0 from a linear (alpha=1) run"
+    },
+    "FRAME:1323": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 7461324.351392337,
+        "Cd": null,
+        "alpha": 0.5,
+        "weight_reviewed": false,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L017",
+              "setup": "Malik and Kolay 2023 single damped outrigger; project-geometry sizing (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 1, 4, 5, 7; conclusion 3; diagonal projection per Korkmaz 2026 (L010)",
+              "use": "Diagonal X-brace FVD at outrigger perimeter-column bay",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-10"
+        }
+      },
+      "citation": "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003",
+      "source_property": "350*350*16 SHS",
+      "status": "PROPOSED_NOT_CALIBRATED; Cd withheld: needs damper velocity amplitude omega*u0 from a linear (alpha=1) run"
+    },
+    "FRAME:1308": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 7461324.351392337,
+        "Cd": null,
+        "alpha": 0.5,
+        "weight_reviewed": false,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L017",
+              "setup": "Malik and Kolay 2023 single damped outrigger; project-geometry sizing (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 1, 4, 5, 7; conclusion 3; diagonal projection per Korkmaz 2026 (L010)",
+              "use": "Diagonal X-brace FVD at outrigger perimeter-column bay",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-10"
+        }
+      },
+      "citation": "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003",
+      "source_property": "350*350*16 SHS",
+      "status": "PROPOSED_NOT_CALIBRATED; Cd withheld: needs damper velocity amplitude omega*u0 from a linear (alpha=1) run"
+    },
+    "FRAME:1309": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 7461324.351392337,
+        "Cd": null,
+        "alpha": 0.5,
+        "weight_reviewed": false,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L017",
+              "setup": "Malik and Kolay 2023 single damped outrigger; project-geometry sizing (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 1, 4, 5, 7; conclusion 3; diagonal projection per Korkmaz 2026 (L010)",
+              "use": "Diagonal X-brace FVD at outrigger perimeter-column bay",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-10"
+        }
+      },
+      "citation": "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003",
+      "source_property": "350*350*16 SHS",
+      "status": "PROPOSED_NOT_CALIBRATED; Cd withheld: needs damper velocity amplitude omega*u0 from a linear (alpha=1) run"
+    },
+    "FRAME:1316": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 7461324.351392337,
+        "Cd": null,
+        "alpha": 0.5,
+        "weight_reviewed": false,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L017",
+              "setup": "Malik and Kolay 2023 single damped outrigger; project-geometry sizing (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 1, 4, 5, 7; conclusion 3; diagonal projection per Korkmaz 2026 (L010)",
+              "use": "Diagonal X-brace FVD at outrigger perimeter-column bay",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-10"
+        }
+      },
+      "citation": "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003",
+      "source_property": "350*350*16 SHS",
+      "status": "PROPOSED_NOT_CALIBRATED; Cd withheld: needs damper velocity amplitude omega*u0 from a linear (alpha=1) run"
+    },
+    "FRAME:1317": {
+      "target": "FVD_MAXWELL",
+      "parameters": {
+        "K": 7461324.351392337,
+        "Cd": null,
+        "alpha": 0.5,
+        "weight_reviewed": false,
+        "source_provenance": {
+          "groups": [
+            {
+              "source": "L017",
+              "setup": "Malik and Kolay 2023 single damped outrigger; project-geometry sizing (DERIVED_FROM_PUBLISHED)",
+              "locator": "Eqs. 1, 4, 5, 7; conclusion 3; diagonal projection per Korkmaz 2026 (L010)",
+              "use": "Diagonal X-brace FVD at outrigger perimeter-column bay",
+              "parameters": [
+                "K",
+                "Cd",
+                "alpha"
+              ]
+            }
+          ],
+          "reviewed_on": "2026-12-10"
+        }
+      },
+      "citation": "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003",
+      "source_property": "350*350*16 SHS",
+      "status": "PROPOSED_NOT_CALIBRATED; Cd withheld: needs damper velocity amplitude omega*u0 from a linear (alpha=1) run"
+    }
+  },
+  "note": "PROPOSED by fvd_outrigger_integration; inactive; not a calibration; review before copying over anything."
+}

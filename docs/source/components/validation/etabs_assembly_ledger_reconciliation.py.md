@@ -19,3 +19,9 @@ A ledger that equals ETABS dead plus 0.3 x ETABS live is the seismic profile, no
 - **Recorded in `beam_end_offsets`.** `gamma_kN_m3_used` (sorted set of gammas over the ends counted at a column joint) and `ends_using_fallback_unit_weight` (how many of those ends used the fallback). These are optional keys added to the existing `ETABS_ASSEMBLY_LEDGER_RECONCILIATION_V1` schema; the committed evidence JSON predates them and does not carry them until regenerated from the private workbooks.
 - **Finding text.** `DEAD_GAP_EXPLAINED_BY_BEAM_END_OFFSETS` states only that the dead gap numerically equals the weight of beam length inside column-joint end offsets; the native ETABS Self Weight Option is not verified. The committed evidence JSON still carries the older wording until regenerated.
 - **Live ratio.** If the ETABS Live total is zero, missing or not finite, `ledger_vs_etabs` and `reconcile` raise `ValueError` (`NOT_COMPUTABLE`); NaN is never written to the report.
+
+## 2026-12-01 — docstring and citation pass
+
+Added docstrings to 3 previously undocumented definitions.
+Documentation only; behaviour unchanged (AST identical with docstrings stripped).
+Limitation: Private helpers only; the reconciliation is reference evidence, not engineering acceptance.

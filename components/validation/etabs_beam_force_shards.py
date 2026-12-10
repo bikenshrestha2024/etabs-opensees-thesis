@@ -22,10 +22,24 @@ _VALUES = ("P", "V2", "V3", "T", "M2", "M3")
 
 
 def _digest(parts) -> int:
+    """Return a 64-bit integer hash of text parts joined with the unit separator.
+
+    Args:
+        parts: Iterable of strings.
+    Returns:
+        Non-negative integer from an 8-byte BLAKE2b digest, used to compare row keys and values.
+    """
     return int.from_bytes(hashlib.blake2b("\x1f".join(parts).encode(), digest_size=8).digest(), "big")
 
 
 def _text(value) -> str:
+    """Return a cell value as text, with ``None`` as empty and integral floats without decimals.
+
+    Args:
+        value: Cell value.
+    Returns:
+        String form used when building row keys.
+    """
     if value is None:
         return ""
     if isinstance(value, float) and value.is_integer():

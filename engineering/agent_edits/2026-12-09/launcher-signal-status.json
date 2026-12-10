@@ -1,0 +1,17 @@
+{
+  "editor": "OpenAI Codex",
+  "model": "GPT-6",
+  "recorded_at_utc": "2026-12-09T16:23:58Z",
+  "baseline": "ae3493bde0867d29404b8477759b49fc1da832b4",
+  "branch": "fix/20261209-launcher-signal-status",
+  "target_folder": "launchers",
+  "review_scope": "POSIX termination status in the compatibility launcher and its managed process diagnostics.",
+  "findings": [
+    "A synthetic launcher terminated by SIGTERM reproduced shell status 241 with or without recording. The managed receipt said EXITED and the case manifest described a negative return code as an ordinary exit.",
+    "Both dispatch paths now map the subprocess signal status to 128 plus the signal number for shell callers. The managed receipt records SIGNALED and retains the raw negative status. The existing case manifest records FAILED with the signal number and the existing log retains progress.",
+    "Shell scripts can use the conventional signal exit code, while receipt readers can distinguish signal termination from a child explicitly exiting with the same numeric code. The launcher guide and source guide describe both values."
+  ],
+  "verification": "The POSIX subprocess regression failed on the baseline in both CLI modes and in receipt classification. The focused suite passed 101 tests and 176 subtests after the repair. Strict repository navigation and numbering passed.",
+  "physical_model_preflight": "Read-first contract checked. The software change preserves 32 physical foundation supports, 44 wall mesh points, full 1.0D + 1.0L gravity and separate NBC 105:2025 Table 5-1 seismic weight.",
+  "native_acceptance": "NOT_VERIFIED. Verification used synthetic Python launcher processes and software-level layout checks."
+}

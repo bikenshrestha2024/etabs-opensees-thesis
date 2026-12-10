@@ -215,6 +215,13 @@ def table_data_identity(rows_a, rows_b):
     """[REF docs/source/components/validation/etabs_lot_consistency.py.md]
     True when two tables hold the same multiset of data rows (worksheet_row ignored)."""
     def bag(rows):
+        """Count data rows as a multiset, ignoring the ``worksheet_row`` field.
+
+        Args:
+            rows: Iterable of row dicts.
+        Returns:
+            ``Counter`` keyed by the tuple of the remaining field values.
+        """
         return Counter(tuple(v for k, v in row.items() if k != "worksheet_row") for row in rows)
     a, b = bag(rows_a), bag(rows_b)
     return {"rows_a": sum(a.values()), "rows_b": sum(b.values()), "identical": a == b}
@@ -258,10 +265,27 @@ class AnalysisReferenceRows:
     """
 
     def __init__(self, report, database):
+        """Store the manifest and the path of the SQLite row store.
+
+        Args:
+            report: Manifest returned by ``read_analysis_reference`` (or its saved JSON).
+            database: SQLite file named in ``report['row_storage']``.
+        """
         self.analysis = report
         self.database = Path(database)
 
     def rows(self, table, *, case=None):
+        """Yield the stored rows of one reference table, optionally for one output case.
+
+        Args:
+            table: Table name present in the manifest.
+            case: Optional output case; requires the table to have a case column that contains it.
+        Returns:
+            Generator of dicts keyed by the table columns, led by ``worksheet_row``, in worksheet
+            order. The database is opened read-only.
+        Raises:
+            ValueError: when the table or the requested case is absent.
+        """
         meta = self.analysis["tables"].get(table)
         if meta is None:
             raise ValueError("Reference table absent: " + str(table))
@@ -285,6 +309,13 @@ def lot_consistency_report(source, *, expected_support_tags=None, audit=None,
     findings = []
 
     def add(ident, severity, text):
+        """Append one finding with identifier, severity and text to the report findings.
+
+        Args:
+            ident: Finding identifier.
+            severity: ERROR or WARNING.
+            text: Finding description.
+        """
         findings.append({"id": ident, "severity": severity, "text": text})
 
     out = {"schema": SCHEMA, "status": STATUS, "engineering_acceptance": "NOT_VERIFIED",
@@ -299,6 +330,13 @@ def lot_consistency_report(source, *, expected_support_tags=None, audit=None,
             "Zero-FZ Base joints carry moments or shear; they are not inert mesh points.")
 
     def fz(case):
+        """Return the summed vertical joint reaction FZ of one output case.
+
+        Args:
+            case: Output case name in the ``Joint Reactions`` table.
+        Returns:
+            Sum of FZ over all rows in the unit of the source table (kN for the ETABS export used).
+        """
         return sum(_f(r["FZ"]) for r in source.rows("Joint Reactions", case=case))
     dead, live = fz("Dead"), fz("Live")
     roof = fz("Roof Live") if "Roof Live" in tables["Joint Reactions"]["case_row_counts"] else 0.0

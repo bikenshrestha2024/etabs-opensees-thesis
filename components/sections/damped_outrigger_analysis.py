@@ -256,3 +256,144 @@ def smith2007_total_response(mean: float, gust: float, dynamic: float) -> tuple:
     quasi-static = mean +/- gust (Section 4.3). Returns (upper, lower) for the total response. [REF L001 Section 4.3]"""
     r = math.sqrt(gust * gust + dynamic * dynamic)
     return mean + r, mean - r
+
+
+# ------------------------------------------------------------------ L116 Tan et al. 2014: damper in series with perimeter columns
+def tan2014_f(lam: complex, c: float, p: float, alpha_pos: float) -> complex:
+    """Left side of Eq. 29: cantilever core with a damper in series with the perimeter columns at height ratio alpha_pos.
+    c = Cd r^2/(L sqrt(m EI)), p = EI/(2 Ec Ac r^2). c = 0 gives cosh(l) cos(l) + 1 = 0. [REF L116 Eq. 29, Eqs. 11-12]"""
+    l, a = complex(lam), float(alpha_pos)
+    b = l - a * l
+    s, co, sh, ch = cmath.sin, cmath.cos, cmath.sinh, cmath.cosh
+    g = co(l) * ch(l) + 1
+    t1 = (co(a * l) * sh(a * l) + s(a * l) * ch(a * l)) * (1 + co(b) * ch(b))
+    t2 = (co(b) * sh(b) + s(b) * ch(b)) * (1 - co(a * l) * ch(a * l))
+    return 1j * c * l * (t1 - t2 + 2 * p * a * l * g) + g
+
+
+def _newton(f, z: complex, iters: int = 80) -> complex:
+    for _ in range(iters):
+        h = 1e-7 * (1 + abs(z))
+        dz = f(z) / ((f(z + h) - f(z - h)) / (2 * h))
+        z -= dz
+        if abs(dz) < 1e-13:
+            return z
+    raise RuntimeError("Eq. 29 root did not converge")
+
+
+def tan2014_mode(c: float, p: float, alpha_pos: float, mode: int = 1, guess: complex | None = None) -> dict:
+    """Complex frequency of one mode: lam (root of Eq. 29), zeta = -Re(i w)/|i w| (Eqs. 32-34) with w = lam^2. [REF L116 Eqs. 32-34]"""
+    if not 0.0 < alpha_pos < 1.0:
+        raise ValueError("alpha_pos must lie between 0 and 1")
+    z0 = guess if guess is not None else complex((1.8751, 4.6941, 7.8548)[mode - 1], 0.0)
+    lam = _newton(lambda z: tan2014_f(z, c, p, alpha_pos), z0)
+    iw = 1j * lam ** 2
+    return {"lam": lam, "zeta": -iw.real / abs(iw), "omega_n_scaled": abs(iw)}
+
+
+def tan2014_optimum(p: float, alpha_pos: float, mode: int = 1, c_max: float = 1.0, step: float = 0.01) -> dict:
+    """Damping coefficient c that maximises the modal damping ratio: grid scan with continuation, then golden-section refinement.
+    Reproduces the printed first-mode optima of Table 2 (position 0.51). [REF L116 Sect. 5.3, Table 2]"""
+    if not 0.0 < alpha_pos < 1.0:
+        raise ValueError("alpha_pos must lie between 0 and 1")
+    z, rows = None, []
+    for k in range(1, int(round(c_max / step)) + 1):
+        c = k * step
+        try:
+            r = tan2014_mode(c, p, alpha_pos, mode, z)
+        except RuntimeError:
+            continue
+        z = r["lam"]
+        rows.append((c, r["zeta"], r["lam"]))
+    if not rows:
+        raise RuntimeError("no converged damping values")
+    i = max(range(len(rows)), key=lambda j: rows[j][1])
+    lo, hi = rows[max(i - 1, 0)][0], rows[min(i + 1, len(rows) - 1)][0]
+    guess = rows[i][2]  # continuation: refine on the same root branch
+    f = lambda c: tan2014_mode(c, p, alpha_pos, mode, guess)["zeta"]
+    g = (math.sqrt(5) - 1) / 2
+    a, b = lo, hi
+    for _ in range(60):
+        x1, x2 = b - g * (b - a), a + g * (b - a)
+        if f(x1) > f(x2):
+            b = x2
+        else:
+            a = x1
+    c_opt = 0.5 * (a + b)
+    return {"c_opt": c_opt, "zeta_max": f(c_opt), "mode": mode, "p": p, "alpha_pos": alpha_pos}
+
+
+def tan2014_p(EI: float, Ec: float, Ac: float, r: float) -> float:
+    """Core-to-column stiffness ratio p = EI/(2 Ec Ac r^2). [REF L116 Eq. 12]"""
+    return EI / (2.0 * Ec * Ac * r ** 2)
+
+
+def tan2014_cd_from_c(c: float, L: float, m: float, EI: float, r: float) -> float:
+    """Physical damper coefficient from the non-dimensional one: Cd = c L sqrt(m EI)/r^2 (consistent units; m per unit height). [REF L116 Eq. 11]"""
+    return c * L * math.sqrt(m * EI) / r ** 2
+
+
+def tan2014_c_from_cd(Cd: float, L: float, m: float, EI: float, r: float) -> float:
+    """Inverse of tan2014_cd_from_c. [REF L116 Eq. 11]"""
+    return Cd * r ** 2 / (L * math.sqrt(m * EI))
+
+
+def tan2014_tune_cd(*, L: float, m: float, EI: float, Ec: float, Ac: float, r: float, alpha_pos: float, mode: int = 1, c_max: float = 1.0) -> dict:
+    """Linear-damper Cd that maximises first-mode damping for the given core, columns and outrigger position (Tan et al. 2014).
+    Inputs must come from the exported model (core EI, mass per height, column EA, outrigger arm). c_max bounds the search; a result equal to c_max means the optimum lies beyond it. [REF L116 Eqs. 11-12, 29]"""
+    for name, val in (("L", L), ("m", m), ("EI", EI), ("Ec", Ec), ("Ac", Ac), ("r", r)):
+        if not (math.isfinite(val) and val > 0):
+            raise ValueError(f"{name} must be a positive finite number")
+    p = tan2014_p(EI, Ec, Ac, r)
+    opt = tan2014_optimum(p, alpha_pos, mode, c_max=c_max)
+    return {"p": p, "c_opt": opt["c_opt"], "zeta_max": opt["zeta_max"], "Cd_opt": tan2014_cd_from_c(opt["c_opt"], L, m, EI, r), "mode": mode, "alpha_pos": alpha_pos}
+
+
+def equivalent_linear_cd(Cd: float, alpha: float, omega: float, u0: float) -> float:
+    """Energy-equivalent linear coefficient of F = Cd |v|^alpha sgn(v) under harmonic motion of amplitude u0 at omega:
+    Ceq = 2^(2+alpha) Gamma(1+alpha/2)^2 / (pi Gamma(2+alpha)) * Cd (omega u0)^(alpha-1). Mathematical identity, equals Cd for alpha = 1. [REF derivation: harmonic cycle energy, no source value; docs/source/components/sections/damped_outrigger_analysis.py.md]"""
+    if not 0 < alpha <= 1 or omega <= 0 or u0 <= 0:
+        raise ValueError("need 0 < alpha <= 1, omega > 0, u0 > 0")
+    lam = 2.0 ** (2 + alpha) * math.gamma(1 + alpha / 2) ** 2 / math.gamma(2 + alpha)
+    return lam / math.pi * Cd * (omega * u0) ** (alpha - 1)
+
+
+def fvd_setup_from_literature(*, alpha: float, L: float, m: float, EI: float, Ec: float, Ac: float, r: float,
+                              alpha_pos: float, omega: float, device_amplitude: float, brace_stiffness: float,
+                              mode: int = 1) -> dict:
+    """Assemble the FVD parameters of a damped outrigger from published procedures, in consistent kN, m, s units.
+
+    Chain (no new source values; every input comes from the exported or native model):
+      1. exponent alpha must lie in the thesis bracket 0.3 to 1.0 [REF L115];
+      2. linear Cd that maximises first-mode damping for the core, columns and outrigger position [REF L116 Tan et al. 2014, Eq. 11, 12, 29];
+      3. nonlinear Cd of exponent alpha that dissipates the same energy per harmonic cycle at device amplitude u0 and frequency omega
+         (equivalent_linear_cd, a mathematical identity);
+      4. ViscousDamper K = rho * Cd, with rho from the series damper-brace rule of [REF L158 Eq. 12-15] and the brace axial stiffness kb = Es Ab / Lb.
+    L158 sets the total elongation u_tot of Eq. 15 from an assumption of Pollini et al. that is not reproduced here; this function takes
+    u_tot equal to the damper-brace amplitude u0 (ruling: keq = force / total deformation at the design amplitude).
+    Returns the ``material_kwargs`` for devices.define_fvd_material, the peak force and stroke implied by the harmonic amplitude, and a
+    comparison with the Yang et al. 2021 limit (alpha 0.3 only). Status stays a procedure result: the amplitude, frequency and brace
+    stiffness must come from the native modal and nonlinear runs, and capacity, stroke and temperature limits are not checked here.
+    """
+    from components.sections import devices as _dev
+    from components.sections import modelling_validation_literature as _ml
+    if not _ml.alpha_in_fvd_bracket(alpha):
+        raise ValueError("alpha must lie in the thesis FVD bracket 0.3 to 1.0")
+    for name, val in (("omega", omega), ("device_amplitude", device_amplitude), ("brace_stiffness", brace_stiffness)):
+        if not (isinstance(val, (int, float)) and math.isfinite(val) and val > 0):
+            raise ValueError(f"{name} must be a positive finite number")
+    tan = tan2014_tune_cd(L=L, m=m, EI=EI, Ec=Ec, Ac=Ac, r=r, alpha_pos=alpha_pos, mode=mode)
+    cd_lin = tan["Cd_opt"]
+    cd = cd_lin / equivalent_linear_cd(1.0, alpha, omega, device_amplitude)
+    rho = _ml.l158_rho(cd=cd, alpha=alpha, kb=brace_stiffness, omega=omega, delta_d0=device_amplitude, u_tot=device_amplitude)
+    k = rho * cd
+    v_peak = omega * device_amplitude
+    return {
+        "alpha": alpha, "Cd": cd, "K": k, "Cd_linear_kN_s_m": cd_lin, "rho": rho,
+        "tan2014": tan,
+        "peak_force_kN": cd * v_peak ** alpha, "stroke_peak_m": device_amplitude,
+        "material_kwargs": {"K": k, "Cd": cd, "alpha": alpha},
+        "yang2021_comparison": _dev.fvd_coefficient_vs_yang2021(cd / 1000.0 ** alpha, alpha),
+        "sources": ["L115", "L116", "L158"],
+        "status": "LITERATURE_PROCEDURE_RESULT; needs native modal and nonlinear inputs, capacity and stroke check pending",
+    }

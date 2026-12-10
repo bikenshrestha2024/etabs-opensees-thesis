@@ -14,9 +14,11 @@ import numpy as np
 def validated_mode_count(value, *, name="modes"):
     """Accept only a positive exact integer mode count; never truncate input.
 
-    [REF docs/source/components/shared/eigen_solver.py.md] This is an
-    input/provenance check before OpenSees or SciPy eigenanalysis, not a
+    This is an input/provenance check before OpenSees or SciPy eigenanalysis, not a
     substitute for the assembled mass/stiffness and modal-residual gates.
+
+    References:
+        [REF docs/source/components/shared/eigen_solver.py.md]
     """
     if isinstance(value, bool):
         raise ValueError(f"{name} must be a positive exact integer")
@@ -54,10 +56,11 @@ class SparseEigen:
     massless DOFs are retained (module docstring). Linear algebra runs with the
     BLAS thread pool limited to one thread.
 
+    References:
+        [REF OpenSees 'eigen' command, PythonSparse solver interface]
+
     Limitations: these are input and residual quality gates. They do not
     validate nonlinear section behaviour, ETABS equivalence or design adequacy.
-
-    [REF OpenSees 'eigen' command, PythonSparse solver interface]
     """
     def solve(self, **kw):
         n, nz, modes = kw['num_eqn'], kw['nnz'], kw['num_modes']
@@ -117,10 +120,11 @@ def solve_eigen(ops, modes, solver='PythonSparse'):
     '-fullGenLapack' is refused above 500 nodes to avoid an unsafe dense
     allocation.
 
+    References:
+        [REF OpenSees 'eigen' command]
+
     Limitations: a native call that hangs is not interrupted by this fallback;
     use process-level cancellation and timeout.
-
-    [REF OpenSees 'eigen' command]
     """
     modes=validated_mode_count(modes)
     started=time.perf_counter()
@@ -156,11 +160,13 @@ def solve_eigen(ops, modes, solver='PythonSparse'):
 def solve_eigen_until_coverage(ops, audit, *, initial=40, maximum=80, increment=20):
     """Expand a fresh domain's eigenbasis, retaining the last complete audit.
 
-    [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md]
-    [REF components/nonlinear_time_history/building_exploratory.py _initial_nonlinear_mode_audit]
-
     audit(values) must return a dict with ninety_percent_both_axes; never
     reuse elastic eigenvectors on a nonlinear domain or alter damping modes.
+
+    References:
+        [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md]
+        [REF components/nonlinear_time_history/building_exploratory.py
+             _initial_nonlinear_mode_audit]
     """
     initial=validated_mode_count(initial)
     maximum=validated_mode_count(maximum)

@@ -25,6 +25,14 @@ def _xyz(row):
 
 
 def _distance(a,b):
+    """Return the Euclidean distance between two coordinate sequences.
+
+    Args:
+        a: First coordinates (m).
+        b: Second coordinates (m).
+    Returns:
+        Distance in the unit of the inputs (m).
+    """
     return math.sqrt(sum((x-y)**2 for x,y in zip(a,b)))
 
 
@@ -477,6 +485,12 @@ def export_fixed_source_support_reactions(folder, opensees, topology, etabs=None
           "source_node_distance_m","etabs_opensees_distance_m",
           "etabs_global_z_basis"]
     def save_csv(name,rows):
+        """Write rows to a UTF-8 (BOM) CSV in the shared reaction column order.
+
+        Args:
+            name: File name inside the output folder.
+            rows: Iterable of row dictionaries; keys not in the column list are ignored.
+        """
         with (output/name).open("w",newline="",encoding="utf-8-sig") as fh:
             w=csv.DictWriter(fh,fieldnames=keys,extrasaction="ignore")
             w.writeheader();w.writerows(rows)
@@ -501,6 +515,14 @@ def export_fixed_source_support_reactions(folder, opensees, topology, etabs=None
             ("Condition","Do not assume ETABS non-restrained mesh nodes carry zero or force-point equivalence"),
         ]: ws.append(row)
         def sheet(title,records):
+            """Add a styled worksheet with the shared reaction columns for the given records.
+
+            Args:
+                title: Worksheet name.
+                records: Iterable of row dictionaries.
+            Returns:
+                The new worksheet.
+            """
             sh=wb.create_sheet(title)
             sh.append(keys)
             for row in records:

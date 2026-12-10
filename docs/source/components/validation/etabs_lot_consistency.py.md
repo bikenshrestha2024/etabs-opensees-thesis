@@ -40,3 +40,8 @@ See the evidence report. Highest-impact: export `g` is 9.80665 while the project
 In `base_reaction_equilibrium`, unpack the same six ordered, validated components from a list comprehension rather than a generator; allocate the six-entry zero vector only when a case/step first appears. Preserve source row order, finite conversion, case identity, individual force and moment additions, moment translation to the reference point, additive-step selection, envelope exclusion, residuals, and first governing case. No source data, unit conversion, support policy, or acceptance status changes.
 
 Executed local CPython 3.13.5 Linux benchmark of the transcribed complete function on 76 synthetic joints × 281 steps (21,356 joint reaction rows), 281 base rows. Seven alternating timing pairs: median 31.826 → 27.542 ms (1.156×); exact serialized reports on all pairs and 200 further seeded fixtures with reversed order, unmatched rows and mixed step types. Separate traced peaks 99,512 → 99,272 bytes, excluding input fixture. This is reference reconciliation timing, not native solver performance or the resolution of any actual ETABS/OpenSees discrepancy. Raw samples and reproducible fixture: `engineering/agent_edits/2026-12-02/reference-reaction-accumulators.json`. Production regression: `tests/test_reference_reaction_accumulators.py`; CI pending at creation.
+## 2026-12-01 — docstring and citation pass
+
+Added docstrings to 5 previously undocumented definitions.
+Documentation only; behaviour unchanged (AST identical with docstrings stripped).
+Limitation: Nested helpers and one class only; findings stay reference-only and not engineering acceptance.

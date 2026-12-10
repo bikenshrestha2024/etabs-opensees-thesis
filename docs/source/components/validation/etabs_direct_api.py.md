@@ -17,3 +17,9 @@ The project 2 saved ULS EDB yielded two response-spectrum case candidates. Both 
 ## 2026-11-22: real case/combination inventory without fabricated equivalence
 
 `discover_native_base_reactions(sap, source_edb, max_cases=250)` checks that the already-open ETABS model filename exactly equals the requested local original EDB, fingerprints its bytes, snapshots original CSI Results.Setup case/combination selections and present units, switches to kN-m-C, enumerates *actual native* case/combination names, and reads returned `BaseReact()` components. Source setup and units are restored in `finally`, including partial failures. Missing/unanalysed cases are listed in `excluded`, not replaced with zero. Raw signed reactions are independent of exact source reviewed MRSM CQC scale/response basis. The mock CSI interface is covered in `tests/test_native_etabs_and_ltha_preflight_20261122.py`; the native Windows ETABS 23 API and original analyzed EDB are **NOT TESTED** in the CI environment.
+
+## 2026-12-01 — docstring and citation pass
+
+Added docstrings to 9 previously undocumented definitions and verified [REF] tags to 5 public symbols (`connect_and_extract`, `extract_from_sap`, `fingerprint`, `mapping_template`, `validate_mapping`).
+Documentation only; behaviour unchanged (AST identical with docstrings stripped).
+Limitation: The ETABS COM paths need a live Windows ETABS session and were not run here; mapping validation checks structure only.
