@@ -33,3 +33,14 @@ The repo's verified wall-edge workflow (MESH_04/08/16 verified archives plus the
 1. Rebuild with clear-length beams if the GUI has not (it auto-prompts) and keep the native beam proof.
 2. `python -m components.gravity.native_reference_select --project "D:\Thesis Opensees\ETABS 12-10-2026"`.
 3. Produce the three verified edge archives, rerun the comparison, and send `Primary_32_ETABS_OpenSees_Reactions.csv` so the four corner residuals can be traced against subdivision.
+
+## 7. Correction and cross-reference (2026-12-10, later session turn)
+Section 4 was written without checking the earlier solved ablation in
+`docs/validation/run_findings/GRAVITY_SUPPORT_REACTIONS_AND_RAYLEIGH_20261121.md` §8 (native OpenSeesPy 3.8.0, MESH_04, 16 solves). That record already covers this residual:
+
+* The user's 2026-12-10 run (native modifiers, no rigid end zones, `ETABS_NONZERO_REACTION_DIAGNOSTIC`) reproduces the recorded X1 case: maximum 768.045 kN.
+* Adding ETABS rigid end zones alone (X3) made the maximum WORSE: 775.2 -> 1,122.7 kN (RMS 409.5 -> 567.4). Rigid zones are therefore NOT shown to be the cause; an earlier statement in this session that they were the likely cause is withdrawn.
+* The full preset `ETABS_ELASTIC_GRAVITY_COMPARISON` plus `CONTINUOUS_WALL_BASE_FIXED` with linear-edge lumping (X8) gives maximum 911.4 kN, RMS 502.1 kN. The gap is reduced from 3,041 kN (legacy), not closed.
+* ETABS does not mesh straight walls (`Wall Auto Mesh` = Default x 375); the 1 m wall mesh setting does not apply. Remaining candidates there: single-element Shell-Thin walls versus a conforming MITC4 mesh, and outrigger/belt-truss load transfer (needs ETABS brace axial forces and storey-1 pier P for 1. DL + LL).
+
+Section 4 items 1 and 2 are superseded by that record. Run recipe: finding §8.8 (rebuild with `--comparison-preset ETABS_ELASTIC_GRAVITY_COMPARISON`, then `tools/etabs_comparison_ablation.py`). The rigid end-zone switch already exists (`components/model/rigid_end_zones.py`); no new switch was written.

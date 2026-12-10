@@ -50,3 +50,6 @@ Use only the registered SHA256-matched A/B pair. Report solver convergence, ETAB
 ## Open items
 * `brace_lot_plan` already has its own FVD lot (20 CO diagonals, Tan 2014 sizing). This proposal is a separate Malik-sized variant on 16 of them; never mix both in one run (`check-lot` enforces it). Run them as two separate runs and compare.
 * alpha range 0.4-0.6 is not in `verified_source_values` yet; storeys 3 and 25 are outside the paper's eta 0.6-0.9; rigid-outrigger assumption; rho_c reading unverified.
+
+## Damper values: literature only (user decision 2026-12-10)
+The ETABS model's own damper definitions (`FVD`: KE 0 / NL 533000 kN/m, C 2800, exponent 0.3; `FVD1 Single Vane 1.8 * 2.1`: 23500 kN/m, 800, 0.5) are NOT a source for these runs. Run R1 uses the Tan 2014 lot (L116, `brace_lot_plan`), R2 the Malik and Kolay 2023 variant; Cd, K and alpha come from the cited papers and the damper-velocity step, never from the ETABS table. The ETABS values may be cited only as a model-description note.
