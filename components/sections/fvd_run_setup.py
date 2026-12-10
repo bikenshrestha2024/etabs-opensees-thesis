@@ -40,6 +40,7 @@ def check_lot_conflict(proposal: dict, run_overrides: dict) -> dict:
 
     Raises ValueError if the run's overrides already hold any device assignment from a different source or on a frame this proposal also
     assigns. Returns a small summary when the run folder holds no other device assignments (or only identical frames from this proposal).
+    [REF docs/source/components/sections/fvd_run_setup.py.md]
     """
     mine = set(proposal["assignments"])
     other = {}
@@ -59,6 +60,7 @@ def check_roles_in_candidates(proposal: dict, candidates_csv) -> dict:
 
     That CSV (columns source_etabs_object, proposed_role, ...) is produced for the transferred model; this proposal's own role sheet is NOT
     a valid candidate file. Raises ValueError for a missing frame or one not labelled CO.
+    [REF docs/source/components/sections/fvd_run_setup.py.md]
     """
     with open(candidates_csv, encoding="utf-8-sig", newline="") as f:
         rows = {r["source_etabs_object"]: r["proposed_role"] for r in csv.DictReader(f)}
@@ -73,6 +75,7 @@ def finalize(proposal: dict, cd_per_diagonal: float, reviewer: str, review_note:
 
     Only call this after a named human has reviewed the sizing; ``reviewer`` and ``review_note`` are required and stored in the provenance.
     Every assignment is checked with ``mapping_audit.validate_device`` under strict single-source mode, so a mixed or incomplete one is refused.
+    [REF docs/source/components/sections/fvd_run_setup.py.md]
     """
     if not reviewer.strip() or not review_note.strip():
         raise ValueError("a named reviewer and a review note are required")
@@ -103,6 +106,7 @@ def finalize(proposal: dict, cd_per_diagonal: float, reviewer: str, review_note:
 
 
 def main(argv=None):
+    """[REF docs/source/components/sections/fvd_run_setup.py.md]"""
     import argparse
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)

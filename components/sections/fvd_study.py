@@ -20,6 +20,7 @@ ELEVATION_STEP_NOTE = "storey elevation / H"
 
 
 def sha256(path) -> str:
+    """[REF docs/source/components/sections/fvd_study.py.md]"""
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for block in iter(lambda: f.read(1 << 20), b""):
@@ -33,6 +34,7 @@ def eta_levels(top_elevations_m: dict, height_m: float, lo: float = 0.6, hi: flo
 
 
 def load_study(path) -> dict:
+    """[REF docs/source/components/sections/fvd_study.py.md]"""
     study = json.loads(Path(path).read_text(encoding="utf-8"))
     ids = [r["id"] for r in study["runs"]]
     if len(set(ids)) != len(ids):
@@ -45,12 +47,13 @@ def load_study(path) -> dict:
 
 
 def load_ledger(path) -> dict:
+    """[REF docs/source/components/sections/fvd_study.py.md]"""
     p = Path(path)
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"runs": {}}
 
 
 def record_run(ledger_path, study: dict, run_id: str, response_zip, note: str = "") -> dict:
-    """Record a COMPLETED run: store its response package path and SHA256. Refuses an unknown run, a missing zip, or a rerecord."""
+    """Record a COMPLETED run: store its response package path and SHA256. Refuses an unknown run, a missing zip, or a rerecord. [REF docs/source/components/sections/fvd_study.py.md]"""
     if run_id not in {r["id"] for r in study["runs"]}:
         raise ValueError(f"unknown run {run_id}")
     zp = Path(response_zip)
@@ -65,7 +68,7 @@ def record_run(ledger_path, study: dict, run_id: str, response_zip, note: str = 
 
 
 def check_order(study: dict, ledger: dict, run_id: str) -> dict:
-    """Refuse to start ``run_id`` unless every run it requires is recorded and its package file still has the recorded SHA256."""
+    """Refuse to start ``run_id`` unless every run it requires is recorded and its package file still has the recorded SHA256. [REF docs/source/components/sections/fvd_study.py.md]"""
     run = next((r for r in study["runs"] if r["id"] == run_id), None)
     if run is None:
         raise ValueError(f"unknown run {run_id}")
@@ -81,7 +84,7 @@ def check_order(study: dict, ledger: dict, run_id: str) -> dict:
 
 
 def check_single_lot(run: dict, run_overrides: dict) -> dict:
-    """The run folder's overrides may hold only this run's lot: every FRAME assignment must carry the run's citation tag and no other device lot."""
+    """The run folder's overrides may hold only this run's lot: every FRAME assignment must carry the run's citation tag and no other device lot. [REF docs/source/components/sections/fvd_study.py.md]"""
     tag = run["citation_contains"]
     bad = {k: s.get("citation", "") for k, s in run_overrides.get("assignments", {}).items()
            if str(s.get("target", "")).startswith(("FVD", "BRB")) and tag not in s.get("citation", "")}
@@ -97,6 +100,7 @@ def diff_tables(csv_a, csv_b, key_cols: list, value_cols: list = None) -> list:
     """Row-wise ratio B/A of numeric columns for rows sharing the key columns. A comparison of numbers, not a pass/fail.
 
     Rows present in only one table are reported with ``missing_in``. A zero or non-numeric A value gives ratio None.
+    [REF docs/source/components/sections/fvd_study.py.md]
     """
     def read(p):
         with open(p, encoding="utf-8-sig", newline="") as f:
@@ -120,6 +124,7 @@ def diff_tables(csv_a, csv_b, key_cols: list, value_cols: list = None) -> list:
 
 
 def main(argv=None):
+    """[REF docs/source/components/sections/fvd_study.py.md]"""
     import argparse
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)

@@ -18,11 +18,14 @@ import math
 from collections import defaultdict
 from pathlib import Path
 
+from components.nbc105.constants import GRAVITY_M_S2
+
 PAPER = "Malik and Kolay 2023, Struct. Des. Tall Spec. Build. 32(7), doi:10.1002/tal.2003"
 KD_OVER_KC = 10.0  # [REF L017 Sec. 2.2] Kd = 10 Kc
 
 
 def sha256(path) -> str:
+    """[REF docs/source/components/sections/fvd_outrigger_integration.py.md]"""
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for block in iter(lambda: f.read(1 << 20), b""):
@@ -31,7 +34,7 @@ def sha256(path) -> str:
 
 
 def diagonal_cosine_to_vertical(dx: float, dy: float, dz: float) -> float:
-    """cos(phi) between a brace axis and the vertical; rise / length. phi = 0 is a vertical damper (the paper's case)."""
+    """cos(phi) between a brace axis and the vertical; rise / length. phi = 0 is a vertical damper (the paper's case). [REF docs/source/components/sections/fvd_outrigger_integration.py.md]"""
     length = math.sqrt(dx * dx + dy * dy + dz * dz)
     if not math.isfinite(length) or length <= 0.0:
         raise ValueError("brace has zero or nonfinite length")
@@ -50,13 +53,14 @@ def diagonal_cd(c_vertical_equivalent: float, alpha: float, cos_phi: float, n_pa
 
 
 def diagonal_k(k_vertical_equivalent: float, cos_phi: float, n_parallel: int) -> float:
-    """Axial K of each diagonal so that n of them give the vertical stiffness K_v: K = K_v / (n cos^2 phi)."""
+    """Axial K of each diagonal so that n of them give the vertical stiffness K_v: K = K_v / (n cos^2 phi). [REF docs/source/components/sections/fvd_outrigger_integration.py.md]"""
     if not 0.0 < cos_phi <= 1.0 or n_parallel < 1:
         raise ValueError("need 0 < cos_phi <= 1 and n_parallel >= 1")
     return float(k_vertical_equivalent) / (n_parallel * cos_phi ** 2)
 
 
 def read_rows(path):
+    """[REF docs/source/components/sections/fvd_outrigger_integration.py.md]"""
     with open(path, encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f))
 
@@ -66,6 +70,7 @@ def core_inertia_from_mesh(elements, nodes, thickness_m: float, heights_m):
 
     One horizontal slice at each given height; shells that are absent at that height (openings) are absent from the slice.
     Returns (mean I, min I, max I, mean area, centroid x list). Uncracked; no stiffness modifier applied.
+    [REF docs/source/components/sections/fvd_outrigger_integration.py.md]
     """
     shells = []
     for e in elements:
@@ -96,7 +101,7 @@ def core_inertia_from_mesh(elements, nodes, thickness_m: float, heights_m):
 
 
 def build(export_folder, levels, alpha, chi1, thickness_m=None, damper_velocity_m_s=None, repo_root=None):
-    """Return (report, proposed_overrides) for the given export folder. No file is written here."""
+    """Return (report, proposed_overrides) for the given export folder. No file is written here. [REF docs/source/components/sections/fvd_outrigger_integration.py.md]"""
     import sys
     if repo_root:
         sys.path.insert(0, str(repo_root))
@@ -128,7 +133,7 @@ def build(export_folder, levels, alpha, chi1, thickness_m=None, damper_velocity_
     xc_core = sum(cents) / len(cents)
 
     weight_kN = sum(float(r["dead_load_kN"]) + 0.6 * float(r["storage_live_load_kN"]) + 0.3 * float(r["other_live_load_kN"]) for r in weights)
-    rho = weight_kN / 9.80665 / H  # t/m = kN s^2/m^2: total NBC 105 Table 5-1 mass spread over H (see limitation 3)
+    rho = weight_kN / GRAVITY_M_S2 / H  # t/m = kN s^2/m^2: total NBC 105 Table 5-1 mass spread over H (see limitation 3)
 
     columns = [e for e in elements if e["category"] == "COLUMN"]
     col_xy = {(nodes[t][0], nodes[t][1]) for e in columns for t in e["node_tags"].split(";")}
@@ -217,7 +222,7 @@ def build(export_folder, levels, alpha, chi1, thickness_m=None, damper_velocity_
 
 
 def write_new(out_dir, report, proposal, hashes):
-    """Create out_dir (must not exist) and write the proposal, report and input hashes. Refuses to overwrite anything."""
+    """Create out_dir (must not exist) and write the proposal, report and input hashes. Refuses to overwrite anything. [REF docs/source/components/sections/fvd_outrigger_integration.py.md]"""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=False)
     report = dict(report, input_sha256=hashes)
@@ -229,6 +234,7 @@ def write_new(out_dir, report, proposal, hashes):
 
 
 def main(argv=None):
+    """[REF docs/source/components/sections/fvd_outrigger_integration.py.md]"""
     import argparse
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--repo-root", required=True, type=Path)
