@@ -3,6 +3,7 @@
 [REF L122 Lak, Zahrai, Mirhosseini and Zeighami 2023 doi:10.1007/s11803-023-2209-5 Eq. 10, Table 2]
 [REF L123 Kim and Kang 2017 doi:10.1007/s13296-017-1201-1 Tables 2-4]
 [REF L124 Kavyashree, Patil and Rao 2022 doi:10.1007/s41062-021-00645-3 Eq. 13, Tables 1-2]
+[REF L172 Morales-Beltran, Turan, Dursun and Nijsse 2018 doi:10.1002/tal.1554 Sects. 3.1-3.4, Table 5]
 [REF L125 Xue, Zhang, Luo, Qi and Yan 2023 doi:10.1007/s43452-022-00574-7 Eqs. 16, 28, 30, 33, Tables 5-6]
 [REF L126 Kamgar and Rahgozar 2017 doi:10.1007/s13296-014-0172-8 Eqs. 4, 12, 15, 18, Table 1]
 [REF L127 Shayanfar, Broujerdian and Ghamari 2020 doi:10.1007/s40996-019-00246-2 verification case]
@@ -205,3 +206,31 @@ def shayanfar2020_verification_difference() -> float:
     """Relative difference of the roof displacement from the proposed equations against finite elements in the 67 m verification case (0.45 %). [REF L127]"""
     fe, eq = value("shayanfar2020.verify.fe_roof"), value("shayanfar2020.verify.eq_roof")
     return abs(eq - fe) / fe
+
+
+# ------------------------------------------------------------------ L172 Morales-Beltran et al. 2018
+def morales2018_optimum(configuration: str) -> dict:
+    """Optimum linear damped-outrigger data of the 210 m, 60-storey 2D model; Cd in kN*s/m (exponent 1), zeta absolute. [REF L172 Sects. 3.1-3.4]
+
+    configuration is single, double or combined. Reference only: the Cd belongs to that model's core and outrigger stiffness and is not transferable to the 25-storey 3D model.
+    """
+    g = lambda k, u: value("morales2018." + k, u)
+    if configuration == "single":
+        card = dict(lambda_min=g("single.lambda_min", "1"), lambda_max=g("single.lambda_max", "1"), Cd_kN_s_per_m=g("single.Cd_opt", "kN*s/m"),
+                    zeta_absolute=g("single.zeta_opt", "1"))
+    elif configuration == "double":
+        card = {"lambda": (g("double.lambda1", "1"), g("double.lambda2_max", "1")),
+                "Cd_kN_s_per_m": (g("double.Cd1", "kN*s/m"), g("double.Cd2_lambda0.8", "kN*s/m")), "zeta_absolute": g("double.zeta_opt", "1")}
+    elif configuration == "combined":
+        card = {"lambda": (g("double.lambda1", "1"), g("double.lambda2_min", "1")), "damped_level": 0.5, "fixed_level": 0.7,
+                "Cd_kN_s_per_m": g("double.Cd1", "kN*s/m"), "zeta_absolute": g("combined.zeta_opt", "1")}
+    else:
+        raise ValueError("configuration must be single, double or combined")
+    card.update(alpha=g("fvd.alpha", "1"), source="L172", reference_only=True, status="TRANSFERRED_NOT_CALIBRATED")
+    return card
+
+
+def morales2018_position_check(lambda_h: float) -> dict:
+    """Is a single damped outrigger at lambda = z / H inside the 0.7 to 0.8 band that L172 found optimum for increasing damping? [REF L172 Sect. 3.1]"""
+    lo, hi = value("morales2018.single.lambda_min", "1"), value("morales2018.single.lambda_max", "1")
+    return dict(lambda_h=float(lambda_h), band=(lo, hi), inside_optimum_band=lo <= float(lambda_h) <= hi, source="L172", reference_only=True)

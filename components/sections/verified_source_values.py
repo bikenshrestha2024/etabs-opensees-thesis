@@ -5710,6 +5710,59 @@ for _k, _v, _u, _loc, _m in (
 ):
     _add("xue2023." + _k, _v, _u, _XU, _XP + _loc, _DP + _m)
 
+# ---- L172 Morales-Beltran, Turan, Dursun and Nijsse 2018, Struct Des Tall Spec Build 28:e1554, doi:10.1002/tal.1554 (20 pages, all read)
+# 2D Diana-FEA 60-storey, 210 m core + outrigger model with LINEAR dampers (exponent 1). Cd is for the whole outrigger set (two outriggers modelled as one).
+_MB = "L172"
+_MP = "Morales-Beltran et al. 2018 "
+for _k, _v, _u, _loc, _m in (
+        ("bldg.height", 210.0, "m", "Fig. 1", "height of the analytical building, 60 storeys"),
+        ("bldg.inherent_damping", 2.0, "percent", "Sect. 2.2", "inherent damping ratio of the bare structure; optimal zeta values are absolute and include it"),
+        ("bldg.T1", 5.26, "s", "Table 2", "first period, single damped configuration"),
+        ("fvd.alpha", 1.0, "1", "Sect. 2.3", "velocity exponent kappa used in all analyses (linear damper)"),
+        ("fvd.alpha_range_min", 0.15, "1", "Sect. 2.3", "lowest exponent the text cites for real dampers"),
+        ("fvd.alpha_range_max", 2.0, "1", "Sect. 2.3", "highest exponent the text cites for real dampers"),
+        ("sweep.lambda_step", 0.1, "1", "Sect. 2.2", "outrigger location lambda = elevation / H swept 0.1 to 1.0 in steps of 0.1"),
+        ("sweep.Cd_min", 2.4e4, "kN*s/m", "Sect. 2.2", "lowest Cd of the sensitivity sweep"),
+        ("sweep.Cd_max", 6.72e5, "kN*s/m", "Sect. 2.2", "highest Cd of the sweep (steps of 7.2e4)"),
+        ("sweep.Cd_no_effect_below", 1.5e3, "kN*s/m", "Sect. 2.2", "below this the building behaves as a cantilever, dampers without influence"),
+        ("sweep.Cd_stiff_above", 1.5e6, "kN*s/m", "Sect. 2.2", "above this the damper dynamically stiffens and acts like a conventional outrigger"),
+        ("single.lambda_min", 0.7, "1", "Sect. 3.1", "optimal single damped outrigger location, lower end"),
+        ("single.lambda_max", 0.8, "1", "Sect. 3.1", "optimal single damped outrigger location, upper end"),
+        ("single.Cd_opt", 9.6e4, "kN*s/m", "Sect. 3.1", "optimal Cd of the single damped outrigger"),
+        ("single.zeta_opt", 8.0, "percent", "Sect. 3.1", "optimal absolute damping ratio of the single damped outrigger"),
+        ("double.lambda1", 0.5, "1", "Sect. 3.2", "lower damped outrigger of the optimal double damped pair"),
+        ("double.lambda2_min", 0.7, "1", "Sect. 3.2", "upper damped outrigger, lower end"),
+        ("double.lambda2_max", 0.8, "1", "Sect. 3.2", "upper damped outrigger, upper end (0.8 chosen as the cheaper)"),
+        ("double.Cd1", 1.68e5, "kN*s/m", "Sect. 3.2", "optimal Cd at the lower outrigger"),
+        ("double.Cd2_lambda0.8", 3.84e5, "kN*s/m", "Sect. 3.2", "optimal Cd at the upper outrigger when lambda2 = 0.8"),
+        ("double.Cd2_lambda0.7", 4.56e5, "kN*s/m", "Sect. 3.2", "optimal Cd at the upper outrigger when lambda2 = 0.7"),
+        ("double.zeta_opt", 8.8, "percent", "Sect. 3.2", "optimal absolute damping ratio, double damped"),
+        ("combined.zeta_opt", 8.6, "percent", "Sect. 3.4", "damped outrigger at 0.5H plus a conventional (fixed) one at 0.7H, Cd 1.68e5"),
+        ("double_fixed.zeta_opt", 1.8, "percent", "Sect. 3.3", "two fixed outriggers lower the damping to 1.4 to 1.8 percent, below the bare structure"),
+        ("upper_damped_over_lower_fixed.zeta_opt", 6.2, "percent", "Sect. 3.5", "fixed outrigger at 0.1H plus damped at 0.7H"),
+        ("table5.single.Cd_required", 4.8e4, "kN*s/m", "Table 5", "required at the damping point, single damped (optimum 9.6e4 divided by two)"),
+        ("table5.double.Cd_required_lower", 8.4e4, "kN*s/m", "Table 5", "required at the damping point, double damped, lower outrigger"),
+        ("table5.double.Cd_required_upper", 1.92e5, "kN*s/m", "Table 5", "required at the damping point, double damped, upper outrigger"),
+        ("table5.damper_B4.Cd", 5.0e4, "kN*s/m", "Table 5", "commercial damper type B4, supplied Cd per damper"),
+        ("table5.damper_B7.Cd", 8.75e4, "kN*s/m", "Table 5", "commercial damper type B7, supplied Cd per damper"),
+        ("table5.damper_max_force", 2000.0, "kN", "Sect. 6", "maximum force capacity of the selected commercial dampers"),
+        ("table5.single.n_dampers", 8.0, "1", "Table 5", "dampers per set, single damped"),
+        ("table5.double.n_dampers", 40.0, "1", "Table 5", "dampers in the double damped set (8 lower plus 32 upper)"),
+        ("table5.combined.n_dampers", 8.0, "1", "Table 5", "dampers per set, combined damped and fixed"),
+        ("energy.single.EDampers_EI_severe", 0.31, "1", "Table 7", "peak supplemental-damper energy over input energy, single, severe"),
+        ("energy.double.EDampers_EI_severe", 0.41, "1", "Table 7", "double damped, severe"),
+        ("energy.combined.EDampers_EI_severe", 0.33, "1", "Table 7", "combined, severe"),
+        ("energy.single.EH_EI_severe", 0.19, "1", "Table 7", "hysteretic energy ratio, single, severe"),
+        ("energy.double.EH_EI_severe", 0.14, "1", "Table 7", "double damped, severe"),
+        ("energy.conventional.EH_EI_severe", 0.23, "1", "Table 7", "conventional outriggers without dampers, severe"),
+        ("cost.single.total_change", -6.0, "percent", "Table 6", "total cost change of the single damped design against conventional (steel plus dampers)"),
+        ("cost.double.total_change", 46.0, "percent", "Table 6", "double damped, total cost change"),
+        ("cost.combined.total_change", -21.0, "percent", "Table 6", "combined damped and fixed, total cost change"),
+        ("cost.damper_unit", 9771.46, "USD", "Sect. 6", "estimated cost of one 2000 kN oil viscous damper"),
+        ("limit.drift_target_ratio", 555.0, "1", "Sect. 5.1", "interstorey drift normalised by storey height / 555; above 1 likely damage"),
+):
+    _add("morales2018." + _k, _v, _u, _MB, _MP + _loc, _DP + _m)
+
 # ---- L126 Kamgar and Rahgozar 2017, Int J Steel Struct 17(1):1-8, doi:10.1007/s13296-014-0172-8 (8 pages)
 _KR = "L126"
 _RP = "Kamgar and Rahgozar 2017 "

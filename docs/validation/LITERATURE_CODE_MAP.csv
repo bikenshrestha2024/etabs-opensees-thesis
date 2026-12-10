@@ -183,3 +183,4 @@ L168,MASTER,10.1186/s44147-021-00061-5,,UNKNOWN,UNIMPLEMENTED,,,,New definition 
 L169,MASTER,10.1007/s40091-014-0070-5,,UNKNOWN,UNIMPLEMENTED,,,,Torsional irregularity in multi-story structures
 L170,MASTER,10.1007/s10518-011-9252-8,,UNKNOWN,UNIMPLEMENTED,,,,Assessing the seismic response of existing RC buildings using the extended N2 method
 L171,MASTER,10.1007/s11803-014-0274-5,,UNKNOWN,UNIMPLEMENTED,,,,Pushover analysis of asymmetric-plan buildings based on distribution of the lateral loads
+L172,MASTER,10.1002/tal.1554,,UNKNOWN,CITED_IN_CODE,components/sections/outrigger_damper_literature.py;components/sections/verified_source_values.py,,DOI;ID;REF-tag,Energy dissipation and performance assessment of double damped outriggers in tall buildings under strong earthquakes
