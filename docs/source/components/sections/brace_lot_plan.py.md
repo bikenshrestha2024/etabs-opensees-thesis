@@ -50,3 +50,47 @@ roles = classify_brace_roles(json.load(open("OpenSees_Element_Connectivity.json"
 lots = build_lot_scenarios(roles, fvd_inputs=..., brb_inputs=dict(core_area=...))
 write_lot_scenarios(lots, "lot_scenarios")   # copy one file to the run folder's OpenSees_Element_Overrides_V125.json
 ```
+
+
+## Storey 3/25 screenshot and archived-object reconciliation (2026-12-10)
+
+**Status: ARCHIVED_TOPOLOGY_CANDIDATE; native assignment and engineering acceptance pending.** The user supplied 3D and elevation views of the Storey 3/25 conventional system. Independently inspected the committed [V138 assembled data](../../../../Worked_Example_V138/XY_StartUp/isolated_model/OpenSees_Complete_Model_Data_V118.json) (Git blob `4f9e7c89d9e738e3a1e5ea705e29cf5fa51be09c`, inspected main `7c10b12ed839bf36ab5d489e2dac2f4df1d888b2`). The [previous workbook reconciliation](../../../validation/20261207_NLTHA_COMPONENTS_AND_THREE_LOTS.md#storey-3-v138-archive-recheck) reports exact 112 brace object identities and geometry. The new private Windows export must be rechecked; do not use archive solver tags as current tags.
+
+| Role | Exact archived ETABS unique frame IDs | Count | All three comparison lots |
+|---|---|---:|---|
+| CO | 1370–1373; 1378–1381; 1384–1391; 1420–1423 | 20 | Lot 1 ordinary SHS; Lot 2 diagonal FVD; Lot 3 axial BRB |
+| BT | 1368–1369; 1374–1377; 1382–1383; 1392–1419 | 36 | Retain identical conventional SHS and material law |
+| CT | 1308–1363 | 56 | Retain identical conventional SHS and material law |
+
+All CO/BT midpoints are z=9.5 m (between z=7.6 and 11.4 m); CT midpoints z=93.1 m. H=95 m. CO has ten crossed bays (four X-aligned bays and six Y-aligned bays). Each CO diagonal has exactly one core wall joint and one column joint; each BT diagonal has two column joints. Each CO is a 6.0 m horizontal span by 3.8 m rise, length 7.102112 m; all source braces use 350×350×16 SHS (source area 0.021376 m², E=210 GPa). These are archive geometry facts, not project calibration.
+
+| CO bay coordinates in m (plan; two diagonals per bay) | IDs |
+|---|---|
+| X, y=6, x=0→6 | 1370,1371 |
+| X, y=6, x=18→24 | 1372,1373 |
+| X, y=12, x=0→6 | 1378,1379 |
+| X, y=12, x=18→24 | 1380,1381 |
+| Y, x=6, y=0→6 | 1384,1385 |
+| Y, x=6, y=12→18 | 1386,1387 |
+| Y, x=18, y=0→6 | 1388,1389 |
+| Y, x=18, y=12→18 | 1390,1391 |
+| Y, x=12, y=0→6 | 1420,1421 |
+| Y, x=12, y=12→18 | 1422,1423 |
+
+### Reference values for the first three-lot screen
+
+Choose the same 20 replacement IDs for FVD and BRB; retain the same 92 ordinary braces. Ordinary brace law must remain the actual selected nonlinear baseline law, not a forced elastic material switch. This is a diagonal damper-outrigger comparison [REF L029 Naseri 2024, DOI 10.1007/s41062-024-01574-7]; a classical vertical end-connection damper [REF L001] would require a different connection topology and is deferred. The 50-storey result in L029 does not establish an optimum for the 25-storey case, and the low elevation eta=0.10 is a fixed study location, not an optimized height.
+
+For the first source-specific candidate avoid mixing the analytical L115/L116/L158 chain into a claimed single-published-device card. Use the existing `devices.fvd_card_from_literature("ozkaya2026")` reference-only card: L011 Table 6 Taylor 17170, K=525378 kN/m, Cd=2639 kN/(m/s)^0.4, alpha=0.4, approximately 2000 kN published rating. K represents aggregate series compliance once, not a second parallel stiffness. Published force rating is a demand check, not a force cap. Verify actual installed length, end fittings, stroke, velocity, temperature and weight; do not remove reference_only to bypass validation.
+
+Use `literature_parameter_sets.guerrero2025_brb_steel02()` for L012 Tables 4–5 numerical-frame reference: Fy=300 MPa, E0=200000 MPa, b=0.02, R0=25, cR1=0.925, cR2=0.15, a1=0.05, a2=1, a3=0.05, a4=1. The published lower-story numerical area 0.00886 m² (stories 1–5) is a proposed **reference effective axial area only** for a research screen; not an approved project core area. The corresponding nominal yield force is 2658 kN. Do not infer yielding-core strain from the full 7.102 m member span. The separate physical specimen is not the numerical-frame card. Determine actual yielding length, effective stiffness, connection compliance and weight before activation. Units in override schema: Fy=300000 kN/m², E0=200000000 kN/m², area m². Read numbers from canonical registry/accessors rather than hardcode in production.
+
+### Local binding and activation gate
+
+1. Run Module 31 check-only on the completed private Storey 3/25 transfer and registered Kobe pair. Verify the completion receipt and six required source files; keep the source EDB read-only, 32 physical supports and 44 connected wall mesh points, independent full gravity and NBC seismic mass.
+2. Read current connectivity using `classify_brace_roles`. Independently reconcile **all 112 unique source IDs, ordered I/J coordinates, section, role, and storey** against the archived candidates and actual EDB/assignment workbook. Reject duplicates, segmented or unresolved members, unexpected endpoints or variant. Hash the actual model, connectivity, assembly report, EDB/workbook and review manifest. Do not copy archived node tags. Write a private reviewed role map only after approval; use the existing candidate CSV/review interfaces in Module 33. 
+3. Use `build_lot_scenarios` for inactive candidate files and the existing override schema `FRAME:<source ID>` only for one-to-one segments. If a segment mapping is not unique, stop for explicit reviewed SOLVER-tag mapping. Use the canonical accessors for candidate cards above; preserve `reference_only=true` and `weight_reviewed=false` for unqualified devices. Strict device gate requires complete `source_provenance.groups`, covering every active parameter once, with actual reviewed setup and date; free-text citation alone is not enough. The existing readiness helper is not a substitute for validate_device.
+4. Before activating the 20-FVD replacement case, check frozen gravity, tangent stability, independent sustained-load and lateral force paths, diaphragm and constraint compatibility, no rigid bypass, and device movement. A Maxwell damper does not supply sustained static axial stiffness. Replacing both X-brace legs can change the static mechanism; if unstable, do not fabricate stiffness, fix nodes or loosen tolerances. Reconsider the layout (e.g. an independent retained structural path) and document the changed comparison before running. Keep BRB stability, gusset, fatigue and strain-gauge qualification separate.
+5. Execute Lot 1 full ULS Kobe XY/YX first; then qualified Lot 2 and Lot 3 in separate immutable source-bound run folders. Use Module 31 and Module 33 only. Keep identical non-device inputs and record both orientations to 40.940 s. Record source-specific devices, both axes, edge drift and rotation, floor acceleration, base reactions, core forces, device force/stroke/velocity/work; preserve actual device mass and report changes. Use complete component histories for exact member comparison when feasible. No full-record or engineering PASS is asserted here.
+
+No new source module, solver, geometry or active override is introduced by this documentation update.
