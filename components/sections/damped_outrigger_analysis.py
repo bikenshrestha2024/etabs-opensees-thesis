@@ -338,14 +338,14 @@ def tan2014_c_from_cd(Cd: float, L: float, m: float, EI: float, r: float) -> flo
     return Cd * r ** 2 / (L * math.sqrt(m * EI))
 
 
-def tan2014_tune_cd(*, L: float, m: float, EI: float, Ec: float, Ac: float, r: float, alpha_pos: float, mode: int = 1) -> dict:
+def tan2014_tune_cd(*, L: float, m: float, EI: float, Ec: float, Ac: float, r: float, alpha_pos: float, mode: int = 1, c_max: float = 1.0) -> dict:
     """Linear-damper Cd that maximises first-mode damping for the given core, columns and outrigger position (Tan et al. 2014).
-    Inputs must come from the exported model (core EI, mass per height, column EA, outrigger arm). [REF L116 Eqs. 11-12, 29]"""
+    Inputs must come from the exported model (core EI, mass per height, column EA, outrigger arm). c_max bounds the search; a result equal to c_max means the optimum lies beyond it. [REF L116 Eqs. 11-12, 29]"""
     for name, val in (("L", L), ("m", m), ("EI", EI), ("Ec", Ec), ("Ac", Ac), ("r", r)):
         if not (math.isfinite(val) and val > 0):
             raise ValueError(f"{name} must be a positive finite number")
     p = tan2014_p(EI, Ec, Ac, r)
-    opt = tan2014_optimum(p, alpha_pos, mode)
+    opt = tan2014_optimum(p, alpha_pos, mode, c_max=c_max)
     return {"p": p, "c_opt": opt["c_opt"], "zeta_max": opt["zeta_max"], "Cd_opt": tan2014_cd_from_c(opt["c_opt"], L, m, EI, r), "mode": mode, "alpha_pos": alpha_pos}
 
 

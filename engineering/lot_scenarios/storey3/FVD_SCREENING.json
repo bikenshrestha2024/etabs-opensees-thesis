@@ -1,0 +1,58 @@
+{
+  "height_m": 94.99999999999999,
+  "seismic_mass": {
+    "dead_kN": 272047.78893338057,
+    "live_kN": 14399.999999999993,
+    "seismic_weight_kN": 276367.78893338057,
+    "mass": 28172.047801567845,
+    "gravity_mass_for_comparison": 29199.57073734766,
+    "live_factor": 0.3
+  },
+  "core": {
+    "xbar_m": 12.0,
+    "ybar_m": 9.0,
+    "E_kN_m2": 33541019.999999993,
+    "I_for_X_displacement_m4": 280.0,
+    "I_for_Y_displacement_m4": 124.2,
+    "storey_bands": 50
+  },
+  "period_s": 1.8214199698281328,
+  "omega_rad_s": 3.4496082239465404,
+  "directions": {
+    "X": {
+      "n_diagonals": 8,
+      "EI_kN_m2": 4695742799.999999,
+      "arm_m": 12.0,
+      "column_A_m2": 1.2100000000000002,
+      "column_E_kN_m2": 33541019.999999993,
+      "alpha_pos": 0.10000000000000002,
+      "p": 0.4017447199265381,
+      "zeta_max_first_mode": 0.0758637913493999,
+      "Cd_vertical_per_tip_kN_s_m": 841580.5326572026,
+      "sum_sin2": 2.2902458366375886,
+      "Cd_per_diagonal_kN_s_m": 734925.9360669894,
+      "kb_kN_m": 632059.8395666514,
+      "rho": 0.6884039895347456,
+      "K_kN_m": 505925.9464010729,
+      "alpha": 1.0
+    },
+    "Y": {
+      "n_diagonals": 12,
+      "EI_kN_m2": 2082897341.9999995,
+      "arm_m": 9.0,
+      "column_A_m2": 1.5625,
+      "column_E_kN_m2": 33541019.99999999,
+      "alpha_pos": 0.10000000000000002,
+      "p": 0.24533333333333335,
+      "zeta_max_first_mode": 0.08796274229866333,
+      "Cd_vertical_per_tip_kN_s_m": 1131788.454818492,
+      "sum_sin2": 3.435368754956383,
+      "Cd_per_diagonal_kN_s_m": 658903.6202798332,
+      "kb_kN_m": 632059.8395666514,
+      "rho": 0.7505488536697356,
+      "K_kN_m": 494539.35687986756,
+      "alpha": 1.0
+    }
+  },
+  "status": "LITERATURE_PROCEDURE_SCREEN; linear case only; exploratory V138 period, ULS 0.5 core factor, Table 5-1 mass with 'Live' as other live; native modal and nonlinear confirmation, capacity and weight review pending"
+}
