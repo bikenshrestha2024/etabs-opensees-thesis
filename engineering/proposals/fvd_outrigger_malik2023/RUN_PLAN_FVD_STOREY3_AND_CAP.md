@@ -3,7 +3,17 @@
 Status: PREPARED, NOT RUN. Nothing here was executed in ETABS or OpenSees; solver PASS would not be engineering acceptance.
 Flags below were read from `components/nonlinear_time_history/direct_existing_model.py` and `docs/programs/38_DIRECT_EXISTING_MODEL_NLTHA.md` on 2026-12-10 (earlier "unverified" notes are superseded).
 
-## Scope of this first step
+## Study order (enforced by `components/sections/fvd_study.py`; study file `engineering/proposals/fvd_optimization_study/FVD_STUDY_STOREY3_FIRST.json`)
+This is an optimization study, so it starts at the storey-3 outrigger as the baseline.
+1. **R1_TAN_STOREY3** (primary): FVD lot 2, Tan 2014 sizing, 20 CO diagonals at storey 3; cap truss elastic. Run this first, separately.
+2. `fvd_study.py record --study S.json --ledger L.json --run R1_TAN_STOREY3 --response-zip <R1 package>` after R1 completes. This stores the package SHA256.
+3. **R2_MALIK_STOREY3_AND_CAP** (sensitivity): this proposal, 16 diagonals, storey 3 + cap truss, alpha 0.5. `fvd_study.py check-order --run R2_MALIK_STOREY3_AND_CAP --ledger L.json` refuses to pass until R1 is recorded and its package is unchanged.
+4. In each run's own COPY of the run folder: `fvd_study.py check-lot --study S.json --run <id> --run-overrides <folder>/OpenSees_Element_Overrides_V125.json` (one lot per run, expected device count 20 and 16).
+5. Compare: export each run's single-lot table with `lot_comparison.py --lot fvd <RESULTS> --table <name> --output <new file>`, then `fvd_study.py diff --a R1.csv --b R2.csv --key <key columns> --out ratios.json` (ratio B/A, a comparison of numbers, not a verdict).
+6. Later (placement scan): storeys 15-22 lie inside Malik's eta 0.6-0.9 (`fvd_study.eta_levels`). Add one run per level only after R1 and R2 are recorded; each requires R2.
+Confounders (also in the study file): R1 and R2 differ in sizing method, alpha (1.0 vs 0.5), directions (X+Y vs X plane) and the cap truss. Regenerate the Malik proposal with `--levels 3` or `--levels 25` to isolate one factor.
+
+## Scope of the Malik variant (R2)
 16 FVD diagonals: 8 at storey 3 (ETABS 1368,1369,1374-1377,1382,1383) and 8 at the storey-25 cap (1308,1309,1314-1317,1322,1323). All other braces stay braces.
 Parameters: alpha 0.5, chi1 0.2, Kd = 10 Kc, K per diagonal 6.22e7 (storey 3) / 7.46e6 kN/m (cap). Cd per diagonal: TBD from a linear run.
 
