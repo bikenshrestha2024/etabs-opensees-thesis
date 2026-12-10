@@ -30,6 +30,16 @@ connectivity once its handoff files exist.
 - BRB values: L012 Steel02 shape constants (b, R0, cR1, cR2, a1 to a4) and Fy, E0 in kN/m2 as a single declared setup. `core_area`
   is a native sizing input and stays missing. L012 is a reference-only set, so the project must calibrate before activation.
 
+## Why the saved V156 export shows Storeys 23 and 25
+The converter does not choose the storey. It follows the ETABS file it is given. The V156 connectivity records
+`source_edb = ...NEPAL - 23 - BELT TRUSS, OUTRIGGER CAP TRUSS - Copy.EDB`, a different variant whose braces sit at 85.5 m and 93.1 m.
+The supplied Storey 3 workbook (`excel/source/Assignment ETABS Storey 3 ...xlsx`, table "Brace Object Connectivity") lists 56 braces on
+Story3 and 56 on Story25 (IDs from 1308). `verify_brace_source` shows the V138 model matches that workbook exactly (56 + 56 IDs,
+braces at 9.5 m and 93.1 m) and the V156 model does not (its Storey 23 IDs, from 1226, are not in the workbook).
+Use the Worked_Example_V138 model data (or a fresh conversion of the Storey 3 EDB) for every lot; do not use Saved_Project_V156 for
+braces. The V138 folder still lacks `OpenSees_Element_Connectivity.json` and the load-conversion audit, so a fresh Windows conversion of the
+Storey 3 EDB is still needed before a native Stage 38 run. Verified scenarios: `engineering/lot_scenarios/storey3/`.
+
 ## Gates
 All three scenarios are written inactive with `weight_reviewed: false`. `readiness` lists the inputs still missing; `validate_device`
 rejects activation until a person reviews the physical weight and supplies them. A solver run of a lot is not engineering acceptance.

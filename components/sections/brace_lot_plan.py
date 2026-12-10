@@ -45,6 +45,54 @@ def classify_brace_roles(connectivity: dict) -> dict:
     return roles
 
 
+def brace_ids_by_level(model: dict) -> dict:
+    """{mean brace elevation m: {brace objects}} from ``OpenSees_Complete_Model_Data_V118.json``. [REF docs/source/components/sections/brace_lot_plan.py.md]"""
+    nodes = model["nodes"]
+    levels = {}
+    for f in model["frames"]:
+        if f["category"] == "BRACE":
+            z = round(sum(nodes[str(t)][2] for t in f["nodes"]) / len(f["nodes"]), 3)
+            levels.setdefault(z, set()).add(f["object"])
+    return dict(sorted(levels.items()))
+
+
+def classify_model_brace_roles(model: dict) -> dict:
+    """Roles from the converted model itself: wall-joint end is CO, column-to-column is BT, the highest braced level is CT. [REF docs/source/components/sections/brace_lot_plan.py.md]"""
+    wall = {t for s in model.get("shells", []) if s["category"] == "SHEAR WALL" for t in s["nodes"]}
+    levels = brace_ids_by_level(model)
+    roof = max(levels)
+    nodes_of = {f["object"]: f["nodes"] for f in model["frames"] if f["category"] == "BRACE"}
+    roles = {}
+    for z, ids in levels.items():
+        for o in ids:
+            role = "CT" if z == roof else ("CO" if any(t in wall for t in nodes_of[o]) else "BT")
+            roles[o] = dict(role=role, storey=None, z_mid_m=z)
+    return roles
+
+
+def etabs_workbook_brace_ids(path) -> dict:
+    """{Story name: {unique brace names}} from the 'Brace Object Connectivity' table of an ETABS table export. [REF docs/source/components/sections/brace_lot_plan.py.md]"""
+    import openpyxl
+
+    wb = openpyxl.load_workbook(path, read_only=True)
+    out = {}
+    for row in list(wb["Brace Object Connectivity"].iter_rows(values_only=True))[3:]:
+        if row and row[0]:
+            out.setdefault(str(row[1]), set()).add(str(row[0]))
+    return out
+
+
+def verify_brace_source(model: dict, workbook_ids: dict) -> dict:
+    """Does the converted model carry exactly the brace objects, grouped by level, of the supplied ETABS workbook? [REF docs/source/components/sections/brace_lot_plan.py.md]"""
+    levels = list(brace_ids_by_level(model).values())
+    want = list(workbook_ids.values())
+    model_ids = set().union(*levels) if levels else set()
+    want_ids = set().union(*want) if want else set()
+    same_groups = sorted(map(sorted, levels)) == sorted(map(sorted, want))
+    return dict(matches=same_groups, missing_in_model=sorted(want_ids - model_ids), extra_in_model=sorted(model_ids - want_ids),
+                model_level_counts=[len(v) for v in levels], workbook_stories={k: len(v) for k, v in workbook_ids.items()})
+
+
 def placement_check(*, z_mid_m: float, height_m: float) -> dict:
     """Compare the outrigger level eta = z/H with the optimum ranges published for damped and conventional outriggers. [REF Malik 2023]"""
     if not (height_m > 0 and 0 <= z_mid_m <= height_m):

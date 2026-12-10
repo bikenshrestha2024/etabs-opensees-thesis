@@ -1,0 +1,388 @@
+{
+  "schema_version": 125,
+  "active": false,
+  "assignments": {
+    "FRAME:1370": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1371": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1372": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1373": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1378": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1379": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1380": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1381": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1384": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1385": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1386": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1387": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1388": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1389": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1390": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1391": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1420": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1421": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1422": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    },
+    "FRAME:1423": {
+      "target": "BRB_STEEL02",
+      "parameters": {
+        "b": 0.02,
+        "R0": 25.0,
+        "cR1": 0.925,
+        "cR2": 0.15,
+        "a1": 0.05,
+        "a2": 1.0,
+        "a3": 0.05,
+        "a4": 1.0,
+        "Fy": 300000.0,
+        "E0": 200000000.0,
+        "weight_reviewed": false
+      },
+      "citation": "L012 Guerrero 2025 Steel02 shape parameters (reference only until project-calibrated)",
+      "status": "CANDIDATE; not calibrated; physical-weight review and native inputs pending",
+      "study_role": "CO"
+    }
+  },
+  "lot": "BRB",
+  "note": "BRB replaces the 20 conventional-outrigger diagonals; belt and cap trusses stay elastic."
+}

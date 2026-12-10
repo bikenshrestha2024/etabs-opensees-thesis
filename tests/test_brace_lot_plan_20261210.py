@@ -91,3 +91,49 @@ def test_real_export_gives_20_36_56():
     for r in roles.values():
         counts[r["role"]] = counts.get(r["role"], 0) + 1
     assert counts == {"CO": 20, "BT": 36, "CT": 56}
+
+
+# ---- source-variant verification: the converted model must carry the braced storeys of the provided ETABS workbook ----
+V138 = Path(__file__).resolve().parents[1] / "Worked_Example_V138/XY_StartUp/isolated_model/OpenSees_Complete_Model_Data_V118.json"
+V156 = Path(__file__).resolve().parents[1] / "Saved_Project_V156/OpenSees_Complete_Model_Data_V118.json"
+WORKBOOK = (Path(__file__).resolve().parents[1] / "excel/source/Assignment ETABS Storey 3 Outrigger Belt Truss Cap Truss ULS Case.xlsx")
+
+
+def _model_toy():
+    return {"nodes": {"1": [0, 0, 0], "2": [6, 0, 0], "3": [6, 6, 0], "4": [0, 0, 10], "5": [6, 0, 10], "6": [6, 6, 10],
+                      "7": [0, 0, 20], "8": [6, 0, 20]},
+            "frames": [dict(object="B1", nodes=[4, 6], category="BRACE"), dict(object="B2", nodes=[4, 5], category="BRACE"),
+                       dict(object="B3", nodes=[7, 8], category="BRACE"), dict(object="C1", nodes=[1, 4], category="COLUMN")],
+            "shells": [dict(object="W1", nodes=[3, 6], category="SHEAR WALL")]}
+
+
+def test_roles_from_model_data_use_elevation_for_roof():
+    roles = plan.classify_model_brace_roles(_model_toy())
+    assert {k: v["role"] for k, v in roles.items()} == {"B1": "CO", "B2": "BT", "B3": "CT"}
+
+
+def test_levels_compare_ids_with_workbook_table():
+    levels = plan.brace_ids_by_level(_model_toy())
+    assert sorted(map(sorted, levels.values())) == [["B1", "B2"], ["B3"]]
+    ok = plan.verify_brace_source(_model_toy(), {"Story3": {"B1", "B2"}, "Story25": {"B3"}})
+    assert ok["matches"] is True
+    bad = plan.verify_brace_source(_model_toy(), {"Story3": {"X"}, "Story25": {"B3"}})
+    assert bad["matches"] is False and bad["missing_in_model"] == ["X"] and bad["extra_in_model"] == ["B1", "B2"]
+
+
+@pytest.mark.skipif(not (V138.exists() and V156.exists() and WORKBOOK.exists()), reason="sources absent")
+def test_storey3_workbook_matches_v138_model_not_v156():
+    wb = plan.etabs_workbook_brace_ids(WORKBOOK)
+    assert {k: len(v) for k, v in wb.items()} == {"Story3": 56, "Story25": 56}
+    assert plan.verify_brace_source(json.loads(V138.read_text()), wb)["matches"] is True
+    assert plan.verify_brace_source(json.loads(V156.read_text()), wb)["matches"] is False
+
+
+@pytest.mark.skipif(not V138.exists(), reason="V138 model absent")
+def test_v138_model_roles_are_20_36_56_with_storey3_heights():
+    roles = plan.classify_model_brace_roles(json.loads(V138.read_text()))
+    counts = {}
+    for r in roles.values():
+        counts[r["role"]] = counts.get(r["role"], 0) + 1
+    assert counts == {"CO": 20, "BT": 36, "CT": 56}
+    assert {round(r["z_mid_m"], 1) for r in roles.values() if r["role"] != "CT"} == {9.5}
