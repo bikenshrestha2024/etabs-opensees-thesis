@@ -189,7 +189,7 @@ def test_reference_and_analytical_fvd_inputs_are_mutually_exclusive():
 
 
 def test_storey3_fvd_candidate_matches_canonical_reference():
-    path = Path(__file__).resolve().parents[1] / "engineering/lot_scenarios/storey3/lot2_fvd.json"
+    path = Path(__file__).resolve().parents[1] / "engineering/lot_scenarios/storey3/lot2_fvd_l011_reference.json"
     saved = json.loads(path.read_text(encoding="utf-8"))
     expected = {str(i) for a, b in ((1370, 1373), (1378, 1381), (1384, 1391), (1420, 1423))
                 for i in range(a, b + 1)}
