@@ -38,3 +38,10 @@ The comparison window (screenshot 2026-12-10, "ETABS comparison - verified sourc
 - Needs a Windows OpenSeesPy run: steps 2, 4, 5, 6.
 - Needs a named human: `ESM_Aw_Review.json`, `weight_reviewed`, soil class Vs,30.
 - No acceptance is claimed for any item. Solver PASS is not engineering acceptance.
+
+## Update 2026-12-11 (later)
+- **Full-run blocker:** the no-damper baseline also stalls at about 2.5 s (Newton), so the 0-10 s FVD failure is not the lot. The unbalanced load sits on the outrigger and cap-truss brace nodes (z 7.6, 11.4, 91.2 m): [localisation](20261211_BASELINE_FAILED_STEP_LOCALISATION.md). A brace-elastic discriminating test is running.
+- **Modules agree:** modal, MRSM, ESM and gravity share model hash, support case and mass policy; MRSM scaled shear equals the ESM reference: [matrix](20261211_MODULE_CONSISTENCY_MATRIX.md), [interlink and period explanation](20261211_MODULE_INTERLINK_AND_PERIOD_EXPLANATION.md).
+- **FVD:** run-period lot signed for the test run on the user's instruction (not an independent review); [capacity screen](20261211_FVD_BRB_CAPACITY_AND_QUALIFICATION_SCREEN.md) shows Cd needs 20-98 catalogue 750 kN devices per diagonal; temperature and fatigue data missing.
+- **Run configs:** NBC Rayleigh + D25@200 wall fallback config ([note](20261211_NBC105_RAYLEIGH_PERIODS_WALL_FALLBACK_FVD_TESTRUN_SIGN.md), 2.5 % damping), reviewed Loma Prieta and Gorkha configs.
+- **Studio:** FVD overrides shown and checked in the read-only Studio viewport (`opensees_studio_fvd.py`).
