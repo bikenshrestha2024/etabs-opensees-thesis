@@ -11,3 +11,9 @@
 - Reconciled 127 supplied files. Of 121 PDFs, 120 mapped to 111 existing source IDs and one was an out-of-scope instrument data sheet. The electronic supplement belongs to L002. Four workbooks and one Markdown reading list were checked for provenance and date.
 - Verified the 100 existing DOI records against Crossref. Checked the remaining source identities from the title page, cover or report number. Verified that every relevant source ID has one public cross-reference entry and that the thesis register points to both new notes.
 - The L121 scope and other citation corrections are documented in the cross-reference. This update records bibliography and interpretation. The original engineering evidence and numerical settings continue to govern project validation.
+
+## Master index follow-up
+
+- Editor: OpenAI Codex desktop. Base: `2938604cc12a755bfd9ab685a43d3e176714af7e` on `main`.
+- Applied verified bibliographic corrections and added Yang et al. as L179. Original copy-level evidence is retained in the local intake register. The public index preserves the recorded reading classification of all 178 pre-existing entries.
+- Regenerated the pending verification, Elsevier reading and literature-to-code indexes. This change covers bibliography, privacy and the corresponding documentation assertion.

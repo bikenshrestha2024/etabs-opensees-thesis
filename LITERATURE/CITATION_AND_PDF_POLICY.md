@@ -15,7 +15,7 @@ Updated 2026-11-12.
 ## PDF status
 `Free Access` publisher means a free reading/downloading route; it does not automatically authorize a public GitHub mirror. Verify license text specifically. An article published by a journal under a Creative Commons license may permit public redistribution *subject to attribution and license conditions*. Only confirmed licensed PDFs can enter public repo `LITERATURE/OPEN_ACCESS_PDFS/`; record original source, license and SHA256.
 
-The five uploaded PDFs are preserved as **private user-provided research copies**. They are **not** publicly committed. Do not source PDFs from unofficial pirated sites. Provide links to publisher PDF interfaces and official institutional repositories.
+Keep supplied PDFs and copy-level provenance in the local intake register. The public master index and generated reading lists may record publication metadata, access and license terms, and the scope of the literature review. Keep local filenames, paths, upload identifiers and copy fingerprints in the local register. Link to publisher pages and institutional repositories.
 
 ## Field completeness
 The master index records full author/title/journal/date only where verified from provided first-page PDF or publisher metadata. `pending verification` signals a real gap; do not silently turn years into calendar dates. Link publication DOI using `https://doi.org/<doi>`.
