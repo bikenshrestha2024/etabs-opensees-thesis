@@ -37,7 +37,7 @@ Literature checked (web search, 2026-12-11; I did not open the standards themsel
 
 Recommended (not applied; defaults unchanged under the repo rule): label the brace steel `ASTM_A500_GRADE_C_NOMINAL_MIN_ASSUMED`, and replace the +/-10 % bracket with fy 310 / 345 / 355 MPa and b 0.003 / 0.01 / 0.02 as the documented sensitivity. Confirm the real grade from the project drawings or mill certificate.
 
-Back to the [consistency audit](20261211_CONSISTENCY_AUDIT.md) and the [hub](../00_NLTHA_WORKFLOW_HUB.md).
+Back to the [consistency audit](../../docs/validation/20261211_CONSISTENCY_AUDIT.md) and the [hub](../../docs/00_NLTHA_WORKFLOW_HUB.md).
 
 ## Decisions implemented (2026-12-11, user: "do what's best for the thesis"; "Indian/Nepal standard priority, else international")
 

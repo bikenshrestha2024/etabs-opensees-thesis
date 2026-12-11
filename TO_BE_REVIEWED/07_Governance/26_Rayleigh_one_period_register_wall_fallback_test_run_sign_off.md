@@ -3,7 +3,7 @@
 All of this is exploratory. Nothing here is design acceptance or calibration.
 
 ## 1. Rayleigh damping as the NBC 105:2025 route is read in this repo
-The NBC 105:2025 text itself was not available to me (web search found only secondary mentions), so this rests on the repo's own citations: [`docs/00_NBC105_2025_NONLINEAR_RESEARCH_IMPLEMENTATION.md`](../00_NBC105_2025_NONLINEAR_RESEARCH_IMPLEMENTATION.md) (sections 9.3.1.5, 9.3.2.2, 9.3.2.4) and `damping_regions.py` (section 8.1.1: 5 % only on an explicit opt-in). Please check the clause wording against your copy of the code.
+The NBC 105:2025 text itself was not available to me (web search found only secondary mentions), so this rests on the repo's own citations: [`docs/00_NBC105_2025_NONLINEAR_RESEARCH_IMPLEMENTATION.md`](../../docs/00_NBC105_2025_NONLINEAR_RESEARCH_IMPLEMENTATION.md) (sections 9.3.1.5, 9.3.2.2, 9.3.2.4) and `damping_regions.py` (section 8.1.1: 5 % only on an explicit opt-in). Please check the clause wording against your copy of the code.
 
 | Point | Previous run | NBC-aligned config |
 |---|---|---|
@@ -31,4 +31,4 @@ The FVD lot is regenerated with the run period, so the lot and the run model now
 No project schedule exists, so as instructed: 25 mm bars at 200 mm centres, both directions, two curtains. For the only wall property (Wall 600, t = 600 mm) rho = 2 x 490.87 / (200 x 600) = **0.008181** in both directions, applied through the existing `wall.rho_x` / `wall.rho_y` overrides in the new config (the web currently uses the PEER web value 0.0074). Layout constant `WALL_FALLBACK_D25_S200_LAYOUT` with test. Boundary-zone **lengths** are not defined by this instruction and the repo refuses to infer them, so no boundary map is built; the fallback applies to the whole wall web.
 
 ## 4. FVD lot signed for the test run
-[`lot2_fvd_runperiod_SIGNED_TESTRUN_ONLY.json`](../../engineering/proposals/fvd_tan2014_lot2_storey3_runperiod_SIGNED_TESTRUN/lot2_fvd_runperiod_SIGNED_TESTRUN_ONLY.json): `weight_reviewed` true and active, reviewer text records that it was signed on your instruction as the literature test lot, not as an independent review. Capacity caution: [screen](20261211_FVD_BRB_CAPACITY_AND_QUALIFICATION_SCREEN.md). A copy goes to `TO_BE_REVIEWED` for your later check.
+[`lot2_fvd_runperiod_SIGNED_TESTRUN_ONLY.json`](../../engineering/proposals/fvd_tan2014_lot2_storey3_runperiod_SIGNED_TESTRUN/lot2_fvd_runperiod_SIGNED_TESTRUN_ONLY.json): `weight_reviewed` true and active, reviewer text records that it was signed on your instruction as the literature test lot, not as an independent review. Capacity caution: [screen](../../docs/validation/20261211_FVD_BRB_CAPACITY_AND_QUALIFICATION_SCREEN.md). A copy goes to `TO_BE_REVIEWED` for your later check.

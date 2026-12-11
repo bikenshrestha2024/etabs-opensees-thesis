@@ -126,6 +126,24 @@ def rows(sc):
 FOLDERS = {"FVD": "01_FVD_dampers", "Run setup": "02_Run_setup", "Results": "03_Results", "Materials": "04_Materials_and_sections",
            "Records": "05_Ground_motion", "Literature": "06_Literature", "Governance": "07_Governance", "Code": "08_Code_and_tests"}
 
+
+def _fix_links(src, dst):
+    """Rewrite relative links of a copied Markdown file so they still point at the original repo files."""
+    import re, os
+    src, dst = Path(src), Path(dst)
+    if src.suffix != ".md": return
+    text = dst.read_text(encoding="utf-8")
+    def fix(m):
+        url = m.group(2)
+        if re.match(r"(https?:|mailto:|#|<)", url): return m.group(0)
+        target, _, frag = url.partition("#")
+        if not target: return m.group(0)
+        real = (src.parent / target).resolve()
+        if not real.exists(): return m.group(0)
+        rel = os.path.relpath(real, dst.parent.resolve()).replace(os.sep, "/")
+        return f"[{m.group(1)}]({rel}{'#' + frag if frag else ''})"
+    dst.write_text(re.sub(r"\[([^\]]*)\]\(([^)\s]+)\)", fix, text), encoding="utf-8")
+
 def sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()[:16]
 
 def _load(p): return json.loads(Path(p).read_text(encoding="utf-8"))
@@ -212,7 +230,7 @@ def main():
         s = (R/r["src"]) if r.get("src") else gen[r["gen"]]
         folder = FOLDERS[r["group"]]
         if not s.exists(): r.update(file=None, sha256_16=None, folder=folder, decision="PENDING", reviewer_comment="", note="SOURCE FILE MISSING"); r.pop("src", None); r.pop("gen", None); index.append(r); continue
-        (out/folder).mkdir(exist_ok=True); import re as _re; slug = _re.sub(r"[^A-Za-z0-9]+", "_", r["name"]).strip("_")[:60]; dst = out/folder/f'{r["id"]}_{slug}{s.suffix}'; shutil.copy2(s, dst)
+        (out/folder).mkdir(exist_ok=True); import re as _re; slug = _re.sub(r"[^A-Za-z0-9]+", "_", r["name"]).strip("_")[:60]; dst = out/folder/f'{r["id"]}_{slug}{s.suffix}'; shutil.copy2(s, dst); _fix_links(s, dst)
         r.update(file=f"{folder}/{dst.name}", sha256_16=sha(dst), folder=folder, decision="PENDING", reviewer_comment=""); r.pop("src", None); r.pop("gen", None); index.append(r)
     figs = figures(out, sc)
     cols = ["id","group","name","file","what","how","where","when","why","whose","values","check","sha256_16","decision","reviewer_comment"]

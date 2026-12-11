@@ -195,7 +195,7 @@
    "values": "XY failed at 2.58 s, YX at 2.50 s, dt 0.01, Newton 40 iterations.",
    "check": "Cause inside the damper not yet identified; do not read as a wall failure.",
    "file": "03_Results/12_FVD_0_10_s_failure_note.md",
-   "sha256_16": "53f2a6b8be93e5f1",
+   "sha256_16": "ffa802d3a01d8b0b",
    "folder": "03_Results",
    "decision": "PENDING",
    "reviewer_comment": ""
@@ -321,7 +321,7 @@
    "values": "Reproducible from the scratch run folder.",
    "check": "Row metadata is hand-written in rows(); check wording.",
    "file": "08_Code_and_tests/19_Review_package_builder_code.py",
-   "sha256_16": "42e1946a1f921021",
+   "sha256_16": "0db698e61919cc36",
    "folder": "08_Code_and_tests",
    "decision": "PENDING",
    "reviewer_comment": ""
@@ -393,7 +393,7 @@
    "values": "Cd identical at 2.4012/2.0388/2.0055 s; K +3.8 %; zeta_max 2.2-3.7 % when EI matched (screen 7.6/8.8 %); A500 Gr C rect 345 MPa nominal min; IS 4923 YSt 310/355.",
    "check": "Standards were not opened; confirm against the BIS and ASTM texts and the project grade.",
    "file": "06_Literature/23_Period_mismatch_and_brace_steel_literature_check.md",
-   "sha256_16": "2934869cd73636e4",
+   "sha256_16": "3a0a517a6528aace",
    "folder": "06_Literature",
    "decision": "PENDING",
    "reviewer_comment": ""
@@ -447,7 +447,7 @@
    "values": "Run T1 2.0388 s adopted; Cd unchanged; K +3.8 %.",
    "check": "Boundary-zone lengths are still undefined; no boundary map was built.",
    "file": "07_Governance/26_Rayleigh_one_period_register_wall_fallback_test_run_sign_off.md",
-   "sha256_16": "d8d32562d0bb9e75",
+   "sha256_16": "a2d35915629f416b",
    "folder": "07_Governance",
    "decision": "PENDING",
    "reviewer_comment": ""
@@ -465,7 +465,7 @@
    "values": "Cd needs 20-98 devices of 750 kN per diagonal; temperature and fatigue MISSING.",
    "check": "Vendor test data needed for temperature and fatigue.",
    "file": "06_Literature/27_FVD_BRB_capacity_and_qualification_screen.md",
-   "sha256_16": "0b841e8569179682",
+   "sha256_16": "ff26366dff1cf5fb",
    "folder": "06_Literature",
    "decision": "PENDING",
    "reviewer_comment": ""

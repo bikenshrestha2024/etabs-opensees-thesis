@@ -2,14 +2,14 @@
 
 **EXPLORATORY. Result: INCOMPLETE. No damper-performance conclusion can be drawn.**
 
-Setup as in the [0.5 s run](20261211_FVD_LOT2_0P5S_KOBE_RESULT.md), `duration_s` 10, dt 0.01 s, XY and YX as separate parallel runs.
+Setup as in the [0.5 s run](../../docs/validation/20261211_FVD_LOT2_0P5S_KOBE_RESULT.md), `duration_s` 10, dt 0.01 s, XY and YX as separate parallel runs.
 
 | Orientation | Last accepted step | Failed at | Cause |
 |---|---|---|---|
 | XY | t = 2.57 s | 2.58 s | Newton failed to converge (40 iterations), then non-finite trial response |
 | YX | t = 2.49 s | 2.50 s | same |
 
-Evidence ([JSON](20261211_FVD_LOT2_10S_FAILURE_EVIDENCE.json)): at the failure the scan of 14,262 elements and 11,097 nodes finds **non-finite values only in the 20 FVD diagonals** (tags 103809 to 103862). All nodes and all wall, beam, column and brace elements were finite. So the divergence starts in the damper elements, not in the walls. The runner raises at once on a non-finite state (`depth=0/5`), so its step subdivision never got a chance.
+Evidence ([JSON](../../docs/validation/20261211_FVD_LOT2_10S_FAILURE_EVIDENCE.json)): at the failure the scan of 14,262 elements and 11,097 nodes finds **non-finite values only in the 20 FVD diagonals** (tags 103809 to 103862). All nodes and all wall, beam, column and brace elements were finite. So the divergence starts in the damper elements, not in the walls. The runner raises at once on a non-finite state (`depth=0/5`), so its step subdivision never got a chance.
 
 What this does and does not show:
 - It does not show that the walls fail; the earlier "first-step wall failure" (X-only excitation) is a different event and has not been retested with `diagnostic_excitation X`.
@@ -23,7 +23,7 @@ Next steps, in order of cost:
 2. If so, test smaller dt (0.005, 0.0025) and the material's tolerance arguments, or a documented reduced-Cd sensitivity (the literature optimum is a theoretical value, not a buildable device).
 3. Let the runner revert to the last committed state on a non-finite response so that subdivision can act.
 
-Hub: [workflow hub](../00_NLTHA_WORKFLOW_HUB.md).
+Hub: [workflow hub](../../docs/00_NLTHA_WORKFLOW_HUB.md).
 
 ## Single-damper reproduction (2026-12-11): the failure did NOT reproduce
 Tool: `tools/repro_single_damper.py` (SDOF with T1 2.4 s, assumed modal mass 20,000 kN s2/m, one `ViscousDamper` `twoNodeLink` with the lot-2 X values K 467,993 kN/m, Cd 734,889 kN s/m, alpha 1; same Newmark 0.5/0.25, Newton, NormDispIncr 1e-6 with 40 iterations, dt 0.01 s, full Kobe X record, 10 s).

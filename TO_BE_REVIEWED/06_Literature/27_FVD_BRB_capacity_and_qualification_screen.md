@@ -1,6 +1,6 @@
 # FVD capacity, stroke, temperature, fatigue and BRB qualification: literature screen (2026-12-11)
 
-Scope: what the repo's own literature can say. Nothing here is a qualification or an acceptance. Tool: [`tools/fvd_brb_capacity_check.py`](../../tools/fvd_brb_capacity_check.py), test `tests/test_fvd_brb_capacity_check.py`, output [`20261211_FVD_CAPACITY_ENVELOPE_SCREEN.json`](20261211_FVD_CAPACITY_ENVELOPE_SCREEN.json).
+Scope: what the repo's own literature can say. Nothing here is a qualification or an acceptance. Tool: [`tools/fvd_brb_capacity_check.py`](../../tools/fvd_brb_capacity_check.py), test `tests/test_fvd_brb_capacity_check.py`, output [`20261211_FVD_CAPACITY_ENVELOPE_SCREEN.json`](../../docs/validation/20261211_FVD_CAPACITY_ENVELOPE_SCREEN.json).
 
 | Item | Source in repo | Result |
 |---|---|---|
