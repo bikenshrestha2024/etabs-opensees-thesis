@@ -660,6 +660,7 @@ Date,Editor,Model,Title,Path
 2026-12-11,UNKNOWN,"Claude Sonnet 5.5 (session label). Date 2026-12-11. Requested by the user: Codex, ChatGPT, Gemini and Copilot also edit this repository; one",Multi-agent coordination board and edit index,engineering/agent_edits/20261211_multi_agent_coordination.md
 2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Session: https://claude.ai/code/session_017mBtrZSZ7XupxT4RF51VbQ,"Edit record 2026-12-11: NBC Rayleigh config, period register, wall fallback, test-run sign-off",engineering/agent_edits/20261211_nbc_rayleigh_period_register_wall_fallback_signed_lot.md
 2026-12-11,Claude,UNKNOWN,Remaining supplied papers: read-basis update (2026-12-11),engineering/agent_edits/20261211_remaining_papers_read_basis.md
+2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11. Requested by the user: add a way to start from a previous run,OpenSees database restart feasibility,engineering/agent_edits/20261211_restart_feasibility.md
 2026-12-11,Claude,UNKNOWN,Edit record 2026-12-11: review package and full-run config,engineering/agent_edits/20261211_review_package.md
 2026-12-11,Claude,UNKNOWN,Edit record 2026-12-11: review package rebuilt,engineering/agent_edits/20261211_review_package_v2.md
 2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Date 2026-12-11. SOFTWARE_ONLY,Seven-PDF upload set integration,engineering/agent_edits/20261211_seven_pdf_upload_set.md
