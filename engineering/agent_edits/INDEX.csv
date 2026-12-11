@@ -450,6 +450,7 @@ Date,Editor,Model,Title,Path
 2026-12-06,ChatGPT GPT-6.2,UNKNOWN,EXTEND shared comparison evidence validation,engineering/agent_edits/2026-12-06/package-timestep-comparison-integrity.json
 2026-12-06,Codex,UNKNOWN,Repository navigation and Windows checkout,engineering/agent_edits/2026-12-06/repository-navigation-consistency.md
 2026-12-06,ChatGPT GitHub connector and local Python,GPT-6.2,Reject duplicate converted reaction support tags before solver calls; no change to valid support selection or numerical summation,engineering/agent_edits/2026-12-06/shared-support-reaction-identity.json
+2026-12-06,OpenAI ChatGPT,UNKNOWN,workbook-same-open-profile,engineering/agent_edits/2026-12-06/workbook-same-open-profile.json
 2026-12-06,"Plan 2 Task 8 integration implementer. Scope: literature registry, index and generated registers only. No EDB, model default, solver, gravit",UNKNOWN,2026-12-06 MERGE origin/main (943ccf88) into feat/20261202-confinement-switch (8eb5cbea): reconciliation record,engineering/agent_edits/20261206_MERGE_origin_main_reconciliation.md
 2026-12-06,Claude,UNKNOWN,Claude Plan 2 literature follow-up,engineering/agent_edits/20261206_PLAN2_LITERATURE_FOLLOWUP.md
 2026-12-06,UNKNOWN,UNKNOWN,Plan 2 literature integration review,engineering/agent_edits/20261206_PLAN2_LITERATURE_INTEGRATION_REVIEW.md
@@ -513,6 +514,7 @@ Date,Editor,Model,Title,Path
 2026-12-07,OpenAI Codex,UNKNOWN,Add same-stroke force comparisons and a cross-checked nominal BRB yield-strain marker to the isolated native device benchmark. Document the ,engineering/agent_edits/2026-12-07/short-cyclic-device-evidence.json
 2026-12-07,OpenAI Codex,UNKNOWN,Add an explicitly labeled comparison of matched Stage 38 truncated trials and keep generated solver element maps outside the frozen model in,engineering/agent_edits/2026-12-07/short-nltha-lot-comparison-and-pulse.json
 2026-12-07,OpenAI Codex,UNKNOWN,Record the non-Kobe paired building smoke test and isolated cyclic material and device checks,engineering/agent_edits/2026-12-07/short-northridge-and-cyclic-validation.json
+2026-12-07,OpenAI ChatGPT,UNKNOWN,sqlite-row-cursor-probe,engineering/agent_edits/2026-12-07/sqlite-row-cursor-probe.json
 2026-12-07,OpenAI Codex,UNKNOWN,"Review the opt-in neutral model, standalone engine, lazy ETABS adapter and the standalone benchmark's JSON publication entry point",engineering/agent_edits/2026-12-07/src-standalone-benchmark-publication.json
 2026-12-07,Codex,UNKNOWN,Treat ETABS as the reference model reader and reject incomplete source transfers before Stage 38 OpenSeesPy preflight,engineering/agent_edits/2026-12-07/stage38-model-transfer-preflight.json
 2026-12-07,OpenAI Codex,UNKNOWN,Chain one verified Stage 38 run to its Module 33 response package and record the current native launch and literature findings,engineering/agent_edits/2026-12-07/stage38-response-package-handoff.json
@@ -572,6 +574,7 @@ Date,Editor,Model,Title,Path
 2026-12-08,OpenAI Codex,UNKNOWN,Verification_V159,engineering/agent_edits/2026-12-08/v159-material-profile-archive.json
 2026-12-08,OpenAI Codex,UNKNOWN,Verification_V160,engineering/agent_edits/2026-12-08/v160-sparse-modal-archive.json
 2026-12-08,OpenAI Codex,UNKNOWN,Verify literature and recorder documentation for the parent and efficient SFI-MVLEM-3D wall elements,engineering/agent_edits/2026-12-08/wall-recorder-reference-verification.json
+2026-12-08,OpenAI ChatGPT,GPT-6.2,workbook-publication-handle-probe,engineering/agent_edits/2026-12-08/workbook-publication-handle-probe.json
 2026-12-08,UNKNOWN,UNKNOWN,2026-12-08 conflict resolution (model label: UNKNOWN),engineering/agent_edits/20261208_CONFLICT_RESOLUTION_M30_BASIS_AND_REGISTER.md
 2026-12-09,OpenAI Codex,GPT-6,ai,engineering/agent_edits/2026-12-09/ai-folder-handoff.json
 2026-12-09,OpenAI Codex,GPT-6,archive,engineering/agent_edits/2026-12-09/archive-readback.json
@@ -624,6 +627,7 @@ Date,Editor,Model,Title,Path
 2026-12-09,UNKNOWN,UNKNOWN (not observed). Preflight acknowledged (32 supports + 44 shear-wall mesh points; 1.0D+1.0L gravity separate from NBC 105:2025 Table ,Edit evidence: second 18-PDF upload (2026-12-09),engineering/agent_edits/20261209_second_batch_component_values.md
 2026-12-09,UNKNOWN,UNKNOWN (not observed). Preflight acknowledged (32 supports + 44 shear-wall mesh points; 1.0D+1.0L gravity separate from NBC 105:2025 Table ,"Edit evidence: re-uploaded 18 PDFs, read of the previously unread papers (2026-12-09)",engineering/agent_edits/20261209_third_batch_wall_damping_values.md
 2026-12-09,Claude,UNKNOWN,"2026-12-09 versioned root pairs import graph (model label: Claude Sonnet 5.5, as stated by the session)",engineering/agent_edits/20261209_versioned_pairs_import_graph.md
+2026-12-10,OpenAI ChatGPT,UNKNOWN,performance-pr-reconciliation,engineering/agent_edits/2026-12-10/performance-pr-reconciliation.json
 2026-12-10,Claude Code (Claude Sonnet 5.5 session label; observed model UNKNOWN),UNKNOWN,Edit record 2026-12-10: reviewer input for wall index Aw,engineering/agent_edits/20261210_aw_reviewer_input.md
 2026-12-10,UNKNOWN,UNKNOWN,"2026-12-10 brace lot plan (CO/BT/CT roles, conventional / FVD / BRB scenarios)",engineering/agent_edits/20261210_brace_lot_plan.md
 2026-12-10,UNKNOWN,Claude Sonnet 5.5 (session label),Edit record 2026-12-10: comparison window columns and NLTHA completion status,engineering/agent_edits/20261210_comparison_columns_and_nltha_status.md
@@ -645,6 +649,7 @@ Date,Editor,Model,Title,Path
 2026-12-10,Claude Code (Claude Sonnet 5.5 session label; observed model UNKNOWN),UNKNOWN,Record 2026-12-10: Aw acceptance statement (user),engineering/agent_edits/20261210_wall_aw_user_attestation.md
 2026-12-11,OpenAI Codex,UNKNOWN,Restore headless checks and integrate standalone Module 37 with the case-bound Studio viewport and existing thesis analyses,engineering/agent_edits/2026-12-11/opensees-studio-case-workbench.json
 2026-12-11,OpenAI Codex,UNKNOWN,Open the upstream OpenSees Studio desktop GUI and its native projects from the thesis workbench and CLI,engineering/agent_edits/2026-12-11/opensees-studio-module.json
+2026-12-11,OpenAI ChatGPT,GPT-6.2,Performance evidence reconciliation and NLTHA profile handoff,engineering/agent_edits/2026-12-11/performance-pr-coordination.json
 2026-12-11,OpenAI Codex desktop. Exact model identifier unknown,UNKNOWN,"Brace-sensitivity test provenance, 2026-12-11",engineering/agent_edits/20261211_BRACE_SENSITIVITY_TEST.md
 2026-12-11,OpenAI Codex desktop. Exact model identifier unknown,UNKNOWN,"Outrigger seismic literature synthesis, 2026-12-11",engineering/agent_edits/20261211_OUTRIGGER_SEISMIC_LITERATURE.md
 2026-12-11,UNKNOWN,Claude Sonnet 5.5 (session label). Session: https://claude.ai/code/session_017mBtrZSZ7XupxT4RF51VbQ,Edit record 2026-12-11: baseline failed-step localisation,engineering/agent_edits/20261211_baseline_failed_step_localisation.md
