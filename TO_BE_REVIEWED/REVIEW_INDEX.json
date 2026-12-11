@@ -70,8 +70,6 @@
  {
   "id": "05",
   "group": "Results",
-  "src": null,
-  "gen": "fvd_summary",
   "name": "FVD 0.5 s run summary (Kobe, XY+YX)",
   "what": "Exploratory_Summary.json of the run with FVD lot 2 active.",
   "how": "Headless run on a model copy holding the lot as OpenSees_Element_Overrides_V125.json.",
@@ -79,11 +77,12 @@
   "when": "2026-12-11",
   "why": "Check dampers run in the model.",
   "whose": "Claude run.",
-  "values": "See file: completion_gate and diagnostics per orientation.",
+  "values": "XY and YX: TRUNCATED_DIAGNOSTIC, 51 states, 0 failed attempts, 0.5 s. Note: docs/validation/20261211_FVD_LOT2_0P5S_KOBE_RESULT.md",
   "check": "Check damper force/velocity histories before trusting.",
-  "file": null,
-  "sha256_16": null,
-  "note": "SOURCE FILE MISSING"
+  "file": "files/05_Exploratory_Summary.json",
+  "sha256_16": "dd518519861f86fb",
+  "reviewer_comment": "",
+  "decision": "PENDING"
  },
  {
   "id": "06",
