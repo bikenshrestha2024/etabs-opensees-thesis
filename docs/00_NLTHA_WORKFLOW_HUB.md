@@ -21,3 +21,4 @@ Literature coverage: [code map](validation/LITERATURE_CODE_MAP.md) (what code ci
 Known inconsistencies and their status: [consistency audit](validation/20261211_CONSISTENCY_AUDIT.md).
 
 - [FVD/BRB capacity and qualification screen](validation/20261211_FVD_BRB_CAPACITY_AND_QUALIFICATION_SCREEN.md)
+- [Gravity / ESM / MRSM / modal interlink and period explanation](validation/20261211_MODULE_INTERLINK_AND_PERIOD_EXPLANATION.md)
