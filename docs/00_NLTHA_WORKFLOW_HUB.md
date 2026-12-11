@@ -15,3 +15,5 @@ Everything for one full NLTHA run, in order. All runs through the headless route
 Full run, short form: copy the model folder, put the signed FVD lot in the copy as `OpenSees_Element_Overrides_V125.json`, fill the two `EDIT_ME` paths of the RunConfig, then `preflight`, `plan`, `run --allow-long`. Run at most two runs at once (about 5 GB each at the modal step).
 
 Open items that need you: wall boundary reinforcement schedule (templates only now), FVD capacity/stroke/fatigue data, named reviewer for the production gate. Edit records: [engineering/agent_edits](../engineering/agent_edits/).
+
+Literature coverage: [code map](validation/LITERATURE_CODE_MAP.md) (what code cites what) and [gap plan](validation/20261211_LITERATURE_GAP_PLAN.md) (what is not cited, and why). Regenerate with `tools/audit_literature_code_map.py` and `tools/build_literature_gap_plan.py`.
