@@ -100,7 +100,7 @@ def pr_link(repo_url: str, number: int) -> str:
     return f"[#{number}]({repo_url}/pull/{number})"
 
 
-def advisory(behind: int | None, peer_count: int, files_complete: bool) -> str:
+def advisory(behind: int | None, peer_count: int, files_complete: bool, shared_head: bool) -> str:
     warnings = []
     if behind is None:
         warnings.append("main comparison unavailable")
@@ -108,8 +108,11 @@ def advisory(behind: int | None, peer_count: int, files_complete: bool) -> str:
         unit = "commit" if behind == 1 else "commits"
         warnings.append(f"behind main by {behind} {unit}")
     if peer_count:
-        unit = "PR" if peer_count == 1 else "PRs"
-        warnings.append(f"shared paths with {peer_count} open {unit}")
+        if shared_head:
+            warnings.append("shared paths among open PRs")
+        else:
+            unit = "PR" if peer_count == 1 else "PRs"
+            warnings.append(f"shared paths with {peer_count} open {unit}")
     if not files_complete:
         warnings.append("file comparison incomplete")
     if warnings:
@@ -182,8 +185,8 @@ def run_audit(api: GitHub, repo_url: str, summary: TextIO) -> None:
     failed = []
     for sha, numbers in by_head.items():
         # GitHub commit statuses are shared by every PR with the same head.
-        peers = set().union(*(neighbors[number] for number in numbers))
-        description = advisory(behind[sha], len(peers), not incomplete)
+        peer_count = max(len(neighbors[number]) for number in numbers)
+        description = advisory(behind[sha], peer_count, not incomplete, len(numbers) > 1)
         if description.startswith("Advisory"):
             for number in numbers:
                 print(f"::warning::PR #{number} — {description}")

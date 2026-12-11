@@ -83,6 +83,7 @@ def test_audit_paginates_file_lists_and_publishes_once_per_head():
     audit.run_audit(api, "https://github.com/owner/repo", summary)
 
     assert len(api.writes) == 1
+    assert api.writes[0][1]["description"] == "Advisory — shared paths among open PRs"
     assert "<code>later/storage.md</code>" in summary.getvalue()
 
 
