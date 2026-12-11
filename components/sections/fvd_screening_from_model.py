@@ -106,13 +106,17 @@ def co_diagonal_geometry(model: dict) -> list:
     return out
 
 
-def screen_linear_fvd(model: dict, *, period_s: float) -> dict:
+def screen_linear_fvd(model: dict, *, period_s: float, matched_periods_s: dict | None = None) -> dict:
     """Linear (alpha = 1) FVD candidate Cd and K per CO diagonal and direction. period_s is the first period of the exploratory V138 modal run.
 
     [REF L116 Tan 2014 optimum Cd; L158 K = rho Cd series damper-brace rule; L172 Morales-Beltran 2018 linear damper exponent 1]
 
     Status LITERATURE_PROCEDURE_SCREEN: the stiffness of the core is an exported-geometry estimate and the position is the Storey 3 one, so the
     resulting damping ratio zeta_max is what that position can give, not a target met by the building.
+
+    matched_periods_s (optional, e.g. {"X": 1.4453, "Y": 2.0388}): ANALYST SENSITIVITY, not a published step. The core EI of that direction is scaled by
+    (T_cantilever / T_target)^2 so the analytic Tan cantilever (w1 = 3.516 sqrt(EI / (m L^4))) has the building's period. Default None keeps the
+    as-published screen. The scale and the analytic period are returned per direction.
     """
     if not (math.isfinite(period_s) and period_s > 0):
         raise ValueError("period_s must be positive")
@@ -129,6 +133,14 @@ def screen_linear_fvd(model: dict, *, period_s: float) -> dict:
         if any(x["column_A_m2"] is None for x in ds):
             raise ValueError(f"CO diagonal in direction {d} ends on a joint that belongs to no column")
         ei = ULS_WALL_FLEXURAL_FACTOR * core["E_kN_m2"] * core[key]
+        t_tan = 2 * math.pi / (3.5160 * math.sqrt(ei / ((mass["mass"] / L) * L ** 4)))
+        ei_scale = 1.0
+        if matched_periods_s and d in matched_periods_s:
+            t_target = float(matched_periods_s[d])
+            if not (math.isfinite(t_target) and t_target > 0):
+                raise ValueError(f"matched period for {d} must be positive")
+            ei_scale = (t_tan / t_target) ** 2
+            ei *= ei_scale
         r = sum(x["arm_m"] for x in ds) / len(ds)
         ac = sum(x["column_A_m2"] for x in ds) / len(ds)
         ec = sum(x["column_E_kN_m2"] for x in ds) / len(ds)
@@ -142,6 +154,7 @@ def screen_linear_fvd(model: dict, *, period_s: float) -> dict:
         rho = l158_rho(cd=cd, alpha=1.0, kb=kb, omega=omega, delta_d0=0.01, u_tot=0.01)   # amplitude drops out for alpha = 1
         result["directions"][d] = {"n_diagonals": len(ds), "EI_kN_m2": ei, "arm_m": r, "column_A_m2": ac, "column_E_kN_m2": ec, "alpha_pos": zpos,
                                    "p": tan["p"], "zeta_max_first_mode": tan["zeta_max"], "Cd_vertical_per_tip_kN_s_m": tan["Cd_opt"],
+                                   "ei_scale": ei_scale, "analytic_cantilever_T1_s": t_tan, "matched_period_s": (matched_periods_s or {}).get(d),
                                    "sum_sin2": s2, "Cd_per_diagonal_kN_s_m": cd, "kb_kN_m": kb, "rho": rho, "K_kN_m": rho * cd, "alpha": 1.0}
     result["status"] = ("LITERATURE_PROCEDURE_SCREEN; linear case only; exploratory V138 period, ULS 0.5 core factor, Table 5-1 mass with 'Live' as other live; "
                         "native modal and nonlinear confirmation, capacity and weight review pending")

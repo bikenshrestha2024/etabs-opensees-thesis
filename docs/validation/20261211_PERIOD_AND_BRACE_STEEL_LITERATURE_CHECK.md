@@ -38,3 +38,8 @@ Literature checked (web search, 2026-12-11; I did not open the standards themsel
 Recommended (not applied; defaults unchanged under the repo rule): label the brace steel `ASTM_A500_GRADE_C_NOMINAL_MIN_ASSUMED`, and replace the +/-10 % bracket with fy 310 / 345 / 355 MPa and b 0.003 / 0.01 / 0.02 as the documented sensitivity. Confirm the real grade from the project drawings or mill certificate.
 
 Back to the [consistency audit](20261211_CONSISTENCY_AUDIT.md) and the [hub](../00_NLTHA_WORKFLOW_HUB.md).
+
+## Decisions implemented (2026-12-11, user: "do what's best for the thesis"; "Indian/Nepal standard priority, else international")
+
+- **Damping:** primary lot keeps the as-published Cd (robust, -9 %/+18 %). Thesis text quotes added damping of about 2-4 %. Code option `screen_linear_fvd(..., matched_periods_s=...)` / CLI `--match-period DIR=T` added (default unchanged, test `MatchedStiffness` in `tests/test_fvd_lot2_setup.py`). Unsigned sensitivity lot: `engineering/proposals/fvd_tan2014_lot2_storey3_matched_stiffness_SENSITIVITY/`.
+- **Brace steel:** baseline fy 345 MPa is relabelled as the source-model material Fe345 (all 112 `350*350*16 SHS` braces, from the section assignment audit); ETABS yield not exported, nominal only. Sensitivity bracket fy 310 / 345 / 355 / 379.5 MPa (IS 4923 YSt 310 and YSt 355 first, A500 Gr C 345 as international fallback, 379.5 = 1.1 x Fe345) and b 0.003 / 0.01 / 0.02 (Uriz 2008 and Carreno 2020 anchors, analyst bracket). Defaults unchanged. IS 4923 and A500 texts were not opened; confirm against the drawings.

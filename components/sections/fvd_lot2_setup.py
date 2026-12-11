@@ -26,7 +26,7 @@ GROUP = {
 }
 
 
-def candidate_lot2(model: dict, period_s: float) -> dict:
+def candidate_lot2(model: dict, period_s: float, matched_periods_s: dict | None = None) -> dict:
     """Inactive, unreviewed FVD lot 2 with screened linear K, Cd, alpha and one provenance group per device.
 
     [REF docs/source/components/sections/fvd_lot2_setup.py.md]
@@ -34,7 +34,7 @@ def candidate_lot2(model: dict, period_s: float) -> dict:
     from components.sections import brace_lot_plan as plan, fvd_screening_from_model as screen
     roles = plan.classify_model_brace_roles(model)
     lot = plan.build_lot_scenarios(roles)["FVD"]
-    lot = screen.apply_screening_to_lot2(lot, model, screen.screen_linear_fvd(model, period_s=period_s))
+    lot = screen.apply_screening_to_lot2(lot, model, screen.screen_linear_fvd(model, period_s=period_s, matched_periods_s=matched_periods_s))
     for selection in lot["assignments"].values():
         selection["parameters"]["source_provenance"] = {"groups": [copy.deepcopy(GROUP)]}
     lot["active"] = False
@@ -81,6 +81,7 @@ def main(argv=None):
     c = sub.add_parser("candidate", help="write the unreviewed candidate lot from OpenSees_Complete_Model_Data_V118.json")
     c.add_argument("--model-data", required=True, type=Path)
     c.add_argument("--period-s", required=True, type=float, help="first period of the OpenSees modal run of this model")
+    c.add_argument("--match-period", action="append", default=[], metavar="DIR=T", help="analyst sensitivity: match the analytic core to the building period, e.g. X=1.4453 (repeatable)")
     c.add_argument("--out", required=True, type=Path)
     s = sub.add_parser("sign-off", help="record YOUR review; writes a NEW activated copy")
     s.add_argument("--lot", required=True, type=Path)
@@ -92,7 +93,8 @@ def main(argv=None):
     if a.out.exists():
         raise SystemExit("refusing to overwrite " + str(a.out))
     if a.cmd == "candidate":
-        lot = candidate_lot2(json.loads(a.model_data.read_text(encoding="utf-8-sig")), a.period_s)
+        matched = {s.split("=")[0].strip().upper(): float(s.split("=")[1]) for s in a.match_period} or None
+        lot = candidate_lot2(json.loads(a.model_data.read_text(encoding="utf-8-sig")), a.period_s, matched)
     else:
         lot = sign_off_lot2(json.loads(a.lot.read_text(encoding="utf-8")), a.reviewer, a.review_note, a.reviewed_on)
     a.out.write_text(json.dumps(lot, indent=2), encoding="utf-8")

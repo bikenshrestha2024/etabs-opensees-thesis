@@ -211,10 +211,10 @@ def launch(parent,model_folder,output_folder=None):
               foreground='#8a3412',wraplength=1100).pack(anchor='w')
     sensitivity=ttk.Frame(win);sensitivity.pack(fill='x',padx=8,pady=(2,0))
     sensitivity_parameter=tk.StringVar(value='brace.fy_mpa')
-    sensitivity_values=tk.StringVar(value='310.5, 345, 379.5')
+    sensitivity_values=tk.StringVar(value='310, 345, 355, 379.5')
     sensitivity_units=tk.StringVar(value='Candidate values (MPa)')
     candidate_reason=tk.StringVar(value='')
-    candidates_by_parameter={'brace.fy_mpa':'310.5, 345, 379.5'}
+    candidates_by_parameter={'brace.fy_mpa':'310, 345, 355, 379.5','brace.b':'0.003, 0.01, 0.02'}
     last_sensitivity_parameter={'value':sensitivity_parameter.get()}
     parameter_units={
         'brace.fy_mpa':'MPa','brace.E_mpa':'MPa','brace.b':'ratio',

@@ -74,13 +74,23 @@ MATERIAL_PARAMETER_REFERENCES = {
     'brace.fy_mpa': {
         'meaning': 'Nominal yield stress used by the Steel01 uniaxial law for the 112 ordinary axial SHS brace idealizations.',
         'baseline_mpa': 345.,
-        'baseline_basis': 'User-specified assumed steel grade; not extracted from a research paper or a certified mill test report.',
-        'candidate_basis': '310.5, 345, and 379.5 MPa are an analyst-selected ±10% sensitivity bracket, not literature-reported test bounds.',
+        'baseline_basis': 'Source-model material: ETABS assigns material Fe345 to all 112 350*350*16 SHS braces (Saved_Project_V156 section assignment audit). 345 MPa is the nominal value implied by that designation; the ETABS yield value itself is not in the export and no mill test report is available. Nominal minimum, not expected strength.',
+        'candidate_basis': 'Priority order: Indian/Nepal practice first. 310 and 355 MPa are the IS 4923 hollow-section grades YSt 310 and YSt 355 (2017 edition); 345 MPa is the source-model Fe345 baseline (also the ASTM A500 Grade C rectangular nominal minimum, the international fallback); 379.5 MPa = 1.1 x Fe345 is the project expected-strength convention. Standards not opened here; confirm against the project drawings.',
         'references': [
             {
                 'title': 'OpenSees Steel01 Material documentation',
                 'url': 'https://opensees.berkeley.edu/wiki/index.php/Steel01_Material',
                 'supports': 'Meaning and role of Fy, E0, and b in the implemented material law.',
+            },
+            {
+                'title': 'IS 4923 Hollow steel sections for structural use (grades YSt 310, YSt 355 in the 2017 edition)',
+                'url': 'https://infralens.in/code/IS-4923',
+                'supports': 'Indian hollow-section grades and minimum yield (priority standard for this project); third-party listing, standard text not opened.',
+            },
+            {
+                'title': 'Steel Tube Institute: which ASTM to specify for HSS (A500 Grade C rectangular Fy 50 ksi = 345 MPa)',
+                'url': 'https://steeltubeinstitute.org/resources/understanding-hss-material-specifications-which-astm-should-i-specify-for-hss/',
+                'supports': 'International fallback: ASTM A500 Grade C rectangular nominal minimum yield.',
             },
             {
                 'title': 'ASTM A500/A500M, Cold-Formed Welded and Seamless Carbon Steel Structural Tubing',
@@ -97,7 +107,7 @@ MATERIAL_PARAMETER_REFERENCES = {
     'brace.b': {
         'meaning': 'Steel01 post-yield hardening ratio b=Esh/E0; it is a constitutive model input, not a steel grade property.',
         'baseline_basis': 'Default 0.01 is an explicit modeling assumption; replace it with a coupon-calibrated value when test data are available.',
-        'candidate_basis': 'Sensitivity candidates are user-selected and are not represented as a paper-derived interval.',
+        'candidate_basis': 'Sensitivity bracket 0.003 / 0.01 / 0.02: 0.003 is the Steel02 b of the Uriz and Mahin 2008 pipe specimen (uriz2008.steel02.b), 0.02 is the Carreno 2020 A615 rebar value (carreno.b_A615); neither is an SHS brace value, so the bracket is an analyst choice anchored on these two published numbers.',
         'references': [
             {
                 'title': 'OpenSees Steel01 Material documentation',
