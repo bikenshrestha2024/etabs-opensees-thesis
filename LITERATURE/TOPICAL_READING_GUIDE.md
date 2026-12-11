@@ -1,5 +1,7 @@
 # Thesis-targeted literature sequence
 
+For the nine recent papers on RC core walls and outrigger systems, see the [M0–M6 literature synthesis](20261211_OUTRIGGER_SEISMIC_SYNTHESIS.md).
+
 1. **Damped outrigger concept and mechanism**: L001, L017, L026, L027. Locate outrigger elevation, perimeter-column flexure, connection and damper assumptions before importing design values.
 2. **Asymmetric/irregular 25-storey global seismic question**: L020, L018, L021, L022 and L023. L020 uses 990 archetypes and R-factor interplay; this is a methodology reference, not an NBC 105 substitution.
 3. **RC core, shear-flexure and openings**: L006, L007, L008, L009, L015, L016; compare 3D force transfer, wall opening pier/coupling actions and first-step X-axis numerical stability.

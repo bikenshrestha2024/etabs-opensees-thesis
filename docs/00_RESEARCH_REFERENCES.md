@@ -18,6 +18,12 @@ Source register prepared from the PDFs supplied to this chat and relevant docume
 | R12 | Rezapour, Ghassemieh and Hajian (2026), Macro-modelling approach for nonlinear analysis of coupled concrete shear walls with symmetrical and asymmetrical openings, Bulletin of Earthquake Engineering 24, 1819–1852 | [DOI](https://doi.org/10.1007/s10518-025-02353-0) | Coupling-beam/opening macro-modeling and geometry | Proposed formulations require independent reproducible case tests |
 | R13 | Tura, Orakcal, Gullu and Ilki (2026), A new layered shell model for reinforced concrete walls II: experimental validation against quasi-static tests, Bulletin of Earthquake Engineering 24, 93–134 (online April 2025) | [DOI](https://doi.org/10.1007/s10518-025-02165-2) | Nonplanar core wall multidirectional and torsional experimental benchmarks | LFSAFE is an alternative to the E-SFI formulation |
 
+## Outrigger and RC core-wall literature
+
+The [M0–M6 literature synthesis](../LITERATURE/20261211_OUTRIGGER_SEISMIC_SYNTHESIS.md) connects nine additional papers to the comparison of wall demands, drift, floor accelerations and device response. It records study-specific limits for the tested mechanisms, analytical models and load cases.
+
+The [supplemental NLTHA literature review](../LITERATURE/20261211_SUPPLEMENTAL_NLTHA_LITERATURE.md) connects the larger literature batch to wall validation, damping and device demand, building torsion, ground motions and foundation sensitivity. Its [source cross-reference](../LITERATURE/20261211_SUPPLEMENTAL_LITERATURE_SOURCES.md) links 111 existing publication records and documents the title and scope corrections identified during intake.
+
 ## Material evidence policy
 
 A manufacturer leaflet, including the uploaded Steel 500XD brochure, is NOT measured cyclic material data, heat certificate or an experimental Fe500/500XD calibration. Demand a mill certificate or recorded coupon test, then calibrate nominal versus measured Steel02 or SteelMPF separately.

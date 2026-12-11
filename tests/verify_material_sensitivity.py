@@ -113,11 +113,19 @@ class MaterialSensitivityTests(unittest.TestCase):
             "LITERATURE_FRAME_NL_ELASTIC_WALL_V138",
         )
 
-    def test_brace_sensitivity_reference_disclaims_assumed_baseline(self):
+    def test_brace_sensitivity_reference_distinguishes_nominal_and_expected_yield(self):
         fy = MATERIAL_PARAMETER_REFERENCES["brace.fy_mpa"]
         self.assertEqual(fy["baseline_mpa"], 345.0)
-        self.assertIn("User-specified assumed", fy["baseline_basis"])
-        self.assertIn("not literature-reported", fy["candidate_basis"])
+        baseline_basis = fy["baseline_basis"]
+        self.assertIn("ETABS assigns material Fe345", baseline_basis)
+        self.assertIn("nominal value", baseline_basis)
+        self.assertIn("yield value itself is not in the export", baseline_basis)
+        self.assertIn("no mill test report is available", baseline_basis)
+
+        candidate_basis = fy["candidate_basis"]
+        self.assertIn("YSt 310", candidate_basis)
+        self.assertIn("YSt 355", candidate_basis)
+        self.assertIn("project expected-strength convention", candidate_basis)
         self.assertIn(
             "OpenSees Steel01 Material documentation",
             [reference["title"] for reference in fy["references"]],
