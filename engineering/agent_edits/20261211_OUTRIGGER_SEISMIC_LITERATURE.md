@@ -17,3 +17,9 @@
 - Editor: OpenAI Codex desktop. Base: `2938604cc12a755bfd9ab685a43d3e176714af7e` on `main`.
 - Applied verified bibliographic corrections and added Yang et al. as L179. Original copy-level evidence is retained in the local intake register. The public index preserves the recorded reading classification of all 178 pre-existing entries.
 - Regenerated the pending verification, Elsevier reading and literature-to-code indexes. This change covers bibliography, privacy and the corresponding documentation assertion.
+
+## Reference and edition reconciliation
+
+- Follow-up by OpenAI Codex desktop. Exact model identifier unknown. Based on `fd34f1b28b4dcc8dd369b7d60fbf8dda47d4d813` on `main`.
+- Reconciled the supplementary records against publisher, proceedings and standards sources. Completed journal issue details, clarified the BIS editions and added links to the official source routes.
+- L078 remains the canonical 2016 IS 13920 reference. L104 resolves to L078 in the master index and the pending list tracks the work once. The full-edition review remains pending.
