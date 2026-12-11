@@ -7,4 +7,4 @@ Follow `AGENTS.md` and the single canonical `engineering/rules/CORE_RULES.md`. S
 
 For literature-based nonlinear values and NLTHA runs also follow `engineering/rules/LITERATURE_VALUES_AND_NLTHA.md` and `.agents/skills/literature-values-nltha/SKILL.md`.
 
-**Multi-agent coordination (all tools):** read `engineering/agent_edits/HANDOFF.md` and the newest rows of `engineering/agent_edits/INDEX.md` before editing, claim your files on the board, record your edit, and run `python tools/build_agent_edit_index.py`. Do not duplicate work another tool has claimed or finished.
+Before editing or resuming work, follow the [shared handoff protocol](../engineering/agent_edits/HANDOFF.md).
