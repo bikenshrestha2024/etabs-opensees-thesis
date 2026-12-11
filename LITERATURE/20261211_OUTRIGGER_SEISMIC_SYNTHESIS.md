@@ -1,6 +1,6 @@
 # Recent outrigger and RC core-wall studies for the M0–M6 thesis
 
-This synthesis connects nine supplied papers to the literature review and the interpretation of the 25-storey asymmetric RC core-wall study. It covers selected methods and results in the supplied PDFs. Page numbers refer to the PDF copies, starting at the title page. The [master literature index](MASTER_LITERATURE_INDEX.csv) lists the eight studies cited by L-series ID. The shaking-table study's bibliographic entry appears below.
+This synthesis connects nine supplied papers to the literature review and the interpretation of the 25-storey asymmetric RC core-wall study. It covers selected methods and results in the supplied PDFs. Page numbers refer to the PDF copies, starting at the title page. The [master literature index](MASTER_LITERATURE_INDEX.csv) includes all nine papers, including Yang et al. as L179.
 
 For the broader source batch and the wall, torsion, damping and hazard literature, see the [supplemental NLTHA review](20261211_SUPPLEMENTAL_NLTHA_LITERATURE.md).
 
@@ -31,6 +31,6 @@ Shehzad et al. (L023) survey outrigger arrangements and seismic resilience and i
 
 The nine papers support comparing wall demands, drift, floor acceleration and device behaviour together. Their analytical idealisations, device mechanisms, or test scales differ from the thesis's three-dimensional asymmetric RC building. The M0–M6 comparison investigates how the actual core, outrigger and perimeter load paths interact under the project's paired horizontal motions in both XY and YX orientations. The [thesis acceptance gates](../docs/00_THESIS_ACCEPTANCE_GATES.md) define the evidence needed for source checks, convergence, model comparison, experiment validation and NBC acceptance. These papers enter the literature review as comparative evidence. Project material and device properties require their own source and calibration evidence.
 
-## Additional bibliography entry
+## L179 bibliography entry
 
 Yang, Jia-Qi, Fei-Fei Sun, Chin-Long Lee, Yue Liu, and Yuan-Qi Zheng (2025). Shaking table test and control effect analysis of structure with negative stiffness damped outrigger. *Engineering Structures*, 322 (Part A), 119083. Published online 9 October 2024 and in the January 2025 issue. [DOI](https://doi.org/10.1016/j.engstruct.2024.119083)

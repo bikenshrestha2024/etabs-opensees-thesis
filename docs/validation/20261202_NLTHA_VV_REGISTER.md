@@ -136,7 +136,7 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
   - No experiment reproduction, no verified project wall boundary dimensions/reinforcement, no coupling-beam constitutive evidence.
 - **Next verification step:** Generate the local wall inventory, review actual boundary intervals and run the mapped panel/building; reproduce the published specimen and diagnose ZERO, X, Y and XY separately.
 - **Literature:**
-  - L006, Kolozvari; Orakcal; Wallace, *Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading*, DOI none recorded. Use: FSAM formulation for RC walls and columns.
+  - L006, Kristijan Kolozvari; Kutay Orakcal; John Wallace, *Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading*, DOI none recorded. Use: FSAM formulation for RC walls and columns.
   - L007, Kolozvari; Lopez; Massone, *Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls*, DOI 10.1016/j.engstruct.2023.116700. Use: E-SFI-MVLEM-3D formulation.
   - L036, Carlos N. López; Leonardo M. Massone; Kristijan Kolozvari, *Validation of an efficient shear-flexure interaction model for planar reinforced concrete walls*, DOI 10.1016/j.engstruct.2021.113590. Use: FSAM validation for planar walls.
   - L047, Kristijan Kolozvari; Kamiar Kalbasi; Kutay Orakcal; John Wallace, *Three-dimensional shear-flexure interaction model for analysis of non-planar reinforced concrete walls*, DOI 10.1016/j.jobe.2021.102946. Use: FSAM extension to non-planar walls.
