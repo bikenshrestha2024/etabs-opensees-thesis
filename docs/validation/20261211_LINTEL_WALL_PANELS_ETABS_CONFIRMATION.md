@@ -55,3 +55,12 @@ Two further papers were supplied and read (digests `L180_digest.md`, `L181_diges
 **Reinforcement type (adopted as literature default, not lintel data).** The user's instruction was to take the layout from the literature. A web extract of ACI 318-19 states that coupling beams with ln/h below 2 are to carry two intersecting groups of diagonal bars (the code text and its shear-stress condition were not checked here), and the tests above favour diagonal layouts at this aspect ratio, so the diagonal case is the primary scenario and the conventional case the alternative.
 
 **Consequence for the replays.** The elastic-lintel candidate scales shell E (membrane and shear together), which matches the L180 equivalent-stiffness definition better than the L112 flexural value. The L112-based 0.15 factor is therefore the stiff bracket and about 0.04 the literature value for l/d 1.0 to 1.5. The replay at 0.15 is running; the 0.30 replay was stopped and replaced by one at 0.04. These are diagnostic runs of a model hypothesis: they have no yield or capacity limit, are not ETABS equivalence and are not an acceptance model.
+
+## Elastic-lintel comparison replay: interim result (to 2.39 s)
+
+Run `lintel` (all 100 lintel wall objects as ElasticMembranePlateSection at 0.15 Ec, Kobe RSN1120, dt 0.01 s, default recovery):
+
+- First Newton rejection at 2.38 s (baseline: 2.48 s). NewtonLineSearch recovered that step; progress reached 2.39 s with `failed_attempts=1`.
+- Top force-change panels in the 2.35-2.38 s snapshots are ground-storey wall panels (108562-108568, 113771/113773, 112777, 114248/114253/114255/114262; z = 0-3.8 m, x = 6 and 12 m). None of the 44 distinct ranked elements belongs to a lintel wall object.
+
+Reading: with the lintels elastic at 0.15 the Newton failure was not removed and moved earlier, and the leading panels are base panels. This weakens the lintel-only hypothesis. The lintel association in the baseline (63 % of top-30 slots at t >= 2.5 s) stands as an association, not a proven cause. Run `lintel04` (factor 0.04) was at 2.20 s with no failures when this note was written; its result is pending. Not an engineering acceptance result.
