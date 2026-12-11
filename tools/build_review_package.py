@@ -96,6 +96,12 @@ def rows(sc):
           why="Part of the NLTHA completion workflow.", whose="Claude; for review by the thesis author.", values="tests/test_comparison_missing_native_status.py", check="Status semantics unchanged."),
      dict(id="22", group="Code", src="tests/test_fvd_lot2_setup.py", name="FVD lot 2 tests", what="Mechanics tests with the V138 worked-example model data.", how="Written and tested by Claude in this session.", where="Repo tests/test_fvd_lot2_setup.py.", when=D,
           why="Part of the NLTHA completion workflow.", whose="Claude; for review by the thesis author.", values="The reviewer string 'Test Person' tests mechanics only.", check="Not an engineering sign-off."),
+     dict(id="23", group="Literature", src="docs/validation/20261211_PERIOD_AND_BRACE_STEEL_LITERATURE_CHECK.md", name="Period mismatch and brace steel literature check",
+          what="Tests whether the Cd period mismatch and the brace steel values hold against literature.", how="Re-ran screen_linear_fvd at three periods; tan2014_tune_cd with matched EI; web search of ASTM A500 and IS 4923.",
+          where="Tan 2014 (L116), L158 K rule; ASTM A500 via Steel Tube Institute and Atlas Tube; IS 4923 listings (not opened).", when=D, why="Resolve the two inconsistencies the audit left open.",
+          whose="Tan, Fang, Zhou 2014; De Domenico and Hajirasouliha 2021; ASTM; BIS; analysis by Claude. EI matching is an assumption.",
+          values="Cd identical at 2.4012/2.0388/2.0055 s; K +3.8 %; zeta_max 2.2-3.7 % when EI matched (screen 7.6/8.8 %); A500 Gr C rect 345 MPa nominal min; IS 4923 YSt 310/355.",
+          check="Standards were not opened; confirm against the BIS and ASTM texts and the project grade."),
     ]
 
 FOLDERS = {"FVD": "01_FVD_dampers", "Run setup": "02_Run_setup", "Results": "03_Results", "Materials": "04_Materials_and_sections",
@@ -213,8 +219,8 @@ def main():
              ["Production gate","approved_for_nltha and project_material_calibration unmet","Human decision and project calibration","OPEN"],
              ["Native ETABS equivalence (44 wall-mesh points, 768 kN residual)","NOT_VERIFIED","Saved ETABS results","OPEN"],
              ["X-only first-step wall failure","Not retested: the 'X-only' rerun used diagnostic_excitation XY (both components)","Run with diagnostic_excitation X","OPEN"],
-             ["First-mode period used for Cd (2.4012 s) vs nonlinear model (2.0055 s baseline, 2.0388 s with FVD)","Inconsistent by about 15 %","Resize Cd for the nonlinear T1 or document as a sensitivity","OPEN"],
-             ["Brace fy 345 MPa, b 0.01","USER_OVERRIDE, no paper","Source or confirmation","OPEN"]]
+             ["First-mode period used for Cd (2.4012 s) vs nonlinear model (2.0055 s baseline, 2.0388 s with FVD)","Cd is period-independent; zeta_max overstated 2.5-3x (2.2-3.7 % not 7.6-8.8 %)","Choose: keep Cd and quote the lower zeta_max, or rerun with matched core EI","OPEN"],
+             ["Brace fy 345 MPa, b 0.01","345 = ASTM A500 Gr C rectangular nominal minimum; not an IS 4923 grade (310/355); b has no source","Confirm project steel grade; use fy 310/345/355 and b 0.003/0.01/0.02 as sensitivity","OPEN"]]
     (out/"REVIEW_INDEX.json").write_text(json.dumps(dict(generated=D, status="ALL PENDING; exploratory only", items=index, fvd_devices=[dict(zip(dcols, r)) for r in dev_rows],
         run_results=[dict(zip(["event","run","orientations","status","note"], r)) for r in runs], open_items=[dict(zip(["item","state","needed","status"], r)) for r in openi], figures=[f"visuals/{f}" for f in figs]), indent=1, ensure_ascii=False), encoding="utf-8")
     import openpyxl

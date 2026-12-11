@@ -321,7 +321,7 @@
    "values": "Reproducible from the scratch run folder.",
    "check": "Row metadata is hand-written in rows(); check wording.",
    "file": "08_Code_and_tests/19_Review_package_builder_code.py",
-   "sha256_16": "193f34ef8d21ac51",
+   "sha256_16": "eaabcdd30f0be648",
    "folder": "08_Code_and_tests",
    "decision": "PENDING",
    "reviewer_comment": ""
@@ -377,6 +377,24 @@
    "file": "08_Code_and_tests/22_FVD_lot_2_tests.py",
    "sha256_16": "146276fda8fcde1d",
    "folder": "08_Code_and_tests",
+   "decision": "PENDING",
+   "reviewer_comment": ""
+  },
+  {
+   "id": "23",
+   "group": "Literature",
+   "name": "Period mismatch and brace steel literature check",
+   "what": "Tests whether the Cd period mismatch and the brace steel values hold against literature.",
+   "how": "Re-ran screen_linear_fvd at three periods; tan2014_tune_cd with matched EI; web search of ASTM A500 and IS 4923.",
+   "where": "Tan 2014 (L116), L158 K rule; ASTM A500 via Steel Tube Institute and Atlas Tube; IS 4923 listings (not opened).",
+   "when": "2026-12-11",
+   "why": "Resolve the two inconsistencies the audit left open.",
+   "whose": "Tan, Fang, Zhou 2014; De Domenico and Hajirasouliha 2021; ASTM; BIS; analysis by Claude. EI matching is an assumption.",
+   "values": "Cd identical at 2.4012/2.0388/2.0055 s; K +3.8 %; zeta_max 2.2-3.7 % when EI matched (screen 7.6/8.8 %); A500 Gr C rect 345 MPa nominal min; IS 4923 YSt 310/355.",
+   "check": "Standards were not opened; confirm against the BIS and ASTM texts and the project grade.",
+   "file": "06_Literature/23_Period_mismatch_and_brace_steel_literature_check.md",
+   "sha256_16": "04ca7971c992e0bb",
+   "folder": "06_Literature",
    "decision": "PENDING",
    "reviewer_comment": ""
   }
@@ -834,14 +852,14 @@
   },
   {
    "item": "First-mode period used for Cd (2.4012 s) vs nonlinear model (2.0055 s baseline, 2.0388 s with FVD)",
-   "state": "Inconsistent by about 15 %",
-   "needed": "Resize Cd for the nonlinear T1 or document as a sensitivity",
+   "state": "Cd is period-independent; zeta_max overstated 2.5-3x (2.2-3.7 % not 7.6-8.8 %)",
+   "needed": "Choose: keep Cd and quote the lower zeta_max, or rerun with matched core EI",
    "status": "OPEN"
   },
   {
    "item": "Brace fy 345 MPa, b 0.01",
-   "state": "USER_OVERRIDE, no paper",
-   "needed": "Source or confirmation",
+   "state": "345 = ASTM A500 Gr C rectangular nominal minimum; not an IS 4923 grade (310/355); b has no source",
+   "needed": "Confirm project steel grade; use fy 310/345/355 and b 0.003/0.01/0.02 as sensitivity",
    "status": "OPEN"
   }
  ],

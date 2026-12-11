@@ -6,5 +6,5 @@ FVD 0-10 s failure cause,20 FVD elements went non-finite at about 2.5 s,"Single-
 Production gate,approved_for_nltha and project_material_calibration unmet,Human decision and project calibration,OPEN
 "Native ETABS equivalence (44 wall-mesh points, 768 kN residual)",NOT_VERIFIED,Saved ETABS results,OPEN
 X-only first-step wall failure,Not retested: the 'X-only' rerun used diagnostic_excitation XY (both components),Run with diagnostic_excitation X,OPEN
-"First-mode period used for Cd (2.4012 s) vs nonlinear model (2.0055 s baseline, 2.0388 s with FVD)",Inconsistent by about 15 %,Resize Cd for the nonlinear T1 or document as a sensitivity,OPEN
-"Brace fy 345 MPa, b 0.01","USER_OVERRIDE, no paper",Source or confirmation,OPEN
+"First-mode period used for Cd (2.4012 s) vs nonlinear model (2.0055 s baseline, 2.0388 s with FVD)",Cd is period-independent; zeta_max overstated 2.5-3x (2.2-3.7 % not 7.6-8.8 %),"Choose: keep Cd and quote the lower zeta_max, or rerun with matched core EI",OPEN
+"Brace fy 345 MPa, b 0.01",345 = ASTM A500 Gr C rectangular nominal minimum; not an IS 4923 grade (310/355); b has no source,Confirm project steel grade; use fy 310/345/355 and b 0.003/0.01/0.02 as sensitivity,OPEN
