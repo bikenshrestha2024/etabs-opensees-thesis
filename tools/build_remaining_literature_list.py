@@ -72,14 +72,19 @@ def is_read(row: dict) -> bool:
     return recorded_reading_evidence(row) in RECORDED_READING_EVIDENCE
 
 
-def pending_sources(rows):
-    """Project unread works once and leave unresolved aliases visible for review."""
+def resolved_catalogue_aliases(rows):
+    """Map aliases that point directly to a canonical catalogue entry."""
     entries = [(row, _CATALOG_ALIAS.fullmatch(row["PDF_inventory"])) for row in rows]
     canonical_ids = {row["ID"] for row, alias in entries if alias is None}
-    for row, alias in entries:
-        if alias and alias[1] in canonical_ids:
-            continue
-        if not is_read(row):
+    return {row["ID"]: alias[1] for row, alias in entries if alias and alias[1] in canonical_ids}
+
+
+def pending_sources(rows):
+    """Project unread works once and leave unresolved aliases visible for review."""
+    rows = list(rows)
+    aliases = resolved_catalogue_aliases(rows)
+    for row in rows:
+        if row["ID"] not in aliases and not is_read(row):
             yield row
 
 
