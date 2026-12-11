@@ -22,6 +22,8 @@ Source register prepared from the PDFs supplied to this chat and relevant docume
 
 The [M0–M6 literature synthesis](../LITERATURE/20261211_OUTRIGGER_SEISMIC_SYNTHESIS.md) connects nine additional papers to the comparison of wall demands, drift, floor accelerations and device response. It records study-specific limits for the tested mechanisms, analytical models and load cases.
 
+The [supplemental NLTHA literature review](../LITERATURE/20261211_SUPPLEMENTAL_NLTHA_LITERATURE.md) connects the larger literature batch to wall validation, damping and device demand, building torsion, ground motions and foundation sensitivity. Its [source cross-reference](../LITERATURE/20261211_SUPPLEMENTAL_LITERATURE_SOURCES.md) links 111 existing publication records and documents the title and scope corrections identified during intake.
+
 ## Material evidence policy
 
 A manufacturer leaflet, including the uploaded Steel 500XD brochure, is NOT measured cyclic material data, heat certificate or an experimental Fe500/500XD calibration. Demand a mill certificate or recorded coupon test, then calibrate nominal versus measured Steel02 or SteelMPF separately.

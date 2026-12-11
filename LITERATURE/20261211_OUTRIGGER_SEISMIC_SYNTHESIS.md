@@ -2,6 +2,8 @@
 
 This synthesis connects nine supplied papers to the literature review and the interpretation of the 25-storey asymmetric RC core-wall study. It covers selected methods and results in the supplied PDFs. Page numbers refer to the PDF copies, starting at the title page. The [master literature index](MASTER_LITERATURE_INDEX.csv) lists the eight studies cited by L-series ID. The shaking-table study's bibliographic entry appears below.
 
+For the broader source batch and the wall, torsion, damping and hazard literature, see the [supplemental NLTHA review](20261211_SUPPLEMENTAL_NLTHA_LITERATURE.md).
+
 ## Building response and force redistribution
 
 Tobber, Yang and Najam (L175) compared four versions of the same RC wall building, varying the presence of a damped roof outrigger and controlled rocking at the wall base. The damped-outrigger variants reduced drift and wall-base shear stress in the study's DBE and MCE results. Figure 8 illustrates how the numerical wall, damper and rocking submodels were compared separately with experimental evidence. This is a precedent for comparing configurations and checking components independently. The prototype had 40 storeys, used sliding-friction dampers and was analysed in PERFORM-3D under a Canadian seismic basis (§§2–4.3, PDF pp. 3–10). [Tobber et al. (2025)](https://doi.org/10.1016/j.engstruct.2025.119899)
