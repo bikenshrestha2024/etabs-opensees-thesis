@@ -805,7 +805,7 @@ def publish_project_inventory(root, project):
             with (staged / csv_name).open("w", encoding="utf-8-sig", newline="") as stream:
                 writer = csv.writer(stream)
                 writer.writerow(("source_id", "recorded_read_status", "citation_status", "numerical_rows",
-                                 *status_columns, "project_acceptance", "reading_evidence"))
+                                 *status_columns, "project_acceptance", "reading_evidence", "canonical_source_id"))
                 for source in report["sources"]:
                     source_id = source["source"]
                     if source_id.lstrip().startswith(("=", "+", "-", "@")):
@@ -813,14 +813,17 @@ def publish_project_inventory(root, project):
                     writer.writerow((source_id, source["inventory"]["recorded_read_status"],
                                      source["citation_status"], source["numerical_rows"],
                                      *(source["numerical_status_counts"][status] for status in status_columns),
-                                     source["project_acceptance"], source["inventory"]["reading_evidence"]))
+                                     source["project_acceptance"], source["inventory"]["reading_evidence"],
+                                     source["inventory"].get("canonical_source_id", "")))
             reading_counts = report["reading_evidence_counts"]
             readme = ["# Literature inventory", "",
                       f"- Catalogue sources ({report['source_count']:,})",
+                      f"- Resolved aliases ({len(report['reading_aliases']):,})",
                       *(f"- {label} ({reading_counts[status]:,})"
                         for status, label in READING_EVIDENCE_LABELS.items()),
                       f"- Numerical evidence rows ({report['numerical_row_count']:,})", "",
                       f"Filter the [coverage table]({csv_name}) by source ID or `reading_evidence`. "
+                      "Only alias rows have a `canonical_source_id`. "
                       f"The [JSON inventory]({json_name}) includes source details and input hashes.",
                       "Reading status comes from the catalogue. Project engineering acceptance remains unverified.", ""]
             (staged / readme_name).write_text("\n".join(readme), encoding="utf-8")

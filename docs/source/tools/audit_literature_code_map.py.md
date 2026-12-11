@@ -10,7 +10,7 @@
 
 **Where:** source `tools/audit_literature_code_map.py`; outputs `docs/validation/LITERATURE_CODE_MAP.{md,csv}`; tests `tests/test_literature_code_map.py`.
 
-The inventory report retains historical entries and lists their canonical IDs in `reading_aliases`. Resolved aliases inherit the canonical reading status. Reading totals count the canonical entry once.
+The inventory report retains historical entries and lists their canonical IDs in `reading_aliases`. Resolved aliases inherit the canonical reading status and have a `canonical_source_id` in the coverage CSV. Reading totals count the canonical entry once.
 
 **Which:** only the two metadata files above and Python source files; `tests/test_literature_code_map.py` is excluded from scanning because it names every R-ID on purpose.
 
