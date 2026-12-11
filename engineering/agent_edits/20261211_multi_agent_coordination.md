@@ -12,3 +12,8 @@
 - Follow-up by OpenAI Codex desktop. Exact model identifier unknown. Based on `4408cf3704f3cca1a3f4585939f262c239272372` after incorporating the updated solver-cost handoff.
 - The previous handoff board held a branch-only claim with no open PR and no commits ahead of main at review time. The shared protocol now points to current GitHub issues, PRs and main history. Agent entry files use the same protocol.
 - The PR template records the reviewed base, scope, overlap check and next handoff. The existing repository audit runs the coordination tests. Integration covers repository workflow and documentation.
+
+## Automatic open PR coordination
+
+- Follow-up by OpenAI Codex desktop. Exact model identifier unknown. Based on `f4c2dc6ecf6325158d6cff912cbef17e155da420`.
+- The [Open PR coordination workflow](../../.github/workflows/pr-coordination.yml) checks every open PR for shared paths and missing commits from `main`. The [source guide](../../docs/source/tools/audit_pr_coordination.py.md) documents status behavior, refresh triggers, and verification.
