@@ -7,3 +7,6 @@
 - Environment: `pip install threadpoolctl` in the container, with the user's approval, because the sparse eigen solver imports it.
 - Container 0.5 s smoke runs (baseline model, no devices; MESH_04 uploaded model; nonlinear walls; exploratory): see the findings file for results.
 - Not done: no FVD run (needs the user's sign-off), no wall reinforcement mapping (needs the user's schedule), no fatigue qualification.
+
+
+Container smoke results: see docs/validation/20261211_CONTAINER_0P5S_ALL_EVENTS_SMOKE.md (model label: Claude Sonnet 5.5, session label).
